@@ -216,8 +216,9 @@ rules:
   - apiGroups: [source.toolkit.fluxcd.io]
     resources: [helmrepositories, ocirepositories]
     verbs: [get, list, create, update, patch, delete]
+  # An app's reach rules are an IngressRoute of their own (E-545).
   - apiGroups: [traefik.io]
-    resources: [middlewares, ingressroutetcps]
+    resources: [middlewares, ingressroutetcps, ingressroutes]
     verbs: [get, list, create, update, patch, delete]
   - apiGroups: [cert-manager.io]
     resources: [certificates]

@@ -49,7 +49,7 @@ func portReservation(p cellv1.Port) string {
 // ingress, E-53), and a rule that lets it through the namespace's network
 // rule, which admits only the cell. It admits every source on the port's
 // target, nothing else.
-func portObjects(app *cellv1.App, p cellv1.Port, addresses []string, selector map[string]string) []client.Object {
+func portObjects(app *cellv1.App, p cellv1.Port, addresses []string, selector map[string]string, env *cellv1.RuleEnv) []client.Object {
 	m := meta(app, "port-"+p.Name)
 	m.Labels[portLabel] = p.Name
 	m.Annotations = map[string]string{portSpecAnnotation: portSpec(app.Spec.Access, p)}
@@ -72,6 +72,7 @@ func portObjects(app *cellv1.App, p cellv1.Port, addresses []string, selector ma
 			{Protocol: ptr(p.Protocol), Port: ptr(intstr.FromInt32(p.Target()))},
 		}}},
 	}}
+	portSources(app, env, p, svc, np)
 	return []client.Object{svc, np}
 }
 
@@ -80,7 +81,7 @@ func portObjects(app *cellv1.App, p cellv1.Port, addresses []string, selector ma
 // declares. A port another app holds, or one whose service is missing,
 // stays closed without holding up the app; app.Status.Ports says why. Only
 // an open port holds its reservation, so the mesh reaches only open ports.
-func (r *AppReconciler) ensurePorts(ctx context.Context, app *cellv1.App, cfg cell.Config, web string) error {
+func (r *AppReconciler) ensurePorts(ctx context.Context, app *cellv1.App, cfg cell.Config, web string, env *cellv1.RuleEnv) error {
 	hostHolds, err := r.hostPorts(ctx, cfg)
 	if err != nil {
 		return err
@@ -101,7 +102,7 @@ func (r *AppReconciler) ensurePorts(ctx context.Context, app *cellv1.App, cfg ce
 			st = cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "opens once an admin marks the app's setup done"}
 			keep = append(keep, portReservation(p))
 		default:
-			if st, err = r.openPort(ctx, app, cfg, web, p); err != nil {
+			if st, err = r.openPort(ctx, app, cfg, web, p, env); err != nil {
 				return err
 			}
 		}
@@ -117,7 +118,7 @@ func (r *AppReconciler) ensurePorts(ctx context.Context, app *cellv1.App, cfg ce
 	return r.release(ctx, portOfLabel, app.Name, keep...)
 }
 
-func (r *AppReconciler) openPort(ctx context.Context, app *cellv1.App, cfg cell.Config, web string, p cellv1.Port) (cellv1.PortStatus, error) {
+func (r *AppReconciler) openPort(ctx context.Context, app *cellv1.App, cfg cell.Config, web string, p cellv1.Port, env *cellv1.RuleEnv) (cellv1.PortStatus, error) {
 	st := cellv1.PortStatus{Name: p.Name, State: cellv1.PortBlocked}
 	what := fmt.Sprintf("port %d/%s", p.Port, strings.ToLower(string(p.Protocol)))
 	ns := Namespace(app.Name)
@@ -169,7 +170,7 @@ func (r *AppReconciler) openPort(ctx context.Context, app *cellv1.App, cfg cell.
 		st.Message = taken
 		return st, err
 	}
-	if _, err := r.apply(ctx, portObjects(app, p, cfg.Addresses(), target.Spec.Selector)...); err != nil {
+	if _, err := r.apply(ctx, portObjects(app, p, cfg.Addresses(), target.Spec.Selector, env)...); err != nil {
 		return st, err
 	}
 	if cfg.Address == "" {

@@ -1,0 +1,153 @@
+package controller
+
+import (
+	"context"
+	"net/netip"
+	"slices"
+	"strings"
+	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// Reach rules become routes by the visitor's own address in front of the
+// app's own, a port's network rule from the places it names, and an egress
+// rule that holds only what the rules let out (E-545, E-546).
+func TestReachRules(t *testing.T) {
+	p := netip.MustParsePrefix
+	env := &cellv1.RuleEnv{Places: map[string][]netip.Prefix{
+		"Office Berlin": {p("203.0.113.0/28")},
+		"Partner Acme":  {p("45.10.20.0/24")},
+		"Mail provider": {p("185.70.40.0/24")},
+	}}
+	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Subdomain: "wiki", Port: 80, Auth: cellv1.Auth{Mode: "oidc"},
+		Ports: []cellv1.Port{{Name: "api", Port: 8443, Protocol: corev1.ProtocolTCP}}}}}
+	app.Name = "wiki"
+	app.Spec.Rules = []cellv1.Rule{
+		{Name: "offices", Effect: cellv1.RuleAllow, When: []cellv1.Match{{Places: []string{"Office Berlin"}}}},
+		{Name: "public", Effect: cellv1.RuleAllow, Path: "/public"},
+		{Name: "hr", Effect: cellv1.RuleSignIn, Path: "/hr", When: []cellv1.Match{{Groups: []string{"HR"}}}},
+		{Name: "partner api", Effect: cellv1.RuleAllow, Port: "api", When: []cellv1.Match{{Places: []string{"Partner Acme"}}}},
+		{Name: "mail only", Direction: cellv1.RuleOut, Effect: cellv1.RuleAllow, When: []cellv1.Match{{Places: []string{"Mail provider"}, Ports: []cellv1.RulePort{{Port: 465}}}}},
+	}
+	if why := app.Spec.CheckRules(env, false); why != nil {
+		t.Fatalf("refused: %+v", why)
+	}
+
+	routes, err := app.Spec.WebRoutes(env, nil)
+	if err != nil || routes == nil {
+		t.Fatalf("routes %v %v", routes, err)
+	}
+	r := &AppReconciler{}
+	objs, err := r.ruleObjects(context.Background(), app, routes, []string{"wiki.cell.example"}, "wiki", cell.UnderAttack{}, false, proxied(app))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var route *unstructured.Unstructured
+	names := map[string]bool{}
+	for _, o := range objs {
+		names[o.GetName()] = true
+		if u, ok := o.(*unstructured.Unstructured); ok && u.GetKind() == "IngressRoute" {
+			route = u
+		}
+	}
+	if route == nil || route.GetName() != rulesRoute {
+		t.Fatalf("no IngressRoute: %v", names)
+	}
+	for _, want := range []string{refuseMiddle, cellOnly} {
+		if !names[want] {
+			t.Errorf("no middleware %s: %v", want, names)
+		}
+	}
+	list, _, _ := unstructured.NestedSlice(route.Object, "spec", "routes")
+	type seen struct {
+		match    string
+		priority int64
+		mws      string
+	}
+	var got []seen
+	for _, x := range list {
+		m := x.(map[string]any)
+		var mws []string
+		if l, ok := m["middlewares"].([]any); ok {
+			for _, mw := range l {
+				mws = append(mws, mw.(map[string]any)["name"].(string))
+			}
+		}
+		got = append(got, seen{m["match"].(string), m["priority"].(int64), strings.Join(mws, ",")})
+	}
+	find := func(path string, refuse bool) *seen {
+		for i, s := range got {
+			if strings.Contains(s.match, "PathPrefix(`"+path+"`)") && (s.mws == refuseMiddle) == refuse {
+				return &got[i]
+			}
+		}
+		return nil
+	}
+	// The office reaches /, by its own address; the rest of / is refused
+	// below it.
+	office, refused := find("/", false), find("/", true)
+	if office == nil || !strings.Contains(office.match, "ClientIP(`203.0.113.0/28`") || refused == nil || refused.priority >= office.priority {
+		t.Errorf("/ routes %+v", got)
+	}
+	// /public is open to anyone, no address on its match.
+	if pub := find("/public", false); pub == nil || strings.Contains(pub.match, "ClientIP(") || pub.priority <= office.priority {
+		t.Errorf("/public %+v", got)
+	}
+	// /hr asks the sign-in, then lets HR alone past it.
+	if hr := find("/hr", false); hr == nil || !strings.Contains(hr.mws, authMiddle) || !strings.Contains(hr.mws, "gate-") {
+		t.Errorf("/hr %+v", got)
+	}
+	var gate *unstructured.Unstructured
+	for _, o := range objs {
+		if strings.HasPrefix(o.GetName(), "gate-") {
+			gate = o.(*unstructured.Unstructured)
+		}
+	}
+	if addr, _, _ := unstructured.NestedString(gate.Object, "spec", "forwardAuth", "address"); !strings.Contains(addr, "/oauth2/auth?allowed_groups=HR") {
+		t.Errorf("gate %s", addr)
+	}
+	if !slices.ContainsFunc(got, func(s seen) bool { return strings.Contains(s.match, "PathPrefix(`/oauth2`)") }) {
+		t.Errorf("no route for the sign-in's own paths: %+v", got)
+	}
+
+	// The port keeps the visitor's own address and lets in the partner.
+	port := portObjects(app, app.Spec.Access.Ports[0], []string{"10.0.0.5"}, map[string]string{"app": "wiki"}, env)
+	svc, np := port[0].(*corev1.Service), port[1].(*networkingv1.NetworkPolicy)
+	if svc.Spec.ExternalTrafficPolicy != corev1.ServiceExternalTrafficPolicyLocal || svc.Annotations[meshAnnotation] != "false" {
+		t.Errorf("port service %+v %v", svc.Spec, svc.Annotations)
+	}
+	if f := np.Spec.Ingress[0].From; len(f) != 1 || f[0].IPBlock.CIDR != "45.10.20.0/24" {
+		t.Errorf("port from %+v", f)
+	}
+	if aff := placement(app); aff == nil || !strings.Contains(aff.String(), serverLabel) {
+		t.Errorf("a port by address runs on the server: %v", aff)
+	}
+
+	// Out: only the mail provider on 465, and no other app.
+	var egress *networkingv1.NetworkPolicy
+	for _, o := range network(app, cellv1.Network{}, env) {
+		if o.GetName() == appEgress {
+			egress = o.(*networkingv1.NetworkPolicy)
+		}
+	}
+	var outs []string
+	for _, e := range egress.Spec.Egress {
+		for _, to := range e.To {
+			if to.IPBlock != nil {
+				outs = append(outs, to.IPBlock.CIDR)
+			}
+			if to.PodSelector != nil && to.PodSelector.MatchLabels["app.kubernetes.io/name"] == "traefik" {
+				t.Error("still reaches the other apps through the ingress")
+			}
+		}
+	}
+	if strings.Join(outs, " ") != "185.70.40.0/24" {
+		t.Errorf("egress to %v", outs)
+	}
+}

@@ -174,6 +174,11 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 	if err := checkPlatformAPI(spec); err != nil {
 		return nil, err
 	}
+	// Reach rules hold on the app as it will be, its ports and reach too
+	// (E-545).
+	if err := s.rulesFit(ctx, app, spec); err != nil {
+		return nil, err
+	}
 	if err := s.checkAppTools(ctx, app, spec); err != nil {
 		return nil, err
 	}

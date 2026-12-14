@@ -385,6 +385,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-protection, cell-under-attack, cell-mail-guard]
     verbs: [get, patch]
+  # The cell's places, which apps' reach rules name (E-545).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-places]
+    verbs: [get, patch]
   # The detection starts again to take the community's list on or off.
   - apiGroups: [apps]
     resources: [deployments]
@@ -529,6 +534,15 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-under-attack
+  namespace: cell-system
+---
+# The cell's places (E-545): named lists of addresses, such as an office or
+# a partner, that apps' reach rules name. Shipped without data, so an
+# update keeps them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-places
   namespace: cell-system
 ---
 apiVersion: v1

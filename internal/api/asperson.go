@@ -184,11 +184,14 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	// An app with no login that only the company network reaches has
 	// nobody to check who calls it but that network; the API, which anyone
 	// signed in reaches from anywhere, must not stand in for it (E-528).
-	if app.Spec.Open() && app.Spec.Reach() == cellv1.AppReachNetwork {
+	// The same for an app its rules open by address alone (E-545).
+	if app.Spec.ByWhere() {
 		return "", &Error{Status: http.StatusForbidden, Code: "reach-network-only",
-			Msg:    fmt.Sprintf("App %s opens only from the company network and has no sign-in, so nobody works in it through the platform", titleOf(app)),
-			Detail: "Without a sign-in the app cannot tell who calls it; the company network is its only gate, and a call through the platform would pass it from anywhere.",
-			Next:   []Step{{Text: "Open the app from a device in the company network."}, {Text: "Or let people reach it only when signed in to the cell, so its groups apply.", Operation: "setReach"}}}
+			Msg:      fmt.Sprintf("App %s opens only from certain places and has no sign-in, so nobody works in it through the platform", titleOf(app)),
+			Detail:   "Without a sign-in the app cannot tell who calls it; where people are is its only gate, and a call through the platform would pass it from anywhere.",
+			Evidence: "/v0/apps/" + app.Name + "/rules",
+			Next: []Step{{Text: "Open the app from one of those places."}, {Text: "Or let people reach it only when signed in to the cell, so its groups apply.", Operation: "setReach"},
+				{Text: "Or add a rule that lets them in after the cell's sign-in.", Operation: "setReachRules"}}}
 	}
 	// The login proxy's header: apps behind it trust it, others ignore it.
 	req.Header.Set(cell.UserHeader, p.Username)

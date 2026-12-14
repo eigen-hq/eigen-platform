@@ -215,7 +215,7 @@ func TestAppMailboxes(t *testing.T) {
 
 	mailPorts := func(app *cellv1.App) [][]int32 {
 		var out [][]int32
-		for _, o := range network(app, cellv1.Network{}) {
+		for _, o := range network(app, cellv1.Network{}, nil) {
 			p, ok := o.(*networkingv1.NetworkPolicy)
 			if !ok || p.Name != appEgress {
 				continue

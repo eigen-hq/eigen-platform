@@ -1,0 +1,618 @@
+package v1alpha1
+
+import (
+	"cmp"
+	"fmt"
+	"net/netip"
+	"slices"
+
+	"go4.org/netipx"
+	corev1 "k8s.io/api/core/v1"
+)
+
+// How rules become what the ingress and the network hold (E-545): every
+// condition on where someone is becomes a set of addresses, and a target's
+// rules become routes, each taking one set of addresses through one chain
+// (sign-in, groups, limits, check). The sets are exact: "anyone except
+// Partner Acme" is the address space without Acme's ranges.
+
+var (
+	all4     = netip.MustParsePrefix("0.0.0.0/0")
+	all6     = netip.MustParsePrefix("::/0")
+	everyone = setOf(all4, all6)
+	// private4 is what the internet leaves out over IPv4, as the app's
+	// network rules do.
+	private4 = []netip.Prefix{netip.MustParsePrefix("0.0.0.0/8"), netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("100.64.0.0/10"),
+		netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("169.254.0.0/16"), netip.MustParsePrefix("172.16.0.0/12"), netip.MustParsePrefix("192.168.0.0/16")}
+)
+
+// Private4 are the IPv4 ranges outside the internet, for an app's network
+// rules.
+func Private4() []string {
+	out := make([]string, len(private4))
+	for i, p := range private4 {
+		out[i] = p.String()
+	}
+	return out
+}
+
+func setOf(ps ...netip.Prefix) *netipx.IPSet {
+	var b netipx.IPSetBuilder
+	for _, p := range ps {
+		b.AddPrefix(p)
+	}
+	s, _ := b.IPSet() // prefixes alone never fail
+	return s
+}
+
+func build(f func(b *netipx.IPSetBuilder)) *netipx.IPSet {
+	var b netipx.IPSetBuilder
+	f(&b)
+	s, _ := b.IPSet()
+	return s
+}
+
+func minus(a, b *netipx.IPSet) *netipx.IPSet {
+	return build(func(x *netipx.IPSetBuilder) { x.AddSet(a); x.RemoveSet(b) })
+}
+
+func and(a, b *netipx.IPSet) *netipx.IPSet {
+	return build(func(x *netipx.IPSetBuilder) { x.AddSet(a); x.Intersect(b) })
+}
+
+func or(sets ...*netipx.IPSet) *netipx.IPSet {
+	return build(func(x *netipx.IPSetBuilder) {
+		for _, s := range sets {
+			x.AddSet(s)
+		}
+	})
+}
+
+func empty(s *netipx.IPSet) bool { return len(s.Prefixes()) == 0 }
+
+// PublicSet is the internet as an app's network rules reach it: IPv4
+// without the private and special ranges, and IPv6 on a cell that runs it,
+// without the tunnels and the machines' sites (E-435).
+func PublicSet(n Network) *netipx.IPSet {
+	return build(func(b *netipx.IPSetBuilder) {
+		b.AddPrefix(all4)
+		for _, p := range private4 {
+			b.RemovePrefix(p)
+		}
+		if n.IPv6 {
+			b.AddPrefix(GlobalRange6)
+			for _, c := range n.Closed6() {
+				b.RemovePrefix(netip.MustParsePrefix(c))
+			}
+		}
+	})
+}
+
+// whereSet is the addresses where in-match m holds; port: at a port, where
+// the mesh's devices are no addresses (the mesh's own rules hold them).
+func (m Match) whereSet(env *RuleEnv, port bool) *netipx.IPSet {
+	s := everyone
+	if m.Network {
+		s = and(s, setOf(env.Network...))
+	}
+	if m.Mesh {
+		if port {
+			return setOf()
+		}
+		s = and(s, setOf(CellRanges...))
+	}
+	if len(m.Places) > 0 {
+		var ps []netip.Prefix
+		for _, n := range m.Places {
+			ps = append(ps, env.Places[n]...)
+		}
+		s = and(s, setOf(ps...))
+	}
+	if len(m.Addresses) > 0 {
+		s = and(s, setOf(prefixesOf(m.Addresses)...))
+	}
+	if len(m.Countries) > 0 {
+		return setOf()
+	}
+	return s
+}
+
+// toSet is the addresses where out-match m leads: none for one that names
+// only the cell's apps or names.
+func (m Match) toSet(env *RuleEnv) *netipx.IPSet {
+	if len(m.Names) > 0 || m.Apps && !m.Internet && len(m.Places) == 0 && len(m.Addresses) == 0 {
+		return setOf()
+	}
+	s := everyone
+	if m.Internet || len(m.Places) == 0 && len(m.Addresses) == 0 {
+		s = PublicSet(env.Net)
+	}
+	if len(m.Places) > 0 {
+		var ps []netip.Prefix
+		for _, n := range m.Places {
+			ps = append(ps, env.Places[n]...)
+		}
+		s = and(s, setOf(ps...))
+	}
+	if len(m.Addresses) > 0 {
+		s = and(s, setOf(prefixesOf(m.Addresses)...))
+	}
+	// Never the cell's own networks or machines: what it needs there its
+	// needs open (E-386, E-419).
+	return minus(s, cellOwn(env))
+}
+
+func cellOwn(env *RuleEnv) *netipx.IPSet {
+	ps := slices.Clone(CellRanges)
+	for _, m := range env.Net.Machines {
+		ps = append(ps, netip.PrefixFrom(m, m.BitLen()))
+	}
+	return setOf(ps...)
+}
+
+// inSet is where in-rule r (deny, limit, check) holds.
+func (r Rule) inSet(env *RuleEnv, port bool) *netipx.IPSet {
+	s := everyone
+	if len(r.When) > 0 {
+		var ss []*netipx.IPSet
+		for _, m := range r.When {
+			ss = append(ss, m.whereSet(env, port))
+		}
+		s = or(ss...)
+	}
+	return minus(s, r.exceptSet(env, port))
+}
+
+func (r Rule) exceptSet(env *RuleEnv, port bool) *netipx.IPSet {
+	var ss []*netipx.IPSet
+	for _, m := range r.Except {
+		ss = append(ss, m.whereSet(env, port))
+	}
+	return or(ss...)
+}
+
+// WebRoute is one route of an app's web address under its rules (E-545):
+// at Path, the visitors from Sources (nil: everyone) go to the app through
+// what stands in its way. Routes of one path never overlap.
+// +kubebuilder:object:generate=false
+type WebRoute struct {
+	Path    string
+	Sources []netip.Prefix
+	// SignIn: the cell's sign-in first; then only Groups or People, if named.
+	SignIn bool
+	Groups []string
+	People []string
+	// Limits name the limit rules that hold; Check: the visitor check.
+	Limits []string
+	Check  bool
+	// Refuse: the visitors from Sources are refused at Path, below its other
+	// routes, so none falls through to a shorter path's.
+	Refuse bool
+}
+
+// region is where one way through a target holds.
+// +kubebuilder:object:generate=false
+type region struct {
+	set            *netipx.IPSet
+	signIn         bool
+	groups, people []string
+}
+
+// maxRoutes bounds an app's routes: past it the ingress would carry more
+// than people can read back.
+const maxRoutes = 100
+
+// WebRoutes are the routes of the app's web address under its rules, for
+// each of its paths with rules and the paths given (its limits, the paths
+// under attack); nil when no rule holds for its web address, which then
+// keeps its routes as they were.
+func (s *AppSpec) WebRoutes(env *RuleEnv, paths []string) ([]WebRoute, error) {
+	targets := []string{"/"}
+	web := false
+	for _, r := range s.Rules {
+		if r.dir() == RuleIn && r.Port == "" {
+			web = true
+			targets = append(targets, cmp.Or(r.Path, "/"))
+		}
+	}
+	if !web {
+		return nil, nil
+	}
+	targets = append(targets, paths...)
+	slices.SortFunc(targets, func(a, b string) int { return cmp.Or(len(b)-len(a), cmp.Compare(a, b)) })
+	targets = slices.Compact(targets)
+	var out []WebRoute
+	for _, t := range targets {
+		routes, err := s.targetRoutes(env, t)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, routes...)
+		if len(out) > maxRoutes+len(targets) {
+			return nil, &RuleRefusal{Code: "rule-too-many", Msg: "The rules make too many ways in",
+				Detail: fmt.Sprintf("They take more than %d routes: each limit, check and group that holds for part of the visitors doubles them.", maxRoutes),
+				Next:   []RuleStep{{Text: "Join rules that say the same, or name fewer groups and limits per path.", Operation: "setReachRules"}}}
+		}
+	}
+	return out, nil
+}
+
+// targetRoutes are the routes of path t: the regions of its allow list
+// without what its denies keep out, each split by the limits and checks
+// that hold there.
+func (s *AppSpec) targetRoutes(env *RuleEnv, t string) ([]WebRoute, error) {
+	rules := s.inRules(t, "")
+	var denies []*netipx.IPSet
+	for _, r := range rules {
+		if r.Effect == RuleDeny {
+			denies = append(denies, r.inSet(env, false))
+		}
+	}
+	denied := or(denies...)
+	var clauses []region
+	if list := allowList(rules); len(list) > 0 {
+		for _, r := range list {
+			when := r.When
+			if len(when) == 0 {
+				when = []Match{{}}
+			}
+			for _, m := range when {
+				clauses = append(clauses, region{set: minus(m.whereSet(env, false), r.exceptSet(env, false)),
+					signIn: r.Effect == RuleSignIn || m.identity(), groups: m.Groups, people: m.People})
+			}
+		}
+	} else {
+		set := everyone
+		if s.Reach() == AppReachNetwork {
+			set = setOf(env.Network...)
+		}
+		clauses = []region{{set: set, signIn: s.CellLogin()}}
+	}
+	var open, plain []*netipx.IPSet
+	var restricted []region
+	for _, c := range clauses {
+		c.set = minus(c.set, denied)
+		switch {
+		case !c.signIn:
+			open = append(open, c.set)
+		case len(c.groups)+len(c.people) == 0:
+			plain = append(plain, c.set)
+		default:
+			restricted = append(restricted, c)
+		}
+	}
+	regions := []region{{set: or(open...)}, {set: minus(or(plain...), or(open...)), signIn: true}}
+	taken := or(append(open, plain...)...)
+	if len(restricted) > 6 {
+		return nil, &RuleRefusal{Code: "rule-too-many", Msg: "Too many groups and people for one path",
+			Detail: fmt.Sprintf("%s names more than 6 lists of groups or people.", pathWords(t)),
+			Next:   []RuleStep{{Text: "Name the groups in one rule, or make a group of them.", Operation: "setReachRules"}}}
+	}
+	for mask := 1; mask < 1<<len(restricted); mask++ {
+		set := minus(everyone, taken)
+		var in []region
+		for i, c := range restricted {
+			if mask&(1<<i) != 0 {
+				set = and(set, c.set)
+				in = append(in, c)
+			} else {
+				set = minus(set, c.set)
+			}
+		}
+		if empty(set) {
+			continue
+		}
+		r := region{set: set, signIn: true}
+		for _, c := range in {
+			r.groups, r.people = union(r.groups, c.groups), union(r.people, c.people)
+		}
+		if len(in) > 1 && slices.ContainsFunc(in, func(c region) bool { return len(c.people) > 0 }) && slices.ContainsFunc(in, func(c region) bool { return len(c.groups) > 0 }) {
+			return nil, &RuleRefusal{Code: "rule-groups-or-people", Msg: "The sign-in lets in groups or people, not either",
+				Detail: fmt.Sprintf("At %s some visitors would get in as members of %v or as %v: the cell's sign-in checks one list of groups or one of people at a time.", pathWords(t), r.groups, r.people),
+				Next:   []RuleStep{{Text: "Put those people into a group and name the group.", Operation: "changeGroupMembers"}}}
+		}
+		regions = append(regions, r)
+	}
+	var lims []Rule
+	for _, r := range rules {
+		if r.Effect == RuleLimit || r.Effect == RuleCheck {
+			lims = append(lims, r)
+		}
+	}
+	if len(lims) > 4 {
+		return nil, &RuleRefusal{Code: "rule-too-many", Msg: "Too many limits for one path",
+			Detail: pathWords(t) + " has more than 4 limit and check rules.", Next: []RuleStep{{Text: "Join limits that hold for the same visitors.", Operation: "setReachRules"}}}
+	}
+	var out []WebRoute
+	for _, g := range regions {
+		if empty(g.set) {
+			continue
+		}
+		for mask := 0; mask < 1<<len(lims); mask++ {
+			set := g.set
+			route := WebRoute{Path: t, SignIn: g.signIn, Groups: g.groups, People: g.people}
+			for i, l := range lims {
+				if mask&(1<<i) != 0 {
+					set = and(set, l.inSet(env, false))
+					if l.Effect == RuleLimit {
+						route.Limits = append(route.Limits, l.Name)
+					} else {
+						route.Check = true
+					}
+				} else {
+					set = minus(set, l.inSet(env, false))
+				}
+			}
+			if empty(set) {
+				continue
+			}
+			if !set.Equal(everyone) {
+				route.Sources = set.Prefixes()
+			}
+			out = append(out, route)
+		}
+	}
+	// The rest of the path is refused, but the cell's own, which pass.
+	return append(out, WebRoute{Path: t, Sources: minus(everyone, setOf(CellRanges...)).Prefixes(), Refuse: true}), nil
+}
+
+// PortSources are who reach the app's port under its rules (E-545):
+// sources (all: everyone), and whether the mesh's devices do.
+func (s *AppSpec) PortSources(env *RuleEnv, port string) (sources []netip.Prefix, all, mesh bool) {
+	rules := s.inRules("", port)
+	if len(rules) == 0 {
+		return nil, true, true
+	}
+	set := everyone
+	if list := allowList(rules); len(list) > 0 {
+		var ss []*netipx.IPSet
+		for _, r := range list {
+			if len(r.When) == 0 {
+				ss = append(ss, minus(everyone, r.exceptSet(env, true)))
+			}
+			for _, m := range r.When {
+				ss = append(ss, minus(m.whereSet(env, true), r.exceptSet(env, true)))
+			}
+		}
+		set = or(ss...)
+	}
+	for _, r := range rules {
+		if r.Effect == RuleDeny {
+			set = minus(set, r.inSet(env, true))
+		}
+	}
+	mesh = s.EvalIn(env, Visitor{Mesh: true}, "", port).Allow
+	if set.Equal(everyone) {
+		return nil, true, mesh
+	}
+	return set.Prefixes(), false, mesh
+}
+
+// SourceRules tells whether a rule limits who reaches one of the app's
+// ports by address: the port must then see each visitor's own address.
+func (s *AppSpec) SourceRules() bool {
+	return slices.ContainsFunc(s.Rules, func(r Rule) bool {
+		return r.dir() == RuleIn && r.Port != "" && r.Effect != RuleLimit && r.Effect != RuleCheck
+	})
+}
+
+// OutAllow is where an app connects under its rules: Prefixes on Ports
+// (nil: every port and protocol, ping too).
+// +kubebuilder:object:generate=false
+type OutAllow struct {
+	Prefixes []netip.Prefix
+	Ports    []RulePort
+}
+
+// OutPlan is what the app's rules make of where it connects (E-545).
+// +kubebuilder:object:generate=false
+type OutPlan struct {
+	// Replace: its allow rules replace what it needs on the internet and
+	// in the company network; Allows are then all it reaches there.
+	Replace bool
+	Allows  []OutAllow
+	// Denies come off every destination outside the cell.
+	Denies []OutAllow
+	// Apps: it reaches the cell's other apps at their addresses.
+	Apps bool
+}
+
+// OutPlan is nil for an app without rules on where it connects.
+func (s *AppSpec) OutPlan(env *RuleEnv) *OutPlan {
+	rules := s.outRules()
+	if len(rules) == 0 {
+		return nil
+	}
+	p := &OutPlan{Apps: s.Owner == "" && s.CopyOf == nil}
+	for _, r := range rules {
+		if r.Effect == RuleAllow {
+			p.Replace, p.Apps = true, false
+			break
+		}
+	}
+	for _, r := range rules {
+		when := r.When
+		if len(when) == 0 {
+			when = []Match{{}}
+		}
+		var except []*netipx.IPSet
+		for _, m := range r.Except {
+			except = append(except, m.toSet(env))
+		}
+		for _, m := range when {
+			a := OutAllow{Prefixes: minus(m.toSet(env), or(except...)).Prefixes(), Ports: m.Ports}
+			switch r.Effect {
+			case RuleAllow:
+				p.Apps = p.Apps || m.Apps
+				p.Allows = append(p.Allows, a)
+			case RuleDeny:
+				if m.Apps {
+					p.Apps = false
+				}
+				p.Denies = append(p.Denies, a)
+			}
+		}
+	}
+	return p
+}
+
+func portKey(p RulePort) RulePort {
+	p.Protocol = cmp.Or(p.Protocol, corev1.ProtocolTCP)
+	return p
+}
+
+// Subtract takes denies off allows: per port, what a deny on that port
+// (or every port) holds comes off. A deny on some ports of an allow on
+// every port cannot be held by a network rule, which names ports but no
+// "every port but": its addresses lose every port, and split says so.
+func Subtract(allows, denies []OutAllow) (out []OutAllow, split bool) {
+	for _, a := range allows {
+		set := setOf(a.Prefixes...)
+		if a.Ports == nil {
+			for _, d := range denies {
+				ds := setOf(d.Prefixes...)
+				if d.Ports != nil && set.Overlaps(ds) {
+					split = true
+				}
+				set = minus(set, ds)
+			}
+			if !empty(set) {
+				out = append(out, OutAllow{Prefixes: set.Prefixes()})
+			}
+			continue
+		}
+		for _, port := range a.Ports {
+			s := set
+			for _, d := range denies {
+				if d.Ports == nil || slices.Contains(mapPorts(d.Ports), portKey(port)) {
+					s = minus(s, setOf(d.Prefixes...))
+				}
+			}
+			if empty(s) {
+				continue
+			}
+			// Ports with the same addresses share one entry.
+			ps := s.Prefixes()
+			if i := slices.IndexFunc(out, func(o OutAllow) bool { return o.Ports != nil && slices.Equal(o.Prefixes, ps) }); i >= 0 {
+				out[i].Ports = append(out[i].Ports, portKey(port))
+			} else {
+				out = append(out, OutAllow{Prefixes: ps, Ports: []RulePort{portKey(port)}})
+			}
+		}
+	}
+	return out, split
+}
+
+func mapPorts(ps []RulePort) []RulePort {
+	out := make([]RulePort, len(ps))
+	for i, p := range ps {
+		out[i] = portKey(p)
+	}
+	return out
+}
+
+// needsAllows are where the app's needs let it connect outside the cell,
+// as its network rules open them; names of office devices are left out
+// (their addresses are only known as it runs).
+func (s *AppSpec) needsAllows(env *RuleEnv) []OutAllow {
+	public := PublicSet(env.Net).Prefixes()
+	var out []OutAllow
+	if s.Internet() {
+		out = append(out, OutAllow{Prefixes: public, Ports: []RulePort{{Port: 80}, {Port: 443}}})
+	}
+	for _, o := range s.Needs.Outbound {
+		switch {
+		case o.Address == "" && o.Port == 0:
+			out = append(out, OutAllow{Prefixes: public})
+		case o.Address == "":
+			out = append(out, OutAllow{Prefixes: public, Ports: []RulePort{{Port: o.Port, Protocol: o.Protocol}}})
+		case !o.IsName():
+			if p, why := o.Office(env.Net); why == "" {
+				a := OutAllow{Prefixes: minus(setOf(p), cellOwn(env)).Prefixes()}
+				if o.Port != 0 {
+					a.Ports = []RulePort{{Port: o.Port, Protocol: o.Protocol}}
+				}
+				out = append(out, a)
+			}
+		}
+	}
+	return out
+}
+
+// RulesSignIn tells whether a rule puts the cell's sign-in in front of
+// some visitors of the app's web address: its login proxy then runs.
+func (s *AppSpec) RulesSignIn() bool {
+	return slices.ContainsFunc(s.Rules, func(r Rule) bool {
+		return r.dir() == RuleIn && r.Port == "" && (r.Effect == RuleSignIn || r.allows() && slices.ContainsFunc(r.When, Match.identity))
+	})
+}
+
+// RulesCheck tells whether a rule puts the visitor check in front of some
+// visitors: the check then runs.
+func (s *AppSpec) RulesCheck() bool {
+	return slices.ContainsFunc(s.Rules, func(r Rule) bool { return r.dir() == RuleIn && r.Effect == RuleCheck })
+}
+
+// LimitOf is a limit rule's limit as a route limit at path.
+func (r Rule) LimitOf(path string) RouteLimit {
+	l := RouteLimit{Path: path}
+	if r.Limit != nil {
+		l.PerMinute, l.PerDay, l.MaxBody = r.Limit.PerMinute, r.Limit.PerDay, r.Limit.MaxBody
+	}
+	return l
+}
+
+// RuleNamed is the app's rule of that name.
+func (s *AppSpec) RuleNamed(name string) (Rule, bool) {
+	i := slices.IndexFunc(s.Rules, func(r Rule) bool { return r.Name == name })
+	if i < 0 {
+		return Rule{}, false
+	}
+	return s.Rules[i], true
+}
+
+// Except is ps without x.
+func Except(ps []netip.Prefix, x netip.Prefix) []netip.Prefix {
+	return minus(setOf(ps...), setOf(x)).Prefixes()
+}
+
+// ByWhere tells whether an app with no login of its own lets people open
+// its web address by where they are alone (E-542, E-545): its reach is the
+// company network, or the allow rules of the whole app let some in by
+// address without anyone signing in, and none lets in everyone so. The
+// platform reaches apps from inside the cell, so a call through it would
+// pass that gate from anywhere.
+func (s *AppSpec) ByWhere() bool {
+	if s.Access.Auth.Mode != "none" && s.Access.Auth.Mode != "proxy" {
+		return false
+	}
+	var list []Rule
+	for _, r := range allowList(s.inRules("/", "")) {
+		if r.Path == "" {
+			list = append(list, r)
+		}
+	}
+	if len(list) == 0 {
+		return s.Open() && s.Reach() == AppReachNetwork
+	}
+	where := false
+	for _, r := range list {
+		if r.Effect == RuleSignIn {
+			continue
+		}
+		when := r.When
+		if len(when) == 0 {
+			when = []Match{{}}
+		}
+		for _, m := range when {
+			switch {
+			case m.identity():
+			case !m.where() && len(r.Except) == 0:
+				return false
+			default:
+				where = true
+			}
+		}
+	}
+	return where
+}

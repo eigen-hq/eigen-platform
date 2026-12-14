@@ -1418,6 +1418,295 @@ spec:
                 required:
                 - scim
                 type: object
+              rules:
+                description: |-
+                  Rules say who reaches the app and where it connects, beyond its reach
+                  and what it needs (E-545): a deny wins, the allow rules of the most
+                  specific target are its whole list, the rest is as before. Set with
+                  setReachRules, which checks them before anything is recorded.
+                items:
+                  description: Rule is one reach rule of an app (E-545).
+                  properties:
+                    direction:
+                      description: 'Direction: in, who reaches the app (default);
+                        out, where it connects.'
+                      enum:
+                      - in
+                      - out
+                      type: string
+                    effect:
+                      description: |-
+                        Effect: allow, deny, signIn (allow, after the cell's sign-in), limit
+                        (what one visitor may ask, E-541) or check (the visitor check, E-541).
+                        Outward only allow and deny.
+                      enum:
+                      - allow
+                      - deny
+                      - signIn
+                      - limit
+                      - check
+                      type: string
+                    except:
+                      description: 'Except: never for one who matches any of these.'
+                      items:
+                        description: |-
+                          Match holds when every condition it names holds; a list holds when any
+                          of its entries does (E-545). In: signedIn, groups, people, network, mesh,
+                          places, addresses, countries. Out: internet, places, addresses, apps,
+                          names, ports.
+                        properties:
+                          addresses:
+                            description: 'Addresses: from or to one of these addresses
+                              or ranges, IPv4 or IPv6.'
+                            items:
+                              maxLength: 43
+                              type: string
+                            maxItems: 32
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          apps:
+                            description: 'Apps: the cell''s other apps, through their
+                              addresses (out).'
+                            type: boolean
+                          countries:
+                            description: 'Countries (ISO 3166 codes): refused until
+                              the cell can tell them.'
+                            items:
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          groups:
+                            description: |-
+                              Groups: signed in and in one of these groups (a department's teams
+                              count).
+                            items:
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          internet:
+                            description: 'Internet: any address on the internet (out).'
+                            type: boolean
+                          mesh:
+                            description: 'Mesh: a device in the cell''s mesh.'
+                            type: boolean
+                          names:
+                            description: 'Names: servers by name (out): refused until
+                              the cell can hold them.'
+                            items:
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          network:
+                            description: 'Network: from the company''s network, as
+                              reach network has it.'
+                            type: boolean
+                          people:
+                            description: 'People: signed in as one of these usernames.'
+                            items:
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          places:
+                            description: 'Places: from or to one of the cell''s places
+                              (setPlace).'
+                            items:
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          ports:
+                            description: 'Ports (out): on one of these ports. Empty:
+                              every port and protocol.'
+                            items:
+                              description: RulePort is a port an app connects to (E-545).
+                              properties:
+                                port:
+                                  format: int32
+                                  maximum: 65535
+                                  minimum: 1
+                                  type: integer
+                                protocol:
+                                  description: Protocol defines network protocols
+                                    supported for things like container ports.
+                                  enum:
+                                  - TCP
+                                  - UDP
+                                  type: string
+                              required:
+                              - port
+                              type: object
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          signedIn:
+                            description: 'SignedIn: signed in to the cell.'
+                            type: boolean
+                        type: object
+                      maxItems: 16
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    limit:
+                      description: Limit is what one visitor may ask, for effect limit.
+                      properties:
+                        maxBody:
+                          anyOf:
+                          - type: integer
+                          - type: string
+                          pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                          x-kubernetes-int-or-string: true
+                        perDay:
+                          format: int32
+                          maximum: 10000000
+                          minimum: 1
+                          type: integer
+                        perMinute:
+                          format: int32
+                          maximum: 100000
+                          minimum: 1
+                          type: integer
+                      type: object
+                    name:
+                      description: |-
+                        Name says what the rule is for, in words, such as "offices only";
+                        answers name the rule that decided by it.
+                      maxLength: 80
+                      minLength: 1
+                      type: string
+                    path:
+                      description: |-
+                        Path (in, web) starts with /: the rule holds for every path that
+                        begins with it, as the ingress matches. Empty: the whole app.
+                      maxLength: 200
+                      pattern: ^/[A-Za-z0-9._~%/-]*$
+                      type: string
+                    port:
+                      description: 'Port (in) names one of access.ports: the rule
+                        holds for it alone.'
+                      maxLength: 15
+                      type: string
+                    when:
+                      description: |-
+                        When: the rule holds for whoever (in) or wherever (out) matches any
+                        of these. Empty: everyone, everywhere (out: the internet).
+                      items:
+                        description: |-
+                          Match holds when every condition it names holds; a list holds when any
+                          of its entries does (E-545). In: signedIn, groups, people, network, mesh,
+                          places, addresses, countries. Out: internet, places, addresses, apps,
+                          names, ports.
+                        properties:
+                          addresses:
+                            description: 'Addresses: from or to one of these addresses
+                              or ranges, IPv4 or IPv6.'
+                            items:
+                              maxLength: 43
+                              type: string
+                            maxItems: 32
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          apps:
+                            description: 'Apps: the cell''s other apps, through their
+                              addresses (out).'
+                            type: boolean
+                          countries:
+                            description: 'Countries (ISO 3166 codes): refused until
+                              the cell can tell them.'
+                            items:
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          groups:
+                            description: |-
+                              Groups: signed in and in one of these groups (a department's teams
+                              count).
+                            items:
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          internet:
+                            description: 'Internet: any address on the internet (out).'
+                            type: boolean
+                          mesh:
+                            description: 'Mesh: a device in the cell''s mesh.'
+                            type: boolean
+                          names:
+                            description: 'Names: servers by name (out): refused until
+                              the cell can hold them.'
+                            items:
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          network:
+                            description: 'Network: from the company''s network, as
+                              reach network has it.'
+                            type: boolean
+                          people:
+                            description: 'People: signed in as one of these usernames.'
+                            items:
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          places:
+                            description: 'Places: from or to one of the cell''s places
+                              (setPlace).'
+                            items:
+                              type: string
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          ports:
+                            description: 'Ports (out): on one of these ports. Empty:
+                              every port and protocol.'
+                            items:
+                              description: RulePort is a port an app connects to (E-545).
+                              properties:
+                                port:
+                                  format: int32
+                                  maximum: 65535
+                                  minimum: 1
+                                  type: integer
+                                protocol:
+                                  description: Protocol defines network protocols
+                                    supported for things like container ports.
+                                  enum:
+                                  - TCP
+                                  - UDP
+                                  type: string
+                              required:
+                              - port
+                              type: object
+                            maxItems: 16
+                            type: array
+                            x-kubernetes-list-type: atomic
+                          signedIn:
+                            description: 'SignedIn: signed in to the cell.'
+                            type: boolean
+                        type: object
+                      maxItems: 16
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    why:
+                      description: Why is what the rule is for, in the words of whoever
+                        set it.
+                      maxLength: 200
+                      type: string
+                  required:
+                  - effect
+                  - name
+                  type: object
+                maxItems: 32
+                type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
               safeConfig:
                 description: |-
                   SafeConfig names the settings an agent may change without a person

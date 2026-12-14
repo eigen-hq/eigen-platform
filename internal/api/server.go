@@ -58,12 +58,13 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
 		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true,
-		"GET /v0/protection": true, "GET /v0/protection/bans": true, "GET /v0/mail/senders": true},
+		"GET /v0/protection": true, "GET /v0/protection/bans": true, "GET /v0/mail/senders": true,
+		"GET /v0/apps/{name}/rules": true, "POST /v0/apps/{name}/rules/check": true, "GET /v0/places": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	// So is its plan (E-531); its reads of people and groups are open to it.
 	RoleAgent: {"POST /v0/plans": true, "GET /v0/users": true, "GET /v0/groups": true, "POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/dns/zones/{zone}": true, "POST /v0/dns/records": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true,
-		"PUT /v0/protection": true, "PUT /v0/mail/sender-limits": true},
+		"PUT /v0/protection": true, "PUT /v0/mail/sender-limits": true, "PUT /v0/places/{place}": true},
 }
 
 // Caller is the authenticated user of a request.
@@ -474,6 +475,12 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/apps/{name}/access", RoleAdmin, s.setAccess},
 		{"DELETE", "/v0/apps/{name}/command-rules/{n}", RoleAdmin, s.takeBackCommandRule},
 		{"PUT", "/v0/apps/{name}/reach", RoleAgent, s.setReach},
+		{"GET", "/v0/apps/{name}/rules", RoleAgent, s.getReachRules},
+		{"PUT", "/v0/apps/{name}/rules", RoleAgent, s.setReachRules},
+		{"POST", "/v0/apps/{name}/rules/check", RoleAgent, s.checkReach},
+		{"GET", "/v0/places", RoleAgent, s.listPlaces},
+		{"PUT", "/v0/places/{place}", RoleAdmin, s.setPlace},
+		{"DELETE", "/v0/places/{place}", RoleAdmin, s.removePlace},
 		{"PUT", "/v0/apps/{name}/limits", RoleAgent, s.setRouteLimits},
 		{"PUT", "/v0/apps/{name}/bandwidth", RoleAgent, s.setAppBandwidth},
 		{"PUT", "/v0/apps/{name}/under-attack", RoleAgent, s.setUnderAttack},

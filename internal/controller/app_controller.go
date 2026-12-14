@@ -59,6 +59,7 @@ var (
 	gvkOCIRepo      = schema.GroupVersionKind{Group: "source.toolkit.fluxcd.io", Version: "v1", Kind: "OCIRepository"}
 	gvkMiddleware   = schema.GroupVersionKind{Group: "traefik.io", Version: "v1alpha1", Kind: "Middleware"}
 	gvkRouteTCP     = schema.GroupVersionKind{Group: "traefik.io", Version: "v1alpha1", Kind: "IngressRouteTCP"}
+	gvkRoute        = schema.GroupVersionKind{Group: "traefik.io", Version: "v1alpha1", Kind: "IngressRoute"}
 )
 
 // Identity manages login clients; implemented by *keycloak.Client.
@@ -78,6 +79,11 @@ type AppReconciler struct {
 	// is a person's (E-341). Nil: not checked.
 	People interface {
 		ListUsers(ctx context.Context) ([]keycloak.User, error)
+	}
+	// Teams tells each group's department, so a reach rule that names a
+	// department lets its teams in (E-545). Nil: groups as named.
+	Teams interface {
+		GroupParents(ctx context.Context) (map[string]string, error)
 	}
 	// Reader reads past the cache; nil means the client.
 	Reader client.Reader
@@ -179,6 +185,10 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// named before and after.
 		Watches(&corev1.ConfigMap{}, underAttackApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.UnderAttackConfig
+		}))).
+		// A place an app's reach rules name changed (E-545).
+		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.PlacesConfig
 		}))).
 		// The cell's bandwidth for apps, or the host's ceiling, changed (E-541).
 		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {

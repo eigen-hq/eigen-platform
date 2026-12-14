@@ -75,6 +75,25 @@ func (c *Client) groups(ctx context.Context) ([]kgroup, error) {
 	return all, walk(top)
 }
 
+// GroupParents maps each group's name to its parent's (a team's
+// department), empty for a group at the top: who counts as a department's
+// member without its members (E-545).
+func (c *Client) GroupParents(ctx context.Context) (map[string]string, error) {
+	all, err := c.groups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	for _, g := range all {
+		names[g.ID] = g.Name
+	}
+	out := map[string]string{}
+	for _, g := range all {
+		out[g.Name] = names[g.ParentID]
+	}
+	return out, nil
+}
+
 // members are a group's direct members, hidden accounts left out.
 func (c *Client) members(ctx context.Context, groupID string) ([]kuser, error) {
 	var us []kuser

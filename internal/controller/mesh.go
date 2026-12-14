@@ -134,7 +134,7 @@ func meshRules(addresses []string, open []corev1.Service, routed []meshPort) (st
 	}
 	ports := map[string][]int32{}
 	for _, svc := range open {
-		if !slices.Contains(svc.Spec.ExternalIPs, addresses[0]) {
+		if !slices.Contains(svc.Spec.ExternalIPs, addresses[0]) || svc.Annotations[meshAnnotation] == "false" {
 			continue
 		}
 		for _, sp := range svc.Spec.Ports {

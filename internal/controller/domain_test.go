@@ -463,7 +463,7 @@ func TestPortDualStack(t *testing.T) {
 		addresses []string
 		dual      bool
 	}{{[]string{"10.0.0.5", "2001:db8::5"}, true}, {[]string{"10.0.0.5"}, false}} {
-		svc := portObjects(app, p, c.addresses, map[string]string{"app": "media"})[0].(*corev1.Service)
+		svc := portObjects(app, p, c.addresses, map[string]string{"app": "media"}, nil)[0].(*corev1.Service)
 		if !slices.Equal(svc.Spec.ExternalIPs, c.addresses) || (svc.Spec.IPFamilyPolicy != nil) != c.dual {
 			t.Errorf("%v: %v %v", c.addresses, svc.Spec.ExternalIPs, svc.Spec.IPFamilyPolicy)
 		}

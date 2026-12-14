@@ -75,3 +75,5 @@ The tags under **Who can open it** show the rule:
 - Open: anyone with the link, as for a public page or a form. Who may do what inside an app with its own user list is that app's setting.
 - Open ports and extra names skip the cell's sign-in, because they are for devices and programs that cannot sign in through a browser, so an admin approves each one (Guide: Open a port for an app). An app behind the cell's sign-in cannot have an extra name.
 - Sign-in rules, the second factor and app passwords: Guide: How people sign in.
+
+For more than these choices, such as only your offices, a path open to anyone, or a partner's server on one port, see Guide: Say who reaches an app and where it connects.

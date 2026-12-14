@@ -266,7 +266,9 @@ func (r *AppReconciler) dropEdge(ctx context.Context, app *cellv1.App, published
 	}
 	mw := &unstructured.UnstructuredList{}
 	mw.SetGroupVersionKind(gvkMiddleware.GroupVersion().WithKind(gvkMiddleware.Kind + "List"))
-	for _, list := range append(slices.Clone(edgeKinds), mw) {
+	routes := &unstructured.UnstructuredList{}
+	routes.SetGroupVersionKind(gvkRoute.GroupVersion().WithKind(gvkRoute.Kind + "List"))
+	for _, list := range append(slices.Clone(edgeKinds), mw, routes) {
 		if err := r.List(ctx, list, client.InNamespace(ns), client.MatchingLabels{edgeLabel: "true"}); err != nil {
 			return err
 		}

@@ -393,7 +393,7 @@ func TestPortFollowsService(t *testing.T) {
 	media := cellv1.Port{Name: "media", Port: 17888, Protocol: corev1.ProtocolUDP}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "follow"}, Spec: cellv1.AppSpec{
 		Access: cellv1.Access{Service: "old", Auth: cellv1.Auth{Mode: "none"}, Ports: []cellv1.Port{media}}}}
-	objs := append(portObjects(app, media, []string{"10.0.0.5"}, map[string]string{"app": "old"}), &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-follow"}})
+	objs := append(portObjects(app, media, []string{"10.0.0.5"}, map[string]string{"app": "old"}, nil), &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-follow"}})
 	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), objs...)}
 	open := func() error {
 		t.Helper()
@@ -417,7 +417,7 @@ func TestPortServiceStable(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "moving"}, Spec: cellv1.AppSpec{Version: "1.0", Access: cellv1.Access{
 		Ports: []cellv1.Port{{Name: "media", Port: 17889, Protocol: corev1.ProtocolUDP, Service: "media-{{ .app.version }}"}}}}}
 	r := &AppReconciler{Client: fakeClient(k8s.Scheme())}
-	if err := r.ensurePorts(context.Background(), app, cell.Config{}, "moving"); err != nil {
+	if err := r.ensurePorts(context.Background(), app, cell.Config{}, "moving", nil); err != nil {
 		t.Fatal(err)
 	}
 	if st := app.Status.Ports[0]; st.State != cellv1.PortBlocked || !strings.Contains(st.Message, "app's name") {
@@ -434,7 +434,7 @@ func TestPortOffHostListeners(t *testing.T) {
 	r := &AppReconciler{Client: fakeClient(k8s.Scheme())}
 	state := func() cellv1.PortStatus {
 		t.Helper()
-		if err := r.ensurePorts(ctx, app, cell.Config{Address: "10.0.0.5"}, "web"); err != nil {
+		if err := r.ensurePorts(ctx, app, cell.Config{Address: "10.0.0.5"}, "web", nil); err != nil {
 			t.Fatal(err)
 		}
 		return app.Status.Ports[0]
@@ -462,7 +462,7 @@ func TestPortOffHostListeners(t *testing.T) {
 
 	// A port open before the machine took it closes before the app's
 	// workload has to be ready: a stalled change does not keep it open.
-	for _, o := range append(portObjects(app, app.Spec.Access.Ports[0], []string{"10.0.0.5"}, map[string]string{"app": "host"}),
+	for _, o := range append(portObjects(app, app.Spec.Access.Ports[0], []string{"10.0.0.5"}, map[string]string{"app": "host"}, nil),
 		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-host"}}) {
 		if err := r.Create(ctx, o); err != nil {
 			t.Fatal(err)
