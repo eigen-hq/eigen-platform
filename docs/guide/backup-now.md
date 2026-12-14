@@ -11,7 +11,7 @@ Take a backup by hand before something risky: a big update, a move to another ma
 
 ## Back up now
 
-1. Open Backups, `https://console.{{domain}}/backups`, and press **Back up now**.
+1. Open Backups, `https://console.{{domain}}/backups`, press **Every backup and setting** under **Copies**, and press **Back up now** next to **By app**.
 2. Untick the apps you do not need. All of them are ticked at first.
 3. Start it. The apps keep running while they are copied.
 
@@ -21,7 +21,7 @@ Tip: on an app's own page, **Back up now** backs up only that app.
 
 ## Keep a backup
 
-1. Under **History** on Backups, find the backup, for example the one from just before a risky update.
+1. Under **History** in **Every backup and setting** on Backups, find the backup, for example the one from just before a risky update.
 2. Press **Keep**.
 
 Result: it shows under **Kept beyond the retention** with the tag **Kept**, and the cell does not delete it. When you no longer need it, press **Release**, and it is deleted with the app's next backups once it is older than the retention.

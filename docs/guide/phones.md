@@ -11,7 +11,7 @@ Most apps open in the browser. Some also have apps for phones and computers, suc
 
 ## Find what people need
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and find **On people's devices**. It appears when the app has apps for devices.
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and under **Who uses it** press **Open** next to **On people's devices**. It appears when the app has apps for devices.
 2. Look at the list: each vendor app by name, the devices it is for, the site its link leads to, and a **Get it** button.
 3. Copy the address under "Asked for the server's address, they type". It is the app's address in the cell, `<name>.{{domain}}`, or its own domain if you gave it one.
 
@@ -36,7 +36,7 @@ Result: the app on their device works with the app in the cell.
 ## If it does not work
 
 - The phone app cannot reach the server: the address has a typo, `https://` is missing, or the phone is not online.
-- The sign-in is turned away: the person is not in a group that may open the app. Add them to one on Organization; it applies at their next sign-in.
+- The sign-in is turned away: the person is not in a group that may open the app. Add them to one on Access; it applies at their next sign-in.
 - The app moved to a domain of its own: give people the new address (Guide: Put an app on your own domains).
 - No download shows: the vendor has no official app, or the cell has not found one. Ask in the ask box on the app's page, for example "how do I get this on my phone?".
 

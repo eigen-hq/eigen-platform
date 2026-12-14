@@ -4,38 +4,36 @@ summary: "Decide whether everyone needs a second factor and how long passwords m
 area: People and sign-in
 order: 5
 icon: shield
-page: /organization
+page: /access
 ---
 
-Two rules count for everyone's sign-in: whether a second factor is required, and how long a password must be. The **Security** list shows who does not meet them yet. What a second factor is: Guide: How people sign in.
+Two rules count for everyone's sign-in: whether a second factor is required, and how long a password must be. Team's **Stands out** shows who does not meet them yet. What a second factor is: Guide: How people sign in.
 
 Before you start: you need an admin role. Auditors can read the rules and the list.
 
 ## Change the rules
 
-1. Open Organization, `https://console.{{domain}}/organization`.
-2. Under **Security**, press **Sign-in rules**.
-3. Turn **Everyone needs a second factor** on or off. It is on from the start.
-4. Set the **Password length**, from 8 to 128 characters. It is 12 from the start.
-5. Press **Save**.
+1. Open Access, `https://console.{{domain}}/access`, and go to **Signing in**.
+2. Next to **Second factor**, pick **Required** or **Recommended**. It is required from the start. The choice applies at once.
+3. Next to **New passwords**, set the length with the minus and plus buttons, from 8 to 128 characters. It is 12 from the start. Press **Save**.
 
-Result: the page confirms what changed.
+Result: the section confirms what changed.
 
 ## What the rules do
 
-- **Everyone needs a second factor**, on: whoever has no second factor sets one up at their next sign-in, before they get in. Until then, whoever has their password could set it up instead of them, so ask them to sign in soon.
-- Off: a second factor is up to each person. Whoever has one still uses it, and the **Security** list marks those who sign in with a password alone.
-- **Password length** counts for every new password: invites, first passwords and changes. Passwords already set stay. A password may not equal the username.
+- **Required**: whoever has no second factor sets one up at their next sign-in, before they get in. Until then, whoever has their password could set it up instead of them, so ask them to sign in soon. The row names who has none yet.
+- **Recommended**: a second factor is up to each person. Whoever has one still uses it, and **Stands out** on Team marks those who sign in with a password alone.
+- The password length counts for every new password: invites, first passwords and changes. Passwords already set stay. A password may not equal the username.
 
-## Read the Security list
+## Read who stands out
 
-At the top of Organization, **Security** shows, from the cell's own data:
+On Team, `https://console.{{domain}}/team`, **Stands out** shows, from the cell's own data:
 
-- how many accounts can change everything: the admins. Keep this short.
 - who signs in with a password alone, or has not yet set up the second factor that is required.
 - accounts nobody signed in as for 90 days. Lock or remove the ones nobody needs (Guide: Remove a person, or bring them back).
+- who has not signed in yet, and who is locked.
 
-Each name is a button that opens the person.
+Each line opens the person. How many accounts can change everything, the admins, is under **Console roles** on Access. Keep it short.
 
 ## Good to know
 

@@ -4,7 +4,7 @@ summary: "What an admin, a manager, an auditor, a viewer and a person without a 
 area: How it works
 order: 2
 icon: shield
-page: /organization
+page: /access
 picture: roles
 ---
 
@@ -14,7 +14,7 @@ Each role is a group: `cell-admins` (admin), `cell-managers` (manager), `cell-au
 
 ## Admin
 
-Runs the cell: people, groups, roles, sign-in rules, apps and the catalog, machines, backups, mail, models and budgets, agents, outside agents and tools, and every decision on a change. Only admins see Agents, the Catalog and Outside agents and tools; with auditors, they see Organization, the Audit log and In and out. Keep the admins few.
+Runs the cell: people, groups, roles, sign-in rules, apps and the catalog, machines, backups, mail, models and budgets, agents, outside agents and tools, and every decision on a change. Only admins see Agents, the Catalog and Outside agents and tools; with auditors, they see Team, Access, the Audit log and In and out. Keep the admins few.
 
 ## Manager
 
@@ -22,7 +22,7 @@ Sees the cell like a viewer and, in Changes, approves or rejects updates, restar
 
 ## Auditor
 
-Reads the cell and the record, and changes nothing: what a viewer sees, plus, under Organization, people, groups, the Security list, the sign-in rules, outside services and support accounts, the Audit log with its export, and In and out: who gets in, and what leaves for AI providers, the internet, backups and mail (Guide: See who gets in and what leaves). Through the API they also read the sign-ins per day (`getSignIns`). Settings such as mail, models and backups' keys stay hidden, and so do agents and what runs inside apps.
+Reads the cell and the record, and changes nothing: what a viewer sees, plus Team and Access: people, groups, who stands out, the sign-in rules, outside services and support accounts, the Audit log with its export, and In and out: who gets in, and what leaves for AI providers, the internet, backups and mail (Guide: See who gets in and what leaves). Through the API they also read the sign-ins per day (`getSignIns`). Settings such as mail, models and backups' keys stay hidden, and so do agents and what runs inside apps.
 
 ## Viewer
 
@@ -30,15 +30,17 @@ Reads the state of the cell: Overview, Apps and their pages, Machines and their 
 
 ## No role
 
-Sees only Knowledge, where people share how-tos, policies and links, and the guide. Uses Your assistant from the account menu and the apps their groups give them. No Overview, Apps or Organization.
+Sees only Knowledge, where people share how-tos, policies and links, and the guide. Uses Your assistant from the account menu and the apps their groups give them. No Overview, Apps, Team or Access.
 
 ## Give someone a role
 
-1. Open Organization, `https://console.{{domain}}/organization`, and under **Groups** open the role group, such as `cell-admins`.
-2. Tick the person, and press **Save members**.
+1. Open Team, `https://console.{{domain}}/team`, and click the person.
+2. Under **Console**, tap the role: Admin, Manager, Auditor, Viewer, or None to take it away.
 3. Ask them to sign in again.
 
-Result: the role works within about 30 seconds; the console's tabs follow at its next load. To take a role away, untick the person. Each change to the admins is mailed to the other admins (Guide: Read the audit log).
+Access shows the same under **Console roles**: each role with who has it, and a click opens its group to tap people in or out.
+
+Result: the role works within about 30 seconds; the console's tabs follow at its next load. Each change to the admins is mailed to the other admins (Guide: Read the audit log).
 
 ## Details
 
@@ -47,8 +49,8 @@ Result: the role works within about 30 seconds; the console's tabs follow at its
 - Below admin, buttons that change things are missing, and a line under the tabs says what you cannot do.
 - What waits for an admin, even on a manager's department: a new app, more access, a port or address an app opens beyond the departments, a replacement of an app's setup, and anything about people, groups, settings, backups or machines. A manager sees the changes they may decide in full.
 - A viewer sees the catalog's names and trends, an app's access settings but not its other settings, and a change without its technical patch. Events from inside apps and containers are for admins.
-- Admins cannot lock, remove or sign out themselves: another admin does it. The Security list on Organization names every account that can change everything.
-- You can also tick a role group when you press **Add a person**. A new admin, an admin removed and a changed admin role are security events.
+- Admins cannot lock, remove or sign out themselves: another admin does it. **Console roles** on Access names every account that can change everything.
+- The console does not let you change your own role: another admin does it. A new admin, an admin removed and a changed admin role are security events.
 - Machine accounts for scripts get the role of their groups (Guide: Add a person). Agent accounts (`cell-agents`) are the platform's own, with a role of their own: do not put people there. A support account has no role of its own; its grant gives it one for a while (Guide: Let outside support in).
 - The message "... is in none of the groups cell-viewers, cell-auditors, cell-managers, cell-admins" means the person has no role and tried a page or call that needs one. "needs role admin, you are manager" means the button is for admins, or the app is open to more than the manager's departments.
 - A role change that does not show: wait half a minute, and sign in again.

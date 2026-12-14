@@ -21,6 +21,7 @@ import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, ori
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
+import { soul } from "./soul.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -509,6 +510,71 @@ function sensed(c: Cell, x: S["Alert"]): S["Alert"] {
 // The outside names an admin marked expected, by app (E-512).
 const expectedHosts: Record<string, string[]> = { nextcloud: ["apps.nextcloud.com"] };
 
+// The edge's bans (E-541): two addresses the detection caught; an admin lifts one in memory.
+const hour = 3600_000;
+let edgeBans: NonNullable<S["Bans"]["bans"]> = [
+  { address: "198.51.100.23", reason: "Tried 40 passwords on files.example.com in a minute", scenario: "crowdsecurity/http-bf", evidence: ["POST /login 401", "POST /login 401"], requests: 40, since: new Date(Date.now() - hour).toISOString(), until: new Date(Date.now() + 3 * hour).toISOString() },
+  { address: "203.0.113.200", reason: "Scanned for admin pages that do not exist", scenario: "crowdsecurity/http-probing", evidence: ["GET /wp-admin 404", "GET /.env 404"], requests: 85, since: new Date(Date.now() - 2 * hour).toISOString(), until: new Date(Date.now() + 2 * hour).toISOString() },
+];
+// People's sign-ins per day over 30 days (E-533), today last.
+function signIns(): S["SignIns"] {
+  const day0 = new Date();
+  day0.setUTCHours(0, 0, 0, 0);
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(day0.getTime() - (29 - i) * 24 * hour);
+    const weekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
+    return { day: d.toISOString(), signIns: weekend ? 2 + (i % 3) : 18 + ((i * 7) % 9), people: weekend ? 1 : 4 + (i % 2), failed: (i * 5) % 4 };
+  });
+  return { since: days[0]!.day, days, today: [{ app: "nextcloud", people: 4 }, { app: "bookstack", people: 2 }, { app: "paperless", people: 1 }] };
+}
+
+// The mail guard (E-541): its limits, one sender held as a spammer, and who
+// sent today against their usual day, by the local part of each address.
+// Release and lock are played.
+const msAgo = (ms: number) => new Date(Date.now() - ms).toISOString();
+const mailGuard: S["MailSenders"] = {
+  hour: 100,
+  day: 500,
+  hold: true,
+  held: [{ address: "mira", at: msAgo(40 * 60_000), by: "cell", why: "Sent 412 mails in 20 minutes, 30 times her usual day, most to addresses that do not exist", evidence: ["412 recipients since 09:12 UTC", "171 bounced: user unknown"], says: "Held: 412 mails wait in the queue." }],
+  own: [{ address: "newsletter", hour: 2000, day: 5000 }],
+  today: [
+    { address: "anna", sent: 23, bounced: 0, usual: 18 },
+    { address: "nextcloud", sent: 14, bounced: 1, usual: 12 },
+    { address: "jonas", sent: 6, bounced: 0, usual: 9 },
+    { address: "cell", sent: 3, bounced: 0, usual: 2 },
+  ],
+};
+const sendersOf = (c: Cell): S["MailSenders"] => {
+  const at = (x: { address?: unknown }) => ({ ...x, address: `${String(x.address)}@${c.mailboxes.domain}` });
+  return { ...mailGuard, held: mailGuard.held?.map(at), own: mailGuard.own?.map(at), today: mailGuard.today?.map(at) };
+};
+
+// The DNS the cell needs (E-538): one zone connected, a record a person
+// decides, one set by hand elsewhere.
+function dnsView(c: Cell): S["DNS"] {
+  const host = c.mail.ownServer?.host ?? "mail.example.com";
+  const domain = c.mail.ownServer?.domain ?? "example.com";
+  return {
+    zones: [{ zone: domain, server: "ns1.example.net:53", keyName: "cell-update", algorithm: "hmac-sha256", connected: msAgo(30 * 86_400_000) }],
+    records: [
+      { type: "A", name: `*.${domain}`, value: "203.0.113.7", for: "every app's address on the cell", zone: domain, state: "set", managed: true },
+      { type: "A", name: host, value: "203.0.113.11", for: "the mail server's name", zone: domain, state: "set", managed: true },
+      { type: "TXT", name: `cell._domainkey.${domain}`, value: "v=DKIM1; k=rsa; p=MIIBIjANBgkq...", for: "proves mail from the domain is yours (DKIM)", zone: domain, state: "set", managed: true },
+      { type: "TXT", name: domain, value: `v=spf1 a:${host} include:_spf.google.com -all`, for: "names the servers that may send for the domain (SPF)", zone: domain, state: dnsDecided ? "set" : "change", ...(dnsDecided ? { managed: true } : { now: ["v=spf1 include:_spf.google.com -all"] }) },
+      { type: "A", name: "files.example.com", value: "203.0.113.7", for: "Nextcloud's own name", zone: domain, state: "set", managed: true },
+      { type: "A", name: "turn.example.com", value: "203.0.113.7", for: "Huddle's own name", zone: domain, state: "add" },
+      { type: "PTR", name: "203.0.113.11", value: host, for: "lets receivers check the mail server's address", state: "hand" },
+    ],
+    setByCell: [
+      { type: "A", name: "files.example.com", was: [], at: msAgo(3 * 86_400_000) },
+      { type: "TXT", name: `cell._domainkey.${domain}`, was: [], at: msAgo(30 * 86_400_000) },
+    ],
+    lastRun: { at: msAgo(4 * 60_000), waiting: dnsDecided ? 0 : 1 },
+  };
+}
+let dnsDecided = false;
+
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   const parts = path.split("/");
   // The API has no route with an empty part or past /v0/<a>/<b>/<d>/<e>/<f>: /v0/context/7/ is none.
@@ -524,6 +590,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     return undefined;
   }
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
+  // Preferences, promises, notes, learning and handovers (E-553 to E-557).
+  const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body);
+  if (manner) return manner.answer;
+  // Taking back a command rule (E-531) is a change of the app, as an update is.
+  if (method === "DELETE" && a === "apps" && d === "command-rules") return answer(c, "PATCH", `/v0/apps/${b}`, query, { patch: { commandRules: { takeBack: Number(e) } }, reason: "took back a command that ran by itself" });
   // Their own apps and starts (E-500): the API checks the owner; the mock's are all theirs.
   const ownersOwn = ["POST deploys/:name/allow", "POST deploys/:name/cancel", "POST deploys/:name/again", "PUT deploys/:name/credentials", "DELETE apps/:name"].includes(key);
   if (role === "none" && !openToAll.includes(key) && !ownersOwn) throw new Refused(403, noRole);
@@ -596,6 +667,27 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     const app = query.get("app") ?? "";
     x.rights = (x.rights ?? []).filter((r) => r.tool !== e || r.app !== app);
     return x;
+  }
+  // A held sender (E-541): released, or the person whose mailbox spammed locked.
+  if (method === "POST" && a === "mail" && b === "senders" && d && (e === "release" || e === "lock") && !f) {
+    if (role !== "admin") throw new Refused(403, "only admins release or lock a sender");
+    const local = d.split("@")[0];
+    const h = mailGuard.held?.find((x) => x.address === local);
+    if (!h) throw new Refused(404, `${d} is not held`, { code: "hold-none" });
+    if (e === "lock") {
+      const u = c.users.find((x) => x.username === local);
+      if (!u) throw new Refused(409, `${d} is no person's mailbox: an app or a program sends as it`, { code: "sender-no-person" });
+      u.active = false;
+    }
+    mailGuard.held = mailGuard.held?.filter((x) => x !== h);
+    return { says: e === "lock" ? `${d} is locked: no sign-in, no mail passwords, and the waiting mail is gone. Mail to it still arrives.` : `${d} sends again: what waited goes out now, and the guard leaves it alone for a day.` };
+  }
+  // Lifting a ban (E-541): the address is in at once.
+  if (method === "DELETE" && a === "protection" && b === "bans" && d) {
+    if (role !== "admin") throw new Refused(403, "only admins lift a ban");
+    if (!edgeBans.some((x) => x.address === d)) throw new Refused(404, `${d} is not banned`, { code: "ban-none" });
+    edgeBans = edgeBans.filter((x) => x.address !== d);
+    return undefined;
   }
   switch (key) {
     case "GET whoami":
@@ -914,6 +1006,81 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       c.backups.unshift(...made);
       return { batch, backups: made, skipped: pick.filter((a) => a.owner || a.copyOf).map((a) => ({ app: a.name, reason: a.owner ? "it is personal: the platform keeps no backups of it (E-189)" : "it is a copy and reads its original's backups (E-318)" })) };
     }
+    // A restore, a restore to a minute (E-534) and a copy from a backup
+    // (E-318): each a change that waits for a person's yes.
+    case "POST apps/:name/restore":
+    case "POST apps/:name/copy":
+    case "POST apps/:name/database/restore": {
+      const a = find(c.apps, b!, "app");
+      const copy = d === "copy";
+      const minute = d === "database" ? String(body.at ?? "") : "";
+      if (d === "database" && !(Date.parse(minute) > Date.now() - 30 * 864e5 && Date.parse(minute) < Date.now()))
+        throw new Refused(409, `${a.title} reaches back to the last 30 days only`, { code: "outside-window", detail: "Pick a minute inside the spans listDatabases names.", next: [], evidence: "/v0/databases" });
+      const pick = d === "database" ? undefined : String(body.backup ?? "") || c.backups.find((x) => x.app === a.name && x.phase === "Completed")?.name;
+      if (pick !== undefined && !c.backups.some((x) => x.name === pick && x.app === a.name && x.phase === "Completed")) throw new Refused(404, `${a.name} has no completed backup ${pick}`);
+      const ch: Cell["changes"][number] = {
+        name: `${a.name}-${copy ? "copy" : "restore"}-${Math.random().toString(36).slice(2, 7)}`,
+        app: copy ? `${a.name}-copy` : a.name,
+        action: copy ? "install" : "restore",
+        ...(pick ? { restores: pick } : {}),
+        ...(minute ? { at: minute.replace(/:\d\d(\.\d+)?Z$/, ":00Z") } : {}),
+        requester: { kind: "Human", name: me.username },
+        reason: String(body.reason || (copy ? "look into a backup" : "bring the data back")),
+        risk: "high",
+        patch: null,
+        approval: { required: true, at: null },
+        phase: "WaitingForApproval",
+        createdAt: now,
+        startedAt: null,
+        finishedAt: null,
+        checks: [],
+        mayDecide: true,
+        checkedFrom: null,
+        rollback: { kind: "none" },
+        platformApi: [],
+      };
+      c.changes.unshift(ch);
+      // The copy shows at once, so Storage's clean up has something to remove.
+      if (copy && pick && !c.apps.some((x) => x.name === ch.app)) c.apps.push({ ...a, name: ch.app, title: `${a.title} (copy)`, copyOf: { app: a.name, backup: pick } });
+      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
+      return ch;
+    }
+    // A restart (E-552's app page): a change that waits for a yes, as the restore does.
+    case "POST apps/:name/restart": {
+      const a = find(c.apps, b!, "app");
+      const ch: Cell["changes"][number] = {
+        ...c.changes[0]!,
+        name: `${a.name}-restart-${Math.random().toString(36).slice(2, 7)}`,
+        app: a.name,
+        action: "restart",
+        requester: { kind: "Human", name: me.username },
+        reason: String(body.reason ?? ""),
+        risk: "low",
+        patch: null,
+        approval: { required: true, at: null },
+        phase: "WaitingForApproval",
+        createdAt: now,
+        startedAt: null,
+        finishedAt: null,
+        task: undefined,
+        mayDecide: true,
+      };
+      c.changes.unshift(ch);
+      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
+      return ch;
+    }
+    // A backup now is no change: it starts at once and ends a little later.
+    case "POST apps/:name/backups": {
+      const a = find(c.apps, b!, "app");
+      const k: Cell["backups"][number] = { name: `${a.name}-now-${Math.random().toString(36).slice(2, 7)}`, app: a.name, phase: "Running", createdAt: now, completedAt: null, reason: String(body.reason ?? "backed up from the console") };
+      c.backups.unshift(k);
+      setTimeout(() => {
+        Object.assign(k, { phase: "Completed", completedAt: new Date().toISOString() });
+        a.lastBackup = { name: k.name, at: k.completedAt! };
+        tell({ type: "MODIFIED", kind: "Backup", name: k.name, app: a.name, phase: k.phase });
+      }, 4000);
+      return k;
+    }
     case "PUT backups/:name/keep":
     case "DELETE backups/:name/keep": {
       const k = find(c.backups, b!, "backup");
@@ -998,6 +1165,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       body.patch = { access: { reach: body.reach } };
     }
     // falls through: the change is recorded as an update
+    case "PUT apps/:name/access":
+      if (key === "PUT apps/:name/access") body.patch = { access: { groups: body.groups } };
+    // falls through
     case "PUT apps/:name/setup":
     case "PATCH apps/:name": {
       const a = find(c.apps, b!, "app");
@@ -1082,6 +1252,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       find(c.nodes, b!, "machine").leaving = undefined;
       return undefined;
     }
+    // A join key for one more machine (E-44): POST nodes/joins.
+    case "POST nodes/:name": {
+      if (b !== "joins") throw new Refused(404, `No route ${method} ${path}.`);
+      return { command: `curl -fsSL https://console.${c.mailboxes.domain}/api/v0/nodes/join.sh | sudo bash`, key: `${Math.random().toString(36).slice(2, 8).padEnd(6, "0")}.${Math.random().toString(36).slice(2, 18).padEnd(16, "0")}`, expiresAt: new Date(Date.now() + 3600_000).toISOString() };
+    }
     case "POST nodes/:name/gone": {
       const n = find(c.nodes, b!, "machine");
       if (n.role === "server" || n.ready) throw new Refused(409, `${b} is not a machine that can be declared gone`);
@@ -1131,8 +1306,116 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.users.map((u) => (ownedBy(c, u.username).length ? { ...u, ownApps: ownedBy(c, u.username) } : u));
     case "GET groups":
       return c.groups;
+    // People and groups as Team and Access change them (E-552); members live on both sides.
+    case "POST users": {
+      const r = body as S["UserRequest"];
+      if (!/^[a-z0-9][a-z0-9._-]{1,62}$/.test(r.username ?? "")) throw new Refused(400, "username: small letters, digits and . _ -, 2 to 63 characters");
+      if (c.users.some((u) => u.username === r.username)) throw new Refused(409, `${r.username} is taken`);
+      const u: S["User"] = { username: r.username, name: r.name, ...(r.email ? { email: r.email } : {}), groups: r.groups ?? [], active: true, ...(r.machine ? { machine: true } : {}) };
+      c.users.push(u);
+      for (const g of c.groups) if (u.groups.includes(g.name)) g.members.push(u.username);
+      return u;
+    }
+    case "PATCH users/:name": {
+      const u = c.users.find((x) => x.username === b);
+      if (!u) throw new Refused(404, `no person "${b}"`);
+      if (typeof body.name === "string") u.name = body.name;
+      if (typeof body.email === "string") u.email = body.email || undefined;
+      return u;
+    }
+    case "POST users/:name/invite": {
+      const u = c.users.find((x) => x.username === b);
+      if (!u) throw new Refused(404, `no person "${b}"`);
+      if (!u.active) throw new Refused(409, `${b} is locked: unlock them first`);
+      return u.email ? { mailed: true, expires: new Date(Date.now() + 7 * 864e5).toISOString() } : { mailed: false, link: `https://console.${c.mailboxes.domain}`, password: "mock-" + crypto.randomUUID().slice(0, 8) };
+    }
+    case "POST users/:name/tokens":
+      return { token: "mock-" + crypto.randomUUID().replaceAll("-", "") };
+    case "DELETE users/:name/sessions":
+      if (b === me.username) throw new Refused(400, "not on yourself");
+      return { ended: 2 };
+    case "DELETE users/:name/authenticators": {
+      if (b === me.username) throw new Refused(400, "not on yourself");
+      const had = !c.security.noSecondFactor.includes(b!);
+      if (had) c.security.noSecondFactor.push(b!);
+      return { removed: had ? 1 : 0 };
+    }
+    case "POST groups": {
+      const r = body as S["GroupRequest"];
+      if (!/^[a-z0-9][a-z0-9._-]{1,62}$/.test(r.name ?? "")) throw new Refused(400, "name: small letters, digits and . _ -");
+      if (c.groups.some((g) => g.name === r.name)) throw new Refused(409, `${r.name} is taken`);
+      const g: S["Group"] = { name: r.name, members: [], kind: r.kind ?? "group", ...(r.kind === "team" && r.parent ? { parent: r.parent } : {}) };
+      c.groups.push(g);
+      return g;
+    }
+    case "PATCH groups/:name": {
+      const g = find(c.groups, b!, "group");
+      if (g.name.startsWith("cell-")) throw new Refused(403, "the console roles neither nest nor hold groups");
+      const kind = body.kind as S["GroupKind"];
+      if (kind !== "department" && c.groups.some((x) => x.parent === g.name)) throw new Refused(409, `${g.name} has teams: it stays a department until they move`);
+      g.kind = kind;
+      if (kind === "team") g.parent = String(body.parent ?? "");
+      else delete g.parent;
+      return g;
+    }
+    case "PATCH groups/:name/members": {
+      const g = find(c.groups, b!, "group");
+      const { add = [], remove = [] } = body as S["MemberChange"];
+      for (const n of [...add, ...remove]) if (!c.users.some((u) => u.username === n)) throw new Refused(400, `no person "${n}"`);
+      g.members = [...new Set([...g.members.filter((m) => !remove.includes(m)), ...add])];
+      for (const u of c.users) u.groups = g.members.includes(u.username) ? [...new Set([...u.groups, g.name])] : u.groups.filter((x) => x !== g.name);
+      return g;
+    }
     case "GET mail":
       return c.mail;
+    // The cell's sender: its own server, or another server's login, which
+    // the mock takes without checking it.
+    case "PUT mail": {
+      if (body.own === true) {
+        if (!c.mail.ownServer) throw new Refused(409, "the cell has no own mail server");
+        c.mail = { ...c.mail, configured: true, own: true, from: c.mail.ownServer.from, host: undefined, port: undefined, username: undefined };
+        return c.mail;
+      }
+      const host = String(body.host ?? "").trim();
+      const from = String(body.from ?? "").trim();
+      if (!host || !/^[^@\s]+@[^@\s]+$/.test(from)) throw new Refused(400, "host and from: a server such as smtp.example.com and a plain sender address");
+      const tls = body.tls === true;
+      c.mail = { ...c.mail, configured: true, own: false, host, port: Number(body.port) || (tls ? 465 : 587), username: (body.username as string | undefined) || undefined, from, tls };
+      return c.mail;
+    }
+    case "GET mail/senders":
+      if (!c.mail.ownServer) throw new Refused(409, "The cell runs no mail server of its own", { code: "mail-none" });
+      return sendersOf(c);
+    // The DNS the cell needs (E-538); setting the records a person decides is played.
+    case "GET dns":
+      return dnsView(c);
+    case "POST dns/:name": {
+      if (b !== "records") throw new Refused(404, `No route ${method} ${path}.`);
+      if (role !== "admin") throw new Refused(403, "only admins set records");
+      dnsDecided = true;
+      return dnsView(c);
+    }
+    // The cell's public ports, checked from outside (E-538).
+    case "GET ports/:name": {
+      if (b !== "outside") throw new Refused(404, `No route ${method} ${path}.`);
+      const mail = !!c.mail.ownServer;
+      return {
+        checked: new Date().toISOString(),
+        from: "naming.example.net",
+        address: "203.0.113.11",
+        ports: [
+          { port: 80, for: "web, for certificates", state: "open" as const, says: "The internet reaches it." },
+          { port: 443, for: "web", state: "open" as const, says: "The internet reaches it." },
+          ...(mail
+            ? [
+                { port: 25, for: "mail from other servers", state: "blocked" as const, says: "Nothing answered: a firewall on the way drops it, so other servers cannot deliver mail to the cell.", next: "Ask your hosting provider to open port 25; many block it for new servers until asked.", greeting: "" },
+                { port: 465, for: "mail apps sending", state: "open" as const, says: "The internet reaches it." },
+                { port: 993, for: "mail apps reading", state: "open" as const, says: "The internet reaches it." },
+              ]
+            : []),
+        ],
+      } satisfies S["OutsidePorts"];
+    }
     case "GET mail/revoking":
       return { revoking: [] };
     case "GET mail/backup":
@@ -1365,17 +1648,32 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET models/prices":
       return c.modelPrices;
     case "GET models/spend": {
-      // Made-up spend: a little each day of this month, agents the larger part.
+      // Made-up spend per day, scaled so this month adds up to what the
+      // budget says the agents spent, and all of it to everyone's spend.
       const now = new Date();
+      const sp = c.modelsBudget.spent, sum = (o: Record<string, number>) => Object.values(o).reduce((s, v) => s + v, 0);
+      const shape = (i: number) => 1 + ((i * 7) % 5) * 0.3;
+      const raw = Array.from({ length: now.getUTCDate() }, (_, i) => shape(i)).reduce((s, v) => s + v, 0);
+      const agents = sp.all / raw, all = (sp.all + sum(sp.keys) + sum(sp.apps) + sum(sp.people) + sp.knowledge + others.reduce((s, o) => s + o.spent, 0)) / raw;
       const days = (month: number, n: number) =>
-        Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(now.getUTCFullYear(), month, i + 1)).toISOString().slice(0, 10), agents: +(0.9 + ((i * 7) % 5) * 0.35).toFixed(2), all: +(1.4 + ((i * 7) % 5) * 0.5).toFixed(2) }));
-      return { currency: "EUR", timeZone: "Europe/Berlin", monthly: c.modelsBudget.monthly ?? 0, thisMonth: days(now.getUTCMonth(), now.getUTCDate()), lastMonth: days(now.getUTCMonth() - 1, 30), unpriced: [] } satisfies S["ModelsSpend"];
+        Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(now.getUTCFullYear(), month, i + 1)).toISOString().slice(0, 10), agents: +(shape(i) * agents).toFixed(2), all: +(shape(i) * all).toFixed(2) }));
+      return { currency: c.modelsBudget.currency, timeZone: "Europe/Berlin", monthly: c.modelsBudget.monthly ?? 0, thisMonth: days(now.getUTCMonth(), now.getUTCDate()), lastMonth: days(now.getUTCMonth() - 1, 30), unpriced: [] } satisfies S["ModelsSpend"];
+    }
+    case "GET models/tokens": {
+      // Made-up days: each account's tokens spread over 30 days, less at weekends.
+      const start = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() - 29);
+      const accounts = [...c.modelsUsage.accounts.map((a) => ({ account: a.account, sum: a.inputTokens + a.outputTokens })), { account: "assistant-jonas", sum: 90_000 }, { account: "assistant-lea", sum: 140_000 }].map(({ account, sum }, k) => {
+        const days = Array.from({ length: 30 }, (_, i) => ({ day: new Date(start + i * 864e5).toISOString(), tokens: Math.round((sum / 30) * ([0, 6].includes(new Date(start + i * 864e5).getUTCDay()) ? 0.2 : 0.6 + ((i * 7 + k * 3) % 5) * 0.2)) }));
+        const last24h = days[29]!.tokens, usualDay = Math.round(days.slice(22, 29).reduce((s, x) => s + x.tokens, 0) / 7);
+        return { account, days, last24h, usualDay, ...(usualDay >= 1000 ? { growth: Math.round((last24h / usualDay) * 10) / 10 } : {}) };
+      });
+      return { since: new Date(start).toISOString(), accounts } satisfies S["ModelsTokens"];
     }
     case "GET databases":
       // Made-up sizes: every third app keeps no database of its own.
       return c.apps
         .filter((_, i) => i % 3 !== 2)
-        .map((a, i) => ({ app: a.name, title: a.title || a.name, engine: i % 4 === 3 ? "mariadb" : "postgres", room: "default", size: Math.round(1.2e9 / (i + 1)), sizeAt: new Date().toISOString(), growth: i % 2 ? null : Math.round(4e7 / (i + 1)), growthSince: i % 2 ? null : new Date(Date.now() - 7 * 86400e3).toISOString(), restore: [] })) satisfies S["Database"][];
+        .map((a, i) => ({ app: a.name, title: a.title || a.name, engine: i % 4 === 3 ? "mariadb" : "postgres", room: "default", size: Math.round(1.2e9 / (i + 1)), sizeAt: new Date().toISOString(), growth: i % 2 ? null : Math.round(4e7 / (i + 1)), growthSince: i % 2 ? null : new Date(Date.now() - 7 * 86400e3).toISOString(), restore: i % 4 === 3 ? [] : [{ from: new Date(Date.now() - 30 * 86400e3).toISOString(), to: new Date().toISOString(), now: true }] })) satisfies S["Database"][];
     case "GET models/budget":
       return c.modelsBudget;
     case "PUT models/budget": {
@@ -1422,8 +1720,30 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
     case "GET security":
       return c.security;
+    // The edge (E-541): every protection on, what the detection caught today.
+    case "GET protection":
+      return {
+        says: `Every protection is on. In the last day the detection caught 14 addresses, mostly password guessing; ${edgeBans.length} are kept out now.`,
+        settings: { bans: true, appSec: true, communityBlocklist: false, office: [], mailHour: 100, mailDay: 500, mailHold: true, bandwidth: 50, fanOut: 200, aiDay: 2000000, senders: {} },
+        off: [],
+        today: { banned: edgeBans.length, caught: 14, reasons: [{ reason: "Guessed passwords", count: 9 }, { reason: "Looked for weak spots", count: 5 }], refused: 312 },
+        underAttack: [],
+        held: [],
+        apps: [],
+      } satisfies S["Protection"];
+    case "GET protection/:name":
+      if (b !== "bans") throw new Refused(404, `No route ${method} ${path}.`);
+      return { on: true, bans: edgeBans } satisfies S["Bans"];
+    case "GET sign-ins":
+      return signIns();
     case "GET login-policy":
       return c.loginPolicy;
+    case "PUT login-policy": {
+      const { secondFactorRequired, passwordMinLength } = body as S["LoginPolicy"];
+      if (typeof secondFactorRequired !== "boolean" || !Number.isInteger(passwordMinLength) || passwordMinLength < 8 || passwordMinLength > 128) throw new Refused(400, "secondFactorRequired true or false, passwordMinLength 8 to 128");
+      c.loginPolicy = { secondFactorRequired, passwordMinLength };
+      return c.loginPolicy;
+    }
     case "GET web-access":
       return c.webAccess;
     case "PUT web-access": {
@@ -1612,7 +1932,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET apps/:name/wishes": {
       const a = find(c.apps, b!, "app");
       const internet = (a.spec as { needs?: { internet?: boolean } }).needs?.internet;
-      return a.name === "habits" && !internet ? [{ key: "internet", hosts: ["api.open-meteo.com", "quotes.example.org"], line: "Error: getaddrinfo ENOTFOUND api.open-meteo.com at GetAddrInfoReqWrap.onlookupall [as oncomplete]" }] : [];
+      return a.owner && !internet ? [{ key: "internet", hosts: ["api.open-meteo.com", "quotes.example.org"], line: "Error: getaddrinfo ENOTFOUND api.open-meteo.com at GetAddrInfoReqWrap.onlookupall [as oncomplete]" }] : [];
     }
     case "POST deploys/:name/cancel": {
       const deploy = find(c.deploys, b!, "deploy");
@@ -1934,6 +2254,10 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       change.finishedAt = now;
       const guarded = c.apps.find((a) => a.name === change.app && a.firstSignIn.pending);
       if (approved && guarded && (change.patch as { firstSignIn?: { pending: null } } | null)?.firstSignIn) guarded.firstSignIn = { ...guarded.firstSignIn, pending: false };
+      // Who may open the app (setAccess) is its groups once approved.
+      const opensTo = (change.patch as { access?: { groups?: string[] } } | null)?.access?.groups;
+      const opened = c.apps.find((a) => a.name === change.app);
+      if (approved && opened && Array.isArray(opensTo)) opened.groups = opensTo;
       const brings = (change.patch as { connector?: { off: boolean | null } } | null)?.connector;
       const brought = c.apps.find((a) => a.name === change.app)?.knowledge;
       if (approved && brings && brought) Object.assign(brought, brings.off ? { off: true, entries: 0, total: undefined, problem: undefined } : { off: false, at: undefined, since: undefined });

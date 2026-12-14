@@ -4,16 +4,24 @@ summary: "Cap what AI costs each month, for all agents, one agent, a department,
 area: AI models
 order: 3
 icon: pulse
-page: /organization
+page: /ai
 ---
 
 Providers charge for every token an agent, an app or an outside tool uses. A budget caps that spend per calendar month, so a bill never surprises you. Without one, agents spend without a bound.
 
 Before you start: you need an admin role. Agents cannot set budgets; they read what was spent per day and the amount for all agents, not the other amounts.
 
-## Set a budget
+## Set the budget of all agents
 
-1. Open Organization, `https://console.{{domain}}/organization`, and under **Budget** press **Set up** (or **Change**).
+1. Open AI, `https://console.{{domain}}/ai`.
+2. Under **Budget per month**, press + or − until it shows the amount. Below the lowest step it shows **No limit**.
+3. Press **Apply**, or **Discard** to leave it as it was.
+
+Result: the line in the picture moves to the new amount, and the page says whether the month fits in it.
+
+## Set the other budgets
+
+1. Open AI, `https://console.{{domain}}/ai`, press **Every model setting ›**, and under **Budget** press **Set up** (or **Change**).
 2. Enter the **Currency**: three capital letters, such as `EUR` or `USD`.
 3. Enter a monthly amount for **All agents together**, or leave it empty for no bound.
 4. Enter an amount under **Each person's own apps** to let the apps people make for themselves use the AI models: one amount for everyone, counted per person over all their own apps. Empty, the models stay closed to these apps.
@@ -35,12 +43,12 @@ Result: **Budget** shows what each one spent this month, with a bar, next to its
 
 ## See spend per day
 
-The console does not draw it yet. For assistants and scripts, and for the agents:
+AI draws this month day by day: the agents' spend against their budget when there is one, else everything, last month faint behind it, and where the month ends at the pace of its full days so far (from the fourth day on). **What uses AI** lists what each agent, app, assistant and key spent this month. For assistants and scripts, and for the agents:
 
 - `getModelsSpend` gives for each day of this month and of all of last month what the cell spent on AI: `all` for everything (agents, apps, keys from outside, people's own apps and assistants, the knowledge search) and `agents` for the part the budget of **All agents together** bounds, with that budget as `monthly`. Days are the cell's days in its time zone, as the budget month is; today counts up to now. This month's `agents` add up to what **Budget** shows the agents spent.
 - `getModelsTokens` gives the tokens of each agent, app and key per day over the last 30 days, and its last 24 hours against its usual day: `growth` 3 means three times as much as usual. A usual day under 1000 tokens is too little to compare with and has no `growth`. What grew most comes first, so "which app suddenly uses more AI?" is the first line. Ask Ops "what grew?" and it answers from these numbers.
 
-The spend is what the tokens cost at the prices set now, like the budget. Nothing is projected: only what was used.
+The spend is what the tokens cost at the prices set now, like the budget. The API projects nothing: only what was used. The dotted line to the month's end on AI is the console's, from the pace of the full days so far.
 
 ## Good to know
 

@@ -5,6 +5,15 @@
    component never reads a knob, only these names. */
 
 :root {
+  /* The chart fill every picture draws with (E-552): the accent gradient
+     while the look lets it move, the plain viz color at rest. A tile
+     moves --vk on hover; elsewhere it rests. */
+  --vk: var(--vrest, 0%);
+  --vz1: color-mix(in oklab, var(--g1) var(--vk), var(--viz));
+  --vz2: color-mix(in oklab, color-mix(in oklch, var(--g1) 67%, var(--g2)) var(--vk), var(--viz));
+  --vz3: color-mix(in oklab, color-mix(in oklch, var(--g1) 33%, var(--g2)) var(--vk), var(--viz));
+  --vz4: color-mix(in oklab, var(--g2) var(--vk), var(--viz));
+  --vizg: linear-gradient(90deg, var(--vz1), var(--vz2), var(--vz3), var(--vz4));
   --r-2: 2px;
   --r-xs: 4px;
   --t-mark: calc(10px * var(--k));

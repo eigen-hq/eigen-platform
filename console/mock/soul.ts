@@ -1,0 +1,134 @@
+// The agents' manner (E-553 to E-557), as the API answers it: the signed-in
+// person's preferences, promises and the notes about them, what the agents
+// learned, and a handover, all played in memory.
+import type { components } from "../src/lib/api/schema";
+import type { Cell } from "./data.ts";
+import { Refused } from "./server.ts";
+
+type S = components["schemas"];
+type Me = { username: string; role: string };
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const iso = (t: number) => new Date(t).toISOString();
+
+const prefs: S["Preferences"] = { length: "normal", words: "plain", quietFrom: 18, quietUntil: 8 };
+let promises: S["Promise"][] | undefined;
+let offers: S["LearningOffer"][] | undefined;
+
+// One open promise and one kept yesterday, made to whoever signs in.
+function promisesOf(me: Me, now: number): S["Promise"][] {
+  promises ??= [
+    { id: "p-2", task: "diagnose-nextcloud-x4mq", agent: "ops", person: me.username, what: "Check whether Nextcloud runs calmly after today's restart", due: iso(now + 3 * HOUR), at: iso(now - 40 * MIN), state: "open" },
+    { id: "p-1", task: "ask-wiki-edit-r2dn", agent: "ops", person: me.username, what: "Ask whether the on-call page reads right now", due: iso(now - 20 * HOUR), at: iso(now - 26 * HOUR), state: "kept", endedAt: iso(now - 20 * HOUR), endedBy: "cell-operator" },
+  ];
+  return promises;
+}
+
+function offersOf(c: Cell, now: number): S["LearningOffer"][] {
+  const restarts = c.changes.filter((x) => x.action === "restart").map((x) => x.name);
+  offers ??= [
+    { agent: "backups", kind: "restart", offer: "alone", count: 5, changes: restarts, from: iso(now - 9 * 24 * HOUR), to: iso(now - 24 * HOUR), text: "backups asked 5 times whether to restart an app, and an admin said yes each time. It could do it alone where the platform can undo it." },
+  ];
+  return offers;
+}
+
+const mine = (c: Cell, me: Me) => c.notes.filter((n) => n.scope.kind === "person" && n.scope.name === `id-${me.username}`);
+
+/** Answers /v0/me/{preferences,promises,notes}, /v0/learning and a task's handover; undefined for any other path. */
+export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string, b: string | undefined, d: string | undefined, e: string | undefined, body: Record<string, unknown>): { answer: unknown } | undefined {
+  const now = Date.now();
+  if (a === "me" && b === "preferences") {
+    if (method === "PUT") {
+      const p = body as S["Preferences"];
+      const hour = (h: unknown) => Number.isInteger(h) && (h as number) >= 0 && (h as number) <= 23;
+      if (!["short", "normal", "long"].includes(p.length) || !["plain", "technical"].includes(p.words) || !hour(p.quietFrom) || !hour(p.quietUntil)) throw new Refused(400, "length is short, normal or long; words plain or technical; quietFrom and quietUntil whole hours from 0 to 23");
+      Object.assign(prefs, { length: p.length, words: p.words, quietFrom: p.quietFrom, quietUntil: p.quietUntil });
+    } else if (method !== "GET") throw new Refused(404, `No route ${method} /v0/me/preferences.`);
+    const user = c.users.find((u) => u.username === me.username);
+    return { answer: { ...prefs, timeZone: "Europe/Berlin", warned: me.role === "admin", mail: me.role === "admin" ? (user?.email ?? "") : "" } };
+  }
+  if (a === "me" && b === "promises") {
+    const list = promisesOf(me, now);
+    if (method === "GET" && !d) return { answer: list };
+    const p = list.find((x) => x.id === d);
+    if (method !== "POST" || !p || (e !== "release" && e !== "restore")) throw new Refused(404, `promise ${d ?? ""}: not found`);
+    if (e === "release" ? p.state !== "open" : p.state !== "released") throw new Refused(409, `promise ${d} is ${p.state}`);
+    Object.assign(p, e === "release" ? { state: "released", endedAt: iso(now), endedBy: me.username } : { state: "open", endedAt: undefined, endedBy: undefined });
+    return { answer: p };
+  }
+  if (a === "me" && b === "notes") {
+    if (method === "GET" && !d) return { answer: mine(c, me) };
+    const n = mine(c, me).find((x) => x.id === d);
+    if (!n) throw new Refused(404, `note ${d ?? ""}: not found`);
+    if (method === "DELETE" && !e) {
+      if (n.retiredAt) throw new Refused(409, `note ${d} is forgotten already`);
+      return { answer: Object.assign(n, { retiredAt: iso(now), retiredBy: me.username }) };
+    }
+    if (method === "POST" && e === "restore") {
+      if (!n.retiredAt) throw new Refused(409, `note ${d} is live`);
+      return { answer: Object.assign(n, { retiredAt: undefined, retiredBy: undefined }) };
+    }
+    throw new Refused(404, `No route ${method} /v0/me/notes/${d}.`);
+  }
+  // The cell's notes for admins: another person's notes stay theirs (E-557).
+  if (a === "notes") {
+    if (me.role !== "admin") throw new Refused(403, "admins only");
+    const seen = c.notes.filter((n) => n.scope.kind !== "person" || n.scope.name === `id-${me.username}`);
+    if (method === "GET" && !b) return { answer: seen };
+    if (method === "POST" && !b) {
+      const r = body as S["NoteRequest"];
+      const text = String(r.text ?? "").trim();
+      if (!text || text.length > 500) throw new Refused(400, "text: one fact, 1 to 500 characters");
+      if (r.person && r.app) throw new Refused(400, "a note is about a person or an app, not both");
+      const n: S["Note"] = { id: `n-${c.notes.length + 1}`, scope: r.person ? { kind: "person", name: `id-${me.username}` } : r.app ? { kind: "app", name: r.app } : { kind: "cell", name: "" }, kind: r.kind ?? "fact", text, writerKind: "person", writer: me.username, createdAt: iso(now) };
+      c.notes.push(n);
+      return { answer: n };
+    }
+    const n = seen.find((x) => x.id === b);
+    if (!n) throw new Refused(404, `note ${b}: not found`);
+    if (method === "DELETE" && !d) {
+      if (n.retiredAt) throw new Refused(409, `note ${b} is forgotten already`);
+      return { answer: Object.assign(n, { retiredAt: iso(now), retiredBy: me.username }) };
+    }
+    if (method === "POST" && d === "restore") {
+      if (!n.retiredAt) throw new Refused(409, `note ${b} is live`);
+      return { answer: Object.assign(n, { retiredAt: undefined, retiredBy: undefined }) };
+    }
+    return undefined;
+  }
+  if (a === "learning") {
+    if (me.role !== "admin") throw new Refused(403, "admins only");
+    const list = offersOf(c, now);
+    if (method === "GET") return { answer: list };
+    const r = body as { agent: string; kind: string; askFirst: boolean };
+    const agent = c.agents.find((x) => x.name === r.agent);
+    if (!agent) throw new Refused(404, `agent ${r.agent}: not found`);
+    agent.askFirst = r.askFirst ? [...new Set([...(agent.askFirst ?? []), r.kind as "restart"])] : (agent.askFirst ?? []).filter((k) => k !== r.kind);
+    offers = list.filter((o) => o.agent !== r.agent || o.kind !== r.kind);
+    return { answer: offers };
+  }
+  if (method === "POST" && a === "tasks" && d === "handover") {
+    if (me.role !== "admin") throw new Refused(403, "admins hand a task over");
+    if (!c.tasks.some((t) => t.name === b)) throw new Refused(404, `task ${b}: not found`);
+    const to = body.to;
+    if (to === "support") {
+      if (!hosted)
+        throw new Refused(409, "This cell has no support from a host", {
+          code: "no-support",
+          detail: "Nobody hosts this cell for you, so there is no support address to write to.",
+          next: [{ text: "Let the person who supports you in for a while.", operation: "grantSupport" }, { text: "Hand it to another admin instead.", operation: "handOver" }],
+        });
+      return { answer: { to, names: ["Example Hosting support"], at: iso(now) } };
+    }
+    if (to !== "admins") throw new Refused(400, "to is admins or support");
+    const names = c.users.filter((u) => u.active && u.email && !u.machine && u.groups.includes("cell-admins") && u.username !== me.username).map((u) => u.name || u.username);
+    if (!names.length)
+      throw new Refused(409, "No other admin can be reached by mail", {
+        code: "no-admin",
+        detail: "A handover goes to the cell's other admins, and none has a mail address.",
+        next: [{ text: "Hand it to the support of your cell's host.", operation: "handOver" }, { text: "Give a second person admin rights under People." }],
+      });
+    return { answer: { to, names, at: iso(now) } };
+  }
+  return undefined;
+}

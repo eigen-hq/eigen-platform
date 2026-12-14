@@ -1,0 +1,93 @@
+<script lang="ts">
+  // How full the disks were and where they head (E-552): the measured line
+  // up to now, and, when the platform measures growth, a dotted line to the
+  // day they would be full. Nothing is drawn that was not measured.
+  let { points, days, size, label }: { points: { at: number; used: number; size: number }[]; days: number; size: string; label: string } = $props();
+
+  const W = 320, H = 124, L = 8, R = W - 8;
+  const Y = (p: number) => H - 22 - (Math.min(p, 108) / 108) * (H - 36);
+  const geo = $derived.by(() => {
+    if (points.length < 2) return null;
+    const t0 = points[0]!.at, t1 = points.at(-1)!.at, span = Math.max(1, t1 - t0);
+    // The projection shows only while the full day lies within three spans of history.
+    const ahead = Number.isFinite(days) && days * 864e5 <= 3 * span ? days * 864e5 : 0;
+    const X = (t: number) => L + ((t - t0) / (span + (ahead || span * 0.08))) * (R - L);
+    const pct = (p: { used: number; size: number }) => (100 * p.used) / p.size;
+    const line = points.map((p) => `${X(p.at).toFixed(1)},${Y(pct(p)).toFixed(1)}`).join(" ");
+    const now = { x: X(t1), y: Y(pct(points.at(-1)!)) };
+    return { line, area: `${L},${Y(0)} ${line} ${now.x.toFixed(1)},${Y(0)}`, now, end: ahead ? { x: X(t1 + ahead), y: Y(100) } : null, first: new Date(t0) };
+  });
+  const short = (d: Date) => d.toLocaleDateString([], { day: "numeric", month: "short" });
+</script>
+
+{#if geo}
+  <svg class="trend" viewBox="0 0 {W} {H}" role="img" aria-label={label}>
+    <line x1={L} x2={R} y1={Y(0)} y2={Y(0)} class="gl" />
+    <line x1={L} x2={R} y1={Y(100)} y2={Y(100)} class="bud" />
+    <text x={L} y={Y(100) - 6}>full, {size}</text>
+    <polygon points={geo.area} class="ar" />
+    <polyline points={geo.line} class="cur" />
+    {#if geo.end}
+      <line x1={geo.now.x} y1={geo.now.y} x2={geo.end.x} y2={geo.end.y} class="proj" />
+      <circle cx={geo.end.x} cy={geo.end.y} r="3.5" class="pend" />
+    {/if}
+    <circle cx={geo.now.x} cy={geo.now.y} r="4" class="now" />
+    <text x={L} y={H - 4}>{short(geo.first)}</text>
+    <text x={geo.now.x} y={H - 4} text-anchor={geo.end ? "middle" : "end"} class="em">now</text>
+    {#if geo.end}<text x={R} y={H - 4} text-anchor="end">full</text>{/if}
+  </svg>
+{/if}
+
+<style>
+  .trend {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+  text {
+    font-family: var(--font);
+    font-size: 10.5px;
+    fill: var(--mute);
+  }
+  text.em {
+    fill: var(--ink);
+    font-weight: 600;
+  }
+  .gl {
+    stroke: var(--hl);
+    stroke-width: 1;
+  }
+  .bud {
+    stroke: var(--hl3);
+    stroke-dasharray: 3 4;
+    stroke-width: 1;
+  }
+  .ar {
+    fill: var(--accent);
+    opacity: 0.12;
+  }
+  .cur {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .proj {
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    stroke-dasharray: 1 5;
+    stroke-linecap: round;
+  }
+  .now {
+    fill: var(--accent);
+    stroke: var(--surface);
+    stroke-width: 2;
+  }
+  .pend {
+    fill: var(--surface);
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+</style>

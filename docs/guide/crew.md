@@ -9,7 +9,7 @@ page: /agents
 
 The crew is the cell's set of agents. Each agent has an account of its own with only the rights you give it, and the platform checks every call it makes. Pause an agent, make it ask before it changes anything, or narrow what it may do.
 
-Before you start: you need an admin role. Everything is on Agents, `https://console.{{domain}}/agents`, under **The crew**.
+Before you start: you need an admin role. Everything is on Agents, `https://console.{{domain}}/agents`, under **The agents**: a card for each agent with what it works on now.
 
 Two agents come with the cell. **Ops** finds out why an app needs attention and answers what admins ask. **Packer** packages a Compose file or a repository into an app and proposes its install; it cannot restart, restore, remove or update an app.
 
@@ -17,13 +17,13 @@ Two agents come with the cell. **Ops** finds out why an app needs attention and 
 
 Do this when an agent misbehaves, when you want to stop spending, or while you fix its settings.
 
-1. Under **The crew**, press **Pause** on the agent.
+1. Under **The agents**, press **Pause** on the agent's card.
 
-Result: it shows **Paused**. It takes no new task, and its running tasks wait. Nothing is lost. Press **Resume** to let it work again.
+Result: its card says it is paused. It takes no new task, and its running tasks wait. Nothing is lost. Press **Resume** to let it work again.
 
 ## Make an agent ask first
 
-1. Press **Edit** on the agent.
+1. Press **Rights and settings** on the agent's card.
 2. Under **Ask first**, tick **Updates**, **Restarts** or both.
 3. Press **Save**.
 
@@ -31,7 +31,7 @@ Result: that agent's updates or restarts wait for a person, even where they woul
 
 ## Change its model, instructions or tools
 
-1. Press **Edit** on the agent.
+1. Press **Rights and settings** on the agent's card.
 2. Change the fields you need (below).
 3. Press **Save**.
 
@@ -47,7 +47,7 @@ Result: the drawer says "Saved" and when each part counts. A tool or model count
 
 An agent that lacks a right asks for it (Guide: Ask the agents). What you answered with **Always** it keeps until you take it back.
 
-1. Press **Edit** on the agent.
+1. Press **Rights and settings** on the agent's card.
 2. Under **Given when it asked**, press **Take back** next to the right.
 
 Result: the agent's next call is refused, also in a running task.
@@ -76,4 +76,4 @@ Result: the agent's next call is refused, also in a running task.
 - Ops has every tool agents may use. Packer reads the catalog, installs, reads the deploy's files and manifest, logs, events and notes, and the web.
 - What no agent may do also includes making keys and budgets from outside, the order and limits of models, and removing a provider. An agent may propose who may open an app as part of an update, and that waits for you.
 - An agent can hand part of its task to another agent (`askAgent`): a child task with the same app and person and no more rights than any agent above it, checked on every call. At most 3 levels, and at most 10 children per task. It cannot ask itself, an agent above it, a paused agent or one that does not take that kind of task. A child's question goes to its parent's agent while the parent runs. Stopping a task stops every task below it.
-- Under Organization, **Agent accounts** lists each agent's sign-in account, such as `agent-ops`. Agents never sign in at a page; the account is how the audit log names the agent that acted.
+- On Team, the org chart's column **Agents** lists each agent. Its sign-in account is `agent-` and its name, such as `agent-ops`. Agents never sign in at a page; the account is how the audit log names the agent that acted.

@@ -13,7 +13,7 @@ The console is where you run the cell: `https://console.{{domain}}`. Its places 
 
 - **Start**: the cell at a glance. The headline says whether everything is fine; under it wait the decisions and to-dos for you, each answered right in its card; then a tile per area. A tile opens its detail one click deeper, and from there **Open page ›** leads to the area's page. On Start the tabs **Overview**, **Changes**, **Map** (admins) and **Knowledge** sit at the top.
 - **Apps**: what runs, what is on its way, and installing an app. Each app has a page of its own.
-- **Team and access**: people, groups and how they sign in (admins; auditors read it).
+- **Team**: people and groups on the tab **Team**, who may use what and how people sign in on the tab **Access** (admins; auditors read it).
 - **Backups**: where the copies go, whether they work, and bringing one back.
 - **Security**: what gets in and leaves the cell (admins; auditors read it).
 - **Machines and storage**: the machines of the cell and how busy they are.
@@ -24,7 +24,7 @@ The console is where you run the cell: `https://console.{{domain}}`. Its places 
 - **Guide**, at the bottom of the bar: this guide. **Settings** under it changes how the console looks: light or dark, how lively, and a look of your own (Guide: Change how the console looks).
 - **Search** at the top, also with Ctrl K or Cmd K, finds a place or an app by name.
 - Your initials open the account menu: **Agents** (admins), **Guide**, **Your assistant**, **Your own apps**, **Audit log**, **Outside agents**, **Outside tools**, the switch to **Light** or **Dark**, **Appearance**, and **Sign out**.
-- **Plan and bills**, in the same menu and on Organization, is there only when a company hosts your cell for you. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.
+- **Plan and bills**, in the same menu, is there only when a company hosts your cell for you. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.
 
 ## Help where you are
 
@@ -33,4 +33,4 @@ The console is where you run the cell: `https://console.{{domain}}`. Its places 
 
 ## Details
 
-Every page has its own address to bookmark or share, such as `https://console.{{domain}}/backups`. Team and access and Audit log are for admins; auditors read them. A person without a role sees Knowledge, the guide and **Your assistant**.
+Every page has its own address to bookmark or share, such as `https://console.{{domain}}/backups`. Team, Access and Audit log are for admins; auditors read them. A person without a role sees Knowledge, the guide and **Your assistant**.

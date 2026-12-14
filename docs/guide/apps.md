@@ -15,12 +15,11 @@ Before you start: you need an admin role.
 
 ## Install from the catalog
 
-1. Open Apps, `https://console.{{domain}}/apps`, and press **Catalog**. The catalog holds the apps we picked and tested.
-2. Type what you need in the search box at the top, for example "files" or "wiki", or press a category.
-3. Read the tile: what the app is for, and what the cell gives it, such as how people sign in, a database, room for files and apps for phones. When an app you have does the same job, the tile names it (Guide: See what your apps do).
-4. Press **Install**. Your click is the approval: the install starts at once.
+1. Open the catalog, `https://console.{{domain}}/catalog`, or press **New app** on Apps. It holds the apps we picked and tested. Each card says first what the app is for, then which product it is.
+2. Press a card to read what the cell gives the app, such as how people sign in, a database, room for files and apps for phones. When an app you have does the same job, it names it (Guide: See what your apps do). Not in there? Tell the agent at the end of the page what you need.
+3. Press **Install**. Your click is the approval: the install starts at once.
 
-Result: the tile shows Installing, then **Installed**. Within a few minutes the app is in the list on Apps with its address.
+Result: the card shows "Being set up", then **Open**. Within a few minutes the app is among Your apps with its address.
 
 ## Ask an agent to install
 
@@ -30,7 +29,7 @@ Press the agent in the bottom right corner of the console and write what you nee
 
 The cell takes over the way the app hands its first admin in. The app's page tells admins, and the owner of a personal app, how to sign in.
 
-1. Open the app's page from Apps.
+1. Open the app's page from Apps. While its setup is not done, how to sign in shows at the top. Later, under **Who uses it**, press **Show** next to "Signing in as its admin".
 2. Press **Show** to read the value it names, or **Copy** to copy it.
 3. Open the app and sign in. If the page names the app's well-known default password, change it in the app at once.
 
@@ -48,7 +47,7 @@ Result: everyone the app's access names can open it (Guide: Choose who can open 
 
 Some apps use keys of other services, such as a stock photo service's API key. You keep them in the console, not in each app.
 
-1. Open the app's page from Apps. Keys lists each key the app reads, what it is for, and whether it is set.
+1. Open the app's page from Apps, and under **What it works with** press **Open** next to Keys. It lists each key the app reads, what it is for, and whether it is set.
 2. Press **Enter key**, or **Replace** for one that is set, paste the key and press **Save**.
 
 Result: the app restarts with it within a minute. The key goes straight into the cell: no page and no agent reads it back. To stop using an optional key, press **Replace**, then **Take it away**.
@@ -61,7 +60,7 @@ Result: the app restarts with it within a minute. The key goes straight into the
 
 ## If it does not work
 
-- The tile shows a red message: read it and press **Try again**.
+- The card says what failed: read it and press **Try again**.
 - The address is taken: another app or deploy already uses the catalog app's name or address. Remove or rename that one first.
 - The app cannot be placed: read the message and ask the agent in the ask box what it needs. Machines are in Guide: Add a machine.
 - The app's page says why it could not get a sign-in value, such as a file that is not there or a setup command that failed: press **Ask the agent**.
@@ -74,4 +73,4 @@ Result: the app restarts with it within a minute. The key goes straight into the
 - An agent installs a catalog app by itself only when an admin asked for it, choosing at most its address. The daily summary mail to the admins lists it. It does not install by itself when an earlier app of that name left data behind: then it waits for an admin.
 - Your own assistant (Guide: Connect your own assistant) can start a deploy the same way. A company app still waits for an admin in the console. A password or key the app needs is only ever entered by a person in the console.
 - How an app hands over its first admin: your cell account, where the cell's admins are the app's admins (BookStack, Forgejo) or the app has no admin of its own; a login with a password the cell made at install (Nextcloud, Memos); a token or password the app printed as it started, wrote to a file, or its installer stored, which the cell reads and keeps, also after a restart; the app's own setup, where the first person who opens it becomes its admin; or the app's well-known default password. Each value is hidden until you press **Show**, and the app's own words about it are one press deeper. The cell's agents and assistants never get these values.
-- Installs under way show above the list on Apps until they end. One that failed in the last day stays there so you can read why.
+- An app you bring yourself shows as a card on Apps while it is set up. One that failed in the last day stays there so you can read why.

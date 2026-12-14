@@ -33,7 +33,7 @@ Result: your word counts from now on, also after the app is updated. **Back to w
 
 ## You already have an app for that
 
-Before you add an app, the cell says when one is already here for the same job: on the tile in the catalog, while you type under **Add an app**, and on a new app's page before you install it. It is a hint. You can install the new app all the same.
+Before you add an app, the cell says when one is already here for the same job: on its card in the catalog, while you type under **Your own app**, and on a new app's page before you install it. It is a hint. You can install the new app all the same.
 
 Anyone can ask their own assistant "do we have something for invoices?". It names only apps that person may open (Guide: Connect your own assistant).
 

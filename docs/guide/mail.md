@@ -4,7 +4,7 @@ summary: "Choose how the cell sends invites and warnings, through its own mail s
 area: Mail
 order: 1
 icon: mail
-page: /organization
+page: /mail
 ---
 
 The cell sends mail on its own: invites to new people and warnings to the admins. Until you set how it sends, nothing breaks: invites come back as links you hand over yourself, and warnings stay in the console.
@@ -18,42 +18,42 @@ Before you start: you need an admin role. Choose one way to send:
 
 1. Ask your hosting provider to allow outgoing mail on port 25 for your server. Many, Hetzner among them, block it on new servers until you ask.
 2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`.
-3. Open Organization, `https://console.{{domain}}/organization`, and find **System mail**. It lists each DNS record your domain needs, with its exact value.
+3. Open Mail, `https://console.{{domain}}/mail`. Under **Delivery**, **Records** lists each DNS record your domain needs, with its exact value.
 4. Add the records at your domain provider: SPF, DKIM and DMARC, and MX if people get mailboxes. Add to an SPF record that exists, never make a second one. Each shows **Set** once DNS answers with it. If your DNS takes dynamic updates, the cell sets them itself (Guide: Let the cell set its DNS records).
-5. Press **Use the cell's own server**. The cell checks that it reaches the mail servers of your people's addresses.
+5. Under **Sending**, press **Use the cell's own server**. The cell checks that it reaches the mail servers of your people's addresses.
 
-Result: **System mail** says the cell sends its own mail, from `cell@{{domain}}`. Sentences below it show whether receivers trust its mail and whether mail to the domain comes to the cell.
+Result: **Sending** says the cell sends through its own server, from `cell@{{domain}}`. The rows under **Delivery** show whether receivers trust its mail and whether mail to the domain comes to the cell.
 
 ## Use another mail server
 
-1. Under **System mail**, press **Set up**, or **Use another server** to leave the cell's own one.
-2. Fill in **Server** (such as `smtp.example.com`), **Port**, **Sender** (such as `cell@example.com`), **Login** and **Password**. For port 465, tick **TLS from the start (port 465)**.
+1. Under **Sending**, press **Use another server**, also to leave the cell's own one.
+2. Fill in **Server** (such as `smtp.example.com`), **Port**, **Login**, **Password** and **Sender** (such as `cell@example.com`). For port 465, tick **TLS from the start (port 465)**.
 3. Press **Check and save**. The cell connects, signs in and checks the sender, without sending mail.
 
-Result: the settings change only if the check worked. To edit them later, press **Change**.
+Result: the settings change only if the check worked. To edit them later, press **Change the server**.
 
 ## Good to know
 
 - Mailboxes and the mail of apps always use the cell's own server. With another server set, apps' mail is relayed through it.
-- The cell checks its own mail server daily and shows the result under **System mail**. When something turns bad, the admins get one mail and the warning channels a message.
+- The cell checks its own mail server daily and shows the result under **Delivery**. When something turns bad, the admins get one mail and the warning channels a message.
 
 Tip: ask the agents "why does our mail land in spam?" They read the records and the daily check, and tell you what to change at your DNS provider or hoster.
 
 ## If it does not work
 
-- Invites and warnings land in spam, are refused, or stop arriving: a DKIM, SPF or DMARC record is not set or was removed, the PTR does not name `mail.{{domain}}`, the address is on a blocklist, or the other server's password changed. Read the sentences under **System mail**.
+- Invites and warnings land in spam, are refused, or stop arriving: a DKIM, SPF or DMARC record is not set or was removed, the PTR does not name `mail.{{domain}}`, the address is on a blocklist, or the other server's password changed. Read the rows under **Delivery**: a row that needs a look offers **Fix with me**.
 - "port 25 is not reachable from the cell": the hosting provider blocks outgoing mail. Ask them to open port 25, or use another mail server.
 - Mail from outside does not arrive, or mail apps outside the office cannot connect: ask Ops "why does our mail not arrive?". It checks from outside the cell which ports reach it and says for each port what blocks it: a firewall on the way ("port 25 is blocked before your cell: open it on your firewall or router, or ask your hosting provider"), a router that does not forward the port to the cell's machine, or the mail server itself. The daily check does the same and warns you.
 - "a person needs a real mail address outside the cell's domain": give one person such an address first (Guide: Add a person).
 - **Check and save** fails: the message is the server's answer. Check server, port and TLS (587 with the box unticked, 465 with it ticked), the login, and that the sender belongs to the account.
-- The server's address is on a blocklist: find what sent spam (a hacked account, an app with a bad login, an old open relay), then ask the list to remove it. The line links its lookup page. While the cell is listed, it holds any sender who sends more than usual.
-- "Mail from ... is held" in your inbox: the cell stopped a sender who sent far more than usual or whose mail bounced a lot. Its mail waits; nothing is lost. Release it if it was wanted, or lock the mailbox if someone took it over (Guide: How the cell protects itself).
+- The server's address is on a blocklist: find what sent spam (a hacked account, an app with a bad login, an old open relay), then ask the list to remove it. Its row links the list's lookup page. While the cell is listed, it holds any sender who sends more than usual.
+- "Mail from ... is held" in your inbox: the cell stopped a sender who sent far more than usual or whose mail bounced a lot. Its mail waits; nothing is lost. The Mail page shows it at the top under **Waits for you**: press **Let it send** if it was wanted, or **Lock the mailbox** if someone took it over (Guide: How the cell protects itself).
 - A newsletter or a shop mails more than 100 an hour or 500 a day: the rest waits and goes later. Ask an agent to give that sender a limit of its own, such as "our newsletter goes to 3,000 people once a month".
 - A warning about the MTA-STS policy: a policy of the mail domain names other mail servers while MX names the cell, so senders that follow it refuse mail. Change its `mx` lines or remove it.
 
 ## Details
 
-The records **System mail** lists, each tagged **Set**, **Missing**, or **Not checked** when DNS did not answer (the next check looks again). **DNS records** opens the list again at any time.
+The records **Records** lists under **Delivery**, each tagged **Set**, **Missing**, or **Not checked** when DNS did not answer (the next check looks again).
 
 - SPF, TXT at `{{domain}}`: `v=spf1 ip4:<the server's address> -all`. Add `ip4:<address>` to one that exists: a second SPF record breaks both.
 - DKIM, TXT at the selector the list shows, then `._domainkey.{{domain}}`: `v=DKIM1; k=rsa; p=<the key>`.

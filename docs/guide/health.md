@@ -37,7 +37,7 @@ Ask the agent what shifted, for example "what changed in the wiki's response tim
 ## If it does not work
 
 - An app is down or does not answer: open it from Apps, `https://console.{{domain}}/apps`, or ask the ops agent (Guide: Fix an app that has a problem). A failed change leaves the app running as before.
-- A machine shows **not ready**: look at it at your hoster. After 30 minutes you can declare it gone (Guide: Remove a machine).
+- A machine shows **away** on Machines: look at it at your hoster. After 30 minutes you can declare it gone (Guide: Remove a machine).
 - A disk warning: free space or add a machine. The warning names what takes the space: data, images or the rest; the agent's answer says how long the room lasts.
 - The cell is too full: 80 percent of its memory or processor is spoken for. The agent looks for apps that ask for more than they use before it recommends another machine.
 - "The naming service does not take the cell's address": the cell still answers, but after a move its name could lead to the old place, and after 30 days the service takes the name away until the cell gets through again. The warning says what the service answered. If the cell reaches the internet, tell whoever runs the naming service; the cell tries again every 10 minutes.

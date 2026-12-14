@@ -13,17 +13,29 @@ Before you start: you need the admin or auditor role. Auditors read everything h
 
 ## See the picture
 
-Open In and out, `https://console.{{domain}}/in-and-out`. It is in the account menu, as **In and out**.
+Open In and out, `https://console.{{domain}}/in-and-out`. It is a tab of **Security** in the sidebar, as **In and out**.
 
-- In the middle, **Your cell** with its apps. The small mark on each app is its way in: a lock for behind the cell's sign-in, a key for its own sign-in with cell accounts, a globe for anyone with the link.
+The sentence at the top says what wants a look first: an app open to anyone with the link, support staff let in, or a new place on the internet. When nothing does, it says how people get in. The line under it counts who reaches how many apps, what went to AI providers this month and where apps reached on the internet.
+
+Under **Your cell's edge** stands the picture:
+
 - On the left, **Who gets in**: everyone with an account, each group, the owners of their own apps, anyone with the link, devices and programs that use ports, people's assistants and support staff you let in.
+- In the middle, **Your cell** with its apps.
 - On the right, **What leaves**: each AI provider with the country it is based in, the internet with how many places apps looked up, backups, mail, warning channels, outside agents and tools, web search and services that sign in with your accounts.
 
-Without a choice, each item's line stops at the cell's edge: what crosses it. Press, hover or tab to an item to draw its own lines, and its drawer opens with the details. An item marked in amber wants a look: an app open to anyone, or a new place on the internet.
+An item marked in amber wants a look, and so does its line. Press an item to open its details.
+
+## Answer a new place on the internet
+
+When an app looked up a place it never reached before, it waits for an admin under **Waits for you** at the top.
+
+1. Read the place, the app and how often it was looked up.
+2. Press **It's expected** when it belongs to the app. It is no longer shown as new.
+3. Or press **Ask**: the agent looks at the app and tells you why it goes there.
 
 ## Who can see an app
 
-1. Press the app in the picture.
+1. Under **Who opens your apps**, press the app. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
 2. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A full dot is a person who signed in within 30 days.
 3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand there in amber.
 4. To narrow it, press **Change who can open it**, tick the groups and press **Propose**. It waits for an approval under Changes, like any change of an app.
@@ -34,9 +46,9 @@ Result: once approved, people outside the groups get the cell's page instead of 
 
 ## What goes to the AI provider
 
-1. Press a provider on the right.
-2. Read what it got this month: tokens in and out, and the cost at your cell's prices. Below, each app, agent, person and key that used it, with a bar for its share and what kind of data that is: for an app, what people put into it; for an agent, what it reads for its tasks.
-3. To move an app to another model, pick one under **Move to** beside the app: one of the cell's own models, so nothing leaves, or another provider. It waits for an approval.
+1. Under **AI providers**, press a provider.
+2. Read what it got this month: tokens in and out, and the cost at your cell's prices. Below, each app, agent, person and key that used it, and what kind of data that is: for an app, what people put into it; for an agent, what it reads for its tasks.
+3. To move an app to another model, press the app and use **Move its models**: one of the cell's own models, so nothing leaves, or another provider. It waits for an approval.
 
 Result: the app asks the new model once the change ran (Guide: Choose the AI models an app uses).
 
@@ -44,20 +56,20 @@ The cell never reads or keeps what was sent for this page: the kind of data come
 
 ## Where apps reach on the internet
 
-1. Press **The internet** on the right. It lists, per app, every outside place it looked up in the last 7 days, with a bar for each day.
-2. Use **New** to see places an app looked up for the first time this week, and **Refused** for places an own app tried to reach although it reaches nothing outside.
-3. Press an app's name, then on a place:
+1. Under **The internet**, the places looked up most in the last 7 days stand first, new ones before the rest. Press **Every place, by app** to see them all, per app and per part of the platform, with a bar for each day.
+2. Press a place, or an app's name, to open the app. On a place:
    - **Expected**: it belongs to the app. It is no longer shown as new.
-   - **Ask why**: Ops looks at the app and tells you why it goes there.
+   - **Ask why**: the agent looks at the app and tells you why it goes there.
    - **Cut its internet**, under the list: the app then reaches nothing on the internet, also not the places it needs. The page names them before you propose it.
 
-## What else leaves
+## What else leaves, and who else gets in
 
-Press an item on the right: **Backups** says where they go and that they are encrypted before they leave; **Mail** whether your cell's own mail server delivers or a relay takes the mail; the others name each channel, outside agent or tool, its address and which agents use it.
+- **Other ways out** lists backups, mail, warning channels, outside agents and tools, web search and services that sign in with your accounts. Press one to read where it goes, whether it is encrypted and who uses it. An admin also switches web search and reading for agents here, under **Agents read the web** (Guide: Let agents look things up on the web).
+- **Also let in** lists people's assistants, support staff while their access lasts, and apps whose ports or extra names skip the sign-in. An admin opens **Laptops, servers and tools** for what may connect from outside, each closed until it is opened for one.
 
 ## If it does not work
 
-- "Some of it is missing, because a part of the cell did not answer": the named part, such as the sign-in service, did not answer. The rest of the page is right; reload in a minute.
+- "Part of this is missing, because a part of the cell did not answer": the named part, such as the sign-in service, did not answer. The rest of the page is right; press **Try again** in a minute.
 - An app shows no places although it uses the internet: it connects by address, without asking for a name, or it was quiet in the last 7 days.
 - "Where apps go is recorded from now on": the cell has just started recording.
 - A provider says "Country not known": the cell does not know this provider. Ask it where it processes data, and read its data processing terms.

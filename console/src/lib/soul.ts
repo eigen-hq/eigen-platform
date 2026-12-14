@@ -1,0 +1,45 @@
+// The agents' manner in words and pictures (E-553 to E-556): quiet hours
+// as a day, an offer of what an agent learned as a question. Pure, so the
+// tests run under node.
+import type { components } from "./api/schema";
+
+type Offer = components["schemas"]["LearningOffer"];
+
+/** An hour as a clock shows it: 18:00, 08:00. */
+export const hh = (h: number) => `${String(((h % 24) + 24) % 24).padStart(2, "0")}:00`;
+
+/** The quiet parts of a day as [from, until) hours; the same hour twice is none, and quiet past midnight wraps. */
+export function quiet(from: number, until: number): [number, number][] {
+  if (from === until) return [];
+  const parts: [number, number][] = from < until ? [[from, until]] : [[0, until], [from, 24]];
+  return parts.filter(([a, b]) => b > a);
+}
+
+/** The hour now in a time zone, with minutes as a fraction: 14.5 at half past two. */
+export function hourIn(timeZone: string, now = new Date()): number {
+  try {
+    const p = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
+    const n = (t: string) => Number(p.find((x) => x.type === t)?.value ?? 0);
+    return n("hour") + n("minute") / 60;
+  } catch {
+    // A zone the browser does not know: its own clock is the nearest guess.
+    return now.getHours() + now.getMinutes() / 60;
+  }
+}
+
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+/** A count as a person says it: "two", "13". */
+export const word = (n: number) => WORDS[n] ?? String(n);
+export const Word = (n: number) => word(n)[0]!.toUpperCase() + word(n).slice(1);
+
+const name = (a: string) => a[0]!.toUpperCase() + a.slice(1);
+
+/** What an offer asks and what each answer sets (askFirst for the agent's kind). */
+export function offerWords(o: Offer): { title: string; question: string; yes: string; no: string; take: boolean; keep: boolean; taken: string } {
+  const A = name(o.agent);
+  const does = o.kind === "update" ? "updates" : "restarts";
+  const title = `${o.kind === "update" ? "Updates" : "Restarts"} by ${A}`;
+  if (o.offer === "alone")
+    return { title, question: `Shall ${A} ${o.kind} apps alone from now on, where the platform can undo it?`, yes: `${name(o.kind)} alone`, no: "Keep asking", take: false, keep: true, taken: `${A} now ${does} apps alone where the platform can undo it. Each one shows under Changes.` };
+  return { title, question: `Shall ${A} ask you first before it ${does} an app?`, yes: "Ask me first", no: "Keep it as it is", take: true, keep: false, taken: `${A} asks you first before it ${does} an app.` };
+}

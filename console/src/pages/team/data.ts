@@ -1,0 +1,57 @@
+// What Team and Access read (E-552). Each part only for who may read it
+// (the routes in server.go): one the API forbids is left out, as the
+// person's rights hide it; any other failure is named.
+import { api, ApiError, must } from "../../lib/api/client";
+import type { components } from "../../lib/api/schema";
+import type { Agent, App, Group, User } from "../../lib/team";
+
+type S = components["schemas"];
+export type TeamData = {
+  users: User[];
+  groups: Group[];
+  apps: App[];
+  security?: S["Security"];
+  policy?: S["LoginPolicy"];
+  agents?: Agent[];
+  requests?: S["Request"][];
+  actions?: S["Action"][];
+  company?: S["Company"];
+  settings?: S["UpdateSettings"];
+  /** The people's mailboxes; absent without the cell's own mail server. */
+  boxes?: S["Mailboxes"];
+  sso?: S["SSOClient"][];
+};
+
+type Answer = { data?: unknown; error?: unknown; response: Response };
+type Part = [keyof TeamData, boolean, () => Promise<Answer>];
+
+/** Reads what Team and Access show; lost names the parts that failed for another reason than the person's rights. */
+export async function readTeam(admin: boolean, also: (keyof TeamData)[]): Promise<{ d: TeamData; lost: string[] }> {
+  const [users, groups, apps] = await Promise.all([api.GET("/v0/users").then(must), api.GET("/v0/groups").then(must), api.GET("/v0/apps").then(must)]);
+  const all: Part[] = [
+    ["security", true, () => api.GET("/v0/security")],
+    ["policy", true, () => api.GET("/v0/login-policy")],
+    ["agents", admin, () => api.GET("/v0/agents")],
+    ["requests", admin, () => api.GET("/v0/requests")],
+    ["actions", true, () => api.GET("/v0/actions", { params: { query: { limit: 200 } } })],
+    ["company", true, () => api.GET("/v0/company")],
+    ["settings", true, () => api.GET("/v0/update-settings")],
+    ["boxes", admin, () => api.GET("/v0/mailboxes")],
+    ["sso", true, () => api.GET("/v0/sso-clients")],
+  ];
+  const parts = all.filter(([k, on]) => on && also.includes(k));
+  // A cell without its own mail server has no mailboxes: that is no failure.
+  const got = await Promise.allSettled(parts.map(([k, , call]) => call().then((r) => (k === "boxes" && r.response.status === 409 ? undefined : must(r)))));
+  const d: Record<string, unknown> = { users, groups, apps };
+  const lost: string[] = [];
+  got.forEach((r, i) => {
+    const k = parts[i]![0];
+    if (r.status === "fulfilled") d[k] = k === "actions" ? (r.value as S["ActionPage"]).actions : r.value;
+    else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(k);
+  });
+  return { d: d as TeamData, lost };
+}
+
+const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who lacks a second factor", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", settings: "the time zone", boxes: "the mailboxes", sso: "the other services" };
+/** The parts that failed, in words. */
+export const lostWords = (lost: string[]) => lost.map((k) => WORDS[k as keyof TeamData] ?? k).join(", ");

@@ -4,14 +4,14 @@ summary: "Let the cell run an open AI model on its own machines, so nothing you 
 area: AI models
 order: 2
 icon: spark
-page: /organization
+page: /ai
 ---
 
 An open model is an AI model whose file is free to download. The cell can run one on its own machines: nothing you ask it leaves the cell, it needs no key, and it costs nothing in a budget. It answers slower than a provider, so it suits private data, simple questions and apps that need a model of their own.
 
 ## Turn on the ready-made open model
 
-1. Open Organization, `https://console.{{domain}}/organization`, and under **Models** press **Add provider** (or **Set up**).
+1. Open AI, `https://console.{{domain}}/ai`, and under **Which models answer** press **Add a provider**.
 2. In **Provider**, choose **Open model in the cell**. There is no address, model or key to enter.
 3. Press **Save**.
 
@@ -19,7 +19,7 @@ Result: the cell downloads the model and starts it. The first start takes a whil
 
 ## Run a model of your own
 
-Under **Models in the cell** you can run another model file, or several copies.
+On AI, press **Every model setting ›**: under **Models in the cell** you can run another model file, or several copies.
 
 1. Press **Add a model**.
 2. Enter a **Name**, for example `qwen`. Apps and agents ask for it as `cell-qwen`.
@@ -33,7 +33,7 @@ Result: the model's row shows, for example, "1 of 2 copies answering", and who u
 
 ## Good to know
 
-- An admin lets an agent run on the model in the agent's **Edit** (see Guide: Ask the agents), and a single task can pick it in the ask box. An outside tool reaches it with a key (see Guide: Let outside tools use the cell's models).
+- An admin lets an agent run on the model under the agent's **Rights and settings** (see Guide: Ask the agents), and a single task can pick it in the ask box. An outside tool reaches it with a key (see Guide: Let outside tools use the cell's models).
 - **Change** on a model changes its file, memory and copies. `0` copies stops it and keeps it listed. **Remove the model** in the same form deletes it and its file; whatever still uses it fails until it names another model.
 - A model marked **used by the knowledge search** is the small one that lets the search find by meaning. It answers no questions, and you change it in Knowledge (see Guide: Share knowledge with people and agents).
 - Speech input (the microphone in the ask box) and **Read aloud** run on small models in the cell, always. No provider hears them.

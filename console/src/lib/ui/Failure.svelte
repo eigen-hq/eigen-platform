@@ -41,7 +41,7 @@
     listNodes: "/machines",
     listCatalog: "/catalog",
     approveChange: "/changes",
-    setModelsBudget: "/organization",
+    setModelsBudget: "/ai",
   };
   const steps = $derived((p.next ?? []).map((s) => ({ ...s, href: s.operation ? pages[s.operation] : undefined })));
   // The console page of an API record: /v0/changes/x opens /changes/x.

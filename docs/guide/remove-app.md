@@ -13,9 +13,9 @@ Before you start: you need an admin role. The owner of a personal app removes it
 
 ## Remove the app
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and press **More actions**.
-2. Choose **Remove, keep the data** or **Remove and delete the data**. A personal app or a copy of an app has only **Remove it and its data**: its data always goes with it.
-3. Confirm. The console asks once more ("Yes, ...").
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and go to **Remove it** near its end.
+2. Press **Remove** next to **Remove, keep the data** or **Remove and delete the data**. A personal app or a copy of an app has only **Remove it and its data**: its data always goes with it.
+3. Confirm. The console asks once more ("Yes, remove").
 4. Approve the removal under Changes, `https://console.{{domain}}/changes`. It waits there until an admin approves it, also when an admin asked for it. Only a person's own personal app goes at once.
 
 Result: the app is gone. The cell backed a company app up first, and its backups stay in the backup target either way (Guide: Set where backups go). A personal app has no backups.

@@ -13,9 +13,9 @@ Before you start: you need an admin role, a company app (not a personal app or a
 
 ## Give the app its domains
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and under **Domains** press **Use your own domain** (or **Add a domain** when it has one already).
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`, press **Open** next to **Addresses**, and under **Domains** press **Use your own domain** (or **Add a domain** when it has one already).
 2. Type the name, for example `wiki.example.com`. To add several at once, separate them with spaces or commas. The console shows the names it read, also from a pasted link. Press **Add this domain**.
-3. Approve the change under Changes, `https://console.{{domain}}/changes`, or from the waiting slip on the app's page. One change covers all the names you typed.
+3. Approve the change under Changes, `https://console.{{domain}}/changes`, or under **Waits for you** on the app's page. One change covers all the names you typed.
 4. Each name now shows the DNS record to set: its type, name and value, each with a copy button, and what DNS answers for the name now. Add the record at your domain provider. Once the cell has an IPv6 address, the page shows an AAAA record too, for devices on IPv6: add both. If the cell holds a key for that domain's DNS, ask Ops to set the records: you approve them once, and the cell sets them and keeps them right (Guide: Let the cell set its DNS records).
 5. Wait. The cell checks DNS every half minute and goes on by itself through three steps: DNS record, Certificate, Live.
 

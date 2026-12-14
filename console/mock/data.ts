@@ -655,8 +655,18 @@ export function cell(now: number, domain: string): Cell {
     change("paperless-restart-b7aa", "paperless", "restart", "Succeeded", 2 * DAY, { requester: { kind: "Operator", name: "operator" }, reason: "The consumer stopped taking files; a restart clears it." }),
     change("memos-restart-9d2e", "memos", "restart", "Succeeded", DAY, {
       requester: { kind: "Agent", name: "ops" },
+      task: "memos-diagnose-r7k1",
       reason: "Memos stopped answering; a restart clears it.",
       approval: { required: true, decision: "Approved", by: "policy:autonomy", at: at(DAY - 10_000) },
+    }),
+    // The agent's restart did not help; it says so and proposes the real fix (E-109).
+    change("memos-memory-4c2a", "memos", "update", "WaitingForApproval", DAY - 40 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      task: "memos-diagnose-r7k1",
+      reason: "Memos stops answering when its 128 MiB run out while it indexes attachments. This raises the limit to 256 MiB; m1 has 10 GiB free.",
+      patch: { source: { image: { resources: { limits: { memory: "256Mi" } } } } },
+      approval: { required: true, at: null },
+      rollback: { kind: "spec" },
     }),
     change("memos-access-51ce", "memos", "update", "Rejected", 3 * DAY, {
       requester: { kind: "Agent", name: "ops" },
@@ -1072,6 +1082,17 @@ export function cell(now: number, domain: string): Cell {
       ],
       changes: ["bookstack-memory-2m8x"],
     }),
+    task("memos-diagnose-r7k1", "diagnose", "memos", "Succeeded", DAY + 5 * MIN, {
+      requester: { kind: "Operator", name: "cell-operator" },
+      input: "Memos does not answer its health check.",
+      result: "The restart did not help for long: Memos stopped answering again 20 minutes later. It runs out of memory while it indexes attachments; I proposed a higher limit.",
+      answer: {
+        summary: "Memos stopped answering again 20 minutes after my restart, so the restart was the wrong fix. It runs out of its 128 MiB while it indexes attachments; I proposed 256 MiB.",
+        understood: "Find out why Memos stops answering and make it answer again.",
+        receipt: { change: "memos-restart-9d2e", outcome: "didNotWork" },
+      },
+      changes: ["memos-restart-9d2e", "memos-memory-4c2a"],
+    }),
     task("diagnose-disk-1765411200", "diagnose", "", "Succeeded", 9 * HOUR, {
       requester: { kind: "Operator", name: "cell-operator" },
       finding: "disk/m2",
@@ -1413,10 +1434,23 @@ export function cell(now: number, domain: string): Cell {
   };
 
   const notes: S["Note"][] = [
-    { id: "n-01", scope: { kind: "cell", name: "" }, text: "Updates run after 18:00 only; the team works in the apps until then (anna, 2026-11-20).", writerKind: "person", writer: "anna", createdAt: at(9 * DAY) },
-    { id: "n-02", scope: { kind: "app", name: "nextcloud" }, text: "The preview generator peaks near 700 MiB (usage of 7 days, step 5 of diagnose-nextcloud-x4mq).", writerKind: "agent", writer: "ops", task: "diagnose-nextcloud-x4mq", createdAt: at(20 * MIN) },
-    { id: "n-03", scope: { kind: "app", name: "vaultwarden" }, text: "1.36.1 fails its health check on this cell: the admin page answers 500 until the config is migrated.", writerKind: "agent", writer: "ops", createdAt: at(5 * DAY) },
-    { id: "n-04", scope: { kind: "cell", name: "" }, text: "m3 is the small machine; do not place new apps there.", writerKind: "person", writer: "jonas", createdAt: at(11 * DAY), retiredAt: at(2 * DAY), retiredBy: "anna" },
+    { id: "n-01", scope: { kind: "cell", name: "" }, kind: "rule", text: "Updates run after 18:00 only; the team works in the apps until then (anna, 2026-11-20).", writerKind: "person", writer: "anna", createdAt: at(9 * DAY) },
+    { id: "n-02", scope: { kind: "app", name: "nextcloud" }, kind: "fact", text: "The preview generator peaks near 700 MiB (usage of 7 days, step 5 of diagnose-nextcloud-x4mq).", writerKind: "agent", writer: "ops", task: "diagnose-nextcloud-x4mq", createdAt: at(20 * MIN) },
+    { id: "n-03", scope: { kind: "app", name: "vaultwarden" }, kind: "fact", text: "1.36.1 fails its health check on this cell: the admin page answers 500 until the config is migrated.", writerKind: "agent", writer: "ops", createdAt: at(5 * DAY) },
+    { id: "n-04", scope: { kind: "cell", name: "" }, kind: "fact", text: "m3 is the small machine; do not place new apps there.", writerKind: "person", writer: "jonas", createdAt: at(11 * DAY), retiredAt: at(2 * DAY), retiredBy: "anna" },
+    // The company's own words and rules, and what the agents keep about each person (E-557).
+    { id: "n-05", scope: { kind: "cell", name: "" }, kind: "word", text: "\"The cloud\" means Files (Nextcloud).", writerKind: "agent", writer: "ops", task: "ask-wiki-edit-r2dn", createdAt: at(6 * DAY) },
+    { id: "n-06", scope: { kind: "cell", name: "" }, kind: "rule", text: "Scans in Paperless are never deleted, not even when tidying up.", writerKind: "person", writer: "lea", createdAt: at(16 * DAY) },
+    ...(["anna", "paul", "ida", "lea"] as const).flatMap((u, i): S["Note"][] => {
+      const n = u[0]!.toUpperCase() + u.slice(1), scope = { kind: "person" as const, name: `id-${u}` }, id = (k: number) => `n-${10 + i * 10 + k}`;
+      return [
+        { id: id(1), scope, kind: "fact", text: `${n} decides on costs, Jonas on technology.`, writerKind: "person", writer: u, createdAt: at(12 * DAY) },
+        { id: id(2), scope, kind: "fact", text: `${n} wants to see what it costs before anything starts.`, writerKind: "agent", writer: "ops", task: "diagnose-nextcloud-x4mq", createdAt: at(4 * DAY) },
+        { id: id(3), scope, kind: "fact", text: `${n} reads short answers; details only when asked.`, writerKind: "agent", writer: "ops", createdAt: at(20 * DAY), retiredAt: at(2 * DAY), retiredBy: u },
+        { id: id(4), scope, kind: "word", text: `When ${n} says "the basement", it is the machine in the office (m3).`, writerKind: "agent", writer: "ops", task: "ask-wiki-edit-r2dn", createdAt: at(6 * DAY) },
+        { id: id(5), scope, kind: "rule", text: `Access to the finance apps is never given without asking ${n} first.`, writerKind: "person", writer: u, createdAt: at(3 * DAY) },
+      ];
+    }),
   ];
 
   // What people shared (E-147), newest first; anna is the one signed in.
@@ -1943,6 +1977,8 @@ export function cell(now: number, domain: string): Cell {
       { id: "2", actorKind: "agent", actor: "ops", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },
       { id: "1", actorKind: "person", actor: "paul", action: "restartApp", targets: ["app/outline"], detail: "viewers read only", outcome: "failed", startedAt: at(DAY), endedAt: at(DAY) },
       { id: "0", actorKind: "operator", actor: "cell-operator", action: "endSupport", targets: ["user/lee"], detail: "support access ended at 2026-12-06 18:00 UTC", outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
+      { id: "21", actorKind: "person", actor: "anna", action: "setModelsBudget", targets: ["cell"], outcome: "succeeded", startedAt: at(2 * DAY + 3 * HOUR), endedAt: at(2 * DAY + 3 * HOUR) },
+      { id: "20", actorKind: "person", actor: "anna", action: "updateAgent", targets: ["agent/packer"], detail: "maxTasks 3", outcome: "succeeded", startedAt: at(3 * DAY), endedAt: at(3 * DAY) },
     ],
     mail: {
       configured: true,

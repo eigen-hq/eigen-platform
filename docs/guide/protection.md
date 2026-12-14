@@ -27,7 +27,7 @@ The cell never bans its own machines, your office's addresses, or an address som
 
 ## What you decide
 
-- Lift a ban of an address that should get in, or add your office's address so it is never banned.
+- Lift a ban of an address that should get in: on Security, open **Attacks** and press **Let in** beside it (Guide: See whether you are protected). Or add your office's address so it is never banned.
 - Release or lock a held sender.
 - Give a sender a limit of its own, such as a newsletter to 3,000 people a month.
 - Loosen or switch off a protection. The cell says in plain words what that leaves open. If a hosting provider runs your cell, some protections keep a ceiling it sets and stay on.

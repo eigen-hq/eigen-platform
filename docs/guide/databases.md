@@ -4,39 +4,40 @@ summary: "See how big each database is and how fast it grows, give a reporting t
 area: Apps
 order: 12
 icon: database
-page: /organization
+page: /databases
 ---
 
 A reporting tool such as Metabase, Power BI or Excel, a database program on a laptop, or another server of your company may need to read an app's data. Give each one a login of its own. The cell runs the database (PostgreSQL, MariaDB or MySQL) and keeps it closed until an admin opens it for a client.
 
 ## See how big each database is
 
-Ask Ops in the ask box, for example "which database grows fastest?". It reads every app's database with its engine, its size now and how much it grew in the last 30 days, from the cell's own measurements, and answers with those numbers.
+Admins open Databases, `https://console.{{domain}}/databases`: each database is an area as big as its share, and **Growth** shows the ones growing most. Tap one for its engine, size and growth. Or ask Ops in the ask box, for example "which database grows fastest?": it answers with the same numbers, from the cell's own measurements.
 
 Note: the cell reads a PostgreSQL database's size once an hour; growth shows once two days hold a reading. MariaDB and MySQL show their room but no size yet. Agents and scripts use `listDatabases`.
 
 ## Give a client a login
 
-1. Open Organization, `https://console.{{domain}}/organization`, and under **Databases from outside** press **Add a client**.
-2. Choose **Database of**, the app, and name the **Client** after what connects, such as `power-bi`.
-3. By default it only reads. Tick "It may change data" to let it write.
-4. If it connects from outside the cell's network, tick "It connects from the internet".
-5. Press **Add**. Pick your tool's tab and copy what it shows. Copy the password now: it is never shown again.
-6. Press **Done**.
+1. Open Databases, `https://console.{{domain}}/databases`, and tap the app's database.
+2. Under **Tools outside the cell**, press **Give a tool access**.
+3. Name it after what connects, such as `power-bi`.
+4. By default it only reads. Tick **May change data** to let it write.
+5. If it connects from outside the cell's network, tick **From the internet**.
+6. Press **Give it a login**. Pick your tool's tab and copy what it shows. Copy the password now: it is never shown again.
+7. Press **Done**.
 
-Result: the client shows in the list with its app, what it may do and the address it connects to.
+Result: the tool shows under **Tools outside the cell** with its app, what it may do and how it is reached.
 
 Note: a client that connects from the internet makes the database reachable by anyone who has the password. Let it only read where you can, and remove it when it is no longer needed.
 
 ## Remove a client
 
-1. Press **Remove** on the client's row, and confirm. Its login is gone at once, and the database closes again with its last client.
+1. On Databases, under **Tools outside the cell**, press **Remove** on the tool's row, then **Close it**. Its login is gone at once, and the database closes again with its last client.
 
 ## Share one database between apps
 
 Several apps can share one database, such as a shop and its reporting tool.
 
-1. Under **Databases of the cell** press **New database**.
+1. Open In and out, `https://console.{{domain}}/in-and-out`, press **Laptops, servers and tools**, and under **Databases of the cell** press **New database**.
 2. Pick the **Engine**. PostgreSQL is the default; take MariaDB or MySQL only for an app made for them.
 3. Enter the **Name** and the **Size**, and press **Add database**.
 4. Name it in the app's manifest: `needs.sharedDatabase: <name>`.
@@ -45,19 +46,19 @@ Result: it shows under Apps and in the list, and says "Runs" once it is ready.
 
 ## If it does not work
 
-- No **Add a client** button: no company app has a database.
+- Databases lists nothing: no company app has a database.
 - A personal app is not in the list: its owner opens its database on the app's page, to their own devices only (Guide: Run an app just for yourself).
 - "Access denied" (MariaDB), "Authentication requires secure connection" (MySQL) or "SSL required" (PostgreSQL): the tool connected without encryption. Turn on its SSL or encryption, without checking the certificate.
 - "Authentication plugin 'caching_sha2_password' cannot be loaded": the tool's MySQL driver is older than 8.0. Update it.
-- The client cannot connect otherwise: check the address and port in the list, that an internet client has "It connects from the internet", and that your provider's firewall passes the port (Guide: Open a port for an app).
-- "Access denied" or "login rejected" for the app's own login or the administrator: the client port takes only client logins. Add a client and use its login.
+- The client cannot connect otherwise: check the address and port it was given, that an internet client has "It connects from the internet", and that your provider's firewall passes the port (Guide: Open a port for an app).
+- "Access denied" or "login rejected" for the app's own login or the administrator: the client port takes only client logins. Give a tool access and use its login.
 - The client name is refused for MySQL: it takes at most 24 characters there.
 - The password is lost: remove the client and add it again.
 - **New database** refuses the name: MariaDB and MySQL keep `mysql`, `sys`, `information_schema` and `performance_schema` for themselves. Pick another, such as `mysql-data`.
 
 ## Details
 
-- **Services from outside** on Organization lists all that a laptop, another server or a BI tool may use (sign-in, models, mail, databases), each Closed or Open with how many clients.
+- **Services from outside**, under **Laptops, servers and tools** on In and out, lists all that a laptop, another server or a BI tool may use (sign-in, models, mail, databases), each Closed or Open with how many clients.
 - A client name has lowercase letters, digits and dashes, starts with a letter, and has at most 30 characters (24 for MySQL). Its login is `outside_<name>`. It reads everything in the app's database and, with write, adds, changes and deletes rows; it never changes tables, and there are no rights per table.
 - The tabs: Power BI and Excel (server as address and port, such as `cell.mesh.internal:3306`; for MariaDB pick the MySQL source); DBeaver and Metabase, a JDBC URL (`jdbc:postgresql://...?sslmode=require`, `jdbc:mariadb://...?sslMode=trust`, `jdbc:mysql://...?sslMode=REQUIRED`); a link for code (`postgresql://<user>:<password>@<address>:<port>/<database>?sslmode=require`, `mysql://...?ssl-mode=REQUIRED`); the command line (`psql`, `mariadb ... --ssl`, `mysql ... --ssl-mode=REQUIRED`).
 - Connections are encrypted (TLS) only. Tools must not check the certificate: each database has its own, not signed by the cell's certificate authority.

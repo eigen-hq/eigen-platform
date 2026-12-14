@@ -4,7 +4,7 @@ summary: "Give a person their own inbox on the cell, connect their mail apps wit
 area: Mail
 order: 3
 icon: mail
-page: /organization
+page: /mail
 ---
 
 A mailbox is a person's own inbox on the cell, at `username@{{domain}}`, or at your company's domain once you moved mail there (Guide: Use your own mail domain). People read it in any mail app: Apple Mail, Outlook, Thunderbird, a phone's mail app.
@@ -13,18 +13,18 @@ Before you start: you need an admin role and the cell's own mail server (Guide: 
 
 ## Make a mailbox
 
-1. Open Organization, `https://console.{{domain}}/organization`, and under **Mailboxes** press **Add a mailbox**.
-2. Choose the person. Only people without a mailbox are offered.
-3. Open the mailbox with **Open**. Enter where the password is used, for example `Phone`, and press **Make a password**.
+1. Open Mail, `https://console.{{domain}}/mail`. Under **Mailboxes**, each person without a mailbox shows with **Add one**.
+2. Press **Add one** for the person. Their mailbox opens.
+3. Enter where the password is used, for example `Phone`, and press **Make one**.
 4. Press **Copy** and put the password into the device now: the console shows it only this once.
 5. In the mail app, add an account by hand (IMAP):
    - Email and login: the person's full address. Password: the mail password.
    - Incoming (IMAP): `mail.{{domain}}`, port 993, SSL/TLS.
    - Outgoing (SMTP): `mail.{{domain}}`, port 465, SSL/TLS, password authentication.
 
-Result: the mailbox shows its owner, its mail apps and how much mail it holds. Mail arrives once the MX record points at the server.
+Result: under **Mailboxes** a bar shows how much mail each mailbox holds. Press one to open it with its owner, the apps that open it and its mail passwords. Mail arrives once the MX record points at the server.
 
-Tip: make one mail password per device, so a lost phone is one removal. Under **Mail passwords**, **Remove** ends one, and that device is out at once.
+Tip: make one mail password per device, so a lost phone is one removal. Under **Mail passwords**, **End it** ends one, and that device is out at once.
 
 ## Mail in the cell's own apps
 
@@ -32,21 +32,21 @@ An app of the cell with a mail app inside, such as an office suite, can open eac
 
 - When you install such an app, the install lists **Reads and sends mail for the people who use it, in their own mailboxes on the cell**. It waits for an admin's approval, also when an agent installs it.
 - The app opens only the mailbox of the person signed in, and only while they have a mailbox here and their account is active. People without a mailbox see none in the app.
-- Open a mailbox to see under **Apps of the cell** which apps reach it. The app's own page shows the same under **People's mail**.
+- Open a mailbox to see under **Apps that open it** which apps reach it. The app's own page shows the same under **People's mail**.
 - Lock a person, remove them or remove their mailbox, and the app loses the mailbox within about 6 minutes, when the person's sign-in token runs out. An app that asks in those minutes can bring a removed mailbox back, empty; the platform takes it away again within a quarter of an hour.
 
 ## When someone leaves
 
-- Lock the person: all their mail passwords end at once and no new one can be made; the mailbox and its mail stay (**Locked**). Unlock them and make new passwords.
-- Remove the person: their passwords end, and the mailbox and its mail stay, tagged **Person removed**, until you remove the mailbox.
-- Remove the mailbox: open it, press **Remove** under **Remove the mailbox** and confirm.
+- Lock the person: all their mail passwords end at once and no new one can be made; the mailbox and its mail stay; its bar turns grey and it says the person is locked. Unlock them and make new passwords.
+- Remove the person: their passwords end, and the mailbox and its mail stay, its bar grey, until you remove the mailbox.
+- Remove the mailbox: open it, press **Remove the mailbox**, then **Remove**.
 
 Warning: removing a mailbox deletes every mail in it for good, and mail to it bounces. Do it only when the mail is no longer needed, or after the person exported it.
 
 ## Good to know
 
-- Mail to `postmaster@{{domain}}` and `abuse@{{domain}}` reaches the admins' mailboxes. When no admin has a mailbox, the console says it reaches nobody and is refused: give an admin one.
-- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore brings back all of them, not one (Guide: Restore data from a backup).
+- Mail to `postmaster@{{domain}}` and `abuse@{{domain}}` reaches the admins' mailboxes. The row **postmaster@ and abuse@** under **Mailboxes** says how many admins it reaches. When no admin has a mailbox, it says the mail reaches nobody and is refused: give an admin one.
+- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore brings back all of them, not one: under **Mail backup** pick the night and press **Bring back**. It waits for an approval, since mail that came after that night is lost.
 
 ## If it does not work
 
@@ -62,13 +62,13 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 
 ## Details
 
-- Check the ports from another computer, not the server: `nc -vz mail.{{domain}} 25` says succeeded or open (repeat for 465), and `openssl s_client -connect mail.{{domain}}:993 -quiet` shows the greeting. Organization also lists them under "Services from outside".
-- The mailbox's drawer shows the exact server and ports. The server stays `mail.{{domain}}` also on your own mail domain.
+- Check the ports from another computer, not the server: `nc -vz mail.{{domain}} 25` says succeeded or open (repeat for 465), and `openssl s_client -connect mail.{{domain}}:993 -quiet` shows the greeting. Addresses lists them under **From outside**, and **Check now** checks them again.
+- **Mailboxes** says the exact server and ports. The server stays `mail.{{domain}}` also on your own mail domain.
 - A username must be lowercase letters, digits, dots, underscores and hyphens. Reserved for the mail server: `postmaster`, `abuse`, `admin`, `administrator`, `hostmaster`, `webmaster`, `cell` and a few more.
-- Mail apps never get the cell password: the cell's sign-in with its second factor would not work in them. **No mail app yet** means no password exists and no app of the cell reaches the mailbox.
+- Mail apps never get the cell password: the cell's sign-in with its second factor would not work in them. A mailbox with **None yet** under **Mail passwords** has no mail app signed in by password.
 - An app of the cell logs in to the mailbox with the person's own sign-in token (OAUTHBEARER), which carries the mail scope only for people with a mailbox. After the cell restarts, this login works again about a minute after sign-in does; mail passwords work at once.
-- Resetting a person's second factor also ends their mail passwords. Passwords end within seconds, retried every 30 seconds while the mail server is busy; meanwhile **System mail** says "The mail passwords of <names> are not revoked yet".
+- Resetting a person's second factor also ends their mail passwords. Passwords end within seconds, retried every 30 seconds while the mail server is busy; meanwhile `getMailRevoking` lists whose wait.
 - Mail stays on the cell; nothing is forwarded outside, except that `abuse@` also reaches admins without a mailbox at their outside address (a strict receiver may file it as spam). `postmaster@` never leaves the cell: certificate authorities mail it to verify the domain.
 - An app that sends mail has its own account, never listed among mailboxes, and never with a person's address (Guide: Use your own mail domain).
-- Mailboxes are copied every night at about 02:30 in the cell's time zone, from the night after the mail server started, and uploaded an hour later. When the zone changes, the copy moves within about 10 minutes. Backups, section **Mailboxes**, shows the last upload or its error; the admins are warned after 26 hours without one.
+- Mailboxes are copied every night at about 02:30 in the cell's time zone, from the night after the mail server started, and uploaded an hour later. When the zone changes, the copy moves within about 10 minutes. **Mail backup** on the Mail page shows the last upload or its error; the admins are warned after 26 hours without one.
 - Agents read the mail settings and records with `getMail` but do not change mailboxes. Scripts use `createMailbox`, `createMailPassword`, `removeMailPassword` and `removeMailbox`, and `listMailboxes` to read.

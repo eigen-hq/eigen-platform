@@ -1,0 +1,140 @@
+// Backups in plain words (E-552): the head, the nights and what each night
+// can bring back, the restore tests. Pure, so every number is the
+// platform's and the logic is tested.
+import type { components } from "../../lib/api/schema";
+import type { Change } from "../../lib/change.ts";
+import { incomplete } from "../../lib/backup.ts";
+import { lastBackup } from "../../lib/home.ts";
+import { plural } from "../../lib/text.ts";
+import { day } from "../../lib/time.ts";
+import { nights as strip } from "../start.ts";
+
+type S = components["schemas"];
+type App = S["App"];
+type Backup = S["Backup"];
+type Gap = S["BackupGap"];
+type Target = S["BackupTarget"];
+
+const DAY = 864e5;
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+/** "today", "yesterday", "on Fri, 4 Dec": a day inside a sentence. */
+export function onDay(iso: string, now = Date.now()): string {
+  const d = day(iso, now);
+  return d === "Today" || d === "Yesterday" ? d.toLowerCase() : `on ${d}`;
+}
+/** What a person reads of a failure: the platform's sentences, without the evidence after "Details:". */
+export const plainOf = (message?: string) => (message ?? "").split(" Details:")[0]!.trim();
+/** "today at 5:00", "yesterday at 5:00", "Fri, 4 Dec at 5:00". */
+export function when(iso: string, now = Date.now()): string {
+  const d = day(iso, now);
+  return `${d === "Today" || d === "Yesterday" ? d.toLowerCase() : d} at ${clock(iso)}`;
+}
+export const running = (b: Backup) => b.phase === "" || b.phase === "Pending" || b.phase === "Running";
+/** Apps the platform backs up: not a person's own app, not a copy (E-189, E-318). */
+export const backedUp = (a: App) => !a.owner && !a.copyOf;
+const at = (b: Backup) => b.completedAt ?? b.createdAt;
+
+export type Night = { at: number; state: "ok" | "late" | "miss"; label: string; backups: Backup[] };
+
+/** The last nights, oldest first, as the Start tile shows them, each with its backups. */
+export function nightsOf(backups: Backup[], now = Date.now(), n = 14): Night[] {
+  const s = strip(backups, now, n);
+  return s.map((x, j) => {
+    const t = now - (s.length - 1 - j) * DAY;
+    const key = new Date(t).toDateString();
+    return { ...x, at: t, backups: backups.filter((b) => new Date(at(b)).toDateString() === key) };
+  });
+}
+
+/** What a night holds for each app: its backup that completed then, else the one that failed. */
+export type Kept = { app: App; ok?: Backup; failed?: Backup };
+export function keptOn(n: Night, apps: App[]): Kept[] {
+  return apps.filter(backedUp).map((a) => {
+    const own = n.backups.filter((b) => b.app === a.name).sort((x, y) => at(y).localeCompare(at(x)));
+    return { app: a, ok: own.find((b) => b.phase === "Completed"), failed: own.find((b) => b.phase === "Failed") };
+  });
+}
+
+/** One line about a night: when it ran, how many apps, how long, what failed. */
+export function nightLine(n: Night, apps: App[]): string {
+  const k = keptOn(n, apps);
+  const done = n.backups.filter((b) => b.phase === "Completed");
+  if (!done.length) return n.backups.some(running) ? "running now" : n.backups.length ? "every backup failed" : "no backup ran";
+  const first = done.map(at).sort()[0]!;
+  const start = Math.min(...done.map((b) => Date.parse(b.createdAt)));
+  const end = Math.max(...done.map((b) => Date.parse(at(b))));
+  const minutes = Math.round((end - start) / 6e4);
+  const got = k.filter((x) => x.ok).length;
+  const failed = k.filter((x) => x.failed && !x.ok).length;
+  const caught = k.filter((x) => x.failed && x.ok).length;
+  return [
+    `backed up at ${clock(first)}`,
+    got === k.length ? `all ${plural(got, "app")}` : `${got} of ${plural(k.length, "app")}`,
+    minutes > 0 && plural(minutes, "minute"),
+    failed && `${failed} failed`,
+    caught && `${caught} failed first, then caught up`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** What the strip says above itself: every night fine, or which was not. */
+export function stripLines(ns: Night[]): { title: string; caption: string } {
+  if (!ns.length) return { title: "No backup yet", caption: "The first one runs tonight; then a night appears here each day." };
+  const miss = ns.filter((n) => n.state === "miss"), late = ns.filter((n) => n.state === "late");
+  const name = (n: Night) => day(new Date(n.at).toISOString());
+  const list = (ns: Night[]) => {
+    const w = ns.map((n, i) => (i ? name(n).replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase()) : name(n)));
+    return w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w.at(-1)}` : w[0]!;
+  };
+  const tap = "Tap a night to see what it can bring back.";
+  if (!miss.length && !late.length) return { title: ns.length === 1 ? "Backed up last night" : `Backed up every night`, caption: tap };
+  if (!miss.length) return { title: "Backed up every night", caption: `${list(late)}: a backup failed first and was caught up. ${tap}` };
+  return { title: `${plural(miss.length, "night")} without a backup`, caption: `${list(miss)}: nothing completed. ${tap}` };
+}
+
+/** Why an app is not backed up as it should be, in plain words. */
+export function gapLine(g: Gap, now = Date.now()): string {
+  const copy = g.lastCopy ? `the newest copy is from ${when(g.lastCopy, now)}` : "there is no copy yet";
+  if (g.state === "failed") return `The last backup failed${g.failedAt ? ` ${when(g.failedAt, now)}` : ""}; ${copy}.`;
+  if (g.state === "incomplete") return "The newest copy holds the data but not the app's keys, so a new cell may not open it. The next backup takes them along.";
+  if (g.state === "late") return `It is late: ${copy}.`;
+  return g.schedule === "none" ? "No copy yet, and no schedule: backups start only by hand." : "No copy since it was installed.";
+}
+
+export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; acting: boolean };
+
+/** The page's one answer to "is everything backed up?". */
+export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?: Gap[]; changes?: Change[] }, now = Date.now()): Head {
+  const t = (app: string) => d.apps.find((a) => a.name === app)?.title || app;
+  const names = (xs: { app: string }[]) => (xs.length === 1 ? t(xs[0]!.app) : plural(xs.length, "app"));
+  if (d.target && !d.target.configured) return { title: "Nothing is backed up yet.", sub: "Backups need a place outside the cell. Until there is one, no app is copied.", dot: "bad", acting: false };
+  const re = d.target?.recheck;
+  if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: re.message || `${d.target?.where} did not answer the last check.`, dot: "bad", acting: false };
+  const restoring = (d.changes ?? []).filter((c) => c.action === "restore" && c.phase === "Running");
+  if (restoring.length) return { title: `${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.`, sub: `I am bringing ${restoring.length === 1 ? "it" : "them"} back now and check that ${restoring.length === 1 ? "it starts" : "they start"}. You need not do anything.`, dot: "warn", acting: true };
+  const busy = d.backups.filter(running);
+  if (busy.length) return { title: busy.length === 1 ? `${t(busy[0]!.app)} is being backed up.` : `${busy.length} apps are being backed up.`, sub: "The apps keep running meanwhile. You need not do anything.", dot: "warn", acting: true };
+  const gaps = d.gaps ?? [];
+  const bad = gaps.filter((g) => (g.state === "failed" || g.state === "none") && !g.running);
+  if (bad.length) return { title: `${names(bad)} ${bad.length === 1 ? "is" : "are"} not backed up.`, sub: bad.length === 1 ? gapLine(bad[0]!, now) : "Each one says why below.", dot: "bad", acting: false };
+  const soft = gaps.filter((g) => g.state === "late" || g.state === "incomplete");
+  const last = lastBackup(d.backups);
+  if (!last) return { title: "No backup yet.", sub: "The first one runs tonight.", dot: "", acting: false };
+  const where = d.target?.where ? `, to ${d.target.where}` : "";
+  if (soft.length) return { title: "Almost everything is backed up.", sub: `${names(soft)}: ${soft.length === 1 ? gapLine(soft[0]!, now) : "a copy is late or lacks its keys."}`, dot: "warn", acting: false };
+  return { title: "Everything is backed up.", sub: `Last backup ${when(last.at, now)}${last.ok ? ", complete" : ""}${where}.`, dot: last.ok ? "" : "warn", acting: false };
+}
+
+/** The restore tests (E-275): each app's last one, and those that could not run. */
+export function tests(apps: App[]): { app: App; at: string; passed: boolean; message?: string }[] {
+  return apps
+    .filter((a) => backedUp(a) && a.restoreTest)
+    .map((a) => ({ app: a, at: a.restoreTest!.at, passed: a.restoreTest!.passed, message: a.restoreTest!.message }))
+    .sort((x, y) => y.at.localeCompare(x.at));
+}
+
+/** A backup the person may bring back or open as a copy: completed, in the target in use. */
+export const restorable = (b?: Backup): b is Backup => !!b && b.phase === "Completed" && !b.formerTarget;
+/** A copy needs the app's keys in the backup (E-501). */
+export const copyable = (b?: Backup): b is Backup => restorable(b) && !incomplete(b);

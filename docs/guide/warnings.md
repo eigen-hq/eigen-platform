@@ -45,7 +45,7 @@ Result: the service warns you when the cell is down and cannot warn you itself. 
 
 ## If it does not work
 
-- A warning does not reach you: check in order that the account has a mail address (Organization, People), that the mail server works (System mail), that the channel's **Send a test** arrives, and what the line under the finding says about who was told.
+- A warning does not reach you: check in order that the account has a mail address (Organization, People), that the mail server works (Mail, **Sending** and **Delivery**), that the channel's **Send a test** arrives, and what the line under the finding says about who was told.
 - "no admin has a mail address" under a finding: give at least one admin a mail address.
 - The channel is not saved: the test message did not arrive. Check the address. A channel can reach only services on the internet, never one inside the cell.
 

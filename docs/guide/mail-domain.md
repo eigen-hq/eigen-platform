@@ -4,7 +4,7 @@ summary: "Put your people's addresses on your company's domain, such as anna@exa
 area: Mail
 order: 2
 icon: mail
-page: /organization
+page: /mail
 ---
 
 Mail addresses on the cell end in its technical domain, such as `jane@{{domain}}`. Move them to your company's domain, such as `jane@example.com`. Apps that send mail move with it.
@@ -13,9 +13,9 @@ Before you start: you need an admin role, the cell's own mail server (Guide: Set
 
 ## Move mail to your domain
 
-1. Open Organization, `https://console.{{domain}}/organization`, and under **Mailboxes** press **Mail domain**.
-2. Type **The company's domain**, such as `example.com`, and press **Check DNS**.
-3. Add each record shown as **Missing** at your domain provider, with the value the console shows: DKIM, SPF and DMARC. Press **Check DNS** again until the console says the domain is proven yours.
+1. Open Mail, `https://console.{{domain}}/mail`, and under **Mail domain** press **Set up**.
+2. Type your domain, such as `example.com`, and press **Check**.
+3. Add each record shown as **Missing** at your domain provider, with the value the console shows: DKIM, SPF and DMARC. Press **Check** again until the console says the domain is proven yours.
 4. Look at the people listed. Give each one under **taken** another address or their own mailbox: the switch waits for them. Add a mailbox for each one under **missing**, or mail to them bounces.
 5. Add the MX record last. Until then, mail to your domain still goes to its current provider. After the switch the cell delivers that mail itself, so without MX it goes missing.
 6. Press **Switch to** `example.com`. The page first says what will happen.
@@ -24,7 +24,7 @@ Result: within a minute or so, every mailbox, the cell's sender `cell@example.co
 
 ## Go back
 
-Open **Mail domain** and press **Back to** `{{domain}}`. No DNS record is needed, and everything moves back the same way.
+Under **Mail domain** press **Change**, then **Back to** `{{domain}}`. No DNS record is needed, and everything moves back the same way.
 
 ## Good to know
 
@@ -35,13 +35,13 @@ Tip: ask the agents "move our mail to example.com". They tell you which records 
 
 ## If it does not work
 
-- **Switch to** is disabled: the domain is not proven yet (the DKIM record does not answer, or DNS has not spread: wait and press **Check DNS** again), or someone is taken.
+- **Switch to** is disabled: the domain is not proven yet (the DKIM record does not answer, or DNS has not spread: wait and press **Check** again), or someone is taken.
 - The switch fails with "add the TXT record ... first": the cell does not see the DKIM record yet.
 - Mail to the domain does not arrive after the switch: MX is not set or still names your old provider, or ports 25, 465 and 993 are closed (Guide: Give people a mailbox).
-- Mail from the cell lands in spam: SPF, DKIM or DMARC for the new domain is not set; **System mail** says which. An SPF record from before may lack the cell's address.
+- Mail from the cell lands in spam: SPF, DKIM or DMARC for the new domain is not set; **Delivery** says which. An SPF record from before may lack the cell's address.
 - Mail apps cannot sign in after the switch: they still use the old address as login. Change it to the new one.
 - A warning that the MTA-STS policy of your domain names other servers: the old provider's policy is still published. Change its `mx` lines or remove it, or senders that follow it refuse mail.
-- An app's mail does not arrive: open its page, **Mail**. A failed login says which step failed and that the cell tries again. Check that the mail server is healthy under **System mail**.
+- An app's mail does not arrive: open its page, **Mail**. A failed login says which step failed and that the cell tries again. Check that the mail server is healthy under **Delivery**.
 
 ## Details
 

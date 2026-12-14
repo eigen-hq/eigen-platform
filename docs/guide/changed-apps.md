@@ -20,7 +20,7 @@ Before you start: a setting, a logo or a plugin needs no copy. Look in the app's
 
 Result: the cell builds your copy, tries it on a hidden copy of the app with its last backup, and asks you before it replaces anything. Data, settings and the address stay.
 
-For an app you do not run yet, use **Add an app** with the copy's link (Guide: Bring your own app).
+For an app you do not run yet, use **Your own app** with the copy's link (Guide: Bring your own app).
 
 ## When the project brings out a new version
 

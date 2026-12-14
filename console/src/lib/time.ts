@@ -30,7 +30,7 @@ export function day(iso: string, now = Date.now()): string {
   if (d.toDateString() === new Date(now).toDateString()) return "Today";
   if (d.toDateString() === dayBefore(now)) return "Yesterday";
   const year = d.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" as const };
-  return d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", ...year });
+  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...year });
 }
 
 /** The items of each calendar day together (key: the local date), every day once, days and items in the order given. */

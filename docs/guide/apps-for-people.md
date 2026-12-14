@@ -24,7 +24,7 @@ The install waits for an admin under Changes, `https://console.{{domain}}/change
 
 ## See and narrow the list
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and find **In people's names**.
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and under **What it works with** press **Open** next to **In people's names**.
 2. Each thing the app asks the platform for has a line in plain words, with the call itself under it.
 3. To take one away, press **Take away** next to it.
 4. Approve the change under Changes. From then on the platform refuses the app that call.

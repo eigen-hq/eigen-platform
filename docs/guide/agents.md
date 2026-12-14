@@ -13,7 +13,7 @@ Before you start: only admins ask today; everyone else asks an admin. The agents
 
 ## Ask
 
-1. Press the agent in the bottom right corner of any page, or open Agents, `https://console.{{domain}}/agents`, from the account menu. To ask about one app, use the ask box on that app's page.
+1. Press the agent in the bottom right corner of any page, or open Agents, `https://console.{{domain}}/agents`, and write in **Something for the agents?** at its foot: the answer shows right there. To ask about one app, use the ask box on that app's page.
 2. Write what you want, for example "why is the wiki slow?" or "set up backups to my Hetzner bucket". Or press the microphone and speak.
 3. Optional: attach files with the paper clip, or drop them on the box.
 4. Press **Hand off**. The box says "Ops is on it".
@@ -78,7 +78,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 
 - Agents act only through the platform, with an account of their own and its rights. They never see a password or a key: do not type one into the box. When a setting needs one, you enter it in the agent's proposal.
 - A change the platform can undo applies by itself; the rest waits for you (Guide: How changes happen).
-- Every ask is a task on Agents, under **Work board**, tagged **Done**, **Could not finish**, **Stopped**, **Asks you** or **Needs you** (it left a to-do or asks for a right).
+- Every ask is a task on Agents, under **Their work**: running ones first, then by day. One that ended badly says **Could not finish** or **Stopped**; one that waits for you says **Asks you** or **Needs you** (it left a to-do or asks for a right) and also shows at the top, under **Waits for you**. A row opens the task.
 - The microphone and **Read aloud** on a finished task need the models in the cell (Guide: Run open models in the cell).
 
 ## If it does not work
@@ -92,7 +92,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 
 ## Details
 
-- The ask box on an app's page asks about that app: Ops then reads its state, containers, logs and changes. A chip "About" with the app's name shows in the box; pressing it asks about the whole cell instead. Questions take up to 4000 characters; Enter sends, Shift+Enter makes a new line.
+- The ask box at the end of an app's page asks about that app: Ops then reads its state, containers, logs and changes, and answers right there. Questions take up to 4000 characters; Enter sends, Shift+Enter makes a new line.
 - Effort: **Quick** takes up to 15 steps and says what it left out, **Balanced** up to 25, **Thorough** up to 40, looking for a second piece of evidence for a cause and checking each change. A reply keeps the task's effort.
 - **Model for this task** shows once the cell has more than one model. **Usual model** is the agent's own model, else the cell's. **Fast model, for short work** answers sooner and costs less; take it for a lookup, not to find a cause. While a budget bounds agents, the chosen model needs a price or the ask is refused.
 - Files: at most 4 per message, 5 MB each: PNG, JPEG, GIF, WebP, PDF, and UTF-8 text up to 32 KB. A task takes at most 20 files and 10 MB. A file no task names is dropped after a day, any file after 30 days; the cell's files hold 256 MB in all. The open model in the cell cannot read images or PDFs.

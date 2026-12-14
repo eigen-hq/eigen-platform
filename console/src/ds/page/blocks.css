@@ -117,6 +117,11 @@
 .ptabs a.on{background:var(--ink);color:var(--bg-page)}
 .tdot{width:6px;height:6px;border-radius:50%;background:var(--bad);flex:none}
 .tdot.warn{background:var(--grad)}
+/* A narrow section: what one can do drops under the row's words. */
+@container sec (max-width:400px){
+  .prow{grid-template-columns:32px minmax(0,1fr)}
+  .prow .tr{grid-column:2;justify-self:start;flex-wrap:wrap}
+}
 @container sheet (max-width:750px){
   .dgrid{grid-template-columns:minmax(0,1fr)}
   .st-top{grid-template-columns:minmax(0,1fr)}

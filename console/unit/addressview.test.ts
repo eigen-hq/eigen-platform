@@ -1,0 +1,46 @@
+// The Addresses page's zones and the Mail page's statements (E-552).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { addresses, waiting, zoneOf } from "../src/lib/addressview.ts";
+import { delivery, outToday, senderDays } from "../src/lib/mailview.ts";
+import type { components } from "../src/lib/api/schema";
+
+type App = components["schemas"]["App"];
+const app = (name: string, more: Partial<App>) => ({ name, title: name, url: `https://${name}.example.com`, reach: "anyone", open: false, aliases: [], ...more }) as App;
+
+test("an app's zone follows from where it opens and whether anyone signs in", () => {
+  assert.equal(zoneOf({ reach: "anyone", open: true }), 0);
+  assert.equal(zoneOf({ reach: "anyone", open: false }), 1);
+  assert.equal(zoneOf({ reach: "signedIn", open: false }), 1);
+  assert.equal(zoneOf({ reach: "network", open: false }), 2);
+  assert.equal(zoneOf({ reach: "", open: false }), null);
+});
+
+test("addresses keep company apps people open in a browser, open first, and the mail server", () => {
+  const list = addresses(
+    [
+      app("wiki", { reach: "network" }),
+      app("site", { open: true }),
+      app("mine", { owner: "lea" }),
+      app("relay", { url: "wss://relay.example.com" }),
+      app("api", { reach: "" }),
+      app("files", { domain: { name: "files.example.org", state: "Waiting" } }),
+    ],
+    { host: "mail.example.com" } as components["schemas"]["MailServer"],
+  );
+  assert.deepEqual(list.map((a) => [a.key, a.zone]), [["site", 0], ["files", 1], ["mail", 1], ["wiki", 2]]);
+  assert.deepEqual(waiting(list[1]!).map((d) => d.name), ["files.example.org"]);
+});
+
+test("mail statements and today's sums come from the API's fields", () => {
+  const days = senderDays([{ address: "a@x", sent: 3, bounced: 1, usual: 2 }, { sent: 9 }, { address: "b@x", sent: "7" }]);
+  assert.deepEqual(days, [{ address: "a@x", sent: 3, bounced: 1, usual: 2 }, { address: "b@x", sent: 0, bounced: 0, usual: 0 }]);
+  assert.deepEqual(outToday(days), { sent: 3, bounced: 1 });
+  const server = (spf: boolean) => ({
+    from: "cell@x.com", domain: "x.com", cellDomain: "x.com", host: "mail.x.com", proven: true,
+    records: [{ type: "TXT" as const, name: "x.com", value: "v=spf1", set: spf }, { type: "MX" as const, name: "x.com", value: "10 mail.x.com", set: true }],
+  });
+  assert.equal(delivery(server(true)).statement, "Receivers trust your mail");
+  assert.equal(delivery(server(false)).statement, "Receivers may file your mail as spam");
+  assert.equal(delivery(server(false)).tone, "warn");
+});
