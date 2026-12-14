@@ -471,6 +471,7 @@
 
 {#snippet sending(wide: boolean)}
   {#if mail}
+    {@const m = mail}
     {@const own = !!server && server.domain !== server.cellDomain}
     <Section
       icon="globe"
@@ -487,8 +488,8 @@
       {/if}
       <Row icon="out" title={mail.own ? "Sent by the cell's own server" : mail.configured ? `Sent through ${mail.host}` : "Nothing is sent yet"} note={mail.own ? "straight to each receiver" : mail.configured ? `from ${mail.from}` : "add a mail server to send invites"}>
         {#snippet trail()}
-          {#if server && !mail.own}<button class="b p" disabled={busy === "relay"} onclick={useOwn}>Use the cell's own</button>{/if}
-          <button class="b" onclick={openRelay}>{mail.configured && !mail.own ? "Change" : "Another server"}</button>
+          {#if server && !m.own}<button class="b p" disabled={busy === "relay"} onclick={useOwn}>Use the cell's own</button>{/if}
+          <button class="b" onclick={openRelay}>{m.configured && !m.own ? "Change" : "Another server"}</button>
         {/snippet}
       </Row>
       {#if said.relay}<p class="said">{said.relay}</p>{/if}

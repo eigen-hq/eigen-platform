@@ -38,3 +38,25 @@ export function keepEscape(el: HTMLElement) {
   el.addEventListener("keydown", stop);
   return () => el.removeEventListener("keydown", stop);
 }
+
+const UPPER = new Set(["gpt", "ai", "llm", "tts"]);
+/**
+ * A model's name as people read it: claude-opus-5-5 is Claude Opus 5.5,
+ * openai/gpt-6-sol is GPT 6 Sol, cell-qwen is Qwen. The provider's prefix
+ * and a date at the end go; numbers in a row join with a point.
+ */
+export function pretty(model: string): string {
+  const parts = model
+    .slice(model.lastIndexOf("/") + 1)
+    .replace(/^cell-/, "")
+    .replace(/-(\d{8}|\d{4}-\d{2}-\d{2})$/, "")
+    .split(/[-_\s]+/)
+    .filter(Boolean);
+  const out: string[] = [];
+  for (const p of parts) {
+    const prev = out.at(-1);
+    if (/^\d+$/.test(p) && prev && /^\d+(\.\d+)*$/.test(prev)) out[out.length - 1] = `${prev}.${p}`;
+    else out.push(UPPER.has(p.toLowerCase()) ? p.toUpperCase() : cap(p));
+  }
+  return out.join(" ") || model;
+}

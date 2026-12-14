@@ -38,7 +38,7 @@
   }
   .br {
     display: grid;
-    grid-template-columns: 24px minmax(60px, 120px) minmax(0, 1fr) 4.6em;
+    grid-template-columns: 24px minmax(60px, 120px) minmax(0, 1fr) auto;
     gap: 8px;
     align-items: center;
     padding: 4px 6px;
@@ -106,6 +106,7 @@
     background: var(--ink);
   }
   .num {
+    min-width: 4.6em;
     text-align: right;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
