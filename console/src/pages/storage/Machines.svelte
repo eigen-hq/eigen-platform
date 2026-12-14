@@ -1,9 +1,11 @@
 <script lang="ts">
   // Machines (E-552): the answer to "are the machines all right?", how busy
   // they were over the last day, what happens if one fails, where they
-  // stand, and adding one more. Every role reads; planned work, sites,
-  // removing and adding are the admins'.
+  // stand, and adding one more, with its price where the host names one
+  // (E-564). Every role reads; planned work, sites, removing and adding are
+  // the admins'.
   import { api, must } from "../../lib/api/client";
+  import { money } from "../../lib/deploy";
   import type { components } from "../../lib/api/schema";
   import { sizeOf as big } from "../../lib/room";
   import { healthOf, onMachine, plannedLine, plannedTag, plannedWords } from "../../lib/health";
@@ -245,7 +247,7 @@
 
     {#if admin}
       {#if plan}
-        <Ghost title="Add a machine" sub="{plan.name} provides more machines for your plan" href={plan.url} />
+        <Ghost title="Add a machine" sub={plan.machine ? `${plan.name} provides one more for ${money(plan.machine.price, plan.machine.currency)} a month, with ${big(plan.machine.disk)} of disk` : `${plan.name} provides more machines for your plan`} href={plan.url} />
       {:else if !join}
         <Ghost title="Add a machine" sub="Any server with Ubuntu LTS that reaches this one; it joins in a few minutes" onclick={addMachine} />
         {@render failure("join")}

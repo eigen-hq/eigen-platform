@@ -11,7 +11,8 @@ deletionPolicy: Delete
 parameters:
   type: snap
 ---
-# The platform API reads the machines' disks (E-70).
+# The platform API reads the machines' disks (E-70) and what each app's
+# volumes take on them (E-564).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -19,7 +20,7 @@ metadata:
   namespace: longhorn-system
 rules:
   - apiGroups: [longhorn.io]
-    resources: [nodes]
+    resources: [nodes, volumes]
     verbs: [list]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

@@ -56,7 +56,10 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	// reach, settings and image are what the catalog reviewed. A restart
 	// is anyone's who may, a removal an admin's (a person who leaves).
 	var target cellv1.App
-	if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &target); err != nil && !apierrors.IsNotFound(err) {
+	err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &target)
+	// A removal of an app that is gone removes the data it left (E-564).
+	leftover := spec.Action == "remove" && apierrors.IsNotFound(err)
+	if err != nil && !apierrors.IsNotFound(err) {
 		return nil, err
 	} else if err == nil && target.Spec.IsAssistant() {
 		switch {
@@ -198,6 +201,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		spec.Risk = "medium"
 	}
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: spec.App + "-" + spec.Action + "-"}, Spec: spec}
+	if leftover {
+		cr.Labels = map[string]string{cellv1.LabelLeftover: "true"}
+	}
 	for _, a := range pin {
 		cr.Annotations = map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(a.Generation, 10), cellv1.AnnotationAppUID: string(a.UID)}
 	}
@@ -404,6 +410,17 @@ func changeForAgent(c *Caller, v changeView) changeView {
 // agent (E-462). Anything else is refused.
 func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef) (*cellv1.App, error) {
 	refuse := errorf(http.StatusForbidden, "task %s is about %s, not %s", task.Name, cellOr(task.App), spec.App)
+	// A task about the cell proposes deleting the data a removed app left
+	// (E-564); it waits for an admin.
+	if task.App == "" && spec.Action == "remove" && spec.DeleteData {
+		err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &cellv1.App{})
+		if apierrors.IsNotFound(err) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
 	// A task about the cell runs the declared commands of the company's
 	// apps, not of a person's own (E-531), and reaches their data directly
 	// (E-536).

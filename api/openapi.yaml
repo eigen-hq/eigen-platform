@@ -5289,7 +5289,10 @@ paths:
         Who hosts this cell for the company (E-473): `plan` is where its plan
         is managed, the name of who does and their web address. Plans, bills
         and payment are there, not in the cell: for such a question, give the
-        address and say that it leaves the console. Without `plan` nobody
+        address and say that it leaves the console. `plan.machine` is what
+        the host says one more machine costs a month and the disk it brings
+        (E-564), for "what would more room cost"; without it the cell knows
+        no price, so say so and give the address. Without `plan` nobody
         hosts the cell for the company, and there is no plan to ask about.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -5297,6 +5300,56 @@ paths:
         "200": {description: Where the plan is managed., content: {application/json: {schema: {$ref: "#/components/schemas/Hosting"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/storage:
+    get:
+      operationId: getStorage
+      x-agent: true
+      description: |
+        What takes the room on the machines' disks, per app (E-564): the
+        bytes its files and its database take, every copy counted (a second
+        copy, E-244, takes as much again), largest first; and `leftovers`,
+        the data apps removed without it left in the cell for a reinstall,
+        with when the app's newest backup was done (absent: no backup holds
+        it). Measured from Longhorn's volumes; `measured` is false on a cell
+        without Longhorn, where both lists are empty. What the apps take
+        does not add up to the disks' use (`capacity`): the rest is the
+        system, the programs' images and the cell's own data. Backups lie
+        outside the cell and take no room here. For "what takes the room"
+        and "what can we clean up": copies of apps opened from a backup go
+        with `removeApp` and deleteData, a leftover with `removeLeftover`.
+        Program images and finished jobs the machines clear by themselves.
+        Every role reads; an agent on a task about an app reads that app's.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What takes the room., content: {application/json: {schema: {$ref: "#/components/schemas/Storage"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/leftovers/{name}:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    delete:
+      operationId: removeLeftover
+      x-agent: true
+      description: |
+        Proposes deleting the data app `name` left in the cell when it was
+        removed without it (E-564), as a change (a removal with its data):
+        its volumes, its database and its bucket go for good. Its backups
+        stay, so it can come back from the newest; the change's reason says
+        when that was done, or that no backup holds it, since none is taken
+        first. Always waits for an admin's approval, and fails if an app of
+        the name is installed again before it runs. 409 while an app of
+        that name is installed, 404 when no removed app of that name left
+        data. An agent on a task about the cell may propose it.
+      parameters:
+        - {name: reason, in: query, description: "Why, for the person who reviews the change.", schema: {type: string}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/nodes/{name}/removal:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
@@ -11444,6 +11497,43 @@ components:
           properties:
             name: {type: string, description: Who manages the plan.}
             url: {type: string, description: Their https address for it.}
+            machine:
+              type: object
+              additionalProperties: false
+              description: "What the host says one more machine costs (E-564); absent when it names no price."
+              required: [price, currency, disk]
+              properties:
+                price: {type: number, description: "A month, in currency."}
+                currency: {type: string, description: "ISO 4217, such as EUR."}
+                disk: {type: integer, format: int64, description: Bytes of disk it brings.}
+    Storage:
+      type: object
+      additionalProperties: false
+      required: [measured, apps, leftovers]
+      properties:
+        measured: {type: boolean, description: "False on a cell without Longhorn: nobody measures what the apps take."}
+        apps:
+          type: array
+          description: The installed apps with data on the disks, largest first.
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, files, database]
+            properties:
+              app: {type: string}
+              files: {type: integer, format: int64, description: "Bytes its volumes take on the disks, every copy counted."}
+              database: {type: integer, format: int64, description: "Bytes its database's volumes take, every copy counted."}
+        leftovers:
+          type: array
+          description: Data removed apps left in the cell for a reinstall, largest first.
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, size]
+            properties:
+              app: {type: string, description: The removed app's name.}
+              size: {type: integer, format: int64, description: "Bytes on the disks, every copy counted."}
+              backup: {type: string, format: date-time, description: "When the app's newest backup was done; absent without one."}
     Capacity:
       type: object
       additionalProperties: false

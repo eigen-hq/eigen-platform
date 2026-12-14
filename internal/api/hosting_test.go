@@ -40,6 +40,11 @@ func TestHosting(t *testing.T) {
 	if code, body := h.do("GET", "/v0/hosting", "viewer", nil); code != 200 || field(body, "plan", "name") != "Example Hosting" || field(body, "plan", "url") != "https://hosting.example/account" {
 		t.Errorf("a hosted cell: %d %v", code, body)
 	}
+	h = newHarness(t, config(cell.HostingProfile, map[string]string{"planName": "Example Hosting", "planURL": "https://hosting.example/account",
+		"machinePrice": "9", "machineCurrency": "EUR", "machineDisk": "160Gi"}))
+	if code, body := h.do("GET", "/v0/hosting", "viewer", nil); code != 200 || field(body, "plan", "machine", "price") != 9.0 || field(body, "plan", "machine", "disk") != float64(160<<30) {
+		t.Errorf("a hosted cell with the price of a machine: %d %v", code, body)
+	}
 	h = newHarness(t, config(cell.HostingProfile, map[string]string{"planName": "Example Hosting", "planURL": "http://hosting.example"}))
 	if code, _ := h.do("GET", "/v0/hosting", "admin", nil); code != 500 {
 		t.Errorf("a wrong profile: %d", code)

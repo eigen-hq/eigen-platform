@@ -11,6 +11,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIPv6 } from "node:net";
 import type { Plugin } from "vite";
 import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
+import { roomOf } from "../src/lib/room.ts";
 import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
@@ -646,6 +647,11 @@ const releaseNotes: Record<string, string[]> = {
   nextcloud: ["Fixed", "- Files that failed to upload on slow connections are retried", "- Calendar invitations from other servers show the right time zone", "Security", "- Closes a hole in public share links"],
   "uptime-kuma": ["- Faster dashboard for many monitors", "- Notification templates"],
 };
+// Data removed apps left in the cell (E-564): one with a backup, one without.
+let leftovers: S["Storage"]["leftovers"] = [
+  { app: "kanboard", size: 14 * 2 ** 30, backup: new Date(Date.now() - 23 * 86_400_000).toISOString() },
+  { app: "survey", size: 3 * 2 ** 30 },
+];
 
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   const parts = path.split("/");
@@ -1284,7 +1290,30 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return ch;
     }
     case "GET hosting":
-      return process.env.MOCK_HOSTED ? { plan: { name: "Example Hosting", url: "https://hosting.example/account" } } : {};
+      return process.env.MOCK_HOSTED ? { plan: { name: "Example Hosting", url: "https://hosting.example/account", machine: { price: 9, currency: "EUR", disk: 160 * 2 ** 30 } } } : {};
+    // What takes the disks' room, and what removed apps left (E-564).
+    case "GET storage": {
+      const apps = c.apps
+        .filter((a) => a.data && a.data.volumes > 0)
+        .map((a, i) => {
+          const copies = a.data!.secondCopy === "On" ? 2 : 1;
+          const db = a.spec.needs?.database ? roomOf(a.spec.needs.database.size ?? "1Gi") * 0.4 : 0;
+          return { app: a.name, files: Math.round(roomOf(a.data!.size) * (0.7 - i * 0.08) * copies), database: Math.round(db * copies) };
+        })
+        .sort((x, y) => y.files + y.database - (x.files + x.database));
+      return { measured: true, apps, leftovers };
+    }
+    case "DELETE leftovers/:name": {
+      if (role !== "admin" && role !== "agent") throw new Refused(403, "admins only");
+      if (c.apps.some((a) => a.name === b)) throw new Refused(409, `app ${b} is installed: its data is in use, remove the app with its data instead`);
+      if (!leftovers.some((l) => l.app === b)) throw new Refused(404, `no app named ${b} left data in the cell`);
+      // Recorded waiting; the page's confirm approves it, and the data goes.
+      const left = leftovers.find((l) => l.app === b)!;
+      leftovers = leftovers.filter((l) => l.app !== b);
+      const ch = { ...c.changes[0], name: `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, app: b!, action: "remove" as const, deleteData: true, requester: { kind: "Human" as const, name: me.username }, reason: `delete the data ${b} left when it was removed; ${left.backup ? "its newest backup stays" : "no backup holds it, so it is gone for good"}`, risk: "high", approval: { required: true, at: null }, phase: "WaitingForApproval" as const, mayDecide: role === "admin", revision: "", createdAt: new Date().toISOString() };
+      c.changes.unshift(ch);
+      return ch;
+    }
     case "GET capacity": {
       const ready = c.nodes.filter((n) => n.ready && !n.leaving);
       const memory = ready.reduce((s, n) => s + n.memory, 0);
