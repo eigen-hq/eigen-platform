@@ -8,13 +8,14 @@ test("a viewer sees the state of the cell and nothing of people, agents or app i
   await signIn(page, env("CONSOLE_VIEWER_USER"), env("CONSOLE_ADMIN_PASSWORD"));
   await expect(page.getByRole("status").filter({ hasText: "You see the state of the cell" })).toBeVisible();
   const nav = page.getByRole("navigation");
-  await expect(nav.getByRole("link", { name: "Organization" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Team and access" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Agents" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Agents/ })).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "What should Ops do?" })).toHaveCount(0);
-  // Viewers read no people: Home counts apps, not who can open them.
-  await expect(page.getByText(/of \d+ apps? answers?/).first()).toBeVisible();
-  await expect(page.getByText(/\d+ (person|people)\b|people can open/)).toHaveCount(0);
+  // Only admins hand the agent a task.
+  await expect(page.getByRole("button", { name: "Ask the agent" })).toHaveCount(0);
+  // Viewers read no people: Start shows apps, not who can open them.
+  await expect(page.getByRole("button", { name: /^Apps:/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Team and access:/ })).toHaveCount(0);
 
   // No action a viewer cannot perform shows up (the API refuses every write
   // of a viewer). Each view first shows something it renders only once its
@@ -23,18 +24,19 @@ test("a viewer sees the state of the cell and nothing of people, agents or app i
   const none = async (...names: (string | RegExp)[]) => {
     for (const name of names) await expect(main.getByRole("button", { name, exact: true })).toHaveCount(0);
   };
-  await expect(page.getByRole("heading", { name: /^Your cell/ })).toBeVisible();
-  await none("Approve", "Decline");
+  await expect(page.getByRole("button", { name: /^Machines and storage:/ })).toBeVisible();
+  await none("Yes", "No", "Approve", "Decline");
   await expect(page.getByRole("link", { name: /^Add a machine/ })).toHaveCount(0);
   const h2 = (name: RegExp) => page.getByRole("heading", { name, level: 2 });
-  const views: [string, string, Locator, () => Promise<void>][] = [
-    ["/changes", "Changes", page.getByRole("tab", { name: "All" }), () => none("Approve", "Decline")],
-    ["/machines", "Machines", h2(/^What runs where/), () => none("Add a machine")],
-    ["/backups", "Backups", h2(/^Where the copies go/), () => none(/^Set a target|^Move the backups/)],
-    ["/apps", "Apps", h2(/^Installed/), () => none("Add an app")],
+  // [address, link in the sidebar or the tabs, the page's heading, what shows once loaded, check]
+  const views: [string, string, string, Locator, () => Promise<void>][] = [
+    ["/changes", "Changes", "Changes", page.getByRole("tab", { name: "All" }), () => none("Approve", "Decline")],
+    ["/machines", "Machines and storage", "Machines", h2(/^What runs where/), () => none("Add a machine")],
+    ["/backups", "Backups", "Backups", h2(/^Where the copies go/), () => none(/^Set a target|^Move the backups/)],
+    ["/apps", "Apps", "Apps", h2(/^Installed/), () => none("Add an app")],
   ];
-  for (const [path, heading, loaded, check] of views) {
-    await nav.getByRole("link", { name: heading, exact: true }).click();
+  for (const [path, link, heading, loaded, check] of views) {
+    await nav.getByRole("link", { name: link, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
     await expect(loaded).toBeVisible();

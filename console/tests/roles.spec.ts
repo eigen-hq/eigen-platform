@@ -16,15 +16,16 @@ test("an auditor reads people and the audit log and changes nothing", async ({ p
   await page.getByRole("button", { name: "Export" }).click();
   expect((await download).suggestedFilename()).toMatch(/^audit-.+\.csv$/);
 
-  // Organization and the audit log are in the account menu.
-  await page.getByRole("button", { name: `Account of ${env("CONSOLE_AUDITOR_USER")}` }).click();
-  await page.getByRole("link", { name: "Organization" }).click();
+  // People are under Team and access in the sidebar; the audit log is in the account menu.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Team and access" }).click();
   await expect(page.getByRole("heading", { name: "People", exact: true })).toBeVisible();
   await expect(page.getByText(env("CONSOLE_AUDITOR_USER")).first()).toBeVisible();
   const main = page.getByRole("main");
   for (const name of ["Add a person", "New group"]) await expect(main.getByRole("button", { name, exact: true })).toHaveCount(0);
 
-  await page.getByRole("navigation").getByRole("link", { name: "Changes", exact: true }).click();
+  // Changes is a tab of Start.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Start" }).click();
+  await page.getByRole("navigation", { name: "Start" }).getByRole("link", { name: "Changes", exact: true }).click();
   await expect(page.getByRole("tab", { name: "All" })).toBeVisible();
   for (const name of ["Approve", "Decline"]) await expect(main.getByRole("button", { name, exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);

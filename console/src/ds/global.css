@@ -1,0 +1,400 @@
+/* The console's design system, base layer (E-552). The person's look sets
+   the paint (theme.svelte.ts writes --bg-page, --ink, --grad and the rest
+   onto the root); this file holds the scale every component shares and the
+   few classes used everywhere: buttons, links, switches, agent text. A
+   component never reads a knob, only these names. */
+
+:root {
+  --r-2: 2px;
+  --r-xs: 4px;
+  --t-mark: calc(10px * var(--k));
+  --t-micro: calc(11px * var(--k));
+  --t-cap: calc(12px * var(--k));
+  --t-sm: calc(13px * var(--k));
+  --t-body: calc(14px * var(--k));
+  --t-lead: calc(16px * var(--k));
+  --t-title: calc(20px * var(--k));
+  --t-num: calc(32px * var(--k));
+  --t-hero: calc(44px * var(--k));
+  --tr-d: -0.03em;
+  --tr-t: -0.02em;
+  --tr-s: -0.01em;
+  --tr-c: 0.06em;
+  --d1: calc(var(--dur) * 0.4);
+  --d2: calc(var(--dur) * 0.67);
+  --d3: var(--dur);
+  --h-s: 28px;
+  --h-m: 32px;
+  --h-l: 40px;
+  --pad: var(--s8);
+  --t2: color-mix(in oklch, var(--ink) 64%, var(--bg-page));
+  --tint2: color-mix(in oklch, var(--ink) 10%, transparent);
+  --tint-ink: color-mix(in oklch, var(--ink) 6%, transparent);
+  --focus: var(--accent);
+  --white: oklch(1 0 0);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--chrome);
+}
+#app {
+  overflow-x: clip;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--chrome);
+  color: var(--ink);
+  font: 400 var(--t-body) / var(--lh) var(--font);
+  word-spacing: 0.06em;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  word-spacing: inherit;
+}
+@media (max-width: 720px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+b,
+strong {
+  font-weight: 600;
+}
+::selection {
+  background: color-mix(in oklch, var(--accent) 24%, transparent);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hl3) transparent;
+}
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Buttons: one shape in three heights. The main button is black (or the accent). */
+.b {
+  height: var(--h-m);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--bg-page);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--hl);
+  transition: background var(--d1) var(--ease), color var(--d1) var(--ease), box-shadow var(--d1) var(--ease), opacity var(--d1) var(--ease), transform var(--d2) var(--ease);
+}
+.b:not(.p):hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.b.p {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: none;
+}
+.b.p:hover {
+  opacity: 0.86;
+}
+.b.sm {
+  height: var(--h-s);
+  padding: 0 12px;
+  font-size: var(--t-cap);
+}
+.b.q {
+  background: transparent;
+  box-shadow: none;
+  color: var(--link);
+  padding: 0 4px;
+}
+.b svg {
+  width: 14px;
+  height: 14px;
+}
+.b:active {
+  transform: scale(0.97);
+}
+:root[data-lv] .b.p:hover {
+  transform: translateY(-1px);
+  box-shadow: -6px 6px 18px -8px color-mix(in oklch, var(--g2) calc(var(--glw, 0%) * 1.6), transparent), 6px 6px 18px -8px color-mix(in oklch, var(--g4) calc(var(--glw, 0%) * 1.6), transparent);
+}
+
+/* Links: blue means clickable. */
+.lk {
+  color: var(--link);
+  font-weight: 500;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.lk:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root:is([data-acc="ink"], [data-acc="mix"]) .lk {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+/* A key on the keyboard. */
+.kbd {
+  font-family: inherit;
+  font-size: var(--t-micro);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--mute);
+  border-radius: var(--r-xs);
+  padding: 3px 5px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  white-space: nowrap;
+}
+
+/* The agent's words: the gradient runs through the letters while it acts. */
+.agentv {
+  background: var(--grad);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 500;
+  animation: shim var(--gspd, 7s) linear infinite;
+  animation-delay: var(--now, 0s);
+  animation-play-state: var(--gplay, running);
+}
+:root[data-gtext="0"] .agentv {
+  background: none;
+  color: var(--ink);
+  -webkit-text-fill-color: currentColor;
+  animation: none;
+}
+
+/* Status dots. */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+.dot.warn {
+  background: var(--warn);
+}
+.dot.bad {
+  background: var(--bad);
+}
+:root[data-agent="all"] .dot.agent {
+  background: var(--grad);
+}
+
+@property --ang {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --vk {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+@keyframes ang {
+  to {
+    --ang: 360deg;
+  }
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.6);
+    opacity: 0.5;
+  }
+}
+@keyframes shim {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes ping2 {
+  0% {
+    stroke-width: 7;
+    opacity: 0.3;
+  }
+  70%,
+  100% {
+    stroke-width: 26;
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translate3d(-7%, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(9%, 6%, 0) scale(1.16);
+  }
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fadeout {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  to {
+    transform: scale(1.3);
+  }
+}
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dasharray: 1 3;
+    stroke-dashoffset: 1.12;
+  }
+  to {
+    stroke-dasharray: 1 3;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes wipe {
+  from {
+    clip-path: inset(-12px 100% -12px -12px);
+  }
+  to {
+    clip-path: inset(-12px -12px -12px -12px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+@keyframes growx {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes growy {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes popin {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes sheetin {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@keyframes dots {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+@keyframes wave {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

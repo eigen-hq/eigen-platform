@@ -1,0 +1,168 @@
+<script lang="ts">
+  // The detail one click deeper (E-552): a sheet over the page with the full
+  // story of a tile, a way to the area's page, and a line to ask the agent
+  // about exactly this.
+  import type { Snippet } from "svelte";
+  import { ask } from "../shell/ask.svelte";
+  import Icon from "./Icon.svelte";
+  import type { IconName } from "./icons";
+  import Mascot from "./Mascot.svelte";
+
+  let { title, icon, page, wide = false, onclose, children }: { title: string; icon: IconName; page?: string; wide?: boolean; onclose: () => void; children: Snippet } = $props();
+  let q = $state("");
+  let box = $state<HTMLElement>();
+  $effect(() => box?.focus());
+
+  function send() {
+    if (!q.trim()) return;
+    ask.open(q.trim(), title, true);
+    onclose();
+  }
+</script>
+
+<svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} />
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="back" onclick={onclose}></div>
+<div class="sheet" class:wide role="dialog" aria-label={title} tabindex="-1" bind:this={box}>
+  <header>
+    <span class="t"><Icon name={icon} size={18} /><span>{title}</span></span>
+    <span class="r">
+      {#if page}<a class="lk" href={page} onclick={onclose}>Open page ›</a>{/if}
+      <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
+    </span>
+  </header>
+  <div class="body">{@render children()}</div>
+  {#if ask.can}<form class="ask" onsubmit={(e) => (e.preventDefault(), send())}>
+    <Mascot mood={q ? "listen" : "neutral"} size={28} ring />
+    <input bind:value={q} type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask about {title.toLowerCase()} …" aria-label="Ask the agent about {title}" />
+    <button class="send" aria-label="Send" disabled={!q.trim()}><Icon name="up" /></button>
+  </form>{/if}
+</div>
+
+<style>
+  .back {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: color-mix(in oklch, #000 34%, transparent);
+    animation: fadein 0.25s var(--ease) both;
+  }
+  .sheet {
+    position: fixed;
+    z-index: 56;
+    top: 64px;
+    left: calc(var(--nav-w) + (100vw - var(--nav-w)) / 2);
+    translate: -50% 0;
+    width: min(440px, calc(100vw - var(--nav-w) - 2 * var(--s5)));
+    max-height: calc(100vh - 96px);
+    display: flex;
+    flex-direction: column;
+    padding: var(--s5);
+    border-radius: var(--r-screen);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    outline: 0;
+    animation: sheetin 0.32s var(--ease) both;
+  }
+  .sheet.wide {
+    width: min(760px, calc(100vw - var(--nav-w) - 2 * var(--s5)));
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: var(--s4);
+    flex: none;
+  }
+  .t {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--t-lead);
+    font-weight: 600;
+  }
+  .r {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+  }
+  .r .lk {
+    font-size: var(--t-sm);
+    white-space: nowrap;
+  }
+  .x {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--bg-page);
+    transition: background var(--d1) var(--ease), color var(--d1) var(--ease);
+  }
+  .x:hover {
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: 0 calc(var(--s5) * -1);
+    padding: 0 var(--s5);
+  }
+  .ask {
+    flex: none;
+    margin-top: var(--s4);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: var(--h-l);
+    padding: 0 4px 0 6px;
+    border-radius: var(--r-pill);
+    border: 1.5px solid transparent;
+    background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, linear-gradient(transparent, transparent) border-box;
+  }
+  .ask:focus-within {
+    background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;
+  }
+  .ask input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 8px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    text-overflow: ellipsis;
+  }
+  .ask input::placeholder {
+    color: var(--mute);
+    opacity: 1;
+  }
+  .send {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  @media (max-width: 720px) {
+    .sheet,
+    .sheet.wide {
+      top: auto;
+      bottom: var(--s2);
+      left: var(--s2);
+      right: var(--s2);
+      translate: none;
+      width: auto;
+      max-height: 82vh;
+    }
+  }
+</style>

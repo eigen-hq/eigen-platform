@@ -1,60 +1,72 @@
-/* Base of every view: type, page paint, shared heads and the motion of live
-   agent work. Values come from tokens.css. */
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
-@import "../tokens.css";
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* The views not yet rebuilt in the new design (E-552) read the old token
+   names. This file maps them onto the new look and keeps the old shared
+   classes, so those views take the person's look too. Delete a name here
+   once no view reads it; delete the file with the last old view. */
+:root {
+  --font-sans: var(--font);
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+  --size-page: 1160px;
+  --color-bg: var(--bg-page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface);
+  --color-hover: color-mix(in oklch, var(--ink) 5%, var(--surface));
+  --color-tile: var(--raised);
+  --color-track: var(--tint2);
+  --color-stack: var(--mute);
+  --color-logo: var(--ink);
+  --color-line: var(--line);
+  --color-hairline: var(--hl);
+  --color-line-strong: var(--hl3);
+  --color-chip-line: var(--line);
+  --color-ink: var(--ink);
+  --color-on-ink: var(--bg-page);
+  --color-text: var(--t2);
+  --color-muted: var(--mute);
+  --color-operator: var(--mute);
+  --color-ok: var(--ok);
+  --color-ok-dot: var(--ok);
+  --color-ok-ink: var(--ok);
+  --color-ok-tile: color-mix(in oklch, var(--ok) var(--tint), var(--surface));
+  --color-spark: var(--ok);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn);
+  --color-warn-text: var(--warn);
+  --color-warn-bg: color-mix(in oklch, var(--warn) 14%, var(--surface));
+  --color-warn-edge: color-mix(in oklch, var(--warn) 50%, transparent);
+  --color-agent: var(--link);
+  --color-agent-ink: var(--link);
+  --color-agent-tile: var(--accent-soft);
+  --color-agent-edge: color-mix(in oklch, var(--accent) 40%, transparent);
+  --color-agent-dash: color-mix(in oklch, var(--accent) 40%, transparent);
+  --color-agent-wash: var(--accent-soft);
+  --color-agent-plus: var(--accent-soft);
+  --shadow-raised: var(--shadow-sm);
+  --shadow-tab: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-logo: 0 0 0 1px var(--line), 0 8px 18px -10px rgba(0, 0, 0, 0.4);
+  --shadow-menu: var(--shadow-lg);
+  --radius-chip: var(--r-sm);
+  --radius-control: var(--r-md);
+  --radius-tile: var(--r-md);
+  --radius-box: var(--r-lg);
+  --radius-card: var(--r-lg);
+  --radius-panel: var(--r-lg);
+  --radius-hero: var(--r-screen);
+  --color-code-keyword: #e8919f;
+  --color-code-attr: #8fb8ee;
+  --color-code-string: #a9cf8c;
+  --color-code-number: #e3b07a;
+  --color-code-comment: #6e6c7d;
+  --color-code-title: #e6c07b;
+  --color-code-variable: #7fd1c7;
 }
-html {
-  background: var(--color-bg);
-}
-/* What a view draws past the screen's edge (the ask box's signal) never
-   scrolls or zooms the page sideways. On the root element a phone browser
-   still widens the page for it, so the clip sits on the app's own box. */
-#app {
-  overflow-x: clip;
-}
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--color-bg);
-  color: var(--color-ink);
-  font: 400 14px/1.45 var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-/* Below 16px a phone zooms into a field on focus. */
-@media (max-width: 720px) {
-  input,
-  select,
-  textarea {
-    font-size: 16px !important;
-  }
-}
-button {
-  cursor: pointer;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-a {
-  color: inherit;
-  text-decoration: none;
-}
-:focus-visible {
-  outline: 2px solid var(--color-agent);
-  outline-offset: 2px;
+:root[data-tone="paper"] {
+  --color-code-keyword: #b8485c;
+  --color-code-attr: #2f63b0;
+  --color-code-string: #4f7a2c;
+  --color-code-number: #9a5b16;
+  --color-code-comment: #9a9486;
+  --color-code-title: #8a5a00;
+  --color-code-variable: #18786c;
 }
 .vh {
   position: absolute;
@@ -228,7 +240,7 @@ a {
   inset: 0;
   z-index: 0;
   background: conic-gradient(from var(--ring-angle) in oklch, transparent 0deg 210deg, var(--color-agent) 285deg, var(--color-warn) 335deg, transparent 360deg);
-  animation: ring-turn 11s linear infinite;
+  animation: legacy-ring-turn 11s linear infinite;
 }
 .ring-fast .ring-spin {
   animation-duration: 3.2s;
@@ -236,7 +248,7 @@ a {
 .flow {
   background: linear-gradient(90deg in oklch, var(--color-agent), var(--color-warn), var(--color-agent));
   background-size: 200% 100%;
-  animation: flow 2.8s linear infinite;
+  animation: legacy-flow 2.8s linear infinite;
 }
 .shimmer {
   background: linear-gradient(90deg, var(--color-text) 0%, var(--color-text) 38%, var(--color-agent-ink) 50%, var(--color-text) 62%, var(--color-text) 100%);
@@ -244,13 +256,13 @@ a {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: shimmer 3.4s linear infinite;
+  animation: legacy-shimmer 3.4s linear infinite;
 }
 .pulse {
-  animation: pulse 2.4s ease-out infinite;
+  animation: legacy-pulse 2.4s ease-out infinite;
 }
 .pulse-ok {
-  animation: pulse-ok 3s ease-out infinite;
+  animation: legacy-pulse-ok 3s ease-out infinite;
 }
 .spinner {
   display: inline-block;
@@ -260,24 +272,24 @@ a {
   border-radius: 50%;
   background: conic-gradient(from 0deg in oklch, transparent, var(--color-agent), var(--color-warn));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), black calc(100% - 2px));
-  animation: spin 1s linear infinite;
+  animation: legacy-spin 1s linear infinite;
 }
-@keyframes spin {
+@keyframes legacy-spin {
   to {
     transform: rotate(360deg);
   }
 }
-@keyframes ring-turn {
+@keyframes legacy-ring-turn {
   to {
     --ring-angle: 360deg;
   }
 }
-@keyframes flow {
+@keyframes legacy-flow {
   to {
     background-position: 200% 0;
   }
 }
-@keyframes shimmer {
+@keyframes legacy-shimmer {
   from {
     background-position: 200% 0;
   }
@@ -285,7 +297,7 @@ a {
     background-position: 0 0;
   }
 }
-@keyframes pulse {
+@keyframes legacy-pulse {
   0% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-agent) 45%, transparent);
   }
@@ -294,7 +306,7 @@ a {
     box-shadow: 0 0 0 7px transparent;
   }
 }
-@keyframes pulse-ok {
+@keyframes legacy-pulse-ok {
   0% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 40%, transparent);
   }
@@ -311,3 +323,4 @@ a {
     transition: none !important;
   }
 }
+

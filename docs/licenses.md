@@ -95,7 +95,7 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 ## Dependencies of the platform's own code
 
 - Go (106 modules linked, 2026-12-14): Apache-2.0 42, MIT 29, BSD-3-Clause 23, BSD-2-Clause 7, MPL-2.0 3, ISC 1, and `github.com/eclipse/paho.golang` v0.24.0, offered under EPL-2.0 or EDL-1.0: we use it under EDL-1.0, a BSD-3-Clause license. Since E-547 also `github.com/oschwald/maxminddb-golang/v2` v2.10.0 (ISC, LICENSE).
-- Console, shipped: MIT 19, Apache-2.0 2, BSD-3-Clause 1, OFL-1.1 2 (the Geist fonts). Build only: MIT, MPL-2.0, Apache-2.0, ISC, Python-2.0, CC0-1.0, BSD-3-Clause, 0BSD.
+- Console, shipped: MIT 19, Apache-2.0 2, BSD-3-Clause 1, OFL-1.1 12 (Geist Mono and the eleven fonts a look can pick, E-552); the Phosphor icons 2.1.1 (MIT) copied as paths into `console/src/ds/icons.ts`, with their notice. Build only: MIT, MPL-2.0, Apache-2.0, ISC, Python-2.0, CC0-1.0, BSD-3-Clause, 0BSD.
 - Logos: simple-icons (CC0-1.0); `console/src/lib/logos` per its README: Forgejo's under CC BY-SA 4.0 (attribution below), the rest Apache-2.0 or MIT, Nextcloud's, Devin's and Langdock's without a stated license, shown as the products' own marks.
 - Check again when adding a dependency: `go list -deps ./cmd/...` and the license fields of `console/package-lock.json`.
 
@@ -104,4 +104,5 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 - Speech recognition: NVIDIA Parakeet TDT 0.6B v3, © NVIDIA, CC BY 4.0, https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3, converted to ONNX by github.com/achetronic/parakeet.
 - Malware check: advisories from the GitHub Advisory Database, © GitHub, CC BY 4.0, https://github.com/github/advisory-database; malicious package records from OpenSSF's malicious-packages, Apache-2.0.
 - Forgejo logo: © the Forgejo authors, CC BY-SA 4.0, https://codeberg.org/forgejo/governance.
+- Phosphor icons (MIT, Copyright (c) 2023 Phosphor Icons): drawn by the console; the notice is `console/src/ds/icons.LICENSE` and `/notices/console/phosphor-icons` in the platform image.
 - The license and notice files of every Go module and console package the platform image ships are in its `/notices`; the mail server's license and source are in `/usr/share/doc/stalwart` of `cell-mail` (E-551).

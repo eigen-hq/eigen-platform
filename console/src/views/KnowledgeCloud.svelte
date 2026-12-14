@@ -9,7 +9,7 @@
   import type { components } from "../lib/api/schema";
   import { layout, type Layout } from "../lib/cloud/layout";
   import { NEAR, project, rgb, scene, view, type Ball, type Eye, type Paint, type Scene, type Thread, type View } from "../lib/cloud/scene";
-  import { tone } from "../lib/tone.svelte";
+  import { theme } from "../lib/theme/theme.svelte";
 
   type Graph = components["schemas"]["ContextGraph"];
   let {
@@ -195,7 +195,7 @@
   function repaint() {
     const bg = css("bg");
     paint =
-      tone.current === "night"
+      theme.dark
         ? { bg, shade: [0.17, 0.18, 0.25], lit: [0.72, 0.72, 0.82], deep: [0.56, 0.56, 0.6], bright: [1, 0.99, 0.96], thread: [0.56, 0.57, 0.7], line: [1, 0.99, 0.96], haze: [0.36, 0.38, 0.54], hazeAlpha: 0.26, glow: 0.5, dim: 0.34 }
         : { bg, shade: [0.36, 0.36, 0.45], lit: [0.93, 0.91, 0.89], deep: css("ink"), bright: [0.5, 0.51, 0.6], thread: [0.5, 0.48, 0.53], line: css("ink"), haze: [1, 1, 1], hazeAlpha: 0.75, glow: 0.9, dim: 0.3 };
     ask();
@@ -282,6 +282,8 @@
   // closer, the lit ones first, and none over another.
   const ruler = document.createElement("canvas").getContext("2d");
   const widths = new Map<string, number>();
+  // The labels' width in the console's font, whichever the look picked.
+  const face = () => getComputedStyle(document.documentElement).getPropertyValue("--font");
   function wide(text: string, font: string) {
     const key = font + text;
     if (!widths.has(key) && ruler) {
@@ -334,7 +336,7 @@
     const on = selected === null ? undefined : index.get(selected);
     const title = (i: number, strong: boolean) => {
       const [s, text] = [spot[i]!, short(graph.entries[i]!.title.replace(/^Guide: /, ""))];
-      const w = wide(text, strong ? "600 14px Geist Variable" : "500 12.5px Geist Variable") + 4;
+      const w = wide(text, strong ? `600 14px ${face()}` : `500 12.5px ${face()}`) + 4;
       const ring = graph.entries[i]!.kind === "person" || graph.entries[i]!.kind === "company";
       const r = balls[i]!.r * s.unit * (ring ? 1.75 : 1.2);
       const h = strong ? 20 : 17;
@@ -363,7 +365,7 @@
         // Inside a group its name has done its work.
         const big = g.r * s.unit;
         const px = Math.round(Math.min(24, Math.max(13, 10 + big * 0.1)) * (focused ? 0.8 : 1));
-        const w = wide(nameOf(g.key), `600 ${px}px Geist Variable`) + px * 1.6 + 8;
+        const w = wide(nameOf(g.key), `600 ${px}px ${face()}`) + px * 1.6 + 8;
         const h = px * 1.5;
         const shown = s.far > NEAR && big < size.height * 0.75;
         const place = shown ? settleAt(g.key, [[s.x - w / 2, s.y - big * 0.85 - h], [s.x - w / 2, s.y - big * 1.15 - h], [s.x - w / 2, s.y + big * 0.85], [s.x - big - w, s.y - h / 2], [s.x + big, s.y - h / 2], [s.x - w / 2, s.y - h / 2]], w, h, focused) : undefined;
@@ -561,7 +563,7 @@
     else settle();
   });
   $effect(() => {
-    void tone.current;
+    void theme.dark;
     repaint();
   });
   $effect(() => {

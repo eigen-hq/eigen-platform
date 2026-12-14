@@ -55,4 +55,6 @@ changes; you keep the copyright in your work. How to agree to it:
 The platform installs and uses other software (for example k3s, Flux,
 Keycloak, oauth2-proxy, CloudNativePG, rclone, Traefik). Each keeps its own
 license; the AGPL of this repository does not apply to it. The sign-in page
-ships the Geist font under the SIL Open Font License 1.1.
+ships the Geist font under the SIL Open Font License 1.1. The console ships its fonts (Plus Jakarta Sans and the others a person
+can pick, and Geist Mono) under the SIL Open Font License 1.1 and the
+Phosphor icons under the MIT license.

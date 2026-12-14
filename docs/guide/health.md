@@ -1,21 +1,20 @@
 ---
 title: "Read the health of the cell"
-summary: "Read Overview from top to bottom, and know what the cell checks and what has shifted."
+summary: "Read Start from top to bottom, and know what the cell checks and what the agents looked into."
 area: Machines and health
 order: 1
 icon: pulse
 page: /
 ---
 
-The cell watches itself, so you do not have to. Overview, the console's front page, tells you at a glance whether everything is fine, and what to do when it is not.
+The cell watches itself, so you do not have to. Start, the console's front page, tells you at a glance whether everything is fine, and what to do when it is not.
 
-## Read Overview
+## Read Start
 
-1. Open Overview, `https://console.{{domain}}/`.
-2. Read the headline. It says "Everything is running", or the first thing that is not ("The wiki is down"), with what to do next ("A fix is waiting for your OK"). The line under it counts the apps that answer, the last backup and what waits.
-3. Look at **Agents**: the tasks agents work on, and the changes and questions that wait for you. People who are not admins see **Waiting for a decision**, with who decides each.
-4. Look at **Your cell**: the findings of the cell's own checks, a card per machine, and tiles for Apps, Backups, Machines and Changes. Each opens its page.
-5. Look at **What shifted** and **Done lately** for what has changed.
+1. Open Start, `https://console.{{domain}}/`.
+2. Read the headline. It says "Everything is running", or the first thing that is not ("The wiki is down"), with what to do next ("A fix is waiting for your OK") and a link there. A line under it says what the agent works on right now.
+3. Answer the cards under it: a change that waits for your OK (**Yes**, **No**, **Later**), a to-do an agent left for you, a question from an agent, a right it asks for, or a colleague's request. Changes and to-dos are answered in the card; the others open where you answer them. More than two: the link under them lists all.
+4. Look at the tiles: Apps, Backups, Security, Team and access, Machines and storage, AI, Addresses and mail, Databases and Changes, each with one statement and a picture. A tile with a gradient frame is one an agent works on; a red one needs you. Press a tile for its detail, and **Open page ›** for the area's page.
 
 Result: you know whether the cell is fine, and if not, what is wrong and who acts on it.
 
@@ -23,7 +22,7 @@ Tip: to find out why, ask in the ask box, for example "why did the wiki restart?
 
 ## What the cell checks
 
-Every minute the cell checks what runs under the apps: the machines, its own services and databases, the storage, the certificates, and that its checking still runs. A failure counts only once it outlasts a grace period, so a restart or a short reboot never raises one. **Your cell** shows each finding with the reason and since when. Once an agent has a warning, its row under **Agents** shows it instead: at work, waiting for you, **Solved** or **Still there**, with what it found. Findings come in three kinds:
+Every minute the cell checks what runs under the apps: the machines, its own services and databases, the storage, the certificates, and that its checking still runs. A failure counts only once it outlasts a grace period, so a restart or a short reboot never raises one. The detail of **Machines and storage** lists each finding with the reason and since when. Once an agent has a warning, the detail of **Changes** shows it under "What agents looked into" instead: at work, solved or still there, with what it found. Findings come in three kinds:
 
 - A problem: a failure confirmed under the apps, such as a machine that is not ready.
 - A warning: something that does not stop the cell yet but would soon, such as an app that ran out of memory, a disk filling up or an app without a working backup.
@@ -33,7 +32,7 @@ Every problem and every warning goes to the ops agent as one task per cause, wit
 
 ## What shifted
 
-**What shifted** compares each app and machine over the last day or week with the span before: reach, response time, server errors, memory and processor. Switch with **Day** and **Week**. Only real moves are listed, worse first, each with the actions that ran in the span, such as an update. A shift next to an action is no proof that the action caused it: ask an agent to look.
+Ask the agent what shifted, for example "what changed in the wiki's response time this week?". It compares each app and machine over the last day or week with the span before: reach, response time, server errors, memory and processor, and says which actions ran in the span, such as an update. A shift next to an action is no proof that the action caused it.
 
 ## If it does not work
 
@@ -43,15 +42,14 @@ Every problem and every warning goes to the ops agent as one task per cause, wit
 - The cell is too full: 80 percent of its memory or processor is spoken for. The agent looks for apps that ask for more than they use before it recommends another machine.
 - "The naming service does not take the cell's address": the cell still answers, but after a move its name could lead to the old place, and after 30 days the service takes the name away until the cell gets through again. The warning says what the service answered. If the cell reaches the internet, tell whoever runs the naming service; the cell tries again every 10 minutes.
 - A warning comes back right after it cleared: fix the cause, not the number.
-- "Reconnecting to the cell" stays next to **Live**: the page lost its connection to the cell. Reload.
-- **Cell health** says "The platform's findings could not be read": reload, and if it stays, the cell's own services have a problem.
+- Start says it could not read everything just now: the tiles for it come back on their own; if they do not, the cell's own services have a problem.
 
 ## Details
 
-- Overview also shows **Set a backup target** while the cell has none, and **Add a machine** for admins. A moving ring on an app's logo shows an agent working on that app. **Done lately** lists finished changes and backups, newest first, a night's backups as one line.
+- A badge on an app's logo says what goes on: updating, being set up, the agent at work on it, or needs you. No badge means all is well.
 - A planned-work line says what the work is and what waits for it. Until the work ends, the headline names it instead of trouble.
 - Problems are named, for example, Machine, Containers on a machine, Disk fills up, Services of a part of the platform (the platform, databases, storage, certificates), Waiting for room on a machine, Certificate issuer, Login database, Platform database, Login certificate, Storage, Volumes, Metrics store, and Health checks (the cell stopped checking for 3 minutes).
 - Warnings, raised with no setup: an app killed for memory in the last 10 minutes; a crash loop with 3 or more restarts; an app at 90 percent of its memory limit for 5 minutes; a certificate with a sixth of its life left; a disk 65 percent full, 10 points before the storage stops placing data; an app without a working backup, a backup target whose hourly check failed, a failed restore test, a mailbox backup not uploaded for 26 hours; on a cell with its address from the naming service, the address not taken there for 26 hours; mail on a blocklist, a missing DNS record, an MTA-STS policy naming other servers; a cell 80 percent full for half an hour. Each warning clears at a lower level than the one that raises it.
 - An incident opens no new task if one opened within the hour, and a warning of the cell none within a day of the last for the same cause. Viewers and an agent working on one app see a finding without its detail, which could name other apps.
 - Each machine repairs itself: a small program restarts the cell's software when it or the container runtime hangs, and then reboots the machine, at most once an hour and three times a day. Every reboot mails the admins. A machine still broken after that is left to you, with one mail per incident. It does nothing while there is planned work on the machine.
-- **What shifted** lists reach that moved by 1 point, or other figures by a quarter and at least 50 ms, one error an hour, 64 MiB of memory or 50 millicores of processor. It keeps 30 days, leaves out personal apps and sends no warning. Agents use `cellHealth` and `trends`.
+- What shifted counts reach that moved by 1 point, or other figures by a quarter and at least 50 ms, one error an hour, 64 MiB of memory or 50 millicores of processor. It keeps 30 days, leaves out personal apps and sends no warning. Agents use `cellHealth` and `trends`.

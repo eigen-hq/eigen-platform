@@ -18,7 +18,7 @@ Your cell runs, and the platform keeps it running. Before your company moves in,
 
 Result: your people sign in to the apps they need, their data is backed up every day, and the agents keep everything running.
 
-Tip: stuck at a step? Ask the agents in the ask box on Overview, `https://console.{{domain}}/`, for example "how do I set up backups?". They answer from this guide with this cell's own values.
+Tip: stuck at a step? Ask the agent in the bottom right corner of the console, for example "how do I set up backups?". They answer from this guide with this cell's own values.
 
 ## Next
 
