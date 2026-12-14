@@ -99,11 +99,13 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 			m += " && !PathPrefix(`/oauth2`)"
 		}
 		if sources != nil {
+			// ClientIP takes one range: the ingress refuses a route that
+			// gives it more.
 			var ips []string
 			for _, p := range sources {
-				ips = append(ips, "`"+p.String()+"`")
+				ips = append(ips, "ClientIP(`"+p.String()+"`)")
 			}
-			m += " && ClientIP(" + strings.Join(ips, ", ") + ")"
+			m += " && (" + strings.Join(ips, " || ") + ")"
 		}
 		return m
 	}
@@ -226,6 +228,22 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 		}
 		mw(stripMiddle, map[string]any{"headers": map[string]any{"customRequestHeaders": drop}})
 	}
+	// The ingress names a route by its match alone, so of two with one
+	// match it keeps one: a refusal with the match of a way in lies wholly
+	// below it (a country filter refuses there itself) and goes.
+	top := map[string]int64{}
+	for _, r := range out {
+		m := r.(map[string]any)
+		top[m["match"].(string)] = max(top[m["match"].(string)], m["priority"].(int64))
+	}
+	out = slices.DeleteFunc(out, func(r any) bool {
+		m := r.(map[string]any)
+		if m["priority"].(int64) < top[m["match"].(string)] {
+			return true
+		}
+		top[m["match"].(string)]++ // one route per match
+		return false
+	})
 	route := &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "traefik.io/v1alpha1", "kind": "IngressRoute",
 		"metadata": map[string]any{"name": rulesRoute, "namespace": ns, "labels": toAny(edgeMeta(app, rulesRoute).Labels)},

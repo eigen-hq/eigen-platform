@@ -28,4 +28,4 @@ To use your look in another browser, press **Copy look**, then in the other brow
 
 - The look belongs to the browser, not to the cell or to your account: a colleague's console keeps theirs.
 - The fonts come with the console; picking one loads nothing from outside the cell.
-- With "reduce motion" set on your device, nothing moves, whatever you picked.
+- With "reduce motion" set on your device, nothing moves by itself, whatever you picked.

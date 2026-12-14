@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 	"net/netip"
 	"slices"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -365,5 +366,12 @@ func TestRulesNarrowCountries(t *testing.T) {
 		if got := c.from.RulesNarrow(c.to); got != c.want {
 			t.Errorf("%v -> %v: narrow %v, want %v", c.from.Rules, c.to.Rules, got, c.want)
 		}
+	}
+}
+
+// Countries read as where addresses are registered, by name (E-547).
+func TestCountryWords(t *testing.T) {
+	if got := (Match{Countries: []string{"DE", "AT"}}).whoWords(); !strings.Contains(got, "addresses registered in Germany or Austria") {
+		t.Errorf("words %q", got)
 	}
 }

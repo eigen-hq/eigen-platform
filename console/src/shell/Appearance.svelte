@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Appearance (E-548): how the console looks, for the person, in this
+  // Appearance (E-552): how the console looks, for the person, in this
   // browser. Three choices first (light or dark, how lively, which look),
   // every knob of the look one click deeper. Each change shows at once on
   // the console behind the panel; there is nothing to save.

@@ -625,8 +625,8 @@ var refusedPage = template.Must(template.New("refused").Parse(`<!DOCTYPE html>
 :root{color-scheme:light dark;--bg:#f7f7f5;--fg:#1c1c1a;--muted:#5d5d58}
 @media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#ececea;--muted:#a3a39e}}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
-main{max-width:32rem;padding:2rem}h1{font-size:1.5rem;margin:0 0 .5rem}p{margin:0;color:var(--muted)}small{display:block;margin-top:2rem;color:var(--muted)}a{color:inherit}
-</style></head><body><main><h1>{{.Title}}</h1><p>{{.Text}}</p>{{if .Credit}}<small><a href="{{.Link}}">{{.Credit}}</a></small>{{end}}</main></body></html>
+main{max-width:32rem;padding:2rem}h1{font-size:1.5rem;margin:0 0 .5rem}p{margin:0;color:var(--muted)}
+</style></head><body><main><h1>{{.Title}}</h1><p>{{.Text}}</p></main></body></html>
 `))
 
 // getRefused is the page the ingress shows a visitor a route limit turned

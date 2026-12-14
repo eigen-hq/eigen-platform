@@ -26,7 +26,7 @@ Some examples, and what happens:
 - "Close the wiki to everyone but our two offices, and keep /public open to anyone." The agent writes the rules, checks each case with the platform ("would a visitor from a cafe reach /docs? and /public?"), shows you the answers and applies them.
 - "Everyone who is not in the office signs in first." Office people go straight in, the rest meet the cell's sign-in.
 - "At most 20 requests a minute for visitors outside our offices." Past it they read that they should wait.
-- "Block everyone from country X, except our partner there." Visitors from X read that the page takes no visitors from their country; the partner goes in.
+- "Block everyone from country X, except our partner there." Visitors whose addresses are registered in X read that the page takes no visitors from their country; the partner goes in.
 - "The shop opens only for visitors from Germany, Austria and Switzerland."
 - "The CRM may only talk to api.stripe.com and our mail provider's smtp.example.com." It reaches those servers and nothing else outside.
 
@@ -39,7 +39,7 @@ A rule that only keeps people out, or keeps an app from places, applies by itsel
 3. Without rules that let people in, the app's reach decides, and outward what it needs.
 4. Limits and the visitor check add up.
 
-Where a visitor comes from, the cell looks up in DB-IP's free country data (IP geolocation by DB-IP, db-ip.com, CC BY 4.0), which it fetches only while a rule names a country, again each month. The page a visitor kept out by country reads says so and links to DB-IP. An address the data knows no country for is kept out by "only from Germany" and let in by "everyone but country X". A country lets people in or keeps them out; how they get in (sign-in, groups, limits) is decided by place, address or group.
+A rule by country holds for the addresses registered in that country: "only from Germany" means only addresses registered in Germany. That is where the address's network is registered, not where the person sits: someone abroad on a VPN, or a German company's server at a cloud provider registered in another country, counts as that other country. The cell looks addresses up in free public-domain data (IPtoASN), which it fetches only while a rule names a country and checks once a day. The page a visitor kept out by country reads says so. An address the data knows no country for is kept out by "only from Germany" and let in by "everyone but country X". A country lets people in or keeps them out; how they get in (sign-in, groups, limits) is decided by place, address or group.
 
 An app with rules by server name gets a small relay of its own: when it looks one of those names up, it is sent to the relay, which passes the connection on only to the servers the rules name. This works for connections that start encrypted (HTTPS, IMAPS on 993, SMTPS on 465), not for ones that start in clear (SMTP on 587, IMAP on 143): for those, name the provider's addresses or its encrypted port.
 
@@ -58,7 +58,7 @@ The cell checks every rule before anything is recorded and says what would work 
 ## Details
 
 - In words: `getReachRules` says an app's rules as the cell holds them, each line with the rules it comes from, and one step deeper the addresses and steps the cell sets.
-- Would this pass: `checkReach` answers for a visitor (an address, a person, or the mesh, and the country they come from; without one it looks the address up and says the country, with DB-IP's credit) at a path or port, or for a server or place the app connects to, which rule decides and what stands in front (the setup guard, an attack, the bans). It takes rules to try before they are set.
+- Would this pass: `checkReach` answers for a visitor (an address, a person, or the mesh, and the country they come from; without one it looks the address up and says the country it is registered in) at a path or port, or for a server or place the app connects to, which rule decides and what stands in front (the setup guard, an attack, the bans). It takes rules to try before they are set.
 - Setting them: `setReachRules`. A rule has a name in words, in or out, an effect (allow, deny, signIn, limit, check), a path or a port, and conditions: signed in, groups (a department's teams count), people, the company network, the mesh, places, addresses and countries; outward the internet, the cell's other apps, places, addresses and server names with their ports.
 - Places: `listPlaces`, `setPlace` (an agent's call is a proposal), `removePlace` (only once no rule names it).
 - Underneath, web rules become routes of the ingress that take each visitor by the address of their connection, ports and outward rules become the cell's network rules. A country becomes a check of the visitor's address by the platform before the route lets them on; a server name, the app's relay.

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Start (E-548): the one answer to "is everything fine?", what waits for
+  // Start (E-552): the one answer to "is everything fine?", what waits for
   // you as cards you answer right there, then a tile per area, each one
   // statement and one picture with the detail a click deeper.
   import { api, ApiError, must } from "../lib/api/client";
@@ -63,6 +63,8 @@
         ["todos", admin, () => api.GET("/v0/todos")],
         ["requests", admin, () => api.GET("/v0/requests", { params: { query: { waits: "true" } } })],
         ["nodes", true, () => api.GET("/v0/nodes")],
+        ["alerts", admin, () => api.GET("/v0/alerts")],
+        ["quarantine", admin, () => api.GET("/v0/quarantine")],
       ];
       const got = await Promise.allSettled(parts.map(([, on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
       const next: Record<string, unknown> = { apps, changes };
@@ -72,6 +74,8 @@
         // A part the person may not read is left out; any other failure is said.
         else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(parts[i]![0]);
       });
+      // The alerts come wrapped with the sensor's state.
+      next.alerts = (next.alerts as { alerts?: Data["alerts"] } | undefined)?.alerts;
       health = h;
       const tasks = (next.tasks as Data["tasks"]) ?? [];
       const nodes = (next.nodes as components["schemas"]["Node"][] | undefined) ?? [];
@@ -123,7 +127,7 @@
   // Where the answer leads: the cut-off app, the app that is down, or what the checks found.
   const forward = $derived.by(() => {
     if (!d) return undefined;
-    if (admin && d.apps.some((a) => a.cutOff)) return { href: "/malware", label: "See what to do" };
+    if (admin && d.apps.some((a) => a.cutOff)) return { href: "/malware", label: "Show me" };
     const down = d.apps.find(isDown);
     if (down) return { href: `/apps/${encodeURIComponent(down.name)}`, label: `Open ${title(down.name)}` };
     if (d.findings?.problems.length) return { tile: "store", label: "Show me" };
@@ -267,7 +271,7 @@
             {:else if c.requester.kind === "Human"}<span class="fa">{initials(c.requester.name)}</span>
             {:else}<Mascot mood="ask" size={28} ring />{/if}
             <div>
-              <b>{s ? (s.note ?? (s.word === "yes" ? `${q}: on its way.` : "Declined. Nothing changes.")) : `${q}?`}</b>
+              <b>{s ? (s.note ?? (s.word === "no" ? "Declined. Nothing changes." : c.phase === "Succeeded" ? `${q}: done.` : c.phase === "Failed" || c.phase === "RolledBack" ? `${q} did not work, so it stays as it was.` : `${q}: on its way.`)) : `${q}?`}</b>
               {#if !s && c.reason}<small>{c.reason}</small>{/if}
               {#if !s}<small>{safety(c)}. Asked by {c.requester.kind === "Human" ? c.requester.name : "an agent"}. <a class="lk" href="/changes/{encodeURIComponent(c.name)}">Details</a></small>{/if}
             </div>
@@ -275,7 +279,7 @@
           {@render failure(card.key)}
           <div class="btns">
             {#if s}
-              {#if s.undo && !s.note}<button class="b q" disabled={busy === c.name} onclick={() => undo(c)}><Icon name="undo" size={14} />Undo</button>{/if}
+              {#if s.undo && !s.note && admin && c.phase === "Succeeded"}<button class="b q" disabled={busy === c.name} onclick={() => undo(c)}><Icon name="undo" size={14} />Undo</button>{/if}
               <button class="b q" onclick={() => forget(c.name)}>Close</button>
             {:else}
               <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>

@@ -831,9 +831,10 @@ paths:
         addresses only: no sign-in, limit or check there, and a port limited
         by address runs the app on the machine that holds the cell's address.
         By country (E-547): in-rules on the web may name `countries` (ISO
-        codes such as DE) to let in or keep out; the cell looks each
-        visitor's address up in DB-IP's free country data, which it fetches
-        only while a rule names a country; a country the data does not know
+        codes such as DE) to let in or keep out the addresses registered
+        there; the cell looks each visitor's address up in public-domain
+        registration data (IPtoASN), which it fetches only while a rule
+        names a country; an address registered nowhere it knows
         passes a deny but no allow. A country decides in or out, never the
         way in: rules that would sign in one country and let another in from
         the same place are refused (rule-country-mix). By server name: allow
@@ -883,7 +884,7 @@ paths:
         checked as setReachRules checks them): `from` a visitor (an
         `address`, a `person` by username, or `mesh`, and the `country` it
         comes from; without one the cell looks the address up when a rule
-        names a country and answers it with the data's `credit`) at a `path` of its web
+        names a country and answers the `country` it is registered in) at a `path` of its web
         address (default /) or a `port` (a name of its ports), or `to` where
         the app connects (a server's `name` such as api.example.com, an
         `address`, each with `port` and `protocol`, or `app` true for the
@@ -2109,7 +2110,7 @@ paths:
       description: >-
         The addresses the ingress refuses now (E-541), the newest first: what
         each did in plain words (`reason`), the detection's scenario, a few
-        of its requests as evidence, its country and network, and until when
+        of its requests as evidence, and until when
         the ban holds (4 hours). A ban applies itself; an admin lifts one
         with liftBan. 503 detection-down when the detection does not answer;
         409 detection-none on a cell without it.
@@ -2339,9 +2340,9 @@ paths:
       description: >-
         Asked by the ingress before an app's route filtered by country
         (E-547): whether the visitor, by the connection's own address in
-        X-Forwarded-For, comes from a country in `allow`, or not from one in
-        `deny`. 200 lets them on; 403 is the page they read, with the
-        country data's credit; 503 while the data cannot load.
+        X-Forwarded-For, is registered in a country in `allow`, or not in
+        one in `deny`. 200 lets them on; 403 is the page they read; 503
+        while the data cannot load.
       parameters:
         - {name: allow, in: query, schema: {type: string}, description: "Country codes, comma-separated."}
         - {name: deny, in: query, schema: {type: string}, description: "Country codes, comma-separated."}
@@ -8250,8 +8251,7 @@ components:
         ahead: {type: array, items: {type: string}}
         order: {type: string}
         tried: {type: string}
-        country: {type: string, description: "The visitor's country as the cell's data tells it (unknown where it knows none)."}
-        credit: {type: string, description: "The country data's attribution, to show beside the answer."}
+        country: {type: string, description: "The country the visitor's address is registered in, as the cell's data tells it (unknown where it knows none)."}
     Place:
       type: object
       properties:
@@ -8294,8 +8294,6 @@ components:
               scenario: {type: string}
               evidence: {type: array, items: {type: string}}
               requests: {type: integer}
-              country: {type: string}
-              network: {type: string}
               since: {type: string, format: date-time}
               until: {type: string, format: date-time}
               shared: {type: boolean}

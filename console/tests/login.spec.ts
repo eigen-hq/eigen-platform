@@ -9,7 +9,7 @@ test("an admin signs in and sees the console", async ({ page, baseURL }) => {
   await expect(page.getByRole("button", { name: `Account of ${user}` })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Start" })).toHaveAttribute("aria-current", "page");
 
-  // The light or dark switch flips the page and keeps the pick (E-548).
+  // The light or dark switch flips the page and keeps the pick (E-552).
   const before = await page.evaluate(() => getComputedStyle(document.body).color);
   await page.getByRole("button", { name: `Account of ${user}` }).click();
   await page.getByRole("button", { name: /^(Light|Dark)$/ }).click();

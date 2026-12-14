@@ -1,4 +1,4 @@
-// Start in plain words (E-548): from what the API answers, the tiles of the
+// Start in plain words (E-552): from what the API answers, the tiles of the
 // overview, each a title, one statement, one picture and the detail behind
 // it. Pure, so every number is the platform's and the logic is tested.
 import type { components } from "../lib/api/schema";
@@ -7,6 +7,9 @@ import type { IconName } from "../ds/icons";
 import { ended, headline, type Change } from "../lib/change.ts";
 import { what, type Finding } from "../lib/finding.ts";
 import { isDown, isUp, lastBackup, looked } from "../lib/home.ts";
+import { misfits } from "../lib/adapted.ts";
+import { heldFrom, heldLately, heldName, MALWARE, scans, turning } from "../lib/malware.ts";
+import { headline as sensed } from "../lib/sensor.ts";
 import { asksAgent, task } from "../lib/task.ts";
 import type { Mark } from "../lib/logos.ts";
 import { plural } from "../lib/text.ts";
@@ -29,6 +32,8 @@ export type Data = {
   tasks?: S["Task"][];
   todos?: S["Todo"][];
   requests?: S["Request"][];
+  alerts?: S["Alert"][];
+  quarantine?: S["Quarantine"];
   /** What the cell's checks found: failures, and the warnings no agent took yet. */
   findings?: { problems: Finding[]; warnings: Finding[]; all: Finding[] };
   /** Planned work on machines, in words. */
@@ -397,5 +402,27 @@ export function waits(d: Data, admin: boolean): Wait[] {
     key: `cut/${a.name}`, at: "", lead: { icon: "shield" }, head: "Cut off from the network",
     question: `${t(a.name)} brought a malicious package.`, sub: "It runs, but reaches nothing until the package is gone.", href: "/malware", go: "See what to do",
   })) : [];
-  return [...cut, ...[...asking, ...rights, ...requests].sort((x, y) => y.at.localeCompare(x.at))];
+  // What Ops could not judge (E-517): an admin decides whether it runs.
+  const unsure = (d.alerts ?? []).filter((a) => a.state === "unsure").map((a): Wait => ({
+    key: `alert/${a.name}`, at: "", lead: { icon: "shield" }, head: "Ops could not judge it",
+    question: sensed(a), sub: "It still runs: cut it off, or say it is harmless.", href: `${MALWARE}/${encodeURIComponent(a.name)}`, go: "Decide",
+  }));
+  // Own changes that do not fit a new version (E-497).
+  const misfit = d.apps.filter((a) => a.adapted && misfits(a.adapted.state)).map((a): Wait => ({
+    key: `misfit/${a.name}`, at: "", lead: { icon: "wrench" }, head: "Your changes need a look",
+    question: `Your changes to ${t(a.name)} need a look`, sub: `${a.adapted!.line}${a.adapted!.keeper ? ` ${a.adapted!.keeper} looks after them.` : ""}`,
+    href: `/apps/${encodeURIComponent(a.name)}#changes`, go: a.adapted!.state === "unrelated" ? "Name the version" : "See the task",
+  }));
+  // The malware scanner (E-471): files or mail unchecked, old signatures, or what it held this week.
+  const q = d.quarantine, held = heldLately(q?.finds);
+  const noRoom = !!q && q.scanner.phase === "noRoom" && !turning(q.scanner);
+  const scanner: Wait[] = admin && q && (noRoom || q.scanner.old || held.length)
+    ? [{
+        key: "malware", at: "", lead: { icon: "shield" }, head: "Malware protection",
+        question: noRoom ? `${scans(q.scanner)} ${scans(q.scanner) === "Mail" ? "is" : "are"} not checked for malware` : q.scanner.old ? "The malware scanner does not know the newest malware" : held.length === 1 ? `${heldName(held[0]!)} is in quarantine` : `${held.length} files with malware are in quarantine`,
+        sub: noRoom ? "No machine has the room for the scanner. Add one, start it anyway, or go without it." : q.scanner.old ? "Its signatures do not renew. See why, and have Ops repair it." : `${heldFrom(held[0]!)}. Nobody got it.`,
+        href: !noRoom && !q.scanner.old && held.length === 1 ? `${MALWARE}/${encodeURIComponent(held[0]!.id)}` : MALWARE, go: "See what to do",
+      }]
+    : [];
+  return [...cut, ...unsure, ...scanner, ...misfit, ...[...asking, ...rights, ...requests].sort((x, y) => y.at.localeCompare(x.at))];
 }

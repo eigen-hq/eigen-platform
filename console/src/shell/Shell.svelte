@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ask } from "./ask.svelte";
-  // The frame of every page (E-548): the black sidebar, the sheet the page
+  // The frame of every page (E-552): the black sidebar, the sheet the page
   // lies on, the bar with tabs, search and account, the light behind the
   // headline and the agent in the corner. On a phone the sidebar folds into
   // a menu and the sheet takes the full width.

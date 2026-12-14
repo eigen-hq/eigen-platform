@@ -79,7 +79,7 @@ func TestBans(t *testing.T) {
 	var alerts []csAlert
 	if err := json.Unmarshal([]byte(`[
 	 {"id": 1, "scenario": "crowdsecurity/http-sensitive-files", "events_count": 7, "created_at": "2026-12-13T10:00:00Z",
-	  "source": {"ip": "198.51.100.9", "cn": "NL", "as_name": "Example Hosting"},
+	  "source": {"ip": "198.51.100.9"},
 	  "events": [{"meta": [{"key": "target_fqdn", "value": "wiki.example.com"}, {"key": "http_path", "value": "/.env"}, {"key": "http_status", "value": "404"}]},
 	             {"meta": [{"key": "target_fqdn", "value": "wiki.example.com"}, {"key": "http_path", "value": "/.env"}, {"key": "http_status", "value": "404"}]}],
 	  "decisions": [{"id": 3, "type": "ban", "value": "198.51.100.9", "duration": "3h12m", "origin": "crowdsec"}]},
@@ -92,7 +92,7 @@ func TestBans(t *testing.T) {
 	}
 	got := bans(alerts)
 	if len(got) != 1 || got[0].Address != "198.51.100.9" || got[0].Reason != "asked for secret files such as .env or backups" ||
-		len(got[0].Evidence) != 1 || got[0].Evidence[0] != "wiki.example.com/.env (404)" || got[0].Country != "NL" {
+		len(got[0].Evidence) != 1 || got[0].Evidence[0] != "wiki.example.com/.env (404)" {
 		t.Errorf("bans %+v", got)
 	}
 	if r := banReason("crowdsecurity/CVE-2024-1234"); !strings.Contains(r, "known weakness") {

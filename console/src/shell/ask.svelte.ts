@@ -1,4 +1,4 @@
-// One way to hand something to the agent from anywhere (E-548): the search,
+// One way to hand something to the agent from anywhere (E-552): the search,
 // a tile, a to-do. The dock in the corner opens with the words and, if
 // given, what they are about.
 let request = $state<{ text: string; about?: string; send: boolean; n: number } | null>(null);

@@ -1,4 +1,4 @@
-// The person's look of the console (E-548): knobs and mode, kept in this
+// The person's look of the console (E-552): knobs and mode, kept in this
 // browser, applied to the root element before the first paint and on every
 // change. The default is the Eigen look, lively, dark.
 import { derive, type Look } from "./derive.ts";

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { env, signIn, watchErrors } from "./helpers";
 
-// Start (E-548): the one answer to whether all is well, a tile per area that
+// Start (E-552): the one answer to whether all is well, a tile per area that
 // opens its detail one click deeper, and from there the area's page.
 test("start answers whether all is well and opens each area", async ({ page, baseURL }) => {
   const errors = watchErrors(page, baseURL!);

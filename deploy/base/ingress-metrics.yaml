@@ -9,6 +9,10 @@ metadata:
   namespace: kube-system
 spec:
   valuesContent: |-
+    # Asks nobody outside for news of a newer version (E-548).
+    global:
+      checkNewVersion: false
+      sendAnonymousUsage: false
     metrics:
       prometheus:
         addRoutersLabels: true

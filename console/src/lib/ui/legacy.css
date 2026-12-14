@@ -1,4 +1,4 @@
-/* The views not yet rebuilt in the new design (E-548) read the old token
+/* The views not yet rebuilt in the new design (E-552) read the old token
    names. This file maps them onto the new look and keeps the old shared
    classes, so those views take the person's look too. Delete a name here
    once no view reads it; delete the file with the last old view. */

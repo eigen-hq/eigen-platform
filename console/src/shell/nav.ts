@@ -1,4 +1,4 @@
-// Where the console's places are and who sees them (E-548). The sidebar, the
+// Where the console's places are and who sees them (E-552). The sidebar, the
 // tabs, the search and the routing all read this one table, so moving a
 // page is one line here.
 import type { IconName } from "../ds/icons";

@@ -1,4 +1,4 @@
-// Knobs to CSS custom properties (E-548). Pure: the same knobs and mode give
+// Knobs to CSS custom properties (E-552). Pure: the same knobs and mode give
 // the same variables, so the settings screen, the first paint and the tests
 // all go through here. Colors are computed in OKLCH; contrast in sRGB.
 import { levelOf, type Knobs } from "./knobs.ts";

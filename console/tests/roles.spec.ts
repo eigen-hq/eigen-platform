@@ -23,7 +23,9 @@ test("an auditor reads people and the audit log and changes nothing", async ({ p
   const main = page.getByRole("main");
   for (const name of ["Add a person", "New group"]) await expect(main.getByRole("button", { name, exact: true })).toHaveCount(0);
 
-  await page.getByRole("navigation").getByRole("link", { name: "Changes", exact: true }).click();
+  // Changes is a tab of Start.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Start" }).click();
+  await page.getByRole("navigation", { name: "Start" }).getByRole("link", { name: "Changes", exact: true }).click();
   await expect(page.getByRole("tab", { name: "All" })).toBeVisible();
   for (const name of ["Approve", "Decline"]) await expect(main.getByRole("button", { name, exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);

@@ -10,6 +10,11 @@ metadata:
   namespace: kube-system
 spec:
   valuesContent: |-
+    # Asks nobody outside for news of a newer version (E-548): the cell's
+    # updates bring Traefik's.
+    global:
+      checkNewVersion: false
+      sendAnonymousUsage: false
     service:
       spec:
         type: ClusterIP

@@ -1,4 +1,4 @@
-// The look of the console as a set of knobs (E-548). One table drives the
+// The look of the console as a set of knobs (E-552). One table drives the
 // settings screen, the presets and what comes back from storage: a knob not
 // in it is dropped, a value out of range is clamped. derive.ts turns knobs
 // into CSS custom properties; components only ever read those.

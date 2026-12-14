@@ -1,4 +1,4 @@
-// The typefaces a look can pick, self-hosted (OFL-1.1, E-548). The default
+// The typefaces a look can pick, self-hosted (OFL-1.1, E-552). The default
 // loads with the console; another loads the first time someone picks it.
 import "@fontsource-variable/plus-jakarta-sans";
 

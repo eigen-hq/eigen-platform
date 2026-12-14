@@ -290,6 +290,9 @@ spec:
               SERVE_DIRECT: false
             actions:
               ENABLED: true
+            # No weekly look for a newer version (E-548): the cell updates it.
+            cron.update_checker:
+              ENABLED: false
             session:
               # Sessions in the database survive pod restarts (chart default: memory).
               PROVIDER: db

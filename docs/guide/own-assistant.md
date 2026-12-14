@@ -13,7 +13,7 @@ The assistant is Hermes Agent by Nous Research, from the cell's catalog. Nothing
 
 ## Switch it on
 
-1. Open **Your assistant**, `https://console.{{domain}}/assistant`, from the account menu at the top right.
+1. Open **Your assistant**, `https://console.{{domain}}/assistant`, from the account menu (your initials at the top right).
 2. Press **Switch on my assistant**. The cell's sign-in page asks whether "Your assistant in the cell" may work in your name. Agree.
 3. You are back on the page, which says it starts. A few minutes later it sends you a first mail from its own address in the cell, `assistant-` followed by your user name at the cell's mail domain. The page shows that address with **Write to it**.
 

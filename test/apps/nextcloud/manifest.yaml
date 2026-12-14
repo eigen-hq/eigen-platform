@@ -72,6 +72,10 @@ spec:
             # The identity is reached inside the cell (private address) and,
             # in self-signed cells, needs the cell CA.
             occ config:system:set allow_local_remote_servers --value=true --type=boolean
+            # Nothing to Nextcloud's servers by default (E-548): no version
+            # check (the cell updates the app), no news feed.
+            occ config:system:set updatechecker --value=false --type=boolean
+            occ app:disable nextcloud_announcements
             if [ -s /etc/cell/ca.crt ]; then
               occ security:certificates:import /etc/cell/ca.crt
             fi

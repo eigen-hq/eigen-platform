@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-  // Light behind the headline (E-548): soft spots that drift slowly. Cool
+  // Light behind the headline (E-552): soft spots that drift slowly. Cool
   // when all runs, warmer while the agent works, red first when someone is
   // needed. When the mood changes, the old light fades out and the new in.
   // Only with liveliness on; Calm shows none.

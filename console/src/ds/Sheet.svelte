@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The detail one click deeper (E-548): a sheet over the page with the full
+  // The detail one click deeper (E-552): a sheet over the page with the full
   // story of a tile, a way to the area's page, and a line to ask the agent
   // about exactly this.
   import type { Snippet } from "svelte";

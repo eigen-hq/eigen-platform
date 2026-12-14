@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The agent in the corner (E-548): always in sight, never in the way. A
+  // The agent in the corner (E-552): always in sight, never in the way. A
   // click and the ask bar grows out of it; what the person asks becomes a
   // task, and the agent's answer shows right above, where they can reply.
   import Icon from "../ds/Icon.svelte";

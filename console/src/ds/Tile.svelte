@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A tile (E-548): a title, one statement, one picture. The whole tile is a
+  // A tile (E-552): a title, one statement, one picture. The whole tile is a
   // button that opens the detail one click deeper. warn means the agent is
   // working on it (its gradient as the frame), bad that it needs someone.
   import type { Snippet } from "svelte";

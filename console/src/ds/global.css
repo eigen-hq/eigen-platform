@@ -1,4 +1,4 @@
-/* The console's design system, base layer (E-548). The person's look sets
+/* The console's design system, base layer (E-552). The person's look sets
    the paint (theme.svelte.ts writes --bg-page, --ink, --grad and the rest
    onto the root); this file holds the scale every component shares and the
    few classes used everywhere: buttons, links, switches, agent text. A

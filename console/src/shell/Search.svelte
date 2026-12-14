@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Search (E-548): a place, an app, or, when nothing fits, a question for
+  // Search (E-552): a place, an app, or, when nothing fits, a question for
   // the agent. Arrows move, Enter opens, Esc closes.
   import { onMount } from "svelte";
   import Icon from "../ds/Icon.svelte";
