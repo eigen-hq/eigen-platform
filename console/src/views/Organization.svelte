@@ -30,6 +30,7 @@
   import Segmented from "../lib/ui/Segmented.svelte";
   import GroupDrawer, { KINDS, kindHint } from "./GroupDrawer.svelte";
   import OrgChannels from "./OrgChannels.svelte";
+  import OrgCompany from "./OrgCompany.svelte";
   import OrgModels from "./OrgModels.svelte";
   import OrgSSO from "./OrgSSO.svelte";
   import OrgSupport from "./OrgSupport.svelte";
@@ -733,6 +734,8 @@
       <p>{lede}</p>
     </div>
   </header>
+
+  <OrgCompany {admin} />
 
   <section class="sec" aria-labelledby="h-security">
     <div class="sec-head">

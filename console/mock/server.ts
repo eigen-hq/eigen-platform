@@ -1377,6 +1377,14 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.backupGaps;
     case "GET backup-target":
       return c.backupTarget;
+    case "GET company":
+      return c.company;
+    case "PUT company": {
+      const name = String((body as S["Company"]).name ?? "").trim();
+      if ([...name].length > 100) throw new Refused(400, "the company's name has at most 100 characters");
+      c.company = { name };
+      return c.company;
+    }
     case "GET update-settings":
       return c.updateSettings;
     case "PUT update-settings": {
