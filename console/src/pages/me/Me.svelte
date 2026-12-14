@@ -23,12 +23,12 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import Memory from "../../views/Memory.svelte";
-  import OrgChannels from "../../views/OrgChannels.svelte";
-  import OrgSupport from "../../views/OrgSupport.svelte";
   import { parts } from "../backups/shared";
   import type { PageProps } from "../page";
+  import CellNotes from "./CellNotes.svelte";
+  import Channels from "./Channels.svelte";
   import Learn from "./Learn.svelte";
+  import Support from "./Support.svelte";
   import { learning } from "./learning.svelte";
 
   type S = components["schemas"];
@@ -433,13 +433,13 @@
 {/if}
 
 {#if sheet === "channels"}
-  <Sheet title="Where warnings go" icon="bell" wide onclose={() => (sheet = "")}><OrgChannels {admin} /></Sheet>
+  <Sheet title="Where warnings go" icon="bell" wide onclose={() => (sheet = "")}><Channels {admin} /></Sheet>
 {:else if sheet === "support"}
-  <Sheet title="Support from outside" icon="team" wide onclose={() => (sheet = "")}><OrgSupport {admin} /></Sheet>
+  <Sheet title="Support from outside" icon="team" wide onclose={() => (sheet = "")}><Support {admin} /></Sheet>
 {:else if sheet === "notes"}
   <Sheet title="Every note of the cell" icon="know" wide onclose={() => (sheet = "")}>
     {#if memoryFailed && !forbidden(memoryFailed)}<Failure error={memoryFailed} doing="reading the notes" onretry={openNotes} />
-    {:else if memory}<Memory tasks={memory.tasks} apps={memory.apps} title={appTitle} />
+    {:else if memory}<CellNotes tasks={memory.tasks} apps={memory.apps} title={appTitle} />
     {:else}<p class="small">Reading the notes …</p>{/if}
   </Sheet>
 {/if}
