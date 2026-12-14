@@ -258,10 +258,9 @@ type reachAnswer struct {
 	Order string   `json:"order"`
 	// Tried says whether the rules were the app's or the ones sent.
 	Tried string `json:"tried"`
-	// Country is the visitor's, as the cell's country data tells it, with
-	// the data's credit (E-547).
+	// Country is the one the visitor's address is registered in, as the
+	// cell's country data tells it (E-547).
 	Country string `json:"country,omitempty"`
-	Credit  string `json:"credit,omitempty"`
 }
 
 // checkReach answers whether a visitor gets in, or the app gets out, under
@@ -321,7 +320,7 @@ func (s *Server) checkReach(w http.ResponseWriter, r *http.Request, _ *Caller) e
 				return &Error{Status: http.StatusServiceUnavailable, Code: "geo-data", Msg: "The cell cannot tell where the address is",
 					Detail: "Its country data did not load: " + err.Error(), Next: []Step{{Text: "Name the visitor's country in from.country, or try again in a minute."}}}
 			}
-			a.Country, a.Credit = cmp.Or(v.Country, "unknown"), geoCredit
+			a.Country = cmp.Or(v.Country, "unknown")
 		}
 		if v.Person != "" {
 			if v.Groups, err = s.personGroups(ctx, v.Person); err != nil {

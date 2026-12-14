@@ -2,7 +2,10 @@ package api
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"strings"
@@ -49,17 +52,42 @@ func TestGeoPass(t *testing.T) {
 			t.Errorf("%s from %q: %d, want %d", c.query, c.from, code, c.want)
 		}
 	}
-	if _, page := pass("deny=CN", "198.51.100.2"); !strings.Contains(page, `href="https://db-ip.com"`) {
-		t.Errorf("no credit on the page: %s", page)
+	if _, page := pass("deny=CN", "198.51.100.2"); !strings.Contains(page, "registered in your country") {
+		t.Errorf("the page does not say why: %s", page)
 	}
 }
 
 // With no data, a failed fetch waits a minute before the next try.
 func TestGeoReaderKeeps(t *testing.T) {
 	var g geoData
-	g.tried = time.Now()
+	g.checked = time.Now()
 	g.err = errors.New("offline")
 	if _, err := g.reader(context.Background()); err == nil {
 		t.Fatal("no data and a fresh failure: want the failure")
+	}
+}
+
+// The data is taken only when its bytes match the published checksum, and
+// fetched again only when that changed.
+func TestFetchGeoChecksum(t *testing.T) {
+	data := []byte("not the published data")
+	sum := sha256.Sum256([]byte("the published data"))
+	fetched := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, ".sha256") {
+			_, _ = fmt.Fprintf(w, "%x  iptoasn-country.mmdb\n", sum)
+			return
+		}
+		fetched++
+		_, _ = w.Write(data)
+	}))
+	defer srv.Close()
+	geoURL, geoSumURL = srv.URL+"/iptoasn-country.mmdb", srv.URL+"/iptoasn-country.mmdb.sha256"
+	if _, _, err := fetchGeo(context.Background(), ""); err == nil || !strings.Contains(err.Error(), "SHA-256") {
+		t.Errorf("bytes that do not match: %v", err)
+	}
+	db, had, err := fetchGeo(context.Background(), fmt.Sprintf("%x", sum))
+	if db != nil || err != nil || had != fmt.Sprintf("%x", sum) || fetched != 1 {
+		t.Errorf("unchanged data: %v %q %v, fetched %d", db, had, err, fetched)
 	}
 }
