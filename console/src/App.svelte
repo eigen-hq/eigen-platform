@@ -37,7 +37,7 @@
   import Knowledge from "./pages/start/Knowledge.svelte";
   import Me from "./pages/me/Me.svelte";
   import DeployPage from "./views/DeployPage.svelte";
-  import Assistant from "./views/Assistant.svelte";
+  import Assistant from "./pages/me/Assistant.svelte";
   import Guide from "./views/Guide.svelte";
   import MyOwnApps from "./views/MyOwnApps.svelte";
   import Malware from "./views/Malware.svelte";
@@ -240,6 +240,8 @@
       {#if !admin}<p class="readonly start" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>{/if}
     {:else if section === "/me"}
       <Me {role} {admin} {cell} {me} plan={hosting.plan} onnavigate={navigate} onsignout={() => leave(signOut)} />
+    {:else if section === "/assistant"}
+      <Assistant {cell} {admin} />
     {:else if runs && page}
       {@const P = page}
       {#key section}<P {role} {admin} {cell} {me} open={rest} plan={hosting.plan} onnavigate={navigate} />{/key}
@@ -249,8 +251,6 @@
       <div class="legacy" class:docs={section === "/guide"}>
         {#if section === "/guide"}
           <Guide open={rest} {admin} onnavigate={navigate} />
-        {:else if section === "/assistant"}
-          <Assistant {cell} {admin} />
         {:else if section === "/own"}
           <MyOwnApps />
         {:else if section === "/jobs" && admin}

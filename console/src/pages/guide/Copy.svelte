@@ -1,0 +1,87 @@
+<script lang="ts">
+  // A value to copy (an address, a command): inline as a chip in the text,
+  // or as a box of its own with what it is. The text stays selectable when
+  // the browser refuses the clipboard.
+  import Icon from "../../ds/Icon.svelte";
+
+  let { value, box = false, label = "" }: { value: string; box?: boolean; label?: string } = $props();
+  let copied = $state(false);
+  let refused = $state(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      copied = true;
+      refused = false;
+      setTimeout(() => (copied = false), 1600);
+    } catch {
+      refused = true; // the value stays selectable
+    }
+  }
+</script>
+
+{#if box}
+  <span class="box">
+    {#if label}<span class="cap2">{label}</span>{/if}
+    <code>{value}</code>
+    <button type="button" class="b" onclick={copy} aria-label="Copy {label || value}"><Icon name={copied ? "check" : "copy"} size={14} />{copied ? "Copied" : refused ? "Select it" : "Copy"}</button>
+  </span>
+{:else}<button type="button" class="chip" class:done={copied} onclick={copy} title={refused ? "Select it to copy" : "Copy"} aria-label="Copy {value}"><code>{value}</code><Icon name={copied ? "check" : "copy"} size={12} /></button>{/if}
+
+<style>
+  code {
+    font-family: "Geist Mono Variable", ui-monospace, monospace;
+    font-size: 0.92em;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 1px 8px;
+    margin: 0 1px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: var(--tint2);
+    color: var(--ink);
+    font: inherit;
+    line-height: 1.5;
+    text-align: left;
+    vertical-align: baseline;
+    cursor: pointer;
+    transition: background var(--d1) var(--ease);
+  }
+  .chip :global(svg) {
+    flex: none;
+    color: var(--mute);
+  }
+  .chip:hover {
+    background: var(--hl3);
+  }
+  .chip.done :global(svg) {
+    color: var(--ok);
+  }
+  .box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 10px 8px 10px 14px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .box .cap2 {
+    grid-column: 1 / -1;
+  }
+  .box code {
+    font-size: var(--t-sm);
+    color: var(--ink);
+  }
+  .box .b {
+    height: var(--h-s);
+    padding: 0 12px;
+    font-size: var(--t-cap);
+    background: var(--surface);
+  }
+</style>
