@@ -1,0 +1,259 @@
+/* The apps area's own pieces (E-552, from the design's app sheet): the
+   head of an app or a part of it (what it is, how it stands, what one does
+   with it), the card of rows on the page's tone, and the few form parts the
+   detail one click deeper needs. Loaded by the apps pages; every class
+   starts with ax- or is the design's own name. */
+
+/* What it is, how it stands, and what one does with it (the design's ap-h). */
+.ap-h {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 var(--s3);
+}
+.ap-s {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ap-n {
+  font-size: var(--t-cap);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.ap-z {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: var(--t-sm);
+  color: var(--mute);
+}
+.ap-a {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.ap-a .b {
+  gap: 6px;
+  text-decoration: none;
+}
+@container sheet (max-width: 560px) {
+  .ap-h {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ap-a {
+    justify-content: flex-start;
+  }
+}
+
+/* A state as a word with its dot. */
+.zs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-sm);
+  white-space: nowrap;
+  color: var(--ink);
+}
+.zs i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+.zs.wait i,
+.zs.warn i {
+  background: var(--warn);
+}
+.zs.bad i,
+.zs.need i {
+  background: var(--bad);
+}
+.zs.none,
+.zs.sleep {
+  color: var(--mute);
+}
+.zs.none i,
+.zs.sleep i {
+  background: var(--mute);
+}
+
+/* Rows on a card of the page's tone, inside a section or a sheet (the design's blk pcard). */
+.ax-card {
+  border-radius: var(--r-md);
+  background: var(--bg-page);
+  padding: 4px 16px;
+  min-width: 0;
+}
+.ax-card + .ax-card,
+.ax-card + .ax-pic,
+.ax-pic + .ax-card {
+  margin-top: 8px;
+}
+.ax-card .prow .lk {
+  font-size: var(--t-sm);
+  font-weight: 500;
+}
+.ax-card .prow .mt.neu {
+  background: var(--surface);
+}
+.ax-card .b:not(.p) {
+  background: var(--surface);
+}
+/* A picture before the rows. */
+.ax-pic {
+  border-radius: var(--r-md);
+  background: var(--bg-page);
+  padding: var(--s4);
+  min-width: 0;
+}
+
+/* A line under a heading in a sheet. */
+.ax-says {
+  margin: 0 0 var(--s3);
+  font-size: var(--t-sm);
+  color: var(--t2);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.ax-h {
+  margin: var(--s5) 0 6px;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: var(--tr-c);
+}
+.ax-h:first-child {
+  margin-top: 0;
+}
+.ax-note {
+  font-size: var(--t-cap);
+  color: var(--mute);
+  line-height: 1.4;
+  margin: 8px 0 0;
+  text-wrap: pretty;
+}
+.ax-note.bad {
+  color: var(--bad);
+}
+
+/* What one enters one click deeper: a label over its input. */
+.ax-form {
+  display: grid;
+  gap: 12px;
+  font-size: var(--t-sm);
+}
+.ax-fl {
+  display: grid;
+  gap: 4px;
+  color: var(--mute);
+  font-size: var(--t-sm);
+  min-width: 0;
+}
+.ax-fl small {
+  font-size: var(--t-cap);
+  line-height: 1.35;
+}
+.ax-fl :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--bg-page);
+  color: var(--ink);
+  font: inherit;
+  min-width: 0;
+}
+.ax-card .ax-fl :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  background: var(--surface);
+}
+.ax-fl textarea {
+  resize: vertical;
+}
+/* ponytail: masked by -webkit-text-security (Chromium, Safari, current Firefox), as on a deploy. */
+.ax-secret {
+  -webkit-text-security: disc;
+}
+.ax-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ax-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ax-acts .b,
+.ax-chips button {
+  height: 30px;
+  padding: 0 12px;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  border-radius: var(--r-pill);
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+}
+.ax-acts .b:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Choices as pills: one or several on. */
+.ax-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ax-chips button {
+  background: var(--bg-page);
+  color: var(--ink);
+  font-size: var(--t-cap);
+  height: 28px;
+}
+.ax-card .ax-chips button {
+  background: var(--surface);
+}
+.ax-chips button.on {
+  background: var(--ink);
+  color: var(--bg-page);
+}
+.ax-chips small {
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+/* A row's own panel, open under it. */
+.ax-open {
+  padding: 4px 0 12px 44px;
+}
+@container sec (max-width: 400px) {
+  .ax-open {
+    padding-left: 0;
+  }
+}
+button.lk,
+.dsec button.lk {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  color: var(--link);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ax-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
