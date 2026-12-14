@@ -1156,3 +1156,19 @@ func TestHelmRepositoryChange(t *testing.T) {
 	}
 	gone(t, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}})
 }
+
+// An app is never granted its own tools: it calls itself directly (#608).
+func TestAppToolsNotItself(t *testing.T) {
+	app := &cellv1.App{
+		ObjectMeta: metav1.ObjectMeta{Name: "selfish"},
+		Spec: cellv1.AppSpec{
+			Version: "1",
+			Source:  cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}},
+			Access: cellv1.Access{Subdomain: "selfish", Port: 80, Auth: cellv1.Auth{Mode: "oidc"},
+				AppTools: []cellv1.AppTools{{App: "selfish"}}},
+		},
+	}
+	if err := k8s.Create(context.Background(), app); err == nil || !strings.Contains(err.Error(), "calls its own tools directly") {
+		t.Errorf("API accepted a self-grant: %v", err)
+	}
+}

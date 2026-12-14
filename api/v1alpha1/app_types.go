@@ -27,6 +27,7 @@ import (
 // +kubebuilder:printcolumn:name="URL",type=string,JSONPath=`.status.url`
 // +kubebuilder:validation:XValidation:rule="self.metadata.name.matches('^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$')",message="name must be a DNS label of at most 40 characters"
 // +kubebuilder:validation:XValidation:rule="!self.metadata.name.startsWith('cell-')",message="names starting with cell- belong to the platform (its own clients in the identity)"
+// +kubebuilder:validation:XValidation:rule="!has(self.spec.access) || !has(self.spec.access.appTools) || self.spec.access.appTools.all(t, t.app != self.metadata.name)",message="access.appTools names other apps: an app calls its own tools directly"
 type App struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`

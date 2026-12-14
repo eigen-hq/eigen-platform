@@ -309,6 +309,11 @@ func appGrants(apps []cellv1.App) (notApp string, grants map[string][]string) {
 			continue
 		}
 		for _, t := range a.Spec.Access.AppTools {
+			// An app calls its own tools directly: through the gateway
+			// they would come back to it as another app's.
+			if t.App == a.Name {
+				continue
+			}
 			rule := "jwt.azp == " + strconv.Quote(a.Name)
 			if len(t.Groups) > 0 {
 				var in []string
