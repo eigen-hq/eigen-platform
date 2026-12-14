@@ -80,6 +80,10 @@ func TestEdge(t *testing.T) {
 	if find(objs, "Deployment", anubis) == nil {
 		t.Error("no check under attack")
 	}
+	// The inside probe still asks the app itself.
+	if svc, port := insideService(own, app); svc != "site" || port != app.Spec.Access.Port {
+		t.Errorf("inside probe asks %s:%d", svc, port)
+	}
 
 	// Under attack on one path: only that path's route goes to the check.
 	attack.Paths = []string{"/login"}
