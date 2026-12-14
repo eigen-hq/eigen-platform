@@ -1,0 +1,82 @@
+// The three states of the design (Alles laeuft, Agent repariert, Freigabe
+// noetig), for walking pages in each. A cookie picks one:
+//   document.cookie = "mock-state=calm; path=/"   then reload.
+// calm: every app runs, nothing waits, no agent works. repair: as calm, but
+// one app is down and an agent repairs it. need: as calm, but two things
+// wait for an OK (a change and a staff request). No cookie keeps the full
+// data. Only reads are shaped: writes still change the one mock cell.
+import type { components } from "../src/lib/api/schema";
+import type { Cell } from "./data.ts";
+import { requests } from "./requests.ts";
+
+type S = components["schemas"];
+export type MockState = "calm" | "repair" | "need";
+
+export function mockState(cookie: string | undefined): MockState | undefined {
+  const v = /(?:^|;\s*)mock-state=([a-z]+)/.exec(cookie ?? "")?.[1];
+  return v === "calm" || v === "repair" || v === "need" ? v : undefined;
+}
+
+const open = (phase: string) => phase === "Pending" || phase === "Running" || phase === "WaitingForInput" || phase === "WaitingForApproval";
+const ok = (a: S["App"]): S["App"] => ({
+  ...a,
+  cutOff: false,
+  phase: a.phase === "Paused" ? "Paused" : "Ready",
+  conditions: a.conditions.map((c) => ({ ...c, status: "True", reason: c.type === "Ready" ? "Healthy" : c.reason, message: "" })),
+});
+
+/** The app an agent repairs in the repair state: the first one down, else the first company app that runs. */
+function repairing(c: Cell): string {
+  const down = c.apps.find((a) => a.phase === "NeedsAttention" && !a.cutOff && a.conditions.some((x) => x.type === "Ready" && x.status === "False"));
+  return (down ?? c.apps.find((a) => a.phase === "Ready" && !a.owner) ?? c.apps[0]!).name;
+}
+
+/** The cell as it reads in that state: a shallow copy over the real one. */
+export function shaped(c: Cell, s: MockState): Cell {
+  const fix = s === "repair" ? repairing(c) : "";
+  const now = new Date().toISOString();
+  const apps = c.apps.map((a): S["App"] =>
+    a.name === fix
+      ? { ...a, cutOff: false, phase: "NeedsAttention", conditions: [{ type: "Ready", status: "False", reason: "Unhealthy", message: "It does not answer its health check since a restart." }] }
+      : ok(a),
+  );
+  // Ended tasks stay, with no to-do open; in repair one agent works on the app.
+  let tasks = c.tasks.filter((t) => !open(t.phase)).map((t) => ({ ...t, todos: t.todos.filter((d) => d.state !== "open"), rights: t.rights.filter((r) => r.state !== "open") }));
+  if (fix) {
+    const was = c.tasks.find((t) => t.app === fix && open(t.phase)) ?? c.tasks.find((t) => t.kind === "diagnose") ?? c.tasks[0]!;
+    const work = { ...was, name: was.app === fix ? was.name : `diagnose-${fix}-mock`, app: fix, kind: "diagnose" as const, phase: "Running" as const, startedAt: now, finishedAt: null, todos: [], rights: [] };
+    tasks = [work, ...tasks.filter((t) => t.name !== work.name)];
+  }
+  // need: the first change an admin may decide waits, and nothing else is open.
+  const first = s === "need" ? c.changes.find((x) => x.phase === "WaitingForApproval" && x.mayDecide)?.name : undefined;
+  // The server makes the staff requests on their first read; so does this.
+  if (!c.requests.length) c.requests = requests(c, Date.now());
+  const asked = s === "need" ? c.requests.find((r) => r.waits)?.id : undefined;
+  return {
+    ...c,
+    apps,
+    tasks,
+    changes: c.changes.filter((x) => !open(x.phase) || x.name === first),
+    requests: c.requests.filter((r) => !r.waits || r.id === asked),
+    nodes: c.nodes.map((n) => ({ ...n, ready: true, planned: undefined })),
+    deploys: c.deploys.filter((d) => d.stage === "Ready" || d.stage === "Cancelled"),
+    malware: Object.fromEntries(Object.entries(c.malware).map(([k, m]) => [k, { ...m, found: m.found.filter((f) => f.accepted), open: 0, held: false }])),
+    quarantine: { ...c.quarantine, finds: c.quarantine.finds.filter((f) => f.state !== "held") },
+    sensor: { ...c.sensor, alerts: [] },
+    backups: c.backups.filter((b) => b.phase !== "Failed"),
+    backupGaps: [],
+    health: { ...c.health, state: "ok", since: undefined, findings: [] },
+  };
+}
+
+/** What answers add beyond the cell's data, as each state reads it: an
+ * app's own changes fit (adapted.ts keeps them), the machines have room. */
+export function after<T>(path: string, out: T): T {
+  if (path === "/v0/capacity") return { ...out, enough: true, summary: "There is room for every app, also if a machine fails.", add: undefined, spare: undefined, reasons: [] } as T;
+  if (!/^\/v0\/apps(\/[^/]+)?$/.test(path)) return out;
+  const fit = (a: unknown) => {
+    const ad = (a as { adapted?: S["AdaptedSummary"] } | null)?.adapted;
+    return ad && !["none", "current", "new", "pushed", "checking", "stopped", "back"].includes(ad.state) ? { ...(a as object), adapted: { ...ad, state: "current" } } : a;
+  };
+  return (Array.isArray(out) ? out.map(fit) : fit(out)) as T;
+}

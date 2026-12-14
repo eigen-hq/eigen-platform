@@ -103,7 +103,7 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   }
   // Ready but failing its health check: the platform waits out the timeout
   // before it acts.
-  const silent = apps.filter((a) => !isUp(a));
+  const silent = apps.filter((a) => a.phase !== "Paused" && !isUp(a));
   if (silent.length) {
     const first = silent.length === 1 ? `${name(silent)} does not answer.` : `${silent.length} apps do not answer.`;
     return { lines: [first, wait || "The platform keeps checking and acts if this goes on."], mood: needs ? "you" : "busy" };
