@@ -355,6 +355,12 @@ spec:
                   the spec).'
                 type: object
                 x-kubernetes-preserve-unknown-fields: true
+              path:
+                description: |-
+                  Path (action restore) brings back one file of Backup, as the backup
+                  holds it: its volume, then the path in the volume. It comes back next
+                  to the original and overwrites nothing; the app runs on (E-570).
+                type: string
               proposed:
                 description: |-
                   Proposed is the patch as it was proposed, kept when the person who
@@ -567,7 +573,8 @@ spec:
               output:
                 description: |-
                   Output is what an admin command printed, output and errors, at most
-                  8 KiB (E-531), or what a direct access read, at most 32 KiB (E-536).
+                  8 KiB (E-531), what a direct access read, at most 32 KiB (E-536), or
+                  where a file brought back lies in its volume (E-570).
                 maxLength: 33000
                 type: string
               phase:

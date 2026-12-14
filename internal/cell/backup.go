@@ -182,6 +182,9 @@ type BackupPlace struct {
 	Added time.Time  `json:"added"`
 	By    string     `json:"by,omitempty"`
 	Copy  *PlaceCopy `json:"copy,omitempty"`
+	// Late is LateSince as the API tells it, so the console and the
+	// health warning read one rule (E-570); never stored.
+	Late *time.Time `json:"late,omitempty"`
 }
 
 // PlaceCopy is how the copies to a place went.
@@ -200,6 +203,32 @@ type PlaceCopy struct {
 	// Current: the last run that worked started after the newest backup
 	// had ended, so the place holds every backup the target holds.
 	Current bool `json:"current"`
+	// Behind is when the first backup the place lacks ended, while it is
+	// not current (E-570).
+	Behind *time.Time `json:"behind,omitempty"`
+}
+
+// PlaceLateAfter is how long a place may lack a backup: a night's copy
+// takes its time; past it, the cell holds fewer copies than the admin set.
+const PlaceLateAfter = 24 * time.Hour
+
+// LateSince is when the place began to lack a backup, if it has lacked
+// one for longer than PlaceLateAfter, else zero (E-570): never copied,
+// from when it was added.
+func (p BackupPlace) LateSince(now time.Time) time.Time {
+	since := p.Added
+	if c := p.Copy; c != nil {
+		if c.Current {
+			return time.Time{}
+		}
+		if c.Behind != nil {
+			since = *c.Behind
+		}
+	}
+	if now.Sub(since) <= PlaceLateAfter {
+		return time.Time{}
+	}
+	return since
 }
 
 // DescribePlace tells a place from its rclone.conf and the root it copies to.

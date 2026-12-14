@@ -478,7 +478,15 @@ paths:
     post:
       operationId: restoreApp
       x-agent: true
-      description: Proposes to bring back the data of a backup; the current state is backed up first.
+      description: >-
+        Proposes to bring back the data of a backup; the current state is
+        backed up first. With path, only that one file comes back (E-570):
+        under its own name where it was when that is free, else next to the
+        original as "<name> (<day of the backup>)<extension>"; the change's
+        output says where it lies. Nothing is overwritten, so no backup runs
+        before it and it has no undo. An admin approves it, never a manager.
+        An app that keeps an index of its files (Nextcloud, Paperless) shows
+        the file after its own next rescan.
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/RestoreRequest"}}}
       responses:
@@ -5578,6 +5586,44 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/backups/{name}/changes:
+    parameters:
+      - {name: name, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getBackupChanges
+      description: |
+        What changed in the app's files from this backup to the app's newest
+        (admins only: file names are the app's content; E-570): each file
+        that was deleted since or whose content changed, as one that can
+        come back with restoreApp's path. Files added since did not exist
+        then and are not listed, nor are changes after the newest backup:
+        back the app up first to see those. state is newest when this is
+        the newest backup, none until someone asked (lookBackupChanges),
+        looking while the cell compares, listed or failed. At most 2000
+        files; cut says there are more.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What changed., content: {application/json: {schema: {$ref: "#/components/schemas/BackupChanges"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: lookBackupChanges
+      description: |
+        Asks the cell to compare this backup with the app's newest (admins
+        only; E-570): a Job reads both from the backup target, which takes
+        from seconds to a few minutes. It changes nothing. A comparison of
+        the same two backups that runs or ran within the hour is kept.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: Looking, or what it found., content: {application/json: {schema: {$ref: "#/components/schemas/BackupChanges"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/backup-gaps:
     get:
       operationId: listBackupGaps
@@ -9098,6 +9144,7 @@ components:
       additionalProperties: false
       properties:
         backup: {type: string, description: "Backup name; default: the newest completed backup of the app in this cell."}
+        path: {type: string, maxLength: 1000, description: "restoreApp only: bring back this one file of backup, as getBackupChanges lists it (its volume, then its path there), next to the original; the app runs on and nothing is overwritten (E-570). Needs backup."}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
     SetupRequest:
       type: object
@@ -10025,7 +10072,7 @@ components:
           description: "command, undecided, admins and agents only: an admin's yes may let it run by itself again (approveChange's trust), with any plain value in the words they open of openable."
           properties:
             openable: {type: array, items: {type: integer}, description: "Positions in argv that are plain values, never the program."}
-        output: {type: string, description: "command: what it printed, output and errors, at most 8 KiB; direct: what it read, at most 32 KiB, or how an edit or SQL went. Secrets withheld; admins and agents only."}
+        output: {type: string, description: "command: what it printed, output and errors, at most 8 KiB; direct: what it read, at most 32 KiB, or how an edit or SQL went; restore with path: where the file lies now, its volume then its path there (E-570). Secrets withheld; admins and agents only."}
         requester:
           type: object
           additionalProperties: false
@@ -10040,6 +10087,7 @@ components:
         proposed: {type: object, additionalProperties: true, description: "update: the patch as proposed, when the person who approved it (approval.by) edited it before their yes (E-527); patch is what runs."}
         editable: {type: boolean, description: "For one who may decide: the approval may carry an edited patch (E-527). False for anything but an update's own patch: a restart, restore, removal or install, and an update that writes a whole manifest (a deploy's, an undo's), which approveChange refuses with 409 not-editable."}
         restores: {type: string, description: "restore: the backup that comes back; with at, the base backup the database is replayed from."}
+        path: {type: string, description: "restore: the one file of the backup that comes back, its volume then its path there (E-570); not for viewers."}
         at: {type: string, format: date-time, description: "restore: the minute the app's PostgreSQL database goes back to (E-534); only the database comes back, its files stay."}
         deleteData: {type: boolean, description: "remove: the app's data in the cell goes too."}
         approval:
@@ -10135,6 +10183,29 @@ components:
         keepMessage: {type: string, description: "Why the target does not hold the keep as asked. Viewers get none."}
         formerTarget: {type: boolean, description: "On the cell's former backup target, which the cell no longer reads or prunes."}
         holds: {type: array, items: {type: string, enum: [files, database, bucket, keys]}, description: "The parts of the app a completed backup has. keys: its generated secrets and passwords and what people entered for it, without which a new cell may not open the rest; never their values."}
+    BackupChanges:
+      type: object
+      additionalProperties: false
+      required: [state, backup, files, cut]
+      properties:
+        state: {type: string, enum: [newest, none, looking, listed, failed]}
+        backup: {type: string}
+        since: {type: string, format: date-time, description: "When this backup ended."}
+        to: {type: string, description: "The newest backup it is compared with."}
+        until: {type: string, format: date-time, description: "When that one ended."}
+        files:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, shown, change]
+            properties:
+              path: {type: string, description: "The file as the backup holds it, for restoreApp: its volume, then its path there."}
+              shown: {type: string, description: "Where the app's containers see it; for a chart's volume the same as path."}
+              change: {type: string, enum: [changed, deleted]}
+        cut: {type: boolean, description: "More files changed than listed."}
+        at: {type: string, format: date-time, description: "When the cell compared."}
+        message: {type: string, description: "failed: why."}
     BackupBatchRequest:
       type: object
       additionalProperties: false
@@ -12342,6 +12413,7 @@ components:
         added: {type: string, format: date-time}
         by: {type: string}
         copy: {$ref: "#/components/schemas/BackupPlaceCopy"}
+        late: {type: string, format: date-time, description: "Set when the place has lacked a backup for more than a day: since when (E-570). The cell holds fewer copies than the admin set; health warning backup/place-<name> says so too."}
     BackupPlaceCopy:
       type: object
       additionalProperties: false
@@ -12356,6 +12428,7 @@ components:
         holds: {type: string, format: date-time, description: "When the last run that worked started: every backup that had ended by then is in the place."}
         bytes: {type: integer, format: int64, description: "What the place held after the last run that worked."}
         current: {type: boolean, description: "The place holds every backup the target holds: the last run that worked started after the newest backup ended."}
+        behind: {type: string, format: date-time, description: "While not current: when the first backup the place lacks ended (E-570)."}
     BackupPlaceRequest:
       type: object
       additionalProperties: false

@@ -254,6 +254,8 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 				a.restarted = string(cr.UID)
 			}
 			switch {
+			case fileRestore(cr):
+				// One file comes back beside the others: the app runs on.
 			case cr.Spec.Action == "restore":
 				a.phase = cellv1.PhaseRestoring
 			case cr.Spec.Action == actionInstall:

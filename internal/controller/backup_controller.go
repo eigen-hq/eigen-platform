@@ -111,6 +111,9 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if err := release(); err != nil {
 			return ctrl.Result{}, err
 		}
+		if res, err := r.listChanges(ctx, &b); err != nil || !res.IsZero() {
+			return res, err
+		}
 		return r.keep(ctx, &b)
 	}
 	var app cellv1.App
