@@ -59,7 +59,7 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
 		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true,
-		"GET /v0/protection": true, "GET /v0/protection/bans": true, "GET /v0/mail/senders": true,
+		"GET /v0/protection": true, "GET /v0/protection/bans": true, "GET /v0/mail/senders": true, "GET /v0/certificates": true,
 		"GET /v0/apps/{name}/rules": true, "POST /v0/apps/{name}/rules/check": true, "GET /v0/places": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
@@ -533,6 +533,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/login-policy", RoleAdmin, s.setLoginPolicy},
 		{"GET", "/v0/mail", RoleAgent, s.getMail},
 		{"GET", "/v0/dns", RoleAgent, s.getDNS},
+		{"GET", "/v0/certificates", RoleAgent, s.listCertificates},
 		{"GET", "/v0/ports/outside", RoleAgent, s.checkOutsidePorts},
 		{"PUT", "/v0/dns/zones/{zone}", RoleAdmin, s.setDNSZone},
 		{"DELETE", "/v0/dns/zones/{zone}", RoleAdmin, s.removeDNSZone},

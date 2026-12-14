@@ -116,6 +116,11 @@ rules:
     resources: [secrets]
     resourceNames: [cell-context, cell-first-sign-in, cell-events]
     verbs: [get]
+  # The certificates of an app's own names, until when each is valid
+  # (E-566); no key, those are in Secrets.
+  - apiGroups: [cert-manager.io]
+    resources: [certificates]
+    verbs: [list]
 ---
 # Which machines the cell's own services run on.
 apiVersion: rbac.authorization.k8s.io/v1
@@ -631,6 +636,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-dns-records]
     verbs: [get, update]
+  # The certificates of the cell's own names, until when each is valid
+  # (E-566); no key, those are in Secrets.
+  - apiGroups: [cert-manager.io]
+    resources: [certificates]
+    verbs: [list]
 ---
 # The records the cell set at the company's DNS and the operator's last
 # look at them (E-538). Ships without data; the API and the operator write it.

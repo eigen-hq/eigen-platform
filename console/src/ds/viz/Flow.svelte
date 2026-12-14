@@ -89,7 +89,7 @@
     {#each right as n (n.id)}
       {@const s = geo.R.get(n.id)!}
       <i class="sk-b" style:top="{s.a}%" style:height="{s.b - s.a}%"></i>
-      <div class="sk-n" style:top="{geo.ry.get(n.id)}%">{@render body(n, false)}</div>
+      <div class="sk-n" style:top="{geo.ry.get(n.id)}%">{@render body(n, true)}</div>
     {/each}
   </div>
 </div>
@@ -161,6 +161,10 @@
   .r .sk-n {
     left: 18px;
     right: 0;
+  }
+  .r .num {
+    order: -1;
+    min-width: 3.5em;
   }
   .ld {
     display: flex;

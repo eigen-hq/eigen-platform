@@ -77,20 +77,30 @@ type senderCount struct {
 	Bounced map[string]int `json:"bounced,omitempty"`
 }
 
+// inboundDay is the cell's incoming mail on one UTC day (E-566): mail
+// that reached an inbox, and mail the spam filter put into Junk.
+type inboundDay struct {
+	Received int `json:"received"`
+	Spam     int `json:"spam"`
+}
+
 type mailGuardState struct {
 	Held     map[string]mailHold     `json:"held"`
 	Released map[string]time.Time    `json:"released"`
 	Counts   map[string]*senderCount `json:"counts"`
-	Read     time.Time               `json:"read"`
+	// Inbound holds a day once the guard counted on it: a day without
+	// one was not counted, which is not a day without mail.
+	Inbound map[string]*inboundDay `json:"inbound"`
+	Read    time.Time              `json:"read"`
 }
 
 func (s *Server) mailGuardState(ctx context.Context) (mailGuardState, error) {
-	st := mailGuardState{Held: map[string]mailHold{}, Released: map[string]time.Time{}, Counts: map[string]*senderCount{}}
+	st := mailGuardState{Held: map[string]mailHold{}, Released: map[string]time.Time{}, Counts: map[string]*senderCount{}, Inbound: map[string]*inboundDay{}}
 	cm, err := s.systemConfig(ctx, mailGuardConfig)
 	if err != nil || cm == nil {
 		return st, err
 	}
-	for key, to := range map[string]any{"held": &st.Held, "released": &st.Released, "counts": &st.Counts, "read": &st.Read} {
+	for key, to := range map[string]any{"held": &st.Held, "released": &st.Released, "counts": &st.Counts, "inbound": &st.Inbound, "read": &st.Read} {
 		if v := cm.Data[key]; v != "" {
 			if err := json.Unmarshal([]byte(v), to); err != nil {
 				return st, fmt.Errorf("configmap %s: %s: %w", mailGuardConfig, key, err)
@@ -102,7 +112,7 @@ func (s *Server) mailGuardState(ctx context.Context) (mailGuardState, error) {
 
 // writeMailGuard writes the keys of st named.
 func (s *Server) writeMailGuard(ctx context.Context, st mailGuardState, keys ...string) error {
-	all := map[string]any{"held": st.Held, "released": st.Released, "counts": st.Counts, "read": st.Read}
+	all := map[string]any{"held": st.Held, "released": st.Released, "counts": st.Counts, "inbound": st.Inbound, "read": st.Read}
 	data := map[string]any{}
 	for _, k := range keys {
 		b, err := json.Marshal(all[k])
@@ -149,7 +159,8 @@ func limitsOf(p cell.Protection, held map[string]mailHold) stalwart.Limits {
 }
 
 // countLines adds the mail server's lines to st's counts: recipients of
-// mail a sender handed in, and bounces to a sender the guard counts.
+// mail a sender handed in, bounces to a sender the guard counts, and the
+// cell's incoming mail by day.
 func countLines(st *mailGuardState, lines []cell.LogLine) {
 	count := func(m *map[string]int, day string, n int) {
 		if *m == nil {
@@ -177,13 +188,35 @@ func countLines(st *mailGuardState, lines []cell.LogLine) {
 					count(&c.Bounced, day, 1)
 				}
 			}
+		case l.Event == "message-ingest.ham":
+			inbound(st, day).Received++
+		case l.Event == "message-ingest.spam":
+			inbound(st, day).Spam++
 		}
 	}
+}
+
+// inbound is st's incoming mail of day, there from now on.
+func inbound(st *mailGuardState, day string) *inboundDay {
+	if st.Inbound == nil {
+		st.Inbound = map[string]*inboundDay{}
+	}
+	d := st.Inbound[day]
+	if d == nil {
+		d = &inboundDay{}
+		st.Inbound[day] = d
+	}
+	return d
 }
 
 // pruneCounts drops the days before the guard's window.
 func pruneCounts(st *mailGuardState, today time.Time) {
 	first := today.AddDate(0, 0, -guardDays).Format(time.DateOnly)
+	for d := range st.Inbound {
+		if d < first {
+			delete(st.Inbound, d)
+		}
+	}
 	for a, c := range st.Counts {
 		for _, m := range []map[string]int{c.Sent, c.Bounced} {
 			for d := range m {
@@ -276,9 +309,11 @@ func (s *Server) guardMail(ctx context.Context, p cell.Protection, g *guard) err
 		return err
 	}
 	countLines(&st, lines)
+	// Today is counted, also while no mail came.
+	inbound(&st, to.UTC().Format(time.DateOnly))
 	pruneCounts(&st, now)
 	st.Read = to
-	keys := []string{"counts", "read"}
+	keys := []string{"counts", "inbound", "read"}
 	if p.MailHold {
 		listed, err := s.blocklisted(ctx)
 		if err != nil {
@@ -385,6 +420,39 @@ type ownLimitView struct {
 	cell.SenderLimit
 }
 
+// mailDay is the cell's mail on one UTC day (E-566): Sent and Bounced
+// add up the senders' counts; Received and Spam are absent on a day the
+// guard did not count incoming mail.
+type mailDay struct {
+	Day      time.Time `json:"day"`
+	Sent     int       `json:"sent"`
+	Bounced  int       `json:"bounced"`
+	Received *int      `json:"received,omitempty"`
+	Spam     *int      `json:"spam,omitempty"`
+}
+
+// mailDays are the cell's mail on each of the guard's days up to now's,
+// today last.
+func mailDays(st mailGuardState, now time.Time) []mailDay {
+	y, m, d := now.UTC().Date()
+	today := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	out := make([]mailDay, 0, guardDays)
+	for i := guardDays - 1; i >= 0; i-- {
+		at := today.AddDate(0, 0, -i)
+		key := at.Format(time.DateOnly)
+		v := mailDay{Day: at}
+		for _, c := range st.Counts {
+			v.Sent += c.Sent[key]
+			v.Bounced += c.Bounced[key]
+		}
+		if in := st.Inbound[key]; in != nil {
+			v.Received, v.Spam = &in.Received, &in.Spam
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
 type mailSendersView struct {
 	// Hour and Day hold for every sender without a limit of its own.
 	Hour int            `json:"hour"`
@@ -394,10 +462,12 @@ type mailSendersView struct {
 	Own  []ownLimitView `json:"own"`
 	// Today are the senders that sent the most today, at most 20.
 	Today []senderToday `json:"today"`
+	// Days are the cell's mail per day, today last.
+	Days []mailDay `json:"days"`
 }
 
 // listMailSenders are the limits for mail senders, who is held and why,
-// and who sent the most today.
+// who sent the most today, and the cell's mail per day.
 func (s *Server) listMailSenders(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	ctx := r.Context()
 	p, _, err := s.protection(ctx)
@@ -426,6 +496,7 @@ func (s *Server) listMailSenders(w http.ResponseWriter, r *http.Request, _ *Call
 	}
 	slices.SortFunc(v.Today, func(a, b senderToday) int { return b.Sent - a.Sent })
 	v.Today = v.Today[:min(len(v.Today), 20)]
+	v.Days = mailDays(st, now)
 	writeJSON(w, http.StatusOK, v)
 	return nil
 }

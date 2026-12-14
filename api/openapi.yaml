@@ -2232,7 +2232,11 @@ paths:
         day (past them mail waits in the queue and goes later), the senders
         held for an admin with why and the evidence, the senders with a
         limit of their own, and who sent to the most recipients today
-        against their usual day.
+        against their usual day. With the cell's mail per day for 14 days
+        (E-566): sent, bounced, received and held as spam. Only the cell's
+        own mail server counts: a cell without one has days of zeros
+        without received and spam, and its outside server keeps the
+        numbers.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -2997,6 +3001,25 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/certificates:
+    get:
+      operationId: listCertificates
+      x-agent: true
+      description: |
+        The cell's certificates (E-566): the names each covers (a name
+        with *. covers one label below it), until when it is valid and
+        when it renews itself, the one that ends first first. cert-manager
+        renews each a third of its life before its end; `late` is true
+        once under a fifth is left and it did not, with `why` in
+        cert-manager's words. For "when does the certificate of
+        files.example.com end?": the exact name, else the wildcard of its
+        domain. Admins, agents and auditors read it.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The certificates., content: {application/json: {schema: {$ref: "#/components/schemas/Certificates"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/dns:
     get:
       operationId: getDNS
@@ -3658,9 +3681,13 @@ paths:
         moment it starts in UTC; today is under way. For "how does this
         month compare with the last?" and "what did AI cost on Tuesday?".
         Tokens of a model without a price are not in; it is named in
-        `unpriced`. What each agent and app spent this month is in
-        getModelsBudget. Every number is the platform's own; say it as it
-        comes and never project one.
+        `unpriced`. `models` is this month per account and model (E-566):
+        what it cost and its tokens, the account named as in
+        getModelsTokens; for "which model costs the most?" and "what does
+        the shop spend on which model?". An agent working on one app reads
+        only that app's there. What each agent and app spent this month
+        is in getModelsBudget. Every number is the platform's own; say it
+        as it comes and never project one.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -8639,6 +8666,19 @@ components:
         held: {type: array, items: {$ref: "#/components/schemas/HeldSender"}}
         own: {type: array, items: {type: object, additionalProperties: true}}
         today: {type: array, items: {type: object, additionalProperties: true}}
+        days:
+          type: array
+          description: "The cell's mail on each of the last 14 UTC days, today last (E-566): counts only, never a subject or an address of a mail."
+          items:
+            type: object
+            additionalProperties: false
+            required: [day, sent, bounced]
+            properties:
+              day: {type: string, format: date-time, description: "When the UTC day starts."}
+              sent: {type: integer, description: "Recipients of the mail people sent through the cell's server after a sign-in."}
+              bounced: {type: integer, description: "Of it, mail that came back undelivered."}
+              received: {type: integer, description: "Mail that reached an inbox. Absent on a day the cell did not count incoming mail yet."}
+              spam: {type: integer, description: "Mail the spam filter put into Junk, where its person still finds it. Absent like received."}
     SensorRule:
       type: string
       enum: [miner, reverse-shell, secrets, shell, new-program]
@@ -8819,6 +8859,26 @@ components:
       type: string
       enum: ["", cell, password, log, file, secret, command, wizard, default]
       description: "How the app hands over its first admin login (manifest firstSignIn.way): cell (sign in with the cell account; its admins come from the cell), password (a login and a password the platform made), log (it prints a token or password as it starts), file (it writes one to a file), secret (its chart writes one into a Secret), command (the platform made the admin with a command), wizard (the first person who opens it becomes its admin), default (a well-known login and password, to change at once). Empty: the manifest does not say."
+    Certificates:
+      type: object
+      additionalProperties: false
+      required: [certificates]
+      properties:
+        certificates:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, names, ready, late]
+            properties:
+              name: {type: string}
+              names: {type: array, items: {type: string}}
+              notBefore: {type: string, format: date-time, description: "When it began; absent until it is first issued."}
+              notAfter: {type: string, format: date-time, description: "When it ends; absent until it is first issued."}
+              renews: {type: string, format: date-time, description: "When cert-manager renews it; absent until it is first issued."}
+              ready: {type: boolean}
+              late: {type: boolean, description: "Under a fifth of its life is left and it did not renew."}
+              why: {type: string, description: "What holds it up, in cert-manager's words, while it is late or not ready."}
     DomainState:
       type: object
       additionalProperties: false
@@ -11928,7 +11988,7 @@ components:
     ModelsSpend:
       type: object
       additionalProperties: false
-      required: [currency, timeZone, monthly, thisMonth, lastMonth, unpriced]
+      required: [currency, timeZone, monthly, thisMonth, lastMonth, unpriced, models]
       properties:
         currency: {type: string}
         timeZone: {type: string, description: "The cell's time zone, whose days and months these are (E-426)."}
@@ -11936,6 +11996,18 @@ components:
         thisMonth: {type: array, description: "Each day of this month up to today.", items: {$ref: "#/components/schemas/SpendDay"}}
         lastMonth: {type: array, description: Each day of last month., items: {$ref: "#/components/schemas/SpendDay"}}
         unpriced: {type: array, items: {type: string}, description: "Models used in the two months without a price: their tokens are not in."}
+        models:
+          type: array
+          description: "This month per account and model, the most spent first (E-566); together they are this month's `all`."
+          items:
+            type: object
+            additionalProperties: false
+            required: [account, model, spent, tokens]
+            properties:
+              account: {type: string, description: "Who asked, as getModelsTokens names it: cell-agent-<name> for an agent, else the model gateway's account."}
+              model: {type: string}
+              spent: {type: number, description: "At the prices set now; 0 for a model in the cell or one without a price (then named in unpriced)."}
+              tokens: {type: integer, format: int64, description: Input and output tokens.}
     SpendDay:
       type: object
       additionalProperties: false

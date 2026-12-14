@@ -44,3 +44,15 @@ test("mail statements and today's sums come from the API's fields", () => {
   assert.equal(delivery(server(false)).statement, "Receivers may file your mail as spam");
   assert.equal(delivery(server(false)).tone, "warn");
 });
+
+test("a host's certificate is its own name's, else its domain's wildcard; the bar is the life that is over", async () => {
+  const { certOf, lifeOver } = await import("../src/lib/addressview.ts");
+  const c = (name: string, names: string[]) => ({ name, names, ready: true, late: false, notBefore: "2026-12-01T00:00:00Z", notAfter: "2027-03-01T00:00:00Z" });
+  const certs = [c("cell-wildcard", ["*.cell.example"]), c("mail-tls", ["mail.cell.example"]), c("files-own", ["files.example.org"])];
+  assert.equal(certOf("mail.cell.example", certs)?.name, "mail-tls");
+  assert.equal(certOf("wiki.cell.example", certs)?.name, "cell-wildcard");
+  assert.equal(certOf("files.example.org", certs)?.name, "files-own");
+  assert.equal(certOf("a.b.cell.example", certs), undefined);
+  assert.equal(Math.round(lifeOver(certs[0]!, Date.parse("2027-01-15T00:00:00Z"))), 50);
+  assert.equal(lifeOver({ ...certs[0]!, notBefore: undefined }), 0);
+});
