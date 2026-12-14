@@ -20,13 +20,13 @@
 <div class="hs" class:alone={!out.length}>
   <div class="hs-in">
     <span class="cap2">Stays with you</span>
-    <div class="hs-c">{#each stays as s (s.title)}<span><span class="mt neu"><Icon name={s.icon} /></span>{s.title}</span>{/each}</div>
+    <div class="hs-c">{#each stays as s, i (i)}<span><span class="mt neu"><Icon name={s.icon} /></span>{s.title}</span>{/each}</div>
     {#if note}<small>{note}</small>{/if}
   </div>
   {#if out.length && arrow}
     <div class="hs-x"><b>{arrow.title}</b><i class="fl-a" aria-hidden="true"></i><small>{arrow.note}</small></div>
     <div class="hs-out">
-      {#each out as o (o.title)}<span class="mt neu"><Icon name="globe" /></span><b>{o.title}</b><small>{o.note}</small>{/each}
+      {#each out as o, i (i)}<span class="mt neu"><Icon name="globe" /></span><b>{o.title}</b><small>{o.note}</small>{/each}
     </div>
   {/if}
 </div>

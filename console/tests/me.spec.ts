@@ -42,8 +42,10 @@ test("the admin keeps, forgets, restores and deletes a note", async ({ page, bas
   const sheet = page.getByRole("dialog", { name: "Every note of the cell" });
   const scope = sheet.locator(".scope").filter({ hasText: text });
   await scope.locator("details summary").click();
-  await scope.getByRole("button", { name: "Delete for good", exact: true }).click();
-  await scope.getByRole("button", { name: "Yes, delete for good" }).click();
+  // Other forgotten notes of the cell sit beside it: only this note's row.
+  const row = scope.locator(".notes.old > li").filter({ hasText: text });
+  await row.getByRole("button", { name: "Delete for good", exact: true }).click();
+  await row.getByRole("button", { name: "Yes, delete for good" }).click();
   await expect(sheet.getByText(text)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
