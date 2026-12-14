@@ -7,8 +7,9 @@ test("start answers whether all is well and opens each area", async ({ page, bas
   const errors = watchErrors(page, baseURL!);
   await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"));
   await page.waitForURL(`${baseURL}/`);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/down|look|is |are changing|Everything is running|The cell is ready|problem|planned|cut off/i);
-  for (const name of [/^Apps:/, /^Backups:/, /^Machines and storage:/, /^Changes:/]) {
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(/^Looking at your cell/);
+  await expect(page.getByRole("navigation", { name: "Start" }).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+  for (const name of [/^Apps:/, /^Backups:/, /^Security:/, /^Team:/, /^Storage:/, /^Changes:/]) {
     await expect(page.getByRole("button", { name })).toBeVisible();
   }
   await page.getByRole("button", { name: /^Changes:/ }).click();

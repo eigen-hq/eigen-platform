@@ -241,7 +241,12 @@
         {:else if section === "/deploys" && admin && rest}
           {#key rest}<DeployPage name={rest} me={me.username} onnavigate={navigate} />{/key}
         {:else}
-          <div class="notice"><Mascot mood="worry" size={48} /><h1>Nothing lives here.</h1><p>This address leads nowhere I know. <a class="lk" href="/">Back to the start</a></p></div>
+          {@const theirs = PAGES[section]?.for}
+          {#if theirs}
+            <div class="notice"><Mascot mood="neutral" size={48} /><h1>This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.</h1><p>{roles[role]?.not ?? ""} <a class="lk" href="/">Back to the start</a></p></div>
+          {:else}
+            <div class="notice"><Mascot mood="worry" size={48} /><h1>Nothing lives here.</h1><p>This address leads nowhere I know. <a class="lk" href="/">Back to the start</a></p></div>
+          {/if}
         {/if}
       </div>
     {/if}

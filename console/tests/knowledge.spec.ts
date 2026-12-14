@@ -2,18 +2,17 @@ import { expect, test } from "@playwright/test";
 import { env, signIn, watchErrors } from "./helpers";
 
 // A link the API takes but the browser cannot open (an IPv6 zone) shows as
-// text, and a change of the title keeps it (E-147). In the list, which says
-// the same as the cloud (E-468).
+// text, and a change of the title keeps it (E-147). Who reads it narrows by
+// group (E-468).
 test("a person shares a link, changes the title and keeps the link", async ({ page, baseURL }) => {
   const errors = watchErrors(page, baseURL!);
-  await page.addInitScript(() => localStorage.setItem("cell.knowledge", "list"));
   await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/knowledge");
   const ref = "https://[fe80::1%25en0]/";
   const title = `e2e link ${Date.now()}`;
   const drawer = page.getByRole("dialog", { name: /something|Change/ });
-  const entry = page.getByRole("dialog", { name: "Entry" });
+  const entry = page.getByRole("complementary", { name: "The entry" });
 
-  await page.getByRole("button", { name: "Share something" }).click();
+  await page.getByRole("button", { name: "Share something", exact: true }).click();
   await drawer.getByLabel("Title").fill(title);
   // A link is counted as sent, trimmed, and never cut short.
   const share = drawer.getByRole("button", { name: "Share", exact: true });
@@ -50,6 +49,6 @@ test("a person shares a link, changes the title and keeps the link", async ({ pa
   await entry.getByRole("button", { name: "Delete" }).click();
   await entry.getByRole("button", { name: "Yes, delete for good" }).click();
   await expect(entry).toHaveCount(0);
-  await expect(page.getByRole("button", { name: new RegExp(title) })).toHaveCount(0);
+  await expect(page.getByText(title)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
