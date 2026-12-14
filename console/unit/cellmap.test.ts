@@ -26,7 +26,7 @@ test("each app uses what its manifest declares, and an open app has no sign-in",
 test("measured numbers stay in their unit and land on their line", () => {
   const m = cellMap(apps, wiring, undefined, new Map());
   assert.equal(amount(m.measured.get("wiki|ai")!), "9,000 tokens");
-  assert.equal(m.services.find((s) => s.key === "ai")!.metric, "9,000 tokens in 24 hours");
+  assert.equal(m.services.find((s) => s.key === "ai")!.metric, "9K tokens, 24 h");
   assert.deepEqual(m.links.map((l) => [l.from, l.to]), [["notes", "files"]]);
 });
 
