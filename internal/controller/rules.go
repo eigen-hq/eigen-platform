@@ -99,11 +99,13 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 			m += " && !PathPrefix(`/oauth2`)"
 		}
 		if sources != nil {
+			// ClientIP takes one range: the ingress refuses a route that
+			// gives it more.
 			var ips []string
 			for _, p := range sources {
-				ips = append(ips, "`"+p.String()+"`")
+				ips = append(ips, "ClientIP(`"+p.String()+"`)")
 			}
-			m += " && ClientIP(" + strings.Join(ips, ", ") + ")"
+			m += " && (" + strings.Join(ips, " || ") + ")"
 		}
 		return m
 	}
