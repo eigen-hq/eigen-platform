@@ -7,14 +7,26 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
-  import { names, project, question, yes, type Request } from "../../lib/request";
+  import { project, question, yes, type Request } from "../../lib/request";
   import { initials } from "../../lib/team";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
 
-  let { requests, apps, onlook, onchanged }: { requests: Request[]; apps: components["schemas"]["App"][]; onlook: (r: Request) => void; onchanged: () => Promise<void> } = $props();
+  let {
+    requests,
+    apps,
+    nameFor,
+    onlook,
+    onchanged,
+  }: { requests: Request[]; apps: components["schemas"]["App"][]; nameFor: (username: string) => string; onlook: (r: Request) => void; onchanged: () => Promise<void> } = $props();
+  const who = (r: Request) => {
+    const n = [...new Set(r.people.map((p) => nameFor(p.username)))];
+    return n.length < 3 ? n.join(" and ") : `${n[0]} and ${n.length - 1} others`;
+  };
+  // The ways in as a switch while they fit one line, as the artifact draws it; else in words.
+  const short = (r: Request) => (r.plan?.access ?? []).reduce((n, a) => n + a.says.length + 4, 0) <= 52;
 
   // Per request: who gets in (the recommended ways until the admin picks), and a no's reason.
   let picks = $state<Record<string, string[]>>({});
@@ -43,7 +55,7 @@
           ? { outcome, ...(r.revision ? { revision: r.revision } : {}), ...(r.plan?.access.length ? { access: picked(r) } : {}) }
           : { outcome, text: (saying[r.id] ?? "").trim() };
       must(await api.POST("/v0/requests/{id}/decision", { params: { path: { id: r.id } }, body }));
-      said[r.id] = outcome === "yes" ? `${names(r)} ${r.people.length > 1 ? "hear" : "hears"} it now, and I set it up.` : `Declined. ${names(r)} ${r.people.length > 1 ? "read" : "reads"} your reason.`;
+      said[r.id] = outcome === "yes" ? `${who(r)} ${r.people.length > 1 ? "hear" : "hears"} it now, and I set it up.` : `Declined. ${who(r)} ${r.people.length > 1 ? "read" : "reads"} your reason.`;
       delete saying[r.id];
       await onchanged();
     } catch (e) {
@@ -59,31 +71,32 @@
   {@const first = r.people[0]}
   {@const same = r.same[0]}
   <div class="prow">
-    <span class="fa">{initials(first?.username ?? "?")}</span>
-    <span class="nm">{names(r)}<small>{question(r)}{first?.what ? ` “${first.what}”` : ""}</small></span>
+    <span class="fa">{initials(nameFor(first?.username ?? "?"))}</span>
+    <span class="nm">{who(r)}<small>{question(r)}{first?.what ? ` “${first.what}”` : ""}</small></span>
     <span class="tr"><button class="lk" onclick={() => onlook(r)}>{ready(r) ? "Details" : "Pick what does it"} ›</button></span>
   </div>
   {#if said[r.id]}
     <p class="pline done" role="status"><Icon name="check" size={14} />{said[r.id]}</p>
   {:else if saying[r.id] !== undefined}
     <form class="pline" onsubmit={(e) => (e.preventDefault(), decide(r, "no"))}>
-      <input bind:value={saying[r.id]} maxlength="1000" placeholder="Why not? {names(r)} will read it." aria-label="Why not" />
+      <input bind:value={saying[r.id]} maxlength="1000" placeholder="Why not? {who(r)} will read it." aria-label="Why not" />
       <button type="button" class="b" onclick={() => delete saying[r.id]}>Not now</button>
       <button class="b p" disabled={busy === r.id || !saying[r.id]?.trim()}>Decline</button>
     </form>
   {:else}
     <div class="pline">
       {#if r.plan}<AppIcon title={r.plan.title} mark={tile(r)} size={26} />{/if}
-      {#if r.plan && r.plan.access.length > 1}
+      {#if r.plan && r.plan.access.length > 1 && short(r)}
         <span class="seg2" role="group" aria-label="Who gets in">
           {#each r.plan.access as a (a.id)}
             {@const on = picked(r).includes(a.id)}
             <button type="button" class:on aria-pressed={on} onclick={() => toggle(r, a.id)}>{a.says}</button>
           {/each}
         </span>
-      {:else if same}
-        <span class="hint">{same.title} does this already</span>
+      {:else if r.plan?.access.length}
+        <span class="ways">{r.plan.access.filter((a) => picked(r).includes(a.id)).map((a) => a.says).join(", ") || "nobody picked yet"}</span>
       {/if}
+      {#if same}<span class="hint">{same.title} does this already</span>{/if}
       <span class="acts">
         <button class="b" disabled={busy === r.id} onclick={() => (saying[r.id] = "")}>No</button>
         {#if ready(r)}<button class="b p" disabled={busy === r.id} onclick={() => decide(r, "yes")}>{yes(r.plan)}</button>{/if}
@@ -137,6 +150,15 @@
   .seg2 button.on {
     background: var(--ink);
     color: var(--bg-page);
+  }
+  .ways {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: var(--t-cap);
+    color: var(--mute);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .hint {
     font-size: var(--t-cap);

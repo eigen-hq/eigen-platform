@@ -15,7 +15,7 @@
   }
 </script>
 
-<div class="sec">
+<div class="shown">
   <span class="l">{label}</span>
   <code>{value}</code>
   <button type="button" class="b sm" onclick={copy}><Icon name={copied ? "check" : "copy"} size={14} />{copied ? "Copied" : copied === false ? "Select it instead" : "Copy"}</button>
@@ -23,7 +23,7 @@
 </div>
 
 <style>
-  .sec {
+  .shown {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 4px 12px;

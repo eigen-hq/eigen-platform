@@ -108,7 +108,7 @@
     {#if admin}
       <span class="cap2">Kind</span>
       {@render kinds()}
-      {#if changed}<span class="go"><button class="b p sm" disabled={!!busy || (kind === "team" && !parent)} onclick={setKind}>Make it a {kind === "group" ? "plain group" : kind}</button></span>{/if}
+      {#if changed}<span class="acts"><button class="b p sm" disabled={!!busy || (kind === "team" && !parent)} onclick={setKind}>Make it a {kind === "group" ? "plain group" : kind}</button></span>{/if}
     {/if}
   {/if}
 {/if}
@@ -248,7 +248,7 @@
     color: var(--ink);
     font: inherit;
   }
-  .go {
+  .acts {
     display: block;
     margin-top: 8px;
   }

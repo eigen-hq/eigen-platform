@@ -104,7 +104,7 @@
             {/each}
           {/if}
         </div>
-        <span class="go">
+        <span class="acts">
           <button class="b p" disabled={busy || (!form.everyone && !form.groups.length)}>{form.editing ? "Save" : "Add"}</button>
           {#if form.editing}
             {#if removing}
@@ -178,7 +178,7 @@
     background: var(--ink);
     color: var(--bg-page);
   }
-  .go {
+  .acts {
     display: flex;
     gap: 6px;
     align-items: center;

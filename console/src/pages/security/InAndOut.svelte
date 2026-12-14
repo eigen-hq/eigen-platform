@@ -5,7 +5,7 @@
   // right at the top. Auditors read everything and change nothing.
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { audience, counted, exitKinds, hostLogo, lookupWords, money, nameOf, picture, places, providerLogo, providerPlace, providerTitle, skips, summary, tokens, useKind, wayIn, appOfUse, type BApp, type BExit, type BHost, type BProvider } from "../../lib/boundary";
+  import { audience, counted, exitKinds, hostLogo, lookupWords, money, nameOf, picture, places, providerLogo, providerPlace, providerTitle, summary, tokens, useKind, wayIn, appOfUse, type BApp, type BExit, type BHost, type BProvider } from "../../lib/boundary";
   import { doors, headOf, iconOf, open as openToAll, skipped } from "../../lib/inout";
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
@@ -25,9 +25,9 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Gate, { type GateNode } from "../../ds/viz/Gate.svelte";
-  import BoundaryApp from "../../views/BoundaryApp.svelte";
-  import BoundaryHosts from "../../views/BoundaryHosts.svelte";
-  import OutsideServices from "../../views/OutsideServices.svelte";
+  import AppEdge from "./AppEdge.svelte";
+  import Hosts from "./Hosts.svelte";
+  import Outside from "./Outside.svelte";
   import type { PageProps } from "../page";
 
   let { admin, onnavigate }: PageProps = $props();
@@ -134,8 +134,13 @@
   };
   const exitMark = (e: BExit) => mark([e.service ?? "", ...(e.host ? hostLogo(e.host) : []), e.name].filter(Boolean));
   const useTitle = (u: BProvider["users"][number]) => (u.kind === "app" || u.kind === "own" ? (b?.apps.find((a) => a.name === appOfUse(u))?.title ?? u.name) : u.kind === "person" && b ? nameOf(b, u.name) : u.name);
+  // What skips the sign-in, counted: the ports and names themselves are one click deeper.
+  const skipWords = (a: BApp) => {
+    const n = a.ports.length + a.names.length;
+    return `${[a.ports.length && plural(a.ports.length, "port"), a.names.length && plural(a.names.length, "extra name")].filter(Boolean).join(" and ")} ${n === 1 ? "skips" : "skip"} the sign-in`;
+  };
   const exitNote = (e: BExit) =>
-    [e.data, e.host && `to ${e.host}`, e.region && `region ${e.region}`, e.who?.length && (e.kind === "assistant" ? `of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}` : e.kind === "support" ? `let in by ${e.who.join(", ")}` : `used by ${e.who.join(", ")}`), e.until && `until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`].filter(Boolean).join(" · ");
+    [e.data, e.region && `region ${e.region}`, e.who?.length && (e.kind === "assistant" ? `of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}` : e.kind === "support" ? `let in by ${e.who.join(", ")}` : `used by ${e.who.join(", ")}`), e.until && `until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`].filter(Boolean).join(" · ");
 </script>
 
 {#snippet lead(name: string, title: string)}<AppIcon {title} mark={appMark(name)} size={32} />{/snippet}
@@ -251,7 +256,8 @@
       {#each ported as a (a.name)}
         <button type="button" class="prow sr" onclick={() => (shown = `app:${a.name}`)}>
           {@render lead(a.name, a.title)}
-          <span class="nm">{a.title}<small>{skips(a).join("; ")}</small></span>
+          <span class="nm">{a.title}<small>{skipWords(a)}</small></span>
+          <span class="tr"><Icon name="go" size={14} /></span>
         </button>
       {/each}
       {#if admin}
@@ -267,7 +273,8 @@
 
   {#if app}
     <Sheet title={app.title} icon="apps" wide onclose={close}>
-      {#key app.name}<BoundaryApp {b} a={app} {admin} onchanged={load} {onnavigate} />{/key}
+      {#snippet lead()}<AppIcon title={app.title} mark={appMark(app.name)} size={32} />{/snippet}
+      {#key app.name}<AppEdge {b} a={app} {admin} onchanged={load} {onnavigate} />{/key}
     </Sheet>
   {:else if provider}
     {@const groups = Object.entries(useKind).map(([k, label]) => ({ label, users: provider.users.filter((u) => u.kind === k) })).filter((g) => g.users.length)}
@@ -303,11 +310,11 @@
       <p class="says">The places apps and the platform looked up in the last 7 days. Open an app to mark a place expected, cut its internet or ask about it.</p>
       {#each net.apps as a (a.name)}
         <div class="lg-d"><button class="lk" onclick={() => (shown = `app:${a.name}`)}>{a.title}</button> · {a.internet ? "may reach the internet" : "reaches nothing outside"}</div>
-        <BoundaryHosts hosts={a.hosts} from={b.lookups.from} />
+        <Hosts hosts={a.hosts} from={b.lookups.from} />
       {/each}
       {#each b.platform.filter((p) => p.hosts.length) as part (part.part)}
         <div class="lg-d">{PART[part.part] ?? part.part} · the platform itself</div>
-        <BoundaryHosts hosts={part.hosts} from={b.lookups.from} />
+        <Hosts hosts={part.hosts} from={b.lookups.from} />
       {/each}
     </Sheet>
   {:else if kind}
@@ -315,6 +322,8 @@
     <Sheet title={label} icon={kind === "assistant" || kind === "support" ? "login" : "out"} onclose={close}>
       {#each b.exits.filter((e) => e.kind === kind) as e, i (i)}{@render exitRow(e)}{/each}
       {#if kind === "support"}<p class="small">Support staff reach the console until their access ends.</p>{:else if kind === "assistant"}<p class="small">An assistant works in the cell with its person's rights. Each person signs theirs out on their own page.</p>{/if}
+      {@const at = b.exits.filter((e) => e.kind === kind && e.host).map((e) => [e.name, e.host!] as [string, string])}
+      {#if at.length}<Tech cells={at} />{/if}
     </Sheet>
   {:else if shown === "all-apps" || (item && item.side === "in")}
     {@const list = shown === "all-apps" ? sortedApps : reached}
@@ -324,7 +333,7 @@
     </Sheet>
   {:else if shown === "outside" && admin}
     <Sheet title="Laptops, servers and tools" icon="desktop" wide onclose={close}>
-      <OutsideServices {admin} />
+      <Outside {admin} />
     </Sheet>
   {/if}
 {/if}

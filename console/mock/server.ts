@@ -1937,7 +1937,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.webAccess;
     }
     case "GET actions":
-      return { actions: c.actions };
+      // Newest first, as the API answers.
+      return { actions: [...c.actions].sort((x, y) => y.startedAt.localeCompare(x.startedAt)) };
     // Who gets in and what leaves (E-511); the names marked expected are kept.
     case "GET boundary":
       return boundary(c, Date.now(), expectedHosts);

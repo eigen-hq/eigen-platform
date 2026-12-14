@@ -7,7 +7,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
-  import { forWhom, names, open, pick, project, sourceOf, standing, wants, yes, type Request, type Source } from "../../lib/request";
+  import { forWhom, open, pick, project, sourceOf, standing, wants, yes, type Request, type Source } from "../../lib/request";
   import { itemPath } from "../../lib/route";
   import { initials } from "../../lib/team";
   import { ago } from "../../lib/time";
@@ -23,7 +23,18 @@
   type Instead = { catalog?: string; app?: string; source?: Source };
 
   // seen counts the page's reloads: each reads the request anew.
-  let { id, apps, seen = 0, admin = true, onchange }: { id: string; apps: Map<string, App>; seen?: number; admin?: boolean; onchange: () => void } = $props();
+  let {
+    id,
+    apps,
+    seen = 0,
+    admin = true,
+    nameFor = (u: string) => u,
+    onchange,
+  }: { id: string; apps: Map<string, App>; seen?: number; admin?: boolean; /** A person's name for their username. */ nameFor?: (username: string) => string; onchange: () => void } = $props();
+  const who = (r: Request) => {
+    const n = [...new Set(r.people.map((p) => nameFor(p.username)))];
+    return n.length < 3 ? n.join(" and ") : `${n[0]} and ${n.length - 1} others`;
+  };
 
   let r = $state.raw<Request | null>(null);
   let failed = $state<unknown>(null);
@@ -131,7 +142,7 @@
   // The way of a request up to where it stands: the last step is where it is.
   const steps = $derived.by(() => {
     if (!r) return [];
-    const asked = { icon: "chat" as const, title: "Asked", note: `${names(r)}, ${ago(r.createdAt)}` };
+    const asked = { icon: "chat" as const, title: "Asked", note: `${who(r)}, ${ago(r.createdAt)}` };
     const d = r.decision;
     if (r.state === "declined") return [asked, { icon: "x" as const, title: "Declined", note: d ? `by ${d.by}, ${ago(d.at)}` : "" }];
     if (r.state === "withdrawn") return [asked, { icon: "undo" as const, title: "Taken back", note: ago(r.changedAt) }];
@@ -150,7 +161,7 @@
   {@const deciding = open(r) && admin}
   <div class="ap-h">
     <div class="ap-s">
-      <span class="ap-n">{names(r)} {wants(r)}, {ago(r.createdAt)}</span>
+      <span class="ap-n">{who(r)} {wants(r)}, {ago(r.createdAt)}</span>
       <span class="ap-z"><span class="zs {s.tone}"><i></i>{s.label}</span>{#if r.decision && !deciding}<span>{r.decision.by} said {r.decision.outcome}</span>{/if}</span>
     </div>
     <span class="ap-a">
@@ -170,10 +181,10 @@
     <form class="say" onsubmit={(e) => (e.preventDefault(), decide(saying === "no" ? "no" : "ask"))}>
       {#if saying === "ask" && r.people.length > 1}
         <div class="chips" role="group" aria-label="Who should answer">
-          {#each r.people as p (p.request)}<button type="button" class:on={p === person} aria-pressed={p === person} onclick={() => (to = p.request)}>{p.username}</button>{/each}
+          {#each r.people as p (p.request)}<button type="button" class:on={p === person} aria-pressed={p === person} onclick={() => (to = p.request)}>{nameFor(p.username)}</button>{/each}
         </div>
       {/if}
-      <textarea bind:this={box} bind:value={text} maxlength={saying === "no" ? 1000 : 2000} rows="2" disabled={busy} aria-label={saying === "no" ? "Why not" : "Your question"} placeholder={saying === "no" ? `Why not? ${names(r)} will read it.` : `What do you want to know from ${person?.username}?`}></textarea>
+      <textarea bind:this={box} bind:value={text} maxlength={saying === "no" ? 1000 : 2000} rows="2" disabled={busy} aria-label={saying === "no" ? "Why not" : "Your question"} placeholder={saying === "no" ? `Why not? ${who(r)} will read it.` : `What do you want to know from ${person ? nameFor(person.username) : ""}?`}></textarea>
       <span class="acts"><button class="b p sm" disabled={busy || !text.trim()}>{saying === "no" ? "Decline" : "Send the question"}</button><button type="button" class="b sm" disabled={busy} onclick={() => (saying = "")}>Not now</button></span>
     </form>
   {/if}
@@ -182,8 +193,8 @@
 
   <div class="blk two">
     {#each r.people as p (p.request)}
-      <Row title={p.username} note="{forWhom(p)}{p.until ? `, needed by ${day(p.until)}` : ''}, {ago(p.at)}{via(p.via)}">
-        {#snippet lead()}<span class="fa">{initials(p.username)}</span>{/snippet}
+      <Row title={nameFor(p.username)} note="{forWhom(p)}{p.until ? `, needed by ${day(p.until)}` : ''}, {ago(p.at)}{via(p.via)}">
+        {#snippet lead()}<span class="fa">{initials(nameFor(p.username))}</span>{/snippet}
         {#snippet trail()}{#if deciding && !saying}<button class="b sm" onclick={() => say("ask", p.request)}>Ask back</button>{/if}{/snippet}
       </Row>
       <div class="talk">
@@ -229,7 +240,10 @@
           <button class="b sm" disabled={!sourceOf(other)}>Take this</button>
         </form>
       {/if}
-      {#each plan?.gets ?? [] as g (g.id)}<Row icon={g.wide ? "globe" : "lock"} title={g.wide ? "Reaches out" : "Keeps to itself"} note={g.says} />{/each}
+      {@const wide = (plan?.gets ?? []).filter((g) => g.wide)}
+      {@const inside = (plan?.gets ?? []).filter((g) => !g.wide)}
+      {#if wide.length}<Row icon="globe" title="Reaches out" note={wide.map((g) => g.says).join(" · ")} />{/if}
+      {#if inside.length}<Row icon="lock" title="Keeps to itself" note={inside.map((g) => g.says).join(" · ")} />{/if}
       {#if plan?.room}<Row icon="server" title={plan.room.fits ? "There is room" : "There is no room"} note={plan.room.says} />{/if}
       {#each (plan?.concerns ?? []).filter((c) => c !== plan?.room?.says) as c (c)}<Row icon="info" title="Good to know" note={c} />{/each}
       {#if plan?.access.length}

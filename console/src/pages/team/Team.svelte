@@ -211,7 +211,7 @@
 
   {#if waiting.length}
     <Need>
-      <Asks requests={allAsks ? waiting : waiting.slice(0, 2)} apps={d.apps} onlook={(r) => (sheet = { request: r })} onchanged={load} />
+      <Asks requests={allAsks ? waiting : waiting.slice(0, 2)} apps={d.apps} {nameFor} onlook={(r) => (sheet = { request: r })} onchanged={load} />
       {#if waiting.length > 2}<p class="more"><button class="lk" onclick={() => (allAsks = !allAsks)}>{allAsks ? "Show fewer" : `${plural(waiting.length - 2, "more waits", "more wait")} for you`}</button></p>{/if}
     </Need>
   {/if}
@@ -267,7 +267,7 @@
           <button type="button" class="nm" onclick={() => pick(u.username)}>{nameOf(u)}<small>{groupsLine(u)} · {[m[0]!.text, ...m.slice(1).map((x) => x.short)].join(", ")}</small></button>
           <span class="tr">
             {#if did[u.username]}<Ok text={did[u.username]!} />
-            {:else if admin && QUICK[k]}<button class="b" class:p={k !== "away"} disabled={!!doing} onclick={() => quick(u, k)}>{doing === u.username ? "…" : QUICK[k]}</button>
+            {:else if admin && QUICK[k]}<button class="b" disabled={!!doing} onclick={() => quick(u, k)}>{doing === u.username ? "…" : QUICK[k]}</button>
             {:else if admin && k === "factor" && !d.policy?.secondFactorRequired}<a class="b" href="/access">Require it</a>
             {:else}<button class="b" onclick={() => pick(u.username)}>Open</button>{/if}
           </span>
@@ -339,8 +339,8 @@
   {:else}
     {@const r = s.request}
     <Sheet title={r.title} icon="chat" wide onclose={() => (sheet = null)}>
-      {#snippet lead()}<span class="fa">{initials(r.people[0]?.username ?? "?")}</span>{/snippet}
-      {#key r.id}<RequestView id={r.id} apps={appsMap} seen={loads} {admin} onchange={load} />{/key}
+      {#snippet lead()}<span class="fa">{initials(nameFor(r.people[0]?.username ?? "?"))}</span>{/snippet}
+      {#key r.id}<RequestView id={r.id} apps={appsMap} seen={loads} {admin} {nameFor} onchange={load} />{/key}
     </Sheet>
   {/if}
 {/if}

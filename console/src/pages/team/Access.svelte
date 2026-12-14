@@ -212,9 +212,9 @@
         <RightsGrid apps={apps.map((a) => ({ name: a.name, title: a.title || a.name, mark: mark(logoKeys(a)) }))} {rows} onrow={(k) => (sheet = { group: k })} oncell={(row, app) => (sheet = { app, start: admin ? row : undefined })} />
         <p class="legend"><span><i class="yes"></i>opens it</span><span><i class="via"></i>through its department</span><span><i class="all"></i>open to everyone</span>{#if admin}<span>Tap a dot to change who may open that app.</span>{/if}</p>
       {:else if !apps.length}
-        <p class="empty">No company app yet. Once one runs, this shows who may open it.</p>
+        <p class="none">No company app yet. Once one runs, this shows who may open it.</p>
       {:else}
-        <p class="empty">No group yet: every app opens to everyone with an account.{#if admin} <button class="lk" onclick={() => (sheet = { newGroup: true })}>Make the first group</button>{/if}</p>
+        <p class="none">No group yet: every app opens to everyone with an account.{#if admin} <button class="lk" onclick={() => (sheet = { newGroup: true })}>Make the first group</button>{/if}</p>
       {/if}
     </section>
   </div>
@@ -313,7 +313,7 @@
   .rtab {
     padding: var(--s3) var(--s5);
   }
-  .empty {
+  .none {
     margin: var(--s3) 0;
     font-size: var(--t-sm);
     color: var(--mute);

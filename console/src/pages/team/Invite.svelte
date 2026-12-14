@@ -97,7 +97,7 @@
     {#if prefs.tech}<label class="pick"><input type="checkbox" bind:checked={machine} />A script's account: it signs in to the API with an app password</label>{/if}
     <span class="cap2">{machine ? "Gets" : `${first} gets`} {plural(gets.length, "app")}</span>
     <div class="pchips">{#each gets as a (a.name)}<span><AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={24} />{a.title || a.name}</span>{:else}<span class="none">none yet: pick a group</span>{/each}</div>
-    <div class="go"><button class="b p" disabled={busy || !name.trim() || !username || taken}>{busy ? "Inviting …" : machine ? "Make the account" : "Invite"}</button></div>
+    <div class="acts"><button class="b p" disabled={busy || !name.trim() || !username || taken}>{busy ? "Inviting …" : machine ? "Make the account" : "Invite"}</button></div>
   </form>
 {/if}
 
@@ -185,7 +185,7 @@
     color: var(--mute);
     font-weight: 400;
   }
-  .go {
+  .acts {
     margin-top: 4px;
   }
   .said {

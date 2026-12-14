@@ -18,9 +18,11 @@
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import DayBars from "../../ds/viz/DayBars.svelte";
-  import ActionImpact from "../../views/ActionImpact.svelte";
+  import { ROLES } from "../../lib/team";
+  import Impact from "./Impact.svelte";
   import type { PageProps } from "../page";
 
   let { admin }: PageProps = $props();
@@ -94,7 +96,9 @@
   const actors = $derived(top((rows ?? []).filter((a) => a.actorKind !== "operator").map((a) => a.actor)));
   const targets = $derived(top((rows ?? []).flatMap((a) => a.targets.filter((t) => t.startsWith("app/")))));
   const person = (a: Action) => (a.actorKind === "person" ? (names[a.actor] ?? a.actor) : who(a));
-  const word = (t: string) => targetWord(t, (k, n) => (k === "app" ? titles[n] : k === "user" ? names[n] : undefined));
+  const word = (t: string) => targetWord(t, (k, n) => (k === "app" ? titles[n] : k === "user" ? names[n] : k === "group" ? ROLES.find((r) => r.group === n)?.label.replace(/$/, "s") : undefined));
+  // The first line names what people know; a change's id and the detail are one click deeper.
+  const onWhat = (a: Action) => a.targets.filter((t) => !t.startsWith("change/")).map(word).join(", ") || (a.targets.length ? "a change" : "the cell");
   const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
   const END = { succeeded: "Done", accepted: "Waits for an approval", failed: "Did not go through", rolledBack: "Rolled back" } as const;
   const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -131,7 +135,7 @@
   const pick = (a: Action) => ((open = a), (impact = null));
 </script>
 
-{#snippet lead(a: Action)}
+{#snippet face(a: Action)}
   {#if a.actorKind === "person"}<span class="fa" aria-hidden="true">{initials(person(a))}</span>
   {:else if a.actorKind === "agent"}<Mascot mood="neutral" size={28} />
   {:else}<span class="mt neu"><Icon name={a.actorKind === "machine" ? "server" : "set"} size={17} /></span>{/if}
@@ -182,8 +186,8 @@
         <div class="lg-d">{d.day}</div>
         {#each d.items as a (a.id)}
           <button type="button" class="prow sr" onclick={() => pick(a)}>
-            {@render lead(a)}
-            <span class="nm">{said(a.action)}<small>{person(a)} · {a.targets.map(word).join(", ") || "the cell"}{a.detail ? ` · ${localTimes(a.detail)}` : ""}</small></span>
+            {@render face(a)}
+            <span class="nm">{said(a.action)}<small>{person(a)} · {onWhat(a)}</small></span>
             <span class="tr">{#if a.security}<span class="sc">Security</span>{/if}{#if notDone(a)}<span class="nw">{END[a.outcome ?? "failed"]}</span>{:else if a.outcome === "accepted"}<span class="qt">Waits</span>{/if}<time datetime={a.startedAt}>{clock24(a.startedAt)}</time></span>
           </button>
         {/each}
@@ -203,27 +207,38 @@
 {#if open}
   {@const a = open}
   <Sheet title={said(a.action)} icon="log" wide onclose={() => (open = null)}>
-    <div class="prow">{@render lead(a)}<span class="nm">{person(a)}<small>{a.actorKind === "person" ? "A person" : a.actorKind === "agent" ? "An agent" : a.actorKind === "machine" ? "A machine" : "The operator, on its own or after an approval"} · {full(a.startedAt)}</small></span></div>
+    {#snippet lead()}{@render face(a)}{/snippet}
+    <div class="ap-h">
+      <span class="ap-n">{person(a)}, {a.actorKind === "person" ? "a person" : a.actorKind === "agent" ? "an agent" : a.actorKind === "machine" ? "a machine" : "the operator, on its own or after an approval"} · {full(a.startedAt)}</span>
+      <span class="ap-z"><span class="zs" class:warn={notDone(a)} class:idle={!a.outcome && !a.endedAt}><i></i>{a.outcome ? END[a.outcome] : a.endedAt ? "Ended without a result" : "Still running"}</span>{#if a.endedAt}<span>ended {full(a.endedAt)}</span>{/if}</span>
+    </div>
     {#if a.detail}<p class="says">{localTimes(a.detail)}</p>{/if}
     {#if a.security}<p class="says wn">{a.security}</p>{/if}
-    <div class="lg-d">What it acted on</div>
-    {#each a.targets as t (t)}
-      {@const href = targetHref(t)}
-      {#if href}<a class="prow sr" {href}><span class="mt neu"><Icon name={t.startsWith("app/") ? "apps" : t.startsWith("user/") ? "user" : t.startsWith("node/") ? "server" : t.startsWith("group/") ? "team" : "log"} size={17} /></span><span class="nm">{word(t)}<small>{t}</small></span><span class="tr"><Icon name="go" size={14} /></span></a>
-      {:else}<div class="prow"><span class="mt neu"><Icon name="set" size={17} /></span><span class="nm">{word(t)}<small>{t}</small></span></div>{/if}
-    {:else}
-      <p class="small">Nothing named.</p>
-    {/each}
-    {#if a.task}<a class="prow sr" href={itemPath("/agents", a.task)}><Mascot mood="neutral" size={28} /><span class="nm">The task it acted in<small>{a.task}</small></span><span class="tr"><Icon name="go" size={14} /></span></a>{/if}
-    <p class="says">{a.outcome ? END[a.outcome] : a.endedAt ? "Ended without a recorded result." : "Still running, or the API stopped before it ended."}{a.endedAt ? ` Ended ${full(a.endedAt)}.` : ""}</p>
+    <div class="blk">
+      {#each a.targets as t (t)}
+        {@const href = targetHref(t)}
+        {@const k = t.split("/")[0]}
+        <Row icon={k === "app" ? "apps" : k === "user" ? "user" : k === "node" ? "server" : k === "group" ? "team" : "log"} title={word(t)} note={{ app: "the app", user: "the person", node: "the machine", group: "the group", change: "the change" }[k ?? ""] ?? "what it acted on"} {href}>
+          {#snippet trail()}{#if href}<Icon name="go" size={14} />{/if}{/snippet}
+        </Row>
+      {:else}
+        <Row icon="home" title="The cell" note="nothing named" />
+      {/each}
+      {#if a.task}
+        <Row title="The task it acted in" note="what the agent understood, checked and did" href={itemPath("/agents", a.task)}>
+          {#snippet lead()}<Mascot mood="neutral" size={32} />{/snippet}
+          {#snippet trail()}<Icon name="go" size={14} />{/snippet}
+        </Row>
+      {/if}
+    </div>
     {#if admin && charted}
       {#if impact}
-        <ActionImpact id={impact.id} target={impact.target} onpick={(id) => (impact = { id, target: impact!.target })} onclose={() => (impact = null)} />
+        <Impact id={impact.id} target={impact.target} onpick={(id) => (impact = { id, target: impact!.target })} />
       {:else}
         <button class="lk" onclick={() => (impact = { id: a.id, target: charted })}>What it did to {word(charted)} ›</button>
       {/if}
     {/if}
-    <Tech cells={[["Record", a.id], ["Operation", a.action], ["Actor", `${a.actorKind}: ${a.actor}`], ["Started", a.startedAt]]} />
+    <Tech cells={[["Record", a.id], ["Operation", a.action], ["Actor", `${a.actorKind}: ${a.actor}`], ["On", a.targets.join(", ") || "cell"], ...(a.task ? [["Task", a.task] as [string, string]] : []), ["Started", a.startedAt]]} />
   </Sheet>
 {/if}
 
@@ -250,10 +265,6 @@
     font-size: var(--t-cap);
     color: inherit;
     text-align: left;
-  }
-  a.prow {
-    color: inherit;
-    text-decoration: none;
   }
   .fa {
     width: 32px;
@@ -315,6 +326,50 @@
     font-size: var(--t-cap);
     color: var(--mute);
     white-space: nowrap;
+  }
+  .ap-h {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 var(--s3);
+  }
+  .ap-n {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .ap-z {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: var(--t-sm);
+  }
+  .ap-z > span:not(.zs) {
+    color: var(--mute);
+  }
+  .zs {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .zs i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  .zs.warn i {
+    background: var(--warn);
+  }
+  .zs.idle i {
+    background: var(--link);
+  }
+  .blk {
+    margin-top: var(--s3);
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    padding: 4px 16px;
+  }
+  .blk :global(.prow .mt.neu) {
+    background: var(--surface);
   }
   .says {
     margin: var(--s3) 0;
