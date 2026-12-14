@@ -81,3 +81,24 @@ func TestNewerVersion(t *testing.T) {
 		}
 	}
 }
+
+// The next opening and the end of the windows an admin skips (E-562).
+func TestSkipWindows(t *testing.T) {
+	w := UpdateWindow{Start: 1, Hours: 4}
+	at := func(d, h, m int) time.Time { return time.Date(2026, 12, d, h, m, 0, 0, time.UTC) }
+	if got := w.NextOpen(at(6, 15, 20)); !got.Equal(at(7, 1, 0)) {
+		t.Errorf("afternoon: next opening %v", got)
+	}
+	if got := w.NextOpen(at(7, 2, 10)); !got.Equal(at(7, 2, 10)) {
+		t.Errorf("inside the window: %v", got)
+	}
+	if got := w.SkipWindows(at(7, 1, 0), 1); !got.Equal(at(7, 5, 0)) {
+		t.Errorf("one window from its opening ends %v", got)
+	}
+	if got := w.SkipWindows(at(7, 1, 0), 3); !got.Equal(at(9, 5, 0)) {
+		t.Errorf("three windows end %v", got)
+	}
+	if got := (UpdateWindow{Start: 0, Hours: 24}).SkipWindows(at(7, 1, 0), 2); !got.Equal(at(9, 1, 0)) {
+		t.Errorf("a window that never closes counts days: %v", got)
+	}
+}

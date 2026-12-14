@@ -2673,6 +2673,14 @@ spec:
                   rule: has(self.helm) == has(oldSelf.helm)
               title:
                 type: string
+              usedFor:
+                description: |-
+                  UsedFor is the short word people use for what the app is for, such
+                  as Passwords or Files (E-562): the console shows it beside the
+                  product's name. The catalog's manifests set it; an admin names their
+                  own app's.
+                maxLength: 40
+                type: string
               version:
                 description: Version of the app; templates see it as {{ .app.version
                   }}.

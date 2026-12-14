@@ -47,6 +47,9 @@ var (
 	// plain words what the app is for and where the catalog files it.
 	AnnotationDescription = GroupVersion.Group + "/description"
 	AnnotationCategory    = GroupVersion.Group + "/category"
+	// AnnotationSource on a catalog entry is the address of the project's
+	// repository, where it publishes its releases (E-562).
+	AnnotationSource = GroupVersion.Group + "/source"
 	// AnnotationPerPerson "true" on a catalog entry: it runs one copy per
 	// person who switches theirs on, never for the company (E-502).
 	AnnotationPerPerson = GroupVersion.Group + "/per-person"

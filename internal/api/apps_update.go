@@ -378,7 +378,7 @@ func (s *Server) placementFits(ctx context.Context, app *cellv1.App, spec *cellv
 }
 
 // patchRisk rates an update by what it touches, so the requester cannot
-// play it down: who may use the app is low, a new version medium, anything
+// play it down: who may use the app and what it is called for is low, a new version medium, anything
 // else (source, values, needs, subdomain, ...) high.
 func patchRisk(patch json.RawMessage) string {
 	var obj map[string]json.RawMessage
@@ -397,6 +397,10 @@ func patchRisk(patch json.RawMessage) string {
 	}
 	if _, ok := obj["version"]; ok {
 		return "medium"
+	}
+	// What the app is called for is a label (E-562).
+	if _, ok := obj["usedFor"]; ok {
+		return "low"
 	}
 	var access map[string]json.RawMessage
 	if json.Unmarshal(obj["access"], &access) == nil && len(access) == 1 && access["groups"] != nil {

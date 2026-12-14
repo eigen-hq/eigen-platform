@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { head, layers, names, signInsSaid, type Parts } from "../src/lib/layers.ts";
-import { behind, stuck, timeline } from "../src/lib/updates.ts";
+import { behind, runsIn, stuck, timeline } from "../src/lib/updates.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -79,4 +79,16 @@ test("the timeline puts what runs today, what comes in the window and what waits
     ["Tonight", ["behind/a:plan"]],
     ["Waits for you", ["w:wait", "behind/b:wait", "behind/c:wait"]],
   ]);
+});
+
+test("a postponed update comes in its own night and every update says when it runs", () => {
+  const now = new Date(2026, 11, 14, 12).getTime();
+  const at = (d: number, h: number) => new Date(2026, 11, d, h).toISOString();
+  const held = [{ app: "a", title: "A", from: "1", to: "2", auto: true, tried: false }, { app: "b", title: "B", from: "1", to: "2", auto: true, tried: false }];
+  const plans = [{ app: "a", title: "A", from: "1", to: "2", state: "window", runsAt: at(15, 1) }, { app: "b", title: "B", from: "1", to: "2", state: "postponed", runsAt: at(16, 1) }] as S["PendingUpdate"][];
+  const slots = timeline([], held, "Tonight", now, plans);
+  assert.deepEqual(slots.slice(5).map((s) => [s.label, s.items.map((i) => i.id)]), [["Tonight", ["behind/a"]], ["Tue night", ["behind/b"]], ["Waits for you", []]]);
+  assert.equal(runsIn(at(15, 1), now), "tonight at 01:00");
+  assert.equal(runsIn(at(16, 1), now), "Tue night at 01:00");
+  assert.equal(runsIn(at(14, 12), now), "now, the window is open");
 });

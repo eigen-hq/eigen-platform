@@ -15,6 +15,7 @@ metadata:
     cell.internal/capabilities: mail, video-calls, file-storage, office-editing
 spec:
   title: Eigen Office
+  usedFor: Office
   version: '0.1.5'
   # Digest of the multi-arch index of the image for this version, verified
   # 2026-12-13 (amd64 and arm64). A new version needs a new entry.

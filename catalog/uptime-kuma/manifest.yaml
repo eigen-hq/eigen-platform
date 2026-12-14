@@ -18,6 +18,7 @@ metadata:
     cell.internal/capabilities: monitoring
 spec:
   title: Uptime Kuma
+  usedFor: Status checks
   version: "2.5.13"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified

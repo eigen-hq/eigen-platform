@@ -22,6 +22,7 @@ metadata:
     cell.internal/capabilities: wiki
 spec:
   title: BookStack
+  usedFor: Wiki
   version: "26.09.3"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version (LinuxServer

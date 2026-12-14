@@ -16,6 +16,7 @@ metadata:
     cell.internal/capabilities: calendar, contacts, file-storage
 spec:
   title: Nextcloud
+  usedFor: Files
   version: "34.0.6"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified
