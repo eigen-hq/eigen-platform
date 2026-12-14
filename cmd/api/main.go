@@ -262,7 +262,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		if _, err := fs.Stat(files, "index.html"); err != nil {
 			return fmt.Errorf("console: %w", err)
 		}
-		console = &cellapi.Console{Host: cellCfg.Host("console"), Files: files, AuthOrigin: authOrigin}
+		console = &cellapi.Console{Host: cellCfg.Host("console"), MCPHost: cellCfg.Host("mcp"), Files: files, AuthOrigin: authOrigin}
 	}
 
 	// More machines join on the server's address (E-44); a local cell has none.
