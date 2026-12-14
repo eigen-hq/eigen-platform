@@ -38,6 +38,19 @@ const (
 	Fail Severity = "fail"
 )
 
+// DataAtRisk says whether the warning with this finding ID puts the
+// company's data at risk (E-568): a backup or its target failing, the
+// platform's own data not archived, storage or volumes failing, a disk
+// that fills. It is an emergency: it reaches the admins in their quiet hours.
+func DataAtRisk(id string) bool {
+	kind, _, _ := strings.Cut(id, "/")
+	switch kind {
+	case "backup", "backups", "backup-target", "platform-db-backup", "storage", "volumes", "disk":
+		return true
+	}
+	return false
+}
+
 type Layer string
 
 const (

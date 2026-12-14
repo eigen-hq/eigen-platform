@@ -61,7 +61,7 @@
       hosting: !oversees && role !== "none" ? api.GET("/v0/hosting").then(must) : undefined,
     });
     const mine = got(p);
-    if (mine) draft ??= { length: mine.length, words: mine.words, quietFrom: mine.quietFrom, quietUntil: mine.quietUntil };
+    if (mine) draft ??= { length: mine.length, words: mine.words, quietFrom: mine.quietFrom, quietUntil: mine.quietUntil, emergency: mine.emergency };
     d = { notes: got(notes), promises: got(promises), ...r.got, lost: { prefs: why(p), notes: why(notes), promises: why(promises) } };
     missed = r.missed;
   }
@@ -170,8 +170,8 @@
   }
 
   // Quiet hours as a day, in the cell's time zone.
-  const from = $derived(draft?.quietFrom ?? 18);
-  const until = $derived(draft?.quietUntil ?? 8);
+  const from = $derived(draft?.quietFrom ?? 0);
+  const until = $derived(draft?.quietUntil ?? 0);
   const calm = $derived(quiet(from, until));
   const now = $derived(mine ? hourIn(mine.timeZone) : 12);
   const pc = (h: number) => `${((h / 24) * 100).toFixed(2)}%`;
@@ -331,7 +331,7 @@
       icon="moon"
       title="When I get in touch"
       statement={calm.length ? `Quiet from ${hh(from)} until ${hh(until)}` : "No quiet hours"}
-      caption={!calm.length ? "I may write you at any hour. Set two different hours for quiet evenings." : mine.warned ? "What can wait in that time is ready for you in the console in the morning. Only an emergency comes through: when data is at risk or nobody can work." : "Today only admins get warnings by mail, so your quiet hours change nothing yet."}
+      caption={!calm.length ? "I may write you at any hour. Pick quiet hours and what can wait is ready for you in the console in the morning." : mine.warned ? "What can wait in that time is ready for you in the console in the morning. Only an emergency comes through: when data is at risk or nobody can work." : "Today only admins get warnings by mail, so your quiet hours change nothing yet."}
     >
       <div class="qd" role="img" aria-label="A day from 0 to 24 hours. {calm.length ? `Quiet from ${hh(from)} until ${hh(until)}` : 'No quiet hours'}.">
         <i class="qd-a" style:left="0" style:right="0"></i>
@@ -341,8 +341,11 @@
       <div class="qd-x" aria-hidden="true">{#each [0, 6, 12, 18, 24] as h (h)}<span style:left={pc(h)}>{h}</span>{/each}</div>
       <div class="pline0"><span class="cap2">Quiet from</span><Stepper label="Quiet from" value={hh(from)} min={from <= 0} max={from >= 23} down={() => save({ quietFrom: step(from, -1) })} up={() => save({ quietFrom: step(from, 1) })} /></div>
       <div class="pline0"><span class="cap2">Until</span><Stepper label="Until" value={hh(until)} min={until <= 0} max={until >= 23} down={() => save({ quietUntil: step(until, -1) })} up={() => save({ quietUntil: step(until, 1) })} /></div>
+      {#if !calm.length}<div class="pline0"><button class="lk" onclick={() => save({ quietFrom: 18, quietUntil: 8 })}>Quiet evenings, 18:00 until 08:00 ›</button></div>{/if}
       <p class="small">Hours in {mine.timeZone}, the cell's time zone.</p>
       {#if mine.warned}
+        <div class="pline0"><span class="cap2">An emergency reaches me</span><Seg label="An emergency reaches me" options={[["mail", "By mail"], ["channels", "By the cell's channels"]]} bind:value={() => draft!.emergency, (v) => save({ emergency: v })} /></div>
+        <p class="small">{draft.emergency === "channels" ? "No mail from me for an emergency while the cell has a channel. For a call or a text, connect an incident service under Chat and other channels: it rings your phone, and the cell speaks no phone standard itself." : "An emergency also goes to the cell's channels, if it has any. For a call or a text, connect an incident service under Chat and other channels."} It comes at any hour when data is at risk (a backup fails, a disk fills) or nobody can work.</p>
         <div class="pline0 end">
           <span class="cap2">Warnings and emergencies go to</span><b class="to">{mine.mail || "nowhere yet: your account has no mail address"}</b>
           {#if admin}<button class="lk" onclick={() => (sheet = "channels")}>Chat and other channels ›</button>{/if}

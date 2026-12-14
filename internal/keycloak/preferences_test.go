@@ -11,9 +11,9 @@ import (
 func TestPreferences(t *testing.T) {
 	for raw, want := range map[string]cell.Preferences{
 		"": cell.DefaultPreferences,
-		`{"length":"short","words":"technical","quietFrom":22,"quietUntil":6}`: {Length: "short", Words: "technical", QuietFrom: 22, QuietUntil: 6},
-		`{"length":"tiny","words":"plain"}`:                                    cell.DefaultPreferences,
-		`not json`:                                                             cell.DefaultPreferences,
+		`{"length":"short","words":"technical","quietFrom":22,"quietUntil":6,"emergency":"channels"}`: {Length: "short", Words: "technical", QuietFrom: 22, QuietUntil: 6, Emergency: "channels"},
+		`{"length":"tiny","words":"plain"}`: cell.DefaultPreferences,
+		`not json`:                          cell.DefaultPreferences,
 	} {
 		u := kuser{Attributes: map[string][]string{}}
 		if raw != "" {
