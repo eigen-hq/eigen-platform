@@ -181,6 +181,10 @@ func TestRelay(t *testing.T) {
 		!strings.Contains(n, "*.mail.example $ssl_preread_server_name:993;") || strings.Contains(n, "*.mail.example $ssl_preread_server_name:443;") {
 		t.Errorf("nginx.conf:\n%s", n)
 	}
+	// CoreDNS starts only with the capability its binary carries (seen live).
+	if c := objs[1].(*appsv1.Deployment).Spec.Template.Spec.Containers[0]; c.Name != "dns" || !slices.Contains(c.SecurityContext.Capabilities.Add, "NET_BIND_SERVICE") {
+		t.Errorf("relay dns container %+v", c.SecurityContext)
+	}
 	np := objs[2].(*networkingv1.NetworkPolicy)
 	if e := np.Spec.Egress[1]; len(e.Ports) != 2 || e.To[0].IPBlock.CIDR != "0.0.0.0/0" || !slices.Contains(e.To[0].IPBlock.Except, "10.0.0.0/8") {
 		t.Errorf("relay egress %+v", e)
