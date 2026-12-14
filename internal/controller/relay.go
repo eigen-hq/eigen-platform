@@ -138,6 +138,11 @@ func relayObjects(app *cellv1.App, names []cellv1.NamePort, self, kubeDNS string
 			SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
 		}
 	}
+	// CoreDNS's binary carries the capability to bind low ports, and the
+	// kernel refuses to start it without that capability in reach, as
+	// Kubernetes' own CoreDNS keeps it.
+	dnsSec := sec(65532)
+	dnsSec.Capabilities.Add = []corev1.Capability{"NET_BIND_SERVICE"}
 	res := corev1.ResourceRequirements{
 		Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("5m"), corev1.ResourceMemory: resource.MustParse("16Mi")},
 		Limits:   corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("64Mi")},
@@ -160,7 +165,7 @@ func relayObjects(app *cellv1.App, names []cellv1.NamePort, self, kubeDNS string
 							{Name: "dns", Image: RelayDNSImage, Args: []string{"-conf", "/etc/relay/Corefile"},
 								Ports:          []corev1.ContainerPort{{Name: "dns", ContainerPort: relayDNSPort, Protocol: corev1.ProtocolUDP}, {Name: "dns-tcp", ContainerPort: relayDNSPort}},
 								ReadinessProbe: &corev1.Probe{ProbeHandler: corev1.ProbeHandler{TCPSocket: &corev1.TCPSocketAction{Port: intstr.FromInt32(relayDNSPort)}}},
-								VolumeMounts:   mount, Resources: res, SecurityContext: sec(65532)},
+								VolumeMounts:   mount, Resources: res, SecurityContext: dnsSec},
 							{Name: "tls", Image: RelayImage, Command: []string{"nginx", "-c", "/etc/relay/nginx.conf", "-g", "daemon off;"},
 								ReadinessProbe: &corev1.Probe{ProbeHandler: corev1.ProbeHandler{TCPSocket: &corev1.TCPSocketAction{Port: intstr.FromInt32(relayBase)}}},
 								VolumeMounts:   append(mount, corev1.VolumeMount{Name: "tmp", MountPath: "/tmp"}), Resources: res, SecurityContext: sec(101)},
