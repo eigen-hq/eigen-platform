@@ -111,13 +111,15 @@ export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?
   if (d.target && !d.target.configured) return { title: "Nothing is backed up yet.", sub: "Backups need a place outside the cell. Until there is one, no app is copied.", dot: "bad", acting: false };
   const re = d.target?.recheck;
   if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: re.message || `${d.target?.where} did not answer the last check.`, dot: "bad", acting: false };
-  const restoring = (d.changes ?? []).filter((c) => c.action === "restore" && c.phase === "Running");
+  const restoring = (d.changes ?? []).filter((c) => c.action === "restore" && c.phase === "Running" && !c.path);
   if (restoring.length) return { title: `${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.`, sub: `I am bringing ${restoring.length === 1 ? "it" : "them"} back now and check that ${restoring.length === 1 ? "it starts" : "they start"}. You need not do anything.`, dot: "warn", acting: true };
   const busy = d.backups.filter(running);
   if (busy.length) return { title: busy.length === 1 ? `${t(busy[0]!.app)} is being backed up.` : `${busy.length} apps are being backed up.`, sub: "The apps keep running meanwhile. You need not do anything.", dot: "warn", acting: true };
   const gaps = d.gaps ?? [];
   const bad = gaps.filter((g) => (g.state === "failed" || g.state === "none") && !g.running);
   if (bad.length) return { title: `${names(bad)} ${bad.length === 1 ? "is" : "are"} not backed up.`, sub: bad.length === 1 ? gapLine(bad[0]!, now) : "Each one says why below.", dot: "bad", acting: false };
+  const late = lateOf(d.target);
+  if (late.length) return { title: late.length === 1 ? `The copy to ${placeTitle(late[0]!)} is behind.` : `${late.length} copies of the backups are behind.`, sub: late.length === 1 ? lateLine(late[0]!, now) : "Each one says why below.", dot: "bad", acting: false };
   const soft = gaps.filter((g) => g.state === "late" || g.state === "incomplete");
   const last = lastBackup(d.backups);
   if (!last) return { title: "No backup yet.", sub: "The first one runs tonight.", dot: "", acting: false };
@@ -151,6 +153,39 @@ export function placeTag(p: Place, now = Date.now()): { tag: string; bad?: boole
   if (c.state === "failed") return { tag: "copy failed", bad: true };
   if (c.state === "copying") return { tag: c.copied ? "copying the newest" : "first copy running", behind: true };
   return c.current ? { tag: `complete, ${when(c.copied ?? c.ended ?? c.started, now)}` } : { tag: `behind since ${when(c.copied ?? c.started, now)}`, behind: true };
+}
+
+/** The places that have lacked a backup for more than a day (the API's late, E-570): fewer copies than the admin set. */
+export const lateOf = (t?: Target) => (t?.places ?? []).filter((p) => !!p.late);
+
+/** Why a place is behind, in plain words. */
+export function lateLine(p: Place, now = Date.now()): string {
+  const since = p.late ? when(p.late, now) : "";
+  const kept = "The backups themselves are safe in the backup target, but there is one copy fewer than you set.";
+  if (!p.copy?.copied) return `Nothing has reached ${placeTitle(p)} since it was added ${onDay(p.added, now)}${p.copy?.state === "failed" ? `: ${p.copy.message || "the copy failed"}` : ""}. ${kept}`;
+  if (p.copy.state === "failed") return `The copy to ${placeTitle(p)} keeps failing${p.copy.message ? `: ${p.copy.message}` : ""}. It lacks the backups since ${since}. ${kept}`;
+  return `${placeTitle(p)} lacks the backups since ${since}. ${kept}`;
+}
+
+/** The folder a list of paths shares, without a trailing slash; "" when none. */
+export function commonFolder(paths: string[]): string {
+  if (!paths.length) return "";
+  const parts = paths.map((p) => p.split("/").slice(0, -1));
+  const first = parts[0]!;
+  let n = first.length;
+  for (const p of parts) {
+    let i = 0;
+    while (i < n && i < p.length && p[i] === first[i]) i++;
+    n = i;
+  }
+  return first.slice(0, n).join("/");
+}
+
+/** Where a file came back, from the change's output: its name, and whether it took its own name (it was gone) or one next to the original. */
+export function broughtAs(path: string, output?: string): { name: string; beside: boolean } | undefined {
+  if (!output) return undefined;
+  const name = output.split("/").pop()!;
+  return { name, beside: output !== path };
 }
 
 /** A list in a sentence: "A", "A and B", "A, B and C". */

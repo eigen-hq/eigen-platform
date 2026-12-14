@@ -13,6 +13,7 @@
   import { coalesce } from "../../lib/newest";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
+  import { untrack } from "svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -27,15 +28,17 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import Stepper from "../../ds/page/Stepper.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import BackupCopies from "../../ds/viz/BackupCopies.svelte";
   import BackupNights from "../../ds/viz/BackupNights.svelte";
+  import ChangedFiles from "../../ds/viz/ChangedFiles.svelte";
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
   import Stations from "../../ds/viz/Stations.svelte";
   import OldBackups from "../../views/Backups.svelte";
   import MoveOut from "../../views/MoveOut.svelte";
   import type { PageProps } from "../page";
-  import { backedUp, copiesLine, copyable, gapLine, head, keptOn, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, restorable, running, stripLines, tests, when, type Kept } from "./backups";
+  import { backedUp, broughtAs, copiesLine, copyable, gapLine, head, keptOn, lateLine, lateOf, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, restorable, running, stripLines, tests, when, type Kept } from "./backups";
   import PlaceSheet from "./PlaceSheet.svelte";
   import { decided, parts, waits } from "./shared";
 
@@ -115,6 +118,8 @@
   const target = $derived(d?.target);
   const failing = $derived(target?.recheck?.state === "failed" && target.recheck.target === target.where);
   const gaps = $derived((d?.gaps ?? []).filter((g) => (g.state === "failed" || g.state === "none") && !g.running));
+  // Places that lacked a backup for more than a day (E-570).
+  const late = $derived(lateOf(target));
 
   // Restoring: an app, one file through a copy, or everything.
   let scope = $state<"app" | "file" | "all">("app");
@@ -160,6 +165,59 @@
       must(await api.POST("/v0/backups", { body: { apps: [app] } }));
       return { text: `${title(app)} is being backed up again.`, href: "", go: "" };
     });
+
+  // One file back (E-570): the apps that kept files that night, each with
+  // its first backup of the day, so a backup made later that day (Back up
+  // now) is the newer one to compare with.
+  type Changes = S["BackupChanges"];
+  type Changed = Changes["files"][number];
+  const withFiles = $derived(
+    night && d
+      ? d.apps.filter(backedUp).flatMap((a) => {
+          const b = night.backups.filter((x) => x.app === a.name && restorable(x) && x.holds?.includes("files")).at(-1);
+          return b ? [{ app: a, b }] : [];
+        })
+      : [],
+  );
+  let chosen = $state("");
+  const fileApp = $derived(withFiles.find((x) => x.app.name === chosen) ?? withFiles[0]);
+  const newestOf = $derived(fileApp && d ? d.backups.find((b) => b.app === fileApp.app.name && restorable(b))?.name : undefined);
+  let fc = $state<Record<string, Changes>>({});
+  let fcFailed = $state<Record<string, unknown>>({});
+  async function readChanges(name: string, again = false) {
+    try {
+      let v = must(await api.GET("/v0/backups/{name}/changes", { params: { path: { name } } }));
+      if (v.state === "none" || (again && v.state === "failed")) v = must(await api.POST("/v0/backups/{name}/changes", { params: { path: { name } } }));
+      fc[name] = v;
+      delete fcFailed[name];
+    } catch (e) {
+      fcFailed[name] = e;
+    }
+  }
+  $effect(() => {
+    const name = admin && scope === "file" ? fileApp?.b.name : undefined;
+    void newestOf; // a newer backup of the app: compare again
+    if (!name) return;
+    untrack(() => readChanges(name));
+    const t = setInterval(() => untrack(() => fc[name]?.state === "looking" && readChanges(name)), 3000);
+    return () => clearInterval(t);
+  });
+  // The files asked back here, by backup and path, with their change.
+  let fileAsk = $state("");
+  let fileTry = $state("");
+  let fileRuns = $state<{ key: string; file: Changed; change: string }[]>([]);
+  const bringFile = (app: App, b: Backup, f: Changed) =>
+    act(`file:${b.name}:${f.path}`, async () => {
+      const c = await decided(must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: app.name } }, body: { backup: b.name, path: f.path, reason: `bring back one file as it was ${when(b.completedAt ?? b.createdAt)}, asked on the Backups page` } })));
+      fileRuns = [{ key: `${b.name}:${f.path}`, file: f, change: c.name }, ...fileRuns.filter((r) => r.key !== `${b.name}:${f.path}`)];
+      return { text: "", href: "", go: "" };
+    });
+  const runOf = (key: string) => {
+    const r = fileRuns.find((x) => x.key === key);
+    return r && { ...r, c: d?.changes?.find((c) => c.name === r.change) };
+  };
+  const base = (p: string) => p.split("/").pop() ?? p;
+  const shortDay = (iso: string) => day(iso).replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase());
 
   // The restore tests (E-275).
   const tested = $derived(d ? tests(d.apps) : []);
@@ -212,7 +270,7 @@
     if (!d) return "";
     const r = (d.changes ?? []).filter((c) => c.action === "restore").sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
     const b = lastBackup(d.backups);
-    if (r && (!b || r.createdAt > b.at)) return `Last here: ${title(r.app)} brought back from a backup, ${ago(r.createdAt)}`;
+    if (r && (!b || r.createdAt > b.at)) return `Last here: ${r.path ? `a file of ${title(r.app)}` : title(r.app)} brought back from a backup, ${ago(r.createdAt)}`;
     return b ? `Last here: ${b.ok ? "backed up" : "a backup failed"}, ${ago(b.at)}` : "Nothing backed up yet";
   });
 </script>
@@ -221,6 +279,88 @@
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
 {#snippet done(key: string)}
   {#if did[key]}<p class="did"><Ok text="Done" /><span>{did[key].text}</span>{#if did[key].href}<a class="lk" href={did[key].href}>{did[key].go} ›</a>{/if}</p>{/if}
+{/snippet}
+
+{#snippet files()}
+  <div class="pline0">
+    <span class="cap2">As it was</span>
+    <Stepper value={night ? shortDay(new Date(night.at).toISOString()).replace(/^./, (x) => x.toUpperCase()) : "No night yet"} label="Which night" down={() => (picked = Math.max(0, pick - 1))} up={() => (picked = Math.min(nights.length - 1, pick + 1))} min={pick <= 0} max={pick >= nights.length - 1} />
+  </div>
+  {#if !admin}
+    <p class="small">An admin brings files back here: the names of the files are what the apps hold.</p>
+  {:else if !fileApp}
+    <p class="small">No app kept files in a backup this night. An app that keeps its data in a database comes back to the minute under An app.</p>
+  {:else}
+    {@const b = fileApp.b}
+    {@const v = fc[b.name]}
+    <div class="chips" role="group" aria-label="Which app">
+      {#each withFiles as x, i (i)}
+        <button type="button" class:on={x.app.name === fileApp.app.name} aria-pressed={x.app.name === fileApp.app.name} onclick={() => (chosen = x.app.name)}><AppIcon title={x.app.title || x.app.name} mark={logo(x.app)} size={20} />{x.app.title || x.app.name}</button>
+      {/each}
+    </div>
+    {#if fcFailed[b.name]}
+      <Failure error={fcFailed[b.name]} doing="reading what changed" onretry={() => readChanges(b.name)} />
+    {:else if !v || v.state === "looking" || v.state === "none"}
+      <p class="small looking" role="status">Comparing {fileApp.app.title || fileApp.app.name} as it was {when(b.completedAt ?? b.createdAt)} with its newest backup …</p>
+    {:else if v.state === "newest"}
+      <p class="small">This is the newest backup of {fileApp.app.title || fileApp.app.name}, {when(b.completedAt ?? b.createdAt)}. What changed since is in no backup yet: back it up now, then I show what changed since that night.</p>
+      <div class="pact"><button class="b p" disabled={doing === `again:${fileApp.app.name}`} onclick={() => again(fileApp.app.name)}>Back up now</button></div>
+      {@render failure(`again:${fileApp.app.name}`)}{@render done(`again:${fileApp.app.name}`)}
+    {:else if v.state === "failed"}
+      <p class="small bad">{v.message || "The backups could not be compared."}</p>
+      <div class="pact"><button class="b" onclick={() => readChanges(b.name, true)}>Try again</button>{#if ask.can}<button class="b" onclick={() => ask.open(`I want a file of ${fileApp.app.title || fileApp.app.name} back as it was ${when(b.completedAt ?? b.createdAt)}, but the backups could not be compared: ${v.message ?? ""}`, "Backups")}>Ask the agent</button>{/if}</div>
+    {:else if !v.files.length}
+      <p class="small">Nothing in {fileApp.app.title || fileApp.app.name}'s files was deleted or changed between {when(v.since ?? b.createdAt)} and {when(v.until ?? b.createdAt)}, the newest backup.</p>
+    {:else}
+      <p class="small">{plural(v.files.length, "file")}{v.cut ? " and more" : ""} deleted or changed between {when(v.since ?? b.createdAt)} and {when(v.until ?? b.createdAt)}, the newest backup. Each comes back as it was that night, next to the original.</p>
+      <ChangedFiles files={v.files}>
+        {#snippet trail(f)}
+          {@const run = runOf(`${b.name}:${f.path}`)}
+          {#if run?.c?.phase === "Succeeded"}<Ok text="back" />
+          {:else if run?.c?.phase === "WaitingForApproval"}<span class="cap2">waits for a yes</span>
+          {:else if run?.c && run.c.phase !== "Failed" && run.c.phase !== "Rejected" && run.c.phase !== "RolledBack"}<span class="cap2">coming back …</span>
+          {:else}<button class="b" onclick={() => (fileAsk = `${b.name}:${f.path}`)}>Bring back</button>{/if}
+        {/snippet}
+      </ChangedFiles>
+      {#each v.files as f, i (i)}
+        {#if fileAsk === `${b.name}:${f.path}`}
+          <div class="pline0 ask">
+            <span class="cap2">{base(f.shown)} comes back as it was {when(b.completedAt ?? b.createdAt)}, next to the original. Nothing is overwritten.</span>
+            <button class="b p" disabled={doing === `file:${b.name}:${f.path}`} onclick={() => ((fileTry = `file:${b.name}:${f.path}`), bringFile(fileApp.app, b, f), (fileAsk = ""))}>Bring it back</button>
+            <button class="b" onclick={() => (fileAsk = "")}>Cancel</button>
+          </div>
+        {/if}
+      {/each}
+      {#if v.cut}<p class="small">More files changed than shown here. If yours is not among them, ask the agent, or open the whole app as it was below.</p>{/if}
+    {/if}
+    {#each fileRuns.filter((r) => r.key.startsWith(`${b.name}:`)) as r, i (i)}
+      {@const c = d?.changes?.find((x) => x.name === r.change)}
+      {@const got = broughtAs(r.file.path, c?.output)}
+      {#if c?.phase === "Succeeded" && got}
+        <p class="did"><Ok text="Back" /><span>{got.beside ? `The file is back next to the old one, as ${got.name}.` : `The file is back where it was, as ${got.name}.`} Some apps keep their own list of files and show it only after they next look through them.</span></p>
+      {:else if c?.phase === "Failed" || c?.phase === "Rejected" || c?.phase === "RolledBack"}
+        <p class="did bad"><span>{base(r.file.shown)} did not come back{c.phase === "Rejected" ? ": the change was turned down" : `: ${plainOf(c.message) || "the change failed"}`}.</span><a class="lk" href={`/changes/${encodeURIComponent(c.name)}`}>Open the change ›</a></p>
+      {:else if c?.phase === "WaitingForApproval"}
+        <p class="did"><span>Asked for: {base(r.file.shown)} waits for an admin's yes under Changes.</span><a class="lk" href={`/changes/${encodeURIComponent(c.name)}`}>Open the change ›</a></p>
+      {:else}
+        <p class="did" role="status"><span>{base(r.file.shown)} is coming back as it was {when(b.completedAt ?? b.createdAt)} …</span></p>
+      {/if}
+    {/each}
+    {@render failure(fileTry)}
+    {#if copyable(b)}
+      <Row icon="copy" title={`Or open ${fileApp.app.title || fileApp.app.name} as it was then`} note="A whole copy of the app at its own address, for a file this list does not show or an app that keeps its files elsewhere.">
+        {#snippet trail()}{#if did[`file:${b.name}`]}<Ok text="copy asked for" />{:else if asking !== `file:${b.name}`}<button class="b" onclick={() => (asking = `file:${b.name}`)}>Open a copy</button>{/if}{/snippet}
+      </Row>
+      {#if asking === `file:${b.name}`}
+        <div class="pline0 ask">
+          <span class="cap2">A copy as it was {when(b.completedAt ?? b.createdAt)} opens at its own address. It costs a little room while it lives.</span>
+          <button class="b p" disabled={doing === `file:${b.name}`} onclick={() => copy({ app: fileApp.app, ok: b }, b)}>Open the copy</button>
+          <button class="b" onclick={() => (asking = "")}>Cancel</button>
+        </div>
+      {/if}
+      {@render failure(`file:${b.name}`)}{@render done(`file:${b.name}`)}
+    {/if}
+  {/if}
 {/snippet}
 
 {#if failed}
@@ -232,7 +372,7 @@
     {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={load}>Try again</button></p>{/if}
   </Head>
 
-  {#if target && (!target.configured || failing || gaps.length)}
+  {#if target && (!target.configured || failing || gaps.length || late.length)}
     <Need>
       {#if !target.configured}
         <div class="ds-b first"><b>Choose where the backups go</b><span>A place outside the cell: a bucket, a Storage Box, a WebDAV folder or a share in your office. Until there is one, a lost machine takes the data with it.</span></div>
@@ -253,6 +393,12 @@
             </div>
           {/if}
           {@render failure(`again:${g.app}`)}{@render done(`again:${g.app}`)}
+        {/each}
+        {#each late as p, i (i)}
+          <Row icon={p.local ? "lan" : "cloud"} title={`The copy to ${placeTitle(p)} is behind`} note={lateLine(p)}>
+            {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open(`The copy of our backups to ${placeTitle(p)} is behind: ${lateLine(p)} Fix this with me.`, "Backups")}>Fix with me</button>{/if}{/snippet}
+          </Row>
+          <div class="pact"><button class="b" onclick={() => openPlace(p.name)}>Open {placeTitle(p)}</button></div>
         {/each}
       {/if}
     </Need>
@@ -283,7 +429,7 @@
       <div class="rs-h">
         <div class="ds-b first">
           <b>Bring something back</b>
-          <span>{scope === "app" ? `An app goes back to how it was ${night ? onDay(new Date(night.at).toISOString()) : "that night"}. What it holds now stays in a safety backup, so it can be undone.` : scope === "file" ? "A file comes back through a copy: the app as it was that night opens next to the original, which stays untouched." : "If the cell is lost, burns or is stolen."}</span>
+          <span>{scope === "app" ? `An app goes back to how it was ${night ? onDay(new Date(night.at).toISOString()) : "that night"}. What it holds now stays in a safety backup, so it can be undone.` : scope === "file" ? "A file comes back next to the original. Nothing is overwritten." : "If the cell is lost, burns or is stolen."}</span>
         </div>
         <Seg bind:value={scope} options={[["app", "An app"], ["file", "A file"], ["all", "Everything"]]} label="What should come back" />
       </div>
@@ -303,6 +449,8 @@
             </Row>
           {/if}
           <Row icon="book" title="How it works, step by step" note="The guide: bring the apps back on a new cell" href="/guide/restore" />
+        {:else if scope === "file"}
+          {@render files()}
         {:else if !kept.length}
           <p class="small">No app here keeps backups yet.</p>
         {:else}
@@ -521,6 +669,42 @@
   .pact .cap2 {
     align-self: center;
     font-size: var(--t-sm);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 var(--s3);
+  }
+  .chips button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px 0 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    font: inherit;
+    font-size: var(--t-sm);
+    color: var(--t2);
+    cursor: pointer;
+  }
+  .chips button.on {
+    border-color: var(--ink);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .chips button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .small.bad,
+  .did.bad {
+    color: var(--bad);
+  }
+  .small.looking {
+    padding: var(--s2) 0;
   }
   .pchk {
     margin: var(--s3) 0 0;

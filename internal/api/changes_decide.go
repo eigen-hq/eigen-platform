@@ -72,6 +72,11 @@ func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeReq
 		default:
 			return false
 		}
+		// One file of a backup: its name is the app's content, an admin's
+		// to read (E-570).
+		if cr.Spec.Path != "" {
+			return false
+		}
 		// A deploy's update brings new software, as an install does; a
 		// replacement is checked by no patch.
 		if cr.Labels[cellv1.LabelDeploy] != "" || cr.Spec.Replace != nil {
@@ -535,6 +540,10 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	var spec cellv1.ChangeRequestSpec
 	switch {
+	case cr.Spec.Action == "restore" && cr.Spec.Path != "":
+		return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: "A file brought back has no undo",
+			Detail:   "It came back next to the original and overwrote nothing. If it is not needed, delete it in the app.",
+			Evidence: "/v0/changes/" + cr.Name}
 	case cr.Spec.Action == "restore":
 		if spec, err = s.undoRestore(r.Context(), cr, app); err != nil {
 			return err

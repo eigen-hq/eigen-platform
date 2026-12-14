@@ -93,7 +93,7 @@ export function oops(c: Change, changes: Change[], tasks: Task[], title: string)
 }
 
 /** Whether an admin can take a change back (E-221): a finished update or restore, not one of the mailboxes. */
-export const undoable = (c: Change) => c.phase === "Succeeded" && (c.action === "update" || (c.action === "restore" && c.app !== "cell-mail"));
+export const undoable = (c: Change) => c.phase === "Succeeded" && (c.action === "update" || (c.action === "restore" && c.app !== "cell-mail" && !c.path));
 
 export type Mark = { hour: number; agent: boolean; hit: boolean; text: string };
 export type Day = { key: string; label: string; title: string; today: boolean; marks: Mark[]; hits: number };

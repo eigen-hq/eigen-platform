@@ -186,6 +186,14 @@ func (r *BackupTargetReconciler) places(ctx context.Context, target *corev1.Secr
 		if c := places[i].Copy; c != nil {
 			// Same second as the newest backup: the run started once it had ended.
 			c.Current = c.Holds != nil && !c.Holds.Before(newest)
+			// The first backup it lacks ended when the newest did, as seen
+			// the first time it was not current.
+			switch {
+			case c.Current:
+				c.Behind = nil
+			case c.Behind == nil:
+				c.Behind = ptr(newest.UTC())
+			}
 		}
 	}
 	return places, after, nil

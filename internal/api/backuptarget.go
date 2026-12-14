@@ -29,6 +29,11 @@ func (s *Server) getBackupTarget(w http.ResponseWriter, r *http.Request, c *Call
 	if err != nil {
 		return err
 	}
+	for i := range t.Places {
+		if since := t.Places[i].LateSince(time.Now()); !since.IsZero() {
+			t.Places[i].Late = &since
+		}
+	}
 	// Viewers see where backups go and whether the check passed (E-63).
 	// Nor do agents see the key's ID: it goes to the model (E-202).
 	if forViewer(c) || c.Role == RoleAgent {

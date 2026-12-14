@@ -406,6 +406,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if quietDirect(&cr) {
 			return set(cellv1.RunRunning, "starting the direct access", time.Second)
 		}
+		if fileRestore(&cr) {
+			return set(cellv1.RunRunning, "bringing back a file from backup "+cr.Spec.Backup, time.Second)
+		}
 		return set(cellv1.RunRunning, "backing up", time.Second)
 	}
 	if action == actionInstall && cr.Status.AppliedAt == nil {
@@ -451,6 +454,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if quietDirect(&cr) {
 		return r.direct(ctx, &cr, &app, set, end)
 	}
+	if fileRestore(&cr) {
+		return r.restoreFile(ctx, &cr, &app, set, end)
+	}
 
 	// A change made for another state of the app ends before its backup,
 	// and again right before its snapshot.
@@ -471,7 +477,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			paused, ok := cellv1.PausePatch(p.Raw)
 			start = ok && !paused
 		}
-		if app.Backed() && !(app.Spec.Paused && (start || action == actionRemove)) {
+		if app.Backed() && (!app.Spec.Paused || !start && action != actionRemove) {
 			cr.Status.Backup = cr.Name + "-pre"
 		}
 		return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &cr)

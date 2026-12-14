@@ -1,6 +1,6 @@
 ---
 title: "Restore data from a backup"
-summary: "Put an app's data back to an earlier backup, bring a database back to a minute, look into a backup first, or restore the mailboxes."
+summary: "Put an app's data back to an earlier backup, bring back one file, bring a database back to a minute, look into a backup first, or restore the mailboxes."
 area: Data and backups
 order: 4
 icon: restore
@@ -37,11 +37,28 @@ Tip: or ask Ops in the ask box, for example "someone deleted the orders in the s
 
 Note: a database reaches back to the oldest base backup in its archive, which the cell keeps as long as its backups. Each restore starts a new archive, whose first base backup comes with the app's next backup: until then the minutes after the restore cannot be reached, while those before it still can. MariaDB and MySQL come back only as a whole backup.
 
+## Bring back one file
+
+When someone deleted or overwrote a file, bring back how it was on a night. It comes back next to the original; nothing is overwritten and the app keeps running.
+
+1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **A file**.
+2. Under **As it was**, step to the night before the mistake, and pick the app.
+3. The cell compares that night's backup with the app's newest one, which takes from seconds to a few minutes. Then the files deleted or changed since show as a tree: open the folders to find the file.
+4. Press **Bring back** on the file, read what it means and press **Bring it back**. That is your approval, so it starts at once.
+
+Result: a file that was deleted comes back where it was. A file that is still there stays untouched, and the old version comes back next to it, with the day of the backup in its name, such as `Offer (2026-12-12).docx`. The page says under which name.
+
+Note: the list shows what changed up to the app's newest backup. If you changed the file today, after the last backup, the newest night shows nothing yet: press **Back up now**, wait a minute, and the night shows what changed since. Files added since that night are not listed: they did not exist then.
+
+Note: some apps keep their own list of files, such as a file sync app or a document archive. They show the file only after they next look through their files, by their own schedule or when an admin of the app asks them to.
+
+Tip: only admins see this list, since the names of files are what the apps hold. An agent proposes the same with `restoreApp` and a `path` from `getBackupChanges`; an admin approves it under Changes.
+
 ## Look into a backup as a copy
 
-Open a backup as a second app to see what it holds or to fetch one file. The original is untouched.
+Open a backup as a second app to see what it holds, for a file the list does not show or an app that keeps its files in a database. The original is untouched.
 
-1. On Backups, tap the night in the strip, choose **A file** under **Bring something back**, and press **Open a copy** on the app's row.
+1. On Backups, choose **A file** under **Bring something back**, step to the night, pick the app and press **Open a copy** under the files.
 2. Press **Open the copy**. That is your approval, so it starts at once, like an install.
 3. Open the copy, `<app>-copy`, at the app's address with `-copy` added.
 4. Export what you need and import it into the original, or bring the whole backup back with **Bring back**.

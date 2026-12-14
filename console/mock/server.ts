@@ -105,6 +105,20 @@ function scanner(s: S["MalwareScanner"], phase: string) {
 }
 
 let state: Cell | undefined;
+// When an admin first asked what changed since a backup (E-570).
+const lookedAt = new Map<string, number>();
+/** Made-up files that changed in an app since a night: a few documents in a shared folder, one deleted. */
+function changedFiles(app: string): S["BackupChanges"]["files"] {
+  const f = (rel: string, change: "changed" | "deleted") => ({ path: `data/${rel}`, shown: `/var/lib/${app}/${rel}`, change });
+  return [
+    f("Offers/Offer-Miller [final].docx", "changed"),
+    f("Offers/Price list 2027.xlsx", "changed"),
+    f("Scans/Invoice-112.pdf", "deleted"),
+    f("Scans/Invoice-113.pdf", "deleted"),
+    f("Team/Handbook.md", "changed"),
+    f("logo.svg", "changed"),
+  ];
+}
 // Assistants signed in with the person's account (E-430): none at first;
 // two show a little after the console first asks, as when the person
 // follows the steps on the Assistant page.
@@ -1096,11 +1110,15 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         throw new Refused(409, `${a.title} reaches back to the last 30 days only`, { code: "outside-window", detail: "Pick a minute inside the spans listDatabases names.", next: [], evidence: "/v0/databases" });
       const pick = d === "database" ? undefined : String(body.backup ?? "") || c.backups.find((x) => x.app === a.name && x.phase === "Completed")?.name;
       if (pick !== undefined && !c.backups.some((x) => x.name === pick && x.app === a.name && x.phase === "Completed")) throw new Refused(404, `${a.name} has no completed backup ${pick}`);
+      // One file of the backup (E-570): it comes back beside the original.
+      const file = d === "restore" && typeof body.path === "string" ? body.path : "";
+      const day = pick ? (c.backups.find((x) => x.name === pick)!.completedAt ?? now).slice(0, 10) : "";
       const ch: Cell["changes"][number] = {
         name: `${a.name}-${copy ? "copy" : "restore"}-${Math.random().toString(36).slice(2, 7)}`,
         app: copy ? `${a.name}-copy` : a.name,
         action: copy ? "install" : "restore",
         ...(pick ? { restores: pick } : {}),
+        ...(file ? { path: file, risk: "low", output: file.includes("Invoice") ? file : file.replace(/(\.[^./]+)?$/, (ext) => ` (${day})${ext}`) } : {}),
         ...(minute ? { at: minute.replace(/:\d\d(\.\d+)?Z$/, ":00Z") } : {}),
         requester: { kind: "Human", name: me.username },
         reason: String(body.reason || (copy ? "look into a backup" : "bring the data back")),
@@ -1158,6 +1176,21 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         tell({ type: "MODIFIED", kind: "Backup", name: k.name, app: a.name, phase: k.phase });
       }, 4000);
       return k;
+    }
+    // What changed in an app's files since a backup (E-570): admins only;
+    // the first look takes two seconds, the files are made up per app.
+    case "GET backups/:name/changes":
+    case "POST backups/:name/changes": {
+      if (role !== "admin") throw new Refused(403, "only admins read the names of an app's files");
+      const k = find(c.backups, b!, "backup");
+      const newest = c.backups.find((x) => x.app === k.app && x.phase === "Completed")!;
+      const base = { backup: k.name, since: k.completedAt ?? k.createdAt, files: [], cut: false };
+      if (newest.name === k.name) return { ...base, state: "newest" } satisfies S["BackupChanges"];
+      const asked = lookedAt.get(k.name);
+      if (!asked && method === "GET") return { ...base, state: "none", to: newest.name, until: newest.completedAt ?? newest.createdAt } satisfies S["BackupChanges"];
+      if (!asked) lookedAt.set(k.name, Date.now());
+      if (Date.now() - (asked ?? Date.now()) < 2000) return { ...base, state: "looking", to: newest.name, until: newest.completedAt ?? newest.createdAt } satisfies S["BackupChanges"];
+      return { ...base, state: "listed", to: newest.name, until: newest.completedAt ?? newest.createdAt, at: new Date(asked!).toISOString(), files: changedFiles(k.app) } satisfies S["BackupChanges"];
     }
     case "PUT backups/:name/keep":
     case "DELETE backups/:name/keep": {

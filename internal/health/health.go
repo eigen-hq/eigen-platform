@@ -673,7 +673,7 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 		return []Result{{ID: "backups", Layer: Platform, Component: "backups", Severity: Warn, Detail: "reading the backups: " + err.Error(),
 			Keep: []string{"backup/"}}}
 	}
-	var out []Result
+	out := checkPlaces(st, now)
 	for i := range apps.Items {
 		a := &apps.Items[i]
 		interval := cellv1.BackupInterval(a.Spec.Backup.Schedule)
@@ -713,6 +713,33 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 	}
 	out = append(out, checkMailBackup(ctx, rd, now)...)
 	return append(out, checkNamesBackup(ctx, rd, now)...)
+}
+
+// checkPlaces warns of each place that has lacked a backup for more than
+// a day (E-570): the cell holds fewer copies than the admin set. While
+// the target fails its check, its own warning says why none is copied.
+func checkPlaces(st cell.BackupTarget, now time.Time) []Result {
+	if c := st.Recheck; c != nil && c.State == cell.CheckFailed && c.Target == st.Where {
+		return nil
+	}
+	var out []Result
+	for _, p := range st.Places {
+		since := p.LateSince(now)
+		if since.IsZero() {
+			continue
+		}
+		title := cmp.Or(p.Title, p.Name)
+		detail := "the copy to " + title + " lacks the backups since " + since.UTC().Format(cell.Stamp)
+		if c := p.Copy; c != nil && c.State == cell.CopyFailed {
+			detail += "; its last copy failed: " + cmp.Or(c.Message, "no reason given")
+		} else if c == nil || c.Copied == nil {
+			detail = "the copy to " + title + " holds no backup yet, added " + p.Added.UTC().Format(cell.Stamp)
+		}
+		// A copy that runs may still bring it up to date.
+		hold := p.Copy != nil && p.Copy.State == cell.CopyRunning
+		out = append(out, Result{ID: "backup/place-" + p.Name, Layer: Platform, Component: "backups", Severity: Warn, Detail: detail, Hold: hold, Notify: true})
+	}
+	return out
 }
 
 // checkNamesBackup warns when the naming service's zone went into no backup

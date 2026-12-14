@@ -35,7 +35,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	if mine || !forViewer(c) {
 		return v
 	}
-	v.Patch, v.Replace, v.Proposed, v.Message, v.Output, v.RuleOffer = json.RawMessage("null"), nil, nil, "", "", nil
+	v.Patch, v.Replace, v.Proposed, v.Message, v.Output, v.RuleOffer, v.Path = json.RawMessage("null"), nil, nil, "", "", nil, ""
 	if v.Command != nil {
 		v.Command = &cellv1.ChangeCommand{Help: v.Command.Help, Effect: v.Command.Effect, Trusted: v.Command.Trusted}
 	}
@@ -74,6 +74,9 @@ type changeView struct {
 	// it (approval.by) (E-527).
 	Proposed json.RawMessage `json:"proposed,omitempty"`
 	Restores string          `json:"restores,omitempty"`
+	// Path is the one file a restore brings back of Restores (E-570):
+	// its volume, then its path there. Viewers get none.
+	Path string `json:"path,omitempty"`
 	// At is the minute a restore brings the app's database back to, from
 	// the base backup in Restores (E-534).
 	At *time.Time `json:"at,omitempty"`
@@ -225,7 +228,7 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 	v := changeView{
 		Name: cr.Name, App: cr.Spec.App, Action: cr.Spec.Action, Reason: cr.Spec.Reason, Risk: cr.Spec.Risk,
 		Requester: requesterView{Kind: cr.Spec.Requester.Kind, Name: cr.Spec.Requester.Name},
-		Restores:  cr.Spec.Backup, At: timePtr(cr.Spec.At), DeleteData: cr.Spec.DeleteData, Patch: json.RawMessage("null"),
+		Restores:  cr.Spec.Backup, Path: cr.Spec.Path, At: timePtr(cr.Spec.At), DeleteData: cr.Spec.DeleteData, Patch: json.RawMessage("null"),
 		Approval: approvalView{Required: cr.Spec.Approval.Required, Decision: cr.Spec.Approval.Decision,
 			By: cr.Spec.Approval.By, At: timePtr(cr.Spec.Approval.At), Reason: cr.Spec.Approval.Reason},
 		Phase: string(cr.Status.Phase), Message: cr.Status.Message, CreatedAt: cr.CreationTimestamp.Time,

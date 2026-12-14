@@ -327,6 +327,10 @@ type ChangeRequestSpec struct {
 	// as it was at this moment: Backup is then the base backup it starts
 	// from, replayed from the WAL archive up to At (E-534).
 	At *metav1.Time `json:"at,omitempty"`
+	// Path (action restore) brings back one file of Backup, as the backup
+	// holds it: its volume, then the path in the volume. It comes back next
+	// to the original and overwrites nothing; the app runs on (E-570).
+	Path string `json:"path,omitempty"`
 	// DeleteData (action remove) also deletes the data the app leaves in
 	// the cell: volumes, database and secrets. Its backups stay.
 	DeleteData bool `json:"deleteData,omitempty"`
@@ -1388,7 +1392,8 @@ type ChangeRequestStatus struct {
 	// AppUID binds the change to the app it started on.
 	AppUID string `json:"appUID,omitempty"`
 	// Output is what an admin command printed, output and errors, at most
-	// 8 KiB (E-531), or what a direct access read, at most 32 KiB (E-536).
+	// 8 KiB (E-531), what a direct access read, at most 32 KiB (E-536), or
+	// where a file brought back lies in its volume (E-570).
 	// +kubebuilder:validation:MaxLength=33000
 	Output string `json:"output,omitempty"`
 	// RolledOutAt is, for a restart, when every workload ran its new pods.
@@ -1507,6 +1512,26 @@ func reachOnly(patch *apiextensionsv1.JSON) (string, bool) {
 		return "", false
 	}
 	return p.Access.Reach, true
+}
+
+// MountOf is where the app's containers see volume v, or "" for a
+// chart's volume, whose mounts are the chart's own (E-570).
+func (s *AppSpec) MountOf(v string) string {
+	for _, n := range s.Needs.Volumes {
+		if n.Name == v && n.MountPath != "" {
+			return strings.TrimSuffix(n.MountPath, "/")
+		}
+	}
+	if s.Source.Image != nil {
+		for _, c := range s.Source.Image.Containers {
+			for _, m := range c.Mounts {
+				if m.Volume == v {
+					return strings.TrimSuffix(m.Path, "/")
+				}
+			}
+		}
+	}
+	return ""
 }
 
 // VolumeAt is the volume of the app that holds path p, as its containers

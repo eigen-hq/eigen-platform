@@ -2266,7 +2266,9 @@ export function cell(now: number, domain: string): Cell {
         { name: "office-nas", title: "Office NAS", where: `http://192.168.1.20:3900/backups/${domain}`, endpoint: "http://192.168.1.20:3900", region: "garage", bucket: "backups", accessKey: "MOCKNASKEY", root: `backups/${domain}`, local: true, added: at(20 * DAY), by: "anna",
           copy: { state: "copied", started: at(8 * HOUR + 50 * MIN), ended: at(8 * HOUR + 46 * MIN), copied: at(8 * HOUR + 46 * MIN), holds: at(8 * HOUR + 50 * MIN), bytes: 41.2 * 2 ** 30, current: true } },
         { name: "helsinki", title: "Second provider, Helsinki", where: `https://hel1.your-objectstorage.com/cell-copies/${domain}`, endpoint: "https://hel1.your-objectstorage.com", region: "hel1", bucket: "cell-copies", accessKey: "MOCKHELKEY", root: `cell-copies/${domain}`, added: at(12 * DAY), by: "anna",
-          copy: { state: "copied", started: at(8 * HOUR + 49 * MIN), ended: at(8 * HOUR + 39 * MIN), copied: at(8 * HOUR + 39 * MIN), holds: at(8 * HOUR + 49 * MIN), bytes: 41.2 * 2 ** 30, current: true } },
+          // Its key expired three days ago (E-570): one copy fewer than set.
+          copy: { state: "failed", started: at(40 * MIN), ended: at(38 * MIN), message: "the place refused the key: InvalidAccessKeyId", copied: at(3 * DAY + 8 * HOUR + 39 * MIN), holds: at(3 * DAY + 8 * HOUR + 49 * MIN), bytes: 41.2 * 2 ** 30, current: false, behind: at(2 * DAY + 5 * HOUR) },
+          late: at(2 * DAY + 5 * HOUR) },
       ],
     },
   };

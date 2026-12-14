@@ -476,6 +476,9 @@ func headline(r health.Result) string {
 	case "malware-signatures":
 		return "The malware scanner's signatures are out of date"
 	}
+	if p, ok := strings.CutPrefix(r.ID, "backup/place-"); ok {
+		return "The copy of the backups to " + p + " is behind"
+	}
 	switch kind {
 	case "oom":
 		return who + " ran out of memory"

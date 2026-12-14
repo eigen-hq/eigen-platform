@@ -85,6 +85,14 @@ var (
 	// its spec, so a change never takes another writer's equal spec, nor
 	// that of an earlier change under its name, for its own.
 	AnnotationChange = GroupVersion.Group + "/change"
+	// AnnotationChangesTo on a completed backup asks for what changed in
+	// the app's files from it to the newer backup it names, at
+	// AnnotationChangesAsked (RFC 3339); the operator runs restic diff in a
+	// Job whose pods carry LabelChangesOf, the backup's UID, and the API
+	// reads their log (E-570).
+	AnnotationChangesTo    = GroupVersion.Group + "/changes-to"
+	AnnotationChangesAsked = GroupVersion.Group + "/changes-asked"
+	LabelChangesOf         = GroupVersion.Group + "/changes-of"
 	// AnnotationAssistant on a task is "true" when a person's assistant
 	// (E-141) or an outside agent (A2A) opened or answered it and "false"
 	// when none did; a task

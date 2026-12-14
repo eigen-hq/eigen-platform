@@ -51,6 +51,7 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "restarts") return `${who} restarts again and again`;
   if (kind === "memory") return `${who} near its memory limit`;
   if (kind === "cert") return `Certificate ${f.id.split("/")[2] ?? ""} not renewed`;
+  if (f.id.startsWith("backup/place-")) return `The copy of the backups to ${f.id.slice("backup/place-".length)} is behind`;
   if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;
   if (kind === "restore-test") return `${who}'s backup did not come back as a working app`;
   if (kind === "malware") return f.detail?.includes("false alarm") ? `${who} was cut off by a false alarm` : `${who} is cut off: it brings a malicious package`;
