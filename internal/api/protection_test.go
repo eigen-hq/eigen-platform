@@ -251,6 +251,12 @@ func TestReputationSetting(t *testing.T) {
 	if err := h.kube.Get(t.Context(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ProtectionConfig}, &cm); err != nil || strings.Contains(fmt.Sprint(cm.Data), key) {
 		t.Errorf("the settings hold the key: %v %v", err, cm.Data)
 	}
+	// A list that newly takes the key needs it entered again: the stored
+	// key never goes to another zone unasked.
+	evil := map[string]any{"zone": "lists.example.net", "keyed": true}
+	if code, body := h.do("PUT", "/v0/protection", "admin", map[string]any{"reputation": []any{dq, evil}}); code != 400 || field(body, "code") != "protection-reputation-key" {
+		t.Errorf("the stored key to a new zone: %d %v", code, body)
+	}
 	// The key stays while a keyed list does, and goes with the last.
 	if code, body := h.do("PUT", "/v0/protection", "admin", map[string]any{"reputation": []any{dq}}); code != 200 || secret() != key {
 		t.Errorf("kept: %d %v", code, body)

@@ -442,9 +442,15 @@ func (s *Server) setProtection(w http.ResponseWriter, r *http.Request, _ *Caller
 		// No list takes it any more: it goes.
 		newKey = ""
 	}
+	// The key goes only to the lists it was entered for: a list that newly
+	// takes it needs it entered again, so a proposal cannot send the stored
+	// key to a zone of someone else's.
+	if added := slices.DeleteFunc(slices.Clone(names), func(n string) bool { return slices.Contains(keyed(was.Reputation), n) }); len(added) > 0 && (q.ReputationKey == nil || *q.ReputationKey == "") {
+		newKey = ""
+	}
 	if len(names) > 0 && newKey == "" {
 		return &Error{Status: http.StatusBadRequest, Code: "protection-reputation-key", Msg: "Enter the list's key",
-			Detail: strings.Join(names, " and ") + " take the key of your account with the list in every query, and the cell has none yet.",
+			Detail: strings.Join(names, " and ") + " take the key of your account with the list in every query. Enter it with every change that adds such a list: the cell sends it only to the lists it was entered for.",
 			Next:   []Step{{Text: "Set the lists again with reputationKey, the key your account with the list shows.", Operation: "setProtection"}, {Text: "Or choose a list that takes no key.", Operation: "setProtection"}}}
 	}
 	if newKey != key {

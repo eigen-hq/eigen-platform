@@ -202,7 +202,7 @@
   const planSteps = (p: Proposal): PlanStep[] => (p.operation === "runPlan" && Array.isArray(p.values.steps) ? (p.values.steps as PlanStep[]) : []);
   const stepKind = (st: PlanStep) =>
     st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command ? "In the app" : "";
-  const credentialLabel: Record<string, string> = { accessKey: "Access key ID", secretKey: "Secret key", password: "Password", privateKey: "Private key", apiKey: "API key", secret: "The key's secret", reputationKey: "The list's key (empty keeps the one set before)" };
+  const credentialLabel: Record<string, string> = { accessKey: "Access key ID", secretKey: "Secret key", password: "Password", privateKey: "Private key", apiKey: "API key", secret: "The key's secret", reputationKey: "The list's key" };
   // A call's endpoint only pins the server's save for the API.
   const shownValue = (p: Proposal, k: string, v: unknown) =>
     !(p.operation === "callMCPTool" && k === "endpoint") && (v !== "" || p.operation === "setMailDomain") && v !== null && v !== undefined;

@@ -2115,7 +2115,7 @@ paths:
                       zone: {type: string, description: "Where DNS asks the list, such as zen.dq.spamhaus.net or bl.spamcop.net."}
                       domains: {type: boolean, description: "It lists domains (in links and senders), not addresses. Taken from what the cell knows of a list it knows."}
                       keyed: {type: boolean, description: "Its query name holds the key. Taken from what the cell knows of a list it knows."}
-                reputationKey: {type: string, maxLength: 63, writeOnly: true, x-credential: true, description: "The key of the keyed lists, as the account with the list shows it. Stays in the cell; no answer holds it, and an agent neither sends nor reads it. Left out or empty keeps the one set before; it goes with the last keyed list."}
+                reputationKey: {type: string, maxLength: 63, writeOnly: true, x-credential: true, description: "The key of the keyed lists, as the account with the list shows it. Stays in the cell; no answer holds it, and an agent neither sends nor reads it. Left out or empty keeps the one set before, unless a list newly takes it: the key goes only to the lists it was entered for. It goes with the last keyed list."}
                 reason: {type: string}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
