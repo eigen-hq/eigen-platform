@@ -236,6 +236,16 @@ func TestCountryGate(t *testing.T) {
 			list, _, _ = unstructured.NestedSlice(u.Object, "spec", "routes")
 		}
 	}
+	// Every route has a match of its own: the ingress names routes by it,
+	// and of two with one match keeps only one (seen live).
+	matches := map[string]bool{}
+	for _, x := range list {
+		m := x.(map[string]any)["match"].(string)
+		if matches[m] {
+			t.Errorf("two routes with one match: %s", m)
+		}
+		matches[m] = true
+	}
 	gated, partner := 0, 0
 	for _, x := range list {
 		m := x.(map[string]any)
@@ -261,5 +271,42 @@ func TestRelayedCopy(t *testing.T) {
 	app.Spec.CopyOf = &cellv1.CopyOf{App: "crm", Backup: "crm-1"}
 	if relayed(app) {
 		t.Error("a copy gets a relay")
+	}
+}
+
+// A deny by country alone gives its filtered route the match of the
+// path's refusal; the refusal goes, or the ingress would keep it in the
+// filtered route's place and refuse everyone (seen live).
+func TestCountryRouteKept(t *testing.T) {
+	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Subdomain: "wiki", Port: 80}}}
+	app.Name = "wiki"
+	app.Spec.Rules = []cellv1.Rule{{Name: "no de", Effect: cellv1.RuleDeny, When: []cellv1.Match{{Countries: []string{"DE"}}}}}
+	routes, err := app.Spec.WebRoutes(&cellv1.RuleEnv{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	objs, err := (&AppReconciler{}).ruleObjects(context.Background(), app, routes, []string{"wiki.cell.example"}, "wiki", cell.UnderAttack{}, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var list []any
+	for _, o := range objs {
+		if u := o.(*unstructured.Unstructured); u.GetKind() == "IngressRoute" {
+			list, _, _ = unstructured.NestedSlice(u.Object, "spec", "routes")
+		}
+	}
+	matches, geo := map[string]bool{}, 0
+	for _, x := range list {
+		m := x.(map[string]any)
+		if matches[m["match"].(string)] {
+			t.Errorf("two routes with one match: %v", m["match"])
+		}
+		matches[m["match"].(string)] = true
+		if mws, _ := m["middlewares"].([]any); len(mws) > 0 && strings.HasPrefix(mws[0].(map[string]any)["name"].(string), "geo-") {
+			geo++
+		}
+	}
+	if geo != 1 {
+		t.Errorf("filtered routes %d, want 1: %v", geo, list)
 	}
 }
