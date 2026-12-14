@@ -42,7 +42,7 @@
   import MyOwnApps from "./views/MyOwnApps.svelte";
   import Malware from "./views/Malware.svelte";
   import AppMap from "./views/AppMap.svelte";
-  import { adoptZone } from "./views/UpdateWindow.svelte";
+  import { adoptZone } from "./lib/adoptzone";
 
   const cell = location.hostname.replace(/^console\./, "");
 
