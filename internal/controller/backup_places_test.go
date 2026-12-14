@@ -181,3 +181,40 @@ func TestPlaceDue(t *testing.T) {
 		}
 	}
 }
+
+// A copy that starts in the same second as the newest backup ended holds
+// it: no backup ran while it started.
+func TestPlaceCurrentSameSecond(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 14, 3, 0, 0, 0, time.UTC)
+	conf := cell.TargetRequest{Type: "s3", Endpoint: "https://fsn1.your-objectstorage.com", Bucket: "bkt", AccessKey: "AKID", SecretKey: "tsecret"}.Conf()
+	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupTargetSecret},
+		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "rclone.conf": []byte(conf), "root": []byte("bkt/cell.test")}}
+	meta, _ := json.Marshal(cell.BackupPlace{Root: "copies/cell.test"})
+	places := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupPlaces},
+		Data: map[string][]byte{"nas.conf": []byte(conf), "nas.json": meta}}
+	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-1"}, Spec: cellv1.BackupSpec{App: "notes"}}
+	b.Status.Phase, b.Status.CompletedAt = cellv1.RunCompleted, &metav1.Time{Time: now}
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, places, b).Build()
+	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
+	step := func() *cell.PlaceCopy {
+		t.Helper()
+		if _, err := r.Reconcile(ctx, ctrl.Request{}); err != nil {
+			t.Fatal(err)
+		}
+		var cm corev1.ConfigMap
+		if err := c.Get(ctx, system(cell.BackupTargetStatus), &cm); err != nil {
+			t.Fatal(err)
+		}
+		var s cell.BackupTarget
+		if err := json.Unmarshal([]byte(cm.Data[cell.BackupTargetStatusKey]), &s); err != nil || len(s.Places) != 1 {
+			t.Fatalf("status: %v %+v", err, s.Places)
+		}
+		return s.Places[0].Copy
+	}
+	step()
+	finishJob(t, c, placeJobName("nas"), true, `{"bytes":10}`)
+	if cp := step(); cp.State != cell.CopyDone || !cp.Current {
+		t.Errorf("copied in the backup's second: %+v", cp)
+	}
+}
