@@ -60,19 +60,19 @@
     padding-left: 1.3em;
   }
   .prose li::marker {
-    color: var(--color-muted);
+    color: var(--mute);
   }
   strong {
     font-weight: 600;
-    color: var(--color-ink);
+    color: var(--ink);
   }
   code {
     padding: 0.05em 0.35em;
     border-radius: 5px;
-    background: var(--color-tile);
-    box-shadow: 0 0 0 1px var(--color-line);
+    background: var(--raised);
+    box-shadow: 0 0 0 1px var(--line);
     font-size: 0.86em;
-    color: var(--color-ink);
+    color: var(--ink);
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
@@ -83,9 +83,9 @@
     white-space: nowrap;
     padding: 0.1em 0.4em 0.1em 0.2em;
     border-radius: 0.45em;
-    background: var(--color-tile);
-    box-shadow: inset 0 0 0 1px var(--color-line);
-    color: var(--color-ink);
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--ink);
     text-decoration: none;
     transition: background-color 0.16s ease, box-shadow 0.16s ease;
   }
@@ -94,8 +94,8 @@
     font-size: 0.86em;
   }
   .ent:hover {
-    background: var(--color-hover);
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    background: color-mix(in oklch, var(--ink) 5%, var(--surface));
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
   /* The logo grows with the text it sits in: the summary is larger than a
      finding. Its size prop sets --s inline, so this has to win over it. */
@@ -109,13 +109,13 @@
     padding: 0 0.35em;
     border: 0;
     border-radius: 5px;
-    background: var(--color-agent-wash);
-    color: var(--color-agent-ink);
+    background: var(--accent-soft);
+    color: var(--link);
     font: inherit;
     font-size: 0.82em;
     cursor: pointer;
   }
   .step:hover {
-    background: var(--color-hover);
+    background: color-mix(in oklch, var(--ink) 5%, var(--surface));
   }
 </style>

@@ -22,22 +22,22 @@
     width: var(--s);
     height: var(--s);
     border-radius: calc(var(--s) * 0.33);
-    background: var(--color-tile);
-    color: var(--color-ink);
+    background: var(--raised);
+    color: var(--ink);
   }
   .agent {
-    background: var(--color-agent-tile);
-    color: var(--color-agent-ink);
+    background: var(--accent-soft);
+    color: var(--link);
   }
   .operator {
-    color: var(--color-text);
+    color: var(--t2);
   }
   .ok {
-    background: var(--color-ok-tile);
-    color: var(--color-ok);
+    background: color-mix(in oklch, var(--ok) var(--tint), var(--surface));
+    color: var(--ok);
   }
   .warn {
-    background: var(--color-warn-bg);
-    color: var(--color-warn-ink);
+    background: color-mix(in oklch, var(--warn) 14%, var(--surface));
+    color: var(--warn);
   }
 </style>

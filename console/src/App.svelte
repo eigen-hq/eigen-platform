@@ -273,7 +273,7 @@
 <style>
   /* The pages not yet rebuilt sit on the sheet at their old width. */
   .legacy {
-    max-width: var(--size-page);
+    max-width: 1160px;
     padding: 40px var(--pad) 120px;
   }
   .readonly.start {

@@ -33,13 +33,13 @@
     max-width: 100%;
     padding: 0.02em 0.1em 0.02em 0.4em;
     border-radius: 6px;
-    background: var(--color-tile);
-    box-shadow: 0 0 0 1px var(--color-line);
+    background: var(--raised);
+    box-shadow: 0 0 0 1px var(--line);
     vertical-align: baseline;
   }
   code {
     font-size: 0.86em;
-    color: var(--color-ink);
+    color: var(--ink);
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
@@ -52,25 +52,25 @@
     border: 0;
     border-radius: 5px;
     background: none;
-    color: var(--color-muted);
+    color: var(--mute);
     cursor: pointer;
   }
   button:hover,
   button:focus-visible {
-    color: var(--color-ink);
-    background: var(--color-surface-2);
+    color: var(--ink);
+    background: var(--surface);
   }
   .done {
-    color: var(--color-ok);
+    color: var(--ok);
   }
   .box {
     display: flex;
     align-items: center;
     gap: 12px;
     padding: 10px 8px 10px 14px;
-    border-radius: var(--radius-box);
-    background: var(--color-surface-2);
-    box-shadow: 0 0 0 1px var(--color-line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line);
   }
   .box code {
     flex: 1;
@@ -80,9 +80,9 @@
   }
   .box button {
     padding: 6px 10px;
-    border: 1px solid var(--color-line);
-    background: var(--color-bg);
-    color: var(--color-ink);
+    border: 1px solid var(--line);
+    background: var(--bg-page);
+    color: var(--ink);
     font-size: 12.5px;
     font-weight: 550;
   }

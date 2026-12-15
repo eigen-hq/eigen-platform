@@ -35,7 +35,7 @@
     align-items: center;
     gap: 6px;
     font-size: 12px;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .nums {
     display: flex;
@@ -43,37 +43,37 @@
     align-items: baseline;
     gap: 0 6px;
     font-size: 13px;
-    color: var(--color-text);
+    color: var(--t2);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   strong {
     font-size: 15px;
     font-weight: 500;
-    color: var(--color-ink);
+    color: var(--ink);
   }
   strong.none {
     font-size: 13px;
     font-weight: 400;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .hot strong {
-    color: var(--color-warn-ink);
+    color: var(--warn);
   }
   .track {
     height: 5px;
     border-radius: 3px;
-    background: var(--color-track);
+    background: var(--tint2);
     overflow: hidden;
   }
   .track span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--color-ok-dot);
+    background: var(--ok);
     transition: width 0.4s ease;
   }
   .hot .track span {
-    background: var(--color-warn);
+    background: var(--warn);
   }
 </style>

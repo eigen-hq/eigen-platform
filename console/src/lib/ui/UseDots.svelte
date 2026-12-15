@@ -20,7 +20,7 @@
     gap: 6px;
     font-size: 12.5px;
     line-height: 1.4;
-    color: var(--color-text);
+    color: var(--t2);
   }
   .dots {
     display: flex;
@@ -32,13 +32,13 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
   i.on {
-    background: var(--color-ink);
+    background: var(--ink);
     box-shadow: none;
   }
   .each {
-    color: var(--color-muted);
+    color: var(--mute);
   }
 </style>

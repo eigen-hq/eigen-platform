@@ -26,9 +26,9 @@
     margin: 0;
     padding: 4px 0;
     list-style: none;
-    border-radius: var(--radius-panel);
-    background: var(--color-surface);
-    border: 1px solid var(--color-line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
   }
   li {
     display: grid;
@@ -39,43 +39,43 @@
     font-size: 13px;
   }
   li + li {
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--hl);
   }
   .mark {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--color-line-strong);
+    background: var(--hl3);
     transform: translateY(-1px);
   }
   .warn .mark {
-    background: var(--color-warn);
+    background: var(--warn);
   }
   strong {
     font-weight: 500;
-    color: var(--color-ink);
+    color: var(--ink);
   }
   .warn strong {
-    color: var(--color-warn-ink);
+    color: var(--warn);
   }
   .times {
     margin-left: 6px;
     padding: 0 6px;
-    border-radius: var(--radius-chip);
-    background: var(--color-tile);
+    border-radius: var(--r-sm);
+    background: var(--raised);
     font-size: 11.5px;
-    color: var(--color-text);
+    color: var(--t2);
     font-variant-numeric: tabular-nums;
   }
   .msg {
     display: block;
     margin-top: 2px;
-    color: var(--color-text);
+    color: var(--t2);
     overflow-wrap: anywhere;
   }
   time {
     font-size: 12px;
-    color: var(--color-muted);
+    color: var(--mute);
     white-space: nowrap;
   }
 </style>

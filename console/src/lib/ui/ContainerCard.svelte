@@ -52,9 +52,9 @@
     width: 100%;
     padding: 16px 18px;
     border: 0;
-    border-radius: var(--radius-box);
-    background: var(--color-surface);
-    box-shadow: inset 0 0 0 1px var(--color-line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
     color: inherit;
     font: inherit;
     text-align: left;
@@ -64,14 +64,14 @@
     transition: box-shadow 0.16s ease;
   }
   button.card:hover {
-    box-shadow: inset 0 0 0 1px var(--color-line-strong), var(--shadow-raised);
+    box-shadow: inset 0 0 0 1px var(--hl3), var(--shadow-sm);
   }
   button.card:hover .chev {
-    color: var(--color-ink);
+    color: var(--ink);
     transform: translateX(2px);
   }
   button.card:focus-visible {
-    outline: 2px solid var(--color-agent);
+    outline: 2px solid var(--link);
     outline-offset: 2px;
   }
   .top {
@@ -95,16 +95,16 @@
   .name {
     font-size: 15px;
     font-weight: 500;
-    color: var(--color-ink);
+    color: var(--ink);
   }
   .image {
     font-family: var(--font-mono);
     font-size: 11.5px;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .chev {
     display: flex;
-    color: var(--color-muted);
+    color: var(--mute);
     transition: transform 0.16s ease, color 0.16s ease;
   }
   .meters {
@@ -117,28 +117,28 @@
     flex-wrap: wrap;
     gap: 6px 16px;
     padding-top: 12px;
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--hl);
   }
   .fact {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     font-size: 12.5px;
-    color: var(--color-muted);
+    color: var(--mute);
     white-space: nowrap;
   }
   .fact.bad {
-    color: var(--color-warn-ink);
+    color: var(--warn);
   }
   .exit {
     margin-top: -8px;
     font-size: 12.5px;
-    color: var(--color-text);
+    color: var(--t2);
   }
   .exit strong {
     font-weight: 500;
   }
   .exit.bad {
-    color: var(--color-warn-ink);
+    color: var(--warn);
   }
 </style>

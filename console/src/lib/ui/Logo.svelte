@@ -41,12 +41,12 @@
     height: var(--s);
     padding: 0;
     border-radius: calc(var(--s) * 0.28);
-    box-shadow: 0 0 0 1px var(--color-line);
+    box-shadow: 0 0 0 1px var(--line);
   }
   .logo.ring {
     padding: 1.5px;
     box-shadow: none;
-    background: var(--color-agent-edge);
+    background: color-mix(in oklch, var(--accent) 40%, transparent);
   }
   .face {
     position: relative;
@@ -56,7 +56,7 @@
     align-items: center;
     justify-content: center;
     border-radius: inherit;
-    background: var(--color-logo);
+    background: var(--ink);
   }
   img {
     width: 61%;
