@@ -268,7 +268,7 @@
       {/if}
     </Section>
 
-    <AskBand title="Worried about what leaves?" sub="Ask who can open an app, what goes to an AI provider, or why an app reached a place. I answer from what the cell records." placeholder="What do you want to know?" about="In and out" suggest={["Who can open our apps from outside?", "What do we send to AI providers?", "Which apps reach the internet?"]} />
+    <AskBand title="Worried about what leaves?" sub="Ask who gets in, what goes out, or why an app reached a place." placeholder="What do you want to know?" about="In and out" suggest={["Who can open our apps from outside?", "What do we send to AI providers?", "Which apps reach the internet?"]} />
   </div>
 
   {#if app}

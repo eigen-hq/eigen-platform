@@ -247,7 +247,8 @@
       {#if plan?.room}<Row icon="server" title={plan.room.fits ? "There is room" : "There is no room"} note={plan.room.says} />{/if}
       {#each (plan?.concerns ?? []).filter((c) => c !== plan?.room?.says) as c (c)}<Row icon="info" title="Good to know" note={c} />{/each}
       {#if plan?.access.length}
-        <Row icon="team" title="Who gets in" note={picked.length ? "tap to change" : "pick who may open it"} />
+        {@const also = [...new Set(plan.access.filter((a) => picked.includes(a.id)).flatMap((a) => a.opens ?? []))]}
+        <Row icon="team" title="Who gets in" note={!picked.length ? "pick who may open it" : also.length ? `this also opens ${also.join(", ")} to them` : "tap to change"} />
         <div class="pline chips" role="group" aria-label="Who gets in">
           {#each plan.access as a (a.id)}
             {@const on = picked.includes(a.id)}

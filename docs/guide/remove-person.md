@@ -14,7 +14,7 @@ Before you start: you need an admin role. You cannot remove or lock yourself: an
 ## Remove a person
 
 1. Open Team, `https://console.{{domain}}/team`, and click the person in the org chart or among the cards.
-2. On their sheet, press **Remove**.
+2. On their sheet, press **Show** next to "More for" them, then **Remove**.
 3. If they have a mailbox, tick or untick "Their mailbox and its mail go too". Ticked, the mailbox and its mail are deleted with the account. Unticked, it stays under Mail until you remove it.
 4. Look at the list in the question: the apps they made for themselves and their assistant go with them, each with its data. To keep one of those apps for the company, press **Keep it for the company** next to it before you go on (see below).
 5. Press **Remove** in the question to confirm, or **Keep** to stop.
@@ -49,7 +49,7 @@ Warning: this cannot be undone. With "Their mailbox and its mail go too" ticked,
 
 For someone who should not get in for now, or cannot be trusted:
 
-1. On their sheet, press **Lock** next to "Leaves, or is not to be trusted".
+1. On their sheet, press **Show** next to "More for" them, then **Lock** next to "Leaves, or is not to be trusted". Someone away for long shows under **Stands out** on Team with **Lock** right there.
 2. Press **Lock** in the question to confirm.
 
 They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open invite, app passwords and mail passwords end. Their mail stays. **Unlock** lets them in again (Guide: Help someone who cannot sign in).

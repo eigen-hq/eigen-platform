@@ -201,7 +201,7 @@
 {/if}
 
 <div class="dgrid">
-  <AskBand title="Looking for who did something?" sub="Say what changed or what went missing. I search the record and tell you who, when and why." placeholder="What are you looking for?" about="Audit log" suggest={["Who changed admin rights this month?", "What did the agents do today?", "Why did an action not go through?"]} />
+  <AskBand title="Looking for who did something?" sub="Say what changed or went missing. I tell you who, when and why." placeholder="What are you looking for?" about="Audit log" suggest={["Who changed admin rights this month?", "What did the agents do today?", "Why did an action not go through?"]} />
 </div>
 
 {#if open}

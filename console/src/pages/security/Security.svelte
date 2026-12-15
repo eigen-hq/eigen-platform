@@ -245,7 +245,7 @@
     <AskBand title="Unsure about something?" sub="Say what happened, or ask what a warning means." placeholder="What happened?" about="Security" suggest={["Someone clicked a bad link", "What was kept out today?", "Are we safe from ransomware?"]} />
 
     {#if signIns && si}
-      <Section icon="login" title="Sign-ins" statement={si.statement} caption="Sign-ins to the console and the apps. A person who stays signed in makes no new sign-in, so this counts sign-ins, not use.">
+      <Section icon="login" title="Sign-ins" statement={si.statement} caption="Sign-ins of the last 30 days, to the console and the apps. Staying signed in counts once.">
         <SignInBars days={signIns.days} />
         {#each signIns.today as t (t.app)}
           <Row title={title(t.app)} note="{plural(t.people, 'person', 'people')} signed in today" href="/apps/{encodeURIComponent(t.app)}">
@@ -267,7 +267,7 @@
     {/if}
 
     {#if security}
-      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`} can change everything" caption="Admins reach every app's data and every setting. Keep this list short, and lock accounts nobody uses.">
+      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`} can change everything" caption="Admins reach every app and every setting. Keep the list short.">
         {#each admins as u (u)}
           <Row title={fullName(u)} note={lastLogin(u) ? `admin · signed in ${ago(lastLogin(u))}` : "admin · never signed in"} href="/team/{encodeURIComponent(u)}">
             {#snippet lead()}{@render face(fullName(u))}{/snippet}
@@ -284,7 +284,7 @@
       <Section icon="team" title="Accounts" statement="I could not read the accounts"><Failure error={lost.security} onretry={load} /></Section>
     {/if}
 
-    {#if latest}<Last text="Latest here: {latest.security ?? `${actionSaid(latest.action)} by ${who(latest)}`}, {ago(latest.startedAt)}" href="/audit" label="security" />{/if}
+    {#if latest}<Last text="Last here: {latest.security ?? `${actionSaid(latest.action)} by ${who(latest)}`}, {ago(latest.startedAt)}" href="/audit" label="security" />{/if}
   </div>
 {/if}
 

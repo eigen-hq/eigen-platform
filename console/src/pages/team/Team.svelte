@@ -179,8 +179,9 @@
     doing = u.username;
     slipped = null;
     try {
-      if (kind === "removed" || kind === "locked") must(await api.POST("/v0/users/{name}/unlock", path)), (did[u.username] = kind === "removed" ? "restored" : "unlocked");
-      else if (kind === "away") must(await api.POST("/v0/users/{name}/lock", path)), (did[u.username] = "locked");
+      // Lock and unlock show their opposite in place once the row reads anew.
+      if (kind === "removed" || kind === "locked") must(await api.POST("/v0/users/{name}/unlock", path));
+      else if (kind === "away") must(await api.POST("/v0/users/{name}/lock", path));
       else if (kind === "new") {
         const inv = must(await api.POST("/v0/users/{name}/invite", path));
         if (!inv.mailed && inv.password) handed = { who: u.username, label: `One-time password for ${firstName(u)}`, value: inv.password, note: `Hand it over yourself, with the address ${inv.link}. It works once, and only ${firstName(u)} should get it.` };
@@ -257,14 +258,14 @@
   {/if}
 
   <div class="dgrid">
-    <AskBand title="Is someone joining or leaving?" sub="Tell me who starts, moves or cannot get in. I prepare the invite, the groups and their apps, and you approve once." placeholder="What is happening?" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Someone cannot sign in"]} />
+    <AskBand title="Is someone joining or leaving?" sub="Tell me who starts, leaves or cannot get in. I invite, lock and tidy up." placeholder="What is happening?" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Someone cannot sign in"]} />
 
     <Section icon="sec" title="Stands out" statement={out.length ? `${["One thing stands", "Two things stand", "Three things stand"][out.length - 1] ?? `${out.length} things stand`} out` : "Nothing stands out"} caption={out.length ? "You decide, I do the rest: links, unlocking, locking, tidying up." : "Everyone signed in lately and has a second factor."}>
       {#each out as { u, m } (u.username)}
         {@const k = m[0]!.kind}
         <div class="prow" class:off={!u.active}>
           <span class="fa">{initials(nameOf(u))}</span>
-          <button type="button" class="nm" onclick={() => pick(u.username)}>{nameOf(u)}<small>{groupsLine(u)} · {[m[0]!.text, ...m.slice(1).map((x) => x.short)].join(", ")}</small></button>
+          <button type="button" class="nm" onclick={() => pick(u.username)}>{nameOf(u)}<small>{groupsLine(u)} · {m.map((x) => x.short).join(", ")}</small></button>
           <span class="tr">
             {#if did[u.username]}<Ok text={did[u.username]!} />
             {:else if admin && QUICK[k]}<button class="b" disabled={!!doing} onclick={() => quick(u, k)}>{doing === u.username ? "…" : QUICK[k]}</button>

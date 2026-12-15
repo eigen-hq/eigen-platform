@@ -7,40 +7,40 @@ icon: apps
 page: /changes
 ---
 
-Your colleagues ask for software where they work: in a tool of the company that offers it, or through their own AI assistant (Guide: Connect your own assistant). Each request comes to you as one question, on Overview and on top of Changes, `https://console.{{domain}}/changes`. People who ask for the same are one request.
+Your colleagues ask for software where they work: in a tool of the company that offers it, or through their own AI assistant (Guide: Connect your own assistant). Each request comes to you as one question, on Overview, on top of Changes, `https://console.{{domain}}/changes`, and on top of Team. People who ask for the same are one request.
 
 Before you start: only admins decide requests.
 
 ## Say yes
 
-1. Open Changes. Under **Waits for you**, a request shows who asks, what for, and what a yes would do, such as "Install Vikunja?".
-2. Press **See details**. Look at what does this already, what the app gets, whether the cell has the room, and **Who gets in**. Only those who asked get in unless they asked for more; tick what you want.
-3. Press the first button: **Install it**, **Let them in**, **Share it** or **Set it up**.
+1. Open Team. Under **Waits for you**, a request shows who asks, what for, and what a yes would do, such as "Install Vikunja?". Beside the app stand the ways in: tap the ones you want.
+2. For the whole picture press **Details** (on Changes: **Look**): who asks in their own words, what does this already, what the app gets, whether the cell has the room, and **Who gets in**. Only those who asked get in unless they asked for more.
+3. Press the yes: **Install it**, **Let them in**, **Share it** or **Set it up**.
 
 Result: the platform installs or opens the app and lets them in. You are not asked again, unless the app turns out to want more than the request showed. They see each step where they asked, and the address once it is ready.
 
 ## Ask back, or say no
 
-- **Ask back**: write your question. The request waits until they answer, and you can still decide it.
-- **Decline**: write why. They read it as you wrote it.
+- **Ask back**, beside the person in the request's details: write your question. The request waits until they answer, and you can still decide it.
+- **Decline** (on Team: **No**): write why. They read it as you wrote it.
 - **Point them to it**: shows when they can open an app that does this already. It writes the question for you.
 
 ## Give them something else
 
-Under **See details**:
+In the request's details:
 
-- **Let them into this instead** opens an app that runs already to them.
-- **What it would be** offers other apps of the catalog for the same job. Press one to see what it gets.
-- **From outside the catalog**: paste a link to a Git repository or an image, and press **Take this**. The platform reads it after your yes. If it wants more than its own data and the internet, the install waits for you under Changes.
+- **Open this instead** opens an app that runs already to them.
+- Under the app it would be, other apps of the catalog for the same job stand side by side. Press one to see what it gets.
+- From outside the catalog: paste a link to a Git repository or an image into the field under them, and press **Take this**. The platform reads it after your yes. If it wants more than its own data and the internet, the install waits for you under Changes.
 
 ## See what became of a request
 
-**Requests** on Changes lists what staff asked for, with the state of each. Open one for who asked, who decided and why, and the way to the app or the install.
+**Requests** on Changes and **Asked by colleagues** on Team list what staff asked for, with the state of each. Open one for its way from asked to ready, who decided and why, and the way to the app or the install.
 
 ## If it does not work
 
 - "The last try did not work out": the install failed, and the request came back to you with the reason. Open the app from Apps, or ask Ops what is wrong, then decide again.
-- "Nobody knows yet what would do this": they named something the catalog does not have. Press **Pick an app**, or ask back what they need it for.
+- "Nothing picked yet": they named something the catalog does not have. Press one of the apps under it, paste where it comes from, or ask back what they need it for.
 - "request ... changed since you looked at it: look at it again": someone else joined, or the plan moved on. Read it again and decide.
 - "There is no room": add a machine, or remove an app nobody needs (Guide: Add a machine).
 - It stays **Being set up**: the install waits for something only you know, such as a key, or for your approval because it wants more. **See each step** on the request leads there.

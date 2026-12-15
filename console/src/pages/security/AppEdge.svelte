@@ -207,7 +207,7 @@
 <span class="cap2 apc">AI models</span>
 <div class="blk two">
   {#each uses as { p, u } (p.name + u.name)}
-    <Row icon="spark" title={providerTitle(p)} note="{providerPlace(p)} · {tokens(u.input)} in, {tokens(u.output)} out this month · {p.inside ? 'free' : money(u.cost, b.models.currency)}" />
+    <Row icon="spark" title={providerTitle(p)} note="{u.data} · {providerPlace(p)} · {tokens(u.input)} in, {tokens(u.output)} out this month · {p.inside ? 'free' : money(u.cost, b.models.currency)}" />
   {:else}
     <Row icon="spark" title={a.models.length ? "No model used this month" : "Asks no AI model"} note={a.models.length ? "what goes is counted once it does" : "nothing leaves for a provider"} />
   {/each}

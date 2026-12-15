@@ -4,6 +4,7 @@
   // API computed them, and the other actions in those windows, each of
   // which opens its own impact. No verdict: a figure that moved after an
   // action is not proof the action moved it.
+  import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { said, who } from "../../lib/audit";
@@ -16,6 +17,8 @@
   type Figures = components["schemas"]["ImpactFigures"];
 
   let { id, target, onpick }: { id: string; target: string; onpick: (id: string) => void } = $props();
+  // The action the sheet is about; another one picked below names itself.
+  const first = untrack(() => id);
 
   let got = $state<{ id: string; impact?: Impact; failed?: unknown } | null>(null);
   // Read again every minute while its windows after still fill.
@@ -57,15 +60,15 @@
   const week = $derived(mine?.windows[mine.windows.length - 1]);
 
   // Before to after as people compare: availability in points, the rest relative.
-  function moved(key: keyof Figures, before?: number, after?: number): { text: string; up: boolean } | null {
-    if (before === undefined || after === undefined) return null;
+  function moved(key: keyof Figures, before?: number, after?: number): string {
+    if (before === undefined || after === undefined) return "";
     if (key === "available") {
       const d = (after - before) * 100;
-      return Math.abs(d) < 0.05 ? { text: "same", up: false } : { text: `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} pt`, up: d < 0 };
+      return Math.abs(d) < 0.05 ? "" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} pt`;
     }
-    if (before === 0) return after === 0 ? { text: "same", up: false } : { text: "new", up: true };
+    if (before === 0) return after === 0 ? "" : "new";
     const p = ((after - before) / before) * 100;
-    return Math.abs(p) < 0.5 ? { text: "same", up: false } : { text: `${p > 0 ? "+" : "−"}${Math.abs(p).toFixed(0)} %`, up: p > 0 };
+    return Math.abs(p) < 0.5 ? "" : `${p > 0 ? "+" : "−"}${Math.abs(p).toFixed(0)} %`;
   }
   const lasting = (s: number) => (s >= 86400 ? `${Math.round(s / 86400)} d` : s >= 3600 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 60)} min`);
   function offset(iso: string): string {
@@ -75,7 +78,7 @@
   }
 </script>
 
-<span class="cap2 apc">Before and after</span>
+<span class="cap2 apc">{action && action.id !== first ? `${said(action.action)} by ${who(action)}: before and after` : "Before and after"}</span>
 {#if got?.failed}
   <Failure error={got.failed} doing="reading what the action did" onretry={() => tries++} />
 {:else if got?.impact && !mine}
@@ -93,7 +96,7 @@
           {@const b = w.before[r.key]}
           {@const a = w.after[r.key]}
           {@const m = moved(r.key, b, a)}
-          <span role="cell"><b>{a === undefined ? "not yet" : r.format(a)}</b><small>from {b === undefined ? "–" : r.format(b)}{#if m && m.text !== "same"}<em class:up={m.up}>{m.text}</em>{/if}</small></span>
+          <span role="cell"><b>{a === undefined ? "not yet" : r.format(a)}</b><small>from {b === undefined ? "–" : r.format(b)}{#if m}<em>{m}</em>{/if}</small></span>
         {/each}
       </div>
     {/each}
@@ -166,10 +169,7 @@
     margin-left: 6px;
     font-style: normal;
     font-weight: 600;
-    color: var(--ok);
-  }
-  em.up {
-    color: var(--warn);
+    color: var(--ink);
   }
   button.prow {
     width: 100%;

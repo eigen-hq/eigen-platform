@@ -73,7 +73,7 @@
   <div class="prow">
     <span class="fa">{initials(nameFor(first?.username ?? "?"))}</span>
     <span class="nm">{who(r)}<small>{question(r)}{first?.what ? ` “${first.what}”` : ""}</small></span>
-    <span class="tr"><button class="lk" onclick={() => onlook(r)}>{ready(r) ? "Details" : "Pick what does it"} ›</button></span>
+    <span class="tr"><button class="lk" onclick={() => onlook(r)}>{ready(r) ? "Details" : r.plan?.reading ? "Still reading it" : r.plan ? "Pick who gets in" : "Pick what does it"} ›</button></span>
   </div>
   {#if said[r.id]}
     <p class="pline done" role="status"><Icon name="check" size={14} />{said[r.id]}</p>

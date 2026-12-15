@@ -220,7 +220,7 @@
   </div>
 
   <div class="dgrid">
-    <AskBand title="Should someone be allowed more?" sub="Tell me who needs what. I plan the groups and the apps they open, and you approve once." placeholder="Who needs what?" about="Access" suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), "Someone needs another app", ...(d.agents ? ["What may the agents do alone?"] : [])]} />
+    <AskBand title="Should someone be allowed more?" sub="Tell me who needs what. I show you what changes before it counts." placeholder="Who needs what?" about="Access" suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), "Someone needs another app", ...(d.agents ? ["What may the agents do alone?"] : [])]} />
 
     {#if d.agents}
       <Section icon="todo" title="What agents do alone" statement={alone === 1 ? "One thing they do alone" : `${alone} things they do alone`} caption={admin ? "Move a task to the other lane when agents should do more or less on their own." : "What the agents do on their own, and where they ask."} wide>
