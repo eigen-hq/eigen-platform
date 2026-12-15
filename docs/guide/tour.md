@@ -22,7 +22,7 @@ The console is where you run the cell: `https://console.{{domain}}`. Its places 
 ## In the corner
 
 - **Settings**, at the bottom of the bar: how the agents talk to you, when they leave you alone, what they remember and promised you, and how the console looks (Guide: Tell the agents how you like it).
-- **Search** at the top, also with Ctrl K or Cmd K, finds a place or an app by name, and this guide's pages.
+- **Search** at the top, also with Ctrl K or Cmd K, finds a place or an app by name, and the guide.
 - Your initials open the account menu: **Agents** (admins), **Guide**, **Your assistant**, **Your own apps**, **Audit log**, **Outside agents**, **Outside tools**, the switch to **Light** or **Dark**, **Appearance**, and **Sign out**.
 - **Plan and bills**, in the same menu, is there only when a company hosts your cell for you. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.
 
