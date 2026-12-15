@@ -113,13 +113,12 @@
     if (s && !draft.secrets.some((x) => x.name === s.name)) draft.secrets.push({ name: s.name, description: "" });
   }
   // A section's content in a few words: what the row shows closed.
-  const list = (xs: string[], none: string) => (xs.length ? (xs.length > 3 ? `${xs.slice(0, 3).join(", ")} and ${xs.length - 3} more` : xs.join(", ")) : none);
-  const waysSummary = $derived(
-    [port ? `port ${port}` : d.detected?.port ? `port ${d.detected.port}` : "", draft.ports.length ? `${draft.ports.length} more ${draft.ports.length === 1 ? "port" : "ports"}` : "", draft.hosts.length ? `${draft.hosts.length} more ${draft.hosts.length === 1 ? "name" : "names"}` : ""].filter(Boolean).join(", ") || "a web address",
-  );
-  const storageSummary = $derived(list(draft.storage.map((x) => `${x.path || "a folder"} ${x.size || "?"} GiB`), "nothing: it starts fresh after a restart"));
-  const settingsSummary = $derived(list(draft.settings.map((x) => x.name).filter(Boolean), "none"));
-  const secretsSummary = $derived(list(draft.secrets.map((x) => x.name).filter(Boolean), "none"));
+  const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+  const extra = $derived(draft.ports.length + draft.hosts.length);
+  const waysSummary = $derived(extra ? `its web address, ${many(extra, "more way in", "more ways in")}` : "its web address");
+  const storageSummary = $derived(draft.storage.length ? `${many(draft.storage.length, "folder", "folders")}, ${draft.storage.reduce((n, x) => n + (Number(x.size) || 0), 0)} GiB, kept across restarts` : "nothing: it starts fresh after a restart");
+  const settingsSummary = $derived(draft.settings.length ? "Values it starts with; each can change later" : "none");
+  const secretsSummary = $derived(draft.secrets.length ? `${many(draft.secrets.length, "value", "values")} you enter once it runs` : "none");
   const blockMark = (k: string) => (k === "database" ? mark([draft.engine === "postgres" ? "postgresql" : draft.engine]) : k === "cache" ? mark(["redis"]) : k === "turn" ? mark(["webrtc"]) : undefined);
   // Each block in a person's words; the variables sit behind Change.
   const SAYS: Record<string, string> = {
@@ -585,6 +584,18 @@
     }
     .ed:has(> :nth-child(3):last-child) {
       grid-template-columns: minmax(0, 1fr) 28px;
+    }
+  }
+  /* A switch or a chevron stays on its row when the section is narrow. */
+  @container sec (max-width: 400px) {
+    .br,
+    .xr {
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+    }
+    .br .tr,
+    .xr .tr {
+      grid-column: auto;
+      justify-self: end;
     }
   }
 </style>

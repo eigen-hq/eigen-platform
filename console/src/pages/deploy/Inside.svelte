@@ -104,7 +104,7 @@
   const keyFiles = $derived.by(() => {
     const all = [...used.entries()];
     const one = (k: string) => all.filter(([, x]) => x === k).map(([p]) => p);
-    return [...one("manifest"), ...one("compose"), ...one("env")].slice(0, 3);
+    return [...one("manifest").slice(0, 1), ...one("compose").slice(0, 1), ...one("env").slice(0, 1)];
   });
   const READ: Record<string, string> = { manifest: "Its App manifest", compose: "How its services run together", env: "Its example settings" };
 
@@ -190,7 +190,7 @@
     {#if vars.length}
       <button class="prow sr fr" onclick={() => (open = "settings")}>
         <span class="mt neu"><Icon name="sliders" /></span>
-        <span class="nm">{plural(vars.length, "setting")}<small>{groups.map((x) => `${x.vars.length} ${x.title.toLowerCase()}`).join(", ")}</small></span>
+        <span class="nm">{plural(vars.length, "setting")}<small>{groups.map((x) => `${x.vars.length} ${x.key === "set" ? "plain" : x.title.toLowerCase()}`).join(", ")}</small></span>
         <span class="tr"><span class="bar" aria-hidden="true">{#each groups as x (x.key)}<i class="s-{x.key}" style:flex-grow={x.vars.length}></i>{/each}</span></span>
       </button>
     {/if}

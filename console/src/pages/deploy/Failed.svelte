@@ -101,7 +101,7 @@
   </div>
   {#if notes}
     <form class="own" onsubmit={(e) => (e.preventDefault(), note.trim() && onagain(note.trim()))}>
-      <textarea bind:value={note} rows="2" maxlength="2000" aria-label="What to change" placeholder="Tell me what to change, for example: build it with Node 22, or leave its own mail server out."></textarea>
+      <textarea bind:value={note} rows="3" maxlength="2000" aria-label="What to change" placeholder="Tell me what to change, for example: build it with Node 22, or leave its own mail server out."></textarea>
       <button class="b p" type="submit" disabled={busy || !note.trim()}>Try again with this</button>
     </form>
   {/if}

@@ -320,7 +320,7 @@
       case "Reading":
         return { title: `${title} is on its way.`, sub: "I fetch what you gave and read it. Nothing runs yet.", acting: true };
       case "Understood":
-        return d.start ? { title: `I am starting ${title}.`, sub: "In a moment I prepare it to run.", acting: true } : { title: `${title} is read.`, sub: "Name it and say who it is for, then I prepare it.", dot: "bad" };
+        return d.start ? { title: `I am starting ${title}.`, sub: "In a moment I prepare it to run.", acting: true } : { title: `I have read ${title}.`, sub: "Name it and say who it is for, then I prepare it.", dot: "bad" };
       case "Build":
         return { title: d.task ? `I am preparing ${title}.` : `The cell builds ${title}.`, sub: "I write how it runs and build it. You see what it gets before anything is installed.", acting: true };
       case "WaitingForYou":
