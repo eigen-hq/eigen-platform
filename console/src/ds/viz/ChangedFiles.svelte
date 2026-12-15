@@ -115,4 +115,12 @@
   .chev.on {
     rotate: 180deg;
   }
+  /* The file's action stays on the right at every width, as in the design. */
+  li > .prow {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+  }
+  li > .prow > .tr {
+    grid-column: auto;
+    justify-self: end;
+  }
 </style>
