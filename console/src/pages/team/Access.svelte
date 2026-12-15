@@ -186,7 +186,15 @@
     : { title: "Everyone may use every app.", sub: "There is no group yet. Make one to open an app to some people only." },
   );
   const last = $derived(d?.actions?.find((a) => a.action !== "warnAdmins" && (a.targets.some((t) => t.startsWith("group/")) || ["setAccess", "setLoginPolicy", "createSSOClient", "updateSSOClient", "removeSSOClient", "updateAgent", "takeAgentRight"].includes(a.action))));
-  const lastText = $derived(last ? `Last here: ${who(last)}, ${said(last.action).toLowerCase()} ${last.targets.map((t) => t.replace(/^[a-z]+\//, "")).join(", ")}, ${ago(last.startedAt)}` : "");
+  // Names people know: a person's name, a role's word, an app's title.
+  const targetName = (t: string) => {
+    const [k, n = ""] = t.split(/\/(.*)/s);
+    if (k === "user") return d?.users.find((u) => u.username === n)?.name || n;
+    if (k === "app") return d?.apps.find((a) => a.name === n)?.title || n;
+    const role = ROLES.find((r) => r.group === n);
+    return role ? `the ${role.label.toLowerCase()}s` : n;
+  };
+  const lastText = $derived(last ? `Last here: ${said(last.action).toLowerCase().replace(/^./, (x) => x.toUpperCase())}${last.targets.length ? ` for ${last.targets.map(targetName).join(", ")}` : ""}, by ${who(last)}, ${ago(last.startedAt)}` : "");
 </script>
 
 {#if failed && !d}
@@ -212,15 +220,15 @@
         <RightsGrid apps={apps.map((a) => ({ name: a.name, title: a.title || a.name, mark: mark(logoKeys(a)) }))} {rows} onrow={(k) => (sheet = { group: k })} oncell={(row, app) => (sheet = { app, start: admin ? row : undefined })} />
         <p class="legend"><span><i class="yes"></i>opens it</span><span><i class="via"></i>through its department</span><span><i class="all"></i>open to everyone</span>{#if admin}<span>Tap a dot to change who may open that app.</span>{/if}</p>
       {:else if !apps.length}
-        <p class="empty">No company app yet. Once one runs, this shows who may open it.</p>
+        <p class="none">No company app yet. Once one runs, this shows who may open it.</p>
       {:else}
-        <p class="empty">No group yet: every app opens to everyone with an account.{#if admin} <button class="lk" onclick={() => (sheet = { newGroup: true })}>Make the first group</button>{/if}</p>
+        <p class="none">No group yet: every app opens to everyone with an account.{#if admin} <button class="lk" onclick={() => (sheet = { newGroup: true })}>Make the first group</button>{/if}</p>
       {/if}
     </section>
   </div>
 
   <div class="dgrid">
-    <AskBand title="Should someone be allowed more?" sub="Tell me who needs what. I plan the groups and the apps they open, and you approve once." placeholder="Who needs what?" about="Access" suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), "Someone needs another app", ...(d.agents ? ["What may the agents do alone?"] : [])]} />
+    <AskBand title="Should someone be allowed more?" sub="Tell me who needs what. I show you what changes before it counts." placeholder="Who needs what?" about="Access" suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), "Someone needs another app", ...(d.agents ? ["What may the agents do alone?"] : [])]} />
 
     {#if d.agents}
       <Section icon="todo" title="What agents do alone" statement={alone === 1 ? "One thing they do alone" : `${alone} things they do alone`} caption={admin ? "Move a task to the other lane when agents should do more or less on their own." : "What the agents do on their own, and where they ask."} wide>
@@ -313,7 +321,7 @@
   .rtab {
     padding: var(--s3) var(--s5);
   }
-  .empty {
+  .none {
     margin: var(--s3) 0;
     font-size: var(--t-sm);
     color: var(--mute);

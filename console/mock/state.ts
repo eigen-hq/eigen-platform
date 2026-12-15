@@ -35,10 +35,11 @@ function repairing(c: Cell): string {
 export function shaped(c: Cell, s: MockState): Cell {
   const fix = s === "repair" ? repairing(c) : "";
   const now = new Date().toISOString();
+  // calm: every app also takes its new version by itself, so no update waits for an admin.
   const apps = c.apps.map((a): S["App"] =>
     a.name === fix
       ? { ...a, cutOff: false, phase: "NeedsAttention", conditions: [{ type: "Ready", status: "False", reason: "Unhealthy", message: "It does not answer its health check since a restart." }] }
-      : ok(a),
+      : s === "calm" ? { ...ok(a), spec: { ...a.spec, autoUpdate: true } } : ok(a),
   );
   // Ended tasks stay, with no to-do open; in repair one agent works on the app.
   let tasks = c.tasks.filter((t) => !open(t.phase)).map((t) => ({ ...t, todos: t.todos.filter((d) => d.state !== "open"), rights: t.rights.filter((r) => r.state !== "open") }));
@@ -56,7 +57,8 @@ export function shaped(c: Cell, s: MockState): Cell {
     ...c,
     apps,
     tasks,
-    changes: c.changes.filter((x) => !open(x.phase) || x.name === first),
+    // calm: no update went back either.
+    changes: c.changes.filter((x) => (!open(x.phase) || x.name === first) && !(s === "calm" && (x.phase === "RolledBack" || x.phase === "Failed"))),
     requests: c.requests.filter((r) => !r.waits || r.id === asked),
     nodes: c.nodes.map((n) => ({ ...n, ready: true, planned: undefined })),
     deploys: c.deploys.filter((d) => d.stage === "Ready" || d.stage === "Cancelled"),
@@ -72,6 +74,11 @@ export function shaped(c: Cell, s: MockState): Cell {
 /** What answers add beyond the cell's data, as each state reads it: an
  * app's own changes fit (adapted.ts keeps them), the machines have room. */
 export function after<T>(path: string, out: T): T {
+  // In and out: no new outside place waits, and support staff left again.
+  if (path === "/v0/boundary") {
+    const b = out as S["Boundary"];
+    return { ...b, apps: b.apps.map((a) => ({ ...a, hosts: a.hosts.map((h) => ({ ...h, new: false })) })), exits: b.exits.filter((e) => e.kind !== "support") } as T;
+  }
   if (path === "/v0/capacity") return { ...out, enough: true, summary: "There is room for every app, also if a machine fails.", add: undefined, spare: undefined, reasons: [] } as T;
   // One outage this week, as in the design: every app's history has the same dip, so only nextcloud keeps it.
   const used = /^\/v0\/apps\/([^/]+)\/usage$/.exec(path);

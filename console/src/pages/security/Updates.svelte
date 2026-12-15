@@ -319,7 +319,7 @@
       </Section>
     {/if}
 
-    {#if latest}<Last text="Latest here: {title(latest.app)} {ended(latest)}, {ago(whenOf(latest))}" label="the apps" />{/if}
+    {#if latest}<Last text="Last here: {title(latest.app)} {ended(latest)}, {ago(whenOf(latest))}" label="the apps" />{/if}
   </div>
 {/if}
 

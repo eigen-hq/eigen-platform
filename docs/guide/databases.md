@@ -37,9 +37,9 @@ Note: a client that connects from the internet makes the database reachable by a
 
 Several apps can share one database, such as a shop and its reporting tool.
 
-1. Open In and out, `https://console.{{domain}}/in-and-out`, press **Laptops, servers and tools**, and under **Databases of the cell** press **New database**.
-2. Pick the **Engine**. PostgreSQL is the default; take MariaDB or MySQL only for an app made for them.
-3. Enter the **Name** and the **Size**, and press **Add database**.
+1. Open In and out, `https://console.{{domain}}/in-and-out`, press **Laptops, servers and tools**, and under **The cell's own databases** press **New database**.
+2. Tap the engine. PostgreSQL is the default; take MariaDB or MySQL only for an app made for them.
+3. Tap the size, enter the name and press **Add it**.
 4. Name it in the app's manifest: `needs.sharedDatabase: <name>`.
 
 Result: it shows under Apps and in the list, and says "Runs" once it is ready.
@@ -58,7 +58,7 @@ Result: it shows under Apps and in the list, and says "Runs" once it is ready.
 
 ## Details
 
-- **Services from outside**, under **Laptops, servers and tools** on In and out, lists all that a laptop, another server or a BI tool may use (sign-in, models, mail, databases), each Closed or Open with how many clients.
+- **Laptops, servers and tools** on In and out lists all that a laptop, another server or a BI tool may use (sign-in, models, mail, databases), each closed or open with how many clients, and the tools that have a login to a database; a login is given under Databases.
 - A client name has lowercase letters, digits and dashes, starts with a letter, and has at most 30 characters (24 for MySQL). Its login is `outside_<name>`. It reads everything in the app's database and, with write, adds, changes and deletes rows; it never changes tables, and there are no rights per table.
 - The tabs: Power BI and Excel (server as address and port, such as `cell.mesh.internal:3306`; for MariaDB pick the MySQL source); DBeaver and Metabase, a JDBC URL (`jdbc:postgresql://...?sslmode=require`, `jdbc:mariadb://...?sslMode=trust`, `jdbc:mysql://...?sslMode=REQUIRED`); a link for code (`postgresql://<user>:<password>@<address>:<port>/<database>?sslmode=require`, `mysql://...?ssl-mode=REQUIRED`); the command line (`psql`, `mariadb ... --ssl`, `mysql ... --ssl-mode=REQUIRED`).
 - Connections are encrypted (TLS) only. Tools must not check the certificate: each database has its own, not signed by the cell's certificate authority.

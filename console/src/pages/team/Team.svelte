@@ -4,13 +4,13 @@
   // and someone new or someone leaving is one sentence to the agent or one
   // click. Every face opens that person. For admins and auditors; an
   // auditor reads it all and changes nothing.
-  import { api } from "../../lib/api/client";
+  import { api, must } from "../../lib/api/client";
   import { said, who } from "../../lib/audit";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
-  import { names, open as undecided, standing, type Request } from "../../lib/request";
-  import { AGENTS, appsOf, chart, initials, isRoleGroup, marks, nameOf, peopleOf, reach, ROLES, type App, type User } from "../../lib/team";
+  import { names, standing, type Request } from "../../lib/request";
+  import { AGENTS, appsOf, chart, firstName, initials, isRoleGroup, marks, nameOf, peopleOf, reach, ROLES, type App, type Mark, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -24,26 +24,30 @@
   import Head from "../../ds/page/Head.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
+  import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import OrgChart, { type OrgBox, type OrgMember } from "../../ds/viz/OrgChart.svelte";
   import WhoSees from "../../ds/viz/WhoSees.svelte";
-  import RequestPeople from "../../views/RequestPeople.svelte";
-  import RequestSlip from "../../views/RequestSlip.svelte";
   import type { PageProps } from "../page";
   import Asks from "./Asks.svelte";
   import Company from "./Company.svelte";
   import { lostWords, readTeam, type TeamData } from "./data";
   import Invite from "./Invite.svelte";
   import Person from "./Person.svelte";
+  import RequestView from "./Request.svelte";
+  import Secret from "./Secret.svelte";
 
   let { admin, me, open, onnavigate }: PageProps = $props();
 
   let d = $state<TeamData | null>(null);
   let failed = $state<unknown>(null);
   let lost = $state<string[]>([]);
+  // Counts the reloads: an open request reads itself anew with each.
+  let loads = $state(0);
   async function load() {
+    loads++;
     try {
       const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "settings", "boxes"]);
       d = r.d;
@@ -156,7 +160,40 @@
 
   // The latest thing done to people or groups, from the record.
   const last = $derived(d?.actions?.find((a) => a.action !== "warnAdmins" && a.targets.some((t) => t.startsWith("user/") || t.startsWith("group/"))));
-  const lastText = $derived(last ? `Last here: ${who(last)}, ${said(last.action).toLowerCase()} ${last.targets.map((t) => t.replace(/^[a-z]+\//, "")).join(", ")}, ${ago(last.startedAt)}` : "");
+  const targetName = (t: string) => {
+    const [k, n = ""] = t.split(/\/(.*)/s);
+    if (k === "user") return nameFor(n);
+    const role = ROLES.find((r) => r.group === n);
+    return role ? `the ${role.label.toLowerCase()}s` : n;
+  };
+  const lastText = $derived(last ? `Last here: ${said(last.action).toLowerCase().replace(/^./, (x) => x.toUpperCase())} for ${last.targets.map(targetName).join(", ")}, by ${who(last)}, ${ago(last.startedAt)}` : "");
+
+  // One click on what stands out: unlock, restore, lock, a new link.
+  let did = $state<Record<string, string>>({});
+  let doing = $state("");
+  let slipped = $state<{ who: string; error: unknown; again: () => void } | null>(null);
+  let handed = $state<{ who: string; label: string; value: string; note: string } | null>(null);
+  const QUICK: Partial<Record<Mark["kind"], string>> = { removed: "Restore", locked: "Unlock", away: "Lock", new: "Send again" };
+  async function quick(u: User, kind: Mark["kind"]) {
+    const path = { params: { path: { name: u.username } } };
+    doing = u.username;
+    slipped = null;
+    try {
+      // Lock and unlock show their opposite in place once the row reads anew.
+      if (kind === "removed" || kind === "locked") must(await api.POST("/v0/users/{name}/unlock", path));
+      else if (kind === "away") must(await api.POST("/v0/users/{name}/lock", path));
+      else if (kind === "new") {
+        const inv = must(await api.POST("/v0/users/{name}/invite", path));
+        if (!inv.mailed && inv.password) handed = { who: u.username, label: `One-time password for ${firstName(u)}`, value: inv.password, note: `Hand it over yourself, with the address ${inv.link}. It works once, and only ${firstName(u)} should get it.` };
+        did[u.username] = inv.mailed ? "link sent" : "hand it over";
+      }
+      await load();
+    } catch (e) {
+      slipped = { who: u.username, error: e, again: () => quick(u, kind) };
+    } finally {
+      doing = "";
+    }
+  }
 
   // Quick help in the list of what stands out; the rest opens the person.
   const appsMap = $derived(new Map((d?.apps ?? []).map((a) => [a.name, a])));
@@ -175,7 +212,7 @@
 
   {#if waiting.length}
     <Need>
-      <Asks requests={allAsks ? waiting : waiting.slice(0, 2)} onlook={(r) => (sheet = { request: r })} onchanged={load} />
+      <Asks requests={allAsks ? waiting : waiting.slice(0, 2)} apps={d.apps} {nameFor} onlook={(r) => (sheet = { request: r })} onchanged={load} />
       {#if waiting.length > 2}<p class="more"><button class="lk" onclick={() => (allAsks = !allAsks)}>{allAsks ? "Show fewer" : `${plural(waiting.length - 2, "more waits", "more wait")} for you`}</button></p>{/if}
     </Need>
   {/if}
@@ -221,18 +258,23 @@
   {/if}
 
   <div class="dgrid">
-    <AskBand title="Is someone joining or leaving?" sub="Tell me who starts, moves or cannot get in. I prepare the invite, the groups and their apps, and you approve once." placeholder="What is happening?" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Someone cannot sign in"]} />
+    <AskBand title="Is someone joining or leaving?" sub="Tell me who starts, leaves or cannot get in. I invite, lock and tidy up." placeholder="What is happening?" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Someone cannot sign in"]} />
 
-    <Section icon="sec" title="Stands out" statement={out.length ? `${out.length === 1 ? "One thing stands" : `${out.length} things stand`} out` : "Nothing stands out"} caption={out.length ? "Open a person to help: a new link, unlock, lock or remove." : "Everyone signed in lately and has a second factor."}>
+    <Section icon="sec" title="Stands out" statement={out.length ? `${["One thing stands", "Two things stand", "Three things stand"][out.length - 1] ?? `${out.length} things stand`} out` : "Nothing stands out"} caption={out.length ? "You decide, I do the rest: links, unlocking, locking, tidying up." : "Everyone signed in lately and has a second factor."}>
       {#each out as { u, m } (u.username)}
+        {@const k = m[0]!.kind}
         <div class="prow" class:off={!u.active}>
           <span class="fa">{initials(nameOf(u))}</span>
-          <button type="button" class="nm" onclick={() => pick(u.username)}>{nameOf(u)}<small>{groupsLine(u)} · {m.map((x) => x.text).join(", ")}</small></button>
+          <button type="button" class="nm" onclick={() => pick(u.username)}>{nameOf(u)}<small>{groupsLine(u)} · {m.map((x) => x.short).join(", ")}</small></button>
           <span class="tr">
-            {#if admin && m[0]!.kind === "factor" && !d.policy?.secondFactorRequired}<a class="lk" href="/access">Require it ›</a>
-            {:else}<button class="lk" onclick={() => pick(u.username)}>{admin && (m[0]!.kind === "locked" || m[0]!.kind === "removed") ? (m[0]!.kind === "locked" ? "Unlock ›" : "Restore ›") : admin && m[0]!.kind === "new" ? "Send again ›" : "Open ›"}</button>{/if}
+            {#if did[u.username]}<Ok text={did[u.username]!} />
+            {:else if admin && QUICK[k]}<button class="b" disabled={!!doing} onclick={() => quick(u, k)}>{doing === u.username ? "…" : QUICK[k]}</button>
+            {:else if admin && k === "factor" && !d.policy?.secondFactorRequired}<a class="b" href="/access">Require it</a>
+            {:else}<button class="b" onclick={() => pick(u.username)}>Open</button>{/if}
           </span>
         </div>
+        {#if slipped?.who === u.username}<Failure error={slipped.error} onretry={slipped.again} />{/if}
+        {#if handed?.who === u.username}<Secret label={handed.label} value={handed.value} note={handed.note} />{/if}
       {/each}
     </Section>
 
@@ -266,13 +308,15 @@
   {#if "person" in s}
     {@const u = d.users.find((x) => x.username === s.person)}
     {#if u}
-      <Sheet title={nameOf(u)} icon="user" wide onclose={() => (sheet = null)}>
+      <Sheet title={nameOf(u)} icon="user" mid onclose={() => (sheet = null)}>
+        {#snippet lead()}<span class="fa">{initials(nameOf(u))}</span>{/snippet}
         <Person {u} {d} {admin} me={me.username} onchanged={load} {onnavigate} />
       </Sheet>
     {/if}
   {:else if "agent" in s}
     {@const a = agentOf(s.agent)}
-    <Sheet title="Agent {s.agent}" icon="robot" onclose={() => (sheet = null)}>
+    <Sheet title="Agent {s.agent}" icon="robot" mid onclose={() => (sheet = null)}>
+      {#snippet lead()}<Mascot mood="neutral" size={32} ring />{/snippet}
       {#if a}
         <div class="blk">
           <Row icon="tools" title="Takes" note={a.kinds.length ? `${a.kinds.join(", ")} tasks` : "no kind of task"} />
@@ -294,15 +338,10 @@
       <Invite {d} onchanged={load} />
     </Sheet>
   {:else}
-    {@const r = d.requests?.find((x) => x.id === s.request.id) ?? s.request}
+    {@const r = s.request}
     <Sheet title={r.title} icon="chat" wide onclose={() => (sheet = null)}>
-      {#if undecided(r) && admin}
-        {#key r.id}<RequestSlip request={r} apps={appsMap} opened ondecided={load} />{/key}
-      {:else}
-        <p class="says">{standing(r).label}{r.decision ? `: ${r.decision.by} said ${r.decision.outcome} ${ago(r.decision.at)}${r.decision.why ? `, ${r.decision.why}` : ""}` : ""}.</p>
-        {#if r.app?.url && r.state === "ready"}<p class="says"><a class="lk" href={r.app.url} target="_blank" rel="noreferrer">Open {r.app.title || r.app.name} ›</a></p>{/if}
-        <RequestPeople request={r} />
-      {/if}
+      {#snippet lead()}<span class="fa">{initials(nameFor(r.people[0]?.username ?? "?"))}</span>{/snippet}
+      {#key r.id}<RequestView id={r.id} apps={appsMap} seen={loads} {admin} {nameFor} onchange={load} />{/key}
     </Sheet>
   {/if}
 {/if}

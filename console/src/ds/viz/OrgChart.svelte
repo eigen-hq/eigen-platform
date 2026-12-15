@@ -92,8 +92,8 @@
     text-align: center;
     padding: 12px 20px;
     border-radius: var(--r-md);
-    background: var(--ink);
-    color: var(--bg-page);
+    background: var(--surface);
+    color: var(--ink);
     min-width: 200px;
   }
   .og-root b {
@@ -103,7 +103,7 @@
   }
   .og-root small {
     font-size: var(--t-cap);
-    color: color-mix(in oklch, var(--bg-page) 66%, transparent);
+    color: var(--mute);
   }
   .og-scroll {
     overflow-x: auto;

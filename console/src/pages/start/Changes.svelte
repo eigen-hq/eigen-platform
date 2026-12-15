@@ -26,7 +26,7 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import WeekClock from "../../ds/viz/WeekClock.svelte";
-  import RequestPage from "../../views/RequestPage.svelte";
+  import RequestPage from "../team/Request.svelte";
   import Slip from "../../views/Slip.svelte";
   import type { PageProps } from "../page";
 

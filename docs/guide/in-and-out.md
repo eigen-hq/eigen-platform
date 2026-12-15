@@ -36,11 +36,11 @@ When an app looked up a place it never reached before, it waits for an admin und
 ## Who can see an app
 
 1. Under **Who opens your apps**, press the app. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
-2. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A full dot is a person who signed in within 30 days.
-3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand there in amber.
-4. To narrow it, press **Change who can open it**, tick the groups and press **Propose**. It waits for an approval under Changes, like any change of an app.
+2. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A greyed name has not signed in within 30 days.
+3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand below it; press **Show** to list them.
+4. To narrow it, press **Change** beside **Who can open it**, tap the groups and press **Propose**. It waits for an approval under Changes, like any change of an app.
 5. Below the people stand the other apps that read and write in it as the person signed in to them, and for whom. They are taken away on that app's page (Guide: Let one app use another app's data).
-6. To change from where it opens, press **Change from where it opens** under **How it is reached**: anyone, only people signed in to the cell, or only from your company's network (Guide: Choose who can open an app).
+6. To change from where it opens, press **Change** beside **How it is reached**: anyone, only people signed in to the cell, or only from your company's network, then **Propose** (Guide: Choose who can open an app).
 
 Result: once approved, people outside the groups get the cell's page instead of the app at their next sign-in (Guide: Choose who can open an app).
 
@@ -48,7 +48,7 @@ Result: once approved, people outside the groups get the cell's page instead of 
 
 1. Under **AI providers**, press a provider.
 2. Read what it got this month: tokens in and out, and the cost at your cell's prices. Below, each app, agent, person and key that used it, and what kind of data that is: for an app, what people put into it; for an agent, what it reads for its tasks.
-3. To move an app to another model, press the app and use **Move its models**: one of the cell's own models, so nothing leaves, or another provider. It waits for an approval.
+3. To move an app to another model, press the app and, under **AI models**, tap one of the cell's own models, so nothing leaves, or another provider, then **Propose the move**. It waits for an approval.
 
 Result: the app asks the new model once the change ran (Guide: Choose the AI models an app uses).
 
@@ -60,7 +60,7 @@ The cell never reads or keeps what was sent for this page: the kind of data come
 2. Press a place, or an app's name, to open the app. On a place:
    - **Expected**: it belongs to the app. It is no longer shown as new.
    - **Ask why**: the agent looks at the app and tells you why it goes there.
-   - **Cut its internet**, under the list: the app then reaches nothing on the internet, also not the places it needs. The page names them before you propose it.
+   - **Cut it**, beside **Reaches the internet**: the app then reaches nothing on the internet, also not the places it needs. The page names them before you press **Propose to cut it**.
 
 ## What else leaves, and who else gets in
 

@@ -1,17 +1,32 @@
 <script lang="ts">
-  // What colleagues ask for and only an admin decides (E-496, E-552): the
-  // question with the person's own words, who gets in, and the yes or the
-  // no right here. A no and a question need words the person reads; the
-  // whole picture (what else does the job, what the agent found) opens
-  // one click deeper.
+  // What colleagues ask for and only an admin decides (E-496, E-552), as the
+  // artifact's "waits for you" row: who asks and for what, the app, who
+  // gets in, and the yes right here. A no needs words the person reads; the
+  // whole picture (what else does the job, what the agent found) opens one
+  // click deeper.
   import { api, must } from "../../lib/api/client";
-  import { facts, names, question, yes, type Request } from "../../lib/request";
+  import type { components } from "../../lib/api/schema";
+  import { logoKeys, mark } from "../../lib/logos";
+  import { project, question, yes, type Request } from "../../lib/request";
+  import { initials } from "../../lib/team";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
-  import { initials } from "../../lib/team";
 
-  let { requests, onlook, onchanged }: { requests: Request[]; onlook: (r: Request) => void; onchanged: () => Promise<void> } = $props();
+  let {
+    requests,
+    apps,
+    nameFor,
+    onlook,
+    onchanged,
+  }: { requests: Request[]; apps: components["schemas"]["App"][]; nameFor: (username: string) => string; onlook: (r: Request) => void; onchanged: () => Promise<void> } = $props();
+  const who = (r: Request) => {
+    const n = [...new Set(r.people.map((p) => nameFor(p.username)))];
+    return n.length < 3 ? n.join(" and ") : `${n[0]} and ${n.length - 1} others`;
+  };
+  // The ways in as a switch while they fit one line, as the artifact draws it; else in words.
+  const short = (r: Request) => (r.plan?.access ?? []).reduce((n, a) => n + a.says.length + 4, 0) <= 52;
 
   // Per request: who gets in (the recommended ways until the admin picks), and a no's reason.
   let picks = $state<Record<string, string[]>>({});
@@ -23,9 +38,13 @@
   const picked = (r: Request) => picks[r.id] ?? r.plan?.access.filter((a) => a.recommended).map((a) => a.id) ?? [];
   const toggle = (r: Request, id: string) => {
     const now = picked(r);
-    picks[r.id] = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+    picks[r.id] = id === "everyone" ? ["everyone"] : now.includes(id) ? now.filter((x) => x !== id) : [...now.filter((x) => x !== "everyone"), id];
   };
   const ready = (r: Request) => !!r.plan && !r.plan.reading && (!r.plan.access.length || picked(r).length > 0);
+  const tile = (r: Request) => {
+    const a = r.plan?.app ? apps.find((x) => x.name === r.plan!.app) : undefined;
+    return mark(a ? logoKeys(a) : [r.plan?.app ?? project(r.product ?? r.title)]);
+  };
 
   async function decide(r: Request, outcome: "yes" | "no") {
     busy = r.id;
@@ -36,7 +55,7 @@
           ? { outcome, ...(r.revision ? { revision: r.revision } : {}), ...(r.plan?.access.length ? { access: picked(r) } : {}) }
           : { outcome, text: (saying[r.id] ?? "").trim() };
       must(await api.POST("/v0/requests/{id}/decision", { params: { path: { id: r.id } }, body }));
-      said[r.id] = outcome === "yes" ? `Done: ${names(r)} ${r.people.length > 1 ? "hear" : "hears"} it, and the platform sets it up now.` : `Declined. ${names(r)} ${r.people.length > 1 ? "read" : "reads"} your reason.`;
+      said[r.id] = outcome === "yes" ? `${who(r)} ${r.people.length > 1 ? "hear" : "hears"} it now, and I set it up.` : `Declined. ${who(r)} ${r.people.length > 1 ? "read" : "reads"} your reason.`;
       delete saying[r.id];
       await onchanged();
     } catch (e) {
@@ -50,49 +69,44 @@
 
 {#each requests as r (r.id)}
   {@const first = r.people[0]}
-  <div class="rq">
-    <div class="prow">
-      <span class="fa">{initials(first?.username ?? "?")}</span>
-      <span class="nm">{question(r)}<small>{names(r)}, {ago(first?.at)}{first?.what ? `: ${first.what}` : ""}</small></span>
-    </div>
-    {#if said[r.id]}
-      <p class="said" role="status"><Icon name="check" size={14} />{said[r.id]}</p>
-    {:else}
-      {#if facts(r, r.plan).length}
-        <p class="facts">{#each facts(r, r.plan) as f (f.text)}<span class:warn={f.warn}>{f.text}</span>{/each}</p>
-      {/if}
-      {#if r.plan && r.plan.access.length > 1}
-        <div class="pline ways" role="group" aria-label="Who gets in">
+  {@const same = r.same[0]}
+  <div class="prow">
+    <span class="fa">{initials(nameFor(first?.username ?? "?"))}</span>
+    <span class="nm">{who(r)}<small>{question(r)}{first?.what ? ` “${first.what}”` : ""}</small></span>
+    <span class="tr"><button class="lk" onclick={() => onlook(r)}>{ready(r) ? "Details" : r.plan?.reading ? "Still reading it" : r.plan ? "Pick who gets in" : "Pick what does it"} ›</button></span>
+  </div>
+  {#if said[r.id]}
+    <p class="pline done" role="status"><Icon name="check" size={14} />{said[r.id]}</p>
+  {:else if saying[r.id] !== undefined}
+    <form class="pline" onsubmit={(e) => (e.preventDefault(), decide(r, "no"))}>
+      <input bind:value={saying[r.id]} maxlength="1000" placeholder="Why not? {who(r)} will read it." aria-label="Why not" />
+      <button type="button" class="b" onclick={() => delete saying[r.id]}>Not now</button>
+      <button class="b p" disabled={busy === r.id || !saying[r.id]?.trim()}>Decline</button>
+    </form>
+  {:else}
+    <div class="pline">
+      {#if r.plan}<AppIcon title={r.plan.title} mark={tile(r)} size={26} />{/if}
+      {#if r.plan && r.plan.access.length > 1 && short(r)}
+        <span class="seg2" role="group" aria-label="Who gets in">
           {#each r.plan.access as a (a.id)}
             {@const on = picked(r).includes(a.id)}
-            <button type="button" class:on aria-pressed={on} onclick={() => toggle(r, a.id)}>{#if on}<Icon name="check" size={12} />{/if}{a.says}</button>
+            <button type="button" class:on aria-pressed={on} onclick={() => toggle(r, a.id)}>{a.says}</button>
           {/each}
-        </div>
+        </span>
+      {:else if r.plan?.access.length}
+        <span class="ways">{r.plan.access.filter((a) => picked(r).includes(a.id)).map((a) => a.says).join(", ") || "nobody picked yet"}</span>
       {/if}
-      {#if saying[r.id] !== undefined}
-        <form class="why" onsubmit={(e) => (e.preventDefault(), decide(r, "no"))}>
-          <input bind:value={saying[r.id]} maxlength="1000" placeholder="Why not? {names(r)} will read it." aria-label="Why not" />
-          <button class="b p sm" disabled={busy === r.id || !saying[r.id]?.trim()}>Decline</button>
-          <button type="button" class="b sm" onclick={() => delete saying[r.id]}>Not now</button>
-        </form>
-      {:else}
-        <div class="pact">
-          {#if ready(r)}<button class="b p" disabled={busy === r.id} onclick={() => decide(r, "yes")}>{yes(r.plan)}</button>{/if}
-          <button class="b" disabled={busy === r.id} onclick={() => (saying[r.id] = "")}>No</button>
-          <button class="b q" onclick={() => onlook(r)}>{ready(r) ? "Look closer" : r.plan?.reading ? "Still reading it: look" : "Pick what does it"}</button>
-        </div>
-      {/if}
-      {#if failed[r.id]}<Failure error={failed[r.id]!.error} onretry={failed[r.id]!.again} />{/if}
-    {/if}
-  </div>
+      {#if same}<span class="hint">{same.title} does this already</span>{/if}
+      <span class="acts">
+        <button class="b" disabled={busy === r.id} onclick={() => (saying[r.id] = "")}>No</button>
+        {#if ready(r)}<button class="b p" disabled={busy === r.id} onclick={() => decide(r, "yes")}>{yes(r.plan)}</button>{/if}
+      </span>
+    </div>
+  {/if}
+  {#if failed[r.id]}<Failure error={failed[r.id]!.error} onretry={failed[r.id]!.again} />{/if}
 {/each}
 
 <style>
-  .rq + .rq {
-    margin-top: var(--s4);
-    padding-top: var(--s4);
-    border-top: 1px solid var(--hl);
-  }
   .fa {
     width: 32px;
     height: 32px;
@@ -103,53 +117,64 @@
     font-size: var(--t-mark);
     font-weight: 600;
   }
-  .prow .nm {
-    font-size: var(--t-sm);
+  .nm small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    margin: 0 0 8px 44px;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .facts .warn {
-    color: var(--bad);
-  }
-  .ways button {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 28px;
-    padding: 4px 12px;
+  .tr .lk {
     border: 0;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
-    color: var(--ink);
+    background: none;
+    padding: 0;
     font: inherit;
+    font-size: var(--t-sm);
+    white-space: nowrap;
+  }
+  .seg2 {
+    flex-wrap: wrap;
+    padding: 3px;
+    background: var(--bg-page);
     font-size: var(--t-cap);
-    text-align: left;
+  }
+  .seg2 button {
+    border: 0;
+    background: none;
+    padding: 4px 12px;
+    border-radius: var(--r-pill);
+    color: var(--mute);
+    font: inherit;
     cursor: pointer;
   }
-  .ways .on {
+  .seg2 button.on {
     background: var(--ink);
     color: var(--bg-page);
   }
-  .pact,
-  .why {
-    padding-left: 44px;
+  .ways {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: var(--t-cap);
+    color: var(--mute);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .why {
+  .hint {
+    font-size: var(--t-cap);
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .acts {
     display: flex;
     gap: 6px;
-    margin-top: 12px;
+    margin-left: auto;
   }
-  .why input {
+  .pline input {
     flex: 1;
     min-width: 0;
-    height: 30px;
-    padding: 0 12px;
+    height: 32px;
+    padding: 0 14px;
     border-radius: var(--r-pill);
     border: 1px solid var(--line);
     background: var(--bg-page);
@@ -157,23 +182,8 @@
     font: inherit;
     font-size: var(--t-sm);
   }
-  .pact .b.q {
-    margin-left: auto;
-  }
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    margin: 0 0 0 44px;
+  .done {
+    margin: 0;
     font-size: var(--t-sm);
-  }
-  @container sec (max-width: 480px) {
-    .pact,
-    .why,
-    .facts,
-    .said {
-      padding-left: 0;
-      margin-left: 0;
-    }
   }
 </style>

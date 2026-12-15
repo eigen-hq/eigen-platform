@@ -40,6 +40,8 @@
   let confirm = $state<"" | "factor" | "lock" | "remove" | "delete" | "withdraw">("");
   let withBox = $state(true);
   let edit = $state<{ name: string; email: string } | null>(null);
+  // Role, sign-out, lock and removal sit one step deeper, as the artifact draws four rows.
+  let more = $state(false);
 
   const p = () => ({ params: { path: { name: u.username } } });
   async function act(key: string, run: () => Promise<string>) {
@@ -220,6 +222,12 @@
       {/each}
     </div>
   {/if}
+  {#if !more && !confirm}
+    <Row icon="dots" title="More for {first}" note={u.deleteAt ? "delete for good" : [roles.length && !u.machine ? "console role" : "", admin && !self ? "sign out, lock, remove" : ""].filter(Boolean).join("; ") || "nothing else"}>
+      {#snippet trail()}<button class="b sm" onclick={() => (more = true)}>Show</button>{/snippet}
+    </Row>
+  {/if}
+  {#if more || confirm}
   {#if roles.length && !u.machine}
     <Row icon="home" title="Console" note={role ? `${role.label}: ${role.says}` : "no role: only their own apps"} />
     {#if admin && !self && !u.deleteAt}
@@ -269,6 +277,7 @@
       {#if hasBox && !u.mailboxGoes}<label class="pick"><input type="checkbox" bind:checked={withBox} />Their mailbox and its mail go too</label>{/if}
       <span><button class="b p sm" disabled={!!busy} onclick={() => remove(confirm === "delete")}>{confirm === "delete" ? "Delete now" : "Remove"}</button><button class="b sm" onclick={() => (confirm = "")}>Keep</button></span>
     </div>
+  {/if}
   {/if}
 </div>
 
