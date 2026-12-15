@@ -18,10 +18,8 @@ export function mockState(cookie: string | undefined): MockState | undefined {
 }
 
 const open = (phase: string) => phase === "Pending" || phase === "Running" || phase === "WaitingForInput" || phase === "WaitingForApproval";
-// Every app takes its new version by itself, so no update waits for an admin.
 const ok = (a: S["App"]): S["App"] => ({
   ...a,
-  spec: { ...a.spec, autoUpdate: true },
   cutOff: false,
   phase: a.phase === "Paused" ? "Paused" : "Ready",
   conditions: a.conditions.map((c) => ({ ...c, status: "True", reason: c.type === "Ready" ? "Healthy" : c.reason, message: "" })),
@@ -37,10 +35,11 @@ function repairing(c: Cell): string {
 export function shaped(c: Cell, s: MockState): Cell {
   const fix = s === "repair" ? repairing(c) : "";
   const now = new Date().toISOString();
+  // calm: every app also takes its new version by itself, so no update waits for an admin.
   const apps = c.apps.map((a): S["App"] =>
     a.name === fix
       ? { ...a, cutOff: false, phase: "NeedsAttention", conditions: [{ type: "Ready", status: "False", reason: "Unhealthy", message: "It does not answer its health check since a restart." }] }
-      : ok(a),
+      : s === "calm" ? { ...ok(a), spec: { ...a.spec, autoUpdate: true } } : ok(a),
   );
   // Ended tasks stay, with no to-do open; in repair one agent works on the app.
   let tasks = c.tasks.filter((t) => !open(t.phase)).map((t) => ({ ...t, todos: t.todos.filter((d) => d.state !== "open"), rights: t.rights.filter((r) => r.state !== "open") }));
