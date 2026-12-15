@@ -81,7 +81,7 @@ func TestBuildsInSandbox(t *testing.T) {
 	d.Spec.Start = &cellv1.DeployStart{Name: "x"}
 	d.Status.Source = &cellv1.DeploySource{Artifact: "sources/d@sha256:0"}
 	d.Status.Detected = &cellv1.DeployDetected{Kind: "language", Path: "package.json"}
-	for _, j := range []corev1.PodSpec{b.fetchJob(d).Spec.Template.Spec, b.buildJob(d).Spec.Template.Spec, b.buildDaemon(d).Spec} {
+	for _, j := range []corev1.PodSpec{b.fetchJob(d).Spec.Template.Spec, b.buildJob(d, nil).Spec.Template.Spec, b.buildDaemon(d).Spec} {
 		if j.RuntimeClassName == nil || *j.RuntimeClassName != cell.Sandbox {
 			t.Errorf("a job outside the sandbox: %+v", j)
 		}
@@ -94,7 +94,7 @@ func TestBuildsInSandbox(t *testing.T) {
 			}
 		}
 	}
-	build := b.buildJob(d).Spec.Template.Spec.InitContainers
+	build := b.buildJob(d, nil).Spec.Template.Spec.InitContainers
 	if c := build[len(build)-1]; c.Image != "bk" || !slices.Contains(c.Command, "tcp://"+daemonHost(d)+".cell-build-daemons.cell-build.svc.cluster.local:1234") || slices.Contains(c.Command, "buildctl-daemonless.sh") {
 		t.Errorf("the build runs its own BuildKit: %+v", c)
 	}

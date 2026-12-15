@@ -260,7 +260,7 @@ func TestBuildJobLanguage(t *testing.T) {
 		Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{ByID: "uid-ada", Name: "notes"}},
 		Status: cellv1.DeployStatus{Source: &cellv1.DeploySource{Artifact: "sources/deploy-l@" + testDigest},
 			Detected: &cellv1.DeployDetected{Kind: "language"}}}
-	spec := b.buildJob(d).Spec.Template.Spec
+	spec := b.buildJob(d, nil).Spec.Template.Spec
 	if spec.NodeSelector["node-role.kubernetes.io/control-plane"] != "true" {
 		t.Errorf("build runs off the platform image's machine: %v", spec.NodeSelector)
 	}
@@ -398,7 +398,7 @@ func TestDetectDeep(t *testing.T) {
 		}
 		if tc.kind == "dockerfile" {
 			d.Spec.Start = &cellv1.DeployStart{Name: "x"}
-			args := strings.Join(r.Builder.buildJob(d).Spec.Template.Spec.InitContainers[1].Args, " ")
+			args := strings.Join(r.Builder.buildJob(d, nil).Spec.Template.Spec.InitContainers[1].Args, " ")
 			if want := "context=" + path.Join("/work/src", path.Dir(tc.path)); !strings.Contains(args, want) {
 				t.Errorf("build %s, want %s", args, want)
 			}
@@ -475,5 +475,49 @@ func failBuild(t *testing.T, c client.Client, name, message string) {
 	}
 	if err := c.Create(ctx, pod); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A cell of an x86 server and an ARM machine builds a Dockerfile for both,
+// falling back to the building machine alone (E-572); Railpack's plans and
+// a cell of one kind build as before.
+func TestBuildJobPlatforms(t *testing.T) {
+	node := func(name, arch string) *corev1.Node {
+		return &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name}, Status: corev1.NodeStatus{NodeInfo: corev1.NodeSystemInfo{Architecture: arch}}}
+	}
+	c := fakeClient(k8s.Scheme(), node("server", "amd64"), node("arm-1", "arm64"), node("arm-2", "arm64"), node("odd", "riscv64"))
+	platforms, err := cell.MachinePlatforms(context.Background(), c)
+	if err != nil || strings.Join(platforms, ",") != "linux/amd64,linux/arm64" {
+		t.Fatalf("platforms %v %v", platforms, err)
+	}
+	b := &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform"}
+	env := func(kind string, platforms []string) string {
+		d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-a"},
+			Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{ByID: "uid-ada", Name: "site"}},
+			Status: cellv1.DeployStatus{Source: &cellv1.DeploySource{Artifact: "sources/deploy-a@" + testDigest},
+				Detected: &cellv1.DeployDetected{Kind: kind, Path: "Dockerfile"}}}
+		init := b.buildJob(d, platforms).Spec.Template.Spec.InitContainers
+		build := init[len(init)-1]
+		if build.Name != "build" {
+			t.Fatalf("last init container %q", build.Name)
+		}
+		for _, e := range build.Env {
+			if e.Name == "PLATFORMS" {
+				return e.Value
+			}
+		}
+		return ""
+	}
+	if got := env("dockerfile", platforms); got != "linux/amd64,linux/arm64" {
+		t.Errorf("dockerfile on a mixed cell: PLATFORMS %q", got)
+	}
+	if got := env("language", platforms); got != "" {
+		t.Errorf("railpack on a mixed cell: PLATFORMS %q", got)
+	}
+	if got := env("dockerfile", []string{"linux/amd64"}); got != "" {
+		t.Errorf("dockerfile on one kind: PLATFORMS %q", got)
+	}
+	if !strings.Contains(buildClient, `--opt platform="$PLATFORMS" && exit 0`) || !strings.HasSuffix(buildClient, `exec buildctl --addr "$addr" "$@"`) {
+		t.Error("the build client does not fall back to the building machine")
 	}
 }
