@@ -13,7 +13,7 @@ Before you start: a setting, a logo or a plugin needs no copy. Look in the app's
 
 ## Point an app at your copy
 
-1. On the app's page, open the menu beside the **Open** button and press **Change what it can do**.
+1. On the app's page, under **Version and updates**, press **Start** next to **Change what it can do**.
 2. Open the project it names and make a copy of it, called a fork, in the Git host of your choice. Have the change made there.
 3. Paste the copy's link under **Say where it is**. For a private copy, the cell asks for read access right there: a token, or a key it makes for this one repository.
 4. Press **Run my changed copy**.

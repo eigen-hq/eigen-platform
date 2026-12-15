@@ -51,8 +51,8 @@
   import Pulse from "../../ds/viz/Pulse.svelte";
   import CallPath from "../../ds/viz/CallPath.svelte";
   import ActsFor from "./app/ActsFor.svelte";
-  import AppAdapted from "../../views/AppAdapted.svelte";
-  import AppChange from "../../views/AppChange.svelte";
+  import Adapted from "./app/Adapted.svelte";
+  import ChangeIt from "./app/Change.svelte";
   import Keys from "./app/Keys.svelte";
   import Addresses from "./app/Addresses.svelte";
   import Outside from "./app/Outside.svelte";
@@ -68,7 +68,7 @@
   import Actions from "./app/Actions.svelte";
   import Events from "./app/Events.svelte";
   import Inside from "./app/Container.svelte";
-  import DeployStart from "../../views/DeployStart.svelte";
+  import Setup from "./app/Setup.svelte";
   import SignIn from "./app/SignIn.svelte";
   import MalwareLimits from "../../views/MalwareLimits.svelte";
   import SensorCut from "../../views/SensorCut.svelte";
@@ -389,9 +389,8 @@
   });
 
   // The part opened one click deeper.
-  type Peek = "" | "access" | "address" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "reach" | "purpose" | "knowledge" | "placement" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "room" | "mail" | "calls" | "container";
+  type Peek = "" | "access" | "address" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "reach" | "purpose" | "knowledge" | "placement" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "room" | "mail" | "calls" | "container" | "change";
   let peek = $state<Peek>("");
-  let changing = $state(false);
   $effect(() => {
     if (peek !== "history" || !admin) return;
     const range = span;
@@ -777,7 +776,7 @@
   </div>
 
   <div class="dgrid">
-    {#if app.adapted}<section class="dsec wide old"><AppAdapted {app} {admin} me={username} {onnavigate} onchange={reload.run} /></section>{/if}
+    {#if app.adapted}<Adapted {app} {admin} me={username} {onnavigate} onchange={reload.run} />{/if}
 
     <Section icon="team" title="Who uses it" statement={useLine(use) || who} caption={app.owner ? `A personal app of ${app.owner}${app.expiresAt ? `; it goes away after ${new Date(app.expiresAt).toLocaleDateString()} unless opened` : ""}.` : use?.mayOpen !== undefined ? `${plural(use.mayOpen, "person", "people")} may open it.` : app.open ? "It has no sign-in of the cell, so it cannot be limited to groups." : ""}>
       {#if !app.firstSignIn.pending && (admin || mine) && app.url && !app.cutOff && ["", "cell", "password", "log", "file", "secret", "command"].includes(app.firstSignIn.way)}<Row icon="login" title="Signing in as its admin" note="How the first admin gets in, and the values for it">{#snippet trail()}{@render more("signin", "Show")}{/snippet}</Row>{/if}
@@ -811,7 +810,7 @@
           </Row>
         {/if}
       {/if}
-      {#if admin && !app.adapted && !app.copyOf && !block}<Row icon="wrench" title="Change what it can do" note="Run your own changed copy of its source">{#snippet trail()}<button class="lk" onclick={() => (changing = true)}>Start ›</button>{/snippet}</Row>{/if}
+      {#if admin && !app.adapted && !app.copyOf && !block}<Row icon="wrench" title="Change what it can do" note="Run your own changed copy of its source">{#snippet trail()}<button class="lk" onclick={() => (peek = "change")}>Start ›</button>{/snippet}</Row>{/if}
     </Section>
 
     <Section icon="net" title="What it works with" statement={missing.length ? `${plural(missing.length, "key is", "keys are")} missing` : app.without.length ? `It runs without ${andList(app.without.map((w) => w.message.split(": ")[0]!.toLowerCase()))}` : "It has what it needs"} caption="Keys, mail, AI and the other apps it works with for people.">
@@ -1082,7 +1081,7 @@
   {:else if peek === "placement"}
     <Sheet title="Where {title} runs" icon="server" wide onclose={close}><Place {app} {nodes} {admin} asked={placementAsked} propose={setPlacement} /></Sheet>
   {:else if peek === "setup" && app.setup}
-    <Sheet title="Setup of {title}" icon="sliders" wide onclose={close}><DeployStart d={{ found: app.setup, proposedName: app.name }} busy={false} app={{ personal: !!app.owner, onsave: setup }} /></Sheet>
+    <Sheet title="Setup of {title}" icon="sliders" wide onclose={close}><Setup found={app.setup} name={app.name} personal={!!app.owner} onsave={setup} /></Sheet>
   {:else if peek === "datacopy"}
     <Sheet title="Data into {title}" icon="files" onclose={close}><DataCopy {app} {changes} onchange={reload.run} /></Sheet>
   {:else if peek === "database" && needs.database}
@@ -1093,6 +1092,8 @@
     <Sheet title="Events of {title}" icon="bell" wide onclose={close}><Events events={events.slice(0, 30)} {title} /></Sheet>
   {:else if peek === "container" && admin && inspected}
     <Sheet title={inspected.c.name === name ? `Inside ${title}` : `${inspected.c.name} of ${title}`} icon="server" wide onclose={close}><Inside app={name} pod={inspected.pod} container={inspected.c} gone={inspected.gone} {events} /></Sheet>
+  {:else if peek === "change" && admin}
+    <Sheet title="Change what {title} can do" icon="wrench" wide onclose={close}><ChangeIt {app} {onnavigate} onclose={close} /></Sheet>
   {:else if peek === "history"}
     <Sheet title="{title} over time" icon="log" wide onclose={close}>
       <div class="gap0"><Seg bind:value={span} options={spans.map(([k, t]) => [k, t] as [Span, string])} label="Span" /></div>
@@ -1117,7 +1118,6 @@
       <button class="x" aria-label="Close" onclick={() => (note = null)}><Icon name="x" size={12} /></button>
     </p>
   {/if}
-  {#if admin && changing}<AppChange {app} {onnavigate} onclose={() => (changing = false)} />{/if}
 {/if}
 
 <style>
