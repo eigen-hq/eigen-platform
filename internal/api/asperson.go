@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	gopath "path"
 	"strings"
 	"sync"
 
@@ -171,15 +172,19 @@ func (s *Server) personOf(ctx context.Context, c *Caller) (whom, error) {
 	return whom{ID: u.UID, Username: u.Username}, nil
 }
 
-// asPerson sets on req what tells app the person p. how says which way,
-// for the record and the answer. A person must be able to open the app.
-func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.App, p whom) (how string, err error) {
+// asPerson sets on req what tells app the person p, for a call at path of
+// the app. how says which way, for the record and the answer. A person
+// must be able to open the app, and that path of it.
+func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.App, p whom, path string) (how string, err error) {
 	ok, err := s.mayUse(ctx, p.Username, app)
 	if err != nil {
 		return "", err
 	}
 	if !ok {
 		return "", errorf(http.StatusForbidden, "%s may not open app %s, so nobody works in it for them", p.Username, app.Name)
+	}
+	if err := s.pathOpen(ctx, app, p, path); err != nil {
+		return "", err
 	}
 	// An app with no login that only the company network reaches has
 	// nobody to check who calls it but that network; the API, which anyone
@@ -218,6 +223,30 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	return p.Username + "'s sign-in", nil
+}
+
+// pathOpen refuses a call at path of app that the app's rules keep from p
+// (E-545): the platform reaches the app past its ingress, which enforces
+// them for everyone else.
+func (s *Server) pathOpen(ctx context.Context, app *cellv1.App, p whom, path string) error {
+	if len(app.Spec.Rules) == 0 {
+		return nil
+	}
+	path = gopath.Clean("/" + path)
+	groups, err := s.personGroups(ctx, p.Username)
+	if err != nil {
+		return err
+	}
+	d := app.Spec.ByWho(p.Username, groups, path)
+	if d.Allow {
+		return nil
+	}
+	return &Error{Status: http.StatusForbidden, Code: "reach-rule",
+		Msg:      fmt.Sprintf("%s's rules keep %s from %s, so nobody works there for them", titleOf(app), p.Username, path),
+		Detail:   "The platform keeps to the rules the app's address keeps: " + d.Why + ".",
+		Evidence: "/v0/apps/" + app.Name + "/rules",
+		Next: []Step{{Text: "Check who the rules let in there.", Operation: "checkReach"},
+			{Text: "Or ask an admin to change the rules.", Operation: "setReachRules"}}}
 }
 
 // readsAs marks private the task an agent works in, or whose plan a person

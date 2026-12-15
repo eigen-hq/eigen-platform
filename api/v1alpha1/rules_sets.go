@@ -743,3 +743,22 @@ func (s *AppSpec) ByWhere() bool {
 	}
 	return false
 }
+
+// ByWho is the decision at path of the web address for person, in groups,
+// wherever they are: what the platform checks before it calls an app as
+// them, since that call reaches the app past its ingress (E-545). A deny
+// that holds everywhere keeps them out, and the allow rules of the path
+// must let them in from somewhere. Where they are is left to ByWhere, or
+// to the app's own login.
+func (s *AppSpec) ByWho(person string, groups []string, path string) Decision {
+	rules := s.inRules(path, "")
+	for _, r := range rules {
+		if r.Effect == RuleDeny && len(r.When) == 0 && len(r.Except) == 0 {
+			return Decision{Rule: r.Name, Why: fmt.Sprintf("rule %q keeps it out", r.Name)}
+		}
+	}
+	if list := allowList(rules); len(list) > 0 {
+		return s.evalList(nil, Visitor{Person: person, Groups: groups}, list, true)
+	}
+	return Decision{Allow: true, Why: "no rule names the path"}
+}
