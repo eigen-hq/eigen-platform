@@ -28,11 +28,11 @@ Once everyone may, you need no admin and no console to start one: ask your assis
 What it may reach is yours to decide, signed in yourself, never your assistant's. When the app wants to reach something outside its walls, your assistant sends you to **Your own apps** in the console (also in your account menu at https://console.{{domain}}/own).
 
 1. Read what it wants to reach, such as the internet or the company's AI models.
-2. Press **Allow and install** when you know why it needs it, or **Install without**.
+2. Press **Yes** when you know why it needs it, or **No** to install it without. To allow only part, switch off the rest first.
 
-Result: it installs within a few minutes and shows under Running for you, with its address, what it reaches, and **Open**.
+Result: it installs within a few minutes and shows under Running for you, with what it reaches and **Open**.
 
-**Your own apps** also shows each start on its way under On their way, with **Cancel start**. One that needs a value only you know, such as another service's API key, asks for it there: enter it and press **Save**; nobody sees it again. A start that failed in the last week stays at the top with what failed, why and what to do, and **Try again** when it can run again from its source.
+**Your own apps** also shows each start on its way under Running for you, with **Cancel start**. One that needs a value only you know, such as another service's API key, asks for it there: enter it and press **Save**; nobody sees it again. A start that failed in the last week stays at the top with what failed, why and what to do, and **Start it again** when it can run again from its source.
 
 ## It runs in a sandbox
 
@@ -44,7 +44,7 @@ A few programs need something of the machine that the sandbox does not give, suc
 
 Your own app reaches nothing outside when it starts: no website, no outside service, no other app. Most small tools need nothing. When one does, you decide.
 
-- Before it installs, the deploy page says, for example, "campaign wants to reach the internet". Press **Allow and install** when you know why it needs it, or **Install without**.
+- Before it installs, the deploy page asks, for example, "May campaign reach the internet?". Press **Yes** when you know why it needs it, or **No** to install it without.
 - While it runs, when the app looks for a server it may not reach, its page says which one. Press **Allow the internet**, or **Not now**.
 - At any time, on the app's page press **Open** next to **What it reaches outside** and switch **The internet** to Open or Closed.
 
