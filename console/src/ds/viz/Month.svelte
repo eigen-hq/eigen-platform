@@ -42,8 +42,10 @@
 <svg class="trend" viewBox="0 0 {W} {H}" role="img" aria-label={label}>
   <line class="gl" x1="4" x2={W - 4} y1={g.Y(0)} y2={g.Y(0)} />
   {#if g.by !== null}
+    <!-- Over the budget, the pace line crosses it on the right: the label moves left. -->
+    {@const over = (end ?? 0) > (budget ?? 0)}
     <line class="bud" x1="4" x2={W - 4} y1={g.by} y2={g.by} />
-    <text x={W - 4} y={g.by - 5} text-anchor="end">Budget {money(budget ?? 0)}</text>
+    <text x={over ? 4 : W - 4} y={g.by - 5} text-anchor={over ? "start" : "end"}>Budget {money(budget ?? 0)}</text>
   {/if}
   {#if g.prev}<polyline class="prev" points={g.prev} />{/if}
   <polygon class="area" points="{g.cur} {g.X(g.n)},{g.Y(0)}" />

@@ -9,7 +9,7 @@ test("the admin sees the agents and the work and opens a task", async ({ page, b
   await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/agents");
   await expect(page.getByRole("navigation", { name: "AI" }).getByRole("link", { name: "Agents" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Their work", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Rights and settings" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /agent: open$/ }).first()).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Something for the agents?" })).toBeVisible();
 
   const tasks = page.locator('a.prow[href^="/agents/"]');
