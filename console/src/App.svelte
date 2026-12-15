@@ -255,24 +255,17 @@
     {:else if !own && (!runs || section === "/knowledge")}
       <Knowledge {role} {admin} {cell} {me} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />
     {:else}
-      <div class="legacy">
-        {#if PAGES[section]?.for}
+      {#if PAGES[section]?.for}
           {@const theirs = PAGES[section]!.for!}
-          <div class="notice"><Mascot mood="neutral" size={48} /><h1>This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.</h1><p>{roles[role]?.not ?? ""} <a class="lk" href="/">Back to the start</a></p></div>
-        {:else}
-          <div class="notice"><Mascot mood="worry" size={48} /><h1>Nothing lives here.</h1><p>This address leads nowhere I know. <a class="lk" href="/">Back to the start</a></p></div>
-        {/if}
-      </div>
+        <div class="notice"><Mascot mood="neutral" size={48} /><h1>This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.</h1><p>{roles[role]?.not ?? ""} <a class="lk" href="/">Back to the start</a></p></div>
+      {:else}
+        <div class="notice"><Mascot mood="worry" size={48} /><h1>Nothing lives here.</h1><p>This address leads nowhere I know. <a class="lk" href="/">Back to the start</a></p></div>
+      {/if}
     {/if}
   </Shell>
 {/if}
 
 <style>
-  /* The pages not yet rebuilt sit on the sheet at their old width. */
-  .legacy {
-    max-width: 1160px;
-    padding: 40px var(--pad) 120px;
-  }
   .readonly.start {
     margin: 0 var(--pad);
     padding-bottom: 96px;
@@ -304,10 +297,5 @@
     margin: 0;
     max-width: 52ch;
     color: var(--mute);
-  }
-  @media (max-width: 720px) {
-    .legacy {
-      padding: 24px var(--s4) 120px;
-    }
   }
 </style>

@@ -1,7 +1,6 @@
 <script lang="ts">
   // What a check for malicious packages looked at and, one click deeper,
   // what it cannot see (E-463): nobody should read a clean check as proof.
-  // The app page's own version; views/MalwareLimits stays for the deploy views.
   import { clean, UNCHECKED, type Check } from "../../../lib/malware";
   import { ago } from "../../../lib/time";
   import Row from "../../../ds/page/Row.svelte";
