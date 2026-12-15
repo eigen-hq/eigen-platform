@@ -8,6 +8,7 @@
   import { checkLine, checkState, ended, headline, onFail, people, pinOf, reading, rollbackLine, safety, trail, type Change } from "../../lib/change";
   import { csv, download } from "../../lib/csv";
   import { follow } from "../../lib/live";
+  import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
   import { names } from "../../lib/request";
   import { plural } from "../../lib/text";
@@ -16,6 +17,7 @@
   import { AREAS, areas, atNight, byAgent, oops, sentence, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -150,6 +152,8 @@
   const hit = (c: Entry) => (whoView === "all" || byAgent(c) === (whoView === "ag")) && (!area || areasOf(c).includes(area));
   const planHit = (p: Plan) => (whoView === "all" || p.agent === (whoView === "ag")) && (!area || p.areas.includes(area));
   const shownPlans = $derived(plans.filter(planHit));
+  /** Planned work shows its next few; the rest opens with a click. */
+  const PLANS = 3;
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
   const days = $derived(week(entries, hit, (c) => `${clock24(c.createdAt)} · ${isNote(c) ? c.title : named(c, title(c.app))}`));
   const planMarks = $derived(marks(plans, planHit, (p) => `${when(p.at)} · ${p.title}`));
@@ -282,8 +286,9 @@
 {/snippet}
 
 {#snippet plan_(p: Plan)}
+  {@const a = p.app ? byName.get(p.app) : undefined}
   <div class="prow plan">
-    <span class="ld"><span class="ring"></span></span>
+    <span class="ld">{#if a}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={28} />{:else}<span class="pring"></span>{/if}</span>
     <a class="nm" href={p.href}>{p.title}<small>{p.note}</small></a>
     <span class="tr"><time datetime={p.at} title={full(p.at)}>{when(p.at)}</time></span>
   </div>
@@ -359,6 +364,7 @@
             ...(c.backup ? [["Backup before", c.backup === "none" ? "nothing to back up" : c.backup] as [string, string]] : []),
             ...(c.restore ? [["Restore", c.restore] as [string, string]] : []),
             ...(c.action === "restore" ? [["Brings back", c.restores || "the newest backup"] as [string, string]] : []),
+            ...(c.path ? [["File", c.path] as [string, string]] : []),
             ...(pinOf(c) ? [["Image", pinOf(c)] as [string, string]] : []),
             ...(c.action === "command" || c.action === "direct" ? [["Exactly", headline(c, title(c.app))] as [string, string]] : []),
             ["Reference", c.name],
@@ -414,7 +420,7 @@
       <span class="ct"><Icon name="log" /><span>This week</span></span>
       <span class="dh-r">
         <Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" />
-        <button class="lk" onclick={exportCsv}>Export as a record</button>
+        <button class="b" onclick={exportCsv}>Export as a record</button>
       </span>
     </div>
     <div class="dwrap">
@@ -428,8 +434,10 @@
         {/if}
         <div class="rail">
           {#if showPlan && shownPlans.length}
+            {@const few = picked === "plan" || whole || filtering ? shownPlans : shownPlans.slice(0, PLANS)}
             <div class="lg-d">Planned</div>
-            {#each shownPlans as p (p.key)}{@render plan_(p)}{/each}
+            {#each few as p (p.key)}{@render plan_(p)}{/each}
+            {#if few.length < shownPlans.length}<div class="pline0 more"><button class="lk" onclick={() => (picked = "plan")}>{shownPlans.length - few.length} more planned</button></div>{/if}
           {/if}
           {#each groups as g (g.key)}{@render day_(g)}{/each}
           {#if !groups.length && !(showPlan && shownPlans.length)}<p class="small lg-m">{entries.length ? "Nothing here matches. The picture still shows the whole week." : "Nothing changed in the last seven days."}</p>{/if}
@@ -494,7 +502,7 @@
   .rail .ld {
     box-shadow: 0 0 0 4px var(--surface);
   }
-  .ring {
+  .pring {
     width: 14px;
     height: 14px;
     border-radius: 50%;
@@ -502,6 +510,11 @@
   }
   .plan .nm small {
     color: var(--mute);
+  }
+  .rail .nm small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .fa {
     width: 32px;
