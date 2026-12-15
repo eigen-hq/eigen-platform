@@ -12,15 +12,15 @@ Browsers reach an app on its web address, `https://<name>.{{domain}}`. Some apps
 ## See an app's ports
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
-2. Look at **Ports**: "only the web address", or how many ports besides it.
+2. Press **Addresses** next to **Address** and look under **Ports besides the web**.
 
-Each row shows the protocol (TCP or UDP), the port, what it is for and its state. An Open row shows the address to give clients by name, `<the app's address>:<port>`, with a copy button; hold the pointer on it to see the cell's IP address. A name keeps working when the cell moves to another address, and any of the app's own domains works the same way.
+Each row shows what the port is for, its protocol (TCP or UDP) and number, and its state. An Open row copies the address to give clients by name, `<the app's address>:<port>`; **Show for technicians** shows the cell's IP address. A name keeps working when the cell moves to another address, and any of the app's own domains works the same way.
 
 ## Open a port
 
-1. In **Ports**, press **Change ports**.
-2. Under "Add a port" type the **Port**, choose UDP or TCP, and say **What it is for**. Press "Add to the list".
-3. If the app listens on another port inside, open "The app listens on another port or service" and fill in **Port in the app**.
+1. Under **Ports besides the web**, press **Change ports**.
+2. Type the **Port**, choose UDP or TCP, and say **What it is for**. Press "Add to the list".
+3. If the app listens on another port inside, open "Name, and the port or service inside" and fill in **Port inside**.
 4. Press **Propose**. An admin approves every port that is opened.
 5. Open the same port at your provider's firewall too: the cell cannot do that for you.
 
@@ -43,7 +43,7 @@ The overview shows the call server on the machine it runs on, with a dot that tu
 
 Some apps encrypt their own connections on their ports, such as a mail, chat or database server. They need a certificate that people's devices trust for the name they type. Switch on "Encryption on its ports" in the app's setup: when you deploy it, or with **Change its setup** on a running app. The app reads where its certificate and key are from `TLS_CERT_FILE` and `TLS_KEY_FILE`; press **Change** there if it reads other variables.
 
-Result: under **Ports** a line says which names the certificate is valid for: the app's address on the cell and every domain of your own that is live. The cell renews it by itself and restarts the app then. Until the first one is issued, the app waits and the line says why.
+Result: under **Ports besides the web** a line says which names the certificate is valid for: the app's address on the cell and every domain of your own that is live. The cell renews it by itself and restarts the app then. Until the first one is issued, the app waits and the line says why.
 
 ## What to open in the firewall
 

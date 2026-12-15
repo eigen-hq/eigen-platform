@@ -12,15 +12,15 @@ An app reaches the internet, but nothing in your company's own network until an 
 ## See what an app reaches
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
-2. Look at **Outside the cell**: "The internet" with its ports first, then one row per device it may reach, such as "Office file server, 192.168.1.20, port 445".
+2. Press **Open** next to **What it reaches outside**: "The internet" first, then one row per device it may reach, such as "Office file server" with its port. The addresses are under **Show for technicians**.
 
 ## Let it reach a device
 
 Before you start: you need the device's IPv4 address, such as 192.168.1.20, or its full name in your network, such as nas.office.lan.
 
-1. Under **Outside the cell**, press **Let it reach a device**.
+1. On the app's page press **Open** next to **What it reaches outside**, then **Let it reach a device**.
 2. Pick the kind of device: File server, Directory (LDAPS), Printer or NFS share. Or type the port and choose TCP or UDP.
-3. Say **What it is** in your words, such as "Office file server", and enter its **Address**. Press "Add to the list".
+3. Say **What it is** in your words, such as "Office file server", and enter **Its address or name**. Press "Add to the list".
 4. Press **Propose**. An admin approves it, also for a personal app.
 
 Result: the row shows "Asked for", and "Your network" once it is approved.
@@ -29,8 +29,8 @@ Tip: or ask Ops in the ask box, such as "The scanner app cannot reach our NAS". 
 
 ## Stop it
 
-1. Under **Outside the cell**, press **Let it reach a device** to open the list again.
-2. Take the device off with its cross, and press **Propose**.
+1. On the app's page press **Open** next to **What it reaches outside**, then **Let it reach a device** to open the list again.
+2. Press **Remove** on the device, and press **Propose**.
 
 ## If it does not work
 
@@ -47,7 +47,7 @@ Tip: or ask Ops in the ask box, such as "The scanner app cannot reach our NAS". 
 ## Details
 
 - Kinds of device and their ports: File server 445, Directory (LDAPS) 636, Printer 631, NFS share 2049. "Every port" opens every port and ping to that address, for a monitor.
-- **Address** takes one IPv4 address, a range from its first address, such as 192.168.1.0/24, for several devices, or the device's full name in your network. Once the cell's machines have IPv6 it also takes an IPv6 address, such as fd00::20, or a range of /48 or narrower, such as your office network's /64. A range never opens the cell's own machines: in IPv6 it leaves out each machine's whole /64, and a range inside that /64 is refused, so give those devices one by one. Open **Address and ports** on a row for the range, the ports and the protocol.
+- **Address** takes one IPv4 address, a range from its first address, such as 192.168.1.0/24, for several devices, or the device's full name in your network. Once the cell's machines have IPv6 it also takes an IPv6 address, such as fd00::20, or a range of /48 or narrower, such as your office network's /64. A range never opens the cell's own machines: in IPv6 it leaves out each machine's whole /64, and a range inside that /64 is refused, so give those devices one by one. **Show for technicians** under the list gives each row's range, ports and protocol.
 - The cell looks a name up when you propose it and again every half minute, so the app follows the device when its address changes. It follows only names your office's own DNS answers: when a name moves to an address public DNS gives it too, the app keeps the last address and the row says why. The row shows where the name points now, such as "nas.office.lan (192.168.1.20)"; once the machines have IPv6, its IPv6 addresses too. Each address a name points to passes the same checks as an address typed in.
 - The approval reads "Reaches Office file server in your network: 192.168.1.20, port 445".
 - Always closed: loopback, link-local addresses with the cloud's metadata address 169.254.169.254, the cell's own network (10.42.0.0/16, 10.43.0.0/16) and the cell's machines. A range that holds a machine of the cell opens without it, also for a machine that joins later.

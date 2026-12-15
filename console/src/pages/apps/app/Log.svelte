@@ -2,12 +2,12 @@
   // A container's log as it grows: the last lines first, then each line as
   // the app prints it. It stays at the newest line until the reader scrolls
   // up. The run before a restart has ended, so it is read once.
-  import Failure from "../lib/ui/Failure.svelte";
   import { untrack } from "svelte";
-  import { api } from "../lib/api/client";
-  import { addPiece, lineOf } from "../lib/logtail";
-  import { textOf } from "../lib/text";
-  import Icon from "../lib/ui/Icon.svelte";
+  import { api } from "../../../lib/api/client";
+  import { addPiece, lineOf } from "../../../lib/logtail";
+  import { textOf } from "../../../lib/text";
+  import Failure from "../../../lib/ui/Failure.svelte";
+  import Icon from "../../../ds/Icon.svelte";
 
   let {
     app,
@@ -43,7 +43,10 @@
     const resume = resuming;
     resuming = false;
     // The last line comes again when the log opens again: drop it once.
-    let rest = "", pending = "", frame = 0, skip = resume ? untrack(() => lines.at(-1)) : undefined;
+    let rest = "",
+      pending = "",
+      frame = 0,
+      skip = resume ? untrack(() => lines.at(-1)) : undefined;
     const flush = () => {
       frame = 0;
       if (skip !== undefined) {
@@ -91,8 +94,7 @@
         if (!before && Date.now() - opened > 60_000) {
           resuming = true;
           again++;
-        }
-        else phase = "ended";
+        } else phase = "ended";
       } catch (e) {
         if (ctrl.signal.aborted) return;
         failed = e;
@@ -126,171 +128,108 @@
     setTimeout(() => (copied = ""), 2000);
   }
 
-  const status = $derived(
-    phase === "opening"
-      ? "Opening the log"
-      : phase === "live"
-        ? "Live"
-        : phase === "failed"
-          ? "No log"
-          : previous
-            ? "Before the restart, the last 1000 lines"
-            : "The log stopped",
+  const said = $derived(
+    phase === "opening" ? "Opening the log" : phase === "live" ? "Live" : phase === "failed" ? "No log" : previous ? "Before the restart, the last 1000 lines" : "The log stopped",
   );
 </script>
 
-<div class="logview">
-  <div class="bar">
-    <span class="state {phase}"><span class="dot" class:pulse-ok={phase === "live"} aria-hidden="true"></span>{status}</span>
-    {#if phase === "ended" && !previous}<button class="go" onclick={() => again++}>Follow again</button>{/if}
-    <span class="count">{needle ? `${shown.length} of ${lines.length}` : lines.length} lines</span>
-    <label class="find"><span class="vh">Filter the log</span><input type="search" placeholder="Filter lines" bind:value={filter} autocomplete="off" spellcheck="false" /></label>
-    <button class="tool" onclick={copy} disabled={!shown.length}><Icon name="copy" size={13} stroke={2} />{copied || "Copy"}</button>
+<div class="cl">
+  <div class="cl-bar">
+    <span class="zs {phase === 'live' ? 'ok' : phase === 'failed' ? 'bad' : 'none'}"><i></i>{said}</span>
+    {#if phase === "ended" && !previous}<button class="lk" onclick={() => again++}>Follow again</button>{/if}
+    <span class="cl-n">{needle ? `${shown.length} of ${lines.length}` : lines.length} lines</span>
+    <input class="cl-find" type="search" placeholder="Filter lines" aria-label="Filter the log" bind:value={filter} autocomplete="off" spellcheck="false" />
+    <button class="b" onclick={copy} disabled={!shown.length}><Icon name="copy" size={13} />{copied || "Copy"}</button>
   </div>
-  {#if failed}<Failure error={failed} />{/if}
-  <div class="frame">
+  {#if failed}<Failure error={failed} doing="reading the log of {container}" onretry={() => again++} />{/if}
+  <div class="cl-frame">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="body mono" role="log" aria-label="Log of {container}" tabindex="0" bind:this={box} {onscroll}>
+    <div class="cl-body ax-mono" role="log" aria-label="Log of {container}" tabindex="0" bind:this={box} {onscroll}>
       {#each shown as l, i (i)}
         {@const x = lineOf(l)}
-        <div class="ln" class:warn={x.warn}><time>{x.time}</time><span>{x.text || " "}</span></div>
+        <div class="cl-ln" class:warn={x.warn}><time>{x.time}</time><span>{x.text || " "}</span></div>
       {:else}
-        <p class="nothing">{phase === "opening" ? "Reading the log." : needle ? "No line matches." : phase === "failed" ? "" : "The log is empty."}</p>
+        <p class="cl-none">{phase === "opening" ? "Reading the log." : needle ? "No line matches." : phase === "failed" ? "" : "The log is empty."}</p>
       {/each}
     </div>
-    {#if !pinned}<button class="newest" onclick={newest}><Icon name="arrow" size={13} stroke={2.2} />Jump to newest</button>{/if}
+    {#if !pinned}<button class="cl-new" onclick={newest}><Icon name="arrow" size={13} />Jump to newest</button>{/if}
   </div>
 </div>
 
 <style>
-  .logview {
+  .cl {
     display: grid;
     gap: 10px;
     min-width: 0;
   }
-  .bar {
+  .cl-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
-    font-size: 13px;
-    color: var(--color-text);
+    font-size: var(--t-sm);
   }
-  .state {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--color-ink);
-    font-weight: 500;
+  .cl-bar .b {
+    gap: 6px;
   }
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--color-muted);
-  }
-  .live .dot {
-    background: var(--color-ok);
-  }
-  .failed .dot {
-    background: var(--color-warn);
-  }
-  .count {
+  .cl-n {
     margin-left: auto;
-    color: var(--color-muted);
+    color: var(--mute);
     font-variant-numeric: tabular-nums;
   }
-  .find {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+  .cl-find {
+    width: 150px;
     height: 30px;
-    padding: 0 10px;
-    border-radius: var(--radius-control);
-    background: var(--color-surface-2);
-    box-shadow: inset 0 0 0 1px var(--color-line);
-    color: var(--color-muted);
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    color: var(--ink);
+    font: inherit;
   }
-  .find:focus-within {
-    box-shadow: inset 0 0 0 1px var(--color-line-strong), 0 0 0 3px var(--color-agent-wash);
-  }
-  .find input {
-    width: 140px;
-    border: 0;
-    outline: 0;
-    background: none;
-    font-size: 13px;
-    color: var(--color-ink);
-  }
-  .tool {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: var(--radius-control);
-    background: var(--color-surface-2);
-    box-shadow: inset 0 0 0 1px var(--color-line);
-    font-size: 13px;
-    color: var(--color-text);
-  }
-  .tool:hover:not(:disabled) {
-    color: var(--color-ink);
-    background: var(--color-hover);
-  }
-  .frame {
+  .cl-frame {
     position: relative;
   }
-  .body {
-    height: clamp(300px, calc(100vh - 400px), 760px);
+  .cl-body {
+    height: clamp(280px, calc(100vh - 420px), 720px);
     padding: 10px 0;
     overflow: auto;
-    border-radius: var(--radius-tile);
-    background: var(--color-bg);
-    box-shadow: inset 0 0 0 1px var(--color-line);
-    font-size: 12px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    font-size: var(--t-cap);
     line-height: 1.65;
     overscroll-behavior: contain;
   }
-  .body:focus-visible {
-    outline: 2px solid var(--color-agent);
-    outline-offset: 2px;
-  }
-  .ln {
+  .cl-ln {
     display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    padding: 0 14px 0 0;
+    grid-template-columns: 76px minmax(0, 1fr);
+    padding-right: 14px;
   }
-  .ln:hover {
-    background: var(--color-hover);
+  .cl-ln:hover {
+    background: var(--tint);
   }
-  .ln time {
+  .cl-ln time {
     padding-left: 14px;
-    color: var(--color-muted);
+    color: var(--mute);
     user-select: none;
   }
-  .ln span {
+  .cl-ln span {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    color: var(--color-ink);
+    color: var(--ink);
   }
-  /* A line that warns or fails: a bar at its edge and warm text. */
-  .ln.warn {
-    background: color-mix(in srgb, var(--color-warn-bg) 55%, transparent);
-    box-shadow: inset 2px 0 0 var(--color-warn);
+  /* A line that warns or fails: a bar at its edge. */
+  .cl-ln.warn {
+    background: color-mix(in oklch, var(--warn) 12%, transparent);
+    box-shadow: inset 2px 0 0 var(--warn);
   }
-  .ln.warn span {
-    color: var(--color-warn-text);
-  }
-  .nothing {
+  .cl-none {
     margin: 0;
     padding: 6px 14px;
-    color: var(--color-muted);
-    font-family: var(--font-sans);
-    font-size: 13px;
+    color: var(--mute);
+    font-family: var(--font);
   }
-  .newest {
+  .cl-new {
     position: absolute;
     right: 14px;
     bottom: 14px;
@@ -300,14 +239,28 @@
     height: 30px;
     padding: 0 12px;
     border: 0;
-    border-radius: 999px;
-    background: var(--color-ink);
-    color: var(--color-on-ink);
-    font-size: 12.5px;
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--bg-page);
+    font: inherit;
+    font-size: var(--t-cap);
     font-weight: 500;
-    box-shadow: var(--shadow-menu);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
   }
-  .newest :global(svg) {
+  .cl-new :global(svg) {
     transform: rotate(90deg);
+  }
+  @container sheet (max-width: 560px) {
+    .cl-find {
+      flex: 1;
+      width: auto;
+    }
+    .cl-ln {
+      grid-template-columns: 66px minmax(0, 1fr);
+    }
+    .cl-ln time {
+      padding-left: 10px;
+    }
   }
 </style>

@@ -13,10 +13,10 @@ Before you start: you need an admin role, a company app (not a personal app or a
 
 ## Give the app its domains
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`, press **Open** next to **Addresses**, and under **Domains** press **Use your own domain** (or **Add a domain** when it has one already).
-2. Type the name, for example `wiki.example.com`. To add several at once, separate them with spaces or commas. The console shows the names it read, also from a pasted link. Press **Add this domain**.
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`, press **Addresses** next to **Address**, and under **Its names** press **Use your own domain** (or **Add a domain** when it has one already).
+2. Type the name, for example `wiki.example.com`. To add several at once, separate them with spaces or commas. A pasted link gives its name. Press **Add it**.
 3. Approve the change under Changes, `https://console.{{domain}}/changes`, or under **Waits for you** on the app's page. One change covers all the names you typed.
-4. Each name now shows the DNS record to set: its type, name and value, each with a copy button, and what DNS answers for the name now. Add the record at your domain provider. Once the cell has an IPv6 address, the page shows an AAAA record too, for devices on IPv6: add both. If the cell holds a key for that domain's DNS, ask Ops to set the records: you approve them once, and the cell sets them and keeps them right (Guide: Let the cell set its DNS records).
+4. Each name now opens to the DNS record to set: its type, name and value, each with a copy button, and what DNS answers for the name now. Add the record at your domain provider. Once the cell has an IPv6 address, the page shows an AAAA record too, for devices on IPv6: add both. If the cell holds a key for that domain's DNS, ask Ops to set the records: you approve them once, and the cell sets them and keeps them right (Guide: Let the cell set its DNS records).
 5. Wait. The cell checks DNS every half minute and goes on by itself through three steps: DNS record, Certificate, Live.
 
 Result: the name shows "Live". The first name an app gets is its main address: links, sign-ins and the app's own settings use it, and the app restarts once. Every other name forwards people to the main address, with the path and query kept.
@@ -25,22 +25,22 @@ Note: keep the DNS records set. Without them, people who open the names do not r
 
 ## The overview
 
-The section shows how many names the app has and how many are live, waiting for DNS or without a certificate. Each name is a row: the main address first, then the names that forward, then the cell address. Press a row to see its record and steps. A name that needs you, because DNS does not point at the cell yet or its certificate failed, opens by itself.
+The sheet shows how many names the app has and how many are live, waiting for DNS or without a certificate. Each name is a row: the main address first, then the names that forward, then the cell address. Press **More** on a row to see its record and steps. A name that needs you, because DNS does not point at the cell yet or its certificate failed, opens by itself.
 
 ## Change the main address, or remove a name
 
-- To make another name the main address, open it and press **Make main address**. Only a live name can be the main address, so the app never falls back while you switch. The old main address then forwards to the new one.
-- To go back to the cell address, press **Make main address** on the cell address row. Your names keep forwarding there.
+- To make another name the main address, open it and press **Make it the main address**. Only a live name can be the main address, so the app never falls back while you switch. The old main address then forwards to the new one.
+- To go back to the cell address, press **Make it the main address** on the cell address row. Your names keep forwarding there.
 - To remove a name, open it, press **Remove** and confirm. Links to that name break. Remove its DNS record only afterwards. Removing the main address makes the cell address the app's address, and the other names forward there.
 
-Every change waits for approval like any change. While one waits, the page says "A domain change is on its way."
+Every change waits for approval like any change. While one waits, the sheet says "A change of its names is on its way."
 
 ## Give an address of the app a name of your own
 
 Some apps have more addresses than their web address, listed under **Addresses**: a second web name, or a TLS stream on port 443 such as a call relay. Each can have one name of your own, for example `turn.example.com`.
 
-1. Under **Domains** press **Add a domain** and type the name.
-2. Under **Leads to**, choose the address instead of the app. Press **Add this domain** and approve the change.
+1. Under **Its names** press **Add a domain** and type the name.
+2. Under **Leads to**, choose the address instead of the app. Press **Add it** and approve the change.
 3. Set the DNS record the row shows, as for any name.
 
 Result: the name shows "Live" and "Leads to" that address. Under **Addresses** the app shows your name, and the app's settings use it. The cell's name for the address keeps working. Such a name cannot become the main address; remove it like any name.
@@ -51,7 +51,7 @@ Result: the name shows "Live" and "Leads to" that address. Under **Addresses** t
 - "Waiting for DNS" with an address under "DNS answers now": the record points elsewhere, for example at your old host or at a proxy in front of your domain. Set it to the value on the page.
 - "The AAAA record ... points at ...": set it to the IPv6 address the page shows, or remove it.
 - "Getting a certificate" for minutes, then "Certificate not issued" with a reason: the cell's own check before it asks Let's Encrypt fails, often because a proxy or a CDN sits in front of the name, or port 80 is closed while 443 is open. The page shows the reason after 3 minutes.
-- "Certificate not issued": Let's Encrypt could not issue the certificate. The page says why in plain words, for example that it could not reach the cell on port 80, and what to do. The message as it came is under "The raw message". The cell tries again by itself. Press **Ask the agent** to have Ops look into it.
+- "Certificate not issued": Let's Encrypt could not issue the certificate. The page says why in plain words, for example that it could not reach the cell on port 80, and what to do. The message as it came is under "Show for technicians". The cell tries again by itself. Press **Ask the agent** to have Ops look into it.
 - "Not possible here": this cell cannot serve a domain of your own. The message says why, for example that the cell is not reachable from the internet.
 - The name is refused: another app uses it, it is under the cell's domain, or the cell cannot get a certificate for it.
 

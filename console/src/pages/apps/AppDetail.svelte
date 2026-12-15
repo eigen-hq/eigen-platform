@@ -27,12 +27,10 @@
   import { plural, quantity } from "../../lib/text";
   import { ago, localTimes } from "../../lib/time";
   import { marksOf } from "../../lib/audit";
-  import { roof, series, spanMs, type Span, type Usage } from "../../lib/usage";
+  import { roof, series, spanMs, spans, type Span, type Usage } from "../../lib/usage";
   import Failure from "../../lib/ui/Failure.svelte";
-  import EventList from "../../lib/ui/EventList.svelte";
   import ReachCharts from "../../lib/ui/ReachCharts.svelte";
   import Reserved from "../../lib/ui/Reserved.svelte";
-  import Spans from "../../lib/ui/Spans.svelte";
   import UsageChart from "../../lib/ui/UsageChart.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -45,33 +43,34 @@
   import Need from "../../ds/page/Need.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import Seg from "../../ds/page/Seg.svelte";
+  import Stepper from "../../ds/page/Stepper.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import "./app.css";
   import Outages from "../../ds/viz/Outages.svelte";
   import Pulse from "../../ds/viz/Pulse.svelte";
   import CallPath from "../../ds/viz/CallPath.svelte";
-  import AppActsFor from "../../views/AppActsFor.svelte";
-  import AppAdapted from "../../views/AppAdapted.svelte";
-  import AppChange from "../../views/AppChange.svelte";
-  import AppClients from "../../views/AppClients.svelte";
-  import AppDataCopy from "../../views/AppDataCopy.svelte";
-  import AppDomain from "../../views/AppDomain.svelte";
-  import AppKeys from "../../views/AppKeys.svelte";
-  import AppKnowledge from "../../views/AppKnowledge.svelte";
-  import AppMalware from "../../views/AppMalware.svelte";
-  import AppModels from "../../views/AppModels.svelte";
-  import AppPorts from "../../views/AppPorts.svelte";
-  import AppPurpose from "../../views/AppPurpose.svelte";
-  import AppReach from "../../views/AppReach.svelte";
-  import AppScan from "../../views/AppScan.svelte";
-  import AppWiring from "../../views/AppWiring.svelte";
-  import ChartActions from "../../views/ChartActions.svelte";
-  import ContainerPanel from "../../views/ContainerPanel.svelte";
-  import DeployStart from "../../views/DeployStart.svelte";
-  import FirstSignIn from "../../views/FirstSignIn.svelte";
-  import MalwareLimits from "../../views/MalwareLimits.svelte";
-  import PersonalDatabase from "../../views/PersonalDatabase.svelte";
-  import Placement from "../../views/Placement.svelte";
-  import SensorCut from "../../views/SensorCut.svelte";
+  import ActsFor from "./app/ActsFor.svelte";
+  import Adapted from "./app/Adapted.svelte";
+  import ChangeIt from "./app/Change.svelte";
+  import Keys from "./app/Keys.svelte";
+  import Addresses from "./app/Addresses.svelte";
+  import Outside from "./app/Outside.svelte";
+  import DataCopy from "./app/DataCopy.svelte";
+  import Database from "./app/Database.svelte";
+  import Place from "./app/Placement.svelte";
+  import Knowledge from "./app/Knowledge.svelte";
+  import Cut from "./app/Cut.svelte";
+  import Models from "./app/Models.svelte";
+  import Purpose from "./app/Purpose.svelte";
+  import Scan from "./app/Scan.svelte";
+  import Wiring from "./app/Wiring.svelte";
+  import Actions from "./app/Actions.svelte";
+  import Events from "./app/Events.svelte";
+  import Inside from "./app/Container.svelte";
+  import Setup from "./app/Setup.svelte";
+  import SignIn from "./app/SignIn.svelte";
+  import Limits from "./app/Limits.svelte";
   import { appBadge } from "../start";
   import type { PageProps } from "../page";
 
@@ -389,9 +388,8 @@
   });
 
   // The part opened one click deeper.
-  type Peek = "" | "access" | "address" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "reach" | "purpose" | "knowledge" | "placement" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "room" | "mail" | "calls";
+  type Peek = "" | "access" | "address" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "reach" | "purpose" | "knowledge" | "placement" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "room" | "mail" | "calls" | "container" | "change";
   let peek = $state<Peek>("");
-  let changing = $state(false);
   $effect(() => {
     if (peek !== "history" || !admin) return;
     const range = span;
@@ -620,6 +618,13 @@
     }
   }
   const markOf = $derived(app ? mark(logoKeys(app)) : undefined);
+  // The first sentence of a long reason or message: the rest is one click deeper.
+  const first = (t: string) => {
+    const m = /^(.{24,}?[.:;])\s/.exec(t);
+    return (m ? m[1]!.replace(/[:;]$/, ".") : t).replace(/\s*\([^)]*\)/g, "");
+  };
+  // A change in a few words: a command line or a path stays under Details.
+  const short = (c: Change) => (c.action === "command" ? `Run a command in ${title}` : c.action === "direct" ? `Reach the data of ${title} directly` : headline(c, title));
   const recent = $derived(changes.find((c) => c.phase !== "WaitingForApproval"));
   const close = () => (peek = "");
 </script>
@@ -630,9 +635,6 @@
   {:else}
     <button class="b" class:p={primary} onclick={() => (confirming = key)}>{label}</button>
   {/if}
-{/snippet}
-{#snippet segs<T extends string>(label: string, value: T, options: [T, string][], pick: (v: T) => void)}
-  <span class="seg2 segs" role="group" aria-label={label}>{#each options as [v, t] (v)}<button type="button" class:on={value === v} aria-pressed={value === v} onclick={() => value !== v && pick(v)}>{t}</button>{/each}</span>
 {/snippet}
 {#snippet more(p: Peek, label = "Open")}<button class="lk" onclick={() => (peek = p)}>{label} ›</button>{/snippet}
 
@@ -661,7 +663,7 @@
       {/if}
       {#each waiting as c (c.name)}
         {@const s = said[c.name]}
-        <Row icon="todo" title="{headline(c, title)}?" note={c.reason || safety(c)} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
+        <Row icon="todo" title="{short(c)}?" note={first(c.reason || safety(c))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
           {#snippet trail()}
             {#if s?.word}<span class="okm"><Icon name="check" size={14} />{s.word}</span>
             {:else}
@@ -675,7 +677,7 @@
       {/each}
       {#if admin}
         {#each shown as c (c.type)}
-          <Row icon="warn" title={wrongTitle(c)} note={localTimes(c.message ?? "")}>
+          <Row icon="warn" title={wrongTitle(c)} note={first(localTimes(c.message ?? ""))}>
             {#snippet trail()}
               <button class="b" onclick={diagnose}>Let Ops diagnose it</button>
               {#if ask.can}<button class="b" onclick={() => ask.open(asks, title, true)}>Ask</button>{/if}
@@ -689,83 +691,92 @@
   {#if app.cutOff}
     <div class="dwrap dtop">
       <section class="dsec" class:need={admin}>
-        {#if admin && sensed}<SensorCut alert={sensed} {title} {cut} {returning} backups={!!app.lastBackup} />
-        {:else if admin}<AppMalware {app} {title} check={app.malware} {source} {cut} {returning} offered={offered && offered !== app.version ? offered : ""} onupdate={openUpdate} {onnavigate} onchange={reload.run} />
-        {:else}<p class="plain">{cut?.approval.by === "policy:sensor" ? "The platform saw it do something no app does for its work" : cut?.approval.by === "policy:malware" ? "The platform found a malicious package in it" : "An admin decided to keep it apart"} and took it off the network. Its data is untouched; an admin decides when it comes back.</p>{/if}
+        {#if admin}<Cut {app} {title} check={app.malware} {sensed} {source} {cut} {returning} backups={!!app.lastBackup} offered={offered && offered !== app.version ? offered : ""} onupdate={openUpdate} onkeys={() => (peek = "keys")} onbackups={() => (peek = "backups")} {onnavigate} onchange={reload.run} />
+        {:else}<p class="ax-says">{cut?.approval.by === "policy:sensor" ? "The platform saw it do something no app does for its work" : cut?.approval.by === "policy:malware" ? "The platform found a malicious package in it" : "An admin decided to keep it apart"} and took it off the network. Its data is untouched; an admin decides when it comes back.</p>{/if}
       </section>
     </div>
   {/if}
 
   {#if app.firstSignIn.pending && (admin || mine) && app.url && !app.cutOff}
-    <div class="dwrap dtop"><section class="dsec need"><FirstSignIn {app} {title} onsetup={finishSetup} /></section></div>
+    <div class="dwrap dtop"><section class="dsec need"><SignIn {app} {title} onsetup={finishSetup} /></section></div>
   {/if}
 
-  <!-- What it is and what one does with it: the peek of the design, on top. -->
+  <!-- What it is and what one does with it: the design's app sheet, on top. -->
   <div class="dwrap dtop">
-    <section class="dsec top">
+    <section class="dsec ax-top">
+      <div class="ax-id">
+        <AppIcon {title} mark={markOf} state={badge} size={40} />
+        <span><b>{purpose || title}</b></span>
+      </div>
       <div class="ap-h">
-        <AppIcon {title} mark={markOf} state={badge} size={56} />
         <div class="ap-s">
-          <span class="ap-n"><b>{purpose || title}</b>{purpose ? ` · ${title}` : ""} {runs}{host ? ` · ${host}` : ""}{app.owner ? ` · ${app.owner}'s own` : ""}</span>
+          <span class="ap-n">{[purpose ? title : "", host, app.owner ? `${app.owner}'s own` : ""].filter(Boolean).join(" · ") || runs}</span>
           <span class="ap-z">
             {#if badge === "work"}<span class="cflag warn"><i></i><span>The agent is repairing it</span></span>
             {:else if badge === "new"}<span class="cflag warn"><i></i><span>The agent is setting it up</span></span>
             {:else}<span class="zs {appState(app).tone}"><i></i>{appState(app).label}</span>{/if}
-            {#if useLine(use)}<span>{useLine(use)}</span>{/if}
-            {#if week?.use.length}<Pulse days={week.use} label="{title}: requests on each of the last seven days" />{/if}
+            {#if paused}<span>{confirming === "pause" ? "" : "Its data stays"}</span>{:else if useLine(use)}<span>{useLine(use)}</span>{/if}
+            {#if week?.use.length && !paused}<Pulse days={week.use} label="{title}: requests on each of the last seven days" />{/if}
           </span>
         </div>
         <span class="ap-a">
           {#if admin && pausable && pauseAsked}<span class="okm">{paused ? "It starts in a moment" : "A pause is on its way"}</span>
-          {:else if admin && pausable && !paused}{@render sure("pause", "Pause", () => setPaused(true))}{/if}
-          {#if admin && !restarting && !asking && app.phase !== "Removing" && !paused}{@render sure("restart", "Restart", restart)}{/if}
-          {#if admin && restarting}<span class="okm">A restart is on its way</span>{/if}
-          {#if admin && offered && offered !== app.version && !updating && !paused}<button class="b" onclick={openUpdate}>Update to {offered}</button>{/if}
-          {#if ask.can}<button class="b" onclick={() => ask.open(`About ${title}: `, title)}><Icon name="chat" size={14} />Ask</button>{/if}
-          {#if admin && pausable && paused && !pauseAsked}<button class="b p" onclick={() => setPaused(false)}>Start</button>
-          {:else if app.url && !app.cutOff && !paused}<a class="b p" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={12} /></a>{/if}
+          {:else if admin && pausable && paused}<button class="b p" onclick={() => setPaused(false)}>Start</button>
+          {:else if admin && pausable}{@render sure("pause", "Pause", () => setPaused(true))}{/if}
+          {#if app.url && !app.cutOff && !paused}<a class="b p" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={11} /></a>{/if}
         </span>
       </div>
-      {#if confirming === "pause"}<p class="small means">{pauseMeans(title, use?.memory)}</p>{/if}
-      <div class="rows">
-        <Row icon="team" title="Who can use it" note={who}>
+      {#if confirming === "pause"}<p class="ax-note means">{pauseMeans(title, use?.memory)}</p>{/if}
+      <div class="ax-card">
+        <Row icon="team" title="Access" note={`${who}${app.reach && !app.owner && app.url ? `, ${({ anyone: "from anywhere", signedIn: "after signing in to the cell", network: "only from your company's network" } as Record<string, string>)[app.reach] ?? ""}` : ""}`}>
           {#snippet trail()}{#if admin && !app!.owner}<button class="lk" onclick={openAccess}>Change ›</button>{/if}{/snippet}
         </Row>
         {#if app.url}
           <Row icon="globe" title="Address" note={host}>
-            {#snippet trail()}<button class="lk" onclick={() => copy(app!.url!)}>{copied === app!.url ? "Copied" : "Copy"}</button>{@render more("address", "All addresses")}{/snippet}
+            {#snippet trail()}{@render more("address", "Addresses")}{/snippet}
           </Row>
         {/if}
-        <Row icon="up" title="Version {runs}" note={updating ? "An update waits or runs" : app.runningVersion && app.runningVersion !== app.version ? `${app.version} asked for` : autoUpdate ? "Takes new versions by itself, at night" : offered && offered !== app.version ? `The catalog has ${offered}` : "Each update backs up first and rolls back if it fails"}>
-          {#snippet trail()}{#if admin}<button class="lk" onclick={openUpdate}>Change ›</button>{/if}{/snippet}
-        </Row>
-        <Row icon="backup" title="Backup" note={lastOk ? `${ago(doneAt(lastOk))}, ${plural(backups?.length ?? 0, "backup")} kept` : app.lastBackup ? `${ago(app.lastBackup.at)}` : app.copyOf ? "A copy keeps no backups" : "Nothing backed up yet"}>
+        {#if app.data}
+          <Row icon="server" title="Storage" note="{quantity(app.data.size)} for its data{copyOn ? ', on two machines' : ''}">
+            {#snippet trail()}{#if admin && growable && !growAsked}<button class="lk" onclick={editRoom}>More room ›</button>{:else}<a class="lk" href="/storage">Storage ›</a>{/if}{/snippet}
+          </Row>
+        {/if}
+        <Row icon="backup" title="Backup" note={lastOk ? `${ago(doneAt(lastOk))}, complete` : app.lastBackup ? ago(app.lastBackup.at) : app.copyOf ? "A copy keeps no backups" : "Nothing backed up yet"}>
           {#snippet trail()}{@render more("backups", "Backups")}{/snippet}
         </Row>
-        {#if !admin}{#each shown as c (c.type)}<Row icon="warn" title={wrongTitle(c)} note={localTimes(c.message ?? "")} />{/each}{/if}
-        {#if theirs.length}<Row icon="todo" title={theirs.length === 1 ? `${headline(theirs[0]!, title)} waits for a decision` : `${theirs.length} changes wait for a decision`} note="For {deciders(theirs)}" href={theirs.length === 1 ? `/changes/${encodeURIComponent(theirs[0]!.name)}` : "/changes"} />{/if}
-        {#if machines.length}<Row icon="server" title="Runs on" note={machines.join(", ")} href="/machines" />{/if}
-        {#if app.copyOf}<Row icon="copy" title="Copy of {app.copyOf.app}" note="From backup {app.copyOf.backup}" href="/apps/{encodeURIComponent(app.copyOf.app)}" />{/if}
+        {#if (Array.isArray(needs.models) && needs.models.length) || needs.speech === true}
+          <Row icon="ai" title="AI" note="Uses the cell's models under names of its own">
+            {#snippet trail()}{@render more("models", "AI")}{/snippet}
+          </Row>
+        {/if}
+        <Row icon="log" title="Version {runs}" note={updating ? "An update waits or runs" : app.runningVersion && app.runningVersion !== app.version ? `${app.version} is on its way` : offered && offered !== app.version ? `${offered} is out` : autoUpdate ? "Current, updates come by themselves" : "Current"}>
+          {#snippet trail()}
+            {#if admin && offered && offered !== app!.version && !updating && !paused}<button class="b" onclick={openUpdate}>Update to {offered}</button>
+            {:else if admin}<button class="lk" onclick={openUpdate}>Change ›</button>{/if}
+          {/snippet}
+        </Row>
+        {#if !admin}{#each shown as c (c.type)}<Row icon="warn" title={wrongTitle(c)} note={first(localTimes(c.message ?? ""))} />{/each}{/if}
+        {#if theirs.length}<Row icon="todo" title={theirs.length === 1 ? `${short(theirs[0]!)} waits for a decision` : `${theirs.length} changes wait for a decision`} note="For {deciders(theirs)}" href={theirs.length === 1 ? `/changes/${encodeURIComponent(theirs[0]!.name)}` : "/changes"} />{/if}
+        {#if app.copyOf}<Row icon="copy" title="Copy of {app.copyOf.app}" note="From a backup, apart from it" href="/apps/{encodeURIComponent(app.copyOf.app)}" />{/if}
       </div>
       <Tech
         cells={[
           ["Name in the cell", app.name],
-          ["Readiness", ready ? `${ready.status === "True" ? "Ready" : "Not ready"}${ready.reason ? `, ${ready.reason}` : ""}` : "Not checked yet"],
           ["Version", pinned ? `${runs}, image ${shortDigest(pinned)}` : imageApp ? `${runs}, by its tag` : runs],
+          ["Readiness", ready ? `${ready.status === "True" ? "Ready" : "Not ready"}${ready.reason ? `, ${ready.reason}` : ""}` : "Not checked yet"],
           ["Phase", app.phase || "Starting"],
           ...(use?.memory !== undefined ? [["Memory now", mb(use.memory)] as [string, string]] : []),
-          ...(app.data ? [["Room for data", quantity(app.data.size)] as [string, string]] : []),
+          ...(machines.length ? [["Runs on", machines.join(", ")] as [string, string]] : []),
+          ...(app.copyOf ? [["Copied from", `${app.copyOf.app}, backup ${app.copyOf.backup}`] as [string, string]] : []),
         ]}
       />
     </section>
   </div>
 
   <div class="dgrid">
-    {#if app.adapted}<section class="dsec wide old"><AppAdapted {app} {admin} me={username} {onnavigate} onchange={reload.run} /></section>{/if}
+    {#if app.adapted}<Adapted {app} {admin} me={username} {onnavigate} onchange={reload.run} />{/if}
 
-    <Section icon="team" title="Who uses it" statement={who} caption={app.reach && !app.owner ? `${reachLine(app.reach)}.` : app.owner ? `A personal app of ${app.owner}${app.expiresAt ? `; it goes away after ${new Date(app.expiresAt).toLocaleDateString()} unless opened` : ""}.` : ""}>
-      {#snippet link()}{#if admin && !app!.owner}<button class="lk" onclick={openAccess}>Change ›</button>{/if}{/snippet}
-      {#if use}<Row icon="user" title={useLine(use) || "How many use it is not known"} note={use.mayOpen !== undefined ? `${plural(use.mayOpen, "person", "people")} may open it` : use.unknown ?? ""} />{/if}
+    <Section icon="team" title="Who uses it" statement={useLine(use) || who} caption={app.owner ? `A personal app of ${app.owner}${app.expiresAt ? `; it goes away after ${new Date(app.expiresAt).toLocaleDateString()} unless opened` : ""}.` : use?.mayOpen !== undefined ? `${plural(use.mayOpen, "person", "people")} may open it.` : app.open ? "It has no sign-in of the cell, so it cannot be limited to groups." : ""}>
       {#if !app.firstSignIn.pending && (admin || mine) && app.url && !app.cutOff && ["", "cell", "password", "log", "file", "secret", "command"].includes(app.firstSignIn.way)}<Row icon="login" title="Signing in as its admin" note="How the first admin gets in, and the values for it">{#snippet trail()}{@render more("signin", "Show")}{/snippet}</Row>{/if}
       {#if app.downloads.length || app.clients.length}<Row icon="phone" title="On people's devices" note="Apps for phones and computers, and how they sign in">{#snippet trail()}{@render more("address")}{/snippet}</Row>{/if}
       {#if app.owner && admin}
@@ -773,18 +784,9 @@
           {#snippet trail()}<button class="b" onclick={() => toDeploy(async () => made(must(await api.POST("/v0/deploys", { body: { kind: "app", app: name } }))))}>Start</button>{/snippet}
         </Row>
       {/if}
-      {#if app.open}<p class="small">It has no sign-in of the cell, so it cannot be limited to groups.</p>{/if}
     </Section>
 
-    <Section icon="globe" title="Addresses" statement={host || (block ? "A database on its own" : "No web address")} caption={block ? "Apps reach it inside the cell; clients from outside connect under Databases." : `${app.hosts.length ? `${plural(app.hosts.length, "more name")}, ` : ""}${app.ports.length ? `${plural(app.ports.length, "port")}, ` : ""}each with its certificate.`}>
-      {#snippet link()}{@render more("address")}{/snippet}
-      {#each app.hosts as h (h.name)}
-        <Row icon="globe" title={h.name} note={h.address}>{#snippet trail()}<button class="lk" onclick={() => copy(h.address)}>{copied === h.address ? "Copied" : "Copy"}</button>{/snippet}</Row>
-      {/each}
-      {#if app.domain}<Row icon="mail" title={app.domain.name} note="Its own domain: {app.domain.state}" />{/if}
-    </Section>
-
-    <Section icon="up" title="Version and updates" statement={updating ? "An update is on its way" : `Runs ${app.adapted?.on ? app.adapted.on.replace(/^v/, "") : runs}`} caption={app.adapted ? "With your changes to its source." : autoUpdate ? "Takes the catalog's new versions by itself, at night in the update window." : offered && !app.owner && !app.copyOf ? "Holds its version: updates from the catalog wait for you." : "An update backs up first and rolls back by itself if the health check fails."}>
+    <Section icon="up" title="Version and updates" statement={updating ? "An update is on its way" : app.adapted ? "Runs with your changes" : autoUpdate ? "Updates come by themselves" : gitSource && following !== "hold" ? "Follows its repository" : "Holds its version"} caption={app.adapted ? "Your changes ride on each new version of its project." : autoUpdate ? "At night, in the update window." : "Each update backs up first and rolls back by itself if it fails."}>
       {#if admin && offered && !app.owner && !app.copyOf && !app.adapted}
         <Row icon="reset" title={autoUpdate ? "Updates by itself" : "Holds its version"} note={autoAsked ? "A change of its updates is on its way" : offered !== app.version ? `The catalog has ${offered}` : "The catalog has no newer version"}>
           {#snippet trail()}{#if !autoAsked}<button class="b" onclick={() => setAutoUpdate(!autoUpdate)}>{autoUpdate ? "Hold this version" : "Update by itself"}</button>{/if}{/snippet}
@@ -798,25 +800,15 @@
       {/if}
       {#if admin && gitSource}
         <Row icon="reset" title="Updates from its repository" note={following === "releases" ? "Takes each new release by itself" : following === "commits" ? `Takes each new commit of ${gitSource.input.ref || "the default branch"} by itself` : "Holds this version: Update from source takes what is new"}>
-          {#snippet trail()}{@render segs("Updates from its repository", following, [["hold", "Hold this version"], ["releases", "Each new release"], ["commits", "Every new commit"]], (f) => setUpdates(f, gitSource!.updates?.apply))}{/snippet}
+          {#snippet trail()}<Seg bind:value={() => following, (f) => f !== following && setUpdates(f, gitSource!.updates?.apply)} options={[["hold", "Hold this version"], ["releases", "Each new release"], ["commits", "Every new commit"]]} label="Updates from its repository" />{/snippet}
         </Row>
         {#if !app.owner && following !== "hold"}
           <Row icon="check" title="New builds" note={applies === "apply" ? "Backed up first and rolled back if unhealthy; anything more waits for an admin" : "Each waits for an admin's approval"}>
-            {#snippet trail()}{@render segs("New builds", applies, [["wait", "Wait for an admin"], ["apply", "Apply by themselves"]], (a) => setUpdates(following, a))}{/snippet}
+            {#snippet trail()}<Seg bind:value={() => applies, (a) => a !== applies && setUpdates(following, a)} options={[["wait", "Wait for an admin"], ["apply", "Apply by themselves"]]} label="New builds" />{/snippet}
           </Row>
         {/if}
       {/if}
-      {#if admin && !app.adapted && !app.copyOf && !block}<Row icon="wrench" title="Change what it can do" note="Run your own changed copy of its source">{#snippet trail()}<button class="lk" onclick={() => (changing = true)}>Start ›</button>{/snippet}</Row>{/if}
-    </Section>
-
-    <Section icon="backup" title="Backups" statement={lastOk ? `Backed up ${ago(doneAt(lastOk))}` : app.copyOf ? "A copy keeps no backups" : "Nothing backed up yet"} caption={paused ? "It is paused: the backup its pause took holds all of its data, and the next one comes once it starts." : app.restoreTest ? `The last restore test ${app.restoreTest.passed ? "came up healthy" : "failed"}, ${ago(app.restoreTest.at)}.` : backups?.length ? `${plural(backups.length, "backup")} kept.` : ""}>
-      {#snippet link()}{#if admin && !app!.copyOf && !paused}<button class="lk" onclick={backupNow}>Back up now ›</button>{/if}{/snippet}
-      {#each (backups ?? []).slice(0, 3) as b (b.name)}
-        <Row icon="backup" title={ago(doneAt(b))} note={incomplete(b) ? "Without its keys" : b.phase === "Completed" ? "Complete" : b.phase === "Failed" ? (b.message?.split(" Details: ")[0] ?? "Failed") : b.phase === "Running" ? "Running" : "Queued"}>
-          {#snippet trail()}{#if admin && b.phase === "Completed"}{@render sure(`restore:${b.name}`, "Bring back", () => restore(b))}{/if}{/snippet}
-        </Row>
-      {/each}
-      {#if (backups?.length ?? 0) > 3}<button class="lk sm" onclick={() => (peek = "backups")}>All {backups?.length} backups ›</button>{/if}
+      {#if admin && !app.adapted && !app.copyOf && !block}<Row icon="wrench" title="Change what it can do" note="Run your own changed copy of its source">{#snippet trail()}<button class="lk" onclick={() => (peek = "change")}>Start ›</button>{/snippet}</Row>{/if}
     </Section>
 
     <Section icon="net" title="What it works with" statement={missing.length ? `${plural(missing.length, "key is", "keys are")} missing` : app.without.length ? `It runs without ${andList(app.without.map((w) => w.message.split(": ")[0]!.toLowerCase()))}` : "It has what it needs"} caption="Keys, mail, AI and the other apps it works with for people.">
@@ -831,10 +823,6 @@
       {#if needs.turn === true}<Row icon="phone" title="Calls between browsers" note={app.without.find((w) => w.need === "turn")?.message ?? (waitFor("turn") || "Relayed through the cell when people are on different networks")} />{/if}
       {#if wantsCalls}
         <Row icon="phone" title="Calls" note={app.sfu?.message || (app.sfu?.ready ? "The call server answers" : waitFor("call server") || "Setting up the call server")}>{#snippet trail()}{@render more("calls", "How calls get in")}{/snippet}</Row>
-        {#each app.ports.filter((x) => x.name === "sfu-tcp" || x.name === "sfu-udp") as x (x.name)}
-          {@const n = x.name === "sfu-udp" ? app.sfu?.udpPort : app.sfu?.tcpPort}
-          <Row icon="net" title="Media over {x.name === 'sfu-udp' ? 'UDP' : 'TCP'}{n ? ` ${n}` : ''}" note={x.state === "Open" ? `Open at ${x.address ?? ""}:${n ?? ""}` : x.message || x.state} />
-        {/each}
       {/if}
       {#if (Array.isArray(needs.models) && needs.models.length) || needs.speech === true}<Row icon="ai" title="AI" note="The models it calls, under names of its own">{#snippet trail()}{@render more("models")}{/snippet}</Row>{/if}
       {#if actsFor}<Row icon="robot" title="In people's names" note={links ? `${plural(links, "link")} to people's assistants and other apps` : "It can act as the person signed in to it"}>{#snippet trail()}{@render more("acts")}{/snippet}</Row>{/if}
@@ -851,11 +839,11 @@
     {/if}
 
     <Section icon="shield" title="Safety" statement={app.malware ? clean(app.malware).text : "Not checked for malicious packages yet"} caption="Its packages are compared every night with a list of known malicious ones.">
-      {#if !app.cutOff}<MalwareLimits check={app.malware} />{/if}
-      {#if admin && needs.malwareScan === true}<AppScan app={name} />{/if}
+      {#if !app.cutOff}<Limits check={app.malware} line="What the nightly check looks at" />{/if}
+      {#if admin && needs.malwareScan === true}<Scan app={name} />{/if}
       {#if week}
         <Outages days={week.down.map((s, i) => ({ bad: s > 0, title: `${i === 6 ? "Today" : i === 5 ? "Yesterday" : `${6 - i} days ago`}: ${s > 0 ? `${took(s)} without answers` : "answered"}` }))} label="The last seven days, today on the right: a hollow stroke is a day with an outage" />
-        <p class="small">{downWeek ? `${took(downWeek)} without answers in seven days.` : "It answered all week."}</p>
+        <p class="ax-note">{downWeek ? `${took(downWeek)} without answers in seven days.` : "It answered all week."}</p>
       {/if}
     </Section>
 
@@ -879,10 +867,15 @@
         {#each pods as p (p.name)}
           {#each p.containers as c (c.name)}
             <Row icon="server" title={c.name} note="{status(c).word}{c.memoryUsed !== undefined ? `, ${mb(c.memoryUsed)}` : ''}{c.cpuUsed !== undefined ? `, ${cores(c.cpuUsed)} cores` : ''}">
-              {#snippet trail()}<button class="lk" onclick={() => (inspect = { pod: p, c })}>Log ›</button>{/snippet}
+              {#snippet trail()}<button class="lk" onclick={() => ((inspect = { pod: p, c }), (peek = "container"))}>Log ›</button>{/snippet}
             </Row>
           {/each}
         {/each}
+        {#if !paused && app.phase !== "Removing"}
+          <Row icon="reset" title="Restart" note={restarting ? "A restart is on its way" : "New containers; its data and settings stay"}>
+            {#snippet trail()}{#if !restarting && !asking}{@render sure("restart", "Restart", restart)}{/if}{/snippet}
+          </Row>
+        {/if}
         <Row icon="log" title="Use over time" note="Processor, memory and how people reach it">{#snippet trail()}{@render more("history")}{/snippet}</Row>
         <Row icon="bell" title="Events" note={events.length ? `the newest ${ago(events[0]!.last)}` : "Nothing happened lately"}>{#snippet trail()}{#if events.length}{@render more("events")}{/if}{/snippet}</Row>
       </Section>
@@ -891,10 +884,11 @@
     {#if app.commandRules.length}
       <Section icon="tools" title="Commands that run by themselves" statement={plural(app.commandRules.length, "rule")} caption="An admin let these run when approving one like it. Anything else Ops runs in it waits for you.">
         {#each app.commandRules as r, i (i)}
-          <Row icon="tools" title={r.like} note="{r.user ? `as ${r.user}, ` : ''}{({ read: 'only reads', add: 'only adds', change: 'changes, backed up first', delete: 'deletes, backed up first' })[r.effect]}">
+          <Row icon="tools" title={({ read: "A command that only reads", add: "A command that only adds", change: "A command that changes data", delete: "A command that deletes data" })[r.effect]} note={r.effect === "change" || r.effect === "delete" ? "Backed up first, like the one approved" : "Like the one approved"}>
             {#snippet trail()}{#if admin}<button class="b" onclick={() => takeBack(i + 1)}>Take back</button>{/if}{/snippet}
           </Row>
         {/each}
+        <Tech cells={app.commandRules.map((r, i) => [`Rule ${i + 1}`, `${r.like}${r.user ? `, as ${r.user}` : ""}`] as [string, string])} />
       </Section>
     {/if}
 
@@ -916,55 +910,75 @@
   <!-- One click deeper: the older views, as they are. -->
   {#if peek === "access"}
     <Sheet title="Who can use {title}" icon="team" onclose={close}>
-      <p class="says">A new choice is a change: it applies once someone approves it.</p>
+      <div class="ap-h">
+        <div class="ap-s">
+          <span class="ap-n">A new choice is a change: it applies once someone approves it.</span>
+          <span class="ap-z"><span class="zs ok"><i></i>{who}</span></span>
+        </div>
+      </div>
       {#if accessFailed}<Failure error={accessFailed} doing="changing who can use {title}" />{/if}
       {#if !app.open}
-        <h3 class="sh">Groups</h3>
+        <h3 class="ax-h">Which groups</h3>
         {#if groups}
-          {#each groups as g (g.name)}
-            <label class="pick"><input type="checkbox" checked={picked.includes(g.name)} onchange={() => tick(g.name)} /><span>{g.name}</span><small>{plural(g.members.length, "member")}</small></label>
-          {:else}<p class="small">There is no group yet.</p>{/each}
-          <p class="small">{picked.length ? "Only members of the ticked groups." : "No group ticked: everyone with an account of the cell."}</p>
-          <div class="acts"><button class="b p" disabled={asking} onclick={saveAccess}>Propose</button></div>
-        {/if}
+          {#if groups.length}
+            <span class="ax-chips">{#each groups as g (g.name)}{@const on = picked.includes(g.name)}<button type="button" class:on aria-pressed={on} onclick={() => tick(g.name)}>{#if on}<Icon name="check" size={12} />{/if}{g.name}<small>{g.members.length}</small></button>{/each}</span>
+          {:else}<p class="ax-note">There is no group yet: everyone with an account can open it.</p>{/if}
+          <p class="ax-note">{picked.length ? `Only members of ${andList(picked)}.` : "No group picked: everyone with an account of the cell."}</p>
+          <div class="ax-acts gap"><button class="b p" disabled={asking || (picked.length === new Set(app.groups).size && picked.every((g) => app!.groups.includes(g)))} onclick={saveAccess}>Propose</button></div>
+        {:else if !accessFailed}<p class="ax-note">Reading the groups …</p>{/if}
       {/if}
       {#if app.reach}
-        <h3 class="sh">From where it opens</h3>
-        {#each reaches as r (r.reach)}
-          <label class="pick"><input type="radio" name="reach" checked={reachPick === r.reach} onchange={() => (reachPick = r.reach)} /><span>{r.label}<small>{r.hint}</small></span></label>
-        {/each}
-        <div class="acts"><button class="b p" disabled={asking || reachPick === app.reach} onclick={saveReach}>Propose</button></div>
+        <h3 class="ax-h">From where it opens</h3>
+        <div class="ax-card">
+          {#each reaches as r (r.reach)}
+            <Row icon={r.reach === "anyone" ? "globe" : r.reach === "network" ? "lan" : "lock"} title={r.label} note={r.hint}>
+              {#snippet trail()}{#if reachPick === r.reach}<span class="okm"><Icon name="check" size={13} />{r.reach === app!.reach ? "Now" : "Picked"}</span>{:else}<button class="lk" onclick={() => (reachPick = r.reach)}>Pick ›</button>{/if}{/snippet}
+            </Row>
+          {/each}
+        </div>
+        <div class="ax-acts gap"><button class="b p" disabled={asking || reachPick === app.reach} onclick={saveReach}>Propose</button></div>
       {/if}
     </Sheet>
   {:else if peek === "update"}
-    <Sheet title="Update {title}" icon="up" onclose={close}>
-      <p class="says">Runs {runs}. The update backs up first and rolls back by itself if the health check fails.</p>
-      <form class="form" onsubmit={(e) => (e.preventDefault(), askUpdate())}>
-        <label class="field">New version <input class="mono" bind:value={nextVersion} autocomplete="off" spellcheck="false" /></label>
-        {#if offered && offered !== app.version && nextVersion.trim() !== offered}<button type="button" class="lk" onclick={() => (nextVersion = offered)}>Take {offered} from the catalog</button>{/if}
-        {#if updating}<p class="small">An update of this app is already on its way.</p>{/if}
+    <Sheet title="Version of {title}" icon="up" onclose={close}>
+      <div class="ap-h">
+        <div class="ap-s">
+          <span class="ap-n">An update backs up first and rolls back by itself if it fails.</span>
+          <span class="ap-z"><span class="zs {updating ? 'wait' : 'ok'}"><i></i>Runs {runs}</span>{#if offered && offered !== app.version}<span>{offered} is out</span>{/if}</span>
+        </div>
+      </div>
+      <form class="ax-form" onsubmit={(e) => (e.preventDefault(), askUpdate())}>
+        <label class="ax-fl">The version it should run<input bind:value={nextVersion} autocomplete="off" spellcheck="false" /></label>
+        {#if offered && offered !== app.version && nextVersion.trim() !== offered}<span class="ax-chips"><button type="button" onclick={() => (nextVersion = offered)}>{offered}, from the catalog</button></span>{/if}
+        {#if updating}<p class="ax-note">An update of {title} is already on its way.</p>{/if}
         {#if updateFailed}<Failure error={updateFailed} doing="asking for version {nextVersion} of {title}" />{/if}
-        <p class="small">{imageApp ? "I read this version's image at its registry now, and the change runs exactly that image once someone approves it." : "The update is a change: it runs once someone approves it."}</p>
-        <div class="acts"><button class="b p" type="submit" disabled={!nextVersion.trim() || nextVersion.trim() === app.version || updating || asking}>Ask for the update</button></div>
+        <p class="ax-note">{imageApp ? "I read this version at its registry now; the change runs exactly that once someone approves it." : "The update is a change: it runs once someone approves it."}</p>
+        <div class="ax-acts"><button class="b p" type="submit" disabled={!nextVersion.trim() || nextVersion.trim() === app.version || updating || asking}>Ask for the update</button></div>
       </form>
     </Sheet>
   {:else if peek === "usedFor"}
     <Sheet title="What {title} is for" icon="know" onclose={close}>
-      <p class="says">One or two words, the way people in your company say it, such as Passwords or Invoices. It stands above the product's name on the apps page.</p>
-      <form class="form" onsubmit={(e) => (e.preventDefault(), saveUsedFor())}>
-        <label class="field">Its short name <input bind:value={usedFor} maxlength="40" placeholder="Passwords" autocomplete="off" /></label>
+      <p class="ax-says">One or two words, the way people in your company say it, such as Passwords or Invoices. It stands above the product's name on the apps page.</p>
+      <form class="ax-form" onsubmit={(e) => (e.preventDefault(), saveUsedFor())}>
+        <label class="ax-fl">Its short name<input bind:value={usedFor} maxlength="40" placeholder="Passwords" autocomplete="off" /></label>
         {#if usedForFailed}<Failure error={usedForFailed} doing="naming what {title} is for" />{/if}
-        <div class="acts"><button class="b p" type="submit" disabled={asking || usedFor.trim() === (app.usedFor ?? "")}>{usedFor.trim() ? "Save" : "Take the name back"}</button></div>
+        <div class="ax-acts"><button class="b p" type="submit" disabled={asking || usedFor.trim() === (app.usedFor ?? "")}>{usedFor.trim() ? "Save" : "Take the name back"}</button></div>
       </form>
     </Sheet>
   {:else if peek === "address"}
     <Sheet title="Addresses of {title}" icon="globe" wide onclose={close}>
-      {#if !block}<AppDomain {app} {admin} {changes} ask={patch} />{/if}
-      <AppClients {app} />
-      <AppPorts {app} {admin} {changes} {act} {outcome} bind:asking {host} {copy} {copied} {wantsCalls} bind:note />
+      <Addresses {app} {admin} {changes} ask={patch} {act} {outcome} bind:asking {copy} {copied} {wantsCalls} {block} />
     </Sheet>
   {:else if peek === "backups"}
     <Sheet title="Backups of {title}" icon="backup" onclose={close}>
+      <div class="ap-h">
+        <div class="ap-s">
+          <span class="ap-n">{paused ? "Paused: the backup its pause took holds all of its data" : app.restoreTest ? `The last restore test ${app.restoreTest.passed ? "came up healthy" : "failed"}, ${ago(app.restoreTest.at)}` : backups?.length ? `${plural(backups.length, "backup")} kept` : "Each night, in three places"}</span>
+          <span class="ap-z"><span class="zs {lastOk ? 'ok' : 'none'}"><i></i>{lastOk ? `Backed up ${ago(doneAt(lastOk))}` : app.copyOf ? "A copy keeps no backups" : "Nothing backed up yet"}</span></span>
+        </div>
+        {#if admin && !app.copyOf && !paused}<span class="ap-a"><button class="b" onclick={backupNow}>Back up now</button></span>{/if}
+      </div>
+      <div class="ax-card">
       {#each backups ?? [] as b (b.name)}
         <Row icon="backup" title={ago(doneAt(b))} note={b.phase === "Failed" && b.message ? b.message.split(" Details: ")[0]! : b.reason || b.message || b.name}>
           {#snippet trail()}
@@ -974,19 +988,26 @@
             {:else}<span class="okm">{incomplete(b) ? "Without its keys" : b.phase}</span>{/if}
           {/snippet}
         </Row>
-      {:else}<p class="small">{app.copyOf ? `A copy keeps no backups: it came from backup ${app.copyOf.backup} of ${app.copyOf.app}.` : `${title} has no backup yet.`}</p>{/each}
+      {:else}<p class="ax-note">{app.copyOf ? `A copy keeps no backups: it came from a backup of ${app.copyOf.app}.` : `${title} has no backup yet.`}</p>{/each}
+      </div>
     </Sheet>
   {:else if peek === "mail"}
     <Sheet title="Mail of {title}" icon="mail" onclose={close}>
       {#if app.mail}
-        <Row icon="mail" title={app.mail.sends ? `Sends as ${app.mail.address}` : "Sends no mail"} note={app.mail.relay ? `Relayed through ${app.mail.relay}, the mail server the cell sends through.` : "Delivered by the cell's mail server. It sends from this address only; replies to it are refused, since nobody reads them."}>
-          {#snippet trail()}{#if app!.mail?.sends}<button class="lk" onclick={() => copy(app!.mail!.address)}>{copied === app!.mail!.address ? "Copied" : "Copy"}</button>{/if}{/snippet}
-        </Row>
+        <div class="ap-h">
+          <div class="ap-s">
+            <span class="ap-n">{app.mail.relay ? `Through ${app.mail.relay}, the mail server the cell sends through` : "Through the cell's mail server; replies to it are refused, since nobody reads them"}</span>
+            <span class="ap-z"><span class="zs {app.mail.sends ? 'ok' : 'none'}"><i></i>{app.mail.sends ? "Sends mail" : "Sends no mail"}</span></span>
+          </div>
+        </div>
+        {#if app.mail.sends}
+          <div class="ax-card"><Row icon="mail" title={app.mail.address} note="The one address it sends from">{#snippet trail()}<button class="lk" onclick={() => copy(app!.mail!.address)}>{copied === app!.mail!.address ? "Copied" : "Copy"}</button>{/snippet}</Row></div>
+        {/if}
         <Tech cells={[["Server", "mail.cell-system.svc.cluster.local:2525, inside the cell"], ["User", app.mail.address], ["Password", `Secret cell-smtp in app-${app.name}`]]} />
       {/if}
       {#if app.mailboxes}
-        <h3 class="sh">People's mail</h3>
-        <p class="small">No mail password to make or paste. {title} opens only the mailbox of the person signed in, while their account is active and they have a mailbox on the cell.</p>
+        <h3 class="ax-h">People's mail</h3>
+        <div class="ax-card"><Row icon="user" title="Each person's own mailbox" note="{title} opens only the mailbox of the person signed in; no mail password to make or paste." /></div>
         <Tech cells={[["IMAP", `${app.mailboxes.host}:993, TLS`], ["SMTP", `${app.mailboxes.host}:465, TLS`], ["Sign-in", `OAUTHBEARER or XOAUTH2 with the person's token from ${title}'s own login`], ["Scope", "urn:ietf:params:oauth:scope:mail"]]} />
       {/if}
     </Sheet>
@@ -994,66 +1015,86 @@
     {@const sfu = app.sfu}
     {@const callPorts = app.ports.filter((x) => x.name === "sfu-tcp" || x.name === "sfu-udp")}
     <Sheet title="Calls of {title}" icon="phone" wide onclose={close}>
-      <p class="says">{title} has a call server of its own, which the cell runs, updates and repairs.</p>
-      <CallPath
-        label="How a call reaches {title}"
-        callers={sfu?.reach === "Internet" ? "from anywhere" : sfu?.reach === "Router" ? "once the router forwards" : sfu?.reach === "Network" ? "in your network only" : sfu?.reach === "Cell" ? "none yet" : "browsers and phones"}
-        through={{ text: sfu?.tcpPort ? `TCP ${sfu.tcpPort} · UDP ${sfu.udpPort}` : "media", ok: !!sfu?.ready && sfu.reach === "Internet" && callPorts.length === 2 && callPorts.every((x) => x.state === "Open") }}
-        server={{ title: "Call server", note: `LiveKit${sfu?.image ? ` ${sfu.image.split("@")[0]?.split(":").pop()}` : ""} · ${sfu?.ready ? "answers" : "starting"}`, mark: mark(["livekit"]), ready: !!sfu?.ready }}
-        app={{ title, mark: markOf }}
-        to={sfu?.webhook ? "tokens · events" : "tokens"}
-      />
-      {#if sfu?.message}<p class="small">{sfu.message}</p>{/if}
-      {#if sfu}<Row icon="net" title="Signaling" note="Browsers join here with a token {title} signs">{#snippet trail()}<button class="lk" onclick={() => copy(app!.sfu!.url)}>{copied === app!.sfu!.url ? "Copied" : "Copy"}</button>{/snippet}</Row>{/if}
-      {#each callPorts as x (x.name)}
-        {@const n = x.name === "sfu-udp" ? sfu?.udpPort : sfu?.tcpPort}
-        <Row icon="net" title="Media over {x.name === 'sfu-udp' ? 'UDP' : 'TCP'}{n ? ` ${n}` : ''}" note={x.state === "Open" ? `${x.name === "sfu-udp" ? "Audio and video, the fast way" : "For networks that let no UDP through"}, at ${x.address ?? ""}:${n ?? ""}` : x.message || x.state} />
-      {/each}
+      <div class="ap-h">
+        <div class="ap-s">
+          <span class="ap-n">{title} has a call server of its own, which the cell runs, updates and repairs.</span>
+          <span class="ap-z"><span class="zs {sfu?.ready ? 'ok' : 'wait'}"><i></i>{sfu?.ready ? "The call server answers" : "The call server starts"}</span>{#if sfu?.message}<span>{first(sfu.message)}</span>{/if}</span>
+        </div>
+      </div>
+      <div class="ax-pic">
+        <CallPath
+          label="How a call reaches {title}"
+          callers={sfu?.reach === "Internet" ? "from anywhere" : sfu?.reach === "Router" ? "once the router forwards" : sfu?.reach === "Network" ? "in your network only" : sfu?.reach === "Cell" ? "none yet" : "browsers and phones"}
+          through={{ text: sfu?.tcpPort ? `TCP ${sfu.tcpPort} · UDP ${sfu.udpPort}` : "media", ok: !!sfu?.ready && sfu.reach === "Internet" && callPorts.length === 2 && callPorts.every((x) => x.state === "Open") }}
+          server={{ title: "Call server", note: `LiveKit · ${sfu?.ready ? "answers" : "starting"}`, mark: mark(["livekit"]), ready: !!sfu?.ready }}
+          app={{ title, mark: markOf }}
+          to={sfu?.webhook ? "tokens · events" : "tokens"}
+        />
+      </div>
+      <div class="ax-card">
+        {#if sfu}<Row icon="net" title="Where browsers join" note="With a token {title} signs">{#snippet trail()}<button class="lk" onclick={() => copy(app!.sfu!.url)}>{copied === app!.sfu!.url ? "Copied" : "Copy"}</button>{/snippet}</Row>{/if}
+        {#each callPorts as x (x.name)}
+          <Row icon="net" title={x.name === "sfu-udp" ? "Audio and video, the fast way" : "For networks that let no UDP through"} note={x.state === "Open" ? `${x.name === "sfu-udp" ? "UDP" : "TCP"} ${(x.name === "sfu-udp" ? sfu?.udpPort : sfu?.tcpPort) ?? ""}, open` : x.message || x.state}>
+            {#snippet trail()}<span class="zs {x.state === 'Open' ? 'ok' : 'wait'}"><i></i>{x.state === "Open" ? "Open" : "Not yet"}</span>{/snippet}
+          </Row>
+        {/each}
+      </div>
       {#if sfu}
-        <Tech cells={[["API", `http://cell-sfu.app-${app.name}.svc.cluster.local:7880, inside the cell`], ["Key", `Secret cell-sfu in app-${app.name}, keys apiKey and apiSecret`], ["Events", sfu.webhook || "none: the manifest names no needs.sfu.webhookPath"], ...(sfu.image ? [["Image", sfu.image] as [string, string]] : [])]} />
+        <Tech cells={[["API", `http://cell-sfu.app-${app.name}.svc.cluster.local:7880, inside the cell`], ["Key", `Secret cell-sfu in app-${app.name}, keys apiKey and apiSecret`], ["Events", sfu.webhook || "none: the manifest names no needs.sfu.webhookPath"], ...callPorts.map((x) => [x.name, `${x.address ?? ""}:${(x.name === "sfu-udp" ? sfu.udpPort : sfu.tcpPort) ?? ""}`] as [string, string]), ...(sfu.image ? [["Image", sfu.image] as [string, string]] : [])]} />
       {/if}
     </Sheet>
   {:else if peek === "room"}
     <Sheet title="More room for {title}" icon="db" onclose={close}>
-      <p class="says">A volume or the database only grows: no rollback makes it smaller again. {mine ? "It is your app: the new sizes apply at once." : "The new sizes are a change: they apply once someone approves it."}</p>
-      <div class="form">
-        {#each Object.keys(room) as k (k)}
-          <label class="field">{k === "db" ? "Database" : `Volume ${k.slice(2)}`}, in GB <input class="mono" type="number" min={Math.ceil(roomWas(k))} max="10000" step="1" bind:value={room[k]} /><small>Has {roomWas(k)} GB now.</small></label>
-        {/each}
-        {#if grows.length}<p class="small">Takes {grows.reduce((n, [k, v]) => n + v - roomWas(k), 0)} GB more of the cell's disk{copyOn ? ", twice with the second copy" : ""}.</p>{/if}
-        {#if roomFailed}<Failure error={roomFailed} doing="giving {title} more room" />{/if}
-        <div class="acts"><button class="b p" disabled={!grows.length || asking} onclick={saveRoom}>{mine ? "Grow it now" : "Propose"}</button></div>
+      <div class="ap-h">
+        <div class="ap-s">
+          <span class="ap-n">Room only grows: no rollback makes it smaller again.</span>
+          <span class="ap-z"><span class="zs ok"><i></i>{app.data ? `${quantity(app.data.size)} for its data` : "Its data"}</span><span>{mine ? "applies at once" : "applies once someone approves it"}</span></span>
+        </div>
       </div>
+      <div class="ax-card">
+        {#each Object.keys(room) as k (k)}
+          <Row icon="db" title={k === "db" ? "Its database" : `Its files, ${k.slice(2)}`} note="Has {roomWas(k)} GB now">
+            {#snippet trail()}<Stepper value="{room[k]} GB" label="Room in GB" down={() => (room[k] = Math.max(Math.ceil(roomWas(k)), (room[k] ?? 0) - 1))} up={() => (room[k] = Math.min(10000, (room[k] ?? 0) + 1))} min={(room[k] ?? 0) <= Math.ceil(roomWas(k))} />{/snippet}
+          </Row>
+        {/each}
+      </div>
+      {#if grows.length}<p class="ax-note">Takes {grows.reduce((n, [k, v]) => n + v - roomWas(k), 0)} GB more of the cell's disk{copyOn ? ", twice with the second copy" : ""}.</p>{/if}
+      {#if roomFailed}<Failure error={roomFailed} doing="giving {title} more room" />{/if}
+      <div class="ax-acts gap"><button class="b p" disabled={!grows.length || asking} onclick={saveRoom}>{mine ? "Grow it now" : "Propose"}</button></div>
     </Sheet>
   {:else if peek === "keys"}
-    <Sheet title="Keys of {title}" icon="key" wide onclose={close}><AppKeys {app} may={admin && !app.copyOf && (!app.owner || mine)} onsaved={reload.run} /></Sheet>
+    <Sheet title="Keys of {title}" icon="key" onclose={close}><Keys {app} may={admin && !app.copyOf && (!app.owner || mine)} onsaved={reload.run} /></Sheet>
   {:else if peek === "models"}
-    <Sheet title="AI of {title}" icon="ai" wide onclose={close}><AppModels {app} {admin} me={username} {changes} {act} {outcome} bind:asking /></Sheet>
+    <Sheet title="AI of {title}" icon="ai" wide onclose={close}><Models {app} {admin} me={username} {changes} {act} {outcome} bind:asking /></Sheet>
   {:else if peek === "acts"}
-    <Sheet title="{title} in people's name" icon="robot" wide onclose={close}><AppActsFor {app} {admin} {changes} ask={patch} /></Sheet>
+    <Sheet title="{title} in people's name" icon="robot" wide onclose={close}><ActsFor {app} {admin} {changes} ask={patch} /></Sheet>
   {:else if peek === "wiring"}
-    <Sheet title="What {title} works with" icon="map" wide onclose={close}><AppWiring app={name} {title} /></Sheet>
+    <Sheet title="What {title} works with" icon="map" wide onclose={close}><Wiring app={name} {title} /></Sheet>
   {:else if peek === "reach"}
-    <Sheet title="What {title} reaches outside" icon="lan" wide onclose={close}><AppReach {app} {admin} {nodes} {changes} {act} {outcome} bind:asking {mine} {online} {onlineAsked} {setOnline} bind:note /></Sheet>
+    <Sheet title="What {title} reaches outside" icon="lan" onclose={close}><Outside {app} {admin} {nodes} {changes} {act} {outcome} bind:asking {mine} {online} {onlineAsked} {setOnline} {note} /></Sheet>
   {:else if peek === "purpose" && app.purpose}
-    <Sheet title="What {title} is for" icon="know" wide onclose={close}><AppPurpose app={name} {title} purpose={app.purpose} onsaved={admin ? reload.run : undefined} /></Sheet>
+    <Sheet title="What {title} is for" icon="know" wide onclose={close}><Purpose app={name} {title} purpose={app.purpose} onsaved={admin ? reload.run : undefined} /></Sheet>
   {:else if peek === "knowledge"}
-    <Sheet title="{title} in Knowledge" icon="know" wide onclose={close}><AppKnowledge {app} up={isUp(app)} {changes} task={note?.task} onswitch={setKnowledge} onrestart={restart} ondiagnose={diagnose} /></Sheet>
+    <Sheet title="{title} in Knowledge" icon="know" wide onclose={close}><Knowledge {app} up={isUp(app)} {changes} task={note?.task} onswitch={setKnowledge} onrestart={restart} ondiagnose={diagnose} /></Sheet>
   {:else if peek === "placement"}
-    <Sheet title="Where {title} runs" icon="server" wide onclose={close}><Placement {app} {nodes} {admin} asked={placementAsked} propose={setPlacement} /></Sheet>
+    <Sheet title="Where {title} runs" icon="server" wide onclose={close}><Place {app} {nodes} {admin} asked={placementAsked} propose={setPlacement} /></Sheet>
   {:else if peek === "setup" && app.setup}
-    <Sheet title="Setup of {title}" icon="sliders" wide onclose={close}><DeployStart d={{ found: app.setup, proposedName: app.name }} busy={false} app={{ personal: !!app.owner, onsave: setup }} /></Sheet>
+    <Sheet title="Setup of {title}" icon="sliders" wide onclose={close}><Setup found={app.setup} name={app.name} personal={!!app.owner} onsave={setup} /></Sheet>
   {:else if peek === "datacopy"}
-    <Sheet title="Data into {title}" icon="files" wide onclose={close}><AppDataCopy {app} {changes} onchange={reload.run} load={reload.run} /></Sheet>
+    <Sheet title="Data into {title}" icon="files" onclose={close}><DataCopy {app} {changes} onchange={reload.run} /></Sheet>
   {:else if peek === "database" && needs.database}
-    <Sheet title="Database of {title}" icon="db" wide onclose={close}><PersonalDatabase app={name} {title} engine={obj(needs.database).engine as string | undefined} /></Sheet>
+    <Sheet title="Database of {title}" icon="db" onclose={close}><Database app={name} {title} engine={obj(needs.database).engine as string | undefined} /></Sheet>
   {:else if peek === "signin"}
-    <Sheet title="Signing in to {title}" icon="login" wide onclose={close}><FirstSignIn {app} {title} onsetup={finishSetup} /></Sheet>
+    <Sheet title="Signing in to {title}" icon="login" wide onclose={close}><SignIn {app} {title} onsetup={finishSetup} /></Sheet>
   {:else if peek === "events"}
-    <Sheet title="Events of {title}" icon="bell" wide onclose={close}><EventList events={events.slice(0, 30)} label="Events of {title}" /></Sheet>
+    <Sheet title="Events of {title}" icon="bell" wide onclose={close}><Events events={events.slice(0, 30)} {title} /></Sheet>
+  {:else if peek === "container" && admin && inspected}
+    <Sheet title={inspected.c.name === name ? `Inside ${title}` : `${inspected.c.name} of ${title}`} icon="server" wide onclose={close}><Inside app={name} pod={inspected.pod} container={inspected.c} gone={inspected.gone} {events} /></Sheet>
+  {:else if peek === "change" && admin}
+    <Sheet title="Change what {title} can do" icon="wrench" wide onclose={close}><ChangeIt {app} {onnavigate} onclose={close} /></Sheet>
   {:else if peek === "history"}
     <Sheet title="{title} over time" icon="log" wide onclose={close}>
-      <div class="span"><Spans bind:value={span} /></div>
+      <div class="gap0"><Seg bind:value={span} options={spans.map(([k, t]) => [k, t] as [Span, string])} label="Span" /></div>
       {#if history?.usage}
         {@const cpu = series(history.usage, "cpu")}
         {@const memory = series(history.usage, "memory")}
@@ -1062,10 +1103,10 @@
         <UsageChart label="Memory, all containers" points={memory} step={history.usage.step} end={history.end} span={spanMs(span)} max={history.usage.memoryLimit ? Math.max(history.usage.memoryLimit, roof(memory) / 1.15) : roof(memory)} format={mb} {marks} />
         <Reserved usage={history.usage} memory={memory.at(-1)?.v} cpu={cpu.at(-1)?.v} />
         <ReachCharts usage={history.usage} end={history.end} span={spanMs(span)} {marks} />
-        <ChartActions actions={history.usage.actions ?? []} target="app/{name}" />
+        <Actions actions={history.usage.actions ?? []} target="app/{name}" />
       {:else if history?.failed}
         <Failure error={history.failed} doing="reading the use of {title}" onretry={() => tries++} />
-      {:else}<p class="small">Reading …</p>{/if}
+      {:else}<p class="ax-note">Reading …</p>{/if}
     </Sheet>
   {/if}
 
@@ -1075,8 +1116,6 @@
       <button class="x" aria-label="Close" onclick={() => (note = null)}><Icon name="x" size={12} /></button>
     </p>
   {/if}
-  {#if admin && inspected}<ContainerPanel app={name} pod={inspected.pod} container={inspected.c} gone={inspected.gone} {events} onclose={() => (inspect = null)} />{/if}
-  {#if admin && changing}<AppChange {app} {onnavigate} onclose={() => (changing = false)} />{/if}
 {/if}
 
 <style>
@@ -1084,27 +1123,6 @@
     margin: var(--s3) var(--pad) 0;
     font-size: var(--t-sm);
     color: var(--mute);
-  }
-  button.lk {
-    border: 0;
-    background: none;
-    padding: 0;
-    font: inherit;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .lk.sm {
-    font-size: var(--t-sm);
-    margin-top: 8px;
-  }
-  .plain {
-    margin: 0;
-  }
-  .small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-    line-height: 1.35;
-    margin: 6px 0 0;
   }
   /* What a pause does, under the buttons while the person decides (E-569). */
   .means {
@@ -1117,69 +1135,24 @@
     }
   }
 
-  /* The app on top: what it is, how it stands, and what one does with it. */
-  .ap-h {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+  /* The app on top: its tile and what it is for, as the head of the design's sheet. */
+  .ax-id {
+    display: flex;
     align-items: center;
-    gap: var(--s4);
-    margin: 0 0 var(--s3);
-  }
-  .ap-s {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-  }
-  .ap-n {
-    font-size: var(--t-sm);
-    color: var(--mute);
-    overflow-wrap: anywhere;
-  }
-  .ap-n b {
-    color: var(--ink);
+    gap: 12px;
+    margin-bottom: var(--s4);
     font-size: var(--t-lead);
     font-weight: 600;
+    min-width: 0;
   }
-  .ap-z {
-    display: flex;
-    align-items: center;
-    gap: 6px 12px;
-    flex-wrap: wrap;
-    font-size: var(--t-sm);
-    color: var(--mute);
-  }
-  .ap-a {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  .ap-a .b {
-    gap: 6px;
-    text-decoration: none;
-  }
-  .zs {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+  .ax-id span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--ink);
   }
-  .zs i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--ok);
-    flex: none;
-  }
-  .zs.wait i {
-    background: var(--warn);
-  }
-  .zs.bad i {
-    background: var(--bad);
-  }
-  .zs.none i {
-    background: var(--mute);
+  .ax-top .ax-card {
+    margin-top: var(--s3);
   }
   /* What became of the last action, wherever on the page it started. */
   .toast {
@@ -1223,104 +1196,10 @@
       left: 50%;
     }
   }
-  .rows {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--s6);
-  }
-  .rows :global(.prow) {
-    border-top: 1px solid var(--hl);
-  }
-  .old {
-    padding-top: var(--s2);
-  }
-  .segs {
-    flex-wrap: wrap;
-  }
-  .segs button {
-    border: 0;
-    background: none;
-    font: inherit;
-    color: var(--mute);
-    padding: 4px 10px;
-    border-radius: var(--r-pill);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .segs button.on {
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: var(--shadow-sm);
-  }
-
-  /* In a sheet. */
-  .says {
-    margin: 0 0 var(--s3);
-    color: var(--t2);
-  }
-  .sh {
-    margin: var(--s4) 0 var(--s1);
-    font-size: var(--t-cap);
-    font-weight: 600;
-    color: var(--mute);
-  }
-  .pick {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 10px;
-    align-items: start;
-    padding: 8px 0;
-    border-top: 1px solid var(--hl);
-    font-size: var(--t-sm);
-    cursor: pointer;
-  }
-  .pick small {
-    display: block;
-    color: var(--mute);
-    font-size: var(--t-cap);
-  }
-  .acts {
-    display: flex;
-    gap: 6px;
+  .gap {
     margin-top: var(--s3);
   }
-  .form {
-    display: grid;
-    gap: var(--s3);
-  }
-  .field {
-    display: grid;
-    gap: 6px;
-    font-size: var(--t-sm);
-    font-weight: 500;
-  }
-  .field small {
-    color: var(--mute);
-    font-weight: 400;
-    font-size: var(--t-cap);
-  }
-  .field input {
-    font: inherit;
-    padding: 8px 12px;
-    border-radius: var(--r-md);
-    border: 1px solid var(--line);
-    background: var(--bg-page);
-    color: var(--ink);
-  }
-  .span {
+  .gap0 {
     margin-bottom: var(--s3);
-  }
-
-  @container sheet (max-width: 750px) {
-    .ap-h {
-      grid-template-columns: auto minmax(0, 1fr);
-    }
-    .ap-a {
-      grid-column: 1 / -1;
-      justify-content: flex-start;
-    }
-    .rows {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 </style>
