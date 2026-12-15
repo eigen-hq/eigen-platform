@@ -226,7 +226,7 @@
     {#if r.data?.got.kind === "usage"}
       {@const d = r.data}
       <button type="button" class="ec" class:live={d.now} disabled={busy} title={d.now ? "Show the span the agent read" : "Show the span up to now"} onclick={() => span(!d.now)}>{d.now ? "Up to now" : `Until ${until(d.got.kind === "usage" ? d.got.end : 0)}`}</button>
-    {:else if b.read}
+    {:else if b.read && b.component !== "UsageChart"}
       <span class="ec live" title="Read again now; the agent read it at {clock24(b.read.at)}"><i></i>Now</span>
     {/if}
     {#if onstep && b.step}<button type="button" class="ec" title="The step the agent read this in" onclick={() => onstep(b.step!)}>step {b.step}</button>{/if}
@@ -279,12 +279,16 @@
           <p class="none">{b.container ? "This container does not run now." : "No container runs now."}</p>
         {/each}
         <Tech
-          cells={list.flatMap(({ pod, c }): [string, string][] => [
-            [`${c.name}: pod`, pod.name],
-            [`${c.name}: image`, c.image],
-            [`${c.name}: state`, `${c.state || "unknown"}${c.reason ? `, ${c.reason}` : ""}`],
-            ...(c.lastExit ? [[`${c.name}: last exit`, `${c.lastExit.reason}, code ${c.lastExit.exitCode}, ${ago(c.lastExit.at)}`] as [string, string]] : []),
-          ])}
+          cells={list.flatMap(({ pod, c }): [string, string][] => {
+            // Two copies run the same container: the pod tells them apart.
+            const who = list.filter((x) => x.c.name === c.name).length > 1 ? `${c.name} in ${pod.name}` : c.name;
+            return [
+              [`${who}: pod`, pod.name],
+              [`${who}: image`, c.image],
+              [`${who}: state`, `${c.state || "unknown"}${c.reason ? `, ${c.reason}` : ""}`],
+              ...(c.lastExit ? [[`${who}: last exit`, `${c.lastExit.reason}, code ${c.lastExit.exitCode}, ${ago(c.lastExit.at)}`] as [string, string]] : []),
+            ];
+          })}
         />
       {:else if g.kind === "log"}
         {@const x = excerpt(g.lines, b.find)}

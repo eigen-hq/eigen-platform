@@ -9,6 +9,7 @@
   import { advice, basis, question, used, type Capability, type Mapped, type Overlap } from "../../lib/capabilities";
   import { andList } from "../../lib/deploy";
   import { follow } from "../../lib/live";
+  import { mb } from "../../lib/container";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
   import { itemPath } from "../../lib/route";
@@ -22,6 +23,7 @@
   import Head from "../../ds/page/Head.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import Tech from "../../ds/page/Tech.svelte";
   import "../../ds/page/sheet.css";
   import Bar from "../../ds/viz/Bar.svelte";
   import People from "../../ds/viz/People.svelte";
@@ -150,8 +152,8 @@
         {@const keep = mapped(o.keep)}
         {@const all = [keep, ...o.others.map((x) => mapped(x.app))]}
         <Section icon="apps" title={andList(o.capabilities.map(jobTitle))} statement="Keep {keep.title}" caption="{o.why.join(' ')} Two places to look, two to back up." wide={map.overlaps.length === 1}>
-          <div class="ppl" style:--n={all.length}>
-            <People label="People who signed in within 30 days, by app" apps={all.map((a) => ({ title: a.title, mark: markOf(a.app), n: a.use.signedIn ?? 0, low: hardlyUsed(a.use), href: itemPath("/apps", a.app), note: used(a.use) }))} />
+          <div class="ppl" style:--n={all.filter((a) => a.use.signedIn !== undefined).length}>
+            <People label="People who signed in within 30 days, by app" apps={all.flatMap((a) => (a.use.signedIn === undefined ? [] : [{ title: a.title, mark: markOf(a.app), n: a.use.signedIn, low: hardlyUsed(a.use), href: itemPath("/apps", a.app), note: used(a.use) }]))} />
           </div>
           <Row title={keep.title} note={useLine(keep.use) || used(keep.use)} href={itemPath("/apps", keep.app)}>
             {#snippet lead()}{@render tile(keep.app, keep.title)}{/snippet}
@@ -179,20 +181,22 @@
     <span class="dh-n">{covered} of {map.capabilities.length} have an app</span>
   </div>
   {#each parts as p (p.g.id)}
-    {@const twice = p.jobs.filter((j) => j.on.length > 1).length}
+    {@const twice = p.jobs.filter((j) => overlapOf(j.c.id)).length}
     <div class="dh gp"><span class="ct"><span>{p.g.title}</span></span><span class="dh-n">{twice ? `${twice === 1 ? "One" : twice} with more than one app` : plural(p.jobs.length, "job")}</span></div>
     <div class="pgrid">
       {#each p.jobs as { c, on }, i (c.id)}
-        {@const o = on.length > 1 ? overlapOf(c.id) : undefined}
+        {@const o = overlapOf(c.id)}
         {@const one = on.length === 1 ? on[0]!.use : undefined}
-        <div class="cw" class:twice={on.length > 1} style:--i={i}>
+        <div class="cw" class:twice={!!o} style:--i={i}>
           <div class="pa-t">
             <span class="stack" class:many={on.length > 1}>{#each on.slice(0, 3) as a (a.app)}{@render tile(a.app, a.title, on.length > 1 ? 32 : 44)}{/each}</span>
             <span class="pa-n"><button class="ov" onclick={() => (jobId = c.id)}><b>{c.title}</b></button><small>{andList(on.map((a) => a.title))}</small></span>
           </div>
           <div class="pa-b">
-            {#if on.length > 1}
-              <span class="zs warn"><i></i>{o ? `Keep ${titleOf(o.keep)}` : `${on.length} apps`}</span>
+            {#if o}
+              <span class="zs warn"><i></i>Keep {titleOf(o.keep)}</span>
+            {:else if on.length > 1}
+              <span class="pz">{on.length} apps</span>
             {:else if one?.signedIn !== undefined}
               <span class="pz">{one.mayOpen ? `${one.signedIn} of ${plural(one.mayOpen, "person", "people")} use it` : useLine(one)}</span>
               {#if one.mayOpen}<span class="jb"><Bar pct={(one.signedIn / one.mayOpen) * 100} label="{one.signedIn} of {one.mayOpen} who may open it signed in within 30 days" /></span>{/if}
@@ -269,6 +273,14 @@
           <div class="pline"><span class="cap2">{basis(a)}</span><button class="b" onclick={() => edit(a.app)}>Not right?</button></div>
         {/each}
       </div>
+      <Tech
+        cells={on.flatMap((a): [string, string][] => [
+          [`${a.title}: memory now`, a.use.memory === undefined ? "not known" : mb(a.use.memory)],
+          [`${a.title}: storage reserved`, a.use.storage ? mb(a.use.storage) : "none of its own"],
+          [`${a.title}: sign-in`, a.use.open ? "open without the cell's sign-in" : "through the cell"],
+          ...(a.capabilities.find((j) => j.capability === job.id)?.file ? [[`${a.title}: read in`, a.capabilities.find((j) => j.capability === job.id)!.file!] as [string, string]] : []),
+        ])}
+      />
     {/if}
     {#if job.cell}
       <div class="pcard"><Row icon="cloud" title="The cell helps" note={job.cell} /></div>
@@ -283,8 +295,8 @@
         {/each}
       </div>
     {/if}
-    {#if ask.can}
-      <div class="pact"><button class="b p" onclick={() => askJob(job, on)}><Icon name="spark" size={13} />{on.length > 1 ? "Which app should we use?" : on.length ? "Ask about it" : "Find us a good app"}</button></div>
+    {#if ask.can && on.length !== 1}
+      <div class="pact"><button class="b p" onclick={() => askJob(job, on)}><Icon name="spark" size={13} />{on.length ? "Which app should we use?" : "Find us a good app"}</button></div>
     {/if}
   </Sheet>
 {/if}
