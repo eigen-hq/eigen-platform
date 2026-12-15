@@ -41,7 +41,7 @@
   import Guide from "./pages/guide/Guide.svelte";
   import OwnApps from "./pages/own/OwnApps.svelte";
   import Malware from "./pages/malware/Malware.svelte";
-  import AppMap from "./views/AppMap.svelte";
+  import Jobs from "./pages/apps/Jobs.svelte";
   import { adoptZone } from "./lib/adoptzone";
 
   const cell = location.hostname.replace(/^console\./, "");
@@ -196,6 +196,7 @@
   const PAGES: Record<string, { page: Component<PageProps>; for?: string[] }> = {
     "/apps": { page: Apps },
     "/catalog": { page: Catalog, for: ["admin"] },
+    "/jobs": { page: Jobs, for: ["admin"] },
     "/team": { page: Team, for: oversees },
     "/access": { page: Access, for: oversees },
     "/backups": { page: Backups },
@@ -255,15 +256,11 @@
       <Knowledge {role} {admin} {cell} {me} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />
     {:else}
       <div class="legacy">
-        {#if section === "/jobs" && admin}
-          <AppMap onnavigate={navigate} />
+        {#if PAGES[section]?.for}
+          {@const theirs = PAGES[section]!.for!}
+          <div class="notice"><Mascot mood="neutral" size={48} /><h1>This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.</h1><p>{roles[role]?.not ?? ""} <a class="lk" href="/">Back to the start</a></p></div>
         {:else}
-          {@const theirs = PAGES[section]?.for}
-          {#if theirs}
-            <div class="notice"><Mascot mood="neutral" size={48} /><h1>This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.</h1><p>{roles[role]?.not ?? ""} <a class="lk" href="/">Back to the start</a></p></div>
-          {:else}
-            <div class="notice"><Mascot mood="worry" size={48} /><h1>Nothing lives here.</h1><p>This address leads nowhere I know. <a class="lk" href="/">Back to the start</a></p></div>
-          {/if}
+          <div class="notice"><Mascot mood="worry" size={48} /><h1>Nothing lives here.</h1><p>This address leads nowhere I know. <a class="lk" href="/">Back to the start</a></p></div>
         {/if}
       </div>
     {/if}

@@ -391,7 +391,7 @@
           </Row>
           {#if pauseFailed[a.name]}<Failure error={pauseFailed[a.name]} doing="starting {title(a)}" onretry={() => setPaused(a, false)} />{/if}
         {/each}
-        {#if overlaps}<Row icon="map" title="{plural(overlaps, 'job is', 'jobs are')} done by more than one app" note="The map shows which app to keep for each." href="/map" />{/if}
+        {#if overlaps}<Row icon="map" title="{plural(overlaps, 'job is', 'jobs are')} done by more than one app" note="See which app to keep for each." href="/jobs" />{/if}
       </Section>
     {/if}
 

@@ -13,7 +13,23 @@
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
 
-  let { purpose, app, title, onsaved }: { purpose: Purpose; app: string; title: string; onsaved?: (p: Purpose) => void } = $props();
+  let {
+    purpose,
+    app,
+    title,
+    onsaved,
+    start = false,
+    oncancel,
+  }: {
+    purpose: Purpose;
+    app: string;
+    title: string;
+    onsaved?: (p: Purpose) => void;
+    /** Opens right in the picker, as on the page of what all apps do. */
+    start?: boolean;
+    /** Cancel leaves instead of showing what it says now. */
+    oncancel?: () => void;
+  } = $props();
 
   let editing = $state(false);
   let picked = $state<string[]>([]);
@@ -75,6 +91,8 @@
       busy = false;
     }
   }
+  // svelte-ignore state_referenced_locally
+  if (start) edit();
   const save = () => run(async () => must(await api.PUT("/v0/apps/{name}/capabilities", { params: { path: { name: app } }, body: { capabilities: picked as Purpose["capabilities"][number]["capability"][] } })));
   const reset = () => run(async () => must(await api.DELETE("/v0/apps/{name}/capabilities", { params: { path: { name: app } } })));
 </script>
@@ -85,7 +103,7 @@
       <span class="ap-n">{basis(purpose)}</span>
       <span class="ap-z"><span class="zs {jobs ? 'ok' : 'none'}"><i></i>{jobs ? plural(jobs, "job") : "No job said yet"}</span>{#if purpose.gaps.length}<span>{plural(purpose.gaps.length, "thing")} no job covers</span>{/if}</span>
     </div>
-    {#if onsaved}<span class="ap-a"><a class="b" href="/map">Compare all apps</a><button class="b p" onclick={edit}>{jobs ? "Change" : "Say what it is for"}</button></span>{/if}
+    {#if onsaved}<span class="ap-a">{#if !start}<a class="b" href="/jobs">Compare all apps</a>{/if}<button class="b p" onclick={edit}>{jobs ? "Change" : "Say what it is for"}</button></span>{/if}
   </div>
   {#if jobs || purpose.gaps.length}
     <div class="ax-card">
@@ -128,7 +146,7 @@
     {#if failed}<Failure error={failed} doing="saving what {title} is for" />{/if}
     <div class="ax-acts">
       <button class="b p" disabled={busy || !changed} onclick={save}>Save</button>
-      <button class="b" disabled={busy} onclick={() => (editing = false)}>Cancel</button>
+      <button class="b" disabled={busy} onclick={() => (oncancel ? oncancel() : (editing = false))}>Cancel</button>
       {#if purpose.basis === "person"}<button class="b" disabled={busy} onclick={reset}>Back to what was read{purpose.read?.length ? `: ${andList(purpose.read.map((j) => j.title))}` : ""}</button>{/if}
     </div>
   </div>
