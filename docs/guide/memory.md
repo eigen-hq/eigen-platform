@@ -50,7 +50,7 @@ Result: the old note stays 30 days under "forgotten or replaced, kept 30 days". 
 
 ## Details
 
-- A note is at most 500 characters. **Memory** says how many notes every task starts with.
+- A note is at most 500 characters. **Every note of the cell** says at the top how many notes every task starts with.
 - The scope comes from the task, never from the model. A task about an app reads the cell's notes and that app's, and may write that app's; a task about the cell reads and writes the cell's notes. So something an app's log talks an agent into noting reaches only later tasks about that app. Notes about a person are kept only in tasks about the cell, and read only by that person's tasks.
 - Each task gets its notes in its prompt, one line each with writer and date. If the notes cannot be read, the task does not start; it waits.
 - A note about an app survives a reinstall, because it names the app, not an install.

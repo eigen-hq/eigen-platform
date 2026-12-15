@@ -37,12 +37,12 @@
   import Knowledge from "./pages/start/Knowledge.svelte";
   import Me from "./pages/me/Me.svelte";
   import DeployPage from "./views/DeployPage.svelte";
-  import Assistant from "./views/Assistant.svelte";
-  import Guide from "./views/Guide.svelte";
+  import Assistant from "./pages/me/Assistant.svelte";
+  import Guide from "./pages/guide/Guide.svelte";
   import MyOwnApps from "./views/MyOwnApps.svelte";
   import Malware from "./views/Malware.svelte";
   import AppMap from "./views/AppMap.svelte";
-  import { adoptZone } from "./views/UpdateWindow.svelte";
+  import { adoptZone } from "./lib/adoptzone";
 
   const cell = location.hostname.replace(/^console\./, "");
 
@@ -240,18 +240,18 @@
       {#if !admin}<p class="readonly start" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>{/if}
     {:else if section === "/me"}
       <Me {role} {admin} {cell} {me} plan={hosting.plan} onnavigate={navigate} onsignout={() => leave(signOut)} />
+    {:else if section === "/assistant"}
+      <Assistant {cell} {admin} />
+    {:else if section === "/guide"}
+      <Guide open={rest} {admin} onnavigate={navigate} />
     {:else if runs && page}
       {@const P = page}
       {#key section}<P {role} {admin} {cell} {me} open={rest} plan={hosting.plan} onnavigate={navigate} />{/key}
     {:else if !own && (!runs || section === "/knowledge")}
       <Knowledge {role} {admin} {cell} {me} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />
     {:else}
-      <div class="legacy" class:docs={section === "/guide"}>
-        {#if section === "/guide"}
-          <Guide open={rest} {admin} onnavigate={navigate} />
-        {:else if section === "/assistant"}
-          <Assistant {cell} {admin} />
-        {:else if section === "/own"}
+      <div class="legacy">
+        {#if section === "/own"}
           <MyOwnApps />
         {:else if section === "/jobs" && admin}
           <AppMap onnavigate={navigate} />
@@ -277,9 +277,6 @@
   .legacy {
     max-width: var(--size-page);
     padding: 40px var(--pad) 120px;
-  }
-  .legacy.docs {
-    max-width: 1320px;
   }
   .readonly.start {
     margin: 0 var(--pad);

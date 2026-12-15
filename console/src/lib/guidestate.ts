@@ -54,12 +54,13 @@ async function read(r: Reading): Promise<GuideState> {
     }
     case "backup": {
       const t = must(await api.GET("/v0/backup-target"));
-      return t.configured ? { ok: true, icon: "check", text: `Backups go to ${t.where ?? t.bucket ?? t.host ?? "the backup target"}` } : { ok: false, icon: "alert", text: "No backup target yet: no app is backed up", more: "Set one up first." };
+      // Where and its host stay on Backups, one click deeper.
+      return t.configured ? { ok: true, icon: "check", text: "Backups go to the storage you set up" } : { ok: false, icon: "alert", text: "No backup target yet: no app is backed up", more: "Set one up first." };
     }
     case "mail": {
       const m = must(await api.GET("/v0/mail"));
       if (!m.configured) return { ok: false, icon: "mail", text: "The cell sends no mail yet", more: "Invites come back as links to hand over." };
-      return { ok: true, icon: "check", text: m.own ? "The cell sends mail with its own mail server" : `The cell sends mail through ${m.host ?? "another mail server"}` };
+      return { ok: true, icon: "check", text: m.own ? "The cell sends mail with its own mail server" : "The cell sends mail through your mail server" };
     }
     case "models": {
       const m = must(await api.GET("/v0/models"));

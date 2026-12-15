@@ -82,7 +82,7 @@ func TestReferences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pictures, err := os.ReadFile("../../console/src/views/GuidePicture.svelte")
+	pictures, err := os.ReadFile("../../console/src/pages/guide/Picture.svelte")
 	if err != nil {
 		t.Fatal(err)
 	}

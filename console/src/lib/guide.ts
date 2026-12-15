@@ -108,7 +108,7 @@ export function startPath(g: Guide): { section: Section; why: string }[] {
 
 /** The console's pages by path, as the guide names them. */
 const pages: Record<string, string> = {
-  "/": "Overview",
+  "/": "Start",
   "/apps": "Apps",
   "/catalog": "Catalog",
   "/malware": "Malware protection",

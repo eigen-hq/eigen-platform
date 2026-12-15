@@ -18,7 +18,7 @@ Result: every member of the admins group with a mail address gets one mail when 
 
 ## Send warnings to chat
 
-1. Open Settings, `https://console.{{domain}}/me`, and under **When I get in touch** press **Chat and other channels**. Settings also says where your own warnings go.
+1. Open Settings, `https://console.{{domain}}/me`, and under **When I get in touch** press **Channels**. Settings also says where your own warnings go.
 2. Press **Add a channel**.
 3. Give it a **Name** of lowercase letters, digits and hyphens, such as `ops-chat`.
 4. Paste the service's address into **Webhook or service URL**: for Slack, Discord, Google Chat, Microsoft Teams (a workflow) and ntfy.sh the webhook address the service gives, as it is. For other services, see Details.
