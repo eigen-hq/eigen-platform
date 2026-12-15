@@ -31,6 +31,8 @@ export type Plan = {
   href: string;
   agent: boolean;
   areas: Area[];
+  /** The one app it is about, when it is about one. */
+  app?: string;
 };
 
 export type Input = { apps: S["App"][]; catalog: S["CatalogEntry"][]; changes: Change[]; window?: S["UpdateSettings"]; nodes: S["Node"][]; now?: number };
@@ -41,7 +43,7 @@ function perDay(list: { at: number; app: string }[], kind: Plan["kind"], one: (a
   for (const x of list) days.set(new Date(x.at).toDateString(), [...(days.get(new Date(x.at).toDateString()) ?? []), x]);
   return [...days.entries()].map(([day, xs]) => {
     const first = xs.reduce((a, b) => (b.at < a.at ? b : a));
-    return { key: `${kind}/${day}`, at: new Date(first.at).toISOString(), kind, title: xs.length === 1 ? one(first.app) : many(xs.length), note, href, agent: true, areas: ["backup"] };
+    return { key: `${kind}/${day}`, at: new Date(first.at).toISOString(), kind, title: xs.length === 1 ? one(first.app) : many(xs.length), note, href, agent: true, areas: ["backup"], ...(xs.length === 1 ? { app: first.app } : {}) };
   });
 }
 
@@ -61,6 +63,7 @@ export function planned({ apps, catalog, changes, window, nodes, now = Date.now(
         href: "/updates",
         agent: true,
         areas: ["apps", "sec"],
+        app: b.app,
       });
   }
   const mine = apps.filter((a) => !a.owner && !a.copyOf && a.lastBackup);

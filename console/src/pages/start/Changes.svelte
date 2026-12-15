@@ -8,6 +8,7 @@
   import { checkLine, checkState, ended, headline, onFail, people, pinOf, reading, rollbackLine, safety, trail, type Change } from "../../lib/change";
   import { csv, download } from "../../lib/csv";
   import { follow } from "../../lib/live";
+  import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
   import { names } from "../../lib/request";
   import { plural } from "../../lib/text";
@@ -16,6 +17,7 @@
   import { AREAS, areas, atNight, byAgent, oops, sentence, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -27,8 +29,9 @@
   import Tech from "../../ds/page/Tech.svelte";
   import WeekClock from "../../ds/viz/WeekClock.svelte";
   import RequestPage from "../team/Request.svelte";
-  import Slip from "../../views/Slip.svelte";
   import type { PageProps } from "../page";
+  import { named } from "../start";
+  import Decide from "./Decide.svelte";
 
   type App = components["schemas"]["App"];
   type Task = components["schemas"]["Task"];
@@ -149,8 +152,10 @@
   const hit = (c: Entry) => (whoView === "all" || byAgent(c) === (whoView === "ag")) && (!area || areasOf(c).includes(area));
   const planHit = (p: Plan) => (whoView === "all" || p.agent === (whoView === "ag")) && (!area || p.areas.includes(area));
   const shownPlans = $derived(plans.filter(planHit));
+  /** Planned work shows its next few; the rest opens with a click. */
+  const PLANS = 3;
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
-  const days = $derived(week(entries, hit, (c) => `${clock24(c.createdAt)} · ${isNote(c) ? c.title : headline(c, title(c.app))}`));
+  const days = $derived(week(entries, hit, (c) => `${clock24(c.createdAt)} · ${isNote(c) ? c.title : named(c, title(c.app))}`));
   const planMarks = $derived(marks(plans, planHit, (p) => `${when(p.at)} · ${p.title}`));
   const present = $derived(AREAS.filter(([k]) => !k || entries.some((c) => areasOf(c).includes(k)) || plans.some((p) => p.areas.includes(k))));
   const filtering = $derived(whoView !== "all" || !!area);
@@ -257,7 +262,7 @@
   <div class="prow" class:sorry={!!o}>
     {@render lead(c, !!o)}
     <a class="nm" href="/changes/{encodeURIComponent(c.name)}">
-      {o ? o.says : headline(c, title(c.app))}
+      {o ? o.says : named(c, title(c.app))}
       <small>{o ? o.note : [who(c), sentence(c.reason)].filter(Boolean).join(": ")}</small>
     </a>
     <span class="tr">
@@ -281,8 +286,9 @@
 {/snippet}
 
 {#snippet plan_(p: Plan)}
+  {@const a = p.app ? byName.get(p.app) : undefined}
   <div class="prow plan">
-    <span class="ld"><span class="ring"></span></span>
+    <span class="ld">{#if a}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={28} />{:else}<span class="pring"></span>{/if}</span>
     <a class="nm" href={p.href}>{p.title}<small>{p.note}</small></a>
     <span class="tr"><time datetime={p.at} title={full(p.at)}>{when(p.at)}</time></span>
   </div>
@@ -305,7 +311,7 @@
   {#if current}
     {@const c = current}
     {@const e = ended(c)}
-    <Head title={headline(c, title(c.app))} sub="{people(c).replace(/^./, (x) => x.toUpperCase())}, {ago(c.createdAt)}." dot={e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : ""}><a class="lk up" href="/changes"><Icon name="back" size={14} />All changes</a></Head>
+    <Head title={named(c, title(c.app))} sub="{people(c).replace(/^./, (x) => x.toUpperCase())}, {ago(c.createdAt)}." dot={e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : ""}><a class="lk up" href="/changes"><Icon name="back" size={14} />All changes</a></Head>
     {#if mistake}
       <div class="dwrap dtop">
         <div class="dsec oops">
@@ -316,7 +322,7 @@
     {/if}
     {#if c.phase === "WaitingForApproval"}
       <Need title={c.mayDecide ? "Waits for you" : "Waits for an admin"}>
-        {#key c.name}<div class="slip"><Slip change={c} title={title(c.app)} app={byName.get(c.app)} {admin} ondecided={load} /></div>{/key}
+        {#key c.name}<Decide change={c} title={title(c.app)} {admin} ondecided={load} />{/key}
       </Need>
     {/if}
     <div class="dh"><span class="ct"><Icon name="log" /><span>Where it stands</span></span><span class="dh-n">{c.finishedAt ? `ended ${ago(c.finishedAt)}` : c.startedAt ? `started ${ago(c.startedAt)}` : `asked ${ago(c.createdAt)}`}</span></div>
@@ -358,14 +364,16 @@
             ...(c.backup ? [["Backup before", c.backup === "none" ? "nothing to back up" : c.backup] as [string, string]] : []),
             ...(c.restore ? [["Restore", c.restore] as [string, string]] : []),
             ...(c.action === "restore" ? [["Brings back", c.restores || "the newest backup"] as [string, string]] : []),
+            ...(c.path ? [["File", c.path] as [string, string]] : []),
             ...(pinOf(c) ? [["Image", pinOf(c)] as [string, string]] : []),
+            ...(c.action === "command" || c.action === "direct" ? [["Exactly", headline(c, title(c.app))] as [string, string]] : []),
             ["Reference", c.name],
           ]}
         />
         {#if raw && Object.keys(raw).length}<details class="raw"><summary>Show the exact change</summary><pre>{JSON.stringify(raw, null, 2)}</pre></details>{/if}
         {#if c.output}<details class="raw"><summary>Show what the command printed</summary><pre>{c.output}</pre></details>{/if}
       </Section>
-      <AskBand title="Questions about this change?" sub="Ask why it ran, what it touched, or whether to take it back." placeholder="What do you want to know?" about="/changes/{c.name}: {headline(c, title(c.app))}" suggest={["Why did this change run?", "What happens if I take it back?"]} />
+      <AskBand title="Questions about this change?" sub="Ask why it ran, what it touched, or whether to take it back." placeholder="What do you want to know?" about="/changes/{c.name}: {named(c, title(c.app))}" suggest={["Why did this change run?", "What happens if I take it back?"]} />
     </div>
   {:else if failed}
     <div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>
@@ -385,7 +393,7 @@
         {@const s = said[c.name]}
         <div class="prow">
           <span class="ld">{#if byAgent(c)}<Mascot mood="ask" size={28} />{:else}<span class="fa">{initials(c.requester.name)}</span>{/if}</span>
-          <a class="nm" href="/changes/{encodeURIComponent(c.name)}">{headline(c, title(c.app))}?<small>{sentence(c.reason) || safety(c)}. {who(c)} asked {ago(c.createdAt)}.</small></a>
+          <a class="nm" href="/changes/{encodeURIComponent(c.name)}">{named(c, title(c.app))}?<small>{sentence(c.reason) || safety(c)}. {who(c)} asked {ago(c.createdAt)}.</small></a>
           <span class="tr">
             {#if s}<Ok text={s.text} />
             {:else}
@@ -412,7 +420,7 @@
       <span class="ct"><Icon name="log" /><span>This week</span></span>
       <span class="dh-r">
         <Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" />
-        <button class="lk" onclick={exportCsv}>Export as a record</button>
+        <button class="b" onclick={exportCsv}>Export as a record</button>
       </span>
     </div>
     <div class="dwrap">
@@ -426,8 +434,10 @@
         {/if}
         <div class="rail">
           {#if showPlan && shownPlans.length}
+            {@const few = picked === "plan" || whole || filtering ? shownPlans : shownPlans.slice(0, PLANS)}
             <div class="lg-d">Planned</div>
-            {#each shownPlans as p (p.key)}{@render plan_(p)}{/each}
+            {#each few as p (p.key)}{@render plan_(p)}{/each}
+            {#if few.length < shownPlans.length}<div class="pline0 more"><button class="lk" onclick={() => (picked = "plan")}>{shownPlans.length - few.length} more planned</button></div>{/if}
           {/if}
           {#each groups as g (g.key)}{@render day_(g)}{/each}
           {#if !groups.length && !(showPlan && shownPlans.length)}<p class="small lg-m">{entries.length ? "Nothing here matches. The picture still shows the whole week." : "Nothing changed in the last seven days."}</p>{/if}
@@ -492,7 +502,7 @@
   .rail .ld {
     box-shadow: 0 0 0 4px var(--surface);
   }
-  .ring {
+  .pring {
     width: 14px;
     height: 14px;
     border-radius: 50%;
@@ -500,6 +510,11 @@
   }
   .plan .nm small {
     color: var(--mute);
+  }
+  .rail .nm small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .fa {
     width: 32px;
@@ -586,9 +601,6 @@
     display: inline-block;
     margin-top: var(--s2);
     font-size: var(--t-sm);
-  }
-  .slip {
-    margin-top: var(--s2);
   }
   .raw {
     margin-top: var(--s3);

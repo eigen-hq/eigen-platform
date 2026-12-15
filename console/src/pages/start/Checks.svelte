@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The checks of a change as the decider edits them before approval
+  // The checks of a change as the decider edits them before the yes
   // (E-313): kind, limit in plain units and how long, at most 8. onchange
   // hears the checks as the API takes them and whether all are complete.
-  import type { components } from "../lib/api/schema";
-  import Icon from "../lib/ui/Icon.svelte";
+  import type { components } from "../../lib/api/schema";
+  import Icon from "../../ds/Icon.svelte";
 
   type Spec = components["schemas"]["Check"];
   type Kind = Spec["kind"];
@@ -26,11 +26,11 @@
   let rows = $state<Row[]>(checks.map((k) => ({ kind: k.kind, value: limited(k.kind) ? kinds[k.kind].from(k.max ?? 0) : null, text: k.text ?? "", minutes: k.for / 60 })));
 
   const fine = (r: Row) => {
-    const k = kinds[r.kind];
     const minutes = r.minutes ?? 0;
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > WEEK) return false;
     if (r.kind === "noRestarts") return true;
     if (r.kind === "logLineGone") return r.text.trim().length > 0 && r.text.trim().length <= 200;
+    const k = kinds[r.kind];
     const max = k.to(r.value ?? 0);
     return Number.isFinite(max) && max >= 1 && (k.top === undefined || max <= k.top);
   };
@@ -50,110 +50,92 @@
   }
 </script>
 
-<div class="edit">
+<div class="cke">
   {#each rows as r, i (i)}
-    <div class="row" class:bad={!fine(r)}>
-      <Icon name="pulse" size={13} stroke={2} />
+    <div class="ck" class:bad={!fine(r)}>
+      <span class="mt neu"><Icon name="eye" /></span>
       <select aria-label="Check {i + 1}" value={r.kind} onchange={(e) => kindOf(r, e.currentTarget.value as Kind)}>
         {#each Object.entries(kinds) as [k, v] (k)}<option value={k}>{v.label}</option>{/each}
       </select>
       {#if r.kind === "logLineGone"}
-        <input class="text" type="text" maxlength="200" bind:value={r.text} placeholder="Words of the line, as the app writes them" aria-label="Text of the log line of check {i + 1}" />
+        <input class="txt" type="text" maxlength="200" bind:value={r.text} placeholder="Words of the line, as the app writes them" aria-label="Text of the log line of check {i + 1}" />
       {:else if limited(r.kind)}
-        <label class="num"><input type="number" min="0" step="any" max={kinds[r.kind].top} bind:value={r.value} aria-label="Limit of check {i + 1} in {kinds[r.kind].unit}" /><span>{kinds[r.kind].unit}</span></label>
+        <span class="num"><input type="number" min="0" step="any" max={kinds[r.kind].top} bind:value={r.value} aria-label="Limit of check {i + 1} in {kinds[r.kind].unit}" />{kinds[r.kind].unit}</span>
       {/if}
-      <label class="num">for <input type="number" min="1" max={WEEK} step="1" bind:value={r.minutes} aria-label="Minutes of check {i + 1}" /><span>min</span></label>
-      <button class="drop" onclick={() => rows.splice(i, 1)} aria-label="Remove check {i + 1}"><Icon name="x" size={13} stroke={2} /></button>
+      <span class="num">for <input type="number" min="1" max={WEEK} step="1" bind:value={r.minutes} aria-label="Minutes of check {i + 1}" />min</span>
+      <button type="button" class="x" onclick={() => rows.splice(i, 1)} aria-label="Remove check {i + 1}"><Icon name="x" size={14} /></button>
     </div>
   {/each}
   {#if rows.length < 8}
-    <button class="add" onclick={() => rows.push({ kind: "noRestarts", value: null, text: "", minutes: 15 })}><Icon name="plus" size={13} stroke={2} />Add a check</button>
+    <button type="button" class="lk add" onclick={() => rows.push({ kind: "noRestarts", value: null, text: "", minutes: 15 })}><Icon name="plus" size={14} />Add a check</button>
   {/if}
   {#if rows.some((r) => !fine(r))}
-    <p class="hint" role="alert">Each check needs a limit above zero (a response time below 10 s) or the words of its log line, and 1 minute to 1 week.</p>
+    <p class="small bad" role="alert">Each check needs a limit above zero (a response time below 10 s) or the words of its log line, and 1 minute to 1 week.</p>
   {/if}
 </div>
 
 <style>
-  .edit {
+  .cke {
     display: grid;
     gap: 6px;
     justify-items: start;
   }
-  .row {
+  .ck {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
-    color: var(--color-text);
+    font-size: var(--t-cap);
+    color: var(--t2);
   }
   select,
   input {
-    height: 30px;
-    padding: 0 8px;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
-    color: var(--color-ink);
-    font: inherit;
-    font-size: 13px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--t-sm);
   }
   input {
     width: 84px;
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
-  input.text {
+  input.txt {
     width: min(320px, 60vw);
   }
-  .bad input:invalid,
   .bad input {
-    border-color: var(--color-warn);
-  }
-  select:focus,
-  input:focus {
-    outline: 2px solid var(--color-agent);
-    outline-offset: -1px;
+    border-color: var(--warn);
   }
   .num {
     display: inline-flex;
     align-items: center;
     gap: 6px;
   }
-  .num span {
-    color: var(--color-muted);
+  .x {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: none;
+    color: var(--mute);
   }
-  .drop,
+  .x:hover {
+    background: var(--hl);
+    color: var(--ink);
+  }
   .add {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     border: 0;
     background: none;
-    color: var(--color-muted);
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
+    padding: 4px 0;
   }
-  .drop {
-    width: 26px;
-    height: 26px;
-    justify-content: center;
-    border-radius: 6px;
-  }
-  .drop:hover,
-  .add:hover {
-    color: var(--color-ink);
-    background: var(--color-hover);
-  }
-  .add {
-    height: 28px;
-    padding: 0 8px;
-    border-radius: 6px;
-  }
-  .hint {
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--color-warn-text);
+  .small.bad {
+    color: var(--bad);
   }
 </style>
