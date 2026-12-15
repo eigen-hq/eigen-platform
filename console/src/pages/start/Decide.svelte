@@ -263,6 +263,9 @@
     color: var(--warn);
     border: 1px dashed var(--warn);
   }
+  .frm.opt textarea {
+    height: auto;
+  }
   textarea.code {
     font-family: var(--font-mono, ui-monospace, monospace);
     font-size: var(--t-cap);
