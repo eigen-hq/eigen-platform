@@ -356,7 +356,7 @@
   function lasted(k: PhaseKey) {
     const p = steps.find((x) => x.key === k);
     const first = p?.entries[0]?.at;
-    if (!first || !d) return "";
+    if (!first || !d || k === "run") return "";
     const after = d.history.find((h) => Date.parse(h.at) > Date.parse(p!.entries.at(-1)!.at) && !p!.entries.includes(h))?.at;
     return span((after ? Date.parse(after) : p!.state === "live" || p!.state === "you" ? Date.now() : Date.parse(p!.entries.at(-1)!.at)) - Date.parse(first));
   }
