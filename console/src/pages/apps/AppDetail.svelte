@@ -621,7 +621,7 @@
   // The first sentence of a long reason or message: the rest is one click deeper.
   const first = (t: string) => {
     const m = /^(.{24,}?[.:;])\s/.exec(t);
-    return m ? m[1]!.replace(/[:;]$/, ".") : t;
+    return (m ? m[1]!.replace(/[:;]$/, ".") : t).replace(/\s*\([^)]*\)/g, "");
   };
   // A change in a few words: a command line or a path stays under Details.
   const short = (c: Change) => (c.action === "command" ? `Run a command in ${title}` : c.action === "direct" ? `Reach the data of ${title} directly` : headline(c, title));

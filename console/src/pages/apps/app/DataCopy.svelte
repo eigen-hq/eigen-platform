@@ -6,6 +6,7 @@
   import { obj, open, type Change } from "../../../lib/change";
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
+  import { quantity } from "../../../lib/text";
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
@@ -63,7 +64,7 @@
   {#if sources}
     <div class="ax-card">
       {#each sources as s (s.app)}
-        <Row title={s.title} note={s.fits ? `${s.size}, from ${ago(s.at)}` : "No machine has room for it: free disk first"}>
+        <Row title={s.title} note={s.fits ? `${quantity(s.size)}, from ${ago(s.at)}` : "No machine has room for it: free disk first"}>
           {#snippet lead()}<AppIcon title={s.title} mark={mark(logoKeys({ name: s.app }))} size={32} />{/snippet}
           {#snippet trail()}<button class="b" disabled={busy || !s.fits} onclick={() => askCopy(s.app)}>Ask an admin</button>{/snippet}
         </Row>

@@ -235,7 +235,7 @@
     return sl ? `${l.length - sl} running, ${sl} paused` : "All running";
   };
   // A change in a few words: a command line stays under Details.
-  const first = (t: string) => /^(.{24,}?[.:;])\s/.exec(t)?.[1]!.replace(/[:;]$/, ".") ?? t;
+  const first = (t: string) => (/^(.{24,}?[.:;])\s/.exec(t)?.[1]!.replace(/[:;]$/, ".") ?? t).replace(/\s*\([^)]*\)/g, "");
   const short = (c: Change) => (c.action === "command" ? `Run a command in ${titleOf(c.app)}` : c.action === "direct" ? `Reach the data of ${titleOf(c.app)} directly` : headline(c, titleOf(c.app)));
 
   const newest = $derived(changes.find((c) => c.app));
