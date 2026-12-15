@@ -384,16 +384,14 @@
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={head.dot} about="the deploy of {title}" />
 
+  <div class="dwrap dtop stack">
   {#if note?.error || prepareProblem || (failed && d)}
-    <div class="dwrap dtop col">
       {#if note?.error}<Failure error={note.error} doing="this step" onretry={() => (note = null)} />{/if}
       {#if prepareProblem}<Failure error={prepareProblem} doing="preparing {title} by itself; set it up below" />{/if}
       {#if failed}<Failure error={failed} doing="reading the deploy again" onretry={load} />{/if}
-    </div>
   {/if}
 
   <!-- What waits for the person, first. -->
-  <div class="dwrap dtop todos">
     {#if d.malware && !ended(d)}
       {@const m = d.malware}
       {#if m.open || m.replacement || m.decision}
@@ -455,16 +453,14 @@
     {#if !ended(d) && !d.start?.follows}
       <Here ids={d.purpose?.capabilities.map((j) => j.capability) ?? []} text={d.input.url ?? d.proposedName ?? ""} except={d.start?.name ?? d.app} />
     {/if}
-  </div>
 
   {#if startable(d) && !bad && !prepares}
-    <div class="dwrap dtop"><Setup {d} {busy} onstart={(body) => act(async () => must(await api.POST("/v0/deploys/{name}/start", { ...path(), body })))} /></div>
+    <Setup {d} {busy} onstart={(body) => act(async () => must(await api.POST("/v0/deploys/{name}/start", { ...path(), body })))} />
   {:else if adjusting && d.start && d.stage === "WaitingForApproval"}
-    <div class="dwrap dtop"><Setup {d} {busy} verb="Prepare it again" current={d.start} oncancel={() => (adjusting = false)} onstart={adjust} /></div>
+    <Setup {d} {busy} verb="Prepare it again" current={d.start} oncancel={() => (adjusting = false)} onstart={adjust} />
   {/if}
 
   <!-- The app and its phases. -->
-  <div class="dwrap dtop">
     <section class="dsec app" aria-label="{title} and its phases">
       <div class="ap-h">
         <AppIcon {title} mark={heroMark} state={tileState} size={48} />
@@ -496,17 +492,15 @@
         ]}
       />
     </section>
-  </div>
 
   {#if d.task}
-    <div class="dwrap dtop" id="work">
-      <section class="dsec work" aria-label="My work on it">
+      <section class="dsec work" id="work" aria-label="My work on it">
         <div class="ch"><span class="ct"><Icon name="robot" /><span>The packer's work</span></span><a class="lk" href={itemPath("/agents", d.task)}>Open the task ›</a></div>
         <div class="ds-b"><b>{d.stage === "Build" ? "Here is what I do" : questions ? "I wait for your answer" : "What I did"}</b><span>{ended(d) ? "This deploy ended, so I cannot install anything from here." : "Answer me, or tell me something while I work. I read it before my next step."}{ended(d) && again(d) !== "none" ? " Try it again above: I read your words first." : ""}</span></div>
         {#key d.task}<Talk task={d.task} at="page" admin />{/key}
       </section>
-    </div>
   {/if}
+  </div>
 
   {#if d.detected || d.found || d.purpose}
     <div class="dh">
@@ -593,13 +587,16 @@
   .tt {
     font-family: "Geist Mono Variable", ui-monospace, monospace;
   }
-  .todos {
+  .stack {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s3);
   }
-  .todos:empty {
+  .stack > :global([aria-live]:empty) {
     display: none;
+  }
+  .work {
+    scroll-margin-top: var(--s5);
   }
   .app {
     display: grid;

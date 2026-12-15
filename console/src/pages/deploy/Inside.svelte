@@ -104,9 +104,9 @@
   const keyFiles = $derived.by(() => {
     const all = [...used.entries()];
     const one = (k: string) => all.filter(([, x]) => x === k).map(([p]) => p);
-    return [...one("manifest"), ...one("compose"), ...one("dockerfile"), ...one("env")].slice(0, 3);
+    return [...one("manifest"), ...one("compose"), ...one("env")].slice(0, 3);
   });
-  const READ: Record<string, string> = { manifest: "Its App manifest", compose: "How its services run together", dockerfile: "How it is built", env: "Its example settings" };
+  const READ: Record<string, string> = { manifest: "Its App manifest", compose: "How its services run together", env: "Its example settings" };
 
   // What the cell gives it, from the setup the platform found.
   const blocks = $derived(BLOCKS.filter((b) => b.key !== "internet" && found?.[b.key]?.use));
@@ -148,6 +148,13 @@
       {#each pictured.slice(0, 12) as x (x.s.name)}<span class="sv" class:out={x.out}>{@render face(x.s, 36)}<small>{x.s.name}</small></span>{/each}
       {#if pictured.length > 12}<span class="sv"><span class="pl">+{pictured.length - 12}</span></span>{/if}
     </div>
+    {#if grouped}
+      {#if g.app.length}<Row icon="apps" title="In the app" note={andList(g.app.map((s) => s.name))} />{/if}
+      {#if g.cell.length}<Row icon="server" title="From the cell" note="{andList(g.cell.map((s) => s.name))}: the cell does their work instead" />{/if}
+    {:else}
+      {#if built.length}<Row icon="tools" title="Built from its source" note={andList(built.map((s) => s.name))} />{/if}
+      {#if services.length > built.length}<Row icon="cloud" title="Ready-made" note={andList(services.filter((s) => !built.includes(s)).map((s) => s.name))} />{/if}
+    {/if}
     {#each g.out.slice(0, 2) as s (s.name)}
       {@const w = g.helpers.get(s.name) ?? []}
       <Row title="Without {s.name}" note={s.loses ?? "I do not know yet what it does for the app."}>
@@ -190,7 +197,7 @@
     {#if bases.length}
       <button class="prow sr fr" onclick={() => (open = "stack")}>
         <span class="mt neu"><Icon name="tools" /></span>
-        <span class="nm">How it is built<small>From {plural(bases.length, "recipe")}</small></span>
+        <span class="nm">How it is built<small>{bases.length === 1 ? bases[0]!.path.split("/").pop() : `From ${plural(bases.length, "Dockerfile")}`}</small></span>
         <span class="tr"><span class="lk">Details ›</span></span>
       </button>
     {/if}
@@ -382,9 +389,6 @@
   .fr {
     margin: 0 -12px;
     width: calc(100% + 24px) !important;
-  }
-  .mt.neu :global(svg) {
-    fill: none;
   }
   .bar {
     display: flex;

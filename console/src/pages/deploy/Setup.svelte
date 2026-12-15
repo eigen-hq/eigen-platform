@@ -404,9 +404,6 @@
     font-size: var(--t-cap);
     cursor: pointer;
   }
-  .mt.neu :global(svg) {
-    fill: none;
-  }
   button.prow {
     width: calc(100% + 24px);
     margin: 0 -12px;
