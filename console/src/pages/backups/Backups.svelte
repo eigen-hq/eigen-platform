@@ -35,11 +35,12 @@
   import ChangedFiles from "../../ds/viz/ChangedFiles.svelte";
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
   import Stations from "../../ds/viz/Stations.svelte";
-  import OldBackups from "../../views/Backups.svelte";
-  import MoveOut from "../../views/MoveOut.svelte";
   import type { PageProps } from "../page";
-  import { backedUp, broughtAs, copiesLine, copyable, gapLine, head, keptOn, lateLine, lateOf, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, restorable, running, stripLines, tests, when, type Kept } from "./backups";
+  import AllSheet from "./AllSheet.svelte";
+  import { backedUp, broughtAs, copiesLine, copyable, gapLine, head, keptOn, lateOf, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, restorable, running, stamp, stripLines, tests, when, type Kept } from "./backups";
+  import MoveSheet from "./MoveSheet.svelte";
   import PlaceSheet from "./PlaceSheet.svelte";
+  import TargetSheet from "./TargetSheet.svelte";
   import { decided, parts, waits } from "./shared";
 
   type S = components["schemas"];
@@ -108,8 +109,10 @@
   // The nights, and the one picked: by default the newest that backed something up.
   const nights = $derived(d ? nightsOf(d.backups) : []);
   let picked = $state(-1);
-  const newestKept = $derived(nights.map((n) => n.state !== "miss").lastIndexOf(true));
-  const pick = $derived(picked >= 0 && picked < nights.length ? picked : newestKept >= 0 ? newestKept : nights.length - 1);
+  // By default the night before the newest that backed something up: what
+  // changed since then is what one usually wants back.
+  const keptNights = $derived(nights.flatMap((n, i) => (n.state !== "miss" ? [i] : [])));
+  const pick = $derived(picked >= 0 && picked < nights.length ? picked : (keptNights.at(-2) ?? keptNights.at(-1) ?? nights.length - 1));
   const night = $derived(nights[pick]);
   const kept = $derived(night && d ? keptOn(night, d.apps) : []);
   const lines = $derived(stripLines(nights));
@@ -124,7 +127,7 @@
   const late = $derived(lateOf(target));
 
   // Restoring: an app, one file through a copy, or everything.
-  let scope = $state<"app" | "file" | "all">("app");
+  let scope = $state<"file" | "app" | "all">("file");
   let asking = $state("");
   let did = $state<Record<string, { text: string; href: string; go: string }>>({});
   let tried = $state<Record<string, { error: unknown; again: () => void }>>({});
@@ -183,6 +186,8 @@
   );
   let chosen = $state("");
   const fileApp = $derived(withFiles.find((x) => x.app.name === chosen) ?? withFiles[0]);
+  // One app back: the app picked, else the first one that night kept.
+  const keptApp = $derived(kept.find((k) => k.app.name === chosen) ?? kept.find((k) => k.ok) ?? kept[0]);
   const newestOf = $derived(fileApp && d ? d.backups.find((b) => b.app === fileApp.app.name && restorable(b))?.name : undefined);
   let fc = $state<Record<string, Changes>>({});
   let fcFailed = $state<Record<string, unknown>>({});
@@ -260,7 +265,7 @@
       return { text: every ? `An export now starts by itself every ${every}.` : "Exports start only when you ask.", href: "", go: "" };
     });
 
-  let sheet = $state<"" | "all" | "move" | "place">("");
+  let sheet = $state<"" | "all" | "move" | "place" | "target">("");
   // A place for a copy (E-565): its name, or "" to add one.
   let placeOpen = $state("");
   const openPlace = (name: string) => ((placeOpen = name), (sheet = "place"));
@@ -285,7 +290,7 @@
 
 {#snippet files()}
   <div class="pline0">
-    <span class="cap2">As it was</span>
+    <span class="cap2">As of</span>
     <Stepper value={night ? shortDay(new Date(night.at).toISOString()).replace(/^./, (x) => x.toUpperCase()) : "No night yet"} label="Which night" down={() => (picked = Math.max(0, pick - 1))} up={() => (picked = Math.min(nights.length - 1, pick + 1))} min={pick <= 0} max={pick >= nights.length - 1} />
   </div>
   {#if !admin}
@@ -295,26 +300,25 @@
   {:else}
     {@const b = fileApp.b}
     {@const v = fc[b.name]}
-    <div class="chips" role="group" aria-label="Which app">
+    <div class="chips" class:icons={withFiles.length > 6} role="group" aria-label="Which app">
       {#each withFiles as x, i (i)}
-        <button type="button" class:on={x.app.name === fileApp.app.name} aria-pressed={x.app.name === fileApp.app.name} onclick={() => (chosen = x.app.name)}><AppIcon title={x.app.title || x.app.name} mark={logo(x.app)} size={20} />{x.app.title || x.app.name}</button>
+        <button type="button" class:on={x.app.name === fileApp.app.name} aria-pressed={x.app.name === fileApp.app.name} title={x.app.title || x.app.name} onclick={() => (chosen = x.app.name)}><AppIcon title={x.app.title || x.app.name} mark={logo(x.app)} size={withFiles.length > 6 ? 28 : 20} /><span>{x.app.title || x.app.name}</span></button>
       {/each}
     </div>
     {#if fcFailed[b.name]}
       <Failure error={fcFailed[b.name]} doing="reading what changed" onretry={() => readChanges(b.name)} />
     {:else if !v || v.state === "looking" || v.state === "none"}
-      <p class="small looking" role="status">Comparing {fileApp.app.title || fileApp.app.name} as it was {when(b.completedAt ?? b.createdAt)} with its newest backup …</p>
+      <p class="small looking" role="status">Looking what changed in {fileApp.app.title || fileApp.app.name} since then …</p>
     {:else if v.state === "newest"}
-      <p class="small">This is the newest backup of {fileApp.app.title || fileApp.app.name}, {when(b.completedAt ?? b.createdAt)}. What changed since is in no backup yet: back it up now, then I show what changed since that night.</p>
+      <p class="small">This is {fileApp.app.title || fileApp.app.name}'s newest backup. Back it up now, then I show what changed since.</p>
       <div class="pact"><button class="b p" disabled={doing === `again:${fileApp.app.name}`} onclick={() => again(fileApp.app.name)}>Back up now</button></div>
       {@render failure(`again:${fileApp.app.name}`)}{@render done(`again:${fileApp.app.name}`)}
     {:else if v.state === "failed"}
       <p class="small bad">{v.message || "The backups could not be compared."}</p>
       <div class="pact"><button class="b" onclick={() => readChanges(b.name, true)}>Try again</button>{#if ask.can}<button class="b" onclick={() => ask.open(`I want a file of ${fileApp.app.title || fileApp.app.name} back as it was ${when(b.completedAt ?? b.createdAt)}, but the backups could not be compared: ${v.message ?? ""}`, "Backups")}>Ask the agent</button>{/if}</div>
     {:else if !v.files.length}
-      <p class="small">Nothing in {fileApp.app.title || fileApp.app.name}'s files was deleted or changed between {when(v.since ?? b.createdAt)} and {when(v.until ?? b.createdAt)}, the newest backup.</p>
+      <p class="small">Nothing in {fileApp.app.title || fileApp.app.name}'s files changed since then.</p>
     {:else}
-      <p class="small">{plural(v.files.length, "file")}{v.cut ? " and more" : ""} deleted or changed between {when(v.since ?? b.createdAt)} and {when(v.until ?? b.createdAt)}, the newest backup. Each comes back as it was that night, next to the original.</p>
       <ChangedFiles files={v.files}>
         {#snippet trail(f)}
           {@const run = runOf(`${b.name}:${f.path}`)}
@@ -333,7 +337,7 @@
           </div>
         {/if}
       {/each}
-      {#if v.cut}<p class="small">More files changed than shown here. If yours is not among them, ask the agent, or open the whole app as it was below.</p>{/if}
+      {#if v.cut}<p class="small">More changed than shown. Not there? Ask me, or open a copy below.</p>{/if}
     {/if}
     {#each fileRuns.filter((r) => r.key.startsWith(`${b.name}:`)) as r, i (i)}
       {@const c = d?.changes?.find((x) => x.name === r.change)}
@@ -350,7 +354,7 @@
     {/each}
     {@render failure(fileTry)}
     {#if copyable(b)}
-      <Row icon="copy" title={`Or open ${fileApp.app.title || fileApp.app.name} as it was then`} note="A whole copy of the app at its own address, for a file this list does not show or an app that keeps its files elsewhere.">
+      <Row icon="copy" title={`Or open ${fileApp.app.title || fileApp.app.name} as it was then`} note="a whole copy at its own address, for a file this list does not show">
         {#snippet trail()}{#if did[`file:${b.name}`]}<Ok text="copy asked for" />{:else if asking !== `file:${b.name}`}<button class="b" onclick={() => (asking = `file:${b.name}`)}>Open a copy</button>{/if}{/snippet}
       </Row>
       {#if asking === `file:${b.name}`}
@@ -378,10 +382,10 @@
     <Need>
       {#if !target.configured}
         <div class="ds-b first"><b>Choose where the backups go</b><span>A place outside the cell: a bucket, a Storage Box, a WebDAV folder or a share in your office. Until there is one, a lost machine takes the data with it.</span></div>
-        <div class="pact">{#if admin}<button class="b p" onclick={() => (sheet = "all")}>Set a target</button>{:else}<span class="cap2">An admin sets it here.</span>{/if}{#if ask.can}<button class="b" onclick={() => ask.open("Where should our backups go? Help me pick a place.", "Backups")}>Help me choose</button>{/if}</div>
+        <div class="pact">{#if admin}<button class="b p" onclick={() => (sheet = "target")}>Set a target</button>{:else}<span class="cap2">An admin sets it here.</span>{/if}{#if ask.can}<button class="b" onclick={() => ask.open("Where should our backups go? Help me pick a place.", "Backups")}>Help me choose</button>{/if}</div>
       {:else if failing}
-        <div class="ds-b first"><b>{target.where} does not answer</b><span>{target.recheck?.message || "The last check of the backup target failed."} New backups wait until it answers again.</span></div>
-        <div class="pact">{#if admin}<button class="b p" onclick={() => (sheet = "all")}>Check the target</button>{/if}{#if ask.can}<button class="b" onclick={() => ask.open(`The backup target ${target.where} does not answer: ${target.recheck?.message ?? ""}`, "Backups")}>Ask the agent</button>{/if}</div>
+        <div class="ds-b first"><b>The backup target does not answer</b><span>{plainOf(target.recheck?.message) || "The last check failed."} New backups wait until it answers again.</span></div>
+        <div class="pact"><button class="b p" onclick={() => (sheet = "target")}>Open the target</button>{#if ask.can}<button class="b" onclick={() => ask.open(`The backup target ${target.where} does not answer: ${target.recheck?.message ?? ""}`, "Backups")}>Ask the agent</button>{/if}</div>
       {:else}
         {#each gaps as g (g.app)}
           {@const a = d.apps.find((x) => x.name === g.app)}
@@ -397,10 +401,10 @@
           {@render failure(`again:${g.app}`)}{@render done(`again:${g.app}`)}
         {/each}
         {#each late as p, i (i)}
-          <Row icon={p.local ? "lan" : "cloud"} title={`The copy to ${placeTitle(p)} is behind`} note={lateLine(p)}>
-            {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open(`The copy of our backups to ${placeTitle(p)} is behind: ${lateLine(p)} Fix this with me.`, "Backups")}>Fix with me</button>{/if}{/snippet}
+          <Row icon={p.local ? "lan" : "cloud"} title={placeTitle(p)} note={`${p.copy?.state === "failed" && p.copy.message ? `${plainOf(p.copy.message)}; ` : ""}behind since ${when(p.late ?? p.added)}`}>
+            {#snippet trail()}<button class="b" onclick={() => openPlace(p.name)}>Open</button>{/snippet}
           </Row>
-          <div class="pact"><button class="b" onclick={() => openPlace(p.name)}>Open {placeTitle(p)}</button></div>
+          {#if ask.can}<div class="pact"><button class="b p" onclick={() => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}${p.copy?.message ? `: ${p.copy.message}` : ""}. Fix this with me.`, "Backups")}>Fix it with me</button></div>{/if}
         {/each}
       {/if}
     </Need>
@@ -415,7 +419,7 @@
       <div class="ds-b first"><b>{lines.title}</b><span>{lines.caption}</span></div>
       {#if nights.length}
         <BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />
-        {#if night}<div class="nsi"><b>{full(night.at)}{pick === nights.length - 1 ? ", today" : ""}</b><span>{nightLine(night, d.apps)}</span></div>{/if}
+        {#if night}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{nightLine(night, d.apps)}</span></div>{/if}
       {/if}
       <Tech
         cells={[
@@ -431,56 +435,59 @@
       <div class="rs-h">
         <div class="ds-b first">
           <b>Bring something back</b>
-          <span>{scope === "app" ? `An app goes back to how it was ${night ? onDay(new Date(night.at).toISOString()) : "that night"}. What it holds now stays in a safety backup, so it can be undone.` : scope === "file" ? "A file comes back next to the original. Nothing is overwritten." : "If the cell is lost, burns or is stolen."}</span>
+          <span>{scope === "app" ? `An app goes back to ${night ? onDay(new Date(night.at).toISOString()) : "that night"}. I keep today's state as a copy.` : scope === "file" ? "Files come back as a copy next to the original. Nothing is overwritten." : "If the cell is lost, stolen or burns."}</span>
         </div>
-        <Seg bind:value={scope} options={[["app", "An app"], ["file", "A file"], ["all", "Everything"]]} label="What should come back" />
+        <Seg bind:value={scope} options={[["file", "A file"], ["app", "An app"], ["all", "Everything"]]} label="What should come back" />
       </div>
       <div class="nsr">
         {#if scope === "all"}
           <Stations
             label="How everything comes back"
             steps={[
-              { icon: "server", title: "A new cell", note: `installed with your backup key and this backup target${target?.places?.length ? ` or ${target.places.length === 1 ? placeTitle(target.places[0]!) : "one of its places"}` : ""}` },
-              { icon: "backup", title: "Everything comes back", note: target?.configured ? `from ${target.where}; at most what changed since ${lastBackup(d.backups)?.ok ? when(lastBackup(d.backups)!.at) : "the last backup"} is lost` : "from the backup target, once there is one", key: true },
-              { icon: "team", title: "Work goes on", note: "each app runs with its data and keys; people sign in to the new cell" },
+              { icon: "server", title: "A new cell", note: "installed with your backup key" },
+              { icon: "backup", title: "Everything comes back", note: target?.configured ? `from the copies outside. You lose at most what changed since ${lastBackup(d.backups)?.ok ? when(lastBackup(d.backups)!.at) : "the last backup"}.` : "from the copies outside, once there are some", key: true },
+              { icon: "team", title: "Work goes on", note: "every app with its data; people sign in as before" },
             ]}
           />
           {#if admin}
-            <Row icon="out" title="Move or bring a cell here" note="Move everything to another cell, or bring a lost cell's apps back from its backups">
+            <Row icon="out" title="Move or bring a cell here" note="everything to another cell, or a lost cell's apps back here">
               {#snippet trail()}<button class="b" onclick={() => (sheet = "move")}>Open</button>{/snippet}
             </Row>
           {/if}
-          <Row icon="book" title="How it works, step by step" note="The guide: bring the apps back on a new cell" href="/guide/restore" />
+          <Row icon="book" title="How it works, step by step" note="the guide to bring everything back on a new cell" href="/guide/restore" />
         {:else if scope === "file"}
           {@render files()}
-        {:else if !kept.length}
+        {:else if !keptApp}
           <p class="small">No app here keeps backups yet.</p>
         {:else}
-          {#each kept as k (k.app.name)}
-            {@const b = k.ok}
-            {@const key = `${scope}:${b?.name ?? k.app.name}`}
-            {@const can = admin && (scope === "app" ? restorable(b) : copyable(b))}
-            <Row
-              title={k.app.title || k.app.name}
-              note={b ? `backed up at ${clock(b.completedAt ?? b.createdAt)}${incomplete(b) ? ", without its keys" : ""}${b.formerTarget ? ", on the former target" : ""}${k.failed ? ", after a failed try" : ""}` : k.failed ? `failed${k.failed.message ? `: ${plainOf(k.failed.message)}` : ""}` : "no backup this night"}
-              off={!b}
-            >
-              {#snippet lead()}{@render appLead(k.app)}{/snippet}
-              {#snippet trail()}
-                {#if did[key]}<Ok text={scope === "app" ? "asked for" : "copy asked for"} />
-                {:else if can && asking !== key}<button class="b" onclick={() => (asking = key)}>{scope === "app" ? "Bring back" : "Open a copy"}</button>
-                {:else if scope === "file" && b && !copyable(b) && admin}<span class="cap2">no copy without its keys</span>{/if}
-              {/snippet}
-            </Row>
-            {#if asking === key && b}
-              <div class="pline0 ask">
-                <span class="cap2">{scope === "app" ? `${k.app.title || k.app.name} stops for a few minutes and comes back as it was ${when(b.completedAt ?? b.createdAt)}. Whatever changed since then is set aside in a safety backup.` : `A copy as it was ${when(b.completedAt ?? b.createdAt)} opens at its own address. It costs a little room while it lives.`}</span>
-                <button class="b p" disabled={doing === key} onclick={() => (scope === "app" ? restore(k, b) : copy(k, b))}>{scope === "app" ? "Bring it back" : "Open the copy"}</button>
-                <button class="b" onclick={() => (asking = "")}>Cancel</button>
-              </div>
-            {/if}
-            {@render failure(key)}{@render done(key)}
-          {/each}
+          {@const k = keptApp}
+          {@const b = k.ok}
+          {@const key = `app:${b?.name ?? k.app.name}`}
+          <div class="chips" class:icons={kept.length > 6} role="radiogroup" aria-label="Which app">
+            {#each kept as x, i (i)}
+              <button type="button" role="radio" class:on={x.app.name === k.app.name} aria-checked={x.app.name === k.app.name} class:none={!x.ok} title={x.app.title || x.app.name} onclick={() => ((chosen = x.app.name), (asking = ""))}><AppIcon title={x.app.title || x.app.name} mark={logo(x.app)} size={kept.length > 6 ? 28 : 20} /><span>{x.app.title || x.app.name}</span></button>
+            {/each}
+          </div>
+          <Row
+            title={k.app.title || k.app.name}
+            note={b ? `backed up at ${clock(b.completedAt ?? b.createdAt)}${incomplete(b) ? ", without its keys" : ""}${b.formerTarget ? ", on the former target" : ""}${k.failed ? ", after a failed try" : ""}` : k.failed ? `failed${k.failed.message ? `: ${plainOf(k.failed.message)}` : ""}` : "no backup this night"}
+            off={!b}
+          >
+            {#snippet lead()}{@render appLead(k.app)}{/snippet}
+            {#snippet trail()}
+              {#if did[key]}<Ok text="asked for" />
+              {:else if admin && restorable(b) && asking !== key}<button class="b p" onclick={() => (asking = key)}>Bring back</button>
+              {:else if !admin && b}<span class="cap2">an admin brings it back</span>{/if}
+            {/snippet}
+          </Row>
+          {#if asking === key && b}
+            <div class="pline0 ask">
+              <span class="cap2">{k.app.title || k.app.name} stops for a few minutes and comes back as it was {when(b.completedAt ?? b.createdAt)}. What changed since stays in a safety backup.</span>
+              <button class="b p" disabled={doing === key} onclick={() => restore(k, b)}>Bring it back</button>
+              <button class="b" onclick={() => (asking = "")}>Cancel</button>
+            </div>
+          {/if}
+          {@render failure(key)}{@render done(key)}
         {/if}
       </div>
     </section>
@@ -492,14 +499,17 @@
     <Section icon="server" title="Copies" statement={cop.statement} caption={cop.caption} need={cop.need}>
       {#snippet link()}<button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button>{/snippet}
       {@const second = d.apps.filter((a) => a.data?.secondCopy === "On").length}
+      {@const last = lastBackup(d.backups)}
       <BackupCopies
-        here={{ icon: "server", title: "Your cell", note: `${plural(d.apps.filter(backedUp).length, "app")} with their data${second ? `; ${plural(second, "app")} ${second === 1 ? "keeps" : "keep"} a second copy on another machine` : ""}`, tag: "original" }}
+        here={{ icon: "server", title: "Your cell", note: second ? `original, ${plural(second, "app")} twice` : "the original", tag: last?.ok ? stamp(last.at) : "" }}
         away={target?.configured
           ? [
-              { icon: "cloud", title: kindTitle(target), note: `${target.where ?? ""}; each backup goes here first`, tag: target.recheck ? (target.recheck.state === "failed" ? "check failed" : `checked ${ago(target.recheck.at)}`) : "set", bad: failing },
+              { icon: "cloud", title: kindTitle(target), note: "first copy", tag: failing ? "no answer" : last?.ok ? stamp(last.at) : "set", bad: failing, onpick: () => (sheet = "target") },
               ...(target.places ?? []).map((p) => {
                 const t = placeTag(p);
-                return { icon: p.local ? ("lan" as const) : ("cloud" as const), title: placeTitle(p), note: p.local ? `on your network, ${p.where}` : p.where, tag: t.tag, bad: t.bad, warn: !t.bad && !!p.copy && t.behind && p.copy.state !== "copying", onpick: () => openPlace(p.name) };
+                const c = p.copy;
+                const tag = t.bad ? "copy failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : stamp(c?.copied ?? c?.ended ?? p.added);
+                return { icon: p.local ? ("lan" as const) : ("cloud" as const), title: placeTitle(p), note: p.local ? "on your network" : "another place", tag, bad: t.bad, warn: !t.bad && !!c && t.behind && c.state !== "copying", onpick: () => openPlace(p.name) };
               }),
             ]
           : []}
@@ -564,10 +574,16 @@
   </div>
 {/if}
 
-{#if sheet === "all"}
-  <Sheet title="Every backup and setting" icon="backup" page="/guide/backups" wide onclose={() => ((sheet = ""), load())}><OldBackups {admin} /></Sheet>
+{#if sheet === "all" && d}
+  <Sheet title="Every backup and setting" icon="backup" page="/guide/backups" wide onclose={() => (sheet = "")}>
+    <AllSheet apps={d.apps} backups={d.backups} gaps={d.gaps} settings={d.settings} configured={!!target?.configured} {admin} onchanged={load} />
+  </Sheet>
 {:else if sheet === "move"}
-  <Sheet title="Take it along, or bring a cell here" icon="out" page="/guide/move-out" wide onclose={() => ((sheet = ""), load())}><MoveOut /></Sheet>
+  <Sheet title="Take it along, or bring a cell here" icon="out" page="/guide/move-out" wide onclose={() => ((sheet = ""), load())}><MoveSheet apps={d?.apps} /></Sheet>
+{:else if sheet === "target" && target}
+  <Sheet title={target.configured ? kindTitle(target) : "Where the backups go"} icon="cloud" page="/guide/backups" onclose={() => (sheet = "")}>
+    <TargetSheet {target} {admin} onchanged={load} />
+  </Sheet>
 {:else if sheet === "place" && target}
   {@const p = (target.places ?? []).find((x) => x.name === placeOpen)}
   <Sheet title={p ? placeTitle(p) : "Add a place for a copy"} icon={p?.local ? "lan" : "cloud"} page="/guide/backups" onclose={() => (sheet = "")}>
@@ -691,6 +707,31 @@
     font-size: var(--t-sm);
     color: var(--t2);
     cursor: pointer;
+  }
+  /* Many apps: their logos only, the name on hover and for screen readers. */
+  .chips.icons {
+    gap: 4px;
+  }
+  .chips.icons button {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border-color: transparent;
+    background: none;
+  }
+  .chips.icons button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .chips.icons button.on {
+    border: 1.5px solid var(--ink);
+  }
+  .chips button.none {
+    opacity: 0.55;
   }
   .chips button.on {
     border-color: var(--ink);

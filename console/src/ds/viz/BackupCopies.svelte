@@ -19,17 +19,17 @@
   <span class="okm" class:bad={p.bad} class:warn={p.warn}><Icon name={p.bad || p.warn ? "warn" : "check"} size={14} />{p.tag}</span>
 {/snippet}
 {#snippet node(p: Place)}
-  {#if p.onpick}<button type="button" class="cm-n go" onclick={p.onpick} aria-label="{p.title}: {p.tag}">{@render inner(p)}</button>
+  {#if p.onpick}<button type="button" class="cm-n" onclick={p.onpick} aria-label="{p.title}: {p.tag}">{@render inner(p)}</button>
   {:else}<div class="cm-n">{@render inner(p)}</div>{/if}
 {/snippet}
 
 <div class="cmap">
-  <span class="cap2 c1">In the cell</span>
+  <span class="cap2 c1">With you</span>
   <div class="cm-l">{@render node(here)}</div>
   <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     {#each curves as d, i (i)}<path {d} vector-effect="non-scaling-stroke" />{:else}<path d="M0 50 100 50" vector-effect="non-scaling-stroke" class="none" />{/each}
   </svg>
-  <span class="cap2 c3">Outside the cell</span>
+  <span class="cap2 c3">Outside, encrypted</span>
   <div class="cm-r">
     {#each away as p, i (i)}{@render node(p)}{:else}<span class="zero">No place yet: every copy stays in the cell.</span>{/each}
   </div>
@@ -56,6 +56,9 @@
     grid-column: 1;
     grid-row: 2;
     align-self: center;
+    padding: 8px;
+    border-radius: var(--r-lg);
+    border: 1.5px solid var(--ink);
   }
   svg {
     grid-column: 2;
@@ -76,10 +79,10 @@
     grid-column: 3;
     grid-row: 2;
     display: grid;
-    gap: 6px;
-    padding: 6px;
-    border-radius: var(--r-md);
-    border: 1.5px dashed var(--line);
+    gap: 8px;
+    padding: 8px;
+    border-radius: var(--r-lg);
+    border: 1.5px dashed var(--hl3);
   }
   .cm-n {
     display: flex;
@@ -153,8 +156,17 @@
     .c3 {
       margin-top: var(--s3);
     }
-    .cm-n {
-      flex-wrap: wrap;
+    .c1 {
+      order: 1;
+    }
+    .cm-l {
+      order: 2;
+    }
+    .c3 {
+      order: 3;
+    }
+    .cm-r {
+      order: 4;
     }
   }
 </style>

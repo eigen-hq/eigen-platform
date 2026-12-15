@@ -3,7 +3,7 @@
 // platform's and the logic is tested.
 import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change.ts";
-import { incomplete } from "../../lib/backup.ts";
+import { incomplete, kindTitle } from "../../lib/backup.ts";
 import { lastBackup } from "../../lib/home.ts";
 import { plural } from "../../lib/text.ts";
 import { day } from "../../lib/time.ts";
@@ -29,6 +29,11 @@ export function when(iso: string, now = Date.now()): string {
   const d = day(iso, now);
   return `${d === "Today" || d === "Yesterday" ? d.toLowerCase() : d} at ${clock(iso)}`;
 }
+/** A copy's time as a tag: "3:04" today, else the day ("yesterday", "Mon, 7 Dec"). */
+export function stamp(iso: string, now = Date.now()): string {
+  const d = day(iso, now);
+  return d === "Today" ? clock(iso) : d === "Yesterday" ? "yesterday" : d;
+}
 export const running = (b: Backup) => b.phase === "" || b.phase === "Pending" || b.phase === "Running";
 /** Apps the platform backs up: not a person's own app, not a copy (E-189, E-318). */
 export const backedUp = (a: App) => !a.owner && !a.copyOf;
@@ -38,6 +43,11 @@ export type Night = { at: number; state: "ok" | "late" | "miss"; label: string; 
 
 /** The last nights, oldest first, as the Start tile shows them, each with its backups. */
 export function nightsOf(backups: Backup[], now = Date.now(), n = 14): Night[] {
+  // Tonight's backup has not run yet while the last one is under a day old:
+  // the strip ends with last night instead of a night that is not over.
+  const today = new Date(now).toDateString();
+  const fresh = backups.some((b) => b.phase === "Completed" && now - Date.parse(at(b)) < DAY);
+  if (fresh && !backups.some((b) => new Date(at(b)).toDateString() === today)) now -= DAY;
   const s = strip(backups, now, n);
   return s.map((x, j) => {
     const t = now - (s.length - 1 - j) * DAY;
@@ -110,7 +120,7 @@ export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?
   const names = (xs: { app: string }[]) => (xs.length === 1 ? t(xs[0]!.app) : plural(xs.length, "app"));
   if (d.target && !d.target.configured) return { title: "Nothing is backed up yet.", sub: "Backups need a place outside the cell. Until there is one, no app is copied.", dot: "bad", acting: false };
   const re = d.target?.recheck;
-  if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: re.message || `${d.target?.where} did not answer the last check.`, dot: "bad", acting: false };
+  if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: `${d.target ? kindTitle(d.target) : "The target"} did not answer the last check. New backups wait until it answers.`, dot: "bad", acting: false };
   const restoring = (d.changes ?? []).filter((c) => c.action === "restore" && c.phase === "Running" && !c.path);
   if (restoring.length) return { title: `${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.`, sub: `I am bringing ${restoring.length === 1 ? "it" : "them"} back now and check that ${restoring.length === 1 ? "it starts" : "they start"}. You need not do anything.`, dot: "warn", acting: true };
   const busy = d.backups.filter(running);
@@ -123,7 +133,8 @@ export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?
   const soft = gaps.filter((g) => g.state === "late" || g.state === "incomplete");
   const last = lastBackup(d.backups);
   if (!last) return { title: "No backup yet.", sub: "The first one runs tonight.", dot: "", acting: false };
-  const where = d.target?.where ? `, to ${d.target.where}` : "";
+  const n = d.target?.configured ? 1 + (d.target.places?.length ?? 0) : 0;
+  const where = n ? `, in ${n === 1 ? "one place" : `${n} places`} outside the cell` : "";
   if (soft.length) return { title: "Almost everything is backed up.", sub: `${names(soft)}: ${soft.length === 1 ? gapLine(soft[0]!, now) : "a copy is late or lacks its keys."}`, dot: "warn", acting: false };
   return { title: "Everything is backed up.", sub: `Last backup ${when(last.at, now)}${last.ok ? ", complete" : ""}${where}.`, dot: last.ok ? "" : "warn", acting: false };
 }
@@ -160,11 +171,9 @@ export const lateOf = (t?: Target) => (t?.places ?? []).filter((p) => !!p.late);
 
 /** Why a place is behind, in plain words. */
 export function lateLine(p: Place, now = Date.now()): string {
-  const since = p.late ? when(p.late, now) : "";
-  const kept = "The backups themselves are safe in the backup target, but there is one copy fewer than you set.";
-  if (!p.copy?.copied) return `Nothing has reached ${placeTitle(p)} since it was added ${onDay(p.added, now)}${p.copy?.state === "failed" ? `: ${p.copy.message || "the copy failed"}` : ""}. ${kept}`;
-  if (p.copy.state === "failed") return `The copy to ${placeTitle(p)} keeps failing${p.copy.message ? `: ${p.copy.message}` : ""}. It lacks the backups since ${since}. ${kept}`;
-  return `${placeTitle(p)} lacks the backups since ${since}. ${kept}`;
+  const kept = "The backups are safe, there is just one copy fewer than you set.";
+  if (!p.copy?.copied) return `Nothing has reached it since it was added ${onDay(p.added, now)}. ${kept}`;
+  return `It lacks the backups since ${p.late ? when(p.late, now) : "a while"}. ${kept}`;
 }
 
 /** The folder a list of paths shares, without a trailing slash; "" when none. */
@@ -196,13 +205,13 @@ export function copiesLine(t?: Target): { statement: string; caption: string; ne
   if (!t?.configured) return { statement: "Only in the cell", caption: "Without a place outside, a lost cell takes the data with it.", need: true };
   const places = t.places ?? [];
   const failing = t.recheck?.state === "failed" && t.recheck.target === t.where;
-  if (failing) return { statement: "The copy outside does not answer", caption: `${t.where} did not answer the last check. ${places.length ? `The copies in ${and(places.map(placeTitle))} stay as they were.` : "New backups wait until it answers."}`, need: true };
-  if (!places.length) return { statement: "A copy outside the cell", caption: `The apps and their data live in the cell. Each backup goes to ${t.where}, so a lost cell loses nothing that was backed up.`, need: false };
+  if (failing) return { statement: "The copy outside does not answer", caption: `${kindTitle(t)} did not answer the last check. ${places.length ? `The copies in ${and(places.map(placeTitle))} stay as they were.` : "New backups wait until it answers."}`, need: true };
+  if (!places.length) return { statement: "A copy outside the cell", caption: "Each backup leaves the cell, encrypted. A lost cell loses nothing that was backed up.", need: false };
   const n = places.length + 1;
   const failed = places.filter((p) => p.copy?.state === "failed");
   const local = places.filter((p) => p.local).map(placeTitle);
-  const base = `Each backup goes to ${t.where}; then I copy it to ${and(places.map(placeTitle))}, still encrypted with your backup key.${local.length ? ` ${and(local)} ${local.length === 1 ? "is" : "are"} on your own network.` : ""}`;
-  if (failed.length) return { statement: failed.length === 1 ? `The copy to ${placeTitle(failed[0]!)} failed` : `${failed.length} copies failed`, caption: `${base} The backups themselves are safe in ${t.where}; I try again within the hour.`, need: true };
+  const base = `${n === 2 ? "Two" : n === 3 ? "Three" : n} copies outside the cell, encrypted with your key.${local.length ? ` ${and(local)} ${local.length === 1 ? "stands" : "stand"} with you.` : ""}`;
+  if (failed.length) return { statement: failed.length === 1 ? `The copy to ${placeTitle(failed[0]!)} failed` : `${failed.length} copies failed`, caption: `${base} The backups are safe in the others; I try again within the hour.`, need: true };
   const behind = places.filter((p) => placeTag(p).behind);
   return {
     statement: `In ${n} places outside the cell`,
