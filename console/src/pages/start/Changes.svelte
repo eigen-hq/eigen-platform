@@ -29,9 +29,9 @@
   import Tech from "../../ds/page/Tech.svelte";
   import WeekClock from "../../ds/viz/WeekClock.svelte";
   import RequestPage from "../team/Request.svelte";
-  import Slip from "../../views/Slip.svelte";
   import type { PageProps } from "../page";
   import { named } from "../start";
+  import Decide from "./Decide.svelte";
 
   type App = components["schemas"]["App"];
   type Task = components["schemas"]["Task"];
@@ -322,7 +322,7 @@
     {/if}
     {#if c.phase === "WaitingForApproval"}
       <Need title={c.mayDecide ? "Waits for you" : "Waits for an admin"}>
-        {#key c.name}<div class="slip"><Slip change={c} title={title(c.app)} app={byName.get(c.app)} {admin} ondecided={load} /></div>{/key}
+        {#key c.name}<Decide change={c} title={title(c.app)} {admin} ondecided={load} />{/key}
       </Need>
     {/if}
     <div class="dh"><span class="ct"><Icon name="log" /><span>Where it stands</span></span><span class="dh-n">{c.finishedAt ? `ended ${ago(c.finishedAt)}` : c.startedAt ? `started ${ago(c.startedAt)}` : `asked ${ago(c.createdAt)}`}</span></div>
@@ -601,9 +601,6 @@
     display: inline-block;
     margin-top: var(--s2);
     font-size: var(--t-sm);
-  }
-  .slip {
-    margin-top: var(--s2);
   }
   .raw {
     margin-top: var(--s3);
