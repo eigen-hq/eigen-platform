@@ -43,7 +43,7 @@ In the request's details:
 - "Nothing picked yet": they named something the catalog does not have. Press one of the apps under it, paste where it comes from, or ask back what they need it for.
 - "request ... changed since you looked at it: look at it again": someone else joined, or the plan moved on. Read it again and decide.
 - "There is no room": add a machine, or remove an app nobody needs (Guide: Add a machine).
-- It stays **Being set up**: the install waits for something only you know, such as a key, or for your approval because it wants more. **See each step** on the request leads there.
+- It stays **Being set up**: the install waits for something only you know, such as a key, or for your approval because it wants more. **How it was set up** on the request leads there, each step with its checks.
 
 ## Details
 
