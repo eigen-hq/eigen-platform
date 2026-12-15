@@ -15,14 +15,14 @@ Before you start: admins decide everything. A manager decides updates, restarts 
 
 1. Open Changes. **Waits for you** on top lists each change only a person can decide, newest first, with who proposed it and why.
 2. Press **Yes** to run it as proposed, or **No**. Nothing else changes until you answer.
-3. To read the plan first, press the change itself. Its page shows **Waits for you** with the slip: press **See the plan** for the steps that run after a yes, the risk, what protects it and what a rollback would do.
-4. Optional: press **Edit the checks** (or **Add checks**) to set what proves the change worked.
+3. To read the plan first, press the change itself. Its page shows **Waits for you** on top: who proposed it and why, and what the app gets with it. Below it, the steps that run after a yes, what protects it and what a rollback would do.
+4. Optional: press **Change the checks** (or **Add checks**) to set what proves the change worked.
 5. Optional, for an update: press **Edit the change** to approve another version or setting than the one proposed, for example `"version": "2.3"` instead of `"2.4"`.
-6. Press **Approve** (or **Approve as edited**), or press **Decline** and write why. The agent that proposed it hears your reason and proposes something else.
+6. Press **Yes** (or **Yes, as edited**), or press **No** and write why, then **Yes, decline**. The agent that proposed it hears your reason and proposes something else.
 
 Result: an approved change runs, and the week below shows how it ended: done, or rolled back if the app was not healthy afterwards.
 
-Tip: an agent's proposal also shows on its task with the same slip, so you can decide without leaving the answer.
+Tip: an agent's proposal also shows in its conversation, so you can decide without leaving the answer.
 
 ## Read what changed
 
@@ -68,7 +68,7 @@ Result: a new change puts back what the first one replaced, with a backup first 
 - **Waiting** for long: nobody with the right has decided. A change that waits does not expire. Approve it, or ask an admin.
 - **Rolled back**: the health check or a check failed, and the platform put the previous settings back. The data stays as it is; the change names the backup taken before, and a person decides whether to restore it (Guide: Restore data from a backup).
 - Failed: the change did not run to its end; its page says why. A failed install leaves the app so an agent can diagnose it.
-- "Nextcloud changed since you looked at this change": the app moved on since you opened the slip. Read the new plan, then decide.
+- "Nextcloud changed since you looked at this change": the app moved on since you opened the change. Read the new plan, then decide.
 - "undo the later changes first, newest first": the app changed after that update. Undo the later ones first. The same holds for a restore: another update or restore of the app after it is undone first.
 - "The backup from before restore ... is gone": the backup a restore took first is no longer kept, so the state before cannot come back. Bring back another backup (Guide: Restore data from a backup).
 - "Only an admin decides on this change as you edited it": as a manager, your edit opens the app to more people, a port, the platform or people's mail. Approve it as proposed, or ask an admin.
@@ -77,11 +77,11 @@ Result: a new change puts back what the first one replaced, with a backup first 
 
 ## Details
 
-- The plan also shows: for a restore, which backup it brings back; for an install or an update that touches access, what the app gets (who signs in, who may open it, ports past the sign-in, data, keys, models, the internet, the kind of machine it runs on), with what reaches past the sign-in marked as a warning; the image the version is fixed to ("image sha256:1ae5d2259a11 fixed now", the whole digest under **Image**); how a copy of the app ran when an agent tried the change there first; and **The exact change**.
+- The change's page also shows: for a restore, which backup it brings back, and the file when one file comes back; for an install or an update that touches access, what the app gets (who signs in, who may open it, ports past the sign-in, data, keys, models, the internet, the kind of machine it runs on), with what reaches past the sign-in marked as a warning; the image the version is fixed to, under **Image**; how a copy of the app ran when an agent tried the change there first; and **Show the exact change**.
 - A rollback either "puts the previous settings back on the data as it is", or "brings back the backup taken right before the change", losing what the app wrote since. A grown volume or database never shrinks again.
-- A yes holds for exactly what you saw. Choosing one option of an agent's answer sets the others aside. **Edit the checks** turns the button into **Approve with these checks**.
+- A yes holds for exactly what you saw. Choosing one option of an agent's answer sets the others aside. **Change the checks** turns the button into **Yes, with these checks**.
 - **Edit the change** approves your edit in the same step, never before: the platform checks it as it checks a proposal, fixes the image of the version you set, and rates its risk again. The change keeps what was proposed beside what runs (`proposed` and `patch` in `getChange`), and your name as the one who approved, so the log shows who changed what. The agent hears what ran. A manager decides an edit only when they decide both the change as proposed and as edited.
-- A decline's reason takes up to 1000 characters; a manager's stays on the change. Everyone else sees the plan only, marked "Waiting for an admin". Assistants never approve.
+- A decline's reason takes up to 1000 characters; a manager's stays on the change. Everyone else sees the plan only, marked "Waits for an admin". Assistants never approve.
 - Checks: up to eight per install, update or restart, each for 1 minute to 7 days, starting two minutes after the app is healthy. States: Passed, Failed, Inconclusive (never counts as passed), Watching, Checking. A check that fails within 15 minutes rolls an update back, fails an install (the app stays for a diagnosis) or fails a restart and opens a diagnosis task; later it only opens a diagnosis task. While a change is in its checking window, no other change of the same app starts.
 - Overview lists the newest five changes that wait.
 - Everything that waits for you is also one list with one count, `listInbox`: changes to decide, what staff asked for, an agent's question, setting, right or to-do, and an alert of the malware sensor to judge. Each entry says what it is about, who asked and when, and the calls that answer it. An admin sees all of it, a manager the changes of their departments' apps. Your own assistant and the agents working for you read the same list (never staff's own words) and can tell you what waits, but you decide in the console. `snoozeInbox` puts one entry off for you alone, up to 30 days: it leaves the count and comes back by itself.
