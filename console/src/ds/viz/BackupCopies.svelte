@@ -1,13 +1,13 @@
 <script lang="ts">
-  // Where the copies are (E-552, E-565): the cell on the left, where the
-  // apps and their data live, and on the right every place outside it that
-  // holds the backups, each joined by the line the copy takes. A place
-  // with onpick opens on a click.
+  // Where the copies are (E-552, E-565): on the left what stands with the
+  // company (the cell, where the apps and their data live, and places on its
+  // own network), on the right every place outside, each joined by the line
+  // the copy takes. A place with onpick opens on a click.
   import Icon from "../Icon.svelte";
   import type { IconName } from "../icons";
 
   type Place = { icon: IconName; title: string; note: string; tag: string; bad?: boolean; warn?: boolean; onpick?: () => void };
-  let { here, away }: { here: Place; away: Place[] } = $props();
+  let { here, away }: { here: Place[]; away: Place[] } = $props();
 
   // One curve per place, from the cell's middle to the place's.
   const curves = $derived(away.map((_, i) => ((i + 0.5) / away.length) * 100).map((y) => `M0 50C55 50 45 ${y} 100 ${y}`));
@@ -19,17 +19,17 @@
   <span class="okm" class:bad={p.bad} class:warn={p.warn}><Icon name={p.bad || p.warn ? "warn" : "check"} size={14} />{p.tag}</span>
 {/snippet}
 {#snippet node(p: Place)}
-  {#if p.onpick}<button type="button" class="cm-n go" onclick={p.onpick} aria-label="{p.title}: {p.tag}">{@render inner(p)}</button>
+  {#if p.onpick}<button type="button" class="cm-n" onclick={p.onpick} aria-label="{p.title}: {p.tag}">{@render inner(p)}</button>
   {:else}<div class="cm-n">{@render inner(p)}</div>{/if}
 {/snippet}
 
 <div class="cmap">
-  <span class="cap2 c1">In the cell</span>
-  <div class="cm-l">{@render node(here)}</div>
+  <span class="cap2 c1">With you</span>
+  <div class="cm-l">{#each here as p, i (i)}{@render node(p)}{/each}</div>
   <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     {#each curves as d, i (i)}<path {d} vector-effect="non-scaling-stroke" />{:else}<path d="M0 50 100 50" vector-effect="non-scaling-stroke" class="none" />{/each}
   </svg>
-  <span class="cap2 c3">Outside the cell</span>
+  <span class="cap2 c3">Outside, encrypted</span>
   <div class="cm-r">
     {#each away as p, i (i)}{@render node(p)}{:else}<span class="zero">No place yet: every copy stays in the cell.</span>{/each}
   </div>
@@ -56,6 +56,11 @@
     grid-column: 1;
     grid-row: 2;
     align-self: center;
+    padding: 8px;
+    border-radius: var(--r-lg);
+    border: 1.5px solid var(--ink);
+    display: grid;
+    gap: 8px;
   }
   svg {
     grid-column: 2;
@@ -76,10 +81,10 @@
     grid-column: 3;
     grid-row: 2;
     display: grid;
-    gap: 6px;
-    padding: 6px;
-    border-radius: var(--r-md);
-    border: 1.5px dashed var(--line);
+    gap: 8px;
+    padding: 8px;
+    border-radius: var(--r-lg);
+    border: 1.5px dashed var(--hl3);
   }
   .cm-n {
     display: flex;
@@ -153,8 +158,17 @@
     .c3 {
       margin-top: var(--s3);
     }
-    .cm-n {
-      flex-wrap: wrap;
+    .c1 {
+      order: 1;
+    }
+    .cm-l {
+      order: 2;
+    }
+    .c3 {
+      order: 3;
+    }
+    .cm-r {
+      order: 4;
     }
   }
 </style>

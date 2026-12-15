@@ -1,0 +1,573 @@
+<script lang="ts">
+  // Take it along (E-507) and bring a cell here (E-508, E-522), for admins:
+  // everything of the cell into a folder of the backup target in open
+  // formats, with what did not move and what to do about it; another
+  // cell's exports in the same target, or a lost cell's apps from their
+  // backups, brought in with one click. Each app comes as connected steps
+  // and ends with a receipt or a failure that says why and what to do.
+  import { api, ApiError, must } from "../../lib/api/client";
+  import type { components, paths } from "../../lib/api/schema";
+  import { bytes as big } from "../../lib/change";
+  import { logoKeys, mark } from "../../lib/logos";
+  import { plural } from "../../lib/text";
+  import { ago } from "../../lib/time";
+  import Failure from "../../lib/ui/Failure.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "../../ds/icons";
+  import Ok from "../../ds/page/Ok.svelte";
+  import Row from "../../ds/page/Row.svelte";
+  import Seg from "../../ds/page/Seg.svelte";
+
+  type S = components["schemas"];
+  type Export = S["Export"];
+  type MoveApp = S["MoveApp"];
+  type Invite = paths["/v0/move-in/invites"]["post"]["responses"]["200"]["content"]["application/json"][number];
+  let { apps = [] }: { apps?: S["App"][] } = $props();
+
+  let list = $state<S["Exports"] | null>(null);
+  let move = $state<S["MoveIn"] | null>(null);
+  let found = $state<S["FoundBackups"] | null>(null);
+  let failed = $state<unknown>(null);
+  async function load() {
+    try {
+      const [l, m, f] = await Promise.all([api.GET("/v0/exports"), api.GET("/v0/move-in"), api.GET("/v0/move-in/backups")]);
+      list = must(l);
+      move = must(m);
+      found = must(f);
+      failed = null;
+    } catch (e) {
+      failed = e;
+    }
+  }
+  const live = (p?: string) => p === "Pending" || p === "Running";
+  const writing = $derived(list?.exports.some((x) => live(x.phase)) ?? false);
+  const moving = $derived(move?.run?.phase === "Running" || (move?.apps ?? []).some((a) => live(a.phase)));
+  $effect(() => void load());
+  $effect(() => {
+    const t = setInterval(load, writing || moving || found?.looking ? 3000 : 20000);
+    return () => clearInterval(t);
+  });
+
+  const bytes = (n = 0) => (n >= 1 << 20 ? big(n) : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} bytes`);
+  const upper = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : t);
+  const logo = (name: string) => {
+    const a = apps.find((x) => x.name === name);
+    return mark(logoKeys(a ?? { name }));
+  };
+
+  // One error line per action, with its retry.
+  let tried = $state<Record<string, { error: unknown; again?: () => void }>>({});
+  let doing = $state("");
+  async function act(key: string, run: () => Promise<void>) {
+    doing = key;
+    delete tried[key];
+    try {
+      await run();
+    } catch (e) {
+      tried[key] = { error: e, again: () => act(key, run) };
+    } finally {
+      doing = "";
+    }
+  }
+
+  const latest = $derived(list?.exports[0]);
+  const older = $derived(list?.exports.slice(1) ?? []);
+  const partNames: Record<string, [string, IconName]> = {
+    manifests: ["App settings", "apps"],
+    people: ["People", "team"],
+    groups: ["Groups and departments", "team"],
+    settings: ["Cell settings", "set"],
+    knowledge: ["Knowledge", "know"],
+    mail: ["Mail", "mail"],
+    apps: ["Apps", "apps"],
+  };
+  const appBytes = (a: Export["apps"][number]) => (a.bytes ?? 0) + (a.databaseBytes ?? 0) + (a.bucketBytes ?? 0);
+  function partLine(p: Export["parts"][number]): string {
+    if (p.phase === "Failed") return p.message ? upper(p.message) : "failed";
+    if (p.message && !p.count) return p.message;
+    const n = p.count ?? 0;
+    switch (p.name) {
+      case "mail":
+        return `${plural(n, "mailbox", "mailboxes")}, ${(p.messages ?? 0).toLocaleString()} messages`;
+      case "people":
+        return `${plural(n, "person", "people")}, as a spreadsheet`;
+      case "groups":
+        return `${plural(n, "group")} with their members`;
+      case "knowledge":
+        return `${plural(n, "entry", "entries")}, one Markdown file each`;
+      case "manifests":
+        return `${plural(n, "app")}, as any cell installs them`;
+    }
+    return "backups, updates, sign-in rules";
+  }
+  function appLine(a: Export["apps"][number]): string {
+    if (a.phase === "Failed") return a.message ? upper(a.message) : "failed";
+    if (live(a.phase) || !a.phase) return a.message || "waiting";
+    const bits = a.volumes?.length ? [plural(a.files ?? 0, "file")] : [];
+    if (a.database) bits.push(`its ${a.database === "postgres" ? "PostgreSQL" : a.database === "mysql" ? "MySQL" : "MariaDB"} database as SQL`);
+    if (a.bucket) bits.push(plural(a.bucketObjects ?? 0, "stored object"));
+    if (a.keys) bits.push(plural(a.keys, "key"));
+    return upper(bits.length ? bits.join(", ") : (a.message ?? ""));
+  }
+  // The share of each part in the whole, for the bar on top.
+  function strip(x: Export) {
+    const appsB = x.apps.reduce((s, a) => s + appBytes(a), 0);
+    const mailB = x.parts.find((p) => p.name === "mail")?.bytes ?? 0;
+    const rest = x.parts.filter((p) => p.name !== "mail").reduce((s, p) => s + (p.bytes ?? 0), 0);
+    return [
+      { label: "Apps", size: appsB, tone: "a" },
+      { label: "Mail", size: mailB, tone: "m" },
+      { label: "People, knowledge, settings", size: rest, tone: "r" },
+    ].filter((s) => s.size > 0);
+  }
+  function headline(x: Export): string {
+    if (live(x.phase)) {
+      const done = x.apps.filter((a) => a.phase === "Completed").length;
+      return x.apps.length ? `Writing: ${done} of ${plural(x.apps.length, "app")}` : "Writing the export";
+    }
+    return x.phase === "Failed" ? "The export is not complete" : `Everything, ${bytes(x.bytes)}`;
+  }
+  const whenOf = (x: Export) => (x.completed ? `finished ${ago(x.completed)}` : x.started ? `started ${ago(x.started)}` : "starting");
+  const byOf = (x: Export) => (x.scheduled ? ", on schedule" : x.by ? `, by ${x.by}` : "");
+
+  const exportAll = () => act("export", async () => (must(await api.POST("/v0/exports")), await load()));
+  type Every = "" | "month" | "quarter";
+  const schedule = (every: Every) => act("every", async () => (must(await api.PUT("/v0/exports/schedule", { body: { every } })), await load()));
+  // The export as one zip; copying from the backup target is faster for many gigabytes.
+  const download = (folder: string) =>
+    act(`dl:${folder}`, async () => {
+      const blob = must(await api.GET("/v0/exports/{folder}/download", { params: { path: { folder } }, parseAs: "blob" })) as unknown as Blob;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${folder}.zip`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+  let removing = $state("");
+  const remove = (folder: string) => act(`rm:${folder}`, async () => (must(await api.DELETE("/v0/exports/{folder}", { params: { path: { folder } } })), (removing = ""), await load()));
+
+  // Bringing a cell here: look inside first, then everything at once. A
+  // source is an export's folder, or "backups", a lost cell's.
+  const BACKUPS = "backups";
+  const source = (folder: string) => (folder === BACKUPS ? { backups: true } : { folder });
+  let preview = $state<S["MoveInPreview"] | null>(null);
+  const look = (folder: string) => act(`look:${folder}`, async () => void (preview = must(await api.POST("/v0/move-in/check", { body: source(folder) }))));
+  const lookAgain = () => act("again", async () => void (found = must(await api.POST("/v0/move-in/backups"))));
+  const bring = () =>
+    act("bring", async () => {
+      if (!preview) return;
+      must(await api.POST("/v0/move-in", { body: source(preview.folder) }));
+      preview = null;
+      await load();
+    });
+  const appState = { bring: "comes with its data", here: "stays as it is", skip: "cannot come" } as const;
+  // An app of a move as connected steps: install, keys, files, database, start, open.
+  const trackWords: Record<string, string> = { install: "Install", keys: "Keys", files: "Files", database: "Database", start: "Start", open: "Opens" };
+  const track = (a: MoveApp) => (a.data ? ["install", "keys", "files", "database", "start", "open"] : ["install", "start", "open"]);
+  function stepState(a: MoveApp, s: string): "done" | "now" | "fail" | "" {
+    const steps = track(a);
+    const at = steps.indexOf(a.step ?? "install");
+    const i = steps.indexOf(s);
+    if (a.phase === "Succeeded" || i < at) return "done";
+    if (i === at) return a.phase === "Failed" ? "fail" : a.phase === "Running" ? "now" : "";
+    return "";
+  }
+  const receipt = (a: MoveApp) => [a.data ? `opens with its data, ${bytes(a.bytes)}` : "opens; it had no data of its own", a.keys && plural(a.keys, "key")].filter(Boolean).join(", ");
+  // A failed app as every failure reads (E-519): what, why, what to do, and its change one click deeper.
+  const appFailure = (a: MoveApp) =>
+    new ApiError({
+      error: `${a.title} did not come in`,
+      code: "move-app-failed",
+      detail: a.message ? upper(a.message) : "Its install or the restore of its data stopped.",
+      next: [
+        { text: `Open ${a.title}'s change under Changes for every step and its cause` },
+        { text: a.backup ? `Remove ${a.title} on its page, press Look again below, then bring it in again: it comes with its backup` : `Remove ${a.title} on its page, then bring the export in again: ${a.title} comes again with its data` },
+      ],
+      evidence: a.change ? `/v0/changes/${a.change}` : undefined,
+      raw: a.restore ? `restore ${a.restore}` : undefined,
+    });
+  const brought = $derived((move?.apps ?? []).filter((a) => a.what === "bring"));
+  const gapsIn = $derived((move?.apps ?? []).some((a) => a.phase === "Failed"));
+  const runName = (r: S["MoveIn"]["run"]) => (r && r.folder === BACKUPS ? "the lost cell's apps" : (r?.from ?? ""));
+  let invites = $state<Invite[] | null>(null);
+  const invite = () => act("invite", async () => ((invites = must(await api.POST("/v0/move-in/invites"))), await load()));
+</script>
+
+{#snippet appLead(name: string, title: string, size = 32)}<AppIcon {title} mark={logo(name)} {size} />{/snippet}
+{#snippet failure(key: string, doingWhat = "")}{#if tried[key]}<div class="tf"><Failure error={tried[key].error} doing={doingWhat || undefined} onretry={tried[key].again} /></div>{/if}{/snippet}
+{#snippet tag(phase?: string)}
+  {#if phase === "Completed" || phase === "Succeeded"}<Ok text="done" />{:else if phase === "Failed"}<span class="bad"><Icon name="warn" size={14} />failed</span>{:else if phase === "Running"}<span class="cflag warn"><i></i>Working</span>{:else}<span class="okm">waiting</span>{/if}
+{/snippet}
+
+{#if failed}<Failure error={failed} doing="reading the exports" onretry={load} />{/if}
+
+{#if list}
+  <section class="blk">
+    <h3 class="cap2">Take everything out</h3>
+    <p class="hint">Every app with its data, the mail, the people, the knowledge and the settings, in formats that open without us.</p>
+    {#if !list.target.configured}
+      <Row icon="warn" title="Set a backup target first" note="An export is written into the backup target, beside the backups." />
+    {:else if latest}
+      <Row icon="out" title={headline(latest)} note={`${upper(whenOf(latest))}${byOf(latest)}`}>
+        {#snippet trail()}
+          {#if latest.phase === "Completed"}<button class="b" disabled={doing === `dl:${latest.folder}`} onclick={() => download(latest.folder)}>{doing === `dl:${latest.folder}` ? "Downloading …" : "Download"}</button>
+          {:else}{@render tag(latest.phase)}{/if}
+        {/snippet}
+      </Row>
+      {@render failure(`dl:${latest.folder}`, "downloading the export")}
+      {#if latest.phase === "Failed" && latest.message}<div class="tf"><Failure error={latest.message} doing="the export" onretry={exportAll} /></div>{/if}
+      {#if strip(latest).length && !live(latest.phase)}
+        {@const parts = strip(latest)}
+        {@const total = parts.reduce((s, p) => s + p.size, 0)}
+        <div class="sbar" role="img" aria-label={parts.map((p) => `${p.label} ${bytes(p.size)}`).join(", ")}>
+          {#each parts as p (p.tone)}<i class={p.tone} style:flex-grow={Math.max(p.size / total, 0.04)}></i>{/each}
+        </div>
+        <div class="sleg">{#each parts as p (p.tone)}<span><b class={p.tone}></b>{p.label} {bytes(p.size)}</span>{/each}</div>
+      {/if}
+      {@const bad = latest.apps.filter((a) => a.phase === "Failed").length}
+      {#if latest.apps.length}
+        <details open={live(latest.phase) || bad > 0}>
+          <summary class="prow">
+            <span class="mt neu"><Icon name="apps" /></span>
+            <span class="nm">{plural(latest.apps.length, "app")}<small>{bad ? `${bad} failed` : live(latest.phase) ? `${latest.apps.filter((a) => a.phase === "Completed").length} copied` : "each with its files, database and stored objects"}</small></span>
+            <span class="tr"><span class="stack">{#each latest.apps.slice(0, 5) as a, i (i)}{@render appLead(a.name, a.title || a.name, 22)}{/each}</span><span class="chev"><Icon name="caret" size={14} /></span></span>
+          </summary>
+          {#each latest.apps as a, i (i)}
+            <Row title={a.title || a.name} note={appLine(a)}>
+              {#snippet lead()}{@render appLead(a.name, a.title || a.name)}{/snippet}
+              {#snippet trail()}{#if a.phase === "Completed"}<span class="okm">{bytes(appBytes(a))}</span>{:else}{@render tag(a.phase)}{/if}{/snippet}
+            </Row>
+          {/each}
+        </details>
+      {/if}
+      {#each latest.parts as p, i (i)}
+        <Row icon={partNames[p.name]?.[1] ?? "files"} title={partNames[p.name]?.[0] ?? p.name} note={partLine(p)}>
+          {#snippet trail()}{#if p.phase === "Completed"}<span class="okm">{p.bytes ? bytes(p.bytes) : ""}</span>{:else}{@render tag(p.phase)}{/if}{/snippet}
+        </Row>
+      {/each}
+      {#if latest.left.length}
+        <details>
+          <summary class="prow">
+            <span class="mt neu"><Icon name="info" /></span>
+            <span class="nm">What does not move<small>{plural(latest.left.length, "thing")}, each with what to do</small></span>
+            <span class="tr"><span class="chev"><Icon name="caret" size={14} /></span></span>
+          </summary>
+          {#each latest.left as l, i (i)}<Row title={l.what} note={`${upper(l.why)}. ${l.todo}.`} />{/each}
+        </details>
+      {/if}
+    {:else}
+      <Row icon="out" title="No export yet" note="One click writes everything beside the backups. The apps keep running." />
+    {/if}
+    {#if list.target.configured}
+      <div class="pline0 end">
+        <span class="cap2">Starts by itself</span>
+        <Seg bind:value={() => (list?.every ?? "") as Every, schedule} options={[["", "By hand"], ["month", "Monthly"], ["quarter", "Quarterly"]]} label="How often an export starts" />
+        <button class="b p" disabled={doing === "export" || writing} onclick={exportAll}>{writing ? "Writing …" : "Export everything"}</button>
+      </div>
+      <p class="hint"><Icon name="lock" size={13} /> {list.every ? "The newest 4 stay; older ones go. " : ""}The export is not encrypted: whoever reads the backup target reads it. A README in the folder says what is where.</p>
+    {/if}
+    {@render failure("export", "starting the export")}{@render failure("every", "setting how often an export starts")}
+    {#each older as x, i (i)}
+      <Row icon="files" title={`Export of ${x.completed ? new Date(x.completed).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : x.folder}`} note={`${upper(whenOf(x))}${byOf(x)}${x.phase === "Completed" ? `, ${bytes(x.bytes)}` : ""}`}>
+        {#snippet trail()}
+          {#if x.phase !== "Completed"}{@render tag(x.phase)}{/if}
+          {#if x.phase === "Completed"}<button class="b" disabled={doing === `dl:${x.folder}`} onclick={() => download(x.folder)}>Download</button>{/if}
+          {#if !live(x.phase) && removing !== x.folder}<button class="b" onclick={() => (removing = x.folder)}>Delete</button>{/if}
+        {/snippet}
+      </Row>
+      {#if removing === x.folder}
+        <div class="pline0 ask"><span class="cap2">It goes from the backup target for good.</span><button class="b p" disabled={doing === `rm:${x.folder}`} onclick={() => remove(x.folder)}>Delete it</button><button class="b" onclick={() => (removing = "")}>Cancel</button></div>
+      {/if}
+      {@render failure(`dl:${x.folder}`, "downloading the export")}{@render failure(`rm:${x.folder}`, "deleting the export")}
+    {/each}
+    {#each list.leftovers as l, i (i)}
+      <Row icon="warn" title="An unfinished folder" note={`${l.why}. Delete it unless another cell writes an export into this target right now.`}>
+        {#snippet trail()}{#if removing !== l.folder}<button class="b" onclick={() => (removing = l.folder)}>Delete</button>{/if}{/snippet}
+      </Row>
+      {#if removing === l.folder}
+        <div class="pline0 ask"><span class="cap2">{l.folder} goes for good.</span><button class="b p" disabled={doing === `rm:${l.folder}`} onclick={() => remove(l.folder)}>Delete it</button><button class="b" onclick={() => (removing = "")}>Cancel</button></div>
+      {/if}
+      {@render failure(`rm:${l.folder}`, "deleting the folder")}
+    {/each}
+  </section>
+
+  <section class="blk">
+    <h3 class="cap2">Bring a cell here</h3>
+    <p class="hint">Another cell's export in this backup target, or the backups of a lost cell's apps, come in with one click.</p>
+    {#if move?.run}
+      {@const run = move.run}
+      <Row icon="out" title={moving ? `Bringing ${runName(run)} here` : run.phase === "Failed" || gapsIn ? `${upper(runName(run))} came in, with gaps` : `${upper(runName(run))} ${run.folder === BACKUPS ? "are" : "is"} here`} note={`Started ${ago(run.started)} by ${run.by}${run.folder === BACKUPS ? ", each app from its newest backup with its keys" : ""}`}>
+        {#snippet trail()}{@render tag(moving ? "Running" : run.phase === "Failed" || gapsIn ? "Failed" : "Completed")}{/snippet}
+      </Row>
+      {#each run.steps.filter((s) => s.name !== "apps") as st, i (i)}
+        <Row icon={partNames[st.name]?.[1] ?? "files"} title={partNames[st.name]?.[0] ?? st.name} note={st.message || (st.total ? `${st.done.toLocaleString()} of ${st.total.toLocaleString()}` : st.phase === "Completed" ? "nothing to bring" : "")}>
+          {#snippet trail()}{@render tag(st.phase)}{/snippet}
+        </Row>
+      {/each}
+      {#each brought as a, i (i)}
+        <Row title={a.title} note={a.phase === "Succeeded" ? upper(receipt(a)) : a.phase === "Failed" ? "stopped; see below" : a.message ? upper(a.message) : "waiting for its turn"}>
+          {#snippet lead()}{@render appLead(a.name, a.title)}{/snippet}
+          {#snippet trail()}{#if a.phase === "Succeeded" && a.url}<a class="b" href={a.url} target="_blank" rel="noreferrer">Open</a>{:else}{@render tag(a.phase)}{/if}{/snippet}
+        </Row>
+        <ol class="track" aria-label="Steps of {a.title}">
+          {#each track(a) as st (st)}
+            {@const s = stepState(a, st)}
+            <li data-state={s} aria-current={s === "now" ? "step" : undefined}><span class="dot">{#if s === "done"}<Icon name="check" size={10} />{:else if s === "fail"}<Icon name="x" size={10} />{/if}</span>{trackWords[st]}</li>
+          {/each}
+        </ol>
+        {#if a.phase === "Failed"}<div class="tf"><Failure error={appFailure(a)} doing={`bringing ${a.title} into the cell`} /></div>{/if}
+      {/each}
+      {#each move.apps.filter((x) => x.what === "skip") as a, i (i)}
+        <Row title={a.title} note={upper(a.why ?? "")} off>
+          {#snippet lead()}{@render appLead(a.name, a.title)}{/snippet}
+          {#snippet trail()}<span class="okm">{appState.skip}</span>{/snippet}
+        </Row>
+      {/each}
+      {#if move.waiting.length || invites}
+        <Row icon="team" title={move.waiting.length ? `${plural(move.waiting.length, "person has", "people have")} not signed in yet` : "Everyone has an invite"} note="Passwords never leave a cell: each person sets a new one from an invite.">
+          {#snippet trail()}{#if move?.waiting.length}<button class="b p" disabled={doing === "invite"} onclick={invite}>Send the invites</button>{/if}{/snippet}
+        </Row>
+        {#each invites ?? [] as v, i (i)}
+          <Row icon="user" title={v.username} note={v.error ? v.error : v.mailed ? "invite mailed, valid for 7 days" : "no mail: hand over this one-time password with the console's address"}>
+            {#snippet trail()}{#if v.password}<code>{v.password}</code>{/if}{/snippet}
+          </Row>
+        {/each}
+        {@render failure("invite", "sending the invites")}
+      {/if}
+    {/if}
+    {#each list.found as f, i (i)}
+      <Row icon="server" title={f.cell} note={`Exported ${ago(f.completed)}: ${plural(f.apps, "app")}, ${plural(f.people, "person", "people")}, ${bytes(f.bytes)}`}>
+        {#snippet trail()}<button class="b" disabled={!!doing || moving} onclick={() => look(f.folder)}>{doing === `look:${f.folder}` ? "Reading …" : "Look inside"}</button>{/snippet}
+      </Row>
+    {/each}
+    {#if found?.apps.length}
+      <Row icon="backup" title={`Backups of ${plural(found.apps.length, "app")} that do not run here`} note={`${found.newest ? `Newest ${ago(found.newest)}, ` : ""}${bytes(found.bytes)}. The apps alone; people, mail and settings come only with an export.`}>
+        {#snippet trail()}<button class="b" disabled={!!doing || moving} onclick={() => look(BACKUPS)}>{doing === `look:${BACKUPS}` ? "Reading …" : "Look inside"}</button>{/snippet}
+      </Row>
+      <details>
+        <summary class="prow">
+          <span class="mt neu"><Icon name="backup" /></span>
+          <span class="nm">Every backup, by app<small>{plural(found.apps.reduce((n, a) => n + a.backups.length, 0), "backup")}</small></span>
+          <span class="tr"><span class="chev"><Icon name="caret" size={14} /></span></span>
+        </summary>
+        {#each found.apps as a, i (i)}
+          <Row title={a.title} note={a.error ? upper(a.error) : `${a.backups.slice(0, 3).map((b) => `${new Date(b.at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}, ${bytes(b.bytes)}${b.keys ? "" : ", without its keys"}`).join(" · ")}${a.backups.length > 3 ? ` · ${a.backups.length - 3} older` : ""}`}>
+            {#snippet lead()}{@render appLead(a.name, a.title)}{/snippet}
+          </Row>
+        {/each}
+      </details>
+    {/if}
+    {#if !list.found.length && !found?.apps.length && !move?.run}
+      <p class="hint">{list.target.configured ? "No other cell's export is in this backup target. Export the other cell into this same target; it shows up here." : "Set the backup target the other cell used: its exports show up here."}</p>
+    {/if}
+    {#if list.target.configured && found}
+      <p class="hint">
+        {#if found.looking}Looking into the backup target for apps that do not run here …
+        {:else}{found.checked ? `I looked for a lost cell's apps ${ago(found.checked)}.` : "I have not looked for a lost cell's apps yet."} <button class="lk" onclick={lookAgain}>Look again</button>{/if}
+      </p>
+      {#if found.error}<Failure error={found.error} doing="looking for a lost cell's backups" onretry={lookAgain} />{/if}
+    {/if}
+    {#if list.foundError}<Failure error={`The exports in the backup target could not be read. Details: ${list.foundError}`} doing="reading the exports in the backup target" onretry={load} />{/if}
+    {@render failure("again", "asking the cell to look for a lost cell's backups")}
+    {#each Object.keys(tried).filter((k) => k.startsWith("look:")) as k (k)}{@render failure(k, "reading what a move would bring")}{/each}
+  </section>
+
+  {#if preview}
+    {@const p = preview}
+    {@const lost = p.folder === BACKUPS}
+    <section class="blk pv">
+      <h3 class="cap2">{lost ? "Bring the lost cell's apps back" : `Bring ${p.from} here`}</h3>
+      <p class="hint">{lost ? `Each from its newest backup with its keys, the newest from ${ago(p.completed)}.` : `Exported ${ago(p.completed)}.`} Nothing changes until you bring it in.</p>
+      {#each p.apps as a, i (i)}
+        <Row title={a.title} note={a.why ? upper(a.why) : `${bytes(a.bytes)}${a.keys ? `, ${plural(a.keys, "key")}` : a.backup ? ", with its keys" : ""}`} off={a.what === "skip"}>
+          {#snippet lead()}{@render appLead(a.name, a.title)}{/snippet}
+          {#snippet trail()}{#if a.what === "bring"}<Ok text={appState.bring} />{:else}<span class="okm">{appState[a.what]}</span>{/if}{/snippet}
+        </Row>
+      {/each}
+      {#if !lost}
+        <Row icon="team" title="People" note={`${p.people.new} new${p.people.admins.length ? `, admins among them: ${p.people.admins.join(", ")}` : ""}${p.people.here.length ? `; ${p.people.here.join(", ")} ${p.people.here.length === 1 ? "is" : "are"} here already and keep${p.people.here.length === 1 ? "s" : ""} the account here` : ""}. Each sets a new password from an invite.`} />
+        <Row icon="team" title="Groups and departments" note={`${p.groups} with their members`} />
+        <Row icon="mail" title="Mail" note={p.mail.why || `${plural(p.mail.mailboxes, "mailbox", "mailboxes")}, ${p.mail.messages.toLocaleString()} messages, ${bytes(p.mail.bytes)}`} />
+        <Row icon="know" title="Knowledge" note={`${plural(p.knowledge, "entry", "entries")}, with their owners and readers`} />
+        <Row icon="set" title="Cell settings" note={p.settings ? "how long backups stay, the update window, the sign-in rules" : "not in the export"} />
+      {/if}
+      {#each p.left as l, i (i)}<Row icon="info" title={`Does not come: ${l.what}`} note={`${l.todo}.`} />{/each}
+      <div class="pact">
+        <button class="b p" disabled={doing === "bring" || (!p.apps.some((a) => a.what === "bring") && !p.people.new)} onclick={bring}>{doing === "bring" ? "Starting …" : "Bring it all in"}</button>
+        <button class="b" onclick={() => (preview = null)}>Cancel</button>
+      </div>
+      {@render failure("bring", "bringing the cell in")}
+    </section>
+  {/if}
+{:else if !failed}
+  <p class="hint">Reading the exports …</p>
+{/if}
+
+<style>
+  .blk {
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .blk + .blk {
+    margin-top: 8px;
+  }
+  .pv {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  h3.cap2 {
+    margin: 0;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .hint {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 2px 0 6px;
+    font-size: var(--t-cap);
+    line-height: 1.45;
+    color: var(--mute);
+  }
+  .tf {
+    padding: 0 0 8px 44px;
+  }
+  .ask {
+    padding-left: 44px;
+  }
+  .ask .cap2 {
+    flex: 1 1 200px;
+  }
+  .bad {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--t-cap);
+    color: var(--bad);
+    white-space: nowrap;
+  }
+  .sbar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    margin: 8px 0 6px;
+    border-radius: var(--r-pill);
+    overflow: hidden;
+  }
+  .sbar i {
+    flex-basis: 0;
+  }
+  .sleg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-bottom: 6px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .sleg span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sleg b {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+  .a {
+    background: var(--accent);
+  }
+  .m {
+    background: var(--accent-hi);
+  }
+  .r {
+    background: var(--mute);
+  }
+  details summary {
+    list-style: none;
+    cursor: pointer;
+    border-top: 1px solid var(--hl);
+  }
+  details summary::-webkit-details-marker {
+    display: none;
+  }
+  .stack {
+    display: inline-flex;
+  }
+  .stack > :global(*) {
+    margin-left: -6px;
+  }
+  .chev {
+    display: inline-grid;
+    color: var(--mute);
+    transition: rotate var(--d1) var(--ease);
+  }
+  details[open] .chev {
+    rotate: 180deg;
+  }
+  .track {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 0 0 8px 44px;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-micro);
+    color: var(--mute);
+  }
+  .track li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .track li + li::before {
+    content: "";
+    width: 14px;
+    height: 1px;
+    margin: 0 4px;
+    background: var(--hl3);
+  }
+  .dot {
+    width: 14px;
+    height: 14px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--hl3);
+  }
+  [data-state="done"] {
+    color: var(--ink);
+  }
+  [data-state="done"] .dot {
+    background: var(--ok);
+    box-shadow: none;
+    color: var(--surface);
+  }
+  [data-state="now"] .dot {
+    box-shadow: inset 0 0 0 1.5px var(--warn);
+  }
+  [data-state="fail"] {
+    color: var(--bad);
+  }
+  [data-state="fail"] .dot {
+    background: var(--bad);
+    box-shadow: none;
+    color: var(--surface);
+  }
+  code {
+    font-family: var(--mono);
+    font-size: var(--t-cap);
+  }
+  @media (max-width: 720px) {
+    .tf,
+    .ask,
+    .track {
+      padding-left: 0;
+      margin-left: 0;
+    }
+  }
+</style>

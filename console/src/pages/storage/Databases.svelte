@@ -6,7 +6,7 @@
   import type { components } from "../../lib/api/schema";
   import type { Change } from "../../lib/change";
   import { sizeOf as big } from "../../lib/room";
-  import { engineOf } from "../../lib/dbconnect";
+  import { ENGINES, engineOf } from "../../lib/dbconnect";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
   import { quantity, plural } from "../../lib/text";
@@ -26,8 +26,8 @@
   import Tech from "../../ds/page/Tech.svelte";
   import DbAreas from "../../ds/viz/DbAreas.svelte";
   import RoomBars from "../../ds/viz/RoomBars.svelte";
-  import DbClientMade from "../../views/DbClientMade.svelte";
   import type { PageProps } from "../page";
+  import ClientMade from "./ClientMade.svelte";
   import { decided, parts, waits } from "../backups/shared";
 
   type S = components["schemas"];
@@ -60,28 +60,29 @@
   });
 
   const app = (name: string) => d?.apps.find((a) => a.name === name);
-  // A locale date may end in a period already ("7. Dez.").
-  const stop = (t: string) => (t.endsWith(".") ? t : `${t}.`);
   const logo = (name: string) => {
     const a = app(name);
     return a ? mark(logoKeys(a)) : undefined;
   };
+  // The area's tint: the brand's color where it has one; a white or black tile tints nothing.
   const color = (name: string) => {
     const m = logo(name);
-    return m && "hex" in m ? `#${m.hex}` : undefined;
+    if (!m || !("hex" in m)) return undefined;
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(m.hex.slice(i, i + 2), 16));
+    return Math.max(r!, g!, b!) - Math.min(r!, g!, b!) > 40 ? `#${m.hex}` : undefined;
   };
   const total = $derived((d?.dbs ?? []).reduce((s, x) => s + (x.size ?? 0), 0));
   const timed = $derived((d?.dbs ?? []).filter((x) => x.restore.length));
+  const whole = $derived((d?.dbs ?? []).filter((x) => !x.restore.length));
   const earliest = $derived(timed.map((x) => x.restore[0]!.from).sort()[0]);
   const back = $derived((d?.changes ?? []).find((c) => c.action === "restore" && !!c.at && c.phase === "Running"));
   const head = $derived.by(() => {
     if (!d) return null;
     if (back) return { title: `${app(back.app)?.title || back.app}'s database comes back.`, sub: `I am bringing it back to ${new Date(back.at!).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} and check that the app starts. You need not do anything.`, acting: true };
     if (!d.dbs.length) return { title: "No app keeps a database yet.", sub: "When one does, it shows here.", acting: false };
-    const whole = d.dbs.length - timed.length;
     return {
       title: `${plural(d.dbs.length, "database")}, ${big(total)} together.`,
-      sub: stop(`Every app keeps its own. ${timed.length === d.dbs.length ? "Each" : `${timed.length} of them`} can go back to any minute${earliest ? ` since ${day(earliest)}` : ""}${whole ? `; ${plural(whole, "other")} only to a whole backup` : ""}`),
+      sub: `Every app keeps its own. ${timed.length === d.dbs.length ? "Each goes" : `${timed.length} go`} back to any minute${whole.length ? `, ${whole.length} only to a whole backup` : ""}.`,
       acting: false,
     };
   });
@@ -211,17 +212,27 @@
   <div class="dgrid">
     <AskBand title="Something broken?" sub="Say what happened and when. I bring the database back to the minute before." placeholder="What happened?" about="Databases" suggest={[...(biggest ? [`Bring ${biggest.title || biggest.app} back to yesterday 17:00`] : []), "What grows fastest?"]} />
 
-    <Section icon="backup" title="Back to a minute" statement={timed.length ? "To the minute" : "Only whole backups"} caption="Every change is written down, so a PostgreSQL database goes back to any minute it reaches. Only the database comes back; the app's files stay. What it holds now stays in a safety backup.">
-      {#each d.dbs.slice(0, 6) as x (x.app)}
-        <Row title={x.title || x.app} note={x.restore.length ? `reaches back to ${day(x.restore[0]!.from)}` : `${engineOf(x.engine).name}: back only to a whole backup`}>
-          {#snippet lead()}<AppIcon title={x.title || x.app} mark={logo(x.app)} size={32} />{/snippet}
-          {#snippet trail()}<button class="b" onclick={() => open(x.app)}>{x.restore.length ? "Pick a minute" : "Open"}</button>{/snippet}
+    <Section icon="backup" title="Bring back" statement={timed.length ? "To the minute" : "Only whole backups"} caption={timed.length ? "Every change is written down, so a database goes back to any minute. I keep today's state as a copy." : "A database comes back with its app's backup, as it was that night."}>
+      {#if timed.length}
+        <Row icon="backup" title="Every change written down" note={`${timed.length === d.dbs.length ? "every database" : `${timed.length} of ${plural(d.dbs.length, "database")}`}${earliest ? `, back to ${day(earliest)}` : ""}`}>
+          {#snippet trail()}<Ok text="no gaps" />{/snippet}
         </Row>
-      {/each}
-      {#if d.dbs.length > 6}<p class="small">And {plural(d.dbs.length - 6, "more")}: tap their areas above.</p>{/if}
+      {/if}
+      {#if whole.length}
+        <Row icon="db" title={whole.length === 1 ? `${whole[0]!.title || whole[0]!.app} only as a whole` : `${plural(whole.length, "database")} only as a whole`} note={`${[...new Set(whole.map((x) => engineOf(x.engine).name))].join(" and ")} comes back with the app's backup`}>
+          {#snippet trail()}<a class="lk" href="/backups">Backups ›</a>{/snippet}
+        </Row>
+      {/if}
+      {#if lastBack}
+        <Row icon="undo" title="Last brought back" note={`${app(lastBack.app)?.title || lastBack.app}, to ${new Date(lastBack.at!).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`}>
+          {#snippet trail()}<time>{ago(lastBack.createdAt)}</time>{/snippet}
+        </Row>
+      {/if}
+      <p class="small">Tap a database above to bring it back.</p>
+      <Tech cells={[...ENGINES.filter((e) => d!.dbs.some((x) => x.engine === e.key)).map((e): [string, string] => [e.name, plural(d!.dbs.filter((x) => x.engine === e.key).length, "database")]), ["Together", big(total)], ["Earliest minute", earliest ? new Date(earliest).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "none"]]} />
     </Section>
 
-    <Section icon="db" title="Growth" statement={grown ? `${big(grown)} more ${since ? `since ${day(since)}` : "lately"}` : "Hardly growing"} caption={growing.length ? "The ones growing most. Storage shows how long the room lasts." : "No database grew noticeably in the last weeks."}>
+    <Section icon="db" title="Growth" statement={grown ? `${big(grown)} more ${since ? `since ${day(since)}` : "lately"}` : "Hardly growing"} caption={growing.length ? "The ones growing most." : "No database grew noticeably in the last weeks."}>
       {#snippet link()}<a class="lk" href="/storage">Storage ›</a>{/snippet}
       {#if growing.length}
         <RoomBars items={growing.slice(0, 4).map((x) => ({ key: x.app, name: x.title || x.app, value: x.growth!, text: `+${big(x.growth!)}` }))}>
@@ -230,10 +241,10 @@
       {/if}
     </Section>
 
-    <Section icon="key" title="Tools outside the cell" statement={d.clients?.length ? `${plural(d.clients.length, "tool")} with a login of their own` : "No outside tool has a login"} caption="A BI tool, a spreadsheet or another server reads a database with a login of its own, always encrypted. Open a database to give a tool one.">
+    <Section icon="key" title="Tools outside the cell" statement={d.clients?.length ? `${plural(d.clients.length, "tool")} with a login of their own` : "No outside tool has a login"} caption="A BI tool or a spreadsheet reads with a login of its own, always encrypted. Open a database to give a tool one.">
       {#each d.clients ?? [] as c (`${c.app}/${c.name}`)}
         {@const k = `drop:${c.app}/${c.name}`}
-        <Row title={`${c.name} in ${app(c.app)?.title || c.app}`} note={`${reach(c)}; added by ${c.by} ${ago(c.created)}`}>
+        <Row title={`${c.name} in ${app(c.app)?.title || c.app}`} note={reach(c)}>
           {#snippet lead()}<AppIcon title={app(c.app)?.title || c.app} mark={logo(c.app)} size={32} />{/snippet}
           {#snippet trail()}{#if dropping !== k}<button class="b" onclick={() => (dropping = k)}>Remove</button>{/if}{/snippet}
         </Row>
@@ -251,9 +262,12 @@
 {#if db && d}
   {@const a = app(db.app)}
   <Sheet title={db.title || db.app} icon="db" wide onclose={() => (opened = "")}>
-    <p class="says">{engineOf(db.engine).name} database of {a?.title || db.app}. {db.size === null ? "Its size is not read." : stop(`${big(db.size)}${db.growth ? `, ${db.growth > 0 ? "+" : ""}${big(db.growth)} since ${day(db.growthSince ?? "")}` : ""}`)}</p>
+    <div class="ap-h">
+      <span class="cap2">{engineOf(db.engine).name} database of {a?.title || db.app}</span>
+      <span class="z"><span class="dot" class:off={a?.phase !== "Ready"}></span>{a?.phase === "Ready" ? "Runs" : a?.phase === "Paused" ? "Paused" : "Needs a look"}<span>{db.size === null ? "size not read" : `${big(db.size)}${db.growth ? `, ${db.growth > 0 ? "+" : ""}${big(db.growth)} since ${day(db.growthSince ?? "")}` : ", hardly growing"}`}</span></span>
+    </div>
 
-    <h3 class="sec">Back to a minute</h3>
+    <h3 class="sh">Bring it back</h3>
     {#if !db.restore.length}
       <Row icon="backup" title="Only whole backups" note={db.engine === "postgres" ? "It reaches no minute yet: the first base backup comes with the app's next backup." : `${engineOf(db.engine).name} comes back only as a whole backup of the app.`}>
         {#snippet trail()}<a class="b" href="/backups">Backups</a>{/snippet}
@@ -276,12 +290,14 @@
       {@render failure(`back:${db.app}`)}
     {/if}
 
-    <h3 class="sec">Tools outside the cell</h3>
+    {#if a}<Row icon="apps" title="Belongs to" note={a.title || a.name}>{#snippet trail()}<a class="lk" href={`/apps/${encodeURIComponent(a.name)}`}>App ›</a>{/snippet}</Row>{/if}
+
+    <h3 class="sh">Tools outside the cell</h3>
     {#each clientsOf(db.app) as c (c.name)}
-      <Row icon="key" title={c.name} note={`${reach(c)}; added by ${c.by} ${ago(c.created)}`} />
+      <Row icon="key" title={c.name} note={`${reach(c)} · added by ${c.by} ${ago(c.created)}`} />
     {/each}
     {#if made && made.app === db.app}
-      <DbClientMade {made} title={a?.title || db.app} ondone={() => (made = null)} />
+      <ClientMade {made} title={a?.title || db.app} ondone={() => (made = null)} />
     {:else if adding}
       <form class="pline0" onsubmit={(e) => (e.preventDefault(), add(db))}>
         <input class="in" bind:value={form.name} required maxlength="30" placeholder="What the tool is, such as powerbi" aria-label="The tool's name" />
@@ -384,14 +400,38 @@
     height: 100%;
     background: var(--viz);
   }
-  .says {
+  .ap-h {
+    display: grid;
+    gap: 6px;
     margin: 0 0 var(--s3);
-    color: var(--t2);
   }
-  .sec {
-    margin: var(--s5) 0 var(--s1);
-    font-size: var(--t-cap);
+  .z {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    font-size: var(--t-sm);
+    color: var(--ink);
+  }
+  .z > span:last-child {
+    color: var(--mute);
+  }
+  .z .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  .z .dot.off {
+    background: var(--warn);
+  }
+  .sh {
+    margin: var(--s4) 0 var(--s1);
+    font-size: var(--t-sm);
     font-weight: 600;
+  }
+  time {
+    font-size: var(--t-cap);
     color: var(--mute);
   }
   .in {

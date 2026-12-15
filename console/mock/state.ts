@@ -26,7 +26,20 @@ const ok = (a: S["App"]): S["App"] => ({
   // Every own name leads to its app.
   ...(a.domain && { domain: { name: a.domain.name, state: "Live" as const } }),
   ...(a.aliases && { aliases: a.aliases.map((d) => ({ name: d.name, state: "Live" as const })) }),
+  // Every restore test passed and none waits for room (E-275).
+  restoreTest: a.restoreTest && { ...a.restoreTest, passed: true, message: "the copy came up healthy" },
+  restoreTestHeld: undefined,
 });
+// Each place holds every backup (E-565, E-570); the target answers its check.
+const placeOk = (p: S["BackupPlace"]): S["BackupPlace"] => {
+  const done = p.copy?.ended ?? p.copy?.started;
+  return { ...p, late: undefined, copy: p.copy && { ...p.copy, state: "copied", message: undefined, current: true, behind: undefined, ended: done, copied: done, holds: done } };
+};
+// A machine that is measured, with room on its disk.
+const roomy = (n: S["Node"]): S["Node"] => {
+  const size = n.disk ?? 0;
+  return { ...n, ready: true, planned: undefined, cpuUsed: n.cpuUsed ?? 0.4, memoryUsed: n.memoryUsed ?? Math.round((n.memory ?? 0) * 0.2), diskUsed: Math.round(Math.min(n.diskUsed ?? size * 0.1, size * 0.55)) };
+};
 
 /** Mail on a quiet day: on no blocklist, every record set, a mailbox for everyone. */
 function quietMail(c: Cell): Pick<Cell, "mail" | "mailboxes"> {
@@ -85,13 +98,14 @@ export function shaped(c: Cell, s: MockState): Cell {
     // calm: no update went back either.
     changes: c.changes.filter((x) => (!open(x.phase) || x.name === first) && !(s === "calm" && (x.phase === "RolledBack" || x.phase === "Failed"))),
     requests: c.requests.filter((r) => !r.waits || r.id === asked),
-    nodes: c.nodes.map((n) => ({ ...n, ready: true, planned: undefined })),
+    nodes: c.nodes.map(roomy),
     deploys: c.deploys.filter((d) => d.stage === "Ready" || d.stage === "Cancelled"),
     malware: Object.fromEntries(Object.entries(c.malware).map(([k, m]) => [k, { ...m, found: m.found.filter((f) => f.accepted), open: 0, held: false }])),
     quarantine: { ...c.quarantine, finds: c.quarantine.finds.filter((f) => f.state !== "held") },
     sensor: { ...c.sensor, alerts: [] },
     backups: c.backups.filter((b) => b.phase !== "Failed"),
     backupGaps: [],
+    backupTarget: { ...c.backupTarget, placeCheck: undefined, recheck: c.backupTarget.recheck && { ...c.backupTarget.recheck, state: "passed", message: undefined }, places: c.backupTarget.places?.map(placeOk) },
     health: { ...c.health, state: "ok", since: undefined, findings: [] },
   };
 }
@@ -103,6 +117,11 @@ export function after<T>(path: string, out: T): T {
   if (path === "/v0/boundary") {
     const b = out as S["Boundary"];
     return { ...b, apps: b.apps.map((a) => ({ ...a, hosts: a.hosts.map((h) => ({ ...h, new: false })) })), exits: b.exits.filter((e) => e.kind !== "support") } as T;
+  }
+  // No export failed or was left half written.
+  if (path === "/v0/exports") {
+    const x = out as S["Exports"];
+    return { ...x, exports: x.exports.filter((e) => e.phase !== "Failed"), leftovers: [] } as T;
   }
   if (path === "/v0/capacity") return { ...out, enough: true, summary: "There is room for every app, also if a machine fails.", add: undefined, spare: undefined, reasons: [] } as T;
   // One outage this week, as in the design: every app's history has the same dip, so only nextcloud keeps it.

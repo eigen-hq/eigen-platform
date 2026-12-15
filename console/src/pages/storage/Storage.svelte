@@ -35,7 +35,7 @@
 
   type S = components["schemas"];
   type App = S["App"];
-  type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; use?: S["Storage"]; databases?: S["Database"][]; history: { at: number; used: number; size: number }[] };
+  type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; use?: S["Storage"]; history: { at: number; used: number; size: number }[] };
 
   let { admin, plan }: PageProps = $props();
 
@@ -49,11 +49,10 @@
       const p = await parts({
         cap: api.GET("/v0/capacity").then(must),
         use: api.GET("/v0/storage").then(must),
-        databases: admin ? api.GET("/v0/databases").then(must) : undefined,
         // The week of each machine's disk, for the line of how full it was.
         usage: Promise.all(nodes.filter((n) => n.ready).map((n) => api.GET("/v0/nodes/{name}/usage", { params: { path: { name: n.name }, query: { range: "7d" } } }).then(must))),
       });
-      d = { apps, nodes, cap: p.got.cap, use: p.got.use, databases: p.got.databases, history: together((p.got.usage ?? []).map((u) => u.points)) };
+      d = { apps, nodes, cap: p.got.cap, use: p.got.use, history: together((p.got.usage ?? []).map((u) => u.points)) };
       missed = p.missed;
       failed = null;
     } catch (e) {
@@ -87,8 +86,6 @@
   const leftRoom = $derived(left.reduce((s, l) => s + l.size, 0));
   const canGo = $derived(spareRoom + leftRoom);
   const appOf = (name: string) => d?.apps.find((a) => a.name === name);
-  const dbs = $derived([...(d?.databases ?? [])].sort((x, y) => (y.size ?? 0) - (x.size ?? 0)));
-  const dbTotal = $derived(dbs.reduce((s, x) => s + (x.size ?? 0), 0));
   const machines = $derived((d?.nodes ?? []).filter((n) => n.diskUsed !== undefined && n.disk > 0));
 
   // Removing a copy from a backup: the admin's confirm is the decision.
@@ -143,7 +140,7 @@
       {
         icon: "server",
         title: "Another machine",
-        cost: offer ? `${money(offer.price, offer.currency)} a month` : plan ? `${plan.name} names its price` : "The cell knows no price for it",
+        cost: offer ? `${money(offer.price, offer.currency)} a month` : plan ? `${plan.name} names its price` : "no price known",
         days: machineDays,
         longest,
         note: `${offer ? `Brings ${big(offer.disk)} of disk` : add ? `Needs at least ${big(add)} of disk` : "Its disk adds to the cell's"}; ${plan ? `${plan.name} provides it.` : "it joins in a few minutes."}`,
@@ -217,17 +214,25 @@
         {/if}
         {#if taking.length}
           <div class="rooms">
-            <RoomBars caption="What takes the most room" items={taking.slice(0, 5).map((u) => ({ key: u.app, name: appOf(u.app)?.title || u.app, value: u.files + u.database, text: big(u.files + u.database), href: `/apps/${encodeURIComponent(u.app)}` }))}>
+            <RoomBars caption="What takes the most room" items={taking.slice(0, 4).map((u) => ({ key: u.app, name: appOf(u.app)?.title || u.app, value: u.files + u.database, text: big(u.files + u.database), href: `/apps/${encodeURIComponent(u.app)}` }))}>
               {#snippet lead(i)}{@const a = appOf(i.key)}{#if a}<AppIcon title={a.title || a.name} mark={logo(a)} size={24} />{:else}<span class="mt neu sm"><Icon name="files" size={14} /></span>{/if}{/snippet}
             </RoomBars>
           </div>
         {:else if room.length}
           <div class="rooms">
-            <RoomBars caption="Room set aside per app" items={room.slice(0, 5).map((r) => ({ key: r.app.name, name: r.app.title || r.app.name, value: r.room, text: `${big(r.room)}${r.twice ? ", twice" : ""}`, href: `/apps/${encodeURIComponent(r.app.name)}` }))}>
+            <RoomBars caption="Room set aside per app" items={room.slice(0, 4).map((r) => ({ key: r.app.name, name: r.app.title || r.app.name, value: r.room, text: `${big(r.room)}${r.twice ? ", twice" : ""}`, href: `/apps/${encodeURIComponent(r.app.name)}` }))}>
               {#snippet lead(i)}{@const a = d!.apps.find((x) => x.name === i.key)!}<AppIcon title={a.title || a.name} mark={logo(a)} size={24} />{/snippet}
             </RoomBars>
           </div>
         {/if}
+        <Tech
+          cells={[
+            ["Growth, all disks", fill && fill.growth ? `${big(fill.growth)} a day` : "not measured"],
+            ["Measured by", d.cap?.disk ? "the cell's shared storage" : "each machine"],
+            ["Second copies", plural(d.apps.filter((a) => a.data?.secondCopy === "On").length, "app")],
+            ...machines.map((n): [string, string] => [machineName(n.name), `${big(n.diskUsed!)} of ${big(n.disk)}, ${growth(n)}`]),
+          ]}
+        />
       </div>
       <div class="st-ch">
         {#if d.history.length > 1 && fill}
@@ -240,28 +245,11 @@
   <div class="dgrid">
     <AskBand title="Getting tight?" sub="Ask what takes room, or what more room would mean." placeholder="What would you like to know?" about="Storage" suggest={["What takes the most room?", "Can something be cleaned up?", "When do we need more room?"]} />
 
-    {#if machines.length}
-      <Section icon="server" title="On each machine" statement={machines.length === 1 ? `${Math.round((100 * machines[0]!.diskUsed!) / machines[0]!.disk)} % of its disk used` : `${plural(machines.length, "machine")} share the room`} caption="Each app's data lies on the machines that run it. The fullest disk decides when it gets tight.">
-        {#snippet link()}<a class="lk" href="/machines">Machines ›</a>{/snippet}
-        <RoomBars max={1} items={machines.map((n) => ({ key: n.name, name: machineName(n.name), value: n.diskUsed! / n.disk, text: `${big(n.diskUsed!)} of ${big(n.disk)}, ${growth(n)}`, href: "/machines" }))}>
-          {#snippet lead()}<span class="mt neu sm"><Icon name="server" size={14} /></span>{/snippet}
-        </RoomBars>
-        <Tech cells={[["Growth, all disks", fill && fill.growth ? `${big(fill.growth)} a day` : "not measured"], ["Second copies", `${plural(d.apps.filter((a) => a.data?.secondCopy === "On").length, "app")}`], ["Measured by", d.cap?.disk ? "the cell's shared storage" : "each machine"], ["Machines", String(d.nodes.length)]]} />
-      </Section>
-    {/if}
-
-    {#if !short}
-      <Section icon="plus" title="More room" statement={fill && fill.pct >= 65 ? "Worth planning" : "No hurry"} caption="When it gets tight, this moves to the top of the page in time. You can also choose now.">
-        {@render options()}
-      </Section>
-    {/if}
-
-    {#if spare.length || left.length}
-      <section class="dsec" id="clean">
+    <section class="dsec" id="clean">
         <div class="ch"><span class="ct"><Icon name="files" /><span>Clean up</span></span></div>
-        <div class="ds-b"><b>{big(canGo)} can go</b><span>What nobody uses any more. Program images and finished jobs the machines clear by themselves.</span></div>
+        <div class="ds-b"><b>{canGo ? `${big(canGo)} can go right away` : "Nothing to clean up"}</b><span>{canGo ? "Nobody misses it at work. Old program images the machines clear by themselves." : "Copies from backups and what removed apps left show here once there are some."}</span></div>
         {#each spare as a (a.name)}
-          <Row title={a.title || a.name} note={`from ${a.copyOf!.backup}${takes(a) ? `, ${big(takes(a))}` : ""}`}>
+          <Row title={a.title || a.name} note={`a copy from a backup${takes(a) ? ` · ${big(takes(a))}` : ""}`}>
             {#snippet lead()}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{/snippet}
             {#snippet trail()}{#if did[a.name]}<Ok text="asked for" />{:else if admin && asking !== a.name}<button class="b" onclick={() => (asking = a.name)}>Remove</button>{/if}{/snippet}
           </Row>
@@ -273,7 +261,7 @@
         {/each}
         {#each left as l, i (i)}
           {@const key = `left:${l.app}`}
-          <Row title={l.app} note={`${big(l.size)}, kept for a reinstall since it was removed; ${l.backup ? `its backup from ${ago(l.backup)} stays` : "no backup holds it"}`}>
+          <Row title={l.app} note={`left by a removed app · ${big(l.size)} · ${l.backup ? "its backup stays" : "in no backup"}`}>
             {#snippet lead()}<span class="mt neu"><Icon name="files" /></span>{/snippet}
             {#snippet trail()}{#if did[key]}<Ok text="asked for" />{:else if admin && asking !== key}<button class="b" onclick={() => (asking = key)}>Delete</button>{/if}{/snippet}
           </Row>
@@ -284,14 +272,11 @@
           {#if did[key]}<p class="did">{did[key]}</p>{/if}
         {/each}
       </section>
-    {/if}
 
-    {#if dbs.length}
-      <Section icon="db" title="Databases" statement={`${big(dbTotal)} in ${plural(dbs.length, "database")}`} caption="Every app keeps its own database, on the same disks.">
-        {#snippet link()}<a class="lk" href="/databases">Databases ›</a>{/snippet}
-        <RoomBars items={dbs.slice(0, 4).filter((x) => x.size !== null).map((x) => ({ key: x.app, name: x.title || x.app, value: x.size ?? 0, text: big(x.size ?? 0), href: "/databases" }))}>
-          {#snippet lead(i)}{@const a = d!.apps.find((x) => x.name === i.key)}{#if a}<AppIcon title={a.title || a.name} mark={logo(a)} size={24} />{:else}<span class="mt neu sm"><Icon name="db" size={14} /></span>{/if}{/snippet}
-        </RoomBars>
+
+    {#if !short}
+      <Section icon="plus" title="More room" statement={fill && fill.pct >= 65 ? "Worth planning" : "No hurry"} caption="When it gets tight, I ask you in time. You can also choose now.">
+        {@render options()}
       </Section>
     {/if}
 

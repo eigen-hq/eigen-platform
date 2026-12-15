@@ -14,7 +14,7 @@ A backup you never check is only a hope. Backups shows the worst news first, so 
 1. Open Backups, `https://console.{{domain}}/backups`. The headline says the worst news first, such as an app that is not backed up, or "Everything is backed up."
 2. Look at **Waits for you** at the top. It shows only when something needs a look: no target, a target that does not answer, or an app without a working backup, with why (no copy yet, its last backup failed, late, or incomplete: the copy has the data but not the app's keys, so a new cell may not open it). **Try again** starts a new backup of that app; **Ask** hands it to an agent.
 3. Look at the strip of the last 14 nights, today on the right: backed up, caught up (a backup failed first and a later one made it) or none. Tap a night to see what each app can bring back from it.
-4. Look at **Restore test**: once a week the cell brings each app's newest backup back as a hidden copy and checks that it starts. An app that did not come back is listed with why; "The last restore test could not run" says nothing about the backup: the cell had no room for the trial, for example.
+4. Look at **Restore test**: once a week the cell brings each app's newest backup back as a hidden copy and checks that it starts. An app that did not come back is listed with why; an app listed as **Not tested** says nothing about the backup: the cell had no room for the trial, for example.
 5. For every list, press **Every backup and setting** under **Copies**: **Without a working backup** (**No copy**, **Failed**, **Late**, **Incomplete**), **By app** with one bar per day, and **History**, where a day with a failure or a running backup opens by itself.
 
 Result: you know which apps are safe, and the reason for each one that is not.
@@ -28,9 +28,9 @@ Note: you do not have to watch this page. A failure is tried again after 10 minu
 - **Late** with a working target: the app was not healthy, or a change was running, and a backup waits for both. Check the app first (Guide: Fix an app that has a problem).
 - **Incomplete**: the copy was made before backups took the app's keys along. The next backup on schedule has them; press **Back up now** to have it at once.
 - **restore test failed**: the backup is there, but the app did not come back from it. Read the line below it, start a new backup with **Back up now**, and ask the agents about the cause. The cell tests the newest backup again within a day, and the warning ends once a test passes.
-- **The last restore test could not run**: nothing is wrong with the backup, and the cell tries again within a day. When it names missing disk space or memory each time, the machines are too full for a second app beside yours (Guide: Add a machine).
+- **Not tested** under **Restore test**: nothing is wrong with the backup, and the cell tries again within a day. When it names missing disk space or memory each time, the machines are too full for a second app beside yours (Guide: Add a machine).
 - A backup stays **Running** for long: it waits for another backup, a change or a restore of the same app, which run one at a time. Wait, or look in Changes, `https://console.{{domain}}/changes`. A running backup never holds the app for good: it stops once it made no progress for 10 minutes, and after 12 hours at the latest.
-- The target is full: the cell deletes old copies by the retention, but a full target can block even that. Make room at the target, or shorten the retention with **Change**.
+- The target is full: the cell deletes old copies by the retention, but a full target can block even that. Make room at the target, or shorten the retention under **How long they stay**.
 
 ## Details
 

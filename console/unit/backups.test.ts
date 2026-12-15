@@ -1,7 +1,7 @@
 // Unit checks of the Backups page's headline (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { copiesLine, head, placeName, placeTag } from "../src/pages/backups/backups.ts";
+import { copiesLine, head, nightsOf, placeName, placeTag } from "../src/pages/backups/backups.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const wiki = { name: "wiki", title: "Wiki" } as never;
@@ -23,10 +23,20 @@ test("a running backup or restore is the agent at work", () => {
   assert.equal(head({ apps: [wiki], backups: [done], target, changes: [restore] }, now).title, "Wiki comes back from a backup.");
 });
 
-test("all well says so, with where the copies go", () => {
+test("all well says so, with how many places hold the copies", () => {
   const h = head({ apps: [wiki], backups: [done], target, gaps: [] }, now);
   assert.equal(h.title, "Everything is backed up.");
-  assert.match(h.sub, /s3:\/\/bucket/);
+  assert.match(h.sub, /in one place outside the cell\.$/);
+});
+
+test("tonight's backup that has not run yet is no missed night", () => {
+  // 01:00, the last backup ran at 02:05 the day before.
+  const early = Date.parse("2026-12-15T01:00:00Z");
+  const n = nightsOf([done], early);
+  assert.equal(n.at(-1)!.state, "ok");
+  assert.equal(new Date(n.at(-1)!.at).toDateString(), new Date(Date.parse("2026-12-14T12:00:00Z")).toDateString());
+  // Two days without one: today is missed.
+  assert.equal(nightsOf([done], Date.parse("2026-12-16T13:00:00Z")).at(-1)!.state, "miss");
 });
 
 test("the copies say where the backups are and which place needs a look (E-565)", () => {
@@ -37,8 +47,8 @@ test("the copies say where the backups are and which place needs a look (E-565)"
   const hel = { name: "hel", title: "Helsinki", where: "https://hel1/c", root: "c", added: "", copy: ok };
   const two = copiesLine({ ...(target as object), places: [office, hel] } as never);
   assert.equal(two.statement, "In 3 places outside the cell");
-  assert.match(two.caption, /Office NAS and Helsinki, still encrypted/);
-  assert.match(two.caption, /Office NAS is on your own network/);
+  assert.match(two.caption, /^Three copies outside the cell, encrypted/);
+  assert.match(two.caption, /Office NAS stands with you/);
   assert.match(two.caption, /If one place fails, 2 remain\./);
   const broken = copiesLine({ ...(target as object), places: [office, { ...hel, copy: { ...ok, state: "failed" } }] } as never);
   assert.equal(broken.statement, "The copy to Helsinki failed");

@@ -158,7 +158,7 @@
     <label>Bucket<input bind:value={bucket} required autocomplete="off" spellcheck="false" placeholder="cell-copies" /></label>
     <label>Access key<input bind:value={accessKey} required autocomplete="off" spellcheck="false" /></label>
     <label>Secret key<input type="password" bind:value={secretKey} required autocomplete="new-password" /></label>
-    <div class="go"><button class="b p" disabled={busy || !title.trim()}>{busy ? "Asking …" : "Check and add"}</button></div>
+    <div class="send"><button class="b p" disabled={busy || !title.trim()}>{busy ? "Asking …" : "Check and add"}</button></div>
   </form>
 {/if}
 
@@ -226,7 +226,7 @@
   .confirm span {
     flex: 1 1 240px;
   }
-  .go {
+  .send {
     margin-top: 4px;
   }
   button.lk {
