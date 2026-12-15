@@ -21,9 +21,9 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import KnowledgeSpace from "../../ds/viz/KnowledgeSpace.svelte";
-  import KnowledgeSearch from "../../views/KnowledgeSearch.svelte";
   import type { PageProps } from "../page";
   import EntryView from "./Entry.svelte";
+  import Finding from "./Finding.svelte";
   import Share from "./Share.svelte";
 
   type Entry = components["schemas"]["ContextEntry"];
@@ -336,7 +336,7 @@
 {/if}
 
 {#if choosing && search}
-  <KnowledgeSearch
+  <Finding
     bind:search
     onclose={() => {
       choosing = false;
