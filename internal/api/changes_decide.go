@@ -531,7 +531,7 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if cr.Spec.App == cell.MailBackupKey {
 		return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: "A restore of the mailboxes has no undo",
 			Detail:   "The mailboxes come back from their nightly copy, not from a backup of an app.",
-			Next:     []Step{{Text: "Bring back the copy from the night before under Backups, Mailboxes."}},
+			Next:     []Step{{Text: "Bring back the copy from the night before on the Mail page, under Mail backup."}},
 			Evidence: "/v0/changes/" + cr.Name}
 	}
 	app, err := s.app(r.Context(), cr.Spec.App)

@@ -213,7 +213,7 @@ func (s *Server) assistantUnavailable(ctx context.Context, set cell.AssistantSet
 		return "An admin switched assistants off for this cell. Ask an admin to switch them on under Your assistant, Everyone's assistants.", nil
 	}
 	if o, err := s.ownMail(ctx); err != nil || o == nil {
-		return "This cell has no mail server of its own, and the assistant talks to you by mail. An admin sets one up under Organization, Mail.", err
+		return "This cell has no mail server of its own, and the assistant talks to you by mail. An admin sets one up under Addresses and mail.", err
 	}
 	if v, _, err := s.models(ctx); err != nil || !v.Configured {
 		return "The cell has no AI model yet: an admin adds one under Organization.", err
@@ -306,7 +306,7 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		if out.Reached {
 			out.Why = "It used this month's limit and gets no answers from the AI models until next month."
 			if out.Unpriced {
-				out.Why = "Its AI model has no price yet, so its limit cannot hold: an admin sets one under Organization, Budget."
+				out.Why = "Its AI model has no price yet, so its limit cannot hold: an admin sets one on the AI page."
 			}
 		}
 	case a.Status.Phase == cellv1.PhaseNeedsAttention:

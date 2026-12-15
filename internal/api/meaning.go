@@ -733,7 +733,7 @@ func (s *Server) searchAt(ctx context.Context, by string) (string, error) {
 	i := slices.IndexFunc(all, func(p searchProvider) bool { return p.Name == provider })
 	switch {
 	case i < 0 || named && model == "" || len(by) > 200:
-		return "", errorf(http.StatusBadRequest, "by: %s, %s, or a provider set under Organization, Models, with or without /<model>", cell.SearchOff, cell.SearchInCell)
+		return "", errorf(http.StatusBadRequest, "by: %s, %s, or a provider set on the AI page, under Models and budgets, with or without /<model>", cell.SearchOff, cell.SearchInCell)
 	case all[i].Has == "no" && (!named || viewOf(models, provider).Provider == cell.ProviderAnthropic):
 		return "", errorf(http.StatusBadRequest, "%s has no model that makes vectors, which the search needs", provider)
 	case named:

@@ -57,7 +57,7 @@ func (s *Server) ownLimit(ctx context.Context, person string) (ownLimit, error) 
 	case err != nil:
 		return out, err
 	case b.OwnApps <= 0:
-		out.Closed = "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, under Organization, Budget."
+		out.Closed = "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, on the AI page."
 		return out, nil
 	case !v.Configured:
 		out.Closed = "The cell has no AI model yet: an admin adds one under Organization."
@@ -91,7 +91,7 @@ func (s *Server) ownModelsOpen(ctx context.Context, person string) error {
 	case l.Closed != "":
 		return errorf(http.StatusConflict, "%s", l.Closed)
 	case l.Reached:
-		return errorf(http.StatusConflict, "Your own apps used this month's AI limit of %.2f %s: they get no answers until next month, or until an admin raises it under Organization, Budget.", l.Limit, l.Currency)
+		return errorf(http.StatusConflict, "Your own apps used this month's AI limit of %.2f %s: they get no answers until next month, or until an admin raises it on the AI page.", l.Limit, l.Currency)
 	}
 	return nil
 }

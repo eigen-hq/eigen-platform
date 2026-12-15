@@ -195,7 +195,7 @@ func backupsLeft() []cellv1.ExportLeft {
 		{What: "People and groups", Why: "app backups hold the apps alone",
 			Todo: "If the lost cell made an export into this target, bring that in instead: people then keep the accounts apps know them by. Otherwise add them under People: each app sees them as new people, and an admin of the app gives them their old data"},
 		{What: "The mailboxes", Why: "their nightly copy is not an app's backup",
-			Todo: "On a cell with its own mail server, restore a copy under Backups, Mailboxes"},
+			Todo: "On a cell with its own mail server, restore a copy on the Mail page, under Mail backup"},
 		{What: "The knowledge and the cell's settings", Why: "only an export holds them",
 			Todo: "Share the knowledge again and set backups, updates and sign-in rules under their pages"},
 		{What: "DNS records", Why: "they point at the lost cell's address",

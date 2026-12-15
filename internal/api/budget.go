@@ -238,7 +238,7 @@ func (b Budget) noPrice(model string) *Error {
 	}
 	return &Error{Status: http.StatusBadRequest, Code: "no-price", Msg: "Model " + model + " has no price",
 		Detail: "A budget bounds what it costs, and " + why + ". Without a price the cell cannot count its spend.",
-		Next:   []Step{{Text: "Enter its price per million tokens, as your provider's price page shows it, under Organization, Budget", Operation: "setModelsBudget"}}}
+		Next:   []Step{{Text: "Enter its price per million tokens, as your provider's price page shows it, on the AI page", Operation: "setModelsBudget"}}}
 }
 
 // refused answers a budget check's refusal: its own answer, else a 400.
@@ -561,7 +561,7 @@ func (s *Server) budgetReached(ctx context.Context, agent, requester string, mod
 	}
 	switch {
 	case len(missing) > 0:
-		return fmt.Sprintf("no price for model %s, so spend is unknown: an admin sets one under Organization, Models", strings.Join(missing, ", ")), nil
+		return fmt.Sprintf("no price for model %s, so spend is unknown: an admin sets one on the AI page, under Models and budgets", strings.Join(missing, ", ")), nil
 	case over(sp.Agents[agent], own):
 		return fmt.Sprintf("agent %s spent %.2f of its %.2f %s this month", agent, sp.Agents[agent], own, b.Currency), nil
 	case sp.Reached:
@@ -832,7 +832,7 @@ func (s *Server) warnBudget(ctx context.Context) error {
 			continue
 		}
 		body := "Model spend is close to its budget (80 percent or more):\n\n" + strings.Join(lines, "\n") +
-			"\n\nAt the budget, agent tasks wait, keys from outside stop and the search of the knowledge finds words alone until next month or a higher budget. Change it under Organization, Budget in the console.\n"
+			"\n\nAt the budget, agent tasks wait, keys from outside stop and the search of the knowledge finds words alone until next month or a higher budget. Change it on the AI page of the console.\n"
 		if err := send(ctx, m, []string{u.Email}, "A model budget is nearly used", body); err != nil {
 			failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))
 			continue
