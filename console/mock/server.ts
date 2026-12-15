@@ -186,11 +186,13 @@ function ownedBy(c: Cell, person: string): S["OwnedApp"][] {
   return apps;
 }
 
-function everyone(): S["AssistantsOverview"] {
+function everyone(quiet?: boolean): S["AssistantsOverview"] {
   const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent, unpriced: false }];
   const people = [...mine, ...others].map((p) => {
     const limit = p.person === me.username ? Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit) : ownSettings.limit;
-    return { ...p, state: ownSettings.off && p.state !== "removing" ? ("stopped" as const) : p.state, limit, reached: p.spent >= limit };
+    // In the design's quiet states nobody's assistant sits at its limit.
+    const spent = quiet ? Math.min(p.spent, limit / 2) : p.spent;
+    return { ...p, spent, state: ownSettings.off && p.state !== "removing" ? ("stopped" as const) : p.state, limit, reached: spent >= limit };
   });
   return { settings: { ...ownSettings }, currency: "USD", timeZone: "Europe/Berlin", people };
 }
@@ -697,7 +699,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     if (role !== "admin") throw new Refused(403, "only admins see everyone's assistants");
     if (method === "PUT" && b === "settings") Object.assign(ownSettings, body as S["AssistantSettings"]);
     else if (method !== "GET" || b) throw new Refused(404, `No route ${method} ${path}.`);
-    return everyone();
+    return everyone(c.quiet);
   }
   if (a === "exports" || a === "move-in") {
     if (role !== "admin") throw new Refused(403, "admins only");
