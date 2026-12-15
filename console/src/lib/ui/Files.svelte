@@ -97,10 +97,10 @@
     max-width: 260px;
     height: 44px;
     padding: 0 12px 0 6px;
-    border: 1px solid var(--color-chip-line);
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
-    color: var(--color-ink);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--ink);
     text-decoration: none;
     transition: background-color 0.16s ease;
   }
@@ -108,7 +108,7 @@
     padding-right: 30px;
   }
   a.chip:hover {
-    background: var(--color-hover);
+    background: color-mix(in oklch, var(--ink) 5%, var(--surface));
   }
   .thumb {
     flex: none;
@@ -119,9 +119,9 @@
     height: 32px;
     overflow: hidden;
     border-radius: 7px;
-    background: var(--color-tile);
-    box-shadow: 0 0 0 1px var(--color-line);
-    color: var(--color-muted);
+    background: var(--raised);
+    box-shadow: 0 0 0 1px var(--line);
+    color: var(--mute);
   }
   .thumb img {
     width: 100%;
@@ -143,23 +143,23 @@
   }
   .meta {
     font-size: 11.5px;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .busy .meta {
-    color: var(--color-agent);
+    color: var(--link);
   }
   .bad .chip {
-    border-color: var(--color-warn-edge);
+    border-color: color-mix(in oklch, var(--warn) 50%, transparent);
   }
   .bad .meta {
-    color: var(--color-warn-text);
+    color: var(--warn);
   }
   .shot {
     display: block;
-    border-radius: var(--radius-control);
+    border-radius: var(--r-md);
     overflow: hidden;
-    border: 1px solid var(--color-chip-line);
-    background: var(--color-tile);
+    border: 1px solid var(--line);
+    background: var(--raised);
   }
   .shot img {
     display: block;
@@ -168,7 +168,7 @@
     object-fit: contain;
   }
   .shot:hover {
-    border-color: var(--color-line-strong);
+    border-color: var(--hl3);
   }
   .x {
     position: absolute;
@@ -184,10 +184,10 @@
     border: 0;
     border-radius: 5px;
     background: transparent;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .x:hover {
-    background: var(--color-hover);
-    color: var(--color-ink);
+    background: color-mix(in oklch, var(--ink) 5%, var(--surface));
+    color: var(--ink);
   }
 </style>

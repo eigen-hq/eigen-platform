@@ -64,10 +64,10 @@
     overflow: hidden auto;
     overscroll-behavior: contain;
     border: 0;
-    border-radius: var(--radius-panel) 0 0 var(--radius-panel);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-menu);
-    color: var(--color-ink);
+    border-radius: var(--r-lg) 0 0 var(--r-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    color: var(--ink);
     animation: slide 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   /* Room for what reads wide, such as a log. */
@@ -75,7 +75,7 @@
     width: min(880px, 100vw);
   }
   dialog::backdrop {
-    background: color-mix(in srgb, var(--color-ink) 28%, transparent);
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
   }
   /* Room for a workspace, such as a file tree beside a file: the content
      fills the panel below the head, edge to edge. */
@@ -120,7 +120,7 @@
   }
   p {
     margin: 4px 0 0;
-    color: var(--color-text);
+    color: var(--t2);
     font-size: 14px;
     overflow-wrap: anywhere;
   }
@@ -131,12 +131,12 @@
     width: 36px;
     height: 36px;
     border: 0;
-    border-radius: var(--radius-control);
-    background: var(--color-surface-2);
-    box-shadow: 0 0 0 1px var(--color-line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line);
   }
   .close:hover {
-    background: var(--color-hover);
+    background: color-mix(in oklch, var(--ink) 5%, var(--surface));
   }
   @keyframes slide {
     from { transform: translateX(40px); opacity: 0; }

@@ -31,7 +31,7 @@
   .note {
     margin: 0 0 8px;
     font-size: 12.5px;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .code {
     display: grid;
@@ -42,7 +42,7 @@
     outline: none;
   }
   .code:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--color-line-strong);
+    box-shadow: inset 0 0 0 2px var(--hl3);
   }
   pre {
     margin: 0;
@@ -53,14 +53,14 @@
     left: 0;
     padding: 14px 12px 14px 16px;
     text-align: right;
-    color: var(--color-muted);
+    color: var(--mute);
     opacity: 0.6;
-    background: var(--color-surface);
+    background: var(--surface);
     user-select: none;
   }
   .text {
     padding-right: 20px;
-    color: var(--color-ink);
+    color: var(--ink);
     tab-size: 4;
   }
   /* highlight.js's classes, in the console's code tokens. */

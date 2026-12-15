@@ -49,18 +49,18 @@
     align-items: center;
     gap: 10px;
     font-size: 12.5px;
-    color: var(--color-text);
+    color: var(--t2);
   }
   li.empty {
     display: block;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .closed .name,
   .closed .free {
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .name {
-    color: var(--color-ink);
+    color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -72,22 +72,22 @@
   .track {
     height: 5px;
     border-radius: 3px;
-    background: var(--color-track);
+    background: var(--tint2);
     overflow: hidden;
   }
   .track span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--color-stack);
+    background: var(--mute);
   }
   .sum {
     margin: 10px 0 0;
     font-size: 12.5px;
-    color: var(--color-text);
+    color: var(--t2);
   }
   .sum.short {
-    color: var(--color-warn-text);
+    color: var(--warn);
   }
   @media (max-width: 560px) {
     li {

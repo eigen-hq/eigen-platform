@@ -407,3 +407,35 @@ strong {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Code: the mono face and the colors of highlighted code in both tones. */
+:root {
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+  --color-code-keyword: #e8919f;
+  --color-code-attr: #8fb8ee;
+  --color-code-string: #a9cf8c;
+  --color-code-number: #e3b07a;
+  --color-code-comment: #6e6c7d;
+  --color-code-title: #e6c07b;
+  --color-code-variable: #7fd1c7;
+}
+:root[data-tone="paper"] {
+  --color-code-keyword: #b8485c;
+  --color-code-attr: #2f63b0;
+  --color-code-string: #4f7a2c;
+  --color-code-number: #9a5b16;
+  --color-code-comment: #9a9486;
+  --color-code-title: #8a5a00;
+  --color-code-variable: #18786c;
+}
+/* Read by screen readers only. */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.mono {
+  font-family: var(--font-mono);
+}

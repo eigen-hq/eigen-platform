@@ -14,9 +14,9 @@
     gap: 6px;
     height: 22px;
     padding: 0 8px;
-    border-radius: var(--radius-chip);
-    background: var(--color-tile);
-    color: var(--color-text);
+    border-radius: var(--r-sm);
+    background: var(--raised);
+    color: var(--t2);
     font-size: 11.5px;
     font-weight: 500;
     white-space: nowrap;
@@ -24,18 +24,18 @@
   .mono {
     font-family: var(--font-mono);
     font-weight: 400;
-    background: var(--color-track);
+    background: var(--tint2);
   }
   .agent {
-    background: var(--color-agent-tile);
-    color: var(--color-agent-ink);
+    background: var(--accent-soft);
+    color: var(--link);
   }
   .warn {
-    background: var(--color-warn-bg);
-    color: var(--color-warn-text);
+    background: color-mix(in oklch, var(--warn) 14%, var(--surface));
+    color: var(--warn);
   }
   .ok {
-    background: var(--color-ok-tile);
-    color: var(--color-ok);
+    background: color-mix(in oklch, var(--ok) var(--tint), var(--surface));
+    color: var(--ok);
   }
 </style>

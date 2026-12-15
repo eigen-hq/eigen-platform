@@ -162,31 +162,31 @@
     gap: 8px;
     margin: 0 0 6px;
     font-size: 12.5px;
-    color: var(--color-text);
+    color: var(--t2);
   }
   .key {
     margin-left: 10px;
     font-size: 11.5px;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .key i {
     display: inline-block;
     width: 12px;
     margin-right: 5px;
     vertical-align: middle;
-    border-top: 1.25px dashed var(--color-muted);
+    border-top: 1.25px dashed var(--mute);
   }
   .key i.warn {
-    border-top: 1.5px solid var(--color-warn);
+    border-top: 1.5px solid var(--warn);
   }
   .head .mono {
     font-size: 12px;
-    color: var(--color-muted);
+    color: var(--mute);
     white-space: nowrap;
   }
   .head b {
     font-weight: 500;
-    color: var(--color-ink);
+    color: var(--ink);
   }
   .plot {
     position: relative;
@@ -200,57 +200,57 @@
     overflow: visible;
   }
   .grid {
-    stroke: var(--color-hairline);
+    stroke: var(--hl);
     stroke-width: 1;
   }
   .area {
-    fill: color-mix(in srgb, var(--color-ok) 12%, transparent);
+    fill: color-mix(in srgb, var(--ok) 12%, transparent);
   }
   .line {
     fill: none;
-    stroke: var(--color-ok);
+    stroke: var(--ok);
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
   }
   .also {
     fill: none;
-    stroke: var(--color-muted);
+    stroke: var(--mute);
     stroke-width: 1.25;
     stroke-dasharray: 3 2;
     stroke-linejoin: round;
   }
   .also.warn {
-    stroke: var(--color-warn);
+    stroke: var(--warn);
     stroke-dasharray: none;
   }
   .mark {
-    stroke: var(--color-agent);
+    stroke: var(--link);
     stroke-width: 1;
     stroke-dasharray: 2 3;
   }
   .flag {
-    fill: var(--color-agent);
+    fill: var(--link);
   }
   .m.plain .mark {
-    stroke: var(--color-muted);
+    stroke: var(--mute);
   }
   .m.plain .flag {
-    fill: var(--color-ink);
+    fill: var(--ink);
   }
   .m.warn .mark {
-    stroke: var(--color-warn);
+    stroke: var(--warn);
   }
   .m.warn .flag {
-    fill: var(--color-warn);
+    fill: var(--warn);
   }
   .cross {
-    stroke: var(--color-line-strong);
+    stroke: var(--hl3);
     stroke-width: 1;
   }
   .dot {
-    fill: var(--color-ok);
-    stroke: var(--color-surface);
+    fill: var(--ok);
+    stroke: var(--surface);
     stroke-width: 2;
   }
   .none.over {
@@ -264,8 +264,8 @@
     place-items: center;
     height: 100%;
     border-radius: inherit;
-    background: repeating-linear-gradient(90deg, var(--color-hairline) 0 4px, transparent 4px 8px) bottom / 100% 1px no-repeat;
-    color: var(--color-muted);
+    background: repeating-linear-gradient(90deg, var(--hl) 0 4px, transparent 4px 8px) bottom / 100% 1px no-repeat;
+    color: var(--mute);
     font-size: 12px;
   }
 </style>

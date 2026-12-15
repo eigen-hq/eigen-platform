@@ -149,7 +149,7 @@
     flex-direction: column;
     gap: 30px;
     line-height: 1.65;
-    color: var(--color-text);
+    color: var(--t2);
   }
   .compact {
     gap: 20px;
@@ -168,7 +168,7 @@
   h2,
   h3 {
     margin: 0 0 2px;
-    color: var(--color-ink);
+    color: var(--ink);
   }
   @media (max-width: 980px) {
     h2,
@@ -201,7 +201,7 @@
     padding-left: 1.2em;
   }
   ul li::marker {
-    color: var(--color-muted);
+    color: var(--mute);
   }
 
   /* Steps as one path: a numbered dot per step, joined by a line. */
@@ -229,7 +229,7 @@
     top: 28px;
     bottom: 2px;
     width: 1px;
-    background: var(--color-line);
+    background: var(--line);
   }
   .n {
     display: grid;
@@ -237,11 +237,11 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: var(--color-tile);
-    box-shadow: 0 0 0 1px var(--color-line);
+    background: var(--raised);
+    box-shadow: 0 0 0 1px var(--line);
     font-size: 12.5px;
     font-weight: 600;
-    color: var(--color-ink);
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
   .step {
@@ -276,13 +276,13 @@
     margin-top: 12px;
   }
   .path li.done .n {
-    background: var(--color-ok-tile);
+    background: color-mix(in oklch, var(--ok) var(--tint), var(--surface));
     box-shadow: none;
-    color: var(--color-ok);
+    color: var(--ok);
   }
   .path li > :global(svg) {
     margin-top: 16px;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .path a {
     display: flex;
@@ -291,28 +291,28 @@
     gap: 2px 10px;
     padding: 10px 12px;
     margin: 0 -12px;
-    border-radius: var(--radius-box);
+    border-radius: var(--r-lg);
     color: inherit;
     text-decoration: none;
   }
   .path a:hover,
   .path a:focus-visible {
-    background: var(--color-hover);
+    background: color-mix(in oklch, var(--ink) 5%, var(--surface));
   }
   .path strong {
-    color: var(--color-ink);
+    color: var(--ink);
     font-size: 15px;
   }
   .path em {
     font-style: normal;
     font-size: 12px;
     font-weight: 600;
-    color: var(--color-ok);
+    color: var(--ok);
   }
   .why {
     flex-basis: 100%;
     font-size: 0.94em;
-    color: var(--color-muted);
+    color: var(--mute);
   }
 
   /* Callouts: quiet boxes; only a warning and a result carry a color. */
@@ -321,13 +321,13 @@
     grid-template-columns: 18px 1fr;
     gap: 10px;
     padding: 12px 14px;
-    border-radius: var(--radius-box);
-    background: var(--color-surface-2);
-    box-shadow: inset 0 0 0 1px var(--color-line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
   .callout > :global(svg) {
     margin-top: 0.22em;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .callout div {
     display: flex;
@@ -336,23 +336,23 @@
     min-width: 0;
   }
   .ctitle {
-    color: var(--color-ink);
+    color: var(--ink);
   }
   .warning {
-    background: var(--color-warn-bg);
-    box-shadow: inset 0 0 0 1px var(--color-warn-edge);
+    background: color-mix(in oklch, var(--warn) 14%, var(--surface));
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--warn) 50%, transparent);
   }
   .warning > :global(svg),
   .warning .ctitle {
-    color: var(--color-warn-text);
+    color: var(--warn);
   }
   .result {
-    background: var(--color-ok-tile);
+    background: color-mix(in oklch, var(--ok) var(--tint), var(--surface));
     box-shadow: none;
   }
   .result > :global(svg),
   .result .ctitle {
-    color: var(--color-ok);
+    color: var(--ok);
   }
 
   /* The problems: a symptom to recognize, opened for what to do. */
@@ -365,11 +365,11 @@
     gap: 0;
     padding: 0;
     list-style: none;
-    border-radius: var(--radius-box);
-    box-shadow: inset 0 0 0 1px var(--color-line);
+    border-radius: var(--r-lg);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
   .problems li + li {
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--hl);
   }
   .problems summary,
   .problems .plain {
@@ -378,7 +378,7 @@
     gap: 10px;
     align-items: start;
     padding: 11px 14px;
-    color: var(--color-ink);
+    color: var(--ink);
     font-weight: 550;
     cursor: pointer;
     list-style: none;
@@ -386,7 +386,7 @@
   .problems .plain {
     grid-template-columns: 16px 1fr;
     font-weight: 400;
-    color: var(--color-text);
+    color: var(--t2);
     cursor: default;
   }
   .problems summary::-webkit-details-marker {
@@ -395,10 +395,10 @@
   .problems summary :global(svg),
   .problems .plain :global(svg) {
     margin-top: 0.25em;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .problems summary:hover {
-    background: var(--color-hover);
+    background: color-mix(in oklch, var(--ink) 5%, var(--surface));
   }
   .problems details[open] summary > :global(svg:last-child) {
     transform: rotate(180deg);
@@ -409,7 +409,7 @@
 
   /* The depth: closed, one click away. */
   .depth {
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--hl);
     padding-top: 14px;
   }
   .depth summary {
@@ -418,7 +418,7 @@
     gap: 8px;
     cursor: pointer;
     list-style: none;
-    color: var(--color-ink);
+    color: var(--ink);
     font-weight: 600;
   }
   .depth summary::-webkit-details-marker {
@@ -426,7 +426,7 @@
   }
   .depth summary :global(svg) {
     align-self: center;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .depth[open] summary :global(svg) {
     transform: rotate(90deg);
@@ -434,7 +434,7 @@
   .depth summary small {
     font-weight: 400;
     font-size: 12.5px;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .depth .part {
     padding-top: 12px;
@@ -445,19 +445,19 @@
   .label {
     padding: 0.05em 0.45em;
     border-radius: 6px;
-    background: var(--color-surface-2);
-    box-shadow: 0 0 0 1px var(--color-line), 0 1px 0 var(--color-line);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line), 0 1px 0 var(--line);
     font-weight: 600;
     font-size: 0.94em;
-    color: var(--color-ink);
+    color: var(--ink);
     white-space: nowrap;
   }
   code {
     padding: 0.05em 0.35em;
     border-radius: 5px;
-    background: var(--color-tile);
+    background: var(--raised);
     font-size: 0.86em;
-    color: var(--color-muted);
+    color: var(--mute);
     overflow-wrap: anywhere;
   }
   .page {
@@ -466,25 +466,25 @@
     gap: 5px;
     padding: 0.05em 0.55em 0.05em 0.45em;
     border-radius: 999px;
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
-    color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--hl3);
+    color: var(--ink);
     font-weight: 600;
     font-size: 0.92em;
     text-decoration: none;
     white-space: nowrap;
   }
   .ref {
-    color: var(--color-ink);
+    color: var(--ink);
     font-weight: 550;
     text-decoration: underline;
-    text-decoration-color: var(--color-line-strong);
+    text-decoration-color: var(--hl3);
     text-underline-offset: 3px;
   }
   .ref :global(svg) {
     display: inline;
     margin-right: 4px;
     vertical-align: -1px;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .ref:hover {
     text-decoration-color: currentColor;

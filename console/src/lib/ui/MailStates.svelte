@@ -26,7 +26,7 @@
     align-items: flex-start;
     gap: 12px;
     margin: 0;
-    color: var(--color-text);
+    color: var(--t2);
   }
   .line > span {
     padding-top: 3px;

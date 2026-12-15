@@ -30,7 +30,7 @@
     height: 34px;
     padding: 0 14px;
     border: 1px solid transparent;
-    border-radius: var(--radius-control);
+    border-radius: var(--r-md);
     font-weight: 500;
     white-space: nowrap;
     transition: background-color 0.16s ease;
@@ -49,32 +49,32 @@
   .lg {
     height: 40px;
     padding: 0 16px 0 18px;
-    border-radius: var(--radius-tile);
+    border-radius: var(--r-md);
   }
   .primary {
-    background: var(--color-ink);
-    color: var(--color-on-ink);
+    background: var(--ink);
+    color: var(--bg-page);
   }
   .primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--color-ink) 88%, var(--color-bg));
+    background: color-mix(in srgb, var(--ink) 88%, var(--bg-page));
   }
   .outline {
-    border-color: var(--color-line);
-    background: var(--color-surface);
-    color: var(--color-ink);
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink);
   }
   .outline:hover:not(:disabled),
   .plain:hover:not(:disabled) {
-    background: var(--color-hover);
+    background: color-mix(in oklch, var(--ink) 5%, var(--surface));
   }
   .plain {
     padding: 0 8px;
     background: transparent;
-    color: var(--color-text);
+    color: var(--t2);
   }
   .warn {
-    border-color: var(--color-warn-edge);
-    background: var(--color-warn-bg);
-    color: var(--color-warn-text);
+    border-color: color-mix(in oklch, var(--warn) 50%, transparent);
+    background: color-mix(in oklch, var(--warn) 14%, var(--surface));
+    color: var(--warn);
   }
 </style>

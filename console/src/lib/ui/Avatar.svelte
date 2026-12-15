@@ -17,8 +17,8 @@
     width: var(--s);
     height: var(--s);
     border-radius: 50%;
-    background: var(--color-line-strong);
-    color: var(--color-ink);
+    background: var(--hl3);
+    color: var(--ink);
     font-size: calc(var(--s) * 0.37);
     font-weight: 600;
   }

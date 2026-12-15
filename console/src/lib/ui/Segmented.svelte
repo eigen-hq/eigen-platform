@@ -31,8 +31,8 @@
     scrollbar-width: none;
     gap: 2px;
     padding: 3px;
-    border-radius: var(--radius-control);
-    background: var(--color-tile);
+    border-radius: var(--r-md);
+    background: var(--raised);
   }
   button {
     flex: none;
@@ -40,9 +40,9 @@
     height: 26px;
     padding: 0 10px;
     border: 0;
-    border-radius: calc(var(--radius-control) - 2px);
+    border-radius: calc(var(--r-md) - 2px);
     background: none;
-    color: var(--color-text);
+    color: var(--t2);
     font-size: 12.5px;
     font-variant-numeric: tabular-nums;
   }
@@ -52,11 +52,11 @@
     }
   }
   button:hover {
-    color: var(--color-ink);
+    color: var(--ink);
   }
   [aria-pressed="true"] {
-    background: var(--color-surface);
-    color: var(--color-ink);
-    box-shadow: var(--shadow-tab);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   }
 </style>

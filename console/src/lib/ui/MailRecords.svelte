@@ -22,7 +22,7 @@
     margin: 14px 0 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--hl);
   }
   .records li {
     display: grid;
@@ -30,14 +30,14 @@
     align-items: center;
     gap: 12px;
     padding: 8px 0;
-    border-bottom: 1px solid var(--color-hairline);
+    border-bottom: 1px solid var(--hl);
     font-size: 12.5px;
   }
   .records code {
     overflow-wrap: anywhere;
   }
   .records .value {
-    color: var(--color-text);
+    color: var(--t2);
   }
   .records.narrow li {
     grid-template-columns: 64px 40px minmax(0, 1fr);
