@@ -1,8 +1,7 @@
 <script lang="ts">
   // A project's tile: its logo on a light tile in both tones, else an icon
   // or the initials. Takes an app, or the names a logo may be filed under
-  // (a container: its image and its name). An agent at work on the app
-  // turns its edge into the moving ring.
+  // (a container: its image and its name).
   import { logoKeys, mark, onTile } from "../logos";
   import Icon from "./Icon.svelte";
   import type { IconName } from "./icons";
@@ -12,14 +11,12 @@
     title = "",
     icon,
     size = 36,
-    busy = false,
-  }: { app?: { name: string; spec?: unknown }; keys?: string[]; title?: string; icon?: IconName; size?: number; busy?: boolean } = $props();
+  }: { app?: { name: string; spec?: unknown }; keys?: string[]; title?: string; icon?: IconName; size?: number } = $props();
   const m = $derived(mark(keys ?? (app ? logoKeys(app) : [])));
   const initials = $derived((title || app?.name || keys?.[0] || "").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase());
 </script>
 
-<span class="logo" class:ring={busy} class:ring-fast={busy} style:--s="{size}px">
-  {#if busy}<span class="ring-spin" aria-hidden="true"></span>{/if}
+<span class="logo" style:--s="{size}px">
   <span class="face">
     {#if m && "url" in m}
       <img src={m.url} alt="" />
@@ -43,14 +40,7 @@
     border-radius: calc(var(--s) * 0.28);
     box-shadow: 0 0 0 1px var(--line);
   }
-  .logo.ring {
-    padding: 1.5px;
-    box-shadow: none;
-    background: color-mix(in oklch, var(--accent) 40%, transparent);
-  }
   .face {
-    position: relative;
-    z-index: 1;
     flex: 1;
     display: flex;
     align-items: center;
