@@ -871,5 +871,18 @@
     .head {
       padding-top: var(--s6);
     }
+    .btns,
+    .tka {
+      padding-left: 0;
+    }
+  }
+  /* A phone: the page's edges as the design draws them there. */
+  @media (max-width: 720px) {
+    .head,
+    .ctodos,
+    .cgrid {
+      padding-left: var(--s4);
+      padding-right: var(--s4);
+    }
   }
 </style>
