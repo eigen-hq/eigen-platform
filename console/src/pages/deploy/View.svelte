@@ -342,7 +342,7 @@
       case "Ready":
         return { title: `${title} runs.`, sub: d.url ? `At ${bare(d.url)}. Backups, updates and repairs are mine from here.` : "Backups, updates and repairs are mine from here.", dot: "" };
       case "Failed":
-        return { title: `${failure(d, failedPhase)}.`, sub: own ? "Nothing changed: the app runs as before." : "Nothing of it runs. Below is why, and what you can do.", dot: "bad" };
+        return { title: d.fit && d.fit.result !== "Fits" ? `${failure(d, failedPhase)}.` : `I could not ${VERB[failedPhase?.key ?? ""] ?? "set up"} ${title}.`, sub: own ? "Nothing changed: the app runs as before." : "Nothing of it runs. Below is why, and what you can do.", dot: "bad" };
       case "Cancelled":
         return { title: `${title} was cancelled.`, sub: `Nothing of it runs, since ${ago(at)}.`, dot: "" };
     }
@@ -365,6 +365,9 @@
   const PHASE_STATE: Record<string, string> = { done: "Done", live: "Now", you: "Waits for you", failed: "Failed", stopped: "Cancelled", todo: "To come", skipped: "Not needed" };
   const isKind = (k: string) => ({ compose: "A Compose file", dockerfile: "A Dockerfile", image: "A finished image", manifest: "An App manifest", language: "Source code without a Dockerfile" })[k] ?? k;
   const latest = $derived(d?.history.at(-1));
+  const VERB: Record<string, string> = { read: "fetch", understand: "read", prepare: "prepare", try: "try", install: "install", check: "start", run: "keep running" };
+  // Something to show of what is inside.
+  const inside_ = $derived(!!d && (!!d.detected?.scan?.services?.length || !!d.source || !!d.detected?.scan?.variables?.length || !!d.found || !!d.purpose));
 </script>
 
 {#snippet flag()}
@@ -423,13 +426,13 @@
         <form id="creds" class="creds" onsubmit={enter}>
           {#each d.credentials as c (c.name)}
             <label class="cr">
-              <span class="cn"><b>{c.description || c.name}</b><small>{c.set ? "set; type to replace it" : c.optional ? "optional" : "needed"}</small></span>
+              <span class="cn"><b>{c.description || c.name}</b><small>{c.description ? `${c.name} · ` : ""}{c.set ? "set; type to replace it" : c.optional ? "optional" : "needed"}</small></span>
               <input type="password" autocomplete="off" spellcheck="false" aria-label={c.name} bind:value={values[c.name]} />
             </label>
           {/each}
         </form>
         {#if note?.text}<p class="okn"><Icon name="check" size={14} />{note.text}</p>{/if}
-        {#snippet buttons()}<button class="b p" type="submit" form="creds" disabled={busy || !Object.keys(filled).length}>Save them</button>{/snippet}
+        {#snippet buttons()}<button class="b p" type="submit" form="creds" disabled={busy || !Object.keys(filled).length}>{d?.credentials.length === 1 ? "Save it" : "Save them"}</button>{/snippet}
       </Todo>
     {/if}
     {#if approval}
@@ -502,7 +505,7 @@
   {/if}
   </div>
 
-  {#if d.detected || d.found || d.purpose}
+  {#if inside_}
     <div class="dh">
       <span class="ct"><Icon name="apps" /><span>What is inside</span></span>
       {#if d.detected?.scan?.partial}<span class="dh-n">I stopped at a limit; the packer reads on</span>{/if}
@@ -510,7 +513,7 @@
     {#if treeFailed}<div class="dwrap col"><Failure error={treeFailed} doing="reading its files" onretry={() => ((tree = null), treeTry++)} /></div>{/if}
   {/if}
   <div class="dgrid">
-    {#if d.detected || d.found || d.purpose}
+    {#if inside_}
       <Inside bind:this={inside} {d} entries={tree?.files ?? null} truncated={tree?.truncated} {used} {domain} onadd={adds && !busy ? addService : undefined} />
     {/if}
     <Section icon="log" title="This deploy" statement="Asked by {d.requester.name}, {ago(d.createdAt)}" caption={d.start ? `Started by ${d.start.by} as ${d.start.mode === "personal" ? `a personal app of ${d.start.owner ?? d.start.by}` : "a company app"}.` : "Not started yet."}>

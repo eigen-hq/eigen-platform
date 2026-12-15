@@ -121,6 +121,22 @@
   const settingsSummary = $derived(list(draft.settings.map((x) => x.name).filter(Boolean), "none"));
   const secretsSummary = $derived(list(draft.secrets.map((x) => x.name).filter(Boolean), "none"));
   const blockMark = (k: string) => (k === "database" ? mark([draft.engine === "postgres" ? "postgresql" : draft.engine]) : k === "cache" ? mark(["redis"]) : k === "turn" ? mark(["webrtc"]) : undefined);
+  // Each block in a person's words; the variables sit behind Change.
+  const SAYS: Record<string, string> = {
+    internet: "Websites and services outside the cell",
+    database: "A database of its own, backed up with it",
+    cache: "A fast cache of its own",
+    bucket: "Room for uploads, backed up with it",
+    turn: "Audio and video through firewalls",
+    malwareScan: "Checks each file people give it",
+    models: "The cell's AI models, with a key of its own",
+    certificate: "A certificate for its own encrypted connections",
+  };
+  // What it uses shows; what it could also get waits one click deeper.
+  let all = $state(false);
+  const uses = (b: (typeof BLOCKS)[number]) => !shut(b) && (has(d.found, b.key, personal) || draft.blocks[b.key].use);
+  const shownBlocks = $derived(all ? BLOCKS : BLOCKS.filter(uses));
+  const more = $derived(BLOCKS.length - BLOCKS.filter(uses).length);
   // The variable editor of a block, and the one detail row open.
   let wiring = $state("");
   let row = $state("");
@@ -146,14 +162,14 @@
 
       <h4>What the cell runs for it</h4>
       <p class="hint">{brings}</p>
-      {#each BLOCKS as b (b.key)}
+      {#each shownBlocks as b (b.key)}
         {@const x = draft.blocks[b.key]}
         {@const why = shut(b)}
         {@const off = !!why}
         {@const m = blockMark(b.key)}
         <div class="prow br" class:on={x.use && !off}>
           <span class="mt neu">{#if m}<Mark mark={m} size={16} />{:else}<Icon name={ic(b.icon)} />{/if}</span>
-          <span class="nm">{b.title}{#if b.key === "database" && x.use && !off}<span class="dim"> · {ENGINES.find(([k]) => k === draft.engine)?.[1]}</span>{/if}<small>{why ? why : x.use && b.key === "models" && mine?.limit ? `Counts toward your AI limit: ${money(mine.spent, mine.currency)} of ${money(mine.limit, mine.currency)} this month.` : b.text}</small></span>
+          <span class="nm">{b.title}{#if b.key === "database" && x.use && !off}<span class="dim"> · {ENGINES.find(([k]) => k === draft.engine)?.[1]}</span>{/if}<small>{why ? why : x.use && b.key === "models" && mine?.limit ? `Counts toward your AI limit: ${money(mine.spent, mine.currency)} of ${money(mine.limit, mine.currency)} this month.` : SAYS[b.key]}</small></span>
           <span class="tr">
             {#if x.use && !off && b.env}<button type="button" class="lk" aria-expanded={wiring === b.key} onclick={() => (wiring = wiring === b.key ? "" : b.key)}>{wiring === b.key ? "Done" : "Change"}</button>{/if}
             <Switch on={x.use && !off} label={b.title} disabled={off} onflip={() => ((x.use = !x.use), b.key === "internet" && (chose = true))} />
@@ -169,6 +185,9 @@
           </div>
         {/if}
       {/each}
+
+      {#if more || all}<button type="button" class="lk more" onclick={() => (all = !all)}>{all ? "Show only what it uses" : `${more} more it could get ›`}</button>{/if}
+      {#if !shownBlocks.length && !all}<p class="hint">It needs nothing of the cell yet.</p>{/if}
 
       <h4>How people get in</h4>
       <div class="prow">
@@ -395,6 +414,15 @@
   .dim {
     font-weight: 400;
     color: var(--mute);
+  }
+  .more {
+    margin: var(--s2) 0 0 44px;
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: var(--t-sm);
+    cursor: pointer;
   }
   .tr button.lk {
     border: 0;
