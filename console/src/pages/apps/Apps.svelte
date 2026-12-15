@@ -224,7 +224,8 @@
     const groupOf = (a: App) => of.get(a.purpose?.capabilities[0]?.capability ?? "") ?? "";
     const named = map.groups.map((g) => ({ title: g.title, apps: sorted.filter((a) => groupOf(a) === g.id) }));
     const rest = sorted.filter((a) => !map!.groups.some((g) => g.id === groupOf(a)));
-    return [...named, { title: "More", apps: rest }].filter((g) => g.apps.length);
+    const shown = [...named, { title: "More", apps: rest }].filter((g) => g.apps.length);
+    return shown.length ? shown : [{ title: "", apps: [] }];
   });
   const groupSays = (l: App[]) => {
     const b = l.map((a) => appBadge(a, tasks));
@@ -342,7 +343,7 @@
     <div class="dwrap">
       <div class="dsec ptab">
         <div class="th"><span></span><span>App</span><span>State</span><span class="q1">Address</span><span class="q2">Version</span><span class="q3">Memory</span><span class="q4">7 days</span><span></span></div>
-        {#each apps as a (a.name)}
+        {#each groups.flatMap((g) => g.apps) as a (a.name)}
           {@const badge = appBadge(a, tasks)}
           {@const p = purposeName(a.purpose?.capabilities, a.usedFor)}
           {@const u = useOf.get(a.name)}

@@ -3,6 +3,7 @@
   // websites on the internet, on or off, and the devices in the company's
   // network it was given, such as a file server. Admins change the list
   // here; the new list is one change, approved like any other.
+  import { distinct } from "./tech";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { obj, open, type Change } from "../../../lib/change";
@@ -136,7 +137,7 @@
     {/each}
   </div>
   {#if !devices.length && !askedDevices.length}<p class="ax-note">Nothing in your company's own network, such as a file server or a directory.</p>{/if}
-  {#if reach.length}<Tech cells={reach.flatMap((r) => r.detail.map(([k, v]) => [`${r.name}: ${k.toLowerCase()}`, v] as [string, string]))} />{/if}
+  {#if reach.length}<Tech cells={distinct(reach.flatMap((r) => r.detail.map(([k, v]) => [`${r.name}: ${k.toLowerCase()}`, v] as [string, string])))} />{/if}
 
   {#if admin}
     {#if reachAsked && !draft}<p class="ax-note">A change of what it reaches is on its way.</p>

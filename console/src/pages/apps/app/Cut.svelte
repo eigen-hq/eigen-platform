@@ -4,6 +4,7 @@
   // found and what it does in words, then the steps out: change what it could
   // read, get a version without it, put it back. Package files, report IDs
   // and registries are for technicians, one click deeper.
+  import { distinct } from "./tech";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import type { Change } from "../../../lib/change";
@@ -111,12 +112,14 @@
   <div class="ax-card">
     <Row icon="robot" title={verdictLine(sensed)} note={sensed.reason?.split(/(?<=\.)\s+/)[0] || "What Ops makes of it"} />
   </div>
-  {#if sensed.reason}<Tech cells={[["What Ops found", sensed.reason]]} />{/if}
+  {#if sensed.reason}<Tech cells={distinct([["What Ops found", sensed.reason]])} />{/if}
   <div class="ax-acts gap">
     <a class="b p" href={itemPath(MALWARE, sensed.name)}>See what it did and decide</a>
     {#if backups}<button class="b" onclick={onbackups}>Restore a backup</button>{/if}
   </div>
   <div class="ax-card gap"><Row icon="book" title="What to do, step by step" note="The guide: an app the sensor cut off" href="/guide/sensor" /></div>
+{:else if cut?.approval.by === "policy:sensor"}
+  <div class="ds-b"><b>The sensor saw it do something no app does for its work</b><span>Reading what it was …</span></div>
 {:else}
   <div class="ds-b">
     <b>{open.length ? `It brings ${badPackages(open.length)}` : falseAlarm ? "It was a false alarm" : "The malicious package is gone"}</b>
@@ -140,7 +143,7 @@
         </Row>
       {/each}
     </div>
-    <Tech cells={open.flatMap((f) => [[`${f.name}: ${f.image ? "inside the image, in" : "brought in by"}`, f.files.join(", ")], [`${f.name}: report`, f.id]] as [string, string][])} />
+    <Tech cells={distinct(open.flatMap((f) => [[`${f.name}: ${f.image ? "inside the image, in" : "brought in by"}`, f.files.join(", ")], [`${f.name}: report`, f.id]] as [string, string][]))} />
   {/if}
 
   {#if open.length || check?.exposed?.length}

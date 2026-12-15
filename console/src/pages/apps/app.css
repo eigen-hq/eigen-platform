@@ -265,3 +265,14 @@ button.lk,
 .ax-card .prow.sr {
   margin: 0 -12px;
 }
+
+/* A switch under a row's words takes the row's whole width on a narrow card, so its choices fit. */
+@container sec (max-width: 400px) {
+  .prow .tr:has(> .seg2) {
+    grid-column: 1 / -1;
+  }
+  .prow .tr > .seg2 {
+    flex-wrap: wrap;
+    border-radius: var(--r-md);
+  }
+}

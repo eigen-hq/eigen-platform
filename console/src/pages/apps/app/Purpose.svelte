@@ -3,6 +3,7 @@
   // the list covers. An admin corrects it right here by the fixed list; the
   // correction stays when a later version is read, and one press goes back
   // to the reading.
+  import { distinct } from "./tech";
   import { api, must } from "../../../lib/api/client";
   import { basis, type CapabilityMap, type Purpose } from "../../../lib/capabilities";
   import { andList } from "../../../lib/deploy";
@@ -94,7 +95,7 @@
   {:else}
     <p class="ax-note">Nobody said yet what people open {title} for.</p>
   {/if}
-  {#if files.length}<Tech cells={files} />{/if}
+  {#if files.length}<Tech cells={distinct(files)} />{/if}
 {:else}
   <div class="ap-h">
     <div class="ap-s">

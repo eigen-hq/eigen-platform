@@ -4,6 +4,7 @@
   // operations it calls for the person signed in to it, and the other apps
   // it uses or that use it, always with that person's rights and no more.
   // The way first, as a picture; the token and the operations one click deeper.
+  import { distinct } from "./tech";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { obj, open, type Change } from "../../../lib/change";
@@ -114,7 +115,7 @@
     ]}
   />
   <p class="ax-note">The cell's agents cannot use these tools: they hold no token of a person.</p>
-  <Tech cells={[["Token audience (aud)", `${app.name}, the app's own client, alone`], ["Gateway (azp)", `cell-mcp, the gateway's client; ${title} pins it`], ["Person (sub)", "the person's account ID, as at their sign-in"], ["Type (typ)", "Bearer, lasting five minutes"]]} />
+  <Tech cells={distinct([["Token audience (aud)", `${app.name}, the app's own client, alone`], ["Gateway (azp)", `cell-mcp, the gateway's client; ${title} pins it`], ["Person (sub)", "the person's account ID, as at their sign-in"], ["Type (typ)", "Bearer, lasting five minutes"]])} />
 {/if}
 
 {#if ops.length}
@@ -130,7 +131,7 @@
     {/each}
   </div>
   {#if pending}<p class="ax-note">A change of this list waits for a decision.</p>{/if}
-  <Tech cells={ops.map((o) => [o.operation, o.path ? `${o.method} ${o.path}` : "No such operation"] as [string, string])} />
+  <Tech cells={distinct(ops.map((o) => [o.operation, o.path ? `${o.method} ${o.path}` : "No such operation"] as [string, string]))} />
 {/if}
 
 {#if uses.length || usedBy.length || canGrant}

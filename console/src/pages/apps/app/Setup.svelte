@@ -4,6 +4,7 @@
   // plain words that opens its editor under it. Only what differs from what
   // it has goes to the API, as on a deploy (E-255). Variable names, folders,
   // ports and names stay inside the editors or under "Show for technicians".
+  import { distinct } from "./tech";
   import { untrack } from "svelte";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
@@ -274,7 +275,7 @@
   <button type="button" class="b p" disabled={busy || !changed || problems.length > 0} onclick={save}>{busy ? "Saving" : changed ? "Save the change" : "Nothing changed yet"}</button>
   {#if changed}<button type="button" class="b" disabled={busy} onclick={reset}>Put it back</button>{/if}
 </div>
-<Tech cells={tech} />
+<Tech cells={distinct(tech)} />
 
 <style>
   .tw {

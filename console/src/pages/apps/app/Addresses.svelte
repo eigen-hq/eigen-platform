@@ -4,6 +4,7 @@
   // as the fallback, its other addresses, the vendor's apps for people's
   // devices, and the ports it opens besides the web. A name that waits for
   // the admin's DNS record opens by itself and says exactly what to set.
+  import { distinct } from "./tech";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { obj, open, type Change } from "../../../lib/change";
@@ -253,7 +254,7 @@
             <p class="ax-note">DNS answers {st?.answers?.length ? st.answers.join(", ") : "nothing yet"}.{st?.message ? ` ${st.message}.` : ""}</p>
           {:else if k === "issuing" || k === "failing"}
             <p class="ax-note" class:bad={!!st?.message}>{st?.message ? `${st.message}.` : `DNS points ${n.name} at the cell. Its certificate comes in about a minute.`}</p>
-            {#if st?.detail}<Tech cells={[["The certificate authority says", st.detail]]} />{/if}
+            {#if st?.detail}<Tech cells={distinct([["The certificate authority says", st.detail]])} />{/if}
           {:else if k === "live"}
             <p class="ax-note">{n.main ? `Links, sign-ins and ${title}'s own settings use ${n.name}.` : n.host ? `Leads to ${hostAddr(n.host)} under its own name.` : `Forwards people to ${addr}, path and query kept.`} Keep the DNS {records.length > 1 ? "records" : "record"} set.</p>
           {:else if k === "blocked"}
@@ -331,7 +332,7 @@
     {/each}
   </div>
   <p class="ax-note">Asked for the server's address, people type {addr}. They sign in with their cell account, as on the web.</p>
-  {#if app.clients[0]?.issuer}<Tech cells={[["Sign-in address", app.clients[0].issuer], ...app.clients.map((c) => [`${c.name}, client ID`, c.clientId] as [string, string])]} />{/if}
+  {#if app.clients[0]?.issuer}<Tech cells={distinct([["Sign-in address", app.clients[0].issuer], ...app.clients.map((c) => [`${c.name}, client ID`, c.clientId] as [string, string])])} />{/if}
 {/if}
 
 {#if rows.length || (admin && !app.owner)}
@@ -349,7 +350,7 @@
     </div>
     {#if app.certificate}<p class="ax-note">{app.certificate.ready ? `${title} encrypts its own connections with a certificate for ${andList(app.certificate.names)}, renewed by itself.` : `${title} waits for its certificate${app.certificate.message ? `: ${app.certificate.message}` : ""}.`}</p>{/if}
     {#if rows.some((r) => r.state === "Open")}<p class="ax-note">A firewall your provider runs in front of the machine must let open ports through too.</p>{/if}
-    {#if rows.some((r) => r.address)}<Tech cells={rows.filter((r) => r.address).map((r) => [r.description || r.name, `${r.address}:${r.port}/${r.protocol.toLowerCase()} (${r.name})`] as [string, string])} />{/if}
+    {#if rows.some((r) => r.address)}<Tech cells={distinct(rows.filter((r) => r.address).map((r) => [r.description || r.name, `${r.address}:${r.port}/${r.protocol.toLowerCase()} (${r.name})`] as [string, string]))} />{/if}
   {:else}
     <p class="ax-note">{wantsCalls ? `Besides its call server, people reach ${title} on its web address only.` : `People reach ${title} on its web address only. Calls, games, mail or devices that speak past the web need a port of their own.`}</p>
   {/if}

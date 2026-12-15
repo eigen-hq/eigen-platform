@@ -3,6 +3,7 @@
   // declared by the manifests and agents, and measured. A picture first,
   // what uses it on the left and what it uses on the right; then each link
   // with how much. The numbers are the platform's.
+  import { distinct } from "./tech";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { logoKeys, mark } from "../../../lib/logos";
@@ -115,10 +116,10 @@
   {#if !usedBy.length && !uses.length}<p class="ax-note">Nothing used {title} this week, and it used nothing. A declared link would show all the same.</p>{/if}
   {#each view.problems as p (p)}<p class="ax-note bad">{p}</p>{/each}
   <Tech
-    cells={[
+    cells={distinct([
       ["Measured", `${new Date(view.since).toLocaleString()} to ${new Date(view.at).toLocaleString()}`],
       ...view.links.map((l) => [`${l.from} to ${l.to}, ${l.via}`, `${l.declared ? "declared" : "measured"}${l.used ? `, ${l.used.count} ${l.used.unit}${l.used.last ? `, last ${ago(l.used.last)}` : ""}` : ", nothing measured"}`] as [string, string]),
-    ]}
+    ])}
   />
 {/if}
 

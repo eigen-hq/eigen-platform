@@ -4,6 +4,7 @@
   // people go without while it is not (E-444). Whoever may enters, replaces
   // or takes one away right here; a value goes straight into the cell and
   // no page or agent reads it back (E-199).
+  import { distinct } from "./tech";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { plural } from "../../../lib/text";
@@ -87,7 +88,7 @@
     {/if}
   {/each}
 </div>
-<Tech cells={app.credentials.map((k) => [named(k), `${k.name}${k.optional ? ", optional" : ""}`] as [string, string])} />
+<Tech cells={distinct(app.credentials.map((k) => [named(k), `${k.name}${k.optional ? ", optional" : ""}`] as [string, string]))} />
 
 <style>
   .mt.on {

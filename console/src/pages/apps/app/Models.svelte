@@ -3,6 +3,7 @@
   // and the cell's speech. An admin points a name at another model: a
   // change of the app that restarts nothing, since the app sends the same
   // name. Model IDs, templates and token counts are one click deeper.
+  import { distinct } from "./tech";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { answeredBy, answering, fastModel, modelLogo, sum, target, usageLine, usageOf, type AppModel as AiModel, type ModelUsage } from "../../../lib/aimodels";
@@ -224,7 +225,7 @@
   {/if}
 
   {#if aiView?.failed}<div class="gap"><Failure error={aiView.failed} doing="reading what {title} used of the models" onretry={() => tries++} /></div>{/if}
-  <Tech cells={techCells} />
+  <Tech cells={distinct(techCells)} />
 {/if}
 
 <style>

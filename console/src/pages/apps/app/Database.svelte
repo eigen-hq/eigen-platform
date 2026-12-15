@@ -3,6 +3,7 @@
   // owner opens it to a program on their laptop, such as DBeaver or Excel,
   // without anyone's approval. It gets a login of its own, and only the
   // owner's devices in the cell's network reach it, never the internet.
+  import { distinct } from "./tech";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { engineOf } from "../../../lib/dbconnect";
@@ -128,7 +129,7 @@
         </Row>
       {/each}
     </div>
-    <Tech cells={clients.map((c) => [c.name, `${c.user} at ${c.outside?.port ? `${c.outside.mesh || "cell.mesh.internal"}:${c.outside.port}` : "no address yet"}`] as [string, string])} />
+    <Tech cells={distinct(clients.map((c) => [c.name, `${c.user} at ${c.outside?.port ? `${c.outside.mesh || "cell.mesh.internal"}:${c.outside.port}` : "no address yet"}`] as [string, string]))} />
   {:else if !form && !made}
     <p class="ax-note">It gets a login of its own and connects through the cell's network, where only your devices reach it.</p>
   {/if}
