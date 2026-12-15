@@ -79,8 +79,10 @@
         !!d.exports?.exports.some((x) => x.phase === "Pending" || x.phase === "Running") ||
         d.target?.placeCheck?.state === "checking"),
   );
+  // One loader for events and the timer, so an older answer never lands
+  // after a newer one.
+  const reload = coalesce(load);
   $effect(() => {
-    const reload = coalesce(load);
     reload.run();
     let soon: ReturnType<typeof setTimeout> | undefined;
     const stop = follow(
@@ -94,7 +96,7 @@
     return () => (clearTimeout(soon), reload.stop(), stop());
   });
   $effect(() => {
-    const t = setInterval(load, busy ? 5000 : 20000);
+    const t = setInterval(reload.run, busy ? 5000 : 20000);
     return () => clearInterval(t);
   });
 
