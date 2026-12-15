@@ -1,11 +1,11 @@
 <script lang="ts">
   // Changes one click deeper (E-552): the latest changes as a short
   // timeline, what agents looked into on their own, and the week in numbers.
-  import { ended, headline, type Change } from "../../../lib/change";
+  import { ended, type Change } from "../../../lib/change";
   import { looked } from "../../../lib/home";
   import { ago, clock24 } from "../../../lib/time";
   import Mascot from "../../../ds/Mascot.svelte";
-  import type { Data } from "../../start";
+  import { named, type Data } from "../../start";
 
   let { d, title }: { d: Data; title: (app: string) => string } = $props();
 
@@ -28,7 +28,7 @@
     {@const bad = c.phase === "Failed" || c.phase === "RolledBack"}
     <a href="/changes/{encodeURIComponent(c.name)}">
       {#if agent(c)}<span class="lead"><Mascot mood={bad ? "sorry" : "happy"} size={28} ring /></span>{:else}<span class="who">{initials(c.requester.name)}</span>{/if}
-      <span class="tx">{headline(c, title(c.app))}<small>{note(c)}</small></span>
+      <span class="tx">{named(c, title(c.app))}<small>{note(c)}</small></span>
       <time datetime={c.createdAt}>{when(c.createdAt)}</time>
     </a>
   {/each}

@@ -4,7 +4,7 @@
   // statement and one picture with the detail a click deeper.
   import { api, ApiError, must, signedIn } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
-  import { headline, safety, type Change } from "../lib/change";
+  import { safety, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, plannedLine, type Health } from "../lib/health";
   import { hero, isDown } from "../lib/home";
   import { follow } from "../lib/live";
@@ -32,7 +32,7 @@
   import Spark from "../ds/viz/Spark.svelte";
   import Week from "../ds/viz/Week.svelte";
   import { word, Word } from "../lib/soul";
-  import { since, tiles, waits, type Data, type Layer, type Row, type TileModel, type Wait } from "./start";
+  import { named, since, tiles, waits, type Data, type Layer, type Row, type TileModel, type Wait } from "./start";
   import Peek from "./start/Peek.svelte";
   import PeekApps from "./start/peek/Apps.svelte";
   import PeekAddr from "./start/peek/Addr.svelte";
@@ -219,7 +219,7 @@
   const rows = $derived<Row[]>(
     cards.map((k) =>
       "c" in k
-        ? { lead: k.c.requester.kind === "Human" ? { face: initials(k.c.requester.name) } : { agent: true }, name: `${headline(k.c, title(k.c.app))}?`, note: k.c.reason || safety(k.c), trail: ago(k.c.createdAt), href: `/changes/${encodeURIComponent(k.c.name)}` }
+        ? { lead: k.c.requester.kind === "Human" ? { face: initials(k.c.requester.name) } : { agent: true }, name: `${named(k.c, title(k.c.app))}?`, note: k.c.reason || safety(k.c), trail: ago(k.c.createdAt), href: `/changes/${encodeURIComponent(k.c.name)}` }
         : "t" in k
           ? { lead: { agent: true }, name: k.t.title, note: k.t.why, trail: ago(k.t.createdAt), href: `/agents/${encodeURIComponent(k.t.task)}` }
           : { lead: k.w.lead, name: k.w.question, note: k.w.sub, trail: k.w.at ? ago(k.w.at) : undefined, href: k.w.href },
@@ -362,7 +362,7 @@
         </div>
       {:else if "c" in card}
         {@const c = card.c}
-        {@const q = headline(c, title(c.app))}
+        {@const q = named(c, title(c.app))}
         {#if s}
           <div class="todo done">
             <div class="th"><span class="ct"><Icon name="check" /><span>{s.word === "yes" ? "Done" : "Declined"}</span></span><span class="tm">just now</span></div>

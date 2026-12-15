@@ -263,6 +263,14 @@ function databases(d: Data): TileModel | null {
 }
 
 const byAgent = (c: Change) => c.requester.kind !== "Human";
+
+/** What a change does, in words for the first level: a command or a direct
+ * reach into data is named, its exact text stays one click deeper. */
+export function named(c: Change, title: string): string {
+  if (c.action === "command") return c.command?.help?.length ? `Read a command's help in ${title}` : `Run a command in ${title}${c.command?.user ? ` as ${c.command.user}` : ""}`;
+  if (c.action === "direct") return `Reach ${title}'s data directly`;
+  return headline(c, title);
+}
 function changes(d: Data, now = Date.now()): TileModel {
   const week = d.changes.filter((c) => now - Date.parse(c.createdAt) < 7 * DAY);
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -396,7 +404,7 @@ export function since(changes: Change[], last: string, title: (app: string) => s
     return {
       section,
       lead: byAgent(c) ? { agent: true, sorry } : { face: initials(c.requester.name) },
-      name: headline(c, title(c.app)),
+      name: named(c, title(c.app)),
       note: sorry ? (undoneBy.has(c.name) ? `My mistake: ${undoneBy.get(c.name)} undid it.` : `My mistake: it did not work${c.phase === "RolledBack" ? ", so I put it back as it was" : ""}.`) : `${who(c)}, ${ago(c.finishedAt, now)}`,
       trail: e.label,
       tone: e.tone === "ok" ? "ok" : e.tone === "bad" ? "bad" : "mute",

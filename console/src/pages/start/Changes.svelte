@@ -29,6 +29,7 @@
   import RequestPage from "../team/Request.svelte";
   import Slip from "../../views/Slip.svelte";
   import type { PageProps } from "../page";
+  import { named } from "../start";
 
   type App = components["schemas"]["App"];
   type Task = components["schemas"]["Task"];
@@ -150,7 +151,7 @@
   const planHit = (p: Plan) => (whoView === "all" || p.agent === (whoView === "ag")) && (!area || p.areas.includes(area));
   const shownPlans = $derived(plans.filter(planHit));
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
-  const days = $derived(week(entries, hit, (c) => `${clock24(c.createdAt)} · ${isNote(c) ? c.title : headline(c, title(c.app))}`));
+  const days = $derived(week(entries, hit, (c) => `${clock24(c.createdAt)} · ${isNote(c) ? c.title : named(c, title(c.app))}`));
   const planMarks = $derived(marks(plans, planHit, (p) => `${when(p.at)} · ${p.title}`));
   const present = $derived(AREAS.filter(([k]) => !k || entries.some((c) => areasOf(c).includes(k)) || plans.some((p) => p.areas.includes(k))));
   const filtering = $derived(whoView !== "all" || !!area);
@@ -257,7 +258,7 @@
   <div class="prow" class:sorry={!!o}>
     {@render lead(c, !!o)}
     <a class="nm" href="/changes/{encodeURIComponent(c.name)}">
-      {o ? o.says : headline(c, title(c.app))}
+      {o ? o.says : named(c, title(c.app))}
       <small>{o ? o.note : [who(c), sentence(c.reason)].filter(Boolean).join(": ")}</small>
     </a>
     <span class="tr">
@@ -305,7 +306,7 @@
   {#if current}
     {@const c = current}
     {@const e = ended(c)}
-    <Head title={headline(c, title(c.app))} sub="{people(c).replace(/^./, (x) => x.toUpperCase())}, {ago(c.createdAt)}." dot={e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : ""}><a class="lk up" href="/changes"><Icon name="back" size={14} />All changes</a></Head>
+    <Head title={named(c, title(c.app))} sub="{people(c).replace(/^./, (x) => x.toUpperCase())}, {ago(c.createdAt)}." dot={e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : ""}><a class="lk up" href="/changes"><Icon name="back" size={14} />All changes</a></Head>
     {#if mistake}
       <div class="dwrap dtop">
         <div class="dsec oops">
@@ -359,13 +360,14 @@
             ...(c.restore ? [["Restore", c.restore] as [string, string]] : []),
             ...(c.action === "restore" ? [["Brings back", c.restores || "the newest backup"] as [string, string]] : []),
             ...(pinOf(c) ? [["Image", pinOf(c)] as [string, string]] : []),
+            ...(c.action === "command" || c.action === "direct" ? [["Exactly", headline(c, title(c.app))] as [string, string]] : []),
             ["Reference", c.name],
           ]}
         />
         {#if raw && Object.keys(raw).length}<details class="raw"><summary>Show the exact change</summary><pre>{JSON.stringify(raw, null, 2)}</pre></details>{/if}
         {#if c.output}<details class="raw"><summary>Show what the command printed</summary><pre>{c.output}</pre></details>{/if}
       </Section>
-      <AskBand title="Questions about this change?" sub="Ask why it ran, what it touched, or whether to take it back." placeholder="What do you want to know?" about="/changes/{c.name}: {headline(c, title(c.app))}" suggest={["Why did this change run?", "What happens if I take it back?"]} />
+      <AskBand title="Questions about this change?" sub="Ask why it ran, what it touched, or whether to take it back." placeholder="What do you want to know?" about="/changes/{c.name}: {named(c, title(c.app))}" suggest={["Why did this change run?", "What happens if I take it back?"]} />
     </div>
   {:else if failed}
     <div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>
@@ -385,7 +387,7 @@
         {@const s = said[c.name]}
         <div class="prow">
           <span class="ld">{#if byAgent(c)}<Mascot mood="ask" size={28} />{:else}<span class="fa">{initials(c.requester.name)}</span>{/if}</span>
-          <a class="nm" href="/changes/{encodeURIComponent(c.name)}">{headline(c, title(c.app))}?<small>{sentence(c.reason) || safety(c)}. {who(c)} asked {ago(c.createdAt)}.</small></a>
+          <a class="nm" href="/changes/{encodeURIComponent(c.name)}">{named(c, title(c.app))}?<small>{sentence(c.reason) || safety(c)}. {who(c)} asked {ago(c.createdAt)}.</small></a>
           <span class="tr">
             {#if s}<Ok text={s.text} />
             {:else}
