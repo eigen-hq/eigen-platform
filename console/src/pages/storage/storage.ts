@@ -28,7 +28,7 @@ export function head(f: Fill | null, apps: App[]): Head {
   const pace = Number.isFinite(f.days) ? `, full in ${lasts(f.days)} at this pace` : "";
   if (tight(f)) return { title: "Storage is running short.", sub: `${f.pct} % used${pace}. Two ways to more room are below.`, dot: "bad", acting: false };
   if (f.pct >= 65) return { title: "Storage is getting fuller.", sub: `${f.pct} % used${pace}. Nothing is urgent; the ways to more room are below.`, dot: "warn", acting: false };
-  if (Number.isFinite(f.days)) return { title: f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used, growing ${big(f.growth)} a day. If it gets tight, it shows here in time.`, dot: "", acting: false };
+  if (Number.isFinite(f.days)) return { title: f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % are used. If it gets tight, I ask you in time.`, dot: "", acting: false };
   return { title: "There is plenty of room.", sub: `${f.pct} % used, and it is not growing.`, dot: "", acting: false };
 }
 
