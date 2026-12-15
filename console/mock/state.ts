@@ -18,8 +18,10 @@ export function mockState(cookie: string | undefined): MockState | undefined {
 }
 
 const open = (phase: string) => phase === "Pending" || phase === "Running" || phase === "WaitingForInput" || phase === "WaitingForApproval";
+// Every app takes its new version by itself, so no update waits for an admin.
 const ok = (a: S["App"]): S["App"] => ({
   ...a,
+  spec: { ...a.spec, autoUpdate: true },
   cutOff: false,
   phase: a.phase === "Paused" ? "Paused" : "Ready",
   conditions: a.conditions.map((c) => ({ ...c, status: "True", reason: c.type === "Ready" ? "Healthy" : c.reason, message: "" })),
@@ -56,7 +58,8 @@ export function shaped(c: Cell, s: MockState): Cell {
     ...c,
     apps,
     tasks,
-    changes: c.changes.filter((x) => !open(x.phase) || x.name === first),
+    // calm: no update went back either.
+    changes: c.changes.filter((x) => (!open(x.phase) || x.name === first) && !(s === "calm" && (x.phase === "RolledBack" || x.phase === "Failed"))),
     requests: c.requests.filter((r) => !r.waits || r.id === asked),
     nodes: c.nodes.map((n) => ({ ...n, ready: true, planned: undefined })),
     deploys: c.deploys.filter((d) => d.stage === "Ready" || d.stage === "Cancelled"),
