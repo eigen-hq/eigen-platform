@@ -12,15 +12,15 @@ An app reaches the internet, but nothing in your company's own network until an 
 ## See what an app reaches
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
-2. Look at **Outside the cell**: "The internet" with its ports first, then one row per device it may reach, such as "Office file server, 192.168.1.20, port 445".
+2. Press **Open** next to **What it reaches outside**: "The internet" first, then one row per device it may reach, such as "Office file server" with its port. The addresses are under **Show for technicians**.
 
 ## Let it reach a device
 
 Before you start: you need the device's IPv4 address, such as 192.168.1.20, or its full name in your network, such as nas.office.lan.
 
-1. Under **Outside the cell**, press **Let it reach a device**.
+1. On the app's page press **Open** next to **What it reaches outside**, then **Let it reach a device**.
 2. Pick the kind of device: File server, Directory (LDAPS), Printer or NFS share. Or type the port and choose TCP or UDP.
-3. Say **What it is** in your words, such as "Office file server", and enter its **Address**. Press "Add to the list".
+3. Say **What it is** in your words, such as "Office file server", and enter **Its address or name**. Press "Add to the list".
 4. Press **Propose**. An admin approves it, also for a personal app.
 
 Result: the row shows "Asked for", and "Your network" once it is approved.
@@ -29,8 +29,8 @@ Tip: or ask Ops in the ask box, such as "The scanner app cannot reach our NAS". 
 
 ## Stop it
 
-1. Under **Outside the cell**, press **Let it reach a device** to open the list again.
-2. Take the device off with its cross, and press **Propose**.
+1. On the app's page press **Open** next to **What it reaches outside**, then **Let it reach a device** to open the list again.
+2. Press **Remove** on the device, and press **Propose**.
 
 ## If it does not work
 
