@@ -46,7 +46,7 @@ export type Row = { lead: Lead; name: string; note: string; trail?: string; tone
 export type Visual =
   | { kind: "apps"; apps: { title: string; mark?: Mark; state: AppState; href: string }[] }
   | { kind: "nights"; nights: { state: "ok" | "late" | "miss"; label: string }[] }
-  | { kind: "arcs"; layers: { label: string; done: boolean; note: string }[] }
+  | { kind: "arcs"; layers: Layer[] }
   | { kind: "faces"; people: { initials: string; name: string }[]; agents: string[] }
   | { kind: "bar"; pct: number; bad: boolean; label: string }
   | { kind: "spark"; sofar: number[]; days: number; budget?: number; label: string }
@@ -70,8 +70,12 @@ export type TileModel = {
   /** The page the tile's detail leads to; a door goes there directly. */
   page?: string;
   visual: Visual;
-  sheet?: { says: string; rows: Row[]; wide?: boolean };
+  /** The detail one click deeper: a wide sheet or not, and what people often ask about it. */
+  peek?: { wide?: boolean; suggest: string[] };
 };
+
+/** A layer of protection, in a word and a value. */
+export type Layer = { label: string; done: boolean; note: string; value: string; icon: IconName };
 
 const title = (d: Data) => (name: string) => d.apps.find((a) => a.name === name)?.title || name;
 const initials = (name: string) => name.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
@@ -105,18 +109,15 @@ function apps(d: Data, markOf: MarkOf): TileModel {
     caption: d.apps.length ? parts.join(", ") : "None yet: tell me what you need",
     state: n("need") ? "bad" : working ? "warn" : undefined,
     flag: n("need") ? "Needs you" : n("work") ? "Agent repairing" : n("new") ? "Agent setting up" : undefined,
-    visual: { kind: "apps", apps: d.apps.slice(0, 12).map((a, i) => ({ title: a.title || a.name, mark: markOf(a), state: st[i]!, href: `/apps/${encodeURIComponent(a.name)}` })) },
-    sheet: {
+    visual: { kind: "apps", apps: d.apps.slice(0, 12).map((a, i) => ({ title: a.usedFor || a.title || a.name, mark: markOf(a), state: st[i]!, href: `/apps/${encodeURIComponent(a.name)}` })) },
+    peek: {
       wide: true,
-      says: d.apps.length ? `${plural(d.apps.length, "app")} in the cell. ${parts.join(", ")}.` : "No apps yet.",
-      rows: d.apps.map((a, i) => ({
-        lead: { app: { title: a.title || a.name, mark: markOf(a), state: st[i]! } },
-        name: a.title || a.name,
-        note: [a.version, a.url?.replace(/^https?:\/\//, "")].filter(Boolean).join(" · "),
-        trail: st[i] === "need" ? "Needs you" : st[i] === "work" ? "Being repaired" : st[i] === "upd" ? "Updating" : st[i] === "new" ? "Being set up" : st[i] === "sleep" ? "Paused" : isUp(a) ? "Running" : "Starting",
-        tone: st[i] === "need" ? "bad" : st[i] === "sleep" ? "mute" : st[i] ? "warn" : "ok",
-        href: `/apps/${encodeURIComponent(a.name)}`,
-      })),
+      suggest: [
+        ...d.apps.filter((a, i) => st[i] === "need" || st[i] === "work").slice(0, 1).map((a) => `What is wrong with ${a.title || a.name}?`),
+        ...d.apps.filter((a, i) => st[i] === "sleep").slice(0, 1).map((a) => `Why is ${a.title || a.name} paused?`),
+        "Which apps does hardly anyone use?",
+        "We need a tool for invoices",
+      ].slice(0, 2),
     },
   };
 }
@@ -148,15 +149,7 @@ function backup(d: Data, markOf: MarkOf): TileModel | null {
     tone: last && !last.ok ? "bad" : undefined,
     state: last && !last.ok ? "bad" : undefined,
     visual: { kind: "nights", nights: nights(d.backups, now) },
-    sheet: {
-      says: last ? `The newest backup ${last.ok ? "finished" : "failed"} ${ago(last.at)}.` : "Nothing is backed up yet.",
-      rows: [...d.apps].sort((x, y) => Number(!!x.lastBackup) - Number(!!y.lastBackup)).map((a) => ({
-        lead: { app: { title: a.title || a.name, mark: markOf(a), state: "" } },
-        name: a.title || a.name,
-        note: a.lastBackup ? `backed up ${ago(a.lastBackup.at)}` : "never backed up",
-        tone: a.lastBackup ? "ok" : "warn",
-      })),
-    },
+    peek: { suggest: ["Bring back a file from yesterday", "Where are the copies kept?"] },
   };
 }
 
@@ -164,11 +157,13 @@ function security(d: Data): TileModel | null {
   if (!d.security) return null;
   const s = d.security, addressed = d.apps.filter((a) => a.url);
   const waitingUpdates = d.changes.filter((c) => c.phase === "WaitingForApproval" && c.action === "update").length;
-  const layers = [
-    { label: "Encrypted addresses", done: addressed.every((a) => a.certificate?.ready !== false), note: addressed.every((a) => a.certificate?.ready !== false) ? "every address has its certificate" : "a certificate is missing" },
-    { label: "No update waiting", done: !waitingUpdates, note: waitingUpdates ? `${plural(waitingUpdates, "update")} waiting for your OK` : "no update waits for your OK" },
-    { label: "Second factor", done: !s.noSecondFactor.length, note: s.noSecondFactor.length ? `${s.noSecondFactor.join(", ")} without one` : "everyone has one" },
-    { label: "No forgotten accounts", done: !s.dormant.length, note: s.dormant.length ? `${s.dormant.join(", ")} away for over ${s.dormantAfterDays} days` : "everyone signed in lately" },
+  const pending = addressed.filter((a) => a.certificate?.ready === false).length;
+  const people = (d.users ?? []).filter((u) => !u.machine && u.active).length;
+  const layers: Layer[] = [
+    { label: "Encryption", icon: "lock", done: !pending, value: pending ? `${pending} waiting` : "everywhere", note: pending ? "a certificate is missing" : "every address has its certificate" },
+    { label: "Updates", icon: "log", done: !waitingUpdates, value: waitingUpdates ? `${waitingUpdates} waiting` : "current", note: waitingUpdates ? `${plural(waitingUpdates, "update")} waiting for your OK` : "no update waits for your OK" },
+    { label: "Second factor", icon: "team", done: !s.noSecondFactor.length, value: s.noSecondFactor.length ? (people ? `${Math.max(0, people - s.noSecondFactor.length)} of ${people}` : `${s.noSecondFactor.length} without`) : "everyone", note: s.noSecondFactor.length ? `${s.noSecondFactor.join(", ")} without one` : "everyone has one" },
+    { label: "Old accounts", icon: "user", done: !s.dormant.length, value: s.dormant.length ? `${s.dormant.length} away` : "none", note: s.dormant.length ? `${s.dormant.join(", ")} away for over ${s.dormantAfterDays} days` : "everyone signed in lately" },
   ];
   const done = layers.filter((l) => l.done).length;
   return {
@@ -176,7 +171,7 @@ function security(d: Data): TileModel | null {
     hero: done === layers.length ? "Protected" : done >= layers.length - 1 ? "Nearly there" : "Gaps open", sentence: false,
     caption: `${done} of ${layers.length} layers complete`,
     visual: { kind: "arcs", layers },
-    sheet: { says: done === layers.length ? "Every layer of protection is complete." : "What is still open, and how to close it.", rows: layers.map((l) => ({ lead: { icon: l.done ? "check" : "warn" }, name: l.label, note: l.note, tone: l.done ? "ok" : "warn" })) },
+    peek: { suggest: [...(s.noSecondFactor.length ? [`Remind ${s.noSecondFactor.slice(0, 2).join(" and ")} about the second factor`] : []), "What was blocked today?"] },
   };
 }
 
@@ -189,19 +184,7 @@ function team(d: Data): TileModel | null {
     hero: String(people.length + agents.length), unit: "with access",
     caption: `${plural(people.length, "person", "people")}${agents.length ? `, ${plural(agents.length, "agent")}` : ""}`,
     visual: { kind: "faces", people: people.slice(0, 8).map((u) => ({ initials: initials(u.name || u.username), name: u.name || u.username })), agents: agents.map((a) => a.name) },
-    sheet: {
-      says: `${plural(people.length, "person", "people")} and ${plural(agents.length, "agent")} can sign in.`,
-      rows: [
-        ...people.map((u) => ({
-          lead: { face: initials(u.name || u.username) },
-          name: u.name || u.username,
-          note: u.groups.filter((g) => !g.startsWith("cell-")).join(", ") || "no team yet",
-          trail: !u.active ? "Locked" : no2.has(u.username) ? "No second factor" : away.has(u.username) ? "Away a while" : undefined,
-          tone: (!u.active ? "mute" : no2.has(u.username) || away.has(u.username) ? "warn" : undefined) as Row["tone"],
-        })),
-        ...agents.map((a) => ({ lead: { agent: true as const }, name: `Agent ${a.name}`, note: a.kinds.join(", ") || "works on what it is given" })),
-      ],
-    },
+    peek: { suggest: [...(no2.size ? [`Remind everyone without a second factor`] : []), ...(away.size ? ["Who has not signed in for a while?"] : []), "Someone new starts on Monday"].slice(0, 2) },
   };
 }
 
@@ -221,18 +204,7 @@ function storage(d: Data): TileModel | null {
     caption: disk ? why : c.enough ? "of the memory in use" : "too little room for what should run",
     tone: tight ? "bad" : undefined, state: tight ? "bad" : warnings.length ? "warn" : undefined, flag: tight ? "Needs you" : undefined,
     visual: { kind: "bar", pct, bad: full, label: `${pct} percent used` },
-    sheet: {
-      says: problems.length ? `The checks under the apps found ${plural(problems.length, "problem")}. ${c.summary}` : c.summary,
-      rows: [
-        ...(d.planned ?? []).map((p) => ({ lead: { icon: "wrench" as IconName }, name: `${p.machine}: planned work`, note: p.line, tone: "mute" as const, section: "Found under the apps" })),
-        ...problems.map((f) => ({ lead: { icon: "warn" as IconName }, name: what(f), note: f.detail ?? "", trail: known(f) ? `found ${ago(f.since)}` : undefined, tone: "bad" as const, section: "Found under the apps" })),
-        ...warnings.map((f) => ({ lead: { icon: "info" as IconName }, name: what(f, title(d)), note: f.detail ?? "", trail: known(f) ? `found ${ago(f.since)}` : undefined, tone: "warn" as const, section: "Found under the apps" })),
-        ...(disk ? [{ section: "Room", lead: { icon: "files" as IconName }, name: "Storage", note: `${gb(disk.used)} of ${gb(disk.size)} used${disk.growth > 0 ? `, growing ${gb(disk.growth)} a day` : ""}`, trail: lasts, tone: (days < 14 ? "bad" : "ok") as Row["tone"] }] : []),
-        { section: "Room", lead: { icon: "server" }, name: "Memory", note: `${gb(c.memory.reserved)} of ${gb(c.memory.size)} taken${c.memory.peak ? `, at most ${gb(c.memory.peak)} this week` : ""}` },
-        { lead: { icon: "server" }, name: "Processors", note: `${+c.cpu.reserved.toFixed(1)} of ${c.cpu.size} cores taken` },
-        ...c.reasons.map((r) => ({ lead: { icon: "warn" as IconName }, name: "Why it is tight", note: r, tone: "bad" as const })),
-      ],
-    },
+    peek: { suggest: [...(problems.length ? ["What did the checks find?"] : []), "What takes the most room?", "What would more storage cost?"].slice(0, 2) },
   };
 }
 
@@ -251,15 +223,7 @@ function ai(d: Data): TileModel | null {
     hero: money(sum), caption: budget ? `of ${money(budget)} in ${month}` : `in ${month}, no budget set`,
     tone: budget && sum > budget ? "bad" : undefined,
     visual: { kind: "spark", sofar, days, budget, label: `Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}` },
-    sheet: {
-      says: `${money(sum)} so far in ${month}${budget ? ` of a ${money(budget)} budget` : ""}.`,
-      rows: [
-        { lead: { agent: true }, name: "Agents", note: `${money(agents)} this month` },
-        { lead: { icon: "team" }, name: "People and apps", note: `${money(sum - agents)} this month` },
-        { lead: { icon: "log" }, name: "Last month", note: money(s.lastMonth.reduce((q, x) => q + x.all, 0)) },
-        ...(s.unpriced.length ? [{ lead: { icon: "warn" as IconName }, name: "Without a price", note: `${s.unpriced.join(", ")}: not counted`, tone: "warn" as const }] : []),
-      ],
-    },
+    peek: { wide: true, suggest: ["What does most of it go to?", "Can I change the budget?"] },
   };
 }
 
@@ -273,13 +237,7 @@ function addresses(d: Data): TileModel | null {
     hero: open.length ? `${open.length} waiting` : "Encrypted", sentence: false,
     caption: `${plural(hosts.length, "address", "addresses")}, ${mail}`,
     visual: { kind: "addr", first: hosts[0]?.host ?? "no address yet", more: Math.max(0, hosts.length - 1) },
-    sheet: {
-      says: open.length ? "Some addresses still wait for their certificate; the platform asks for it by itself." : "Every address has its certificate.",
-      rows: [
-        ...hosts.map((h) => ({ lead: { icon: "lock" as IconName }, name: h.host, note: h.a.title || h.a.name, trail: h.a.certificate && !h.a.certificate.ready ? "Certificate pending" : "Encrypted", tone: (h.a.certificate && !h.a.certificate.ready ? "warn" : "ok") as Row["tone"] })),
-        { lead: { icon: "mail" }, name: "Mail", note: d.mail.from ? `from ${d.mail.from}` : "not set up", trail: mail, tone: d.mail.configured ? "ok" : "warn" },
-      ],
-    },
+    peek: { wide: true, suggest: ["Set up a new address", ...(d.apps.some((a) => a.url && a.reach === "network") ? ["Why is one only reachable in the office?"] : ["Does our mail arrive?"])] },
   };
 }
 
@@ -293,10 +251,7 @@ function databases(d: Data): TileModel | null {
     key: "db", title: "Databases", icon: "db", page: "/databases",
     hero: big!, unit, caption: `in ${plural(d.databases.length, "database")}`,
     visual: { kind: "cyl", items: sorted.slice(0, 10).map((x) => ({ name: x.title || x.app, size: x.size ?? 0, note: x.size === null ? "size unknown" : gb(x.size) })), label: `${plural(d.databases.length, "database")} by size` },
-    sheet: {
-      says: `Every app keeps its own database, ${gb(total)} together.`,
-      rows: sorted.map((x) => ({ lead: { icon: "db" as IconName }, name: x.title || x.app, note: `${x.engine}${x.growth ? `, +${gb(Math.abs(x.growth))} since ${ago(x.growthSince)}` : ""}`, trail: x.size === null ? "size unknown" : gb(x.size) })),
-    },
+    peek: { wide: true, suggest: [`Bring ${sorted[0]?.title || sorted[0]?.app || "a database"} back to yesterday 5 pm`, "What grows fastest?"] },
   };
 }
 
@@ -313,32 +268,7 @@ function changes(d: Data, now = Date.now()): TileModel {
     key: "log", title: "Changes", icon: "log", page: "/changes",
     hero: String(week.length), unit: "this week", caption: `${week.filter(byAgent).length} of them by agents`,
     visual: { kind: "week", days, label: `${plural(week.length, "change")} this week, ${week.filter(byAgent).length} by agents` },
-    sheet: {
-      says: `${plural(week.length, "change")} in the last seven days.`,
-      rows: [
-        ...looked(d.tasks ?? [], d.changes, d.findings?.all ?? [], d.apps, t).map((l) => ({
-          section: "What agents looked into",
-          lead: { agent: true as const },
-          name: l.text,
-          note: l.why,
-          trail: l.state === "solved" ? "Solved" : l.state === "failed" ? "Did not finish" : "Still there",
-          tone: (l.state === "solved" ? "ok" : l.state === "failed" ? "bad" : "warn") as Row["tone"],
-          href: `/agents/${encodeURIComponent(l.task.name)}`,
-        })),
-        ...[...d.changes].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(0, 8).map((c) => {
-          const e = ended(c);
-          return {
-            section: "Latest changes",
-            lead: byAgent(c) ? { agent: true as const } : { face: initials(c.requester.name) },
-            name: headline(c, t(c.app)),
-            note: `${byAgent(c) ? "an agent" : c.requester.name}, ${ago(c.createdAt)}`,
-            trail: c.phase === "WaitingForApproval" ? "Waits for you" : e.label,
-            tone: (e.tone === "ok" ? "ok" : e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : "mute") as Row["tone"],
-            href: `/changes/${encodeURIComponent(c.name)}`,
-          };
-        }),
-      ],
-    },
+    peek: { suggest: ["What did you do last night?", "Take back the last change"] },
   };
 }
 

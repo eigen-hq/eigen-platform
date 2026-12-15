@@ -20,6 +20,7 @@
   import Icon from "../ds/Icon.svelte";
   import Mascot from "../ds/Mascot.svelte";
   import Sheet from "../ds/Sheet.svelte";
+  import Talk from "../ds/talk/Talk.svelte";
   import Tile from "../ds/Tile.svelte";
   import Address from "../ds/viz/Address.svelte";
   import Arcs from "../ds/viz/Arcs.svelte";
@@ -30,7 +31,18 @@
   import Nights from "../ds/viz/Nights.svelte";
   import Spark from "../ds/viz/Spark.svelte";
   import Week from "../ds/viz/Week.svelte";
-  import { since, tiles, waits, type Data, type Row, type TileModel, type Wait } from "./start";
+  import { word, Word } from "../lib/soul";
+  import { since, tiles, waits, type Data, type Layer, type Row, type TileModel, type Wait } from "./start";
+  import Peek from "./start/Peek.svelte";
+  import PeekApps from "./start/peek/Apps.svelte";
+  import PeekAddr from "./start/peek/Addr.svelte";
+  import PeekAi from "./start/peek/Ai.svelte";
+  import PeekBackup from "./start/peek/Backup.svelte";
+  import PeekDb from "./start/peek/Db.svelte";
+  import PeekLog from "./start/peek/Log.svelte";
+  import PeekSec from "./start/peek/Sec.svelte";
+  import PeekStore from "./start/peek/Store.svelte";
+  import PeekTeam from "./start/peek/Team.svelte";
 
   let { admin, role, onnavigate }: { admin: boolean; cell: string; role: Role; onnavigate: (href: string) => void } = $props();
   const oversees = $derived(admin || role === "auditor");
@@ -40,7 +52,9 @@
   let failed = $state<unknown>(null);
   // Parts that could not be read for another reason than the person's rights.
   let missed = $state<string[]>([]);
-  let open = $state<TileModel | null>(null);
+  // The tile whose detail is open, and where its top was in the window.
+  let open = $state<{ t: TileModel; at: number } | null>(null);
+  let tileTop = 200;
   let all = $state(false);
 
   // Who is here, and when they were here last (E-552, the soul): the last
@@ -132,7 +146,12 @@
   });
 
   const title = (app: string) => d?.apps.find((a) => a.name === app)?.title || app || "the cell";
-  const model = $derived(d ? tiles(d, admin, (a) => mark(logoKeys(a))) : []);
+  const markOf = (a: components["schemas"]["App"]) => mark(logoKeys(a));
+  const model = $derived(d ? tiles(d, admin, markOf) : []);
+  const peekOf = (key: string) => {
+    const t = model.find((x) => x.key === key);
+    if (t?.peek) open = { t, at: tileTop };
+  };
 
   // The one answer and what the agent does right now.
   const others = $derived(d ? waits(d, admin) : []);
@@ -168,21 +187,34 @@
   const bad = $derived(!!d && (d.apps.some(isDown) || !!d.findings?.problems.length));
 
   // What waits for you: changes and to-dos answered right here, the rest on their page.
-  type Said = { word: "yes" | "no" | "done" | "declined"; undo?: boolean; note?: string };
+  // What was answered stays in its card with the answer and a way back, until the page is left.
+  type Said = { word: "yes" | "no" | "done" | "declined" | "later"; undo?: boolean; note?: string };
   let said = $state<Record<string, Said>>({});
   let tried = $state<Record<string, { error: unknown; again: () => void }>>({});
-  let later = $state<string[]>([]);
   let busy = $state("");
+  // The card whose ask-back is open: the agent answers right in it.
+  let asking = $state("");
   type Card = { key: string; c: Change } | { key: string; t: NonNullable<Data["todos"]>[number] } | { key: string; w: Wait };
   const cards = $derived<Card[]>([
     ...(d?.changes ?? [])
-      .filter((c) => (c.phase === "WaitingForApproval" && c.mayDecide && !later.includes(c.name)) || said[c.name])
+      .filter((c) => (c.phase === "WaitingForApproval" && c.mayDecide) || said[c.name])
       .sort((x, y) => y.createdAt.localeCompare(x.createdAt))
       .map((c) => ({ key: c.name, c })),
-    ...(d?.todos ?? []).filter((t) => (t.state === "open" && !later.includes(`${t.task}/${t.id}`)) || said[`${t.task}/${t.id}`]).map((t) => ({ key: `${t.task}/${t.id}`, t })),
-    ...others.filter((w) => !later.includes(w.key)).map((w) => ({ key: w.key, w })),
+    ...(d?.todos ?? []).filter((t) => t.state === "open" || said[`${t.task}/${t.id}`]).map((t) => ({ key: `${t.task}/${t.id}`, t })),
+    ...others.map((w) => ({ key: w.key, w })),
   ]);
   const SHOWN = 2;
+  const waiting = $derived(cards.filter((k) => !said[k.key]).length);
+  const putOff = $derived(cards.filter((k) => said[k.key]?.word === "later").length);
+  // An agent repairs an app that is down: it says so, and the person need not do anything.
+  const fixing = $derived(d ? working.find((t) => d!.apps.some((a) => a.name === t.app && isDown(a))) : undefined);
+  // The answer: what needs the person, in their words, when nothing is broken.
+  const lines = $derived.by((): [string, string] | null => {
+    if (!answer) return null;
+    if (answer[0] !== "Everything is running." || !cards.length) return answer;
+    if (!waiting) return ["All done.", `Thanks.${putOff ? ` ${Word(putOff)} ${putOff === 1 ? "thing waits" : "things wait"} for later.` : ""}`];
+    return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, "Everything else runs."];
+  });
   // Every card as a row, for the sheet that lists all that waits.
   const rows = $derived<Row[]>(
     cards.map((k) =>
@@ -210,8 +242,8 @@
     act(c.name, async () => {
       if (yes) must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
       else must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: c.name } } }));
-      // Updates and restores keep a backup from before, so they go back.
-      return { word: yes ? "yes" : "no", undo: yes && (c.action === "update" || c.action === "restore") };
+      // Updates and restores keep a backup from before, so they go back; one file brought back does not (E-221).
+      return { word: yes ? "yes" : "no", undo: yes && (c.action === "update" || (c.action === "restore" && !c.path)) };
     });
   const undo = (c: Change) =>
     act(c.name, async () => {
@@ -225,6 +257,8 @@
     });
   const forget = (key: string) => (delete said[key], delete tried[key]);
   const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
+
+  const later = (key: string) => ((said[key] = { word: "later" }), asking === key && (asking = ""));
 
   function go(href: string) {
     open = null;
@@ -263,24 +297,32 @@
 <div class="head">
   {#if failed}
     <Failure error={failed} onretry={load} />
-  {:else if !answer}
+  {:else if !lines}
     <h1 class="h1 wait" aria-busy="true">Looking at your cell …</h1>
   {:else}
     <p class="hey">{hey}</p>
-    <h1 class="h1">{answer[0]}</h1>
-    <div class="sub">
-      <span class="sdot" class:bad></span>
-      <span class="hst">{seen ? seen.line : answer[1]}
-        {#if seen}<button class="lk" onclick={tell}>What happened? ›</button>
-        {:else if forward?.href}<a class="lk" href={forward.href}>{forward.label} ›</a>
-        {:else if forward?.tile}<button class="lk" onclick={() => (open = model.find((t) => t.key === forward.tile) ?? null)}>{forward.label} ›</button>{/if}
-      </span>
-    </div>
-    {#if working.length}
+    <h1 class="h1">{fixing && answer ? answer[0] : lines[0]}</h1>
+    {#if fixing}
       <div class="sub">
         <Mascot mood="think" size={28} ring />
-        <span class="hst"><span class="agentv">{task(working[0]!, title(working[0]!.app))}</span>{#if working.length > 1}<span class="more">{`, and ${plural(working.length - 1, "more thing", "more things")}`}</span>{/if}</span>
+        <span class="hst"><span class="agentv">I am repairing it right now. You need not do anything.</span> <a class="lk" href="/agents/{encodeURIComponent(fixing.name)}">What are you doing? ›</a></span>
       </div>
+    {:else}
+      <div class="sub">
+        {#if cards.length && !waiting}<Mascot mood="wink" size={28} />{:else}<span class="sdot" class:bad={bad || waiting > 0}></span>{/if}
+        <span class="hst">{seen ? seen.line : lines[1]}
+          {#if seen}<button class="lk" onclick={tell}>What happened? ›</button>
+          {:else if cards.length > SHOWN && waiting}<button class="lk" onclick={() => (all = true)}>{plural(cards.length - SHOWN, "more waits", "more wait")} in the list ›</button>
+          {:else if forward?.href}<a class="lk" href={forward.href}>{forward.label} ›</a>
+          {:else if forward?.tile}<button class="lk" onclick={() => peekOf(forward.tile!)}>{forward.label} ›</button>{/if}
+        </span>
+      </div>
+      {#if working.length}
+        <div class="sub">
+          <Mascot mood="think" size={28} ring />
+          <span class="hst"><span class="agentv">{task(working[0]!, title(working[0]!.app))}</span>{#if working.length > 1}<span class="more">{`, and ${plural(working.length - 1, "more thing", "more things")}`}</span>{/if}</span>
+        </div>
+      {/if}
     {/if}
     {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}); the tiles for it come back on their own. <button class="lk" onclick={load}>Try again</button></p>{/if}
   {/if}
@@ -290,83 +332,111 @@
   {#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}
 {/snippet}
 
+{#snippet back(key: string, about: string)}
+  {#if asking === key}
+    <div class="tka"><Talk at="band" admin face placeholder="Ask back …" about={`the to-do "${about}" on Start`} /></div>
+  {/if}
+{/snippet}
+
+{#snippet askBtn(key: string)}
+  {#if ask.can}<button class="b ab" aria-expanded={asking === key} onclick={() => (asking = asking === key ? "" : key)}><Icon name={asking === key ? "x" : "chat"} size={14} />{asking === key ? "Close" : "Ask back"}</button>{/if}
+{/snippet}
+
+{#snippet put(key: string, text: string, mood: "happy" | "neutral")}
+  <div class="todo done">
+    <div class="th"><span class="ct"><Icon name={said[key]?.word === "later" ? "log" : "check"} /><span>{said[key]?.word === "later" ? "Put off" : said[key]?.word === "no" || said[key]?.word === "declined" ? "Declined" : "Done"}</span></span><span class="tm">just now</span></div>
+    <div class="tq"><Mascot {mood} size={28} /><div><b>{text}</b></div></div>
+    {@render failure(key)}
+  </div>
+{/snippet}
+
 {#if cards.length}
-  <div class="ctodos">
+  <div class="ctodos" class:one={!!asking}>
     {#each cards.slice(0, SHOWN) as card (card.key)}
       {@const s = said[card.key]}
-      {#if "c" in card}
+      {#if s?.word === "later"}
+        <div class="todo done">
+          <div class="th"><span class="ct"><Icon name="log" /><span>Put off</span></span><span class="tm">just now</span></div>
+          <div class="tq"><Mascot mood="neutral" size={28} /><div><b>All right, it waits. I will bring it up again later.</b></div></div>
+          <div class="btns"><button class="b q" onclick={() => forget(card.key)}><Icon name="undo" size={14} />Undo</button></div>
+        </div>
+      {:else if "c" in card}
         {@const c = card.c}
         {@const q = headline(c, title(c.app))}
-        <div class="todo" class:done={!!s}>
-          <div class="th"><span class="ct"><Icon name={s ? "check" : "todo"} /><span>{s ? (s.word === "yes" ? "Done" : "Declined") : "Waits for your OK"}</span></span><span class="tm">{s ? "just now" : ago(c.createdAt)}</span></div>
-          <div class="tq">
-            {#if s}<Mascot mood={s.word === "yes" ? "happy" : "neutral"} size={28} />
-            {:else if c.requester.kind === "Human"}<span class="fa">{initials(c.requester.name)}</span>
-            {:else}<Mascot mood="ask" size={28} ring />{/if}
-            <div>
-              <b>{s ? (s.note ?? (s.word === "no" ? "Declined. Nothing changes." : c.phase === "Succeeded" ? `${q}: done.` : c.phase === "Failed" || c.phase === "RolledBack" ? `${q} did not work, so it stays as it was.` : `${q}: on its way.`)) : `${q}?`}</b>
-              {#if !s && c.reason}<small>{c.reason}</small>{/if}
-              {#if !s}<small>{safety(c)}. Asked by {c.requester.kind === "Human" ? c.requester.name : "an agent"}. <a class="lk" href="/changes/{encodeURIComponent(c.name)}">Details</a></small>{/if}
+        {#if s}
+          <div class="todo done">
+            <div class="th"><span class="ct"><Icon name="check" /><span>{s.word === "yes" ? "Done" : "Declined"}</span></span><span class="tm">just now</span></div>
+            <div class="tq">
+              <Mascot mood={s.word === "yes" ? "happy" : "neutral"} size={28} />
+              <div><b>{s.note ?? (s.word === "no" ? "Declined. Nothing changes." : c.phase === "Succeeded" ? `${q}: done.` : c.phase === "Failed" || c.phase === "RolledBack" ? `${q} did not work, so it stays as it was.` : `${q}: on its way.`)}</b></div>
             </div>
-          </div>
-          {@render failure(card.key)}
-          <div class="btns">
-            {#if s}
+            {@render failure(card.key)}
+            <div class="btns">
               {#if s.undo && !s.note && admin && c.phase === "Succeeded"}<button class="b q" disabled={busy === c.name} onclick={() => undo(c)}><Icon name="undo" size={14} />Undo</button>{/if}
               <button class="b q" onclick={() => forget(c.name)}>Close</button>
-            {:else}
-              <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>
-              <button class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>
-              <button class="b" onclick={() => (later = [...later, c.name])}>Later</button>
-              {#if ask.can}<button class="b q" onclick={() => ask.open(`About "${q}": `, "Changes")}><Icon name="chat" size={14} />Ask first</button>{/if}
-            {/if}
-          </div>
-        </div>
-      {:else if "t" in card}
-        {@const t = card.t}
-        <div class="todo" class:done={!!s}>
-          <div class="th"><span class="ct"><Icon name="todo" /><span>{s ? "Thanks" : "To-do for you"}</span></span><span class="tm">{s ? "just now" : ago(t.createdAt)}</span></div>
-          <div class="tq">
-            <Mascot mood={s ? "happy" : "ask"} size={28} ring={!s} />
-            <div>
-              <b>{s ? (s.word === "done" ? "Thanks. I will check that it took and tell you." : "All right. I will look for another way.") : t.title}</b>
-              {#if !s}<small>{t.why}{t.who ? ` For ${t.who}.` : ""}</small>{/if}
             </div>
           </div>
-          {@render failure(card.key)}
-          <div class="btns">
-            {#if s}
-              <button class="b q" onclick={() => forget(card.key)}>Close</button>
-            {:else}
+        {:else}
+          <div class="todo" class:open={asking === card.key}>
+            <div class="th"><span class="ct"><Icon name="todo" /><span>To-Do</span></span><span class="tm">{ago(c.createdAt)}</span></div>
+            <div class="tq">
+              {#if c.requester.kind === "Human"}<span class="fa" title={c.requester.name}>{initials(c.requester.name)}</span>{:else}<Mascot mood="ask" size={28} ring />{/if}
+              <div><a class="qa" href="/changes/{encodeURIComponent(c.name)}"><b>{q}?</b></a><small>{c.reason || safety(c)}</small></div>
+            </div>
+            {@render back(card.key, q)}
+            {@render failure(card.key)}
+            <div class="btns">
+              <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>
+              <button class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>
+              <button class="b" onclick={() => later(card.key)}>Later</button>
+              {@render askBtn(card.key)}
+            </div>
+          </div>
+        {/if}
+      {:else if "t" in card}
+        {@const t = card.t}
+        {#if s}
+          {@render put(card.key, s.word === "done" ? "Thanks. I will check that it took and tell you." : "All right. I will look for another way.", s.word === "done" ? "happy" : "neutral")}
+        {:else}
+          <div class="todo" class:open={asking === card.key}>
+            <div class="th"><span class="ct"><Icon name="todo" /><span>To-Do</span></span><span class="tm">{ago(t.createdAt)}</span></div>
+            <div class="tq">
+              <Mascot mood="ask" size={28} ring />
+              <div><b>{t.title}</b><small>{t.why}{t.who ? ` For ${t.who}.` : ""}</small></div>
+            </div>
+            {@render back(card.key, t.title)}
+            {@render failure(card.key)}
+            <div class="btns">
               <button class="b p" disabled={busy === card.key} onclick={() => answerTodo(t, true)}>It's done</button>
               {#if t.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}
-              <button class="b" onclick={() => (later = [...later, card.key])}>Later</button>
-              {#if ask.can}<button class="b q" onclick={() => ask.open(`About "${t.title}": `, title(t.app))}><Icon name="chat" size={14} />Ask</button>{/if}
-            {/if}
+              <button class="b" onclick={() => later(card.key)}>Later</button>
+              {@render askBtn(card.key)}
+            </div>
           </div>
-        </div>
+        {/if}
       {:else}
         {@const w = card.w}
-        <div class="todo">
+        <div class="todo" class:open={asking === card.key}>
           <div class="th"><span class="ct"><Icon name="todo" /><span>{w.head}</span></span>{#if w.at}<span class="tm">{ago(w.at)}</span>{/if}</div>
           <div class="tq">
             {#if "face" in w.lead}<span class="fa">{w.lead.face}</span>{:else if "icon" in w.lead}<span class="mt sm"><Icon name={w.lead.icon} size={15} /></span>{:else}<Mascot mood="ask" size={28} ring />{/if}
             <div><b>{w.question}</b>{#if w.sub}<small>{w.sub}</small>{/if}</div>
           </div>
+          {@render back(card.key, w.question)}
           <div class="btns">
             <button class="b p" onclick={() => go(w.href)}>{w.go}</button>
-            <button class="b" onclick={() => (later = [...later, w.key])}>Later</button>
-            {#if ask.can}<button class="b q" onclick={() => ask.open(`About "${w.question}": `, w.head)}><Icon name="chat" size={14} />Ask</button>{/if}
+            <button class="b" onclick={() => later(card.key)}>Later</button>
+            {@render askBtn(card.key)}
           </div>
         </div>
       {/if}
     {/each}
   </div>
-  {#if cards.length > SHOWN}<p class="morewait"><button class="lk" onclick={() => (all = true)}>{plural(cards.length - SHOWN, "more thing waits", "more things wait")} for you</button></p>{/if}
 {/if}
 
 {#if d}
-  <div class="cgrid">
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="cgrid" onclickcapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)} onkeydowncapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)}>
     {#each model as t, i (t.key)}
       <Tile
         title={t.title}
@@ -380,7 +450,7 @@
         flag={t.flag}
         kind={t.kind}
         index={i}
-        onopen={() => (t.sheet ? (open = t) : t.page && go(t.page))}
+        onopen={() => (t.peek ? (open = { t, at: tileTop }) : t.page && go(t.page))}
       >
         {#snippet visual()}{@render picture(t)}{/snippet}
         {#snippet corner()}{#if t.key === "apps" && admin}<a class="cadd" href="/catalog" aria-label="Add an app" title="Add an app" onclick={(e) => e.stopPropagation()}><Icon name="plus" size={14} /></a>{/if}{/snippet}
@@ -391,7 +461,7 @@
 
 {#snippet prow(r: Row, close: () => void)}
   {#if r.href}
-    <a class="prow go" href={r.href} onclick={close}>
+    <a class="prow lnk" href={r.href} onclick={close}>
       {@render lead(r)}<span class="nm">{r.name}<small>{r.note}</small></span>{#if r.trail}<span class="tr {r.tone ?? ''}">{r.trail}</span>{/if}
     </a>
   {:else}
@@ -401,16 +471,22 @@
   {/if}
 {/snippet}
 
-{#if open?.sheet}
-  {@const t = open}
-  {@const sheet = open.sheet}
-  <Sheet title={t.title} icon={t.icon} page={t.page} wide={sheet.wide} onclose={() => (open = null)}>
-    <p class="says">{sheet.says}</p>
-    {#each sheet.rows as r, i (i)}
-      {#if r.section && r.section !== sheet.rows[i - 1]?.section}<h3 class="sec">{r.section}</h3>{/if}
-      {@render prow(r, () => (open = null))}
-    {/each}
-  </Sheet>
+{#if open && d}
+  {@const t = open.t}
+  {@const data = d}
+  <Peek title={t.title} icon={t.icon} page={t.page} wide={t.peek?.wide} at={open.at} suggest={t.peek?.suggest} onclose={() => (open = null)}>
+    {#snippet children(say)}
+      {#if t.key === "apps"}<PeekApps d={data} {admin} {markOf} />
+      {:else if t.key === "backup"}<PeekBackup d={data} {t} />
+      {:else if t.key === "sec" && t.visual.kind === "arcs"}<PeekSec {t} layers={t.visual.layers as Layer[]} />
+      {:else if t.key === "team"}<PeekTeam d={data} {say} />
+      {:else if t.key === "store"}<PeekStore d={data} {title} />
+      {:else if t.key === "ai"}<PeekAi d={data} {title} />
+      {:else if t.key === "addr"}<PeekAddr d={data} {markOf} />
+      {:else if t.key === "db"}<PeekDb d={data} {markOf} />
+      {:else if t.key === "log"}<PeekLog d={data} {title} />{/if}
+    {/snippet}
+  </Peek>
 {/if}
 
 {#if happened}
@@ -418,7 +494,7 @@
   <Sheet title="Since you were last here" icon="log" page="/changes" onclose={() => (happened = null)}>
     <p class="says">{h.says}</p>
     {#each h.rows as r, i (i)}
-      {#if r.section && r.section !== h.rows[i - 1]?.section}<h3 class="sec">{r.section}</h3>{/if}
+      {#if r.section && r.section !== h.rows[i - 1]?.section}<h3 class="shd">{r.section}</h3>{/if}
       {@render prow(r, () => (happened = null))}
     {/each}
   </Sheet>
@@ -512,8 +588,7 @@
     margin-top: var(--s8);
     padding-bottom: calc(var(--s8) + 72px);
   }
-  .ctodos + .cgrid,
-  .morewait + .cgrid {
+  .ctodos + .cgrid {
     margin-top: var(--s3);
   }
   .missed {
@@ -535,23 +610,16 @@
   .tfail {
     padding-left: calc(28px + var(--s3));
   }
-  .tq small .lk {
-    font-size: inherit;
-  }
   .mt.sm {
     width: 28px;
     height: 28px;
   }
-  .sec {
+  .shd {
     margin: var(--s4) 0 var(--s1);
     font-size: var(--t-cap);
     font-weight: 600;
     color: var(--mute);
     text-transform: none;
-  }
-  .morewait {
-    margin: var(--s3) var(--pad) 0;
-    font-size: var(--t-sm);
   }
 
   /* A to-do: the question, then the answers right in the card. */
@@ -608,8 +676,8 @@
   .tq small {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
     color: var(--mute);
     font-size: var(--t-sm);
@@ -632,9 +700,36 @@
   }
   .btns .b.q {
     background: transparent;
+    box-shadow: none;
     color: var(--link);
-    margin-left: auto;
     padding: 0 4px;
+  }
+  /* Ask back: the same pill, at the card's end; the agent answers in the card. */
+  .btns .b.ab {
+    margin-left: auto;
+    background: var(--surface);
+  }
+  .ctodos.one {
+    align-items: start;
+  }
+  .tka {
+    padding-left: calc(28px + var(--s3));
+  }
+  .tka :global(.tk-sug) {
+    order: 2;
+  }
+  .tka :global(.tk-in),
+  .tka :global(.tk-opt) {
+    order: 3;
+  }
+  .qa {
+    color: inherit;
+    text-decoration: none;
+  }
+  .qa:hover b {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
   .done .btns .b.q {
     margin-left: -4px;
@@ -730,7 +825,7 @@
   .prow + .prow {
     border-top: 1px solid var(--hl);
   }
-  .prow.go:hover .nm {
+  .prow.lnk:hover .nm {
     color: var(--link);
   }
   .nm {
