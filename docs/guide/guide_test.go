@@ -136,10 +136,10 @@ func TestReferences(t *testing.T) {
 			}
 		}
 	}
-	// Every help button of the console opens a page the guide has.
-	for _, m := range regexp.MustCompile(`<GuideHelp slug="([a-z-]+)"`).FindAllStringSubmatch(console.String(), -1) {
+	// Every link of the console into the guide opens a page the guide has.
+	for _, m := range regexp.MustCompile(`href="/guide/([a-z-]+)"`).FindAllStringSubmatch(console.String(), -1) {
 		if !slugs[m[1]] {
-			t.Errorf("the console's help button names the page %s, which the guide does not have", m[1])
+			t.Errorf("the console links to the guide's page %s, which the guide does not have", m[1])
 		}
 	}
 	if nOps == 0 || nPages == 0 || nLabels == 0 {

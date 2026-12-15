@@ -14,19 +14,19 @@ Before you start: you need an admin role.
 ## Find apps you do not need twice
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press **What they do** above your apps.
-2. Look at **More than one app for the same job** first. The app to keep stands on the left, the others on the right, with the reason. Each dot is a person who may open the app; a full dot used it in the last 30 days.
-3. Press **Ask Ops how to move it**. The agent looks at what is in the app and who uses it, and tells you the steps. It changes nothing yet.
+2. Look at **More than one app for the same job** first. Each card names the app to keep and why. The bars show how many people signed in to each app in the last 30 days.
+3. Under each other app, press **Ask Ops how to move it**. The agent looks at what is in the app and who uses it, and tells you the steps. It changes nothing yet.
 4. Once its data is moved and its people know, remove the app (Guide: Remove an app).
 
-Result: one app per job. The picture updates by itself.
+Result: one app per job. The page updates by itself.
 
 ## See what does a job, or what could
 
-Under **Every job**, press a job. You see each app that does it, how many people use it and what it takes. A job without an app shows what the catalog has for it, and the box below finds you another one.
+Under **Every job**, press a job. You see each app that does it, how many people use it and who said so. A job without an app is under **No app yet**: press it to see what the catalog has for it, or press **Find us a good app**.
 
 ## Correct what an app is for
 
-1. Open the app's page. **What it is for** names its jobs and where that comes from.
+1. On the app's page, **What it is for** names its jobs and where that comes from. On What they do, press **Not right?** under the app instead.
 2. Press **Change**, pick what people open the app for, and press **Save**.
 
 Result: your word counts from now on, also after the app is updated. **Back to what was read** takes it back.
