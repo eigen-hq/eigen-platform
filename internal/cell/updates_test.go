@@ -101,4 +101,12 @@ func TestSkipWindows(t *testing.T) {
 	if got := (UpdateWindow{Start: 0, Hours: 24}).SkipWindows(at(7, 1, 0), 2); !got.Equal(at(9, 1, 0)) {
 		t.Errorf("a window that never closes counts days: %v", got)
 	}
+	// In the cell's zone the times still come back in UTC (E-426).
+	berlin := UpdateWindow{Start: 1, Hours: 4, TimeZone: "Europe/Berlin"}
+	if got := berlin.NextOpen(at(6, 15, 20)); got.Location() != time.UTC || !got.Equal(at(7, 0, 0)) {
+		t.Errorf("Berlin: next opening %v", got)
+	}
+	if got := berlin.SkipWindows(at(6, 15, 20), 1); got.Location() != time.UTC || !got.Equal(at(7, 4, 0)) {
+		t.Errorf("Berlin: one window ends %v", got)
+	}
 }
