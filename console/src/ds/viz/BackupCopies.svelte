@@ -1,13 +1,13 @@
 <script lang="ts">
-  // Where the copies are (E-552, E-565): the cell on the left, where the
-  // apps and their data live, and on the right every place outside it that
-  // holds the backups, each joined by the line the copy takes. A place
-  // with onpick opens on a click.
+  // Where the copies are (E-552, E-565): on the left what stands with the
+  // company (the cell, where the apps and their data live, and places on its
+  // own network), on the right every place outside, each joined by the line
+  // the copy takes. A place with onpick opens on a click.
   import Icon from "../Icon.svelte";
   import type { IconName } from "../icons";
 
   type Place = { icon: IconName; title: string; note: string; tag: string; bad?: boolean; warn?: boolean; onpick?: () => void };
-  let { here, away }: { here: Place; away: Place[] } = $props();
+  let { here, away }: { here: Place[]; away: Place[] } = $props();
 
   // One curve per place, from the cell's middle to the place's.
   const curves = $derived(away.map((_, i) => ((i + 0.5) / away.length) * 100).map((y) => `M0 50C55 50 45 ${y} 100 ${y}`));
@@ -25,7 +25,7 @@
 
 <div class="cmap">
   <span class="cap2 c1">With you</span>
-  <div class="cm-l">{@render node(here)}</div>
+  <div class="cm-l">{#each here as p, i (i)}{@render node(p)}{/each}</div>
   <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     {#each curves as d, i (i)}<path {d} vector-effect="non-scaling-stroke" />{:else}<path d="M0 50 100 50" vector-effect="non-scaling-stroke" class="none" />{/each}
   </svg>
@@ -59,6 +59,8 @@
     padding: 8px;
     border-radius: var(--r-lg);
     border: 1.5px solid var(--ink);
+    display: grid;
+    gap: 8px;
   }
   svg {
     grid-column: 2;

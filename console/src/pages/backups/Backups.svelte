@@ -500,19 +500,15 @@
       {#snippet link()}<button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button>{/snippet}
       {@const second = d.apps.filter((a) => a.data?.secondCopy === "On").length}
       {@const last = lastBackup(d.backups)}
+      {@const places = (target?.places ?? []).map((p) => {
+        const t = placeTag(p);
+        const c = p.copy;
+        const tag = t.bad ? "copy failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : stamp(c?.copied ?? c?.ended ?? p.added);
+        return { local: !!p.local, icon: p.local ? ("lan" as const) : ("cloud" as const), title: placeTitle(p), note: p.local ? "a copy on your network" : "another place", tag, bad: t.bad, warn: !t.bad && !!c && t.behind && c.state !== "copying", onpick: () => openPlace(p.name) };
+      })}
       <BackupCopies
-        here={{ icon: "server", title: "Your cell", note: second ? `original, ${plural(second, "app")} twice` : "the original", tag: last?.ok ? stamp(last.at) : "" }}
-        away={target?.configured
-          ? [
-              { icon: "cloud", title: kindTitle(target), note: "first copy", tag: failing ? "no answer" : last?.ok ? stamp(last.at) : "set", bad: failing, onpick: () => (sheet = "target") },
-              ...(target.places ?? []).map((p) => {
-                const t = placeTag(p);
-                const c = p.copy;
-                const tag = t.bad ? "copy failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : stamp(c?.copied ?? c?.ended ?? p.added);
-                return { icon: p.local ? ("lan" as const) : ("cloud" as const), title: placeTitle(p), note: p.local ? "on your network" : "another place", tag, bad: t.bad, warn: !t.bad && !!c && t.behind && c.state !== "copying", onpick: () => openPlace(p.name) };
-              }),
-            ]
-          : []}
+        here={[{ icon: "server", title: "Your cell", note: second ? `original, ${plural(second, "app")} twice` : "the original", tag: last?.ok ? stamp(last.at) : "" }, ...places.filter((p) => p.local)]}
+        away={target?.configured ? [{ icon: "cloud", title: kindTitle(target), note: "first copy", tag: failing ? "no answer" : last?.ok ? stamp(last.at) : "set", bad: failing, onpick: () => (sheet = "target") }, ...places.filter((p) => !p.local)] : []}
       />
       {#if placeCheck}
         <p class="pchk" class:bad={placeCheck.state === "failed"} role="status">
