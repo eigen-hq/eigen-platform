@@ -19,7 +19,7 @@
       style:top="{((b.y / H) * 100).toFixed(2)}%"
       style:width="{((b.w / W) * 100).toFixed(2)}%"
       style:height="{((b.h / H) * 100).toFixed(2)}%"
-      style:--c={b.item.color ?? "var(--viz)"}
+      style:--c={b.item.color ?? "var(--accent)"}
       style:--j={i}
       title="{b.item.title}: {b.item.text}"
       aria-label="Database of {b.item.title}, {b.item.text}: open"
@@ -62,6 +62,9 @@
     overflow: hidden;
     background: color-mix(in oklch, var(--c) 15%, var(--bg-page));
     transition: box-shadow var(--d1) var(--ease);
+  }
+  :global(:root[data-tone="night"]) .tm-b > span {
+    background: color-mix(in oklch, var(--c) 30%, color-mix(in oklch, var(--ink) 10%, var(--bg-page)));
   }
   .tm-b:hover > span,
   .tm-b:focus-visible > span {
