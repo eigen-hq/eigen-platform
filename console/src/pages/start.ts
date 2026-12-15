@@ -124,6 +124,11 @@ function apps(d: Data, markOf: MarkOf): TileModel {
 
 /** The last nights, oldest first, from the first night anything was backed up. */
 export function nights(backups: S["Backup"][], now = Date.now(), n = 14): { state: "ok" | "late" | "miss"; label: string }[] {
+  // Tonight's backup has not run yet while the last one is under a day old:
+  // the strip ends with last night instead of a night that is not over.
+  const end = (b: S["Backup"]) => b.completedAt ?? b.createdAt;
+  const early = backups.some((b) => b.phase === "Completed" && now - Date.parse(end(b)) < DAY) && !backups.some((b) => localDay(Date.parse(end(b))) === localDay(now));
+  if (early) now -= DAY;
   const first = Math.min(...backups.map((b) => Date.parse(b.createdAt)));
   const out: { state: "ok" | "late" | "miss"; label: string }[] = [];
   for (let i = n - 1; i >= 0; i--) {
@@ -131,7 +136,8 @@ export function nights(backups: S["Backup"][], now = Date.now(), n = 14): { stat
     if (!Number.isFinite(first) || (day < first && localDay(day) !== localDay(first))) continue;
     const that = backups.filter((b) => localDay(Date.parse(b.completedAt ?? b.createdAt)) === localDay(day));
     const ok = that.some((b) => b.phase === "Completed"), failed = that.some((b) => b.phase === "Failed");
-    const when = i === 0 ? "Today" : i === 1 ? "Yesterday" : `${i} days ago`;
+    const k = early ? i + 1 : i;
+    const when = k === 0 ? "Today" : k === 1 ? "Yesterday" : `${k} days ago`;
     out.push({ state: ok ? (failed ? "late" : "ok") : "miss", label: `${when}: ${ok ? (failed ? "failed first, then backed up" : "backed up") : "no backup"}` });
   }
   return out;
