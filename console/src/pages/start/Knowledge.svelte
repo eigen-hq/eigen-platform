@@ -21,10 +21,10 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import KnowledgeSpace from "../../ds/viz/KnowledgeSpace.svelte";
-  import KnowledgeEntry from "../../views/KnowledgeEntry.svelte";
   import KnowledgeForm from "../../views/KnowledgeForm.svelte";
   import KnowledgeSearch from "../../views/KnowledgeSearch.svelte";
   import type { PageProps } from "../page";
+  import EntryView from "./Entry.svelte";
 
   type Entry = components["schemas"]["ContextEntry"];
   type Graph = components["schemas"]["ContextGraph"];
@@ -281,7 +281,7 @@
             </div>
           {:else}
             {#key open}
-              <KnowledgeEntry
+              <EntryView
                 id={open}
                 {version}
                 {admin}
