@@ -14,7 +14,7 @@ Before you start: you need an admin role.
 ## Bring an app's data back
 
 1. Open Backups, `https://console.{{domain}}/backups`, and tap the last good night in the strip of the last 14 nights.
-2. Under **Bring something back**, keep **An app**, and press **Bring back** on the app's row.
+2. Under **Bring something back**, choose **An app**, pick the app and press **Bring back**.
 3. Read what it means and press **Bring it back**. That is your approval, so the restore starts at once. If it still needs someone else's approval, **Open the change** leads to it.
 4. Wait, or press **Follow it**. The cell takes a safety backup of the app as it is now, stops the app, puts the backup's data back and starts it again. Meanwhile the app's page says "<App> is restoring."
 
@@ -26,7 +26,7 @@ Tip: or ask the agents, for example "restore the wiki to yesterday". The agent t
 
 When a mistake hit an app's PostgreSQL database at a known time, such as orders deleted at 14:05, bring only its database back to the minute before. The app's files stay as they are.
 
-1. Open Databases, `https://console.{{domain}}/databases`, and press **Pick a minute** on the app's row under **Back to a minute**, or tap its database in the picture.
+1. Open Databases, `https://console.{{domain}}/databases`, and tap the app's database in the picture.
 2. Under **Back to**, pick the minute before the mistake. A minute the database does not reach is refused, and the page says what it reaches.
 3. Press **Bring it back**, read what it means, and press **Bring it back** again. That is your approval, so it starts at once.
 4. Wait. The cell takes a safety backup, stops the app, rebuilds its database from the base backup, replays every change up to that minute and starts the app.
@@ -42,7 +42,7 @@ Note: a database reaches back to the oldest base backup in its archive, which th
 When someone deleted or overwrote a file, bring back how it was on a night. It comes back next to the original; nothing is overwritten and the app keeps running.
 
 1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **A file**.
-2. Under **As it was**, step to the night before the mistake, and pick the app.
+2. Under **As of**, step to the night before the mistake, and pick the app.
 3. The cell compares that night's backup with the app's newest one, which takes from seconds to a few minutes. Then the files deleted or changed since show as a tree: open the folders to find the file.
 4. Press **Bring back** on the file, read what it means and press **Bring it back**. That is your approval, so it starts at once.
 

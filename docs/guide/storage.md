@@ -15,8 +15,7 @@ Everyone who can read the cell sees Storage; removing a copy or deleting what a 
 
 1. Open Storage, `https://console.{{domain}}/storage`. The headline says how long the room lasts at the current growth, or that it runs short.
 2. **Where the room goes** shows how full the disks are and how they filled over the last days. One bar splits what is used into the apps' files, their databases, data removed apps left, and the system and programs; backups lie outside the cell and take no room here. **What takes the most room** lists the apps that take the most, a second copy counted. Each opens its app.
-3. **On each machine** shows each machine's disk and how fast it fills. **Machines** leads to their health.
-4. Admins also see **Databases**, the biggest ones first.
+3. **Show for technicians** lists each machine's disk and how fast it fills; the **Machines** tab shows their health, and the **Databases** tab the databases.
 
 ## Clean up
 

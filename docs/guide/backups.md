@@ -19,17 +19,17 @@ Before you start: you need an admin role and a place for the copies with its own
 
 ## Set the target
 
-1. Open Backups, `https://console.{{domain}}/backups`, and press **Set a target** at the top. It opens **Every backup and setting**; press **Set a target** there.
+1. Open Backups, `https://console.{{domain}}/backups`, and press **Set a target** at the top. It opens **Where the backups go**; press **Set a target** there.
 2. Choose the **Kind** and fill in what the form asks for: for S3 the **Provider**, **Bucket**, **Access key** and **Secret key**; for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
 3. Press **Check and use**. The cell writes a small test file to the target, reads it back and deletes it. This takes a few seconds, at most two minutes.
 
-Result: **Where the copies go** shows the target as **in use**. From now on each app with data is backed up on its schedule, daily unless its maker set another. To have copies right away, see Guide: Back up now, or keep a backup.
+Result: the target shows **in use**, and the picture under **Copies** shows it as the first copy. From now on each app with data is backed up on its schedule, daily unless its maker set another. To have copies right away, see Guide: Back up now, or keep a backup.
 
 Tip: you can also ask the agents in the ask box, for example "back up to my Hetzner bucket". The agent proposes the target, and you approve it and type the keys yourself: agents never see a key.
 
 ## Move the backups somewhere else
 
-Under **Copies**, press **Every backup and setting**, then **Move the backups**, and fill in the new target the same way. The cell waits until running backups and restores are done, then switches. Copies made before stay where they were, and the cell restores only from the new target. To get an old copy back, move the target back.
+Under **Copies**, press the target in the picture, then **Move the backups**, and fill in the new target the same way. The cell waits until running backups and restores are done, then switches. Copies made before stay where they were, and the cell restores only from the new target. To get an old copy back, move the target back.
 
 ## Keep a copy in more places
 
@@ -46,8 +46,8 @@ Result: the picture under **Copies** shows the place next to the target. Once th
 If the cell is lost, install the new cell with your backup key and one of the places as its backup target: the place holds the same backups, so the new cell brings the apps back from them (Guide: Restore data from a backup). If only the target is lost, the apps keep running: set a new target, and the places keep the copies made so far.
 
 
-- **Failed, nothing changed**: the cell could not use the target, and the message under it says why. Usually a wrong key or secret, a bucket or folder that does not exist, a key that may only read, a wrong port (a Storage Box answers on 23 with SSH support on, else on 22), or a firewall. Fix it and press **Check and use** again.
-- **check failed** on the target in use, and the top of Backups says it does not answer, with **Check the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. Fix it at the target; the cell checks again within 10 minutes.
+- **The new target did not pass**: the cell could not use the target, so nothing changed, and the line under it says why. Usually a wrong key or secret, a bucket or folder that does not exist, a key that may only read, a wrong port (a Storage Box answers on 23 with SSH support on, else on 22), or a firewall. Fix it and press **Check and use** again.
+- **check failed** on the target in use, and the top of Backups says it does not answer, with **Open the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. Fix it at the target; the cell checks again within 10 minutes.
 - An SMB address is refused: SMB is not safe over the internet, so the cell takes only an address in your private network.
 
 ## Details
