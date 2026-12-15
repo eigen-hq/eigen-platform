@@ -187,7 +187,7 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 		req.Header.Set(k, v)
 	}
 	publicHost(req, app)
-	how, err := s.asPerson(ctx, req, app, p)
+	how, err := s.asPerson(ctx, req, app, p, u.Path)
 	if err != nil {
 		return nil, err
 	}
@@ -464,6 +464,10 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 	if err != nil {
 		return nil, err
 	}
+	// Unsigned too: the app's rules may keep the description from them.
+	if err := s.pathOpen(ctx, app, p, path); err != nil {
+		return nil, err
+	}
 	get := func(signed bool) (*http.Response, error) {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+path, nil)
 		if err != nil {
@@ -472,7 +476,7 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 		req.Header.Set("Accept", "application/json, application/yaml;q=0.9, */*;q=0.5")
 		publicHost(req, app)
 		if signed {
-			if _, err := s.asPerson(ctx, req, app, p); err != nil {
+			if _, err := s.asPerson(ctx, req, app, p, path); err != nil {
 				return nil, err
 			}
 		}

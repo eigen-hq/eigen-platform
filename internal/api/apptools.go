@@ -157,7 +157,7 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
 	req.Header.Set("MCP-Protocol-Version", "2025-06-18")
-	how, err := s.asPerson(ctx, req, app, p)
+	how, err := s.asPerson(ctx, req, app, p, app.Spec.MCP.Path)
 	if err != nil {
 		return nil, err
 	}

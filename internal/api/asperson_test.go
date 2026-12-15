@@ -16,6 +16,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -358,5 +359,38 @@ func TestCallAppAPINetworkOnlyWithoutLogin(t *testing.T) {
 	}
 	if len(*reqs) != 0 {
 		t.Errorf("%d calls reached the app, want none", len(*reqs))
+	}
+}
+
+// A call through the platform keeps to the app's path rules, as its
+// address does: it reaches the app past its ingress (E-545).
+func TestCallAppAPIKeepsPathRules(t *testing.T) {
+	h, reqs, _ := appHarness(t, okJSON)
+	var wiki cellv1.App
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "wiki"}, &wiki); err != nil {
+		t.Fatal(err)
+	}
+	wiki.Spec.Rules = []cellv1.Rule{
+		{Name: "it admin", Effect: cellv1.RuleSignIn, Path: "/admin", When: []cellv1.Match{{Groups: []string{"it"}}}},
+		{Name: "no installer", Effect: cellv1.RuleDeny, Path: "/install.php"},
+	}
+	if err := h.kube.Update(context.Background(), &wiki); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/admin/users", "/install.php", "/x/../admin"} {
+		code, body := h.do("POST", "/v0/apps/wiki/api", "admin", map[string]any{"method": "GET", "path": path})
+		if code != 403 || field(body, "code") != "reach-rule" {
+			t.Errorf("%s: %d %v", path, code, body)
+		}
+	}
+	if len(*reqs) != 0 {
+		t.Fatalf("%d calls reached the app, want none", len(*reqs))
+	}
+	if code, body := h.do("POST", "/v0/apps/wiki/api", "admin", map[string]any{"method": "GET", "path": "/api/pages"}); code != 200 {
+		t.Errorf("a path no rule names: %d %v", code, body)
+	}
+	h.server.Identity.(*fakeIdentity).users["admin-user"] = keycloak.User{UID: "uid-admin-user", Username: "admin-user", Active: true, Groups: []string{GroupAdmins, "it"}}
+	if code, body := h.do("POST", "/v0/apps/wiki/api", "admin", map[string]any{"method": "GET", "path": "/admin/users"}); code != 200 {
+		t.Errorf("a member of it at /admin: %d %v", code, body)
 	}
 }
