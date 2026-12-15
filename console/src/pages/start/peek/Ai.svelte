@@ -46,7 +46,7 @@
   <div class="kl">
     <div class="hero"><b>{money(m.now)}</b><span>in {name}{budget ? `, budget ${money(budget)}` : ", no budget set"}</span></div>
     {#if by.length}
-      <div class="ring">
+      <div class="spr">
         <svg viewBox="0 0 100 100" role="img" aria-label="Who spent it: {by.map(([n, v]) => `${n} ${money(v)}`).join(', ')}">
           <circle cx="50" cy="50" r={R} class="base" />
           {#each arcs as a (a.n)}<circle cx="50" cy="50" r={R} class="seg c{a.i}" stroke-dasharray={a.dash} stroke-dashoffset={a.off} transform="rotate(-90 50 50)" />{/each}
@@ -87,12 +87,12 @@
     display: grid;
     gap: var(--s3);
   }
-  .ring {
+  .spr {
     display: flex;
     gap: var(--s3);
     align-items: center;
   }
-  .ring svg {
+  .spr svg {
     width: 72px;
     height: 72px;
     flex: none;
