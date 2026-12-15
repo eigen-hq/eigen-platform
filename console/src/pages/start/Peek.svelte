@@ -153,13 +153,6 @@
     flex: none;
     margin-top: var(--s4);
   }
-  .tkp :global(.tk-sug) {
-    order: 2;
-  }
-  .tkp :global(.tk-in),
-  .tkp :global(.tk-opt) {
-    order: 3;
-  }
 
   /* What every sheet's body is built from: the big number, the line of facts. */
   .pks :global(.hero b) {

@@ -44,7 +44,7 @@
     {/each}
     {#if people.length > 12}<span class="face more">+{people.length - 12}</span>{/if}
   </span>
-  {#if agents.length}<span class="agts">{#each agents.slice(0, 3) as a (a.name)}<span title="Agent {a.name}"><Mascot mood="neutral" size={28} ring /></span>{/each}</span>{/if}
+  {#if agents.length}<span class="agts">{#each agents.slice(0, 3) as a (a.name)}<span title="Agent {a.name}"><Mascot mood="neutral" size={26} ring /></span>{/each}</span>{/if}
 </div>
 <span class="cap2">{plural(people.length, "person", "people")}{agents.length ? ` and ${plural(agents.length, "agent")}` : ""} {people.length + agents.length === 1 ? "has" : "have"} access</span>
 
@@ -82,7 +82,7 @@
   .faces {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
   }
   .face {
     width: 32px;

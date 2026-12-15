@@ -40,13 +40,13 @@
     {#each week as w, i (i)}<span class="wd" aria-hidden="true">{w}</span>{/each}
     {#each nights as n (n.at)}
       {@const now = new Date(n.at).toDateString() === today}
-      <span class="dc {n.state}" class:today={now && n.state === "ok"} title={n.label} aria-hidden="true">{new Date(n.at).getDate()}{#if n.state === "late"}<i></i>{/if}</span>
+      <span class="dc {now && n.state === 'miss' ? 'soon' : n.state}" class:today={now && n.state === "ok"} title={now && n.state === "miss" ? "Today: the backup runs tonight" : n.label} aria-hidden="true">{new Date(n.at).getDate()}{#if n.state === "late"}<i></i>{/if}</span>
     {/each}
   </div>
   <div class="calk">
     <span><i></i>backed up</span>
     {#if nights.some((n) => n.state === "late")}<span><i class="k2"></i>caught up</span>{/if}
-    {#if nights.some((n) => n.state === "miss")}<span><i class="k3"></i>missed</span>{/if}
+    {#if nights.some((n) => n.state === "miss" && new Date(n.at).toDateString() !== today)}<span><i class="k3"></i>missed</span>{/if}
   </div>
 {/if}
 {#if failed}<Failure error={failed} doing="reading where the copies are" onretry={load} />{/if}
@@ -89,6 +89,9 @@
   }
   .dc.miss {
     color: var(--bad);
+  }
+  .dc.soon {
+    box-shadow: inset 0 0 0 1.5px var(--line);
   }
   .dc i {
     position: absolute;

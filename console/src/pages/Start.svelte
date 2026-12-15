@@ -417,7 +417,7 @@
       {:else}
         {@const w = card.w}
         <div class="todo" class:open={asking === card.key}>
-          <div class="th"><span class="ct"><Icon name="todo" /><span>{w.head}</span></span>{#if w.at}<span class="tm">{ago(w.at)}</span>{/if}</div>
+          <div class="th"><span class="ct"><Icon name="todo" /><span>To-Do</span></span>{#if w.at}<span class="tm">{ago(w.at)}</span>{/if}</div>
           <div class="tq">
             {#if "face" in w.lead}<span class="fa">{w.lead.face}</span>{:else if "icon" in w.lead}<span class="mt sm"><Icon name={w.lead.icon} size={15} /></span>{:else}<Mascot mood="ask" size={28} ring />{/if}
             <div><b>{w.question}</b>{#if w.sub}<small>{w.sub}</small>{/if}</div>
@@ -714,13 +714,6 @@
   }
   .tka {
     padding-left: calc(28px + var(--s3));
-  }
-  .tka :global(.tk-sug) {
-    order: 2;
-  }
-  .tka :global(.tk-in),
-  .tka :global(.tk-opt) {
-    order: 3;
   }
   .qa {
     color: inherit;

@@ -141,7 +141,8 @@ function backup(d: Data, markOf: MarkOf): TileModel | null {
   if (!d.backups) return null;
   const last = lastBackup(d.backups), now = Date.now();
   const when = last ? (localDay(Date.parse(last.at)) === localDay(now) ? "Today" : localDay(Date.parse(last.at)) === localDay(now - DAY) ? "Yesterday" : new Date(last.at).toLocaleDateString("en", { weekday: "long" })) : "Never";
-  const none = d.apps.filter((a) => !a.lastBackup);
+  // A person's own app and a copy from a backup are not backed up (E-189, E-318).
+  const none = d.apps.filter((a) => !a.owner && !a.copyOf && !a.lastBackup);
   return {
     key: "backup", title: "Backups", icon: "backup", page: "/backups",
     hero: when, unit: last ? time(last.at) : undefined,
@@ -311,6 +312,8 @@ export function tiles(d: Data, admin: boolean, markOf: MarkOf): TileModel[] {
   return [apps(d, markOf), backup(d, markOf), security(d), team(d), storage(d), ai(d), addresses(d), databases(d), changes(d), admin ? map(d, markOf) : null, knowledge(d)].filter((t): t is TileModel => !!t);
 }
 
+const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : (xs[0] ?? ""));
+
 /** Something that waits for a person and is answered on its own page. */
 export type Wait = { key: string; at: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string };
 
@@ -328,7 +331,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
   }));
   const requests = (d.requests ?? []).filter((r) => r.waits).map((r): Wait => ({
     key: `request/${r.id}`, at: r.people[0]?.at ?? "", lead: { face: initials(r.people[0]?.username ?? "?") }, head: "A request",
-    question: r.title, sub: r.people.map((p) => p.username).join(", "), href: `/changes/requests/${encodeURIComponent(r.id)}`, go: "Look",
+    question: r.title, sub: `Asked by ${and(r.people.map((p) => d.users?.find((u) => u.username === p.username)?.name || p.username))}`, href: `/changes/requests/${encodeURIComponent(r.id)}`, go: "Look",
   }));
   const cut = admin ? d.apps.filter((a) => a.cutOff).map((a): Wait => ({
     key: `cut/${a.name}`, at: "", lead: { icon: "shield" }, head: "Cut off from the network",
