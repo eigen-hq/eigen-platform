@@ -21,10 +21,10 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import KnowledgeSpace from "../../ds/viz/KnowledgeSpace.svelte";
-  import KnowledgeForm from "../../views/KnowledgeForm.svelte";
   import KnowledgeSearch from "../../views/KnowledgeSearch.svelte";
   import type { PageProps } from "../page";
   import EntryView from "./Entry.svelte";
+  import Share from "./Share.svelte";
 
   type Entry = components["schemas"]["ContextEntry"];
   type Graph = components["schemas"]["ContextGraph"];
@@ -346,7 +346,7 @@
   />
 {/if}
 {#if form}
-  <KnowledgeForm {me} {apps} {appsFailed} entry={form.entry} onclose={() => (form = null)} onsaved={saved} />
+  <Share {me} {apps} {appsFailed} entry={form.entry} onclose={() => (form = null)} onsaved={saved} />
 {/if}
 
 <style>
