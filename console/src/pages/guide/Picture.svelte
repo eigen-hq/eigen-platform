@@ -1,19 +1,22 @@
 <script lang="ts">
-  // The pictures of the guide's concepts (E-427), drawn by the console with
-  // its own tiles and lines, still: "cell", "change", "backup" and "roles".
-  // Each page says the same in words for agents and assistants.
-  import { api, must } from "../lib/api/client";
-  import Icon from "../lib/ui/Icon.svelte";
-  import type { IconName } from "../lib/ui/icons";
-  import Tile from "../lib/ui/Tile.svelte";
+  // The pictures of the guide's concepts (E-427), drawn with the design's
+  // tiles and lines, still: "cell", "change", "backup" and "roles". Each
+  // page says the same in words for agents and assistants.
+  import { api, must } from "../../lib/api/client";
+  import type { IconName } from "../../ds/icons";
+  import Icon from "../../ds/Icon.svelte";
+  import Mascot from "../../ds/Mascot.svelte";
 
-  let { name, compact = false }: { name: string; compact?: boolean } = $props();
+  let { name }: { name: string } = $props();
   const domain = location.hostname.replace(/^console\./, "");
   // How long this cell keeps its copies, for whoever may read it.
   let kept = $state<{ retentionDays: number; keepCopies: number } | null>(null);
   $effect(() => {
     if (name !== "backup") return;
-    api.GET("/v0/backup-settings").then(must).then((k) => (kept = k), () => (kept = null)); // not theirs to read: the words stay general
+    api.GET("/v0/backup-settings").then(must).then(
+      (k) => (kept = k),
+      () => (kept = null), // not theirs to read: the words stay general
+    );
   });
 
   const roles = ["Admin", "Manager", "Auditor", "Viewer", "No role"];
@@ -21,49 +24,49 @@
     { what: "Knowledge, the guide and their own assistant", who: [0, 1, 2, 3, 4] },
     { what: "Read apps, changes, backups and machines", who: [0, 1, 2, 3] },
     { what: "Decide on updates, restarts and restores of their departments' apps", who: [0, 1] },
-    { what: "Read Organization and the audit log", who: [0, 2] },
+    { what: "Read the team, access and the audit log", who: [0, 2] },
     { what: "Change the cell: apps, people, settings", who: [0] },
   ];
 </script>
 
-{#snippet node(icon: IconName, title: string, sub: string, tone: "neutral" | "ok" = "neutral")}
-  <div class="node">
-    <Tile {icon} {tone} size={34} />
-    <span><strong>{title}</strong><small>{sub}</small></span>
+{#snippet node(icon: IconName, title: string, sub: string, done = false)}
+  <div class="node" class:done>
+    <span class="mt neu"><Icon name={icon} /></span>
+    <span class="nm">{title}<small>{sub}</small></span>
   </div>
 {/snippet}
 
-<figure class="pic {name}" class:compact>
+<figure class="pic {name}">
   {#if name === "backup"}
     <div class="chain" role="img" aria-label="Your apps' data is copied on a schedule, locked with the cell's key and kept at a backup target outside the cell; you bring an earlier copy back when you need it.">
       {@render node("apps", "Your apps", "files, databases, buckets")}
       <span class="arrow"><em>on a schedule</em></span>
       {@render node("lock", "Locked", "with the cell's own key")}
       <span class="arrow"></span>
-      {@render node("backups", "Backup target", "outside the cell")}
+      {@render node("backup", "Backup target", "outside the cell")}
     </div>
-    <div class="back" aria-hidden="true"><Icon name="restore" size={14} /><span>Bring back an earlier copy when you need it</span></div>
+    <div class="back" aria-hidden="true"><Icon name="undo" size={14} /><span>Bring back an earlier copy when you need it</span></div>
     <figcaption>{#if kept}In this cell every copy stays {kept.retentionDays} days, and the newest {kept.keepCopies} of each app stay however old they are.{:else}Copies stay as long as the cell's retention says, and each app's newest stay however old they are.{/if}</figcaption>
   {:else if name === "change"}
-    <div class="chain" role="img" aria-label="A change is proposed, the cell backs up the app's data, makes the change and checks the app's health; when the check fails it puts the app back as it was.">
-      {@render node("draft", "Proposed", "by an agent or a person")}
+    <div class="chain steps" role="img" aria-label="A change is proposed, the cell backs up the app's data, makes the change and checks the app's health; when the check fails it puts the app back as it was.">
+      {@render node("todo", "Proposed", "by an agent or a person")}
       <span class="arrow"></span>
-      {@render node("disk", "Backup", "of its data, first")}
+      {@render node("db", "Backup", "of its data, first")}
       <span class="arrow"></span>
       {@render node("wrench", "Change", "applied")}
       <span class="arrow"></span>
-      {@render node("pulse", "Health check", "does it still work?")}
+      {@render node("info", "Health check", "does it still work?")}
       <span class="arrow"></span>
-      {@render node("check", "Done", "in the change log", "ok")}
+      {@render node("check", "Done", "in the change log", true)}
     </div>
-    <div class="back" aria-hidden="true"><Icon name="restore" size={14} /><span>Check failed: put back as it was, by itself</span></div>
+    <div class="back" aria-hidden="true"><Icon name="undo" size={14} /><span>Check failed: put back as it was, by itself</span></div>
     <div class="split">
       <div>
-        <h4><Icon name="bolt" size={15} />Applies by itself</h4>
+        <b><Icon name="spark" size={14} />Applies by itself</b>
         <p>What can be undone: restarts, small updates, safe settings, installs from the catalog.</p>
       </div>
       <div>
-        <h4><Icon name="user" size={15} />Waits for you</h4>
+        <b><Icon name="user" size={14} />Waits for you</b>
         <p>What an undo cannot bring back, reaches outside the cell, costs money or widens rights.</p>
       </div>
     </div>
@@ -72,12 +75,12 @@
       <div class="side">{@render node("desktop", "You", "in the console")}</div>
       <span class="arrow"></span>
       <div class="box">
-        <p class="name"><span class="dot" aria-hidden="true"></span>Your cell<small>{domain}</small></p>
+        <p class="name"><span class="dot"></span>Your cell<small>{domain}</small></p>
         <div class="grid">
-          {@render node("users", "People", "one account each")}
+          {@render node("team", "People", "one account each")}
           {@render node("apps", "Apps", "your company's software")}
-          {@render node("agents", "Agents", "keep it running")}
-          {@render node("backups", "Backups", "every app with data")}
+          <div class="node"><span class="mt neu ag"><Mascot mood="neutral" size={20} /></span><span class="nm">Agents<small>keep it running</small></span></div>
+          {@render node("backup", "Backups", "every app with data")}
         </div>
         <p class="ground"><Icon name="server" size={14} />Runs on your machines</p>
       </div>
@@ -94,7 +97,7 @@
         <div class="mrow" role="row">
           <span role="rowheader">{c.what}</span>
           {#each roles as r, i (r)}
-            <span role="cell" aria-label="{r}: {c.who.includes(i) ? 'yes' : 'no'}">{#if c.who.includes(i)}<i class="yes"><Icon name="check" size={12} stroke={2.6} /></i>{:else}<i class="no"></i>{/if}</span>
+            <span role="cell" aria-label="{r}: {c.who.includes(i) ? 'yes' : 'no'}">{#if c.who.includes(i)}<i class="yes"><Icon name="check" size={11} /></i>{:else}<i class="no"></i>{/if}</span>
           {/each}
         </div>
       {/each}
@@ -104,18 +107,13 @@
 
 <style>
   .pic {
+    display: grid;
+    gap: var(--s4);
     margin: 0;
-    padding: 22px;
-    border-radius: var(--radius-panel);
-    background: var(--color-surface);
-    box-shadow: 0 0 0 1px var(--color-line);
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    padding: var(--s5);
+    border-radius: var(--r-md);
+    background: var(--bg-page);
     overflow-x: auto;
-  }
-  .compact {
-    padding: 16px;
   }
   .node {
     display: flex;
@@ -123,43 +121,56 @@
     gap: 10px;
     min-width: 0;
   }
-  .node span {
-    display: flex;
-    flex-direction: column;
+  .mt {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: var(--r-sm);
+  }
+  .mt :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+  .mt.ag {
+    background: var(--surface);
+  }
+  .done .mt {
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  .nm {
+    display: grid;
     min-width: 0;
+    font-size: var(--t-sm);
+    font-weight: 600;
     line-height: 1.3;
+    color: var(--ink);
   }
-  .node strong {
-    font-size: 13.5px;
-    color: var(--color-ink);
-  }
-  .node small {
-    font-size: 12px;
-    color: var(--color-muted);
+  .nm small {
+    font-size: var(--t-cap);
+    font-weight: 400;
+    color: var(--mute);
   }
   .chain {
     display: flex;
     align-items: center;
     gap: 10px;
   }
-  .chain .node {
-    flex: 0 1 auto;
-  }
-  .change .chain .node {
+  .steps .node {
+    flex: 1 1 0;
     flex-direction: column;
     text-align: center;
-    flex: 1 1 0;
   }
   /* A line with a head, and a word on it. */
   .arrow {
     position: relative;
     flex: 1 0 28px;
-    height: 1px;
-    background: var(--color-line-strong);
+    height: 1.5px;
+    background: var(--hl3);
   }
-  .change .arrow {
+  .steps .arrow {
     flex: 0 0 22px;
-    margin-bottom: 30px;
+    margin-bottom: 34px;
   }
   .arrow::after {
     content: "";
@@ -167,66 +178,58 @@
     right: -1px;
     top: -3px;
     border: 3.5px solid transparent;
-    border-left: 5px solid var(--color-line-strong);
+    border-left: 5px solid var(--hl3);
     border-right: 0;
   }
   .arrow em {
     position: absolute;
     left: 50%;
-    bottom: 5px;
+    bottom: 6px;
     transform: translateX(-50%);
     font-style: normal;
-    font-size: 11.5px;
+    font-size: var(--t-micro);
     white-space: nowrap;
-    color: var(--color-muted);
+    color: var(--mute);
   }
   .back {
+    justify-self: center;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 7px 12px;
-    border-radius: 999px;
-    border: 1px dashed var(--color-line-strong);
-    align-self: center;
-    font-size: 12.5px;
-    color: var(--color-text);
-  }
-  .back :global(svg) {
-    color: var(--color-muted);
+    padding: 6px 12px;
+    border-radius: var(--r-pill);
+    border: 1.5px dashed var(--hl3);
+    font-size: var(--t-cap);
+    color: var(--t2);
   }
   figcaption {
-    font-size: 12.5px;
-    color: var(--color-muted);
+    font-size: var(--t-cap);
+    color: var(--mute);
     text-align: center;
   }
   .split {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 8px;
   }
   .split div {
     padding: 12px 14px;
-    border-radius: var(--radius-box);
-    background: var(--color-surface-2);
+    border-radius: var(--r-md);
+    background: var(--surface);
   }
-  h4 {
+  .split b {
     display: flex;
     align-items: center;
-    gap: 7px;
-    margin: 0 0 4px;
-    font-size: 13px;
-    color: var(--color-ink);
-  }
-  h4 :global(svg) {
-    color: var(--color-muted);
+    gap: 6px;
+    font-size: var(--t-sm);
+    color: var(--ink);
   }
   .split p {
-    margin: 0;
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--color-text);
+    margin: 4px 0 0;
+    font-size: var(--t-cap);
+    line-height: 1.45;
+    color: var(--t2);
   }
-
   /* The cell: a box with what is inside, you on one side, the copies on the other. */
   .cellmap {
     display: flex;
@@ -241,31 +244,26 @@
   }
   .box {
     flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 14px;
     padding: 14px 16px;
-    border-radius: var(--radius-hero);
-    box-shadow: inset 0 0 0 1.5px var(--color-line-strong);
+    border-radius: var(--r-lg);
+    background: var(--surface);
   }
   .name {
     display: flex;
     align-items: baseline;
     gap: 8px;
     margin: 0;
-    font-weight: 650;
-    color: var(--color-ink);
+    font-weight: 600;
+    color: var(--ink);
   }
   .name small {
     font-weight: 400;
-    font-size: 12px;
-    color: var(--color-muted);
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--color-ok);
     align-self: center;
   }
   .grid {
@@ -279,15 +277,13 @@
     gap: 8px;
     margin: 0;
     padding-top: 10px;
-    border-top: 1px dashed var(--color-line-strong);
-    font-size: 12.5px;
-    color: var(--color-muted);
+    border-top: 1.5px dashed var(--hl3);
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
-
   /* Roles: what each may do, as ticks. */
   .matrix {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     min-width: 420px;
   }
   .mrow {
@@ -296,15 +292,14 @@
     align-items: center;
     gap: 6px;
     padding: 8px 0;
-    font-size: 13px;
+    font-size: var(--t-cap);
   }
   .mrow + .mrow {
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--hl);
   }
   .head {
-    font-size: 12px;
     font-weight: 600;
-    color: var(--color-ink);
+    color: var(--ink);
     text-align: center;
   }
   .mrow span[role="cell"] {
@@ -312,7 +307,7 @@
     place-items: center;
   }
   .mrow span[role="rowheader"] {
-    color: var(--color-text);
+    color: var(--t2);
     line-height: 1.4;
   }
   .yes {
@@ -321,33 +316,32 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: var(--color-ok-tile);
-    color: var(--color-ok);
+    background: var(--ink);
+    color: var(--bg-page);
   }
   .no {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--color-line);
+    background: var(--hl3);
   }
-
   @media (max-width: 720px) {
     .chain,
     .cellmap {
       flex-direction: column;
       align-items: stretch;
     }
-    .change .chain .node {
+    .steps .node {
       flex-direction: row;
       text-align: left;
     }
     .arrow,
-    .change .arrow,
+    .steps .arrow,
     .cellmap .arrow {
       flex: none;
-      width: 1px;
+      width: 1.5px;
       height: 18px;
-      margin: 0 0 0 16px;
+      margin: 0 0 0 15px;
     }
     .arrow::after {
       right: auto;
@@ -355,7 +349,7 @@
       bottom: -1px;
       left: -3px;
       border: 3.5px solid transparent;
-      border-top: 5px solid var(--color-line-strong);
+      border-top: 5px solid var(--hl3);
       border-bottom: 0;
     }
     .arrow em {
@@ -367,20 +361,17 @@
     .split {
       grid-template-columns: 1fr;
     }
-    /* On a phone the roles stand upright above their columns. */
     .matrix {
       min-width: 0;
     }
     .mrow {
       grid-template-columns: minmax(0, 1fr) repeat(5, 30px);
       gap: 4px;
-      font-size: 12.5px;
     }
     .head span[role="columnheader"] {
       writing-mode: vertical-rl;
       transform: rotate(180deg);
       justify-self: center;
-      font-size: 11.5px;
     }
   }
 </style>
