@@ -211,10 +211,11 @@ func ReadPostponed(ctx context.Context, c client.Reader) (map[string]Postponemen
 }
 
 // NextOpen is when the window next opens for an update that may run from t
-// on: t itself while the window is open then.
+// on: t itself while the window is open then. In UTC, as the API answers
+// and stores times (E-426).
 func (w UpdateWindow) NextOpen(t time.Time) time.Time {
 	if w.Open(t) {
-		return t
+		return t.UTC()
 	}
 	// The window opens on a full hour of the cell's time zone.
 	l := t.In(w.Location())
@@ -222,7 +223,7 @@ func (w UpdateWindow) NextOpen(t time.Time) time.Time {
 	for !w.Open(h) {
 		h = h.Add(time.Hour)
 	}
-	return h
+	return h.UTC()
 }
 
 // SkipWindows is when the n-th window from t on ends: the update that would
