@@ -6,11 +6,12 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { misfits, standing } from "../../lib/adapted";
-  import MalwareLine from "../../views/MalwareLine.svelte";
+  import MalwareLine from "./list/Malware.svelte";
   import { appsHead, hardlyUsed, outage, pausedLine, pauseMeans, perDay, purposeName, took, useLine, workOn } from "../../lib/apps";
   import { ended, headline, obj, open as isOpen, safety, type Change } from "../../lib/change";
   import { deployState, ended as deployEnded, given, type Deploy } from "../../lib/deploy";
   import { appState, isDown } from "../../lib/home";
+  import { mb } from "../../lib/container";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
@@ -33,7 +34,7 @@
   import Outages from "../../ds/viz/Outages.svelte";
   import People from "../../ds/viz/People.svelte";
   import Pulse from "../../ds/viz/Pulse.svelte";
-  import OwnApps from "../../views/OwnApps.svelte";
+  import OwnApps from "./list/Own.svelte";
   import { appBadge } from "../start";
   import type { PageProps } from "../page";
   import AddOwn from "./AddOwn.svelte";
@@ -210,6 +211,33 @@
   );
   const outApps = $derived(known.map((a) => ({ a, s: week[a.name]!.down.reduce((n, x) => n + x, 0), last: week[a.name]!.down.findLastIndex((x) => x > 0) })).filter((x) => x.s > 0).sort((x, y) => y.s - x.s));
 
+  // The cards in the map's groups, by an app's first job (admins read the
+  // map); in each, what needs someone or the agent works on first, paused last.
+  const rank = (a: App) => {
+    const b = appBadge(a, tasks);
+    return b === "need" ? 0 : b === "work" || b === "new" ? 1 : a.phase === "Paused" ? 3 : 2;
+  };
+  const groups = $derived.by(() => {
+    const sorted = [...(apps ?? [])].sort((x, y) => rank(x) - rank(y));
+    if (!map) return [{ title: "", apps: sorted }];
+    const of = new Map<string, string>(map.capabilities.map((c) => [c.id, c.group]));
+    const groupOf = (a: App) => of.get(a.purpose?.capabilities[0]?.capability ?? "") ?? "";
+    const named = map.groups.map((g) => ({ title: g.title, apps: sorted.filter((a) => groupOf(a) === g.id) }));
+    const rest = sorted.filter((a) => !map!.groups.some((g) => g.id === groupOf(a)));
+    return [...named, { title: "More", apps: rest }].filter((g) => g.apps.length);
+  });
+  const groupSays = (l: App[]) => {
+    const b = l.map((a) => appBadge(a, tasks));
+    const need = b.filter((x) => x === "need").length;
+    const sl = l.filter((a) => a.phase === "Paused").length;
+    if (need) return `${need} ${need === 1 ? "needs" : "need"} you`;
+    if (b.some((x) => x === "work" || x === "new")) return "The agent is at work";
+    return sl ? `${l.length - sl} running, ${sl} paused` : "All running";
+  };
+  // A change in a few words: a command line stays under Details.
+  const first = (t: string) => /^(.{24,}?[.:;])\s/.exec(t)?.[1]!.replace(/[:;]$/, ".") ?? t;
+  const short = (c: Change) => (c.action === "command" ? `Run a command in ${titleOf(c.app)}` : c.action === "direct" ? `Reach the data of ${titleOf(c.app)} directly` : headline(c, titleOf(c.app)));
+
   const newest = $derived(changes.find((c) => c.app));
   let adding = $state(false);
   let owning = $state(false);
@@ -231,7 +259,7 @@
       <!-- Three here; the rest wait under Changes, one click away. -->
       {#each waiting.slice(0, 3) as c (c.name)}
         {@const s = said[c.name]}
-        <Row icon="todo" title="{headline(c, titleOf(c.app))}?" note={c.reason || safety(c)} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
+        <Row icon="todo" title="{short(c)}?" note={first(c.reason || safety(c))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
           {#snippet trail()}
             {#if s?.word}<span class="okm"><Icon name="check" size={14} />{s.word}</span>
             {:else}
@@ -270,9 +298,7 @@
     {:else}<span class="zs {s.tone}"><i></i>{s.label}</span>{/if}
   {/snippet}
 
-  {#if view === "cards" || !apps.length}
-    <div class="pgrid">
-      {#each apps as a, i (a.name)}
+  {#snippet card(a: App, i: number)}
         {@const badge = appBadge(a, tasks)}
         {@const p = purposeName(a.purpose?.capabilities, a.usedFor)}
         {@const line = useLine(useOf.get(a.name))}
@@ -287,7 +313,14 @@
             {#if week[a.name]?.use.length}<Pulse days={week[a.name]!.use} label="{title(a)}: requests on each of the last seven days" />{/if}
           </div>
         </div>
-      {/each}
+  {/snippet}
+
+  {#if view === "cards" || !apps.length}
+    {#each groups as g, gi (g.title)}
+    {#if groups.length > 1}<div class="dh gp"><span class="ct"><span>{g.title}</span></span><span class="dh-n">{groupSays(g.apps)}</span></div>{/if}
+    <div class="pgrid">
+      {#each g.apps as a, i (a.name)}{@render card(a, i)}{/each}
+      {#if gi === groups.length - 1}
       {#each arriving as d (d.name)}
         {@const s = deployState(d)}
         <div class="cw pa" class:warn={s.tone !== "bad"} class:bad={s.tone === "bad"}>
@@ -302,11 +335,13 @@
         <Ghost title="New app" sub="Pick one from the catalog" href="/catalog" />
         <Ghost title="Your own app" sub="From a link, an image or its files" onclick={() => (adding = true)} />
       {/if}
+      {/if}
     </div>
+    {/each}
   {:else}
     <div class="dwrap">
       <div class="dsec ptab">
-        <div class="th"><span></span><span>App</span><span>State</span><span class="q1">Address</span><span class="q2">Version</span><span class="q3">People, 30 days</span><span class="q4">7 days</span><span></span></div>
+        <div class="th"><span></span><span>App</span><span>State</span><span class="q1">Address</span><span class="q2">Version</span><span class="q3">Memory</span><span class="q4">7 days</span><span></span></div>
         {#each apps as a (a.name)}
           {@const badge = appBadge(a, tasks)}
           {@const p = purposeName(a.purpose?.capabilities, a.usedFor)}
@@ -317,7 +352,7 @@
             {@render state(a, badge)}
             <span class="q1 mu">{host(a.url) || "–"}</span>
             <span class="q2 num">{a.runningVersion || a.version}</span>
-            <span class="q3 num">{u?.signedIn === undefined ? "–" : u.mayOpen ? `${u.signedIn} of ${u.mayOpen}` : u.signedIn}</span>
+            <span class="q3 num">{u?.memory === undefined ? "–" : mb(u.memory)}</span>
             <span class="q4">{#if week[a.name]?.use.length}<Pulse days={week[a.name]!.use} label="{title(a)}: requests on each of the last seven days" />{/if}</span>
             {@render go(a, true)}
           </div>
@@ -331,7 +366,7 @@
     <AskBand title="Something not working?" sub="Tell me what is stuck. I look into it and fix it if I can." placeholder="What is not working?" about="Apps" suggest={["Which apps does hardly anyone use?", "Why is an app slow today?", "Which app should we add for invoices?"]} />
 
     {#if used.length}
-      <Section icon="team" title="Use" statement={useSays} caption="How many people signed in to each app within 30 days. An app nobody needs still takes memory and backups; a paused one takes no memory and keeps its data.">
+      <Section icon="team" title="Use" statement={useSays} caption="A paused app takes no memory and keeps its data.">
         <People label="People who signed in within 30 days, by app" apps={used.map((x) => ({ title: title(x.a), mark: markOf(x.a), n: x.n, low: hardlyUsed(x.u), href: `/apps/${encodeURIComponent(x.a.name)}`, note: useLine(x.u) }))} />
         {#each few as x (x.a.name)}
           <Row title={purposeName(x.a.purpose?.capabilities, x.a.usedFor) || title(x.a)} note={asking === x.a.name ? pauseMeans(title(x.a), x.u.memory) : `${title(x.a)} · ${x.u.mayOpen ? `${x.n} of ${plural(x.u.mayOpen, "person", "people")} who may open it` : useLine(x.u)}`} href="/apps/{encodeURIComponent(x.a.name)}">
@@ -360,7 +395,7 @@
     {/if}
 
     {#if known.length}
-      <Section icon="sec" title="Outages" statement={outApps.length ? `${outApps.length === 1 ? "One app" : `${outApps.length} apps`} had an outage this week` : "No outage in seven days"} caption="From the checks that open each app the way people do. I notice an outage there and look into it.">
+      <Section icon="sec" title="Outages" statement={outApps.length ? `${outApps.length === 1 ? "One app" : `${outApps.length} apps`} had an outage this week` : "No outage in seven days"} caption="I usually notice an outage before you do and fix it myself.">
         <Outages days={outDays} label="The last seven days, today on the right: a hollow stroke is a day with an outage" />
         {#each outApps.slice(0, 4) as x (x.a.name)}
           <Row title="{title(x.a)} could not be opened" note="{took(x.s)} without answers in seven days, the last {x.last === 6 ? 'today' : x.last === 5 ? 'yesterday' : `${6 - x.last} days ago`}" href="/apps/{encodeURIComponent(x.a.name)}">
@@ -409,7 +444,7 @@
     </Row>
   {/each}
   {#each down as a (a.name)}
-    <Row title="{title(a)} is down" note={a.conditions.find((x) => x.type === "Ready")?.message || "It does not pass its health check."} href="/apps/{encodeURIComponent(a.name)}">
+    <Row title="{title(a)} is down" note={first(a.conditions.find((x) => x.type === "Ready")?.message || "It does not pass its health check.")} href="/apps/{encodeURIComponent(a.name)}">
       {#snippet lead()}<AppIcon title={title(a)} mark={markOf(a)} state="need" size={32} />{/snippet}
       {#snippet trail()}<span class="lk">Open ›</span>{/snippet}
     </Row>
@@ -438,6 +473,9 @@
   }
 
   /* An app as a card: its logo, what it is for, how it stands and its week. */
+  :global(.dh.gp) + .pgrid {
+    margin-top: var(--s2);
+  }
   .pgrid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -658,6 +696,9 @@
   }
 
   @container sheet (max-width: 1249px) {
+    .pgrid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
     .ptab {
       --cols: 36px minmax(120px, 1.5fr) minmax(130px, 1fr) minmax(120px, 1fr) 84px 110px 32px;
     }
@@ -665,9 +706,9 @@
       display: none;
     }
   }
-  @container sheet (max-width: 1001px) {
+  @container sheet (max-width: 999px) {
     .pgrid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .ptab {
       --cols: 36px minmax(120px, 1.5fr) minmax(130px, 1fr) 84px 32px;
@@ -677,9 +718,9 @@
       display: none;
     }
   }
-  @container sheet (max-width: 751px) {
+  @container sheet (max-width: 859px) {
     .pgrid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   @container sheet (max-width: 560px) {

@@ -73,6 +73,9 @@ export function shaped(c: Cell, s: MockState): Cell {
  * app's own changes fit (adapted.ts keeps them), the machines have room. */
 export function after<T>(path: string, out: T): T {
   if (path === "/v0/capacity") return { ...out, enough: true, summary: "There is room for every app, also if a machine fails.", add: undefined, spare: undefined, reasons: [] } as T;
+  // One outage this week, as in the design: every app's history has the same dip, so only nextcloud keeps it.
+  const used = /^\/v0\/apps\/([^/]+)\/usage$/.exec(path);
+  if (used) return (used[1] === "nextcloud" ? out : { ...out, points: (out as S["Usage"]).points.map((p) => (p.available === undefined ? p : { ...p, available: 1 })) }) as T;
   if (!/^\/v0\/apps(\/[^/]+)?$/.test(path)) return out;
   const fit = (a: unknown) => {
     const ad = (a as { adapted?: S["AdaptedSummary"] } | null)?.adapted;
