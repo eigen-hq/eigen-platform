@@ -580,10 +580,13 @@
       margin-left: 0;
     }
     .ed {
-      grid-template-columns: minmax(0, 1fr) 28px;
+      grid-template-columns: minmax(0, 1fr) auto;
     }
     .ed:has(> :nth-child(3):last-child) {
       grid-template-columns: minmax(0, 1fr) 28px;
+    }
+    .ed:has(> :nth-child(3):last-child) > :first-child {
+      grid-column: 1 / -1;
     }
   }
   /* A switch or a chevron stays on its row when the section is narrow. */

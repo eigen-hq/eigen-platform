@@ -43,7 +43,7 @@
   import Setup from "./Setup.svelte";
   import Stopped from "./Stopped.svelte";
   import Todo from "./Todo.svelte";
-  import { bare, span } from "./words";
+  import { bare, span, imageName } from "./words";
 
   let { name, me = "", onnavigate }: { name: string; me?: string; onnavigate: (href: string) => void } = $props();
   let d = $state<Deploy | null>(null);
@@ -469,7 +469,7 @@
         <AppIcon {title} mark={heroMark} state={tileState} size={48} />
         <span class="ap-s">
           <b>{title}</b>
-          <small>{#if src}<Mark mark={src} size={13} />{/if}<span>{repo || given(d)}</span></small>
+          <small>{#if src}<Mark mark={src} size={13} />{/if}<span>{repo || (d.input.kind === "image" ? imageName(d.input.url) : given(d))}</span></small>
           <span class="ap-z">{@render flag()}<span>{d.stage === "Ready" && d.url ? bare(d.url) : `since ${ago(d.createdAt)}`}</span></span>
         </span>
         <span class="ap-a">

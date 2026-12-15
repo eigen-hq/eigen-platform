@@ -32,3 +32,10 @@ export function span(ms: number): string {
 
 /** A link without its scheme, as people read it. */
 export const bare = (url = "") => url.replace(/^(https?|ssh):\/\/(git@)?/, "").replace(/\/$/, "");
+
+// An image by its name alone, as people know it: no registry, tag or digest.
+export function imageName(ref = ""): string {
+  const parts = ref.split("@")[0]!.split("/");
+  if (parts.length > 1 && /[.:]|^localhost$/.test(parts[0]!)) parts.shift();
+  return parts.join("/").replace(/:[^/]*$/, "") || "an image";
+}
