@@ -189,6 +189,9 @@
   ol {
     margin: 0;
   }
+  .body p {
+    font-size: inherit; /* old views' .page-head p would size it inside a GuideHelp sheet */
+  }
   p,
   li {
     white-space: pre-line;
@@ -334,7 +337,7 @@
   }
   .warning .ci {
     background: var(--bad);
-    color: #fff;
+    color: var(--white);
   }
   .result .ci {
     background: var(--ink);

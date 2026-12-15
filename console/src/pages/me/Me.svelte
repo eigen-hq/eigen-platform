@@ -341,7 +341,7 @@
       statement={calm.length ? `Quiet from ${hh(from)} until ${hh(until)}` : "No quiet hours"}
       caption={!calm.length ? "I may write you at any hour. Pick quiet hours, and what can wait is ready for you in the morning." : mine.warned ? `What comes up then waits for you in the morning. Only an emergency comes through: when data is at risk or nobody can work.` : "Today only admins get warnings by mail, so your quiet hours change nothing yet."}
     >
-      {#snippet link()}{#if admin}<button class="lk" onclick={() => (sheet = "channels")}>Chat and other channels ›</button>{/if}{/snippet}
+      {#snippet link()}{#if admin}<button class="lk" onclick={() => (sheet = "channels")}>Channels ›</button>{/if}{/snippet}
       <div class="qd" role="img" aria-label="A day from 0 to 24 hours. {calm.length ? `Quiet from ${hh(from)} until ${hh(until)}` : 'No quiet hours'}.">
         <i class="qd-a" style:left="0" style:right="0"></i>
         {#each calm as [a, b] (a)}<i class="qd-q" style:left={pc(a)} style:width={pc(b - a)}></i>{/each}

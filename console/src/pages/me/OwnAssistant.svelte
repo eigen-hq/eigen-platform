@@ -266,7 +266,7 @@
   }
   .b.bad {
     background: var(--bad);
-    color: #fff;
+    color: var(--white);
     box-shadow: none;
   }
   /* Off: the three steps as one path. */

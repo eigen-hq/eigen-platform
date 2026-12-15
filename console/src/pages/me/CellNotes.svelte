@@ -208,7 +208,7 @@
   }
   .b.bad {
     background: var(--bad);
-    color: #fff;
+    color: var(--white);
   }
   .small {
     margin: 0;

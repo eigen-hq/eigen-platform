@@ -254,7 +254,7 @@
   }
   .tick {
     background: var(--ok);
-    color: #fff;
+    color: var(--white);
   }
   .lock {
     background: var(--bg-page);
@@ -290,7 +290,7 @@
   }
   .b.bad {
     background: var(--bad);
-    color: #fff;
+    color: var(--white);
     box-shadow: none;
   }
   @container sec (max-width: 620px) {

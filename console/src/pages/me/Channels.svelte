@@ -160,7 +160,7 @@
   }
   .b.bad {
     background: var(--bad);
-    color: #fff;
+    color: var(--white);
   }
   .add {
     width: 100%;

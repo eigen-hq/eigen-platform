@@ -192,7 +192,7 @@
   }
   .b.bad {
     background: var(--bad);
-    color: #fff;
+    color: var(--white);
     box-shadow: none;
   }
   .ed {
