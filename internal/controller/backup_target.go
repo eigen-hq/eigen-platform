@@ -82,15 +82,17 @@ func system(name string) client.ObjectKey {
 	return client.ObjectKey{Namespace: cell.SystemNamespace, Name: name}
 }
 
+// named lets through the objects of cell-system with one of names.
+func named(names ...string) builder.Predicates {
+	return builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+		return o.GetNamespace() == cell.SystemNamespace && slices.Contains(names, o.GetName())
+	}))
+}
+
 func (r *BackupTargetReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	one := handler.EnqueueRequestsFromMapFunc(func(context.Context, client.Object) []reconcile.Request {
 		return []reconcile.Request{{NamespacedName: system(cell.BackupTargetStatus)}}
 	})
-	named := func(names ...string) builder.Predicates {
-		return builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && slices.Contains(names, o.GetName())
-		}))
-	}
 	// A place's run (E-565): its Job, and the backups it waits for.
 	jobs := builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 		return o.GetNamespace() == cell.SystemNamespace &&

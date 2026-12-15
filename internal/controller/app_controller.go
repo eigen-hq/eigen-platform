@@ -157,12 +157,12 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}
 		return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: name}}}
 	})
-	// A new backup target reaches every app at once, not only at its next
-	// periodic reconcile.
+	// A new backup target, or a cell setting apps render from, reaches
+	// every app at once, not only at its next periodic reconcile.
 	allApps := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, _ client.Object) []reconcile.Request {
 		var apps cellv1.AppList
 		if err := mgr.GetClient().List(ctx, &apps); err != nil {
-			ctrl.LoggerFrom(ctx).Error(err, "list apps for the new backup target")
+			ctrl.LoggerFrom(ctx).Error(err, "list apps for a changed cell setting")
 			return nil
 		}
 		out := make([]reconcile.Request, 0, len(apps.Items))
@@ -171,41 +171,22 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}
 		return out
 	})
-	backupTarget := builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-		return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.BackupTargetSecret
-	}))
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&cellv1.App{}).
-		Watches(&corev1.Secret{}, allApps, backupTarget).
-		// An admin switches people's assistants off or on (E-506).
-		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.Assistants
-		}))).
+		Watches(&corev1.Secret{}, allApps, named(cell.BackupTargetSecret)).
+		// Cell settings every app renders from: an admin switches people's
+		// assistants off or on (E-506), a place the reach rules name changed
+		// (E-545), the cell's bandwidth for apps or the host's ceiling
+		// changed (E-541), the company's name changed and apps that show it
+		// render anew (#603), a new mail domain moves the apps' mail logins
+		// (E-340, E-341).
+		Watches(&corev1.ConfigMap{}, allApps, named(cell.Assistants, cell.PlacesConfig, cell.ProtectionConfig,
+			cell.HostingProfile, cell.Company, cell.OwnMail)).
 		// An app comes under attack or the attack ends (E-541): the apps
 		// named before and after.
-		Watches(&corev1.ConfigMap{}, underAttackApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.UnderAttackConfig
-		}))).
-		// A place an app's reach rules name changed (E-545).
-		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.PlacesConfig
-		}))).
-		// The cell's bandwidth for apps, or the host's ceiling, changed (E-541).
-		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && (o.GetName() == cell.ProtectionConfig || o.GetName() == cell.HostingProfile)
-		}))).
-		// The company's name changed: apps that show it render anew (#603).
-		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.Company
-		}))).
-		// A new mail domain moves the apps' mail logins (E-340, E-341).
-		Watches(&corev1.ConfigMap{}, allApps, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.OwnMail
-		}))).
+		Watches(&corev1.ConfigMap{}, underAttackApps, named(cell.UnderAttackConfig)).
 		// An admin adds or removes a client outside the cell (E-370).
-		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(outsideApps), builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == cell.DatabaseClients
-		}))).
+		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(outsideApps), named(cell.DatabaseClients)).
 		// An app starts or stops sharing a database on its own (E-372).
 		Watches(&cellv1.App{}, handler.EnqueueRequestsFromMapFunc(sharedBlock)).
 		Watches(&cellv1.Backup{}, byApp).
