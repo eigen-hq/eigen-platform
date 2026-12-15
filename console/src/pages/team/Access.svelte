@@ -186,7 +186,15 @@
     : { title: "Everyone may use every app.", sub: "There is no group yet. Make one to open an app to some people only." },
   );
   const last = $derived(d?.actions?.find((a) => a.action !== "warnAdmins" && (a.targets.some((t) => t.startsWith("group/")) || ["setAccess", "setLoginPolicy", "createSSOClient", "updateSSOClient", "removeSSOClient", "updateAgent", "takeAgentRight"].includes(a.action))));
-  const lastText = $derived(last ? `Last here: ${who(last)}, ${said(last.action).toLowerCase()} ${last.targets.map((t) => t.replace(/^[a-z]+\//, "")).join(", ")}, ${ago(last.startedAt)}` : "");
+  // Names people know: a person's name, a role's word, an app's title.
+  const targetName = (t: string) => {
+    const [k, n = ""] = t.split(/\/(.*)/s);
+    if (k === "user") return d?.users.find((u) => u.username === n)?.name || n;
+    if (k === "app") return d?.apps.find((a) => a.name === n)?.title || n;
+    const role = ROLES.find((r) => r.group === n);
+    return role ? `the ${role.label.toLowerCase()}s` : n;
+  };
+  const lastText = $derived(last ? `Last here: ${said(last.action).toLowerCase().replace(/^./, (x) => x.toUpperCase())}${last.targets.length ? ` for ${last.targets.map(targetName).join(", ")}` : ""}, by ${who(last)}, ${ago(last.startedAt)}` : "");
 </script>
 
 {#if failed && !d}

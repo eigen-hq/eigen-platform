@@ -72,6 +72,11 @@ export function shaped(c: Cell, s: MockState): Cell {
 /** What answers add beyond the cell's data, as each state reads it: an
  * app's own changes fit (adapted.ts keeps them), the machines have room. */
 export function after<T>(path: string, out: T): T {
+  // In and out: no new outside place waits, and support staff left again.
+  if (path === "/v0/boundary") {
+    const b = out as S["Boundary"];
+    return { ...b, apps: b.apps.map((a) => ({ ...a, hosts: a.hosts.map((h) => ({ ...h, new: false })) })), exits: b.exits.filter((e) => e.kind !== "support") } as T;
+  }
   if (path === "/v0/capacity") return { ...out, enough: true, summary: "There is room for every app, also if a machine fails.", add: undefined, spare: undefined, reasons: [] } as T;
   // One outage this week, as in the design: every app's history has the same dip, so only nextcloud keeps it.
   const used = /^\/v0\/apps\/([^/]+)\/usage$/.exec(path);
