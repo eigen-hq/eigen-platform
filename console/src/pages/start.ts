@@ -172,7 +172,7 @@ function security(d: Data): TileModel | null {
     hero: done === layers.length ? "Protected" : done >= layers.length - 1 ? "Nearly there" : "Gaps open", sentence: false,
     caption: `${done} of ${layers.length} layers complete`,
     visual: { kind: "arcs", layers },
-    peek: { suggest: [...(s.noSecondFactor.length ? [`Remind ${s.noSecondFactor.slice(0, 2).join(" and ")} about the second factor`] : []), "What was blocked today?"] },
+    peek: { suggest: [...(s.noSecondFactor.length ? [`Remind ${and(s.noSecondFactor.slice(0, 2).map((n) => (d.users?.find((u) => u.username === n)?.name || n).split(" ")[0]!))} about the second factor`] : []), "What was blocked today?"] },
   };
 }
 

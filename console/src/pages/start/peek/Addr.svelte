@@ -36,6 +36,8 @@
     const c = certs?.find((x) => x.names.includes(h));
     return c?.notAfter ? new Date(c.notAfter).toLocaleDateString("en", { day: "numeric", month: "short" }) : "";
   };
+  // The first few; the page lists them all.
+  const SHOWN = 5;
   const today = $derived(mail?.days?.at(-1));
   const delivered = $derived(today && today.sent ? 1 - today.bounced / today.sent : null);
 </script>
@@ -44,7 +46,7 @@
   {#if rows.length}
     <div class="atab">
       <div class="th"><span></span><span>Address</span><span>Reached</span><span>Certificate</span></div>
-      {#each rows as r (r.a.name)}
+      {#each rows.slice(0, SHOWN) as r (r.a.name)}
         {@const [ic, word] = REACH[r.a.reach]}
         {@const ok = r.a.certificate?.ready !== false}
         <a class="tr" href="/apps/{encodeURIComponent(r.a.name)}">
@@ -54,6 +56,7 @@
           <span class="ce" class:wait={!ok}>{#if ok}<Icon name="check" size={12} />{until(r.host) || "valid"}{:else}on its way{/if}</span>
         </a>
       {/each}
+      {#if rows.length > SHOWN}<a class="lk more" href="/addresses">{rows.length - SHOWN} more {rows.length - SHOWN === 1 ? "address" : "addresses"} ›</a>{/if}
     </div>
   {:else}
     <p class="small">No app has an address of its own yet.</p>
@@ -109,6 +112,11 @@
     border-top: 1px solid var(--hl);
     color: inherit;
     text-decoration: none;
+  }
+  .more {
+    padding-top: 8px;
+    border-top: 1px solid var(--hl);
+    font-size: var(--t-cap);
   }
   .tr:hover .dn {
     color: var(--link);

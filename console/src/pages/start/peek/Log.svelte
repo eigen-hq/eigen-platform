@@ -27,7 +27,7 @@
   {#each latest as c (c.name)}
     {@const bad = c.phase === "Failed" || c.phase === "RolledBack"}
     <a href="/changes/{encodeURIComponent(c.name)}">
-      {#if agent(c)}<span class="lead"><Mascot mood={bad ? "sorry" : "happy"} size={28} /></span>{:else}<span class="who">{initials(c.requester.name)}</span>{/if}
+      {#if agent(c)}<span class="lead"><Mascot mood={bad ? "sorry" : "happy"} size={28} ring /></span>{:else}<span class="who">{initials(c.requester.name)}</span>{/if}
       <span class="tx">{headline(c, title(c.app))}<small>{note(c)}</small></span>
       <time datetime={c.createdAt}>{when(c.createdAt)}</time>
     </a>
@@ -39,7 +39,7 @@
   <div class="tl2">
     {#each seen as l (l.task.name)}
       <a href="/agents/{encodeURIComponent(l.task.name)}">
-        <span class="lead"><Mascot mood={l.state === "solved" ? "happy" : l.state === "failed" ? "sorry" : "think"} size={28} /></span>
+        <span class="lead"><Mascot mood={l.state === "solved" ? "happy" : l.state === "failed" ? "sorry" : "think"} size={28} ring /></span>
         <span class="tx">{l.text}<small>{l.state === "solved" ? "solved" : l.state === "failed" ? "did not finish" : "still there"}</small></span>
         <time datetime={l.at}>{ago(l.at)}</time>
       </a>
