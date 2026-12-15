@@ -64,8 +64,8 @@
   });
 </script>
 
-{#snippet body(n: FlowNode, num: boolean)}
-  {#if lead}<span class="ld">{@render lead(n)}</span>{/if}
+{#snippet body(n: FlowNode, num: boolean, left: boolean)}
+  {#if lead && left}<span class="ld">{@render lead(n)}</span>{/if}
   <span class="nm"><b>{n.title}</b>{#if n.note}<small>{n.note}</small>{/if}</span>
   {#if num && n.num}<b class="num">{n.num}</b>{/if}
 {/snippet}
@@ -75,9 +75,9 @@
     {#each left as n (n.id)}
       {@const s = geo.L.get(n.id)!}
       {#if onopen}
-        <button type="button" class="sk-n" style:top="{geo.ly.get(n.id)}%" onclick={() => onopen(n.id)}>{@render body(n, true)}</button>
+        <button type="button" class="sk-n" style:top="{geo.ly.get(n.id)}%" onclick={() => onopen(n.id)}>{@render body(n, true, true)}</button>
       {:else}
-        <div class="sk-n" style:top="{geo.ly.get(n.id)}%">{@render body(n, true)}</div>
+        <div class="sk-n" style:top="{geo.ly.get(n.id)}%">{@render body(n, true, true)}</div>
       {/if}
       <i class="sk-b" style:top="{s.a}%" style:height="{s.b - s.a}%" style:background={n.color}></i>
     {/each}
@@ -89,7 +89,7 @@
     {#each right as n (n.id)}
       {@const s = geo.R.get(n.id)!}
       <i class="sk-b" style:top="{s.a}%" style:height="{s.b - s.a}%"></i>
-      <div class="sk-n" style:top="{geo.ry.get(n.id)}%">{@render body(n, true)}</div>
+      <div class="sk-n" style:top="{geo.ry.get(n.id)}%">{@render body(n, true, false)}</div>
     {/each}
   </div>
 </div>
@@ -98,8 +98,8 @@
   .sk {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(56px, 0.62fr) minmax(0, 1fr);
-    height: 260px;
-    margin: var(--s5) 0;
+    height: 264px;
+    margin: var(--s5) 0 calc(var(--s5) + 4px);
   }
   .sk-c {
     position: relative;
@@ -164,7 +164,7 @@
   }
   .r .num {
     order: -1;
-    min-width: 3.5em;
+    min-width: 2.7em;
   }
   .ld {
     display: flex;
@@ -178,16 +178,14 @@
   }
   .nm b {
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
   }
   .nm small {
     font-size: var(--t-cap);
     color: var(--mute);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.35;
+    text-wrap: balance;
   }
   .num {
     font-weight: 600;
@@ -196,7 +194,8 @@
   }
   @container sec (max-width: 560px) {
     .sk {
-      grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+      height: 260px;
     }
     .nm small,
     .l .ld {

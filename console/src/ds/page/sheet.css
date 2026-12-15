@@ -1,0 +1,47 @@
+/* What a sheet one click deeper is built from (E-552, from the design's
+   peek): a head with what it is, its state and its main action; rows on a
+   card; and the forms of settings the design draws no screen for, in the
+   same density. Pages import it where they need it. */
+.ap-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 var(--s3)}
+.ap-s{display:grid;gap:6px;min-width:0}
+.ap-n{font-size:var(--t-cap);color:var(--mute)}
+.ap-z{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:var(--t-sm);color:var(--mute)}
+.ap-a{display:flex;gap:6px;flex:none;flex-wrap:wrap}
+.ap-a .b{height:var(--h-m,32px);padding:0 14px;font-size:var(--t-sm);font-weight:500;border-radius:var(--r-pill);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;border:0;cursor:pointer;background:var(--bg-page);color:var(--ink)}
+.ap-a .b.p{background:var(--primary);color:var(--on-primary)}
+.zs{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-sm);white-space:nowrap;color:var(--ink)}
+.zs i{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.zs.warn i{background:var(--warn)}.zs.bad i{background:var(--bad)}.zs.off i{background:var(--mute)}
+.pcard{border-radius:var(--r-md);background:var(--bg-page);padding:4px 16px;margin-bottom:var(--s3);container:sec/inline-size}
+.pcard .prow>.mt.neu{background:var(--surface)}
+.pcard .b{height:30px;padding:0 12px;font:inherit;font-size:var(--t-sm);font-weight:500;border:0;border-radius:var(--r-pill);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.pcard .b.p{background:var(--primary);color:var(--on-primary)}
+.pcard .b:disabled,.ap-a .b:disabled,.frm .b:disabled{opacity:.5;cursor:default}
+.sh-h{margin:var(--s4) 0 var(--s2);font-size:var(--t-micro);font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:var(--tr-c)}
+.sh-h:first-child{margin-top:0}
+.sh-p{margin:0 0 var(--s3);font-size:var(--t-sm);color:var(--t2);line-height:1.45;text-wrap:pretty}
+.sh-said{margin:0 0 var(--s3);padding:10px 14px;border-radius:var(--r-md);background:var(--bg-page);font-size:var(--t-sm);line-height:1.4}
+/* A form in a sheet: labels over fields, a short hint under each. */
+.frm{display:grid;gap:12px}
+.frm label,.frm .fl{display:grid;gap:4px;font-size:var(--t-cap);color:var(--mute);min-width:0}
+.frm :is(input:not([type=checkbox]):not([type=radio]),select,textarea){height:36px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--t-sm);min-width:0;width:100%}
+.frm textarea{height:auto;padding:8px 12px;line-height:1.45;resize:vertical}
+.frm small{font-size:var(--t-cap);color:var(--mute);line-height:1.35}
+.frm small.bad,.frm .bad{color:var(--bad)}
+.frm .tick{display:flex;align-items:center;gap:8px;font-size:var(--t-sm);color:var(--ink)}
+.frm .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.frm .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.frm .b{height:32px;padding:0 14px;font:inherit;font-size:var(--t-sm);font-weight:500;border:0;border-radius:var(--r-pill);background:var(--bg-page);color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.frm .b.p{background:var(--primary);color:var(--on-primary)}
+.frm fieldset{border:0;margin:0;padding:0;display:grid;gap:6px;min-width:0}
+.frm legend{padding:0;margin-bottom:6px;font-size:var(--t-cap);color:var(--mute)}
+.secret{display:flex;align-items:center;gap:8px;margin:var(--s3) 0;padding:8px 8px 8px 12px;border-radius:var(--r-md);background:var(--bg-page)}
+.secret code{flex:1;min-width:0;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--t-cap)}
+.secret .b{height:30px;padding:0 12px;font:inherit;font-size:var(--t-sm);font-weight:500;border:0;border-radius:var(--r-pill);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.cfm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 8px;padding:12px;border-radius:var(--r-md);background:var(--bg-page);font-size:var(--t-sm)}
+.cfm>span{flex:1 1 220px}
+.cfm .b{height:30px;padding:0 12px;font:inherit;font-size:var(--t-sm);font-weight:500;border:0;border-radius:var(--r-pill);background:var(--surface);color:var(--ink);cursor:pointer}
+.cfm .b.p{background:var(--bad);color:#fff}
+.kv{display:grid;gap:2px;font-size:var(--t-cap);color:var(--t2);font-family:var(--font-mono);overflow-wrap:anywhere}
+@container sheet (max-width:750px){.ap-h{grid-template-columns:minmax(0,1fr)}.frm .two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:720px){.ap-h{grid-template-columns:minmax(0,1fr)}.frm .two{grid-template-columns:minmax(0,1fr)}}

@@ -186,11 +186,13 @@ function ownedBy(c: Cell, person: string): S["OwnedApp"][] {
   return apps;
 }
 
-function everyone(): S["AssistantsOverview"] {
+function everyone(quiet?: boolean): S["AssistantsOverview"] {
   const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent, unpriced: false }];
   const people = [...mine, ...others].map((p) => {
     const limit = p.person === me.username ? Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit) : ownSettings.limit;
-    return { ...p, state: ownSettings.off && p.state !== "removing" ? ("stopped" as const) : p.state, limit, reached: p.spent >= limit };
+    // In the design's quiet states nobody's assistant sits at its limit.
+    const spent = quiet ? Math.min(p.spent, limit / 2) : p.spent;
+    return { ...p, spent, state: ownSettings.off && p.state !== "removing" ? ("stopped" as const) : p.state, limit, reached: spent >= limit };
   });
   return { settings: { ...ownSettings }, currency: "USD", timeZone: "Europe/Berlin", people };
 }
@@ -563,7 +565,7 @@ const mailGuard: S["MailSenders"] = {
 };
 const sendersOf = (c: Cell): S["MailSenders"] => {
   const at = (x: { address?: unknown }) => ({ ...x, address: `${String(x.address)}@${c.mailboxes.domain}` });
-  return { ...mailGuard, held: mailGuard.held?.map(at), own: mailGuard.own?.map(at), today: mailGuard.today?.map(at), days: mailDays() };
+  return { ...mailGuard, held: c.quiet ? [] : mailGuard.held?.map(at), own: mailGuard.own?.map(at), today: mailGuard.today?.map(at), days: mailDays() };
 };
 
 // The cell's mail per day (E-566): quiet weekends, incoming counted only
@@ -602,7 +604,7 @@ function certificatesOf(c: Cell): S["Certificates"] {
 function dnsView(c: Cell): S["DNS"] {
   const host = c.mail.ownServer?.host ?? "mail.example.com";
   const domain = c.mail.ownServer?.domain ?? "example.com";
-  return {
+  const v: S["DNS"] = {
     zones: [{ zone: domain, server: "ns1.example.net:53", keyName: "cell-update", algorithm: "hmac-sha256", connected: msAgo(30 * 86_400_000) }],
     records: [
       { type: "A", name: `*.${domain}`, value: "203.0.113.7", for: "every app's address on the cell", zone: domain, state: "set", managed: true },
@@ -619,6 +621,8 @@ function dnsView(c: Cell): S["DNS"] {
     ],
     lastRun: { at: msAgo(4 * 60_000), waiting: dnsDecided ? 0 : 1 },
   };
+  // The design's states: every record in place.
+  return c.quiet ? { ...v, records: v.records.filter((r) => r.state !== "add" && r.state !== "hand").map((r) => ({ ...r, state: "set", managed: true, now: undefined })), lastRun: { at: v.lastRun!.at, waiting: 0 } } : v;
 }
 let dnsDecided = false;
 // What an admin moved past the update window (E-562), by app.
@@ -695,7 +699,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     if (role !== "admin") throw new Refused(403, "only admins see everyone's assistants");
     if (method === "PUT" && b === "settings") Object.assign(ownSettings, body as S["AssistantSettings"]);
     else if (method !== "GET" || b) throw new Refused(404, `No route ${method} ${path}.`);
-    return everyone();
+    return everyone(c.quiet);
   }
   if (a === "exports" || a === "move-in") {
     if (role !== "admin") throw new Refused(403, "admins only");

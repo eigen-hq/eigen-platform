@@ -3,7 +3,6 @@
   // of it is over, and when it ends.
   import Icon from "../Icon.svelte";
   import type { IconName } from "../icons";
-  import Bar from "./Bar.svelte";
 
   let { icon, title, note, pct, end, bad = false }: { icon: IconName; title: string; note: string; pct: number; end: string; bad?: boolean } = $props();
 </script>
@@ -11,7 +10,7 @@
 <div class="trm">
   <span class="mt neu"><Icon name={icon} /></span>
   <span class="nm">{title}<small>{note}</small></span>
-  <span class="b"><Bar {pct} {bad} label="{Math.round(pct)} percent of the term is over" /></span>
+  <span class="tb" class:bad role="img" aria-label="{Math.round(pct)} percent of the term is over"><i style:width="{Math.max(2, Math.min(100, pct))}%"></i></span>
   <time>{end}</time>
 </div>
 
@@ -42,7 +41,24 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
+  .tb {
+    height: 8px;
+    border-radius: var(--r-xs);
+    background: var(--tint2);
+    overflow: hidden;
+  }
+  .tb i {
+    display: block;
+    height: 100%;
+    border-radius: var(--r-xs);
+    background: var(--viz);
+  }
+  .tb.bad i {
+    background: var(--bad);
+  }
   time {
+    min-width: 88px;
+    text-align: right;
     font-size: var(--t-cap);
     color: var(--mute);
     white-space: nowrap;
@@ -51,7 +67,7 @@
     .trm {
       grid-template-columns: 32px minmax(0, 1fr) auto;
     }
-    .b {
+    .tb {
       grid-column: 2 / -1;
       grid-row: 2;
     }

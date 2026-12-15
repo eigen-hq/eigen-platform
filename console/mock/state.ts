@@ -23,7 +23,29 @@ const ok = (a: S["App"]): S["App"] => ({
   cutOff: false,
   phase: a.phase === "Paused" ? "Paused" : "Ready",
   conditions: a.conditions.map((c) => ({ ...c, status: "True", reason: c.type === "Ready" ? "Healthy" : c.reason, message: "" })),
+  // Every own name leads to its app.
+  ...(a.domain && { domain: { name: a.domain.name, state: "Live" as const } }),
+  ...(a.aliases && { aliases: a.aliases.map((d) => ({ name: d.name, state: "Live" as const })) }),
 });
+
+/** Mail on a quiet day: on no blocklist, every record set, a mailbox for everyone. */
+function quietMail(c: Cell): Pick<Cell, "mail" | "mailboxes"> {
+  const s = c.mail.ownServer;
+  const people = c.users.filter((u) => u.active && !u.machine && !u.groups.includes("cell-agents") && !c.mailboxes.mailboxes.some((m) => m.name === u.username));
+  return {
+    mail: !s ? c.mail : { ...c.mail, ownServer: { ...s, records: s.records.map((r) => ({ ...r, set: true })), health: s.health && { ...s.health, checked: new Date(Date.now() - 60_000).toISOString(), blocklists: s.health.blocklists.map((l) => ({ ...l, state: "clear" as const, code: undefined })), policy: { state: "ok", mode: "enforce", mx: [s.host] } } } },
+    mailboxes: { ...c.mailboxes, mailboxes: [...c.mailboxes.mailboxes, ...people.map((u, i) => ({ name: u.username, address: `${u.username}@${c.mailboxes.domain}`, description: u.name || u.username, created: c.mailboxes.mailboxes[0]?.created ?? new Date().toISOString(), used: (5 - (i % 5)) * 9e7, passwords: [], person: "active" as const, apps: [] }))] },
+  };
+}
+
+/** AI within its budget: nobody near a limit, every outside tool answers. */
+function quietModels(c: Cell): Pick<Cell, "modelsBudget" | "mcpServers"> {
+  const b = c.modelsBudget;
+  return {
+    modelsBudget: { ...b, spent: { ...b.spent, all: 42, agents: { ops: 30.5, packer: 11.5 }, keys: { laptop: 6.2 }, apps: { nextcloud: 4.1 }, people: { anna: 1.2 }, agentsNearly: [], keysReached: [], keysNearly: [], appsNearly: [], peopleNearly: [], peopleReached: [], reached: false, nearly: false } },
+    mcpServers: c.mcpServers.map((m) => ({ ...m, lastCall: { ok: true, at: new Date(Date.now() - 9 * 60_000).toISOString() } })),
+  };
+}
 
 /** The app an agent repairs in the repair state: the first one down, else the first company app that runs. */
 function repairing(c: Cell): string {
@@ -55,6 +77,9 @@ export function shaped(c: Cell, s: MockState): Cell {
   const asked = s === "need" ? c.requests.find((r) => r.waits)?.id : undefined;
   return {
     ...c,
+    quiet: true,
+    ...quietMail(c),
+    ...quietModels(c),
     apps,
     tasks,
     // calm: no update went back either.

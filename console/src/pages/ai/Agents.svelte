@@ -1,8 +1,8 @@
 <script lang="ts">
   // Agents (E-552): what the agents do right now, each agent with its mood
   // and its work, what waits for you, their tasks as rows that open the
-  // task, and the web and memory they work with. An agent's rights and
-  // settings are one click deeper; its notes live in Settings.
+  // task, and the web and memory they work with. An agent opens to its
+  // rights and settings; its notes live in Settings.
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { follow } from "../../lib/live";
@@ -27,7 +27,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
-  import AgentDrawer from "../../views/AgentDrawer.svelte";
+  import AgentSheet from "./AgentSheet.svelte";
   import Talk from "../../ds/talk/Talk.svelte";
   import type { PageProps } from "../page";
   import { cap, keepEscape, lastLine, Word } from "./words";
@@ -119,7 +119,9 @@
       const asks = waiting.filter((x) => mine(a, x));
       const failedToday = finished.some((x) => mine(a, x) && x.phase === "Failed" && !x.stopped && Date.parse(x.finishedAt ?? x.createdAt) > Date.now() - 864e5);
       const mood: Mood = a.paused ? "neutral" : asks.length ? "ask" : now.length ? "think" : failedToday ? "worry" : "neutral";
-      return { a, now, asks, done: finished.filter((x) => mine(a, x) && x.phase === "Succeeded" && Date.parse(x.finishedAt ?? x.createdAt) > week).length, mood };
+      const done = finished.filter((x) => mine(a, x) && x.phase === "Succeeded" && Date.parse(x.finishedAt ?? x.createdAt) > week).length;
+      const st = a.paused ? { word: "Paused", tone: "off" } : asks.length ? { word: asks.length === 1 ? "Asks you" : `Asks you ${asks.length} things`, tone: "bad" } : now.length ? { word: `At work on ${plural(now.length, "task")}`, tone: "work" } : { word: "Free", tone: "" };
+      return { a, now, asks, done, mood, st };
     }),
   );
   const paused = $derived((d?.agents ?? []).filter((a) => a.paused).map((a) => cap(a.name)));
@@ -134,23 +136,8 @@
   });
   $effect(() => dots.set("/agents", waiting.length ? "bad" : working.length ? "warn" : undefined));
 
-  // Pause and resume, right on the card.
-  let pausing = $state("");
-  let pauseFailed = $state<Record<string, unknown>>({});
-  async function pause(a: Agent) {
-    pausing = a.name;
-    delete pauseFailed[a.name];
-    try {
-      const got = must(await api.PATCH("/v0/agents/{name}", { params: { path: { name: a.name } }, body: { paused: !a.paused } }));
-      if (d) d.agents = d.agents.map((x) => (x.name === got.name ? got : x));
-    } catch (e) {
-      pauseFailed[a.name] = e;
-    } finally {
-      pausing = "";
-    }
-  }
   let editing = $state("");
-  const edited = $derived(d?.agents.find((a) => a.name === editing));
+  const edited = $derived(cards.find((c) => c.a.name === editing));
 
   // The work: running first, then by day; the first rows, all on request.
   let all = $state(false);
@@ -194,8 +181,9 @@
 
 {#snippet taskRow(x: Task)}
   {@const s = stateOf(x)}
-  <Row title={line(x, title(x.app))} note={`${cap(agentName(x) ?? "an agent")} agent · asked by ${asker(x)}`} href={`/agents/${encodeURIComponent(x.name)}`}>
-    {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} state={busy(x) ? "work" : ""} size={32} />{:else}<Mascot mood={busy(x) ? "think" : waits(x) ? "ask" : "neutral"} size={28} ring={busy(x)} />{/if}{/snippet}
+  {@const n = agentName(x)}
+  <Row title={line(x, title(x.app))} note={`${n ? `${cap(n)} agent` : "An agent"} · asked by ${asker(x)}`} href={`/agents/${encodeURIComponent(x.name)}`}>
+    {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood={busy(x) ? "think" : waits(x) ? "ask" : "neutral"} size={28} ring={busy(x)} />{/if}{/snippet}
     {#snippet trail()}{#if busy(x)}<span class="agentv st">{taskState(x, toAgent(x)).label}</span>{:else}<time class={s.tone}>{s.word}</time>{/if}{/snippet}
   </Row>
 {/snippet}
@@ -215,39 +203,19 @@
     </Need>
   {/if}
 
-  <div class="dh"><span class="ct"><Icon name="robot" /><span>The agents</span></span></div>
-  <div class="dwrap">
-    <section class="dsec">
-      <div class="ds-b first">
-        <b>{Word(d.agents.length)} {d.agents.length === 1 ? "agent runs" : "agents run"} your cell{paused.length ? `, ${paused.length} paused` : ""}</b>
-        <span>Each takes the tasks of its kind. What it may do, and what you gave it when it asked, is under Rights and settings.</span>
-      </div>
-      <div class="agc">
-        {#each cards as c (c.a.name)}
-          {@const a = c.a}
-          <div class="ag" class:off={a.paused}>
-            <div class="ag-t">
-              <Mascot mood={c.mood} size={40} ring={c.now.length > 0 && !a.paused} />
-              <span class="ag-n"><b>{cap(a.name)}</b><small>{does(a)}</small></span>
-            </div>
-            <p class="ag-w">
-              {#if a.paused}Paused. Its tasks wait for another agent.
-              {:else if c.asks.length}<a class="lk" href={`/agents/${encodeURIComponent(c.asks[0]!.name)}`}>Asks you: {line(c.asks[0]!, title(c.asks[0]!.app))}</a>
-              {:else if c.now.length}<a class="agentv" href={`/agents/${encodeURIComponent(c.now[0]!.name)}`}>{line(c.now[0]!, title(c.now[0]!.app))}</a>{#if c.now.length > 1}<span class="more">, and {plural(c.now.length - 1, "more")}</span>{/if}
-              {:else}Free. {plural(c.done, "task")} done this week.{/if}
-            </p>
-            {#if pauseFailed[a.name]}<Failure error={pauseFailed[a.name]} doing={`${a.paused ? "resuming" : "pausing"} ${cap(a.name)}`} onretry={() => pause(a)} />{/if}
-            <div class="ag-b">
-              <span class="cap2">{a.model === "fast" ? "Fast model" : a.model ? a.model : "The cell's model"}{a.maxTasks ? ` · up to ${a.maxTasks} at once` : ""}</span>
-              <span class="btns">
-                <button class="b" onclick={() => (editing = a.name)}>Rights and settings</button>
-                <button class="b" disabled={pausing === a.name} onclick={() => pause(a)}>{a.paused ? "Resume" : "Pause"}</button>
-              </span>
-            </div>
-          </div>
-        {/each}
-      </div>
-    </section>
+  <div class="dh"><span class="ct"><Icon name="robot" /><span>{Word(d.agents.length)} {d.agents.length === 1 ? "agent runs" : "agents run"} your cell{paused.length ? `, ${paused.length} paused` : ""}</span></span></div>
+  <div class="agc">
+    {#each cards as c (c.a.name)}
+      {@const a = c.a}
+      <button type="button" class="ag" class:off={a.paused} onclick={() => (editing = a.name)} aria-label="{cap(a.name)} agent: open">
+        <span class="ag-t"><Mascot mood={c.mood} size={44} ring={c.now.length > 0 && !a.paused} /><span class="ag-n"><b>{cap(a.name)} agent</b><small>{does(a)}</small></span></span>
+        <span class="ag-b">
+          {#if c.st.tone === "work"}<span class="agentv st">{c.st.word}</span>
+          {:else if c.st.tone}<span class="zs {c.st.tone}"><i></i><span>{c.st.word}</span></span>
+          {:else}<span class="st">{plural(c.done, "task")} this week</span>{/if}
+        </span>
+      </button>
+    {/each}
   </div>
 
   <div class="dgrid">
@@ -287,9 +255,12 @@
 {/if}
 
 {#if edited}
-  <AgentDrawer
-    agent={edited}
-    title={cap(edited.name)}
+  <AgentSheet
+    agent={edited.a}
+    title="{cap(edited.a.name)} agent"
+    does={does(edited.a)}
+    status={edited.st.tone === "work" ? { ...edited.st, tone: "" } : edited.st}
+    week={edited.done}
     appTitle={title}
     onclose={() => (editing = "")}
     onsaved={(a) => {
@@ -326,20 +297,34 @@
   }
   .agc {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--s3);
+    margin-top: var(--s3);
+    padding: 0 var(--pad);
+    container: agc / inline-size;
   }
   .ag {
     display: flex;
     flex-direction: column;
-    gap: var(--s3);
+    gap: var(--s4);
     padding: var(--s4);
+    border: 0;
     border-radius: var(--r-lg);
-    background: var(--bg-page);
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     min-width: 0;
+    transition: box-shadow var(--d2) var(--ease);
   }
-  .ag.off .ag-t {
-    opacity: 0.5;
+  .ag:hover,
+  .ag:focus-visible {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+    outline: 0;
+  }
+  .ag.off {
+    opacity: 0.55;
   }
   .ag-t {
     display: flex;
@@ -351,43 +336,49 @@
     display: grid;
     gap: 1px;
     min-width: 0;
+    flex: 1;
   }
   .ag-n b {
     font-size: var(--t-lead);
     font-weight: 600;
     letter-spacing: var(--tr-s);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .ag-n small {
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  .ag-w {
-    margin: 0;
-    font-size: var(--t-sm);
-    color: var(--t2);
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
-  .ag-w a {
-    text-decoration: none;
-  }
-  .more {
-    color: var(--mute);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .ag-b {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
+    align-items: flex-end;
+    gap: 12px;
     margin-top: auto;
+    min-height: 20px;
+    min-width: 0;
   }
-  .btns {
-    display: flex;
-    gap: 6px;
+  .ag-b .st,
+  .ag-b .zs {
+    font-size: var(--t-sm);
+    color: var(--mute);
   }
-  .ag .b {
-    background: var(--surface);
+  .ag-b .agentv {
+    color: inherit;
+  }
+  @media (max-width: 1100px) {
+    .agc {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 720px) {
+    .agc {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0 var(--s4);
+    }
   }
   .st {
     font-size: var(--t-cap);

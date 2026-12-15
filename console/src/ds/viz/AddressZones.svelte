@@ -31,7 +31,7 @@
         <button type="button" class="zn-a" onclick={() => onopen(c.key)} aria-label="{c.host}: open the details">
           {@render lead(c.key)}
           <span class="nm"><b>{c.host}</b><small>{c.what}</small></span>
-          <span class="pz" class:warn={c.warn}>{#if !c.warn}<Icon name="lock" size={13} />{/if}{c.note}</span>
+          {#if c.note}<span class="pz" class:warn={c.warn} title={c.warn ? undefined : `certificate valid until ${c.note}`}>{#if c.warn}<i></i>{:else}<Icon name="lock" size={13} />{/if}{c.note}</span>{/if}
         </button>
       {:else}
         {#if !(i === 1 && add)}<span class="zn-0">No address</span>{/if}
@@ -149,8 +149,13 @@
     white-space: nowrap;
   }
   .pz.warn {
-    color: var(--warn);
-    font-weight: 500;
+    color: var(--ink);
+  }
+  .pz i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warn);
   }
   .zn-a.gh,
   .z1 > .zn-p > .zn-a.gh {
@@ -164,6 +169,15 @@
   .zn-0 {
     font-size: var(--t-sm);
     color: var(--mute);
+  }
+  @media (max-width: 720px) {
+    .zn-z {
+      padding: var(--s3);
+    }
+    .zn-a {
+      flex-basis: 100%;
+      max-width: none;
+    }
   }
   @container sheet (max-width: 750px) {
     .zn-z {

@@ -20,9 +20,9 @@
   {#if cap}<span class="cap2">{cap}</span>{/if}
   {#each rows as r (r.key)}
     {#if onopen}
-      <button type="button" class="row" class:off={r.off} onclick={() => onopen(r.key)} aria-label="{r.label}, {r.num}: open">{@render body(r)}</button>
+      <button type="button" class="br" class:off={r.off} onclick={() => onopen(r.key)} aria-label="{r.label}, {r.num}: open">{@render body(r)}</button>
     {:else}
-      <div class="row" class:off={r.off}>{@render body(r)}</div>
+      <div class="br" class:off={r.off}>{@render body(r)}</div>
     {/if}
   {/each}
 </div>
@@ -36,9 +36,9 @@
   .cap2 {
     margin-bottom: 4px;
   }
-  .row {
+  .br {
     display: grid;
-    grid-template-columns: 24px minmax(60px, 120px) minmax(0, 1fr) 4.6em;
+    grid-template-columns: 24px minmax(60px, 120px) minmax(0, 1fr) auto;
     gap: 8px;
     align-items: center;
     padding: 4px 6px;
@@ -51,15 +51,15 @@
     font-size: var(--t-cap);
     text-align: left;
   }
-  button.row {
+  button.br {
     cursor: pointer;
   }
-  button.row:hover,
-  button.row:focus-visible {
+  button.br:hover,
+  button.br:focus-visible {
     outline: 0;
     background: var(--tint);
   }
-  .row.off {
+  .br.off {
     color: var(--mute);
   }
   .lb {
@@ -106,6 +106,7 @@
     background: var(--ink);
   }
   .num {
+    min-width: 4.6em;
     text-align: right;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

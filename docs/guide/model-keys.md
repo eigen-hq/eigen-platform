@@ -13,12 +13,12 @@ Before you start: you need an admin role. A key opens access from outside the ce
 
 ## Make a key
 
-1. Open AI, `https://console.{{domain}}/ai`, press **Every model setting ›**, and under **Keys from outside** press **Make a key**.
+1. Open AI, `https://console.{{domain}}/ai`, press **Models and budgets ›**, and under **Keys** press **Make a key**.
 2. Under **What it is for**, enter a short lowercase name, such as `laptop`.
 3. Press **Make**.
 4. Copy the key at once. The console shows it only this once.
 
-Result: the key is listed under **Keys from outside**, and the console shows the two addresses to give the tool.
+Result: the key is listed under **Keys**, and the console shows the two addresses to give the tool one click deeper.
 
 ## Use it in a tool
 
@@ -31,9 +31,9 @@ As the model, the tool asks for `default` (the cell's usual model), `fast` (its 
 
 ## Good to know
 
-- A key spends the company's money: its calls run on the cell's own provider keys. Give it a monthly amount under **Budget** (see Guide: Set budgets for AI) and a **Tokens per hour** limit under **Routing** (see Guide: Choose the AI models).
+- A key spends the company's money: its calls run on the cell's own provider keys. Give it a monthly amount under **Budgets** (see Guide: Set budgets for AI) and a **Tokens per hour** limit under **Routing** (see Guide: Choose the AI models).
 - A key only calls models. It cannot reach the console, the API, apps or data, and it cannot see prices or change settings.
-- Its spend this month shows on AI under **What uses AI** as `laptop key`; under **Every model setting ›**, its tokens show under **Models** and its budget under **Budget**.
+- Its spend this month shows on AI under **Where the money goes** as `laptop key`; under **Models and budgets ›**, its tokens show under **Providers** and its budget under **Budgets**.
 - To remove a key, press **Remove** on it, then **Remove** again. The gateway refuses it within a minute, and its budget goes with it. If a key may have leaked, remove it at once and make a new one under another name.
 
 ## If it does not work

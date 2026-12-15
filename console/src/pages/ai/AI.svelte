@@ -1,17 +1,14 @@
 <script lang="ts">
-  // AI (E-552): what AI costs this month against the budget, which models
-  // answer and from where, what uses them, and what leaves the cell. The
-  // settings the design has no screen for (keys from outside, prices, each
-  // agent's budget, models in the cell) sit one click deeper.
-  import { api, ApiError, applied, must } from "../../lib/api/client";
+  // AI (E-552): what AI costs this month against the budget, who asks which
+  // model and from where, and what leaves the cell. The settings the design
+  // has no screen for (providers, models in the cell, keys from outside,
+  // prices, each one's budget) sit one click deeper, in Models and budgets.
+  import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { modelLogo } from "../../lib/aimodels";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
   import { cover, month, step, who, whoKey, type Who } from "../../lib/spend";
-  import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
-  import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -22,20 +19,17 @@
   import Head from "../../ds/page/Head.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Ok from "../../ds/page/Ok.svelte";
-  import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Flow, { type FlowBand, type FlowNode } from "../../ds/viz/Flow.svelte";
   import House from "../../ds/viz/House.svelte";
   import MonthChart from "../../ds/viz/Month.svelte";
-  import Use from "../../ds/viz/Use.svelte";
-  import OrgModels from "../../views/OrgModels.svelte";
-  import MCPServers from "../../views/MCPServers.svelte";
-  import ProviderDrawer from "../../views/ProviderDrawer.svelte";
-  import RemoteAgents from "../../views/RemoteAgents.svelte";
   import type { PageProps } from "../page";
-  import { cap, keepEscape, lastLine, Word } from "./words";
+  import ModelSettings, { type Tab } from "./ModelSettings.svelte";
+  import OutsideAgents from "./OutsideAgents.svelte";
+  import OutsideTools from "./OutsideTools.svelte";
+  import { cap, keepEscape, lastLine, pretty, Word } from "./words";
 
   type S = components["schemas"];
   type Provider = S["ModelProviderView"];
@@ -44,7 +38,6 @@
     spend: S["ModelsSpend"];
     budget: S["ModelsBudgetView"];
     usage?: S["ModelsUsage"];
-    tokens?: S["ModelsTokens"];
     cell?: S["CellModel"][];
     people?: S["AssistantsOverview"];
     remote?: S["RemoteAgent"][];
@@ -63,7 +56,6 @@
   type Part = [keyof Data, string, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
   const parts: Part[] = [
     ["usage", "which model answered whom", () => api.GET("/v0/models/usage")],
-    ["tokens", "the use per day", () => api.GET("/v0/models/tokens")],
     ["cell", "the models in your cell", () => api.GET("/v0/models/cell")],
     ["people", "everyone's assistants", () => api.GET("/v0/assistants")],
     ["remote", "the outside agents", () => api.GET("/v0/remote-agents")],
@@ -127,14 +119,14 @@
   const head = $derived.by(() => {
     if (!d || !m) return null;
     const unpriced = d.budget.spent.unpriced;
-    if (none) return { title: "No AI model is set up yet.", sub: "The agents wait until one is. Add a provider under Which models answer; it takes a minute." };
+    if (none) return { title: "No AI model is set up yet.", sub: "The agents wait until one is. Add a provider below; it takes a minute." };
     if (d.models.pending) return { title: "A new model is starting.", sub: `I am switching to ${d.models.model}. The agents wait until it runs, about a minute.`, acting: true };
     if (reached) return { title: "The agents' budget is used up.", sub: `They spent ${money(m.now)} of ${money(monthly)} and pause until ${nextName}. Your apps keep running.` };
     if (stuck) return { title: "The agents wait for a price.", sub: `${unpriced.join(", ")} ${unpriced.length === 1 ? "has" : "have"} no price, so I cannot count what ${unpriced.length === 1 ? "it costs" : "they cost"}. Agents with a budget wait until then.` };
-    const besides = others >= 0.01 ? ` Apps and assistants spent ${money(others)} on top.` : "";
+    const besides = others >= 0.01 ? ` Apps and assistants spent ${money(others)} besides.` : "";
     if (bounded) {
-      const pace = m.end !== undefined ? `At this pace they end ${name} near ${money(m.end)}, ${over ? "over it" : "within it"}.` : `Too early in ${name} to say where it ends.`;
-      return { title: `${money(m.now)} of ${money(monthly)} used.`, sub: `The agents' budget for ${name}. ${pace}${besides}` };
+      const pace = m.end !== undefined ? `At this pace it is about ${money(m.end)} at the end of ${name}. ${over ? "That is over the budget." : "That stays within the budget."}` : `Too early in ${name} to say where it ends.`;
+      return { title: `${money(m.now)} of ${money(monthly)} used.`, sub: `${pace}${besides}` };
     }
     return { title: `${money(m.now)} spent on AI in ${name}.`, sub: `${m.end !== undefined ? `At this pace about ${money(m.end)} by the end of the month. ` : ""}No budget bounds the agents yet.` };
   });
@@ -172,7 +164,7 @@
     reached
       ? `The agents pause until ${nextName}, or until you raise it. Your apps keep running.`
       : bounded
-        ? `When it is reached, the agents pause until ${nextName}; your apps keep running. At 80 percent the admins get a mail.`
+        ? `When it is reached, the agents pause until ${nextName}. Your apps keep running.`
         : "Without one, the agents spend what their work needs. With one, they pause when it is reached.",
   );
   const foot = $derived.by(() => {
@@ -180,7 +172,7 @@
     const lastTotal = d.spend.lastMonth.reduce((s, x) => s + (bounded ? x.agents : x.all), 0);
     return [
       ["So far", money(m.now)],
-      ["At the end", m.end !== undefined ? `≈ ${money(m.end)}` : "too early"],
+      ["At this pace", m.end !== undefined ? `≈ ${money(m.end)}` : "too early"],
       ...(d.spend.lastMonth.length ? [[lastName, money(lastTotal)]] : []),
       ...(bounded && m.end !== undefined ? [[over ? "Short" : "Room left", money(Math.abs(monthly - m.end))]] : []),
     ] as [string, string][];
@@ -188,7 +180,6 @@
 
   // Where a provider's models run, as people name it.
   const host = (p: Provider) => (p.provider === "anthropic" ? "Anthropic" : p.provider === "cell" ? "your cell" : p.baseUrl && URL.canParse(p.baseUrl) ? new URL(p.baseUrl).hostname.replace(/^api\./, "") : p.name);
-  const providerMark = (p: Provider) => mark([p.name, ...(p.baseUrl && URL.canParse(p.baseUrl) ? [new URL(p.baseUrl).hostname.split(".").at(-2) ?? ""] : []), ...(p.provider === "anthropic" ? ["anthropic"] : [])]);
   const outside = $derived((d?.models.providers ?? []).filter((p) => p.provider !== "cell"));
   // Anthropic's default address is https; another provider's says itself.
   const sealed = $derived(outside.every((p) => (p.baseUrl || "https://").startsWith("https://")));
@@ -200,7 +191,7 @@
   }
 
   // Everyone who spends or asks, across the API's lists.
-  type User = { key: string; who: Who; title: string; note: string; spent: number; cap: number; tokens: number; week: number[]; href?: string; flag?: string };
+  type User = { key: string; who: Who; title: string; note: string; spent: number; cap: number; tokens: number; href?: string; flag?: string };
   const appOf = (n: string) => d?.apps?.find((a) => a.name === n);
   const person = (u: string) => d?.people?.people.find((p) => p.person === u)?.name ?? u;
   const everyone = $derived.by(() => {
@@ -221,7 +212,7 @@
           other: [w.name, "Account at the model gateway"],
         };
         const [title, note, href] = words[w.kind];
-        all.set(k, (u = { key: k, who: w, title, note, spent: 0, cap: 0, tokens: 0, week: [], href }));
+        all.set(k, (u = { key: k, who: w, title, note, spent: 0, cap: 0, tokens: 0, href }));
       }
       return u;
     };
@@ -237,17 +228,9 @@
     if (sp.knowledge > 0) at({ kind: "search", name: "" }).spent = sp.knowledge;
     for (const p of d.people?.people ?? []) if (p.spent > 0) Object.assign(at({ kind: "assistant", name: p.person }), { spent: p.spent, cap: p.limit, flag: p.reached ? "stopped at its limit" : undefined });
     for (const a of d.usage?.accounts ?? []) at(who(a.account)).tokens += a.inputTokens + a.outputTokens;
-    for (const a of d.tokens?.accounts ?? []) {
-      const u = at(who(a.account));
-      const week = a.days.slice(-7).map((x) => x.tokens);
-      u.week = u.week.length ? u.week.map((v, i) => v + (week[i] ?? 0)) : week;
-    }
     for (const m of d.spend.models) at(who(m.account));
     return [...all.values()];
   });
-  const users = $derived(everyone.filter((u) => u.spent > 0 || u.tokens > 0 || u.week.some(Boolean)).sort((x, y) => y.spent - x.spent || y.tokens - x.tokens));
-  const top = $derived(users.find((u) => u.spent > 0));
-
   // The flow (E-566): this month's money from who asked to the model that
   // answered, the four of each that cost most and the rest together. A
   // model in the cell or without a price stays as a node with nothing on
@@ -282,26 +265,24 @@
     const right: FlowNode[] = models.map((id) => {
       if (id === "rest") return { id, title: "Other models", num: num(lines.filter((l) => !models.includes(l.model)).reduce((t, l) => t + l.spent, 0)), color: "" };
       const unpriced = d?.spend.unpriced.includes(id);
-      return { id, title: id, note: unpriced ? `${place(id)}, no price yet` : place(id), num: unpriced ? undefined : num(spentBy((l) => l.model, id)), color: "" };
+      return { id, title: pretty(id), note: unpriced ? `${place(id)}, no price yet` : place(id), num: unpriced ? undefined : num(spentBy((l) => l.model, id)), color: "" };
     });
     return { left, right, bands: [...bands.values()] };
   });
-  const places = $derived([...new Set([...(flow?.right ?? []).filter((n) => n.id !== "rest").map((n) => place(n.id)), ...(flow ? [] : (d?.models.providers ?? []).map((p) => (p.provider === "cell" ? "in your cell" : `at ${host(p)}`)))])]);
   const answering = $derived(flow ? flow.right.filter((n) => n.id !== "rest").length : (d?.models.providers.length ?? 0));
-  const modelsStatement = $derived(none ? "No model answers yet" : `${Word(answering)} ${answering === 1 ? "model" : "models"}${!places.length ? "" : `, ${places.length === 1 ? places[0]!.replace(/^(at|in) /, "all $1 ") : places.join(" and ")}`}`);
+  const provs = $derived(outside.length);
+  const modelsStatement = $derived(
+    none ? "No model answers yet" : `${Word(answering)} ${answering === 1 ? "model" : "models"}, ${provs ? `${Word(provs).toLowerCase()} ${provs === 1 ? "provider" : "providers"}` : "all in your cell"}`,
+  );
+  // Who stopped at a budget of their own, for the line under the budget.
+  const stopped = $derived(everyone.filter((u) => u.flag?.startsWith("stopped")));
 
-  // One click deeper: a provider, every model setting, the outside agents and tools.
-  let providerForm = $state<{ provider?: Provider } | null>(null);
-  async function saveProvider(body: S["ModelsRequest"]) {
-    applied(await api.PUT("/v0/models", { body }));
-    providerForm = null;
-    await reload.run();
-  }
-  let settings = $state(false);
+  // One click deeper: every model setting, the outside agents and tools.
+  let settings = $state<Tab | null>(null);
   let groups = $state<S["Group"][] | null>(null);
   let groupsFailed = $state<unknown>(null);
-  async function openSettings() {
-    settings = true;
+  async function openSettings(tab: Tab = "providers") {
+    settings = tab;
     groupsFailed = null;
     try {
       groups = must(await api.GET("/v0/groups"));
@@ -310,7 +291,7 @@
     }
   }
   function closeSettings() {
-    settings = false;
+    settings = null;
     reload.run();
   }
   let remoteOpen = $state(false);
@@ -336,6 +317,7 @@
     }),
   );
   const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
+  const named = (u: User) => u.title;
 </script>
 
 {#snippet face(u: User)}
@@ -347,9 +329,7 @@
 
 {#snippet flowLead(n: FlowNode)}
   {@const u = everyone.find((x) => x.key === n.id)}
-  {#if u}{@render face(u)}
-  {:else if n.id.startsWith("cell-")}<span class="mt neu"><Icon name="server" /></span>
-  {:else if n.id !== "rest"}<AppIcon title={n.title} mark={mark(modelLogo(n.id))} size={28} />{/if}
+  {#if u}{@render face(u)}{/if}
 {/snippet}
 
 {#if failed}
@@ -368,8 +348,10 @@
         <div class="ds-b first"><b>{statement}</b><span>{caption}</span></div>
         <div class="pline0 bud">
           <span class="cap2">Budget per month</span>
-          <Stepper value={shown ? money(shown) : "No limit"} label="Budget per month" down={() => (draft = step(shown, false))} {up} min={shown <= 0} />
-          {#if saved}<Ok text="Saved" />{/if}
+          <span class="bst">
+            <Stepper value={shown ? money(shown) : "No limit"} label="Budget per month" down={() => (draft = step(shown, false))} {up} min={shown <= 0} />
+            {#if saved}<Ok text="Saved" />{/if}
+          </span>
         </div>
         {#if draft !== null && draft !== monthly}
           <div class="pact">
@@ -378,8 +360,9 @@
           </div>
         {/if}
         {#if saveFailed}<div class="fl"><Failure error={saveFailed} doing="saving the budget" onretry={apply} /></div>{/if}
-        {#if d.spend.unpriced.length && !stuck}<p class="small up">{d.spend.unpriced.join(", ")} {d.spend.unpriced.length === 1 ? "has" : "have"} no price, so {d.spend.unpriced.length === 1 ? "its" : "their"} use is not in these sums. <button class="lk" onclick={openSettings}>Set a price</button></p>{/if}
-        {#if stuck}<p class="small up bad">Give {d.budget.spent.unpriced.join(", ")} a price and the agents go on. <button class="lk" onclick={openSettings}>Set a price</button></p>{/if}
+        {#if d.spend.unpriced.length && !stuck}<p class="small up">{d.spend.unpriced.map(pretty).join(", ")} {d.spend.unpriced.length === 1 ? "has" : "have"} no price, so {d.spend.unpriced.length === 1 ? "its" : "their"} use is not counted. <button class="lk" onclick={() => openSettings("budget")}>Set a price</button></p>{/if}
+        {#if stuck}<p class="small up bad">Give {d.budget.spent.unpriced.map(pretty).join(", ")} a price and the agents go on. <button class="lk" onclick={() => openSettings("budget")}>Set a price</button></p>{/if}
+        {#if stopped.length}<p class="small up bad">{stopped.slice(0, 2).map(named).join(" and ")}{stopped.length > 2 ? ` and ${stopped.length - 2} more` : ""} stopped at {stopped.length === 1 ? "its" : "their"} own budget. <button class="lk" onclick={() => openSettings("budget")}>Budgets ›</button></p>{/if}
         <div class="wf">{#each foot as [l, v] (l)}<div><span>{l}</span><b>{v}</b></div>{/each}</div>
       </div>
       <div class="st-ch">
@@ -398,100 +381,71 @@
     </section>
   </div>
 
-  <div class="dh"><span class="ct"><Icon name="apps" /><span>Where it goes</span></span></div>
+  <div class="dh"><span class="ct"><Icon name="apps" /><span>Where the money goes</span></span></div>
   <div class="dwrap">
     <section class="dsec">
-      <div class="ch"><span class="ct"><Icon name="ai" /><span>Which models answer</span></span></div>
-      <div class="ds-b"><b>{modelsStatement}</b><span>{!flow ? `Nobody has asked a model in ${name} yet.` : byMoney ? `Left, who asks; right, which model answers and where; each with what it cost in ${name}. A band's width is the money.` : `Left, who asks; right, which model answers and where. Nothing cost money in ${name} yet, so a band's width is how much was asked.`}</span></div>
-      {#if flow}<Flow left={flow.left} right={flow.right} bands={flow.bands} lead={flowLead} label="Who asks which model" onopen={(id) => { const u = everyone.find((x) => x.key === id); if (u?.href) onnavigate(u.href); else if (u?.who.kind === "key") openSettings(); }} />{/if}
-      <div class="lg-d">Providers, tried in this order</div>
-      {#each d.models.providers as p, i (p.name)}
-        <Row title={p.provider === "cell" ? "Open model in your cell" : host(p)} note={`${p.model}${p.fast ? `, fast: ${p.fast}` : ""} · ${i === 0 ? "answers first" : `takes over when ${host(d.models.providers[i - 1]!)} fails`}`}>
-          {#snippet lead()}{#if p.provider === "cell"}<span class="mt neu"><Icon name="server" /></span>{:else}<AppIcon title={host(p)} mark={providerMark(p)} size={32} />{/if}{/snippet}
-          {#snippet trail()}<button class="b" onclick={() => (providerForm = { provider: p })}>Change</button>{/snippet}
-        </Row>
-      {/each}
-      {#each cellModels as c (c.name)}
-        <Row icon="server" title={c.model} note={c.waiting ? `Waits: ${c.room ?? c.waiting}` : c.replicas === 0 ? "Stopped" : `Runs in your cell${[...c.apps, ...c.agents.map((a) => `${cap(a)} agent`)].length ? `, for ${[...c.apps.map((a) => appOf(a)?.title || a), ...c.agents.map((a) => `${cap(a)} agent`)].join(", ")}` : ""}`}>
-          {#snippet trail()}<button class="b" onclick={openSettings}>Change</button>{/snippet}
-        </Row>
-      {/each}
-      <div class="gh"><Ghost title="Add a provider" sub="A provider's key, or an open model that runs in your cell" onclick={() => (providerForm = {})} /></div>
+      <div class="ds-b first"><b>{modelsStatement}</b><span>{!flow ? `Nobody has asked a model in ${name} yet.` : byMoney ? "Left, who asks. Right, which model answers. A band's width is the money." : `Left, who asks. Right, which model answers. Nothing cost money in ${name} yet, so a band's width is how much was asked.`}</span></div>
+      {#if flow}<Flow left={flow.left} right={flow.right} bands={flow.bands} lead={flowLead} label="Who asks which model" onopen={(id) => { const u = everyone.find((x) => x.key === id); if (u?.href) onnavigate(u.href); else openSettings("budget"); }} />{/if}
+      {#if none}<div class="gh"><Ghost title="Add a provider" sub="A provider's key, or an open model that runs in your cell" onclick={() => openSettings("providers")} /></div>{/if}
       <Tech
         cells={[
-          ["Usual model", d.models.model || "none"],
+          ["Answers first", d.models.providers[0] ? `${pretty(d.models.providers[0].model)}, ${d.models.providers[0].provider === "cell" ? "in your cell" : `at ${host(d.models.providers[0])}`}` : "none"],
+          ["Takes over when it fails", d.models.providers.slice(1).map((p) => (p.provider === "cell" ? "your cell" : host(p))).join(", ") || "nobody"],
           ["Tokens per hour, each", d.models.tokensPerHour ? d.models.tokensPerHour.toLocaleString("en") : "no limit"],
-          ["Long conversations", d.models.longContext?.model ?? "same model, oldest tool output dropped"],
-          ["Price list", d.budget.prices && Object.keys(d.budget.prices).length ? plural(Object.keys(d.budget.prices).length, "model priced", "models priced") : "list prices"],
+          ["Long conversations", d.models.longContext?.model ? pretty(d.models.longContext.model) : "same model, oldest tool output dropped"],
+          ...(cellModels.length ? [["In your cell", cellModels.map((c) => pretty(c.name)).join(", ")] as [string, string]] : []),
+          ["Price list", d.budget.prices && Object.keys(d.budget.prices).length ? `${Object.keys(d.budget.prices).length} set by you` : "list prices"],
         ]}
       />
-      <p class="small up"><button class="lk" onclick={openSettings}>Every model setting ›</button> Keys from outside, prices, each agent's and app's budget, and models in your cell.</p>
+      <p class="small more"><button class="lk" onclick={() => openSettings("providers")}>Models and budgets ›</button></p>
     </section>
   </div>
 
   <div class="dgrid">
     <AskBand title="Questions about AI?" sub="Ask what the money goes to or what happens with your data." placeholder="What would you like to know?" about="AI" suggest={["What does most of the money go to?", "Can I change the budget?", "What leaves the cell with AI?"]} />
 
-    <Section icon="spark" title="What uses AI" wide statement={top ? `${top.title} costs the most` : "Nothing used AI this month"} caption={top && total ? `${money(top.spent)} of the ${money(total.now)} in ${name}. The bars show the last seven days.` : "As soon as an agent, an app or an assistant asks a model, it shows here."}>
-      {#each users as u (u.key)}
-        <Row title={u.title} note={`${u.note}${u.flag ? `, ${u.flag}` : u.cap ? `, budget ${money(u.cap)}` : ""}`} href={u.href}>
-          {#snippet lead()}{@render face(u)}{/snippet}
-          {#snippet trail()}
-            {#if u.week.length}<Use days={u.week} label={`${u.title}: use on each of the last seven days`} />{/if}
-            <b class="num">{money(u.spent)}</b>
-            {#if !u.href && ask.can}<button class="b q" onclick={() => ask.open(`About ${u.title} and its AI use: `, "AI")} aria-label="Ask about {u.title}"><Icon name="chat" size={14} /></button>{/if}
-          {/snippet}
-        </Row>
-      {/each}
-    </Section>
-
     <Section
       icon="sec"
       title="What leaves the cell"
       wide
       statement={outside.length ? "Only what a question needs" : "Nothing leaves your cell"}
-      caption={outside.length
-        ? `When ${outside.map(host).join(" or ")} answers, the question and what was read to answer it go there${sealed ? ", encrypted" : ""}. Passwords and keys never do: agents cannot read them.${cellModels.length ? " The models in your cell answer without anything leaving." : ""}`
-        : "Every model that answers runs on your own machines."}
+      caption={outside.length ? `Everything else stays with you.${cellModels.length ? " The models in your cell answer without anything leaving." : ""}` : "Every model that answers runs on your own machines."}
     >
       <House
-        stays={[{ icon: "lock", title: "Passwords and keys" }, { icon: "mic", title: "Speech input and reading aloud" }, ...cellModels.map((c) => ({ icon: "server" as const, title: c.name }))]}
-        note={cellModels.length ? "What the models in your cell read stays here." : ""}
+        stays={[{ icon: "lock", title: "Passwords and keys" }, { icon: "mic", title: "Speech" }, ...cellModels.map((c) => ({ icon: "server" as const, title: pretty(c.name) }))]}
+        note={cellModels.length ? "What the models in your cell read stays here." : "Agents never read passwords or keys."}
         arrow={{ title: "The question", note: `and what was read to answer it${sealed ? ", encrypted" : ""}` }}
-        out={outside.map((p) => ({ title: host(p), note: [p.model, p.fast].filter(Boolean).join(", ") }))}
+        out={outside.length ? [{ title: outside.length === 1 ? host(outside[0]!) : "Providers", note: [...new Set(outside.flatMap((p) => [p.model, p.fast ?? ""]).filter(Boolean).map(pretty))].join(", ") }] : []}
       />
     </Section>
 
     {#if d.remote}
       {@const r = d.remote}
-      <Section icon="robot" title="Outside agents" statement={r.length ? `${Word(r.length)} outside ${r.length === 1 ? "agent works" : "agents work"} with yours` : "Your agents work alone"} caption={r.length ? `${r.map((x) => x.name).join(", ")}. Your agents ask ${r.length === 1 ? "it" : "them"} when a task needs what ${r.length === 1 ? "it knows" : "they know"}.` : "Agents of other systems, such as a supplier's order desk, can work with yours. Add one when you need it."}>
+      <Section icon="robot" title="Outside agents" statement={r.length ? `${Word(r.length)} outside ${r.length === 1 ? "agent works" : "agents work"} with yours` : "Your agents work alone"} caption={r.length ? `${r.map((x) => x.name).join(", ")}. Your agents ask ${r.length === 1 ? "it" : "them"} when a task needs what ${r.length === 1 ? "it knows" : "they know"}.` : "Agents of other systems, such as a supplier's order desk, can work with yours."}>
         {#snippet link()}<button class="lk" onclick={() => (remoteOpen = true)}>{r.length ? "Open ›" : "Add ›"}</button>{/snippet}
       </Section>
     {/if}
     {#if d.mcp}
       {@const t = d.mcp}
-      <Section icon="tools" title="Outside tools" need={failing.length > 0} statement={failing.length ? `${failing[0]!.name} did not answer` : t.length ? `${Word(t.length)} ${t.length === 1 ? "system lends its" : "systems lend their"} tools` : "Your agents use the cell's own tools"} caption={failing.length ? `${failing[0]!.lastCall?.error ?? "Its last call failed"}. Open it to check its address and token.` : t.length ? `${t.map((x) => x.name).join(", ")}. Your agents call only the tools you marked as reading.` : "Tools of other systems, such as a wiki or a ticket desk, can be lent to your agents. Add one when you need it."}>
+      <Section icon="tools" title="Outside tools" need={failing.length > 0} statement={failing.length ? `${failing[0]!.name} did not answer` : t.length ? `${Word(t.length)} ${t.length === 1 ? "system lends its" : "systems lend their"} tools` : "Your agents use the cell's own tools"} caption={failing.length ? "Its last call failed. Open it to check its address and token." : t.length ? `${t.map((x) => x.name).join(", ")}. Your agents call only the tools you marked as reading.` : "Tools of other systems, such as a wiki or a ticket desk, can be lent to your agents."}>
         {#snippet link()}<button class="lk" onclick={() => (mcpOpen = true)}>{t.length ? "Open ›" : "Add ›"}</button>{/snippet}
       </Section>
     {/if}
 
-    {#if last}<Last text={last} label="AI" />{/if}
+    {#if last}<Last text="Latest here: {last}" label="AI" />{/if}
   </div>
 {/if}
 
-{#if providerForm}
-  <ProviderDrawer provider={providerForm.provider} first={!d?.models.providers.length} onclose={() => (providerForm = null)} save={saveProvider} />
-{/if}
 {#if settings}
-  <Sheet title="Every model setting" icon="sliders" wide onclose={closeSettings}>
+  <Sheet title="Models and budgets" icon="sliders" wide onclose={closeSettings}>
     <div {@attach keepEscape}>
-      {#if groupsFailed}<Failure error={groupsFailed} doing="reading the departments for their budgets" onretry={openSettings} />{/if}
-      {#if groups}<OrgModels {admin} apps={d?.apps ?? []} {groups} />{/if}
+      {#if groupsFailed}<Failure error={groupsFailed} doing="reading the departments for their budgets" onretry={() => openSettings(settings ?? "providers")} />{/if}
+      <ModelSettings {admin} apps={d?.apps ?? []} groups={groups ?? []} tab={settings} />
     </div>
   </Sheet>
 {/if}
-{#if remoteOpen}<RemoteAgents onclose={() => ((remoteOpen = false), reload.run())} />{/if}
-{#if mcpOpen}<MCPServers onclose={() => ((mcpOpen = false), reload.run())} />{/if}
+{#if remoteOpen}<OutsideAgents onclose={() => ((remoteOpen = false), reload.run())} />{/if}
+{#if mcpOpen}<OutsideTools onclose={() => ((mcpOpen = false), reload.run())} />{/if}
 
 <style>
   .pad {
@@ -514,7 +468,19 @@
     align-items: center;
   }
   .bud {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
     margin-top: var(--s4);
+    padding: 0;
+  }
+  .bud .cap2 {
+    margin: 0;
+  }
+  .bst {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .fl {
     margin-top: var(--s3);
@@ -524,6 +490,10 @@
   }
   .small.bad {
     color: var(--bad);
+  }
+  .small.more {
+    margin-top: var(--s3);
+    font-size: var(--t-sm);
   }
   .wf {
     display: flex;
@@ -548,13 +518,6 @@
   }
   .gh {
     margin-top: var(--s3);
-  }
-  .num {
-    font-size: var(--t-sm);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    min-width: 4.5em;
-    text-align: right;
   }
   .fa {
     width: 32px;
