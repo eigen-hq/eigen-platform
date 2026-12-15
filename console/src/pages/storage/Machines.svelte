@@ -276,12 +276,12 @@
     {#each found(m) as f (f.id)}<Row icon="warn" title={f.confirmed ? "A check failed" : "A warning"} note={f.detail ?? f.id} />{/each}
 
     {#if m.apps.length}
-      <h3 class="sec">Runs</h3>
+      <h3 class="sh">Runs</h3>
       <div class="apps">{#each m.apps as a (a)}{@const x = d.apps.find((y) => y.name === a)}<a class="ap" href="/apps/{encodeURIComponent(a)}">{#if x}<AppIcon title={title(a)} mark={logo(x)} size={24} />{/if}<span>{title(a)}</span></a>{/each}</div>
     {/if}
 
     {#if admin}
-      <h3 class="sec">Planned work</h3>
+      <h3 class="sh">Planned work</h3>
       {#if m.planned?.kind === "window"}
         <Row icon="wrench" title="Until {clock24(m.planned.until!)}" note="The cell leaves it alone and sends no alarm meanwhile." />
         <div class="pact"><button class="b" disabled={doing === "plan"} onclick={() => plannedFor(m, later(m))}>One hour more</button><button class="b" disabled={doing === "plan"} onclick={() => endPlanned(m)}>End now</button></div>
@@ -290,7 +290,7 @@
       {/if}
       {@render failure("plan")}
 
-      <h3 class="sec">Where it stands</h3>
+      <h3 class="sh">Where it stands</h3>
       {#if editing}
         <form class="pline0" onsubmit={(e) => (e.preventDefault(), describe(m))}>
           <input class="in" bind:value={site} list="sites" maxlength="63" placeholder="A site, such as Germany or Office Berlin" aria-label="Site" />
@@ -306,7 +306,7 @@
       {@render failure("describe")}
 
       {#if m.role !== "server"}
-        <h3 class="sec">Let it go</h3>
+        <h3 class="sh">Let it go</h3>
         {#if m.leaving}
           <Row icon="out" title="Being emptied" note={`Started ${ago(m.leaving.since)} by ${m.leaving.by}${m.leaving.data ? `; ${big(m.leaving.data)} still to move` : ""}.`}>
             {#snippet trail()}{#if m.leaving!.stage === "moving"}<button class="b" disabled={doing === "remove"} onclick={() => keep(m)}>Keep it</button>{/if}{/snippet}
@@ -508,11 +508,14 @@
     margin: 0 0 var(--s3);
     color: var(--t2);
   }
-  .sec {
-    margin: var(--s5) 0 var(--s1);
-    font-size: var(--t-cap);
+  .sh {
+    margin: var(--s4) 0 var(--s1);
+    font-size: var(--t-sm);
     font-weight: 600;
-    color: var(--mute);
+  }
+  /* The card that adds a machine stays its own height beside a tall one. */
+  .dgrid > :global(.gh) {
+    align-self: start;
   }
   .apps {
     display: flex;

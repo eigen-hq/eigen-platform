@@ -48,7 +48,7 @@
   }
   text {
     font-family: var(--font);
-    font-size: 10.5px;
+    font-size: 9px;
     fill: var(--mute);
   }
   text.em {
@@ -65,13 +65,13 @@
     stroke-width: 1;
   }
   .ar {
-    fill: var(--accent);
-    opacity: 0.12;
+    fill: var(--ink);
+    opacity: 0.06;
   }
   .cur {
     fill: none;
     stroke: var(--accent);
-    stroke-width: 2.5;
+    stroke-width: 1.75;
     stroke-linejoin: round;
     stroke-linecap: round;
   }
@@ -83,5 +83,10 @@
   .mk {
     fill: var(--ink);
     opacity: 0.55;
+  }
+  @media (max-width: 720px) {
+    text {
+      font-size: 10.5px;
+    }
   }
 </style>
