@@ -715,8 +715,8 @@
       <fieldset>
         <legend>{pretty(m)}{m === models?.model ? " (answers first)" : ""}</legend>
         <div class="two">
-          <label>In<input type="number" min="0" step="0.001" bind:value={p.input} required={needed || p.output != null} /></label>
-          <label>Out<input type="number" min="0" step="0.001" bind:value={p.output} required={needed || p.input != null} /></label>
+          <label>Input<input type="number" min="0" step="0.001" bind:value={p.input} required={needed || p.output != null} /></label>
+          <label>Output<input type="number" min="0" step="0.001" bind:value={p.output} required={needed || p.input != null} /></label>
         </div>
         {#if prefilled.includes(m)}<small>filled from the price list of this release; check it against your provider</small>
         {:else if m === models?.model}<small>from the provider's price list; cache reads count at the full input price</small>{/if}

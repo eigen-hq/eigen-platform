@@ -121,7 +121,7 @@ The switch at the top says who may start own apps. It turns on for everyone only
 - "The app needs more memory than it may take": ask Ops from the app's page to give it more, or choose a smaller setting in the app.
 - The app cannot load something from the internet, or its log says "not found" or "no such host": the internet is closed for it. Switch it on under **What it reaches outside** on its page.
 - "No machine has room for it": the copy is as large as the company database. Ask an admin to free disk or add one.
-- Its AI answers stop: your own apps used up this month's limit, or no admin has set one. The app's page says which; an admin changes it on AI, `https://console.{{domain}}/ai`, under **Every model setting ›**.
+- Its AI answers stop: your own apps used up this month's limit, or no admin has set one. The app's page says which; an admin changes it on AI, `https://console.{{domain}}/ai`, under **Models and budgets ›**.
 - The name is taken: pick another name when you start it.
 - "the most one person runs": you have five own apps. Remove one on **Your own apps** first.
 - The app stops and starts again, or its log says it was killed: it took more memory or disk than an own app may. Ask Ops from the app's page, or make it a company app.

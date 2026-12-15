@@ -20,17 +20,17 @@ Before you start: you need an admin role. Choose one way to send:
 2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`.
 3. Open Mail, `https://console.{{domain}}/mail`. Under **Delivery**, **Records** lists each DNS record your domain needs, with its exact value.
 4. Add the records at your domain provider: SPF, DKIM and DMARC, and MX if people get mailboxes. Add to an SPF record that exists, never make a second one. Each shows **Set** once DNS answers with it. If your DNS takes dynamic updates, the cell sets them itself (Guide: Let the cell set its DNS records).
-5. Under **Sending**, press **Use the cell's own server**. The cell checks that it reaches the mail servers of your people's addresses.
+5. Under **Address and sending**, press **Use the cell's own**. The cell checks that it reaches the mail servers of your people's addresses.
 
-Result: **Sending** says the cell sends through its own server, from `cell@{{domain}}`. The rows under **Delivery** show whether receivers trust its mail and whether mail to the domain comes to the cell.
+Result: **Address and sending** says the mail is sent by the cell's own server, from `cell@{{domain}}`. The rows under **Delivery** show whether receivers trust its mail and whether mail to the domain comes to the cell.
 
 ## Use another mail server
 
-1. Under **Sending**, press **Use another server**, also to leave the cell's own one.
+1. Under **Address and sending** (or **Sending** while the cell has no mail server of its own), press **Another server**, also to leave the cell's own one.
 2. Fill in **Server** (such as `smtp.example.com`), **Port**, **Login**, **Password** and **Sender** (such as `cell@example.com`). For port 465, tick **TLS from the start (port 465)**.
 3. Press **Check and save**. The cell connects, signs in and checks the sender, without sending mail.
 
-Result: the settings change only if the check worked. To edit them later, press **Change the server**.
+Result: the settings change only if the check worked. To edit them later, press **Change** beside the server.
 
 ## See what comes in and goes out
 

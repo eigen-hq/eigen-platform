@@ -9,7 +9,7 @@ page: /agents
 
 The crew is the cell's set of agents. Each agent has an account of its own with only the rights you give it, and the platform checks every call it makes. Pause an agent, make it ask before it changes anything, or narrow what it may do.
 
-Before you start: you need an admin role. Everything is on Agents, `https://console.{{domain}}/agents`, under **The agents**: a card for each agent with what it works on now.
+Before you start: you need an admin role. Everything is on Agents, `https://console.{{domain}}/agents`: a card for each agent with how it stands now. A card opens to the agent's settings.
 
 Two agents come with the cell. **Ops** finds out why an app needs attention and answers what admins ask. **Packer** packages a Compose file or a repository into an app and proposes its install; it cannot restart, restore, remove or update an app.
 
@@ -17,13 +17,13 @@ Two agents come with the cell. **Ops** finds out why an app needs attention and 
 
 Do this when an agent misbehaves, when you want to stop spending, or while you fix its settings.
 
-1. Under **The agents**, press **Pause** on the agent's card.
+1. Open the agent's card, then press **Pause**.
 
-Result: its card says it is paused. It takes no new task, and its running tasks wait. Nothing is lost. Press **Resume** to let it work again.
+Result: its card says **Paused**. It takes no new task, and its running tasks wait. Nothing is lost. Press **Resume** to let it work again.
 
 ## Make an agent ask first
 
-1. Press **Rights and settings** on the agent's card.
+1. Open the agent's card and press **Change**.
 2. Under **Ask first**, tick **Updates**, **Restarts** or both.
 3. Press **Save**.
 
@@ -31,11 +31,11 @@ Result: that agent's updates or restarts wait for a person, even where they woul
 
 ## Change its model, instructions or tools
 
-1. Press **Rights and settings** on the agent's card.
+1. Open the agent's card and press **Change**.
 2. Change the fields you need (below).
 3. Press **Save**.
 
-Result: the drawer says "Saved" and when each part counts. A tool or model counts from the agent's next call, also in running tasks.
+Result: the card says "Saved" and when each part counts. A tool or model counts from the agent's next call, also in running tasks.
 
 - **Model**: **Usual**, the cell's model that thinks things through; **Fast**, for short, simple work at a lower price; or **Another model**, such as `anthropic/claude-sonnet-5-5`. Leave an agent that finds causes or changes things on the usual one.
 - **Instructions**: what the agent is told in every task, for example "Answer in German; restarts only after 18:00". Use this for rules that must hold.
@@ -47,7 +47,7 @@ Result: the drawer says "Saved" and when each part counts. A tool or model count
 
 An agent that lacks a right asks for it (Guide: Ask the agents). What you answered with **Always** it keeps until you take it back.
 
-1. Press **Rights and settings** on the agent's card.
+1. Open the agent's card.
 2. Under **Given when it asked**, press **Take back** next to the right.
 
 Result: the agent's next call is refused, also in a running task.
@@ -67,8 +67,8 @@ Result: the agent's next call is refused, also in a running task.
 
 ## Details
 
-- Each row shows the tasks an agent runs and has done, and its limits, such as "up to 3 at once", its own model, and "asks before updates and restarts".
-- **Another model** takes `provider/model` of a provider set under **Models**, or a model the cell runs (`cell-` and its name). While a budget bounds agents, the model needs a price (Guide: Set budgets for AI). A provider cannot be changed or removed while an agent uses one of its models.
+- Each card shows what the agent does and how it stands: the tasks it did this week, at work, asking you, or paused. Opened, it shows its model, what it asks first, what it takes, its tools, its instructions and how many tasks it runs at once.
+- **Another model** takes `provider/model` of a provider set under **Models and budgets**, or a model the cell runs (`cell-` and its name). While a budget bounds agents, the model needs a price (Guide: Set budgets for AI). A provider cannot be changed or removed while an agent uses one of its models.
 - **Instructions** take up to 8192 characters and count from the next task. **Tasks at once** is 1 to 20, default 3.
 - Access, storage, a new version of an app with data, removals and restores always wait for a person, whatever **Ask first** says.
 - An unticked kind under **Takes**: a task addressed to the agent is refused; others go to another agent that takes them, or wait. **Tools** shows "N of M on". A release keeps what you switched off; a tool a newer release dropped shows no switch but stays off.

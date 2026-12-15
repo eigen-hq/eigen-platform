@@ -32,7 +32,7 @@ Result: a change of the app, which may wait for approval like any other. Once it
 ## Good to know
 
 - The first name also answers any name the app sends that it did not declare, so software with a model name of its own still works.
-- On AI, `https://console.{{domain}}/ai`, **Which models answer** draws which model answers each agent, app and key, and **What uses AI** what each spent this month. Under **Every model setting ›**, **Models** lists their usage; each opens to its models.
+- On AI, `https://console.{{domain}}/ai`, **Where the money goes** draws which model answers each agent, app and key, and what each spent this month. Under **Models and budgets ›**, **Providers** lists their tokens, with each one's models one click deeper.
 - Dictation and reading aloud run in the cell: recordings and text reach no provider. The speech model finds the language by itself; the voice reads German and English.
 - An app's budget covers all of its models (see Guide: Set budgets for AI). The speech model and the voice cost nothing and need no price. An app may use them 600 times an hour, so one stuck in a loop does not keep them busy for everyone; after that it waits for the next hour.
 
