@@ -397,18 +397,28 @@ const buildDeadline = 1800
 
 // buildClient waits for the build's BuildKit to answer, then has it build:
 // buildctl sends the folders it names and writes the image it gets back.
+// With PLATFORMS set it first builds one image for each of them; a source
+// that needs to run code of another machine's kind fails there, since the
+// cell emulates none, and is built for the building machine alone (E-572).
 const buildClient = `addr=$1; shift; i=0
 until buildctl --addr "$addr" debug workers >/dev/null 2>&1; do
   i=$((i+1)); [ "$i" -lt 180 ] || { echo "the build's BuildKit did not answer within 3 minutes" >&2; exit 1; }
   sleep 1
 done
+if [ -n "$PLATFORMS" ]; then
+  buildctl --addr "$addr" "$@" --opt platform="$PLATFORMS" && exit 0
+  echo "it does not build for $PLATFORMS: building for this machine alone" >&2
+  rm -rf /work/out
+fi
 exec buildctl --addr "$addr" "$@"`
 
 // buildJob builds the source's folder into an image of the started app:
 // the source comes in, the build's BuildKit builds it without any
 // credential (buildDaemon), and the image goes to the registry under a tag
-// of this deploy.
-func (b *Builder) buildJob(d *cellv1.Deploy) *batchv1.Job {
+// of this deploy. platforms are the cell's machines' kinds, as os/arch: with
+// more than one, a Dockerfile is built for each of them, so the app runs on
+// every machine (E-572).
+func (b *Builder) buildJob(d *cellv1.Deploy, platforms []string) *batchv1.Job {
 	// The folder of what detection found: the app's, or one below it.
 	dir := path.Join("/work/src", path.Dir(d.Status.Detected.Path))
 	init := []corev1.Container{b.source("pull", "pull", d.Status.Source.Artifact, "/work/src")}
@@ -424,9 +434,13 @@ func (b *Builder) buildJob(d *cellv1.Deploy) *batchv1.Job {
 		args = append(args, "--frontend", "dockerfile.v0", "--local", "dockerfile="+dir)
 	}
 	addr := fmt.Sprintf("tcp://%s.%s.%s.svc.cluster.local:%d", daemonHost(d), daemons, buildNamespace, daemonPort)
-	init = append(init, corev1.Container{
-		Name: "build", Image: b.BuildKit, Command: []string{"sh", "-c", buildClient, "build", addr}, Args: args,
-	})
+	build := corev1.Container{Name: "build", Image: b.BuildKit, Command: []string{"sh", "-c", buildClient, "build", addr}, Args: args}
+	// Railpack's plans run their steps in the image, which another
+	// machine's kind cannot without emulation.
+	if len(platforms) > 1 && d.Status.Detected.Kind != "language" {
+		build.Env = []corev1.EnvVar{{Name: "PLATFORMS", Value: strings.Join(platforms, ",")}}
+	}
+	init = append(init, build)
 	push := b.source("push", "push", "/work/out", "apps/"+d.Spec.Start.Name+":"+d.Name)
 	return b.job(d.Name, buildJobName(d), buildDeadline, init, push)
 }
@@ -680,7 +694,11 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	} else if err != nil {
 		return ctrl.Result{}, err
 	}
-	done, msg, err := r.runJob(ctx, d, r.Builder.buildJob(d))
+	platforms, err := cell.MachinePlatforms(ctx, r.Reader)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	done, msg, err := r.runJob(ctx, d, r.Builder.buildJob(d, platforms))
 	if done {
 		// The build's BuildKit has nothing left to do.
 		if err := r.Delete(ctx, daemon); client.IgnoreNotFound(err) != nil {

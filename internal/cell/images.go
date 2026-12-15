@@ -163,6 +163,24 @@ func place(ctx context.Context, nodes client.Reader, s *cellv1.AppSpec, platform
 	return nil
 }
 
+// MachinePlatforms is what the cell's machines run, as os/arch, sorted:
+// the architectures the platform knows, each once.
+func MachinePlatforms(ctx context.Context, nodes client.Reader) ([]string, error) {
+	var list corev1.NodeList
+	if err := nodes.List(ctx, &list); err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, n := range list.Items {
+		a := cellv1.Architecture(n.Status.NodeInfo.Architecture)
+		if p := "linux/" + string(a); (a == "amd64" || a == "arm64") && !slices.Contains(out, p) {
+			out = append(out, p)
+		}
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
 // Architectures is what an image's platforms leave of the cell's machines:
 // nil when it runs on every architecture the platform knows, or why it runs
 // on none of the cell's machines.

@@ -197,7 +197,7 @@ func TestAdaptedFits(t *testing.T) {
 	a.built()
 	// The fetch alone reaches the cell's ingress, for a repository in an app
 	// of the cell; a build does not.
-	if job.Spec.Template.Labels[fetchLabel] != "true" || a.r.Builder.buildJob(a.d).Spec.Template.Labels[fetchLabel] != "" {
+	if job.Spec.Template.Labels[fetchLabel] != "true" || a.r.Builder.buildJob(a.d, nil).Spec.Template.Labels[fetchLabel] != "" {
 		t.Errorf("the fetch's labels: %v", job.Spec.Template.Labels)
 	}
 	if a.d.Status.Stage != cellv1.DeployTry || a.d.Status.Change != "" {
