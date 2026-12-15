@@ -260,3 +260,8 @@ button.lk,
 .ax-card .stp {
   background: var(--surface);
 }
+
+/* A row that leads somewhere keeps its hover tint but lines up with the others. */
+.ax-card .prow.sr {
+  margin: 0 -12px;
+}

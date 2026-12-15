@@ -60,18 +60,17 @@
   import Database from "./app/Database.svelte";
   import Place from "./app/Placement.svelte";
   import Knowledge from "./app/Knowledge.svelte";
-  import AppMalware from "../../views/AppMalware.svelte";
+  import Cut from "./app/Cut.svelte";
   import Models from "./app/Models.svelte";
   import Purpose from "./app/Purpose.svelte";
-  import AppScan from "../../views/AppScan.svelte";
+  import Scan from "./app/Scan.svelte";
   import Wiring from "./app/Wiring.svelte";
   import Actions from "./app/Actions.svelte";
   import Events from "./app/Events.svelte";
   import Inside from "./app/Container.svelte";
   import Setup from "./app/Setup.svelte";
   import SignIn from "./app/SignIn.svelte";
-  import MalwareLimits from "../../views/MalwareLimits.svelte";
-  import SensorCut from "../../views/SensorCut.svelte";
+  import Limits from "./app/Limits.svelte";
   import { appBadge } from "../start";
   import type { PageProps } from "../page";
 
@@ -692,8 +691,7 @@
   {#if app.cutOff}
     <div class="dwrap dtop">
       <section class="dsec" class:need={admin}>
-        {#if admin && sensed}<SensorCut alert={sensed} {title} {cut} {returning} backups={!!app.lastBackup} />
-        {:else if admin}<AppMalware {app} {title} check={app.malware} {source} {cut} {returning} offered={offered && offered !== app.version ? offered : ""} onupdate={openUpdate} {onnavigate} onchange={reload.run} />
+        {#if admin}<Cut {app} {title} check={app.malware} {sensed} {source} {cut} {returning} backups={!!app.lastBackup} offered={offered && offered !== app.version ? offered : ""} onupdate={openUpdate} onkeys={() => (peek = "keys")} onbackups={() => (peek = "backups")} {onnavigate} onchange={reload.run} />
         {:else}<p class="ax-says">{cut?.approval.by === "policy:sensor" ? "The platform saw it do something no app does for its work" : cut?.approval.by === "policy:malware" ? "The platform found a malicious package in it" : "An admin decided to keep it apart"} and took it off the network. Its data is untouched; an admin decides when it comes back.</p>{/if}
       </section>
     </div>
@@ -841,8 +839,8 @@
     {/if}
 
     <Section icon="shield" title="Safety" statement={app.malware ? clean(app.malware).text : "Not checked for malicious packages yet"} caption="Its packages are compared every night with a list of known malicious ones.">
-      {#if !app.cutOff}<MalwareLimits check={app.malware} />{/if}
-      {#if admin && needs.malwareScan === true}<AppScan app={name} />{/if}
+      {#if !app.cutOff}<Limits check={app.malware} line="What the nightly check looks at" />{/if}
+      {#if admin && needs.malwareScan === true}<Scan app={name} />{/if}
       {#if week}
         <Outages days={week.down.map((s, i) => ({ bad: s > 0, title: `${i === 6 ? "Today" : i === 5 ? "Yesterday" : `${6 - i} days ago`}: ${s > 0 ? `${took(s)} without answers` : "answered"}` }))} label="The last seven days, today on the right: a hollow stroke is a day with an outage" />
         <p class="ax-note">{downWeek ? `${took(downWeek)} without answers in seven days.` : "It answered all week."}</p>
