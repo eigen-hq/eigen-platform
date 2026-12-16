@@ -65,6 +65,3 @@ export const icons = {
 } as const;
 
 export type IconName = keyof typeof icons;
-
-/** The icon of an agent by its name: Packer packs, Ops (and any other) fixes. */
-export const agentIcon = (name: string): IconName => (/^pack/i.test(name) ? "box" : "wrench");

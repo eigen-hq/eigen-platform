@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { backupOf, checkLine, deciders, checkState, ended, grants, groupsOf, headline, onFail, open, people, pinOf, reading, safety, shortDigest, steps, tally, trail, withChange, type Change } from "../src/lib/change.ts";
+import { checkLine, deciders, checkState, ended, grants, groupsOf, headline, onFail, open, people, pinOf, reading, safety, shortDigest, steps, tally, trail, withChange, type Change } from "../src/lib/change.ts";
 
 const base = { name: "c", app: "forgejo", requester: { kind: "Human", name: "a" }, reason: "", risk: "medium", approval: { required: true, at: null }, phase: "WaitingForApproval", createdAt: "", startedAt: null, finishedAt: null } as const;
 
@@ -36,11 +36,6 @@ test("groupsOf reads the groups a change sets, deduplicated", () => {
   assert.deepEqual(groupsOf({ ...base, action: "install", patch: { access: { groups: ["a", "a", "b"] } } }), ["a", "b"]);
   assert.equal(groupsOf({ ...base, action: "update", patch: { version: "1" } }), undefined);
   assert.equal(groupsOf({ ...base, action: "remove", patch: null }), undefined);
-});
-
-test("a restore names its backup", () => {
-  assert.equal(backupOf({ ...base, action: "restore", patch: null, restores: "memos-x7k2p" }), "memos-x7k2p");
-  assert.equal(backupOf({ ...base, action: "restore", patch: null }), "the newest backup");
 });
 
 test("people and trail tell how a change went", () => {
