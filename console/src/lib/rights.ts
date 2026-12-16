@@ -33,9 +33,6 @@ const TO_CELL: Record<string, string> = {
   createNote: "Keep notes",
 };
 
-/** Whether the right only reads. */
-export const onlyReads = (r: { tool: string }) => r.tool in READS;
-
 /** What the right lets the agent do, as the platform holds it: "Restart
  * Wiki". One about another app than its task's opens that app for reading. */
 export function rightDoes(r: { tool: string; app: string; taskApp?: string }, title: (app: string) => string): string {

@@ -26,9 +26,6 @@ export function pinOf(c: Change): string {
   return (c.action === "update" || c.action === "install") && typeof d === "string" ? d : "";
 }
 
-/** The backup a restore brings back; without one, the API takes the newest. */
-export const backupOf = (c: Change) => c.restores || "the newest backup";
-
 /** One sentence for the change; title is the app's name for people. */
 export function headline(c: Change, title: string): string {
   const p = obj(c.patch);

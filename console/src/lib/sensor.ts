@@ -1,7 +1,6 @@
 // The sensor that watches the apps while they run (E-515 to E-518): what it
 // saw, what the platform and Ops did about it, and what waits for an admin.
 import type { components } from "./api/schema";
-import type { IconName } from "./ui/icons";
 
 export type Sensor = components["schemas"]["Sensor"];
 export type Alert = components["schemas"]["Alert"];
@@ -11,8 +10,6 @@ export type Rule = components["schemas"]["SensorRule"];
 export const needsYou = (a: Alert) => a.state === "cut" || a.state === "unsure";
 /** An alert still open: one that needs an admin, or one Ops looks at now. */
 export const current = (a: Alert) => needsYou(a) || a.state === "sorting";
-
-export const RULE_ICON: Record<Rule, IconName> = { miner: "cpu", "reverse-shell": "out", secrets: "key", shell: "code", "new-program": "box" };
 
 /** What an app may do for good, after "may". */
 export const MAY: Record<Rule, string> = {
