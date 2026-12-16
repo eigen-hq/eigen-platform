@@ -1,8 +1,8 @@
 // Live dictation: the recording as WAV, agreeing on what was said while it
-// grows, and the dictated text at the end of the box while the person edits.
+// grows.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Agreement, RATE, append, edit, wav } from "../src/lib/dictation.ts";
+import { Agreement, RATE, wav } from "../src/lib/dictation.ts";
 
 const s = (start: number, end: number, text: string) => ({ start, end, text });
 
@@ -88,36 +88,4 @@ test("drop forgets the words shown, not what was said after them", () => {
   b.pass([s(0, 2, "One."), s(2, 3.5, "Two three")], 5 * RATE);
   b.drop();
   assert.equal(b.from, 3.5 * RATE);
-});
-
-test("append writes the words at the end of the box", () => {
-  // Into an empty box: the growing words.
-  assert.deepEqual(append("", "", "", "Why did"), { put: "Why did", tail: "Why did" });
-  // After a word a space before them; after a new line none.
-  assert.deepEqual(append("Hello", "", "", "there"), { put: " there", tail: " there" });
-  assert.deepEqual(append("Hi\n", "", "", "you"), { put: "you", tail: "you" });
-  // The same growing words again: the end stays as it is.
-  assert.deepEqual(append("Hello there", " there", "", "there"), { put: " there", tail: " there" });
-  // A sentence is done: it replaces the growing words, the next ones grow after it.
-  assert.deepEqual(append("Hello there", " there", "there, Ops.", "Look"), { put: " there, Ops. Look", tail: " Look" });
-  // The growing words are done as they stand: the same text, nothing grows any more.
-  assert.deepEqual(append("Hello there", " there", "there", ""), { put: " there", tail: "" });
-  // Nothing heard: the growing words go.
-  assert.deepEqual(append("Hello there", " there", "", ""), { put: "", tail: "" });
-});
-
-test("edit keeps track of the dictated text while the person types", () => {
-  // "Hi" typed, " there you" dictated, " you" still growing.
-  const old = "Hi there you";
-  // Before it: it stays as it is.
-  assert.deepEqual(edit(10, 4, old, "Hii there you", 3), { said: 10, took: false });
-  // In its done part: it grows with the edit.
-  assert.deepEqual(edit(10, 4, old, "Hi theere you", 6), { said: 11, took: false });
-  // In the growing words or after them: those are the person's now.
-  assert.deepEqual(edit(10, 4, old, "Hi there yoou", 11), { said: 11, took: true });
-  assert.deepEqual(edit(10, 4, old, "Hi there you!", 13), { said: 11, took: true });
-  // A cut from before it into it: what is left of it.
-  assert.deepEqual(edit(10, 4, old, "Here you", 1), { said: 7, took: false });
-  // Nothing dictated yet: nothing to track.
-  assert.deepEqual(edit(0, 0, "Hi", "Hi!", 3), { said: 0, took: false });
 });

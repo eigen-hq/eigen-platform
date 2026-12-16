@@ -1,6 +1,5 @@
 // Agent tasks in plain words.
 import type { components } from "./api/schema";
-import { rollingBack, tally, watched, type Change } from "./change.ts";
 import { what } from "./finding.ts";
 
 export type Task = components["schemas"]["Task"];
@@ -110,9 +109,6 @@ export function transcriptHolds(seen: Task | null, now: Task): boolean {
   );
 }
 
-/** The heading of an answer's findings: the causes, for a diagnosis. */
-export const findingsTitle = (kind: Task["kind"]) => (kind === "diagnose" ? "Causes" : "What it found");
-
 /** A finding's status in plain words. */
 export const findingState: Record<Finding["status"], string> = { confirmed: "Confirmed", suspected: "Suspected", ruledOut: "Ruled out" };
 
@@ -161,126 +157,3 @@ export function taskState(t: Task, toAgent = false): { label: string; tone: "ok"
       return { label: toAgent ? "Waiting for the agent that asked" : "Waiting for your reply", tone: "wait" };
   }
 }
-
-export type Stage = { key: "understood" | "causes" | "options" | "approval" | "apply" | "verify" | "watch" | "done"; label: string; state: "done" | "current" | "failed" | "skipped" | "todo"; note: string };
-
-/**
- * Where an answered task stands, stage by stage (E-107): what the agent
- * understood, found and proposed, then the change its answer recommends as
- * the platform runs it, then Done. Only the stages with something in them.
- * A task that has no answer, or works on a reply with its earlier one, has
- * none: the API tells of no stage while an agent works. A change with
- * checks (E-108) adds Verify, the checks of its first 15 minutes, and
- * Watch for the checks that run on after it succeeded; without checks the
- * health check and a rollback are part of Apply.
- */
-export function stages(t: Task, changes: Change[]): Stage[] {
-  const a = t.answer;
-  if (t.phase !== "Succeeded" || !a) return [];
-  const out: Stage[] = [];
-  if (a.understood) out.push({ key: "understood", label: "Understood", state: "done", note: "" });
-  const f = a.findings ?? [];
-  if (f.length) {
-    const n = (["confirmed", "suspected", "ruledOut"] as const).map((s) => [f.filter((x) => x.status === s).length, findingState[s].toLowerCase()] as const);
-    out.push({ key: "causes", label: findingsTitle(t.kind), state: "done", note: n.filter(([k]) => k).map(([k, w]) => `${k} ${w}`).join(", ") });
-  }
-  const o = a.options ?? [];
-  if (o.length) out.push({ key: "options", label: "Options", state: "done", note: o.find((x) => x.recommended)?.title ?? `${o.length} to choose from` });
-  // The answer to a change's news (E-109) is about that change, unless it proposes another.
-  // Of options that exclude each other (E-247), the one a person approved.
-  const approved = o.find((x) => x.change && changes.find((c) => c.name === x.change)?.approval.decision === "Approved");
-  const name = (approved ?? o.find((x) => x.recommended && x.change) ?? o.find((x) => x.change))?.change ?? a.receipt?.change;
-  if (!name) return [...out, { key: "done", label: "Done", state: "done", note: "" }];
-  // A change the list does not hold yet stands nowhere, and is never done.
-  const c = changes.find((x) => x.name === name);
-  const d = c?.approval.decision;
-  const by = c?.approval.by ? ` by ${c.approval.by}` : "";
-  const approval: Stage = { key: "approval", label: "Approval", state: "todo", note: "" };
-  if (d === "Approved" && c?.approval.by === "policy:autonomy") Object.assign(approval, { state: "done", note: "Automatic, undoable" });
-  else if (d === "Approved") Object.assign(approval, { state: "done", note: `Approved${by}` });
-  else if (d === "Rejected" || c?.phase === "Rejected") Object.assign(approval, { state: "done", note: `Declined${by}` });
-  else if (c && !c.approval.required) Object.assign(approval, { state: "skipped", note: "Not needed" });
-  else if (c?.phase === "WaitingForApproval") Object.assign(approval, { state: "current", note: "Waiting for you" });
-  const apply: Stage = { key: "apply", label: "Apply", state: "todo", note: "" };
-  switch (c?.phase) {
-    case "Pending":
-      Object.assign(apply, { state: "current", note: "Queued" });
-      break;
-    case "Running":
-      Object.assign(apply, c && rollingBack(c) ? { state: "failed", note: "Rolling back" } : { state: "current", note: "Running" });
-      break;
-    case "Succeeded":
-      Object.assign(apply, { state: "done", note: "Applied" });
-      break;
-    case "RolledBack":
-      Object.assign(apply, { state: "failed", note: "Rolled back" });
-      break;
-    case "Failed":
-      Object.assign(apply, { state: "failed", note: "Failed" });
-      break;
-    case "Rejected":
-      Object.assign(apply, { state: "skipped" });
-  }
-  const ks = c?.checks ?? [];
-  const checks: Stage[] = [];
-  let watching = false;
-  if (c && ks.length) {
-    // Any check that fails before the change succeeded fails the change.
-    const failed = c.phase !== "Succeeded" && ks.some((k) => k.state === "Failed");
-    const back = rollingBack(c);
-    // Checks start once the change is healthy; a change that changed nothing has none.
-    const started = !!c.checkedFrom;
-    const verify: Stage = { key: "verify", label: "Verify", state: "todo", note: "" };
-    if (failed) {
-      // The change went in; a check failed it.
-      Object.assign(apply, { state: "done", note: "Applied" });
-      Object.assign(verify, { state: "failed", note: c.phase === "RolledBack" ? "A check failed, rolled back" : back ? "A check failed, rolling back" : "A check failed" });
-    } else if (c.phase === "Running" && started && !back) {
-      Object.assign(apply, { state: "done", note: "Applied" });
-      Object.assign(verify, { state: "current", note: "Checking" });
-    } else if (c.phase === "Succeeded" && started) Object.assign(verify, { state: "done", note: tally(ks.filter((k) => !watched(k))) || "No check failed" });
-    else if (c.phase === "Succeeded") Object.assign(verify, { state: "skipped", note: "Did not run" });
-    else if (back || c.phase === "RolledBack" || c.phase === "Failed" || c.phase === "Rejected") verify.state = "skipped";
-    checks.push(verify);
-    const long = ks.filter(watched);
-    watching = c.phase === "Succeeded" && started && long.some((k) => !k.state);
-    if (long.length) {
-      const watch: Stage = { key: "watch", label: "Watch", state: verify.state === "skipped" || verify.state === "failed" ? "skipped" : "todo", note: "" };
-      if (c.phase === "Succeeded" && started) {
-        // A failure shows at once, also while other checks run on.
-        const t = tally(long);
-        Object.assign(watch, {
-          state: long.some((k) => k.state === "Failed") ? "failed" : watching ? "current" : "done",
-          note: watching ? (t ? `${t}, watching the rest` : "Watching") : t,
-        });
-      }
-      checks.push(watch);
-    }
-  }
-  // A change still watched is in, not done.
-  const settled = (c?.phase === "Succeeded" && !watching) || c?.phase === "Rejected";
-  // The agent's verdict on the change; one that did not work is no done task.
-  const rc = a.receipt?.change === name ? a.receipt.outcome : undefined;
-  const state = rc === "didNotWork" ? "failed" : settled ? "done" : "todo";
-  return [...out, approval, apply, ...checks, { key: "done", label: "Done", state, note: rc ? receiptWord[rc] : "" }];
-}
-
-/** How deep the task page looks (E-107), from the answer alone to every message. */
-export const depths = [
-  ["summary", "Summary"],
-  ["reasoning", "Reasoning"],
-  ["evidence", "Evidence"],
-  ["raw", "Raw"],
-] as const;
-export type Depth = (typeof depths)[number][0];
-const rank = (d: Depth) => depths.findIndex(([k]) => k === d);
-/** Whether the page at depth at shows what belongs to depth d. */
-export const reaches = (at: Depth, d: Depth) => rank(at) >= rank(d);
-/**
- * The depth a task page shows: the kept one, or at least Evidence on the
- * task a jump to a step was made on. Keyed by the task, so the jump ends
- * with its page and no other task inherits it.
- */
-export const depthFor = (kept: Depth, jumped: string, task: string): Depth => (jumped && jumped === task && !reaches(kept, "evidence") ? "evidence" : kept);
-/** A kept depth, or Summary for anything else. */
-export const depthOf = (v: string | null): Depth => depths.find(([k]) => k === v)?.[0] ?? "summary";
