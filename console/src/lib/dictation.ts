@@ -89,30 +89,3 @@ export class Agreement {
     this.last = [];
   }
 }
-
-const spaced = (before: string, text: string) => (text && before && !/\s$/.test(before) ? " " : "") + text;
-
-/**
- * The end of the box after a pass: the growing words there (tail) give way
- * to the words now done and those still growing, each spaced from what is
- * before it. put replaces the tail; the new tail is its growing part.
- */
-export function append(value: string, tail: string, done: string, growing: string): { put: string; tail: string } {
-  const before = value.slice(0, value.length - tail.length);
-  const a = spaced(before, done);
-  const b = spaced(before + a, growing);
-  return { put: a + b, tail: b };
-}
-
-/**
- * The dictated text at the end of the box (said, in characters) after the
- * person's edit from old to now; caret is where the edit left the caret, and
- * the text after it did not change. An edit before the dictated text leaves
- * it, one in it grows or shrinks it. took: the edit reached the growing
- * words (the last tail characters), so they are the person's now.
- */
-export function edit(said: number, tail: number, old: string, now: string, caret: number): { said: number; took: boolean } {
-  const after = now.length - caret;
-  if (after >= said) return { said, took: false };
-  return { said: Math.min(now.length, Math.max(after, said + now.length - old.length)), took: after < tail };
-}
