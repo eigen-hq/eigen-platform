@@ -41,8 +41,8 @@ picture: backup
 - `order`: the page's place in its area, from 1. The menu, the previous and next page and the start path follow it.
 - `icon`: an icon of `console/src/lib/ui/icons.ts`.
 - `page`: the console page where the task is done, if one (`/backups`, `/team`, ...). The console offers it as the button that does the step.
-- `picture`: optional, a diagram the console draws above the body: `cell`, `change`, `backup` or `roles` (`console/src/views/GuidePicture.svelte`). Explain the same in words: agents and assistants never see it.
-- The file name is the page's slug: its address in the console (`/guide/<slug>`), its id in the index, and what **How it works** buttons name. Short, lowercase, hyphens. Keep a slug when a page changes: the console's help buttons and the tests name it.
+- `picture`: optional, a diagram the console draws above the body: `cell`, `change`, `backup` or `roles` (`console/src/pages/guide/Picture.svelte`). Explain the same in words: agents and assistants never see it.
+- The file name is the page's slug: its address in the console (`/guide/<slug>`), its id in the index, and what the console's links into the guide (`href="/guide/<slug>"`) name. Short, lowercase, hyphens. Keep a slug when a page changes: the console's links and the tests name it.
 
 ## A task page
 
