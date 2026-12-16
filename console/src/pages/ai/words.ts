@@ -6,9 +6,7 @@ import { ago } from "../../lib/time";
 
 type Action = components["schemas"]["Action"];
 
-const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
-/** A count as a word at the start of a sentence: "Three". */
-export const Word = (n: number) => WORDS[n] ?? String(n);
+export { Word } from "../../lib/soul";
 
 /** An agent's name with a capital: ops is Ops. */
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
