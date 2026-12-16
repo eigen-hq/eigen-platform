@@ -59,7 +59,7 @@ Result: a new change puts back what the first one replaced, with a backup first 
 - A check proves a change worked after the health check: memory, processor or response time below a limit, no restarts, or no log line with a given text, for a time you set.
 - A change's page shows **Where it stands**, what happens **If it goes wrong**, and **Why**. **Show for technicians** lists its backup, image and reference; **Show the exact change** shows what it writes.
 - On an app's or a machine's page, each chart marks the changes in its time span. Admins open one to compare processor, memory, response time and errors before and after it. It never says the change caused a difference.
-- Restarts and installs have no undo. To undo an install, remove the app (Guide: Remove an app). A restore of the mailboxes has none either: bring back an earlier copy under Backups, Mailboxes.
+- Restarts and installs have no undo. To undo an install, remove the app (Guide: Remove an app). A restore of the mailboxes has none either: bring back an earlier copy on the Mail page, under Mail backup.
 - When an agent proposes another change for the same app in a later turn of its task, after your reply or after the news of a change, its earlier change that still waits is set aside: the log shows it "replaced by the agent's revised change", and you decide only the new one.
 
 ## If it does not work

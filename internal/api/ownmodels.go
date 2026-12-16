@@ -60,7 +60,7 @@ func (s *Server) ownLimit(ctx context.Context, person string) (ownLimit, error) 
 		out.Closed = "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, on the AI page."
 		return out, nil
 	case !v.Configured:
-		out.Closed = "The cell has no AI model yet: an admin adds one under Organization."
+		out.Closed = "The cell has no AI model yet: an admin adds one on the AI page, under Models and budgets."
 		return out, nil
 	}
 	sp, err := s.spent(ctx, b)

@@ -216,7 +216,7 @@ func (s *Server) assistantUnavailable(ctx context.Context, set cell.AssistantSet
 		return "This cell has no mail server of its own, and the assistant talks to you by mail. An admin sets one up under Addresses and mail.", err
 	}
 	if v, _, err := s.models(ctx); err != nil || !v.Configured {
-		return "The cell has no AI model yet: an admin adds one under Organization.", err
+		return "The cell has no AI model yet: an admin adds one on the AI page, under Models and budgets.", err
 	}
 	if _, err := s.catalogEntry(assistantEntry); err != nil {
 		return "This cell's catalog has no assistant.", nil
