@@ -10,7 +10,7 @@
   import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes, headline } from "../../lib/change";
-  import { delivery, initials, senderDays } from "../../lib/mailview";
+  import { delivery, initials, senderDays, withoutMailbox } from "../../lib/mailview";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -97,8 +97,7 @@
   const utcDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
   const mx = $derived(!!server?.records.some((r) => r.type === "MX" && r.set));
   const boxList = $derived(boxes.v?.mailboxes ?? []);
-  // People who could have a mailbox and have none: active, not a script's or an agent's account.
-  const without = $derived((users.v ?? []).filter((u) => u.active && !u.machine && !u.groups.includes("cell-agents") && !boxList.some((m) => m.name === u.username)));
+  const without = $derived(withoutMailbox(users.v ?? [], boxList, boxes.v?.shared ?? []));
   const heldMail = $derived((quarantine.v?.finds ?? []).filter((f) => f.kind === "mail" && f.state === "held"));
   const ports = $derived((server?.health?.ports?.ports ?? []).filter((p) => p.state !== "open"));
   const latest = $derived((changes.v ?? []).filter((c) => c.app === "cell-mail").sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]);

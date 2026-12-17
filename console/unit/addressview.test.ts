@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addresses, waiting, zoneOf } from "../src/lib/addressview.ts";
-import { delivery, outToday, senderDays } from "../src/lib/mailview.ts";
+import { delivery, outToday, senderDays, withoutMailbox } from "../src/lib/mailview.ts";
 import type { components } from "../src/lib/api/schema";
 
 type App = components["schemas"]["App"];
@@ -55,4 +55,10 @@ test("a host's certificate is its own name's, else its domain's wildcard; the ba
   assert.equal(certOf("a.b.cell.example", certs), undefined);
   assert.equal(Math.round(lifeOver(certs[0]!, Date.parse("2027-01-15T00:00:00Z"))), 50);
   assert.equal(lifeOver({ ...certs[0]!, notBefore: undefined }), 0);
+});
+
+test("the account whose mailbox became shared is offered no mailbox of that name (E-573)", () => {
+  const u = (username: string, more = {}) => ({ username, active: true, groups: [] as string[], ...more });
+  const got = withoutMailbox([u("ann"), u("contact"), u("bob"), u("tom", { active: false }), u("ci", { machine: true })], [{ name: "ann" }], [{ name: "contact" }]);
+  assert.deepEqual(got.map((x) => x.username), ["bob"]);
 });
