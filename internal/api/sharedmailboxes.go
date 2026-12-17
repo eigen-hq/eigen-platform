@@ -251,7 +251,11 @@ func (s *Server) sharedName(ctx context.Context, name, domain string) error {
 					{Text: "Or pick another address, such as team-" + name + "."}}}
 		}
 		if l, d, ok := strings.Cut(u.Email, "@"); ok && strings.ToLower(l) == name && strings.EqualFold(d, domain) {
-			return errorf(http.StatusConflict, "%s is the address of %s, whose mail would land in the shared mailbox: give %s another address first", u.Email, u.Username, u.Username)
+			return &Error{Status: http.StatusConflict, Code: "address-taken",
+				Msg:    fmt.Sprintf("%s is the address of %s", u.Email, cmp.Or(u.Name, u.Username)),
+				Detail: "Their mail would land in the shared mailbox, the links to set their password included.",
+				Next: []Step{{Text: "Give " + cmp.Or(u.Name, u.Username) + " another address first.", Operation: "updateUser"},
+					{Text: "Or pick another address, such as team-" + name + "."}}}
 		}
 	}
 	return nil
@@ -464,7 +468,11 @@ func (s *Server) changeShared(w http.ResponseWriter, r *http.Request, change fun
 				Detail: "People read a shared mailbox with the login of their own mailbox.",
 				Next:   []Step{{Text: "Give them a mailbox, then add them again.", Operation: "createMailbox"}}}
 		} else if _, ok := owner([]keycloak.User{u}, owners, boxes[j]); !ok {
-			return errorf(http.StatusConflict, "%s@ holds the mail of an earlier person of that name; remove that mailbox and give %s their own first", username, username)
+			return &Error{Status: http.StatusConflict, Code: "earlier-mailbox",
+				Msg:    fmt.Sprintf("%s@ holds the mail of an earlier person of that name", username),
+				Detail: "A shared mailbox opens only with the login of a person's own mailbox.",
+				Next: []Step{{Text: "Remove that mailbox, or turn it into a shared one to keep its mail.", Operation: "removeMailbox"},
+					{Text: "Then give " + cmp.Or(u.Name, username) + " their own and add them again.", Operation: "createMailbox"}}}
 		}
 	}
 	people = maps.Clone(people)
