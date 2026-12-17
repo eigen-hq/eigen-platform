@@ -192,6 +192,17 @@ The platform's own development and releases run on a cell, as the first real use
 | Releases, install address and platform images served from the cell | open | Image registry in the cell |
 | Test runs keep their caches bounded on the cell's disk: the end-to-end runs on the test cell leave npm, Playwright and Go build caches under `/root` (3.5 GB on 2026-11-29, 2 GB of it from recent runs) | open | |
 
+### Device management (E-575)
+
+The cell manages the company's laptops and phones the way it manages its apps, for a company without IT staff: a device joins once with the person's company sign-in, and from then on the platform sets it up, keeps it updated and encrypted, installs what the person's role needs, holds it to the company's rules, and locks or wipes it when it is lost or the person leaves. Agents do the work; a person decides only what an undo cannot bring back (a wipe). Mechanism through open standards and open building blocks (guardrails 9 and 12): Apple's MDM protocol, Windows MDM (OMA-DM), osquery for what a device reports; Android has no open standard, so it is one adapter (guardrail 9) or deferred. Every building block's license is checked before it is picked.
+
+| Feature | Status | Depends on |
+|---|---|---|
+| Devices join with the company sign-in. Use case: a new hire opens their new laptop, signs in with their company account and finds it ready: Wi-Fi, mail, the apps their team uses, disk encrypted. The admin sees on a Devices page who has which device, whether it is healthy and up to date, as a picture first, every device one click deeper | open: research the building blocks first (NanoMDM, osquery, Fleet's license, Windows MDM servers) | |
+| Rules for devices in the admin's own words ("every laptop encrypted, screen locks after five minutes, updates within a week"): agents turn them into profiles, apply them, and show which device does not keep them and why, with the fix one click away | open | Devices join with the company sign-in |
+| Apps on devices by role: what a department needs installs itself, from the same catalog choice as the cell's apps where a desktop client exists | open | Devices join with the company sign-in |
+| Lost device and leaving person: lock or wipe from the console or by asking an agent; when a person is locked or removed, their devices lose company access and company data at once (the wipe waits for an admin) | open | Devices join with the company sign-in |
+
 ### Native clients (E-172)
 
 Not needed yet. Each row is large product work of its own, measured in weeks to months, not a slice of a day; none starts before it is asked for. Stacks, scope and the reasons are in E-172. Until then the console in the browser is the only client.
@@ -227,5 +238,4 @@ Only what the platform provides for it is listed here.
 
 - Migration of existing IT landscapes
 - Billing, central service across several cells. Accounts, plans and payment for hosted cells are on our website, outside the platform (E-450)
-- Device management
 - Making software: an editor, a coding agent, project or repository management, pipelines for developers (E-486). The catalog's Forgejo is an app like any other
