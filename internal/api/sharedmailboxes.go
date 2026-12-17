@@ -444,7 +444,10 @@ func (s *Server) changeShared(w http.ResponseWriter, r *http.Request, change fun
 		return errorf(http.StatusNotFound, "no person %q", username)
 	}
 	u := users[i]
-	if r.Method == http.MethodPut {
+	// Only a newcomer needs a mailbox of their own now: someone already in
+	// the record may lose theirs, and an admin still narrows what they may
+	// do (the server lets them in again only with one).
+	if _, known := people[u.UID]; r.Method == http.MethodPut && !known {
 		if u.Superuser || u.Machine {
 			return errorf(http.StatusForbidden, "%s is a superuser or machine account; those get no mail", username)
 		}

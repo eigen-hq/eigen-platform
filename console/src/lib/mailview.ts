@@ -78,3 +78,10 @@ export const senderDays = (today: Record<string, unknown>[] | undefined): Sender
 export const withoutMailbox = <U extends { username: string; active: boolean; machine?: boolean; groups: string[] }>(users: U[], boxes: { name: string }[], shared: { name: string }[]): U[] =>
   users.filter((u) => u.active && !u.machine && !u.groups.includes("cell-agents") && !boxes.some((m) => m.name === u.username) && !shared.some((s) => s.name === u.username));
 
+// Who of a shared mailbox's people the server lets in now (E-573): a locked
+// person, or one without a mailbox of their own here, stays in its record
+// but reads and sends nothing.
+export function sharedUse(people: { sends: boolean; state: string }[]): { reads: number; sends: number } {
+  const live = people.filter((p) => p.state === "reads");
+  return { reads: live.length, sends: live.filter((p) => p.sends).length };
+}
