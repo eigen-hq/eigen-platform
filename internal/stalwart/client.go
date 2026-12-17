@@ -46,7 +46,7 @@ type Client struct {
 	Issuer, Audience string
 	HTTP             *http.Client
 
-	mu    sync.Mutex // guards Domain, relay, zone, scanner and reputation
+	mu    sync.Mutex // guards Domain, relay, zone, scanner, reputation and access
 	relay *Relay
 	zone  *time.Location
 	// scanner is the milter every mail goes through (SetScanner).
@@ -55,6 +55,9 @@ type Client struct {
 	// (SetReputation).
 	reputation []cell.ReputationList
 	repKey     string
+	// access is who reads and sends as each shared mailbox (SetShared);
+	// nil until the platform said, and then no shared address sends.
+	access map[string]SharedAccess
 	// setup runs one Setup at a time and guards settled: the server
 	// reloaded its settings after this client's last change to them. Until
 	// then every Setup reloads, also after a reload that failed or a

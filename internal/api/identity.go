@@ -536,6 +536,8 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	if err != nil {
 		return false, identityError(err)
 	}
+	// Gone, they read no shared mailbox (E-573).
+	s.syncSharedNow(hctx)
 	return waits, nil
 }
 
@@ -747,6 +749,8 @@ func (s *Server) unlockUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return identityError(err)
 	}
+	// The shared mailboxes they read come back (E-573).
+	s.syncSharedNow(r.Context())
 	writeJSON(w, http.StatusOK, viewUser(u))
 	return nil
 }

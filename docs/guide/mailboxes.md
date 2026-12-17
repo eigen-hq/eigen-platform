@@ -1,6 +1,6 @@
 ---
 title: "Give people a mailbox"
-summary: "Give a person their own inbox on the cell, connect their mail apps with a password per device, and know what happens when they leave."
+summary: "Give a person their own inbox on the cell, share an address such as contact@ among several people, connect their mail apps with a password per device, and know what happens when they leave."
 area: Mail
 order: 3
 icon: mail
@@ -31,14 +31,30 @@ Tip: make one mail password per device, so a lost phone is one removal. Under **
 An app of the cell with a mail app inside, such as an office suite, can open each person's mailbox by itself: the person signs in to the app with their cell account, and their mailbox is there. Nobody makes or pastes a mail password for it.
 
 - When you install such an app, the install lists **Reads and sends mail for the people who use it, in their own mailboxes on the cell**. It waits for an admin's approval, also when an agent installs it.
-- The app opens only the mailbox of the person signed in, and only while they have a mailbox here and their account is active. People without a mailbox see none in the app.
+- The app opens only the mailbox of the person signed in, and the shared mailboxes they read, and only while they have a mailbox here and their account is active. People without a mailbox see none in the app.
 - Open a mailbox to see under **Apps that open it** which apps reach it. The app's own page shows the same under **People's mail**.
 - Lock a person, remove them or remove their mailbox, and the app loses the mailbox within about 6 minutes, when the person's sign-in token runs out. An app that asks in those minutes can bring a removed mailbox back, empty; the platform takes it away again within a quarter of an hour.
+
+## Share an address among several people
+
+A shared mailbox is an address such as `contact@{{domain}}` that several people read and answer. Each signs in as themselves, in their own mail app and in the cell's apps: nobody shares a password, and taking one person away leaves the others as they are.
+
+1. Under **Shared mailboxes**, press **New ›** (or **Make one**), type the address, such as `contact`, and what people call it, such as `Contact`, and press **Make it**. If an account such as `contact` already has a mailbox, open that mailbox under **Mailboxes** instead and press **Turn into a shared mailbox**, then **Turn it into a shared mailbox**: every folder and mail stays, mail keeps arriving, and the mail passwords of that mailbox end.
+2. Under **Who reads it**, pick a person and press **Add**. Tick **Also sends as it** if they answer as the shared address. Only people with a mailbox of their own here can be added.
+3. Under **Who sends as it**, **Let them send** lets a reader answer as the shared address; **Only reads** stops it. **Take away** ends a person's access at once.
+
+Result: within seconds the shared mailbox shows in the person's mail app under **Shared Folders**, then the shared address, with its own Inbox, Sent Items and the other folders. To answer as `contact@{{domain}}`, the person adds that address as a sender (an identity or alias in Apple Mail, Outlook or Thunderbird) to their own account; nothing else changes in the app. In the cell's apps with a mail app inside, it shows beside their own mailbox.
+
+Warning: **Remove the shared mailbox** deletes every mail in it for good, and mail to it bounces.
+
+- Lock or remove a person and they no longer read or send as any shared mailbox. Unlock them and they read it again. Resetting their second factor ends their mail passwords, so their mail apps are out of every mailbox until they get a new one.
+- The account whose mailbox became shared, such as `contact`, keeps no mailbox. If nobody signs in as it, lock or remove the account.
 
 ## When someone leaves
 
 - Lock the person: all their mail passwords end at once and no new one can be made; the mailbox and its mail stay; its bar turns grey and it says the person is locked. Unlock them and make new passwords.
 - Remove the person: their passwords end, and the mailbox and its mail stay, its bar grey, until you remove the mailbox.
+- Keep their mail for a successor: open the mailbox, press **Turn into a shared mailbox**, and add the successor under **Who reads it**.
 - Remove the mailbox: open it, press **Remove the mailbox**, then **Remove**.
 
 Warning: removing a mailbox deletes every mail in it for good, and mail to it bounces. Do it only when the mail is no longer needed, or after the person exported it.
@@ -59,6 +75,9 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 - Others find the person's mail in spam: see Guide: Set up the cell's mail.
 - Making a mailbox fails with a conflict: the person has one already, the username is an app's address, or a removed person with that username left a mailbox, which the new person cannot use. Remove that first.
 - A person cannot get a mailbox: their username is reserved for the mail server, or not a plain address (Details).
+- A shared mailbox does not show in a mail app: the person has no mailbox here or is locked, and their row under **Who reads it** says so; or the mail app lists only the folders it subscribed to: subscribe to the shared ones in its account settings.
+- Mail as the shared address is refused with "Only the people allowed to send as": the person is not under **Who sends as it**. A person who sends as another person's address is refused too.
+- **New ›** fails with "belongs to": a person has that username. Turn their mailbox into the shared one instead, or pick another address.
 
 ## Details
 
@@ -71,4 +90,6 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 - Mail stays on the cell; nothing is forwarded outside, except that `abuse@` also reaches admins without a mailbox at their outside address (a strict receiver may file it as spam). `postmaster@` never leaves the cell: certificate authorities mail it to verify the domain.
 - An app that sends mail has its own account, never listed among mailboxes, and never with a person's address (Guide: Use your own mail domain).
 - Mailboxes are copied every night at about 02:30 in the cell's time zone, from the night after the mail server started, and uploaded an hour later. When the zone changes, the copy moves within about 10 minutes. **Mail backup** on the Mail page shows the last upload or its error; the admins are warned after 26 hours without one.
-- Agents read the mail settings and records with `getMail` but do not change mailboxes. Scripts use `createMailbox`, `createMailPassword`, `removeMailPassword` and `removeMailbox`, and `listMailboxes` to read.
+- A shared mailbox is a group account on the mail server. Its people see it in the IMAP shared namespace, at `Shared Folders/<address>/INBOX`, with full rights on its folders; with a mail password and with the token of the cell's apps alike. They send as it on port 465 with their own login and the shared address as sender; the server refuses it for anyone else.
+- Who reads and sends as each shared mailbox is kept in the cell and applied to the mail server at once and again every minute, so a change made on the mail server by hand does not last.
+- Agents read the mail settings and records with `getMail` but do not change mailboxes. Scripts use `createMailbox`, `createMailPassword`, `removeMailPassword` and `removeMailbox`, and `listMailboxes` to read. For shared mailboxes: `createSharedMailbox`, `shareMailbox`, `setSharedMailboxPerson`, `removeSharedMailboxPerson` and `removeSharedMailbox`; `listMailboxes` lists them under `shared`.

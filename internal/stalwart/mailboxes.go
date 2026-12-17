@@ -41,6 +41,9 @@ type account struct {
 	Created     time.Time `json:"createdAt"`
 	Used        int64     `json:"usedDiskQuota"`
 	Address     string    `json:"emailAddress"`
+	// Members are the shared mailboxes (group accounts) a person reads
+	// (E-573).
+	Members     map[string]bool `json:"memberGroupIds"`
 	Credentials map[string]struct {
 		ID          string    `json:"credentialId"`
 		Type        string    `json:"@type"`

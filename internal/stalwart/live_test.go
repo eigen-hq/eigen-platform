@@ -2,14 +2,20 @@ package stalwart
 
 import (
 	"context"
+	"crypto"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math/big"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/smtp"
 	neturl "net/url"
 	"os"
@@ -572,4 +578,347 @@ func TestLiveArchive(t *testing.T) {
 	if !strings.Contains(text, "\r\n>From here") {
 		t.Errorf("text %q", text)
 	}
+}
+
+// TestLiveShared has two people read a shared mailbox (E-573) on the
+// server of TestLiveMailDomain, one of them send as it, and a third
+// neither; then takes the access away again, and turns a person's
+// mailbox into a shared one. Needs STALWART_TEST_MX (port 25),
+// STALWART_TEST_SMTP (465) and STALWART_TEST_IMAP (993).
+func TestLiveShared(t *testing.T) {
+	url, mx, smtps, imaps := os.Getenv("STALWART_TEST_URL"), os.Getenv("STALWART_TEST_MX"), os.Getenv("STALWART_TEST_SMTP"), os.Getenv("STALWART_TEST_IMAP")
+	if url == "" || mx == "" || smtps == "" || imaps == "" {
+		t.Skip("STALWART_TEST_URL, STALWART_TEST_MX, STALWART_TEST_SMTP or STALWART_TEST_IMAP is not set")
+	}
+	ctx := context.Background()
+	c := &Client{URL: url, Password: os.Getenv("STALWART_TEST_PASSWORD"), Domain: "corp.test", Host: "mail.cell.test", HTTP: http.DefaultClient}
+	if err := c.Setup(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"desk", "dora"} {
+		if err := c.RemoveShared(ctx, n); err != nil && !errors.Is(err, ErrNotFound) {
+			t.Fatal(err)
+		}
+	}
+	secret := map[string]string{}
+	t.Cleanup(func() {
+		for _, n := range []string{"ann", "bob", "cid"} {
+			_ = c.Remove(ctx, n)
+		}
+	})
+	for _, n := range []string{"ann", "bob", "cid"} {
+		if _, err := c.Create(ctx, n, n); err != nil && !errors.Is(err, ErrExists) {
+			t.Fatal(err)
+		}
+		if err := c.RevokePasswords(ctx, n)[n]; err != nil {
+			t.Fatal(err)
+		}
+		_, s, err := c.AddPassword(ctx, n, "shared test")
+		if err != nil {
+			t.Fatal(err)
+		}
+		secret[n] = s
+	}
+	s, err := c.CreateShared(ctx, "desk", "Front desk")
+	if err != nil || s.Address != "desk@corp.test" || len(s.Readers) != 0 {
+		t.Fatalf("created %+v %v", s, err)
+	}
+	// Before the platform says who sends, nobody does (fail closed).
+	if err := sendFrom(smtps, "ann", secret["ann"], "desk@corp.test"); err == nil {
+		t.Error("a shared address sends before anyone may")
+	}
+	if err := c.SetShared(ctx, map[string]SharedAccess{"desk": {Readers: []string{"ann", "bob"}, Senders: []string{"ann", "cid"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if list, err := c.ListShared(ctx); err != nil || !slices.ContainsFunc(list, func(s Shared) bool { return s.Name == "desk" && slices.Equal(s.Readers, []string{"ann", "bob"}) }) {
+		t.Fatalf("shared %+v %v", list, err)
+	}
+	if boxes, _ := c.List(ctx); slices.ContainsFunc(boxes, func(m Mailbox) bool { return m.Name == "desk" }) {
+		t.Error("the shared mailbox is listed as a person's")
+	}
+
+	// Mail from outside lands in the shared mailbox.
+	run := strconv.FormatInt(time.Now().UnixNano(), 36)
+	m, err := smtp.Dial(mx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(m.Hello("outside.test"), m.Mail("eve@outside.test"), m.Rcpt("desk@corp.test")); err != nil {
+		t.Fatal(err)
+	}
+	w, err := m.Data()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = w.Write([]byte("From: eve@outside.test\r\nTo: desk@corp.test\r\nSubject: request " + run + "\r\n\r\nPlease call back.\r\n"))
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	_ = m.Close()
+
+	folder := SharedFolders + "/desk@corp.test/INBOX"
+	imap := func(name, cmds string) string {
+		ic, err := tls.Dial("tcp", imaps, &tls.Config{InsecureSkipVerify: true}) // the test server's own certificate
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = fmt.Fprintf(ic, "a LOGIN %s@corp.test %s\r\n%sz LOGOUT\r\n", name, secret[name], cmds)
+		raw, _ := io.ReadAll(ic)
+		return string(raw)
+	}
+	look := "b NAMESPACE\r\nc LIST \"\" \"*\"\r\nd MYRIGHTS \"" + folder + "\"\r\ne EXAMINE \"" + folder + "\"\r\nf SEARCH SUBJECT \"" + run + "\"\r\ng EXAMINE \"" + SharedFolders + "/desk@corp.test/Junk Mail\"\r\nh SEARCH SUBJECT \"" + run + "\"\r\n"
+	var ann string
+	for i := 0; i < 20; i++ {
+		if ann = imap("ann", look); strings.Count(ann, "* SEARCH 1") > 0 {
+			break
+		}
+		time.Sleep(time.Second)
+	}
+	t.Logf("ann over IMAP:\n%s", ann)
+	if !strings.Contains(ann, `* NAMESPACE (("" "/")) (("Shared Folders" "/")) NIL`) || !strings.Contains(ann, `"`+folder+`"`) ||
+		!strings.Contains(ann, `* MYRIGHTS "`+folder+`" lrswipkxtena`) || !strings.Contains(ann, "* SEARCH 1") {
+		t.Errorf("ann does not read the shared mailbox:\n%s", ann)
+	}
+	if cid := imap("cid", look); strings.Contains(cid, "desk@corp.test") || !strings.Contains(cid, `* NAMESPACE (("" "/")) NIL NIL`) {
+		t.Errorf("cid reads the shared mailbox:\n%s", cid)
+	}
+
+	// Only who may sends as it, in the envelope and the From header.
+	for name, ok := range map[string]bool{"ann": true, "bob": false, "cid": false} {
+		if err := sendFrom(smtps, name, secret[name], "desk@corp.test"); ok != (err == nil) {
+			t.Errorf("%s sends as desk@: %v", name, err)
+		}
+	}
+	if err := sendFrom(smtps, "ann", secret["ann"], "ann@corp.test"); err != nil {
+		t.Errorf("ann sends as herself: %v", err)
+	}
+	// The operator's client, which never knows who sends, leaves the rule
+	// the API keeps.
+	op := &Client{URL: url, Password: c.Password, HTTP: http.DefaultClient}
+	op.SetDomain("corp.test")
+	if changed, err := op.ensureMailScripts(ctx); err != nil || changed {
+		t.Errorf("the operator's pass changed the scripts: %v %v", changed, err)
+	}
+	if err := sendFrom(smtps, "ann", secret["ann"], "desk@corp.test"); err != nil {
+		t.Errorf("ann sends as desk@ after the operator's pass: %v", err)
+	}
+
+	// The cell's apps log in with the person's token (E-446): the same.
+	if host := os.Getenv("STALWART_TEST_ISSUER_HOST"); host != "" {
+		token := tokenLogins(t, c, host)
+		for name, reads := range map[string]bool{"ann": true, "cid": false} {
+			got := imapToken(t, imaps, name, token(name), "c LIST \"\" \"*\"\r\nd EXAMINE \""+SharedFolders+"/desk@corp.test/Junk Mail\"\r\ne SEARCH SUBJECT \""+run+"\"\r\n")
+			t.Logf("%s over IMAP with a token:\n%s", name, got)
+			if !strings.Contains(got, "a OK") || reads != strings.Contains(got, "* SEARCH 1") {
+				t.Errorf("%s with a token reads the shared mailbox: %v", name, !reads)
+			}
+		}
+		for name, ok := range map[string]bool{"ann": true, "bob": false} {
+			if err := sendToken(smtps, name, token(name), "desk@corp.test"); ok != (err == nil) {
+				t.Errorf("%s with a token sends as desk@: %v", name, err)
+			}
+		}
+	}
+
+	// Taken away: ann neither reads nor sends.
+	if err := c.SetShared(ctx, map[string]SharedAccess{"desk": {Readers: []string{"bob"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := imap("ann", look); strings.Contains(got, "desk@corp.test/INBOX\"\r\n") || strings.Contains(got, "* SEARCH 1") {
+		t.Errorf("ann still reads the shared mailbox:\n%s", got)
+	}
+	if err := sendFrom(smtps, "ann", secret["ann"], "desk@corp.test"); err == nil {
+		t.Error("ann still sends as desk@")
+	}
+	if got := imap("bob", look); !strings.Contains(got, "* SEARCH 1") {
+		t.Errorf("bob lost the shared mailbox:\n%s", got)
+	}
+
+	// A person's mailbox becomes a shared one, with its mail.
+	if _, err := c.Create(ctx, "dora", "Dora"); err != nil && !errors.Is(err, ErrExists) {
+		t.Fatal(err)
+	}
+	dora, err := c.AccountID(ctx, "dora")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub, err := c.EnsureFolder(ctx, dora, "Orders/2026", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Import(ctx, dora, sub, Message{Received: time.Now(), Keywords: []string{"$seen"}}, []byte("From: x@example.org\r\nTo: dora@corp.test\r\nSubject: order "+run+"\r\n\r\nbody\r\n")); err != nil {
+		t.Fatal(err)
+	}
+	shared, err := c.ShareMailbox(ctx, "dora", "Orders")
+	if err != nil || shared.Address != "dora@corp.test" || shared.Description != "Orders" {
+		t.Fatalf("shared %+v %v", shared, err)
+	}
+	if boxes, _ := c.List(ctx); slices.ContainsFunc(boxes, func(m Mailbox) bool { return strings.HasPrefix(m.Name, "dora") }) {
+		t.Errorf("the person's mailbox stays: %+v", boxes)
+	}
+	g, err := c.groupID(ctx, "dora")
+	if err != nil {
+		t.Fatal(err)
+	}
+	folders, err := c.Folders(ctx, g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if i := slices.IndexFunc(folders, func(f Folder) bool { return f.Path == "Orders/2026" }); i < 0 || folders[i].Total != 1 {
+		t.Errorf("folders after the move: %+v", folders)
+	}
+
+	// Removed: bob loses it at once.
+	for _, n := range []string{"desk", "dora"} {
+		if err := c.RemoveShared(ctx, n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := imap("bob", look); strings.Contains(got, "desk@corp.test") {
+		t.Errorf("bob still sees the removed shared mailbox:\n%s", got)
+	}
+}
+
+// sendFrom logs in as name on the submission port and sends one message
+// from address, in the envelope and the From header. The server takes
+// five connections a second from one address.
+func sendFrom(addr, name, password, from string) error {
+	time.Sleep(250 * time.Millisecond)
+	conn, err := tls.Dial("tcp", addr, &tls.Config{InsecureSkipVerify: true}) // the test server's own certificate
+	if err != nil {
+		return err
+	}
+	host, _, _ := net.SplitHostPort(addr)
+	s, err := smtp.NewClient(conn, host)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = s.Close() }()
+	if err := s.Auth(smtp.PlainAuth("", name+"@corp.test", password, host)); err != nil {
+		return err
+	}
+	return sendAs(s, from, from)
+}
+
+// tokenLogins makes the server take access tokens of an issuer this test
+// runs on host (as the server reaches this machine, such as
+// host.docker.internal) and returns a token per person, as the cell's
+// identity issues them to an app (E-446). The issuer goes again when the
+// test ends.
+func tokenLogins(t *testing.T, c *Client, host string) func(name string) string {
+	t.Helper()
+	ctx := context.Background()
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ln, err := net.Listen("tcp", "0.0.0.0:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, port, _ := net.SplitHostPort(ln.Addr().String())
+	issuer := "https://" + host + ":" + port
+	b64 := base64.RawURLEncoding.EncodeToString
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/.well-known/openid-configuration":
+			_ = json.NewEncoder(w).Encode(map[string]any{"issuer": issuer, "jwks_uri": issuer + "/jwks", "authorization_endpoint": issuer + "/auth",
+				"token_endpoint": issuer + "/token", "response_types_supported": []string{"code"}, "subject_types_supported": []string{"public"},
+				"id_token_signing_alg_values_supported": []string{"RS256"}})
+		case "/jwks":
+			_ = json.NewEncoder(w).Encode(map[string]any{"keys": []any{map[string]any{"kty": "RSA", "kid": "k", "use": "sig", "alg": "RS256",
+				"n": b64(key.N.Bytes()), "e": b64(big.NewInt(int64(key.E)).Bytes())}}})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	srv.Listener = ln
+	srv.StartTLS()
+	c.Issuer, c.Audience = issuer, "mail-test"
+	if err := c.ensureDirectory(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var dirs []map[string]any
+	if err := c.list(ctx, "Directory", nil, &dirs); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range dirs {
+		if d["description"] == directoryName {
+			if _, err := c.set(ctx, "Directory", map[string]any{"update": map[string]any{d["id"].(string): map[string]any{"allowInvalidCerts": true}}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if err := c.action(ctx, "ReloadSettings"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = c.update(ctx, "Authentication", map[string]any{"directoryId": nil})
+		for _, d := range dirs {
+			if d["description"] == directoryName {
+				_, _ = c.set(ctx, "Directory", map[string]any{"destroy": []string{d["id"].(string)}})
+			}
+		}
+		_ = c.action(ctx, "ReloadSettings")
+		srv.Close()
+		c.Issuer = ""
+	})
+	return func(name string) string {
+		head, _ := json.Marshal(map[string]string{"alg": "RS256", "typ": "at+jwt", "kid": "k"})
+		now := time.Now().Unix()
+		claims, _ := json.Marshal(map[string]any{"iss": issuer, "aud": "mail-test", "sub": name, "preferred_username": name, "azp": "office",
+			"iat": now, "exp": now + 300, "scope": "openid urn:ietf:params:oauth:scope:mail"})
+		signed := b64(head) + "." + b64(claims)
+		sum := sha256.Sum256([]byte(signed))
+		sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, sum[:])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return signed + "." + b64(sig)
+	}
+}
+
+// imapToken logs in to IMAP with OAUTHBEARER (RFC 7628) and runs cmds.
+func imapToken(t *testing.T, addr, name, token, cmds string) string {
+	ic, err := tls.Dial("tcp", addr, &tls.Config{InsecureSkipVerify: true}) // the test server's own certificate
+	if err != nil {
+		t.Fatal(err)
+	}
+	ir := base64.StdEncoding.EncodeToString([]byte("n,a=" + name + "@corp.test,\x01auth=Bearer " + token + "\x01\x01"))
+	_, _ = fmt.Fprintf(ic, "a AUTHENTICATE OAUTHBEARER %s\r\n%sz LOGOUT\r\n", ir, cmds)
+	raw, _ := io.ReadAll(ic)
+	return string(raw)
+}
+
+// sendToken is sendFrom with an OAUTHBEARER login.
+func sendToken(addr, name, token, from string) error {
+	time.Sleep(250 * time.Millisecond)
+	conn, err := tls.Dial("tcp", addr, &tls.Config{InsecureSkipVerify: true}) // the test server's own certificate
+	if err != nil {
+		return err
+	}
+	host, _, _ := net.SplitHostPort(addr)
+	s, err := smtp.NewClient(conn, host)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = s.Close() }()
+	if err := s.Auth(bearerAuth{name + "@corp.test", token}); err != nil {
+		return err
+	}
+	return sendAs(s, from, from)
+}
+
+// bearerAuth is AUTH OAUTHBEARER (RFC 7628), which net/smtp lacks.
+type bearerAuth struct{ user, token string }
+
+func (a bearerAuth) Start(*smtp.ServerInfo) (string, []byte, error) {
+	return "OAUTHBEARER", []byte("n,a=" + a.user + ",\x01auth=Bearer " + a.token + "\x01\x01"), nil
+}
+func (a bearerAuth) Next(_ []byte, more bool) ([]byte, error) {
+	if more {
+		return []byte("\x01"), nil
+	}
+	return nil, nil
 }

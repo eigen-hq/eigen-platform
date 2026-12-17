@@ -221,15 +221,36 @@ func (c *Client) assistants(ctx context.Context) ([]assistantMail, error) {
 // at DATA, apps' and people's alike: the login binds the envelope sender
 // (mustMatchSender), this binds the From header people see to it, one
 // address only, so nobody with a login writes as another address of the
-// domain under the domain's DKIM signature (E-341).
+// domain under the domain's DKIM signature (E-341). The server lets the
+// readers of a shared mailbox use its address too; this lets only those
+// of them send as it whom the platform allows (E-573).
 const fromScript = "own-from"
 
-const fromSieve = `require ["variables", "envelope", "reject", "relational", "comparator-i;ascii-numeric"];
+const fromDescription = "Mail only from the address of the login (E-341), or a shared one it may send as (E-573)"
+
+func fromSieve(shared []sharedSenders) string {
+	s := `require ["variables", "envelope", "reject", "relational", "comparator-i;ascii-numeric"];
 if anyof (address :all :count "ne" :comparator "i;ascii-numeric" "from" "1",
           not address :all :comparator "i;unicode-casemap" :is "from" "${envelope.from}") {
     reject "550 5.7.1 Mail goes out only from the address you log in with, in the From header too.";
 }
 `
+	for _, x := range shared {
+		refuse := `reject "550 5.7.1 Only the people allowed to send as ` + x.address + ` do; ask an admin.";`
+		s += `if envelope :all :comparator "i;unicode-casemap" :is "from" ` + sieveQuote(x.address) + ` {
+`
+		if len(x.senders) == 0 {
+			s += "    " + refuse + "\n}\n"
+			continue
+		}
+		s += `    if not string :comparator "i;unicode-casemap" :is "${env.authenticated_as}" ` + sieveList(x.senders) + ` {
+        ` + refuse + `
+    }
+}
+`
+	}
+	return s
+}
 
 // noReplyScript refuses mail to an app's address while the sender is still
 // connected (E-341): an app only sends, and nobody reads its account. At
@@ -338,8 +359,9 @@ func (c *Client) noReply(ctx context.Context) error {
 	return c.action(ctx, "ReloadSettings")
 }
 
-// ensureMailScripts keeps the scripts that follow the apps' and
-// assistants' accounts and says whether one changed.
+// ensureMailScripts keeps the scripts that follow the apps', the
+// assistants' and the shared mailboxes' accounts and says whether one
+// changed.
 func (c *Client) ensureMailScripts(ctx context.Context) (bool, error) {
 	addrs, err := c.appAddresses(ctx)
 	if err != nil {
@@ -349,12 +371,27 @@ func (c *Client) ensureMailScripts(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	_, groups, people, err := c.groups(ctx)
+	if err != nil {
+		return false, err
+	}
+	c.mu.Lock()
+	access := c.access
+	c.mu.Unlock()
 	changed := false
-	for _, x := range []struct{ name, description, contents string }{
-		{noReplyScript, "No mail to apps' addresses (E-341), assistants to their person alone (E-505)", noReplySieve(addrs, as)},
-		{assistantInScript, "Mail from other servers to an assistant: its person's, DMARC passed (E-505)", assistantInSieve(as)},
+	for _, x := range []struct {
+		name, description, contents string
+		// missingOnly: a client that does not know who sends as the
+		// shared mailboxes (the operator's, or the API's before it said)
+		// writes the rule only where none is, refusing every shared
+		// address, and never overwrites the one the API keeps.
+		missingOnly bool
+	}{
+		{fromScript, fromDescription, fromSieve(sendersOf(groups, people, access)), access == nil},
+		{noReplyScript, "No mail to apps' addresses (E-341), assistants to their person alone (E-505)", noReplySieve(addrs, as), false},
+		{assistantInScript, "Mail from other servers to an assistant: its person's, DMARC passed (E-505)", assistantInSieve(as), false},
 	} {
-		ch, err := c.ensureScript(ctx, x.name, x.description, x.contents)
+		ch, err := c.ensureScript(ctx, x.name, x.description, x.contents, x.missingOnly)
 		if err != nil {
 			return false, err
 		}
@@ -364,8 +401,8 @@ func (c *Client) ensureMailScripts(ctx context.Context) (bool, error) {
 }
 
 // ensureScript keeps the system Sieve script name as it should be and says
-// whether it changed it.
-func (c *Client) ensureScript(ctx context.Context, name, description, contents string) (bool, error) {
+// whether it changed it; with missingOnly it only makes a missing one.
+func (c *Client) ensureScript(ctx context.Context, name, description, contents string, missingOnly bool) (bool, error) {
 	var scripts []struct {
 		ID       string `json:"id"`
 		Name     string `json:"name"`
@@ -380,7 +417,8 @@ func (c *Client) ensureScript(ctx context.Context, name, description, contents s
 		if x.Name != name {
 			continue
 		}
-		if x.Contents == contents && x.IsActive {
+		// The server keeps a script without the white space around it.
+		if strings.TrimSpace(x.Contents) == strings.TrimSpace(contents) && x.IsActive || missingOnly {
 			return false, nil
 		}
 		_, err := c.set(ctx, "SieveSystemScript", map[string]any{"update": map[string]any{x.ID: want}})

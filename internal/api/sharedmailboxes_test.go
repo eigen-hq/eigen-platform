@@ -1,0 +1,150 @@
+package api
+
+import (
+	"context"
+	"slices"
+	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/stalwart"
+)
+
+// An admin makes contact@, lets Ann read it and send as it and Bob read
+// it; locking, removing and taking away end their access; a person's
+// mailbox becomes a shared one (E-573).
+func TestSharedMailboxes(t *testing.T) {
+	h := newHarness(t)
+	cm := &corev1.ConfigMap{}
+	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
+	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
+	if err := h.server.Kube.Create(context.Background(), cm); err != nil {
+		t.Fatal(err)
+	}
+	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
+	h.server.Mailboxes = mail
+	for _, u := range []string{"ann", "bob", "cid", "dora"} {
+		h.do("POST", "/v0/users", "admin", map[string]any{"username": u, "name": "Name of " + u})
+	}
+	for _, u := range []string{"ann", "bob", "dora"} {
+		if code, _ := h.do("POST", "/v0/users/"+u+"/mailbox", "admin", nil); code != 201 {
+			t.Fatalf("mailbox for %s: %d", u, code)
+		}
+	}
+
+	for name, want := range map[string]int{"Contact": 400, "postmaster": 409, "ann": 409, "": 400} {
+		if code, _ := h.do("POST", "/v0/shared-mailboxes", "admin", map[string]any{"name": name, "description": "Contact"}); code != want {
+			t.Errorf("shared mailbox %q: %d, want %d", name, code, want)
+		}
+	}
+	if code, body := h.do("POST", "/v0/shared-mailboxes", "admin", map[string]any{"name": "ann", "description": "x"}); code != 409 || field(body, "code") != "person-has-address" {
+		t.Errorf("a person's address: %d %v", code, body)
+	}
+	if code, _ := h.do("POST", "/v0/shared-mailboxes", "agent", map[string]any{"name": "contact", "description": "Contact"}); code != 403 {
+		t.Errorf("an agent makes a shared mailbox: %d", code)
+	}
+	code, body := h.do("POST", "/v0/shared-mailboxes", "admin", map[string]any{"name": "contact", "description": "Contact"})
+	if code != 201 || field(body, "address") != "contact@example.org" {
+		t.Fatalf("create: %d %v", code, body)
+	}
+	if code, _ := h.do("POST", "/v0/shared-mailboxes", "admin", map[string]any{"name": "contact", "description": "Contact"}); code != 409 {
+		t.Errorf("twice: %d", code)
+	}
+
+	put := func(who string, sends bool) (int, any) {
+		return h.do("PUT", "/v0/shared-mailboxes/contact/people/"+who, "admin", map[string]any{"sends": sends})
+	}
+	if code, body := put("cid", false); code != 409 || field(body, "code") != "no-mailbox" {
+		t.Errorf("a person without a mailbox: %d %v", code, body)
+	}
+	if code, _ := h.do("PUT", "/v0/shared-mailboxes/contact/people/ann", "agent", map[string]any{"sends": true}); code != 403 {
+		t.Errorf("an agent widens rights: %d", code)
+	}
+	if code, _ := put("ann", true); code != 200 {
+		t.Fatal(code)
+	}
+	code, body = put("bob", false)
+	people, _ := field(body, "people").([]any)
+	if code != 200 || len(people) != 2 || field(people[0], "username") != "ann" || field(people[0], "sends") != true || field(people[1], "state") != "reads" {
+		t.Fatalf("people: %d %v", code, body)
+	}
+	want := map[string]stalwart.SharedAccess{"contact": {Readers: []string{"ann", "bob"}, Senders: []string{"ann"}}}
+	if !accessEqual(mail.access, want) {
+		t.Errorf("on the server: %+v", mail.access)
+	}
+	_, body = h.do("GET", "/v0/mailboxes", "admin", nil)
+	if shared, _ := field(body, "shared").([]any); len(shared) != 1 || field(shared[0], "name") != "contact" {
+		t.Errorf("list: %v", body)
+	}
+
+	// Locked: reads nothing; unlocked: reads again.
+	h.do("POST", "/v0/users/bob/lock", "admin", nil)
+	if a := mail.access["contact"]; slices.Contains(a.Readers, "bob") {
+		t.Errorf("a locked person reads: %+v", a)
+	}
+	h.do("POST", "/v0/users/bob/unlock", "admin", nil)
+	if !accessEqual(mail.access, want) {
+		t.Errorf("after unlock: %+v", mail.access)
+	}
+
+	// Taken away: only Bob.
+	if code, _ := h.do("DELETE", "/v0/shared-mailboxes/contact/people/ann", "admin", nil); code != 200 {
+		t.Fatal(code)
+	}
+	if code, _ := h.do("DELETE", "/v0/shared-mailboxes/contact/people/ann", "admin", nil); code != 404 {
+		t.Errorf("twice: %d", code)
+	}
+	if a := mail.access["contact"]; !slices.Equal(a.Readers, []string{"bob"}) || len(a.Senders) != 0 {
+		t.Errorf("after taking away: %+v", a)
+	}
+
+	// Removed: the record lets go of them.
+	if code, _ := h.do("DELETE", "/v0/users/bob?now=true", "admin", nil); code != 204 {
+		t.Fatalf("remove bob: %d", code)
+	}
+	if len(mail.access["contact"].Readers) != 0 {
+		t.Errorf("bob reads after he was removed: %+v", mail.access)
+	}
+	if err := h.server.syncShared(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	records, _ := h.server.sharedRecords(context.Background())
+	if len(records["contact"]) != 0 || len(mail.access["contact"].Readers) != 0 {
+		t.Errorf("after bob left: %v %+v", records, mail.access)
+	}
+
+	// Dora's mailbox becomes a shared one, its description kept.
+	code, body = h.do("POST", "/v0/users/dora/mailbox/share", "admin", map[string]any{})
+	if code != 201 || field(body, "address") != "dora@example.org" || field(body, "description") != "Name of dora" || mail.boxes["dora"] != nil {
+		t.Fatalf("share: %d %v", code, body)
+	}
+	if mail.restart(t, h.server.Kube); mail.recovery {
+		t.Error("the mail server starts in recovery after a mailbox became shared")
+	}
+	if code, body := h.do("GET", "/v0/mail/revoking", "admin", nil); code != 200 || field(body, "revoking") != nil && len(field(body, "revoking").([]any)) != 0 {
+		t.Errorf("revoking after a mailbox became shared: %d %v", code, body)
+	}
+	if code, _ := put("ann", false); code != 200 {
+		t.Error(code)
+	}
+	if code, _ := h.do("DELETE", "/v0/shared-mailboxes/contact", "admin", nil); code != 204 || mail.shared["contact"] != nil {
+		t.Errorf("remove: %d", code)
+	}
+	records, _ = h.server.sharedRecords(context.Background())
+	if _, ok := records["contact"]; ok || len(records) != 1 {
+		t.Errorf("records after removal: %v", records)
+	}
+}
+
+func accessEqual(a, b map[string]stalwart.SharedAccess) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, x := range a {
+		if !slices.Equal(x.Readers, b[k].Readers) || !slices.Equal(x.Senders, b[k].Senders) {
+			return false
+		}
+	}
+	return true
+}
