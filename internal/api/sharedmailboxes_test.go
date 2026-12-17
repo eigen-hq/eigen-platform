@@ -51,6 +51,18 @@ func TestSharedMailboxes(t *testing.T) {
 	if code, _ := h.do("POST", "/v0/shared-mailboxes", "admin", map[string]any{"name": "contact", "description": "Contact"}); code != 409 {
 		t.Errorf("twice: %d", code)
 	}
+	// Its address is nobody's own: its readers would get their links.
+	for _, req := range []map[string]any{{"username": "eve", "name": "Eve", "email": "Contact@example.org"}, {"username": "contact", "name": "Contact"}} {
+		if code, body := h.do("POST", "/v0/users", "admin", req); code != 409 || field(body, "code") != "shared-address" {
+			t.Errorf("a person %v: %d %v", req, code, body)
+		}
+	}
+	if code, body := h.do("PATCH", "/v0/users/cid", "admin", map[string]any{"email": "contact@example.org"}); code != 409 || field(body, "code") != "shared-address" {
+		t.Errorf("a person's address becomes the shared one: %d %v", code, body)
+	}
+	if err := h.server.giveAddresses(context.Background()); err != nil || !slices.Contains(h.server.Identity.(*fakeIdentity).taken, "contact@example.org") {
+		t.Errorf("addresses given out: %v", err)
+	}
 
 	put := func(who string, sends bool) (int, any) {
 		return h.do("PUT", "/v0/shared-mailboxes/contact/people/"+who, "admin", map[string]any{"sends": sends})

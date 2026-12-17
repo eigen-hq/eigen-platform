@@ -349,6 +349,11 @@ func (s *Server) shareMailbox(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if err := s.patchConfig(ctx, cell.MailboxOwners, map[string]any{name: nil}); err != nil {
 		s.log().Error("record of a mailbox that became shared", "name", name, "error", err)
 	}
+	// The person keeps their account but not the address: its mail, their
+	// set-password links included, now reaches everyone who reads it.
+	if err := s.giveAddresses(ctx); err != nil {
+		s.log().Error("the person of a mailbox that became shared keeps its address until the next pass", "name", name, "error", err)
+	}
 	s.syncMailboxes(ctx)
 	v, err := s.oneShared(ctx, mb, name)
 	if err != nil {
@@ -477,5 +482,43 @@ func (s *Server) changeShared(w http.ResponseWriter, r *http.Request, change fun
 		return err
 	}
 	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// sharedAddresses are the addresses of the shared mailboxes, from their
+// records: no mail server needed, so adding a person works while it is
+// down.
+func (s *Server) sharedAddresses(ctx context.Context) (map[string]string, error) {
+	o, err := s.ownMail(ctx)
+	if err != nil || o == nil {
+		return nil, err
+	}
+	records, err := s.sharedRecords(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for name := range records {
+		out[name] = name + "@" + strings.ToLower(o.domain)
+	}
+	return out, nil
+}
+
+// notSharedMail refuses a shared mailbox's name or address for a person
+// (E-573): everyone who reads it would get the mail to that person, their
+// set-password links included, and could take over their account.
+func (s *Server) notSharedMail(ctx context.Context, username, email string) error {
+	shared, err := s.sharedAddresses(ctx)
+	if err != nil {
+		return err
+	}
+	for name, addr := range shared {
+		if username == name || strings.EqualFold(strings.TrimSpace(email), addr) {
+			return &Error{Status: http.StatusConflict, Code: "shared-address",
+				Msg:    fmt.Sprintf("%s is a shared mailbox", addr),
+				Detail: "Everyone who reads it would get this person's mail, the links to set their password included.",
+				Next:   []Step{{Text: "Pick another username or address for the person."}}}
+		}
+	}
 	return nil
 }
