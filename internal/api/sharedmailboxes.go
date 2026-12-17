@@ -147,11 +147,25 @@ func (s *Server) syncShared(ctx context.Context) error {
 	if o, err := s.ownMail(ctx); err != nil || o == nil {
 		return err
 	}
-	records, err := s.sharedRecords(ctx)
+	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
 		return err
 	}
-	users, err := s.Identity.ListUsers(ctx)
+	boxes, err := s.Mailboxes.List(ctx)
+	if err != nil {
+		return err
+	}
+	owners, err := s.mailboxOwners(ctx)
+	if err != nil {
+		return err
+	}
+	return s.applyShared(ctx, users, owners, boxes)
+}
+
+// applyShared is syncShared with the people, mailboxes and their owners
+// the caller already loaded.
+func (s *Server) applyShared(ctx context.Context, users []keycloak.User, owners map[string]string, boxes []stalwart.Mailbox) error {
+	records, err := s.sharedRecords(ctx)
 	if err != nil {
 		return err
 	}
@@ -168,14 +182,6 @@ func (s *Server) syncShared(ctx context.Context) error {
 			}
 			records[name] = left
 		}
-	}
-	boxes, err := s.Mailboxes.List(ctx)
-	if err != nil {
-		return err
-	}
-	owners, err := s.mailboxOwners(ctx)
-	if err != nil {
-		return err
 	}
 	return s.Mailboxes.SetShared(ctx, sharedAccess(records, users, owners, boxes))
 }

@@ -268,7 +268,7 @@ func (s *Server) syncAdminMail(ctx context.Context) error {
 	if err := s.relockMail(ctx, sec, held, boxes, users, owners); err != nil {
 		return err
 	}
-	if err := s.syncShared(ctx); err != nil {
+	if err := s.applyShared(ctx, users, owners, boxes); err != nil {
 		s.log().Info("shared mailboxes not synced", "error", err)
 	}
 	to := adminMailTo(users, owners, boxes, o.domain)
