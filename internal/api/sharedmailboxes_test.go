@@ -140,6 +140,15 @@ func TestSharedMailboxes(t *testing.T) {
 	if code, _ := put("ann", false); code != 200 {
 		t.Error(code)
 	}
+	// Ann's mailbox goes: she stays in the record, and an admin still
+	// stops her sending.
+	put("ann", true)
+	if code, body := h.do("DELETE", "/v0/users/ann/mailbox", "admin", nil); code != 204 {
+		t.Fatalf("remove ann's mailbox: %d %v", code, body)
+	}
+	if code, body := put("ann", false); code != 200 || len(mail.access["contact"].Readers) != 0 {
+		t.Errorf("narrow a person without a mailbox: %d %v %+v", code, body, mail.access)
+	}
 	if code, _ := h.do("DELETE", "/v0/shared-mailboxes/contact", "admin", nil); code != 204 || mail.shared["contact"] != nil {
 		t.Errorf("remove: %d", code)
 	}

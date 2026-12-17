@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addresses, waiting, zoneOf } from "../src/lib/addressview.ts";
-import { delivery, outToday, senderDays, withoutMailbox } from "../src/lib/mailview.ts";
+import { delivery, outToday, senderDays, sharedUse, withoutMailbox } from "../src/lib/mailview.ts";
 import type { components } from "../src/lib/api/schema";
 
 type App = components["schemas"]["App"];
@@ -61,4 +61,16 @@ test("the account whose mailbox became shared is offered no mailbox of that name
   const u = (username: string, more = {}) => ({ username, active: true, groups: [] as string[], ...more });
   const got = withoutMailbox([u("ann"), u("contact"), u("bob"), u("tom", { active: false }), u("ci", { machine: true })], [{ name: "ann" }], [{ name: "contact" }]);
   assert.deepEqual(got.map((x) => x.username), ["bob"]);
+});
+
+test("a shared mailbox counts only the people the server lets in (E-573)", () => {
+  assert.deepEqual(
+    sharedUse([
+      { sends: true, state: "reads" },
+      { sends: true, state: "locked" },
+      { sends: false, state: "noMailbox" },
+      { sends: false, state: "reads" },
+    ]),
+    { reads: 2, sends: 1 },
+  );
 });

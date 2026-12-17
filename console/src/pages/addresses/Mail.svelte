@@ -10,7 +10,7 @@
   import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes, headline } from "../../lib/change";
-  import { delivery, initials, senderDays, withoutMailbox } from "../../lib/mailview";
+  import { delivery, initials, senderDays, sharedUse, withoutMailbox } from "../../lib/mailview";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -492,8 +492,8 @@
         {#snippet link()}<button class="lk" onclick={() => (newShared = { open: true, name: "", description: "" })}>New ›</button>{/snippet}
         {#if sharedNote}<p class="said">{sharedNote}</p>{/if}
         {#each sharedList as m (m.name)}
-          {@const sends = m.people.filter((p) => p.sends).length}
-          <Row icon="mail" title={m.address} note={m.people.length ? `${m.description}: ${plural(m.people.length, "person reads", "people read")} it, ${sends ? `${sends} ${sends === 1 ? "sends" : "send"} as it` : "nobody sends as it"}` : `${m.description}: nobody reads it yet`}>
+          {@const use = sharedUse(m.people)}
+          <Row icon="mail" title={m.address} note={m.people.length ? `${m.description}: ${use.reads ? `${plural(use.reads, "person reads", "people read")} it` : "nobody reads it now"}, ${use.sends ? `${use.sends} ${use.sends === 1 ? "sends" : "send"} as it` : "nobody sends as it"}` : `${m.description}: nobody reads it yet`}>
             {#snippet trail()}<button class="b" onclick={() => openShared(m.name)}>Open</button>{/snippet}
           </Row>
         {:else}
@@ -638,7 +638,7 @@
     <div class="ap-h">
       <div class="ap-s">
         <span class="ap-n">{sm.description}</span>
-        <span class="ap-z"><span class="zs {readers.length ? '' : 'off'}"><i></i>{readers.length ? "Shared" : "Nobody reads it"}</span><span>{bytes(sm.used)} of mail, since {day(sm.created)}</span></span>
+        <span class="ap-z"><span class="zs {sharedUse(readers).reads ? '' : 'off'}"><i></i>{sharedUse(readers).reads ? "Shared" : "Nobody reads it"}</span><span>{bytes(sm.used)} of mail, since {day(sm.created)}</span></span>
       </div>
     </div>
     <h3 class="sh-h">Who reads it</h3>
@@ -667,7 +667,7 @@
     <h3 class="sh-h">Who sends as it</h3>
     <div class="pcard">
       {#each sendsAs as p (p.username)}
-        <Row title={p.name || p.username} note="sends as {sm.address}">
+        <Row title={p.name || p.username} note={p.state === "reads" ? `sends as ${sm.address}` : `may send as ${sm.address}, but ${PERSON_STATE[p.state] ?? p.state}`}>
           {#snippet lead()}<span class="fa">{initials(p.name || p.username)}</span>{/snippet}
           {#snippet trail()}<button class="b" disabled={busy === k} onclick={() => setPerson(sm.name, p.username, false)}>Only reads</button>{/snippet}
         </Row>
