@@ -47,7 +47,7 @@ Result: within seconds the shared mailbox shows in the person's mail app under *
 
 Warning: **Remove the shared mailbox** deletes every mail in it for good, and mail to it bounces.
 
-- Lock or remove a person, or reset their second factor, and they no longer read or send as any shared mailbox. Unlock them and they read it again.
+- Lock or remove a person and they no longer read or send as any shared mailbox. Unlock them and they read it again. Resetting their second factor ends their mail passwords, so their mail apps are out of every mailbox until they get a new one.
 - The account whose mailbox became shared, such as `contact`, keeps no mailbox. If nobody signs in as it, lock or remove the account.
 
 ## When someone leaves

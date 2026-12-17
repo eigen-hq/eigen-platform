@@ -379,12 +379,19 @@ func (c *Client) ensureMailScripts(ctx context.Context) (bool, error) {
 	access := c.access
 	c.mu.Unlock()
 	changed := false
-	for _, x := range []struct{ name, description, contents string }{
-		{fromScript, fromDescription, fromSieve(sendersOf(groups, people, access))},
-		{noReplyScript, "No mail to apps' addresses (E-341), assistants to their person alone (E-505)", noReplySieve(addrs, as)},
-		{assistantInScript, "Mail from other servers to an assistant: its person's, DMARC passed (E-505)", assistantInSieve(as)},
+	for _, x := range []struct {
+		name, description, contents string
+		// missingOnly: a client that does not know who sends as the
+		// shared mailboxes (the operator's, or the API's before it said)
+		// writes the rule only where none is, refusing every shared
+		// address, and never overwrites the one the API keeps.
+		missingOnly bool
+	}{
+		{fromScript, fromDescription, fromSieve(sendersOf(groups, people, access)), access == nil},
+		{noReplyScript, "No mail to apps' addresses (E-341), assistants to their person alone (E-505)", noReplySieve(addrs, as), false},
+		{assistantInScript, "Mail from other servers to an assistant: its person's, DMARC passed (E-505)", assistantInSieve(as), false},
 	} {
-		ch, err := c.ensureScript(ctx, x.name, x.description, x.contents)
+		ch, err := c.ensureScript(ctx, x.name, x.description, x.contents, x.missingOnly)
 		if err != nil {
 			return false, err
 		}
@@ -394,8 +401,8 @@ func (c *Client) ensureMailScripts(ctx context.Context) (bool, error) {
 }
 
 // ensureScript keeps the system Sieve script name as it should be and says
-// whether it changed it.
-func (c *Client) ensureScript(ctx context.Context, name, description, contents string) (bool, error) {
+// whether it changed it; with missingOnly it only makes a missing one.
+func (c *Client) ensureScript(ctx context.Context, name, description, contents string, missingOnly bool) (bool, error) {
 	var scripts []struct {
 		ID       string `json:"id"`
 		Name     string `json:"name"`
@@ -410,7 +417,8 @@ func (c *Client) ensureScript(ctx context.Context, name, description, contents s
 		if x.Name != name {
 			continue
 		}
-		if x.Contents == contents && x.IsActive {
+		// The server keeps a script without the white space around it.
+		if strings.TrimSpace(x.Contents) == strings.TrimSpace(contents) && x.IsActive || missingOnly {
 			return false, nil
 		}
 		_, err := c.set(ctx, "SieveSystemScript", map[string]any{"update": map[string]any{x.ID: want}})

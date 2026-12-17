@@ -536,6 +536,8 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	if err != nil {
 		return false, identityError(err)
 	}
+	// Gone, they read no shared mailbox (E-573).
+	s.syncSharedNow(hctx)
 	return waits, nil
 }
 

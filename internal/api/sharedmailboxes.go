@@ -333,10 +333,10 @@ func (s *Server) shareMailbox(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if len(description) > 100 {
 		return errorf(http.StatusBadRequest, "description: at most 100 characters")
 	}
-	// Its passwords end with it: a restore of an older copy must not
-	// bring them back (E-276).
-	if err := s.noteRevoked(r.Context(), name, func(rv *mailRevoked) { rv.Before = s.now() }); err != nil {
-		return upstream(http.StatusBadGateway, err, "Nothing is changed: the platform could not note that the mail passwords of %s end", name)
+	// The person's mailbox goes as with removeMailbox: a restore of an
+	// older copy must not bring its passwords back (E-276).
+	if err := s.noteRemoved(r.Context(), name); err != nil {
+		return err
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Minute)
 	defer cancel()

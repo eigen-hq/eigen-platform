@@ -103,6 +103,9 @@ func TestSharedMailboxes(t *testing.T) {
 	if code, _ := h.do("DELETE", "/v0/users/bob?now=true", "admin", nil); code != 204 {
 		t.Fatalf("remove bob: %d", code)
 	}
+	if len(mail.access["contact"].Readers) != 0 {
+		t.Errorf("bob reads after he was removed: %+v", mail.access)
+	}
 	if err := h.server.syncShared(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -115,6 +118,12 @@ func TestSharedMailboxes(t *testing.T) {
 	code, body = h.do("POST", "/v0/users/dora/mailbox/share", "admin", map[string]any{})
 	if code != 201 || field(body, "address") != "dora@example.org" || field(body, "description") != "Name of dora" || mail.boxes["dora"] != nil {
 		t.Fatalf("share: %d %v", code, body)
+	}
+	if mail.restart(t, h.server.Kube); mail.recovery {
+		t.Error("the mail server starts in recovery after a mailbox became shared")
+	}
+	if code, body := h.do("GET", "/v0/mail/revoking", "admin", nil); code != 200 || field(body, "revoking") != nil && len(field(body, "revoking").([]any)) != 0 {
+		t.Errorf("revoking after a mailbox became shared: %d %v", code, body)
 	}
 	if code, _ := put("ann", false); code != 200 {
 		t.Error(code)

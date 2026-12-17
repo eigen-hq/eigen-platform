@@ -692,6 +692,16 @@ func TestLiveShared(t *testing.T) {
 	if err := sendFrom(smtps, "ann", secret["ann"], "ann@corp.test"); err != nil {
 		t.Errorf("ann sends as herself: %v", err)
 	}
+	// The operator's client, which never knows who sends, leaves the rule
+	// the API keeps.
+	op := &Client{URL: url, Password: c.Password, HTTP: http.DefaultClient}
+	op.SetDomain("corp.test")
+	if changed, err := op.ensureMailScripts(ctx); err != nil || changed {
+		t.Errorf("the operator's pass changed the scripts: %v %v", changed, err)
+	}
+	if err := sendFrom(smtps, "ann", secret["ann"], "desk@corp.test"); err != nil {
+		t.Errorf("ann sends as desk@ after the operator's pass: %v", err)
+	}
 
 	// The cell's apps log in with the person's token (E-446): the same.
 	if host := os.Getenv("STALWART_TEST_ISSUER_HOST"); host != "" {
