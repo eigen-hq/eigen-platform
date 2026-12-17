@@ -107,6 +107,8 @@ func TestGiveAddresses(t *testing.T) {
 		"7": {"id": "7", "username": "jw2", "firstName": "Jürgen Weiß"},
 		"8": {"id": "8", "username": "root", "firstName": "Root"},
 		"9": {"id": "9", "username": "mo", "firstName": "Mo Ali"},
+		// Their mailbox became the shared contact@ (E-573).
+		"10": {"id": "10", "username": "contact", "firstName": "Contact", "email": "contact@cell.test", "attributes": map[string]any{addressAttr: []string{"true"}}},
 	}
 	var put []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -130,18 +132,18 @@ func TestGiveAddresses(t *testing.T) {
 	defer srv.Close()
 	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
 
-	if err := c.GiveAddresses(t.Context(), "cell.test", []string{"root@cell.test"}, []string{"mo"}); err != nil {
+	if err := c.GiveAddresses(t.Context(), "cell.test", []string{"root@cell.test", "contact@cell.test"}, []string{"mo"}); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]string{"1": "admin@cell.test", "2": "anna@example.com", "3": "bob.lee@cell.test", "4": "", "5": "",
-		"6": "juergen.weiss@cell.test", "7": "juergen.weiss2@cell.test", "8": "root2@cell.test", "9": "mo@cell.test"}
+		"6": "juergen.weiss@cell.test", "7": "juergen.weiss2@cell.test", "8": "root2@cell.test", "9": "mo@cell.test", "10": "contact2@cell.test"}
 	for id, w := range want {
 		if got, _ := users[id]["email"].(string); got != w {
 			t.Errorf("%s: %q, want %q", users[id]["username"], got, w)
 		}
 	}
 	n := len(put)
-	if err := c.GiveAddresses(t.Context(), "cell.test", []string{"root@cell.test"}, []string{"mo"}); err != nil || len(put) != n {
+	if err := c.GiveAddresses(t.Context(), "cell.test", []string{"root@cell.test", "contact@cell.test"}, []string{"mo"}); err != nil || len(put) != n {
 		t.Fatalf("a second pass changed %v: %v", put[n:], err)
 	}
 	raw, _ := json.Marshal(users["6"])

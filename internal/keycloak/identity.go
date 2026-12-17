@@ -582,8 +582,14 @@ func (c *Client) GiveAddresses(ctx context.Context, domain string, taken, mailbo
 			continue
 		}
 		own := strings.ToLower(u.Username + "@" + domain)
+		local, d, _ := strings.Cut(u.Email, "@")
+		// A given address that became one of taken (a shared mailbox's,
+		// E-573) is the person's no longer: others read its mail.
+		if kept[strings.ToLower(u.Email)] {
+			local = ""
+		}
 		var want string
-		switch local, d, _ := strings.Cut(u.Email, "@"); {
+		switch {
 		case slices.Contains(mailboxes, u.Username):
 			want = own
 		case local != "" && strings.EqualFold(d, domain):

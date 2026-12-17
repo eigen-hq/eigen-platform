@@ -56,9 +56,10 @@ func (f *fakeIdentity) UpdateUser(_ context.Context, username string, name, emai
 	return u, nil
 }
 
-func (f *fakeIdentity) GiveAddresses(_ context.Context, domain string, _, _ []string) error {
+func (f *fakeIdentity) GiveAddresses(_ context.Context, domain string, taken, _ []string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.taken = taken
 	for name, u := range f.users {
 		if !u.Machine && u.Email == "" {
 			u.Address = name + "@" + domain

@@ -258,6 +258,14 @@ func (s *Server) giveAddresses(ctx context.Context) error {
 			senders = append(senders, m.Address)
 		}
 	}
+	// Several people read a shared mailbox (E-573).
+	shared, err := s.sharedAddresses(ctx)
+	if err != nil {
+		return err
+	}
+	for _, addr := range shared {
+		senders = append(senders, addr)
+	}
 	// A person with a mailbox here is reached at it.
 	var boxes []string
 	if o != nil && s.Mailboxes != nil {
@@ -272,9 +280,12 @@ func (s *Server) giveAddresses(ctx context.Context) error {
 	return s.Identity.GiveAddresses(ctx, d, senders, boxes)
 }
 
-// nameFree checks that no app holds the username or the address of a new
-// account.
+// nameFree checks that no app or shared mailbox holds the username or the
+// address of a new account.
 func (s *Server) nameFree(ctx context.Context, username, email string) error {
+	if err := s.notSharedMail(ctx, username, email); err != nil {
+		return err
+	}
 	// A personal app belongs to a username (E-189): a new person under a
 	// former one's name would own their apps.
 	var apps cellv1.AppList
@@ -645,6 +656,9 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 			if err := notAppMail(&a, *req.Email); err != nil {
 				return err
 			}
+		}
+		if err := s.notSharedMail(r.Context(), "", *req.Email); err != nil {
+			return err
 		}
 	}
 	unlock, err := s.lock(r.Context(), lockMail)

@@ -65,6 +65,8 @@ type fakeIdentity struct {
 	access map[[2]string]bool
 	// mailboxes are who holds the mailbox role (E-446).
 	mailboxes []string
+	// taken are the addresses the last GiveAddresses kept off people.
+	taken []string
 	// made counts the accounts made, for their fixed ids.
 	made int
 	// ssoClients are the outside services that sign in with the cell.
