@@ -1,0 +1,481 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/stalwart"
+)
+
+// Shared mailboxes (E-573): an address such as contact@ that several
+// people read and send from, each with their own login. The mail server
+// holds the mailbox; ConfigMap cell.SharedMailboxes holds who uses it, by
+// the fixed id of each person, and the platform keeps the server so
+// (syncShared): a person reads it while they are active and have their own
+// mailbox here, and sends as it only if allowed too.
+
+// Rights a person has on a shared mailbox, as the record keeps them.
+const (
+	sharedReads = "reads"
+	sharedSends = "sends"
+)
+
+type sharedView struct {
+	Name        string         `json:"name"`
+	Address     string         `json:"address"`
+	Description string         `json:"description"`
+	Created     time.Time      `json:"created"`
+	Used        int64          `json:"used"`
+	People      []sharedPerson `json:"people"`
+}
+
+type sharedPerson struct {
+	Username string `json:"username"`
+	Name     string `json:"name"`
+	// Sends: may send as the shared address, not only read it.
+	Sends bool `json:"sends"`
+	// State is reads (they read it now), locked, or noMailbox: they need
+	// a mailbox of their own here first.
+	State string `json:"state"`
+}
+
+// sharedRecords are who uses each shared mailbox: name, then the person's
+// fixed id and sharedReads or sharedSends.
+func (s *Server) sharedRecords(ctx context.Context) (map[string]map[string]string, error) {
+	cm := &corev1.ConfigMap{}
+	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.SharedMailboxes}, cm); err != nil {
+		return nil, err
+	}
+	out := map[string]map[string]string{}
+	for name, raw := range cm.Data {
+		people := map[string]string{}
+		if err := json.Unmarshal([]byte(raw), &people); err != nil {
+			return nil, fmt.Errorf("configmap %s/%s, key %s: %w", cell.SystemNamespace, cell.SharedMailboxes, name, err)
+		}
+		out[name] = people
+	}
+	return out, nil
+}
+
+// writeShared writes who uses the shared mailbox name; nil removes its
+// record.
+func (s *Server) writeShared(ctx context.Context, name string, people map[string]string) error {
+	if people == nil {
+		return s.patchConfig(ctx, cell.SharedMailboxes, map[string]any{name: nil})
+	}
+	raw, err := json.Marshal(people)
+	if err != nil {
+		return err
+	}
+	return s.patchConfig(ctx, cell.SharedMailboxes, map[string]string{name: string(raw)})
+}
+
+// sharedState is what the people of a shared mailbox are now: reads,
+// locked or noMailbox. A person reads only with an active account and
+// their own mailbox here, made for them.
+func sharedState(u keycloak.User, owners map[string]string, boxes []stalwart.Mailbox) string {
+	if !u.Active {
+		return "locked"
+	}
+	i := slices.IndexFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == u.Username })
+	if i < 0 {
+		return "noMailbox"
+	}
+	if _, ok := owner([]keycloak.User{u}, owners, boxes[i]); !ok {
+		return "noMailbox"
+	}
+	return "reads"
+}
+
+// sharedAccess is who reads and sends as each shared mailbox, as the
+// server is to have it.
+func sharedAccess(records map[string]map[string]string, users []keycloak.User, owners map[string]string, boxes []stalwart.Mailbox) map[string]stalwart.SharedAccess {
+	out := map[string]stalwart.SharedAccess{}
+	for name, people := range records {
+		var a stalwart.SharedAccess
+		for _, u := range users {
+			right, ok := people[u.UID]
+			if !ok || u.UID == "" || sharedState(u, owners, boxes) != "reads" {
+				continue
+			}
+			a.Readers = append(a.Readers, u.Username)
+			if right == sharedSends {
+				a.Senders = append(a.Senders, u.Username)
+			}
+		}
+		slices.Sort(a.Readers)
+		slices.Sort(a.Senders)
+		out[name] = a
+	}
+	return out
+}
+
+func sharedOf(m stalwart.Shared, people map[string]string, users []keycloak.User, owners map[string]string, boxes []stalwart.Mailbox) sharedView {
+	v := sharedView{Name: m.Name, Address: m.Address, Description: m.Description, Created: m.Created, Used: m.Used, People: []sharedPerson{}}
+	for _, u := range users {
+		if right, ok := people[u.UID]; ok && u.UID != "" {
+			v.People = append(v.People, sharedPerson{Username: u.Username, Name: u.Name, Sends: right == sharedSends, State: sharedState(u, owners, boxes)})
+		}
+	}
+	slices.SortFunc(v.People, func(a, b sharedPerson) int {
+		return cmp.Or(strings.Compare(strings.ToLower(cmp.Or(a.Name, a.Username)), strings.ToLower(cmp.Or(b.Name, b.Username))), strings.Compare(a.Username, b.Username))
+	})
+	return v
+}
+
+// syncShared brings the mail server to the records: who reads and sends
+// as each shared mailbox. Records of people who are gone go too. It runs
+// every minute with the admins' mail, after every change of a record and
+// whenever a person is locked, removed or reset.
+func (s *Server) syncShared(ctx context.Context) error {
+	if s.Mailboxes == nil {
+		return nil
+	}
+	if o, err := s.ownMail(ctx); err != nil || o == nil {
+		return err
+	}
+	records, err := s.sharedRecords(ctx)
+	if err != nil {
+		return err
+	}
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return err
+	}
+	ids := map[string]bool{}
+	for _, u := range users {
+		ids[u.UID] = true
+	}
+	for name, people := range records {
+		left := maps.Clone(people)
+		maps.DeleteFunc(left, func(uid, _ string) bool { return !ids[uid] })
+		if len(left) < len(people) {
+			if err := s.writeShared(ctx, name, left); err != nil {
+				return err
+			}
+			records[name] = left
+		}
+	}
+	boxes, err := s.Mailboxes.List(ctx)
+	if err != nil {
+		return err
+	}
+	owners, err := s.mailboxOwners(ctx)
+	if err != nil {
+		return err
+	}
+	return s.Mailboxes.SetShared(ctx, sharedAccess(records, users, owners, boxes))
+}
+
+// syncSharedNow is syncShared after a change; the next pass tries again
+// within a minute.
+func (s *Server) syncSharedNow(ctx context.Context) {
+	if err := s.syncShared(ctx); err != nil {
+		s.log().Error("shared mailboxes not synced", "error", err)
+	}
+}
+
+// sharedViews are the shared mailboxes with who uses them.
+func (s *Server) sharedViews(ctx context.Context, mb Mailboxes, users []keycloak.User, owners map[string]string, boxes []stalwart.Mailbox) ([]sharedView, error) {
+	list, err := mb.ListShared(ctx)
+	if err != nil {
+		return nil, mailboxError(err)
+	}
+	records, err := s.sharedRecords(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := []sharedView{}
+	for _, m := range list {
+		out = append(out, sharedOf(m, records[m.Name], users, owners, boxes))
+	}
+	return out, nil
+}
+
+// oneShared is one shared mailbox with who uses it, 404 without it.
+func (s *Server) oneShared(ctx context.Context, mb Mailboxes, name string) (sharedView, error) {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return sharedView{}, identityError(err)
+	}
+	owners, err := s.mailboxOwners(ctx)
+	if err != nil {
+		return sharedView{}, err
+	}
+	boxes, err := mb.List(ctx)
+	if err != nil {
+		return sharedView{}, mailboxError(err)
+	}
+	all, err := s.sharedViews(ctx, mb, users, owners, boxes)
+	if err != nil {
+		return sharedView{}, err
+	}
+	if i := slices.IndexFunc(all, func(v sharedView) bool { return v.Name == name }); i >= 0 {
+		return all[i], nil
+	}
+	return sharedView{}, errorf(http.StatusNotFound, "no shared mailbox %q", name)
+}
+
+// sharedName checks a new shared mailbox's name: a plain address that is
+// nobody's yet, also not a person's who could get a mailbox of it later.
+func (s *Server) sharedName(ctx context.Context, name, domain string) error {
+	if !mailboxName.MatchString(name) || len(name) > 64 {
+		return errorf(http.StatusBadRequest, "%q is no plain mail address: use lowercase letters, digits and . _ -, such as contact", name)
+	}
+	if slices.Contains(stalwart.Reserved, name) {
+		return errorf(http.StatusConflict, "%s@ is kept for the mail server itself", name)
+	}
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	for _, u := range users {
+		if u.Username == name {
+			return &Error{Status: http.StatusConflict, Code: "person-has-address",
+				Msg:    fmt.Sprintf("%s@%s belongs to %s", name, domain, cmp.Or(u.Name, u.Username)),
+				Detail: "Their own mailbox has, or would get, this address.",
+				Next: []Step{{Text: "Turn their mailbox into the shared one: the mail stays, and their mail passwords end.", Operation: "shareMailbox"},
+					{Text: "Or pick another address, such as team-" + name + "."}}}
+		}
+		if l, d, ok := strings.Cut(u.Email, "@"); ok && strings.ToLower(l) == name && strings.EqualFold(d, domain) {
+			return errorf(http.StatusConflict, "%s is the address of %s, whose mail would land in the shared mailbox: give %s another address first", u.Email, u.Username, u.Username)
+		}
+	}
+	return nil
+}
+
+func (s *Server) createSharedMailbox(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	var req struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	mb, o, err := s.mailServer(r.Context())
+	if err != nil {
+		return err
+	}
+	req.Description = strings.TrimSpace(req.Description)
+	if req.Description == "" || len(req.Description) > 100 {
+		return errorf(http.StatusBadRequest, "description: what people call it, such as Contact; at most 100 characters")
+	}
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if err := s.sharedName(r.Context(), req.Name, o.domain); err != nil {
+		return err
+	}
+	// Once made, the mailbox gets its record, also when the caller leaves.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 30*time.Second)
+	defer cancel()
+	if _, err := mb.CreateShared(ctx, req.Name, req.Description); err != nil {
+		if errors.Is(err, stalwart.ErrExists) {
+			return errorf(http.StatusConflict, "%s@%s is taken: by a mailbox, a shared mailbox or an app's address", req.Name, o.domain)
+		}
+		return mailboxError(err)
+	}
+	if err := s.writeShared(ctx, req.Name, map[string]string{}); err != nil {
+		return err
+	}
+	v, err := s.oneShared(ctx, mb, req.Name)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusCreated, v)
+	return nil
+}
+
+// shareMailbox turns a person's mailbox into a shared one of the same
+// address: the mail stays, nobody reads it yet, and the person's own
+// mailbox and mail passwords go. Also the mailbox of a removed person.
+func (s *Server) shareMailbox(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	var req struct {
+		Description string `json:"description"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	name := r.PathValue("name")
+	mb, _, err := s.mailServer(r.Context())
+	if err != nil {
+		return err
+	}
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	boxes, err := mb.List(r.Context())
+	if err != nil {
+		return mailboxError(err)
+	}
+	i := slices.IndexFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == name })
+	if i < 0 {
+		return errorf(http.StatusNotFound, "%s has no mailbox", name)
+	}
+	description := cmp.Or(strings.TrimSpace(req.Description), boxes[i].Description, name)
+	if len(description) > 100 {
+		return errorf(http.StatusBadRequest, "description: at most 100 characters")
+	}
+	// Its passwords end with it: a restore of an older copy must not
+	// bring them back (E-276).
+	if err := s.noteRevoked(r.Context(), name, func(rv *mailRevoked) { rv.Before = s.now() }); err != nil {
+		return upstream(http.StatusBadGateway, err, "Nothing is changed: the platform could not note that the mail passwords of %s end", name)
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Minute)
+	defer cancel()
+	if _, err := mb.ShareMailbox(ctx, name, description); err != nil {
+		return upstream(http.StatusBadGateway, mailboxError(err), "The mailbox of %s did not become a shared one", name)
+	}
+	if err := s.writeShared(ctx, name, map[string]string{}); err != nil {
+		return err
+	}
+	if err := s.patchConfig(ctx, cell.MailboxOwners, map[string]any{name: nil}); err != nil {
+		s.log().Error("record of a mailbox that became shared", "name", name, "error", err)
+	}
+	s.syncMailboxes(ctx)
+	v, err := s.oneShared(ctx, mb, name)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusCreated, v)
+	return nil
+}
+
+func (s *Server) removeSharedMailbox(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	mb, _, err := s.mailServer(r.Context())
+	if err != nil {
+		return err
+	}
+	name := r.PathValue("name")
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if err := mb.RemoveShared(r.Context(), name); err != nil {
+		if errors.Is(err, stalwart.ErrNotFound) {
+			return errorf(http.StatusNotFound, "no shared mailbox %q", name)
+		}
+		return mailboxError(err)
+	}
+	if err := s.writeShared(r.Context(), name, nil); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// setSharedPerson lets a person read a shared mailbox and, with sends,
+// send as it. They need their own mailbox here: their login opens the
+// shared one.
+func (s *Server) setSharedPerson(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	var req struct {
+		Sends bool `json:"sends"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	return s.changeShared(w, r, func(people map[string]string, u keycloak.User) error {
+		people[u.UID] = map[bool]string{true: sharedSends, false: sharedReads}[req.Sends]
+		return nil
+	})
+}
+
+func (s *Server) removeSharedPerson(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	return s.changeShared(w, r, func(people map[string]string, u keycloak.User) error {
+		if _, ok := people[u.UID]; !ok {
+			return errorf(http.StatusNotFound, "%s does not use the shared mailbox", u.Username)
+		}
+		delete(people, u.UID)
+		return nil
+	})
+}
+
+// changeShared changes what the person username of the path may do with
+// the shared mailbox name, applies it on the mail server at once and
+// answers with the shared mailbox.
+func (s *Server) changeShared(w http.ResponseWriter, r *http.Request, change func(map[string]string, keycloak.User) error) error {
+	mb, _, err := s.mailServer(r.Context())
+	if err != nil {
+		return err
+	}
+	name, username := r.PathValue("name"), r.PathValue("username")
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	records, err := s.sharedRecords(r.Context())
+	if err != nil {
+		return err
+	}
+	people, ok := records[name]
+	if !ok {
+		return errorf(http.StatusNotFound, "no shared mailbox %q", name)
+	}
+	users, err := s.Identity.ListUsers(r.Context())
+	if err != nil {
+		return identityError(err)
+	}
+	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == username })
+	if i < 0 || users[i].UID == "" {
+		return errorf(http.StatusNotFound, "no person %q", username)
+	}
+	u := users[i]
+	if r.Method == http.MethodPut {
+		if u.Superuser || u.Machine {
+			return errorf(http.StatusForbidden, "%s is a superuser or machine account; those get no mail", username)
+		}
+		boxes, err := mb.List(r.Context())
+		if err != nil {
+			return mailboxError(err)
+		}
+		owners, err := s.mailboxOwners(r.Context())
+		if err != nil {
+			return err
+		}
+		if j := slices.IndexFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == username }); j < 0 {
+			return &Error{Status: http.StatusConflict, Code: "no-mailbox", Msg: fmt.Sprintf("%s has no mailbox here", cmp.Or(u.Name, username)),
+				Detail: "People read a shared mailbox with the login of their own mailbox.",
+				Next:   []Step{{Text: "Give them a mailbox, then add them again.", Operation: "createMailbox"}}}
+		} else if _, ok := owner([]keycloak.User{u}, owners, boxes[j]); !ok {
+			return errorf(http.StatusConflict, "%s@ holds the mail of an earlier person of that name; remove that mailbox and give %s their own first", username, username)
+		}
+	}
+	people = maps.Clone(people)
+	if err := change(people, u); err != nil {
+		return err
+	}
+	if err := s.writeShared(r.Context(), name, people); err != nil {
+		return err
+	}
+	affects(r.Context(), "user/"+username)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 30*time.Second)
+	defer cancel()
+	if err := s.syncShared(ctx); err != nil {
+		return upstream(http.StatusBadGateway, mailboxError(err), "The change is saved, but the mail server does not have it yet; the platform tries again within a minute")
+	}
+	v, err := s.oneShared(ctx, mb, name)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}

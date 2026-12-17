@@ -221,15 +221,36 @@ func (c *Client) assistants(ctx context.Context) ([]assistantMail, error) {
 // at DATA, apps' and people's alike: the login binds the envelope sender
 // (mustMatchSender), this binds the From header people see to it, one
 // address only, so nobody with a login writes as another address of the
-// domain under the domain's DKIM signature (E-341).
+// domain under the domain's DKIM signature (E-341). The server lets the
+// readers of a shared mailbox use its address too; this lets only those
+// of them send as it whom the platform allows (E-573).
 const fromScript = "own-from"
 
-const fromSieve = `require ["variables", "envelope", "reject", "relational", "comparator-i;ascii-numeric"];
+const fromDescription = "Mail only from the address of the login (E-341), or a shared one it may send as (E-573)"
+
+func fromSieve(shared []sharedSenders) string {
+	s := `require ["variables", "envelope", "reject", "relational", "comparator-i;ascii-numeric"];
 if anyof (address :all :count "ne" :comparator "i;ascii-numeric" "from" "1",
           not address :all :comparator "i;unicode-casemap" :is "from" "${envelope.from}") {
     reject "550 5.7.1 Mail goes out only from the address you log in with, in the From header too.";
 }
 `
+	for _, x := range shared {
+		refuse := `reject "550 5.7.1 Only the people allowed to send as ` + x.address + ` do; ask an admin.";`
+		s += `if envelope :all :comparator "i;unicode-casemap" :is "from" ` + sieveQuote(x.address) + ` {
+`
+		if len(x.senders) == 0 {
+			s += "    " + refuse + "\n}\n"
+			continue
+		}
+		s += `    if not string :comparator "i;unicode-casemap" :is "${env.authenticated_as}" ` + sieveList(x.senders) + ` {
+        ` + refuse + `
+    }
+}
+`
+	}
+	return s
+}
 
 // noReplyScript refuses mail to an app's address while the sender is still
 // connected (E-341): an app only sends, and nobody reads its account. At
@@ -338,8 +359,9 @@ func (c *Client) noReply(ctx context.Context) error {
 	return c.action(ctx, "ReloadSettings")
 }
 
-// ensureMailScripts keeps the scripts that follow the apps' and
-// assistants' accounts and says whether one changed.
+// ensureMailScripts keeps the scripts that follow the apps', the
+// assistants' and the shared mailboxes' accounts and says whether one
+// changed.
 func (c *Client) ensureMailScripts(ctx context.Context) (bool, error) {
 	addrs, err := c.appAddresses(ctx)
 	if err != nil {
@@ -349,8 +371,16 @@ func (c *Client) ensureMailScripts(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	_, groups, people, err := c.groups(ctx)
+	if err != nil {
+		return false, err
+	}
+	c.mu.Lock()
+	access := c.access
+	c.mu.Unlock()
 	changed := false
 	for _, x := range []struct{ name, description, contents string }{
+		{fromScript, fromDescription, fromSieve(sendersOf(groups, people, access))},
 		{noReplyScript, "No mail to apps' addresses (E-341), assistants to their person alone (E-505)", noReplySieve(addrs, as)},
 		{assistantInScript, "Mail from other servers to an assistant: its person's, DMARC passed (E-505)", assistantInSieve(as)},
 	} {

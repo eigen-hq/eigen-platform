@@ -39,6 +39,11 @@ const OwnMailDomain = "mailDomain"
 // for (E-208); only the API writes it.
 const MailboxOwners = "cell-mailboxes"
 
+// SharedMailboxes records who uses each shared mailbox of the own mail
+// server (E-573): per mailbox, the people's fixed ids and whether they
+// read it or also send as it. Only the API writes it.
+const SharedMailboxes = "cell-shared-mailboxes"
+
 // AppMailSecret is the Secret in an app's namespace with its own login on
 // the cell's mail server (E-341): username (its address), password and
 // passwordId, the operator's.

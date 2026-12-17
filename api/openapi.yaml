@@ -2883,6 +2883,107 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/users/{name}/mailbox/share:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: shareMailbox
+      description: |
+        Turns a person's mailbox into a shared mailbox of the same address
+        (E-573), for an address several people use, or the mailbox of
+        someone who left. Every folder and mail moves along and mail keeps
+        arriving; nobody reads it until people are added
+        (`setSharedMailboxPerson`). The person's own mailbox and all its
+        mail passwords end. Also for the mailbox of a removed person.
+      requestBody:
+        content: {application/json: {schema: {type: object, additionalProperties: false, properties: {
+          description: {type: string, maxLength: 100, description: "What people call it, such as Contact; default the mailbox's description."}}}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The shared mailbox., content: {application/json: {schema: {$ref: "#/components/schemas/SharedMailbox"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/shared-mailboxes:
+    post:
+      operationId: createSharedMailbox
+      description: |
+        Makes a shared mailbox `<name>@<mail domain>` (E-573): an address
+        such as contact@ that several people read and send from, each with
+        the login of their own mailbox, in any mail app (IMAP shared
+        namespace, `Shared Folders/<address>/`) and in the cell's apps. Nobody
+        uses it until added. Refused for an address that is taken, kept for
+        the mail server, or a person's username (turn their mailbox into the
+        shared one with `shareMailbox` instead).
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: false, required: [name, description], properties: {
+          name: {type: string, maxLength: 64, description: "The part before the @, such as contact."},
+          description: {type: string, maxLength: 100, description: "What people call it, such as Contact."}}}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: Created., content: {application/json: {schema: {$ref: "#/components/schemas/SharedMailbox"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/shared-mailboxes/{name}:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    delete:
+      operationId: removeSharedMailbox
+      description: Removes a shared mailbox with all its mail; everyone who read it loses it at once. It cannot be undone.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Removed.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/shared-mailboxes/{name}/people/{username}:
+    parameters:
+      - {$ref: "#/components/parameters/name"}
+      - {name: username, in: path, required: true, schema: {type: string, maxLength: 255}}
+    put:
+      operationId: setSharedMailboxPerson
+      description: |
+        Lets a person read the shared mailbox and, with `sends`, send as its
+        address (E-573), or changes what they may. They need a mailbox of
+        their own here: they read it with its login. Applies on the mail
+        server at once. While the person is locked or has no mailbox, they
+        read nothing; once active with a mailbox, they read it again.
+        Widens rights: admins only, never an agent.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: false, properties: {
+          sends: {type: boolean, description: "Also sends as the shared address; default false: reads only."}}}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The shared mailbox., content: {application/json: {schema: {$ref: "#/components/schemas/SharedMailbox"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeSharedMailboxPerson
+      description: Takes a person's access to the shared mailbox away, reading and sending, at once. Nobody else changes a password.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The shared mailbox., content: {application/json: {schema: {$ref: "#/components/schemas/SharedMailbox"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/security:
     get:
       operationId: getSecurity
@@ -10589,7 +10690,7 @@ components:
     Mailboxes:
       type: object
       additionalProperties: false
-      required: [domain, host, imapPort, smtpPort, mailboxes, adminMail]
+      required: [domain, host, imapPort, smtpPort, mailboxes, adminMail, shared]
       properties:
         domain: {type: string, description: "The domain of every address: <username>@<domain>."}
         host: {type: string, description: "The server mail clients set for IMAP and SMTP."}
@@ -10604,6 +10705,7 @@ components:
           properties:
             postmaster: {type: array, items: {type: string}, description: "The active admins' mailboxes here only: certificate authorities mail postmaster@ to check who owns the domain, so it never leaves the cell."}
             abuse: {type: array, items: {type: string}, description: "Every active admin: at their mailbox here, else at their mail address outside the cell's domain."}
+        shared: {type: array, items: {$ref: "#/components/schemas/SharedMailbox"}, description: "The shared mailboxes (E-573), by name."}
     Mailbox:
       type: object
       additionalProperties: false
@@ -10626,6 +10728,33 @@ components:
             properties:
               name: {type: string}
               title: {type: string}
+    SharedMailbox:
+      type: object
+      additionalProperties: false
+      required: [name, address, description, created, used, people]
+      description: |
+        A shared mailbox (E-573). People who read it see it in their own
+        mailbox under `Shared Folders/<address>/` (IMAP NAMESPACE, RFC 2342),
+        with full rights on its folders; those who send as it use its
+        address as sender on the usual SMTP port, with their own login.
+      properties:
+        name: {type: string}
+        address: {type: string}
+        description: {type: string, description: "What people call it, such as Contact."}
+        created: {type: string, format: date-time}
+        used: {type: integer, description: "Bytes of mail."}
+        people:
+          type: array
+          description: "Who uses it, by name."
+          items:
+            type: object
+            additionalProperties: false
+            required: [username, name, sends, state]
+            properties:
+              username: {type: string}
+              name: {type: string}
+              sends: {type: boolean, description: "Also sends as the shared address."}
+              state: {type: string, enum: [reads, locked, noMailbox], description: "reads: reads it now. locked: reads nothing while locked. noMailbox: needs a mailbox of their own here first."}
     MailPassword:
       type: object
       additionalProperties: false

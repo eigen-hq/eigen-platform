@@ -1,7 +1,8 @@
 <script lang="ts">
   // Mail (E-552): does mail arrive, and where did a missing one go. Today's
   // way in and out beside the last 14 days; who sends, what was held as
-  // spam or malware, the mailboxes, how receivers see the cell's mail, its
+  // spam or malware, the mailboxes and shared mailboxes (E-573), how
+  // receivers see the cell's mail, its
   // address and how it sends, and the nightly backup. A sender held as a
   // spammer waits for the admin at the top. The counts per day (E-566) are
   // the cell's own mail server's: in, out, back and into Junk, never a
@@ -163,6 +164,7 @@
   let copied = $state(false);
   function openBox(name: string) {
     boxOpen = name;
+    sharing = false;
     passwordFor = "";
     secret = null;
     removing = false;
@@ -206,6 +208,66 @@
       tried.copy = { error: e, again: () => copy(v) };
     }
   }
+
+  // Shared mailboxes (E-573): an address such as contact@ that several
+  // people read and send from, each with their own login.
+  const sharedList = $derived(boxes.v?.shared ?? []);
+  let sharedOpen = $state("");
+  const shared = $derived(sharedList.find((m) => m.name === sharedOpen));
+  let sharedNote = $state("");
+  let reader = $state("");
+  let readerSends = $state(false);
+  let sender = $state("");
+  let removingShared = $state(false);
+  let sharing = $state(false);
+  function openShared(name: string) {
+    sharedOpen = name;
+    reader = "";
+    readerSends = false;
+    sender = "";
+    removingShared = false;
+  }
+  // Who may be added: active people with a mailbox of their own here.
+  const canRead = $derived(boxList.filter((m) => m.person === "active" && !shared?.people.some((p) => p.username === m.name)));
+  const readers = $derived(shared?.people ?? []);
+  const sendsAs = $derived(readers.filter((p) => p.sends));
+  const notSending = $derived(readers.filter((p) => !p.sends));
+  const PERSON_STATE: Record<string, string> = { reads: "reads it", locked: "locked: reads nothing until unlocked", noMailbox: "reads nothing: needs a mailbox of their own here" };
+  const setPerson = (name: string, username: string, sends: boolean) =>
+    act(`sh/${name}`, async () => {
+      must(await api.PUT("/v0/shared-mailboxes/{name}/people/{username}", { params: { path: { name, username } }, body: { sends } }));
+      reader = sender = "";
+      readerSends = false;
+      return "";
+    });
+  const takeAway = (name: string, username: string) =>
+    act(`sh/${name}`, async () => {
+      must(await api.DELETE("/v0/shared-mailboxes/{name}/people/{username}", { params: { path: { name, username } } }));
+      return "";
+    });
+  const removeShared = (name: string, address: string) =>
+    act(`sh/${name}`, async () => {
+      must(await api.DELETE("/v0/shared-mailboxes/{name}", { params: { path: { name } } }));
+      sharedOpen = "";
+      sharedNote = `${address} is gone with its mail. Mail to it bounces now.`;
+      return "";
+    });
+  let newShared = $state({ open: false, name: "", description: "" });
+  const createShared = () =>
+    act("newShared", async () => {
+      const m = must(await api.POST("/v0/shared-mailboxes", { body: { name: newShared.name.trim(), description: newShared.description.trim() } }));
+      newShared = { open: false, name: "", description: "" };
+      openShared(m.name);
+      return "";
+    });
+  const shareBox = (name: string) =>
+    act(`b/${name}`, async () => {
+      const m = must(await api.POST("/v0/users/{name}/mailbox/share", { params: { path: { name } }, body: {} }));
+      boxOpen = "";
+      sharing = false;
+      openShared(m.name);
+      return "";
+    });
 
   // The mail domain (E-340): check a domain first, switch once it is proven.
   let domainOpen = $state(false);
@@ -426,6 +488,23 @@
       </Section>
     {/if}
 
+    {#if server && boxes.v}
+      <Section icon="mail" title="Shared mailboxes" statement={sharedList.length ? `${plural(sharedList.length, "address", "addresses")} for several people` : "None yet"} caption="An address such as contact@ that several people read and answer, each in their own mail app with their own login. No shared password.">
+        {#snippet link()}<button class="lk" onclick={() => (newShared = { open: true, name: "", description: "" })}>New ›</button>{/snippet}
+        {#if sharedNote}<p class="said">{sharedNote}</p>{/if}
+        {#each sharedList as m (m.name)}
+          {@const sends = m.people.filter((p) => p.sends).length}
+          <Row icon="mail" title={m.address} note={m.people.length ? `${m.description}: ${plural(m.people.length, "person reads", "people read")} it, ${sends ? `${sends} ${sends === 1 ? "sends" : "send"} as it` : "nobody sends as it"}` : `${m.description}: nobody reads it yet`}>
+            {#snippet trail()}<button class="b" onclick={() => openShared(m.name)}>Open</button>{/snippet}
+          </Row>
+        {:else}
+          <Row icon="plus" title="One address for several people" note="Make one, or turn the mailbox of an account such as contact into one.">
+            {#snippet trail()}<button class="b" onclick={() => (newShared = { open: true, name: "", description: "" })}>Make one</button>{/snippet}
+          </Row>
+        {/each}
+      </Section>
+    {/if}
+
     {#if server && del}
       <Section icon="net" title="Delivery" statement={del.tone === "ok" ? "Receivers trust your mail" : del.statement} caption={server.health ? `Checked ${ago(server.health.checked)}, and again each day. When this changes, the admins get a mail.` : "The daily check has not looked yet; it does within the hour."} need={del.tone === "warn"}>
         {#snippet link()}<button class="lk" onclick={() => (recordsOpen = true)}>Records ›</button>{/snippet}
@@ -536,13 +615,100 @@
     {/if}
     {@render failure(k)}
     {@render failure("copy")}
+    <h3 class="sh-h">Share</h3>
+    {#if sharing}
+      <div class="cfm"><span>Its {bytes(box.used)} of mail and every folder stay, and mail to {box.address} keeps arriving. Nobody signs in as {box.name} any more: its mail passwords end. Then you choose who reads it.</span><button class="b p" disabled={busy === `b/${box.name}`} onclick={() => shareBox(box.name)}>Turn it into a shared mailbox</button><button class="b" onclick={() => (sharing = false)}>Keep it</button></div>
+    {:else}
+      <p class="sh-p">For an address several people answer, such as contact@, or the mail of someone who left.</p>
+      <div class="ap-a"><button class="b" onclick={() => ((sharing = true), (removing = false))}>Turn into a shared mailbox</button></div>
+    {/if}
     <h3 class="sh-h">Remove</h3>
     {#if removing}
       <div class="cfm"><span>{bytes(box.used)} of mail goes with it, for good. Mail to {box.address} bounces after.</span><button class="b p" disabled={busy === `b/${box.name}`} onclick={() => removeBox(box.name, box.address)}>Remove</button><button class="b" onclick={() => (removing = false)}>Keep it</button></div>
     {:else}
-      <div class="ap-a"><button class="b" onclick={() => (removing = true)}>Remove the mailbox</button></div>
+      <div class="ap-a"><button class="b" onclick={() => ((removing = true), (sharing = false))}>Remove the mailbox</button></div>
     {/if}
     {@render failure(`b/${box.name}`)}
+  </Sheet>
+{/if}
+
+{#if shared}
+  {@const k = `sh/${shared.name}`}
+  {@const sm = shared}
+  <Sheet title={sm.address} icon="mail" onclose={() => (sharedOpen = "")}>
+    <div class="ap-h">
+      <div class="ap-s">
+        <span class="ap-n">{sm.description}</span>
+        <span class="ap-z"><span class="zs {readers.length ? '' : 'off'}"><i></i>{readers.length ? "Shared" : "Nobody reads it"}</span><span>{bytes(sm.used)} of mail, since {day(sm.created)}</span></span>
+      </div>
+    </div>
+    <h3 class="sh-h">Who reads it</h3>
+    <div class="pcard">
+      {#each readers as p (p.username)}
+        <Row title={p.name || p.username} note={PERSON_STATE[p.state] ?? p.state}>
+          {#snippet lead()}<span class="fa">{initials(p.name || p.username)}</span>{/snippet}
+          {#snippet trail()}<button class="b" disabled={busy === k} onclick={() => takeAway(sm.name, p.username)}>Take away</button>{/snippet}
+        </Row>
+      {:else}
+        <Row icon="team" title="Nobody yet" note="Mail to it arrives and waits. Add the people who answer it." />
+      {/each}
+    </div>
+    {#if canRead.length}
+      <form class="frm addpw" onsubmit={(e) => (e.preventDefault(), reader && setPerson(sm.name, reader, readerSends))}>
+        <select bind:value={reader} aria-label="Who reads it">
+          <option value="" disabled>Pick a person</option>
+          {#each canRead as m (m.name)}<option value={m.name}>{m.description || m.name}</option>{/each}
+        </select>
+        <label class="tick"><input type="checkbox" bind:checked={readerSends} />Also sends as it</label>
+        <button class="b p" disabled={!reader || busy === k}>Add</button>
+      </form>
+    {:else if !readers.length}
+      <p class="sh-p">People read it with the login of their own mailbox here. Give someone a mailbox first.</p>
+    {/if}
+    <h3 class="sh-h">Who sends as it</h3>
+    <div class="pcard">
+      {#each sendsAs as p (p.username)}
+        <Row title={p.name || p.username} note="sends as {sm.address}">
+          {#snippet lead()}<span class="fa">{initials(p.name || p.username)}</span>{/snippet}
+          {#snippet trail()}<button class="b" disabled={busy === k} onclick={() => setPerson(sm.name, p.username, false)}>Only reads</button>{/snippet}
+        </Row>
+      {:else}
+        <Row icon="out" title="Nobody" note="The mail server refuses mail from {sm.address} until someone may." />
+      {/each}
+    </div>
+    {#if notSending.length}
+      <form class="frm addpw" onsubmit={(e) => (e.preventDefault(), sender && setPerson(sm.name, sender, true))}>
+        <select bind:value={sender} aria-label="Who sends as it">
+          <option value="" disabled>Pick a reader</option>
+          {#each notSending as p (p.username)}<option value={p.username}>{p.name || p.username}</option>{/each}
+        </select>
+        <button class="b p" disabled={!sender || busy === k}>Let them send</button>
+      </form>
+    {/if}
+    {@render failure(k)}
+    <h3 class="sh-h">How they open it</h3>
+    <p class="sh-p">In their own mail app, signed in as themselves: it shows under Shared Folders, {sm.address}. To answer as {sm.address}, they add it as a sender address in the app. Apps of the cell that read their mail see it too.</p>
+    {#if boxes.v}<Tech cells={[["Folder (IMAP)", `Shared Folders/${sm.address}/INBOX`], ["Sending (SMTP)", `${boxes.v.host}, port ${boxes.v.smtpPort}, their own login`], ["Sender", sm.address]]} />{/if}
+    <h3 class="sh-h">Remove</h3>
+    {#if removingShared}
+      <div class="cfm"><span>{bytes(sm.used)} of mail goes with it, for good, and nobody reads it any more. Mail to {sm.address} bounces after.</span><button class="b p" disabled={busy === k} onclick={() => removeShared(sm.name, sm.address)}>Remove</button><button class="b" onclick={() => (removingShared = false)}>Keep it</button></div>
+    {:else}
+      <div class="ap-a"><button class="b" onclick={() => (removingShared = true)}>Remove the shared mailbox</button></div>
+    {/if}
+  </Sheet>
+{/if}
+
+{#if newShared.open && server}
+  <Sheet title="New shared mailbox" icon="mail" onclose={() => (newShared.open = false)}>
+    <p class="sh-p">An address several people read and answer, each with their own login. To share the mailbox of an account that exists, such as contact, open its mailbox above instead: its mail moves along.</p>
+    <form class="frm" onsubmit={(e) => (e.preventDefault(), createShared())}>
+      <div class="two">
+        <label>Address<input bind:value={newShared.name} required placeholder="contact" autocomplete="off" maxlength="64" /><small>@{server.domain}</small></label>
+        <label>Called<input bind:value={newShared.description} required placeholder="Contact" autocomplete="off" maxlength="100" /></label>
+      </div>
+      <div class="acts"><button class="b p" disabled={!newShared.name.trim() || !newShared.description.trim() || busy === "newShared"}>Make it</button></div>
+    </form>
+    {@render failure("newShared")}
   </Sheet>
 {/if}
 
@@ -681,7 +847,7 @@
     gap: 8px;
     margin-top: var(--s3);
   }
-  .addpw input {
+  .addpw :is(input:not([type="checkbox"]), select) {
     flex: 1 1 200px;
     width: auto;
   }

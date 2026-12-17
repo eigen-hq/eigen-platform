@@ -80,7 +80,7 @@ func settled(t *testing.T) map[string][]map[string]any {
 		"NetworkListener":     {{"name": Internal}, {"name": Apps}},
 		"MtaRoute":            {{"id": "m", "name": "mx", "@type": "Mx", "ipLookupStrategy": "v4Only"}},
 		"MtaOutboundStrategy": {{"route": strategy(false)}},
-		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve, "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil, nil), "isActive": true}},
+		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve(nil), "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil, nil), "isActive": true}},
 		"Certificate":         {{"id": "c", "certificate": map[string]any{"filePath": tlsCert}}},
 		"SystemSettings":      {{"defaultHostname": "mail.example.org", "defaultDomainId": "b", "defaultCertificateId": "c"}},
 	}

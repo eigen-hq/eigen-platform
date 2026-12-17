@@ -747,6 +747,8 @@ func (s *Server) unlockUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return identityError(err)
 	}
+	// The shared mailboxes they read come back (E-573).
+	s.syncSharedNow(r.Context())
 	writeJSON(w, http.StatusOK, viewUser(u))
 	return nil
 }

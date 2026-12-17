@@ -45,6 +45,60 @@ type fakeMailboxes struct {
 	setups  int
 	relay   *stalwart.Relay
 	scanner string
+	// shared are the shared mailboxes, access who uses them (SetShared).
+	shared map[string]*stalwart.Shared
+	access map[string]stalwart.SharedAccess
+}
+
+func (f *fakeMailboxes) ListShared(context.Context) ([]stalwart.Shared, error) {
+	out := []stalwart.Shared{}
+	for _, name := range slices.Sorted(maps.Keys(f.shared)) {
+		m := *f.shared[name]
+		m.Readers = slices.Clone(f.access[name].Readers)
+		out = append(out, m)
+	}
+	return out, nil
+}
+
+func (f *fakeMailboxes) CreateShared(_ context.Context, name, description string) (stalwart.Shared, error) {
+	if _, ok := f.boxes[name]; ok {
+		return stalwart.Shared{}, stalwart.ErrExists
+	}
+	if _, ok := f.shared[name]; ok {
+		return stalwart.Shared{}, stalwart.ErrExists
+	}
+	if f.shared == nil {
+		f.shared = map[string]*stalwart.Shared{}
+	}
+	f.shared[name] = &stalwart.Shared{Name: name, Address: name + "@example.org", Description: description, Created: time.Now()}
+	return *f.shared[name], nil
+}
+
+func (f *fakeMailboxes) RemoveShared(_ context.Context, name string) error {
+	if _, ok := f.shared[name]; !ok {
+		return stalwart.ErrNotFound
+	}
+	delete(f.shared, name)
+	delete(f.access, name)
+	return nil
+}
+
+func (f *fakeMailboxes) ShareMailbox(ctx context.Context, name, description string) (stalwart.Shared, error) {
+	m, ok := f.boxes[name]
+	if !ok {
+		return stalwart.Shared{}, stalwart.ErrNotFound
+	}
+	delete(f.boxes, name)
+	s, err := f.CreateShared(ctx, name, description)
+	if err == nil {
+		f.shared[name].Used = m.Used
+	}
+	return s, err
+}
+
+func (f *fakeMailboxes) SetShared(_ context.Context, access map[string]stalwart.SharedAccess) error {
+	f.access = maps.Clone(access)
+	return nil
 }
 
 func (f *fakeMailboxes) SetDomain(d string)          { f.domain = d }
@@ -1036,6 +1090,10 @@ func TestAddressDuringInvite(t *testing.T) {
 // mailboxOwners is the empty record of mailbox owners the cell ships with.
 func mailboxOwners() *corev1.ConfigMap {
 	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailboxOwners}}
+}
+
+func sharedMailboxes() *corev1.ConfigMap {
+	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.SharedMailboxes}}
 }
 
 // recordOwner records uid as the person m was made for.

@@ -215,15 +215,11 @@ func (c *Client) Setup(ctx context.Context) error {
 	} else if off {
 		c.settled = false
 	}
-	changed, err := c.ensureScript(ctx, fromScript, "Mail only from the address of the login (E-341)", fromSieve)
+	changed, err := c.ensureMailScripts(ctx)
 	if err != nil {
 		return err
 	}
-	more, err := c.ensureMailScripts(ctx)
-	if err != nil {
-		return err
-	}
-	if changed || more {
+	if changed {
 		c.settled = false
 	}
 

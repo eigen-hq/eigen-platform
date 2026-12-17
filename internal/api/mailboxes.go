@@ -50,6 +50,13 @@ type Mailboxes interface {
 	// SetScanner has every mail checked by the milter at addr (E-470).
 	SetScanner(addr string)
 	Setup(ctx context.Context) error
+	// Shared mailboxes (E-573).
+	ListShared(ctx context.Context) ([]stalwart.Shared, error)
+	CreateShared(ctx context.Context, name, description string) (stalwart.Shared, error)
+	RemoveShared(ctx context.Context, name string) error
+	ShareMailbox(ctx context.Context, name, description string) (stalwart.Shared, error)
+	// SetShared makes who reads and sends as each shared mailbox so.
+	SetShared(ctx context.Context, access map[string]stalwart.SharedAccess) error
 }
 
 // Ports mail clients use; deploy/base/mail.yaml opens them.
@@ -71,6 +78,8 @@ type mailboxesView struct {
 	Mailboxes []mailboxView `json:"mailboxes"`
 	// AdminMail is who gets the mail to postmaster@ and abuse@ (E-273).
 	AdminMail adminMail `json:"adminMail"`
+	// Shared are the shared mailboxes and who uses them (E-573).
+	Shared []sharedView `json:"shared"`
 }
 
 type adminMail struct {
@@ -194,6 +203,9 @@ func (s *Server) listMailboxes(w http.ResponseWriter, r *http.Request, _ *Caller
 		}
 		out.Mailboxes = append(out.Mailboxes, v)
 	}
+	if out.Shared, err = s.sharedViews(r.Context(), mb, users, owners, list); err != nil {
+		return err
+	}
 	writeJSON(w, http.StatusOK, out)
 	return nil
 }
@@ -255,6 +267,9 @@ func (s *Server) syncAdminMail(ctx context.Context) error {
 	}
 	if err := s.relockMail(ctx, sec, held, boxes, users, owners); err != nil {
 		return err
+	}
+	if err := s.syncShared(ctx); err != nil {
+		s.log().Info("shared mailboxes not synced", "error", err)
 	}
 	to := adminMailTo(users, owners, boxes, o.domain)
 	// postmaster first: it may still hold abuse@ as an alias (E-273).
@@ -368,8 +383,9 @@ func (s *Server) noteRevoked(ctx context.Context, name string, change func(*mail
 	return s.writeHeld(ctx, sec, names)
 }
 
-// KeepAdminMail keeps postmaster@ and abuse@ on the admins: a new admin,
-// mailbox or address counts within a minute. ponytail: a poll, not a hook in
+// KeepAdminMail keeps postmaster@ and abuse@ on the admins, and the
+// shared mailboxes on who may use them: a new admin, mailbox or address
+// counts within a minute. ponytail: a poll, not a hook in
 // every handler that changes admins, mailboxes or addresses.
 func (s *Server) KeepAdminMail(ctx context.Context, every time.Duration) {
 	for {
@@ -420,6 +436,8 @@ func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 		return err
 	}
 	s.syncMailboxes(ctx)
+	// The shared mailboxes they may read open in it (E-573).
+	s.syncSharedNow(ctx)
 	writeJSON(w, http.StatusCreated, mailboxView{Mailbox: m, Person: "active", Apps: s.mailboxApps(ctx, name)})
 	return nil
 }
@@ -673,6 +691,8 @@ func (s *Server) revokeMail(ctx context.Context, name, done string) (bool, error
 	}
 	rctx, cancel := detached(ctx)
 	err := s.Mailboxes.RevokePasswords(rctx, name)[name]
+	// Nor does the person read a shared mailbox any longer (E-573).
+	s.syncSharedNow(rctx)
 	cancel()
 	// What follows gets a time of its own: a mail server that used up the
 	// first must not stop it.
