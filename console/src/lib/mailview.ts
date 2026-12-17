@@ -71,3 +71,10 @@ export type SenderDay = { address: string; sent: number; bounced: number; usual:
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 export const senderDays = (today: Record<string, unknown>[] | undefined): SenderDay[] =>
   (today ?? []).flatMap((x) => (typeof x.address === "string" ? [{ address: x.address, sent: num(x.sent), bounced: num(x.bounced), usual: num(x.usual) }] : []));
+
+// People who could have a mailbox and have none: active, not a script's or
+// an agent's account, and not the account whose mailbox became a shared one
+// of its name (E-573): that name is the shared mailbox's now.
+export const withoutMailbox = <U extends { username: string; active: boolean; machine?: boolean; groups: string[] }>(users: U[], boxes: { name: string }[], shared: { name: string }[]): U[] =>
+  users.filter((u) => u.active && !u.machine && !u.groups.includes("cell-agents") && !boxes.some((m) => m.name === u.username) && !shared.some((s) => s.name === u.username));
+
