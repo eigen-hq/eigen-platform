@@ -15,6 +15,7 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Mascot from "../../ds/Mascot.svelte";
+  import { inbox, tomorrow } from "../../shell/inbox.svelte";
   import Checks from "./Checks.svelte";
 
   let { change: c, title, admin, ondecided }: { change: Change; title: string; admin: boolean; ondecided: () => void } = $props();
@@ -76,6 +77,23 @@
         : ` Each run backs ${title} up first and is undone when ${title} is not healthy after it.`),
   );
   const EXPECT = { read: "only to read", add: "only to add something new", change: "to change something", delete: "to delete something" } as const;
+
+  // "Later" holds on every device (E-532); the change itself just waits on.
+  const item = $derived(`change:${c.name}`);
+  const put = $derived(inbox.later.find((i) => i.id === item));
+  const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit" });
+  let lateFailed = $state<unknown>("");
+  async function later(until?: Date) {
+    busy = true;
+    lateFailed = "";
+    try {
+      await inbox.putOff(item, until);
+    } catch (e) {
+      lateFailed = e;
+    } finally {
+      busy = false;
+    }
+  }
 
   async function decide(verb: "approve" | "reject") {
     busy = true;
@@ -174,11 +192,14 @@
     {:else}
       <button class="b p" disabled={busy || (draft !== null && !draftOk) || edited === null} onclick={() => decide("approve")}>{edited ? "Yes, as edited" : draft ? "Yes, with these checks" : "Yes"}</button>
       <button class="b" disabled={busy} onclick={() => (declining = true)}>No</button>
+      {#if !put}<button class="b" disabled={busy} onclick={() => later(tomorrow())}>Later</button>{/if}
       {#if editable && !draft}<button type="button" class="lk more" onclick={() => ((draft = []), (draftOk = true))}>{c.checks.length ? "Change the checks" : "Add checks"}</button>{/if}
       {#if patchable && edit === null}<button type="button" class="lk" class:more={!editable || !!draft} onclick={startEdit}>Edit the change</button>{/if}
     {/if}
   </div>
 {/if}
+{#if c.mayDecide && put}<p class="small put" role="status">All right, it waits. I bring it up again {put.later ? when(put.later) : "soon"}. <button type="button" class="lk" disabled={busy} onclick={() => later()}>Bring back</button></p>{/if}
+{#if lateFailed}<div class="ff"><Failure error={lateFailed} /></div>{/if}
 {#if failed}<div class="ff"><Failure error={failed} doing="the decision on {title}, change {c.name}" onretry={() => decide(last)} /></div>{/if}
 
 <style>
@@ -288,11 +309,15 @@
     color: var(--bad);
     box-shadow: inset 0 0 0 1.5px var(--bad);
   }
+  .put {
+    margin: var(--s2) 0 0 44px;
+  }
   .ff {
     margin-top: var(--s3);
   }
   @media (max-width: 720px) {
     .opt,
+    .put,
     .pact {
       margin-left: 0;
       padding-left: 0;

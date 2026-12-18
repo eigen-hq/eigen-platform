@@ -11,7 +11,8 @@
   const nowAt = ((now.getHours() + now.getMinutes() / 60) / 24) * 100;
   // A cluster shows at most this many marks; the rest is a count.
   const MAX = 4;
-  const top = (h: number) => `${((h / 24) * 100).toFixed(1)}%`;
+  // A mark at midnight or late in the evening stays whole inside its day.
+  const top = (h: number) => `clamp(6px, ${((h / 24) * 100).toFixed(1)}%, calc(100% - 8px))`;
 </script>
 
 <div class="wkp" role="group" aria-label="The week by day and time of day" style:--n={days.length + (plan?.length ? 1 : 0)}>

@@ -13,9 +13,10 @@ Before you start: admins decide everything. A manager decides updates, restarts 
 
 ## Decide on a change
 
-1. Open Changes. **Waits for you** on top lists each change only a person can decide, newest first, with who proposed it and why.
-2. Press **Yes** to run it as proposed, or **No**. Nothing else changes until you answer.
-3. To read the plan first, press the change itself. Its page shows **Waits for you** on top: who proposed it and why, and what the app gets with it. Below it, the steps that run after a yes, what protects it and what a rollback would do.
+1. Open Changes. **Waits for you** on top shows each change only a person can decide, newest first, with who proposed it and why. A long list shows the first few and opens to the others.
+2. Press **Yes** to run it as proposed, or **No**. Nothing else changes until you answer. **Later** puts it off until tomorrow at eight, for you alone: it then stands under **Put off** at the end of the page, and **Bring back** gets it back right away.
+   When several updates wait for the same yes, an offer names them and one press approves them all; each still backs up first and goes back by itself if its app does not come up.
+3. To see first what it does, press the change itself. Its page shows **Waits for you** on top: who proposed it and why, and what the app gets with it. Below it, **What a yes does** draws the app before and after the change and the steps in between, and **If it goes wrong** says what a rollback would do.
 4. Optional: press **Change the checks** (or **Add checks**) to set what proves the change worked.
 5. Optional, for an update: press **Edit the change** to approve another version or setting than the one proposed, for example `"version": "2.3"` instead of `"2.4"`.
 6. Press **Yes** (or **Yes, as edited**), or press **No** and write why, then **Yes, decline**. The agent that proposed it hears your reason and proposes something else.
@@ -32,7 +33,7 @@ Under **This week**, a picture shows the last seven days side by side, the night
 2. Press a day in the picture to read only that day. **Show every day** goes back.
    The last column, **Planned**, shows what is coming in the next days, as dashed rings: updates waiting for the update window, the next backups, restore tests, and planned work on a machine. Press it to read only those. Nothing in it is guessed: each comes from the update window, an app's backup schedule, the weekly restore test rule or the planned work an admin set.
 3. Below the picture, the changes stand by day: what changed, who did it, and how it ended. **Show the whole week** and **Show older changes** list more.
-4. Press a change to open it: the steps it ran, its checks, why it ran, and **How the agent got there** for an agent's change.
+4. Press a change to open it: the app before and after it, the steps it ran, why it ran, **The proof** (its checks, each figure against its limit), and **How the agent got there** for an agent's change.
 
 Admins and auditors also see when someone locked a person out or let them back in, and who did it. A person pausing or starting their own assistant is a change like any other, and so is an admin pausing or starting an app of the company (Guide: Install an app).
 
@@ -57,7 +58,7 @@ Result: a new change puts back what the first one replaced, with a backup first 
 ## Good to know
 
 - A check proves a change worked after the health check: memory, processor or response time below a limit, no restarts, or no log line with a given text, for a time you set.
-- A change's page shows **Where it stands**, what happens **If it goes wrong**, and **Why**. **Show for technicians** lists its backup, image and reference; **Show the exact change** shows what it writes.
+- A change's page shows **What changed**, **Why**, and what happens **If it goes wrong**. **Show for technicians** lists its backup, image and reference; **Show the exact change** shows what it writes.
 - On an app's or a machine's page, each chart marks the changes in its time span. Admins open one to compare processor, memory, response time and errors before and after it. It never says the change caused a difference.
 - Restarts and installs have no undo. To undo an install, remove the app (Guide: Remove an app). A restore of the mailboxes has none either: bring back an earlier copy on the Mail page, under Mail backup.
 - When an agent proposes another change for the same app in a later turn of its task, after your reply or after the news of a change, its earlier change that still waits is set aside: the log shows it "replaced by the agent's revised change", and you decide only the new one.
