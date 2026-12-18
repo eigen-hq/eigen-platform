@@ -491,7 +491,7 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 		return nil, err
 	}
 	if other != "" {
-		return nil, errorf(http.StatusConflict, "deploy %s installs app %q already", other, st.Name)
+		return nil, nameInUse(other, st.Name)
 	}
 	next := &cellv1.DeployStart{By: by, ByID: byID, At: metav1.NewTime(s.now()), Name: st.Name, Mode: st.Mode, Owner: st.Owner, Port: st.Port, Follows: old.Name, Setup: st.Setup, Groups: st.Groups, Assistant: st.Assistant}
 	var app cellv1.App
@@ -1180,7 +1180,7 @@ func (s *Server) startFits(ctx context.Context, c *Caller, d *cellv1.Deploy, req
 		}
 	}
 	if _, err := s.app(ctx, req.Name); err == nil {
-		return errorf(http.StatusConflict, "app %q is already installed", req.Name)
+		return nameTaken(req.Name)
 	}
 	// ponytail: two starts at once may both pass; the second install's
 	// change then fails on the first one's app.
@@ -1189,7 +1189,7 @@ func (s *Server) startFits(ctx context.Context, c *Caller, d *cellv1.Deploy, req
 		return err
 	}
 	if other != "" {
-		return errorf(http.StatusConflict, "deploy %s installs app %q already", other, req.Name)
+		return nameInUse(other, req.Name)
 	}
 	return s.subdomainFree(ctx, req.Name, req.Name)
 }
@@ -1282,6 +1282,22 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	actionDetail(r.Context(), req.Mode)
 	writeJSON(w, http.StatusCreated, viewDeploy(d))
 	return nil
+}
+
+// nameTaken refuses a name an app of the cell has.
+func nameTaken(name string) *Error {
+	return &Error{Status: http.StatusConflict, Code: "name-taken", Msg: fmt.Sprintf("App %q is already installed", name),
+		Detail:   "The name is the app's address, so each app needs its own.",
+		Next:     []Step{{Text: "Give this one another name, such as " + name + "-2."}},
+		Evidence: "/v0/apps/" + name}
+}
+
+// nameInUse refuses a name another install is setting up right now.
+func nameInUse(deploy, name string) *Error {
+	return &Error{Status: http.StatusConflict, Code: "name-taken", Msg: fmt.Sprintf("Another install is setting up %s right now", name),
+		Detail:   "The name is the app's address, so two apps cannot share it.",
+		Next:     []Step{{Text: "Look at the other install and wait until it ends, or stop it."}, {Text: "Or give this one another name."}},
+		Evidence: "/v0/deploys/" + deploy}
 }
 
 // deployHolding is a deploy other than self that is installing app name.
