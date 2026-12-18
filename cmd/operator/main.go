@@ -286,6 +286,9 @@ func run() error {
 	if err := (&controller.ModelReconciler{Client: mgr.GetClient(), Image: os.Getenv("LLM_IMAGE")}).SetupWithManager(mgr); err != nil {
 		return err
 	}
+	if err := (&controller.IdleReconciler{Client: mgr.GetClient()}).SetupWithManager(mgr); err != nil {
+		return err
+	}
 	if err := (&controller.SearchReconciler{Client: mgr.GetClient(), Image: os.Getenv("SEARCH_IMAGE")}).SetupWithManager(mgr); err != nil {
 		return err
 	}

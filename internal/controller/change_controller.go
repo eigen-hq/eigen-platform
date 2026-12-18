@@ -999,7 +999,7 @@ func (r *ChangeReconciler) deleteData(ctx context.Context, cr *cellv1.ChangeRequ
 			return ctrl.Result{}, err
 		}
 		// The bucket lives in the object storage, not in the namespace.
-		done, err := dropBuckets(ctx, apiReader(r.Reader, r), orGarage(r.Buckets), Namespace(cr.Spec.App))
+		done, err := dropBuckets(ctx, r.Client, apiReader(r.Reader, r), orGarage(r.Buckets), Namespace(cr.Spec.App))
 		if err != nil {
 			return ctrl.Result{}, err
 		}

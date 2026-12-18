@@ -15,7 +15,8 @@ metadata:
   name: cell-turn
   namespace: cell-system
 spec:
-  replicas: 1
+  # No replicas: the operator pauses the server while no app needs it and
+  # wakes it for the first that does (E-576).
   # Without a probe (it listens on the cell's address, not the pod's), a
   # pod that stays up 10 s counts as ready, so a bad start fails the rollout.
   minReadySeconds: 10

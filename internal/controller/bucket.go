@@ -82,7 +82,7 @@ func orGarage(b Buckets) Buckets {
 // It is how an app's bucket goes with its data (a personal app's or a
 // copy's removal, a removal with deleteData). done is false while one is
 // being emptied.
-func dropBuckets(ctx context.Context, c client.Reader, b Buckets, ns string) (bool, error) {
+func dropBuckets(ctx context.Context, w client.Client, c client.Reader, b Buckets, ns string) (bool, error) {
 	var block corev1.Secret
 	err := c.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: bucketBlock}, &block)
 	if apierrors.IsNotFound(err) {
@@ -90,6 +90,16 @@ func dropBuckets(ctx context.Context, c client.Reader, b Buckets, ns string) (bo
 	}
 	if err != nil {
 		return false, err
+	}
+	// Paused while no app used it (E-576): woken, and asked once it runs.
+	var d appsv1.Deployment
+	if err := c.Get(ctx, system(bucketBlock), &d); client.IgnoreNotFound(err) != nil {
+		return false, err
+	} else if err == nil && d.Status.AvailableReplicas == 0 {
+		if d.Spec.Replicas != nil && *d.Spec.Replicas == 0 {
+			return false, wake(ctx, w, bucketBlock)
+		}
+		return false, nil
 	}
 	token := string(block.Data["adminToken"])
 	names, err := b.Buckets(ctx, token, ns+"-")
