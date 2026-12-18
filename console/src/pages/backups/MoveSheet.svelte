@@ -367,7 +367,7 @@
         {#if found.looking}Looking into the backup target for apps that do not run here …
         {:else}{found.checked ? `I looked for a lost cell's apps ${ago(found.checked)}.` : "I have not looked for a lost cell's apps yet."} <button class="lk" onclick={lookAgain}>Look again</button>{/if}
       </p>
-      {#if found.error}<Failure error={found.error} doing="looking for a lost cell's backups" onretry={lookAgain} />{/if}
+      {#if found.error}<Failure error={quoted("I could not look for a lost cell's backups.", found.error)} doing="looking for a lost cell's backups" onretry={lookAgain} />{/if}
     {/if}
     {#if list.foundError}<Failure error={`The exports in the backup target could not be read. Details: ${list.foundError}`} doing="reading the exports in the backup target" onretry={load} />{/if}
     {@render failure("again", "asking the cell to look for a lost cell's backups")}
