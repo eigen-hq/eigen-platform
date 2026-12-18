@@ -12,7 +12,7 @@
     {#if i}<li class="fl-a" aria-hidden="true"></li>{/if}
     <li class="fl-n" class:key={i === steps.length - 1}>
       <span class="mt neu"><Icon name={s.icon} /></span>
-      <b><span class="n">{i + 1} · </span>{s.title}</b>
+      <b><span class="n">{i + 1} ·&nbsp;</span>{s.title}</b>
       <small>{s.note}</small>
     </li>
   {/each}

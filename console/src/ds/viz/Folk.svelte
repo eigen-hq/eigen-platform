@@ -15,7 +15,7 @@
 </script>
 
 {#snippet face(w: Who)}
-  <span class="fc {w.tone ?? ''}" class:dim={w.dim}>
+  <span class="fc {w.tone ?? ''}" class:dim={w.dim} class:sq={w.kind === "app"}>
     {#if w.kind === "app"}<AppIcon title={w.name} mark={w.mark} size={40} />{:else if w.kind === "agent"}<Mascot size={40} ring />{:else}<i>{initials(w.name)}</i>{/if}
   </span>
   <b>{w.kind ? w.name : w.name.split(/\s+/)[0]}</b>
@@ -64,6 +64,9 @@
     margin-bottom: 4px;
     border-radius: 50%;
   }
+  .fc.sq {
+    border-radius: 9px;
+  }
   .fc i {
     width: 40px;
     height: 40px;
@@ -75,10 +78,10 @@
     font-size: var(--t-sm);
     font-weight: 600;
   }
-  .fc.warn i {
+  .fc.warn :is(i, :global(.tile)) {
     box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--warn);
   }
-  .fc.bad i {
+  .fc.bad :is(i, :global(.tile)) {
     box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--bad);
   }
   .fc.dim {

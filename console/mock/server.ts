@@ -24,7 +24,7 @@ import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
 import { soul } from "./soul.ts";
 import { inbox } from "./inbox.ts";
-import { protection, reach as edge, zonesOf } from "./reach.ts";
+import { protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
 
@@ -2483,6 +2483,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       change.phase = approved ? "Succeeded" : "Rejected";
       change.startedAt = approved ? now : null;
       change.finishedAt = now;
+      if (approved) took(c, change);
       // A pause or a start (E-569) takes effect at once in the mock.
       const pausing = c.apps.find((a) => a.name === change.app);
       const pause = (change.patch as { paused?: boolean | null } | null)?.paused;

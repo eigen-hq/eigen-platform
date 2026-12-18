@@ -139,3 +139,14 @@ export function reach(c: Cell, role: string, me: string, guard: S["MailSenders"]
   }
   return undefined;
 }
+
+/** What an approved change does to its app where these pages show it: who decides about updates, its version, its internet. */
+export function took(c: Cell, change: Cell["changes"][number]) {
+  const a = c.apps.find((x) => x.name === change.app);
+  const p = change.patch as { autoUpdate?: boolean; version?: string; needs?: { internet?: boolean } } | null;
+  if (!a || !p || change.action !== "update") return;
+  const spec = a.spec as { autoUpdate?: boolean; version?: string; needs?: { internet?: boolean } };
+  if (typeof p.autoUpdate === "boolean") spec.autoUpdate = p.autoUpdate;
+  if (typeof p.version === "string") a.version = a.runningVersion = spec.version = p.version;
+  if (typeof p.needs?.internet === "boolean") spec.needs = { ...spec.needs, internet: p.needs.internet };
+}
