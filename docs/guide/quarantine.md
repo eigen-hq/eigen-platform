@@ -15,7 +15,7 @@ The cell checks files and mail for malware before anyone gets them: what people 
 
 Nobody got it. A file was refused as it came in. In place of a mail from outside, the recipient got a notice with the sender and the subject. Someone of yours who sent malware read in their mail program that it was refused.
 
-1. Open **Malware protection** and press the jar with the file. You read **What it is**, **Where it came from**, **Who got it** and **What I did**.
+1. Open **Malware protection** and press the jar with the file. The picture shows where it came from and that nobody got it; below you read **What it is** and **Where it came from**.
 2. Follow **What you can do**. If one of your colleagues uploaded or sent it and does not know the file, their computer may be infected: have it checked.
 3. Press **Delete it for good**. If you are not sure, ask in the box below first; Ops knows which file you mean.
 

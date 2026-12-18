@@ -10,20 +10,12 @@ type Action = components["schemas"]["Action"];
 /** The head: how many actions, by whom, and how many did not go through. `more`: older pages are not read yet. */
 export function headOf(actions: Action[], days: number, more: boolean): { title: string; sub: string } {
   const n = actions.length;
-  if (!n && !more) return { title: `Nothing changed in the last ${days} days.`, sub: "Every change by a person, an agent or the operator would stand here, with who did it and when." };
-  const by = (k: Action["actorKind"]) => actions.filter((a) => a.actorKind === k).length;
-  const parts = [
-    by("person") && `${by("person")} by people`,
-    by("agent") && `${by("agent")} by agents`,
-    by("operator") && `${by("operator")} by the operator`,
-    by("machine") && `${by("machine")} by machines`,
-  ].filter(Boolean);
+  if (!n && !more) return { title: `Nothing changed in the last ${days} days.`, sub: "" };
   const bad = actions.filter(failed).length;
   const sec = actions.filter((a) => a.security).length;
   const sub = [
-    `${parts.join(", ")}.`,
     bad ? `${bad} did not go through.` : "",
-    sec ? `${sec} touched security; the admins were told by mail.` : "",
+    sec ? `${sec} touched security.` : "",
   ]
     .filter(Boolean)
     .join(" ");

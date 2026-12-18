@@ -34,11 +34,11 @@ test("the head names what wants a look first, else how people get in", () => {
 type Action = components["schemas"]["Action"];
 const act = (a: Partial<Action> & Pick<Action, "id" | "actorKind">): Action => ({ actor: "ada", action: "restartApp", targets: [], startedAt: new Date().toISOString(), ...a });
 
-test("the audit head counts by whom, what did not go through and what touched security", () => {
+test("the audit head counts the actions, what did not go through and what touched security", () => {
   const rows = [act({ id: "1", actorKind: "person" }), act({ id: "2", actorKind: "agent", outcome: "failed" }), act({ id: "3", actorKind: "operator", security: "admin role" })];
   assert.deepEqual(auditHead(rows, 7, false), {
     title: "3 actions in the last 7 days.",
-    sub: "1 by people, 1 by agents, 1 by the operator. 1 did not go through. 1 touched security; the admins were told by mail.",
+    sub: "1 did not go through. 1 touched security.",
   });
   assert.equal(auditHead(rows, 7, true).title, "More than 3 actions in the last 7 days.");
   assert.equal(auditHead([], 30, false).title, "Nothing changed in the last 30 days.");

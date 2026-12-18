@@ -220,15 +220,15 @@
     return [
       sec.length > 0 && kind !== "security" && {
         key: `sec:${sec[0]!.id}`,
-        say: `${sec.length === 1 ? "One action" : `${sec.length} actions`} in this time touched who has power here.`,
-        why: "Rights were given or taken, or a second factor was reset. It is worth a look whether you know about each one.",
+        say: `${sec.length === 1 ? "One action" : `${sec.length} actions`} changed who has power here.`,
+        why: "Do you know about each one?",
         yes: "Show me",
         open: () => (clear(), (kind = "security")),
       },
       !!stuck && ask.can && {
         key: `stuck:${stuck[0]}`,
         say: `"${said(stuck[1][0]!.action)}" on ${inWords(stuck[0].split("|")[1]!)} did not go through ${stuck[1].length} times.`,
-        why: "The same thing fails again and again, so trying once more will not help. I can find out what stands in its way.",
+        why: "Trying once more will not help.",
         yes: "Find out why",
         open: () => ask.open(`"${said(stuck[1][0]!.action)}" on ${inWords(stuck[0].split("|")[1]!)} did not go through ${stuck[1].length} times. What stands in its way?`, "Audit log", true),
       },
@@ -265,7 +265,7 @@
     <Icon name="search" size={20} />
     <input bind:value={q} type="text" autocomplete="off" enterkeyhint="search" placeholder="What did Jonas change last week?" aria-label="Ask the log who did what" />
     <button class="b p" disabled={!q.trim()}>Find it</button>
-    {#if missed}<p role="status">I found no name, app, time or kind in that. Try "Who restarted an app yesterday?"</p>
+    {#if missed}<p role="status">Name a person, an app or a day.</p>
     {:else if !narrowed}<p>{#each ["What did the agents do today?", "What did not go through this week?", "Who changed admin rights this month?"] as t (t)}<button type="button" onclick={() => tryThis(t)}>{t}</button>{/each}</p>{/if}
   </form>
 
@@ -337,7 +337,7 @@
 {/if}
 
 <div class="dgrid">
-  <AskBand title="Something looks wrong?" sub="Say what it is. I look at the app or the account and put it right. The log itself only you and the auditors read." placeholder="What looks wrong?" about="Audit log" suggest={["An app changed and I do not know why", "Someone has rights they should not have", "Take back the last change of an app"]} />
+  <AskBand title="Something looks wrong?" sub="" placeholder="What looks wrong?" about="Audit log" suggest={["An app changed and I do not know why", "Someone has rights they should not have", "Take back the last change of an app"]} />
 </div>
 
 {#if open}

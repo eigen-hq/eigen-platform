@@ -20,7 +20,7 @@
   let { a, admin, person, word, onclose }: { a: Action; admin: boolean; /** Who did it, by name. */ person: string; /** What it acted on, in words. */ word: (target: string) => string; onclose: () => void } = $props();
 
   const END = { succeeded: "Done", accepted: "Waits for an approval", failed: "Did not go through", rolledBack: "Rolled back" } as const;
-  const KIND = { person: "a person", agent: "an agent", machine: "a machine", operator: "the operator, on its own or after an approval" } as const;
+  const KIND = { person: "a person", agent: "an agent", machine: "a machine", operator: "the operator" } as const;
   const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const charted = $derived(a.targets.find((t) => t.startsWith("app/") || t.startsWith("node/")));
   let impact = $state<{ id: string; target: string } | null>(null);
@@ -39,14 +39,14 @@
     {#each a.targets as t (t)}
       {@const href = targetHref(t)}
       {@const k = t.split("/")[0]}
-      <Row icon={k === "app" ? "apps" : k === "user" ? "user" : k === "node" ? "server" : k === "group" ? "team" : "log"} title={word(t)} note={k === "change" ? "the change, with its plan and its way back" : ({ app: "the app", user: "the person", node: "the machine", group: "the group" }[k ?? ""] ?? "what it acted on")} {href}>
+      <Row icon={k === "app" ? "apps" : k === "user" ? "user" : k === "node" ? "server" : k === "group" ? "team" : "log"} title={word(t)} {href}>
         {#snippet trail()}{#if href}<Icon name="go" size={14} />{/if}{/snippet}
       </Row>
     {:else}
-      <Row icon="home" title="The cell" note="nothing named" />
+      <Row icon="home" title="The cell" />
     {/each}
     {#if a.task}
-      <Row title="The task it acted in" note="what the agent understood, checked and did" href={itemPath("/agents", a.task)}>
+      <Row title="The task it acted in" href={itemPath("/agents", a.task)}>
         {#snippet lead()}<Mascot mood="neutral" size={32} />{/snippet}
         {#snippet trail()}<Icon name="go" size={14} />{/snippet}
       </Row>
