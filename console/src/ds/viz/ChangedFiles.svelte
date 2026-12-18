@@ -59,8 +59,8 @@
         {#if f}
           <li role="treeitem" aria-level={l.depth + 1} aria-selected="false" style:--d={l.depth}>
             <div class="prow">
-              <span class="mt neu">{#if m}<Mark mark={m} size={16} />{:else}<Icon name="files" />{/if}</span>
-              <span class="nm" title={f.shown}>{n.name}<small class:del={f.change === "deleted"}>{f.change === "deleted" ? "deleted since" : "changed since"}{ext(n.name) ? ` · ${ext(n.name)}` : ""}</small></span>
+              <span class="mt neu">{#if m}<Mark mark={m} size={16} />{:else if ext(n.name)}<b class="ext">{ext(n.name)}</b>{:else}<Icon name="files" />{/if}</span>
+              <span class="nm" title={f.shown}>{n.name}<small class:del={f.change === "deleted"}>{f.change === "deleted" ? "deleted since" : "changed since"}</small></span>
               <span class="tr">{@render trail(f)}</span>
             </div>
           </li>
@@ -106,6 +106,11 @@
   }
   .nm small.del {
     color: var(--warn);
+  }
+  .ext {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0;
   }
   .chev {
     display: inline-grid;

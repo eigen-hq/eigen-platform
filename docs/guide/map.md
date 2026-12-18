@@ -7,7 +7,7 @@ icon: layers
 page: /map
 ---
 
-The Map, `https://console.{{domain}}/map`, shows the whole cell on one page. On top is the world: the internet, your company's network, the AI providers, the mail world and the backup target, as far as the cell uses them. Below it the sign-in everyone comes through, then your apps, and at the bottom the services they share: databases, storage, mail, AI, Knowledge and the tools agents and assistants use.
+The Map, `https://console.{{domain}}/map`, shows the whole cell on one page. On top is the world: the internet, your company's network, the AI providers, the mail world and the place your backups go to, as far as the cell uses them. Below it the sign-in everyone comes through, then your apps, and at the bottom the services they share: databases, storage, mail, AI, Knowledge and the tools agents and assistants use.
 
 Before you start: you need an admin role.
 
@@ -15,8 +15,10 @@ Before you start: you need an admin role.
 
 1. Open the Map. Each line is a fact the platform knows: what an app's manifest asks for, what the cell measured, how people get in.
 2. Point at an app, a service or something of the world, or press it (in the picture, or a service in the row above it). What it is wired to lights up, the rest steps back, and a pressed one gets a note that says it in words: which services it uses, which apps it calls, what it reaches outside.
-3. From the note, **Open** the app's page, or press **Ask about it** to ask an agent what depends on it.
+3. From the note, open its page (the app, or the page of the service: Databases, Storage, AI), or press **Ask about it** to ask an agent what depends on it. A double click in the picture opens the page at once.
 4. Press **Everything** to see all of it again.
+
+Dots run along the busiest lines, so you see where your cell works right now. An app that is down stands faded, with red lines to what it uses.
 
 To keep the picture calm, the lines to the world outside and the arcs between apps show only while you point at or press one of their ends. An arc over the apps means one app uses another: it calls it, shares its database, or uses its tools for the person signed in. An app without a line to the sign-in is open without it; the sign-in bar says how many. Under each app stands what it is for, or its name where two apps are for the same.
 

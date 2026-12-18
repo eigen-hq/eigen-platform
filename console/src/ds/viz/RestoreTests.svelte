@@ -1,93 +1,119 @@
 <script lang="ts">
-  // The restore tests on a line of the last two weeks (E-275): a mark on
-  // each day a test ran, filled when every copy came up, red when one did
-  // not; today at the right end.
-  import Icon from "../Icon.svelte";
+  // The restore tests as proof (E-275): each app's logo stands on the day
+  // its copy came up, red where it did not; today, and then the next test.
+  import type { Mark } from "../../lib/logos";
+  import AppIcon from "../AppIcon.svelte";
 
-  let { tests, days = 14, now = Date.now() }: { tests: { title: string; at: string; passed: boolean }[]; days?: number; now?: number } = $props();
+  type Test = { title: string; at: string; passed: boolean; mark?: Mark };
+  let { tests, next, days = 14, now = Date.now() }: { tests: Test[]; /** When the next one is due. */ next?: string; days?: number; now?: number } = $props();
   const DAY = 864e5;
-  const marks = $derived.by(() => {
-    const by = new Map<number, { title: string; passed: boolean }[]>();
+  const AHEAD = $derived(next ? 2 : 0);
+  const X = (back: number) => ((days - back - 0.5) / (days + AHEAD)) * 100;
+  const cols = $derived.by(() => {
+    const today = new Date(now).setHours(0, 0, 0, 0);
+    const by = new Map<number, Test[]>();
     for (const t of tests) {
-      const back = Math.floor((now - Date.parse(t.at)) / DAY);
-      if (back < 0 || back >= days) continue;
-      by.set(back, [...(by.get(back) ?? []), t]);
+      const back = Math.round((today - new Date(t.at).setHours(0, 0, 0, 0)) / DAY);
+      if (back >= 0 && back < days) by.set(back, [...(by.get(back) ?? []), t]);
     }
-    return [...by].map(([back, ts]) => ({ x: (1 - (back + 0.5) / days) * 100, ts, ok: ts.every((t) => t.passed) }));
+    // What did not come up stands lowest, where one sees it.
+    return [...by].map(([back, ts]) => ({ back, ts: ts.sort((a, b) => Number(a.passed) - Number(b.passed)) }));
   });
+  const ahead = $derived(next ? Math.min(AHEAD, Math.max(1, Math.round((new Date(next).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY))) : 0);
+  const name = (back: number) => new Date(now - back * DAY).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
   const said = $derived(`Restore tests over the last ${days} days: ${tests.filter((t) => t.passed).length} came up, ${tests.filter((t) => !t.passed).length} did not`);
 </script>
 
-<div class="pl" role="img" aria-label={said}>
-  <i class="ax"></i>
-  {#each marks as m (m.x)}
-    <span class="p" class:bad={!m.ok} style:left="{m.x}%" title={m.ts.map((t) => `${t.title}: ${t.passed ? "came up" : "did not come up"}`).join("\n")}>
-      <Icon name={m.ok ? "check" : "x"} size={12} />{#if m.ts.length > 1}<em>×{m.ts.length}</em>{/if}
-    </span>
+<div class="rt" role="img" aria-label={said}>
+  {#each cols as c (c.back)}
+    <div class="col" style:left="{X(c.back)}%" title={c.ts.map((t) => `${t.title}: ${t.passed ? "came up" : "did not come up"}`).join("\n")}>
+      {#if c.ts.length > 4}<em>+{c.ts.length - 4}</em>{/if}
+      {#each c.ts.slice(0, 4).reverse() as t, i (t.title)}<span class:bad={!t.passed} style:--k={Math.min(c.ts.length, 4) - i}><AppIcon title={t.title} mark={t.mark} size={24} /></span>{/each}
+    </div>
+    {#if c.back > 1 && !cols.some((x) => x.back > c.back && x.back - c.back < 3)}<small style:left="{X(c.back)}%">{name(c.back)}</small>{/if}
   {/each}
-  <span class="t"><small>today</small></span>
-  <small class="l">{days} days ago</small>
+  <i class="ax" style:width="{X(0)}%"></i>
+  <i class="today" style:left="{X(0)}%"></i><small class="t" style:left="{X(0)}%">today</small>
+  {#if next}<i class="ax nx" style:left="{X(0)}%"></i><span class="nxt" style:left="{X(-ahead)}%" title="The next test"></span><small class="n" style:left="{X(-ahead)}%">next</small>{/if}
 </div>
 
 <style>
-  .pl {
+  .rt {
     position: relative;
-    height: 66px;
-    margin: var(--s4) 12px 6px;
+    height: 160px;
+    margin: var(--s4) 0 0;
   }
   .ax {
     position: absolute;
     left: 0;
+    bottom: 26px;
+    height: 1.5px;
+    background: color-mix(in oklch, var(--ink) 35%, transparent);
+    transform-origin: 0 50%;
+  }
+  .ax.nx {
     right: 0;
-    top: 30px;
-    border-top: 1.5px solid var(--hl3);
+    background: none;
+    border-top: 1.5px dashed var(--hl3);
   }
-  .p {
+  .col {
     position: absolute;
-    top: 19px;
-    width: 22px;
-    height: 22px;
-    margin-left: -11px;
-    border-radius: 50%;
+    bottom: 33px;
     display: grid;
-    place-items: center;
-    background: var(--ink);
-    color: var(--bg-page);
-    animation: rise 0.4s var(--ease) both;
+    justify-items: center;
+    gap: 4px;
+    transform: translateX(-50%);
   }
-  .p.bad {
-    background: var(--bad);
-    color: var(--white);
+  .col span {
+    display: inline-flex;
+    border-radius: 6px;
   }
-  .p em {
-    position: absolute;
-    top: 26px;
-    font-style: normal;
-    font-size: var(--t-micro);
+  .col .bad {
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--bad);
+    margin: 3px 0;
+  }
+  .col em {
+    font: 600 var(--t-micro) var(--font);
     color: var(--mute);
   }
-  .t {
+  small {
     position: absolute;
-    right: 0;
-    top: 22px;
-    width: 1.5px;
-    height: 17px;
-    background: var(--ink);
-  }
-  .t small {
-    position: absolute;
-    top: -20px;
-    right: 0;
+    bottom: 2px;
+    transform: translateX(-50%);
+    font-size: var(--t-micro);
+    color: var(--mute);
     white-space: nowrap;
-    font-size: var(--t-cap);
+  }
+  small.n {
+    bottom: 38px;
+  }
+  small.t {
     color: var(--ink);
     font-weight: 600;
   }
-  .l {
+  .today {
     position: absolute;
-    left: 0;
-    top: 44px;
-    font-size: var(--t-cap);
-    color: var(--mute);
+    bottom: 20px;
+    width: 1.5px;
+    height: 13px;
+    background: var(--ink);
+  }
+  .nxt {
+    position: absolute;
+    bottom: 20px;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--ink);
+    background: var(--surface);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ax:not(.nx) {
+      animation: growx 0.7s 0.1s var(--ease) both;
+    }
+    .col span {
+      animation: pop 0.4s calc(0.4s + var(--k) * 70ms) var(--ease) backwards;
+    }
   }
 </style>

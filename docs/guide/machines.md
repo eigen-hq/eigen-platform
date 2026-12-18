@@ -12,8 +12,9 @@ The cell runs on one machine or several: servers of yours, rented at a hoster, i
 ## Check whether you need one
 
 1. Open Machines, `https://console.{{domain}}/machines`.
-2. Read the top: how busy the machines are over the last 24 hours, and whether the room is enough, or which machine the cell asks for and why.
-3. Look at **Health and failure**: a card per machine with how full its processor, memory and disk are, and what happens if it fails. Tap a card for its apps and details.
+2. Look at the picture: each machine is a box at the site it stands in, with its apps inside and three rows of lights for how full its processor, memory and disk are. Tap a box for its last 24 hours and its details.
+3. Under **What if one fails?** press a machine: you see which of its apps start again on the others, which come back from a backup, and which would find no place.
+4. **How busy** shows the load of all processors over the last 24 hours, **Room for more** how much is promised to apps and how much is free. When the room is short, the agent says so on top and offers **Add a machine**.
 
 Nothing moves by itself because of it: you add a machine, or ask an agent to move an app to one with room.
 
@@ -22,16 +23,16 @@ Nothing moves by itself because of it: you add a machine, or ask an agent to mov
 Before you start: you need an admin role and a machine with Ubuntu 24.04 LTS or 26.04 LTS, x86_64 or arm64, at least 2 GB of memory, 15 GB of free disk and root access.
 
 1. Make sure the new machine reaches the cell's first machine, the server. In one private network (a hoster's private network, a LAN or a VPN) nothing more is needed. Without one, open TCP 6443 and 5001 and UDP 51820 on every machine, only for the addresses of the other machines, never to the whole internet.
-2. Under Machines, press **Add a machine** at the end of the page. Under **Run this on the new machine** it shows a command and a join key, with **Copy** and **Copy key**. On a hosted plan, **Add a machine** leads to your plan's page instead, and says what one more machine costs a month when your host names a price.
+2. Under Machines, press **Add a machine**, the free place beside your machines, then **I have one**. Under **Run one line on it** it shows a command and a join key, with **Copy** and **Copy key**. On a hosted plan, **Add a machine** leads to your plan's page instead, and says what one more machine costs a month when your host names a price.
 3. On the new machine, open a terminal as root, or as a user who may use `sudo`. It must be a terminal you are looking at, not an automated step.
 4. Run `curl -fsSL https://api.{{domain}}/v0/nodes/join.sh | bash`.
 5. When it asks for the join key, paste it. Nothing shows as you type.
 
-Result: the machine shows up on Machines within a few minutes, with its first charts some minutes later. New apps go to it before the server.
+Result: the machine shows up on Machines within a few minutes, and the page says so; its first charts come some minutes later. New apps go to it before the server.
 
 ## Say where it stands
 
-1. Tap the machine's card, or the machine under **Where they stand**.
+1. Tap the machine.
 2. Under **Where it stands**, press **Change**.
 3. Fill in the site: a short name for where it stands, such as a country, a city, an office or the hoster. Machines with the same name are one site.
 4. Tick **Trusted with sensitive data** when you own the machine or trust its hoster with sensitive data.
@@ -48,9 +49,9 @@ Result: nothing moves. Apps use the two facts when you choose where they run (Gu
 ## If it does not work
 
 - The machine does not appear: the key expired, the machine cannot reach the server on TCP 6443, or the check refused it (memory, disk). The join prints the reason. Fix it and run the command again with a new key.
-- **away** on a card: the machine does not answer, and apps on it may be down or waiting. Look at it at your hoster: is it running, can it reach the server. If it will not come back, see Guide: Remove a machine.
-- **disk nearly full** on a card: its disk is 85 percent full or more. A failure the cell found on it that lasted shows in its details and in the headline (Guide: Read the health of the cell).
-- A card says "not measured": the machine reports no load. It usually lacks room or cannot reach the server.
+- **does not answer** on a machine: the machine does not answer, and apps on it may be down or waiting. Look at it at your hoster: is it running, can it reach the server. If it will not come back, see Guide: Remove a machine.
+- **disk nearly full** on a machine: its disk is 85 percent full or more. A failure the cell found on it that lasted shows in its details and in the headline (Guide: Read the health of the cell).
+- A machine shows a dash instead of its figures: it reports no load. It usually lacks room or cannot reach the server.
 - Setting a site or trust is refused: an app running there could no longer stay under its own rules. Change where that app runs first.
 
 ## Details
@@ -58,9 +59,9 @@ Result: nothing moves. Apps use the two facts when you choose where they run (Gu
 - The server runs the cell itself (its own services, the console, the sign-in) and can run apps; machines you add run apps only. The server can never be removed. A cell installed on a single machine for testing takes no more machines.
 - Ubuntu 22.04 and Debian 12 or 13 get a warning and should work. The join command checks memory, disk and system before it changes anything. A machine with another processor type than the others runs only the apps whose images exist for it.
 - Open the ports in the machine's own firewall and in your provider's firewall if it has one. Without them the join works, but the machines cannot share images or traffic.
-- The key ends the moment a machine has joined with it; the drawer says until when it works.
+- The key ends the moment a machine has joined with it; the page says until when it works.
 - The cell asks for a machine, at the top of Machines and on Storage, when apps need more than 80 percent of the cell's memory or processor at their peak (what the apps reserve, or the most the machines used at once over the last 7 days), when a disk is more than 65 percent full or will reach 75 percent within 30 days (at 75 percent the storage stops placing data there), or when a machine's apps would not fit on the others if it failed.
-- A card shows the machine's site; tapped, it shows its apps, its trust, and below them its address, system, Kubernetes version and processor type. The chart at the top shows the share of all processor cores in use over the last 24 hours; a mark on it is a change (an update, a restart, a restore). Other tags: **leaving** while it is removed; **planned work**, **updating** and **restarting** mean planned work on it (Guide: Plan work on a machine).
+- A lock on a machine means it is trusted with sensitive data, and a site names the apps that are kept there. Tapped, a machine shows its own load of the last 24 hours, its apps, and below them its address, system, Kubernetes version and processor type. A mark on a chart is a change (an update, a restart, a restore). Other tags: **leaving** while it is removed; **planned work**, **updating** and **restarting** mean planned work on it (Guide: Plan work on a machine).
 - A site takes up to 63 characters; empty means no site, and sites used before are offered as you type. A machine cannot claim a site or trust for itself. Everyone who can read the cell sees Machines; adding, describing and removing are for admins.
 - The standby of the platform database takes about 150 MB of memory on the machine it runs on, at most 512 MB for the database itself, and its own copy of the records. A commit waits for it while it runs, so a takeover loses no change; while it is down, the server goes on alone and the cell's health says so.
 - Scripts and agents use `createJoin`, `listNodes`, `nodeUsage` (a machine's use over an hour, day or week), `capacity` and `describeMachine`.

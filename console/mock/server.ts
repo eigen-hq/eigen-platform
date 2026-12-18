@@ -24,6 +24,7 @@ import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
 import { soul } from "./soul.ts";
 import { doors, underAttack } from "./app.ts";
+import { joins, machines } from "./care.ts";
 import { inbox } from "./inbox.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
@@ -36,7 +37,7 @@ const people = { admin: { username: "anna", groups: ["cell-admins", "engineering
 const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
 const me = { ...people[role], role };
 
-// Who decides a change: an admin each, a manager those of apps open only to
+// Who decides a change (the API's mayDecide): an admin each, a manager those of apps open only to
 // their departments, nobody else. Who does not decide one reads no patch of
 // it, an auditor aside.
 const decides = (c: Cell, x: S["Change"]): S["Change"] => {
@@ -1258,7 +1259,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET apps/:name/usage":
       return marked(c, { ...reach(usage(end(query), query.get("range") ?? "24h", b === "nextcloud" ? 0.5 : 0.08, (b === "nextcloud" ? 470 : 180) * 1024 ** 2)), ...(b === "nextcloud" ? { memoryRequest: 512 * 1024 ** 2, memoryLimit: 1024 ** 3, cpuRequest: 0.5, cpuLimit: 2 } : { memoryRequest: 128 * 1024 ** 2 }) }, `app/${b}`, query);
     case "GET nodes":
-      return c.nodes;
+      return machines(c.nodes);
     case "GET health":
       return held(c);
     case "PUT nodes/:name/planned": {
@@ -1408,6 +1409,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     // A join key for one more machine (E-44): POST nodes/joins.
     case "POST nodes/:name": {
       if (b !== "joins") throw new Refused(404, `No route ${method} ${path}.`);
+      joins();
       return { command: `curl -fsSL https://console.${c.mailboxes.domain}/api/v0/nodes/join.sh | sudo bash`, key: `${Math.random().toString(36).slice(2, 8).padEnd(6, "0")}.${Math.random().toString(36).slice(2, 18).padEnd(16, "0")}`, expiresAt: new Date(Date.now() + 3600_000).toISOString() };
     }
     case "POST nodes/:name/gone": {
@@ -1417,7 +1419,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return n;
     }
     case "GET nodes/:name/usage": {
-      const n = find(c.nodes, b!, "machine");
+      const n = find(machines(c.nodes), b!, "machine");
       return marked(c, disk(usage(end(query), query.get("range") ?? "24h", n.cpuUsed ?? 1, n.memoryUsed ?? 0), n.diskUsed ?? 0, n.disk, n.diskGrowth ?? 0), `node/${b}`, query);
     }
     case "GET trends": {
@@ -1854,7 +1856,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       // Made-up sizes: every third app keeps no database of its own.
       return c.apps
         .filter((_, i) => i % 3 !== 2)
-        .map((a, i) => ({ app: a.name, title: a.title || a.name, engine: i % 4 === 3 ? "mariadb" : "postgres", room: "default", size: Math.round(1.2e9 / (i + 1)), sizeAt: new Date().toISOString(), growth: i % 2 ? null : Math.round(4e7 / (i + 1)), growthSince: i % 2 ? null : new Date(Date.now() - 7 * 86400e3).toISOString(), restore: i % 4 === 3 ? [] : [{ from: new Date(Date.now() - 30 * 86400e3).toISOString(), to: new Date().toISOString(), now: true }] })) satisfies S["Database"][];
+        .map((a, i) => ({ app: a.name, title: a.title || a.name, engine: i % 4 === 3 ? "mariadb" : "postgres", room: "default", size: Math.round(1.2e9 / (i + 1)), sizeAt: new Date().toISOString(), growth: i % 2 ? null : Math.round(4e7 / (i + 1)), growthSince: i % 2 ? null : new Date(Date.now() - 7 * 86400e3).toISOString(), restore: i % 4 === 3 || i === 4 ? [] : [{ from: new Date(Date.now() - 30 * 86400e3).toISOString(), to: new Date().toISOString(), now: true }] })) satisfies S["Database"][];
     case "GET models/budget":
       return c.modelsBudget;
     case "PUT models/budget": {

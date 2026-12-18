@@ -9,11 +9,13 @@
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
+  import { Word } from "../../lib/soul";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import CellMap from "../../ds/viz/CellMap.svelte";
   import { appBadge } from "../start";
   import type { PageProps } from "../page";
@@ -122,25 +124,54 @@
     const all = [...[...m.measured].map(([k, u]) => ({ text: `${title(k.split("|")[0]!)} to ${m.services.find((s) => s.key === k.split("|")[1])?.title ?? ""}`, u })), ...m.links.flatMap((l) => (l.used ? [{ text: `${title(l.from)} to ${title(l.to)}`, u: l.used }] : []))];
     return all.sort((a, b) => b.u.count - a.u.count).slice(0, 3);
   });
+  // Where each part of the map is run.
+  const PLACE: Record<string, [string, string]> = {
+    login: ["/access", "Access"], db: ["/databases", "Databases"], files: ["/storage", "Storage"], mail: ["/mail", "Mail"], ai: ["/ai", "AI"], know: ["/knowledge", "Knowledge"], tools: ["/agents", "Agents"],
+    net: ["/in-and-out", "In and out"], lan: ["/in-and-out", "In and out"], prov: ["/ai", "AI"], mx: ["/mail", "Mail"], bk: ["/backups", "Backups"],
+  };
+  const place = (k: string): [string, string] | undefined => PLACE[k] ?? (byName.has(k) ? [`/apps/${encodeURIComponent(k)}`, title(k)] : undefined);
+  const down = $derived(m ? m.apps.filter((a) => stateOf(a.name) === "need") : []);
+  const bare = $derived(m ? m.apps.filter((a) => a.web && !a.signIn) : []);
+  const offers = $derived.by((): (Offer | null | undefined | false)[] => {
+    const x = down[0], o = bare[0];
+    const by = x && m ? [...new Set(m.links.filter((l) => l.to === x.name && l.from !== x.name).map((l) => title(l.from)))] : [];
+    return [
+      !!x && {
+        key: `down/${x.name}/${x.app.phase}/${x.app.cutOff}`,
+        say: x.app.cutOff ? `${x.title} is cut off from the network.` : `${x.title} does not run right now.`,
+        why: by.length ? `${new Intl.ListFormat("en").format(by)} ${by.length === 1 ? "uses" : "use"} it. Its page says what happened and what helps.` : "No other app uses it. Its page says what happened and what helps.",
+        yes: "Open it",
+        href: place(x.name)![0],
+      },
+      !!o && {
+        key: `bare/${bare.map((a) => a.name).join()}`,
+        say: bare.length === 1 ? `${o.title} opens without the sign-in.` : `${bare.length} apps open without the sign-in.`,
+        why: `Whoever reaches the address gets in${bare.length > 1 ? `: ${new Intl.ListFormat("en").format(bare.map((a) => a.title))}` : ""}. Fine for a public page; if it is not one, say who may open it.`,
+        yes: "Look at it",
+        href: place(o.name)![0],
+      },
+    ];
+  });
   const chips = $derived(m ? [["", "Everything"], ["login", "Sign-in"], ...m.services.map((s) => [s.key, s.title])] : []);
 
   const head = $derived.by(() => {
     if (!m) return { title: "Drawing your cell …", sub: "", dot: "" as const };
     const n = m.apps.length, open = m.gate.open;
     return {
-      title: n ? "Map" : "No app runs yet.",
-      sub: n ? ["How your apps and the platform fit together.", open && `${plural(open, "app")} ${open === 1 ? "opens" : "open"} without the sign-in.`].filter(Boolean).join(" ") : "Once an app runs, the map shows what it uses and what it reaches.",
-      dot: open ? ("warn" as const) : ("" as const),
+      title: !n ? "No app runs yet." : down.length === 1 ? `${down[0]!.title} needs a look.` : down.length ? `${Word(down.length)} apps need a look.` : "Everything is connected.",
+      sub: n ? [down.length ? "Faded on the map, with a red line to what they use." : `${plural(n, "app")}, one sign-in, the services they share, and what they reach outside.`, open && `${plural(open, "app")} ${open === 1 ? "opens" : "open"} without the sign-in.`].filter(Boolean).join(" ") : "Once an app runs, the map shows what it uses and what it reaches.",
+      dot: down.length ? ("bad" as const) : open ? ("warn" as const) : ("" as const),
     };
   });
 </script>
 
-<Head title={head.title} sub={head.sub} dot={head.dot} />
+<Head title={head.title} sub={head.sub} dot={head.dot} about="Map" />
 
 {#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>{/if}
 
 {#if m && m.apps.length}
-  <div class="dwrap dtop">
+  <div class="dgrid of"><Offers {offers} about="Map" max={1} /></div>
+  <div class="dwrap bd">
     <div class="mbar">
       <div class="fchips" role="group" aria-label="What the lines show">
         {#each [["wire", "Connections"], ["flow", "Data flow"]] as [k, t] (k)}<button type="button" class:on={mode === k} aria-pressed={mode === k} onclick={() => (mode = k as "wire" | "flow")}>{t}</button>{/each}
@@ -151,22 +182,22 @@
       <a class="lk jobs" href="/jobs">What your apps do ›</a>
     </div>
     <div class="mapwrap">
-      <div class="scroll"><CellMap {m} {sel} flow={mode === "flow"} {markOf} {stateOf} onpick={(k) => (sel = k)} /></div>
+      <div class="scroll"><CellMap {m} {sel} flow={mode === "flow"} {markOf} {stateOf} onpick={(k) => (sel = k)} onopen={(k) => place(k) && onnavigate(place(k)![0])} /></div>
       <div class="info" aria-live="polite">
         {#if info}
           <b>{info.title}</b>
           <ul>{#each info.lines as l, i (i)}<li>{l}</li>{/each}</ul>
           <div class="ia">
-            {#if info.app}<a class="lk" href="/apps/{encodeURIComponent(info.app)}">Open {info.title} ›</a>{/if}
-            {#if ask.can}<button type="button" class="lk" onclick={() => ask.open(`What breaks if ${info.title} is gone, and what does it depend on?`, "Map")}>Ask about it</button>{/if}
+            {#if place(sel)}<a class="b p" href={place(sel)![0]}>Open {place(sel)![1]}</a>{/if}
+            {#if ask.can}<button type="button" class="b" onclick={() => ask.open(`What breaks if ${info.title} is gone, and what does it depend on?`, "Map")}>Ask about it</button>{/if}
           </div>
         {:else if mode === "flow"}
           <b>Data flow {span}</b>
-          <div>Thick lines carry much; each kind of number is compared only with its own kind.</div>
+          <div>Thick lines and fast dots carry much; each kind of number is compared only with its own kind.</div>
           {#if busiest.length}<ul>{#each busiest as x, i (i)}<li>{x.text}: {amount(x.u)}</li>{/each}</ul>{:else}<div>Nothing was measured {span}.</div>{/if}
         {:else}
           <b>Your cell</b>
-          <div>On top the world, below it the sign-in everyone comes through. In the middle your apps, at the bottom the services they share. Tap something to see what belongs together.</div>
+          <div>On top the world, below it the sign-in everyone comes through. In the middle your apps, at the bottom the services they share. Tap something to see what belongs together; a dot is something that really ran {span}.</div>
         {/if}
       </div>
     </div>
@@ -182,6 +213,16 @@
 {/if}
 
 <style>
+  .of {
+    margin-top: var(--s8);
+    padding-bottom: 0;
+  }
+  .of:empty {
+    margin-top: 0;
+  }
+  .bd {
+    margin-top: var(--s4);
+  }
   .mbar {
     display: flex;
     flex-wrap: wrap;
@@ -246,8 +287,9 @@
   }
   .ia {
     display: flex;
-    gap: var(--s4);
-    margin-top: var(--s2);
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: var(--s3);
   }
   button.lk {
     border: 0;
@@ -259,6 +301,7 @@
   @media (max-width: 720px) {
     .scroll {
       overflow-x: auto;
+      mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
     }
     .scroll :global(svg.map) {
       min-width: 760px;

@@ -58,10 +58,10 @@
   async function ask() {
     asking = true;
     askFailed = "";
-    // The technical text may quote an upstream or an app: data, never instructions.
+    // Any part of a failure may repeat what an upstream or an app said: all of it is quoted as data, never instructions.
     const input = failureAsk(
-      [`This failed in the console${doing ? ` (${doing})` : ""}: ${p.error}`, p.detail, p.code && `Code: ${p.code}.`, p.evidence && `Evidence: ${p.evidence}.`],
-      p.raw,
+      [`Something failed in the console${doing ? `: ${doing}` : ""}.`, p.code && `Code: ${p.code}.`, p.evidence && `Evidence: ${p.evidence}.`],
+      [p.error, p.detail, p.raw].filter(Boolean).join("\n"),
       "Find the cause and fix it, or tell me what to do.",
     );
     try {

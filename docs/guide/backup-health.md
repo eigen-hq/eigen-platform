@@ -12,10 +12,11 @@ A backup you never check is only a hope. Backups shows the worst news first, so 
 ## Read the page
 
 1. Open Backups, `https://console.{{domain}}/backups`. The headline says the worst news first, such as an app that is not backed up, or "Everything is backed up."
-2. Look at **Waits for you** at the top. It shows only when something needs a look: no target, a target that does not answer, or an app without a working backup, with why (no copy yet, its last backup failed, late, or incomplete: the copy has the data but not the app's keys, so a new cell may not open it). **Try again** starts a new backup of that app; **Ask** hands it to an agent.
-3. Look at the strip of the last 14 nights, today on the right: backed up, caught up (a backup failed first and a later one made it) or none. Tap a night to see what each app can bring back from it.
-4. Look at **Restore test**: once a week the cell brings each app's newest backup back as a hidden copy and checks that it starts. An app that did not come back is listed with why; an app listed as **Not tested** says nothing about the backup: the cell had no room for the trial, for example.
-5. For every list, press **Every backup and setting** under **Copies**: **Without a working backup** (**No copy**, **Failed**, **Late**, **Incomplete**), **By app** with one bar per day, and **History**, where a day with a failure or a running backup opens by itself.
+2. Read what the agent proposes under it. It shows only when something needs a look: no target, a target that does not answer, an app that was not backed up, with why, or a place that is behind. **Try again** starts a new backup of the apps it names; **Ask back** asks the agent about it.
+3. Look at the picture under **Copies**: your apps on the left, each place that holds a copy on the right. A red mark on an app says it has no working backup; tap the app for its newest copy and why, to back it up now or to bring it back.
+4. Look at the strip of the last 14 nights, today on the right: backed up, caught up (a backup failed first and a later one made it) or none. Tap a night to see when it ran and for how many apps; **Bring something back** starts from it.
+5. Look at **Restore test**, where each app's logo stands on the day its copy was tried: once a week the cell brings each app's newest backup back as a hidden copy and checks that it starts. An app that did not come back is listed with why; an app listed as **Not tested** says nothing about the backup: the cell had no room for the trial, for example.
+6. For every list, press **Every backup and setting** under **Copies**: **Without a working backup** (**No copy**, **Failed**, **Late**, **Incomplete**), **By app** with one bar per day, and **History**, where a day with a failure or a running backup opens by itself.
 
 Result: you know which apps are safe, and the reason for each one that is not.
 

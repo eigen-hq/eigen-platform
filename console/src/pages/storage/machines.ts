@@ -65,3 +65,37 @@ export function ifFails(n: Node, nodes: Node[], apps: App[], cap?: S["Capacity"]
 
 /** The site an app is kept in, if its placement names one (E-350). */
 export const siteOf = (a: App) => (obj(obj(a.spec).placement).site as string | undefined) || "";
+
+/** What becomes of the apps when a machine fails, in groups a person can see. */
+export type Fate = { key: "stay" | "move" | "wait" | "backup" | "none"; label: string; apps: string[] };
+export function fates(n: Node, nodes: Node[], apps: App[], cap?: S["Capacity"]): Fate[] {
+  const elsewhere = [...new Set(nodes.filter((o) => o.name !== n.name && o.ready).flatMap((o) => o.apps))].filter((a) => !n.apps.includes(a));
+  const groups: Fate[] = [];
+  if (nodes.length === 1) groups.push({ key: "backup", label: "Come back from the backups, on a new machine", apps: n.apps });
+  else if (n.role === "server") groups.push({ key: "wait", label: "Wait until it is back", apps: n.apps }, { key: "stay", label: "Keep running", apps: elsewhere });
+  else {
+    const none = cap?.spare?.machine === n.name ? cap.spare.apps : [];
+    const alone = apps.filter((a) => a.data?.machines?.length === 1 && a.data.machines[0] === n.name && !none.includes(a.name)).map((a) => a.name);
+    const move = n.apps.filter((a) => !none.includes(a) && !alone.includes(a));
+    groups.push(
+      { key: "none", label: `Find no place: ${big(cap?.spare?.short ?? 0)} of memory short`, apps: none },
+      { key: "backup", label: "Come back from the newest backup", apps: alone },
+      { key: "move", label: "Start again on the others", apps: move },
+      { key: "stay", label: "Keep running", apps: elsewhere },
+    );
+  }
+  return groups.filter((g) => g.apps.length);
+}
+
+/** Whether the cell stands a loss, in one sentence; "" while nobody counted it. */
+export function stands(nodes: Node[], apps: App[], cap?: S["Capacity"]): string {
+  if (nodes.length === 1) return "One machine carries everything. If it is lost, every app comes back from the backups on a new one.";
+  if (!cap) return "";
+  if (!cap.spare) return cap.enough ? "Any one of them may fail: every app finds a place on the others." : "";
+  const t = cap.spare.apps.map((a) => apps.find((x) => x.name === a)?.title || a);
+  return `If ${machineName(cap.spare.machine)} failed, ${t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t.at(-1)}` : t[0]} would find no place.`;
+}
+
+const AWAY = 30 * 60_000;
+/** Whether an admin may say the machine is gone for good (E-229): half an hour away, and not the one the cell runs on. */
+export const canDeclare = (n: Node, now = Date.now()) => n.role !== "server" && !n.ready && !n.gone && now - Date.parse(n.since) >= AWAY;

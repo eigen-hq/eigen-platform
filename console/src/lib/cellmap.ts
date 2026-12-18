@@ -140,9 +140,9 @@ export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: 
   if (outside.length)
     world.push({ key: "prov", title: "AI providers", sub: outside.map(providerTitle).join(", "), x: at("ai"), y: by, apps: users("ai"), to: "ai" });
   const mail = boundary?.exits.find((e) => e.kind === "mail");
-  if (mail) world.push({ key: "mx", title: "Mail world", sub: mail.host ? `through ${mail.host}` : "the cell's own mail server", x: at("mail"), y: by, apps: users("mail"), to: "mail" });
+  if (mail) world.push({ key: "mx", title: "Mail world", sub: mail.host ? `by ${mail.host.split(".").slice(-2).join(".")}` : "our own server", x: at("mail"), y: by, apps: users("mail"), to: "mail" });
   const backup = boundary?.exits.find((e) => e.kind === "backup");
-  if (backup) world.push({ key: "bk", title: "Backup target", sub: [backup.encrypted ? "encrypted" : "not encrypted", backup.region].filter(Boolean).join(", "), x: at("tools"), y: by, apps: [], to: "frame" });
+  if (backup) world.push({ key: "bk", title: "Backups", sub: [backup.encrypted ? "encrypted" : "not encrypted", backup.region].filter(Boolean).join(", "), x: at("tools"), y: by, apps: [], to: "frame" });
 
   const people = boundary?.people.length ?? 0;
   const agents = new Set((wiring?.nodes ?? []).filter((x) => x.kind === "agent").map((x) => x.id)).size;
