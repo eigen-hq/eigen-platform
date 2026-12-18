@@ -14,6 +14,7 @@
   import Learn from "../pages/me/Learn.svelte";
   import { learning } from "../pages/me/learning.svelte";
   import { ask } from "./ask.svelte";
+  import { moment } from "./moment.svelte";
 
   type S = components["schemas"];
 
@@ -24,7 +25,7 @@
   let about = $state<string>();
   let talkMood = $state<Mood>("hello");
   let talk = $state<Talk>();
-  const mood = $derived<Mood>(open ? talkMood : "logo");
+  const mood = $derived<Mood>(open ? talkMood : (moment.now?.mood ?? "logo"));
 
   // The person's first name, for the hello.
   let name = $state("");
@@ -61,6 +62,7 @@
   const noticed = $derived(learning.waiting.length > 0 && !said);
 
   async function toggle() {
+    moment.clear();
     open = !open;
     if (open && noticed) {
       idea = learning.waiting[0]!;
@@ -121,7 +123,14 @@
     </div>
   {/if}
   <div class="call">
-    {#if !open}<span class="tip" aria-hidden="true">{noticed ? "I noticed something" : "Ask me"}</span>{/if}
+    <span class="live" role="status">
+      {#if !open && moment.now?.say}
+        {#key moment.now.n}
+          {#if moment.now.href}<a class="bub" href={moment.now.href} onclick={() => moment.clear()}>{moment.now.say} ›</a>{:else}<span class="bub">{moment.now.say}</span>{/if}
+        {/key}
+      {/if}
+    </span>
+    {#if !open && !moment.now?.say}<span class="tip" aria-hidden="true">{noticed ? "I noticed something" : "Ask me"}</span>{/if}
     <button class="me" aria-label={open ? "Close the conversation" : noticed ? "The agent noticed something" : "Ask the agent"} aria-expanded={open} onclick={toggle}>
       <Mascot {mood} hover={open ? undefined : "hello"} size={32} />
     </button>
@@ -231,6 +240,29 @@
     transform: translateX(6px);
     transition: opacity var(--d2) var(--ease), transform var(--d2) var(--ease);
     pointer-events: none;
+  }
+  .live {
+    display: contents;
+  }
+  /* What the agent says by itself when something is done. */
+  .bub {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: min(320px, calc(100vw - 120px));
+    padding: 10px 16px;
+    border-radius: var(--r-lg);
+    border-bottom-right-radius: var(--r-2);
+    background: var(--ink);
+    color: var(--bg-page);
+    font-size: var(--t-sm);
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: none;
+    box-shadow: var(--shadow-lg);
+    animation: popin 0.35s var(--ease) both;
+    transform-origin: 100% 100%;
   }
   .call:hover .tip {
     opacity: 1;

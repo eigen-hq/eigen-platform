@@ -14,7 +14,7 @@
   const hex = $derived(mark && "hex" in mark ? `#${mark.hex}` : undefined);
 </script>
 
-<span class="tile st-{state || 'ok'}" class:img={mark && "url" in mark} style:--ts="{size}px" style:--c={hex ? `color-mix(in oklch, ${hex} calc(var(--appsat, 1) * 100%), var(--app-mono))` : "var(--app-mono)"} title="{title} · {STATE_LABEL[state]}">
+<span data-icon class="tile st-{state || 'ok'}" class:img={mark && "url" in mark} style:--ts="{size}px" style:--c={hex ? `color-mix(in oklch, ${hex} calc(var(--appsat, 1) * 100%), var(--app-mono))` : "var(--app-mono)"} title="{title} · {STATE_LABEL[state]}">
   {#if mark && "path" in mark}
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d={mark.path} /></svg>
   {:else if mark && "url" in mark}

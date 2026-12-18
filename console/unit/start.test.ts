@@ -55,12 +55,9 @@ test("storage says how long it lasts, and turns red when it is nearly full", () 
 test("what waits leads with what is most urgent, and an admin's alone stays an admin's", () => {
   const cut = app("wiki", "Ready", true, { cutOff: true });
   const misfit = app("crm", "Ready", true, { adapted: { state: "collides", line: "A new version came." } });
-  const question = { name: "t1", kind: "ask", app: "", phase: "WaitingForInput", input: "Which plan?", result: "", rights: [], replyClosed: false, createdAt: "2026-12-14T10:00:00Z", finishedAt: null } as never;
-  const right = { name: "t2", kind: "diagnose", app: "crm", phase: "Running", input: "", result: "", replyClosed: false, createdAt: "2026-12-14T09:00:00Z", finishedAt: null,
-    rights: [{ task: "t2", id: 1, agent: "ops", tool: "logs", app: "crm", taskApp: "crm", what: "Read the logs of crm", why: "To find the cause", state: "open", askedAt: "2026-12-14T11:00:00Z" }] } as never;
-  const d: Data = { apps: [cut, misfit], changes: [], tasks: [question, right], alerts: [{ name: "a1", state: "unsure", title: "Wiki", text: { short: "ran a miner" } } as never] };
-  assert.deepEqual(waits(d, true).map((w) => w.key), ["cut/wiki", "alert/a1", "misfit/crm", "right/t2/1", "ask/t1"]);
-  // Bringing a cut-off app back is an admin's; the rest comes only with data the role reads.
-  assert.deepEqual(waits(d, false).map((w) => w.key), ["alert/a1", "misfit/crm", "right/t2/1", "ask/t1"]);
+  const d: Data = { apps: [cut, misfit], changes: [] };
+  assert.deepEqual(waits(d, true).map((w) => w.key), ["cut/wiki", "misfit/crm"]);
+  // Bringing a cut-off app back is an admin's.
+  assert.deepEqual(waits(d, false).map((w) => w.key), ["misfit/crm"]);
   assert.equal(waits(d, true).find((w) => w.key === "misfit/crm")!.href, "/apps/crm#changes");
 });

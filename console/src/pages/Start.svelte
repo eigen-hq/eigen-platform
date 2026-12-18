@@ -16,6 +16,8 @@
   import Failure from "../lib/ui/Failure.svelte";
   import type { Role } from "../shell/nav";
   import { ask } from "../shell/ask.svelte";
+  import { give, inbox, tap, tomorrow, whole, type Answer, type Item } from "../shell/inbox.svelte";
+  import { moment } from "../shell/moment.svelte";
   import AppIcon from "../ds/AppIcon.svelte";
   import Icon from "../ds/Icon.svelte";
   import Mascot from "../ds/Mascot.svelte";
@@ -76,7 +78,7 @@
   type Part = [string, boolean, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
   async function load() {
     try {
-      const [apps, changes, h] = await Promise.all([api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must), healthOf()]);
+      const [apps, changes, h] = await Promise.all([api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must), healthOf(), inbox.load()]);
       // Each part only for who may read it (the API's routes in server.go).
       const parts: Part[] = [
         ["backups", true, () => api.GET("/v0/backups")],
@@ -91,9 +93,7 @@
         ["graph", true, () => api.GET("/v0/context/graph")],
         ["tasks", admin, () => api.GET("/v0/tasks")],
         ["todos", admin, () => api.GET("/v0/todos")],
-        ["requests", admin, () => api.GET("/v0/requests", { params: { query: { waits: "true" } } })],
         ["nodes", true, () => api.GET("/v0/nodes")],
-        ["alerts", admin, () => api.GET("/v0/alerts")],
         ["quarantine", admin, () => api.GET("/v0/quarantine")],
       ];
       const got = await Promise.allSettled(parts.map(([, on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
@@ -104,8 +104,6 @@
         // A part the person may not read is left out; any other failure is said.
         else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(parts[i]![0]);
       });
-      // The alerts come wrapped with the sensor's state.
-      next.alerts = (next.alerts as { alerts?: Data["alerts"] } | undefined)?.alerts;
       health = h;
       const tasks = (next.tasks as Data["tasks"]) ?? [];
       const nodes = (next.nodes as components["schemas"]["Node"][] | undefined) ?? [];
@@ -155,10 +153,9 @@
 
   // The one answer and what the agent does right now.
   const others = $derived(d ? waits(d, admin) : []);
-  const todos = $derived((d?.todos ?? []).filter((t) => t.state === "open"));
   const planned = $derived(d?.planned ?? []);
   const told = $derived(
-    d ? hero(d.apps, d.changes, title, d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, todos.length + others.filter((w) => !w.key.startsWith("cut/")).length) : null,
+    d ? hero(d.apps, d.changes, title, d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, inbox.items.filter((i) => i.kind !== "change").length + others.filter((w) => !w.key.startsWith("cut/")).length) : null,
   );
   const answer = $derived(told?.lines ?? null);
   // In a calm cell, what happened since the last visit comes first.
@@ -186,79 +183,134 @@
   const working = $derived((d?.tasks ?? []).filter((t) => t.phase === "Running"));
   const bad = $derived(!!d && (d.apps.some(isDown) || !!d.findings?.problems.length));
 
-  // What waits for you: changes and to-dos answered right here, the rest on their page.
-  // What was answered stays in its card with the answer and a way back, until the page is left.
-  type Said = { word: "yes" | "no" | "done" | "declined" | "later"; undo?: boolean; note?: string };
+  // What waits for you (E-532, E-577), each answered right in its card.
+  // What was answered stays in its card with the answer and a way back,
+  // until the person goes on to the next.
+  type Said = { word: "yes" | "no" | "later"; mood?: "happy" | "neutral"; undo?: boolean; note?: string };
   let said = $state<Record<string, Said>>({});
   let tried = $state<Record<string, { error: unknown; again: () => void }>>({});
   let busy = $state("");
   // The card whose ask-back is open: the agent answers right in it.
   let asking = $state("");
-  type Card = { key: string; c: Change } | { key: string; t: NonNullable<Data["todos"]>[number] } | { key: string; w: Wait };
-  const cards = $derived<Card[]>([
-    ...(d?.changes ?? [])
-      .filter((c) => (c.phase === "WaitingForApproval" && c.mayDecide) || said[c.name])
-      .sort((x, y) => y.createdAt.localeCompare(x.createdAt))
-      .map((c) => ({ key: c.name, c })),
-    ...(d?.todos ?? []).filter((t) => t.state === "open" || said[`${t.task}/${t.id}`]).map((t) => ({ key: `${t.task}/${t.id}`, t })),
-    ...others.map((w) => ({ key: w.key, w })),
-  ]);
+  // The card picked from the list of all that waits comes first.
+  let front = $state("");
+  type Card = { key: string; i: Item } | { key: string; w: Wait };
+  // What was answered is no longer in the inbox: it stays at its place here.
+  let held = $state<{ card: Card; at: number }[]>([]);
+  const cards = $derived.by<Card[]>(() => {
+    const list: Card[] = [...others.filter((w) => w.key.startsWith("cut/")).map((w) => ({ key: w.key, w })), ...inbox.items.map((i) => ({ key: i.id, i })), ...others.filter((w) => !w.key.startsWith("cut/")).map((w) => ({ key: w.key, w }))];
+    const open = list.filter((k) => !held.some((h) => h.card.key === k.key)).sort((x, y) => Number(y.key === front) - Number(x.key === front));
+    for (const h of [...held].sort((x, y) => x.at - y.at)) open.splice(h.at, 0, h.card);
+    return open;
+  });
   const SHOWN = 2;
   const waiting = $derived(cards.filter((k) => !said[k.key]).length);
-  const putOff = $derived(cards.filter((k) => said[k.key]?.word === "later").length);
+  const putOff = $derived(inbox.later.length);
   // An agent repairs an app that is down: it says so, and the person need not do anything.
   const fixing = $derived(d ? working.find((t) => d!.apps.some((a) => a.name === t.app && isDown(a))) : undefined);
   // The answer: what needs the person, in their words, when nothing is broken.
   const lines = $derived.by((): [string, string] | null => {
     if (!answer) return null;
     if (answer[0] !== "Everything is running." || !cards.length) return answer;
-    if (!waiting) return ["All done.", `Thanks.${putOff ? ` ${Word(putOff)} ${putOff === 1 ? "thing waits" : "things wait"} for later.` : ""}`];
+    if (!waiting) return ["All done.", "Thanks."];
     return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, "Everything else runs."];
   });
+  const changeOf = (i: Item) => (i.kind === "change" ? d?.changes.find((c) => `change:${c.name}` === i.id) : undefined);
+  const todoOf = (i: Item) => (i.kind === "todo" ? d?.todos?.find((t) => `todo:${t.task}:${t.id}` === i.id) : undefined);
+  const nameOf = (username: string) => d?.users?.find((u) => u.username === username)?.name || username;
+  // An item in the person's words: the question, why, and who asks.
+  function say(i: Item): { q: string; why: string; lead: Row["lead"] } {
+    const c = changeOf(i);
+    const lead: Row["lead"] = i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" ? { icon: "mail" } : { agent: true };
+    if (c) return { q: `${named(c, title(c.app))}?`, why: c.reason || safety(c), lead };
+    const t = todoOf(i);
+    if (t) return { q: t.title, why: `${t.why}${t.who ? ` For ${t.who}.` : ""}`, lead };
+    if (i.kind === "request") return { q: i.title, why: i.why || `Asked by ${nameOf(i.by.name)}`, lead };
+    return { q: i.kind === "proposal" ? `${i.title}?` : i.title, why: i.why ?? "", lead };
+  }
   // Every card as a row, for the sheet that lists all that waits.
-  const rows = $derived<Row[]>(
-    cards.map((k) =>
-      "c" in k
-        ? { lead: k.c.requester.kind === "Human" ? { face: initials(k.c.requester.name) } : { agent: true }, name: `${named(k.c, title(k.c.app))}?`, note: k.c.reason || safety(k.c), trail: ago(k.c.createdAt), href: `/changes/${encodeURIComponent(k.c.name)}` }
-        : "t" in k
-          ? { lead: { agent: true }, name: k.t.title, note: k.t.why, trail: ago(k.t.createdAt), href: `/agents/${encodeURIComponent(k.t.task)}` }
-          : { lead: k.w.lead, name: k.w.question, note: k.w.sub, trail: k.w.at ? ago(k.w.at) : undefined, href: k.w.href },
-    ),
+  const rows = $derived(
+    cards.filter((k) => !said[k.key]).map((k): Row & { key: string } => {
+      if ("w" in k) return { key: k.key, lead: k.w.lead, name: k.w.question, note: k.w.sub };
+      const x = say(k.i);
+      return { key: k.key, lead: x.lead, name: x.q, note: x.why, trail: ago(k.i.at) };
+    }),
   );
 
-  async function act(key: string, run: () => Promise<Said>) {
+  async function act(card: Card, run: () => Promise<Said>) {
+    const key = card.key, at = cards.findIndex((k) => k.key === key);
     busy = key;
     delete tried[key];
     try {
-      said[key] = await run();
+      const s = await run();
+      if (!held.some((h) => h.card.key === key)) held.push({ card, at });
+      said[key] = s;
+      if (asking === key) asking = "";
+      if (s.word !== "later") moment.show(s.mood ?? "happy");
+      load();
     } catch (e) {
-      tried[key] = { error: e, again: () => act(key, run) };
+      tried[key] = { error: e, again: () => act(card, run) };
     } finally {
       busy = "";
     }
   }
-  // An approval names the app as the decider saw it (E-247).
-  const decide = (c: Change, yes: boolean) =>
-    act(c.name, async () => {
-      if (yes) must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
-      else must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: c.name } } }));
+  // What the agent says to each answer.
+  const REPLY: Record<Answer["answer"], Said> = {
+    yes: { word: "yes", note: "On it. I tell you when it is done." },
+    no: { word: "no", mood: "neutral", note: "All right. Nothing changes." },
+    reply: { word: "yes" },
+    task: { word: "yes", note: "Thanks. I go on now." },
+    always: { word: "yes", note: "Thanks. I will not ask for this again." },
+    done: { word: "yes", note: "Thanks. I will check that it took and tell you." },
+    declined: { word: "no", mood: "neutral", note: "All right. I will look for another way." },
+    harmless: { word: "yes", note: "Good to know. I leave it alone." },
+    malicious: { word: "yes", mood: "neutral", note: "I cut it off: nothing gets in or out. Nothing is lost." },
+    release: { word: "yes", note: "It may send again. What waited goes out now." },
+    lock: { word: "yes", mood: "neutral", note: "The mailbox is locked. Mail to it still arrives." },
+    off: { word: "yes", note: "The check is off. Visitors get in as before." },
+    day: { word: "yes", note: "It stays on for a day. I watch it." },
+  };
+  const reply = (card: Card & { i: Item }, a: Answer) =>
+    act(card, async () => {
+      const c = changeOf(card.i);
+      await give(a);
       // Updates and restores keep a backup from before, so they go back; one file brought back does not (E-221).
-      return { word: yes ? "yes" : "no", undo: yes && (c.action === "update" || (c.action === "restore" && !c.path)) };
+      if (c) return { word: a.answer === "yes" ? "yes" : "no", mood: a.answer === "yes" ? "happy" : "neutral", undo: a.answer === "yes" && (c.action === "update" || (c.action === "restore" && !c.path)) };
+      return REPLY[a.answer];
     });
-  const undo = (c: Change) =>
-    act(c.name, async () => {
+  const undo = (card: Card, c: Change) =>
+    act(card, async () => {
       must(await api.POST("/v0/changes/{name}/undo", { params: { path: { name: c.name } } }));
-      return { word: "no", note: "Taken back. I am putting it the way it was." };
+      return { word: "no", mood: "neutral", note: "Taken back. I am putting it the way it was." };
     });
-  const answerTodo = (t: NonNullable<Data["todos"]>[number], done: boolean) =>
-    act(`${t.task}/${t.id}`, async () => {
-      must(await api.POST("/v0/tasks/{name}/todos/{id}/answer", { params: { path: { name: t.task, id: t.id } }, body: { outcome: done ? "done" : "declined" } }));
-      return { word: done ? "done" : "declined" };
+  const later = (card: Card & { i: Item }) =>
+    act(card, async () => {
+      await inbox.putOff(card.i.id, tomorrow());
+      return { word: "later" };
     });
-  const forget = (key: string) => (delete said[key], delete tried[key]);
+  function forget(key: string) {
+    delete said[key];
+    delete tried[key];
+    held = held.filter((h) => h.card.key !== key);
+  }
+  let backFailed = $state<unknown>(null);
+  // Brings back what was put off: from its card, or from the list.
+  async function bring(id: string) {
+    busy = id;
+    backFailed = null;
+    try {
+      await inbox.putOff(id);
+      forget(id);
+    } catch (e) {
+      backFailed = e;
+    } finally {
+      busy = "";
+    }
+  }
+  const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit" });
+  const KIND: Record<Item["kind"], string> = { change: "To-Do", request: "A request", question: "A question for you", proposal: "My proposal", right: "May I?", todo: "To-Do", alert: "Is this harmless?", hold: "Held mail", attack: "Protection" };
+  const primary = (a: Answer) => ["yes", "task", "done", "release", "off"].includes(a.answer);
   const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
-
-  const later = (key: string) => ((said[key] = { word: "later" }), asking === key && (asking = ""));
 
   function go(href: string) {
     open = null;
@@ -312,7 +364,8 @@
         {#if cards.length && !waiting}<Mascot mood="wink" size={28} />{:else}<span class="sdot" class:bad={bad || waiting > 0}></span>{/if}
         <span class="hst">{seen ? seen.line : lines[1]}
           {#if seen}<button class="lk" onclick={tell}>What happened? ›</button>
-          {:else if cards.length > SHOWN && waiting}<button class="lk" onclick={() => (all = true)}>{plural(cards.length - SHOWN, "more waits", "more wait")} in the list ›</button>
+          {:else if waiting > SHOWN}<button class="lk" onclick={() => (all = true)}>{plural(waiting - SHOWN, "more waits", "more wait")} in the list ›</button>
+          {:else if putOff && !forward}<button class="lk" onclick={() => (all = true)}>{Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›</button>
           {:else if forward?.href}<a class="lk" href={forward.href}>{forward.label} ›</a>
           {:else if forward?.tile}<button class="lk" onclick={() => peekOf(forward.tile!)}>{forward.label} ›</button>{/if}
         </span>
@@ -332,9 +385,13 @@
   {#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}
 {/snippet}
 
-{#snippet back(key: string, about: string)}
-  {#if asking === key}
-    <div class="tka"><Talk at="band" admin face placeholder="Ask back …" about={`the to-do "${about}" on Start`} /></div>
+{#snippet back(card: Card, about: string)}
+  {#if asking === card.key}
+    {#if "i" in card && card.i.kind === "question" && card.i.open?.params?.name}
+      <div class="tka"><Talk at="band" admin face placeholder="Your answer …" task={card.i.open.params.name} /></div>
+    {:else}
+      <div class="tka"><Talk at="band" admin face placeholder="Ask back …" about={`the to-do "${about}" on Start`} /></div>
+    {/if}
   {/if}
 {/snippet}
 
@@ -342,90 +399,75 @@
   {#if ask.can}<button class="b ab" aria-expanded={asking === key} onclick={() => (asking = asking === key ? "" : key)}><Icon name={asking === key ? "x" : "chat"} size={14} />{asking === key ? "Close" : "Ask back"}</button>{/if}
 {/snippet}
 
-{#snippet put(key: string, text: string, mood: "happy" | "neutral")}
-  <div class="todo done">
-    <div class="th"><span class="ct"><Icon name={said[key]?.word === "later" ? "log" : "check"} /><span>{said[key]?.word === "later" ? "Put off" : said[key]?.word === "no" || said[key]?.word === "declined" ? "Declined" : "Done"}</span></span><span class="tm">just now</span></div>
-    <div class="tq"><Mascot {mood} size={28} /><div><b>{text}</b></div></div>
-    {@render failure(key)}
-  </div>
+{#snippet face(l: Row["lead"], who?: string)}
+  {#if "face" in l}<span class="fa" title={who}>{l.face}</span>{:else if "icon" in l}<span class="mt sm"><Icon name={l.icon} size={15} /></span>{:else}<Mascot mood="ask" size={28} ring />{/if}
 {/snippet}
 
 {#if cards.length}
   <div class="ctodos" class:one={!!asking}>
     {#each cards.slice(0, SHOWN) as card (card.key)}
       {@const s = said[card.key]}
-      {#if s?.word === "later"}
+      {@const c = "i" in card ? changeOf(card.i) : undefined}
+      {#if s}
         <div class="todo done">
-          <div class="th"><span class="ct"><Icon name="log" /><span>Put off</span></span><span class="tm">just now</span></div>
-          <div class="tq"><Mascot mood="neutral" size={28} /><div><b>All right, it waits. I will bring it up again later.</b></div></div>
-          <div class="btns"><button class="b q" onclick={() => forget(card.key)}><Icon name="undo" size={14} />Undo</button></div>
+          <div class="th"><span class="ct"><Icon name={s.word === "later" ? "log" : "check"} /><span>{s.word === "later" ? "Put off" : s.word === "no" ? "Declined" : "Done"}</span></span><span class="tm">just now</span></div>
+          <div class="tq">
+            <Mascot mood={s.word === "later" ? "neutral" : (s.mood ?? "happy")} size={28} />
+            <div>
+              <b
+                >{#if s.word === "later"}All right, it waits. I bring it up again tomorrow at eight.
+                {:else if s.note}{s.note}
+                {:else if c}{s.word === "no" ? "Declined. Nothing changes." : c.phase === "Succeeded" ? `${named(c, title(c.app))}: done.` : c.phase === "Failed" || c.phase === "RolledBack" ? `${named(c, title(c.app))} did not work, so it stays as it was.` : `${named(c, title(c.app))}: on its way.`}
+                {:else}Done.{/if}</b
+              >
+            </div>
+          </div>
+          {@render failure(card.key)}
+          <div class="btns">
+            {#if s.word === "later"}<button class="b q" disabled={busy === card.key} onclick={() => bring(card.key)}><Icon name="undo" size={14} />Undo</button>
+            {:else if c && s.undo && !s.note && admin && c.phase === "Succeeded"}<button class="b q" disabled={busy === card.key} onclick={() => undo(card, c)}><Icon name="undo" size={14} />Undo</button>{/if}
+            <button class="b q" onclick={() => forget(card.key)}>{waiting > 1 ? "Next" : "Close"}</button>
+          </div>
         </div>
-      {:else if "c" in card}
-        {@const c = card.c}
-        {@const q = named(c, title(c.app))}
-        {#if s}
-          <div class="todo done">
-            <div class="th"><span class="ct"><Icon name="check" /><span>{s.word === "yes" ? "Done" : "Declined"}</span></span><span class="tm">just now</span></div>
-            <div class="tq">
-              <Mascot mood={s.word === "yes" ? "happy" : "neutral"} size={28} />
-              <div><b>{s.note ?? (s.word === "no" ? "Declined. Nothing changes." : c.phase === "Succeeded" ? `${q}: done.` : c.phase === "Failed" || c.phase === "RolledBack" ? `${q} did not work, so it stays as it was.` : `${q}: on its way.`)}</b></div>
-            </div>
-            {@render failure(card.key)}
-            <div class="btns">
-              {#if s.undo && !s.note && admin && c.phase === "Succeeded"}<button class="b q" disabled={busy === c.name} onclick={() => undo(c)}><Icon name="undo" size={14} />Undo</button>{/if}
-              <button class="b q" onclick={() => forget(c.name)}>Close</button>
-            </div>
+      {:else if "i" in card}
+        {@const i = card.i}
+        {@const x = say(i)}
+        {@const t = todoOf(i)}
+        {@const taps = i.actions.filter(tap)}
+        {@const href = whole(i)}
+        <div class="todo" class:open={asking === card.key}>
+          <div class="th"><span class="ct"><Icon name="todo" /><span>{KIND[i.kind]}</span></span><span class="tm">{ago(i.at)}</span></div>
+          <div class="tq">
+            {@render face(x.lead, i.by.name)}
+            <div><a class="qa" {href}><b>{x.q}</b></a>{#if x.why}<small>{x.why}</small>{/if}</div>
           </div>
-        {:else}
-          <div class="todo" class:open={asking === card.key}>
-            <div class="th"><span class="ct"><Icon name="todo" /><span>To-Do</span></span><span class="tm">{ago(c.createdAt)}</span></div>
-            <div class="tq">
-              {#if c.requester.kind === "Human"}<span class="fa" title={c.requester.name}>{initials(c.requester.name)}</span>{:else}<Mascot mood="ask" size={28} ring />{/if}
-              <div><a class="qa" href="/changes/{encodeURIComponent(c.name)}"><b>{q}?</b></a><small>{c.reason || safety(c)}</small></div>
-            </div>
-            {@render back(card.key, q)}
-            {@render failure(card.key)}
-            <div class="btns">
-              <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>
-              <button class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>
-              <button class="b" onclick={() => later(card.key)}>Later</button>
-              {@render askBtn(card.key)}
-            </div>
+          {@render back(card, x.q)}
+          {@render failure(card.key)}
+          <div class="btns">
+            {#if i.kind === "question"}
+              {#if asking !== card.key}<button class="b p" onclick={() => (asking = card.key)}>Answer</button>{/if}
+            {:else}
+              {#if i.actions.some((a) => primary(a) && !tap(a))}<a class="b p" {href}>{i.kind === "request" ? "Look at it" : "Look and decide"}</a>{/if}
+              {#each taps as a (a.answer)}
+                <button class="b" class:p={primary(a)} disabled={busy === card.key} onclick={() => reply(card, a)}>{a.answer === "done" ? "It's done" : i.kind === "change" ? (a.answer === "yes" ? "Yes" : "No") : a.label}</button>
+              {/each}
+              {#if t?.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}
+            {/if}
+            <button class="b" disabled={busy === card.key} onclick={() => later(card)}>Later</button>
+            {#if i.kind !== "question" || asking === card.key}{@render askBtn(card.key)}{/if}
           </div>
-        {/if}
-      {:else if "t" in card}
-        {@const t = card.t}
-        {#if s}
-          {@render put(card.key, s.word === "done" ? "Thanks. I will check that it took and tell you." : "All right. I will look for another way.", s.word === "done" ? "happy" : "neutral")}
-        {:else}
-          <div class="todo" class:open={asking === card.key}>
-            <div class="th"><span class="ct"><Icon name="todo" /><span>To-Do</span></span><span class="tm">{ago(t.createdAt)}</span></div>
-            <div class="tq">
-              <Mascot mood="ask" size={28} ring />
-              <div><b>{t.title}</b><small>{t.why}{t.who ? ` For ${t.who}.` : ""}</small></div>
-            </div>
-            {@render back(card.key, t.title)}
-            {@render failure(card.key)}
-            <div class="btns">
-              <button class="b p" disabled={busy === card.key} onclick={() => answerTodo(t, true)}>It's done</button>
-              {#if t.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}
-              <button class="b" onclick={() => later(card.key)}>Later</button>
-              {@render askBtn(card.key)}
-            </div>
-          </div>
-        {/if}
+        </div>
       {:else}
         {@const w = card.w}
         <div class="todo" class:open={asking === card.key}>
-          <div class="th"><span class="ct"><Icon name="todo" /><span>To-Do</span></span>{#if w.at}<span class="tm">{ago(w.at)}</span>{/if}</div>
+          <div class="th"><span class="ct"><Icon name="todo" /><span>{w.head}</span></span></div>
           <div class="tq">
-            {#if "face" in w.lead}<span class="fa">{w.lead.face}</span>{:else if "icon" in w.lead}<span class="mt sm"><Icon name={w.lead.icon} size={15} /></span>{:else}<Mascot mood="ask" size={28} ring />{/if}
+            {@render face(w.lead)}
             <div><b>{w.question}</b>{#if w.sub}<small>{w.sub}</small>{/if}</div>
           </div>
-          {@render back(card.key, w.question)}
+          {@render back(card, w.question)}
           <div class="btns">
             <button class="b p" onclick={() => go(w.href)}>{w.go}</button>
-            <button class="b" onclick={() => later(card.key)}>Later</button>
             {@render askBtn(card.key)}
           </div>
         </div>
@@ -502,8 +544,22 @@
 
 {#if all}
   <Sheet title="What waits for you" icon="todo" onclose={() => (all = false)}>
-    <p class="says">{plural(cards.length, "thing waits", "things wait")} for you. Each opens where you answer it.</p>
-    {#each rows as r, i (i)}{@render prow(r, () => (all = false))}{/each}
+    <p class="says">{rows.length ? `${plural(rows.length, "thing waits", "things wait")} for you. Pick one and answer it on Start.` : "Nothing waits for you now."}</p>
+    {#each rows as r (r.key)}
+      <button class="prow lnk" onclick={() => ((front = r.key), (held = []), (said = {}), (all = false), scrollTo({ top: 0 }))}>
+        {@render lead(r)}<span class="nm">{r.name}<small>{r.note}</small></span>{#if r.trail}<span class="tr">{r.trail}</span>{/if}
+      </button>
+    {/each}
+    {#if inbox.later.length}
+      <h3 class="shd">Put off</h3>
+      {#each inbox.later as i (i.id)}
+        {@const x = say(i)}
+        <div class="prow">
+          {@render lead({ lead: x.lead, name: x.q, note: "" })}<span class="nm">{x.q}<small>Comes back {i.later ? when(i.later) : "soon"}</small></span><button class="b sm" disabled={busy === i.id} onclick={() => bring(i.id)}>Bring back</button>
+        </div>
+      {/each}
+      {#if backFailed}<Failure error={backFailed} />{/if}
+    {/if}
   </Sheet>
 {/if}
 
@@ -817,6 +873,15 @@
   }
   .prow + .prow {
     border-top: 1px solid var(--hl);
+  }
+  button.prow {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--t-cap);
+    text-align: left;
+    cursor: pointer;
   }
   .prow.lnk:hover .nm {
     color: var(--link);

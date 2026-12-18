@@ -246,6 +246,12 @@ strong {
   inherits: true;
   initial-value: 0%;
 }
+/* How much of the light under the pointer a card shows. */
+@property --lit {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
 @keyframes ang {
   to {
     --ang: 360deg;
@@ -438,4 +444,53 @@ strong {
 }
 .mono {
   font-family: var(--font-mono);
+}
+
+/* Alive (E-577): a card rises and plays its pictures once it is in sight
+   (ds/alive.ts marks it seen), and light follows the pointer over it. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-lv] main .dsec {
+    animation: rise 0.5s var(--ease) backwards;
+  }
+  :root[data-lv] main .dgrid > .dsec:nth-child(2n) {
+    animation-delay: 50ms;
+  }
+  :root[data-lv] main :is(.dsec, .play):not([data-seen]),
+  :root[data-lv] main :is(.dsec, .play):not([data-seen]) * {
+    animation-play-state: paused !important;
+  }
+}
+:root[data-lv] main .dsec {
+  background-image: radial-gradient(560px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklch, var(--gp, var(--a2)) calc(var(--plw, 0%) * var(--lit)), transparent), transparent 72%);
+  transition: --lit 0.5s var(--ease);
+}
+:root[data-lv] main .dsec:hover {
+  --lit: 1;
+}
+
+/* One page gives way to the next; the sidebar, the bar and the agent stay.
+   The names hold only while it turns: a name makes a layer of its own. */
+:root.turning main {
+  view-transition-name: page;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 1ms;
+}
+::view-transition-old(page) {
+  animation: fadeout 0.12s ease both;
+}
+::view-transition-new(page) {
+  animation: fadein 0.24s var(--ease, ease) both;
+}
+::view-transition-group(page) {
+  animation-duration: 1ms;
+}
+::view-transition-group(app) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease, ease);
 }

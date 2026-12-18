@@ -7,6 +7,7 @@
   import type { Snippet } from "svelte";
   import Icon from "../ds/Icon.svelte";
   import Mark from "../ds/Mark.svelte";
+  import { alive } from "../ds/alive";
   import { look } from "./look.svelte";
   import Appearance from "./Appearance.svelte";
   import Aurora, { type Mood } from "./Aurora.svelte";
@@ -122,7 +123,7 @@
       </button>
       <a class="av" href={SETTINGS.href} aria-label="Settings of {username}" title="{username}, {roleLine}">{initials}</a>
     </header>
-    <main>{@render children()}</main>
+    <main use:alive>{@render children()}</main>
   </div>
 </div>
 
