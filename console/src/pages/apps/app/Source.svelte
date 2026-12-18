@@ -41,7 +41,7 @@
   <span><b>{at.path || url}</b><small>on {hostName(at.host)}{says ? ` · ${says}` : ""}</small></span>
   {#if page(url)}<a class="b" href={page(url)} target="_blank" rel="noopener noreferrer">Look at it<Icon name="go" size={11} /></a>{/if}
 </div>
-{#if failed}<Failure error={failed} doing="asking whether the cell may read {at.path}" onretry={read} />
+{#if failed}<Failure error={failed} doing="asking whether the cell may read the source of {s.title}" onretry={read} />
 {:else if !a}<p class="ax-note">Asking {hostName(at.host)} …</p>
 {:else if giving || (a.read === "private" && !a.access)}
   <Git {url} why={a.why} onread={(x) => ((a = x), (giving = false))} />

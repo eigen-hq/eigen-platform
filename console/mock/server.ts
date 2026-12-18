@@ -31,10 +31,18 @@ import type { components } from "../src/lib/api/schema";
 type S = components["schemas"];
 
 // MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
-// MOCK_ROLE=viewer, auditor or none (a person without a console role) signs in as such.
-const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] } };
-const role = (["viewer", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
+// MOCK_ROLE=viewer, manager, auditor or none (a person without a console role) signs in as such.
+const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] } };
+const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
 const me = { ...people[role], role };
+
+// Who decides a change: an admin each, a manager those of apps open only to
+// their departments, nobody else. Who does not decide one reads no patch of
+// it, an auditor aside.
+const decides = (c: Cell, x: S["Change"]): S["Change"] => {
+  const groups = c.apps.find((a) => a.name === x.app)?.groups ?? [];
+  return role === "admin" || (role === "manager" && groups.length > 0 && groups.every((g) => me.groups.includes(g))) ? x : { ...x, mayDecide: false, ...(role === "auditor" ? {} : { patch: null }) };
+};
 
 // The token the console's login would have stored. It expires never and was
 // "obtained" long ago, so the client neither logs in nor treats it as new.
@@ -1434,9 +1442,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       };
     }
     case "GET changes":
-      return c.changes.filter((x) => !query.get("app") || x.app === query.get("app"));
+      return c.changes.filter((x) => !query.get("app") || x.app === query.get("app")).map((x) => decides(c, x));
     case "GET changes/:name":
-      return find(c.changes, b!, "change");
+      return decides(c, find(c.changes, b!, "change"));
     case "GET tasks":
       return c.tasks.map((t) => taskView(t));
     case "GET tasks/:name":
@@ -1545,7 +1553,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return dnsView(c);
     // The certificates (E-566): the wildcard, the mail server's, each own name's.
     case "GET certificates":
-      if (role === "viewer") throw new Refused(403, "admins, agents and auditors read the certificates");
+      if (role === "viewer" || role === "manager") throw new Refused(403, "admins, agents and auditors read the certificates");
       return certificatesOf(c);
     case "POST dns/:name": {
       if (b !== "records") throw new Refused(404, `No route ${method} ${path}.`);
@@ -1869,7 +1877,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.company;
     }
     case "GET updates":
-      return pendingUpdates(c, role === "viewer");
+      return pendingUpdates(c, role === "viewer" || role === "manager");
     case "GET updates/:name/notes": {
       const version = query.get("version") || pendingUpdates(c, false).find((u) => u.app === b)?.to;
       if (!version) throw new Refused(404, `no update of "${b}" waits; name the version to read its notes`);
