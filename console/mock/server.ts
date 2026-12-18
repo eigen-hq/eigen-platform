@@ -24,6 +24,7 @@ import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
 import { soul } from "./soul.ts";
 import { inbox } from "./inbox.ts";
+import { protection, reach as edge, zonesOf } from "./reach.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
 
@@ -606,7 +607,7 @@ function dnsView(c: Cell): S["DNS"] {
   const host = c.mail.ownServer?.host ?? "mail.example.com";
   const domain = c.mail.ownServer?.domain ?? "example.com";
   const v: S["DNS"] = {
-    zones: [{ zone: domain, server: "ns1.example.net:53", keyName: "cell-update", algorithm: "hmac-sha256", connected: msAgo(30 * 86_400_000) }],
+    zones: zonesOf(domain),
     records: [
       { type: "A", name: `*.${domain}`, value: "203.0.113.7", for: "every app's address on the cell", zone: domain, state: "set", managed: true },
       { type: "A", name: host, value: "203.0.113.11", for: "the mail server's name", zone: domain, state: "set", managed: true },
@@ -622,6 +623,8 @@ function dnsView(c: Cell): S["DNS"] {
     ],
     lastRun: { at: msAgo(4 * 60_000), waiting: dnsDecided ? 0 : 1 },
   };
+  // Without the zone's key every record is set by hand.
+  if (!v.zones.length) v.records = v.records.map((r) => (r.state === "set" ? { ...r, managed: undefined, zone: undefined } : { ...r, state: "hand", zone: undefined }));
   // The design's states: every record in place.
   return c.quiet ? { ...v, records: v.records.filter((r) => r.state !== "add" && r.state !== "hand").map((r) => ({ ...r, state: "set", managed: true, now: undefined })), lastRun: { at: v.lastRun!.at, waiting: 0 } } : v;
 }
@@ -693,6 +696,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   if (manner) return manner.answer;
   const waits = inbox(c, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
   if (waits) return waits.answer;
+  const kept = edge(c, role, me.username, mailGuard, (status, text, parts) => new Refused(status, text, parts), method, [a, b, d, e], body);
+  if (kept) return kept.answer;
+  if (method === "PUT" && a === "dns") return dnsView(c);
   // Taking back a command rule (E-531) is a change of the app, as an update is.
   if (method === "DELETE" && a === "apps" && d === "command-rules") return answer(c, "PATCH", `/v0/apps/${b}`, query, { patch: { commandRules: { takeBack: Number(e) } }, reason: "took back a command that ran by itself" });
   // Their own apps and starts (E-500): the API checks the owner; the mock's are all theirs.
@@ -1911,16 +1917,12 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
     case "GET security":
       return c.security;
-    // The edge (E-541): every protection on, what the detection caught today.
+    // The edge (E-541): what is on, what the detection caught today.
     case "GET protection":
+    case "PUT protection":
       return {
-        says: `Every protection is on. In the last day the detection caught 14 addresses, mostly password guessing; ${edgeBans.length} are kept out now.`,
-        settings: { bans: true, appSec: true, communityBlocklist: false, office: [], mailHour: 100, mailDay: 500, mailHold: true, bandwidth: 50, fanOut: 200, aiDay: 2000000, senders: {} },
-        off: [],
-        today: { banned: edgeBans.length, caught: 14, reasons: [{ reason: "Guessed passwords", count: 9 }, { reason: "Looked for weak spots", count: 5 }], refused: 312, days: [12, 30, 18, 22, 41, 9, 16, 25, 33, 14, 20, 28, 19, 14] },
+        ...protection(c, mailGuard, edgeBans.length),
         underAttack: [],
-        held: [],
-        apps: [],
       } satisfies S["Protection"];
     case "GET protection/:name":
       if (b !== "bans") throw new Refused(404, `No route ${method} ${path}.`);
