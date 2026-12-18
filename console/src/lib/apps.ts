@@ -68,14 +68,14 @@ export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, 
   const name = (list: App[]) => (list.length === 1 ? title(list[0]!) : `${list.length} apps`);
   const are = (list: App[]) => (list.length === 1 ? "is" : "are");
   const cut = apps.filter((a) => a.cutOff);
-  if (cut.length) return { title: `${name(cut)} ${are(cut)} cut off from the network.`, sub: `${cut.length === 1 ? "It" : "They"} brought something malicious along. The data is untouched; ${admin ? "see what to change" : "an admin decides when it comes back"}.`, acting: false, dot: "bad" };
+  if (cut.length) return { title: `${name(cut)} ${are(cut)} cut off from the network.`, sub: `Something malicious came along. The data is untouched${admin ? "" : "; an admin decides"}.`, acting: false, dot: "bad" };
   const down = apps.filter(isDown);
   const mended = down.filter((a) => workOn(tasks, a.name));
   if (down.length && mended.length === down.length)
-    return { title: `${name(down)} ${down.length === 1 ? "does" : "do"} not start.`, sub: `I am repairing ${down.length === 1 ? "it" : "them"} right now. You need to do nothing.`, acting: true, dot: "warn" };
-  if (down.length) return { title: `${name(down)} ${are(down)} down.`, sub: admin ? "Open it to see what holds it up, or ask me to look." : "Open it to see what holds it up.", acting: false, dot: "bad" };
+    return { title: `${name(down)} ${down.length === 1 ? "does" : "do"} not start.`, sub: `I am repairing ${down.length === 1 ? "it" : "them"} right now.`, acting: true, dot: "warn" };
+  if (down.length) return { title: `${name(down)} ${are(down)} down.`, sub: admin ? "Open it, or ask me to look." : "Open it to see why.", acting: false, dot: "bad" };
   const coming = apps.filter((a) => a.phase === "Installing" || a.phase === "");
-  if (coming.length) return { title: `${name(coming)} ${coming.length === 1 ? "is" : "are"} on the way.`, sub: `I am setting ${coming.length === 1 ? "it" : "them"} up. You need to do nothing.`, acting: true, dot: "warn" };
+  if (coming.length) return { title: `${name(coming)} ${coming.length === 1 ? "is" : "are"} on the way.`, sub: `I am setting ${coming.length === 1 ? "it" : "them"} up.`, acting: true, dot: "warn" };
   const up = apps.filter(isUp).length;
   // Paused on purpose (E-569): not running, and nothing is wrong.
   const paused = apps.filter((a) => a.phase === "Paused");
@@ -99,4 +99,16 @@ export function pauseMeans(title: string, memory?: number): string {
 export function pausedLine(p: S["App"]["paused"], now = Date.now()): string {
   const who = [p?.by && `by ${p.by}`, p?.since && ago(p.since, now)].filter(Boolean).join(", ");
   return `Paused${who ? ` ${who}` : ""}${p?.reason ? `: ${p.reason.replace(/\.$/, "")}` : ""}. It keeps its data and settings and uses no memory until it starts again.`;
+}
+
+/** The order the apps lie in (E-577): what people use most first, then by name; a paused one rests at the end. */
+export function byUse(apps: App[], use: Map<string, S["MappedApp"]["use"]>): App[] {
+  const n = (a: App) => use.get(a.name)?.signedIn ?? -1;
+  return [...apps].sort((x, y) => Number(x.phase === "Paused") - Number(y.phase === "Paused") || n(y) - n(x) || (x.title || x.name).localeCompare(y.title || y.name));
+}
+
+/** The apps somebody means by a few typed letters: by name, by what they are for and by the jobs they do. */
+export function appsWith(apps: App[], text: string): App[] {
+  const q = text.trim().toLowerCase();
+  return q ? apps.filter((a) => [a.title, a.name, a.usedFor, ...(a.purpose?.capabilities ?? []).map((j) => j.title)].some((x) => x?.toLowerCase().includes(q))) : apps;
 }
