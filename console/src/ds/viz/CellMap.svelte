@@ -1,15 +1,17 @@
 <script lang="ts">
   // The map of the cell (E-552, the design's mapPage) as one SVG: the world
   // on top, the sign-in, the apps, the services they share. A tap on
-  // anything lights what it is wired to. In "data flow" a line is as thick
-  // as what the cell measured on it, and moves only then, never with
-  // reduced motion.
+  // anything lights what it is wired to, a second one opens its place.
+  // What ran through a line in the last day moves on it, the busiest few
+  // while the map is calm, all in "data flow", where a line is as thick as
+  // what was measured; never with reduced motion. An app that is down
+  // stands faded, its lines broken.
   import type { AppState } from "../AppIcon.svelte";
   import { icons, type IconName } from "../icons";
   import type { Mark } from "../../lib/logos";
   import { related, SH, SW, type CellMap, type Used } from "../../lib/cellmap";
 
-  let { m, sel = "", flow = false, markOf, stateOf, onpick }: { m: CellMap; sel?: string; flow?: boolean; markOf: (app: string) => Mark | undefined; stateOf: (app: string) => AppState; onpick: (key: string) => void } = $props();
+  let { m, sel = "", flow = false, markOf, stateOf, onpick, onopen }: { m: CellMap; sel?: string; flow?: boolean; markOf: (app: string) => Mark | undefined; stateOf: (app: string) => AppState; onpick: (key: string) => void; onopen?: (key: string) => void } = $props();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Under the pointer the map shows what a thing is wired to, as a tap does.
   let hov = $state("");
@@ -42,6 +44,9 @@
     return t;
   });
   const width = (u?: Used) => (flow && u ? 1 + 3.2 * Math.sqrt(u.count / (top.get(u.unit) || 1)) : 0);
+
+  const down = $derived(new Set(m.apps.filter((a) => ["need", "work"].includes(stateOf(a.name))).map((a) => a.name)));
+  const cut = (l: Line) => !l.ext && l.cls !== "stub" && l.ends.some((e) => down.has(e));
 
   // idle: a line drawn only while one of its ends is looked at, so the map stays calm.
   type Line = { id: string; d: string; ends: string[]; stroke: string; w: number; ext?: boolean; used?: Used; cls?: string; idle?: boolean };
@@ -79,6 +84,17 @@
     }
     return out;
   });
+  // The busiest lines, each against the biggest of its own unit: these move while the map is calm.
+  const busy = $derived(
+    new Set(
+      lines
+        .filter((l) => l.used)
+        .sort((a, b) => b.used!.count / (top.get(b.used!.unit) || 1) - a.used!.count / (top.get(a.used!.unit) || 1))
+        .slice(0, 6)
+        .map((l) => l.id),
+    ),
+  );
+  const moves = (l: Line) => !!l.used && !reduce && !cut(l) && (look ? on(l) : flow || busy.has(l.id));
   // Lines rest in the wire color; looked at or measured, an app's line takes its brand
   // color, and a grey brand takes the ink when looked at and the darker wire in the flow.
   const stroke = (l: Line) => (l.ext || l.cls === "talk" || (flow && l.used) || on(l) ? l.stroke || (on(l) ? "var(--ink)" : "var(--wire2)") : "var(--wire)");
@@ -88,6 +104,7 @@
   const dim = (l: Line) => !!lit && !l.ends.every((e) => lit!.has(e));
   const key = (e: KeyboardEvent, k: string) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onpick(k === sel ? "" : k));
   const tap = (k: string) => onpick(k === sel ? "" : k);
+  const twice = (k: string) => ({ ondblclick: () => onopen?.(k) });
 </script>
 
 {#snippet icon(name: IconName, x: number, y: number, size = 22)}
@@ -100,28 +117,28 @@
   {#if m.world.some((w) => w.y < m.frame.y)}<text class="lane" x={m.frame.x + 4} y="22">Outside</text>{/if}
 
   {#each lines.filter(shown) as l (l.id)}
-    <path id="ln-{l.id}" class="ln {l.cls ?? ''}" class:ext={l.ext} class:hi={on(l)} class:dim={dim(l)} d={l.d} style:stroke={stroke(l)} style:stroke-width={l.w ? `${l.w.toFixed(1)}px` : undefined}>
+    <path id="ln-{l.id}" class="ln {l.cls ?? ''}" class:ext={l.ext} class:hi={on(l)} class:dim={dim(l)} class:cut={cut(l)} d={l.d} style:stroke={cut(l) ? "var(--bad)" : stroke(l)} style:stroke-width={l.w ? `${l.w.toFixed(1)}px` : undefined}>
       {#if l.used}<title>{l.used.count.toLocaleString("en")} {l.used.unit}</title>{/if}
     </path>
-    {#if flow && l.used && !reduce && (!look || on(l))}
-      <circle class="dotf" r={(2.2 + (l.w - 1) * 0.6).toFixed(1)} style:fill={l.stroke || "var(--ink)"}><animateMotion dur="{(6 / l.w).toFixed(1)}s" repeatCount="indefinite"><mpath href="#ln-{l.id}" /></animateMotion></circle>
+    {#if moves(l)}
+      <circle class="dotf" r={flow ? (2.2 + (l.w - 1) * 0.6).toFixed(1) : 2.4} style:fill={l.stroke || "var(--ink)"}><animateMotion dur="{(flow ? 6 / l.w : 5).toFixed(1)}s" repeatCount="indefinite"><mpath href="#ln-{l.id}" /></animateMotion></circle>
     {/if}
   {/each}
 
   {#each m.world as w (w.key)}
     {@const wide = w.y < m.frame.y ? 208 : 148}
-    <g class="node out" class:hi={lit?.has(w.key)} transform="translate({w.x} {w.y})" role="button" tabindex="0" aria-label="{w.title}: {w.sub}" aria-pressed={sel === w.key} {...hover(w.key)} onclick={() => tap(w.key)} onkeydown={(e) => key(e, w.key)}>
+    <g class="node out" class:hi={lit?.has(w.key)} transform="translate({w.x} {w.y})" role="button" tabindex="0" aria-label="{w.title}: {w.sub}" aria-pressed={sel === w.key} {...hover(w.key)} {...twice(w.key)} onclick={() => tap(w.key)} onkeydown={(e) => key(e, w.key)}>
       <rect x={-wide / 2} y="-26" width={wide} height="52" rx="26" />
       <g transform="translate({104 - wide / 2} 0)">
         <rect class="ib" x="-94" y="-17" width="34" height="34" rx="17" />
         {@render icon(ICON[w.key]!, -88, -11)}
         <text class="lab" x="-50" y="-3">{w.title}</text>
-        <text class="sub" x="-50" y="13">{short(w.sub, wide > 150 ? 26 : 16)}</text>
+        <text class="sub" x="-50" y="13">{short(w.sub, wide > 150 ? 26 : 15)}</text>
       </g>
     </g>
   {/each}
 
-  <g class="node gate" class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="The sign-in" aria-pressed={sel === "login"} {...hover("login")} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
+  <g class="node gate" class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="The sign-in" aria-pressed={sel === "login"} {...hover("login")} {...twice("login")} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
     <rect x={m.frame.x + 20} y={m.gate.y - 20} width={m.frame.w - 40} height="40" rx="20" />
     {@render icon("login", m.frame.x + 34, m.gate.y - 11, 22)}
     <text class="lab" x={m.frame.x + 66} y={m.gate.y + 5}>Sign-in</text>
@@ -132,7 +149,7 @@
   {#each m.apps as a (a.name)}
     {@const k = markOf(a.name)}
     {@const st = stateOf(a.name)}
-    <g class="node app" class:hi={lit?.has(a.name)} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label={a.title} aria-pressed={sel === a.name} {...hover(a.name)} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
+    <g class="node app" class:down={down.has(a.name)} class:hi={lit?.has(a.name)} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label={a.title} aria-pressed={sel === a.name} {...hover(a.name)} {...twice(a.name)} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
       <rect class="at" x="-25" y="-25" width="50" height="50" rx="15" style:fill={tint(a.name)} />
       {#if k && "path" in k}<svg x="-12" y="-12" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={k.path} class="lg" /></svg>
       {:else if k && "url" in k}<image href={k.url} x="-14" y="-14" width="28" height="28" />
@@ -143,7 +160,7 @@
   {/each}
 
   {#each m.services as s (s.key)}
-    <g class="node svc" class:hi={lit?.has(s.key)} transform="translate({s.x.toFixed(1)} {m.sy})" role="button" tabindex="0" aria-label="{s.title}: {s.metric}" aria-pressed={sel === s.key} {...hover(s.key)} onclick={() => tap(s.key)} onkeydown={(e) => key(e, s.key)}>
+    <g class="node svc" class:hi={lit?.has(s.key)} transform="translate({s.x.toFixed(1)} {m.sy})" role="button" tabindex="0" aria-label="{s.title}: {s.metric}" aria-pressed={sel === s.key} {...hover(s.key)} {...twice(s.key)} onclick={() => tap(s.key)} onkeydown={(e) => key(e, s.key)}>
       <rect class="card" width={SW} height={SH} rx="22" />
       <rect class="ib" x="14" y="14" width="36" height="36" rx="18" />
       {@render icon(ICON[s.key]!, 21, 21)}
@@ -299,6 +316,23 @@
   }
   .st.sleep {
     fill: var(--mute);
+  }
+  .ln.cut {
+    stroke-dasharray: 2 7;
+    opacity: 0.75;
+  }
+  .down .at,
+  .down .at ~ :global(svg),
+  .down image,
+  .down .ini {
+    opacity: 0.45;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .st.need {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: breathe 1.6s ease-in-out infinite alternate;
+    }
   }
   .dotf {
     opacity: 0.95;
