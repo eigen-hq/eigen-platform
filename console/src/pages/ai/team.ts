@@ -13,20 +13,22 @@ export const and = (xs: string[]) => (xs.length > 2 ? `${xs.slice(0, -1).join(",
 /** The kinds of task it takes now. */
 export const kinds = (a: Agent) => a.kinds.filter((k) => !a.withoutKinds?.includes(k));
 
-const JOB: Record<string, [string, IconName]> = {
-  diagnose: ["find out why something does not work", "search"],
-  package: ["make new software ready to install", "apps"],
-  ask: ["answer what you ask", "chat"],
-  request: ["prepare what your staff ask for", "team"],
-  alert: ["look into what an app should not have done", "shield"],
+const JOB: Record<string, [says: string, icon: IconName, short: string]> = {
+  diagnose: ["find out why something does not work", "search", "Finds causes"],
+  package: ["make new software ready to install", "apps", "Packs apps"],
+  ask: ["answer what you ask", "chat", "Answers"],
+  request: ["prepare what your staff ask for", "team", "Staff requests"],
+  alert: ["look into what an app should not have done", "shield", "Alarms"],
 };
+/** What it does as signs, each with a word or two. */
+export const signs = (a: Agent): { icon: IconName; word: string }[] => kinds(a).map((k) => ({ icon: signOf(k), word: JOB[k]?.[2] ?? k }));
+/** The sign of a kind of task. */
+export const signOf = (kind: string): IconName => JOB[kind]?.[1] ?? "robot";
 /** What it does, in its own words. */
 export function job(a: Agent): string {
   const k = kinds(a);
   return k.length ? `I ${and(k.map((x) => JOB[x]?.[0] ?? `take ${x} tasks`))}.` : "I take no new work until you give me some.";
 }
-/** The sign of its first job, beside its face. */
-export const badge = (a: Agent): IconName => JOB[a.kinds[0] ?? ""]?.[1] ?? "robot";
 
 /** A task is an agent's when it names the agent or the agent took it; any other is of each agent of its kind. */
 export function isOf(a: Agent, x: Task): boolean {
@@ -45,14 +47,14 @@ export const MODE: Record<Mode, string> = { alone: "By itself", asks: "Asks you"
  */
 export type Power = { key: string; icon: IconName; title: string; note: string; tools: string[]; kind?: "update" | "restart"; always?: boolean };
 export const POWERS: Power[] = [
-  { key: "look", icon: "eye", title: "Look into an app", note: "Its state, its log and its use. Never a password or a key.", tools: ["appLogs", "appEvents", "appUsage", "listPods"] },
-  { key: "restart", icon: "reset", title: "Restart an app", note: "When it stops answering. It is back in moments.", tools: ["restartApp"], kind: "restart" },
-  { key: "update", icon: "sliders", title: "Change or update an app", note: "What an undo brings back, such as more memory. Access, storage and a new version of an app with data always wait for you.", tools: ["updateApp"], kind: "update" },
-  { key: "install", icon: "plus", title: "Install an app", note: "From the catalog. Any other software waits for you.", tools: ["installApp"] },
-  { key: "restore", icon: "backup", title: "Bring back a backup", note: "It turns back time for everyone in the app, so you decide.", tools: ["restoreApp"], always: true },
-  { key: "remove", icon: "x", title: "Remove an app", note: "People lose it, so you decide.", tools: ["removeApp"], always: true },
-  { key: "settings", icon: "set", title: "Change the cell's settings", note: "Mail, backups, the AI models: it prepares it, you say yes.", tools: ["setModels", "setMail", "setBackupTarget", "setMailDomain", "setDNSZone", "setDNSRecords", "setProtection"], always: true },
-  { key: "outside", icon: "globe", title: "Act outside the cell", note: "In systems you lent it, it reads by itself. Anything that changes something waits for you.", tools: ["callMCPTool"], always: true },
+  { key: "look", icon: "eye", title: "Look into an app", note: "State, log and use. Never a password or a key.", tools: ["appLogs", "appEvents", "appUsage", "listPods"] },
+  { key: "restart", icon: "reset", title: "Restart an app", note: "When it stops answering.", tools: ["restartApp"], kind: "restart" },
+  { key: "update", icon: "sliders", title: "Change or update an app", note: "Access, storage and new versions of apps with data still wait for you.", tools: ["updateApp"], kind: "update" },
+  { key: "install", icon: "plus", title: "Install an app", note: "From the catalog. Other software waits for you.", tools: ["installApp"] },
+  { key: "restore", icon: "backup", title: "Bring back a backup", note: "It turns back time for everyone in the app.", tools: ["restoreApp"], always: true },
+  { key: "remove", icon: "x", title: "Remove an app", note: "Everyone loses it.", tools: ["removeApp"], always: true },
+  { key: "settings", icon: "set", title: "Change the cell's settings", note: "Mail, backups, the AI models.", tools: ["setModels", "setMail", "setBackupTarget", "setMailDomain", "setDNSZone", "setDNSRecords", "setProtection"], always: true },
+  { key: "outside", icon: "globe", title: "Act outside the cell", note: "In systems you lent it, it reads by itself.", tools: ["callMCPTool"], always: true },
 ];
 
 const has = (a: Agent, p: Power) => p.tools.filter((t) => (a.allTools ?? a.tools).includes(t));

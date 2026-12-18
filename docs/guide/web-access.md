@@ -14,11 +14,11 @@ Before you start: you need an admin role. Web access is off until an admin turns
 ## Turn it on or off
 
 1. Open Agents, `https://console.{{domain}}/agents`, and find **On the web**.
-2. Choose **On** or **Off** in the switch.
+2. Press the switch in the line between your own search and the web.
 
 The same switch stands on In and out, `https://console.{{domain}}/in-and-out`, as **Agents read the web** under **Other ways out**.
 
-Result: with **On**, the agents can search the web and read pages. With **Off**, they are no longer offered the web tools, and nothing leaves the cell this way.
+Result: while the line runs through, the agents can search the web and read pages. While it is cut, they are no longer offered the web tools, and nothing leaves the cell this way.
 
 ## What leaves the cell
 

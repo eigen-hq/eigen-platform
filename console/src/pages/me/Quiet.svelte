@@ -5,6 +5,7 @@
   import type { Mine, Preferences } from "../../lib/prefs.svelte";
   import { hh, hourIn, quiet } from "../../lib/soul";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Icon from "../../ds/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Day from "./Day.svelte";
@@ -31,26 +32,52 @@
     icon="moon"
     title="When I get in touch"
     statement={calm.length ? `Quiet from ${hh(from)} until ${hh(until)}` : "No quiet hours"}
-    caption={!calm.length ? "I may write you at any hour. With quiet hours, what can wait is ready for you in the morning." : mine.warned ? "What comes up then waits for the morning. Only an emergency comes through: data at risk, or nobody can work." : "Today only admins get warnings by mail, so your quiet hours change nothing yet."}
   >
     <Day bind:from={() => from, (v) => move({ from: v })} bind:until={() => until, (v) => move({ until: v })} now={mine ? hourIn(mine.timeZone) : undefined} ondone={let_go} />
-    <p class="say">
-      {#if calm.length}Pull the handles to change it, or <button class="lk" onclick={() => save({ quietFrom: 0, quietUntil: 0 })}>always reach me ›</button>
-      {:else}<button class="lk" onclick={() => save({ quietFrom: 18, quietUntil: 8 })}>Quiet evenings, 18:00 until 08:00 ›</button>{/if}
-    </p>
+    {#if calm.length && mine.warned}
+      <ul>
+        <li><Icon name="mail" size={15} />Waits until {hh(until)}</li>
+        <li class="now"><Icon name="bell" size={15} />Emergencies ring</li>
+      </ul>
+    {:else if calm.length}<p class="say">Only admins get warnings today.</p>{/if}
+    {#if calm.length}<button class="lk" onclick={() => save({ quietFrom: 0, quietUntil: 0 })}>Always reach me ›</button>
+    {:else}<button class="lk" onclick={() => save({ quietFrom: 18, quietUntil: 8 })}>Quiet from 18:00 until 08:00 ›</button>{/if}
     <Result {result} doing="saving your quiet hours" />
     <Tech cells={[["Time zone", `${mine.timeZone}, the cell's`], ["A call or text", "an incident service as a channel"]]} />
   </Section>
 {/if}
 
 <style>
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: var(--s4) 0 var(--s3);
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 14px 0 11px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    font-size: var(--t-cap);
+    font-weight: 500;
+  }
+  .now :global(svg) {
+    color: var(--bad);
+  }
   .say {
-    margin: var(--s3) 0 0;
+    margin: var(--s3) 0;
     font-size: var(--t-sm);
     color: var(--mute);
   }
-  .say .lk {
-    font-size: inherit;
+  .lk {
+    display: block;
     padding: 0;
+    font-size: var(--t-sm) !important;
   }
 </style>

@@ -17,7 +17,7 @@
   const level = $derived(LEVELS.find((l) => l.level === theme.level)!);
 </script>
 
-<Section icon="palette" title="How the console looks" wide statement={theme.preset ? `${theme.preset}, ${theme.mode === "system" ? "like your device" : theme.mode}` : "A look of your own"} caption="It shows at once and stays in this browser. Only you see it.">
+<Section icon="palette" title="How the console looks" wide statement={theme.preset ? `${theme.preset}, ${theme.mode === "system" ? "like your device" : theme.mode}` : "A look of your own"}>
   {#snippet link()}<button class="lk" onclick={() => (look.open = true)}>Adjust everything ›</button>{/snippet}
   <div class="looks" role="radiogroup" aria-label="Look">
     {#each previews as p (p.name)}

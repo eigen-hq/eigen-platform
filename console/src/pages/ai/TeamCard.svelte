@@ -1,19 +1,21 @@
 <script lang="ts">
-  // One agent of the team (E-577): its face, what it does in its own words,
-  // what it is at right now (the gradient only while it works), and its
-  // week as days. It opens to its room.
+  // One agent of the team (E-577): its face, its jobs as signs, its week as
+  // days, and what it is at right now or did last (the gradient only while
+  // it works). It opens to its room.
+  import type { Mark } from "../../lib/logos";
+  import { sentence } from "../../lib/soul";
   import { plural } from "../../lib/text";
   import { asksAgent, task as line, type Task } from "../../lib/task";
-  import { humanize } from "../../lib/thread";
   import { ago } from "../../lib/time";
+  import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import Num from "../../ds/Num.svelte";
   import type { Mood } from "../../ds/mascot";
-  import { badge, job, type Agent, type Day } from "./team";
+  import { failed, job, signOf, signs, type Agent, type Day } from "./team";
   import { cap } from "./words";
 
-  let { agent: a, tasks, now, asks, last, week, top, title, onopen }: {
+  let { agent: a, tasks, now, asks, last, week, top, title, logo, onopen }: {
     agent: Agent;
     /** Every task, for one that waits for another agent. */
     tasks: Task[];
@@ -26,91 +28,83 @@
     /** The busiest day of the team, so the weeks compare. */
     top: number;
     title: (app: string) => string;
+    logo: (app: string) => Mark | undefined;
     onopen: () => void;
   } = $props();
 
-  const mood = $derived<Mood>(a.paused ? "neutral" : asks.length ? "ask" : now.length ? "think" : last?.phase === "Failed" && !last.stopped ? "worry" : "neutral");
+  const mood = $derived<Mood>(a.paused ? "neutral" : asks.length ? "ask" : now.length ? "think" : last && failed(last) ? "worry" : "neutral");
   const done = $derived(week.reduce((n, d) => n + d.done, 0));
   const bad = $derived(week.reduce((n, d) => n + d.bad, 0));
-  const of = (x: Task) => line(x, title(x.app)).replace(/^About [^:]+: /, "");
-  // "GET /v0/apps/wiki/logs": the last word that is no name says what it reads.
-  const step = $derived.by(() => {
-    const c = now[0]?.lastStep?.call;
-    const m = c && /^(\w+) \/v0\/([^?]*)/.exec(c);
-    if (!m) return "";
-    const p = m[2]!.split("/");
-    const what = humanize(p.length > 2 ? p[2]! : p[0]!).toLowerCase();
-    return m[1] === "GET" ? `reading ${what === "apps" ? "the app" : `the ${what}`}` : `preparing a step in ${what}`;
-  });
+  const of = (x: Task) => sentence(line(x, title(x.app)).replace(/^About [^:]+: /, ""));
   const href = (x: Task) => `/agents/${encodeURIComponent(x.name)}`;
 </script>
 
+{#snippet strip(x: Task, kind: "ask" | "live" | "last", more: number)}
+  <a class="s {kind}" href={href(x)}>
+    {#if x.app}<AppIcon title={title(x.app)} mark={logo(x.app)} size={32} />{:else}<span class="ic"><Icon name={signOf(x.kind)} size={16} /></span>{/if}
+    <b class:agentv={kind === "live"}>{of(x)}</b>
+    <small>
+      {#if kind === "ask"}Asks you{:else if kind === "live"}{asksAgent(x, tasks) ? "Waits for a colleague" : x.phase === "Pending" ? "About to start" : `Step ${x.stepCount}`}{:else if failed(x)}<i class="x">Not finished</i> {ago(x.finishedAt ?? x.createdAt)}{:else}{#if x.phase === "Succeeded"}<Icon name="check" size={12} />{/if}{ago(x.finishedAt ?? x.createdAt)}{/if}{#if more}<em>+{more}</em>{/if}
+    </small>
+  </a>
+{/snippet}
+
 <section class="dsec tc" class:off={a.paused}>
-  <button type="button" class="face" onclick={onopen} aria-label="{cap(a.name)} agent: open" tabindex="-1">
-    <Mascot {mood} hover="hello" size={76} ring={now.length > 0 && !a.paused} />
-    <i><Icon name={badge(a)} size={13} /></i>
-  </button>
-  <div class="t">
-    <button type="button" class="n" onclick={onopen}>{cap(a.name)}<Icon name="arrow" size={15} /></button>
-    <p>{job(a)}</p>
-    {#if a.paused}
-      <span class="s">You paused me. {now.length ? `${plural(now.length, "task")} ${now.length === 1 ? "waits" : "wait"}.` : "My tasks wait or go to another agent."}</span>
-    {:else if asks.length || now.length}
-      {#if asks[0]}<a class="s need" href={href(asks[0])}><i class="dot bad"></i><span>I need you: {of(asks[0])}{#if asks.length > 1}<small>and {plural(asks.length - 1, "more thing")}</small>{/if}</span></a>{/if}
-      {#if now[0]}<a class="s" href={href(now[0])}><span class="agentv">{of(now[0])}</span><small>{now.length > 1 ? `and ${plural(now.length - 1, "more task")} at once` : asksAgent(now[0], tasks) ? "waiting for a colleague's answer" : now[0].phase === "Pending" ? "about to start" : `step ${now[0].stepCount}${step ? `, ${step}` : ""}`}</small></a>{/if}
-    {:else if last}
-      <a class="s free" href={href(last)}><span>Free. {last.phase === "Failed" && !last.stopped ? "Could not finish" : "Last"}: {of(last)}</span><small>{ago(last.finishedAt ?? last.createdAt)}</small></a>
-    {:else}<span class="s">Free, and nothing done yet. Give me something.</span>{/if}
+  <div class="hd">
+    <button type="button" class="face" onclick={onopen} aria-hidden="true" tabindex="-1"><Mascot {mood} hover="hello" size={72} ring={now.length > 0 && !a.paused} /></button>
+    <div>
+      <button type="button" class="n" onclick={onopen} aria-label="{cap(a.name)} agent: open. {job(a)}">{cap(a.name)}<Icon name="arrow" size={15} /></button>
+      <span class="f"><b><Num text={String(done)} /></b> this week{#if bad}<em title="{bad} not finished">{bad} not finished</em>{/if}</span>
+    </div>
   </div>
-  <button type="button" class="w" onclick={onopen} aria-label="{cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}">
-    <span class="f"><b><Num text={String(done)} /></b><small>done this week{#if bad}<em>{bad} not finished</em>{/if}</small></span>
-    <span class="bars" aria-hidden="true">
-      {#each week as d, i (d.key)}
-        <span class="d" class:now={d.today} style:--i={i} title="{d.title}: {d.done} done{d.bad ? `, ${d.bad} not finished` : ''}">
-          <span class="col">{#if d.bad}<i class="b" style:height="{(d.bad / top) * 100}%"></i>{/if}{#if d.done}<i style:height="{(d.done / top) * 100}%"></i>{/if}{#if !d.done && !d.bad}<i class="z"></i>{/if}</span>
-          <small>{d.label}</small>
-        </span>
-      {/each}
-    </span>
+  <ul>{#each signs(a) as k (k.word)}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
+  <button type="button" class="bars" onclick={onopen} aria-label="{cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}">
+    {#each week as d, i (d.key)}
+      <span class="d" class:now={d.today} style:--i={i} title="{d.title}: {d.done} done{d.bad ? `, ${d.bad} not finished` : ''}">
+        <span class="col">{#if d.bad}<i class="b" style:height="{(d.bad / top) * 100}%"></i>{/if}{#if d.done}<i style:height="{(d.done / top) * 100}%"></i>{/if}{#if !d.done && !d.bad}<i class="z"></i>{/if}</span>
+        <small>{d.label}</small>
+      </span>
+    {/each}
   </button>
+  <div class="ss">
+    {#if a.paused}<span class="s rest"><span class="ic"><Icon name="moon" size={16} /></span><b>Paused</b>{#if now.length}<small>{now.length === 1 ? "One task waits" : `${now.length} tasks wait`}</small>{/if}</span>
+    {:else}
+      {#if asks[0]}{@render strip(asks[0], "ask", asks.length - 1)}{/if}
+      {#if now[0]}{@render strip(now[0], "live", now.length - 1)}{/if}
+      {#if !asks.length && !now.length}{#if last}{@render strip(last, "last", 0)}{:else}<span class="s rest"><span class="ic"><Icon name="plus" size={16} /></span><b>Nothing done yet</b></span>{/if}{/if}
+    {/if}
+  </div>
 </section>
 
 <style>
+  /* The signs take what is left, so the weeks of the team stand on one line. */
   .tc {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) minmax(250px, 320px);
-    align-items: center;
-    gap: var(--s5) var(--s6, 24px);
+    grid-template-rows: auto 1fr auto auto;
+    gap: var(--s4);
   }
   button {
     background: none;
     text-align: left;
     padding: 0;
   }
-  .face {
-    position: relative;
-    width: 76px;
-    height: 76px;
+  .hd {
+    display: flex;
+    align-items: center;
+    gap: 18px;
   }
-  .face i {
-    position: absolute;
-    right: -4px;
-    bottom: -4px;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
+  .hd > div {
     display: grid;
-    place-items: center;
-    background: var(--ink);
-    color: var(--bg-page);
-    box-shadow: 0 0 0 3px var(--surface);
-  }
-  .off .face,
-  .off .w {
-    opacity: 0.45;
-  }
-  .t {
+    gap: 4px;
     min-width: 0;
+  }
+  .face {
+    flex: none;
+    width: 72px;
+    height: 72px;
+  }
+  .off :is(.face, .bars, ul) {
+    opacity: 0.45;
   }
   .n {
     display: inline-flex;
@@ -131,79 +125,51 @@
     opacity: 1;
     transform: none;
   }
-  p {
-    margin: 4px 0 0;
-    max-width: 56ch;
-    font-size: var(--t-sm);
-    line-height: 1.45;
-    color: var(--mute);
-    text-wrap: pretty;
-  }
-  .s {
-    display: grid;
-    margin-top: 12px;
-    font-size: var(--t-body);
-    font-weight: 500;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
-  .s.free span,
-  span.s {
-    font-weight: 400;
-    color: var(--t2);
-  }
-  a.s:hover span {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .s small {
-    font-size: var(--t-cap);
-    font-weight: 400;
-    color: var(--mute);
-  }
-  .s.need small {
-    display: block;
-  }
-  .s.need {
-    grid-template-columns: 8px minmax(0, 1fr);
-    gap: 10px;
+  .f {
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-  }
-  .w {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: end;
-    gap: 20px;
-    padding: 14px 16px 12px;
-    border-radius: var(--r-md);
-    transition: background var(--d1) var(--ease);
-  }
-  .w:hover {
-    background: var(--bg-page);
+    gap: 0 6px;
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .f b {
-    display: block;
-    font-size: var(--t-num);
+    font-size: var(--t-title);
     font-weight: 600;
-    letter-spacing: var(--tr-d);
-    line-height: 1;
+    letter-spacing: var(--tr-t);
+    line-height: 1.1;
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
-  .f small {
-    display: block;
-    margin-top: 6px;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
   .f em {
-    display: block;
     font-style: normal;
     color: var(--warn);
   }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-content: start;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px 0 9px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    font-size: var(--t-cap);
+    font-weight: 500;
+  }
   .bars {
+    width: 100%;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 5px;
+    gap: 6px;
   }
   .d {
     display: grid;
@@ -244,34 +210,76 @@
     color: var(--ink);
     font-weight: 600;
   }
+  /* What it is at, or did last: the app it is for, and what it was. */
+  .ss {
+    display: grid;
+    gap: 8px;
+    align-content: end;
+  }
+  .s {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 2px 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow var(--d1) var(--ease);
+  }
+  .s > :global(:first-child) {
+    grid-row: 1 / 3;
+  }
+  .ic {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    background: var(--surface);
+  }
+  a.s:is(:hover, :focus-visible) {
+    outline: 0;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .s b {
+    font-size: var(--t-sm);
+    font-weight: 600;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .s b:last-child {
+    grid-row: 1 / 3;
+  }
+  .s small {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .s em {
+    margin-left: auto;
+    font-style: normal;
+    font-weight: 600;
+  }
+  .s .x {
+    font-style: normal;
+    color: var(--warn);
+  }
+  .s.ask {
+    box-shadow: inset 0 0 0 1.5px var(--bad);
+  }
+  .s.ask small {
+    color: var(--bad);
+    font-weight: 600;
+  }
   @media (prefers-reduced-motion: no-preference) {
     :global(:root[data-lv]) .col i {
       animation: growy 0.6s var(--ease) calc(0.15s + var(--i) * 45ms) backwards;
-    }
-  }
-  @container sheet (max-width: 820px) {
-    .tc {
-      grid-template-columns: auto minmax(0, 1fr);
-    }
-    .w {
-      grid-column: 1 / -1;
-      padding: 12px 0 0;
-    }
-    .w:hover {
-      background: none;
-    }
-  }
-  @container sheet (max-width: 480px) {
-    .tc {
-      align-items: start;
-      gap: var(--s4);
-    }
-    .face {
-      width: 56px;
-      height: 56px;
-    }
-    .face :global(.m) {
-      --ms: 56px !important;
     }
   }
 </style>

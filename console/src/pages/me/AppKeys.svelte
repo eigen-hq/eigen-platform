@@ -43,7 +43,7 @@
   title="Your own app keys"
   {wide}
   statement={keys === null ? (lost ? "Your keys did not load" : "Reading …") : keys.length ? `Your agents work as you in ${names(keys.map(title))}` : "Your agents use your cell account"}
-  caption={keys?.length ? "With a key you gave me. It goes to that app only; no agent reads it." : "Some apps keep a sign-in of their own. Give me a key for one, and your agents and your assistant work there as you."}
+  caption={keys?.length ? "" : "Some apps want a key of yours."}
 >
   {#if lost && keys === null}<Failure error={lost} doing="reading your app keys" onretry={load} />{/if}
   {#if keys}
@@ -54,7 +54,7 @@
         <span class="lk">Open ›</span>
       </button>
     {/each}
-    <Ghost title={keys.length ? "Add another app" : "Add a key"} sub="Three steps: make it in the app, paste it here, done" onclick={() => (open = "")} />
+    <Ghost title={keys.length ? "Add another app" : "Add a key"} sub="" onclick={() => (open = "")} />
   {/if}
 </Section>
 

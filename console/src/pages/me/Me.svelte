@@ -26,6 +26,7 @@
   import { learning } from "./learning.svelte";
   import Looks from "./Looks.svelte";
   import Memory from "./Memory.svelte";
+  import { withNote, type Note } from "./notes";
   import Promises from "./Promises.svelte";
   import Quiet from "./Quiet.svelte";
   import Reach from "./Reach.svelte";
@@ -34,7 +35,6 @@
   import Yours from "./Yours.svelte";
 
   type S = components["schemas"];
-  type Note = S["Note"];
 
   let { role, admin, me, plan, cell, onsignout }: PageProps & { onsignout: () => void } = $props();
   const oversees = $derived(admin || role === "auditor");
@@ -103,10 +103,8 @@
   // A note that is new or changed, in its list.
   function putNote(n: Note) {
     if (!d) return;
-    const own = n.scope.kind === "person", list = (own ? d.notes : d.cell) ?? [];
-    const next = list.some((x) => x.id === n.id) ? list.map((x) => (x.id === n.id ? n : x)) : [...list, n];
-    if (own) d.notes = next;
-    else d.cell = next;
+    if (n.scope.kind === "person") d.notes = withNote(d.notes ?? [], n);
+    else d.cell = withNote(d.cell ?? [], n);
   }
 
   // What the agent proposes (E-577): a way for warnings to get through, a
@@ -116,17 +114,17 @@
     if (!d || !mine || !draft) return [];
     const { quietFrom, quietUntil } = draft;
     return [
-      mine.warned && !mine.mail && !!d.channels && { key: `reach/${d.channels.length}`, say: d.channels.length ? "I cannot write you a mail." : "If something breaks, I cannot reach you.", why: d.channels.length ? "Your account has no mail address. Warnings reach you only where a channel does." : "Your account has no mail address, and the cell has no other way to warn you.", yes: "Add my mail address", href: `/team/${encodeURIComponent(me.username)}` },
-      mine.warned && !!mine.mail && d.channels?.length === 0 && { key: "second-way", say: "If mail is down, nobody hears me.", why: "A chat, a push service or an incident tool as a second way gets a warning through when mail cannot.", yes: "Add a second way", open: () => (sheet = "channels") },
-      admin && !!d.users && !others.length && { key: "second-admin", say: "When you are away, nobody can decide.", why: "You are the only admin. A second one can answer me, let you back in and take over when you are on holiday.", yes: "Give someone admin rights", href: "/team" },
+      mine.warned && !mine.mail && !!d.channels && { key: `reach/${d.channels.length}`, say: d.channels.length ? "I cannot write you a mail." : "If something breaks, I cannot reach you.", why: "Your account has no mail address.", yes: "Add my mail address", href: `/team/${encodeURIComponent(me.username)}` },
+      mine.warned && !!mine.mail && d.channels?.length === 0 && { key: "second-way", say: "If mail is down, nobody hears me.", why: "A chat or a push service gets through.", yes: "Add a second way", open: () => (sheet = "channels") },
+      admin && !!d.users && !others.length && { key: "second-admin", say: "When you are away, nobody can decide.", why: "You are the only admin.", yes: "Give someone admin rights", href: "/team" },
       !!mine.warned && quietFrom === quietUntil && {
         key: "quiet",
         say: "Shall I leave your evenings alone?",
-        why: "From 18:00 until 08:00 I would keep what can wait for the morning. An emergency still comes through.",
+        why: "From 18:00 until 08:00. Emergencies still ring.",
         yes: "Yes, quiet evenings",
         run: async () => {
           await put({ quietFrom: 18, quietUntil: 8 });
-          return { said: "Done. What can wait is ready for you at 08:00.", undo: () => put({ quietFrom, quietUntil }) };
+          return { said: "Done. The rest waits until 08:00.", undo: () => put({ quietFrom, quietUntil }) };
         },
       },
     ];
@@ -149,10 +147,10 @@
   const appTitle = (app: string) => memory?.apps.find((a) => a.name === app)?.title || app;
 
   const ROLE: Record<string, string> = {
-    admin: "You run the cell and may change everything in it.",
-    manager: "You decide on updates, restarts and restores of your departments' apps.",
-    auditor: "You read the whole cell and its record, and change nothing.",
-    viewer: "You see how the cell is doing, and change nothing.",
+    admin: "Admin, may change everything",
+    manager: "Manager, decides for your departments",
+    auditor: "Auditor, reads everything",
+    viewer: "Viewer, sees how it goes",
   };
   const forbidden = (e: unknown) => e instanceof ApiError && e.problem.code === "forbidden";
 </script>
@@ -160,7 +158,7 @@
 {#if !d}
   <Head title="Looking at your settings …" />
 {:else}
-  <Head title="I adapt to you." sub="How I talk to you, when I get in touch and what I remember. All of it is yours to set.">
+  <Head title="I adapt to you.">
     {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={load}>Try again</button></p>{/if}
   </Head>
   <div class="dwrap of"><Offers {offers} about="Settings" /></div>
@@ -176,13 +174,13 @@
     <Quiet {draft} {mine} lost={d.lost.prefs} result={of("quiet")} {save} onretry={load} />
     {#if admin && mine && draft}<Reach {draft} {mine} channels={d.channels} username={me.username} result={of("reach")} {save} onopen={() => (sheet = "channels")} />{/if}
     <Stuck users={d.users} {host} username={me.username} {admin} {oversees} onsupport={() => (sheet = "support")} />
-    <Promises promises={d.promises} lost={d.lost.promises} {admin} onchange={(list) => d && (d.promises = list)} onretry={load} />
     {#if admin && learning.offers?.length}
       {@const n = learning.waiting.length}
-      <Section icon="ai" title="Learned from you" wide statement={n ? `${Word(n)} ${n === 1 ? "thing" : "things"} I noticed` : "Nothing new right now"} caption="I never change by myself what I may do alone. I suggest it, you decide, and it can be taken back.">
+      <Section icon="ai" title="Learned from you" statement={n ? `${Word(n)} ${n === 1 ? "thing" : "things"} I noticed` : "Nothing new right now"}>
         <div class="lrns">{#each learning.offers as o (o.agent + o.kind)}<Learn offer={o} />{/each}</div>
       </Section>
     {/if}
+    <Promises wide={!!learning.offers?.length} promises={d.promises} lost={d.lost.promises} {admin} onchange={(list) => d && (d.promises = list)} onretry={load} />
   </div>
 
   <div class="dh"><span class="ct"><Icon name="user" /><span>What is yours</span></span></div>
@@ -193,7 +191,7 @@
     {#if role !== "none"}<CellFacts company={d.company?.name} domain={cell} zone={mine?.timeZone} {host} support={d.support} {admin} {oversees} onsupport={() => (sheet = "support")} />{/if}
     <section class="dsec wide you">
       <span class="face">{(self?.name || me.username).split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2)}</span>
-      <div><b>{self?.name || me.username}</b><span>{ROLE[role] ?? "You use the company's apps and share what you know."}</span></div>
+      <div><b>{self?.name || me.username}</b><span>{ROLE[role] ?? "Uses the company's apps"}</span></div>
       <button type="button" class="b" onclick={onsignout}><Icon name="out" size={14} />Sign out</button>
     </section>
   </div>
@@ -206,7 +204,7 @@
 {:else if sheet === "notes"}
   <Sheet title="Every note of the cell" icon="know" wide onclose={() => (sheet = "")}>
     {#if memoryFailed && !forbidden(memoryFailed)}<Failure error={memoryFailed} doing="reading the notes" onretry={openNotes} />
-    {:else if memory}<CellNotes tasks={memory.tasks} apps={memory.apps} title={appTitle} />
+    {:else if memory}<CellNotes tasks={memory.tasks} apps={memory.apps} title={appTitle} username={me.username} />
     {:else}<p class="small">Reading the notes …</p>{/if}
   </Sheet>
 {/if}

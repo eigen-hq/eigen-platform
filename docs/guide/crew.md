@@ -9,7 +9,7 @@ page: /agents
 
 The crew is the cell's set of agents. Each agent has an account of its own with only the rights you give it, and the platform checks every call it makes. Pause an agent, make it ask before it changes anything, or narrow what it may do.
 
-Before you start: you need an admin role. Everything is on Agents, `https://console.{{domain}}/agents`: a large card for each agent with what it does right now, its week day by day and what it may do. Press its face to open its room.
+Before you start: you need an admin role. Everything is on Agents, `https://console.{{domain}}/agents`: a card for each agent with its jobs, its week day by day and what it does right now or did last. Press its face to open its room.
 
 Two agents come with the cell. **Ops** finds out why an app needs attention and answers what admins ask. **Packer** packages a Compose file or a repository into an app and proposes its install; it cannot restart, restore, remove or update an app.
 
@@ -23,10 +23,10 @@ Result: its card says **Paused**. It takes no new task, and its running tasks wa
 
 ## Give a right, or take it
 
-Under **What they may do**, each line is something an agent can do, such as "Restart an app", with a mark for each agent: a full dot means by itself, a ring that it asks you first, a dash not at all. **What I may do** in an agent's room says the same in words.
+Under **What they may do**, each line is something an agent can do, such as "Restart an app", with a mark for each agent: a tick means by itself, a question mark that it asks you first, a dash not at all. On the left is what an undo brings back, on the right what never happens without your yes. **What I may do** in an agent's room says the same with a switch for each.
 
 1. Tap the mark.
-2. Pick **By itself**, **Asks you first** or **Not at all**.
+2. Pick **By itself**, **Asks you** or **Not at all**.
 
 Result: it counts from the agent's next call, also in running tasks. **Undo** puts it back. What an undo cannot bring back always waits for you, whatever you pick, and the platform refuses what you took away, so an agent cannot get around it (Guide: How changes happen).
 
@@ -36,7 +36,7 @@ Result: it counts from the agent's next call, also in running tasks. **Undo** pu
 2. Change the fields you need (below).
 3. Press **Save**.
 
-Result: the room says "Saved" and when each part counts. A tool or model counts from the agent's next call, also in running tasks.
+Result: the room says "Saved". A tool or model counts from the agent's next call, also in running tasks.
 
 - **Model**: **Usual**, the cell's model that thinks things through; **Fast**, for short, simple work at a lower price; or **Another model**, such as `anthropic/claude-sonnet-5-5`. Leave an agent that finds causes or changes things on the usual one.
 - **Instructions**: what the agent is told in every task, for example "Answer in German; restarts only after 18:00". Use this for rules that must hold.

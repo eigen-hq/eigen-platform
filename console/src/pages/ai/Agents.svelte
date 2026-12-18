@@ -9,8 +9,9 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
   import { plain } from "../../lib/prose";
+  import { itemPath } from "../../lib/route";
   import { needsYou } from "../../lib/rights";
-  import { offerWords, sentence } from "../../lib/soul";
+  import { offerWords } from "../../lib/soul";
   import { agentName, asksAgent, task as line, type Task } from "../../lib/task";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
@@ -26,21 +27,23 @@
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
-  import Seg from "../../ds/page/Seg.svelte";
   import { learning } from "../me/learning.svelte";
+  import { correct, current, forget, restore, withNote, type Note } from "../me/notes";
+  import Slip from "../me/Slip.svelte";
   import type { PageProps } from "../page";
   import AgentSheet from "./AgentSheet.svelte";
   import Powers from "./Powers.svelte";
   import TaskPage from "./TaskPage.svelte";
   import TeamCard from "./TeamCard.svelte";
   import { and, days, failed as missedIt, inWeek, isOf, when, type Agent } from "./team";
+  import Web from "./Web.svelte";
   import { cap, lastLine, Word } from "./words";
   import Work from "./Work.svelte";
 
   type S = components["schemas"];
-  type Data = { tasks: Task[]; agents: Agent[]; apps?: S["App"][]; changes?: Change[]; notes?: S["Note"][]; web?: S["WebAccess"]; actions?: S["ActionPage"] };
+  type Data = { tasks: Task[]; agents: Agent[]; apps?: S["App"][]; changes?: Change[]; notes?: Note[]; web?: S["WebAccess"]; actions?: S["ActionPage"] };
 
-  let { admin, open }: PageProps = $props();
+  let { admin, open, me }: PageProps = $props();
 
   let d = $state<Data | null>(null);
   let failed = $state<unknown>(null);
@@ -123,7 +126,7 @@
     const resting = paused.length ? ` ${and(paused.map((p) => cap(p.a.name)))} ${paused.length === 1 ? "is" : "are"} paused.` : "";
     if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${line(waiting[0]!, title(waiting[0]!.app))}${rest(waiting.length)}.`, dot: "bad" as const };
     if (working.length) return { title: working.length === 1 ? `${cap(agentName(working[0]!) ?? "An agent")} is at work.` : "Your team is at work.", sub: `${line(working[0]!, title(working[0]!.app))}${rest(working.length)}`, acting: true };
-    return { title: "Your team is free.", sub: `${Word(d.agents.length)} agents look after your cell. They did ${plural(doneWeek, "thing")} in the last seven days, and nothing waits for you.${resting}` };
+    return { title: "Your team is free.", sub: `Nothing waits for you.${resting}` };
   });
   $effect(() => dots.set("/agents", waiting.length ? "bad" : working.length ? "warn" : undefined));
 
@@ -162,7 +165,7 @@
       return {
         key: `learned/${o.agent}/${o.kind}/${o.to}`,
         say: w.question,
-        why: sentence(o.text),
+        why: w.why,
         yes: w.yes,
         run: async () => {
           await learning.decide(o, w.take, "yes");
@@ -174,7 +177,7 @@
     ...paused.filter((p) => p.now.length).map((p): Offer => ({
       key: `paused/${p.a.name}/${p.now.length}`,
       say: `${cap(p.a.name)} rests, and ${plural(p.now.length, "task")} ${p.now.length === 1 ? "waits" : "wait"} for it.`,
-      why: "You paused it. Once it works again, it goes on where it stopped.",
+      why: "You paused it.",
       yes: "Let it work again",
       run: async () => {
         const set = async (on: boolean) => put(must(await api.PATCH("/v0/agents/{name}", { params: { path: { name: p.a.name } }, body: { paused: on } })));
@@ -185,17 +188,20 @@
     !!d?.web && !d.web.enabled && {
       key: "web",
       say: "May we look things up on the web?",
-      why: "Release notes, error messages, how others solved it. The cell runs its own search engine, so no search goes through an account anywhere.",
+      why: "Through your own search engine, without an account anywhere.",
       yes: "Yes, look things up",
       run: async () => {
         await web(true);
-        return { said: "Thank you. From our next step on we may search the web.", undo: () => web(false) };
+        return { said: "Thank you. From now on we look things up.", undo: () => web(false) };
       },
     },
   ]);
 
+  // Their newest notes; one just thrown away stays within reach.
   const notes = $derived(d?.notes?.filter((n) => !n.retiredAt) ?? []);
-  const noted = $derived([...notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3));
+  let thrown = $state<string[]>([]);
+  const noted = $derived(current(d?.notes ?? []).filter((n) => !n.retiredAt || thrown.includes(n.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4));
+  const putNote = (n: Note) => d?.notes && (d.notes = withNote(d.notes, n));
   const failedLast = $derived(finished.find(missedIt));
   const last = $derived(
     lastLine(d?.actions?.actions, {
@@ -224,7 +230,7 @@
   {#if waiting.length}
     <Need>
       {#each waiting.slice(0, 5) as x (x.name)}
-        <Row title={line(x, title(x.app))} note="{cap(agentName(x) ?? 'an agent')}: {x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? plain(x.result).split('\n')[0]}" href="/agents/{encodeURIComponent(x.name)}">
+        <Row title={line(x, title(x.app))} note={x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? plain(x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
           {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
           {#snippet trail()}<time class="bad">{x.phase === "WaitingForInput" ? "Asks you" : "Needs you"}</time>{/snippet}
         </Row>
@@ -235,43 +241,46 @@
   <div class="dwrap of"><Offers {offers} about="Agents" max={1} /></div>
 
   <div class="dh"><span class="ct"><Icon name="robot" /><span>Your team</span></span></div>
-  <div class="dwrap col">
+  <div class="dwrap tm" class:two={team.length === 2 || team.length === 4} class:one={team.length === 1}>
     {#each team as c (c.a.name)}
-      <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} {top} {title} onopen={() => (editing = c.a.name)} />
+      <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} {top} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
     {/each}
   </div>
 
   <div class="dgrid">
-    <Section icon="shield" title="What they may do" wide statement="What an undo brings back, they do by themselves" caption="Everything else waits for your yes. Tap a dot to give a right or take it.">
+    <Section icon="shield" title="What they may do" wide statement="They do what can be undone">
       <Powers agents={d.agents} onsaved={put} />
     </Section>
 
-    <Section icon="todo" title="Their work" wide statement={doneWeek ? `${Word(doneWeek)} done this week` : "Nothing done yet this week"} caption={finished.length ? "By what it was for. Each opens to what they understood, checked and did, and you can answer right there." : "Ask below, or from any app's page."}>
+    <Section icon="todo" title="Their work" wide statement={doneWeek ? `${Word(doneWeek)} done this week` : "Nothing done yet this week"}>
       <Work tasks={tasks.slice().sort(newest)} all={tasks} apps={d.apps ?? []} {title} />
     </Section>
 
     <AskBand
       title="Something for the agents?"
-      sub="Hand them a task, or ask what they did. They answer right here."
+      sub=""
       placeholder="What should they do?"
       about="Agents"
-      suggest={["What did you do today?", ...(failedLast ? [`Why could you not finish the task ${failedLast.name}?`] : []), "What do you remember about our apps?"]}
+      suggest={["What did you do today?", ...(failedLast ? [`What went wrong with ${failedLast.app ? title(failedLast.app) : `the task ${failedLast.name}`}?`] : []), "What do you remember about our apps?"]}
     />
 
-    <Section icon="know" title="What they remember" statement={notes.length ? `${Word(notes.length)} ${notes.length === 1 ? "note" : "notes"} they keep` : "Nothing noted yet"} caption="Every task starts with the notes about what it is about.">
-      {#snippet link()}<a class="lk" href="/me">All in Settings ›</a>{/snippet}
-      <div class="slips">{#each noted as n (n.id)}<p><span>{n.text}</span></p>{/each}</div>
-    </Section>
+    {#if d.notes}
+      <Section icon="know" title="What they remember" statement={notes.length ? `${Word(notes.length)} ${notes.length === 1 ? "note" : "notes"} they keep` : "Nothing noted yet"}>
+        {#snippet link()}<a class="lk" href="/me">{notes.length > noted.length ? "All of them ›" : "Settings ›"}</a>{/snippet}
+        <div class="slips">
+          {#each noted as n, i (n.id)}
+            <div style:--i={i}>
+              <Slip {n} me={me.username} app={n.scope.kind === "app" ? { title: title(n.scope.name), mark: appMark(n.scope.name) } : undefined} href={n.task && itemPath("/agents", n.task)} onsave={(t) => correct(n, t).then(putNote)} onforget={() => forget(n).then((x) => ((thrown = [...thrown, n.id]), putNote(x)))} onrestore={() => restore(n).then(putNote)} />
+            </div>
+          {/each}
+        </div>
+      </Section>
+    {/if}
 
     {#if d.web}
-      <Section icon="globe" title="On the web" statement={d.web.enabled ? "They may search the web" : "They work with what the cell knows"} caption={d.web.enabled ? "The cell asks for them, so no search goes through an account anywhere." : "Switched on, they search and read pages through the cell's own search engine."}>
-        {#snippet link()}<Seg label="Web access for agents" options={[["on", "On"], ["off", "Off"]]} bind:value={() => (d?.web?.enabled ? "on" : "off"), (v) => setWeb(v === "on")} />{/snippet}
+      <Section icon="globe" title="On the web" statement={d.web.enabled ? "They look things up" : "They work without the web"}>
         {#if webFailed}<Failure error={webFailed} doing="switching the agents' web access" onretry={() => setWeb(!d?.web?.enabled)} />{/if}
-        <div class="wb" class:off={!d.web.enabled} aria-hidden="true">
-          <span class="n"><Mascot mood="neutral" size={30} /><small>Agents</small></span><i></i>
-          <span class="n box"><Icon name="search" size={18} /><small>The cell's search</small></span><i class="out"></i>
-          <span class="n"><Icon name="globe" size={24} /><small>The web</small></span>
-        </div>
+        <Web on={d.web.enabled} busy={webBusy} onflip={() => setWeb(!d?.web?.enabled)} />
       </Section>
     {/if}
 
@@ -305,73 +314,31 @@
   .more2 {
     margin-top: var(--s3) !important;
   }
-  /* Their newest notes as slips of paper. */
+  /* The team side by side. */
+  .tm {
+    display: grid;
+    grid-auto-rows: auto;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: var(--s3);
+  }
+  .tm.two {
+    grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  }
+  .tm.one {
+    grid-template-columns: minmax(0, 560px);
+  }
   .slips {
     display: grid;
-    gap: 6px;
-  }
-  .slips p {
-    margin: 0;
-    padding: 10px 14px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    font-size: var(--t-sm);
-    line-height: 1.4;
-  }
-  .slips span {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-  }
-  /* The way to the web: through the cell's own search engine. */
-  .wb {
-    display: grid;
-    grid-template-columns: auto minmax(20px, 1fr) auto minmax(20px, 1fr) auto;
-    align-items: center;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
     margin-top: var(--s4);
-    padding: 20px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
   }
-  .wb i {
-    height: 0;
-    margin: 0 10px 18px;
-    border-top: 1.5px solid var(--ink);
-    transform-origin: left;
-  }
-  .wb.off .out {
-    border-top: 1.5px dashed var(--hl3);
-  }
-  .wb .n {
+  .slips > div {
     display: grid;
-    justify-items: center;
-    align-content: end;
-    gap: 6px;
-    height: 56px;
-  }
-  .wb .box :global(svg) {
-    box-sizing: content-box;
-    padding: 7px;
-    border: 1.5px solid var(--ink);
-    border-radius: var(--r-sm);
-    margin: -2px 0;
-  }
-  .wb.off .n:last-child {
-    opacity: 0.4;
-  }
-  .wb small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-    white-space: nowrap;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .wb i {
-      animation: growx 0.5s var(--ease) 0.2s backwards;
-    }
-    :global(:root[data-lv]) .wb .out {
-      animation-delay: 0.6s;
+    :global(:root[data-lv]) .slips > div {
+      animation: rise 0.4s var(--ease) calc(0.1s + var(--i) * 70ms) backwards;
     }
   }
 </style>

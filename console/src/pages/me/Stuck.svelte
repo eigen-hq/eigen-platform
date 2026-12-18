@@ -1,74 +1,125 @@
 <script lang="ts">
-  // Whom the agents bring in when they are stuck (E-556): the cell's admins,
-  // then the host's support, as a chain.
+  // Whom the agents bring in when they are stuck (E-556), as a chain: the
+  // agent, the cell's other admins, who get a mail, then the host's support.
   import type { components } from "../../lib/api/schema";
+  import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
-  import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
 
   type S = components["schemas"];
   let { users, host, username, admin, oversees, onsupport }: { /** Everyone, for those who may read them. */ users?: S["User"][]; /** Who hosts the cell. */ host?: S["Hosting"]["plan"]; username: string; admin: boolean; oversees: boolean; onsupport: () => void } = $props();
 
-  // Whom I bring in: the cell's admins, then the host's support.
   const admins = $derived((users ?? []).filter((u) => u.active && !u.machine && u.groups.includes("cell-admins") && u.username !== username));
-  const reachable = $derived(admins.filter((u) => u.email));
-  const names = (list: S["User"][]) => {
-    const n = list.map((u) => u.name || u.username);
-    return n.length > 2 ? `${n.slice(0, -1).join(", ")} and ${n.at(-1)}` : n.join(" and ");
-  };
+  const reachable = $derived(admins.some((u) => u.email));
+  const name = (u: S["User"]) => u.name || u.username;
   const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
+  const MAX = 3;
 </script>
 
-{#snippet face(n: string)}<span class="fa">{initials(n)}</span>{/snippet}
-
-<Section icon="team" title="When I get stuck" statement="Then I bring in a person" caption={`First ${host ? "your admins, then the support of " + host.name : "your admins"}. Each gets what we already found out, so nobody tells it twice.`}>
-  {#snippet link()}{#if oversees}<button class="lk" onclick={() => onsupport()}>{admin ? "Let someone in ›" : "Support from outside ›"}</button>{/if}{/snippet}
-  <div class="rail pth">
-    <Row title="Me" note="I try myself first, and say openly when I am stuck.">{#snippet lead()}<span class="ms"><Mascot mood="neutral" size={28} ring /></span>{/snippet}</Row>
-    {#if users}
-      <Row title={admins.length ? names(admins) : "Your admins"} note={!admins.length ? "No other admin yet: give a second person admin rights under Team." : reachable.length ? "Your admins. They get a mail with our conversation." : "No other admin has a mail address yet."}>
-        {#snippet lead()}{@render face(admins[0] ? admins[0].name || admins[0].username : "?")}{/snippet}
-      </Row>
+<Section icon="team" title="When I get stuck" statement="Then I bring in a person">
+  {#snippet link()}{#if oversees}<button class="lk" onclick={() => onsupport()}>{admin ? "Let someone in ›" : "Support ›"}</button>{/if}{/snippet}
+  <ol>
+    <li><Mascot mood="worry" size={56} ring /><b>Me</b></li>
+    <li class="w" aria-hidden="true"><i class:off={!!users && !reachable}></i><span><Icon name="mail" size={15} /></span><i class:off={!!users && !reachable}></i></li>
+    {#if users && !admins.length}
+      <li class="none"><a href="/team"><span class="fa"><Icon name="plus" size={20} /></span><b>A second admin ›</b></a></li>
     {:else}
-      <Row icon="team" title="Your admins" note="They get a mail with our conversation." />
+      <li>
+        <span class="fs">{#each admins.slice(0, MAX) as u (u.username)}<span class="fa">{initials(name(u))}</span>{:else}<span class="fa"><Icon name="team" size={22} /></span>{/each}</span>
+        <b>{admins.length === 1 ? name(admins[0]!) : admins.length > 1 ? `${admins.length} admins` : "Your admins"}</b>
+        {#if users && !reachable}<small>no mail address</small>{/if}
+      </li>
     {/if}
-    {#if host}<Row icon="user" title="Support of {host.name}" note="People at your host. They read our conversation once an admin lets them in." />{/if}
-  </div>
+    {#if host}
+      <li class="w" aria-hidden="true"><i></i><span><Icon name="key" size={15} /></span><i></i></li>
+      <li><span class="fa"><Icon name="user" size={22} /></span><b>{host.name}</b></li>
+    {/if}
+  </ol>
 </Section>
 
 <style>
+  ol {
+    display: flex;
+    align-items: start;
+    margin: var(--s5) 0 var(--s3);
+    padding: 0;
+    list-style: none;
+  }
+  li:not(.w),
+  .none a {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+  }
+  b {
+    font-size: var(--t-sm);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  small {
+    margin-top: -8px;
+    font-size: var(--t-cap);
+    color: var(--warn);
+  }
+  .fs {
+    display: flex;
+  }
   .fa {
+    width: 56px;
+    height: 56px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+    font-size: var(--t-body);
+    font-weight: 600;
+    box-shadow: 0 0 0 3px var(--surface);
+  }
+  .fs .fa + .fa {
+    margin-left: -16px;
+  }
+  .none .fa {
+    background: none;
+    color: var(--ink);
+    border: 1.5px dashed var(--hl3);
+    box-sizing: border-box;
+  }
+  /* What goes along the line: our conversation, as a mail. */
+  .w {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    height: 56px;
+    min-width: 56px;
+    padding: 0 8px;
+  }
+  .w i {
+    flex: 1;
+    border-top: 1.5px solid var(--ink);
+    transform-origin: left;
+  }
+  .w i.off {
+    border-top: 1.5px dashed var(--hl3);
+  }
+  .w span {
     width: 32px;
     height: 32px;
+    display: grid;
+    place-items: center;
     border-radius: 50%;
     background: var(--bg-page);
-    color: var(--ink);
-    display: grid;
-    place-items: center;
-    font-size: var(--t-mark);
-    font-weight: 600;
-    flex: none;
   }
-  .ms {
-    width: 32px;
-    display: grid;
-    place-items: center;
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-lv]) .w i {
+      animation: growx 0.4s var(--ease) 0.2s backwards;
+    }
+    :global(:root[data-lv]) .w span {
+      animation: pop 0.35s var(--ease) 0.45s backwards;
+    }
   }
-
-  /* Whom I bring in: a chain. */
-  .rail.pth::before {
-    top: 28px;
-    bottom: 28px;
-  }
-  .rail.pth :global(.prow) {
-    padding: 10px 0;
-    border-top: 0;
-  }
-  .rail.pth .fa,
-  .rail.pth .ms {
-    box-shadow: 0 0 0 4px var(--surface);
-    background-color: var(--bg-page);
-    border-radius: 50%;
-  }
-
 </style>

@@ -87,7 +87,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 
 - Agents act only through the platform, with an account of their own and its rights. They never see a password or a key: do not type one into the box. When a setting needs one, you enter it in the agent's proposal.
 - A change the platform can undo applies by itself; the rest waits for you (Guide: How changes happen).
-- Every ask is a task on Agents. What they work on now stands on their cards; under **Their work** the rest lies on shelves by what it was for (an app, questions, new apps), and **Find something they did** searches all of it. One that ended badly says **Could not finish** or **Stopped**; one that waits for you says **Asks you** or **Needs you** and also shows at the top of the page.
+- Every ask is a task on Agents. What they work on now stands on their cards; under **Their work** the rest lies on shelves by what it was for (an app, questions, new apps), and each task a dot there (amber when it was not finished), and **Find a task** searches all of it. One that ended badly says **Could not finish** or **Stopped**; one that waits for you says **Asks you** or **Needs you** and also shows at the top of the page.
 - A task opens as its story: what the agent understood, where it looked, its plan, what it did and the proof that it helped, then the whole conversation, where you answer.
 - The microphone and **Read aloud** on a finished task need the models in the cell (Guide: Run open models in the cell).
 

@@ -1,15 +1,15 @@
 <script lang="ts">
-  // How the agents talk to the person (E-554): length and words, with the
-  // same message beside them as each setting says it.
+  // How the agents talk to the person (E-554): the answers as they look,
+  // short or long, plain or technical, and the same message beside them as
+  // each setting says it.
   import type { Preferences } from "../../lib/prefs.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import Mascot from "../../ds/Mascot.svelte";
-  import Seg from "../../ds/page/Seg.svelte";
   import Result from "./Result.svelte";
 
   let { draft, lost, result, save, onretry }: { draft: Preferences | null; lost: unknown; result: { saved?: boolean; failed?: unknown; again: () => void } | null; save: (change: Partial<Preferences>) => void; onretry: () => void } = $props();
 
-  // The example beside the switches: one made-up outage, as each setting says it.
+  // One made-up outage, as each setting says it.
   const SAY: Record<Preferences["words"], Record<Preferences["length"], string>> = {
     plain: {
       short: "Passwords was down briefly. It runs again.",
@@ -22,88 +22,128 @@
       long: "Vaultwarden was killed by the kernel at 9:12 and 9:13 (OOM, limit 256 MB). Since the update to 1.32.5 it holds more in memory. I set the limit to 512 MB, restarted the container and checked the sign-in.",
     },
   };
+  // Each length by the lines of its answer.
+  const LENGTHS: [Preferences["length"], string, number[]][] = [["short", "Short", [70]], ["normal", "Normal", [100, 60]], ["long", "In detail", [100, 86, 100, 48]]];
+  const WORDS: [Preferences["words"], string][] = [["plain", "Plain"], ["technical", "Technical"]];
   const LENGTH: Record<Preferences["length"], string> = { short: "Short", normal: "Normal length", long: "In detail" };
 </script>
 
 {#if !draft}
   <div class="dsec"><Failure error={lost} doing="reading how I talk to you" {onretry} /></div>
 {:else}
-<div class="dsec st-top me-top">
-  <div>
-    <div class="ds-b first">
-      <b>{LENGTH[draft.length]} and {draft.words === "technical" ? "with technical words" : "in plain words"}</b>
-      <span>This is how the agents answer you, from your next conversation on. Beside it is the same message as you would get it.</span>
+  <div class="dsec ht">
+    <div>
+      <div class="ds-b first"><b>{LENGTH[draft.length]}, in {draft.words} words</b></div>
+      <div class="pk" role="radiogroup" aria-label="Length of the answers">
+        {#each LENGTHS as [k, name, lines] (k)}
+          <button type="button" role="radio" aria-checked={draft.length === k} class:on={draft.length === k} onclick={() => save({ length: k })}>
+            <span class="bb" aria-hidden="true">{#each lines as w, i (i)}<i style:width="{w}%"></i>{/each}</span>{name}
+          </button>
+        {/each}
+      </div>
+      <div class="pk" role="radiogroup" aria-label="Words of the answers">
+        {#each WORDS as [k, name] (k)}
+          <button type="button" role="radio" aria-checked={draft.words === k} class:on={draft.words === k} onclick={() => save({ words: k })}>
+            <span class="bb w" aria-hidden="true">{#if k === "plain"}<u>memory</u>{:else}<code>512 MB</code>{/if}</span>{name}
+          </button>
+        {/each}
+      </div>
+      <Result {result} doing="saving how I talk to you" />
     </div>
-    <div class="pline0"><span class="cap2">Length</span><Seg label="Length" options={[["short", "Short"], ["normal", "Normal"], ["long", "In detail"]]} bind:value={() => draft!.length, (v) => save({ length: v })} /></div>
-    <div class="pline0"><span class="cap2">Words</span><Seg label="Words" options={[["plain", "Plain"], ["technical", "Technical"]]} bind:value={() => draft!.words, (v) => save({ words: v })} /></div>
-    <p class="small me-n">{draft.words === "technical" ? "With technical words I show versions, limits and logs everywhere, and no longer explain terms." : "In plain words I explain technical terms: a word underlined with dots can be tapped."}</p>
-    <Result {result} doing="saving how I talk to you" />
+    <div class="say" aria-live="polite" aria-label="An example"><Mascot mood="hello" size={44} ring /><p>{SAY[draft.words][draft.length]}</p></div>
   </div>
-  <div class="st-ch">
-    <div class="sayb">
-      <span class="cap2">Example: how I would tell you about a short outage</span>
-      <div class="say-r"><Mascot mood="neutral" size={28} ring /><p>{SAY[draft.words][draft.length]}</p></div>
-    </div>
-  </div>
-</div>
 {/if}
 
 <style>
-  .small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-    line-height: 1.35;
-    margin: 0;
-  }
-  /* How I talk to you: the switches, and the same message beside them. */
-  .me-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .ht {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    gap: var(--s5) var(--s8);
     align-items: center;
   }
-  .me-top .pline0 {
-    display: grid;
-    justify-items: start;
+  /* The answers as bubbles: as many lines as each has. */
+  .pk {
+    display: flex;
     gap: 8px;
-    padding: 0;
-    margin-top: 16px;
+    margin-top: var(--s4);
   }
-  .me-top .pline0 .cap2 {
-    margin: 0;
-  }
-  .me-n {
-    margin-top: 16px;
-    max-width: 52ch;
-  }
-  .sayb {
+  .pk button {
+    flex: 1 1 0;
     display: grid;
-    gap: 12px;
-    padding: 20px;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px;
     border-radius: var(--r-md);
     background: var(--bg-page);
+    color: var(--mute);
+    font-size: var(--t-sm);
+    font-weight: 500;
+    text-align: left;
+    transition: box-shadow var(--d1) var(--ease), color var(--d1) var(--ease);
   }
-  .sayb .cap2 {
-    font-size: var(--t-micro);
+  .pk button:is(:hover, :focus-visible) {
+    outline: 0;
+    box-shadow: inset 0 0 0 1.5px var(--hl3);
+  }
+  .pk button.on {
+    color: var(--ink);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: var(--tr-c);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  .say-r {
+  .bb {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 12px;
-    align-items: start;
+    gap: 5px;
+    align-content: center;
+    height: 48px;
+    padding: 0 12px;
+    border-radius: 10px 10px 10px 3px;
+    background: var(--surface);
   }
-  .say-r p {
+  .bb i {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--hl3);
+    transform-origin: left;
+  }
+  .on .bb i {
+    background: var(--ink);
+  }
+  .bb.w {
+    font-size: var(--t-sm);
+  }
+  .bb u {
+    justify-self: start;
+    text-decoration: underline dotted;
+    text-underline-offset: 4px;
+  }
+  .bb code {
+    font-family: "Geist Mono Variable", ui-monospace, monospace;
+    font-size: var(--t-cap);
+  }
+  .say {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 14px;
+    align-items: end;
+  }
+  .say p {
     margin: 0;
+    padding: 18px 20px;
+    border-radius: var(--r-lg) var(--r-lg) var(--r-lg) 4px;
+    background: var(--bg-page);
     font-size: var(--t-lead);
     font-weight: 500;
     line-height: var(--lh);
     letter-spacing: var(--tr-s);
     text-wrap: pretty;
   }
-
-  @container sheet (max-width: 999px) {
-    .me-top {
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-lv]) .bb i {
+      animation: growx 0.4s var(--ease) 0.2s backwards;
+    }
+  }
+  @container sheet (max-width: 860px) {
+    .ht {
       grid-template-columns: minmax(0, 1fr);
     }
   }

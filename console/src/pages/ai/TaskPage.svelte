@@ -130,7 +130,7 @@
           </li>
         {/each}
       </ol>
-      {#if app}<a class="app" href="/apps/{encodeURIComponent(app.name)}"><AppIcon title={title(app.name)} mark={mark(logoKeys(app))} size={32} /><span><b>{title(app.name)}</b><small>What it is about</small></span><Icon name="arrow" size={14} /></a>{/if}
+      {#if app}<a class="app" href="/apps/{encodeURIComponent(app.name)}"><AppIcon title={title(app.name)} mark={mark(logoKeys(app))} size={32} /><b>{title(app.name)}</b><Icon name="arrow" size={14} /></a>{/if}
     </aside>
   </div>
   {#if before.length}

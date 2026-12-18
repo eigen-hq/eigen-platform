@@ -84,24 +84,23 @@
         <option value="fast">Fast: short, simple work, cheaper{fast ? ` (${fast})` : ""}</option>
         <option value="other">Another model</option>
       </select>
-      <small>{other ? "It stays on this one when the cell changes its provider." : "Both follow the providers under AI."}</small>
     </label>
     <label
       >Tasks at once
       <input type="number" bind:value={form.maxTasks} min="1" max="20" required disabled={busy} />
-      <small>1 to 20. More works in parallel and spends faster.</small>
+      <small>More at once spends faster.</small>
     </label>
   </div>
   {#if other}
     <label
       >Its name
       <input bind:value={form.model} required maxlength="128" pattern="[A-Za-z0-9._:\/@\-]+" placeholder="provider/model" disabled={busy} />
-      <small>A provider's model as provider/model, or one the cell runs (cell- and its name). While a budget is set, it needs a price.</small>
+      <small>With a budget, it needs a price.</small>
     </label>
   {/if}
   <label
     >Instructions
-    <textarea bind:value={form.instructions} maxlength={MAX} rows="5" placeholder="For every task, such as: Answer in German. Restarts only after 18:00." disabled={busy}></textarea>
+    <textarea bind:value={form.instructions} maxlength={MAX} rows="5" placeholder="Restarts only after 18:00." disabled={busy}></textarea>
     <small>{form.instructions.length} of {MAX} characters</small>
   </label>
   <fieldset>
@@ -109,7 +108,6 @@
     {#each agent.kinds as k (k)}
       <label class="tick"><input type="checkbox" checked={!form.withoutKinds.includes(k)} onchange={(e) => (form.withoutKinds = toggle(form.withoutKinds, k, e.currentTarget.checked))} disabled={busy} /> {KINDS[k] ?? k}</label>
     {/each}
-    <small>Unticked, it takes no new task of that kind; another agent takes it, or it waits.</small>
   </fieldset>
   {#if agent.allTools?.length}
     <fieldset>
@@ -119,7 +117,6 @@
           <label class="tick" class:off={form.withoutTools.includes(t)}><input type="checkbox" checked={!form.withoutTools.includes(t)} onchange={(e) => (form.withoutTools = toggle(form.withoutTools, t, e.currentTarget.checked))} disabled={busy} /> {words(t)}</label>
         {/each}
       </div>
-      <small>Each tool is one call of the platform API. Unticked, the agent is not offered it and the API refuses it.</small>
     </fieldset>
   {/if}
   {#if failed}<Failure error={failed} doing="saving the agent" onretry={save} />{/if}

@@ -1,8 +1,9 @@
 <script lang="ts">
   // What the agents may do by themselves (E-577): the things down the side,
-  // the agents across, a full dot where one does it alone, a ring where it
-  // asks first, a line where it may not. A dot opens its switch right under
-  // the row; one agent alone shows the switches at once.
+  // what an undo brings back above what waits for a person, the agents
+  // across; a tick where one does it alone, a question mark where it asks, a
+  // bar where it may not. A mark opens its switch right under the row; one
+  // agent alone shows the switches at once.
   import { api, must } from "../../lib/api/client";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -54,49 +55,75 @@
   {:else if said?.key === id(a, p)}<p class="said" role="status">From its next step on, {SAYS[mode(a, p)!](cap(a.name))}. <button type="button" class="lk" onclick={() => said && give(a, p, said.was, true).then(() => (said = null))}>Undo</button></p>{/if}
 {/snippet}
 
-<div class="pw" style:--n={one ? 1 : agents.length} class:one={!!one}>
-  {#if !one}
-    <div class="r h" aria-hidden="true"><span></span>{#each agents as a (a.name)}<span class="who" class:off={a.paused}><Mascot mood="neutral" size={26} /><small>{cap(a.name)}</small></span>{/each}</div>
-  {/if}
-  {#each rows as p (p.key)}
-    <div class="r">
-      <span class="what"><span class="mt neu"><Icon name={p.icon} /></span><span><b>{p.title}</b><small>{p.note}</small></span></span>
-      {#if one}<span class="sw">{@render sw(one, p)}</span>
-      {:else}
-        {#each agents as a (a.name)}
-          {@const m = mode(a, p)}
-          {@const on = open?.power === p.key && open.agent === a.name}
-          {#if m}<button type="button" class="c {m}" class:on disabled={busy === id(a, p)} aria-expanded={on} title={SAYS[m](cap(a.name))} aria-label="{p.title}: {SAYS[m](cap(a.name))}. Change it" onclick={() => ((open = on ? null : { power: p.key, agent: a.name }), (said = null))}><i></i></button>
-          {:else}<span class="c none" title="Not its job"></span>{/if}
+{#snippet sign(m: Mode)}<i class="sg {m}" aria-hidden="true">{#if m === "alone"}<Icon name="check" size={12} />{:else if m === "asks"}?{/if}</i>{/snippet}
+
+<div class="pw" style:--n={one ? 1 : agents.length} class:one={!!one} class:two={agents.length > 1 && agents.length < 4}>
+  {#if !one}<p class="key" aria-hidden="true">{#each ["alone", "asks", "no"] as const as m (m)}<span>{@render sign(m)}{MODE[m]}</span>{/each}</p>{/if}
+  {#each [[rows.filter((p) => !p.always), "undo", "An undo brings it back"], [rows.filter((p) => p.always), "lock", "Never without your yes"]] as const as [list, icon, what] (icon)}
+    {#if list.length}
+      <section class="g" class:lock={icon === "lock"}>
+        <div class="r h"><span class="t"><Icon name={icon} size={15} />{what}</span>{#if !one}{#each agents as a (a.name)}<span class="who" class:off={a.paused} aria-hidden="true"><Mascot mood="neutral" size={28} /><small>{cap(a.name)}</small></span>{/each}{/if}</div>
+        {#each list as p (p.key)}
+          <div class="r">
+            <span class="what"><span class="ic"><Icon name={p.icon} size={17} /></span><span><b>{p.title}</b>{#if one}<small>{p.note}</small>{/if}</span></span>
+            {#if one}<span class="sw">{@render sw(one, p)}</span>
+            {:else}
+              {#each agents as a (a.name)}
+                {@const m = mode(a, p)}
+                {@const on = open?.power === p.key && open.agent === a.name}
+                {#if m}<button type="button" class="c" class:on disabled={busy === id(a, p)} aria-expanded={on} title={SAYS[m](cap(a.name))} aria-label="{p.title}: {SAYS[m](cap(a.name))}. Change it" onclick={() => ((open = on ? null : { power: p.key, agent: a.name }), (said = null))}>{@render sign(m)}</button>
+                {:else}<span class="c" title="Not its job"></span>{/if}
+              {/each}
+            {/if}
+          </div>
+          {#if one}{@render after(one, p)}
+          {:else if open?.power === p.key}
+            {@const a = agents.find((x) => x.name === open!.agent)!}
+            <div class="ed"><span><b>{cap(a.name)}</b><small>{p.note}</small></span>{@render sw(a, p)}{@render after(a, p)}</div>
+          {/if}
         {/each}
-      {/if}
-    </div>
-    {#if one}{@render after(one, p)}
-    {:else if open?.power === p.key}
-      {@const a = agents.find((x) => x.name === open!.agent)!}
-      <div class="ed"><span>{cap(a.name)}, {p.title.toLowerCase()}:</span>{@render sw(a, p)}{@render after(a, p)}</div>
+      </section>
     {/if}
   {/each}
-  {#if !one}<p class="key" aria-hidden="true"><span class="c alone"><i></i></span>By itself<span class="c asks"><i></i></span>Asks you first<span class="c no"><i></i></span>Not at all</p>{/if}
 </div>
 
 <style>
+  .pw {
+    display: grid;
+    gap: 8px;
+  }
+  .pw.two {
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  }
+  /* What can be undone on solid ground, what cannot behind a dashed line. */
+  .g {
+    padding: 14px 10px 10px 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .g.lock {
+    background: none;
+    border: 1.5px dashed var(--line);
+  }
   .r {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(var(--n), 76px);
+    grid-template-columns: minmax(0, 1fr) repeat(var(--n), 62px);
     align-items: center;
-    min-height: 60px;
-    border-top: 1px solid var(--hl);
-  }
-  .r:first-child {
-    border-top: 0;
+    min-height: 48px;
   }
   .one .r {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px;
   }
-  .h {
-    min-height: 56px;
+  .one .h {
+    min-height: 32px;
+  }
+  .t {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .who {
     display: grid;
@@ -119,15 +146,7 @@
     grid-template-columns: 32px minmax(0, 1fr);
     gap: 12px;
     align-items: center;
-    padding: 9px 12px 9px 0;
-  }
-  .mt {
-    width: 32px;
-    height: 32px;
-  }
-  .mt :global(svg) {
-    width: 17px;
-    height: 17px;
+    padding: 8px 12px 8px 0;
   }
   .what b {
     display: block;
@@ -157,40 +176,73 @@
   }
   button.c:hover,
   button.c.on {
-    background: var(--bg-page);
+    background: var(--tint2);
   }
-  .c i {
-    width: 16px;
-    height: 16px;
+  /* A tick: it does it. A question mark: it asks. A bar: it may not. */
+  .sg {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    display: grid;
+    place-items: center;
     border-radius: 50%;
-    transition: background var(--d2) var(--ease), box-shadow var(--d2) var(--ease), height var(--d2) var(--ease);
+    font-size: var(--t-cap);
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1;
   }
-  .c.alone i {
+  .sg.alone {
     background: var(--ink);
+    color: var(--bg-page);
   }
-  .c.asks i {
-    box-shadow: inset 0 0 0 2px var(--ink);
+  .sg.asks {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  .c.no i {
-    height: 2px;
-    border-radius: 1px;
-    background: var(--hl3);
+  .sg.no::before {
+    content: "";
+    width: 12px;
+    border-top: 2px solid var(--hl3);
+  }
+  .ic {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--surface);
+  }
+  .g.lock .ic {
+    background: var(--bg-page);
   }
   .ed {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
     gap: 8px 12px;
-    margin-bottom: 12px;
-    padding: 10px 12px;
+    margin: 4px 0 12px;
+    padding: 12px 14px;
     border-radius: var(--r-md);
-    background: var(--bg-page);
+    background: var(--raised);
     font-size: var(--t-sm);
     animation: rise 0.25s var(--ease) both;
   }
-  .ed :global(.seg2) {
+  .ed > span:first-child {
+    flex: 1 1 180px;
+  }
+  .ed b,
+  .ed small {
+    display: block;
+  }
+  .ed small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .ed :global(.seg2),
+  .one .g:not(.lock) :global(.seg2) {
     background: var(--surface);
+  }
+  .one .g.lock :global(.seg2) {
+    background: var(--bg-page);
   }
   .more {
     flex: 1 1 100%;
@@ -209,26 +261,21 @@
     font-size: inherit;
   }
   .key {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin: var(--s3) 0 0;
+    gap: 6px 18px;
+    margin: 4px 0 8px;
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .key .c {
-    margin-left: 14px;
-  }
-  .key .c:first-child {
-    margin-left: 0;
-  }
-  .key i {
-    width: 10px;
-    height: 10px;
+  .key > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .r .c i {
+    :global(:root[data-lv]) .r .c .sg {
       animation: pop 0.4s var(--ease) 0.2s backwards;
     }
   }
@@ -236,16 +283,10 @@
     .r {
       grid-template-columns: minmax(0, 1fr) repeat(var(--n), 48px);
     }
-    .r:not(.h) .what small {
-      display: none;
-    }
     .one .r {
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
       padding-bottom: 12px;
-    }
-    .one .r .what small {
-      display: block;
     }
     .sw {
       padding-left: 44px;

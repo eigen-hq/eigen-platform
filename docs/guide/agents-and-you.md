@@ -13,19 +13,19 @@ Before you start: everyone signed in has these settings. Warnings reach admins o
 
 ## How the agents answer you
 
-1. In Settings, under **How I talk to you**, choose the **Length**: Short, Normal or In detail.
-2. Choose the **Words**: Plain (the agents explain technical terms) or Technical (versions, limits and logs, without explanations).
+1. In Settings, under **How I talk to you**, press the bubble as long as you like the answers: **Short**, **Normal** or **In detail**.
+2. Below it, choose the words: **Plain** (the agents explain technical terms) or **Technical** (versions, limits and logs, without explanations).
 
-Result: from your next conversation on, the agents answer and ask you that way. Beside the switches, an example shows how a short outage would read. A conversation that already runs keeps going as it started. Technical also opens the technical detail on every page of the console and drops the dotted explanations under technical words.
+Result: from your next conversation on, the agents answer and ask you that way. Beside the bubbles, an example shows how a short outage would read. A conversation that already runs keeps going as it started. Technical also opens the technical detail on every page of the console and drops the dotted explanations under technical words.
 
 ## When the platform leaves you alone
 
-1. In Settings, under **When I get in touch**, press **Quiet evenings, 18:00 until 08:00 ›**. There are no quiet hours until you set them.
-2. Pull the two handles of the day to the hours you like, in the cell's time zone. **always reach me ›** takes the quiet hours away.
+1. In Settings, under **When I get in touch**, press **Quiet from 18:00 until 08:00 ›**. There are no quiet hours until you set them.
+2. Pull the two handles of the day to the hours you like, in the cell's time zone. **Always reach me ›** takes the quiet hours away.
 
 Result: in your quiet hours the platform mails you no warning that can wait: an app that needs attention, a request from staff. You find it in the console in the morning. Nothing that can wait rings a chat channel then either. An emergency still reaches you at once: data is at risk (a backup fails, a disk fills), nobody can work (the cell needs attention, a machine fails), malware is found or an app acts against its rules. For a call or a text, connect an incident service as a channel; the cell itself speaks no phone standard.
 
-For admins, **Where warnings reach you** shows your mail address and every channel, each by its logo. **Channels ›** adds one, such as a chat (Guide: Get warnings by mail or chat). **In your quiet hours, an emergency comes** picks how: **By mail too**, or **Only by channels**, which leaves your mail quiet while the cell has a channel.
+For admins, **Where warnings reach you** shows your mail address and every channel, each by its logo. **Channels ›** adds one, such as a chat (Guide: Get warnings by mail or chat). **At night**, beside your mail, is for emergencies in your quiet hours: on, they come by mail too; off, only by the channels, while the cell has one.
 
 ## What the agents promised you
 
@@ -51,13 +51,13 @@ Result: they get a mail with your question, what the agent understood and checke
 Agents keep notes about you when you tell them something about how you work, for example "I decide on costs, Jonas on technology". Only your own conversations read notes about you.
 
 1. Open **What I remember** in Settings: what is about you, your words ("the cloud" means Files) and your rules, each with where it came from.
-2. To forget a note, press the x on it (**Forget**); **Bring back** returns it within 30 days.
+2. To forget a note, press it, then **Forget**; **Bring back** returns it within 30 days. A lock on a note means only your own conversations read it, the people mean everyone's do.
 
-Admins also see the company's words and rules there, and keep a note at once under **Shall I remember something?**: choose About me, A word of ours or A rule, write it as you would tell a new colleague, and send it. **Every note of the cell ›** opens all notes, the ones about each app too (Guide: Read what the agents remember).
+Admins also see the company's words and rules there, correct a note with **Correct**, and write a new one on the empty slip that ends each group (**Something about me**, **A word of ours**, **A rule**), as you would tell a new colleague. **Every note of the cell ›** opens all notes, the ones about each app too (Guide: Read what the agents remember).
 
 ## What the agents learn from you
 
-Admins see under **Learned from you** what an agent noticed in their decisions: after 5 yeses in a row to the same kind of change, it offers to do it alone where the platform can undo it; after an admin undid 2 of its own changes, it offers to ask first. The dots are the decisions it rests on.
+Admins see under **Learned from you** what an agent noticed in their decisions: after 5 yeses in a row to the same kind of change, it offers to do it alone where the platform can undo it; after an admin undid 2 of its own changes, it offers to ask first. The ticks are the decisions it rests on.
 
 - Answer the question; it applies at once. **Take back** puts it the way it was.
 - Keeping it as it is lets the offer rest until new decisions come in.
@@ -77,7 +77,7 @@ Result: your agents and your assistant work in that app as you, with your rights
 
 ## What is yours
 
-Under **What is yours**: **Your assistant**, **Your own apps**, how the console looks (Guide: Change how the console looks), the cell you work in (its clock, who runs the machines, who from outside is in, and how to move), and at the end your name, your role in plain words and **Sign out**. For admins of a hosted cell, **Who runs the machines** leads to your plan and bills.
+Under **What is yours**: **Your assistant**, **Your own apps**, how the console looks (Guide: Change how the console looks), the cell you work in (its clock, who runs the machines, who from outside is in, and how to move), and at the end your name, your role in plain words and **Sign out**. For admins of a hosted cell, **Runs the machines** leads to your plan and bills.
 
 ## If it does not work
 
@@ -85,7 +85,7 @@ Under **What is yours**: **Your assistant**, **Your own apps**, how the console 
 - A warning came at night: it was an emergency, or you are not in your quiet hours in the cell's time zone. Settings names the zone.
 - "No other admin can be reached by mail": you are the only admin with an address. Hand it to support, or give a second person admin rights.
 - "This cell has no support from a host": nobody hosts your cell. Let the person who supports you in for a while instead (Guide: Let outside support in).
-- **Shall I remember something?** is missing: only admins keep notes directly. Anyone else tells an admin, who keeps it for them.
+- The empty slip is missing: only admins keep notes directly. Anyone else tells an admin, who keeps it for them.
 
 ## Details
 

@@ -3,10 +3,11 @@
   // what went wrong, what it may do by itself, what it learned from the
   // admins (E-557), the rights it was given when it asked (E-462), and its
   // finer settings one click deeper.
-  import { fastModel } from "../../lib/aimodels";
+  import { fastModel, modelLogo } from "../../lib/aimodels";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import type { Change } from "../../lib/change";
+  import { mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
   import { rightDoes } from "../../lib/rights";
   import { Word } from "../../lib/soul";
@@ -15,16 +16,20 @@
   import { ago } from "../../lib/time";
   import { oops, thisWeek, week as daysOf } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
   import "../../ds/page/sheet.css";
+  import Bar from "../../ds/viz/Bar.svelte";
   import WeekClock from "../../ds/viz/WeekClock.svelte";
   import Learn from "../me/Learn.svelte";
   import { learning } from "../me/learning.svelte";
   import AgentForm from "./AgentForm.svelte";
+  import { bare } from "./askers";
   import Powers from "./Powers.svelte";
-  import { failed as missed, inWeek, isOf, job, when } from "./team";
+  import { failed as missed, inWeek, isOf, job, signs, when } from "./team";
   import { cap, keepEscape, pretty } from "./words";
 
   type Agent = components["schemas"]["Agent"];
@@ -57,7 +62,7 @@
       .then((m) => (models = must(m)))
       .catch((e: unknown) => console.error("the models did not load; the names are left out", e));
   });
-  const modelLine = $derived(agent.model === "fast" ? `The fast one${models ? `, ${pretty(fastModel(models))}` : ""}` : agent.model ? pretty(agent.model) : `The cell's usual one${models?.model ? `, ${pretty(models.model)}` : ""}`);
+  const model = $derived(agent.model === "fast" ? (models ? fastModel(models) : "") : agent.model || (models?.model ?? ""));
   const toolsOn = $derived(agent.allTools ? agent.allTools.filter((t) => !agent.withoutTools?.includes(t)).length : 0);
   const lessons = $derived((learning.offers ?? []).filter((o) => o.agent === agent.name));
 
@@ -98,12 +103,12 @@
   <div {@attach keepEscape}>
     <div class="ap-h">
       <div class="ap-s">
-        <span class="job">{job(agent)}</span>
+        <ul class="signs" aria-label={job(agent)}>{#each signs(agent) as k (k.word)}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
         <span class="ap-z"><span class="zs {status.tone}"><i></i>{status.word}</span></span>
       </div>
       <span class="ap-a"><button class="b" disabled={busy} onclick={pause}>{agent.paused ? "Resume" : "Pause"}</button></span>
     </div>
-    {#if agent.paused}<p class="sh-p">Paused. Its tasks wait for another agent that takes them.</p>{/if}
+    {#if agent.paused}<p class="sh-p">Its tasks wait for another agent.</p>{/if}
     {#if failed}<Failure error={failed.error} doing={failed.doing} onretry={failed.retry} />{/if}
     {#if saved}<p class="sh-said" role="status">{saved}</p>{/if}
 
@@ -116,12 +121,12 @@
       {#each allSlips ? slips : slips.slice(0, 1) as { c, o } (c.name)}
         <a class="slip" href={itemPath("/changes", c.name)}><Mascot mood="sorry" size={28} /><span><b>{o.says}.</b>{#if o.note}<small>{o.note}</small>{/if}</span></a>
       {/each}
-      {#if slips.length > 1}<button type="button" class="lk sm" onclick={() => (allSlips = !allSlips)}>{allSlips ? "Show one" : `${plural(slips.length - 1, "more thing")} that went wrong, and what I did about ${slips.length === 2 ? "it" : "them"}`}</button>{/if}
+      {#if slips.length > 1}<button type="button" class="lk sm" onclick={() => (allSlips = !allSlips)}>{allSlips ? "Show one" : `${plural(slips.length - 1, "more mistake")} ›`}</button>{/if}
     </section>
 
     <section>
       <h3>What I may do</h3>
-      <div class="box"><Powers agents={[agent]} {onsaved} /></div>
+      <Powers agents={[agent]} {onsaved} />
     </section>
 
     {#if lessons.length}
@@ -136,7 +141,7 @@
         <h3>Given when it asked</h3>
         <div class="pcard">
           {#each rights as r (`${r.tool}/${r.app}`)}
-            <Row icon="key" title={rightDoes(r, appTitle)} note="By {r.by} {ago(r.at)}{r.app ? '' : ', in tasks about the whole cell'}">
+            <Row icon="key" title={rightDoes(r, appTitle)} note="By {r.by}, {ago(r.at)}">
               {#snippet trail()}<button class="b" disabled={busy} onclick={() => takeBack(r)}>Take back</button>{/snippet}
             </Row>
           {/each}
@@ -153,16 +158,16 @@
           onclose={() => (editing = false)}
           onsaved={(a) => {
             editing = false;
-            saved = "Saved. A kind or tool switched off is refused from its next call. A model counts from its next call, the rest from its next task.";
+            saved = "Saved. It counts from my next step on.";
             onsaved(a);
           }}
         />
       {:else}
         <div class="how">
-          <div><span>Model</span><b>{modelLine}</b></div>
-          <div><span>Tasks at once</span><b>Up to {agent.maxTasks ?? 3}</b></div>
-          <div><span>Tools</span><b>{agent.allTools?.length ? `${toolsOn} of ${agent.allTools.length} on` : "none named"}</b></div>
-          <div class="full"><span>Told in every task</span><b>{agent.instructions.trim() || "Nothing yet, such as: Answer in German. Restarts only after 18:00."}</b></div>
+          <div class="md">{#if model}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} size={36} />{/if}<span>{agent.model === "fast" ? "Fast brain" : agent.model ? "Its own brain" : "Usual brain"}</span><b>{model ? pretty(model) : "Not set"}</b></div>
+          <div><span>Tasks at once</span><b class="at"><i>{agent.maxTasks ?? 3}</i>{#each Array.from({ length: Math.min(agent.maxTasks ?? 3, 10) }) as _, i (i)}<s></s>{/each}</b></div>
+          <div><span>Tools</span><b>{agent.allTools?.length ? `${toolsOn} of ${agent.allTools.length}` : "None"}</b>{#if agent.allTools?.length}<Bar pct={(toolsOn / agent.allTools.length) * 100} label="{toolsOn} of {agent.allTools.length} tools on" />{/if}</div>
+          <div class="full"><span>Told in every task</span><b>{agent.instructions.trim() || "Nothing yet"}</b></div>
         </div>
         <button type="button" class="b chg" onclick={() => ((editing = true), (saved = ""))}>Change</button>
       {/if}
@@ -181,10 +186,24 @@
     font-weight: 600;
     letter-spacing: var(--tr-s);
   }
-  .job {
-    font-size: var(--t-body);
-    line-height: 1.45;
-    text-wrap: pretty;
+  .signs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+  }
+  .signs li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px 0 9px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    font-size: var(--t-cap);
+    font-weight: 500;
   }
   .clock :global(.wkp) {
     margin-top: 0;
@@ -244,17 +263,11 @@
     margin-top: 8px;
     font-size: var(--t-sm);
   }
-  .box {
-    padding: 0 16px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-  }
-  .box :global(.seg2) {
-    background: var(--surface);
+  section :global(.pw .seg2) {
     padding: 4px;
     font-size: var(--t-cap);
   }
-  .box :global(.seg2 button) {
+  section :global(.pw .seg2 button) {
     padding: 4px 12px;
   }
   .col {
@@ -287,6 +300,30 @@
     line-height: 1.4;
     overflow-wrap: anywhere;
     white-space: pre-line;
+  }
+  .how .md {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 0 12px;
+    align-content: center;
+  }
+  .md > :global(:first-child) {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .at {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .at i {
+    margin-right: 6px;
+    font-style: normal;
+  }
+  .at s {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    background: var(--ink);
   }
   .chg {
     margin-top: var(--s3);

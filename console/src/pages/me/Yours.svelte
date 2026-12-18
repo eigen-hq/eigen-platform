@@ -10,63 +10,52 @@
   const KNOWN = ["claude", "openai", "googlegemini", "mistralai"];
 </script>
 
-<Section icon="spark" title="Yours alone" statement="Your own AI, your own apps" caption="They work with your account and your rights, and nobody else sees them.">
+<Section icon="spark" title="Yours alone" statement="Only you see these">
   <div class="doors">
-    <a href="/assistant"><span class="p">{#each KNOWN as k (k)}<AppIcon title={k} mark={mark([k])} size={32} />{/each}</span><span class="t"><b>Your assistant</b><small>The AI you like works in the cell as you</small></span><Icon name="go" size={14} /></a>
-    <a href="/own"><span class="p"><span class="i"><Icon name="apps" size={18} /></span></span><span class="t"><b>Your own apps</b><small>Apps you run just for yourself</small></span><Icon name="go" size={14} /></a>
-    <a href="/guide"><span class="p"><span class="i"><Icon name="book" size={18} /></span></span><span class="t"><b>Help and guide</b><small>One short page per task, or just ask</small></span><Icon name="go" size={14} /></a>
+    <a href="/assistant"><span class="p four">{#each KNOWN as k (k)}<AppIcon title={k} mark={mark([k])} size={30} />{/each}</span><b>Your assistant</b></a>
+    <a href="/own"><span class="p"><Icon name="apps" size={34} /></span><b>Your own apps</b></a>
+    <a href="/guide"><span class="p"><Icon name="book" size={34} /></span><b>Help and guide</b></a>
   </div>
 </Section>
 
 <style>
   .doors {
     display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-    margin-top: var(--s3);
+    margin-top: var(--s4);
   }
   a {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 14px;
-    align-items: center;
-    padding: 14px 16px;
+    justify-items: center;
+    padding: 24px 8px 18px;
     border-radius: var(--r-md);
     background: var(--bg-page);
     color: inherit;
+    text-align: center;
     text-decoration: none;
     transition: box-shadow var(--d1) var(--ease);
   }
-  a:hover,
-  a:focus-visible {
+  a:is(:hover, :focus-visible) {
     outline: 0;
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .p {
-    grid-column: 2;
-    grid-row: 1;
-    display: flex;
-  }
-  .p > :global(* + *) {
-    margin-left: -8px;
-  }
-  .i {
-    width: 32px;
-    height: 32px;
     display: grid;
     place-items: center;
-    border-radius: var(--r-sm);
-    background: var(--surface);
+    height: 66px;
+    transition: translate var(--d2) var(--ease);
   }
-  .t {
-    display: grid;
-    min-width: 0;
+  a:hover .p {
+    translate: 0 -3px;
+  }
+  .four {
+    grid-template-columns: 30px 30px;
+    gap: 6px;
   }
   b {
-    font-size: var(--t-body);
+    font-size: var(--t-sm);
     font-weight: 600;
-  }
-  small {
-    font-size: var(--t-cap);
-    color: var(--mute);
   }
 </style>

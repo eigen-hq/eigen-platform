@@ -52,7 +52,9 @@
     </button>
   {/if}
 </div>
-<div class="wk-k">{#if unit === "change"}<span><i class="wk-m ag"></i>Agent</span><span><i class="wk-m hu"></i>Person</span>{/if}{#if plan?.length}<span><i class="wk-m pl"></i>Planned</span>{/if}<span class="wk-h">Tap a day to read only it.</span></div>
+{#if unit === "change"}
+  <div class="wk-k"><span><i class="wk-m ag"></i>Agent</span><span><i class="wk-m hu"></i>Person</span>{#if plan?.length}<span><i class="wk-m pl"></i>Planned</span>{/if}<span class="wk-h">Tap a day to read only it.</span></div>
+{/if}
 
 <style>
   .wkp {

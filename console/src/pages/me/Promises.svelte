@@ -7,11 +7,12 @@
   import { ago, byDay, clock24, day } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Mascot from "../../ds/Mascot.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Section from "../../ds/page/Section.svelte";
 
   type Pledge = components["schemas"]["Promise"];
-  let { promises, lost, admin, onchange, onretry }: { promises?: Pledge[]; lost: unknown; admin: boolean; onchange: (list: Pledge[]) => void; onretry: () => void } = $props();
+  let { promises, lost, admin, wide = false, onchange, onretry }: { wide?: boolean; promises?: Pledge[]; lost: unknown; admin: boolean; onchange: (list: Pledge[]) => void; onretry: () => void } = $props();
 
   // Promises by the day they are due; the day after today is "Tomorrow".
   const dueDay = (iso: string) => {
@@ -39,17 +40,17 @@
   const agentName = (a: string) => a[0]!.toUpperCase() + a.slice(1);
 </script>
 
-<Section icon="todo" title="Promised" wide={!admin} statement={open ? `${Word(open)} ${open === 1 ? "thing is" : "things are"} still to come` : "Nothing open right now"} caption={'Every "I\'ll get back to you" lands here. I keep it, or tell you beforehand why not.'}>
+<Section icon="todo" title="Promised" wide={wide || !admin} statement={open ? `${Word(open)} ${open === 1 ? "thing is" : "things are"} still to come` : "Nothing open right now"}>
   {#if !promises}
     <Failure error={lost} doing="reading what I promised you" {onretry} />
   {:else if promised.length}
-    <div class="rail prm">
+    <div class="rail prm" class:wd={wide || !admin}>
       {#each promised as g (g.key)}
         <div class="lg-d">{g.day}</div>
         {#each g.items as p (p.id)}
           <div class="prow two">
             <span class="pr-o" class:done={p.state !== "open"}><i></i></span>
-            <span class="nm">{p.what || "Something private"}<small>{agentName(p.agent)} promised it {ago(p.at)}{p.person ? "" : ", to the admins"}{#if admin}, <a class="lk" href="/agents/{encodeURIComponent(p.task)}">in this conversation</a>{/if}{#if p.state === "missed"}. Missed: {p.why || "the conversation could not go on"}{/if}</small></span>
+            <span class="nm">{#if admin}<a href="/agents/{encodeURIComponent(p.task)}">{p.what || "Something private"}</a>{:else}{p.what || "Something private"}{/if}<small title="Promised {ago(p.at)}{p.person ? '' : ', to the admins'}"><Mascot mood="neutral" size={16} />{agentName(p.agent)}{#if p.state === "missed"}. Missed: {p.why || "the conversation could not go on"}{/if}</small></span>
             <span class="tr">
               <time>{clock24(p.due)}</time>
               {#if p.state === "open"}<button type="button" class="b sm" disabled={promiseBusy === p.id} onclick={() => letOff(p, false)}>Not needed</button>
@@ -122,7 +123,26 @@
     gap: 12px;
     flex-wrap: wrap;
   }
-  .prow .nm small .lk {
-    font-size: inherit;
+  @container sec (min-width: 620px) {
+    .rail.prm.wd .prow {
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+    }
+    .rail.prm.wd .tr {
+      grid-column: 3;
+    }
+  }
+  .nm a {
+    color: inherit;
+  }
+  .nm a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .prow .nm small {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 2px;
   }
 </style>

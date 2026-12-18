@@ -139,7 +139,18 @@
     pointer-events: none;
     transition: scale var(--d1) var(--ease);
   }
+  .h b::before {
+    content: "\2039";
+    margin-right: 5px;
+    color: var(--mute);
+  }
+  .h b::after {
+    content: "\203A";
+    margin-left: 5px;
+    color: var(--mute);
+  }
   .h b {
+    white-space: nowrap;
     position: absolute;
     bottom: calc(100% + 6px);
     left: 50%;

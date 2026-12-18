@@ -1,7 +1,7 @@
 <script lang="ts">
   // Everything the agents did (E-577), by what it was for: an app, your
-  // questions, new apps. A shelf opens to its tasks; the search reads them
-  // all.
+  // questions, new apps, a dot for each task. A shelf opens to its tasks;
+  // the search reads them all.
   import { logoKeys, mark } from "../../lib/logos";
   import { plain } from "../../lib/prose";
   import { needsYou } from "../../lib/rights";
@@ -18,6 +18,7 @@
   let { tasks, all, apps, title, flat = false }: { /** One shelf's tasks, as rows at once. */ flat?: boolean; /** What shows, the newest first. */ tasks: Task[]; /** Every task, for whose question waits for whom. */ all: Task[]; apps: components["schemas"]["App"][]; title: (app: string) => string } = $props();
   const SHOWN = 8;
   const ROWS = 6;
+  const DOTS = 10;
   let q = $state("");
   let open = $state("");
   let every = $state(false);
@@ -54,7 +55,7 @@
     {#if tasks.length > rows}<p class="small more"><button type="button" class="lk" onclick={() => (rows += 20)}>{tasks.length - rows} more</button></p>{/if}
   </div>
 {:else}
-<label class="find"><Icon name="search" size={15} /><input type="search" bind:value={q} placeholder="Find something they did" aria-label="Find something the agents did" /></label>
+<label class="find"><Icon name="search" size={15} /><input type="search" bind:value={q} placeholder="Find a task" aria-label="Find something the agents did" /></label>
 
 {#if hits}
   <div class="rows first">
@@ -66,9 +67,7 @@
     {#each shown as s, i (s.key)}
       <button type="button" class:on={open === s.key} aria-expanded={open === s.key} style:--i={i} onclick={() => open1(s)}>
         {#if s.app}<AppIcon title={s.title} mark={icon(s.app)} size={40} />{:else}<span class="ic"><Icon name={s.icon} size={19} /></span>{/if}
-        <span class="nm"><b>{s.title}</b><small>{plural(s.tasks.length, "task")}</small></span>
-        <small class="ago">{ago(s.latest)}</small>
-        {#if s.tasks.some(waits)}<i class="dot bad" title="Something here waits for you"></i>{/if}
+        <span class="nm"><b>{s.title}</b><span class="tks" role="img" aria-label="{plural(s.tasks.length, 'task')}{s.tasks.some(waits) ? ', one waits for you' : ''}">{#each s.tasks.slice(0, DOTS) as x (x.name)}<i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x)}></i>{/each}{#if s.tasks.length > DOTS}<small>+{s.tasks.length - DOTS}</small>{/if}</span></span>
       </button>
     {/each}
   </div>
@@ -154,13 +153,18 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .sh .ago {
-    display: none;
+  /* A dot for each task: amber where one was not finished, red where one waits for you. */
+  .tks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-height: 14px;
+    margin-top: 5px;
   }
-  .sh .dot {
-    position: absolute;
-    right: 12px;
-    top: 12px;
+  .sh .m {
+    margin: 0;
+    align-self: center;
   }
   .rows .lg-d {
     padding-top: var(--s5);
