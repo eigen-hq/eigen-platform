@@ -13,7 +13,7 @@ Before you start: you need an admin role. The app that uses the other one needs 
 
 ## Let an app use another
 
-1. Open the app that should use the other one from Apps, `https://console.{{domain}}/apps`, and find **In people's names**.
+1. Open the app that should use the other one from Apps, `https://console.{{domain}}/apps`, and under **People** press **Open** next to **In people's names**.
 2. Press **Let it use another app**.
 3. Pick the app, and pick the groups to allow it for. A department brings its teams with it. If you pick no group, it works for everyone who may open both apps.
 4. Press **Propose**, then approve the change under Changes, `https://console.{{domain}}/changes`. Its plan says, marked, which app it uses and for whom.
@@ -29,7 +29,7 @@ You can also ask Ops on the page of the app that should use the other one, in yo
 
 ## Take it away
 
-1. Open the page of the app that uses the other one, and find **In people's names**.
+1. Open the page of the app that uses the other one, and open **In people's names** under **People**.
 2. Press **Take away** next to the other app.
 3. Approve the change under Changes. A manager of the app's departments may approve it too.
 

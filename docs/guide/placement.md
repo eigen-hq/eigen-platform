@@ -13,7 +13,7 @@ Before you start: you need an admin role, and machines with their **Site** and *
 
 ## Choose where it runs
 
-1. Open the app's page and under **Data and machines** press **Change** next to **Where it runs**: your sites as lanes, each machine as a tile, and a sentence that says why the app runs where it does.
+1. Open the app's page, press **Show for technicians** at its end, then **Where it runs**: your sites as lanes, each machine as a tile, and a sentence that says why the app runs where it does.
 2. Press **Change** at the top of it.
 3. Under **Runs in**, keep **Any site** or pick one of your sites. The app then runs and keeps its data only there.
 4. If the app holds sensitive data, tick "Sensitive data: only on trusted machines, never beside personal apps".
@@ -28,7 +28,7 @@ Tip: both together say, for example, "the HR app stays in Germany and on trusted
 
 An app's data has one copy, on the machine it runs on, and backups cover the loss of that machine. With a second copy on another machine, the app starts there without losing data if one machine dies.
 
-1. On the app's page, find **Second copy** under **Data and machines**.
+1. On the app's page, under **Backup and data**, press **Room and copies** next to **Where it lies**.
 2. Press **Keep a second copy**, then "Yes, keep a second copy".
 3. Approve the change under Changes, like a move.
 

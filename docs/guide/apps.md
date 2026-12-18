@@ -29,15 +29,26 @@ Press the agent in the bottom right corner of the console and write what you nee
 
 The cell takes over the way the app hands its first admin in. The app's page tells admins, and the owner of a personal app, how to sign in.
 
-1. Open the app's page from Apps. While its setup is not done, how to sign in shows at the top. Later, under **Who uses it**, press **Show** next to "Signing in as its admin".
+1. Open the app's page from Apps. While its setup is not done, how to sign in shows at the top. Later, press **Show for technicians** at the end of the page, then **Signing in as its admin**.
 2. Press **Show** to read the value it names, or **Copy** to copy it.
 3. Open the app and sign in. If the page names the app's well-known default password, change it in the app at once.
+
+## Read an app's page
+
+Press an app on Apps, `https://console.{{domain}}/apps`. Its page says first how it is, then what waits for you about it. Below:
+
+- The picture of the app and what belongs to it: who goes in, what it needs in your house, such as sign-in, storage and a database, and the ways outside, dashed. Press any part to see it or change it.
+- **Something wrong with** the app? Say it the way you noticed it, and the agent looks.
+- One card for each question: **People** (who uses it, who may), **How you get there** (its address, phone, computer, who gets in from where), **Version**, **Backup and data**, **Protection**, **My notes** (what the agent learned and promised about it) and **When you no longer need it**.
+- **Show for technicians** at the end: what runs in it, with logs, events, use over time, its setup and its source.
+
+Managers, auditors and viewers see the same page with what their role may read, and no buttons they cannot use.
 
 ## Name what an app is for
 
 Apps and catalog cards show what an app is for above the product's name, such as "Passwords" above Vaultwarden. The catalog gives each app a short word. For your own app, or to use your company's word:
 
-1. Open the app's page and find **What it is for**.
+1. Open the app's page and find **My notes**.
 2. Press **Name it**, or **Change**, next to **Its short name**. Admins only.
 3. Type one or two words and press **Save**. Leave it empty and press **Take the name back** to return to what its jobs say.
 
@@ -48,7 +59,7 @@ Result: the apps page shows your word above the product's name. It is a label: t
 An app nobody uses for a while, such as a survey tool between two surveys, still takes memory. Pause it, and start it again when you need it: it keeps all its data and settings. Admins only.
 
 1. Open the app's page from Apps, or find it on Apps under **Use** among the apps hardly anyone uses.
-2. Press **Pause**. The page says what pausing does and how much memory it frees.
+2. Under **When you no longer need it**, press **Pause**. The page says what pausing does and how much memory it frees.
 3. Press **Yes, pause**. Your click approves it as a change: the cell backs the app up first, then stops it.
 
 Result: Apps shows it in grey as "Paused", at the end of the list, with who paused it and when. Nobody can open it meanwhile, its tools leave people's assistants, and the cell does not back it up again: the backup it took before the pause holds all of its data.
@@ -73,7 +84,7 @@ Result: everyone the app's access names can open it (Guide: Choose who can open 
 
 Some apps use keys of other services, such as a stock photo service's API key. You keep them in the console, not in each app.
 
-1. Open the app's page from Apps, and under **What it works with** press **Open** next to Keys. It lists each key the app reads, what it is for, and whether it is set.
+1. Open the app's page from Apps, and in the picture of what belongs to it, press **Keys**. It lists each key the app reads, what it is for, and whether it is set.
 2. Press **Enter key**, or **Replace** for one that is set, paste the key and press **Save**.
 
 Result: the app restarts with it within a minute. The key goes straight into the cell: no page and no agent reads it back. To stop using an optional key, press **Replace**, then **Take it away**.
@@ -81,7 +92,7 @@ Result: the app restarts with it within a minute. The key goes straight into the
 ## Good to know
 
 - Some of what an app uses is optional: mail, a relay for calls, a key. On a cell that cannot give it yet, such as one without a mail server of its own, the app runs without it. Its page says what it runs without, in words, and not as a fault. Once the cell has it, the app gets it by itself, with no reinstall. Mail is in Guide: Set up the cell's mail.
-- How people sign in to an app is set when you install it. **Change its setup** on a running app shows it but does not change it: to change it, remove the app and install it again.
+- How people sign in to an app is set when you install it. **Its setup**, under **Show for technicians** on its page, shows it but does not change it: to change it, remove the app and install it again.
 - An app named like an earlier app that left data behind takes that data over. The change says so and counts as high risk, so look at it before you accept it.
 
 ## If it does not work

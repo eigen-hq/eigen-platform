@@ -13,40 +13,42 @@ Before you start: you need an admin role, and the groups you want (Guide: Sort p
 
 ## Limit an app to groups
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and find **Who uses it**.
-2. Press **Change**.
-3. Under Groups, tick the groups. A group can be a plain group, a department or a team.
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and find the card **People**.
+2. Press **Change access**.
+3. Under **Which groups**, pick the groups. A group can be a plain group, a department or a team.
 4. Press **Propose**.
 5. Approve it under Changes, `https://console.{{domain}}/changes`, or under **Waits for you** on the app's page.
 
 Result: people get the new access at their next sign-in. A person the rule turns away sees a page of the cell and never reaches the app.
 
-To open the app to everyone again, untick every group and propose that.
+To open the app to everyone again, take every group out and propose that.
 
 ## Choose from where an app opens
 
 Each app opens from one of three places. Use it to keep the payroll app inside the office, to make a wiki public, or to put the cell's sign-in in front of an app that has none.
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`. Under **Who uses it**, the line under the groups names its reach now.
-2. Press **Change**.
-3. Under From where it opens, pick one:
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`. Under **How you get there**, the line below the address says from where it opens now.
+2. Under **People**, press **Change access**.
+3. Under **From where it opens**, pick one:
    - **Anyone**: everyone who reaches the cell's address, on the internet too. The app's own sign-in, if it has one, still asks. An app without one is then open to anyone with the link.
-   - **Only people signed in to the cell**: the cell's sign-in stands in front, and the groups under **Who uses it** decide.
+   - **Only people signed in to the cell**: the cell's sign-in stands in front, and the groups you picked decide.
    - **Only from your company's network**: only devices in your office network and devices that joined the cell's network get through; anyone else is turned away. The app's sign-in stays.
 4. Press **Propose**, and approve it under Changes, `https://console.{{domain}}/changes`.
 
 Result: once the change ran, the app answers only from where you chose. The app keeps running, and its data stays as it is. To go back, choose the earlier one the same way.
 
+For more than these three, such as single countries, your offices or one part of the app, press **Finer: countries, places, parts of it** there (Guide: Say who reaches an app and where it connects).
+
 The same choice is on In and out, under **How it is reached** (Guide: See who gets in and what leaves).
 
 ## Read the rule
 
-**Who uses it** on the app's page says the rule:
+The card **People** on the app's page says the rule, and who of these people came in the last 30 days:
 
 - "Everyone with an account": no group is set. This includes people without any role in the cell, which is most of your staff.
 - One or more group names: only members of those groups.
 - "Only <name>": a personal app of that person (Guide: Run an app just for yourself).
-- "Anyone with the address": an open app. It cannot be limited to groups, so there are no groups to tick. To limit it, first let only people signed in to the cell open it.
+- "Anyone with the address": an open app. It cannot be limited to groups, so there are no groups to pick. To limit it, first let only people signed in to the cell open it.
 
 ## Good to know
 
@@ -56,7 +58,7 @@ The same choice is on In and out, under **How it is reached** (Guide: See who ge
 
 ## If it does not work
 
-- A person gets the cell's page instead of the app: they are not in a ticked group. Add them to the group on Access, or tick another group.
+- A person gets the cell's page instead of the app: they are not in a picked group. Add them to the group on Access, or pick another group.
 - The new rule does not apply, and everyone still opens the app: the change waits for an approval under Changes.
 - A person signed in to the cell cannot reach an app that signs in with cell accounts: ask them to sign out of the app and in again.
 - A person sees a bare "Forbidden" instead of an app open only from your company's network: their device is neither in the office network nor in the cell's network. Have them join the cell's network with the Tailscale app at `mesh.{{domain}}`, or open the app from the office.

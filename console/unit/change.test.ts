@@ -11,6 +11,11 @@ test("headline says what the change does", () => {
   assert.equal(headline({ ...base, action: "update", patch: { access: { ports: [] } } }, "Code"), "Change the ports of Code");
   assert.equal(headline({ ...base, action: "update", patch: { version: "1", replicas: 2 } }, "Code"), "Change the settings of Code");
   assert.equal(headline({ ...base, action: "update", patch: { paused: true } }, "Survey"), "Pause Survey");
+  assert.equal(headline({ ...base, action: "update", patch: { rules: [] } }, "Files"), "Change who gets in to Files");
+  assert.equal(headline({ ...base, action: "update", patch: { access: { limits: [] } } }, "Files"), "Change what one visitor may do in Files");
+  assert.equal(headline({ ...base, action: "update", patch: { needs: { bandwidth: 20 } } }, "Files"), "Change how fast Files sends");
+  assert.equal(headline({ ...base, action: "update", patch: { source: { image: { resources: { limits: { memory: "1Gi" } } } } } }, "Files"), "Change how much memory Files may use");
+  assert.equal(headline({ ...base, action: "update", patch: { source: { image: { tag: "2", resources: { limits: { memory: "1Gi" } } } } } }, "Files"), "Change the settings of Files");
   assert.equal(headline({ ...base, action: "update", patch: { paused: false } }, "Survey"), "Start Survey");
   assert.equal(headline({ ...base, action: "remove", patch: null, deleteData: true }, "Code"), "Remove Code and delete its data");
   assert.equal(headline({ ...base, action: "install", patch: {} }, "Code"), "Install Code");

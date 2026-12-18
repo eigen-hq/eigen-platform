@@ -12,19 +12,19 @@ When an app is slow, stops answering or fails an update, its page says what is w
 ## See what is wrong
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
-2. Read the headline: "<App> is running", "needs a look", "does not answer" or "is down".
+2. Read the headline: "<App> is running", "needs a look", "does not answer", "is down", or "does not start, I am repairing it" while an agent is on it. The line below says why, or what happens now.
 3. If something is wrong, it stands at the top under **Waits for you**, with the reason.
-4. For more, look at **What runs inside**: each container's **Log**, **Use over time** for its charts, and **Events** for failed pulls, failed mounts or killed containers.
+4. For more, press **Show for technicians** at the end of the page: each container with its memory and its **Log**, **Use over time** for its charts, and **Events** for failed pulls, failed mounts or killed containers.
 
 ## Restart it
 
-1. Press **Restart** at the top of the page, then "Yes, restart".
+1. Press **Show for technicians** at the end of the page, then **Restart** and "Yes, restart". Or write "restart it" in the ask box.
 
 Result: new containers start; settings and data stay. The page says "Running now", or "Sent for approval" when someone must approve it first.
 
 ## Let the ops agent find out why
 
-1. Press **Let Ops diagnose it** next to what is wrong, under **Waits for you**. It only reads. Or ask in the ask box at the end of the page.
+1. Press **Let Ops diagnose it** next to what is wrong, under **Waits for you**. It only reads. Or say what you noticed in the ask box under **Something wrong with** the app.
 2. Follow the task from "Ops is looking into it."
 
 Result: the agent answers with what it understood, the causes it checked, its plan, and proof of the result. A fix the platform can undo, such as a restart, may apply itself; anything else waits for you.
@@ -43,9 +43,9 @@ When you are not sure a fix is safe, try it on a copy of the app first.
 
 - The app does not answer, and its page shows nothing wrong: wait a minute after an install or update, then restart it.
 - The app "is not ready" after an update: it rolls back by itself within its health window. Read the change on its page.
-- A restart fails: the new containers did not become healthy in time. Read **What runs inside** and **Events**, or let Ops diagnose it.
+- A restart fails: the new containers did not become healthy in time. Read its **Log** and **Events** under **Show for technicians**, or let Ops diagnose it.
 - The app says "Waits for certificate": it runs, and its address opens once its certificate is there, usually within a minute. When the page says "Only time helps here", Let's Encrypt's weekly limit of new certificates for your domain is used up. Nothing is wrong with the app or the cell: leave the app installed, and it opens by itself at the time the page names. When it says "What holds it up", follow what it names, often a closed port 80.
-- "No space left on device" in a log: under **Data and machines** press **Give it more room**, and enter bigger sizes in GB. Sizes only grow: no rollback makes them smaller. For a company app this waits for an admin.
+- "No space left on device" in a log: under **Backup and data** press **Room and copies**, and under **Give it more room** set bigger sizes in GB. Sizes only grow: no rollback makes them smaller. For a company app this waits for an admin.
 - Containers killed for lack of memory: the memory chart sits at its limit. Ask Ops what the app needs.
 - Its log shows a connection to the internet that times out: the app needs an outbound port. Ask Ops; it proposes the missing one.
 - It cannot reach a device in your office, or an address such as 192.168.1.20 times out: see Guide: Let an app reach a device in your office.
@@ -57,8 +57,8 @@ When you are not sure a fix is safe, try it on a copy of the app first.
 ## Details
 
 - **Show for technicians** on the app's page shows its readiness check as the cell last read it. States on Apps: Running, Installing, Updating, Rolling back, Restoring, Cut off, Needs attention, Removing, and Down or Not answering when the cell started the app but its address does not answer.
-- On a cell with more than one machine, **Where it runs** under **Data and machines** shows the machine and moves the app. **Second copy** shows whether a company app's volumes also live on another machine, so it moves off a dead machine without losing data; **Keep a second copy** adds one, at the cost of the disk again and slightly slower writes.
-- **Use over time** charts processor and memory, how well the app was reached, and requests with errors, over 1 hour, 24 hours or 7 days, with marks for the cell's actions. Each container card opens its **Log** and the **Events**. Only admins see containers, logs and events; viewers, managers and auditors read the state, changes and backups.
+- On a cell with more than one machine, **Where it lies** under **Backup and data** names the machine; open it to move the app. Its second copy shows whether a company app's volumes also live on another machine, so it moves off a dead machine without losing data; **Keep a second copy** adds one, at the cost of the disk again and slightly slower writes.
+- **Use over time** charts processor and memory, how well the app was reached, and requests with errors, over 1 hour, 24 hours or 7 days, with marks for the cell's actions. Each container opens its **Log**. Only admins see containers, logs and events; viewers, managers and auditors read the state, changes and backups.
 - A restart takes no backup and keeps the app's cache running. A manager can approve one for an app open only to their departments.
 - The cell checks every minute for restart loops, memory trouble, certificates and full disks: each is one task for the ops agent, and the admins get one mail only when it needs a person (Guide: Get warnings by mail or chat). It opens one diagnosis task per cause (a failed restore, a failed change, health checks failing longer than the app allows), never for a copy. A failed install stays installed so an agent can find out why. A degraded cell gets a task of its own, and a machine that hangs is restarted by its watchdog (Guide: Add a machine).
 - More room works on cells whose storage can grow. For a personal app it applies at once.

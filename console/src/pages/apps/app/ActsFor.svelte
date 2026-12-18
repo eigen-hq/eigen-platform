@@ -23,7 +23,15 @@
     admin,
     changes,
     ask,
-  }: { app: App; admin: boolean; changes: Change[]; ask: (patch: Record<string, unknown>, reason: string) => Promise<void> } = $props();
+    onuse,
+  }: {
+    app: App;
+    admin: boolean;
+    changes: Change[];
+    ask: (patch: Record<string, unknown>, reason: string) => Promise<void>;
+    /** Replaces the apps whose tools it uses for people (setAppTools). */
+    onuse: (appTools: { app: string; groups?: string[] }[], reason: string) => Promise<void>;
+  } = $props();
 
   const title = $derived(app.title || app.name);
   const spec = $derived(obj(app.spec));
@@ -63,13 +71,13 @@
   }
   // Every right is a change: a new one waits for an admin's yes (E-95),
   // taking one away too, which a manager may approve.
-  async function propose(patch: Record<string, unknown>, reason: string, key: string, what: string) {
+  async function propose(send: () => Promise<void>, key: string, what: string) {
     if (busy) return;
     busy = key;
     failed = null;
     doing = what;
     try {
-      await ask(patch, reason);
+      await send();
       picking = null;
     } catch (e) {
       failed = e;
@@ -81,13 +89,13 @@
     const t = choices.find((a) => a.name === pickApp);
     if (!t) return;
     const other = t.title || t.name;
-    return propose({ access: { appTools: [...current(), { app: t.name, groups: pickGroups }] } }, `Let ${title} use ${other} for ${forWhom(pickGroups)}, from the console`, "grant", `letting ${title} use ${other}`);
+    return propose(() => onuse([...current(), { app: t.name, groups: pickGroups }], `Let ${title} use ${other} for ${forWhom(pickGroups)}, from the console`), "grant", `letting ${title} use ${other}`);
   }
   const dropTools = (u: { app: string; title: string }) =>
-    propose({ access: { appTools: current().filter((x) => x.app !== u.app) } }, `Stop ${title} from using ${u.app} for people, from the console`, u.app, `taking ${u.title} away from ${title}`);
+    propose(() => onuse(current().filter((x) => x.app !== u.app), `Stop ${title} from using ${u.app} for people, from the console`), u.app, `taking ${u.title} away from ${title}`);
   // Least privilege: an admin takes one operation away.
   const drop = (op: string) =>
-    propose({ access: { platformApi: ops.map((o) => o.operation).filter((o) => o !== op) } }, `Stop ${title} from calling ${op} for people, from the console`, op, `taking that away from ${title}`);
+    propose(() => ask({ access: { platformApi: ops.map((o) => o.operation).filter((o) => o !== op) } }, `Stop ${title} from calling ${op} for people, from the console`), op, `taking that away from ${title}`);
 
   const ways = $derived([tools ? "assistants" : "", ops.length ? plural(ops.length, "thing") + " on the platform" : "", uses.length ? plural(uses.length, "app") + " it uses" : ""].filter(Boolean));
 </script>
