@@ -34,7 +34,7 @@ Result: the settings change only if the check worked. To edit them later, press 
 
 ## See what comes in and goes out
 
-With the cell's own mail server, Mail shows under **Today** what came in (to the inboxes, and into Junk as spam) and what went out (delivered, and what came back), and beside it the last 14 days. **Spam** says how much the spam filter put into Junk today and in the last 14 days. A mail in Junk is not lost: its person finds it in their Junk folder. If someone misses a mail, ask in the box on Mail; the agent looks where it went.
+With the cell's own mail server, Mail shows the last 14 days as one picture, **Two weeks of mail**: above the line what came in and what was caught as spam, below it what went out and what came back. It starts with today; press a day for its numbers. **Spam** says how much the spam filter put into Junk today and in the last 14 days, and **Who sends** shows today's senders against their usual day. A mail in Junk is not lost: its person finds it in their Junk folder. If someone misses a mail, ask in the box on Mail; the agent looks where it went.
 
 The cell counts only: it never reads a subject, a sender or a word of the mail for this. With another mail server set and no mail server of the cell's own, that server has these numbers, not the cell.
 
@@ -54,7 +54,8 @@ Tip: ask the agents "why does our mail land in spam?" They read the records and 
 - **Check and save** fails: the message is the server's answer. Check server, port and TLS (587 with the box unticked, 465 with it ticked), the login, and that the sender belongs to the account.
 - The server's address is on a blocklist: find what sent spam (a hacked account, an app with a bad login, an old open relay), then ask the list to remove it. Its row links the list's lookup page. While the cell is listed, it holds any sender who sends more than usual.
 - "Mail from ... is held" in your inbox: the cell stopped a sender who sent far more than usual or whose mail bounced a lot. Its mail waits; nothing is lost. The Mail page shows it at the top under **Waits for you**: press **Let it send** if it was wanted, or **Lock the mailbox** if someone took it over (Guide: How the cell protects itself).
-- A newsletter or a shop mails more than 100 an hour or 500 a day: the rest waits and goes later. Ask an agent to give that sender a limit of its own, such as "our newsletter goes to 3,000 people once a month".
+- A newsletter or a shop mails more than 100 an hour or 500 a day: the rest waits and goes later. Under **Who sends**, press the sender (or **Another sender** for an address that sent nothing today), say how many people get its mail and press **Set its limit**; **Same as everyone** takes it away again.
+- A wrong mail is going out right now: under **Who sends**, press the sender, then **Stop this sender**. Its mail waits until you press **Let it send**; mail to it still arrives.
 - A warning about the MTA-STS policy: a policy of the mail domain names other mail servers while MX names the cell, so senders that follow it refuse mail. Change its `mx` lines or remove it.
 
 ## Details

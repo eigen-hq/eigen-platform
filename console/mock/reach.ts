@@ -112,7 +112,7 @@ export function reach(c: Cell, role: string, me: string, guard: S["MailSenders"]
     admins("set a sender's limit");
     const address = String(body.address ?? "").trim().toLowerCase();
     const hour = Number(body.hour), day = Number(body.day);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) throw refuse(400, "That is no mail address", { code: "sender-address", detail: `"${address}" is no address such as news@example.com.` });
+    if (!/^[^@\s]+@[^@\s]+$/.test(address)) throw refuse(400, "That is no mail address", { code: "sender-address", detail: `"${address}" is no address such as news@example.com.` });
     if (![hour, day].every((n) => Number.isInteger(n) && n >= 0 && n <= 1_000_000)) throw refuse(400, "A limit is a number from 0 to 1,000,000", { code: "sender-limit" });
     const local = address.split("@")[0]!;
     const rest = (guard.own ?? []).filter((o) => o.address !== local);
