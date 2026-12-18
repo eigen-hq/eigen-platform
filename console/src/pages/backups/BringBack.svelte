@@ -22,7 +22,7 @@
   import Step from "../../ds/page/Step.svelte";
   import ChangedFiles from "../../ds/viz/ChangedFiles.svelte";
   import TimeLine from "../../ds/viz/TimeLine.svelte";
-  import { backedUp, broughtAs, copyable, plainOf, quoted, restorable, when } from "./backups";
+  import { backedUp, broughtAs, copyable, plainOf, quoted, restorable, sentenceOf, when } from "./backups";
   import { decided, waits } from "./shared";
 
   type S = components["schemas"];
@@ -184,6 +184,7 @@
   <div class="res" role="status">
     {#if c && FAILED.includes(c.phase)}
       <Failure error={c.phase === "Rejected" ? `${r.file ? "The file" : called(r.app)} did not come back. An admin said no to it.` : quoted(`${r.file ? "The file" : called(r.app)} did not come back.`, c.message)} doing={`bringing ${called(r.app)} back`} />
+      {#if c.phase !== "Rejected" && c.message}<p class="q">{sentenceOf(plainOf(c.message))}</p>{/if}
       <a class="lk" {href}>Open the change ›</a>
     {:else if c && waits(c)}
       <Mascot mood="ask" size={32} /><span><b>Asked for. It waits for a yes.</b><small>{called(r.app)} is not yours to decide alone: it stands under Changes.</small></span><a class="b" {href}>Open the change</a>
@@ -249,6 +250,7 @@
             {@render failure(`again:${app.name}`)}
           {:else if v.state === "failed"}
             <Failure error={quoted("The backups could not be compared.", v.message)} doing={`comparing the backups of ${called(app)}`} onretry={() => readChanges(b.name, true)} />
+            {#if v.message}<p class="q">{sentenceOf(plainOf(v.message))}</p>{/if}
           {:else if !v.files.length}
             <p class="q">No file of {called(app)} was deleted or changed since then. Go back further on the line.</p>
           {:else}

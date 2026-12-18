@@ -286,7 +286,7 @@
       <div class="ds-b"><b>{cop.statement}</b><span>{cop.caption}</span></div>
       <CopiesPicture
         apps={d.apps.filter(backedUp).map((a) => ({ name: a.name, title: a.title || a.name, mark: logo(a), need: gaps.some((g) => g.app === a.name) })).sort((x, y) => Number(y.need) - Number(x.need))}
-        note={d.apps.some((a) => a.data?.secondCopy === "On") ? `the original; ${plural(d.apps.filter((a) => a.data?.secondCopy === "On").length, "app")} on two machines` : "the original"}
+        note={d.apps.some((a) => a.data?.secondCopy === "On") ? `the original; ${plural(d.apps.filter((a) => a.data?.secondCopy === "On").length, "app")} kept twice, on two machines` : "the original"}
         places={spots}
         onadd={admin ? () => (target?.configured ? openPlace("") : (sheet = "target")) : undefined}
         onapp={(n) => (one = n)}

@@ -24,7 +24,7 @@
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
-  import Trend from "../../ds/talk/blocks/Trend.svelte";
+  import Trend from "../../ds/viz/Trend.svelte";
   import type { PageProps } from "../page";
   import { parts } from "../backups/shared";
   import AddMachine from "./AddMachine.svelte";
@@ -97,7 +97,6 @@
   const marks = $derived([...(d?.usage.values() ?? [])].flatMap((u) => (u.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: `${a.actor}: ${a.detail || a.action}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) }))));
   const shifts = $derived((d?.trends?.shifts ?? []).filter((s) => s.target.startsWith("node/") && (s.figure === "cpu" || s.figure === "memory")));
   const figure = (s: S["Trends"]["shifts"][number]) => (s.figure === "cpu" ? `processor ${+s.before.toFixed(1)} → ${+s.now.toFixed(1)} cores` : `memory ${big(s.before)} → ${big(s.now)}`);
-  const cpuNow = $derived((d?.nodes ?? []).reduce((s, n) => s + (n.cpuUsed ?? 0), 0));
   const oldest = $derived([...(d?.nodes ?? [])].sort((x, y) => x.joined.localeCompare(y.joined))[0]);
   const newest = $derived([...(d?.nodes ?? [])].sort((x, y) => y.joined.localeCompare(x.joined))[0]);
 
@@ -153,7 +152,7 @@
 
     <Section icon="server" title="How busy" statement={busy(shares) || "No load measured yet"} caption={series.length ? "All processors together over the last 24 hours." : "The line shows once the machines report their load."}>
       {#if series.length}
-        <Trend label="Processor now {cores ? Math.round((100 * cpuNow) / cores) : 0} %" points={series.map((p) => ({ at: new Date(p.at).toISOString(), v: p.share }))} {step} end={series.at(-1)!.at} span={864e5} max={Math.max(0.5, ...shares)} format={(v) => `${Math.round(v * 100)} %`} {marks} />
+        <Trend label="Processor now {Math.round(100 * (shares.at(-1) ?? 0))} %" points={series.map((p) => ({ at: new Date(p.at).toISOString(), v: p.share }))} {step} end={series.at(-1)!.at} span={864e5} max={Math.max(0.5, ...shares)} format={(v) => `${Math.round(v * 100)} %`} {marks} />
       {/if}
       {#each shifts as s (s.target + s.figure)}
         <p class="shift" class:worse={s.worse}><Icon name={s.worse ? "up" : "check"} size={13} />{machineName(s.target.slice(5))}: {figure(s)} against the day before</p>

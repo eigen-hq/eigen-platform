@@ -30,7 +30,7 @@
   import Bar from "../../ds/viz/Bar.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Sheet from "../../ds/Sheet.svelte";
-  import Trend from "../../ds/talk/blocks/Trend.svelte";
+  import Trend from "../../ds/viz/Trend.svelte";
   import type { PageProps } from "../page";
   import { decided, parts, waits } from "../backups/shared";
   import DiskMap from "./DiskMap.svelte";
@@ -280,7 +280,7 @@
       {#if d.history.length > 1 && fill}
         <Trend label="Used over the last week" points={d.history.map((p) => ({ at: new Date(p.at).toISOString(), v: p.used }))} step={Math.max(60, (d.history.at(-1)!.at - d.history[0]!.at) / 1000 / (d.history.length - 1))} end={d.history.at(-1)!.at} span={7 * 864e5} max={fill.size} limit={fill.size} format={big} />
       {:else}<p class="small">The line shows once the machines have reported a day.</p>{/if}
-      {#if !short}<div class="more"><button class="b" onclick={() => (opened = "more")}>More room</button></div>{/if}
+      {#if !short && admin}<div class="more"><button class="b" onclick={() => (opened = "more")}>More room</button></div>{/if}
     </Section>
 
     <Last text={newest ? `${machineName(newest.name)} joined ${ago(newest.joined)}.` : "No machine yet."} label="storage" did={d.changes.filter((c) => areas(c).includes("store"))} />

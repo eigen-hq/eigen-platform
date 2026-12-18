@@ -16,7 +16,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import Trend from "../../ds/talk/blocks/Trend.svelte";
+  import Trend from "../../ds/viz/Trend.svelte";
   import { canDeclare, ifFails, pct } from "./machines";
 
   type S = components["schemas"];

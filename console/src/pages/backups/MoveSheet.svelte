@@ -18,7 +18,7 @@
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
-  import { quoted } from "./backups";
+  import { plainOf, quoted, sentenceOf } from "./backups";
 
   type S = components["schemas"];
   type Export = S["Export"];
@@ -85,7 +85,7 @@
   };
   const appBytes = (a: Export["apps"][number]) => (a.bytes ?? 0) + (a.databaseBytes ?? 0) + (a.bucketBytes ?? 0);
   function partLine(p: Export["parts"][number]): string {
-    if (p.phase === "Failed") return p.message ? upper(p.message) : "failed";
+    if (p.phase === "Failed") return p.message ? sentenceOf(plainOf(p.message)) : "failed";
     if (p.message && !p.count) return p.message;
     const n = p.count ?? 0;
     switch (p.name) {
@@ -103,7 +103,7 @@
     return "backups, updates, sign-in rules";
   }
   function appLine(a: Export["apps"][number]): string {
-    if (a.phase === "Failed") return a.message ? upper(a.message) : "failed";
+    if (a.phase === "Failed") return a.message ? sentenceOf(plainOf(a.message)) : "failed";
     if (live(a.phase) || !a.phase) return a.message || "waiting";
     const bits = a.volumes?.length ? [plural(a.files ?? 0, "file")] : [];
     if (a.database) bits.push(`its ${a.database === "postgres" ? "PostgreSQL" : a.database === "mysql" ? "MySQL" : "MariaDB"} database as SQL`);
@@ -217,7 +217,7 @@
         {/snippet}
       </Row>
       {@render failure(`dl:${latest.folder}`, "downloading the export")}
-      {#if latest.phase === "Failed" && latest.message}<div class="tf"><Failure error={quoted("The last export is not complete.", latest.message)} doing="the export" onretry={exportAll} /></div>{/if}
+      {#if latest.phase === "Failed" && latest.message}<div class="tf"><Failure error={quoted("The last export is not complete.", [latest, ...latest.parts, ...latest.apps].filter((x) => x.phase === "Failed" && x.message).map((x) => x.message).join("\n"))} doing="the export" onretry={exportAll} /><p class="hint">{sentenceOf(plainOf(latest.message))}</p></div>{/if}
       {#if strip(latest).length && !live(latest.phase)}
         {@const parts = strip(latest)}
         {@const total = parts.reduce((s, p) => s + p.size, 0)}
@@ -283,7 +283,7 @@
       {@render failure(`dl:${x.folder}`, "downloading the export")}{@render failure(`rm:${x.folder}`, "deleting the export")}
     {/each}
     {#each list.leftovers as l, i (i)}
-      <Row icon="warn" title="An unfinished folder" note={`${l.why}. Delete it unless another cell writes an export into this target right now.`}>
+      <Row icon="warn" title="An unfinished folder" note={`${sentenceOf(l.why)} Delete it unless another cell writes an export into this target right now.`}>
         {#snippet trail()}{#if removing !== l.folder}<button class="b" onclick={() => (removing = l.folder)}>Delete</button>{/if}{/snippet}
       </Row>
       {#if removing === l.folder}
@@ -307,7 +307,7 @@
         </Row>
       {/each}
       {#each brought as a, i (i)}
-        <Row title={a.title} note={a.phase === "Succeeded" ? upper(receipt(a)) : a.phase === "Failed" ? (a.message ? upper(a.message) : "stopped; see below") : a.message ? upper(a.message) : "waiting for its turn"}>
+        <Row title={a.title} note={a.phase === "Succeeded" ? upper(receipt(a)) : a.phase === "Failed" ? (a.message ? sentenceOf(plainOf(a.message)) : "stopped; see below") : a.message ? upper(a.message) : "waiting for its turn"}>
           {#snippet lead()}{@render appLead(a.name, a.title)}{/snippet}
           {#snippet trail()}{#if a.phase === "Succeeded" && a.url}<a class="b" href={a.url} target="_blank" rel="noreferrer">Open</a>{:else}{@render tag(a.phase)}{/if}{/snippet}
         </Row>

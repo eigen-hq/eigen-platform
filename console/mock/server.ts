@@ -680,6 +680,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   if (parts.length > 7 || parts.slice(1).includes("")) throw new Refused(404, `No route ${method} ${path}.`);
   const [, , a, b, d, e, f] = parts.map(decodeURIComponent); // /v0/<a>/<b>/<d>/<e>/<f>
   const now = new Date().toISOString();
+  // Only who may decide a change is asked (the API's mayDecide): here the admin.
+  if (role !== "admin") for (const x of c.changes) x.mayDecide = false;
   // models/usage and mail/revoking are the paths whose second part is no name.
   // models/cell/<name> and models/keys/<name> are the models paths with a name in them.
   const key = `${method} ${[a, b && (a === "models" || a === "mail" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e && a === "context" ? ":id" : e && a === "shared-mailboxes" ? ":username" : e, f && ":id"].filter(Boolean).join("/")}`;
