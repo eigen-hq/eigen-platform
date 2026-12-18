@@ -278,7 +278,7 @@ func (s *Server) checkReach(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		return err
 	}
 	ask := &Error{Status: http.StatusBadRequest, Code: "check-what", Msg: "Say who asks, or where the app connects",
-		Detail: "from (an address, a person, or the mesh) with a path or a port, or to (an address or the cell's apps, with a port)."}
+		Detail: "from (an address, a country, or the mesh, and the person if it matters) with a path or a port, or to (an address or the cell's apps, with a port)."}
 	if (q.From == nil) == (q.To == nil) {
 		return ask
 	}
@@ -305,7 +305,7 @@ func (s *Server) checkReach(w http.ResponseWriter, r *http.Request, _ *Caller) e
 			}
 			v.Addr = addr.Unmap()
 			v.Cell = slices.ContainsFunc(cellv1.CellRanges, func(p netip.Prefix) bool { return p.Contains(v.Addr) })
-		} else if !q.From.Mesh {
+		} else if !q.From.Mesh && q.From.Country == "" {
 			return ask
 		}
 		switch c := strings.ToUpper(q.From.Country); {

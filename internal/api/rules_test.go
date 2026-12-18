@@ -87,6 +87,9 @@ func TestReachRules(t *testing.T) {
 	if b := check("wiki", map[string]any{"to": map[string]any{"address": "1.1.1.1", "port": 443}}); field(b, "allow") != true {
 		t.Errorf("out without rules: %v", b)
 	}
+	if code, body := h.do("POST", "/v0/apps/wiki/rules/check", "auditor", map[string]any{"from": map[string]any{"country": "FR"}}); code != 200 || field(body, "allow") == nil {
+		t.Errorf("a country alone: %d %v", code, body)
+	}
 	if code, body := h.do("POST", "/v0/apps/wiki/rules/check", "auditor", map[string]any{"path": "/"}); code != 400 || field(body, "code") != "check-what" {
 		t.Errorf("a check of nothing: %d %v", code, body)
 	}

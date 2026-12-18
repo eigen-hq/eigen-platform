@@ -904,9 +904,10 @@ paths:
         Would this pass? (E-545) The platform's answer under the app's reach
         rules, or under `rules` sent to try before setting them (they are
         checked as setReachRules checks them): `from` a visitor (an
-        `address`, a `person` by username, or `mesh`, and the `country` it
-        comes from; without one the cell looks the address up when a rule
-        names a country and answers the `country` it is registered in) at a `path` of its web
+        `address`, a `country` alone for anyone there, or `mesh`, and the
+        `person` by username where it matters; with an address and no country
+        the cell looks the address up when a rule names a country and answers
+        the `country` it is registered in) at a `path` of its web
         address (default /) or a `port` (a name of its ports), or `to` where
         the app connects (a server's `name` such as api.example.com, an
         `address`, each with `port` and `protocol`, or `app` true for the

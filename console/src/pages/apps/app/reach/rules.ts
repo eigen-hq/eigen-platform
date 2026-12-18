@@ -152,9 +152,7 @@ export function toForm(r: Rule): Form | undefined {
 
 /** Where visitors come from, as the picture shows it: one probe each. */
 export type Origin = { key: string; title: string; kind: "place" | "country" | "mesh" | "world"; from: From };
-// An address of the documentation range (RFC 5737): nobody's, so only the country counts.
-const NOBODY = "192.0.2.1";
-export const countryFrom = (code: string): From => ({ address: NOBODY, country: code });
+export const countryFrom = (code: string): From => ({ country: code });
 export function origins(rules: Rule[], places: { name?: string; addresses?: string[] }[], web: boolean): Origin[] {
   const all = rules.filter((r) => r.direction !== "out").flatMap((r) => [...(r.when ?? []), ...(r.except ?? [])]);
   const named = [...new Set(all.flatMap((m) => m.countries ?? []))];
