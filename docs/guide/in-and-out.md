@@ -19,11 +19,11 @@ The sentence at the top says what wants a look first: an app open to anyone with
 
 Under **Your cell's edge** stands the picture:
 
-- On the left, **Who gets in**: everyone with an account, each group, the owners of their own apps, anyone with the link, devices and programs that use ports, people's assistants and support staff you let in.
-- In the middle, **Your cell** with its apps.
-- On the right, **What leaves**: each AI provider with the country it is based in, the internet with how many places apps looked up, backups, mail, warning channels, outside agents and tools, web search and services that sign in with your accounts.
+- On the left, **Comes in**: everyone with an account, each group, the owners of their own apps, anyone with the link, devices and programs that use ports, people's assistants and support staff you let in.
+- In the middle the house, **Your cell**, with its apps.
+- On the right, **Goes out**: the places on the internet your apps looked up most, by their logo, then each AI provider, backups, mail, warning channels, outside agents and tools, web search and services that sign in with your accounts. A place an app never reached before stands first and says **New**.
 
-An item marked in amber wants a look, and so does its line. Press an item to open its details.
+An item marked in amber wants a look, and so does its line. Point at anything, or press an app, and what it is connected to stays lit: who gets to it and where it goes. Press an item on either side to open its details.
 
 ## Answer a new place on the internet
 
@@ -31,16 +31,16 @@ When an app looked up a place it never reached before, it waits for an admin und
 
 1. Read the place, the app and how often it was looked up.
 2. Press **It's expected** when it belongs to the app. It is no longer shown as new.
-3. Or press **Ask**: the agent looks at the app and tells you why it goes there.
+3. Or press **Look** to see how often and since when, or **Ask**: the agent looks at the app and tells you why it goes there.
 
 ## Who can see an app
 
 1. Under **Who opens your apps**, press the app. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
 2. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A greyed name has not signed in within 30 days.
 3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand below it; press **Show** to list them.
-4. To narrow it, press **Change** beside **Who can open it**, tap the groups and press **Propose**. It waits for an approval under Changes, like any change of an app.
+4. To narrow it, press **Change** beside **Who can open it**, tap the groups and press **Change it**. It takes effect in a moment; **Undo** takes it back. Where your company wants a second person to decide, it waits under Changes first.
 5. Below the people stand the other apps that read and write in it as the person signed in to them, and for whom. They are taken away on that app's page (Guide: Let one app use another app's data).
-6. To change from where it opens, press **Change** beside **How it is reached**: anyone, only people signed in to the cell, or only from your company's network, then **Propose** (Guide: Choose who can open an app).
+6. To change from where it opens, press **Change** beside **How it is reached**: anyone, only people signed in to the cell, or only from your company's network, then **Change it** (Guide: Choose who can open an app).
 
 Result: once approved, people outside the groups get the cell's page instead of the app at their next sign-in (Guide: Choose who can open an app).
 
@@ -48,7 +48,7 @@ Result: once approved, people outside the groups get the cell's page instead of 
 
 1. Under **AI providers**, press a provider.
 2. Read what it got this month: tokens in and out, and the cost at your cell's prices. Below, each app, agent, person and key that used it, and what kind of data that is: for an app, what people put into it; for an agent, what it reads for its tasks.
-3. To move an app to another model, press the app and, under **AI models**, tap one of the cell's own models, so nothing leaves, or another provider, then **Propose the move**. It waits for an approval.
+3. To move an app to another model, press the app and, under **AI models**, tap one of the cell's own models, so nothing leaves, or another provider, then **Move them**.
 
 Result: the app asks the new model once the change ran (Guide: Choose the AI models an app uses).
 
@@ -56,11 +56,12 @@ The cell never reads or keeps what was sent for this page: the kind of data come
 
 ## Where apps reach on the internet
 
-1. Under **The internet**, the places looked up most in the last 7 days stand first, new ones before the rest. Press **Every place, by app** to see them all, per app and per part of the platform, with a bar for each day.
-2. Press a place, or an app's name, to open the app. On a place:
-   - **Expected**: it belongs to the app. It is no longer shown as new.
+1. Under **The internet**, each place looked up in the last 7 days is a circle: the bigger, the more often, with an amber ring when it is new. Press **Every place, by app** to see them all, per app and per part of the platform, with a bar for each day.
+2. Press a place to see each day's lookups, since when, and which apps go there. For each app:
+   - **It's expected**: it belongs to the app. It is no longer shown as new.
    - **Ask why**: the agent looks at the app and tells you why it goes there.
-   - **Cut it**, beside **Reaches the internet**: the app then reaches nothing on the internet, also not the places it needs. The page names them before you press **Propose to cut it**.
+   - **Close it**: the cell opens or closes the whole internet for an app, not a single place, so it names what else the app loses before you press. **Undo** opens it again, and **Ask for another way** lets the agent look for a way to close only this place.
+3. On an app's own sheet the same is **Cut it**, beside **Reaches the internet**, then **Cut it off**.
 
 ## What else leaves, and who else gets in
 

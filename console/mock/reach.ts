@@ -161,12 +161,14 @@ export function leads(c: Cell, names: string[]) {
 /** What an approved change does to its app where these pages show it: who decides about updates, its version, its internet, its own names. */
 export function took(c: Cell, change: Cell["changes"][number]) {
   const a = c.apps.find((x) => x.name === change.app);
-  const p = change.patch as { autoUpdate?: boolean; version?: string; needs?: { internet?: boolean }; access?: { domain?: string | null; aliases?: string[] } } | null;
+  const p = change.patch as { autoUpdate?: boolean; version?: string; needs?: { internet?: boolean }; access?: { domain?: string | null; aliases?: string[]; reach?: string; groups?: string[] } } | null;
   if (!a || !p || change.action !== "update") return;
   const spec = a.spec as { autoUpdate?: boolean; version?: string; needs?: { internet?: boolean } };
   if (typeof p.autoUpdate === "boolean") spec.autoUpdate = p.autoUpdate;
   if (typeof p.version === "string") a.version = a.runningVersion = spec.version = p.version;
   if (typeof p.needs?.internet === "boolean") spec.needs = { ...spec.needs, internet: p.needs.internet };
+  if (p.access?.groups) a.groups = p.access.groups;
+  if (p.access?.reach) Object.assign(a, { reach: p.access.reach });
   if (p.access && ("domain" in p.access || "aliases" in p.access)) {
     const access = { ...(a.spec as { access?: { domain?: string | null; aliases?: string[] } }).access, ...p.access };
     Object.assign(a.spec, { access });

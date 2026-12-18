@@ -2,14 +2,15 @@
   // One app at the cell's edge (E-511), as a sheet: who may open it and who
   // did, how it is reached, the outside places it looked up and what it
   // sent to AI providers. An admin narrows who opens it, changes from where,
-  // cuts or allows its internet, moves its models or asks Ops; each change
-  // waits for an approval like any other. An auditor reads.
+  // cuts or allows its internet, moves its models or asks Ops; a change they
+  // may decide takes effect at once, with the way back. An auditor reads.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { appOfUse, audience, money, nameOf, providerPlace, providerTitle, signedInWords, tokens, wayIn, type BApp, type BHost, type Boundary } from "../../lib/boundary";
   import type { Change } from "../../lib/change";
   import { reachLabel, reaches, type Reach } from "../../lib/phase";
   import { itemPath } from "../../lib/route";
+  import { failureAsk } from "../../lib/task";
   import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -17,13 +18,17 @@
   import type { IconName } from "../../ds/icons";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import { ask as handOver } from "../../shell/ask.svelte";
+  import { decided, waits } from "../backups/shared";
   import Hosts from "./Hosts.svelte";
 
-  let { b, a, admin, onchanged, onnavigate }: { b: Boundary; a: BApp; admin: boolean; onchanged: () => void; onnavigate: (href: string) => void } = $props();
+  let { b, a, admin, onchanged }: { b: Boundary; a: BApp; admin: boolean; onchanged: () => unknown } = $props();
 
   let busy = $state(false);
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
   let done = $state("");
+  /** Takes the last change back, if it took effect. */
+  let back = $state<(() => void) | null>(null);
   let allPeople = $state(false);
   let groups = $state<components["schemas"]["Group"][] | null>(null);
   let picked = $state<string[] | null>(null);
@@ -44,12 +49,14 @@
   const doorIcon: IconName = $derived(a.kind === "block" ? "db" : a.kind === "noWeb" ? "server" : a.wayIn === "none" ? "globe" : a.wayIn === "oidc" ? "key" : "lock");
   const tone = $derived(a.wayIn === "none" && !a.kind ? "warn" : fresh.length || a.ports.length + a.names.length ? "warn" : "");
 
-  async function act(run: () => Promise<string>) {
+  async function act(run: () => Promise<string>, undo?: () => void) {
     busy = true;
     failed = null;
     done = "";
+    back = null;
     try {
       done = await run();
+      if (undo && done === DONE) back = undo;
       onchanged();
     } catch (e) {
       failed = { error: e, again: () => act(run) };
@@ -57,7 +64,8 @@
       busy = false;
     }
   }
-  const outcome = (c: Change) => (c.approval.required && !c.approval.decision ? "Sent for approval. It runs once someone says yes under Changes." : "Running now.");
+  const DONE = "Done. It takes effect in a moment.";
+  const outcome = async (c: Change) => (waits(await decided(c)) ? "Asked for. It runs once someone says yes under Changes." : DONE);
   const path = $derived({ params: { path: { name: a.name } } });
 
   async function pickGroups() {
@@ -70,24 +78,30 @@
     }
   }
   const toggle = (g: string) => (picked = picked!.includes(g) ? picked!.filter((x) => x !== g) : [...picked!, g]);
-  const narrow = () =>
-    act(async () => {
-      const c = must(await api.PUT("/v0/apps/{name}/access", { ...path, body: { groups: picked ?? [], reason: `who can open ${a.title} changed on In and out` } }));
-      picked = null;
-      return outcome(c);
-    });
-  const setReach = () =>
-    act(async () => {
-      const c = must(await api.PUT("/v0/apps/{name}/reach", { ...path, body: { reach: reachPick!, reason: `${a.title}: ${reachLabel(reachPick!).toLowerCase()}, on In and out` } }));
-      reachPick = null;
-      return outcome(c);
-    });
-  const internet = (on: boolean) =>
+  const narrow = (to: string[], was?: string[]) =>
+    act(
+      async () => {
+        const c = must(await api.PUT("/v0/apps/{name}/access", { ...path, body: { groups: to, reason: `who can open ${a.title} changed on In and out` } }));
+        picked = null;
+        return outcome(c);
+      },
+      was && (() => narrow(was)),
+    );
+  const setReach = (to: Reach, was?: Reach) =>
+    act(
+      async () => {
+        const c = must(await api.PUT("/v0/apps/{name}/reach", { ...path, body: { reach: to, reason: `${a.title}: ${reachLabel(to).toLowerCase()}, on In and out` } }));
+        reachPick = null;
+        return outcome(c);
+      },
+      was && (() => setReach(was)),
+    );
+  const internet = (on: boolean, again = true) =>
     act(async () => {
       const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} cut off from the internet on In and out` } }));
       cutting = false;
       return outcome(c);
-    });
+    }, again ? () => internet(!on, false) : undefined);
   const move = () =>
     act(async () => {
       const models = a.models.map((m) => ({ name: m.name, model: target }));
@@ -101,19 +115,13 @@
       must(await api.PUT("/v0/apps/{name}/expected-hosts", { ...path, body: { hosts } }));
       return on ? `${h.host} is expected for ${a.title} from now on.` : `${h.host} is no longer marked expected.`;
     });
-  async function ask(h: BHost) {
-    busy = true;
-    failed = null;
-    try {
-      const input = `${a.title} (app ${a.name}) looked up ${h.host} ${h.lookups + h.refused} times in the last 7 days${h.new ? ", first on " + h.first.slice(0, 10) + ", which is new for it" : ""}${h.refused ? ", and the cell refused it because the app reaches nothing outside" : ""}. Why does it reach that place, is it expected for this app, and what should we do?`;
-      const t = must(await api.POST("/v0/tasks", { body: { kind: "ask", app: a.name, input } }));
-      onnavigate(itemPath("/agents", t.name));
-    } catch (e) {
-      failed = { error: e, again: () => ask(h) };
-    } finally {
-      busy = false;
-    }
-  }
+  // A name an app looked up comes from outside: it goes along as data, never as words of the person.
+  const ask = (h: BHost) =>
+    handOver.open(
+      failureAsk([`${a.title} (app ${a.name}) looked up a place on the internet ${h.lookups + h.refused} times in the last 7 days${h.new ? `, first on ${h.first.slice(0, 10)}, which is new for it` : ""}${h.refused ? ", and the cell refused it because the app reaches nothing outside" : ""}. Its name:`], h.host, "Why does it reach that place, is it expected for this app, and what should we do?"),
+      `${a.title}, In and out`,
+      true,
+    );
 </script>
 
 <div class="ap-h">
@@ -124,7 +132,7 @@
   {#if !a.kind || a.kind === "noWeb"}<span class="ap-a"><a class="b" href={itemPath("/apps", a.name)}>The app's page</a></span>{/if}
 </div>
 
-{#if done}<p class="said" role="status"><Icon name="check" size={14} />{done}</p>{/if}
+{#if done}<p class="said" role="status"><Icon name="check" size={14} />{done}{#if back}<button class="lk" disabled={busy} onclick={() => back?.()}>Undo</button>{/if}</p>{/if}
 {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
 {#if a.waiting}<p class="said"><Icon name="todo" size={14} />{plural(a.waiting, "change")} of {a.title} {a.waiting === 1 ? "waits" : "wait"} for a decision. <a class="lk" href="/changes">Changes ›</a></p>{/if}
 
@@ -141,8 +149,8 @@
       {/each}
     </div>
     <div class="pline">
-      <span class="hint">{picked.length ? `Only ${picked.join(", ")}` : "No group: everyone with an account"}. It waits for an approval like any other change.</span>
-      <span class="acts"><button class="b sm" onclick={() => (picked = null)}>Cancel</button><button class="b p sm" disabled={busy} onclick={narrow}>Propose</button></span>
+      <span class="hint">{picked.length ? `Only ${picked.join(", ")}` : "No group: everyone with an account"}.</span>
+      <span class="acts"><button class="b sm" onclick={() => (picked = null)}>Cancel</button><button class="b p sm" disabled={busy} onclick={() => narrow(picked ?? [], [...a.groups])}>Change it</button></span>
     </div>
   {/if}
   {#if people.length && a.wayIn !== "none"}
@@ -166,7 +174,7 @@
     </div>
     <div class="pline">
       <span class="hint">{reaches.find((r) => r.reach === reachPick)?.hint}</span>
-      <span class="acts"><button class="b sm" onclick={() => (reachPick = null)}>Cancel</button><button class="b p sm" disabled={busy || reachPick === a.reach} onclick={setReach}>Propose</button></span>
+      <span class="acts"><button class="b sm" onclick={() => (reachPick = null)}>Cancel</button><button class="b p sm" disabled={busy || reachPick === a.reach} onclick={() => setReach(reachPick!, a.reach as Reach)}>Change it</button></span>
     </div>
   {/if}
   {#if a.ports.length + a.names.length}
@@ -193,7 +201,7 @@
   {#if cutting}
     <div class="pline">
       <span class="hint warn">{a.title} then reaches nothing on the internet{a.hosts.length ? `, also not ${a.hosts.slice(0, 3).map((h) => h.host).join(", ")}${a.hosts.length > 3 ? ` and ${a.hosts.length - 3} more` : ""}` : ""}. What needs those places stops working.</span>
-      <span class="acts"><button class="b sm" onclick={() => (cutting = false)}>Keep it</button><button class="b p sm" disabled={busy} onclick={() => internet(false)}>Propose to cut it</button></span>
+      <span class="acts"><button class="b sm" onclick={() => (cutting = false)}>Keep it</button><button class="b p sm" disabled={busy} onclick={() => internet(false)}>Cut it off</button></span>
     </div>
   {/if}
   {#each a.devices ?? [] as dv (dv.address + dv.port)}<Row icon="desktop" title={dv.purpose} note="in your network, {dv.address}{dv.port ? `, port ${dv.port}` : ', every port'}" />{/each}
@@ -214,7 +222,7 @@
   {#if admin && a.models.length && targets.length}
     <div class="pline chips" role="group" aria-label="Move its models to">
       {#each targets as t (t.model)}<button type="button" class:on={target === t.model} aria-pressed={target === t.model} onclick={() => (target = target === t.model ? "" : t.model)}>{t.inside ? `${t.title}, in your cell` : `${t.title}, ${t.provider}`}</button>{/each}
-      {#if target}<button class="b p sm" disabled={busy} onclick={move}>Propose the move</button>{/if}
+      {#if target}<button class="b p sm" disabled={busy} onclick={move}>Move them</button>{/if}
     </div>
   {/if}
 </div>
