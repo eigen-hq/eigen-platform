@@ -165,7 +165,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return errorf(http.StatusBadRequest, "app name %q: lowercase letters, digits and dashes, at most 40, starting with a letter, not with cell- (the platform's)", name)
 	}
 	if _, err := s.app(r.Context(), name); err == nil {
-		return errorf(http.StatusConflict, "app %q is already installed", name)
+		return nameTaken(name)
 	}
 	if req.Subdomain != "" {
 		spec.Access.Subdomain = req.Subdomain
@@ -223,7 +223,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		case apierrors.IsInvalid(err), apierrors.IsBadRequest(err):
 			return errorf(http.StatusBadRequest, "manifest: %v", err)
 		case apierrors.IsAlreadyExists(err):
-			return errorf(http.StatusConflict, "app %q is already installed", name)
+			return nameTaken(name)
 		}
 		return err
 	}
