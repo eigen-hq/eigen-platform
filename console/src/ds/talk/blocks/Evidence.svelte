@@ -34,7 +34,7 @@
   import ChangeRow from "./ChangeRow.svelte";
   import Frame from "./Frame.svelte";
   import Guide from "./Guide.svelte";
-  import Trend from "./Trend.svelte";
+  import Trend from "../../viz/Trend.svelte";
   import { Act, isAdmin, missing, Reading, refused, type Props } from "./read.svelte";
 
   type S = components["schemas"];
