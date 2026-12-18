@@ -66,7 +66,7 @@
           s.backups !== null && !s.backups.length && {
             key: `app/${s.name}/backup`,
             say: `${t} has no backup yet.`,
-            why: "Tonight it gets its first one. Until then, a mistake in it cannot be taken back. I can make one right now.",
+            why: "Until then, a mistake in it cannot be taken back.",
             yes: "Back it up now",
             run: async () => {
               await s.startBackup();
@@ -77,14 +77,14 @@
           !!s.week?.limit && s.week.peak > 0.9 * s.week.limit && {
             key: `app/${s.name}/memory/${s.runs}`,
             say: `${t} is close to its memory limit.`,
-            why: `It used ${mb(s.week.peak)} of ${mb(s.week.limit)} this week. Past the limit it stops and starts again. Ops looks at why, and proposes more if it needs it.`,
+            why: `${mb(s.week.peak)} of ${mb(s.week.limit)} this week. Past it, it stops and starts again.`,
             yes: "Look into it",
             run: async () => ({ said: "Ops is looking into it.", href: itemPath("/agents", (await s.diagnosis()).name), label: "Follow Ops" }),
           },
           s.use?.signedIn === 0 && s.pausable && !s.pauseAsked && Date.now() - Date.parse(s.use.installedAt ?? "") > 30 * 864e5 && {
             key: `app/${s.name}/unused`,
             say: `Nobody used ${t} in 30 days.`,
-            why: `Paused, it keeps its data and settings${s.use.memory ? ` and frees about ${mb(s.use.memory)} of memory` : ""}. Whoever misses it has it back in a minute.`,
+            why: `Paused, it keeps everything${s.use.memory ? ` and frees about ${mb(s.use.memory)} of memory` : ""}.`,
             yes: "Pause it",
             run: async () => ({ said: await s.pauseIt(true), undo: () => s.pauseIt(false) }),
           },
@@ -120,13 +120,13 @@
   <div class="dwrap dtop"><Picture {s} /></div>
   <div class="dgrid">
     <Offers {offers} about={t} />
-    <AskBand title="Something wrong with {t}?" sub="Say it the way you noticed it. I look, and tell you what I found." placeholder="What did you notice?" about={t} suggest={[`Who uses ${t}?`, asks, `What did you do with ${t} last night?`]} />
+    <AskBand title="Something wrong with {t}?" placeholder="What did you notice?" about={t} suggest={[`Who uses ${t}?`, asks, `What did you do with ${t} last night?`]} />
     {#if app.adapted}<Adapted {app} admin={s.admin} me={s.me} onnavigate={s.onnavigate} onchange={s.reload.run} />{/if}
     {#if s.theirs.length || (!s.admin && s.wrong.length) || (s.wish && !s.mine && !s.onlineAsked)}
       <section class="dsec wide slim">
         {#if s.theirs.length}<Row icon="todo" title={s.theirs.length === 1 ? `${s.short(s.theirs[0]!)} waits for a decision` : `${s.theirs.length} changes wait for a decision`} note="For {deciders(s.theirs)}" href={s.theirs.length === 1 ? `/changes/${encodeURIComponent(s.theirs[0]!.name)}` : "/changes"} />{/if}
         {#if !s.admin && s.wrong.length}<Row icon="warn" title="Your admins see this too" note={s.wrong.length > 1 ? `${s.wrong.length} things are not right with it` : "You need to do nothing"} />{/if}
-        {#if s.wish && !s.mine && !s.onlineAsked}<Row icon="globe" title="Looked for {s.wish.hosts[0]}{s.wish.hosts.length > 1 ? ` and ${s.wish.hosts.length - 1} more` : ''} on the internet" note="The internet is closed for it. Its owner decides whether it may reach it." />{/if}
+        {#if s.wish && !s.mine && !s.onlineAsked}<Row icon="globe" title="Looked for {s.wish.hosts[0]}{s.wish.hosts.length > 1 ? ` and ${s.wish.hosts.length - 1} more` : ''} on the internet" note="Closed for it; its owner decides" />{/if}
       </section>
     {/if}
 
@@ -139,7 +139,7 @@
     <Notes {s} />
     {#if (s.admin || s.mine) && app.phase !== "Removing"}<End {s} />{/if}
     <Inside {s} />
-    {#if s.recent}<Last text="Last here: {headline(s.recent, t)}, {ended(s.recent).label.toLowerCase()}, {ago(s.recent.createdAt)}" label={t} did={s.changes} />{/if}
+    {#if s.recent}<Last text="{headline(s.recent, t)}, {ended(s.recent).label.toLowerCase()}, {ago(s.recent.createdAt)}" label={t} did={s.changes} />{/if}
   </div>
 
   <Sheets {s} />
