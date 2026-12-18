@@ -13,12 +13,12 @@ Before you start: you need an admin role.
 
 ## Bring an app's data back
 
-1. Open Backups, `https://console.{{domain}}/backups`, and tap the last good night in the strip of the last 14 nights.
-2. Under **Bring something back**, choose **An app**, pick the app and press **Bring back**.
-3. Read what it means and press **Bring it back**. That is your approval, so the restore starts at once. If it still needs someone else's approval, **Open the change** leads to it.
+1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **An app** and pick it.
+2. Drag the line of time to the last backup before it went wrong. Each dot is a backup; the arrow keys move from one to the next.
+3. Read what it means, press the button that brings the app back and confirm with **Yes, bring it back**. That is your approval, so the restore starts at once. If it still needs someone else's approval, **Open the change** leads to it.
 4. Wait, or press **Follow it**. The cell takes a safety backup of the app as it is now, stops the app, puts the backup's data back and starts it again. Meanwhile the app's page says "<App> is restoring."
 
-Result: the change ends as Applied and the app runs with the restored data. What the app wrote after that backup is gone from the app; the safety backup holds it.
+Result: the page says the app is back, with **Undo** beside it, and the app runs with the restored data. What the app wrote after that backup is gone from the app; the safety backup holds it.
 
 Tip: or ask the agents, for example "restore the wiki to yesterday". The agent tells you what will be lost, and you approve it under Changes, `https://console.{{domain}}/changes`: a restore an agent proposes never applies itself.
 
@@ -41,14 +41,14 @@ Note: a database reaches back to the oldest base backup in its archive, which th
 
 When someone deleted or overwrote a file, bring back how it was on a night. It comes back next to the original; nothing is overwritten and the app keeps running.
 
-1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **A file**.
-2. Under **As of**, step to the night before the mistake, and pick the app.
-3. The cell compares that night's backup with the app's newest one, which takes from seconds to a few minutes. Then the files deleted or changed since show as a tree: open the folders to find the file.
-4. Press **Bring back** on the file, read what it means and press **Bring it back**. That is your approval, so it starts at once.
+1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **A file**, then the app that held it.
+2. Drag the line of time to the last backup before the mistake.
+3. The cell compares that backup with the app's newest one, which takes from seconds to a few minutes. Then the files deleted or changed since show as a tree: open the folders to find the file.
+4. Press **Bring back** on the file. That is your approval, so it starts at once.
 
 Result: a file that was deleted comes back where it was. A file that is still there stays untouched, and the old version comes back next to it, with the day of the backup in its name, such as `Offer (2026-12-12).docx`. The page says under which name.
 
-Note: the list shows what changed up to the app's newest backup. If you changed the file today, after the last backup, the newest night shows nothing yet: press **Back up now**, wait a minute, and the night shows what changed since. Files added since that night are not listed: they did not exist then.
+Note: the list shows what changed up to the app's newest backup. If you changed the file today, after the last backup, the newest backup shows nothing yet: press **Back up now**, wait a minute, and it shows what changed since. Files added since then are not listed: they did not exist then.
 
 Note: some apps keep their own list of files, such as a file sync app or a document archive. They show the file only after they next look through their files, by their own schedule or when an admin of the app asks them to.
 
@@ -58,7 +58,7 @@ Tip: only admins see this list, since the names of files are what the apps hold.
 
 Open a backup as a second app to see what it holds, for a file the list does not show or an app that keeps its files in a database. The original is untouched.
 
-1. On Backups, choose **A file** under **Bring something back**, step to the night, pick the app and press **Open a copy** under the files.
+1. On Backups, choose **A file** or **An app** under **Bring something back**, pick the app and the moment, and press **Open a copy** at the end.
 2. Press **Open the copy**. That is your approval, so it starts at once, like an install.
 3. Open the copy, `<app>-copy`, at the app's address with `-copy` added.
 4. Export what you need and import it into the original, or bring the whole backup back with **Bring back**.
@@ -80,7 +80,7 @@ When the whole cell is lost, install a new one and give it the old backups. You 
 While the old cell still runs, or when it made an export before it was lost, move instead (Guide: Take everything out, or move to another cell): it brings people, settings and every app with its keys at once.
 
 1. Install the new cell with the backup key of the lost one (`CELL_BACKUP_PASSWORD`) and its target. The folder in the target is the lost cell's domain, unless it had another.
-2. Open Backups, `https://console.{{domain}}/backups`, choose **Everything** under **Bring something back**, press **Open** on **Move or bring a cell here**, and find **Bring a cell here**. Within a few minutes of its start the cell lists **Backups of** the apps **that do not run here**, with the newest backup and the size. **Every backup, by app** opens each app's backups by date and size. **Look again** looks at once.
+2. Open Backups, `https://console.{{domain}}/backups`, choose **Everything** under **Bring something back**, press **Move or bring a cell here**, and find **Bring a cell here**. Within a few minutes of its start the cell lists **Backups of** the apps **that do not run here**, with the newest backup and the size. **Every backup, by app** opens each app's backups by date and size. **Look again** looks at once.
 3. Press **Look inside**. You see which apps come back, each from its newest backup that holds its keys, which cannot and why, and what backups do not hold, with what to do for each. Nothing changes yet.
 4. Press **Bring it all in**. Each app is installed as it ran on the lost cell, then its keys, files and database come back and it starts. Each shows its steps as one line; once it runs, its row says how much data came and **Open** opens it.
 
@@ -103,7 +103,7 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 
 ## If it does not work
 
-- **Bring back** is missing: only admins see it, and only on a completed backup. Personal apps and copies keep no backups.
+- The steps under **Bring something back** are missing: only admins see them, and an app shows there once it has a completed backup. Personal apps and copies keep no backups.
 - The restore failed at its first step: the backup is no longer in the target (pruned, lost, or the target was moved). The app is untouched. Pick another backup.
 - The restore failed while it replaced the data: the cell put the safety backup back, so the app is as it was just before. The change's message names the step and the cause, often the target or the disk. Fix it and try again.
 - The data is back, but the app did not start: the cell could not prepare the app for its settings within 15 minutes (or the app's own health window plus 10 minutes) and says why, such as a sign-in it could not set up. Fix that cause; the app starts by itself once the cell can prepare it.

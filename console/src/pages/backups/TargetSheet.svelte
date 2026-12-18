@@ -8,13 +8,12 @@
   import { checking, emptyForm, hetznerEndpoint, hetznerRegions, kindTitle, plainHttp, protocols, requestOf, shown, storageBoxHost } from "../../lib/backup";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
-  import { ask } from "../../shell/ask.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import { plainOf } from "./backups";
+  import { sentenceOf } from "./backups";
 
   type Target = components["schemas"]["BackupTarget"];
   let { target: given, admin, onchanged }: { target: Target; admin: boolean; onchanged: () => Promise<void> } = $props();
@@ -76,13 +75,14 @@
     {#snippet trail()}{#if failing}<span class="bad"><Icon name="warn" size={14} />check failed</span>{:else}<Ok text="in use" />{/if}{/snippet}
   </Row>
   {#if failing && recheck?.message}
-    <p class="why"><Icon name="warn" size={14} /><span>{plainOf(recheck.message)}</span></p>
-    {#if ask.can}<p class="more"><button class="b" onclick={() => ask.open(`The backup target does not answer: ${recheck.message}. Why, and what do we do?`, "Backups")}>Ask the agent</button></p>{/if}
+    <div class="why"><Failure error={`The last check failed. ${sentenceOf(recheck.message)}`} doing="checking the backup target" /></div>
   {/if}
 {/if}
 
-{#if check && check.target !== t.where}
-  <Row icon={check.state === "failed" ? "warn" : "cloud"} title={check.state === "checking" ? "Checking the new target …" : check.state === "failed" ? "The new target did not pass" : "The new target passed"} note={check.state === "checking" ? "a small file, written and deleted again; at most two minutes" : check.state === "failed" ? plainOf(check.message) || "Nothing changed." : `asked by ${check.by}, ${ago(check.at)}`} />
+{#if check && check.target !== t.where && check.state === "failed"}
+  <div class="why"><Failure error={`The new target did not pass. Nothing changed: backups go where they went before. ${sentenceOf(check.message)}`} doing="moving the backups to a new target" /></div>
+{:else if check && check.target !== t.where}
+  <Row icon="cloud" title={check.state === "checking" ? "Checking the new target …" : "The new target passed"} note={check.state === "checking" ? "a small file, written and deleted again; at most two minutes" : `asked by ${check.by}, ${ago(check.at)}`} />
 {/if}
 
 {#if t.configured}
@@ -176,8 +176,7 @@
 <style>
   .lead,
   .why,
-  .hint,
-  .more {
+  .hint {
     margin: 0 0 var(--s3);
     font-size: var(--t-sm);
     line-height: 1.45;
@@ -185,12 +184,6 @@
   .hint {
     margin: 0;
     color: var(--mute);
-  }
-  .why {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    color: var(--bad);
   }
   .bad {
     display: inline-flex;

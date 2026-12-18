@@ -13,11 +13,11 @@ Before you start: you need an admin role.
 
 ## Plan the work
 
-1. Open Machines, `https://console.{{domain}}/machines`, and tap the machine's card.
+1. Open Machines, `https://console.{{domain}}/machines`, and tap the machine.
 2. Under **Planned work**, pick how long: 1, 2, 4 or 8 hours.
 3. Press **Start**.
 
-Result: the machine says "Until 14:00, set by" and your name, and its card's tag reads **planned work**. Start names the planned work in its headline and lists what waits for it.
+Result: the machine says "Until 14:00, set by" and your name, and the picture marks it **planned work**. Start names the planned work in its headline and lists what waits for it.
 
 To change it, press **One hour more** to extend it or **End now** to end it.
 
@@ -25,7 +25,7 @@ To change it, press **One hour more** to extend it or **End now** to end it.
 
 1. Plan work on the machine for 2 hours.
 2. Run the upgrade on the machine, such as `do-release-upgrade` on Ubuntu, and let it reboot.
-3. Check the card: the tag goes back to healthy, or press **End now** once it is.
+3. Check the machine: the mark goes away by itself, or press **End now** once it is.
 
 ## Good to know
 

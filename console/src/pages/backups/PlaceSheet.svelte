@@ -7,12 +7,10 @@
   import { hetznerEndpoint, hetznerRegions } from "../../lib/backup";
   import { bytes } from "../../lib/change";
   import Failure from "../../lib/ui/Failure.svelte";
-  import { ask } from "../../shell/ask.svelte";
-  import Icon from "../../ds/Icon.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import { placeName, placeTag, placeTitle, plainOf, when } from "./backups";
+  import { checkFailed, placeName, placeTag, placeTitle, sentenceOf, when } from "./backups";
 
   type S = components["schemas"];
   let { place, target, admin, onchanged, onclose }: { place?: S["BackupPlace"]; target: S["BackupTarget"]; admin: boolean; onchanged: () => Promise<void>; onclose: () => void } = $props();
@@ -108,8 +106,7 @@
       The copies are encrypted with your backup key, as in {target.where}.
     </p>
     {#if c?.state === "failed" && c.message}
-      <p class="why"><Icon name="warn" size={14} /><span>{plainOf(c.message)}</span></p>
-      {#if ask.can}<p class="more"><button class="b" onclick={() => ask.open(`The copy of our backups to ${placeTitle(place)} (${place.where}) failed: ${c.message}. Why, and what do we do?`, "Backups")}>Ask the agent</button></p>{/if}
+      <div class="why"><Failure error={`The last copy to ${placeTitle(place)} failed. ${sentenceOf(c.message)}`} doing={`the copy of the backups to ${placeTitle(place)}`} /></div>
     {/if}
     <Tech
       cells={[
@@ -142,7 +139,7 @@
 {:else}
   <form onsubmit={add}>
     <p class="lead">A second place keeps a copy of every backup, so a lost provider or a lost machine leaves another copy. Best is another provider, another location, or a machine in your office that speaks S3.</p>
-    {#if check?.state === "failed"}<p class="why"><Icon name="warn" size={14} /><span>{check.target} did not pass its check: {check.message || "it gave no reason"}. Nothing was added; fix it and try again.</span></p>{/if}
+    {#if check?.state === "failed"}<div class="why"><Failure error={checkFailed(check.target, check.message)} doing="adding a place for the backups" /></div>{/if}
     {#if failed}<Failure error={failed} />{/if}
     <label>What do you call it?<input bind:value={title} required maxlength="60" autocomplete="off" placeholder="Office NAS, Second provider" /></label>
     <span class="cap2">Where</span>
@@ -189,20 +186,18 @@
     color: var(--ink);
   }
   .lead,
-  .said,
-  .why {
+  .said {
     margin: 0 0 var(--s3);
     font-size: var(--t-sm);
     line-height: 1.45;
   }
-  .said,
-  .why {
+  .said {
     display: flex;
     gap: 8px;
     align-items: baseline;
   }
   .why {
-    color: var(--bad);
+    margin-bottom: var(--s3);
   }
   .dot {
     width: 8px;
