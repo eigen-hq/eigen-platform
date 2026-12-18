@@ -82,7 +82,7 @@
 
 {#if head}
   {#key s.peek}
-    <Sheet title={head[0]} icon={head[1]} wide={head[2] === "wide"} mid={head[2] === "mid"} onclose={s.close}>
+    <Sheet title={head[0]} icon={head[1]} wide={head[2] === "wide"} mid={head[2] === "mid"} asks={s.peek !== "door"} onclose={s.close}>
       {#if s.peek === "access"}<Access {s} />
       {:else if s.peek === "address"}<Addresses {app} admin={s.admin} changes={s.changes} ask={s.patch} act={s.act} outcome={s.outcome} bind:asking={s.asking} copy={s.copy} copied={s.copied} wantsCalls={s.wantsCalls} block={s.block} />
       {:else if s.peek === "devices"}<Devices {s} />

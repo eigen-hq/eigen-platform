@@ -23,6 +23,7 @@ import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
 import { soul } from "./soul.ts";
+import { doors, underAttack } from "./app.ts";
 import { inbox } from "./inbox.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
@@ -691,6 +692,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   // Preferences, promises, notes, learning and handovers (E-554 to E-558).
   const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body);
   if (manner) return manner.answer;
+  const door = doors(c, me, method, a!, b, d, e, body); // who gets in to an app, and how much
+  if (door) return door.answer;
   const waits = inbox(c, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
   if (waits) return waits.answer;
   // Taking back a command rule (E-531) is a change of the app, as an update is.
@@ -1918,7 +1921,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         settings: { bans: true, appSec: true, communityBlocklist: false, office: [], mailHour: 100, mailDay: 500, mailHold: true, bandwidth: 50, fanOut: 200, aiDay: 2000000, senders: {} },
         off: [],
         today: { banned: edgeBans.length, caught: 14, reasons: [{ reason: "Guessed passwords", count: 9 }, { reason: "Looked for weak spots", count: 5 }], refused: 312, days: [12, 30, 18, 22, 41, 9, 16, 25, 33, 14, 20, 28, 19, 14] },
-        underAttack: [],
+        underAttack: underAttack(),
         held: [],
         apps: [],
       } satisfies S["Protection"];
