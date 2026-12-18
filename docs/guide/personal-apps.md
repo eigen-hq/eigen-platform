@@ -46,15 +46,15 @@ Your own app reaches nothing outside when it starts: no website, no outside serv
 
 - Before it installs, the deploy page asks, for example, "May campaign reach the internet?". Press **Yes** when you know why it needs it, or **No** to install it without.
 - While it runs, when the app looks for a server it may not reach, its page says which one. Press **Allow the internet**, or **Not now**.
-- At any time, on the app's page press **Open** next to **What it reaches outside** and switch **The internet** to Open or Closed.
+- At any time, on the app's page, under **Protection**, press **Internet** and switch **The internet** to Open or Closed.
 
 Note: once it is open, the app can send what you put into it to any server. Open it only for a tool you trust with its data.
 
-Its own database, cache, bucket and folders need no question: they belong to the app alone. Switch them on under Setup, **Change its setup**.
+Its own database, cache, bucket and folders need no question: they belong to the app alone. Switch them on in its setup, below.
 
 ## Give it what the cell has
 
-Under Setup, **Change its setup** switches on what your app needs from the cell:
+Press **Show for technicians** at the end of the app's page, then **Its setup**. It switches on what your app needs from the cell:
 
 - Its own, as much as you like: a database, a cache, a bucket and folders. They are made for this app, only it reads them, and they go when it goes.
 - Shared, within your limit: the company's **AI models**. An admin sets once what each person's own apps may spend a month. The deploy asks you before an app uses them, and the app's page shows what is used. While no admin has set a limit, the switch is off and says so.
@@ -62,13 +62,13 @@ Under Setup, **Change its setup** switches on what your app needs from the cell:
 
 ## Keep it, or let it go
 
-A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **Remove** next to **Remove it and its data** at the end of its page, or on **Your own apps** press **Remove** on its row and confirm. It goes at once, with its data.
+A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **Remove it and its data** under **When you no longer need it** on its page, or on **Your own apps** press **Remove** on its row and confirm. It goes at once, with its data.
 
 ## Work on a copy of company data
 
 To try your app on real data, give it a copy of a company database. Your app works on the copy; the company's data stays as it is.
 
-1. On the app's page, under **Data and machines**, press **Open** next to **Data from another app**.
+1. On the app's page, under **Backup and data**, press **Open** next to **Where it lies**, then **Open** next to **Data from another app**.
 2. Find the database, such as the shop's or the CRM's. Each shows its size and the time of the backup the copy comes from.
 3. Press **Ask an admin** on its row.
 
@@ -80,7 +80,7 @@ Good to know: the copy is of the last backup, not of this minute. It comes as Po
 
 When your app has a database, you can look into its data with a program on your own laptop, such as DBeaver, TablePlus or Excel.
 
-1. On the app's page, under **Data and machines**, press **Open** next to **Its database**, then **Open to a program**.
+1. On the app's page, in the picture of what belongs to it, press **Database**, then **Open to a program**.
 2. Name the program, such as `dbeaver`, and pick **May change data** only if it should write.
 3. Press **Open**. Pick your program's tab and copy what it shows. Copy the password now: it is never shown again.
 
@@ -94,7 +94,7 @@ When a personal app turns out to be useful for everyone, an admin opens its page
 
 ## Good to know
 
-- You change your own personal app without approval: restart it, **Change its setup**, **Give it more room**, or **Update from source**. Each applies at once.
+- You change your own personal app without approval: restart it, change its setup, **Give it more room**, or **Update from source**. Each applies at once.
 - An own app takes at most 10 GB for each volume and for its database, 30 GB together, and 8 GB of memory. A larger size in its manifest is cut to that, and its change says so.
 - With the internet switched on, it reaches websites and services on ports 80 and 443. Other ports it names, such as 993 to read a mailbox, are asked for in the same way.
 - Only you open its database to a program, and only to your own devices: not an admin, and not the internet.
@@ -119,7 +119,7 @@ The switch at the top says who may start own apps. It turns on for everyone only
 - A change waits: it asked for outbound port 25, every port, or a device in the company's own network. An admin decides it under Changes, `https://console.{{domain}}/changes`.
 - "The app needs something of the machine that own apps do not get": it cannot run in the sandbox. On the failed deploy, an admin presses **Make it a company app**; a company app runs outside the sandbox.
 - "The app needs more memory than it may take": ask Ops from the app's page to give it more, or choose a smaller setting in the app.
-- The app cannot load something from the internet, or its log says "not found" or "no such host": the internet is closed for it. Switch it on under **What it reaches outside** on its page.
+- The app cannot load something from the internet, or its log says "not found" or "no such host": the internet is closed for it. Switch it on under **Protection**, **Internet**, on its page.
 - "No machine has room for it": the copy is as large as the company database. Ask an admin to free disk or add one.
 - Its AI answers stop: your own apps used up this month's limit, or no admin has set one. The app's page says which; an admin changes it on AI, `https://console.{{domain}}/ai`, under **Models and budgets ›**.
 - The name is taken: pick another name when you start it.

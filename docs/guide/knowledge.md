@@ -13,10 +13,10 @@ Everyone with an account can open Knowledge, `https://console.{{domain}}/knowled
 
 ## Look around
 
-Knowledge opens as a space: every point is an entry, and what is near each other belongs together. The big tiles are the apps the entries come from, what people shared, and this guide. It stands still until you move it.
+Knowledge opens as a space: every point is an entry, and what is near each other belongs together. The big tiles are the apps the entries come from, what people shared, and this guide. It turns towards you once as it opens, then stands still until you move it.
 
 1. Drag to turn it. Scroll or pinch to go closer: titles appear as you do. **Everything** shows all of it again; **Turn** lets it turn slowly by itself.
-2. Press a tile, in the space or under **Where it comes from**, to see one app's part of it.
+2. Press a tile in the space, or its name under **Where it comes from** below it, to see one app's part of it.
 3. Press a point. The space flies there and lights up what belongs to it, and a note beside it names its links. Press **Open**, and the entry opens beside the space: its text, the way to its source, and its links with the reason for each.
 4. Press a link, or a lit point, to go on from there. The way back is at the top of the entry, and your browser's back button does the same.
 
@@ -24,7 +24,7 @@ Below the space, **Where it comes from** and **Newest** say the same in words, f
 
 ## Find something
 
-Type in the search box. A moment after your last key, what matches lights up in the space, and the matches are listed under **Found**; Enter opens the first. You see your own entries, and those shared with everyone, with a group you are in or with you by name.
+Type in the search box. A moment after your last key, the space flies to what matches and lights it up, and the matches are listed beside it under **Found**; Enter opens the first. You see your own entries, and those shared with everyone, with a group you are in or with you by name.
 
 Ask in your own words and your own language. Search for a word or two, and first come the entries that have them; under **Means something similar** follow those that say the same in other words or another language: "umbrella" also finds "What to take along when it rains". Ask a whole question, such as "what to do on sick leave", and the entries that answer it best come first. The list is short: what is only loosely about it is left out, and if nothing fits, you see nothing. An order number or a name finds exactly that.
 
@@ -74,7 +74,7 @@ Result: the entry opens beside its place in the space, linked with what it names
 
 The pages of BookStack arrive here by themselves; there is nothing to set up. The first ones take a few minutes after the install, thousands of them up to an hour. Each person finds only what BookStack shows them: close a page there, and it is gone from their search here at once.
 
-An admin sees how it goes on the app's page: under **What it is for**, press **Open** next to "In Knowledge" for how many entries, since when, and when it last looked.
+An admin sees how it goes on the app's page: under **My notes**, press **Open** next to "In Knowledge" for how many entries, since when, and when it last looked.
 
 1. To leave an app out, open it under Apps and press **Keep it out of Knowledge**, then **Yes, keep it out**. Its entries leave for everyone. In the app nothing changes.
 2. To let it in again, press **Bring it into Knowledge**.

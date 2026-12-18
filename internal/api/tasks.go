@@ -599,7 +599,7 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 			return nil, errorf(http.StatusBadRequest, "a package task needs the Compose file as input")
 		}
 		if _, err := s.app(ctx, req.App); err == nil {
-			return nil, errorf(http.StatusConflict, "app %q is already installed", req.App)
+			return nil, nameTaken(req.App)
 		}
 	case "ask":
 		if strings.TrimSpace(req.Input) == "" {

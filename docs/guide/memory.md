@@ -16,6 +16,8 @@ Before you start: you need an admin role. The notes are in Settings, `https://co
 1. In Settings, press **Every note of the cell**. The notes are grouped under the whole cell, which every task reads, and under each app, which only tasks about that app read.
 2. Check each note's writer: the tag **Agent** or **Person**, and for an agent a link to the task it came from.
 
+Or open an app's page: **My notes** shows what stands there about this app, with what an agent promised to do about it and when.
+
 ## Add a note
 
 1. Press **Add a note**.
@@ -24,6 +26,8 @@ Before you start: you need an admin role. The notes are in Settings, `https://co
 4. Press **Keep the note**.
 
 Result: every later task in that scope starts with the note.
+
+For a note about one app, write it on the app's page under **My notes** and press **Note it**.
 
 Add what is true and what agents cannot find out: a policy, a preference, the reason for an odd setting. A note is a hint the agents check, never an instruction. For a rule that must hold, use the agent's **Instructions** (Guide: Control what the agents may do).
 

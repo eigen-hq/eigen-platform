@@ -19,7 +19,7 @@ Before you start: you need an admin role and a place for the copies with its own
 
 ## Set the target
 
-1. Open Backups, `https://console.{{domain}}/backups`, and press **Set a target** at the top. It opens **Where the backups go**; press **Set a target** there.
+1. Open Backups, `https://console.{{domain}}/backups`, and press **Choose a place** in the picture. It opens **Where the backups go**; press **Set a target** there.
 2. Choose the **Kind** and fill in what the form asks for: for S3 the **Provider**, **Bucket**, **Access key** and **Secret key**; for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
 3. Press **Check and use**. The cell writes a small test file to the target, reads it back and deletes it. This takes a few seconds, at most two minutes.
 
@@ -47,7 +47,7 @@ If the cell is lost, install the new cell with your backup key and one of the pl
 
 
 - **The new target did not pass**: the cell could not use the target, so nothing changed, and the line under it says why. Usually a wrong key or secret, a bucket or folder that does not exist, a key that may only read, a wrong port (a Storage Box answers on 23 with SSH support on, else on 22), or a firewall. Fix it and press **Check and use** again.
-- **check failed** on the target in use, and the top of Backups says it does not answer, with **Open the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. Fix it at the target; the cell checks again within 10 minutes.
+- **check failed** on the target in use, and the top of Backups says so, with **Open the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. Fix it at the target; the cell checks again within 10 minutes.
 - An SMB address is refused: SMB is not safe over the internet, so the cell takes only an address in your private network.
 
 ## Details
@@ -59,7 +59,7 @@ If the cell is lost, install the new cell with your backup key and one of the pl
 - The cell tests the target in use every hour (a write, a read, a delete), and again within 10 minutes after a failure. A failure that lasts 15 minutes is mailed to the admins and sent to the warning channels (Guide: Get warnings by mail or chat).
 - While the target moves, new backups, restores and changes wait. Copies on the former target show as made there; the cell never prunes them, and none of them can be kept beyond the retention any more.
 - A copy runs after the backups, while no backup runs and the target answers its check; one that fails is tried again an hour later. The first copy of large backups takes hours. A check means the place holds every app backup that had ended when its last copy started; the mailboxes and the platform's own records follow with the next copy.
-- A place that lacks the backups for more than a day (a key expired, a full bucket, a machine that is off) is a warning: Backups says so on top with the reason, offers **Fix it with me** and **Open** for the place, and the admins get a mail, also in their quiet hours, since one copy fewer than you set puts data at risk. It ends once the place holds every backup again.
+- A place that lacks the backups for more than a day (a key expired, a full bucket, a machine that is off) is a warning: Backups says so on top with the reason and offers **Fix it with me**, the line to the place breaks in the picture, and the admins get a mail, also in their quiet hours, since one copy fewer than you set puts data at risk. It ends once the place holds every backup again.
 - A place's name stays: to point it at another bucket, remove it and add it again.
 - A copy mirrors the target's folder: when the cell removes old backups from the target, the next copy removes them from the place too. Nothing goes at once: what a copy would delete waits in a folder next to it (its name ends in `.removed`) through the cell's retention, so a target that was wiped does not empty a place.
 - After the target moves, the next copy to each place holds the new target's backups; the former ones wait in that folder too.

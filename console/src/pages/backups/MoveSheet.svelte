@@ -18,6 +18,7 @@
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import { plainOf, quoted, sentenceOf } from "./backups";
 
   type S = components["schemas"];
   type Export = S["Export"];
@@ -84,7 +85,7 @@
   };
   const appBytes = (a: Export["apps"][number]) => (a.bytes ?? 0) + (a.databaseBytes ?? 0) + (a.bucketBytes ?? 0);
   function partLine(p: Export["parts"][number]): string {
-    if (p.phase === "Failed") return p.message ? upper(p.message) : "failed";
+    if (p.phase === "Failed") return p.message ? sentenceOf(plainOf(p.message)) : "failed";
     if (p.message && !p.count) return p.message;
     const n = p.count ?? 0;
     switch (p.name) {
@@ -102,7 +103,7 @@
     return "backups, updates, sign-in rules";
   }
   function appLine(a: Export["apps"][number]): string {
-    if (a.phase === "Failed") return a.message ? upper(a.message) : "failed";
+    if (a.phase === "Failed") return a.message ? sentenceOf(plainOf(a.message)) : "failed";
     if (live(a.phase) || !a.phase) return a.message || "waiting";
     const bits = a.volumes?.length ? [plural(a.files ?? 0, "file")] : [];
     if (a.database) bits.push(`its ${a.database === "postgres" ? "PostgreSQL" : a.database === "mysql" ? "MySQL" : "MariaDB"} database as SQL`);
@@ -179,13 +180,13 @@
     new ApiError({
       error: `${a.title} did not come in`,
       code: "move-app-failed",
-      detail: a.message ? upper(a.message) : "Its install or the restore of its data stopped.",
+      detail: "Its install or the restore of its data stopped.",
       next: [
         { text: `Open ${a.title}'s change under Changes for every step and its cause` },
         { text: a.backup ? `Remove ${a.title} on its page, press Look again below, then bring it in again: it comes with its backup` : `Remove ${a.title} on its page, then bring the export in again: ${a.title} comes again with its data` },
       ],
       evidence: a.change ? `/v0/changes/${a.change}` : undefined,
-      raw: a.restore ? `restore ${a.restore}` : undefined,
+      raw: [a.message, a.restore && `restore ${a.restore}`].filter(Boolean).join("\n") || undefined,
     });
   const brought = $derived((move?.apps ?? []).filter((a) => a.what === "bring"));
   const gapsIn = $derived((move?.apps ?? []).some((a) => a.phase === "Failed"));
@@ -216,7 +217,7 @@
         {/snippet}
       </Row>
       {@render failure(`dl:${latest.folder}`, "downloading the export")}
-      {#if latest.phase === "Failed" && latest.message}<div class="tf"><Failure error={latest.message} doing="the export" onretry={exportAll} /></div>{/if}
+      {#if latest.phase === "Failed" && latest.message}<div class="tf"><Failure error={quoted("The last export is not complete.", [latest, ...latest.parts, ...latest.apps].filter((x) => x.phase === "Failed" && x.message).map((x) => x.message).join("\n"))} doing="the export" onretry={exportAll} /><p class="hint">{sentenceOf(plainOf(latest.message))}</p></div>{/if}
       {#if strip(latest).length && !live(latest.phase)}
         {@const parts = strip(latest)}
         {@const total = parts.reduce((s, p) => s + p.size, 0)}
@@ -282,7 +283,7 @@
       {@render failure(`dl:${x.folder}`, "downloading the export")}{@render failure(`rm:${x.folder}`, "deleting the export")}
     {/each}
     {#each list.leftovers as l, i (i)}
-      <Row icon="warn" title="An unfinished folder" note={`${l.why}. Delete it unless another cell writes an export into this target right now.`}>
+      <Row icon="warn" title="An unfinished folder" note={`${sentenceOf(l.why)} Delete it unless another cell writes an export into this target right now.`}>
         {#snippet trail()}{#if removing !== l.folder}<button class="b" onclick={() => (removing = l.folder)}>Delete</button>{/if}{/snippet}
       </Row>
       {#if removing === l.folder}
@@ -306,7 +307,7 @@
         </Row>
       {/each}
       {#each brought as a, i (i)}
-        <Row title={a.title} note={a.phase === "Succeeded" ? upper(receipt(a)) : a.phase === "Failed" ? "stopped; see below" : a.message ? upper(a.message) : "waiting for its turn"}>
+        <Row title={a.title} note={a.phase === "Succeeded" ? upper(receipt(a)) : a.phase === "Failed" ? (a.message ? sentenceOf(plainOf(a.message)) : "stopped; see below") : a.message ? upper(a.message) : "waiting for its turn"}>
           {#snippet lead()}{@render appLead(a.name, a.title)}{/snippet}
           {#snippet trail()}{#if a.phase === "Succeeded" && a.url}<a class="b" href={a.url} target="_blank" rel="noreferrer">Open</a>{:else}{@render tag(a.phase)}{/if}{/snippet}
         </Row>
@@ -366,7 +367,7 @@
         {#if found.looking}Looking into the backup target for apps that do not run here …
         {:else}{found.checked ? `I looked for a lost cell's apps ${ago(found.checked)}.` : "I have not looked for a lost cell's apps yet."} <button class="lk" onclick={lookAgain}>Look again</button>{/if}
       </p>
-      {#if found.error}<Failure error={found.error} doing="looking for a lost cell's backups" onretry={lookAgain} />{/if}
+      {#if found.error}<Failure error={quoted("I could not look for a lost cell's backups.", found.error)} doing="looking for a lost cell's backups" onretry={lookAgain} />{/if}
     {/if}
     {#if list.foundError}<Failure error={`The exports in the backup target could not be read. Details: ${list.foundError}`} doing="reading the exports in the backup target" onretry={load} />{/if}
     {@render failure("again", "asking the cell to look for a lost cell's backups")}

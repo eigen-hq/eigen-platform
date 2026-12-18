@@ -95,6 +95,12 @@ export function layout(nodes: KNode[], edges: KEdge[]): Map<string, P3> {
   return out;
 }
 
+/** The same space lying on its longest side, for a screen that is wider than high. */
+export function lying(pos: Map<string, P3>): Map<string, P3> {
+  const span = (k: "x" | "y" | "z") => Math.max(...[...pos.values()].map((p) => p[k])) - Math.min(...[...pos.values()].map((p) => p[k]));
+  return pos.size && span("y") > span("x") ? new Map([...pos].map(([id, p]) => [id, { x: p.y, y: p.x, z: p.z }])) : pos;
+}
+
 export type Cam = { yaw: number; pitch: number; dist: number; tx: number; ty: number; tz: number };
 
 /** A point as the camera sees it: where on the canvas, how big (f), how far (z); null behind the camera. */

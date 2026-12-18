@@ -23,7 +23,7 @@ For the app's tokens per day over the last 30 days, and whether it suddenly uses
 
 ## Switch a model
 
-1. On the app's page, under **What it works with**, press **Open** next to AI, then **Change model** beside the name.
+1. On the app's page, in the picture of what belongs to it, press **AI**, then **Change model** beside the name.
 2. Pick the model: the cell's usual model, its fast one for short, simple work, a provider's own model, a model the cell runs itself, or **Another model of a provider**, which you type as provider and model, such as `anthropic/claude-haiku-4-5`.
 3. Press **Switch**.
 

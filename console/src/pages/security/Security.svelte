@@ -271,7 +271,7 @@
     {#each infected as a (a.app)}
       <Row title="{a.title} runs {badPackages(a.malware?.open ?? 0)}" note={a.cutOff ? "It is cut off from the network until someone decides." : "It still runs. Replace the package, or let it through if it is a false alarm."}>
         {#snippet lead()}<AppIcon title={a.title} mark={logo(a.app)} state="need" size={32} />{/snippet}
-        {#snippet trail()}<a class="lk" href="/apps/{encodeURIComponent(a.app)}">{admin ? "Decide" : "Look"} ›</a>{/snippet}
+        {#snippet trail()}<a class="lk" href="/apps/{encodeURIComponent(a.app)}">{#if admin}Decide ›{:else}Look ›{/if}</a>{/snippet}
       </Row>
     {/each}
   </Need>

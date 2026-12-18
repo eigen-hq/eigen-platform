@@ -15,7 +15,7 @@
     Memory: uses {mb(memory)}, no limit: it may use what the machine has{#if usage.memoryRequest}; {mb(usage.memoryRequest)} reserved{/if}.
   {/if}
   {#if cpu !== undefined}
-    Processor: uses {cores(cpu)} cores{#if usage.cpuLimit} of its {cores(usage.cpuLimit)} limit{:else}, no limit{/if}{#if usage.cpuRequest}, {cores(usage.cpuRequest)} reserved{/if}.
+    Processor: uses {cores(cpu)} cores{#if usage.cpuLimit}{" "}of its {cores(usage.cpuLimit)} limit{:else}, no limit{/if}{#if usage.cpuRequest}, {cores(usage.cpuRequest)} reserved{/if}.
   {/if}
 </p>
 

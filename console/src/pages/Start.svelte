@@ -670,6 +670,9 @@
     width: 28px;
     height: 28px;
   }
+  .mt :global(svg) {
+    fill: currentColor;
+  }
   .shd {
     margin: var(--s4) 0 var(--s1);
     font-size: var(--t-cap);

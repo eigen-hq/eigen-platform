@@ -14,12 +14,13 @@ Everyone who can read the cell sees Storage; removing a copy or deleting what a 
 ## Read the page
 
 1. Open Storage, `https://console.{{domain}}/storage`. The headline says how long the room lasts at the current growth, or that it runs short.
-2. **Where the room goes** shows how full the disks are and how they filled over the last days. One bar splits what is used into the apps' files, their databases, data removed apps left, and the system and programs; backups lie outside the cell and take no room here. **What takes the most room** lists the apps that take the most, a second copy counted. Each opens its app.
+2. **Where the room goes** draws the whole storage as one block: an area for each app, for what removed apps left (dashed) and for the system and programs, and the free part beside it with how long it lasts. Press an area to see its files and its database and to open its app. Backups lie outside the cell and take no room here.
 3. **Show for technicians** lists each machine's disk and how fast it fills; the **Machines** tab shows their health, and the **Databases** tab the databases.
+4. **How it grows** shows how the disks filled over the last week and how much more it is each day.
 
 ## Clean up
 
-**Clean up** shows what nobody uses any more, with how much it frees:
+When something can go, an offer at the top says so; **Clean it up** leads to the list. **Clean up** shows what nobody uses any more, with how much it frees:
 
 - Copies opened from backups: **Remove** and then **Remove the copy** delete a copy and its data at once; the original app stays as it is.
 - Data a removed app left: an app removed while keeping its data leaves its files and database in the cell for a reinstall. Each row says whether its backup stays. **Delete** and then **Delete the data** delete it for good; its backups stay, so it can come back from the newest.
@@ -28,7 +29,7 @@ The machines clear program images and finished jobs by themselves.
 
 ## When it gets tight
 
-When the room lasts less than two weeks, or the disks are 85 percent full, **Two ways to more room** shows at the top. **More room** further down always shows them side by side, each with what it costs and, while the disks fill, **How long the room lasts after it**:
+When the room lasts less than two weeks, or the disks are 85 percent full, **Two ways to more room** shows at the top. Before that, **More room** under **How it grows** opens them. They stand side by side, each with what it costs and, while the disks fill, **How long the room lasts after it**:
 
 - **Another machine**: its disk adds to the cell's. On a hosted plan it shows the price a month and the disk your host names, and **Open your plan** leads to your plan's page; without a price from the host the cell says it knows none. Elsewhere **Add a machine** leads to Machines (Guide: Add a machine).
 - **Clean up**: costs nothing and frees what **Clean up** lists. **Show them** leads there. With nothing to clean up, **Look for me** asks an agent what nobody needs any more, and it asks you before anything goes.
