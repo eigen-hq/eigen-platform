@@ -31,10 +31,10 @@ export type Peek =
   | "" | "access" | "address" | "devices" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "outside" | "way" | "door" | "purpose" | "knowledge" | "placement"
   | "store" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "mail" | "calls" | "container" | "change" | "source";
 
-/** The first sentence of a long reason or message: the rest is one click deeper. */
+/** The first sentence of a long reason or message, as a sentence: the rest is one click deeper. */
 export const first = (t: string) => {
   const m = /^(.{24,}?[.:;])\s/.exec(t);
-  return (m ? m[1]!.replace(/[:;]$/, ".") : t).replace(/\s*\([^)]*\)/g, "");
+  return (m ? m[1]!.replace(/[:;]$/, ".") : t).replace(/\s*\([^)]*\)/g, "").replace(/^[a-z]+(?=\s)/, (w) => w[0]!.toUpperCase() + w.slice(1));
 };
 export const doneAt = (b: Backup) => b.completedAt ?? b.createdAt;
 /** A size as the manifest writes it, in GiB; 0 for what is none. */
