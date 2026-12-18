@@ -70,3 +70,34 @@ export function shortDay(iso: string, now = Date.now()): string {
   const d = new Date(iso);
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(d.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }) });
 }
+
+/** What a step of the way from the browser to the app says (E-577). */
+export type Step = { key: "browser" | "name" | "cert" | "door" | "app"; state: "ok" | "wait" | "bad" | "later"; note: string };
+
+/**
+ * The way of one address: the browser, its name, its certificate, the door
+ * and the app. An own name that does not lead there yet goes first: it is
+ * the one that needs a look. What comes after the first gap waits for it.
+ */
+export function wayOf(a: Address, cert?: Cert, now = Date.now()): { host: string; steps: Step[] } {
+  const w = waiting(a)[0];
+  const ends = cert?.notAfter;
+  const over = !!ends && Date.parse(ends) < now;
+  const name: Step = { key: "name", state: w?.state === "Waiting" ? "wait" : "ok", note: w?.state === "Waiting" ? "no record leads here yet" : "leads to your cell" };
+  const lock: Step = w
+    ? { key: "cert", state: w.state === "Waiting" ? "later" : "wait", note: w.state === "Waiting" ? "comes by itself after the record" : "on its way" }
+    : cert?.late
+      ? { key: "cert", state: over ? "bad" : "wait", note: ends ? `did not renew, ${over ? "ended" : "ends"} ${shortDay(ends, now)}` : "not issued yet" }
+      : { key: "cert", state: "ok", note: ends ? `until ${shortDay(ends, now)}, renews itself` : "renews itself" };
+  const after = w || lock.state === "bad" ? "later" : "ok";
+  return {
+    host: w?.name ?? a.host,
+    steps: [
+      { key: "browser", state: "ok", note: "someone types it in" },
+      name,
+      lock,
+      { key: "door", state: after, note: ["open to everyone", "asks to sign in", "only in your office"][a.zone]! },
+      { key: "app", state: after, note: a.what },
+    ],
+  };
+}

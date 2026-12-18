@@ -23,6 +23,10 @@ Result: the name shows "Live". The first name an app gets is its main address: l
 
 Note: keep the DNS records set. Without them, people who open the names do not reach the app.
 
+## With the guided path
+
+For one name, Addresses (`https://console.{{domain}}/addresses`) leads you through it: press **Own name**, pick the app, type the name and press **Lead it to** the app. The sheet then shows the one record to set at your provider, or sets it itself with **Set the record** when the cell holds the key of your DNS (Guide: Let the cell set its DNS records), and follows the name until it is live.
+
 ## The overview
 
 The sheet shows how many names the app has and how many are live, waiting for DNS or without a certificate. Each name is a row: the main address first, then the names that forward, then the cell address. Press **More** on a row to see its record and steps. A name that needs you, because DNS does not point at the cell yet or its certificate failed, opens by itself.

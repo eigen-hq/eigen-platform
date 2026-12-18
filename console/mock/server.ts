@@ -24,7 +24,7 @@ import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
 import { soul } from "./soul.ts";
 import { inbox } from "./inbox.ts";
-import { protection, reach as edge, took, zonesOf } from "./reach.ts";
+import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
 
@@ -623,6 +623,7 @@ function dnsView(c: Cell): S["DNS"] {
     ],
     lastRun: { at: msAgo(4 * 60_000), waiting: dnsDecided ? 0 : 1 },
   };
+  v.records.push(...ownNames(c, v.zones.map((z) => z.zone)).filter((r) => !v.records.some((x) => x.name === r.name)));
   // Without the zone's key every record is set by hand.
   if (!v.zones.length) v.records = v.records.map((r) => (r.state === "set" ? { ...r, managed: undefined, zone: undefined } : { ...r, state: "hand", zone: undefined }));
   // The design's states: every record in place.
@@ -1553,7 +1554,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "POST dns/:name": {
       if (b !== "records") throw new Refused(404, `No route ${method} ${path}.`);
       if (role !== "admin") throw new Refused(403, "only admins set records");
-      dnsDecided = true;
+      const wanted = ((body.records ?? []) as { name: string }[]).map((r) => r.name);
+      if (wanted.some((n) => dnsView(c).records.some((r) => r.name === n && r.state === "change"))) dnsDecided = true;
+      leads(c, wanted);
       return dnsView(c);
     }
     // The cell's public ports, checked from outside (E-538).

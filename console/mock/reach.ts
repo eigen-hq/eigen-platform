@@ -140,13 +140,40 @@ export function reach(c: Cell, role: string, me: string, guard: S["MailSenders"]
   return undefined;
 }
 
-/** What an approved change does to its app where these pages show it: who decides about updates, its version, its internet. */
+/** The own names of apps still without a record that lie in a zone the cell has the key for: it adds them. */
+export function ownNames(c: Cell, zones: string[]): S["DNSStep"][] {
+  return c.apps.flatMap((a) => [...(a.domain ? [a.domain] : []), ...(a.aliases ?? [])].flatMap((d) => {
+    const zone = zones.find((z) => d.name.endsWith(`.${z}`));
+    return zone && d.state === "Waiting" && d.record ? [{ type: d.record.type, name: d.name, value: d.record.value, for: `${a.title}'s own name`, zone, state: "add" as const }] : [];
+  }));
+}
+
+/** A name whose record is there: its certificate comes, then it is live. */
+export function leads(c: Cell, names: string[]) {
+  for (const a of c.apps) for (const d of [...(a.domain ? [a.domain] : []), ...(a.aliases ?? [])]) {
+    if (!names.includes(d.name) || d.state !== "Waiting") continue;
+    d.state = "Issuing";
+    delete d.message;
+    setTimeout(() => (d.state = "Live"), 9000).unref();
+  }
+}
+
+/** What an approved change does to its app where these pages show it: who decides about updates, its version, its internet, its own names. */
 export function took(c: Cell, change: Cell["changes"][number]) {
   const a = c.apps.find((x) => x.name === change.app);
-  const p = change.patch as { autoUpdate?: boolean; version?: string; needs?: { internet?: boolean } } | null;
+  const p = change.patch as { autoUpdate?: boolean; version?: string; needs?: { internet?: boolean }; access?: { domain?: string | null; aliases?: string[] } } | null;
   if (!a || !p || change.action !== "update") return;
   const spec = a.spec as { autoUpdate?: boolean; version?: string; needs?: { internet?: boolean } };
   if (typeof p.autoUpdate === "boolean") spec.autoUpdate = p.autoUpdate;
   if (typeof p.version === "string") a.version = a.runningVersion = spec.version = p.version;
   if (typeof p.needs?.internet === "boolean") spec.needs = { ...spec.needs, internet: p.needs.internet };
+  if (p.access && ("domain" in p.access || "aliases" in p.access)) {
+    const access = { ...(a.spec as { access?: { domain?: string | null; aliases?: string[] } }).access, ...p.access };
+    Object.assign(a.spec, { access });
+    const had = [...(a.domain ? [a.domain] : []), ...(a.aliases ?? [])];
+    const state = (name: string): S["DomainState"] => had.find((d) => d.name === name) ?? { name, state: "Waiting", message: `DNS has no record for ${name} yet`, record: { type: "A", name, value: "203.0.113.7" } };
+    if (access.domain) a.domain = state(access.domain);
+    else delete a.domain;
+    a.aliases = (access.aliases ?? []).map(state);
+  }
 }

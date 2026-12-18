@@ -21,6 +21,10 @@ Or ask Ops in the ask box, such as "Set our DNS records yourself, our DNS server
 
 Result: the cell adds every record that is missing at once, and from then on keeps its records right, every 10 minutes, also when the cell's address changes.
 
+## Take the key back
+
+Under **Domain**, press **Forget the key** next to the domain and confirm with **Forget it**. The records stay as they are, so nothing breaks; from then on you set new ones by hand. To let the cell do it again, connect the domain once more with its key.
+
 ## What waits for you
 
 The cell never overwrites what someone else set without you. When a name already holds other values, the change waits:
@@ -33,7 +37,7 @@ The Addresses page shows them at the top under **Waits for you**, each with what
 
 ## Certificates
 
-Every address is encrypted with a certificate that the cell renews by itself, a third of its term before it ends (90 days at Let's Encrypt, so about a month before). On Addresses each address shows until when its certificate is valid, and under **Domain** a bar shows how much is over of the term of the one that ends first. Open an address to see the day it renews.
+Every address is encrypted with a certificate that the cell renews by itself, a third of its term before it ends (90 days at Let's Encrypt, so about a month before). On Addresses each address shows until when its certificate is valid, and under **Certificates** a bar shows how much is over of the term of the one that ends first. Open an address to see the day it renews.
 
 A certificate that did not renew in time, with less than a fifth of its term left, waits at the top under **Waits for you**, with what holds it up in the words of the certificate authority. Usually it is a DNS record that no longer points at the cell. Press **Fix with me** and the agent looks at it with you. The admins get a warning as well.
 
