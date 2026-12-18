@@ -88,12 +88,12 @@
   let own = $state<components["schemas"]["MyAssistant"] | null>(null);
   const ownOn = $derived(!!own && own.state !== "off");
   const title = (a: Signed) => clientNamed(a.name)?.name ?? a.name;
-  // An assistant renews its access every five minutes while it is in use.
+  // An assistant renews its access every five minutes while it is connected.
   const live = (a: Signed) => !!a.lastUsed && Date.now() - Date.parse(a.lastUsed) < 6 * 60_000;
   const friends = $derived<Friend[]>(
     (assistants ?? []).map((a) => {
       const known = clientNamed(a.name);
-      return { id: a.id, title: title(a), note: live(a) ? "At work now" : a.lastUsed ? `Last active ${ago(a.lastUsed)}` : `Agreed ${ago(a.since)}`, mark: known && mark([known.logo]), live: live(a) };
+      return { id: a.id, title: title(a), note: live(a) ? "Active just now" : a.lastUsed ? `Last active ${ago(a.lastUsed)}` : `Agreed ${ago(a.since)}`, mark: known && mark([known.logo]), live: live(a) };
     }),
   );
   const ghosts = clients.filter((c) => c.kind === "chat").slice(0, 4).map((c) => ({ title: c.name, mark: mark([c.logo]) }));

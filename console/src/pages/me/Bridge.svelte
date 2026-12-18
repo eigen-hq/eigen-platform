@@ -2,7 +2,7 @@
   import type { Mark } from "../../lib/logos";
   import type { AppState } from "../../ds/AppIcon.svelte";
 
-  /** An assistant the person uses: where it stands, and whether it works right now. */
+  /** An assistant the person uses: where it stands, and whether it was active in the last minutes. */
   export type Friend = { id: string; title: string; note: string; mark?: Mark; live: boolean };
   /** An app the person may open; own: they gave a key of their own for it. */
   export type Reach = { name: string; title: string; url: string; mark?: Mark; own: boolean };
@@ -11,7 +11,7 @@
 <script lang="ts">
   // The person's assistants on one side, their apps on the other, and the
   // cell between, where every call carries their name and their rights
-  // (E-140, E-502). A line glows only while an assistant works.
+  // (E-140, E-502). A line has color while an assistant is connected right now.
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
 
@@ -67,7 +67,7 @@
   <div class="half">
     <div class="fr">
       {#each shown as f (f.id)}
-        <button type="button" class="f" onclick={onfriend}><AppIcon title={f.title} mark={f.mark} size={44} /><span><b>{f.title}</b><small class:agentv={f.live}>{f.note}</small></span></button>
+        <button type="button" class="f" onclick={onfriend}><AppIcon title={f.title} mark={f.mark} size={44} /><span><b>{f.title}</b><small>{f.note}</small></span></button>
       {:else}
         <button type="button" class="f none" onclick={onconnect}><span class="gs">{#each ghosts as g (g.title)}<AppIcon title={g.title} mark={g.mark} size={36} />{/each}</span><span><b>Connect yours</b><small>A few steps, about a minute</small></span></button>
       {/each}
@@ -321,9 +321,6 @@
     }
     :global(:root[data-lv]) .ap > * {
       animation: pop 0.4s var(--ease) calc(0.8s + var(--i, 0) * 40ms) backwards;
-    }
-    :global(:root[data-lv]) .lv {
-      animation: pulse var(--pulse) ease-in-out infinite;
     }
   }
   /* A phone shows it from top to bottom. */

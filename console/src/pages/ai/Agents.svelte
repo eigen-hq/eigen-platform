@@ -33,7 +33,7 @@
   import Powers from "./Powers.svelte";
   import TaskPage from "./TaskPage.svelte";
   import TeamCard from "./TeamCard.svelte";
-  import { and, days, failed as missedIt, isOf, when, type Agent } from "./team";
+  import { and, days, failed as missedIt, inWeek, isOf, when, type Agent } from "./team";
   import { cap, lastLine, Word } from "./words";
   import Work from "./Work.svelte";
 
@@ -105,7 +105,7 @@
   const working = $derived(tasks.filter(busy).sort(newest));
   const waiting = $derived(tasks.filter((x) => !busy(x) && waits(x)).sort(newest));
   const finished = $derived(tasks.filter((x) => !busy(x)).sort(newest));
-  const doneWeek = $derived(finished.filter((x) => x.phase === "Succeeded" && Date.parse(when(x)) > Date.now() - 7 * 864e5).length);
+  const doneWeek = $derived(finished.filter((x) => x.phase === "Succeeded" && inWeek(when(x))).length);
 
   const team = $derived(
     (d?.agents ?? []).map((a) => {

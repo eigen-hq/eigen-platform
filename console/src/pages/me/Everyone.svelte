@@ -85,7 +85,7 @@
       <form class="ed" onsubmit={submit}>
         <div class="pick"><span class="cap2">Assistants in this cell</span><Seg label="Assistants in this cell" options={[["on", "On for everyone"], ["off", "Off"]]} bind:value={() => (form!.off ? "off" : "on"), (v) => (form!.off = v === "off")} /></div>
         <div class="pick"><span class="cap2">Each may spend at most a month</span><Amount bind:value={() => form!.limit, (v) => (form!.limit = v ?? 0)} label="Each may spend at most a month" {sign} none="0" by={1} /></div>
-        <div class="pick day"><span class="cap2">Quiet from {form.quietFrom} until {form.quietTo}, where a person set nothing else</span><Day small step={0.5} bind:from={() => hour(form!.quietFrom), (v) => (form!.quietFrom = hh(v))} bind:until={() => hour(form!.quietTo), (v) => (form!.quietTo = hh(v))} /></div>
+        <div class="pick day"><span class="cap2">{form.quietFrom === form.quietTo ? "No quiet hours" : `Quiet from ${form.quietFrom} until ${form.quietTo}`}, where a person set nothing else</span><Day small step={0.5} bind:from={() => hour(form!.quietFrom), (v) => (form!.quietFrom = hh(v))} bind:until={() => hour(form!.quietTo), (v) => (form!.quietTo = hh(v))} />{#if form.quietFrom === form.quietTo}<button type="button" class="lk nights" onclick={() => ((form!.quietFrom = "20:00"), (form!.quietTo = "07:00"))}>Quiet nights, 20:00 until 07:00 ›</button>{/if}</div>
         {#if failed}<div class="full"><Failure error={failed} doing="saving the assistants' settings" /></div>{/if}
         {#if confirmOff}
           <div class="full warn" role="alertdialog" aria-labelledby="h-off">
@@ -225,6 +225,11 @@
   }
   .day {
     justify-items: stretch;
+  }
+  .nights {
+    justify-self: start;
+    padding: 0;
+    font-size: var(--t-sm);
   }
   .ed :global(.seg2) {
     background: var(--surface);

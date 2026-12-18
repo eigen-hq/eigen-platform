@@ -196,8 +196,9 @@
             </div>
           </div>
           <div class="m">
-            <div class="h"><span>Quiet from {hh(from)} until {hh(until)}<small>Its morning brief comes at {hh(until)}, Monday to Friday</small></span></div>
+            <div class="h"><span>{from === until ? "No quiet hours" : `Quiet from ${hh(from)} until ${hh(until)}`}<small>Its morning brief comes at {hh(until)}, Monday to Friday</small></span></div>
             <Day small step={0.5} bind:from={() => from, (v) => (moving = { from: v, until })} bind:until={() => until, (v) => (moving = { from, until: v })} now={hourIn(mine.timeZone)} ondone={saveQuiet} />
+            {#if from === until}<button type="button" class="lk nights" onclick={() => ((moving = { from: 20, until: 7 }), saveQuiet())}>Quiet nights, 20:00 until 07:00 ›</button>{/if}
           </div>
         {/if}
       </div>
@@ -401,6 +402,11 @@
   }
   .h b.bad {
     color: var(--bad);
+  }
+  .nights {
+    justify-self: start;
+    padding: 0;
+    font-size: var(--t-sm);
   }
   .lim .b {
     height: 32px;

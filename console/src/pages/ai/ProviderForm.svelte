@@ -131,7 +131,7 @@
 {#snippet price(name: string, than = "")}
   {@const m = of(name)}
   {@const less = than && m ? cheaper(m, of(than)) : ""}
-  {#if m?.output != null}<small>{perMillion(m)}{less ? `, ${less} than the usual one` : ""}</small>{:else if name && offer}<small>No list says its price; set it under Budget if one bounds the agents.</small>{/if}
+  {#if m?.output != null}<small>{perMillion(m)}{less ? `, ${less} than the usual one` : ""}</small>{:else if name && offer}<small>No list says its price; set it under What a model costs if a budget bounds the agents.</small>{/if}
 {/snippet}
 
 <form class="frm" onsubmit={submit}>

@@ -24,7 +24,7 @@
   import { learning } from "../me/learning.svelte";
   import AgentForm from "./AgentForm.svelte";
   import Powers from "./Powers.svelte";
-  import { failed as missed, isOf, job, when } from "./team";
+  import { failed as missed, inWeek, isOf, job, when } from "./team";
   import { cap, keepEscape, pretty } from "./words";
 
   type Agent = components["schemas"]["Agent"];
@@ -40,7 +40,7 @@
   const title = $derived(`${cap(agent.name)} agent`);
 
   // Its week: each finished task at its hour; a day narrows the list to it.
-  const mine = $derived(tasks.filter((x) => isOf(agent, x) && x.finishedAt && Date.now() - Date.parse(x.finishedAt) < 7 * 864e5).sort((a, b) => when(b).localeCompare(when(a))));
+  const mine = $derived(tasks.filter((x) => isOf(agent, x) && x.finishedAt && inWeek(x.finishedAt)).sort((a, b) => when(b).localeCompare(when(a))));
   const done = $derived(mine.filter((x) => x.phase === "Succeeded").length);
   const bad = $derived(mine.filter(missed).length);
   let picked = $state("");

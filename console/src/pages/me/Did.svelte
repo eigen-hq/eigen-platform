@@ -6,7 +6,7 @@
   import type { components } from "../../lib/api/schema";
   import { failed, said } from "../../lib/audit";
   import { targetHref, targetWord } from "../../lib/auditview";
-  import { Word } from "../../lib/soul";
+  import { Word, word } from "../../lib/soul";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -19,10 +19,22 @@
   let list = $state<Action[] | null>(null);
   let lost = $state<unknown>(null);
   let all = $state(false);
+  // A busy cell's month is more than one page; past PAGES of them the count is a floor.
+  const PAGES = 5;
+  let more = $state(false);
   async function load() {
     try {
-      const { actions } = must(await api.GET("/v0/actions", { params: { query: { since: new Date(Date.now() - 30 * 864e5).toISOString(), limit: 1000 } } }));
-      list = actions.filter((a) => a.actorKind === "person" && a.actor === username && a.detail?.startsWith("via assistant"));
+      const since = new Date(Date.now() - 30 * 864e5).toISOString();
+      const mine: Action[] = [];
+      let before: string | undefined;
+      let n = 0;
+      do {
+        const p = must(await api.GET("/v0/actions", { params: { query: { since, limit: 1000, before } } }));
+        mine.push(...p.actions.filter((a) => a.actorKind === "person" && a.actor === username && a.detail?.startsWith("via assistant")));
+        before = p.next;
+      } while (before && ++n < PAGES);
+      more = !!before;
+      list = mine;
       lost = null;
     } catch (e) {
       lost = e;
@@ -35,7 +47,7 @@
   const what = (a: Action) => a.targets.map((t) => targetWord(t, (kind, name) => (kind === "app" ? apps?.find((x) => x.name === name)?.title : undefined))).join(", ");
 </script>
 
-<Section icon="log" title="What it did for you" statement={!list ? (lost ? "The record did not load" : "Reading …") : list.length ? `${Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days` : "Nothing changed through it yet"} caption={list && !list.length ? "Once it changes something for you, each step stands here." : "Every change it made in your name. What it only read is not in it."}>
+<Section icon="log" title="What it did for you" statement={!list ? (lost ? "The record did not load" : "Reading …") : list.length ? `${more ? `At least ${word(list.length)}` : Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days` : "Nothing changed through it yet"} caption={list && !list.length ? "Once it changes something for you, each step stands here." : "Every change it made in your name. What it only read is not in it."}>
   {#snippet link()}{#if list?.length}<a class="lk" href="/audit">Audit log ›</a>{/if}{/snippet}
   {#if lost && !list}<Failure error={lost} doing="reading what it did" onretry={load} />{/if}
   {#if list?.length}

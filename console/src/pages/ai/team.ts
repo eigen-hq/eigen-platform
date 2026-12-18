@@ -79,6 +79,13 @@ export const when = (x: Task) => x.finishedAt ?? x.createdAt;
 /** It ended without an answer, and no person stopped it. */
 export const failed = (x: Task) => x.phase === "Failed" && !x.stopped;
 
+/** Within today and the six days before it: the seven days every count and picture of a week shows. */
+export const inWeek = (at: string, now = Date.now()) => {
+  const first = new Date(now);
+  first.setDate(first.getDate() - 6);
+  return Date.parse(at) >= first.setHours(0, 0, 0, 0);
+};
+
 export type Day = { key: string; label: string; title: string; today: boolean; done: number; bad: number };
 /** The last seven days of an agent's finished work, oldest first. */
 export function days(tasks: Task[], now = Date.now()): Day[] {

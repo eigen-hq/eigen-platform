@@ -71,7 +71,7 @@ Most apps know you by your cell account, and the agents and your assistant work 
 
 1. In Settings, under **Your own app keys**, press **Add a key** and pick the app. **Your assistant** has the same card.
 2. Make the key in the app, where it lists access tokens or app passwords. When you do not find it, press **Show me how**: the agent looks it up.
-3. Paste it and press **Keep it**.
+3. Paste it and press **Keep the key**.
 
 Result: your agents and your assistant work in that app as you, with your rights there. The key stays in the cell and goes to that app only; no agent reads it and the console never shows it again. To end it, open the app's key and press **Take it back**. If the app knows you without a key, Settings says so, and there is nothing to do.
 
