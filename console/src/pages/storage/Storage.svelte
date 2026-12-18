@@ -217,7 +217,7 @@
   </Head>
 
   {#if short && fill}
-    <Need>
+    <Need title={admin ? undefined : "Waits for an admin"}>
       <div class="ds-b first"><b>Two ways to more room</b><span>{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} After that nothing more can be saved, and backups fail.</span></div>
       {@render options()}
     </Need>
