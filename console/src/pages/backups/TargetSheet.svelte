@@ -13,7 +13,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import { sentenceOf } from "./backups";
+  import { plainOf, quoted, sentenceOf } from "./backups";
 
   type Target = components["schemas"]["BackupTarget"];
   let { target: given, admin, onchanged }: { target: Target; admin: boolean; onchanged: () => Promise<void> } = $props();
@@ -75,12 +75,12 @@
     {#snippet trail()}{#if failing}<span class="bad"><Icon name="warn" size={14} />check failed</span>{:else}<Ok text="in use" />{/if}{/snippet}
   </Row>
   {#if failing && recheck?.message}
-    <div class="why"><Failure error={`The last check failed. ${sentenceOf(recheck.message)}`} doing="checking the backup target" /></div>
+    <div class="why"><Failure error={quoted("The last check failed.", recheck.message)} doing="checking the backup target" /><p class="hint">{sentenceOf(plainOf(recheck.message))}</p></div>
   {/if}
 {/if}
 
 {#if check && check.target !== t.where && check.state === "failed"}
-  <div class="why"><Failure error={`The new target did not pass. Nothing changed: backups go where they went before. ${sentenceOf(check.message)}`} doing="moving the backups to a new target" /></div>
+  <div class="why"><Failure error={quoted("The new target did not pass. Nothing changed: backups go where they went before.", check.message)} doing="moving the backups to a new target" /><p class="hint">{sentenceOf(plainOf(check.message))}</p></div>
 {:else if check && check.target !== t.where}
   <Row icon="cloud" title={check.state === "checking" ? "Checking the new target …" : "The new target passed"} note={check.state === "checking" ? "a small file, written and deleted again; at most two minutes" : `asked by ${check.by}, ${ago(check.at)}`} />
 {/if}

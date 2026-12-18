@@ -50,7 +50,7 @@
       {#if !join && !joined}
         <div class="acts">
           <button class="b p" disabled={busy} onclick={begin}>I have one</button>
-          {#if ask.can}<button class="b" onclick={() => ask.open(`Which server should we rent or buy as one more machine? ${cap?.summary ?? ""}`, "Machines", true)}>Help me choose</button>{/if}
+          {#if ask.can}<button class="b" onclick={() => ask.open("Which server should we rent or buy as one more machine? Look up what the cell is short of.", "Machines", true)}>Help me choose</button>{/if}
         </div>
         {#if failed}<div class="tf"><Failure error={failed} doing="making the key" onretry={begin} /></div>{/if}
       {/if}

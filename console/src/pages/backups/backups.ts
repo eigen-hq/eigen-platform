@@ -30,8 +30,11 @@ export function sentenceOf(message?: string): string {
   const t = said.trim();
   return (t ? `${t[0]!.toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : "It gave no reason.") + (raw ? ` Details: ${raw}` : "");
 }
-/** A place that did not pass its check, as Failure reads it: what failed, why, and what to do. */
-export const checkFailed = (target: string, message?: string) => `${target} did not pass its check. ${sentenceOf(message).replace(/( Details: .*)?$/s, (raw) => ` Nothing was added. Fix it and try again.${raw}`)}`;
+/** A failure in our own words, with what an outside server or an app answered kept apart after "Details:".
+ * Failure hands only that part to the agent as quoted data, so a server's answer never reads as the person's words. */
+export const quoted = (said: string, message?: string) => (message?.trim() ? `${said} Details: ${message.trim()}` : said);
+/** A place that did not pass its check, as Failure reads it. */
+export const checkFailed = (target: string, message?: string) => quoted(`${target} did not pass its check. Nothing was added: fix it and try again.`, message);
 /** "today at 5:00", "yesterday at 5:00", "Fri, 4 Dec at 5:00". */
 export function when(iso: string, now = Date.now()): string {
   const d = day(iso, now);

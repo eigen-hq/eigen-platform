@@ -37,7 +37,7 @@
   import Stations from "../../ds/viz/Stations.svelte";
   import type { PageProps } from "../page";
   import AllSheet from "./AllSheet.svelte";
-  import { backedUp, checkFailed, copiesLine, gapLine, head, lateLine, lateOf, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
+  import { backedUp, checkFailed, copiesLine, gapLine, head, lateLine, lateOf, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
   import BringBack from "./BringBack.svelte";
   import CopiesPicture, { type Spot } from "./CopiesPicture.svelte";
   import MoveSheet from "./MoveSheet.svelte";
@@ -160,6 +160,8 @@
   const flops = $derived(tested.filter((t) => !t.passed));
   const next = $derived(d ? planned({ apps: d.apps, catalog: [], changes: [], nodes: [] }).find((p) => p.kind === "test")?.at : undefined);
   const proof = $derived(tested.find((t) => t.passed));
+  // What an app or an outside server answered never goes into a question: the agent reads it itself.
+  const flopAsk = (a: App) => `The last restore test of ${a.title || a.name} failed. Look up why, and say what we do.`;
 
   // The copies there are, a bar per day of the retention.
   const stock = $derived.by(() => {
@@ -248,8 +250,8 @@
           return { said: `${gaps.length === 1 ? title(g.app) : "They"} ${gaps.length === 1 ? "is" : "are"} being backed up again.` };
         },
       },
-      !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${lateLine(p).split(/(?<=\.) /).at(-1)}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}${p.copy?.message ? `: ${p.copy.message}` : ""}. Fix this with me.`, "Backups", true) },
-      !!t && { key: `flop/${t.app.name}/${t.at}`, say: `${t.app.title || t.app.name} did not come up from its backup.`, why: `I tried it ${ago(t.at)}: ${plainOf(t.message) || "the copy did not start"}.`, yes: "Find out why", open: () => ask.open(`The restore test of ${t.app.title || t.app.name} failed: ${t.message ?? ""}. Why, and what do we do?`, t.app.title || t.app.name, true) },
+      !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${lateLine(p).split(/(?<=\.) /).at(-1)}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
+      !!t && { key: `flop/${t.app.name}/${t.at}`, say: `${t.app.title || t.app.name} did not come up from its backup.`, why: `I tried it ${ago(t.at)}: ${plainOf(t.message) || "the copy did not start"}.`, yes: "Find out why", open: () => ask.open(flopAsk(t.app), t.app.title || t.app.name, true) },
       target.configured && !failing && !(target.places ?? []).length && { key: "second", say: "All copies lie in one place.", why: "If that provider fails or locks you out, every copy is gone with it. A second place closes that gap: another provider, or a machine in your office.", yes: "Add a place", open: () => openPlace("") },
     ];
   });
@@ -290,7 +292,7 @@
         onapp={(n) => (one = n)}
       />
       {#if placeCheck?.state === "checking"}<p class="small pchk" role="status">Checking {placeCheck.target} before it holds a copy …</p>
-      {:else if placeCheck}<div class="pchk"><Failure error={checkFailed(placeCheck.target, admin ? placeCheck.message : "An admin sees why")} doing="adding a place for the backups" /></div>{/if}
+      {:else if placeCheck}<div class="pchk"><Failure error={checkFailed(placeCheck.target, admin ? placeCheck.message : undefined)} doing="adding a place for the backups" />{#if admin && placeCheck.message}<p class="small why">{sentenceOf(plainOf(placeCheck.message))}</p>{/if}</div>{/if}
 
       {#if nights.length}
         <div class="nh"><b>{lines.title}</b><span class="nleg"><span><i></i>backed up</span><span><i class="re"></i>caught up</span><span><i class="ms"></i>none</span></span></div>
@@ -312,7 +314,7 @@
       {#each flops.slice(0, 3) as t (t.app.name)}
         <Row title={t.app.title || t.app.name} note={plainOf(t.message) || "The copy did not come up."}>
           {#snippet lead()}{@render appLead(t.app)}{/snippet}
-          {#snippet trail()}{#if ask.can}<button class="b" onclick={() => ask.open(`The restore test of ${t.app.title || t.app.name} failed: ${t.message ?? ""}. Why, and what do we do?`, t.app.title || t.app.name)}>Ask</button>{:else}<time>{ago(t.at)}</time>{/if}{/snippet}
+          {#snippet trail()}{#if ask.can}<button class="b" onclick={() => ask.open(flopAsk(t.app), t.app.title || t.app.name)}>Ask</button>{:else}<time>{ago(t.at)}</time>{/if}{/snippet}
         </Row>
       {/each}
       {#each held.slice(0, 2) as a (a.name)}
@@ -350,7 +352,7 @@
             { icon: "out", title: "Wherever you like", note: "another cell takes it in, and so can any other tool" },
           ]}
         />
-        {#if exp.exports[0]?.phase === "Failed"}<div class="pchk"><Failure error={`The last export is not complete. ${sentenceOf(exp.exports[0].message)}`} doing="the export" onretry={startExport} /></div>{/if}
+        {#if exp.exports[0]?.phase === "Failed"}<div class="pchk"><Failure error={quoted("The last export is not complete.", exp.exports[0].message)} doing="the export" onretry={startExport} /><p class="small why">{sentenceOf(plainOf(exp.exports[0].message))}</p></div>{/if}
         <div class="pline0 end">
           <span class="cap2">Starts by itself</span>
           <Seg bind:value={() => (exp.every ?? "") as Every, setEvery} options={[["", "By hand"], ["month", "Monthly"], ["quarter", "Quarterly"]]} label="How often an export starts" />
@@ -424,6 +426,9 @@
   }
   .pchk {
     margin-top: var(--s4) !important;
+  }
+  .small.why {
+    margin-top: 8px;
   }
   .nh {
     display: flex;

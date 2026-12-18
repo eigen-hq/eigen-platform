@@ -183,7 +183,7 @@
   {@const got = r.file && broughtAs(r.file.path, c?.output)}
   <div class="res" role="status">
     {#if c && FAILED.includes(c.phase)}
-      <Failure error={c.phase === "Rejected" ? `${r.file ? base(r.file.shown) : called(r.app)} did not come back. An admin said no to it.` : c.message || "It did not come back. The change failed without a reason."} doing={`bringing ${called(r.app)} back`} />
+      <Failure error={c.phase === "Rejected" ? `${r.file ? "The file" : called(r.app)} did not come back. An admin said no to it.` : c.message || "It did not come back. The change failed without a reason."} doing={`bringing ${called(r.app)} back`} />
       <a class="lk" {href}>Open the change ›</a>
     {:else if c && waits(c)}
       <Mascot mood="ask" size={32} /><span><b>Asked for. It waits for a yes.</b><small>{called(r.app)} is not yours to decide alone: it stands under Changes.</small></span><a class="b" {href}>Open the change</a>

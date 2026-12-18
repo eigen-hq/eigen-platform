@@ -373,7 +373,7 @@
         {#if raw && Object.keys(raw).length}<details class="raw"><summary>Show the exact change</summary><pre>{JSON.stringify(raw, null, 2)}</pre></details>{/if}
         {#if c.output}<details class="raw"><summary>Show what the command printed</summary><pre>{c.output}</pre></details>{/if}
       </Section>
-      <AskBand title="Questions about this change?" sub="Ask why it ran, what it touched, or whether to take it back." placeholder="What do you want to know?" about="/changes/{c.name}: {named(c, title(c.app))}" suggest={["Why did this change run?", "What happens if I take it back?"]} />
+      <AskBand title="Questions about this change?" sub="Ask why it ran, what it touched, or whether to take it back." placeholder="What do you want to know?" about="/changes/{c.name}, a change of {title(c.app)}" suggest={["Why did this change run?", "What happens if I take it back?"]} />
     </div>
   {:else if failed}
     <div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>

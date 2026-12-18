@@ -10,7 +10,7 @@
   import Ok from "../../ds/page/Ok.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import { checkFailed, placeName, placeTag, placeTitle, sentenceOf, when } from "./backups";
+  import { checkFailed, placeName, placeTag, placeTitle, plainOf, quoted, sentenceOf, when } from "./backups";
 
   type S = components["schemas"];
   let { place, target, admin, onchanged, onclose }: { place?: S["BackupPlace"]; target: S["BackupTarget"]; admin: boolean; onchanged: () => Promise<void>; onclose: () => void } = $props();
@@ -106,7 +106,7 @@
       The copies are encrypted with your backup key, as in {target.where}.
     </p>
     {#if c?.state === "failed" && c.message}
-      <div class="why"><Failure error={`The last copy to ${placeTitle(place)} failed. ${sentenceOf(c.message)}`} doing={`the copy of the backups to ${placeTitle(place)}`} /></div>
+      <div class="why"><Failure error={quoted(`The last copy to ${placeTitle(place)} failed.`, c.message)} doing={`the copy of the backups to ${placeTitle(place)}`} /><p>{sentenceOf(plainOf(c.message))}</p></div>
     {/if}
     <Tech
       cells={[
@@ -139,7 +139,7 @@
 {:else}
   <form onsubmit={add}>
     <p class="lead">A second place keeps a copy of every backup, so a lost provider or a lost machine leaves another copy. Best is another provider, another location, or a machine in your office that speaks S3.</p>
-    {#if check?.state === "failed"}<div class="why"><Failure error={checkFailed(check.target, check.message)} doing="adding a place for the backups" /></div>{/if}
+    {#if check?.state === "failed"}<div class="why"><Failure error={checkFailed(check.target, check.message)} doing="adding a place for the backups" /><p>{sentenceOf(plainOf(check.message))}</p></div>{/if}
     {#if failed}<Failure error={failed} />{/if}
     <label>What do you call it?<input bind:value={title} required maxlength="60" autocomplete="off" placeholder="Office NAS, Second provider" /></label>
     <span class="cap2">Where</span>
@@ -198,6 +198,11 @@
   }
   .why {
     margin-bottom: var(--s3);
+  }
+  .why p {
+    margin: 8px 0 0;
+    font-size: var(--t-sm);
+    color: var(--mute);
   }
   .dot {
     width: 8px;
