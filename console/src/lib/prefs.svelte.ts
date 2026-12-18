@@ -7,7 +7,7 @@ import { api, must } from "./api/client";
 import type { components } from "./api/schema";
 import { newest, STALE } from "./newest";
 
-type Mine = components["schemas"]["MyPreferences"];
+export type Mine = components["schemas"]["MyPreferences"];
 export type Preferences = components["schemas"]["Preferences"];
 
 let tech = $state(false);
