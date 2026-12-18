@@ -18,6 +18,7 @@
     app,
     when,
     clock,
+    mine = true,
   }: {
     past: Item[];
     running: Item[];
@@ -30,6 +31,8 @@
     when: (i: Item) => string;
     /** The time now where the company is. */
     clock: string;
+    /** The reader decides; else an admin does. */
+    mine?: boolean;
   } = $props();
   const WORD = { done: "updated", failed: "did not work, back as it was", run: "running now", plan: "planned", wait: "waits for you" } as const;
 </script>
@@ -60,8 +63,8 @@
   {/each}
   {#if waits.length || held.length}
     <div class="z end" style:--n={Math.max(1, waits.length + held.length)}>
-      <span class="l"><b>Waits for you</b><small>until you say so</small></span>
-      <div class="r">{#each [...waits, ...held] as it, j (it.id)}{@render stop(it, it.change ? "needs your OK" : `${it.version} is out`, j)}{/each}</div>
+      <span class="l"><b>Waits for {mine ? "you" : "an admin"}</b><small>until {mine ? "you say" : "they say"} so</small></span>
+      <div class="r">{#each [...waits, ...held] as it, j (it.id)}{@render stop(it, it.change ? (mine ? "needs your OK" : "needs an OK") : `${it.version} is out`, j)}{/each}</div>
     </div>
   {/if}
 </div>

@@ -102,7 +102,7 @@
   const unknown = $derived((Object.keys(FROM) as Key[]).filter((k) => FROM[k].some((p) => lost[p])));
   const hd = $derived(head(ls, unknown.length, admin));
   const sorting = $derived((sensor?.alerts ?? []).filter((a) => a.state === "sorting"));
-  const acting = $derived(hd.dot !== "bad" && sorting.length > 0);
+  const acting = $derived.by(() => hd.dot !== "bad" && sorting.length > 0 && !waiting.length && !infected.length);
   $effect(() => dots.set("/security", hd.dot === "bad" ? "bad" : acting ? "warn" : undefined));
 
   const title = (app: string) => apps?.find((a) => a.name === app)?.title || app;
@@ -271,7 +271,7 @@
     {#each infected as a (a.app)}
       <Row title="{a.title} runs {badPackages(a.malware?.open ?? 0)}" note={a.cutOff ? "It is cut off from the network until someone decides." : "It still runs. Replace the package, or let it through if it is a false alarm."}>
         {#snippet lead()}<AppIcon title={a.title} mark={logo(a.app)} state="need" size={32} />{/snippet}
-        {#snippet trail()}<a class="lk" href="/apps/{encodeURIComponent(a.app)}">Decide ›</a>{/snippet}
+        {#snippet trail()}<a class="lk" href="/apps/{encodeURIComponent(a.app)}">{admin ? "Decide" : "Look"} ›</a>{/snippet}
       </Row>
     {/each}
   </Need>

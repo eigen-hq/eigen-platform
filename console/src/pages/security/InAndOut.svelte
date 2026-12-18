@@ -82,7 +82,7 @@
   const support = $derived((b?.exits ?? []).filter((e) => e.kind === "support"));
   const ported = $derived((b?.apps ?? []).filter(skipped));
   const sortedApps = $derived(b ? doors(b) : []);
-  const times = (n: number) => `${n >= 1000 ? `${Math.round(n / 100) / 10}k` : n}x this week`;
+  const times = (n: number) => `${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en")}x this week`;
   const waySub = (k: { label: string; es: BExit[] }) => (k.es.every((e) => e.encrypted) ? "encrypted" : k.es.length > 1 ? plural(k.es.length, "way") : k.es[0]!.name === k.label ? "" : k.es[0]!.name);
   const exitMark = (e: BExit) => mark([e.service ?? "", ...(e.host ? hostLogo(e.host) : []), e.name].filter(Boolean));
 

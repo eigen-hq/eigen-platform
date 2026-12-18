@@ -326,7 +326,7 @@
       {/if}
       {#if admin}
         {#each dns.v?.zones ?? [] as z (z.zone)}
-          <Row icon="key" title="I hold the key for {z.zone}" note="with it I set its records, since {day(z.connected).replace(/^[TY]/, (c) => c.toLowerCase())}">
+          <Row icon="key" title="I hold the key for {z.zone}" note="with it I set its records, since {day(z.connected).replace(/^(Today|Yesterday)/, (c) => c.toLowerCase())}">
             {#snippet trail()}<button class="b" onclick={() => (forgetting = forgetting === z.zone ? "" : z.zone)}>Forget the key</button>{/snippet}
           </Row>
           {#if forgetting === z.zone}

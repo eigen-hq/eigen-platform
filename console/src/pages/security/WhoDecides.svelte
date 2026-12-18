@@ -62,7 +62,7 @@
 <Section icon="opt" title="Who decides" statement={ask.length ? (own.length ? `${own.length === 1 ? "One app updates" : `${Word(own.length)} apps update`} by ${own.length === 1 ? "itself" : "themselves"}` : "I ask you before every update") : "Every app updates by itself"} caption={admin ? "Tap an app to move it to the other side." : "An admin decides this for each app."}>
   <div class="two">
     {@render side("By itself", "I take each new version at night", own, false, "Ask me for all")}
-    {@render side("Ask me first", "it holds its version until you say yes", ask, true, "All by themselves")}
+    {@render side(admin ? "Ask me first" : "Ask first", `it holds its version until ${admin ? "you say" : "an admin says"} yes`, ask, true, "All by themselves")}
   </div>
   {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
   {#if done}<p class="did" role="status"><Icon name="check" size={14} /><span>{done.said}</span>{#if done.undo}<button type="button" class="lk" disabled={busy} onclick={done.undo}>Undo</button>{/if}</p>{/if}
@@ -114,6 +114,7 @@
     align-content: start;
     gap: 10px;
     min-height: 50px;
+    margin-top: 8px;
   }
   .ic button {
     display: block;

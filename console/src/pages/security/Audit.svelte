@@ -355,6 +355,7 @@
     gap: 4px 12px;
   }
   .find > .b {
+    display: inline-flex;
     justify-content: center;
     padding: 0 16px;
   }

@@ -270,7 +270,7 @@
         <div class="ds-b"><b>I could not read the updates</b></div>
         <Failure error={lost.changes} onretry={load} />
       {:else}
-        <UpdateRoad {...road} bind:selected={() => sel?.id, (v) => (picked = v)} app={logo} clock={clockIn(win?.timeZone ?? "")} when={(i) => (i.at ? day(i.at) : "")} />
+        <UpdateRoad {...road} mine={admin} bind:selected={() => sel?.id, (v) => (picked = v)} app={logo} clock={clockIn(win?.timeZone ?? "")} when={(i) => (i.at ? day(i.at) : "")} />
         {#if sel}{#key sel.id}<div class="sel">{@render detail(sel)}</div>{/key}{/if}
       {/if}
       {#if lost.apps || lost.catalog || lost.plans}<Failure error={lost.apps ?? lost.catalog ?? lost.plans} doing="reading which apps are behind the catalog" onretry={load} />{/if}

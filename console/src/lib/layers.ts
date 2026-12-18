@@ -165,7 +165,7 @@ export function head(ls: Layer[], unknown: number, admin = true): { title: strin
   const n = ls.length;
   const done = ls.filter((l) => l.done).length;
   const open = ls.filter((l) => !l.done);
-  const count = n === done ? (n === 1 ? "The one layer of protection I can read is complete." : `All ${Word(n).toLowerCase()} layers of protection are complete.`) : `${Word(done)} of ${Word(n).toLowerCase()} layers of protection are complete.`;
+  const count = n === done ? (n === 1 ? "The one layer of protection I can read is complete." : `All ${Word(n).toLowerCase()} layers of protection are complete.`) : `${Word(done)} of ${Word(n).toLowerCase()} layers of protection ${done === 1 ? "is" : "are"} complete.`;
   if (!n) return { title: "I could not check your protection.", sub: "None of its parts answered just now. I try again by myself.", dot: "warn" };
   const bad = open.find((l) => l.tone === "bad");
   if (bad) return { title: admin ? "Something needs your decision." : "Something needs an admin's decision.", sub: `${count} ${bad.gap}`, dot: admin ? "bad" : "warn" };
