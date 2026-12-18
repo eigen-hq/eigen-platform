@@ -15,7 +15,7 @@ Before you start: you need the admin or auditor role. Auditors read everything h
 
 Open In and out, `https://console.{{domain}}/in-and-out`. It is a tab of **Security and updates** in the sidebar, as **In and out**.
 
-The sentence at the top says what wants a look first: an app open to anyone with the link, support staff let in, or a new place on the internet. When nothing does, it says how people get in. The line under it counts who reaches how many apps, what went to AI providers this month and where apps reached on the internet.
+The sentence at the top says what wants a look first: an app open to anyone with the link, support staff let in, or a new place on the internet. When nothing does, it says how people get in. The line under it counts who reaches how many apps.
 
 Under **Your cell's edge** stands the picture:
 
@@ -27,16 +27,16 @@ An item marked in amber wants a look, and so does its line. Point at anything, o
 
 ## Answer a new place on the internet
 
-When an app looked up a place it never reached before, it waits for an admin under **Waits for you** at the top.
+When an app looked up a place it never reached before, it waits for an admin under **Waits for you** at the top: the app, a line and the place.
 
-1. Read the place, the app and how often it was looked up.
+1. Read the app and the place.
 2. Press **It's expected** when it belongs to the app. It is no longer shown as new.
 3. Or press **Look** to see how often and since when, or **Ask**: the agent looks at the app and tells you why it goes there.
 
 ## Who can see an app
 
-1. Under **Who opens your apps**, press the app. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
-2. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A greyed name has not signed in within 30 days.
+1. Under **Who opens your apps**, press the app. The ring around it fills with the share of people who may open it and did in the last 30 days. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
+2. The line at the top of its sheet shows who comes in, through a sign-in or not, and how far the app goes out. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A greyed name has not signed in within 30 days.
 3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand below it; press **Show** to list them.
 4. To narrow it, press **Change** beside **Who can open it**, tap the groups and press **Change it**. It takes effect in a moment; **Undo** takes it back. Where your company wants a second person to decide, it waits under Changes first.
 5. Below the people stand the other apps that read and write in it as the person signed in to them, and for whom. They are taken away on that app's page (Guide: Let one app use another app's data).
@@ -65,8 +65,9 @@ The cell never reads or keeps what was sent for this page: the kind of data come
 
 ## What else leaves, and who else gets in
 
-- **Other ways out** lists backups, mail, warning channels, outside agents and tools, web search and services that sign in with your accounts. Press one to read where it goes, whether it is encrypted and who uses it. An admin also switches web search and reading for agents here, under **Agents read the web** (Guide: Let agents look things up on the web).
-- **Also let in** lists people's assistants, support staff while their access lasts, and apps whose ports or extra names skip the sign-in. An admin opens **Laptops, servers and tools** for what may connect from outside, each closed until it is opened for one.
+- In the picture, press backups, mail, warning channels, outside agents and tools, web search or the services that sign in with your accounts to read where it goes, whether it is encrypted and who uses it. Web search for agents is switched on and off under AI (Guide: Let agents look things up on the web).
+- On its left side, press people's assistants or support staff to read whose they are and until when they get in.
+- **Doors for devices and tools** draws each door as open or shut: apps whose ports or extra names let devices in without a sign-in, in amber, and, for admins, the sign-in for outside services, models for tools on laptops, mail programs and database logins. Press a door to open its page. **Databases and logins** lists the cell's own databases, where an admin also adds one, and every tool with a login to a database.
 
 ## If it does not work
 

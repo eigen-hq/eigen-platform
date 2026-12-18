@@ -10,6 +10,7 @@
   import { moves } from "../../ds/alive";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "../../ds/icons";
   import Section from "../../ds/page/Section.svelte";
 
   type One = { app: string; title: string; mark?: Mark; auto: boolean };
@@ -32,7 +33,7 @@
       const waits = await set(names, auto);
       const what = names.length === 1 ? (apps.find((a) => a.app === names[0])?.title ?? "The app") : plural(names.length, "app");
       done = {
-        said: waits ? `Asked for. It holds once someone says yes under Changes.` : auto ? `${what} ${names.length === 1 ? "takes" : "take"} new versions by ${names.length === 1 ? "itself" : "themselves"} now.` : `I ask you before ${what} ${names.length === 1 ? "takes" : "take"} a new version.`,
+        said: waits ? "Asked for. Someone says yes under Changes." : auto ? `${what} ${names.length === 1 ? "takes" : "take"} new versions by ${names.length === 1 ? "itself" : "themselves"} now.` : `I ask you before ${what} ${names.length === 1 ? "takes" : "take"} a new version.`,
         undo: back && !waits ? () => void move(names, !auto, false) : undefined,
       };
     } catch (error) {
@@ -46,9 +47,9 @@
   const [send, receive] = crossfade({ duration: ms });
 </script>
 
-{#snippet side(title: string, note: string, items: One[], to: boolean, all: string)}
+{#snippet side(icon: IconName, title: string, items: One[], to: boolean, all: string)}
   <div class="side">
-    <div class="h"><span><b>{title}</b><small>{note}</small></span>{#if admin && items.length && items.length < list.length}<button type="button" class="lk" disabled={busy} onclick={() => move(items.map((a) => a.app), to)}>{all}</button>{/if}</div>
+    <div class="h"><b><Icon name={icon} size={16} />{title}</b>{#if admin && items.length && items.length < list.length}<button type="button" class="lk" disabled={busy} onclick={() => move(items.map((a) => a.app), to)}>{all}</button>{/if}</div>
     <div class="ic">
       {#each items as a (a.app)}
         <span in:receive={{ key: a.app }} out:send={{ key: a.app }} animate:flip={{ duration: ms() }}>
@@ -59,10 +60,10 @@
   </div>
 {/snippet}
 
-<Section icon="opt" title="Who decides" statement={ask.length ? (own.length ? `${own.length === 1 ? "One app updates" : `${Word(own.length)} apps update`} by ${own.length === 1 ? "itself" : "themselves"}` : "I ask you before every update") : "Every app updates by itself"} caption={admin ? "Tap an app to move it to the other side." : "An admin decides this for each app."}>
+<Section icon="opt" title="Who decides" statement={ask.length ? (own.length ? `${own.length === 1 ? "One app updates" : `${Word(own.length)} apps update`} by ${own.length === 1 ? "itself" : "themselves"}` : "I ask you before every update") : "Every app updates by itself"}>
   <div class="two">
-    {@render side("By itself", "I take each new version at night", own, false, "Ask me for all")}
-    {@render side(admin ? "Ask me first" : "Ask first", `it holds its version until ${admin ? "you say" : "an admin says"} yes`, ask, true, "All by themselves")}
+    {@render side("moon", "By itself", own, false, "Ask me for all")}
+    {@render side("chat", admin ? "Ask me first" : "Ask first", ask, true, "All by themselves")}
   </div>
   {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
   {#if done}<p class="did" role="status"><Icon name="check" size={14} /><span>{done.said}</span>{#if done.undo}<button type="button" class="lk" disabled={busy} onclick={done.undo}>Undo</button>{/if}</p>{/if}
@@ -89,14 +90,12 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 2px 8px;
-    min-height: 54px;
-  }
-  .h span {
-    display: grid;
-    align-content: start;
-    gap: 2px;
+    min-height: 24px;
   }
   .h b {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-size: var(--t-sm);
   }
   .h .lk {

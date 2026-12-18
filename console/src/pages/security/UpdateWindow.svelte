@@ -60,7 +60,7 @@
   <NightDial start={s0} hours={h0} {now} label="Apps update {preview.there}" />
   <div class="t">
     <b>Update window</b>
-    <p>{preview.there}{preview.yours ? ` (${preview.yours})` : ""}. Choose hours when nobody needs the apps: one is away for a minute or two while it updates.</p>
+    <p>{preview.there}{preview.yours ? ` (${preview.yours})` : ""}<br />Each app is away for a minute or two.</p>
     <div class="st">
       <span>Starts at <Stepper label="Starts at" value={hh(s0)} down={() => (start = (s0 + 23) % 24)} up={() => (start = (s0 + 1) % 24)} /></span>
       <span>Open for <Stepper label="For how many hours" value={plural(h0, "hour")} down={() => (hours = h0 - 1)} up={() => (hours = h0 + 1)} min={h0 <= 1} max={h0 >= 24} /></span>
@@ -71,7 +71,7 @@
 </div>
 
 <div class="pcard">
-  <Row icon="globe" title="Where your company is" note={win.timeZone ? `${zoneTime(win.timeZone)}, ${clockIn(win.timeZone)} there now` : "Not set yet: the window counts in UTC"}>
+  <Row icon="globe" title="Where your company is" note={win.timeZone ? `${zoneTime(win.timeZone)}, ${clockIn(win.timeZone)} there now` : "Not set yet, so UTC counts"}>
     {#snippet trail()}<button type="button" class="b" onclick={() => (zoning = !zoning)}>{zoning ? "Never mind" : "Change"}</button>{/snippet}
   </Row>
   {#if zoning}
@@ -89,7 +89,7 @@
 </div>
 
 <div class="pcard">
-  <Row icon="tools" title="New builds of your own apps" note={win.sourceUpdates === "apply" ? "apply by themselves, any time of day, with a backup first" : "wait for an admin"} />
+  <Row icon="tools" title="New builds of your own apps" note={win.sourceUpdates === "apply" ? "any time of day" : ""} />
   <div class="sg">
     <Seg
       label="New builds of your own apps"

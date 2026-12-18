@@ -15,7 +15,7 @@ Open Updates, `https://console.{{domain}}/updates`. Admins and auditors see it.
 
 - The headline says what matters now: an update that runs, one that waits for your OK, one that did not work, or that everything is up to date.
 - **This week** draws the apps along a line of time: the ones updated in the last days, what runs now, what comes in the next window, and at the end **Waits for you**: what needs your OK or holds its version.
-- Press an app to see its update below the line: from which version to which, and when it starts: "tonight at 01:00", or "Sat night at 01:00" for one an admin moved. The platform works this out from the window and the app's state.
+- Press an app to see its update below the line: the app stands where it is on its way from one version to the next, through the backup, the update and the check, with the way back when the check fails. Beside its name stands when it starts: "tonight at 01:00", or "Sat night at 01:00" for one an admin moved. The platform works this out from the window and the app's state.
 - For an app that takes updates by itself, **Not now** moves it past the next windows and **Hold this version** keeps it where it is. For one that holds its version, **Update to** starts the update to the catalog's version. For a finished one, **Take it back** undoes it.
 - An update that waits for an approval stands at the top under **Waits for you**: press **Yes** or **No**.
 
@@ -38,7 +38,7 @@ Result: the update stands in its new night, with who moved it and why. To undo t
 3. Press **Save**.
 4. If the hours are counted in the wrong place, press **Change** on **Where your company is**, type a city, such as "New York", and pick the row.
 
-Result: **Update window** shows the window in your company's time, such as "01:00 to 05:00 Berlin time", and your own time beside it when yours differs.
+Result: **Update window** draws the hours on a clock, with the place they count in, such as "Berlin time", and your own time beside it when yours differs.
 
 ## Which apps update by themselves
 

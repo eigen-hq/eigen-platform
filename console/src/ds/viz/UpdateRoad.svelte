@@ -47,8 +47,8 @@
 
 <div class="road" class:busy={running.length > 0} role="group" aria-label="Updates along the line of time">
   <div class="z past" style:--n={Math.max(1, past.length)}>
-    <span class="l"><b>Up to date</b><small>the last days</small></span>
-    <div class="r">{#each past as it, j (it.id)}{@render stop(it, it.kind === "failed" ? "went back" : when(it), j)}{:else}<span class="none">no update lately</span>{/each}</div>
+    <span class="l"><b>Up to date</b></span>
+    <div class="r">{#each past as it, j (it.id)}{@render stop(it, it.kind === "failed" ? "went back" : when(it), j)}{:else}<span class="none">none</span>{/each}</div>
   </div>
   <div class="z now" style:--n={Math.max(0.6, running.length)}>
     <span class="l"><b>Now</b><small>{clock}</small></span>
@@ -58,13 +58,13 @@
     <div class="z night" class:dark={n.dark} style:--n={Math.max(1, n.items.length)}>
       {#if n.dark}<span class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>{/if}
       <span class="l"><b><Icon name={n.dark ? "moon" : "log"} size={14} />{n.label}</b><small>{n.note}</small></span>
-      <div class="r">{#each n.items as it, j (it.id)}{@render stop(it, `to ${it.version}`, j + k)}{:else}<span class="none">nothing to do</span>{/each}</div>
+      <div class="r">{#each n.items as it, j (it.id)}{@render stop(it, `to ${it.version}`, j + k)}{:else}<span class="none">none</span>{/each}</div>
     </div>
   {/each}
   {#if waits.length || held.length}
     <div class="z end" style:--n={Math.max(1, waits.length + held.length)}>
-      <span class="l"><b>Waits for {mine ? "you" : "an admin"}</b><small>until {mine ? "you say" : "they say"} so</small></span>
-      <div class="r">{#each [...waits, ...held] as it, j (it.id)}{@render stop(it, it.change ? (mine ? "needs your OK" : "needs an OK") : `${it.version} is out`, j)}{/each}</div>
+      <span class="l"><b>Waits for {mine ? "you" : "an admin"}</b></span>
+      <div class="r">{#each [...waits, ...held] as it, j (it.id)}{@render stop(it, it.change ? "Yes or no?" : `to ${it.version}`, j)}{/each}</div>
     </div>
   {/if}
 </div>

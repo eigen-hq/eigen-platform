@@ -2,7 +2,7 @@
   import type { Mark } from "../../lib/logos";
   import type { IconName } from "../icons";
   /** Something to recognize by its logo or sign, with a name and a few words. */
-  export type Tile = { id: string; label: string; /** Its full name, where the label is short. */ full?: string; sub?: string; /** Without a sign it is an app: its logo, else its first letter. */ icon?: IconName; mark?: Mark; warn?: boolean; badge?: string };
+  export type Tile = { id: string; label: string; /** Its full name, where the label is short. */ full?: string; sub?: string; /** Without a sign it is an app: its logo, else its first letter. */ icon?: IconName; mark?: Mark; warn?: boolean; badge?: string; /** How much of it, 0 to 1, as a ring around it. */ share?: number };
 </script>
 
 <script lang="ts">
@@ -17,7 +17,7 @@
 <div class="tls" style:--min="{min}px">
   {#each items as t, i (t.id)}
     <button type="button" class:warn={t.warn} class:dim={!lit(t.id)} style:--j={i} title={t.full ?? t.label} onclick={() => onpick(t.id)} onpointerenter={() => onpoint?.(t.id)} onpointerleave={() => onpoint?.("")} onfocus={() => onpoint?.(t.id)} onblur={() => onpoint?.("")}>
-      <span class="o">{#if t.mark || !t.icon}<AppIcon title={t.label} mark={t.mark} size={30} />{:else}<Icon name={t.icon} size={19} />{/if}{#if t.badge}<em>{t.badge}</em>{/if}</span>
+      <span class="o">{#if t.share !== undefined}<svg class="ring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" /><circle class="v" cx="28" cy="28" r="26" pathLength="1" stroke-dasharray="{t.share} 1" /></svg>{/if}{#if t.mark || !t.icon}<AppIcon title={t.label} mark={t.mark} size={30} />{:else}<Icon name={t.icon} size={19} />{/if}{#if t.badge}<em>{t.badge}</em>{/if}</span>
       <b>{t.label.replace(/\./g, "\u200b.")}</b>{#if t.sub}<small>{t.sub}</small>{/if}
     </button>
   {/each}
@@ -64,6 +64,24 @@
   }
   .warn .o {
     box-shadow: 0 0 0 2px var(--warn);
+  }
+  .ring {
+    position: absolute;
+    inset: -4px;
+    width: 56px;
+    height: 56px;
+    rotate: -90deg;
+  }
+  .ring circle {
+    fill: none;
+    stroke: var(--hl);
+    stroke-width: 3;
+  }
+  .ring .v {
+    stroke: var(--viz);
+  }
+  .warn .ring {
+    display: none;
   }
   em {
     position: absolute;

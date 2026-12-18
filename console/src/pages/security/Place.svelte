@@ -3,7 +3,7 @@
   // since when; whether it is expected; and closing it. The cell opens or
   // closes the internet per app, so closing one place says what else goes.
   import { api, must } from "../../lib/api/client";
-  import { hostLogo, lookupWords, type BApp, type Boundary } from "../../lib/boundary";
+  import { hostLogo, type BApp, type Boundary } from "../../lib/boundary";
   import { Doing } from "../../lib/doing.svelte";
   import type { Place } from "../../lib/inout";
   import { mark, type Mark } from "../../lib/logos";
@@ -33,13 +33,13 @@
   const expect = (a: BApp, on: boolean) =>
     doing.act(a.name, async () => {
       must(await api.PUT("/v0/apps/{name}/expected-hosts", { params: { path: { name: a.name } }, body: { hosts: on ? [...a.expected, p.host] : a.expected.filter((x) => x !== p.host) } }));
-      return on ? `Good to know. I will not ask about it for ${a.title} again.` : `I watch it for ${a.title} again.`;
+      return on ? "I will not ask again." : "I watch it again.";
     });
   const internet = (a: BApp, on: boolean) =>
     doing.act(a.name, async () => {
       const c = await decided(must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} cut off from the internet on In and out` } })));
       closing = "";
-      return waits(c) ? "Asked for. It runs once someone says yes under Changes." : on ? `${a.title} reaches the internet again.` : `Closed. ${a.title} reaches nothing on the internet now.`;
+      return waits(c) ? "Asked for. Someone says yes under Changes." : on ? `${a.title} reaches the internet again.` : `Closed. ${a.title} reaches nothing outside.`;
     });
   const words = (a: BApp, close: string) => failureAsk([`This is about a place on the internet that ${a.title} (app ${a.name}) looked up. Its name:`], p.host, close);
 </script>
@@ -47,25 +47,25 @@
 <Sheet title="A place outside" icon="globe" mid {onclose}>
   <div class="top">
     <span class="o">{#if logo}<AppIcon title={p.host} mark={logo} size={40} />{:else}<Icon name="globe" size={26} />{/if}</span>
-    <div><p class="host">{p.host}</p><p class="q">{p.fresh ? `New: first looked up ${ago(p.first)}` : `Known since ${day(p.first)}`}, last {ago(p.last)}</p></div>
+    <div><p class="host">{p.host}</p><p class="q">{p.fresh ? "new, " : ""}since {day(p.first)}, last {ago(p.last)}</p></div>
   </div>
   <div class="wk" role="img" aria-label="{total.toLocaleString('en')} lookups in 7 days">
     {#each p.days as d, i (i)}<span title="{weekday(i)}: {d}"><i class:none={!d} style:--h="{d ? Math.max(8, (d / most) * 100) : 3}%" style:--j={i}></i><small>{weekday(i)}</small></span>{/each}
   </div>
-  <p class="sh-p">{total.toLocaleString("en")} {total === 1 ? "lookup" : "lookups"} in 7 days{p.refused ? `, ${p.refused.toLocaleString("en")} of them refused` : ""}. I see the name an app asks for, never what it sends there.</p>
+  <p class="sh-p">{total.toLocaleString("en")} {total === 1 ? "time" : "times"}{p.refused ? `, ${p.refused.toLocaleString("en")} refused` : ""}</p>
 
   <h3 class="sh-h">Who goes there</h3>
   <div class="pcard">
     {#each p.by as { app: a, h } (a.name)}
       {@const said = doing.said[a.name]}
-      <Row title={a.title} note="{lookupWords(h)}, first {ago(h.first)}">
+      <Row title={a.title} note="{(h.lookups + h.refused).toLocaleString('en')} times, since {day(h.first)}">
         {#snippet lead()}<AppIcon title={a.title} mark={appMark(a.name)} size={32} />{/snippet}
         {#snippet trail()}{#if h.expected}<Ok text="expected" />{:else if h.refused && !h.lookups}<span class="zs off"><i></i>refused</span>{:else if h.new}<span class="zs warn"><i></i>new</span>{/if}{/snippet}
       </Row>
       {#if closing === a.name}
         {@const other = a.hosts.filter((x) => x.host !== p.host)}
         <div class="cfm">
-          <span>I can only close the whole internet for {a.title}, not this one place. {other.length ? `It then also loses ${other.slice(0, 3).map((x) => x.host).join(", ")}${other.length > 3 ? ` and ${other.length - 3} more` : ""}.` : "It looked up no other place this week."} What needs the internet in it stops working.</span>
+          <span>{a.title} loses the whole internet{other.length ? `, also ${other.slice(0, 3).map((x) => x.host).join(", ")}${other.length > 3 ? ` and ${other.length - 3} more` : ""}` : ""}.</span>
           <button class="b p" disabled={doing.busy === a.name} onclick={() => internet(a, false)}>Close it for {a.title}</button>
           {#if ask.can}<button class="b" onclick={() => (onclose(), ask.open(words(a, "Can we close only this place for the app, for example in its own settings, and keep the rest working?"), `${a.title}, In and out`, true))}>Ask for another way</button>{/if}
           <button class="b" onclick={() => (closing = "")}>Keep it</button>
@@ -82,7 +82,7 @@
       {/if}
       {#if doing.tried[a.name]}<Failure error={doing.tried[a.name]?.error} onretry={doing.tried[a.name]?.again} />{/if}
     {/each}
-    {#each p.parts as x (x.part)}<Row icon="home" title={part(x.part)} note="{lookupWords(x.h)}. A part of the platform itself." />{/each}
+    {#each p.parts as x (x.part)}<Row icon="home" title={part(x.part)} note="the platform itself" />{/each}
   </div>
   <Tech cells={[["Name", p.host], ["First", p.first], ["Last", p.last], ["Apps", plural(p.by.length, "app")]]} />
 </Sheet>

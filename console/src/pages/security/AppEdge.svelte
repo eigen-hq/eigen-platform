@@ -6,8 +6,9 @@
   // may decide takes effect at once, with the way back. An auditor reads.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { appOfUse, audience, money, nameOf, providerPlace, providerTitle, signedInWords, tokens, wayIn, type BApp, type BHost, type Boundary } from "../../lib/boundary";
+  import { appOfUse, audience, money, nameOf, providerTitle, tokens, wayIn, type BApp, type BHost, type Boundary } from "../../lib/boundary";
   import type { Change } from "../../lib/change";
+  import type { Mark } from "../../lib/logos";
   import { reachLabel, reaches, type Reach } from "../../lib/phase";
   import { itemPath } from "../../lib/route";
   import { failureAsk } from "../../lib/task";
@@ -20,9 +21,10 @@
   import Tech from "../../ds/page/Tech.svelte";
   import { ask as handOver } from "../../shell/ask.svelte";
   import { decided, waits } from "../backups/shared";
+  import EdgeLine from "./EdgeLine.svelte";
   import Hosts from "./Hosts.svelte";
 
-  let { b, a, admin, onchanged }: { b: Boundary; a: BApp; admin: boolean; onchanged: () => unknown } = $props();
+  let { b, a, admin, mark, onchanged }: { b: Boundary; a: BApp; admin: boolean; mark?: Mark; onchanged: () => unknown } = $props();
 
   let busy = $state(false);
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
@@ -47,7 +49,6 @@
   const uses = $derived(b.models.providers.flatMap((p) => p.users.filter((u) => appOfUse(u) === a.name).map((u) => ({ p, u }))));
   const targets = $derived(b.models.targets.filter((t) => !a.models.every((m) => m.model === t.model)));
   const doorIcon: IconName = $derived(a.kind === "block" ? "db" : a.kind === "noWeb" ? "server" : a.wayIn === "none" ? "globe" : a.wayIn === "oidc" ? "key" : "lock");
-  const tone = $derived(a.wayIn === "none" && !a.kind ? "warn" : fresh.length || a.ports.length + a.names.length ? "warn" : "");
 
   async function act(run: () => Promise<string>, undo?: () => void) {
     busy = true;
@@ -64,8 +65,8 @@
       busy = false;
     }
   }
-  const DONE = "Done. It takes effect in a moment.";
-  const outcome = async (c: Change) => (waits(await decided(c)) ? "Asked for. It runs once someone says yes under Changes." : DONE);
+  const DONE = "Done.";
+  const outcome = async (c: Change) => (waits(await decided(c)) ? "Asked for. Someone says yes under Changes." : DONE);
   const path = $derived({ params: { path: { name: a.name } } });
 
   async function pickGroups() {
@@ -124,13 +125,7 @@
     );
 </script>
 
-<div class="ap-h">
-  <div class="ap-s">
-    <span class="ap-n">{audience(b, a)}</span>
-    <span class="ap-z"><span class="zs {tone}"><i></i>{signedInWords(a)}</span></span>
-  </div>
-  {#if !a.kind || a.kind === "noWeb"}<span class="ap-a"><a class="b" href={itemPath("/apps", a.name)}>The app's page</a></span>{/if}
-</div>
+<EdgeLine {a} {mark} />
 
 {#if done}<p class="said" role="status"><Icon name="check" size={14} />{done}{#if back}<button class="lk" disabled={busy} onclick={() => back?.()}>Undo</button>{/if}</p>{/if}
 {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
@@ -160,10 +155,10 @@
     </div>
   {/if}
   {#each a.usedBy as u (u.app)}
-    <Row icon="apps" title="Also through {u.title}" note="for {u.groups.length ? u.groups.join(', ') : 'everyone who may open both'}: it reads and writes in {a.title} as the person signed in" href={itemPath("/apps", u.app)} />
+    <Row icon="apps" title="Also through {u.title}" note="as the person signed in{u.groups.length ? `, for ${u.groups.join(', ')}` : ''}" href={itemPath("/apps", u.app)} />
   {/each}
   {#each a.appTools as u (u.app)}
-    <Row icon="apps" title="Uses {u.title}" note="as the person signed in, for {u.groups.length ? u.groups.join(', ') : 'everyone who may open both'}{u.tools ? '' : `; ${u.title} offers no tools now`}" href={itemPath("/apps", u.app)} />
+    <Row icon="apps" title="Uses {u.title}" note="as the person signed in{u.groups.length ? `, for ${u.groups.join(', ')}` : ''}{u.tools ? '' : '; no tools now'}" href={itemPath("/apps", u.app)} />
   {/each}
   <Row icon={doorIcon} title="How it is reached" note={wayIn(a, b.reach)}>
     {#snippet trail()}{#if reachable && !reachPick}<button class="b sm" onclick={() => (reachPick = a.reach as Reach)}>Change</button>{/if}{/snippet}
@@ -178,12 +173,12 @@
     </div>
   {/if}
   {#if a.ports.length + a.names.length}
-    <Row icon="warn" title="{[a.ports.length && plural(a.ports.length, 'port'), a.names.length && plural(a.names.length, 'extra name')].filter(Boolean).join(' and ')} past the sign-in" note="devices and programs reach it without signing in">
+    <Row icon="warn" title="{[a.ports.length && plural(a.ports.length, 'port'), a.names.length && plural(a.names.length, 'extra name')].filter(Boolean).join(' and ')} without a sign-in">
       {#snippet trail()}<button class="b sm" aria-expanded={doors} onclick={() => (doors = !doors)}>{doors ? "Hide" : "Show"}</button>{/snippet}
     </Row>
     {#if doors}
-      {#each a.ports as p (p.port + p.protocol)}<Row icon="net" title="Port {p.port}, {p.protocol}{p.name ? `, ${p.name}` : ''}" note="open to every device that reaches the cell" />{/each}
-      {#each a.names as n (n)}<Row icon="globe" title={n} note="an extra name for devices and programs" />{/each}
+      {#each a.ports as p (p.port + p.protocol)}<Row icon="net" title="Port {p.port}, {p.protocol}{p.name ? `, ${p.name}` : ''}" />{/each}
+      {#each a.names as n (n)}<Row icon="globe" title={n} />{/each}
     {/if}
   {/if}
   {#if a.domain}<Row icon="globe" title="Your own name" note="{a.domain}{a.aliases?.length ? `, also ${a.aliases.join(', ')}` : ''}" />{/if}
@@ -191,7 +186,7 @@
 
 <span class="cap2 apc">Where it goes</span>
 <div class="blk two">
-  <Row icon={a.internet ? "globe" : "lock"} title={a.internet ? "Reaches the internet" : "Reaches nothing outside"} note={a.internet ? `websites and services${a.outbound.length ? `, and ports ${a.outbound.map((o) => (o.port ? `${o.port}/${o.protocol ?? "TCP"}` : "of every kind")).join(", ")}` : ""}` : a.owner ? `until ${nameOf(b, a.owner)} allows it` : "nothing on the internet"}>
+  <Row icon={a.internet ? "globe" : "lock"} title={a.internet ? "Reaches the internet" : "Reaches nothing outside"} note={a.internet ? `${a.outbound.length ? `ports ${a.outbound.map((o) => (o.port ? `${o.port}/${o.protocol ?? "TCP"}` : "of every kind")).join(", ")}` : ""}` : a.owner ? `until ${nameOf(b, a.owner)} allows it` : ""}>
     {#snippet trail()}
       {#if admin && company && a.kind !== "noWeb" && !cutting}
         {#if a.internet}<button class="b sm" onclick={() => (cutting = true)}>Cut it</button>{:else}<button class="b sm" disabled={busy} onclick={() => internet(true)}>Allow it</button>{/if}
@@ -200,7 +195,7 @@
   </Row>
   {#if cutting}
     <div class="pline">
-      <span class="hint warn">{a.title} then reaches nothing on the internet{a.hosts.length ? `, also not ${a.hosts.slice(0, 3).map((h) => h.host).join(", ")}${a.hosts.length > 3 ? ` and ${a.hosts.length - 3} more` : ""}` : ""}. What needs those places stops working.</span>
+      <span class="hint warn">{a.title} loses {a.hosts.length ? `${a.hosts.slice(0, 3).map((h) => h.host).join(", ")}${a.hosts.length > 3 ? ` and ${a.hosts.length - 3} more` : ""}` : "every place on the internet"}.</span>
       <span class="acts"><button class="b sm" onclick={() => (cutting = false)}>Keep it</button><button class="b p sm" disabled={busy} onclick={() => internet(false)}>Cut it off</button></span>
     </div>
   {/if}
@@ -208,16 +203,16 @@
   {#if a.hosts.length}
     <Hosts hosts={a.hosts} from={b.lookups.from} {busy} onexpect={admin ? expect : undefined} onask={admin ? ask : undefined} />
   {:else}
-    <Row icon="net" title="No place looked up" note={b.lookups.since ? "in the last 7 days" : "where apps go is recorded from now on"} />
+    <Row icon="net" title="No place looked up" note={b.lookups.since ? "in 7 days" : "recorded from now on"} />
   {/if}
 </div>
 
 <span class="cap2 apc">AI models</span>
 <div class="blk two">
   {#each uses as { p, u } (p.name + u.name)}
-    <Row icon="spark" title={providerTitle(p)} note="{u.data} · {providerPlace(p)} · {tokens(u.input)} in, {tokens(u.output)} out this month · {p.inside ? 'free' : money(u.cost, b.models.currency)}" />
+    <Row icon="spark" title={providerTitle(p)} note="{u.data} · {tokens(u.input + u.output)} tokens · {p.inside ? 'in your cell' : money(u.cost, b.models.currency)}" />
   {:else}
-    <Row icon="spark" title={a.models.length ? "No model used this month" : "Asks no AI model"} note={a.models.length ? "what goes is counted once it does" : "nothing leaves for a provider"} />
+    <Row icon="spark" title={a.models.length ? "No model used this month" : "Asks no AI model"} />
   {/each}
   {#if admin && a.models.length && targets.length}
     <div class="pline chips" role="group" aria-label="Move its models to">
@@ -230,43 +225,6 @@
 <Tech cells={[["App", a.name], ["Way in", a.wayIn], ["Opens from", a.reach ?? "the cell's setting"], ["Groups", a.groups.join(", ") || "everyone"], ["Expected places", a.expected.join(", ") || "none"]]} />
 
 <style>
-  .ap-h {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    margin: 0 0 var(--s3);
-  }
-  .ap-s {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-  }
-  .ap-n {
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .ap-z {
-    font-size: var(--t-sm);
-  }
-  .ap-a a.b {
-    text-decoration: none;
-  }
-  .zs {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .zs i {
-    width: 7px;
-    height: 7px;
-    flex: none;
-    border-radius: 50%;
-    background: var(--ok);
-  }
-  .zs.warn i {
-    background: var(--warn);
-  }
   .said {
     display: flex;
     gap: 8px;

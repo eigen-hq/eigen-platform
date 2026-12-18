@@ -4,13 +4,13 @@
   // about each app; when updates run. Admins decide and undo; auditors read.
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { headline, obj, safety, type Change } from "../../lib/change";
+  import { headline, obj, type Change } from "../../lib/change";
   import { Word } from "../../lib/layers";
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
   import { behind, isVersion, runsIn, stuck, timeline, versionOf, whenOf, type Item } from "../../lib/updates";
-  import { clockIn, span } from "../../lib/zone";
+  import { clockIn, span, zoneTime } from "../../lib/zone";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -26,10 +26,11 @@
   import Section from "../../ds/page/Section.svelte";
   import Folk from "../../ds/viz/Folk.svelte";
   import NightDial from "../../ds/viz/NightDial.svelte";
-  import UpdateFlow from "../../ds/viz/UpdateFlow.svelte";
   import UpdateRoad from "../../ds/viz/UpdateRoad.svelte";
+  import UpdateTrack, { type At } from "../../ds/viz/UpdateTrack.svelte";
   import { decided, waits as stillWaits } from "../backups/shared";
   import type { PageProps } from "../page";
+  import ReleaseNotes from "./ReleaseNotes.svelte";
   import UpdateWindow from "./UpdateWindow.svelte";
   import WhoDecides from "./WhoDecides.svelte";
 
@@ -91,14 +92,13 @@
   // The answer at the top.
   const hd = $derived.by(() => {
     const c = running[0];
-    if (c) return { title: running.length === 1 ? "An update is running." : `${Word(running.length)} updates are running.`, sub: `${title(c.app)} gets version ${versionOf(c)}. You need not do anything.`, dot: "" as const, acting: true };
-    if (mine.length)
-      return { title: mine.length === 1 ? "An update waits for your OK." : `${Word(mine.length)} updates wait for your OK.`, sub: "Each takes a backup first and goes back by itself if the app is not healthy afterwards.", dot: "bad" as const, acting: false };
+    if (c) return { title: running.length === 1 ? "An update is running." : `${Word(running.length)} updates are running.`, sub: `${title(c.app)} gets ${versionOf(c)}.`, dot: "" as const, acting: true };
+    if (mine.length) return { title: mine.length === 1 ? "An update waits for your OK." : `${Word(mine.length)} updates wait for your OK.`, sub: mine.map((m) => title(m.app)).join(", "), dot: "bad" as const, acting: false };
     const f = failedOnes[0];
-    if (f) return { title: failedOnes.length === 1 ? `${title(f.app)} stayed on its version.` : `${Word(failedOnes.length)} updates did not work.`, sub: `The update to ${versionOf(f)} did not pass its check, so I put ${title(f.app)} back as it was. Nothing is lost.`, dot: "warn" as const, acting: false };
-    if (due.length) return { title: "Everything is up to date.", sub: `${due.length === 1 ? "One update comes" : `${Word(due.length)} updates come`} ${when}${shown ? `, ${shown.there}` : ""}. You need not do anything.`, dot: "" as const, acting: false };
-    if (holding.length) return { title: holding.length === 1 ? `${holding[0]!.title} holds its version.` : `${Word(holding.length)} apps hold their version.`, sub: holding.length === 1 ? `It runs ${holding[0]!.from}, the catalog has ${holding[0]!.to}. It waits until someone updates it.` : "The catalog has other versions of them. They wait until someone updates them.", dot: "" as const, acting: false };
-    return { title: "Everything is up to date.", sub: `Every app runs the newest version. I look again ${when}.`, dot: "" as const, acting: false };
+    if (f) return { title: failedOnes.length === 1 ? `${title(f.app)} stayed on its version.` : `${Word(failedOnes.length)} updates did not work.`, sub: `${versionOf(f)} did not pass its check. Nothing is lost.`, dot: "warn" as const, acting: false };
+    if (due.length) return { title: "Everything is up to date.", sub: `${due.length === 1 ? "One update comes" : `${Word(due.length)} updates come`} ${when}.`, dot: "" as const, acting: false };
+    if (holding.length) return { title: holding.length === 1 ? `${holding[0]!.title} holds its version.` : `${Word(holding.length)} apps hold their version.`, sub: holding.length === 1 ? `${holding[0]!.to} is out.` : "Newer ones are out.", dot: "" as const, acting: false };
+    return { title: "Everything is up to date.", sub: `I look again ${when}.`, dot: "" as const, acting: false };
   });
   $effect(() => dots.set("/updates", mine.length ? "bad" : hd.acting ? "warn" : undefined));
 
@@ -108,7 +108,7 @@
   const road = $derived({
     past: items.filter((i) => i.kind === "done" || i.kind === "failed").slice(-5),
     running: items.filter((i) => i.kind === "run"),
-    nights: slots.filter((s) => s.when === "next" || s.when === "later").map((s) => ({ key: s.key, label: s.label, note: s.when === "next" ? (shown?.there.replace(/ to .*/, "") ? `from ${shown.there.replace(/ to .*/, "")}` : "") : "moved by an admin", dark: !!shown?.night, items: s.items })),
+    nights: slots.filter((s) => s.when === "next" || s.when === "later").map((s) => ({ key: s.key, label: s.label, note: s.when === "next" ? (shown?.there.replace(/ to .*/, "") ? `from ${shown.there.replace(/ to .*/, "")}` : "") : "moved", dark: !!shown?.night, items: s.items })),
     waits: items.filter((i) => i.kind === "wait" && i.change),
     held: items.filter((i) => i.kind === "wait" && i.behind),
   });
@@ -136,7 +136,7 @@
   const updateTo = (b: Item) =>
     act(b.id, async () => {
       const c = await patch(b.app, { version: b.version }, `update to ${b.version} from the console`);
-      return stillWaits(c) ? "Asked for. It runs once someone says yes under Changes." : "On its way, with a backup first. It takes a minute or two.";
+      return stillWaits(c) ? "Asked for. Someone says yes under Changes." : "On its way.";
     });
   /** Sets who decides for these apps; answers how many wait for someone's yes. */
   async function setAuto(names: string[], auto: boolean): Promise<number> {
@@ -148,7 +148,7 @@
     await load();
     return waiting;
   }
-  const hold = (b: Item) => act(b.id, async () => ((await setAuto([b.app], false)) ? "Asked for. It holds once someone says yes under Changes." : `${title(b.app)} holds its version. I ask you before the next one.`));
+  const hold = (b: Item) => act(b.id, async () => ((await setAuto([b.app], false)) ? "Asked for. Someone says yes under Changes." : `${title(b.app)} holds its version.`));
 
   // The apps the catalog updates: own apps, copies and charts follow their own source.
   const governed = $derived(
@@ -166,39 +166,31 @@
       const r = must(await api.PUT("/v0/updates/{name}/postponement", { params: { path: { name: i.app } }, body: { windows, reason: why.trim() || undefined } }));
       postponing = undefined;
       why = "";
-      return `Moved. ${title(i.app)} takes ${r.to} ${r.runsAt ? runsIn(r.runsAt) : "later"}.`;
+      return `${title(i.app)} takes ${r.to} ${r.runsAt ? runsIn(r.runsAt) : "later"}.`;
     });
   const resume = (i: Item) =>
     act(i.id, async () => {
       must(await api.DELETE("/v0/updates/{name}/postponement", { params: { path: { name: i.app } } }));
-      return `Back on plan. ${title(i.app)} takes ${i.version} in the next window.`;
+      return `${title(i.app)} takes ${i.version} in the next window.`;
     });
 
-  // What a version brings, as the project wrote it.
+  // Whose release notes are open.
   let reading = $state<{ app: string; version: string }>();
-  let notes = $state<S["UpdateNotes"]>();
-  let noteFail = $state<unknown>();
-  async function readNotes(app: string, version: string) {
-    reading = { app, version };
-    notes = noteFail = undefined;
-    try {
-      notes = must(await api.GET("/v0/updates/{name}/notes", { params: { path: { name: app }, query: { version } } }));
-    } catch (e) {
-      noteFail = e;
-    }
-  }
+  const readNotes = (app: string, version: string) => (reading = { app, version });
   const decide = (c: Change, yes: boolean) =>
     act(c.name, async () => {
       if (yes) must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
       else must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: c.name } } }));
-      return yes ? `Yes. ${title(c.app)} takes ${versionOf(c)} now, with a backup first.` : `No. ${title(c.app)} stays on its version.`;
+      return yes ? `${title(c.app)} takes ${versionOf(c)} now.` : `${title(c.app)} stays on its version.`;
     });
   const undo = (c: Change) =>
     act(c.name, async () => {
       must(await api.POST("/v0/changes/{name}/undo", { params: { path: { name: c.name } } }));
-      return `Taken back. ${title(c.app)} goes back to the version before, with a backup first.`;
+      return `${title(c.app)} goes back to the version before.`;
     });
   let windowing = $state(false);
+  // Where an app stands on its way: the controller notes the backup, then when the checks began.
+  const stage = (i: Item): At => (i.kind === "done" ? "done" : i.kind === "failed" || i.behind?.tried ? "back" : i.kind !== "run" ? "before" : i.change?.checkedFrom ? "check" : i.change?.backup ? "update" : "backup");
 
   const offers = $derived.by((): (Offer | false)[] => {
     if (!admin) return [];
@@ -207,19 +199,19 @@
     return [
       idle.length > 0 && {
         key: `auto:${idle.map((b) => b.app + b.to).join(",")}`,
-        say: idle.length === 1 ? `${idle[0]!.title} has a newer version and waits for you.` : `${Word(idle.length)} apps have a newer version and wait for you.`,
-        why: `I can take ${idle.length === 1 ? "it" : "them"} ${when}, with a backup first, and the next ones by myself. If an app is not healthy afterwards, I put it back.`,
+        say: idle.length === 1 ? `${idle[0]!.title} is behind.` : `${Word(idle.length)} apps are behind.`,
+        why: `I take ${idle.length === 1 ? "it" : "them"} ${when}, and the next ones by myself.`,
         yes: shown?.night ? "Take them tonight" : "Take them in the next window",
         run: async () => {
           const names = idle.map((b) => b.app);
           const w = await setAuto(names, true);
-          return { said: w ? "Asked for. It holds once someone says yes under Changes." : `Done. ${idle.length === 1 ? "It comes" : "They come"} ${when}.`, undo: () => setAuto(names, false) };
+          return { said: w ? "Asked for. Someone says yes under Changes." : `${idle.length === 1 ? "It comes" : "They come"} ${when}.`, undo: () => setAuto(names, false) };
         },
       },
       !!f && {
         key: `stuck:${f.name}`,
         say: `${title(f.app)} could not take its last update.`,
-        why: "It runs as before, and I do not try that version again by myself. I can find out what went wrong, so the next try works.",
+        why: "It runs as before.",
         yes: "Find out why",
         open: () => ask.open(`The last update of ${title(f.app)} went back (change ${f.name}). Why, and what would make it work?`, "Updates", true),
       },
@@ -246,7 +238,7 @@
 {#if mine.length}
   <Need>
     {#each mine as c (c.name)}
-      <Row title="{headline(c, title(c.app))}?" note="{c.reason ? `${c.reason} · ` : ''}{safety(c)}. Asked by {c.requester.kind === 'Human' ? c.requester.name : 'an agent'}, {ago(c.createdAt)}." href="/changes/{encodeURIComponent(c.name)}">
+      <Row title="{headline(c, title(c.app))}?" note="Asked by {c.requester.kind === 'Human' ? c.requester.name : 'an agent'}, {ago(c.createdAt)}" href="/changes/{encodeURIComponent(c.name)}">
         {#snippet lead()}<AppIcon title={title(c.app)} mark={logo(c.app).mark} state="need" size={32} />{/snippet}
       </Row>
       {#if done[c.name]}{@render said(c.name)}{:else}
@@ -283,112 +275,83 @@
     {#if governed.length}<WhoDecides apps={governed} {admin} set={setAuto} />{/if}
 
     {#if win && shown}
-      <Section icon="log" title="Update window" statement={shown.night ? "While everyone sleeps" : "In the hours you chose"} caption="{shown.there}{shown.yours ? ` (${shown.yours})` : ''}. An app is away for a minute or two while it updates.">
+      <Section icon="moon" title="Update window" statement={shown.night ? "While everyone sleeps" : "In the hours you chose"}>
         {#snippet link()}{#if admin}<button type="button" class="lk" onclick={() => (windowing = true)}>Change</button>{/if}{/snippet}
-        <div class="dial"><NightDial start={win.start} hours={win.hours} now={Number(clockIn(win.timeZone).slice(0, 2)) + Number(clockIn(win.timeZone).slice(3)) / 60} label="Apps update {shown.there}" />
-          <p>{win.sourceUpdates === "apply" ? "New builds of your own apps apply by themselves, any time of day." : "New builds of your own apps wait for an admin."}</p>
+        <div class="dial">
+          <NightDial start={win.start} hours={win.hours} now={Number(clockIn(win.timeZone).slice(0, 2)) + Number(clockIn(win.timeZone).slice(3)) / 60} label="Apps update {shown.there}" />
+          <div class="by">
+            <span><Icon name="globe" size={16} />{zoneTime(win.timeZone)}{#if shown.yours}<small>{shown.yours}</small>{/if}</span>
+            <span><Icon name="tools" size={16} />Own builds<small>{win.sourceUpdates === "apply" ? "by themselves" : "ask first"}</small></span>
+          </div>
         </div>
       </Section>
     {:else if lost.window}
       <Section icon="log" title="Update window" statement="I could not read when updates run"><Failure error={lost.window} onretry={load} /></Section>
     {/if}
 
-    <Section icon="sec" title="How it runs" statement="Back up first, then check" caption="If the check fails, I put the backup back by myself and the app runs as before. A version that went back is not tried again without you." wide>
-      <UpdateFlow
-        steps={[
-          { icon: "backup", title: "Back up", note: "the app and its data, right before" },
-          { icon: "up", title: "Update", note: shown ? `${shown.night ? "at night, " : ""}${shown.there}` : "in the update window" },
-          { icon: "check", title: "Check", note: "its health check, then what it usually does" },
-          { icon: "apps", title: "Runs on", note: "with the new version" },
-        ]}
-      />
-    </Section>
-
     {#if lately.length}
-      <Section icon="log" title="Lately" statement={back ? `${plural(back, "update")} went back, the rest went well` : "Every update went well"} caption="The last 30 days. Open one to see what it changed, or to take it back." wide>
+      <Section icon="log" title="Lately" statement={back ? `${back === 1 ? "One update" : `${Word(back)} updates`} went back` : "Every update went well"} wide>
         <div class="month" role="img" aria-label="{plural(lately.length, 'update')} in the last 30 days, {back} went back">{#each month as d, i (i)}<span title={d.length ? d.map((c) => `${title(c.app)} ${ended(c)}`).join("\n") : undefined}>{#each d.slice(0, 4) as c (c.name)}<i class:bk={c.phase !== "Succeeded"}></i>{/each}</span>{/each}</div>
+        <div class="ax" aria-hidden="true"><span>30 days ago</span><span>today</span></div>
         <Folk who={lately.slice(0, 8).map((c) => ({ key: c.name, name: title(c.app), note: c.phase === "Succeeded" ? `${versionOf(c)}, ${day(whenOf(c))}` : `went back, ${day(whenOf(c))}`, kind: "app" as const, mark: logo(c.app).mark, tone: c.phase === "Succeeded" ? undefined : ("warn" as const), href: `/changes/${encodeURIComponent(c.name)}` }))} />
         {#if lately.length > 8}<div class="pline0 end"><a class="lk" href="/changes">All {lately.length} in Changes ›</a></div>{/if}
       </Section>
     {/if}
 
-    <AskBand title="Bad time for an update?" sub="Say when it does not suit you, or what is different since an update." placeholder="What is going on?" about="Updates" suggest={["No updates tonight, please", "An app is slow since its update", "What changes with the next update?"]} />
+    <AskBand title="Bad time for an update?" sub="" placeholder="What is going on?" about="Updates" suggest={["No updates tonight, please", "An app is slow since its update", "What changes with the next update?"]} />
 
     {#if latest}<Last text="Last here: {title(latest.app)} {ended(latest)}, {ago(whenOf(latest))}" label="the apps" did={versions} />{/if}
   </div>
 {/if}
-
-{#snippet hop(from: string, to: string)}<span class="hop"><b>{from}</b><i aria-hidden="true"></i><b>{to}</b></span>{/snippet}
 
 {#snippet detail(i: Item)}
   {@const a = logo(i.app)}
   {@const c = i.change}
   {@const b = i.behind}
   {@const post = i.plan?.state === "postponed" ? i.plan : undefined}
-  <AppIcon title={a.title} mark={a.mark} state={i.kind === "run" ? "upd" : ""} size={48} />
-  <div class="dt">
-    <b>{c ? headline(c, a.title) : a.title}</b>
-    {#if b}{@render hop(b.from, b.to)}{/if}
-    <p>
-      {#if c}
-        {i.kind === "done" ? `Done ${ago(whenOf(c))}. The backup from right before is kept.` : i.kind === "failed" ? `${c.message?.split(". ")[0] ?? "It did not pass its check"}. It runs as before.` : i.kind === "run" ? "The backup is taken, the new version starts and gets checked." : `${c.reason || "Asked"} · ${safety(c)}`}
-      {:else if b}
-        {b.tried ? `${b.to} went back once, so I do not try it again without you.` : post?.runsAt ? `Moved to ${runsIn(post.runsAt)}${post.postponed?.by ? ` by ${post.postponed.by}` : ""}${post.postponed?.reason ? `: ${post.postponed.reason}` : ""}.` : b.auto ? `I take it ${i.plan?.runsAt ? runsIn(i.plan.runsAt) : when}, with a backup first.` : "It holds its version. The new one comes when you say so."}
+  <div class="top1">
+    <b>{a.title}</b>
+    <span>
+      {#if c}{i.kind === "done" ? ago(whenOf(c)) : i.kind === "failed" ? (c.message?.split(". ")[0] ?? "It did not pass its check") : i.kind === "run" ? "now" : `asked by ${c.requester.kind === "Human" ? c.requester.name : "an agent"}, ${ago(c.createdAt)}`}
+      {:else if b}{b.tried ? "went back once" : post?.runsAt ? `${runsIn(post.runsAt)}${post.postponed?.by ? `, moved by ${post.postponed.by}` : ""}${post.postponed?.reason ? `: ${post.postponed.reason}` : ""}` : b.auto ? (i.plan?.runsAt ? runsIn(i.plan.runsAt) : when) : "holds its version"}{/if}
+    </span>
+  </div>
+  <UpdateTrack app={a} from={b?.from ?? (i.kind === "done" ? undefined : apps?.find((x) => x.name === i.app)?.runningVersion)} to={i.version} at={stage(i)} />
+  {#if done[i.id]}{@render said(i.id)}{/if}
+  {@render failure(i.id)}
+  <div class="pact">
+    {#if c}
+      {#if admin && i.kind === "done" && !done[i.id]}<button type="button" class="b" disabled={busy === c.name} onclick={() => undo(c)}><Icon name="undo" size={14} />Take it back</button>
+      {:else if i.kind === "wait" && c.mayDecide && !done[i.id]}<button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button><button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>{/if}
+      <button type="button" class="b" onclick={() => readNotes(c.app, versionOf(c))}>What changes?</button>
+      <a class="b q" href="/changes/{encodeURIComponent(c.name)}">Details ›</a>
+    {:else if b}
+      {#if admin}
+        {#if b.auto && !b.tried}
+          {#if post}<button type="button" class="b" disabled={busy === i.id} onclick={() => resume(i)}>Run it in the next window</button>
+          {:else}<button type="button" class="b" disabled={busy === i.id} onclick={() => ((windows = 1), (postponing = i))}>Not now</button>{/if}
+          <button type="button" class="b" disabled={busy === i.id} onclick={() => hold(i)}>Hold this version</button>
+        {:else if !done[i.id]}<button type="button" class="b p" disabled={busy === i.id} onclick={() => updateTo(i)}>Update to {b.to}</button>{/if}
       {/if}
-    </p>
-    {#if done[i.id]}{@render said(i.id)}{/if}
-    {@render failure(i.id)}
-    <div class="pact">
-      {#if c}
-        {#if admin && i.kind === "done" && !done[i.id]}<button type="button" class="b" disabled={busy === c.name} onclick={() => undo(c)}><Icon name="undo" size={14} />Take it back</button>
-        {:else if i.kind === "wait" && c.mayDecide && !done[i.id]}<button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button><button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>{/if}
-        <button type="button" class="b" onclick={() => readNotes(c.app, versionOf(c))}>What changes?</button>
-        <a class="b q" href="/changes/{encodeURIComponent(c.name)}">Details ›</a>
-      {:else if b}
-        {#if admin}
-          {#if b.auto && !b.tried}
-            {#if post}<button type="button" class="b" disabled={busy === i.id} onclick={() => resume(i)}>Run it in the next window</button>
-            {:else}<button type="button" class="b" disabled={busy === i.id} onclick={() => ((windows = 1), (postponing = i))}>Not now</button>{/if}
-            <button type="button" class="b" disabled={busy === i.id} onclick={() => hold(i)}>Hold this version</button>
-          {:else if !done[i.id]}<button type="button" class="b p" disabled={busy === i.id} onclick={() => updateTo(i)}>Update to {b.to}</button>{/if}
-        {/if}
-        <button type="button" class="b" onclick={() => readNotes(b.app, b.to)}>What changes?</button>
-        <a class="b q" href="/apps/{encodeURIComponent(b.app)}">Open ›</a>
-      {/if}
-    </div>
+      <button type="button" class="b" onclick={() => readNotes(b.app, b.to)}>What changes?</button>
+      <a class="b q" href="/apps/{encodeURIComponent(b.app)}">Open ›</a>
+    {/if}
   </div>
 {/snippet}
 
 {#if postponing}
   {@const p = postponing}
   <Sheet title="Not now for {title(p.app)}" icon="up" onclose={() => (postponing = undefined)}>
-    <p class="says">{title(p.app)} stays on {p.behind?.from ?? "its version"} for now. After that the update window takes {p.version} as usual, with a backup first.</p>
     <div class="opts" role="group" aria-label="How long">
-      {#each [[1, shown?.night ? "Skip tonight" : "Skip the next window"], [3, "Three windows"], [7, "A week"]] as const as [n, t] (n)}<button type="button" class="b" class:p={windows === n} aria-pressed={windows === n} onclick={() => (windows = n)}>{t}</button>{/each}
+      {#each [[1, shown?.night ? "Skip tonight" : "Skip the next window"], [3, "Three windows"], [7, "A week"]] as const as [n, t] (n)}<button type="button" class="nt" class:on={windows === n} aria-pressed={windows === n} onclick={() => (windows = n)}><span aria-hidden="true">{#each { length: n } as _, m (m)}<Icon name="moon" size={14} />{/each}</span>{t}</button>{/each}
     </div>
-    <input class="zq" type="text" bind:value={why} maxlength="200" placeholder="Why? For example: month-end close (optional)" aria-label="Why the update waits" autocomplete="off" />
+    <input class="zq" type="text" bind:value={why} maxlength="200" placeholder="Why? Month-end close, for example" aria-label="Why the update waits" autocomplete="off" />
     {@render failure(p.id)}
     <div class="pact"><button type="button" class="b p" disabled={busy === p.id} onclick={() => postpone(p)}>Move it</button><button type="button" class="b" onclick={() => (postponing = undefined)}>Never mind</button></div>
   </Sheet>
 {/if}
 
-{#if reading}
-  {@const r = reading}
-  <Sheet title="What the new {title(r.app)} brings" icon="log" onclose={() => (reading = undefined)}>
-    {#if noteFail}<Failure error={noteFail} doing="reading the release notes" onretry={() => readNotes(r.app, r.version)} />
-    {:else if !notes}<p class="says">Reading the project's release notes …</p>
-    {:else if !notes.available}
-      <p class="says">{notes.why || "The project has no release notes I can read."} I will not guess what changes. The backup and the check protect the update either way: it goes back by itself if the app is not healthy.</p>
-    {:else}
-      <p class="says">Version {r.version}, from the project's own release notes{notes.title ? `: ${notes.title}` : ""}. I show them as they are.</p>
-      <ul class="rn">{#each notes.lines as l, n (n)}<li class:li={l.startsWith("- ")}>{l.replace(/^- /, "")}</li>{/each}</ul>
-      <div class="pact">
-        {#if ask.can}<button type="button" class="b" onclick={() => ((reading = undefined), ask.open(`What does the newer version of ${title(r.app)} change for us, in plain words?`, "Updates", true))}><Icon name="chat" size={14} />Say it in plain words</button>{/if}
-        {#if notes.url}<a class="b q" href={notes.url} target="_blank" rel="noreferrer">All of it at the project ›</a>{/if}
-      </div>
-    {/if}
-  </Sheet>
-{/if}
+{#if reading}{@const r = reading}<ReleaseNotes app={r.app} title={title(r.app)} version={r.version} onclose={() => (reading = undefined)} />{/if}
 
 {#if windowing && win}
   <Sheet title="When updates run" icon="log" mid onclose={() => (windowing = false)}>
@@ -401,53 +364,26 @@
     margin-top: var(--s8);
   }
   .sel {
+    --under: var(--bg-page);
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 16px;
-    align-items: start;
-    padding: var(--s4) var(--s4) var(--s4);
+    gap: var(--s3);
+    padding: var(--s4);
     border-radius: var(--r-lg);
     background: var(--bg-page);
     animation: rise 0.3s var(--ease) both;
   }
-  .dt > b {
+  .top1 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+  .top1 b {
     font-size: var(--t-lead);
   }
-  .dt p:not(.said) {
-    margin: 4px 0 0;
-    max-width: 68ch;
+  .top1 span {
     font-size: var(--t-sm);
     color: var(--mute);
-  }
-  .hop {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-left: 12px;
-    font-size: var(--t-sm);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .hop b:first-child {
-    font-weight: 400;
-    color: var(--mute);
-  }
-  .hop i {
-    position: relative;
-    width: 34px;
-    height: 1.5px;
-    background: var(--ink);
-    transform-origin: left;
-    animation: growx 0.5s 0.15s var(--ease) both;
-  }
-  .hop i::after {
-    content: "";
-    position: absolute;
-    right: -1px;
-    top: -3.25px;
-    border: 4px solid transparent;
-    border-left: 6px solid var(--ink);
-    border-right: 0;
   }
   .pact {
     flex-wrap: wrap;
@@ -480,11 +416,27 @@
     gap: 8px 24px;
     margin-top: var(--s3);
   }
-  .dial p {
-    flex: 1 1 140px;
-    margin: 0;
+  .by {
+    display: grid;
+    gap: var(--s3);
+    font-size: var(--t-sm);
+  }
+  .by span {
+    display: grid;
+    grid-template-columns: 16px auto;
+    align-items: center;
+    gap: 0 10px;
+  }
+  .by small {
+    grid-column: 2;
     font-size: var(--t-cap);
-    line-height: 1.4;
+    color: var(--mute);
+  }
+  .ax {
+    display: flex;
+    justify-content: space-between;
+    margin: calc(-1 * var(--s3)) 0 var(--s4);
+    font-size: var(--t-micro);
     color: var(--mute);
   }
   .month {
@@ -521,31 +473,31 @@
     gap: 6px;
     margin-bottom: var(--s3);
   }
-  .rn {
-    margin: 0 0 var(--s3);
-    padding: 0;
-    list-style: none;
+  .nt {
     display: grid;
-    gap: 6px;
-    color: var(--t2);
+    justify-items: center;
+    align-content: end;
+    gap: 8px;
+    flex: 1 1 110px;
+    padding: 14px 10px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    color: inherit;
+    font: inherit;
+    font-size: var(--t-sm);
+    cursor: pointer;
   }
-  .rn li.li {
-    padding-left: 16px;
-    position: relative;
+  .nt span {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+    max-width: 76px;
   }
-  .rn li.li::before {
-    content: "";
-    position: absolute;
-    left: 4px;
-    top: 0.6em;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--mute);
-  }
-  .says {
-    margin: 0 0 var(--s3);
-    color: var(--t2);
+  .nt.on {
+    background: var(--ink);
+    color: var(--bg-page);
   }
   .zq {
     width: 100%;
@@ -555,12 +507,6 @@
     border: 0;
     border-radius: var(--r-pill);
     background: var(--bg-page);
-  }
-  @container sec (max-width: 560px) {
-    .hop {
-      display: flex;
-      margin: 4px 0 0;
-    }
   }
   @container sheet (max-width: 750px) {
     .pact.in {
