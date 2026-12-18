@@ -14,6 +14,11 @@
 
   let { body, compact = false }: { body: string; compact?: boolean } = $props();
   const chunks = $derived(parts(body));
+  // A long page opens with its first part; the others wait under their
+  // heading, so one sees what there is and opens the one that fits.
+  const chapters = $derived(compact ? [] : chunks.filter((c) => c.kind === "part"));
+  const folded = $derived(chapters.length > 2);
+  const stepsOf = (list: GuideBlock[]) => list.reduce((n, b) => n + (b.t === "ol" ? b.items.length : 0), 0);
   // Other pages the text names open in the guide.
   let others = $state<Section[]>([]);
   $effect(() => {
@@ -136,6 +141,12 @@
           {/if}
         {/each}
       </section>
+    {:else if folded && c.kind === "part"}
+      {@const n = stepsOf(c.blocks)}
+      <details class="chap" id={c.id} open={c === chapters[0]}>
+        <summary><h2>{c.heading}</h2>{#if n}<small>{n} {n === 1 ? "step" : "steps"}</small>{/if}<Icon name="caret" size={16} /></summary>
+        <div class="part">{@render blocks(c.blocks)}</div>
+      </details>
     {:else}
       <section class="part">
         {#if c.heading}<svelte:element this={compact ? "h3" : "h2"} id={compact ? undefined : c.id}>{c.heading}</svelte:element>{/if}
@@ -166,8 +177,44 @@
   }
   h2,
   h3,
+  .chap,
   .depth {
     scroll-margin-top: 96px;
+  }
+  /* A long page's parts, one open. */
+  .chap {
+    border-top: 1px solid var(--hl);
+  }
+  .chap + .chap {
+    margin-top: calc(-1 * var(--s6, 28px));
+  }
+  .chap summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  .chap summary::-webkit-details-marker {
+    display: none;
+  }
+  .chap summary h2 {
+    flex: 1;
+  }
+  .chap summary small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .chap summary > :global(svg) {
+    color: var(--mute);
+    transition: rotate var(--d1) var(--ease);
+  }
+  .chap[open] summary > :global(svg) {
+    rotate: 180deg;
+  }
+  .chap .part {
+    padding-bottom: var(--s6, 28px);
   }
   h2,
   h3 {
@@ -212,7 +259,11 @@
   .steps li {
     position: relative;
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 16px;
+    padding-bottom: 20px;
+  }
+  .compact .steps li {
     gap: 12px;
     padding-bottom: 14px;
   }
@@ -223,14 +274,14 @@
   .path li:not(:last-child)::before {
     content: "";
     position: absolute;
-    left: 13.25px;
-    top: 30px;
-    bottom: 2px;
+    left: 15.25px;
+    top: 36px;
+    bottom: 4px;
     border-left: 1.5px solid var(--line);
   }
   .n {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     display: grid;
     place-items: center;
@@ -242,8 +293,25 @@
   }
   .step {
     min-width: 0;
-    padding-top: 2px;
+    padding-top: 4px;
     color: var(--ink);
+  }
+  /* A page a step works on: the button that goes there. */
+  .steps .page {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    margin: -2px 2px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--bg-page);
+    font-size: var(--t-sm);
+    vertical-align: baseline;
+  }
+  .steps .page:is(:hover, :focus-visible) {
+    text-decoration: none;
+    opacity: 0.85;
   }
   .boxed {
     display: block;
@@ -254,13 +322,13 @@
     position: relative;
   }
   .path li:not(:last-child)::before {
-    top: 40px;
+    top: 44px;
     bottom: -6px;
-    left: 25.25px;
+    left: 27.25px;
   }
   .path a {
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) 14px;
+    grid-template-columns: 32px minmax(0, 1fr) 14px;
     gap: 12px;
     align-items: start;
     padding: 6px 12px;
@@ -328,6 +396,16 @@
   .callout b {
     color: var(--ink);
     font-weight: 600;
+  }
+  /* A note or a tip stays beside the text; what to have, to mind and to get is a box. */
+  .note,
+  .tip {
+    padding: 2px 0 2px 4px;
+    background: none;
+  }
+  .note .ci,
+  .tip .ci {
+    background: var(--bg-page);
   }
   .warning {
     box-shadow: inset 0 0 0 1.5px var(--bad);

@@ -1,42 +1,29 @@
 <script lang="ts">
-  // A page of the guide in full (E-427): what it gets you and how long it
-  // takes, how it stands in this cell with the page that does it, its
-  // picture, its body, the agent to ask with the page as context, and the
-  // page before and after. Its parts are listed beside it on a wide screen,
-  // the one you read marked.
-  import { kindOf, measure, neighbours, parts, type Guide, type Section } from "../../lib/guide";
+  // A page of the guide in full (E-427): its body, beside it what it is
+  // about as a picture, how it stands in this cell, the page that does it
+  // and the agent to do it with; then the agent to ask with the page as
+  // context, and the page before and after.
+  import { measure, neighbours, type Guide, type Section } from "../../lib/guide";
   import { clients } from "../../lib/clients";
   import { mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Mascot from "../../ds/Mascot.svelte";
+  import { ask } from "../../shell/ask.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Body from "./Body.svelte";
   import Picture from "./Picture.svelte";
   import State from "./State.svelte";
+  import TopicArt from "./TopicArt.svelte";
 
-  let { guide, section }: { guide: Guide; section: Section } = $props();
+  let { guide, section, onsearch }: { guide: Guide; section: Section; onsearch: () => void } = $props();
   const size = $derived(measure(section));
   const near = $derived(neighbours(guide, section.slug));
-  const toc = $derived(parts(section.body).filter((p) => p.heading && p.id) as { heading: string; id: string }[]);
   const page = $derived(section.page && section.page !== "/guide" ? section.page : "");
 
-  // The part on screen: the last heading above the top third.
-  let at = $state("");
-  $effect(() => {
-    void section.slug;
-    const spy = () => {
-      let cur = "";
-      for (const t of toc) {
-        const el = document.getElementById(t.id);
-        if (el && el.getBoundingClientRect().top < innerHeight / 3) cur = t.id;
-      }
-      at = cur;
-    };
-    addEventListener("scroll", spy, { passive: true });
-    spy();
-    return () => removeEventListener("scroll", spy);
-  });
+  // A concept that brings its own picture and has nothing to do needs no column beside it.
+  const side = $derived(!section.picture || !!page || size.steps > 0);
   // An address with a part (#set-the-target) opens at it, Details opened.
   $effect(() => {
     void section.slug;
@@ -54,28 +41,27 @@
 
 <div class="dh">
   <span class="ct"><a class="bk" href="/guide" aria-label="Back to the guide" title="Back to the guide"><Icon name="back" size={14} /></a><a class="cs" href="/guide">Guide</a><i>/</i><span>{section.area}</span></span>
-  <span class="dh-n">{[kindOf(section.area), size.steps ? `${size.steps} ${size.steps === 1 ? "step" : "steps"}` : "", `${size.minutes} min read`].filter(Boolean).join(" · ")}</span>
+  <button type="button" class="lk" onclick={onsearch}>Search the guide ›</button>
 </div>
 <div class="dwrap">
-  <div class="doc" class:wide={toc.length > 1}>
+  <div class="doc" class:alone={!side}>
     <article class="dsec">
       {#if section.slug === "assistant"}
         <ul class="clients" aria-label="Assistants that connect">
           {#each clients.filter((c) => c.id !== "other") as c (c.id)}<li><AppIcon title={c.name} mark={mark([c.logo])} size={28} /><span>{c.name}</span></li>{/each}
         </ul>
       {/if}
-      <State slug={section.slug} {page} live />
       {#if section.picture}<Picture name={section.picture} />{/if}
       <Body body={section.body} />
     </article>
-    {#if toc.length > 1}
-      <aside class="toc" aria-label="On this page">
-        <span class="cap2">On this page</span>
-        <ul>
-          {#each toc as t (t.id)}<li><a href="#{t.id}" class:on={at === t.id} aria-current={at === t.id ? "location" : undefined}>{t.heading}</a></li>{/each}
-        </ul>
-      </aside>
-    {/if}
+    {#if side}<aside class="dsec side">
+      {#if !section.picture}<TopicArt area={section.area} />{/if}
+      <span class="cap2">{[size.steps ? `${size.steps} ${size.steps === 1 ? "step" : "steps"}` : "", `${size.minutes} min read`].filter(Boolean).join(", ")}</span>
+      <State slug={section.slug} {page} live stacked />
+      {#if ask.can && size.steps}
+        <button type="button" class="with" onclick={() => ask.open(`Let us do this together: ${section.title}. Do what you may do yourself, and tell me what stays with me.`, `the guide's page "${section.title}"`, true)}><Mascot mood="happy" size={28} /><span><b>Do it with me</b><small>I do what I may, you decide the rest</small></span></button>
+      {/if}
+    </aside>{/if}
   </div>
 </div>
 
@@ -120,13 +106,22 @@
     font-style: normal;
     opacity: 0.4;
   }
+  .dh .lk {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--t-sm);
+    cursor: pointer;
+  }
   .doc {
     display: grid;
-    gap: var(--s5);
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: var(--s3);
     align-items: start;
   }
-  .doc.wide {
-    grid-template-columns: minmax(0, 1fr) 220px;
+  .doc.alone {
+    grid-template-columns: minmax(0, 1fr);
   }
   article {
     display: grid;
@@ -135,6 +130,45 @@
   }
   article > :global(*) {
     max-width: 760px;
+  }
+  /* What it is about and the way to do it stay in sight while you read. */
+  .side {
+    position: sticky;
+    top: 84px;
+    display: grid;
+    gap: 14px;
+  }
+  .side .cap2 {
+    font-size: var(--t-cap);
+  }
+  .with {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    background: var(--ink);
+    color: var(--bg-page);
+    text-align: left;
+    transition: transform var(--d1) var(--ease);
+  }
+  .with :global(.m) {
+    color: inherit;
+  }
+  .with:hover {
+    transform: translateY(-1px);
+  }
+  .with b {
+    display: block;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .with small {
+    display: block;
+    font-size: var(--t-cap);
+    line-height: 1.35;
+    opacity: 0.75;
   }
   .clients {
     display: flex;
@@ -150,37 +184,6 @@
     display: flex;
     align-items: center;
     gap: 8px;
-  }
-  .toc {
-    position: sticky;
-    top: 96px;
-    display: grid;
-    gap: 8px;
-    padding: var(--s4) 0 0;
-  }
-  .toc ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-left: 1.5px solid var(--hl);
-  }
-  .toc a {
-    display: block;
-    margin-left: -1.5px;
-    padding: 5px 0 5px 12px;
-    border-left: 1.5px solid transparent;
-    font-size: var(--t-cap);
-    line-height: 1.4;
-    color: var(--mute);
-    text-decoration: none;
-  }
-  .toc a:hover {
-    color: var(--ink);
-  }
-  .toc a.on {
-    border-left-color: var(--ink);
-    color: var(--ink);
-    font-weight: 500;
   }
   /* The page before and after, as two cards. */
   .pn {
@@ -211,12 +214,13 @@
   .next .cap2 {
     justify-content: flex-end;
   }
-  @media (max-width: 1100px) {
-    .doc.wide {
+  @media (max-width: 1000px) {
+    .doc {
       grid-template-columns: minmax(0, 1fr);
     }
-    .toc {
-      display: none;
+    .side {
+      position: static;
+      order: -1;
     }
   }
   @media (max-width: 720px) {

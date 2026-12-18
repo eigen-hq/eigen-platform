@@ -4,6 +4,7 @@
   // part that answers best; arrows move, Enter opens, Escape closes. With
   // nothing typed, the start path and the concepts.
   import { search, startPath, type Guide, type Hit } from "../../lib/guide";
+  import { ask } from "../../shell/ask.svelte";
   import Icon from "../../ds/Icon.svelte";
   import { icon } from "./icons";
 
@@ -53,7 +54,7 @@
           <span class="nm">{h.section.title}<small class="where">{h.section.area}{#if h.heading} › {h.heading}{/if}</small><small>{h.snippet}</small></span>
         </button>
       {:else}
-        <p class="none">Nothing in the guide holds all of "{q.trim()}". Try fewer or other words{#if admin}, or ask the agent on <a class="lk" href="/" onclick={(e) => (e.preventDefault(), onpick("/"))}>Start</a>{/if}.</p>
+        <p class="none">Nothing in the guide holds all of "{q.trim()}". Try fewer or other words{#if admin}, or <button type="button" class="lk" onclick={() => (onclose(), ask.open(q.trim(), "the guide", true))}>ask me ›</button>{:else}.{/if}</p>
       {/each}
     </div>
   </div>
@@ -111,7 +112,7 @@
   .cap2 {
     padding: 6px 12px 2px;
   }
-  button {
+  #ghits > button {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr);
     gap: 12px;
@@ -126,7 +127,7 @@
     font-size: var(--t-sm);
     cursor: pointer;
   }
-  button.act {
+  #ghits > button.act {
     background: var(--tint-ink);
   }
   .ic {
@@ -159,6 +160,13 @@
   small.where {
     color: var(--t2);
     font-weight: 500;
+  }
+  .none .lk {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
   }
   .none {
     margin: 0;

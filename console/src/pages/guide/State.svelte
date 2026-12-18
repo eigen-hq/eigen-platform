@@ -7,7 +7,7 @@
   import Icon from "../../ds/Icon.svelte";
   import { icon } from "./icons";
 
-  let { slug, page = "", live = false }: { slug: string; page?: string; live?: boolean } = $props();
+  let { slug, page = "", live = false, stacked = false }: { slug: string; page?: string; live?: boolean; /** In a narrow column: the button under the words. */ stacked?: boolean } = $props();
   let state = $state<GuideState | null>(null);
 
   $effect(() => {
@@ -25,7 +25,7 @@
 </script>
 
 {#if state || page}
-  <div class="now" class:ok={state?.ok} role="status">
+  <div class="now" class:ok={state?.ok} class:stacked role="status">
     {#if state}
       <span class="mk">{#if state.ok}<Icon name="check" size={14} />{:else}<Icon name={icon(state.icon)} size={14} />{/if}</span>
       <span class="nm">{state.text}{#if state.more}<small>{state.more}</small>{/if}</span>
@@ -74,11 +74,19 @@
     text-decoration: none;
     background: var(--surface);
   }
+  .stacked {
+    grid-template-columns: 32px minmax(0, 1fr);
+    padding: 12px;
+  }
+  .stacked .b {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
   @container sec (max-width: 420px) {
-    .now {
+    .now:not(.stacked) {
       grid-template-columns: 32px minmax(0, 1fr);
     }
-    .b {
+    .now:not(.stacked) .b {
       grid-column: 2;
       justify-self: start;
     }
