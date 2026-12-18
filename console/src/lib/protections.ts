@@ -52,12 +52,16 @@ export type Guard = {
   key: Key;
   icon: IconName;
   label: string;
+  /** What comes to its gate, as the picture names it. */
+  what: string;
+  /** stop: nothing of it passes. narrow: only so much fits through. */
+  way: "stop" | "narrow";
   side: "in" | "out";
   /** What it keeps out while it is on. */
   does: string;
   /** What could go wrong while it is off. */
   risk: string;
-  /** How the agent says that it is off. */
+  /** How the agent says that it is off, in six words or so. */
   gap: string;
   /** Its numbers, with what each counts. */
   fields: { key: Field; unit: string }[];
@@ -69,14 +73,14 @@ export type Guard = {
 };
 
 export const GUARDS: Guard[] = [
-  { key: "bans", icon: "lock", label: "Keep attackers out", side: "in", does: "An address that guesses passwords or looks for weak spots is refused for 4 hours.", risk: "Attackers could keep trying passwords and weak spots for as long as they like.", gap: "Nobody stops attackers who keep trying.", fields: [], on: { bans: true }, off: { bans: false } },
-  { key: "appSec", icon: "shield", label: "Stop known attacks", side: "in", does: "A request that uses a known hole in web software is stopped before it reaches an app.", risk: "An app with a known hole could be broken into before its update comes.", gap: "Known attacks on web apps reach your apps.", fields: [], on: { appSec: true }, off: { appSec: false } },
-  { key: "communityBlocklist", icon: "team", label: "Learn from others", side: "in", does: "Addresses that attacked other servers are refused here too. In return your cell shares the addresses it caught.", risk: "Your cell then knows only the attackers it met itself.", gap: "", fields: [], on: { communityBlocklist: true }, off: { communityBlocklist: false }, extra: true },
-  { key: "mail", icon: "mail", label: "Limit each mail sender", side: "out", does: "Past the limit the rest waits and goes out later. Nothing is lost.", risk: "A mailbox someone took over could send spam without end, and other mail servers would then refuse all your mail.", gap: "Nothing limits how much one mailbox sends.", fields: [{ key: "mailHour", unit: "mails an hour" }, { key: "mailDay", unit: "mails a day" }], on: { mailHour: 100, mailDay: 500 }, off: { mailHour: 0, mailDay: 0 } },
-  { key: "mailHold", icon: "mx", label: "Hold a sender who spams", side: "out", does: "A mailbox that suddenly sends far more than usual is held, and you decide.", risk: "A mailbox that sends spam would go on until a person notices.", gap: "Nobody stops a mailbox that starts to send spam.", fields: [], on: { mailHold: true }, off: { mailHold: false } },
-  { key: "bandwidth", icon: "out", label: "Slow down a flood", side: "out", does: "Each app sends out at most this much, so nobody can use it to flood others.", risk: "An app someone took over could flood others at full speed, and your hosting provider might cut you off.", gap: "Nothing limits how much an app sends out.", fields: [{ key: "bandwidth", unit: "Mbit/s per app" }], on: { bandwidth: 50 }, off: { bandwidth: 0 } },
-  { key: "fanOut", icon: "net", label: "Cut off an app that scans", side: "out", does: "An app that contacts more servers than this in a minute goes off the network at once.", risk: "An app someone took over could search the internet for victims without being cut off.", gap: "An app that scans the internet is not cut off.", fields: [{ key: "fanOut", unit: "servers a minute" }], on: { fanOut: 1000 }, off: { fanOut: 0 } },
-  { key: "aiDay", icon: "ai", label: "Cap each app's AI", side: "out", does: "An app's AI stops for the day at this amount, so a script cannot run up your bill.", risk: "A script that abuses an app's AI could spend your whole month's budget.", gap: "Nothing limits what an app's AI may use in a day.", fields: [{ key: "aiDay", unit: "tokens a day" }], on: { aiDay: 10_000_000 }, off: { aiDay: 0 } },
+  { key: "bans", icon: "lock", label: "Keep attackers out", what: "Attackers", way: "stop", side: "in", does: "An address that guesses passwords or looks for weak spots is refused for 4 hours.", risk: "They can try passwords for ever.", gap: "Attackers may try for ever.", fields: [], on: { bans: true }, off: { bans: false } },
+  { key: "appSec", icon: "shield", label: "Stop known attacks", what: "Known attacks", way: "stop", side: "in", does: "A request that uses a known hole in web software is stopped before it reaches an app.", risk: "A known hole in an app lets them in.", gap: "Known attacks reach your apps.", fields: [], on: { appSec: true }, off: { appSec: false } },
+  { key: "communityBlocklist", icon: "team", label: "Learn from others", what: "Attackers others met", way: "stop", side: "in", does: "Addresses that attacked other servers are refused here too. In return your cell shares the addresses it caught.", risk: "Your cell then knows only its own attackers.", gap: "", fields: [], on: { communityBlocklist: true }, off: { communityBlocklist: false }, extra: true },
+  { key: "mail", icon: "mail", label: "Limit each mail sender", what: "Mail per sender", way: "narrow", side: "out", does: "Past the limit the rest waits and goes out later. Nothing is lost.", risk: "A stolen mailbox can send spam without end.", gap: "One mailbox may send without end.", fields: [{ key: "mailHour", unit: "an hour" }, { key: "mailDay", unit: "a day" }], on: { mailHour: 100, mailDay: 500 }, off: { mailHour: 0, mailDay: 0 } },
+  { key: "mailHold", icon: "mx", label: "Hold a sender who spams", what: "Spam from inside", way: "stop", side: "out", does: "A mailbox that suddenly sends far more than usual is held, and you decide.", risk: "Spam goes on until a person notices.", gap: "Nobody stops spam from inside.", fields: [], on: { mailHold: true }, off: { mailHold: false } },
+  { key: "bandwidth", icon: "out", label: "Slow down a flood", what: "Traffic per app", way: "narrow", side: "out", does: "Each app sends out at most this much, so nobody can use it to flood others.", risk: "A hijacked app can flood others at full speed.", gap: "Any app may flood others.", fields: [{ key: "bandwidth", unit: "Mbit/s" }], on: { bandwidth: 50 }, off: { bandwidth: 0 } },
+  { key: "fanOut", icon: "net", label: "Cut off an app that scans", what: "Scans from an app", way: "stop", side: "out", does: "An app that contacts more servers than this in a minute goes off the network at once.", risk: "A hijacked app can look for victims.", gap: "An app may scan the internet.", fields: [{ key: "fanOut", unit: "servers a minute" }], on: { fanOut: 1000 }, off: { fanOut: 0 } },
+  { key: "aiDay", icon: "ai", label: "Cap each app's AI", what: "AI per app", way: "narrow", side: "out", does: "An app's AI stops for the day at this amount, so a script cannot run up your bill.", risk: "A script can spend your month's budget.", gap: "An app's AI has no limit.", fields: [{ key: "aiDay", unit: "tokens a day" }], on: { aiDay: 10_000_000 }, off: { aiDay: 0 } },
 ];
 
 export function isOn(s: Settings, k: Key): boolean {

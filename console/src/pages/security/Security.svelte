@@ -8,8 +8,8 @@
   import { said as actionSaid, who } from "../../lib/audit";
   import { edgeToday, first, head, layers, names, signInsSaid, Word, type Key } from "../../lib/layers";
   import { logoKeys, mark } from "../../lib/logos";
-  import { badPackages, MALWARE } from "../../lib/malware";
-  import { gaps, GUARDS, isOn, settingsOf, was } from "../../lib/protections";
+  import { MALWARE } from "../../lib/malware";
+  import { gaps, settingsOf, was } from "../../lib/protections";
   import { headline as alertLine, needsYou, verdictLine, type Alert } from "../../lib/sensor";
   import { plural } from "../../lib/text";
   import { ago, clock24, day } from "../../lib/time";
@@ -115,7 +115,7 @@
 
   // The picture: what stands in an attacker's way, from the outside in.
   const ORDER: Key[] = ["edge", "second", "files", "packages", "updates", "sensor"];
-  const LABEL: Record<Key, string> = { second: "Second factor", edge: "Attacks", sensor: "Apps while they run", files: "Malware in files and mail", packages: "Known malicious packages", updates: "Updates" };
+  const LABEL: Record<Key, string> = { second: "Second factor", edge: "Attacks", sensor: "Running apps", files: "Files and mail", packages: "Packages", updates: "Updates" };
   const shells = $derived(ORDER.flatMap((k) => ls.filter((l) => l.key === k)).map((l) => ({ key: l.key, icon: l.icon, label: l.label, value: l.value, done: l.done, tone: l.tone })));
   let picked = $state<string>();
   const shown = $derived(ls.find((l) => l.key === picked) ?? ls.find((l) => l.tone === "bad") ?? ls.find((l) => !l.done) ?? ls.find((l) => l.key === "edge") ?? ls[0]);
@@ -131,7 +131,8 @@
   let sure = $state("");
   // The alert whose story is open, and the other sheets of the page.
   let seen = $state<Alert | null>(null);
-  let sheet = $state<"" | "guards" | "kept">("");
+  let sheet = $state<"" | "kept">("");
+  const toGates = () => document.getElementById("gates")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   async function act(key: string, run: () => Promise<string>) {
     busy = key;
     delete tried[key];
@@ -190,18 +191,18 @@
       !!g && {
         key: `guard:${g.key}`,
         say: g.gap,
-        why: `"${g.label}" is switched off. ${g.risk}`,
-        yes: "Switch it on again",
+        why: g.risk,
+        yes: "Close the gate",
         run: async () => {
           protection = applied(await api.PUT("/v0/protection", { body: g.on }));
-          return { said: `"${g.label}" is on again.`, undo: async () => (protection = applied(await api.PUT("/v0/protection", { body: before }))) };
+          return { said: "The gate is closed.", undo: async () => (protection = applied(await api.PUT("/v0/protection", { body: before }))) };
         },
       },
       missing.length > 0 && policy?.secondFactorRequired === false && {
         key: `second:${missing.join(",")}`,
         say: `${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.`,
-        why: "If someone steals that password, they are in. I can ask for a second factor at the next sign-in, which takes each person about a minute.",
-        yes: "Ask for it",
+        why: "A stolen password is enough to get in.",
+        yes: "Ask for a second factor",
         run: async () => {
           await setPolicy(true);
           return { said: "Done. They set it up at their next sign-in.", undo: () => setPolicy(false) };
@@ -209,8 +210,8 @@
       },
       !!asleep && {
         key: `dormant:${asleep}`,
-        say: `Nobody has used ${first(users, asleep)}'s account for over ${security?.dormantAfterDays} days.`,
-        why: "An account nobody watches is a good way in for somebody else. Locked, it keeps its mail and files, and you can open it again any time.",
+        say: `${first(users, asleep)}'s account sleeps.`,
+        why: "Locked, it keeps its mail and files.",
         yes: "Lock it",
         run: async () => {
           must(await api.POST("/v0/users/{name}/lock", { params: { path: { name: asleep } } }));
@@ -235,7 +236,7 @@
 {#if !loaded}
   <Head title="Looking at your protection …" />
 {:else}
-  <Head title={hd.title} sub={acting ? `Ops is looking at what ${sorting[0]!.title} did. You need not do anything yet.` : hd.sub} dot={hd.dot} {acting} about="Security" />
+  <Head title={hd.title} sub={acting ? `Ops is looking at ${sorting[0]!.title}.` : hd.sub} dot={hd.dot} {acting} about="Security" />
 {/if}
 
 {#if loaded && (waiting.length || infected.length)}
@@ -269,7 +270,7 @@
       {/if}
     {/each}
     {#each infected as a (a.app)}
-      <Row title="{a.title} runs {badPackages(a.malware?.open ?? 0)}" note={a.cutOff ? "It is cut off from the network until someone decides." : "It still runs. Replace the package, or let it through if it is a false alarm."}>
+      <Row title="{a.title} brought malware along" note={a.cutOff ? "cut off" : "still runs"}>
         {#snippet lead()}<AppIcon title={a.title} mark={logo(a.app)} state="need" size={32} />{/snippet}
         {#snippet trail()}<a class="lk" href="/apps/{encodeURIComponent(a.app)}">{#if admin}Decide ›{:else}Look ›{/if}</a>{/snippet}
       </Row>
@@ -302,7 +303,7 @@
                     {lagging}
                     {logo}
                     second={{ busy: busy === "second", done: done.second, failed: tried.second, run: requireSecond }}
-                    onguards={() => (sheet = "guards")}
+                    onguards={toGates}
                     onkept={() => (sheet = "kept")}
                     onalert={(a) => (seen = a)}
                   />
@@ -321,8 +322,16 @@
   <div class="dgrid">
     <Offers {offers} about="Security" />
 
+    {#if protection}
+      <section class="dsec wide" id="gates">
+        <div class="ch"><span class="ct"><Icon name="shield" /><span>Gates</span></span></div>
+        <div class="ds-b"><b>{open.length ? `${Word(open.length)} ${open.length === 1 ? "gate" : "gates"} should be closed` : "Every gate holds"}</b></div>
+        <Protection {protection} {admin} onchanged={(p) => ((protection = p), void load())} />
+      </section>
+    {/if}
+
     {#if edge}
-      <Section icon="net" title="Kept out" statement={edge.caught ? `${plural(edge.caught, "attacker")} kept out today` : "Nobody tried to break in today"} caption="Bots try every address on the internet, all day. It is nothing personal.">
+      <Section icon="net" title="Kept out" statement={edge.caught ? `${plural(edge.caught, "attacker")} today` : "Nobody tried today"} >
         {#if edge.days.length}<CaughtBars days={edge.days} />{/if}
         <div class="why">
           {#each edge.reasons as r (r.reason)}<div><span>{r.reason}</span><i style:width="{(r.count / most) * 100}%"></i><b>{r.count}</b></div>{/each}
@@ -331,21 +340,11 @@
       </Section>
     {/if}
 
-    {#if guards}
-      {@const base = GUARDS.filter((g) => !g.extra)}
-      <Section icon="shield" title="Protections" statement={open.length ? `${open.length === 1 ? "One protection is" : `${Word(open.length)} protections are`} off` : "Every protection is on"} caption={open.length ? `${open.length === 1 ? "The one" : "Those"} with the amber edge ${open.length === 1 ? "leaves" : "leave"} a way open.` : "Attackers stay out, and nobody can use your apps or mailboxes against others."}>
-        <div class="board">
-          {#each base as g, i (g.key)}<button type="button" class:off={!isOn(guards, g.key)} style:--j={i} title={g.label} onclick={() => (sheet = "guards")}><Icon name={g.icon} /><span>{g.label}</span></button>{/each}
-        </div>
-        <div class="pline0 end"><button type="button" class="lk" onclick={() => (sheet = "guards")}>{admin ? "Switch and tune them ›" : "What each one does ›"}</button></div>
-      </Section>
-    {/if}
-
     {#if signIns && si}
-      <Section icon="login" title="Sign-ins" statement={si.statement} caption="Sign-ins of the last 30 days, to the console and the apps. Staying signed in counts once.">
+      <Section icon="login" title="Sign-ins" statement={si.statement}>
         <SignInBars days={signIns.days} />
         {#if signIns.today.length}
-          <Folk who={signIns.today.map((t) => ({ key: t.app, name: title(t.app), note: `${plural(t.people, "person", "people")} today`, kind: "app" as const, mark: logo(t.app), href: `/apps/${encodeURIComponent(t.app)}` }))} />
+          <Folk who={signIns.today.map((t) => ({ key: t.app, name: title(t.app), note: plural(t.people, "person", "people"), kind: "app" as const, mark: logo(t.app), href: `/apps/${encodeURIComponent(t.app)}` }))} />
         {:else}<p class="small">Nobody signed in to an app today yet.</p>{/if}
         <Tech
           cells={[
@@ -361,28 +360,28 @@
     {/if}
 
     {#if security}
-      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`} can change everything" caption="Admins reach every app and every setting. Keep the list short.">
-        <Folk who={admins.map((u) => ({ key: u, name: fullName(u), note: lastLogin(u) ? ago(lastLogin(u)) : "never signed in", href: page(u) }))} />
-        {#if dormant.length}
-          <p class="lbl">Not used for over {security.dormantAfterDays} days</p>
-          <Folk who={dormant.map((u) => ({ key: u, name: fullName(u), note: lastLogin(u) ? ago(lastLogin(u)) : "never signed in", tone: "warn" as const, href: page(u) }))} />
-        {/if}
+      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`} can change everything" wide>
+        <div class="acc">
+          <Folk who={admins.map((u) => ({ key: u, name: fullName(u), href: page(u) }))} />
+          {#if dormant.length}
+            <div>
+              <p class="lbl"><Icon name="moon" size={14} />Asleep</p>
+              <Folk who={dormant.map((u) => ({ key: u, name: fullName(u), note: lastLogin(u) ? `since ${ago(lastLogin(u))}` : "never here", tone: "warn" as const, href: page(u) }))} />
+            </div>
+          {/if}
+        </div>
       </Section>
     {:else if lost.security}
       <Section icon="team" title="Accounts" statement="I could not read the accounts"><Failure error={lost.security} onretry={load} /></Section>
     {/if}
 
-    <AskBand title="Unsure about something?" sub="Say what happened, or ask what a warning means." placeholder="What happened?" about="Security" suggest={["Someone clicked a bad link", "What was kept out today?", "Are we safe from ransomware?"]} />
+    <AskBand title="Unsure about something?" sub="" placeholder="What happened?" about="Security" suggest={["Someone clicked a bad link", "What was kept out today?", "Are we safe from ransomware?"]} />
 
     {#if latest}<Last text="Last here: {latest.security ?? `${actionSaid(latest.action)} by ${who(latest)}`}, {ago(latest.startedAt)}" href="/audit" label="security" {did} />{/if}
   </div>
 {/if}
 
-{#if sheet === "guards" && protection}
-  <Sheet title="How your cell protects itself" icon="shield" wide onclose={() => (sheet = "")}>
-    <Protection {protection} {admin} onchanged={(p) => ((protection = p), void load())} />
-  </Sheet>
-{:else if sheet === "kept"}
+{#if sheet === "kept"}
   <Sheet title="Who is kept out" icon="lock" mid onclose={() => (sheet = "")}>
     {#each bans?.bans ?? [] as b (b.address)}
       <Row icon="lock" title={b.address ?? "An address"} note="{b.reason ?? 'caught by the detection'} · kept out until {b.until ? clock24(b.until) : 'later'}">
@@ -403,7 +402,7 @@
       {@render failure(`check/${u.app}`)}
     {/each}
     {#if lost.bans}<Failure error={lost.bans} doing="reading who is kept out" onretry={load} />{/if}
-    {#if admin}<p class="says foot">Somebody of yours is on the list? <button type="button" class="lk" onclick={() => (sheet = "guards")}>Never refuse your office ›</button></p>{/if}
+    {#if admin}<p class="says foot">Somebody of yours is on the list? <button type="button" class="lk" onclick={() => ((sheet = ""), toGates())}>Never refuse your office ›</button></p>{/if}
   </Sheet>
 {/if}
 
@@ -471,40 +470,20 @@
   .why b {
     font-variant-numeric: tabular-nums;
   }
-  .board {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 8px;
-    margin-top: var(--s4);
+  #gates {
+    scroll-margin-top: 76px;
   }
-  .board button {
-    display: grid;
-    align-content: space-between;
-    gap: 14px;
-    min-height: 92px;
-    padding: 10px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    font-size: var(--t-cap);
-    font-weight: 500;
-    line-height: 1.25;
-    text-align: left;
-    animation: pop 0.4s calc(0.1s + var(--j) * 50ms) var(--ease) both;
-    transition: background var(--d1) var(--ease);
-  }
-  .board button:hover {
-    background: var(--tint2);
-  }
-  .board button :global(svg) {
-    width: 20px;
-    height: 20px;
-  }
-  .board .off {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--warn);
+  .acc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--s4) var(--s8);
   }
   .lbl {
-    margin: var(--s4) 0 var(--s2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 var(--s2);
     font-size: var(--t-cap);
     color: var(--mute);
   }

@@ -18,19 +18,19 @@ test("layers count people with an account, and a locked or machine account is no
   const ls = layers(parts);
   assert.deepEqual(ls.map((l) => [l.key, l.done]), [["second", false], ["edge", true], ["files", true]]);
   assert.equal(ls[0]!.value, "1 of 3");
-  assert.equal(ls[0]!.gap, "The second factor is missing for Lea and Paul.");
+  assert.equal(ls[0]!.gap, "Lea and Paul have no second factor.");
   assert.equal(ls[1]!.value, "3 caught today");
 });
 
 test("the head says protected with one gap, asks for a decision first, and never claims what it could not read", () => {
   const ls = layers(parts);
-  assert.deepEqual(head(ls, 0), { title: "You are protected.", sub: "Two of three layers of protection are complete. The second factor is missing for Lea and Paul.", dot: "" });
+  assert.deepEqual(head(ls, 0), { title: "You are protected.", sub: "Lea and Paul have no second factor.", dot: "" });
   assert.equal(head(ls, 1).title, "I could not check everything.");
   const cut = layers({ ...parts, sensor: { machines: 2, watched: 2, alerts: [{ state: "cut" } as S["Alert"]] } });
   assert.equal(head(cut, 1).title, "Something needs your decision.");
   assert.deepEqual([head(cut, 0, false).title, head(cut, 0, false).dot], ["Something needs an admin's decision.", "warn"]);
   assert.equal(head([], 2).title, "I could not check your protection.");
-  assert.equal(head(layers({ quarantine: parts.quarantine }), 0).sub, "The one layer of protection I can read is complete.");
+  assert.equal(head(layers({ quarantine: parts.quarantine }), 0).sub, "The one layer I can read is closed.");
 });
 
 test("names stay short", () => {

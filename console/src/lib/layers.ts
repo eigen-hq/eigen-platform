@@ -80,7 +80,7 @@ export function layers(p: Parts): Layer[] {
       value: `${people.length - missing.length} of ${people.length}`,
       done: !missing.length,
       tone: missing.length ? "warn" : "ok",
-      gap: `The second factor is missing for ${who}.`,
+      gap: `${who} ${missing.length === 1 ? "has" : "have"} no second factor.`,
     });
   }
   if (p.protection) {
@@ -106,12 +106,12 @@ export function layers(p: Parts): Layer[] {
     out.push({
       key: "sensor",
       icon: "eye",
-      label: "Apps while they run",
+      label: "Running apps",
       note: all ? `the sensor watches every app on ${plural(machines, "machine")}` : `the sensor runs on ${watched} of ${plural(machines, "machine")}`,
       value: waiting.length ? `${waiting.length} ${waiting.length === 1 ? "waits" : "wait"} for ${who}` : all ? "watched" : `${watched} of ${machines}`,
       done: all && !waiting.length,
       tone: waiting.length ? "bad" : all ? "ok" : "warn",
-      gap: waiting.length ? `${waiting.length === 1 ? "One alert" : `${Word(waiting.length)} alerts`} of the sensor ${waiting.length === 1 ? "waits" : "wait"} for ${who === "you" ? "your" : "an admin's"} decision.` : `The sensor does not run on ${plural(machines - watched, "machine")}.`,
+      gap: waiting.length ? `${waiting.length === 1 ? "One alert" : `${Word(waiting.length)} alerts`} ${waiting.length === 1 ? "waits" : "wait"} for ${who}.` : `The sensor does not run on ${plural(machines - watched, "machine")}.`,
     });
   }
   if (p.quarantine) {
@@ -122,7 +122,7 @@ export function layers(p: Parts): Layer[] {
     out.push({
       key: "files",
       icon: "files",
-      label: "Malware in files and mail",
+      label: "Files and mail",
       note: s.phase === "idle" ? "starts once an app or mailbox needs it" : s.mode === "off" ? "the scanner is off: files and mail pass unchecked" : done ? "uploads and mail are checked" : "the scanner does not check right now",
       value: held ? `${held} held` : s.phase === "on" ? "checked" : s.phase === "idle" ? "not needed" : s.mode === "off" ? "off" : "not checking",
       done,
@@ -136,7 +136,7 @@ export function layers(p: Parts): Layer[] {
     out.push({
       key: "packages",
       icon: "shield",
-      label: "Known malicious packages",
+      label: "Packages",
       note: stale ? "the list of known packages is out of date" : `every app checked against ${p.malware.index.entries.toLocaleString("en")} known ones`,
       value: open ? `${open} found` : stale ? "list out of date" : "none found",
       done: !open && !stale,
@@ -165,14 +165,14 @@ export function head(ls: Layer[], unknown: number, admin = true): { title: strin
   const n = ls.length;
   const done = ls.filter((l) => l.done).length;
   const open = ls.filter((l) => !l.done);
-  const count = n === done ? (n === 1 ? "The one layer of protection I can read is complete." : `All ${Word(n).toLowerCase()} layers of protection are complete.`) : `${Word(done)} of ${Word(n).toLowerCase()} layers of protection ${done === 1 ? "is" : "are"} complete.`;
-  if (!n) return { title: "I could not check your protection.", sub: "None of its parts answered just now. I try again by myself.", dot: "warn" };
+  const count = n === done ? (n === 1 ? "The one layer I can read is closed." : `All ${Word(n).toLowerCase()} layers are closed.`) : `${done} of ${n} layers are closed.`;
+  if (!n) return { title: "I could not check your protection.", sub: "Nothing answered. I try again by myself.", dot: "warn" };
   const bad = open.find((l) => l.tone === "bad");
-  if (bad) return { title: admin ? "Something needs your decision." : "Something needs an admin's decision.", sub: `${count} ${bad.gap}`, dot: admin ? "bad" : "warn" };
-  if (unknown) return { title: "I could not check everything.", sub: `${count} ${unknown === 1 ? "One part" : `${Word(unknown)} parts`} did not answer just now.`, dot: "warn" };
+  if (bad) return { title: admin ? "Something needs your decision." : "Something needs an admin's decision.", sub: bad.gap, dot: admin ? "bad" : "warn" };
+  if (unknown) return { title: "I could not check everything.", sub: `${unknown === 1 ? "One part" : `${Word(unknown)} parts`} did not answer.`, dot: "warn" };
   if (!open.length) return { title: "You are protected.", sub: count, dot: "" };
-  if (open.length === 1) return { title: "You are protected.", sub: `${count} ${open[0]!.gap}`, dot: "" };
-  return { title: "You are partly protected.", sub: `${count} Open: ${open.map((l) => l.label.toLowerCase()).join(", ")}.`, dot: "warn" };
+  if (open.length === 1) return { title: "You are protected.", sub: open[0]!.gap, dot: "" };
+  return { title: "You are partly protected.", sub: count, dot: "warn" };
 }
 
 /** Today's sign-ins against the month: unusual when far more tries fail than on a usual day. */

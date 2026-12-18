@@ -15,9 +15,9 @@ The headline counts the layers of protection that are complete, such as "Four of
 
 - **Second factor**: how many people with an account sign in with a second factor, and who signs in with a password alone.
 - **Attacks**: whether every protection is on, and what was caught in the last day (Guide: How the cell protects itself).
-- **Apps while they run**: whether the sensor watches every machine, and whether an alert waits for you (Guide: An app did something no app should).
-- **Malware in files and mail**: whether the scanner checks uploads and mail, and what it holds.
-- **Known malicious packages**: whether a package known as malicious was found in an app.
+- **Running apps**: whether the sensor watches every machine, and whether an alert waits for you (Guide: An app did something no app should).
+- **Files and mail**: whether the scanner checks uploads and mail, and what it holds.
+- **Packages**: whether a package known as malicious was found in an app.
 - **Updates**: whether an app runs an older version than the catalog has (Guide: Keep apps up to date).
 
 Press a layer to see what stands behind it: the people, addresses, alerts or apps, each leading to its page. A layer the cell could not read just now says so, and the headline then never claims you are protected.
@@ -34,11 +34,11 @@ Auditors see the same items without the buttons.
 
 ## Act on a layer
 
-- Under **Second factor**, when the second factor is not required yet, **Ask everyone for it at their next sign-in** requires it (Guide: Set the sign-in rules).
+- Under **Second factor**, when the second factor is not required yet, **Ask everyone for it** requires it from the next sign-in on (Guide: Set the sign-in rules).
 - **Kept out** shows what was caught, a bar for each of the last 14 days (the detection keeps 30 days, so a young cell shows fewer), and why. Open who is kept out now and press **Let in** beside an address that should get in. The detection only counts what it does from then on.
-- **Protections** shows each protection as a tile; one that is off has an amber edge. An admin switches and tunes them under **Switch and tune them** (Guide: How the cell protects itself).
+- **Gates** draws each protection as a gate in the wall of your house: what it stops stands in front of it, or walks through when it is open. One that should be closed is amber. An admin flips the switch in the gate and changes the numbers beside it (Guide: How the cell protects itself).
 
-Between the cards the agent proposes what it can close by itself: switching a protection on again, asking for a second factor, or locking an account nobody has used for a while. Press its button and it is done, with **Undo** beside it.
+Between the cards the agent proposes what it can close by itself: closing a gate that stands open, asking for a second factor, or locking an account nobody has used for a while. Press its button and it is done, with **Undo** beside it.
 
 ## Sign-ins and accounts
 
