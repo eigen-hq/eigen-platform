@@ -10997,7 +10997,7 @@ components:
       required: [answer, label, operation]
       description: "An answer to an item: one call of this API."
       properties:
-        answer: {type: string, enum: ["yes", "no", reply, task, always, done, declined, harmless, malicious], description: "What the answer says."}
+        answer: {type: string, enum: ["yes", "no", reply, task, always, done, declined, harmless, malicious, release, lock, "off", day], description: "What the answer says."}
         label: {type: string, description: "The answer in a word or two, for a button."}
         operation: {type: string}
         params: {type: object, additionalProperties: {type: string}}

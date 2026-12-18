@@ -23,6 +23,7 @@ import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
 import { soul } from "./soul.ts";
+import { inbox } from "./inbox.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
 
@@ -690,6 +691,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   // Preferences, promises, notes, learning and handovers (E-554 to E-558).
   const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body);
   if (manner) return manner.answer;
+  const waits = inbox(c, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
+  if (waits) return waits.answer;
   // Taking back a command rule (E-531) is a change of the app, as an update is.
   if (method === "DELETE" && a === "apps" && d === "command-rules") return answer(c, "PATCH", `/v0/apps/${b}`, query, { patch: { commandRules: { takeBack: Number(e) } }, reason: "took back a command that ran by itself" });
   // Their own apps and starts (E-500): the API checks the owner; the mock's are all theirs.

@@ -5,6 +5,7 @@
   import type { Snippet } from "svelte";
   import { theme } from "../lib/theme/theme.svelte";
   import Icon from "./Icon.svelte";
+  import Num from "./Num.svelte";
   import type { IconName } from "./icons";
 
   let {
@@ -74,7 +75,7 @@
     </span>
   </div>
   <div class="cb">
-    <div class={sentence ? "chs" : "chero"}>{hero}{#if unit}<i>{unit}</i>{/if}</div>
+    <div class={sentence ? "chs" : "chero"}>{#if sentence}{hero}{:else}<Num text={hero} />{/if}{#if unit}<i>{unit}</i>{/if}</div>
     <div class="ccap {tone ?? ''}" class:agentv={tone === "agent"}>{caption}</div>
   </div>
   {#if visual}<div class="cv">{@render visual()}</div>{/if}

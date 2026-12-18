@@ -6,12 +6,14 @@
   import { api, must, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { newest, STALE } from "./lib/newest";
-  import { needsYou } from "./lib/rights";
   import { route } from "./lib/route";
   import Icon from "./ds/Icon.svelte";
   import Mascot from "./ds/Mascot.svelte";
   import { isDown } from "./lib/home";
+  import { turn } from "./ds/alive";
   import Shell from "./shell/Shell.svelte";
+  import { inbox } from "./shell/inbox.svelte";
+  import { moment } from "./shell/moment.svelte";
   import type { Role } from "./shell/nav";
   import type { Component } from "svelte";
   import Start from "./pages/Start.svelte";
@@ -76,33 +78,44 @@
   // Where the cell stands, for the light behind the headline and the dots
   // in the sidebar: red when someone is needed, the agent's gradient while
   // it works, calm otherwise. From the same API the pages read.
-  let standing = $state<{ waiting: number; working: number; down: number }>({ waiting: 0, working: 0, down: 0 });
+  let standing = $state<{ working: number; down: number }>({ working: 0, down: 0 });
   // The dot of each area before its page was opened (E-561): what the same
   // reads say about it. A page that was opened says it better itself.
   let early = $state<Record<string, "warn" | "bad" | undefined>>({});
   const guard = newest();
+  // The person's own tasks that run: one that ends while they are elsewhere
+  // in the console is said by the agent in the corner.
+  let mine = new Set<string>();
+  function tell(tasks: components["schemas"]["Task"][], who: string) {
+    const own = tasks.filter((x) => x.requester.kind === "Human" && x.requester.name === who && !x.parent);
+    for (const x of own) {
+      const href = `/agents/${encodeURIComponent(x.name)}`;
+      if (!mine.has(x.name) || x.phase === "Pending" || x.phase === "Running" || location.pathname === href) continue;
+      if (x.phase === "Succeeded") moment.show("happy", "Done. Have a look?", href);
+      else if (x.phase === "WaitingForInput") moment.show("ask", "I have a question for you.", href);
+      else if (!x.stopped) moment.show("sorry", "That did not work. See what I tried.", href);
+    }
+    mine = new Set(own.filter((x) => x.phase === "Pending" || x.phase === "Running").map((x) => x.name));
+  }
   async function count() {
     try {
-      const answer = await guard(
-        Promise.all([api.GET("/v0/apps"), api.GET("/v0/changes"), admin ? api.GET("/v0/tasks") : null, admin ? api.GET("/v0/requests", { params: { query: { waits: "true" } } }) : null, api.GET("/v0/health")]),
-      );
+      const answer = await guard(Promise.all([api.GET("/v0/apps"), admin ? api.GET("/v0/tasks") : null, api.GET("/v0/health"), inbox.load()]));
       if (answer === STALE) return;
-      const [a, c, t, r, h] = answer;
+      const [a, t, h] = answer;
       const tasks = t ? must(t) : [];
-      const asks = tasks.filter((x) => x.phase === "WaitingForInput" || needsYou(x));
+      if (screen.kind === "ready") tell(tasks, screen.me.username);
       const busy = tasks.filter((x) => x.phase === "Pending" || x.phase === "Running");
       const down = must(a).filter(isDown).length;
-      standing = {
-        down,
-        waiting: must(c).filter((x) => x.phase === "WaitingForApproval").length + (r?.data?.length ?? 0) + asks.length,
-        working: busy.length,
-      };
+      standing = { down, working: busy.length };
+      const waits = (...kinds: string[]) => inbox.items.some((i) => kinds.includes(i.kind));
       // The health findings by area: an agent on it is its gradient, a failure nobody took up is red.
       const worst = (a: "warn" | "bad" | undefined, b: "warn" | "bad" | undefined) => (a === "bad" || b === "bad" ? "bad" : a ?? b);
       const next: Record<string, "warn" | "bad" | undefined> = {
         "/apps": down ? "bad" : busy.some((x) => x.app) ? "warn" : undefined,
-        "/ai": asks.length ? "bad" : busy.length ? "warn" : undefined,
-        "/team": r?.data?.length ? "bad" : undefined,
+        "/ai": waits("question", "proposal", "right", "todo") ? "bad" : busy.length ? "warn" : undefined,
+        "/team": waits("request") ? "bad" : undefined,
+        "/security": waits("alert", "attack") ? "bad" : undefined,
+        "/addresses": waits("hold") ? "bad" : undefined,
       };
       for (const f of h.response.ok ? (h.data?.findings ?? []) : []) {
         const area = f.id.startsWith("backup") ? "/backups" : /^(disk|volumes|capacity|storage|machine|runtime)/.test(f.id) ? "/storage" : f.layer === "app" ? "/apps" : "";
@@ -120,7 +133,7 @@
     const t = setInterval(count, 30000);
     return () => clearInterval(t);
   });
-  const mood = $derived(standing.waiting || standing.down ? "bad" : standing.working ? "warn" : "ok");
+  const mood = $derived(inbox.items.length || standing.down ? "bad" : standing.working ? "warn" : "ok");
   const dots = $derived(early);
 
   // The cell takes the first admin's time zone without asking (E-416).
@@ -150,18 +163,23 @@
 
   // Addresses of earlier consoles lead to where their content lives now.
   const moved = (p: string) => p.replace(/^\/(approvals|history)(?=\/|$)/, "/changes").replace(/^\/organization(?=\/|$)/, "/team");
-  function navigate(href: string) {
+  function navigate(href: string, from?: Element) {
+    const to = moved(href);
     // A find opens and closes over its page, which stays where it is.
-    const stays = section === "/malware" && route(href).section === "/malware";
-    history.pushState(null, "", moved(href));
-    path = location.pathname;
-    if (!stays) scrollTo(0, 0);
+    const stays = section === "/malware" && route(to).section === "/malware";
+    const show = () => {
+      history.pushState(null, "", to);
+      path = location.pathname;
+      if (!stays) scrollTo(0, 0);
+    };
+    if (stays || to.replace(/#.*/, "") === path) show();
+    else turn(show, from);
   }
 
   onMount(() => {
     if (moved(location.pathname) !== location.pathname) history.replaceState(null, "", moved(location.pathname));
     path = location.pathname;
-    addEventListener("popstate", () => (path = moved(location.pathname)));
+    addEventListener("popstate", () => turn(() => (path = moved(location.pathname))));
     // Links inside the console stay in the page instead of loading it again.
     addEventListener("click", (e) => {
       const a = e.target instanceof Element ? e.target.closest("a") : null;
@@ -170,7 +188,7 @@
       // A link to a section of this page: the browser scrolls to it.
       if (a.hash && a.pathname === location.pathname && a.search === location.search) return;
       e.preventDefault();
-      navigate(a.pathname + a.hash);
+      navigate(a.pathname + a.hash, a);
     });
     (async () => {
       try {

@@ -1,0 +1,119 @@
+// What waits for the person (E-532), as the API lists it: changes, staff
+// requests, the agents' questions, proposals, rights and to-dos, alerts and
+// held senders, each with the calls that answer it. Putting off and
+// answering a right or a to-do are played in memory.
+import type { components } from "../src/lib/api/schema";
+import { headline } from "../src/lib/change.ts";
+import type { Cell } from "./data.ts";
+import { requests } from "./requests.ts";
+
+type S = components["schemas"];
+type Item = S["InboxItem"];
+type Action = S["InboxAction"];
+
+const later = new Map<string, string>();
+const act = (answer: Action["answer"], label: string, operation: string, params: Record<string, string>, body?: Record<string, unknown>, input?: string[]): Action => ({ answer, label, operation, params, ...(body && { body }), ...(input && { input }) });
+
+const PROPOSES: Record<string, string> = {
+  setBackupTarget: "Set the backup target", setMail: "Set the mail server", setMailDomain: "Move the mail domain", setDNSZone: "Let the cell set its DNS records", setDNSRecords: "Change DNS records",
+  setModels: "Set the model provider", setCellModel: "Run a model in the cell", callMCPTool: "Call a tool outside the cell", createDeploy: "Prepare an app to install", grantSupport: "Let support in for a while",
+  runPlan: "Carry out a plan", setProtection: "Change how the cell protects itself", setSenderLimit: "Give a mail sender a limit of its own",
+};
+
+function waiting(c: Cell, role: string, held: S["HeldSender"][]): Item[] {
+  const title = (app: string) => c.apps.find((a) => a.name === app)?.title || app;
+  const out: Item[] = [];
+  for (const x of c.changes) {
+    if (x.phase !== "WaitingForApproval" || !x.mayDecide) continue;
+    const name = { name: x.name };
+    out.push({
+      id: `change:${x.name}`, kind: "change", title: headline(x, title(x.app)), why: x.reason, app: x.app, at: x.createdAt, open: { operation: "getChange", params: name },
+      by: x.requester.kind === "Human" ? { kind: "person", name: x.requester.name } : x.requester.kind === "Agent" ? { kind: "agent", name: x.requester.name } : { kind: "operator", name: "Operator" },
+      actions: [act("yes", "Approve", "approveChange", name, { revision: x.revision ?? "" }), act("no", "Decline", "rejectChange", name)],
+    });
+  }
+  if (role !== "admin") return out;
+  if (!c.requests.length) c.requests = requests(c, Date.now());
+  for (const r of c.requests.filter((x) => x.waits)) {
+    const id = { id: r.id };
+    out.push({
+      id: `request:${r.id}`, kind: "request", title: r.title, why: r.people.length > 1 ? `${r.people.length} people ask for it` : undefined, at: r.people[0]?.at ?? r.changedAt, by: { kind: "person", name: r.people[0]?.username ?? "" }, open: { operation: "getRequest", params: id },
+      actions: [act("yes", "Yes", "decideRequest", id, { outcome: "yes" }, ["revision"]), act("no", "No", "decideRequest", id, { outcome: "no" })],
+    });
+  }
+  for (const t of c.tasks) {
+    const name = { name: t.name }, open = { operation: "getTask", params: name }, by = { kind: "agent" as const, name: t.assignee || "An agent" }, app = t.app || undefined;
+    const says = (t.answer?.summary || t.result || "").split("\n")[0]!.slice(0, 200);
+    const ended = t.phase === "Succeeded" || t.phase === "Failed" || t.phase === "WaitingForInput";
+    if (t.proposal && !t.proposal.sent && ended) {
+      const p = t.proposal;
+      out.push({
+        id: `proposal:${t.name}:${p.step}`, kind: "proposal", title: PROPOSES[p.operation] ?? p.operation, why: says, app, by, at: p.at, open,
+        actions: [act("yes", "Approve", "approveProposal", name, { step: p.step }, p.credentials.length ? ["credentials"] : undefined), act("no", "Decline", "replyTask", name, { text: "Rejected.", proposal: p.step })],
+      });
+    } else if (!t.proposal && t.phase === "WaitingForInput" && !t.parent) {
+      const at = t.finishedAt ?? t.createdAt;
+      out.push({ id: `question:${t.name}:${Math.floor(Date.parse(at) / 1000)}`, kind: "question", title: says || "The agent asks you something", app, by, at, open, actions: [act("reply", "Reply", "replyTask", name, undefined, ["text"])] });
+    }
+    for (const r of t.rights.filter((x) => x.state === "open")) {
+      const p = { ...name, id: String(r.id) };
+      out.push({
+        id: `right:${t.name}:${r.id}`, kind: "right", title: r.what, why: r.why, app: r.app || app, by, at: r.askedAt, open,
+        actions: [act("task", "Yes, for this task", "answerRight", p, { answer: "task" }), act("always", "Yes, always", "answerRight", p, { answer: "always" }), act("no", "No", "answerRight", p, { answer: "no" })],
+      });
+    }
+    for (const d of t.todos.filter((x) => x.state === "open")) {
+      const p = { ...name, id: String(d.id) };
+      out.push({ id: `todo:${t.name}:${d.id}`, kind: "todo", title: d.title, why: d.why, app, by, at: d.createdAt, open, actions: [act("done", "Done", "answerTodo", p, { outcome: "done" }), act("declined", "Will not do it", "answerTodo", p, { outcome: "declined" })] });
+    }
+  }
+  for (const a of c.sensor.alerts.filter((x) => (x.state === "unsure" || x.state === "cut") && !c.sensor.allowed.some((y) => y.app === x.app && y.rules.includes(x.rule)))) {
+    const p = { name: a.name };
+    out.push({
+      id: `alert:${a.name}`, kind: "alert", title: `${a.title}: ${a.text.short}`, why: a.text.why, app: a.app, by: { kind: "operator", name: "Sensor" }, at: a.lastAt ?? new Date().toISOString(), open: { operation: "getAlert", params: p },
+      actions: [act("harmless", "Harmless", "decideAlert", p, { verdict: "harmless" }), act("malicious", "Malicious", "decideAlert", p, { verdict: "malicious" })],
+    });
+  }
+  for (const h of held) {
+    const p = { address: h.address ?? "" };
+    out.push({
+      id: `hold:${h.address}`, kind: "hold", title: `Mail from ${h.address} is held`, why: h.why, by: { kind: "operator", name: "Mail guard" }, at: h.at ?? new Date().toISOString(), open: { operation: "listMailSenders" },
+      actions: [act("release", "Release, it was wanted", "releaseMailSender", p), act("lock", "Lock the mailbox", "lockMailSender", p)],
+    });
+  }
+  return out.sort((x, y) => y.at.localeCompare(x.at));
+}
+
+/** The answer to a call about the inbox, or undefined when it is none of these. */
+export function inbox(c: Cell, role: string, held: () => S["HeldSender"][], refuse: (status: number, text: string) => Error, method: string, parts: (string | undefined)[], body: Record<string, unknown>): { answer: unknown } | undefined {
+  const [a, b, d, e, f] = parts;
+  const all = (): S["Inbox"] => {
+    const items = waiting(c, role, held()), off = (i: Item) => (later.get(i.id) ?? "") > new Date().toISOString();
+    const now = items.filter((i) => !off(i));
+    return { count: now.length, items: now, later: items.filter(off).map((i) => ({ ...i, later: later.get(i.id)! })) };
+  };
+  if (a === "inbox" && method === "GET" && !b) return { answer: all() };
+  if (a === "inbox" && method === "POST" && b === "snooze") {
+    const v = all(), id = String(body.item ?? "");
+    if (![...v.items, ...v.later].some((i) => i.id === id)) throw refuse(404, `nothing waits for you as "${id}": listInbox names what does`);
+    if (typeof body.until === "string") later.set(id, body.until);
+    else later.delete(id);
+    return { answer: all() };
+  }
+  if (a === "tasks" && method === "POST" && (d === "rights" || (d === "todos" && f === "answer"))) {
+    const t = c.tasks.find((x) => x.name === b);
+    if (!t) throw refuse(404, `There is no task ${b}.`);
+    if (d === "rights") {
+      const r = t.rights.find((x) => String(x.id) === e);
+      if (!r) throw refuse(404, `task ${b} asks for no right ${e}`);
+      r.state = body.answer === "no" ? "refused" : body.answer === "always" ? "always" : "task";
+    } else {
+      const x = t.todos.find((y) => String(y.id) === e);
+      if (!x) throw refuse(404, `task ${b} has no to-do ${e}`);
+      x.state = body.outcome === "done" ? "done" : "declined";
+    }
+    if (t.phase === "WaitingForInput" || t.phase === "Succeeded") Object.assign(t, { phase: "Running", finishedAt: null });
+    return { answer: t };
+  }
+  return undefined;
+}

@@ -1,0 +1,78 @@
+// What waits for the person (E-532), one list for Start, the dots and the
+// agent's corner: read from the API, put off there ("Later" holds on every
+// device), and answered with the calls each item brings along.
+import { api, must } from "../lib/api/client";
+import type { components } from "../lib/api/schema";
+
+type S = components["schemas"];
+export type Item = S["InboxItem"];
+export type Answer = S["InboxAction"];
+
+let items = $state<Item[]>([]);
+let later = $state<Item[]>([]);
+let read = $state(false);
+const take = (v: S["Inbox"]) => ((items = v.items), (later = v.later), (read = true));
+
+/** Tomorrow at eight, the person's clock: when what is put off comes back. */
+export function tomorrow(now = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 8);
+}
+
+export const inbox = {
+  get items() {
+    return items;
+  },
+  get later() {
+    return later;
+  },
+  get read() {
+    return read;
+  },
+  async load() {
+    take(must(await api.GET("/v0/inbox")));
+  },
+  /** Puts an item off until then; without a time it comes back now. */
+  async putOff(id: string, until?: Date) {
+    take(must(await api.POST("/v0/inbox/snooze", { body: { item: id, ...(until && { until: until.toISOString() }) } })));
+  },
+};
+
+/** Whether one tap answers it: the call needs nothing more from the person. */
+export const tap = (a: Answer) => !a.input?.length && a.operation in CALLS;
+
+// The answers an item may bring, each the one call it names.
+const CALLS: Record<string, (p: Record<string, string>, body: Record<string, unknown>) => Promise<unknown>> = {
+  approveChange: async (p, b) => must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: p.name! } }, body: { revision: String(b.revision ?? "") } })),
+  rejectChange: async (p) => must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: p.name! } } })),
+  decideRequest: async (p, b) => must(await api.POST("/v0/requests/{id}/decision", { params: { path: { id: p.id! } }, body: b as { outcome: "yes" | "no"; revision?: string } })),
+  approveProposal: async (p, b) => must(await api.POST("/v0/tasks/{name}/proposal/approve", { params: { path: { name: p.name! } }, body: { step: Number(b.step) } })),
+  replyTask: async (p, b) => must(await api.POST("/v0/tasks/{name}/reply", { params: { path: { name: p.name! } }, body: b as { text: string; proposal?: number } })),
+  answerRight: async (p, b) => must(await api.POST("/v0/tasks/{name}/rights/{id}", { params: { path: { name: p.name!, id: Number(p.id) } }, body: { answer: b.answer as "task" | "always" | "no" } })),
+  answerTodo: async (p, b) => must(await api.POST("/v0/tasks/{name}/todos/{id}/answer", { params: { path: { name: p.name!, id: Number(p.id) } }, body: { outcome: b.outcome as "done" | "declined" } })),
+  decideAlert: async (p, b) => must(await api.POST("/v0/alerts/{name}/decide", { params: { path: { name: p.name! } }, body: { verdict: b.verdict as "harmless" | "malicious" } })),
+  releaseMailSender: async (p) => must(await api.POST("/v0/mail/senders/{address}/release", { params: { path: { address: p.address! } } })),
+  lockMailSender: async (p) => must(await api.POST("/v0/mail/senders/{address}/lock", { params: { path: { address: p.address! } } })),
+  setUnderAttack: async (p, b) => must(await api.PUT("/v0/apps/{name}/under-attack", { params: { path: { name: p.name! } }, body: b as { on: boolean; minutes?: number } })),
+};
+
+/** Gives an item's answer. */
+export const give = (a: Answer) => CALLS[a.operation]!(a.params ?? {}, a.body ?? {});
+
+/** Where the item's whole story is, for a person. */
+export function whole(i: Item): string {
+  const p = i.open?.params ?? {}, e = encodeURIComponent;
+  switch (i.kind) {
+    case "change":
+      return `/changes/${e(p.name ?? "")}`;
+    case "request":
+      return `/changes/requests/${e(p.id ?? "")}`;
+    case "alert":
+      return `/malware/${e(p.name ?? "")}`;
+    case "hold":
+      return "/mail";
+    case "attack":
+      return i.app ? `/apps/${e(i.app)}` : "/security";
+    default:
+      return p.name ? `/agents/${e(p.name)}` : "/agents";
+  }
+}

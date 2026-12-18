@@ -33,8 +33,8 @@ export const AREAS: (Area | string)[] = [
     icon: "apps",
     words: "programs software",
     tabs: [
-      { href: "/apps", label: "Your apps", icon: "apps", also: ["/deploys", "/malware", "/jobs"], words: "programs running open" },
-      { href: "/catalog", label: "Catalog", icon: "plus", for: admin, words: "install new software" },
+      { href: "/apps", label: "Your apps", icon: "apps", also: ["/jobs"], words: "programs running open" },
+      { href: "/catalog", label: "Catalog", icon: "plus", for: admin, also: ["/deploys"], words: "install new software" },
     ],
   },
   {
@@ -60,6 +60,7 @@ export const AREAS: (Area | string)[] = [
       { href: "/security", label: "Security", icon: "sec", words: "attacks protection second factor" },
       { href: "/updates", label: "Updates", icon: "up", words: "versions patches" },
       { href: "/in-and-out", label: "In and out", icon: "globe", words: "firewall boundary outside traffic" },
+      { href: "/malware", label: "Malware", icon: "shield", for: admin, words: "virus quarantine scanner sensor" },
       { href: "/audit", label: "Audit log", icon: "log", words: "who did what record" },
     ],
   },

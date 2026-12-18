@@ -9,8 +9,6 @@ import { what, type Finding } from "../lib/finding.ts";
 import { isDown, isUp, lastBackup, looked } from "../lib/home.ts";
 import { misfits } from "../lib/adapted.ts";
 import { heldFrom, heldLately, heldName, MALWARE, scans, turning } from "../lib/malware.ts";
-import { headline as sensed } from "../lib/sensor.ts";
-import { asksAgent, task } from "../lib/task.ts";
 import type { Mark } from "../lib/logos.ts";
 import { plural } from "../lib/text.ts";
 import { ago } from "../lib/time.ts";
@@ -32,8 +30,6 @@ export type Data = {
   graph?: S["ContextGraph"];
   tasks?: S["Task"][];
   todos?: S["Todo"][];
-  requests?: S["Request"][];
-  alerts?: S["Alert"][];
   quarantine?: S["Quarantine"];
   /** What the cell's checks found: failures, and the warnings no agent took yet. */
   findings?: { problems: Finding[]; warnings: Finding[]; all: Finding[] };
@@ -330,36 +326,19 @@ export function tiles(d: Data, admin: boolean, markOf: MarkOf): TileModel[] {
 const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : (xs[0] ?? ""));
 
 /** Something that waits for a person and is answered on its own page. */
-export type Wait = { key: string; at: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string };
+export type Wait = { key: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string };
 
-/** What waits for you besides changes and to-dos, newest first: an agent's
- * question, a right an agent asks for, a person's request, an app cut off. */
+/** What waits for you and is no item of the inbox: an app cut off, own
+ * changes that do not fit, the malware scanner. Each is answered on its page. */
 export function waits(d: Data, admin: boolean): Wait[] {
-  const t = title(d), tasks = d.tasks ?? [];
-  const asking = tasks.filter((x) => x.phase === "WaitingForInput" && !asksAgent(x, tasks)).map((x): Wait => ({
-    key: `ask/${x.name}`, at: x.finishedAt ?? x.createdAt, lead: { agent: true }, head: "A question for you",
-    question: task(x, t(x.app)), sub: x.result || "The agent waits for your answer.", href: `/agents/${encodeURIComponent(x.name)}`, go: "Answer",
-  }));
-  const rights = tasks.filter((x) => !x.replyClosed).flatMap((x) => x.rights.filter((r) => r.state === "open")).map((r): Wait => ({
-    key: `right/${r.task}/${r.id}`, at: r.askedAt, lead: { agent: true }, head: "An agent asks for a right",
-    question: r.what, sub: r.why, href: `/agents/${encodeURIComponent(r.task)}`, go: "Decide",
-  }));
-  const requests = (d.requests ?? []).filter((r) => r.waits).map((r): Wait => ({
-    key: `request/${r.id}`, at: r.people[0]?.at ?? "", lead: { face: initials(r.people[0]?.username ?? "?") }, head: "A request",
-    question: r.title, sub: `Asked by ${and(r.people.map((p) => d.users?.find((u) => u.username === p.username)?.name || p.username))}`, href: `/changes/requests/${encodeURIComponent(r.id)}`, go: "Look",
-  }));
+  const t = title(d);
   const cut = admin ? d.apps.filter((a) => a.cutOff).map((a): Wait => ({
-    key: `cut/${a.name}`, at: "", lead: { icon: "shield" }, head: "Cut off from the network",
+    key: `cut/${a.name}`, lead: { icon: "shield" }, head: "Cut off from the network",
     question: `${t(a.name)} brought a malicious package.`, sub: "It runs, but reaches nothing until the package is gone.", href: "/malware", go: "See what to do",
   })) : [];
-  // What Ops could not judge (E-517): an admin decides whether it runs.
-  const unsure = (d.alerts ?? []).filter((a) => a.state === "unsure").map((a): Wait => ({
-    key: `alert/${a.name}`, at: "", lead: { icon: "shield" }, head: "Ops could not judge it",
-    question: sensed(a), sub: "It still runs: cut it off, or say it is harmless.", href: `${MALWARE}/${encodeURIComponent(a.name)}`, go: "Decide",
-  }));
   // Own changes that do not fit a new version (E-497).
   const misfit = d.apps.filter((a) => a.adapted && misfits(a.adapted.state)).map((a): Wait => ({
-    key: `misfit/${a.name}`, at: "", lead: { icon: "wrench" }, head: "Your changes need a look",
+    key: `misfit/${a.name}`, lead: { icon: "wrench" }, head: "Your changes need a look",
     question: `Your changes to ${t(a.name)} need a look`, sub: `${a.adapted!.line}${a.adapted!.keeper ? ` ${a.adapted!.keeper} looks after them.` : ""}`,
     href: `/apps/${encodeURIComponent(a.name)}#changes`, go: a.adapted!.state === "unrelated" ? "Name the version" : "See the task",
   }));
@@ -368,13 +347,13 @@ export function waits(d: Data, admin: boolean): Wait[] {
   const noRoom = !!q && q.scanner.phase === "noRoom" && !turning(q.scanner);
   const scanner: Wait[] = admin && q && (noRoom || q.scanner.old || held.length)
     ? [{
-        key: "malware", at: "", lead: { icon: "shield" }, head: "Malware protection",
+        key: "malware", lead: { icon: "shield" }, head: "Malware protection",
         question: noRoom ? `${scans(q.scanner)} ${scans(q.scanner) === "Mail" ? "is" : "are"} not checked for malware` : q.scanner.old ? "The malware scanner does not know the newest malware" : held.length === 1 ? `${heldName(held[0]!)} is in quarantine` : `${held.length} files with malware are in quarantine`,
         sub: noRoom ? "No machine has the room for the scanner. Add one, start it anyway, or go without it." : q.scanner.old ? "Its signatures do not renew. See why, and have Ops repair it." : `${heldFrom(held[0]!)}. Nobody got it.`,
         href: !noRoom && !q.scanner.old && held.length === 1 ? `${MALWARE}/${encodeURIComponent(held[0]!.id)}` : MALWARE, go: "See what to do",
       }]
     : [];
-  return [...cut, ...unsure, ...scanner, ...misfit, ...[...asking, ...rights, ...requests].sort((x, y) => y.at.localeCompare(x.at))];
+  return [...cut, ...scanner, ...misfit];
 }
 
 /** What happened since the person was last here (E-552, the soul): the

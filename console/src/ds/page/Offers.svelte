@@ -1,0 +1,187 @@
+<script lang="ts" module>
+  // What the agent proposes on a page (E-577): it says what it noticed and
+  // why it matters, and one tap has it done. Each proposal is computed by a
+  // rule from what the API answers; Yes makes the one call behind it.
+  export type Offer = {
+    /** Names it for "Not now": a new reason gets a new key. */
+    key: string;
+    /** In the agent's voice, about the person's goal: "Two people have no second factor." */
+    say: string;
+    /** Why it matters, and what Yes does: one or two sentences. */
+    why: string;
+    /** The button, as a verb: "Remind them". */
+    yes: string;
+    /** Does it; what it answers is the receipt ("Done. Both get a mail."), with a way back or on. */
+    run?: () => Promise<{ said: string; undo?: () => Promise<unknown>; href?: string; label?: string }>;
+    /** Where Yes leads instead, when it takes more than a tap. */
+    href?: string;
+    /** Opens something on the page instead, such as a sheet. */
+    open?: () => void;
+  };
+</script>
+
+<script lang="ts">
+  import { slide } from "svelte/transition";
+  import { signedIn } from "../../lib/api/client";
+  import Failure from "../../lib/ui/Failure.svelte";
+  import { ask } from "../../shell/ask.svelte";
+  import { moment } from "../../shell/moment.svelte";
+  import { moves } from "../alive";
+  import Icon from "../Icon.svelte";
+  import Mascot from "../Mascot.svelte";
+
+  let { offers, about, max = 2 }: { offers: (Offer | null | undefined | false)[]; /** The page, for "Ask back". */ about: string; max?: number } = $props();
+
+  // "Not now" holds a week on this device; after that it may say it again.
+  const KEY = `cell.offers.${signedIn()?.username ?? ""}`;
+  const WEEK = 7 * 864e5;
+  function kept(): Record<string, number> {
+    try {
+      return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, number>).filter(([, at]) => Date.now() - at < WEEK));
+    } catch {
+      return {}; // what is stored is no list: start a new one
+    }
+  }
+  let off = $state(kept());
+  type State = { at: "doing" } | { at: "done"; said: string; undo?: () => Promise<unknown>; href?: string; label?: string } | { at: "failed"; error: unknown };
+  let now = $state<Record<string, State>>({});
+  // What was accepted stays as its receipt, also once the page no longer proposes it.
+  let held = $state<Record<string, Offer>>({});
+
+  const shown = $derived.by(() => {
+    const list = offers.filter((o): o is Offer => !!o && (!off[o.key] || o.key in held));
+    const gone = Object.values(held).filter((h) => !list.some((o) => o.key === h.key));
+    return [...gone, ...list].slice(0, Math.max(max, gone.length));
+  });
+
+  function notNow(o: Offer) {
+    off = { ...kept(), [o.key]: Date.now() };
+    localStorage.setItem(KEY, JSON.stringify(off));
+  }
+  async function yes(o: Offer) {
+    if (o.open) return o.open();
+    if (!o.run) return;
+    held[o.key] = o;
+    now[o.key] = { at: "doing" };
+    try {
+      now[o.key] = { at: "done", ...(await o.run()) };
+      moment.show("happy");
+    } catch (error) {
+      now[o.key] = { at: "failed", error };
+      moment.show("sorry");
+    }
+  }
+  async function undo(o: Offer, back: () => Promise<unknown>) {
+    now[o.key] = { at: "doing" };
+    try {
+      await back();
+      close(o);
+    } catch (error) {
+      now[o.key] = { at: "failed", error };
+    }
+  }
+  function close(o: Offer) {
+    delete now[o.key];
+    delete held[o.key];
+  }
+</script>
+
+{#if ask.can && shown.length}
+  <div class="offers" class:two={shown.length > 1}>
+    {#each shown as o (o.key)}
+      {@const s = now[o.key]}
+      <section class="dsec offer" class:doing={s?.at === "doing"} class:did={s?.at === "done"} aria-live="polite" transition:slide={{ duration: moves() ? 260 : 0 }}>
+        <Mascot mood={s?.at === "doing" ? "think" : s?.at === "done" ? "happy" : s?.at === "failed" ? "sorry" : "ask"} size={32} ring={!s || s.at === "doing"} />
+        <div class="of-t">
+          {#if s?.at === "done"}
+            <b>{s.said}</b>
+            <div class="of-b">
+              {#if s.href}<a class="b p" href={s.href}>{s.label ?? "Show me"}</a>{/if}
+              {#if s.undo}<button class="b" onclick={() => undo(o, s.undo!)}><Icon name="undo" size={14} />Undo</button>{/if}
+              <button class="b q" onclick={() => close(o)}>Close</button>
+            </div>
+          {:else if s?.at === "failed"}
+            <Failure error={s.error} doing={o.yes} onretry={() => yes(o)} />
+            <div class="of-b"><button class="b q" onclick={() => close(o)}>Close</button></div>
+          {:else}
+            <b>{o.say}</b>
+            <p>{s?.at === "doing" ? "I am on it …" : o.why}</p>
+            {#if !s}
+              <div class="of-b">
+                {#if o.href}<a class="b p" href={o.href}>{o.yes}</a>{:else}<button class="b p" onclick={() => yes(o)}>{o.yes}</button>{/if}
+                <button class="b" onclick={() => notNow(o)}>Not now</button>
+                <button class="b q" onclick={() => ask.open("", `${about}, your proposal "${o.say}"`)}><Icon name="chat" size={14} />Ask back</button>
+              </div>
+            {/if}
+          {/if}
+        </div>
+      </section>
+    {/each}
+  </div>
+{/if}
+
+<style>
+  .offers {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--s3);
+    container: offers / inline-size;
+  }
+  :global(.dgrid) > .offers {
+    margin-bottom: 0;
+  }
+  .offer {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: var(--s4);
+    align-items: start;
+  }
+  .of-t b {
+    display: block;
+    padding-top: 3px;
+    font-size: var(--t-lead);
+    font-weight: 600;
+    letter-spacing: var(--tr-s);
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .of-t p {
+    margin: 4px 0 0;
+    max-width: 64ch;
+    font-size: var(--t-sm);
+    line-height: 1.45;
+    color: var(--mute);
+    text-wrap: pretty;
+  }
+  .of-b {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: var(--s4);
+  }
+  .of-b .b {
+    gap: 6px;
+  }
+  .of-b .b.q {
+    background: transparent;
+    color: var(--link);
+  }
+  /* While the agent does it, its gradient runs around the card. */
+  :global(:root[data-lv]) .offers .offer.doing {
+    border: 2px solid transparent;
+    padding: calc(var(--s5) - 2px);
+    background: linear-gradient(var(--surface), var(--surface)) padding-box, conic-gradient(from var(--ang) in oklch, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1)) border-box;
+    animation: ang 4s linear infinite;
+    animation-play-state: var(--gplay, running);
+  }
+  @container offers (min-width: 860px) {
+    .offer:not(:only-child) {
+      min-height: 100%;
+    }
+  }
+  @media (min-width: 1100px) {
+    .offers.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
