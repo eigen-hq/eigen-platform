@@ -105,7 +105,6 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 | `docs/licenses.md` | Every building block's license, duties and outside calls (guardrail 12); update its row with every new or bumped block |
 | `docs/guide/` | The guide for the people who run a cell, by task; embedded in the release and answered from by the agents and people's assistants (E-406) |
 | `docs/agents.md`, `docs/installation.md` | Agents; installing a cell |
-| `docs/legal/` | Drafts of the managed hosting terms and the data processing agreement |
 
 ## How we work
 
