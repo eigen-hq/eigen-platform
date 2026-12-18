@@ -6,11 +6,12 @@
   // with a copy button, a console address as the page it opens. Parsed to
   // tokens and drawn as nodes, never as HTML.
   import { consolePath, copyable, pageName, parts, problem, refs, type Callout, type GuideBlock, type Section } from "../../lib/guide";
-  import { readGuide, readState } from "../../lib/guidestate";
+  import { readGuide } from "../../lib/guidestate";
   import type { Inline } from "../../lib/prose";
   import type { IconName } from "../../ds/icons";
   import Icon from "../../ds/Icon.svelte";
   import Copy from "./Copy.svelte";
+  import Stops, { type Stop } from "./Stops.svelte";
 
   let { body, compact = false }: { body: string; compact?: boolean } = $props();
   const chunks = $derived(parts(body));
@@ -35,9 +36,7 @@
     return code.length === 1 && copyable(code[0]!.v) && !consolePath(code[0]!.v) && code[0]!.v.length > 24 ? code[0]!.v : null;
   };
 
-  // A numbered list whose every step opens another page is a path: each
-  // step shows that page, ticked when this cell has done it.
-  type Stop = { slug: string; title: string; rest: Inline[] };
+  // A numbered list whose every step opens another page is a path.
   function stops(items: Inline[][]): Stop[] | null {
     if (!others.length) return null;
     const out: Stop[] = [];
@@ -51,12 +50,6 @@
     }
     return out;
   }
-  let ticks = $state<Record<string, boolean | undefined>>({});
-  $effect(() => {
-    const slugs = chunks.flatMap((c) => c.blocks).flatMap((b) => (b.t === "ol" ? (stops(b.items) ?? []) : [])).map((s) => s.slug);
-    for (const slug of slugs) readState(slug).then((s) => (ticks[slug] = s?.ok));
-  });
-
   const calls: Record<Callout, { icon: IconName; label: string }> = {
     note: { icon: "info", label: "Note" },
     tip: { icon: "spark", label: "Tip" },
@@ -89,17 +82,7 @@
     {:else}
       {@const path = stops(b.items)}
       {#if path}
-        <ol class="path">
-          {#each path as s, k (k)}
-            <li class:done={ticks[s.slug]}>
-              <a href="/guide/{s.slug}">
-                <span class="n" aria-hidden="true">{#if ticks[s.slug]}<Icon name="check" size={14} />{:else}{(b.start ?? 1) + k}{/if}</span>
-                <span class="pt"><b>{s.title}</b>{#if ticks[s.slug]}<em>Done in this cell</em>{/if}{#if s.rest.length}<small>{@render line(s.rest)}</small>{/if}</span>
-                <Icon name="caret" size={14} />
-              </a>
-            </li>
-          {/each}
-        </ol>
+        <Stops stops={path} start={b.start ?? 1} {line} />
       {:else}
         <ol class="steps" start={b.start}>
           {#each b.items as it, k (k)}<li><span class="n" aria-hidden="true">{(b.start ?? 1) + k}</span><span class="step">{@render line(it, only(it))}</span></li>{/each}
@@ -250,8 +233,7 @@
     color: var(--hl3);
   }
   /* Steps as one path: a numbered stop per step, joined by a line. */
-  .steps,
-  .path {
+  .steps {
     display: grid;
     padding: 0;
     list-style: none;
@@ -270,8 +252,7 @@
   .steps li:last-child {
     padding-bottom: 0;
   }
-  .steps li:not(:last-child)::before,
-  .path li:not(:last-child)::before {
+  .steps li:not(:last-child)::before {
     content: "";
     position: absolute;
     left: 15.25px;
@@ -316,58 +297,6 @@
   .boxed {
     display: block;
     margin-top: 8px;
-  }
-  /* The start path: each step a page to open, ticked when done. */
-  .path li {
-    position: relative;
-  }
-  .path li:not(:last-child)::before {
-    top: 44px;
-    bottom: -6px;
-    left: 27.25px;
-  }
-  .path a {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) 14px;
-    gap: 12px;
-    align-items: start;
-    padding: 6px 12px;
-    border-radius: var(--r-md);
-    color: inherit;
-    text-decoration: none;
-    transition: background var(--d1) var(--ease);
-  }
-  .path a:hover,
-  .path a:focus-visible {
-    background: var(--tint-ink);
-  }
-  .path .done .n {
-    background: var(--ink);
-    color: var(--bg-page);
-  }
-  .path a > :global(svg) {
-    margin-top: 7px;
-    rotate: -90deg;
-    color: var(--mute);
-  }
-  .pt {
-    display: grid;
-    padding-top: 3px;
-    min-width: 0;
-  }
-  .pt b {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .pt em {
-    font-style: normal;
-    font-size: var(--t-cap);
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .pt small {
-    font-size: var(--t-cap);
-    color: var(--mute);
   }
   /* Callouts: quiet boxes; only a warning carries a color. */
   .callout {

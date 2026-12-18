@@ -12,20 +12,24 @@
   const nowAt = ((now.getHours() + now.getMinutes() / 60) / 24) * 100;
   // A cluster shows at most this many marks; the rest is a count.
   const MAX = 4;
-  const top = (h: number) => `${((h / 24) * 100).toFixed(1)}%`;
+  // Where a day is too narrow for marks side by side, a crowd is its number.
+  let w = $state(0);
+  const narrow = $derived(w > 0 && w < 440);
+  // A mark at midnight or late in the evening stays whole inside its day.
+  const top = (h: number) => `clamp(6px, ${((h / 24) * 100).toFixed(1)}%, calc(100% - 8px))`;
 </script>
 
-<div class="wkp" role="group" aria-label="The week by day and time of day" style:--n={days.length + (plan?.length ? 1 : 0)}>
+<div class="wkp" bind:clientWidth={w} role="group" aria-label="The week by day and time of day" style:--n={days.length + (plan?.length ? 1 : 0)}>
   <div class="wk-ax" aria-hidden="true"><span data-h="0">Night</span><span data-h="6">Morning</span><span data-h="12">Afternoon</span><span data-h="18">Evening</span></div>
   {#each days as d (d.key)}
     <button type="button" class="wk-c" class:now={d.today} class:on={picked === d.key} aria-pressed={picked === d.key} title="{d.title}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" aria-label="{d.title}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" onclick={() => onpick(picked === d.key ? "" : d.key)}>
       <span class="wk-b" style:--nw={d.today ? `${nowAt}%` : undefined}>
         {#each clusters(d.marks) as g, gi (gi)}
-          {@const shown = g.slice(0, MAX)}
+          {@const shown = narrow && g.length > 2 ? [] : g.slice(0, MAX)}
           {#each shown as m, j (j)}
             <i class="wk-m {m.agent ? 'ag' : 'hu'}" class:off={!m.hit} style:top={top(g[0]!.hour)} style:--o={j - (shown.length - 1) / 2} title={m.text}></i>
           {/each}
-          {#if g.length > MAX}<b class="wk-n" style:top={top(g[0]!.hour)}>+{g.length - MAX}</b>{/if}
+          {#if !shown.length}<b class="wk-n all" class:off={!g.some((m) => m.hit)} style:top={top(g[0]!.hour)}>{g.length}</b>{:else if g.length > MAX}<b class="wk-n" style:top={top(g[0]!.hour)}>+{g.length - MAX}</b>{/if}
         {/each}
         {#if d.today}<i class="wk-now" style:top="{nowAt}%"></i>{/if}
       </span>
@@ -37,14 +41,14 @@
     <button type="button" class="wk-c fut" class:on={picked === "plan"} aria-pressed={picked === "plan"} title="Planned: {hits} of {plan.length}" aria-label="Planned: {hits} of {plan.length}" onclick={() => onpick(picked === "plan" ? "" : "plan")}>
       <span class="wk-b">
         {#each clusters(plan) as g, gi (gi)}
-          {@const shown = g.slice(0, MAX)}
+          {@const shown = narrow && g.length > 2 ? [] : g.slice(0, MAX)}
           {#each shown as m, j (j)}
             <i class="wk-m pl" class:off={!m.hit} style:top={top(g[0]!.hour)} style:--o={j - (shown.length - 1) / 2} title={m.text}></i>
           {/each}
-          {#if g.length > MAX}<b class="wk-n" style:top={top(g[0]!.hour)}>+{g.length - MAX}</b>{/if}
+          {#if !shown.length}<b class="wk-n all" class:off={!g.some((m) => m.hit)} style:top={top(g[0]!.hour)}>{g.length}</b>{:else if g.length > MAX}<b class="wk-n" style:top={top(g[0]!.hour)}>+{g.length - MAX}</b>{/if}
         {/each}
       </span>
-      <span class="wk-l">Planned</span>
+      <span class="wk-l">{narrow ? "Next" : "Planned"}</span>
     </button>
   {/if}
 </div>
@@ -163,6 +167,22 @@
     font-weight: 600;
     color: var(--t2);
     z-index: 2;
+  }
+  .wk-n.all {
+    right: auto;
+    left: 50%;
+    min-width: 18px;
+    margin-top: -5px;
+    padding: 0 4px;
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--bg-page);
+    line-height: 14px;
+    text-align: center;
+    transform: translateX(-50%);
+  }
+  .wk-n.all.off {
+    opacity: 0.16;
   }
   .wk-k {
     display: flex;

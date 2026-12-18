@@ -13,11 +13,11 @@ Before you start: you need an admin role, and the machine must be running and re
 
 ## Remove a machine
 
-1. Open Machines, `https://console.{{domain}}/machines`, and tap the machine's card.
+1. Open Machines, `https://console.{{domain}}/machines`, and tap the machine.
 2. Under **Let it go**, press **See what happens**.
 3. Read the plan: how long it takes, how much data is copied, how many apps move, and the risks, such as an app with data and no backup.
 4. Press **Empty it and let it go** to start.
-5. Wait. The card's tag reads **leaving**, and the machine shows **Being emptied** with how much data is left. Each app restarts once on another machine, so it is briefly down.
+5. Wait. The picture marks it **leaving** and counts how much data is still to move; tapped, it shows **Being emptied**. Each app restarts once on another machine, so it is briefly down.
 
 Result: when everything has moved off, the machine leaves the list within a minute or two. Cancel it at your hoster: it holds nothing of the cell any more, and the cell holds no access to it.
 
@@ -27,8 +27,8 @@ Tip: changed your mind? **Keep it** stops the removal until its last step has be
 
 Use this when a machine burned, your hoster deleted it, or it will not come back.
 
-1. Wait until its card has said **away** for 30 minutes.
-2. Tap its card, and under **Gone for good?** press **It is gone**.
+1. Wait until it has said **does not answer** for 30 minutes. The agent then says so on top of Machines.
+2. Tap the machine, and under **Gone for good?** press **It is gone**.
 3. Read what happens and press **It is gone for good** to confirm.
 
 Result: its apps start on the other machines. An app whose data lived only on that machine is restored from its newest completed backup, by itself. An app with a second copy of its data keeps it.
@@ -39,7 +39,7 @@ Warning: data that lived only on the dead machine and has no backup is lost: it 
 
 - **It cannot go yet** shows a reason in place of the plan: it is the server, which can never be removed; it is not ready (declare it gone instead); an app's placement allows no other machine (Guide: Choose where an app runs); or the apps' memory or data do not fit on the others (add a machine). Fix that and look again.
 - **It is gone** is missing: it appears only after 30 minutes away, and never for the server or a ready machine.
-- Moving an app failed after you declared a machine gone: tap its card and press **Declare gone again** to retry.
+- Moving an app failed after you declared a machine gone: tap it and press **Declare gone again** to retry.
 
 ## Details
 

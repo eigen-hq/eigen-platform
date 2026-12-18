@@ -125,7 +125,7 @@ export function week<T extends { createdAt: string; requester: { kind: string } 
 }
 
 /** Marks closer than this many hours sit side by side. */
-const NEAR = 1.6;
+const NEAR = 2.2;
 /** Groups of marks close in time, each at its first mark's hour. */
 export function clusters(marks: Mark[]): Mark[][] {
   const out: Mark[][] = [];

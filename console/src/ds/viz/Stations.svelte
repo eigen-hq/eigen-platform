@@ -44,6 +44,7 @@
     margin-top: 8px;
   }
   .n {
+    margin-right: 0.3em;
     color: var(--mute);
     font-weight: 500;
   }

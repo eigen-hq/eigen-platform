@@ -132,3 +132,6 @@
 @media (max-width:720px){
   .dwrap,.dgrid,.dh{padding-left:var(--s4);padding-right:var(--s4)}
 }
+/* A picture outside a tile: black and white, and in color while the pointer is on it (as Tile does for its own). */
+.hue{--vk:var(--vrest,0%);--vz1:color-mix(in oklab,var(--g1) var(--vk),var(--viz));--vz2:color-mix(in oklab,color-mix(in oklch,var(--g1) 67%,var(--g2)) var(--vk),var(--viz));--vz3:color-mix(in oklab,color-mix(in oklch,var(--g1) 33%,var(--g2)) var(--vk),var(--viz));--vz4:color-mix(in oklab,var(--g2) var(--vk),var(--viz));--vizg:linear-gradient(90deg,var(--vz1),var(--vz2),var(--vz3),var(--vz4));transition:--vk .6s var(--ease)}
+.hue:hover,.hue:focus-within{--vk:var(--vhov,0%)}

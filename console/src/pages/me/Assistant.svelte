@@ -146,6 +146,7 @@
       !!old && {
         key: `unused-${old.id}`,
         say: `${title(old)} still holds a sign-in you no longer use.`,
+        ask: "an assistant's sign-in I no longer use",
         why: `It was last active ${ago(old.lastUsed ?? old.since)}. A sign-in nobody uses is one more way in; it asks you to agree again when you want it back.`,
         yes: "Sign it out",
         run: async () => {

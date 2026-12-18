@@ -292,8 +292,9 @@
   .body,
   .said {
     overflow-wrap: anywhere;
-    line-height: 1.55;
-    font-size: var(--t-sm);
+    line-height: 1.6;
+    font-size: var(--t-body);
+    text-wrap: pretty;
   }
   .body {
     white-space: pre-wrap;
