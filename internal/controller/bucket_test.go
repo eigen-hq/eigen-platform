@@ -339,12 +339,12 @@ func TestDropBuckets(t *testing.T) {
 	b := &fakeBuckets{buckets: map[string]string{"app-x-abc123": "", "app-x-def456": "", "app-x-y-123456": "", "app-xy-654321": ""}}
 	block := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: bucketBlock}, Data: map[string][]byte{"adminToken": []byte("t")}}
 	named := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-x", Name: bucketSecret}, Data: map[string][]byte{"bucket": []byte("app-x-def456")}}
-	if done, err := dropBuckets(ctx, fake.NewClientBuilder().Build(), b, "app-x"); !done || err != nil || len(b.buckets) != 4 {
+	if done, err := dropBuckets(ctx, nil, fake.NewClientBuilder().Build(), b, "app-x"); !done || err != nil || len(b.buckets) != 4 {
 		t.Errorf("without the object storage: done %v, err %v, left %v", done, err, b.buckets)
 	}
 	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-x"}}
 	c := fake.NewClientBuilder().WithObjects(block, named, ns).Build()
-	if done, err := dropBuckets(ctx, c, b, "app-x"); !done || err != nil {
+	if done, err := dropBuckets(ctx, nil, c, b, "app-x"); !done || err != nil {
 		t.Fatal(done, err)
 	}
 	if _, ok := b.buckets["app-x-abc123"]; ok || len(b.buckets) != 3 {
@@ -360,7 +360,7 @@ func TestDropBuckets(t *testing.T) {
 		}
 		return c.Get(ctx, key, o, opts...)
 	}})
-	if done, err := dropBuckets(ctx, gone, b, "app-x"); !done || err != nil || len(b.buckets) != 2 {
+	if done, err := dropBuckets(ctx, nil, gone, b, "app-x"); !done || err != nil || len(b.buckets) != 2 {
 		t.Errorf("namespace gone: done %v, err %v, left %v", done, err, b.buckets)
 	}
 }

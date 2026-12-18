@@ -131,7 +131,7 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 		// A personal app's or a copy's bucket goes with its namespace, once
 		// that is gone; one that holds another app's data keeps its buckets.
 		if nsGone {
-			done, err := dropBuckets(ctx, apiReader(r.Reader, r), r.buckets(), ns)
+			done, err := dropBuckets(ctx, r.Client, apiReader(r.Reader, r), r.buckets(), ns)
 			if err != nil {
 				return ctrl.Result{}, err
 			}
