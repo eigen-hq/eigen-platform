@@ -105,7 +105,7 @@ func TestDeploys(t *testing.T) {
 		t.Errorf("started twice: %d", code)
 	}
 	if code, body := h.do("POST", "/v0/deploys/dep-b/start", "admin", map[string]any{"name": "board", "mode": "company"}); code != 409 ||
-		!strings.Contains(field(body, "error").(string), "dep-a") {
+		!strings.Contains(field(body, "evidence").(string), "dep-a") {
 		t.Errorf("a second deploy of the same app: %d %v", code, body)
 	}
 	if code, body := h.do("POST", "/v0/deploys/dep-b/start", "admin", map[string]any{"name": "gone", "mode": "company"}); code != 202 {
