@@ -264,7 +264,7 @@
             <a class="b p" href="{MALWARE}/{encodeURIComponent(a.name)}">Decide how it comes back</a>
           {/if}
           <button type="button" class="b" onclick={() => (seen = a)}>What it did</button>
-          {@render asking(`About "${alertLine(a)}": `, "Security")}
+          {@render asking(`About the alert ${a.name} of ${a.title}: `, "Security")}
         </div>
       {/if}
     {/each}
@@ -409,7 +409,8 @@
 
 {#if seen}
   {@const a = seen}
-  <Sheet title={alertLine(a)} icon="eye" onclose={() => (seen = null)}>
+  <Sheet title="What stood out in {a.title}" icon="eye" onclose={() => (seen = null)}>
+    <p class="says lead">{alertLine(a)}</p>
     <p class="says"><b>What it did.</b> {a.text.did}</p>
     <p class="says"><b>Why it matters.</b> {a.text.why}</p>
     <p class="says"><b>{verdictLine(a)}.</b>{a.reason ? ` ${a.reason}` : ""}</p>

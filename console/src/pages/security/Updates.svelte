@@ -218,10 +218,10 @@
       },
       !!f && {
         key: `stuck:${f.name}`,
-        say: `${title(f.app)} could not take ${versionOf(f)}.`,
+        say: `${title(f.app)} could not take its last update.`,
         why: "It runs as before, and I do not try that version again by myself. I can find out what went wrong, so the next try works.",
         yes: "Find out why",
-        open: () => ask.open(`The update of ${title(f.app)} to ${versionOf(f)} went back. Why, and what would make it work?`, "Updates", true),
+        open: () => ask.open(`The last update of ${title(f.app)} went back (change ${f.name}). Why, and what would make it work?`, "Updates", true),
       },
     ];
   });
@@ -255,7 +255,7 @@
           <button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>
           <button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>
           <button type="button" class="b q" onclick={() => readNotes(c.app, versionOf(c))}><Icon name="log" size={14} />What changes?</button>
-          {#if ask.can}<button type="button" class="b q" onclick={() => ask.open(`About "${headline(c, title(c.app))}": `, "Updates")}><Icon name="chat" size={14} />Ask first</button>{/if}
+          {#if ask.can}<button type="button" class="b q" onclick={() => ask.open(`About the update of ${title(c.app)} that waits (change ${c.name}): `, "Updates")}><Icon name="chat" size={14} />Ask first</button>{/if}
         </div>
       {/if}
     {/each}
@@ -374,16 +374,16 @@
 
 {#if reading}
   {@const r = reading}
-  <Sheet title="What {title(r.app)} {r.version} brings" icon="log" onclose={() => (reading = undefined)}>
+  <Sheet title="What the new {title(r.app)} brings" icon="log" onclose={() => (reading = undefined)}>
     {#if noteFail}<Failure error={noteFail} doing="reading the release notes" onretry={() => readNotes(r.app, r.version)} />
     {:else if !notes}<p class="says">Reading the project's release notes …</p>
     {:else if !notes.available}
       <p class="says">{notes.why || "The project has no release notes I can read."} I will not guess what changes. The backup and the check protect the update either way: it goes back by itself if the app is not healthy.</p>
     {:else}
-      <p class="says">From the project's own release notes{notes.title ? `: ${notes.title}` : ""}. I show them as they are.</p>
+      <p class="says">Version {r.version}, from the project's own release notes{notes.title ? `: ${notes.title}` : ""}. I show them as they are.</p>
       <ul class="rn">{#each notes.lines as l, n (n)}<li class:li={l.startsWith("- ")}>{l.replace(/^- /, "")}</li>{/each}</ul>
       <div class="pact">
-        {#if ask.can}<button type="button" class="b" onclick={() => ((reading = undefined), ask.open(`What does ${title(r.app)} ${r.version} change for us, in plain words?`, "Updates", true))}><Icon name="chat" size={14} />Say it in plain words</button>{/if}
+        {#if ask.can}<button type="button" class="b" onclick={() => ((reading = undefined), ask.open(`What does the newer version of ${title(r.app)} change for us, in plain words?`, "Updates", true))}><Icon name="chat" size={14} />Say it in plain words</button>{/if}
         {#if notes.url}<a class="b q" href={notes.url} target="_blank" rel="noreferrer">All of it at the project ›</a>{/if}
       </div>
     {/if}
