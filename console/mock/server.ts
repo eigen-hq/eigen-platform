@@ -23,6 +23,7 @@ import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
 import { soul } from "./soul.ts";
+import { joins, machines } from "./care.ts";
 import { inbox } from "./inbox.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
@@ -1247,7 +1248,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET apps/:name/usage":
       return marked(c, { ...reach(usage(end(query), query.get("range") ?? "24h", b === "nextcloud" ? 0.5 : 0.08, (b === "nextcloud" ? 470 : 180) * 1024 ** 2)), ...(b === "nextcloud" ? { memoryRequest: 512 * 1024 ** 2, memoryLimit: 1024 ** 3, cpuRequest: 0.5, cpuLimit: 2 } : { memoryRequest: 128 * 1024 ** 2 }) }, `app/${b}`, query);
     case "GET nodes":
-      return c.nodes;
+      return machines(c.nodes);
     case "GET health":
       return held(c);
     case "PUT nodes/:name/planned": {
@@ -1397,6 +1398,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     // A join key for one more machine (E-44): POST nodes/joins.
     case "POST nodes/:name": {
       if (b !== "joins") throw new Refused(404, `No route ${method} ${path}.`);
+      joins();
       return { command: `curl -fsSL https://console.${c.mailboxes.domain}/api/v0/nodes/join.sh | sudo bash`, key: `${Math.random().toString(36).slice(2, 8).padEnd(6, "0")}.${Math.random().toString(36).slice(2, 18).padEnd(16, "0")}`, expiresAt: new Date(Date.now() + 3600_000).toISOString() };
     }
     case "POST nodes/:name/gone": {
@@ -1406,7 +1408,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return n;
     }
     case "GET nodes/:name/usage": {
-      const n = find(c.nodes, b!, "machine");
+      const n = find(machines(c.nodes), b!, "machine");
       return marked(c, disk(usage(end(query), query.get("range") ?? "24h", n.cpuUsed ?? 1, n.memoryUsed ?? 0), n.diskUsed ?? 0, n.disk, n.diskGrowth ?? 0), `node/${b}`, query);
     }
     case "GET trends": {
