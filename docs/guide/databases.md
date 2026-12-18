@@ -11,14 +11,14 @@ A reporting tool such as Metabase, Power BI or Excel, a database program on a la
 
 ## See how big each database is
 
-Admins open Databases, `https://console.{{domain}}/databases`: each database is an area as big as its share, and **Growth** shows the ones growing most. Tap one for its engine, size and growth. Or ask Ops in the ask box, for example "which database grows fastest?": it answers with the same numbers, from the cell's own measurements.
+Admins open Databases, `https://console.{{domain}}/databases`: each database is a cylinder as tall as it is large, the lighter part on top what it grew by, and **Growth** shows the ones growing most. **Areas** shows the same as shares of one block. Press one for its engine, size and growth. Or ask Ops in the ask box, for example "which database grows fastest?": it answers with the same numbers, from the cell's own measurements.
 
 Note: the cell reads a PostgreSQL database's size once an hour; growth shows once two days hold a reading. MariaDB and MySQL show their room but no size yet. Agents and scripts use `listDatabases`.
 
 ## Give a client a login
 
 1. Open Databases, `https://console.{{domain}}/databases`, and tap the app's database.
-2. Under **Tools outside the cell**, press **Give a tool access**.
+2. Under **Tools outside the cell**, press **Give a tool access**. The card of that name on the page has the same button and asks which database.
 3. Name it after what connects, such as `power-bi`.
 4. By default it only reads. Tick **May change data** to let it write.
 5. If it connects from outside the cell's network, tick **From the internet**.

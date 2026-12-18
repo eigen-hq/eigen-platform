@@ -10,13 +10,16 @@
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
-  import { names } from "../../lib/request";
+  import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { ago, byDay, clock24 } from "../../lib/time";
   import { isNote, marks, notesOf, planned, type Note, type Plan } from "../../lib/planned";
+  import { word, Word } from "../../lib/soul";
   import { AREAS, areas, atNight, byAgent, oops, sentence, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
+  import { inbox, whole } from "../../shell/inbox.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
@@ -24,6 +27,7 @@
   import Head from "../../ds/page/Head.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Ok from "../../ds/page/Ok.svelte";
+  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
@@ -31,7 +35,8 @@
   import RequestPage from "../team/Request.svelte";
   import type { PageProps } from "../page";
   import { named } from "../start";
-  import Decide from "./Decide.svelte";
+  import OneChange from "./OneChange.svelte";
+  import Waiting from "./Waiting.svelte";
 
   type App = components["schemas"]["App"];
   type Task = components["schemas"]["Task"];
@@ -59,6 +64,7 @@
     try {
       const [c, a] = await Promise.all([api.GET("/v0/changes").then(must), api.GET("/v0/apps").then(must)]);
       // Receipts and what staff asked for are for admins (server.go).
+      const held = inbox.load().then(() => true, () => false);
       const parts: Part[] = [
         ["tasks", admin, () => api.GET("/v0/tasks")],
         ["requests", admin, () => api.GET("/v0/requests")],
@@ -85,6 +91,7 @@
       apps = a;
       tasks = (v.tasks as Task[] | undefined) ?? [];
       requests = (v.requests as Req[] | undefined) ?? [];
+      if (!(await held)) lost.push("what is put off");
       missed = lost;
       failed = null;
       loads++;
@@ -110,15 +117,15 @@
 
   const title = (app: string) => titles.get(app) ?? app;
   const byName = $derived(new Map(apps.map((a) => [a.name, a])));
-  const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
   const who = (c: Change) => (c.requester.kind === "Agent" ? `The ${c.requester.name} agent` : c.requester.kind === "Operator" ? "The platform" : c.requester.name);
   const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   // What waits: the changes this person decides, and what staff asked for.
   const waiting = $derived((changes ?? []).filter((c) => c.phase === "WaitingForApproval"));
+  const mine = $derived(waiting.filter((c) => c.mayDecide));
   const wanted = $derived(requests.filter((r) => r.waits));
   const theirs = $derived(waiting.filter((c) => !c.mayDecide).length);
-  $effect(() => dots.set("/changes", waiting.some((c) => c.mayDecide) || wanted.length ? "bad" : undefined));
+  $effect(() => dots.set("/changes", asks ? "bad" : undefined));
 
   // The week, as Start's tile counts it.
   const weekly = $derived(changes ? thisWeek(changes) : []);
@@ -129,23 +136,55 @@
   const agents = $derived(weekly.filter(byAgent).length);
   const wrong = $derived(weekly.filter((c) => c.phase === "Failed" || c.phase === "RolledBack").length);
   const back = $derived(admin ? weekly.filter(undoable).length : 0);
+  const off = $derived(new Set(inbox.later.map((i) => i.id)));
+  const asks = $derived(mine.filter((c) => !off.has(`change:${c.name}`)).length + wanted.filter((r) => !off.has(`request:${r.id}`)).length);
   const head = $derived.by(() => {
     if (!changes) return { title: "Reading the changes …", sub: "" };
-    const n = weekly.length;
-    const parts = [
-      n ? `${agents} by agents, ${n - agents} by people.` : "Nothing new since a week ago.",
-      wrong && "What went wrong is here too.",
-      back && `${back === 1 ? "One" : back} can be taken back.`,
-      theirs && `${theirs === 1 ? "One waits" : `${theirs} wait`} for an admin.`,
+    const n = weekly.length, pp = n - agents;
+    const did = n ? `${plural(n, "change")} this week: ${agents} by me${pp ? `, ${pp} by people` : ""}${wrong ? `. ${Word(wrong)} did not work out` : ""}.` : "Nothing new since a week ago.";
+    const more = [back && `${back === 1 ? "One" : back} can be taken back.`, theirs && `${theirs === 1 ? "One waits" : `${theirs} wait`} for an admin.`];
+    return {
+      title: asks ? `${Word(asks)} ${asks === 1 ? "thing waits" : "things wait"} for your yes.` : !n ? "Nothing changed this week." : wrong ? "Most of it went well." : "Every change went well.",
+      sub: [did, ...more].filter(Boolean).join(" "),
+    };
+  });
+  // Planned updates and the like that all do the same harmless thing: one yes for all (each names its app as seen, E-247).
+  const bulk = $derived(mine.filter((c) => !off.has(`change:${c.name}`) && c.action === "update" && c.risk !== "high" && /^Update /.test(headline(c, "x"))));
+  // What went wrong this week and nobody picked up since.
+  const loose = $derived(weekly.filter((c) => (c.phase === "Failed" || c.phase === "RolledBack") && !weekly.some((x) => x.app === c.app && x.createdAt > c.createdAt && (x.action === c.action || (!!c.task && x.task === c.task)))));
+  const offers = $derived.by((): (Offer | null | undefined | false)[] => {
+    const l = loose[0];
+    return [
+      bulk.length > 1 && {
+        key: `bulk/${bulk.map((c) => c.name).join()}`,
+        say: `${Word(bulk.length)} updates wait for the same yes.`,
+        why: `${new Intl.ListFormat("en").format(bulk.map((c) => title(c.app)))}. Each backs up first and goes back by itself if the app does not come up.`,
+        yes: `Yes to all ${word(bulk.length)}`,
+        run: async () => {
+          const list = [...bulk];
+          try {
+            for (const c of list) must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
+          } finally {
+            await load(); // a retry asks only for what is left
+          }
+          return { said: `Good. I take ${list.length === 2 ? "both" : `all ${word(list.length)}`} one after the other.` };
+        },
+      },
+      admin && ask.can && !!l && {
+        key: `loose/${l.name}`,
+        say: `${title(l.app)}: a change did not work out on ${new Date(l.createdAt).toLocaleDateString("en-GB", { weekday: "long" })}, and nobody looked into it.`,
+        why: l.phase === "RolledBack" ? "The app is as it was before, so nothing is broken. I can find out why it did not hold." : "I can find out why and say what to do.",
+        yes: "Look into it",
+        open: () => ask.open(`The change ${l.name} of ${title(l.app)} did not work out. Look up why, and say what we do.`, "Changes", true),
+      },
     ];
-    return { title: n ? `${plural(n, "change")} this week.` : "Nothing changed this week.", sub: parts.filter(Boolean).join(" ") };
   });
 
   // Who and which area: the picture keeps every day and fades what the filter leaves out.
   let whoView = $state<"all" | "ag" | "pp">("all");
   let area = $state<Area | "">("");
   let picked = $state("");
-  let whole = $state(false);
+  let full7 = $state(false);
   let older = $state(false);
   let opened = $state<string[]>([]);
   const areasOf = (x: Entry) => (isNote(x) ? x.areas : areas(x));
@@ -160,10 +199,11 @@
   const present = $derived(AREAS.filter(([k]) => !k || entries.some((c) => areasOf(c).includes(k)) || plans.some((p) => p.areas.includes(k))));
   const filtering = $derived(whoView !== "all" || !!area);
   const groups = $derived.by(() => {
-    const all = byDay(entries.filter(hit), (c) => c.createdAt);
+    // What waits for this person stands at the top already.
+    const all = byDay(entries.filter((c) => hit(c) && !(!isNote(c) && c.phase === "WaitingForApproval" && c.mayDecide)), (c) => c.createdAt);
     if (picked === "plan") return [];
     if (picked) return all.filter((g) => g.key === picked);
-    return whole || filtering ? all : all.slice(0, 2);
+    return full7 || filtering ? all : all.slice(0, 2);
   });
   const old = $derived(older ? byDay((changes ?? []).filter((c) => !weekly.includes(c) && hit(c)), (c) => c.createdAt) : []);
   const night = $derived(atNight(weekly));
@@ -182,7 +222,7 @@
         : "Each change shows who made it and how it ended.",
   );
   // A day with many changes shows a few, then opens to all.
-  const SHOWN = 6;
+  const SHOWN = 4;
 
   // Deciding and taking back right here; the plan and its edits on the change's page.
   type Said = { text: string; tone: "ok" | "mute" };
@@ -201,14 +241,19 @@
       busy = "";
     }
   }
-  // An approval names the app as the decider saw it (E-247).
-  const decide = (c: Change, yes: boolean) =>
-    act(c.name, async () => {
-      decided = [...decided, c.name];
-      if (yes) must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
-      else must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: c.name } } }));
-      return yes ? { text: "Approved, on its way", tone: "ok" } : { text: "Declined, nothing changes", tone: "mute" };
-    });
+  // What this person put off, here and on Start: it comes back by itself, or now.
+  const put = $derived(inbox.later.filter((i) => i.kind === "change" || i.kind === "request"));
+  async function bring(id: string) {
+    busy = id;
+    delete tried[id];
+    try {
+      await inbox.putOff(id);
+    } catch (e) {
+      tried[id] = { error: e, again: () => bring(id) };
+    } finally {
+      busy = "";
+    }
+  }
   // Undo (E-221): a new change that puts back what this one replaced, with a backup first.
   const undo = (c: Change, go = false) =>
     act(c.name, async () => {
@@ -216,10 +261,6 @@
       if (go) onnavigate(`/changes/${encodeURIComponent(u.name)}`);
       return { text: "Taking it back", tone: "ok" };
     });
-  // What was just decided stays in its place with the answer, until the page is left.
-  let decided = $state<string[]>([]);
-  const mine = $derived((changes ?? []).filter((c) => (c.phase === "WaitingForApproval" && c.mayDecide) || decided.includes(c.name)));
-
   function exportCsv() {
     const rows = [...weekly.filter(hit), ...old.flatMap((g) => g.items)];
     download(
@@ -234,14 +275,14 @@
   // One change, or one request.
   const request = $derived(open?.startsWith("requests/") ? open.slice("requests/".length) : undefined);
   const current = $derived(open && !request ? changes?.find((c) => c.name === open) : undefined);
-  const mistake = $derived(current ? oops(current, changes ?? [], tasks, title(current.app)) : null);
-  const raw = $derived(current && (current.replace ?? current.patch));
   const status = (c: Change) => {
     if (c.phase === "WaitingForApproval") return { text: c.mayDecide ? "Waits for you" : "Waits for an admin", tone: "warn" };
     const e = ended(c);
     return e.tone === "ok" ? null : { text: e.label, tone: e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : "mute" };
   };
 </script>
+
+{#snippet up()}<a class="lk up" href="/changes"><Icon name="back" size={14} />All changes</a>{/snippet}
 
 {#snippet lead(c: Change, sorry: boolean)}
   <span class="ld">
@@ -305,117 +346,28 @@
 {/snippet}
 
 {#if request}
-  <Head title="A request" sub="What someone in your company asked for, and what became of it."><a class="lk up" href="/changes"><Icon name="back" size={14} />All changes</a></Head>
+  <Head title="A request" sub="What someone in your company asked for, and what became of it.">{@render up()}</Head>
   <div class="dwrap deep"><div class="dsec">{#key request}<RequestPage id={request} apps={byName} seen={loads} onchange={load} />{/key}</div></div>
 {:else if open}
   {#if current}
     {@const c = current}
-    {@const e = ended(c)}
-    <Head title={named(c, title(c.app))} sub="{people(c).replace(/^./, (x) => x.toUpperCase())}, {ago(c.createdAt)}." dot={e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : ""}><a class="lk up" href="/changes"><Icon name="back" size={14} />All changes</a></Head>
-    {#if mistake}
-      <div class="dwrap dtop">
-        <div class="dsec oops">
-          <Mascot mood="sorry" size={40} />
-          <div><b>{mistake.says}.</b><span>{mistake.note}</span>{#if mistake.follow}<a class="lk" href="/changes/{encodeURIComponent(mistake.follow.name)}">See what I proposed ›</a>{/if}</div>
-        </div>
-      </div>
-    {/if}
-    {#if c.phase === "WaitingForApproval"}
-      <Need title={c.mayDecide ? "Waits for you" : "Waits for an admin"}>
-        {#key c.name}<Decide change={c} title={title(c.app)} {admin} ondecided={load} />{/key}
-      </Need>
-    {/if}
-    <div class="dh"><span class="ct"><Icon name="log" /><span>Where it stands</span></span><span class="dh-n">{c.finishedAt ? `ended ${ago(c.finishedAt)}` : c.startedAt ? `started ${ago(c.startedAt)}` : `asked ${ago(c.createdAt)}`}</span></div>
-    <div class="dgrid">
-      <Section icon="check" title="Steps" statement={e.label} caption={safety(c)}>
-        {#if (c.phase === "Failed" || c.phase === "RolledBack") && c.message}<Failure error={c.message} doing="the {c.action} of {title(c.app)}, change {c.name}" />{/if}
-        <div class="rail">
-          {#each trail(c) as s, i (i)}
-            <div class="prow">
-              <span class="ld step {s.state}"><Icon name={s.state === "done" ? "check" : s.state === "failed" ? "x" : "dots"} size={14} /></span>
-              <span class="nm">{s.step}{#if s.state === "skipped"}<small>Nothing to back up</small>{/if}</span>
-            </div>
-          {/each}
-        </div>
-      </Section>
-      <Section icon="sec" title="If it goes wrong" statement={c.phase === "RolledBack" ? "It went back by itself" : rollbackLine(c) ? "It can go back by itself" : "Nothing to roll back"} caption={rollbackLine(c) || onFail(c)}>
-        {#each c.checks as k, i (i)}
-          {@const s = checkState(c, k)}
-          <div class="prow">
-            <span class="mt neu"><Icon name={s.tone === "ok" ? "check" : s.tone === "bad" ? "x" : "eye"} /></span>
-            <span class="nm">{checkLine(k)}<small>{[reading(k), k.message].filter(Boolean).join(" · ")}</small></span>
-            <span class="tr"><span class="st {s.tone === 'bad' ? 'bad' : s.tone === 'wait' ? 'warn' : s.tone === 'ok' ? 'ok' : 'mute'}">{s.label}</span></span>
-          </div>
-        {/each}
-        {#if admin && undoable(c)}
-          <div class="pact"><button class="b p" disabled={busy === c.name} onclick={() => undo(c, true)}><Icon name="undo" size={14} />Undo this change</button></div>
-          <p class="small">Puts back what it replaced, with a backup first.</p>
-          {@render failure(c.name, false)}
-        {/if}
-      </Section>
-      <Section icon="info" title="Why" statement={c.reason ? sentence(c.reason) : "No reason given"} caption={c.approval.reason ? `Declined because: ${c.approval.reason}` : c.message && !mistake && e.tone !== "bad" ? sentence(c.message) : ""} wide>
-        {#if c.task && admin}<div class="pline0 end"><a class="lk" href="/agents/{encodeURIComponent(c.task)}">How the agent got there ›</a></div>{/if}
-        <Tech
-          cells={[
-            ["State", e.label],
-            ["Risk", `${c.risk} risk`],
-            ["Asked", full(c.createdAt)],
-            ...(c.finishedAt ? [["Ended", full(c.finishedAt)] as [string, string]] : []),
-            ...(c.backup ? [["Backup before", c.backup === "none" ? "nothing to back up" : c.backup] as [string, string]] : []),
-            ...(c.restore ? [["Restore", c.restore] as [string, string]] : []),
-            ...(c.action === "restore" ? [["Brings back", c.restores || "the newest backup"] as [string, string]] : []),
-            ...(c.path ? [["File", c.path] as [string, string]] : []),
-            ...(pinOf(c) ? [["Image", pinOf(c)] as [string, string]] : []),
-            ...(c.action === "command" || c.action === "direct" ? [["Exactly", headline(c, title(c.app))] as [string, string]] : []),
-            ["Reference", c.name],
-          ]}
-        />
-        {#if raw && Object.keys(raw).length}<details class="raw"><summary>Show the exact change</summary><pre>{JSON.stringify(raw, null, 2)}</pre></details>{/if}
-        {#if c.output}<details class="raw"><summary>Show what the command printed</summary><pre>{c.output}</pre></details>{/if}
-      </Section>
-      <AskBand title="Questions about this change?" sub="Ask why it ran, what it touched, or whether to take it back." placeholder="What do you want to know?" about="/changes/{c.name}: {named(c, title(c.app))}" suggest={["Why did this change run?", "What happens if I take it back?"]} />
-    </div>
+    <OneChange change={c} changes={changes ?? []} {tasks} app={byName.get(c.app)} {title} {admin} busy={busy === c.name} tried={tried[c.name]} {up} onundo={() => undo(c, true)} ondecided={load} />
   {:else if failed}
     <div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>
   {:else if changes}
-    <Head title="I cannot find this change." sub="No change is called {open}. It may be older than the log keeps."><a class="lk up" href="/changes"><Icon name="back" size={14} />All changes</a></Head>
+    <Head title="I cannot find this change." sub="No change is called {open}. It may be older than the log keeps.">{@render up()}</Head>
   {:else}
     <Head title="Reading the change …" />
   {/if}
 {:else}
-  <Head title={head.title} sub={head.sub} dot={waiting.some((c) => c.mayDecide) || wanted.length ? "bad" : ""} />
+  <Head title={head.title} sub={head.sub} dot={asks ? "bad" : wrong ? "warn" : ""} about="Changes" />
   {#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>{/if}
   {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={load}>Try again</button></p>{/if}
 
-  {#if mine.length || wanted.length}
-    <Need>
-      {#each mine as c (c.name)}
-        {@const s = said[c.name]}
-        <div class="prow">
-          <span class="ld">{#if byAgent(c)}<Mascot mood="ask" size={28} />{:else}<span class="fa">{initials(c.requester.name)}</span>{/if}</span>
-          <a class="nm" href="/changes/{encodeURIComponent(c.name)}">{named(c, title(c.app))}?<small>{sentence(c.reason) || safety(c)}. {who(c)} asked {ago(c.createdAt)}.</small></a>
-          <span class="tr">
-            {#if s}<Ok text={s.text} />
-            {:else}
-              <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>
-              <button class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>
-            {/if}
-          </span>
-        </div>
-        {@render failure(c.name, true)}
-      {/each}
-      {#each wanted as r (r.id)}
-        <div class="prow">
-          <span class="ld"><span class="fa">{initials(r.people[0]?.username ?? "?")}</span></span>
-          <a class="nm" href="/changes/requests/{encodeURIComponent(r.id)}">{r.title}<small>Asked by {names(r)}</small></a>
-          <span class="tr"><a class="b" href="/changes/requests/{encodeURIComponent(r.id)}">Look</a></span>
-        </div>
-      {/each}
-      {#if mine.length}<p class="small hint">Yes runs it as proposed. Open one to read the plan, edit its checks or change it first.</p>{/if}
-    </Need>
-  {/if}
+  <Waiting changes={mine} requests={wanted} {title} onload={load} />
 
   {#if changes}
+    <div class="dgrid of"><Offers {offers} about="Changes" /></div>
     <div class="dh">
       <span class="ct"><Icon name="log" /><span>This week</span></span>
       <span class="dh-r">
@@ -434,7 +386,7 @@
         {/if}
         <div class="rail">
           {#if showPlan && shownPlans.length}
-            {@const few = picked === "plan" || whole || filtering ? shownPlans : shownPlans.slice(0, PLANS)}
+            {@const few = picked === "plan" || full7 || filtering ? shownPlans : shownPlans.slice(0, PLANS)}
             <div class="lg-d">Planned</div>
             {#each few as p (p.key)}{@render plan_(p)}{/each}
             {#if few.length < shownPlans.length}<div class="pline0 more"><button class="lk" onclick={() => (picked = "plan")}>{shownPlans.length - few.length} more planned</button></div>{/if}
@@ -447,18 +399,34 @@
         </div>
         <p class="small lg-m">
           {#if picked}<button class="lk" onclick={() => (picked = "")}>Show every day</button>
-          {:else if !whole && !filtering && byDay(weekly, (c) => c.createdAt).length > 2}<button class="lk" onclick={() => (whole = true)}>Show the whole week</button>
+          {:else if !full7 && !filtering && byDay(weekly, (c) => c.createdAt).length > 2}<button class="lk" onclick={() => (full7 = true)}>Show the whole week</button>
           {:else if !older && changes.length > weekly.length}<button class="lk" onclick={() => (older = true)}>Show older changes</button>{/if}
         </p>
       </div>
     </div>
     <div class="dgrid">
+      {#if put.length}
+        <Section wide icon="log" title="Put off" statement="{Word(put.length)} {put.length === 1 ? 'waits' : 'wait'} for later" caption="They come back by themselves. Until then nothing runs.">
+          {#each put as i (i.id)}
+            <div class="prow">
+              <span class="ld">{#if i.by.kind === "agent"}<Mascot mood="neutral" size={28} />{:else}<span class="fa">{initials(i.by.name)}</span>{/if}</span>
+              <a class="nm" href={whole(i)}>{i.title}<small>Comes back {i.later ? when(i.later) : "soon"}</small></a>
+              <span class="tr"><button class="b" disabled={busy === i.id} onclick={() => bring(i.id)}>Bring back</button></span>
+            </div>
+            {@render failure(i.id, true)}
+          {/each}
+        </Section>
+      {/if}
       <AskBand title="Want something taken back?" sub="Say what should go back. I show you first what that changes." placeholder="What should go back?" about="/changes" suggest={["What did you change last night?", "Take back the last change", "What went wrong this week?"]} />
     </div>
   {/if}
 {/if}
 
 <style>
+  .of {
+    padding-bottom: 0;
+    margin-bottom: 0;
+  }
   .up {
     display: inline-flex;
     align-items: center;
@@ -565,11 +533,6 @@
   .tr .b {
     gap: 6px;
   }
-  a.b {
-    text-decoration: none;
-    color: inherit;
-    background: var(--bg-page);
-  }
   .tfail {
     padding: 0 0 8px 44px;
   }
@@ -578,46 +541,6 @@
   }
   .hint {
     margin-top: var(--s3);
-  }
-  .oops {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
-    gap: var(--s4);
-    align-items: start;
-  }
-  .oops b {
-    display: block;
-    font-size: var(--t-lead);
-    font-weight: 600;
-    line-height: 1.3;
-  }
-  .oops span {
-    display: block;
-    margin-top: 4px;
-    color: var(--t2);
-    font-size: var(--t-sm);
-  }
-  .oops .lk {
-    display: inline-block;
-    margin-top: var(--s2);
-    font-size: var(--t-sm);
-  }
-  .raw {
-    margin-top: var(--s3);
-    font-size: var(--t-sm);
-  }
-  .raw summary {
-    cursor: pointer;
-    color: var(--link);
-  }
-  .raw pre {
-    margin: var(--s2) 0 0;
-    padding: var(--s3);
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    font-size: var(--t-cap);
-    overflow: auto;
-    max-height: 360px;
   }
   .fchips {
     display: flex;

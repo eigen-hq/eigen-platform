@@ -7,7 +7,7 @@
   import { untrack } from "svelte";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { graphOf, groupOf, hubId, layout, type KKind } from "../../lib/kg3";
+  import { graphOf, groupOf, hubId, layout, lying, type KKind } from "../../lib/kg3";
   import { logoKeys, mark as logo } from "../../lib/logos";
   import { newest, STALE } from "../../lib/newest";
   import { plural } from "../../lib/text";
@@ -16,8 +16,8 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
-  import Ghost from "../../ds/page/Ghost.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import KnowledgeSpace from "../../ds/viz/KnowledgeSpace.svelte";
@@ -75,10 +75,19 @@
     return m && "path" in m ? m.path : undefined;
   };
 
+  const imageOf = (g: string) => {
+    const m = markOf(g);
+    return m && "url" in m ? m.url : undefined;
+  };
+
   // The space: the newest entries, a hub per group, laid out once per graph.
   const CAP = 400;
   const model = $derived(graph ? graphOf(graph, title, CAP) : null);
-  const pos = $derived(model ? layout(model.nodes, model.edges) : new Map());
+  const broad = matchMedia("(min-width: 721px)").matches;
+  const pos = $derived.by(() => {
+    const p = model ? layout(model.nodes, model.edges) : new Map();
+    return broad ? lying(p) : p;
+  });
   const points = $derived(new Map((graph?.entries ?? []).map((e) => [e.id, e])));
   const groups = $derived.by(() => {
     const n = new Map<string, number>();
@@ -200,17 +209,23 @@
     if (fresh) go(e.id);
   }
 
+  const fromApps = $derived(groups.filter((g) => !g.key.startsWith("/")).length);
+  const proposals = $derived.by((): (Offer | null | undefined | false)[] => [
+    !!search?.decide && { key: "search-decide", say: "I only find the exact words so far.", why: "To find what means the same, something has to read the texts once. You say who: this cell, a provider, or nobody.", yes: "Choose", open: () => (choosing = true) },
+    !!graph && !!own && !groups.some((g) => g.key === "/people") && { key: "first-share", say: "Nobody has shared a how-to yet.", why: "One page on something people keep asking, such as how to call in sick, saves everyone the question. You pick who reads it.", yes: "Write one", open: () => (form = {}) },
+  ]);
+
   const newestRows = $derived(
     [...(graph?.entries ?? [])]
       .filter((e) => e.kind !== "guide" && e.kind !== "reference")
       .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
-      .slice(0, 6),
+      .slice(0, 5),
   );
   const head = $derived(
     !graph
       ? { title: "Reading what your company knows …", sub: "" }
       : own
-        ? { title: `Your apps and people know ${plural(own, "thing")}.`, sub: `${plural(graph.links.length, "link")} between them${graph.more ? "; the newest 2,000 are here" : ""}. What is near each other belongs together.` }
+        ? { title: "What one knows, everyone finds.", sub: `${plural(own, "thing")} from ${[fromApps && plural(fromApps, "app"), groups.some((g) => g.key === "/people") && "your people"].filter(Boolean).join(" and ")}${graph.more ? "; the newest 2,000 are here" : ""}. Each person sees only what they may read.` }
         : { title: "Nothing shared yet.", sub: "So far only the platform's guide is here. Share a how-to, a policy or a link, and the people you pick, their assistants and the agents find it." },
   );
 </script>
@@ -220,16 +235,12 @@
   {:else}<span class="mt neu" style:width="{size}px" style:height="{size}px"><Icon name={kind === "guide" ? "book" : "team"} size={Math.round(size * 0.55)} /></span>{/if}
 {/snippet}
 
-{#snippet groupLead(g: string)}
-  {#if g.startsWith("/")}<span class="mt neu"><Icon name={g === "/guide" ? "book" : "team"} /></span>{:else}<AppIcon title={title(g)} mark={markOf(g)} size={32} />{/if}
-{/snippet}
-
 <Head title={head.title} sub={head.sub} />
 
 <div class="dwrap dtop kq">
   <label class="find">
     <Icon name="search" size={16} />
-    <input type="search" bind:value={q} placeholder="Search titles and texts" aria-label="Search the knowledge" onkeydown={(e) => e.key === "Enter" && hits?.[0] && go(hits[0].id)} />
+    <input type="search" bind:value={q} placeholder="What are you looking for? Your own words will do" aria-label="Search the knowledge" onkeydown={(e) => e.key === "Enter" && hits?.[0] && go(hits[0].id)} />
   </label>
   <button type="button" class="b p share" onclick={() => (form = {})}><Icon name="plus" size={14} />Share something</button>
   {#if how}<button type="button" class="lk how" class:bad={!!search?.problem} onclick={() => (choosing = true)}>{how}</button>{/if}
@@ -238,11 +249,13 @@
 {#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>{/if}
 {#if searchFailed}<div class="dwrap dtop"><Failure error={searchFailed} doing="the search" /></div>{/if}
 
+<div class="dgrid of"><Offers offers={proposals} about="Knowledge" max={1} /></div>
+
 {#if model && model.nodes.length}
   <div class="dwrap space">
-    <div class="kgrid" class:open={!!open}>
+    <div class="kgrid" class:open={!!open || !!hits}>
       <div class="kgwrap">
-        <KnowledgeSpace nodes={model.nodes} edges={model.edges} {pos} {selected} {lit} {colorOf} {pathOf} onpick={pick} />
+        <KnowledgeSpace nodes={model.nodes} edges={model.edges} {pos} {selected} {lit} {colorOf} {pathOf} {imageOf} onpick={pick} />
         <div class="info" aria-live="polite">
           {#if connecting}
             <b>What belongs to {connecting.title}?</b>
@@ -298,7 +311,25 @@
             {/key}
           {/if}
         </aside>
+      {:else if hits}
+        <aside class="dsec entry" aria-label="Found">
+          <div class="ch"><span class="ct"><Icon name="search" /><span>Found</span></span><button type="button" class="lk" aria-label="Clear the search" onclick={() => (q = "")}><Icon name="x" size={14} /></button></div>
+          <div class="ds-b first" role="status"><b>{told}</b>{#if close && close < hits.length}<span>What has your words comes first, then what means something similar.</span>{/if}</div>
+          {#each hits as e, i (e.id)}
+            {#if e.similar && i > 0 && !hits[i - 1]?.similar}<div class="lg-d">Means something similar</div>{/if}
+            <Row title={e.title.replace(/^Guide: /, "")} note={e.snippet || title(groupOf(e))} href="/knowledge/{e.id}">
+              {#snippet lead()}{@render mark(e.app, e.kind, 32)}{/snippet}
+            </Row>
+          {/each}
+          {#if !hits.length}<p class="small">Fewer or other words may help. If nobody wrote it down yet, you can.</p><div class="pact"><button type="button" class="b" onclick={() => (form = {})}>Share something</button></div>{/if}
+        </aside>
       {/if}
+    </div>
+    <div class="src" role="group" aria-label="Where it comes from">
+      <span class="cap2">Where it comes from</span>
+      {#each groups as g (g.key)}
+        <button type="button" aria-pressed={selected === hubId(g.key)} onclick={() => pick(selected === hubId(g.key) ? "" : hubId(g.key))}>{@render mark(g.key.startsWith("/") ? undefined : g.key, g.key === "/guide" ? "guide" : undefined, 20)}{title(g.key)}<small>{g.count}</small></button>
+      {/each}
     </div>
     <div class="lg2"><span><i></i>belongs together</span><span><i class="ln2"></i>is in this app</span><span><i class="ln4"></i>across apps</span></div>
   </div>
@@ -306,30 +337,17 @@
 
 {#if graph}
   <div class="dgrid">
-    {#if hits}
-      <Section icon="search" title="Found" statement={told} caption={close && close < hits.length ? "What has your words comes first, then what means something similar." : ""} wide>
-        {#each hits as e, i (e.id)}
-          {#if e.similar && i > 0 && !hits[i - 1]?.similar}<div class="lg-d">Means something similar</div>{/if}
-          <Row title={e.title.replace(/^Guide: /, "")} note={e.snippet || title(groupOf(e))} href="/knowledge/{e.id}">
-            {#snippet lead()}{@render mark(e.app, e.kind, 32)}{/snippet}
-          </Row>
+    <Section wide icon="team" title="Newest" statement={newestRows[0] ? `Last shared ${ago(newestRows[0].updatedAt)}` : "Nothing shared yet"} caption="What people and apps added or changed last.">
+      <div class="papers">
+        {#each newestRows as e, i (e.id)}
+          <a class="paper" href="/knowledge/{e.id}" style:--i={i}>
+            <span class="pf">{@render mark(e.app, e.kind, 22)}{title(groupOf(e))}</span>
+            <b>{e.title}</b>
+            <small>{ago(e.updatedAt)}{e.mine ? ", yours" : ""}</small>
+          </a>
         {/each}
-      </Section>
-    {/if}
-    <Section icon="know" title="Where it comes from" statement={plural(groups.length, "source")} caption="Tap one to see its part of the space.">
-      {#each groups as g (g.key)}
-        <button type="button" class="prow sr" onclick={() => pick(hubId(g.key))} aria-pressed={selected === hubId(g.key)}>
-          {@render groupLead(g.key)}<span class="nm">{title(g.key)}<small>{plural(g.count, "entry", "entries")}</small></span>
-        </button>
-      {/each}
-    </Section>
-    <Section icon="team" title="Newest" statement={newestRows[0] ? `Last shared ${ago(newestRows[0].updatedAt)}` : "Nothing shared yet"} caption="What people and apps added or changed last.">
-      {#each newestRows as e (e.id)}
-        <Row title={e.title} note="{title(groupOf(e))} · {ago(e.updatedAt)}{e.mine ? ' · yours' : ''}" href="/knowledge/{e.id}">
-          {#snippet lead()}{@render mark(e.app, e.kind, 32)}{/snippet}
-        </Row>
-      {/each}
-      <div class="ghost"><Ghost title="Share something" sub="A how-to, a policy, a decision or a link. You pick who reads it." onclick={() => (form = {})} /></div>
+        <button type="button" class="paper new" onclick={() => (form = {})}><Icon name="plus" size={18} /><b>Share something</b><small>A how-to, a policy, a decision or a link. You pick who reads it.</small></button>
+      </div>
     </Section>
     <AskBand title="Questions about what is shared?" sub="Ask what is here, who can read it, or how the search finds things. I do not read what apps wrote for you." placeholder="What do you want to know?" about="/knowledge" suggest={["How does the search find things?", "Who can read what I share?"]} />
   </div>
@@ -415,7 +433,7 @@
     gap: var(--s3);
   }
   .kgrid.open {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
   }
   .kgwrap {
     background: var(--surface);
@@ -481,7 +499,7 @@
     margin-left: 4px;
   }
   .entry {
-    max-height: 640px;
+    max-height: 560px;
     overflow: auto;
   }
   .entry .ch {
@@ -506,19 +524,106 @@
   .connect > .b {
     justify-self: start;
   }
-  button.prow.sr {
-    width: 100%;
-    border: 0;
-    background: none;
-    font: inherit;
-    color: inherit;
-    text-align: left;
+  .of {
+    padding-bottom: 0;
   }
-  button.prow.sr[aria-pressed="true"] {
-    background: var(--tint);
-  }
-  .ghost {
+  .src {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
     margin-top: var(--s3);
+  }
+  .src .cap2 {
+    flex-basis: 100%;
+    margin-bottom: 2px;
+  }
+  .src button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px 0 6px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .src button small {
+    font-size: var(--t-cap);
+    font-weight: 400;
+    color: var(--mute);
+    font-variant-numeric: tabular-nums;
+  }
+  .src button:hover,
+  .src button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .papers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: var(--s3);
+    margin-top: var(--s4);
+  }
+  .paper {
+    display: flex;
+    flex-direction: column;
+    min-height: 148px;
+    padding: 16px;
+    border: 0;
+    /* A sheet with one corner turned. */
+    border-radius: var(--r-md) var(--r-md) var(--r-md) 0;
+    background: linear-gradient(45deg, var(--surface) 13px, var(--bg-page) 13.5px);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: translate var(--d2) var(--ease);
+  }
+  .paper:hover,
+  .paper:focus-visible {
+    translate: 0 -3px;
+  }
+  .paper b {
+    margin: 12px 0 8px;
+    font-size: var(--t-body);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: var(--tr-s);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .paper small {
+    margin-top: auto;
+    padding-left: 10px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .paper.new {
+    border-radius: var(--r-md);
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--hl3);
+  }
+  .paper.new small {
+    padding-left: 0;
+  }
+  .pf {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--t-cap);
+    color: var(--t2);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .paper {
+      animation: rise 0.4s calc(var(--i, 5) * 50ms) var(--ease) backwards;
+    }
   }
   .lg2 {
     display: flex;
@@ -555,6 +660,23 @@
     .info {
       position: static;
       max-width: none;
+    }
+    .src {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      margin-right: calc(var(--s4) * -1);
+      padding: 2px var(--s4) 2px 2px;
+      scrollbar-width: none;
+    }
+    .src .cap2 {
+      flex-basis: auto;
+      white-space: nowrap;
+    }
+    .paper {
+      min-height: 112px;
+    }
+    .paper:nth-child(n + 4):not(.new) {
+      display: none;
     }
   }
 </style>
