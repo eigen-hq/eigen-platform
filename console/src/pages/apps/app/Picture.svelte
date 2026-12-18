@@ -22,12 +22,12 @@
   const recent = (iso?: string) => !!iso && Date.now() - Date.parse(iso) < 36e5 * 1.5;
 
   // Who goes in: people as the cell knows them, and the agents at work on it.
-  const may = $derived(s.bound?.mayOpen ?? []);
+  const may = $derived(app.cutOff || app.firstSignIn.pending || s.block ? [] : app.owner ? [app.owner] : (s.bound?.mayOpen ?? []));
   const agents = $derived((s.wiring?.nodes ?? []).filter((n) => n.kind === "agent").map((n) => n.title));
   const signed = $derived(new Set(s.bound?.signedIn ?? []));
   const faces = $derived([...may].sort((x, y) => Number(signed.has(y)) - Number(signed.has(x))).slice(0, 6).map((u) => s.names[u] ?? u));
-  const people = $derived(app.cutOff ? "Nobody, while it is cut off" : app.owner || app.open || app.firstSignIn.pending ? s.who : s.bound ? `${!app.groups.length && may.length > 2 ? "All " : ""}${plural(may.length, "person", "people")}${agents.length ? ` and ${agents.length === 1 ? "an agent" : `${agents.length} agents`}` : ""}` : s.who);
-  const which = $derived(app.cutOff || app.owner || app.open || app.firstSignIn.pending || !s.bound ? "" : app.groups.length ? s.who : "everyone with an account");
+  const people = $derived(app.cutOff ? "Nobody, while it is cut off" : app.owner || app.open || s.block || app.firstSignIn.pending ? s.who : s.bound ? `${!app.groups.length && may.length > 2 ? "All " : ""}${plural(may.length, "person", "people")}${agents.length ? ` and ${agents.length === 1 ? "an agent" : `${agents.length} agents`}` : ""}` : s.who);
+  const which = $derived(app.cutOff || app.owner || app.open || s.block || app.firstSignIn.pending || !s.bound ? "" : app.groups.length ? s.who : "everyone with an account");
 
   // In the house. Order by what people know first.
   type Part = { key: string; icon: IconName; title: string; note: string; open?: () => void; href?: string; tone?: "bad" | "wait"; live?: boolean };
@@ -36,7 +36,7 @@
   const house = $derived<Part[]>([
     ...(app.open || s.block ? [] : [{ key: "in", icon: "login" as const, title: "Sign-in", note: app.firstSignIn.pending ? "not set up yet" : s.authMode === "oidc" || app.reach !== "anyone" || app.owner ? "with your account" : "its own accounts", tone: app.firstSignIn.pending ? ("wait" as const) : undefined, open: s.adminWay ? () => s.show("signin") : s.actsFor ? () => s.show("acts") : s.admin && !app.owner ? () => s.show("access") : undefined }]),
     ...(app.data ? [{ key: "files", icon: "files" as const, title: "Storage", note: app.data.secondCopy === "Copying" ? "being copied now" : `${quantity(app.data.size)}${s.copyOn ? ", twice" : ""}`, live: app.data.secondCopy === "Copying", open: () => s.show("store") }] : []),
-    ...(s.needs.database ? [{ key: "db", icon: "db" as const, title: "Database", note: ({ postgres: "PostgreSQL", mariadb: "MariaDB", mysql: "MySQL" } as Record<string, string>)[String(obj(s.needs.database).engine ?? "postgres")] ?? "its own", ...(s.mine ? { open: () => s.show("database") } : s.admin ? { href: itemPath("/databases", app.name) } : {}) }] : []),
+    ...(s.needs.database ? [{ key: "db", icon: "db" as const, title: "Database", note: s.engine, ...(s.mine ? { open: () => s.show("database") } : s.admin ? { href: itemPath("/databases", app.name) } : {}) }] : []),
     ...(app.mail || s.needs.mail === true || s.needs.mailboxes === true ? [{ key: "mail", icon: "mail" as const, title: "Mail", note: without("mail") ? "sends none" : app.mail?.sends ? "sends for you" : app.mailboxes ? "people's own" : app.mail ? "sends none" : "waits for a login", tone: !app.mail && !without("mail") && !app.mailboxes ? ("wait" as const) : undefined, open: () => s.show("mail") }] : []),
     ...(s.talks ? [{ key: "ai", icon: "ai" as const, title: "AI", note: plural(Math.max(1, list(s.needs.models).length), "model"), live: s.wiring?.links.some((l) => l.via === "model" && recent(l.used?.last)), open: () => s.show("models") }] : []),
     ...(s.wantsCalls || s.needs.turn === true ? [{ key: "calls", icon: "phone" as const, title: "Calls", note: s.wantsCalls ? (app.sfu?.ready ? "its own call server" : "call server starts") : "relayed here", tone: s.wantsCalls && !app.sfu?.ready ? ("wait" as const) : undefined, open: () => s.show("calls") }] : []),
@@ -78,7 +78,7 @@
       ? "It is kept apart: nobody goes in, nothing goes out."
       : s.paused
         ? "It sleeps. What belongs to it stays where it is."
-        : `${app.owner ? `${s.who} ${s.mine ? "go" : "goes"} in` : app.open ? "Anyone may go in" : app.firstSignIn.pending ? "Only admins go in for now" : app.groups.length ? `${s.who} may go in` : "Everyone may go in"}. ${things ? `In your house it needs ${word(things)} ${things === 1 ? "thing" : "things"}` : "It needs nothing else in your house"}, ${ways ? `${word(ways)} ${ways === 1 ? "way leads" : "ways lead"} outside` : "and nothing leads outside"}.`,
+        : `${app.owner ? `${s.who} ${s.mine ? "go" : "goes"} in` : s.block ? "Only other apps go in" : app.open ? "Anyone may go in" : app.firstSignIn.pending ? "Only admins go in for now" : app.groups.length ? `People in ${s.who} may go in` : "Everyone may go in"}. ${things ? `In your house it needs ${word(things)} ${things === 1 ? "thing" : "things"}` : "It needs nothing else in your house"}, ${ways ? `${word(ways)} ${ways === 1 ? "way leads" : "ways lead"} outside` : "and nothing leads outside"}.`,
   );
   const busy = $derived(s.up && !!s.week?.busy);
   const st = $derived(appState(app));
@@ -107,7 +107,7 @@
   <div class="ds-b"><b>{says}</b><span>Solid is what stays in your house. Dashed is what leaves it. Tap any part.</span></div>
 
   <div class="pic" class:asleep={s.paused || app.cutOff}>
-    {#if s.admin && !app.owner}<button type="button" class="who kb" onclick={() => s.show("access")}>{@render goes()}</button>{:else}<div class="who">{@render goes()}</div>{/if}
+    {#if s.admin && !app.owner && !s.block}<button type="button" class="who kb" onclick={() => s.show("access")}>{@render goes()}</button>{:else}<div class="who">{@render goes()}</div>{/if}
 
     <div class="me" class:busy>
       <div class="app" class:upd={s.badge === "upd" || s.badge === "work"}>
@@ -295,6 +295,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 8px;
     padding: 16px;
     border-radius: var(--r-lg);

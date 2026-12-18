@@ -122,6 +122,9 @@
   .okm.bad i {
     background: var(--bad);
   }
+  .lys ~ :global(.prow.sr) {
+    margin: 0 -12px;
+  }
   .wk {
     margin-top: 16px;
   }

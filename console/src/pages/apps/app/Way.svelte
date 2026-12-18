@@ -50,7 +50,7 @@
     <div class="ds-b first"><b>{h.refused ? "It tried, and I did not let it" : h.new ? "This one is new" : h.expected ? "You said this is expected" : "A way it uses regularly"}</b><span>{lookupWords(h).replace(/^./, (x) => x.toUpperCase())}, last {ago(h.last)}, first {ago(h.first)}. I see where it goes, not what it sends: the connection is encrypted.</span></div>
     <Bars days={h.days} label="How often {s.title} asked for {h.host} on each of the last seven days" />
   </section>
-  {#if failed}<Failure error={failed} doing="marking {h.host}" />{/if}
+  {#if failed}<Failure error={failed} doing="marking a place {s.title} goes to as expected" />{/if}
   <div class="ax-acts gap">
     {#if s.admin}
       <button class="b" class:p={h.new} disabled={busy} onclick={() => expect(!h.expected)}>{h.expected ? "No longer expected" : "That is expected"}</button>

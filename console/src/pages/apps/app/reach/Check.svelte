@@ -7,10 +7,9 @@
   import { passes } from "./Door.svelte";
   import { countries, countryFrom, reason, targetBody, type Answer, type From, type Origin, type Rule } from "./rules";
 
-  let { app, title, names, spots, parts, web, rules, from = $bindable() }: { app: string; title: string; names: Record<string, string>; spots: Origin[]; parts: [string, string][]; web: boolean; /** Rules to try instead of the app's. */ rules?: Rule[]; from: string } = $props();
+  let { app, title, names, spots, parts, web, rules, part, onpart, from = $bindable() }: { app: string; title: string; names: Record<string, string>; spots: Origin[]; parts: [string, string][]; web: boolean; /** Rules to try instead of the app's. */ rules?: Rule[]; /** The part of the app, as the picture shows it. */ part: string; onpart: (p: string) => void; from: string } = $props();
 
   let person = $state("");
-  let part = $state("");
   let answer = $state<(Answer & { n: number }) | null>(null);
   let failed = $state<unknown>(null);
   let n = 0;
@@ -59,7 +58,7 @@
       <optgroup label="Known to the cell">{#each spots.filter((o) => o.kind !== "country") as o (o.key)}<option value={o.key}>{o.kind === "world" ? "somewhere no rule names" : o.kind === "mesh" ? "a device in the cell's network" : o.title}</option>{/each}</optgroup>
       {#if web}<optgroup label="Countries">{#each countries as c (c.code)}<option value={c.code}>{c.name}</option>{/each}</optgroup>{/if}
     </select>{#if parts.length > 1}{" "}to
-    <select bind:value={part} aria-label="To what">{#each parts as [k, l] (k)}<option value={k}>{l === "The whole app" ? title : l}</option>{/each}</select>{/if}?
+    <select value={part} onchange={(e) => onpart(e.currentTarget.value)} aria-label="To what">{#each parts as [k, l] (k)}<option value={k}>{l === "The whole app" ? title : l}</option>{/each}</select>{/if}?
   </p>
   {#if failed}<Failure error={failed} doing="checking who gets in to {title}" onretry={run} />
   {:else if answer}

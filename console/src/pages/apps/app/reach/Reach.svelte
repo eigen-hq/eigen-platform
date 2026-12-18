@@ -127,7 +127,7 @@
   <Row icon={icon(r)} title={ruleWords(r, s.names)} note={r.why ?? ""}>
     {#snippet trail()}
       {#if s.admin}
-        {#if form}<button class="lk" onclick={() => (edit = { at: i, form })}>Change ›</button>{:else if ask.can}<button class="lk" onclick={() => (words = `change the rule "${r.name}" so that `)}>Change in words ›</button>{/if}
+        {#if form}<button class="lk" onclick={() => (edit = { at: i, form })}>Change ›</button>{:else if ask.can}<button class="lk" onclick={() => (words = `change "${ruleWords(r, s.names)}" so that `)}>Change in words ›</button>{/if}
         <button class="lk" onclick={() => put(i)}>Take away</button>
       {/if}
     {/snippet}
@@ -144,6 +144,7 @@
   {:else if unread}<Failure error={unread} doing="reading who gets in to {s.title}" onretry={read} />
   {:else if !s.rules}<p class="ax-note">Asking the door …</p>
   {:else}
+    {#if app.cutOff || app.firstSignIn.pending}<p class="wait"><b>{app.cutOff ? "It is cut off: nobody gets in now." : "Only the cell's admins get in until its setup is done."}</b> This is how the door stands after that.</p>{/if}
     {#if s.attack}<Attack {s} />{/if}
     {#if asked}<p class="wait"><b>New rules wait for a yes.</b> Until then the door stays as it is here.</p>{/if}
     <div class="top">
@@ -157,7 +158,7 @@
     {/if}
 
     <h3 class="ax-h">Ask the door</h3>
-    <Check app={s.name} title={s.title} names={s.names} {spots} {parts} {web} rules={differs && !refused ? rules : undefined} bind:from />
+    <Check app={s.name} title={s.title} names={s.names} {spots} {parts} {web} rules={differs && !refused ? rules : undefined} part={shown} onpart={(p) => (part = p)} bind:from />
 
     <h3 class="ax-h">What it lets through</h3>
     {#if s.admin && ask.can}

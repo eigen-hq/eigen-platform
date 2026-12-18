@@ -13,7 +13,8 @@
   const app = $derived(s.app!);
   const phone = $derived(app.downloads.filter((d) => d.platform !== "desktop"));
   const desk = $derived(app.downloads.filter((d) => d.platform === "desktop"));
-  const from = $derived(app.owner ? "from anywhere" : ({ anyone: "from anywhere", signedIn: "from anywhere, once signed in", network: "only from your company's network" } as Record<string, string>)[app.reach] ?? "from anywhere");
+  const ruled = $derived(!!s.rules?.rules?.some((r) => r.direction !== "out" && (r.effect === "deny" || (!r.path && (r.effect === "allow" || r.effect === "signIn")))));
+  const from = $derived(ruled ? "where your rules let people in" : app.owner ? "from anywhere" : ({ anyone: "from anywhere", signedIn: "from anywhere, once signed in", network: "only from your company's network" } as Record<string, string>)[app.reach] ?? "from anywhere");
   const caption = $derived(
     !app.url
       ? app.ports.length

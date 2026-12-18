@@ -46,18 +46,18 @@
     <p class="small">{nights.length === 1 ? "The first night" : `${nights.length} nights, the newest on the right`}.{bad.length ? ` ${bad.some((n) => n.state === "miss") ? "Red: no backup that night." : "Hollow: it failed first, then I caught it up."}` : ""}</p>
   {/if}
   {#if took && room}
-    <div class="sh" role="img" aria-label="{size(took)} of {size(room)} taken"><i style:width={part(s.disk!.files)}></i><i class="db" style:width={part(s.disk!.database)}></i></div>
+    <div class="sh" role="img" aria-label="{size(took)} of {size(room)} taken"><i style:width={part(s.disk!.files)}></i>{#if s.disk!.database}<i class="db" style:width={part(s.disk!.database)}></i>{/if}</div>
     <p class="small after">{s.disk!.database ? `Files ${size(s.disk!.files)}, database ${size(s.disk!.database)}` : `${size(took)} of files`}, with room for {size(room)}{app.data!.secondCopy === "On" ? ", both copies counted" : ""}.</p>
   {/if}
   {#if s.backups?.length && kept}
     <Row icon="reset" title="Bring something back" note="All of it as it was one night, or a copy to look at first">{#snippet trail()}<button class="lk" onclick={() => open()}>Pick a night ›</button>{/snippet}</Row>
   {/if}
-  {#if app.restoreTest}
+  {#if kept && app.restoreTest}
     <Row icon="shield" title="Tried for real" note="{app.restoreTest.passed ? 'Brought back and checked' : 'The copy did not come up'}, {ago(app.restoreTest.at)}">
       {#snippet trail()}{#if app.restoreTest!.passed}<span class="okm"><Icon name="check" size={14} />it worked</span>{:else}<a class="lk" href="/backups">See why ›</a>{/if}{/snippet}
     </Row>
   {/if}
-  {#if app.restoreTestHeld}<Row icon="shield" title="The next try waits" note={localTimes(app.restoreTestHeld.message)} />{/if}
+  {#if kept && app.restoreTestHeld}<Row icon="shield" title="The next try waits" note={localTimes(app.restoreTestHeld.message)} />{/if}
   {#if app.data || s.nodes.length > 1 || s.mine}
     <Row icon="server" title="Where it lies" note="{s.machines.join(' and ') || 'No machine yet'}{app.data ? (s.copyOn ? ', with a second copy' : ', one copy') : ''}{s.growAsked ? '; more room is on its way' : ''}">{#snippet trail()}<button class="lk" onclick={() => s.show("store")}>{s.admin && s.growable ? "Room and copies" : "Open"} ›</button>{/snippet}</Row>
   {/if}

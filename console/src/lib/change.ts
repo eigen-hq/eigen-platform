@@ -66,6 +66,11 @@ export function headline(c: Change, title: string): string {
         return reach === "anyone" ? `Open ${title} to anyone who reaches the cell` : reach === "network" ? `Open ${title} only from the company's network` : `Open ${title} only to people signed in to the cell`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "ports")) return `Change the ports of ${title}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "appTools")) return `Change which apps ${title} uses for people`;
+      // Who gets in and where it connects, how much of it one visitor gets
+      // (E-545, E-547).
+      if (keys.length === 1 && keys[0] === "rules") return `Change who gets in to ${title}`;
+      if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "limits")) return `Change what one visitor may do in ${title}`;
+      if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "bandwidth")) return `Change how fast ${title} sends`;
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "volumes" || k === "database")) return `Give ${title} more room`;
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "outbound")) return `Change what ${title} reaches outside the cell`;
       // A person pausing or starting their assistant (E-506).

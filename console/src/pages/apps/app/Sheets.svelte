@@ -58,7 +58,7 @@
     acts: [`${t} in people's name`, "robot", "wide"],
     wiring: [`What ${t} works with`, "map", "wide"],
     outside: [`What ${t} reaches outside`, "lan", ""],
-    way: [s.way, "globe", "mid"],
+    way: [`A place ${t} goes to`, "globe", "mid"],
     door: [`Who gets in to ${t}, and from where`, "lock", "wide"],
     purpose: [`What ${t} is for`, "know", "wide"],
     knowledge: [`${t} in Knowledge`, "know", "wide"],

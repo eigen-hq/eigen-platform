@@ -1,7 +1,7 @@
 <script lang="ts">
   // What waits for the person about this app, right under the head: a way
   // to the internet it asked for, a change to decide on, something wrong.
-  import { headline, safety } from "../../../lib/change";
+  import { safety } from "../../../lib/change";
   import { ask } from "../../../shell/ask.svelte";
   import { localTimes } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
@@ -40,7 +40,7 @@
           {/if}
         {/snippet}
       </Row>
-      {#if said?.error}<Failure error={said.error} doing="deciding on {headline(c, s.title).toLowerCase()}" onretry={() => delete s.said[c.name]} />{/if}
+      {#if said?.error}<Failure error={said.error} doing="deciding on a change of {s.title}" onretry={() => delete s.said[c.name]} />{/if}
     {/each}
     {#each wrong as c (c.type)}
       <Row icon="warn" title={wrongTitle(c)} note={first(localTimes(c.message ?? ""))}>

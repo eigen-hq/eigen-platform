@@ -42,6 +42,7 @@ export const gib = (q: unknown) => {
   const m = /^(\d+(?:\.\d+)?)(Mi|Gi|Ti)$/.exec(String(q ?? ""));
   return m ? Number(m[1]) * { Mi: 1 / 1024, Gi: 1, Ti: 1024 }[m[2] as "Mi" | "Gi" | "Ti"] : 0;
 };
+const ENGINES: Record<string, string> = { postgres: "PostgreSQL", mariadb: "MariaDB", mysql: "MySQL" };
 const absent = (e: unknown) => e instanceof ApiError && e.problem.code === "forbidden";
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -353,6 +354,7 @@ export class AppPage {
       if (yes) must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
       else must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: c.name } } }));
       this.said[c.name] = { word: yes ? "Approved" : "Declined" };
+      this.note = null; // "Sent for approval" is over
       await this.reload.run();
     } catch (e) {
       this.said[c.name] = { word: "", error: e };
@@ -374,6 +376,8 @@ export class AppPage {
   needs = $derived(obj(this.spec.needs));
   /** A database on its own: it runs no program of its own and has no web address. */
   block = $derived(!obj(this.spec.source).image && !obj(this.spec.source).helm);
+  /** The kind of its database, by the name people know. */
+  engine = $derived(this.needs.database ? (ENGINES[String(obj(this.needs.database).engine ?? "postgres")] ?? "its own") : "");
   mine = $derived(!!this.app?.owner && this.app.owner === this.me);
   machines = $derived(this.nodes.filter((n) => n.apps.includes(this.name)).map((n) => n.name).sort());
   imageApp = $derived(!!obj(obj(this.spec.source).image).repository);
@@ -398,7 +402,8 @@ export class AppPage {
   ruled = $derived(!!this.app && !this.app.owner && !this.app.copyOf);
 
   /* Its version. */
-  runs = $derived(this.app ? this.app.runningVersion || this.app.version : "");
+  // A database on its own has its engine where an app has a version.
+  runs = $derived(!this.app ? "" : this.block ? this.engine : this.app.runningVersion || this.app.version);
   offered = $derived(this.app && !this.app.adapted ? (this.catalog.find((e) => e.name === this.name)?.version ?? "") : "");
   newer = $derived(this.offered && this.offered !== this.app?.version ? this.offered : "");
   source = $derived(this.app ? madeBy(this.deploys, this.app.uid) : undefined);
@@ -473,7 +478,8 @@ export class AppPage {
     if (this.badge === "upd") return "Usually done within a few minutes. I backed it up first; if anything goes wrong, I put it back.";
     const m = this.trouble[0]?.message;
     if (isDown(a) || (a.phase === "Ready" && !isUp(a))) return m ? `${m[0]?.toUpperCase()}${m.slice(1).replace(/\.$/, "")}.` : "It does not pass its health check.";
-    return [this.today ? `${this.today === 1 ? "one person" : `${this.today} people`} signed in today` : useLine(this.use), a.lastBackup ? `backed up ${ago(a.lastBackup.at)}` : "", a.url ? "" : "no web address"].filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase()) + ".";
+    const facts = [this.today ? `${this.today === 1 ? "one person" : `${this.today} people`} signed in today` : useLine(this.use), a.lastBackup && !a.owner && !a.copyOf ? `backed up ${ago(a.lastBackup.at)}` : "", a.url ? "" : "no web address"].filter(Boolean).join(", ");
+    return facts ? `${facts[0]!.toUpperCase()}${facts.slice(1)}.` : "Nothing here needs you.";
   });
   acting = $derived(!!this.working || this.badge === "upd");
   dot = $derived<"" | "warn" | "bad">(!this.app ? "" : this.app.cutOff || (isDown(this.app) && !this.working) ? "bad" : appState(this.app).tone === "ok" || this.paused ? "" : "warn");
@@ -482,6 +488,7 @@ export class AppPage {
   who = $derived.by(() => {
     const a = this.app;
     if (!a) return "";
+    if (this.block) return "Only the apps that use it";
     if (a.owner) return this.mine ? "Only you" : `Only ${this.names[a.owner] ?? a.owner}`;
     if (a.open) return "Anyone with the address";
     if (a.firstSignIn.pending) return "Only the cell's admins, until its setup is done";

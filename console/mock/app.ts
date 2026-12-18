@@ -230,7 +230,7 @@ export function doors(c: Cell, me: Me, method: string, a: string, b: string | un
   }
   if (d === "app-tools" && method === "PUT") {
     const uses = (body.appTools as { app: string; groups?: string[] }[] | undefined) ?? [];
-    return change({ appTools: uses.length ? uses : null }, `set the apps ${title} uses for people`, () => (app.appTools = uses.map((u) => ({ app: u.app, title: c.apps.find((x) => x.name === u.app)?.title || u.app, groups: u.groups ?? [], tools: true }))));
+    return change({ access: { appTools: uses.length ? uses : null } }, `set the apps ${title} uses for people`, () => (app.appTools = uses.map((u) => ({ app: u.app, title: c.apps.find((x) => x.name === u.app)?.title || u.app, groups: u.groups ?? [], tools: true }))));
   }
   return undefined;
 }

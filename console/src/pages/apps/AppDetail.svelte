@@ -11,7 +11,7 @@
   import { mb } from "../../lib/container";
   import { isUp } from "../../lib/home";
   import { itemPath } from "../../lib/route";
-  import { ago, localTimes } from "../../lib/time";
+  import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -28,7 +28,7 @@
   import End from "./app/End.svelte";
   import Inside from "./app/Inside.svelte";
   import Notes from "./app/Notes.svelte";
-  import { AppPage, first } from "./app/page.svelte";
+  import { AppPage } from "./app/page.svelte";
   import People from "./app/People.svelte";
   import Picture from "./app/Picture.svelte";
   import Protect from "./app/Protect.svelte";
@@ -60,7 +60,7 @@
 
   // What I would do here, each by a rule from what the cell measured.
   const offers = $derived<(Offer | false)[]>(
-    !app || !s.admin || app.cutOff || app.owner || app.copyOf || s.paused || !s.up || s.updating
+    !app || !s.admin || app.cutOff || app.owner || app.copyOf || app.firstSignIn.pending || s.paused || !s.up || s.updating
       ? []
       : [
           s.backups !== null && !s.backups.length && {
@@ -116,22 +116,23 @@
   {#if app.firstSignIn.pending && (s.admin || s.mine) && app.url && !app.cutOff}
     <div class="dwrap dtop"><section class="dsec need"><SignIn {app} title={t} onsetup={s.finishSetup} /></section></div>
   {/if}
-  <Offers {offers} about={t} />
 
   <div class="dwrap dtop"><Picture {s} /></div>
   <div class="dgrid">
+    <Offers {offers} about={t} />
     <AskBand title="Something wrong with {t}?" sub="Say it the way you noticed it. I look, and tell you what I found." placeholder="What did you notice?" about={t} suggest={[`Who uses ${t}?`, asks, `What did you do with ${t} last night?`]} />
     {#if app.adapted}<Adapted {app} admin={s.admin} me={s.me} onnavigate={s.onnavigate} onchange={s.reload.run} />{/if}
     {#if s.theirs.length || (!s.admin && s.wrong.length) || (s.wish && !s.mine && !s.onlineAsked)}
       <section class="dsec wide slim">
         {#if s.theirs.length}<Row icon="todo" title={s.theirs.length === 1 ? `${s.short(s.theirs[0]!)} waits for a decision` : `${s.theirs.length} changes wait for a decision`} note="For {deciders(s.theirs)}" href={s.theirs.length === 1 ? `/changes/${encodeURIComponent(s.theirs[0]!.name)}` : "/changes"} />{/if}
-        {#if !s.admin}{#each s.wrong as c (c.type)}<Row icon="warn" title="An admin sees to it" note={first(localTimes(c.message ?? ""))} />{/each}{/if}
+        {#if !s.admin && s.wrong.length}<Row icon="warn" title="Your admins see this too" note={s.wrong.length > 1 ? `${s.wrong.length} things are not right with it` : "You need to do nothing"} />{/if}
         {#if s.wish && !s.mine && !s.onlineAsked}<Row icon="globe" title="Looked for {s.wish.hosts[0]}{s.wish.hosts.length > 1 ? ` and ${s.wish.hosts.length - 1} more` : ''} on the internet" note="The internet is closed for it. Its owner decides whether it may reach it." />{/if}
       </section>
     {/if}
 
-    <People {s} />
-    <Ways {s} />
+    <!-- Nobody opens a database on its own: the picture says which apps do. -->
+    {#if !s.block}<People {s} />{/if}
+    {#if !s.block || app.ports.length}<Ways {s} />{/if}
     <Version {s} />
     <Data {s} />
     <Protect {s} wide={!s.admin && !app.purpose} />

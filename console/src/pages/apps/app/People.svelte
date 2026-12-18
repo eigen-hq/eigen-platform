@@ -16,14 +16,14 @@
   let { s }: { s: AppPage } = $props();
   const app = $derived(s.app!);
   const b = $derived(s.bound);
-  const may = $derived(b?.mayOpen ?? []);
+  const may = $derived(app.owner ? [app.owner] : (b?.mayOpen ?? []));
   const signed = $derived(new Set(b?.signedIn ?? []));
   const came = $derived(may.filter((u) => signed.has(u)));
   const away = $derived(b?.signedIn ? may.filter((u) => !signed.has(u)) : []);
   const row = $derived([...came, ...(b?.signedIn ? away : may)]);
   const first = (u: string) => (s.names[u] ?? u).split(/\s+/)[0]!;
   const statement = $derived(
-    s.today && may.length
+    s.today && may.length > 1
       ? `${Word(s.today)} of ${may.length} signed in today`
       : b?.signedIn && may.length > 1
         ? came.length === may.length
@@ -35,7 +35,7 @@
   );
   const caption = $derived(
     app.owner
-      ? `A personal app${s.mine ? " of yours" : ""}${app.expiresAt ? `; it goes away after ${new Date(app.expiresAt).toLocaleDateString()} unless opened` : ""}.`
+      ? `A personal app${s.mine ? " of yours" : ""}${app.expiresAt ? `; it goes away after ${new Date(app.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })} unless opened` : ""}.`
       : app.open
         ? "It has no sign-in of the cell, so it cannot be limited to groups."
         : app.groups.length
@@ -62,7 +62,7 @@
       {#if line}<small>{line}</small>{/if}
     </div>
   {/if}
-  {#if !app.owner && !app.open}
+  {#if app.groups.length || (!app.owner && !app.open && !app.firstSignIn.pending && statement !== s.who)}
     <div class="gs">{#each [...new Set(app.groups)] as g (g)}<a class="g" href="/team"><Icon name="check" size={12} />{g}</a>{:else}<span class="g"><Icon name="check" size={12} />Everyone with an account</span>{/each}</div>
   {/if}
   {#if app.owner && s.admin}
