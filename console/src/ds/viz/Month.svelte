@@ -53,7 +53,7 @@
   {#if end !== undefined}
     <line class="proj" x1={g.X(g.n)} y1={g.Y(g.now)} x2={g.X(length)} y2={g.Y(end)} />
     <circle class="pend" cx={g.X(length)} cy={g.Y(end)} r="3.5" />
-    <text class="em" x={g.X(length) - 8} y={g.Y(end) + (g.by !== null && Math.abs(g.Y(end) - g.by) < 14 ? 16 : -8)} text-anchor="end">≈ {money(end)}</text>
+    <text class="em" x={g.X(length) - 8} y={g.Y(end) + (g.by !== null && g.Y(end) >= g.by && g.Y(end) - g.by < 14 ? 26 : -8)} text-anchor="end">≈ {money(end)}</text>
   {/if}
   <line class="tick" x1={g.X(g.n)} y1={g.Y(g.now)} x2={g.X(g.n)} y2={g.Y(0)} />
   <circle class="now" cx={g.X(g.n)} cy={g.Y(g.now)} r="4" />

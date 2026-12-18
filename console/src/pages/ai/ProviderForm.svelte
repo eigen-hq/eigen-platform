@@ -10,6 +10,7 @@
   import { mark } from "../../lib/logos";
   import { newest, STALE } from "../../lib/newest";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "../../ds/Icon.svelte";
   import { pretty } from "./words";
 
   type Provider = components["schemas"]["ModelProviderView"];
@@ -83,6 +84,17 @@
   function reset() {
     if (fresh) offer = null;
   }
+  // Where the answers come from, by logo; any provider that speaks the same
+  // API as OpenAI goes under the second.
+  const KINDS: { v: Provider["provider"]; title: string; note: string; logos: string[] }[] = [
+    { v: "anthropic", title: "Anthropic", note: "Claude, with your key", logos: ["claude"] },
+    { v: "openai", title: "Another provider", note: "OpenAI, OpenRouter, Mistral and others, with your key", logos: ["openai", "openrouter", "mistralai"] },
+    { v: "cell", title: "Your own cell", note: "An open model on your machines; nothing leaves them", logos: [] },
+  ];
+  // Its address names it, unless it has a name already.
+  function nameIt() {
+    if (!f.name.trim() && URL.canParse(f.baseUrl)) f.name = (new URL(f.baseUrl).hostname.split(".").at(-2) ?? "").replace(/[^a-z0-9-]/g, "");
+  }
   function changeKind() {
     if (!known && f.provider !== "anthropic" && f.name === "anthropic") f.name = "";
     reset();
@@ -125,17 +137,29 @@
 <form class="frm" onsubmit={submit}>
   <h3 class="sh-h">{known ? `Change ${f.name}` : "Add a provider"}</h3>
   {#if failed}<p class="sh-said bad" role="alert">{failed}</p>{/if}
-  <div class="two">
-    <label>Provider<select bind:value={f.provider} onchange={changeKind} disabled={!!busy}><option value="anthropic">Anthropic</option><option value="openai">OpenAI-compatible</option><option value="cell">Open model in the cell</option></select></label>
-    <label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /><small>agents and keys name its models as name/model</small></label>
+  <fieldset disabled={!!busy}>
+    <legend>Where do the answers come from?</legend>
+    <div class="kinds">
+      {#each KINDS as k (k.v)}
+        <label class="kind" class:on={f.provider === k.v}>
+          <input type="radio" name="kind" value={k.v} bind:group={f.provider} onchange={changeKind} />
+          <span class="lg">{#each k.logos as l (l)}<AppIcon title={l} mark={mark([l])} size={32} />{:else}<span class="home"><Icon name="home" size={18} /></span>{/each}</span>
+          <b>{k.title}</b><small>{k.note}</small>
+        </label>
+      {/each}
+    </div>
+  </fieldset>
+  <div class:two={f.provider === "openai"}>
+    {#if f.provider === "openai"}<label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} onchange={nameIt} disabled={!!busy} required placeholder="https://api.openai.com/v1" autocomplete="off" /><small>its OpenAI-compatible address, from its documentation</small></label>{/if}
+    <label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /><small>what you call it; agents and keys name its models as name/model</small></label>
   </div>
   {#if own}
     <p class="sh-said">Runs an open model on the cell's own processors: no key, no provider, nothing leaves the cell. It answers slower than a provider, one task at a time, and its first start downloads 2.5 GB.</p>
   {:else}
-    <div class="two">
-      <label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} disabled={!!busy} required={f.provider === "openai"} placeholder={f.provider === "openai" ? "https://api.openai.com/v1" : "https://api.anthropic.com"} autocomplete="off" /></label>
-      <label>Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /></label>
-    </div>
+    <label>Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /><small>made in your account there; it stays in the cell, and no agent or app sees it</small></label>
+    {#if f.provider === "anthropic"}
+      <details open={!!f.baseUrl}><summary>Another address than Anthropic's own</summary><label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} disabled={!!busy} placeholder="https://api.anthropic.com" autocomplete="off" /></label></details>
+    {/if}
   {/if}
   {#if choosing}
     <fieldset disabled={!!busy}>
@@ -183,6 +207,66 @@
 </form>
 
 <style>
+  .kinds {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kind {
+    position: relative;
+    align-content: start;
+    padding: 14px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    cursor: pointer;
+  }
+  .kind.on {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .kind:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .kind input {
+    position: absolute;
+    opacity: 0;
+    width: 1px !important;
+    height: 1px !important;
+  }
+  .kind b {
+    margin-top: 8px;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .lg {
+    display: flex;
+    gap: 6px;
+  }
+  .home {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  details {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  summary {
+    cursor: pointer;
+  }
+  details label {
+    margin-top: 8px;
+  }
+  @media (max-width: 720px) {
+    .kinds {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .lvl {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

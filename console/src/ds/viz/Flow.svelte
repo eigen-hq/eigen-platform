@@ -1,14 +1,36 @@
 <script lang="ts" module>
-  export type FlowNode = { id: string; title: string; note?: string; num?: string; color: string };
+  export type FlowNode = { id: string; title: string; note?: string; num?: string };
   export type FlowBand = { from: string; to: string; w: number };
 </script>
 
 <script lang="ts">
   // Who asks on the left, who answers on the right, and a band between
-  // them as wide as what went that way.
+  // them as wide as what went that way. Black and white at rest; pointing
+  // at one lights what goes through it.
   import type { Snippet } from "svelte";
 
-  let { left, right, bands, lead, onopen, label }: { left: FlowNode[]; right: FlowNode[]; bands: FlowBand[]; lead?: Snippet<[FlowNode]>; onopen?: (id: string) => void; label: string } = $props();
+  type Side = "from" | "to";
+  let {
+    left,
+    right,
+    bands,
+    lead,
+    onopen,
+    label,
+  }: {
+    left: FlowNode[];
+    right: FlowNode[];
+    bands: FlowBand[];
+    /** The face or logo of a node, on both sides. */
+    lead?: Snippet<[FlowNode, Side]>;
+    onopen?: (id: string, side: Side) => void;
+    label: string;
+  } = $props();
+
+  const id = `fl${Math.random().toString(36).slice(2, 8)}`;
+  // What the pointer or the focus is on.
+  let hot = $state<{ side: Side; id: string } | null>(null);
+  const lit = (b: FlowBand) => !!hot && b[hot.side] === hot.id;
 
   const GAP = 5;
   type Span = { a: number; b: number };
@@ -53,45 +75,48 @@
       return out;
     };
     const fromL = slices(L, "from", ro, "to"), toR = slices(R, "to", lo, "from");
-    const color = new Map(left.map((n) => [n.id, n.color]));
     return {
       L, R, ly: labels(left, L), ry: labels(right, R),
       paths: bands.filter((x) => fromL.has(x) && toR.has(x)).map((x) => {
         const p = fromL.get(x)!, q = toR.get(x)!;
-        return { d: `M0 ${p.a}C50 ${p.a} 50 ${q.a} 100 ${q.a}L100 ${q.b}C50 ${q.b} 50 ${p.b} 0 ${p.b}Z`, color: color.get(x.from)! };
+        return { d: `M0 ${p.a}C50 ${p.a} 50 ${q.a} 100 ${q.a}L100 ${q.b}C50 ${q.b} 50 ${p.b} 0 ${p.b}Z`, band: x };
       }),
     };
   });
 </script>
 
-{#snippet body(n: FlowNode, num: boolean, left: boolean)}
-  {#if lead && left}<span class="ld">{@render lead(n)}</span>{/if}
+{#snippet body(n: FlowNode, side: Side)}
+  {#if side === "to" && n.num}<b class="num">{n.num}</b>{/if}
+  {#if lead}<span class="ld">{@render lead(n, side)}</span>{/if}
   <span class="nm"><b>{n.title}</b>{#if n.note}<small>{n.note}</small>{/if}</span>
-  {#if num && n.num}<b class="num">{n.num}</b>{/if}
+  {#if side === "from" && n.num}<b class="num">{n.num}</b>{/if}
 {/snippet}
 
-<div class="sk" role="group" aria-label={label}>
-  <div class="sk-c l">
-    {#each left as n (n.id)}
-      {@const s = geo.L.get(n.id)!}
+{#snippet column(nodes: FlowNode[], side: Side)}
+  {@const spans = side === "from" ? geo.L : geo.R}
+  {@const at = side === "from" ? geo.ly : geo.ry}
+  <div class="sk-c {side === 'from' ? 'l' : 'r'}">
+    {#each nodes as n (n.id)}
+      {@const s = spans.get(n.id)!}
+      {@const on = () => (hot = { side, id: n.id })}
+      {@const off = () => (hot = null)}
       {#if onopen}
-        <button type="button" class="sk-n" style:top="{geo.ly.get(n.id)}%" onclick={() => onopen(n.id)}>{@render body(n, true, true)}</button>
+        <button type="button" class="sk-n" style:top="{at.get(n.id)}%" onclick={() => onopen(n.id, side)} onpointerenter={on} onpointerleave={off} onfocus={on} onblur={off}>{@render body(n, side)}</button>
       {:else}
-        <div class="sk-n" style:top="{geo.ly.get(n.id)}%">{@render body(n, true, true)}</div>
+        <div class="sk-n" style:top="{at.get(n.id)}%">{@render body(n, side)}</div>
       {/if}
-      <i class="sk-b" style:top="{s.a}%" style:height="{s.b - s.a}%" style:background={n.color}></i>
-    {/each}
-  </div>
-  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    {#each geo.paths as p, i (i)}<path d={p.d} style:fill={p.color} />{/each}
-  </svg>
-  <div class="sk-c r">
-    {#each right as n (n.id)}
-      {@const s = geo.R.get(n.id)!}
       <i class="sk-b" style:top="{s.a}%" style:height="{s.b - s.a}%"></i>
-      <div class="sk-n" style:top="{geo.ry.get(n.id)}%">{@render body(n, true, false)}</div>
     {/each}
   </div>
+{/snippet}
+
+<div class="sk" class:hot={!!hot} role="group" aria-label={label}>
+  {@render column(left, "from")}
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient {id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">{#each [0, 0.34, 0.67, 1] as o, i (i)}<stop offset={o} style:stop-color="var(--g{i + 1})" />{/each}</linearGradient></defs>
+    {#each geo.paths as p, i (i)}<path d={p.d} class:lit={lit(p.band)} fill={lit(p.band) ? `url(#${id})` : "var(--ink)"} />{/each}
+  </svg>
+  {@render column(right, "to")}
 </div>
 
 <style>
@@ -112,11 +137,14 @@
     overflow: visible;
   }
   path {
-    opacity: 0.3;
-    transition: opacity var(--d1) var(--ease);
+    opacity: 0.14;
+    transition: opacity var(--d2) var(--ease);
   }
-  path:hover {
-    opacity: 0.55;
+  .hot path {
+    opacity: 0.06;
+  }
+  .hot path.lit {
+    opacity: 0.9;
   }
   .sk-b {
     position: absolute;
@@ -146,9 +174,9 @@
     border: 0;
   }
   .l .sk-n {
-    left: 0;
+    left: -8px;
     right: 14px;
-    padding: 6px 8px 6px 6px;
+    padding: 6px 8px;
     border-radius: var(--r-md);
   }
   button.sk-n {
@@ -156,14 +184,16 @@
   }
   button.sk-n:hover,
   button.sk-n:focus-visible {
-    background: var(--tint);
+    outline: 0;
+    background: var(--tint-ink);
   }
   .r .sk-n {
-    left: 18px;
-    right: 0;
+    left: 10px;
+    right: -8px;
+    padding: 6px 8px;
+    border-radius: var(--r-md);
   }
   .r .num {
-    order: -1;
     min-width: 2.7em;
   }
   .ld {
@@ -198,18 +228,28 @@
       height: 260px;
     }
     .nm small,
-    .l .ld {
+    .l .ld,
+    .r .num {
       display: none;
     }
     .l .sk-n {
-      right: 10px;
+      right: 8px;
       padding: 4px;
     }
     .r .sk-n {
-      left: 12px;
+      left: 8px;
+      padding: 4px;
     }
     .sk-n {
       gap: 6px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-lv]) svg {
+      animation: wipe 0.9s var(--ease) 0.15s backwards;
+    }
+    :global(:root[data-lv]) .r .sk-b {
+      animation: growy 0.4s var(--ease) 0.8s backwards;
     }
   }
 </style>
