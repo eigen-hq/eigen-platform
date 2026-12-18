@@ -1,10 +1,12 @@
 <script lang="ts">
-  // Storage (E-552, E-564): the answer to "is there room?", how full the
-  // disks are and where they head, what takes room, what can go, and when
-  // it gets tight the two ways out side by side. Every role reads; removing
-  // a copy or what a removed app left is the admins'.
+  // Storage (E-552, E-564, E-577): the answer to "is there room?", the
+  // whole storage as one block of who takes what and how long the rest
+  // lasts, how it grows, what can go, and the two ways to more room side
+  // by side. Every role reads; removing a copy or what a removed app left
+  // is the admins'.
   import { api, must } from "../../lib/api/client";
   import { money } from "../../lib/deploy";
+  import { areas } from "../../lib/weeklog";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
@@ -26,16 +28,17 @@
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
-  import DiskFill from "../../ds/viz/DiskFill.svelte";
-  import DiskParts from "../../ds/viz/DiskParts.svelte";
-  import RoomBars from "../../ds/viz/RoomBars.svelte";
+  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
+  import Sheet from "../../ds/Sheet.svelte";
+  import Trend from "../../ds/talk/blocks/Trend.svelte";
   import type { PageProps } from "../page";
   import { decided, parts, waits } from "../backups/shared";
+  import DiskMap from "./DiskMap.svelte";
   import { copies, fillOf, goes, head, lastsWith, partsOf, rooms, span, tight } from "./storage";
 
   type S = components["schemas"];
   type App = S["App"];
-  type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; use?: S["Storage"]; history: { at: number; used: number; size: number }[] };
+  type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; use?: S["Storage"]; changes: S["ChangeRequest"][]; history: { at: number; used: number; size: number }[] };
 
   let { admin, plan }: PageProps = $props();
 
@@ -49,10 +52,11 @@
       const p = await parts({
         cap: api.GET("/v0/capacity").then(must),
         use: api.GET("/v0/storage").then(must),
+        changes: api.GET("/v0/changes").then(must),
         // The week of each machine's disk, for the line of how full it was.
         usage: Promise.all(nodes.filter((n) => n.ready).map((n) => api.GET("/v0/nodes/{name}/usage", { params: { path: { name: n.name }, query: { range: "7d" } } }).then(must))),
       });
-      d = { apps, nodes, cap: p.got.cap, use: p.got.use, history: together((p.got.usage ?? []).map((u) => u.points)) };
+      d = { apps, nodes, cap: p.got.cap, use: p.got.use, changes: p.got.changes ?? [], history: together((p.got.usage ?? []).map((u) => u.points)) };
       missed = p.missed;
       failed = null;
     } catch (e) {
@@ -81,12 +85,35 @@
   };
   const spareRoom = $derived(spare.reduce((s, a) => s + takes(a), 0));
   const fills = $derived(partsOf(d?.use, fill));
-  const taking = $derived((d?.use?.apps ?? []).filter((u) => u.files + u.database > 0));
+  // Where nobody measures, the room each app has set aside stands for it.
+  const taking = $derived(d?.use?.measured ? d.use.apps.filter((u) => u.files + u.database > 0) : room.map((r) => ({ app: r.app.name, files: r.room, database: 0 })));
   const left = $derived(d?.use?.leftovers ?? []);
   const leftRoom = $derived(left.reduce((s, l) => s + l.size, 0));
   const canGo = $derived(spareRoom + leftRoom);
   const appOf = (name: string) => d?.apps.find((a) => a.name === name);
   const machines = $derived((d?.nodes ?? []).filter((n) => n.diskUsed !== undefined && n.disk > 0));
+
+  // One area of the block up close.
+  let opened = $state("");
+  const one = $derived(taking.find((u) => `app:${u.app}` === opened));
+  const small = $derived(fill ? taking.filter((u) => u.files + u.database < fill.used * 0.012) : []);
+  function open(key: string) {
+    if (key.startsWith("left:")) return clean(key);
+    opened = key;
+  }
+  function clean(key = "") {
+    asking = admin ? key : "";
+    document.getElementById("clean")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  const offers = $derived.by((): (Offer | null | undefined | false)[] => {
+    if (!d || !admin) return [];
+    const l = left[0], c = spare[0];
+    return [
+      !!l && { key: `left/${left.map((x) => x.app).join()}`, say: left.length === 1 ? `${l.app} left ${big(l.size)} behind when it was removed.` : `${left.length} removed apps left ${big(leftRoom)} behind.`, why: left.every((x) => x.backup) ? "Nobody uses it any more, and a backup holds it, so it could still come back." : "Nobody uses it any more. Not all of it is in a backup: look before it goes.", yes: "Clean it up", open: () => clean(left.length === 1 ? `left:${l.app}` : "") },
+      !!c && { key: `copy/${c.name}`, say: `${c.title || c.name} from a backup is still here.`, why: `It takes ${takes(c) ? big(takes(c)) : "room"} and was opened to look something up. Found what you needed? Then it can go.`, yes: "Remove it", open: () => clean(c.name) },
+    ];
+  });
 
   // Removing a copy from a backup: the admin's confirm is the decision.
   let asking = $state("");
@@ -153,7 +180,7 @@
         days: cleanDays,
         longest,
         note: canGo ? `Frees ${big(canGo)}: ${what}.` : "Nothing waits to be cleaned up. I can look for what nobody needs any more and ask before anything goes.",
-        go: canGo ? { label: "Show them", href: "#clean" } : ask.can ? { label: "Look for me", run: () => ask.open("Storage is getting tight. What could we clean up?", "Storage", true) } : undefined,
+        go: canGo ? { label: "Show them", run: () => ((opened = ""), clean()) } : ask.can ? { label: "Look for me", run: () => ask.open("Storage is getting tight. What could we clean up?", "Storage", true) } : undefined,
       },
     ];
     return out;
@@ -196,92 +223,98 @@
     </Need>
   {/if}
 
-  <div class="dh"><span class="ct"><Icon name="cloud" /><span>{fill ? `${big(fill.size)} of storage` : "Storage"}</span></span></div>
-  <div class="dwrap">
-    <section class="dsec st-top">
-      <div>
-        <div class="ds-b first">
-          <b>Where the room goes</b>
-          <span>{fills.length ? goes(fills) : room.length ? "Each app has room set aside for its files; one with a second copy on another machine takes it twice." : "No app has room of its own for files yet."}</span>
-        </div>
-        {#if fill}
-          <div class="pline0"><span class="cap2">{fill.pct} % of {big(fill.size)} used</span>{#if Number.isFinite(fill.days)}<span class="cap2" class:badc={short}>full in {lasts(fill.days)}</span>{/if}</div>
-          {#if fills.length}
-            <DiskParts parts={fills} size={fill.size} label="{fill.pct} percent used: {fills.map((p) => `${p.name} ${p.text}`).join(', ')}" />
-          {:else}
-            <div class="fillbar"><Bar pct={fill.pct} bad={short} label="{fill.pct} percent used" /></div>
-          {/if}
-        {/if}
-        {#if taking.length}
-          <div class="rooms">
-            <RoomBars caption="What takes the most room" items={taking.slice(0, 4).map((u) => ({ key: u.app, name: appOf(u.app)?.title || u.app, value: u.files + u.database, text: big(u.files + u.database), href: `/apps/${encodeURIComponent(u.app)}` }))}>
-              {#snippet lead(i)}{@const a = appOf(i.key)}{#if a}<AppIcon title={a.title || a.name} mark={logo(a)} size={24} />{:else}<span class="mt neu sm"><Icon name="files" size={14} /></span>{/if}{/snippet}
-            </RoomBars>
-          </div>
-        {:else if room.length}
-          <div class="rooms">
-            <RoomBars caption="Room set aside per app" items={room.slice(0, 4).map((r) => ({ key: r.app.name, name: r.app.title || r.app.name, value: r.room, text: `${big(r.room)}${r.twice ? ", twice" : ""}`, href: `/apps/${encodeURIComponent(r.app.name)}` }))}>
-              {#snippet lead(i)}{@const a = d!.apps.find((x) => x.name === i.key)!}<AppIcon title={a.title || a.name} mark={logo(a)} size={24} />{/snippet}
-            </RoomBars>
-          </div>
-        {/if}
-        <Tech
-          cells={[
-            ["Growth, all disks", fill && fill.growth ? `${big(fill.growth)} a day` : "not measured"],
-            ["Measured by", d.cap?.disk ? "the cell's shared storage" : "each machine"],
-            ["Second copies", plural(d.apps.filter((a) => a.data?.secondCopy === "On").length, "app")],
-            ...machines.map((n): [string, string] => [machineName(n.name), `${big(n.diskUsed!)} of ${big(n.disk)}, ${growth(n)}`]),
-          ]}
-        />
-      </div>
-      <div class="st-ch">
-        {#if d.history.length > 1 && fill}
-          <DiskFill points={d.history} days={fill.days} size={big(fill.size)} label="How full the disks were over the last week{Number.isFinite(fill.days) ? `, and full in ${lasts(fill.days)} at this pace` : ''}" />
-        {:else}<p class="small">The line of the last week shows once the machines have reported a day.</p>{/if}
-      </div>
-    </section>
-  </div>
+  <div class="dgrid top">
+    <Offers {offers} about="Storage" />
 
-  <div class="dgrid">
+    <section class="dsec wide">
+      <div class="ch"><span class="ct"><Icon name="cloud" /><span>{fill ? `${big(fill.size)} of storage` : "Storage"}</span></span>{#if fill}<span class="pc">{fill.pct} % used</span>{/if}</div>
+      <div class="ds-b">
+        <b>Where the room goes</b>
+        <span>{fills.length ? goes(fills) : room.length ? "Each app has room set aside for its files; one with a second copy on another machine takes it twice." : "No app has room of its own for files yet."}</span>
+      </div>
+      {#if fill}
+        <DiskMap {fill} apps={d.apps} {taking} {left} {short} onopen={open} />
+        {#if taking.some((u) => u.files && u.database && !small.includes(u))}<div class="key"><span><i></i>files</span><span><i class="o"></i>database</span></div>{/if}
+      {:else}<p class="small">The machines report no disk use yet.</p>{/if}
+      <Tech
+        cells={[
+          ["Growth, all disks", fill && fill.growth ? `${big(fill.growth)} a day` : "not measured"],
+          ["Measured by", d.cap?.disk ? "the cell's shared storage" : "each machine"],
+          ["Second copies", plural(d.apps.filter((a) => a.data?.secondCopy === "On").length, "app")],
+          ...machines.map((n): [string, string] => [machineName(n.name), `${big(n.diskUsed!)} of ${big(n.disk)}, ${growth(n)}`]),
+        ]}
+      />
+    </section>
+
     <AskBand title="Getting tight?" sub="Ask what takes room, or what more room would mean." placeholder="What would you like to know?" about="Storage" suggest={["What takes the most room?", "Can something be cleaned up?", "When do we need more room?"]} />
 
     <section class="dsec" id="clean">
-        <div class="ch"><span class="ct"><Icon name="files" /><span>Clean up</span></span></div>
-        <div class="ds-b"><b>{canGo ? `${big(canGo)} can go right away` : "Nothing to clean up"}</b><span>{canGo ? "Nobody misses it at work. Old program images the machines clear by themselves." : "Copies from backups and what removed apps left show here once there are some."}</span></div>
-        {#each spare as a (a.name)}
-          <Row title={a.title || a.name} note={`a copy from a backup${takes(a) ? ` · ${big(takes(a))}` : ""}`}>
-            {#snippet lead()}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{/snippet}
-            {#snippet trail()}{#if did[a.name]}<Ok text="asked for" />{:else if admin && asking !== a.name}<button class="b" onclick={() => (asking = a.name)}>Remove</button>{/if}{/snippet}
-          </Row>
-          {#if asking === a.name}
-            <div class="pline0 ask"><span class="cap2">The copy and what was changed in it go. The backup it came from stays.</span><button class="b p" disabled={doing === a.name} onclick={() => remove(a)}>Remove the copy</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div>
-          {/if}
-          {#if tried[a.name]}<div class="tf"><Failure error={tried[a.name]!.error} onretry={tried[a.name]!.again} /></div>{/if}
-          {#if did[a.name]}<p class="did">{did[a.name]}</p>{/if}
-        {/each}
-        {#each left as l, i (i)}
-          {@const key = `left:${l.app}`}
-          <Row title={l.app} note={`left by a removed app · ${big(l.size)} · ${l.backup ? "its backup stays" : "in no backup"}`}>
-            {#snippet lead()}<span class="mt neu"><Icon name="files" /></span>{/snippet}
-            {#snippet trail()}{#if did[key]}<Ok text="asked for" />{:else if admin && asking !== key}<button class="b" onclick={() => (asking = key)}>Delete</button>{/if}{/snippet}
-          </Row>
-          {#if asking === key}
-            <div class="pline0 ask"><span class="cap2">{l.backup ? `Its files and database go. The backup from ${ago(l.backup)} stays, so it can come back from there.` : "No backup holds it: once it goes, it is gone for good."}</span><button class="b p" disabled={doing === key} onclick={() => dropLeft(l.app)}>Delete the data</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div>
-          {/if}
-          {#if tried[key]}<div class="tf"><Failure error={tried[key]!.error} onretry={tried[key]!.again} /></div>{/if}
-          {#if did[key]}<p class="did">{did[key]}</p>{/if}
-        {/each}
-      </section>
+      <div class="ch"><span class="ct"><Icon name="files" /><span>Clean up</span></span></div>
+      <div class="ds-b"><b>{canGo ? `${big(canGo)} can go right away` : "Nothing to clean up"}</b><span>{canGo ? "Nobody misses it at work. Old program images the machines clear by themselves." : "Copies from backups and what removed apps left show here once there are some."}</span></div>
+      {#each spare as a (a.name)}
+        <Row title={a.title || a.name} note={`a copy from a backup${takes(a) ? ` · ${big(takes(a))}` : ""}`}>
+          {#snippet lead()}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{/snippet}
+          {#snippet trail()}{#if did[a.name]}<Ok text="asked for" />{:else if admin && asking !== a.name}<button class="b" onclick={() => (asking = a.name)}>Remove</button>{/if}{/snippet}
+        </Row>
+        {#if asking === a.name}
+          <div class="pline0 ask"><span class="cap2">The copy and what was changed in it go. The backup it came from stays.</span><button class="b p" disabled={doing === a.name} onclick={() => remove(a)}>Remove the copy</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div>
+        {/if}
+        {#if tried[a.name]}<div class="tf"><Failure error={tried[a.name]!.error} onretry={tried[a.name]!.again} /></div>{/if}
+        {#if did[a.name]}<p class="did">{did[a.name]}</p>{/if}
+      {/each}
+      {#each left as l, i (i)}
+        {@const key = `left:${l.app}`}
+        <Row title={l.app} note={`left by a removed app · ${big(l.size)} · ${l.backup ? "its backup stays" : "in no backup"}`}>
+          {#snippet lead()}<span class="mt neu"><Icon name="files" /></span>{/snippet}
+          {#snippet trail()}{#if did[key]}<Ok text="asked for" />{:else if admin && asking !== key}<button class="b" onclick={() => (asking = key)}>Delete</button>{/if}{/snippet}
+        </Row>
+        {#if asking === key}
+          <div class="pline0 ask"><span class="cap2">{l.backup ? `Its files and database go. The backup from ${ago(l.backup)} stays, so it can come back from there.` : "No backup holds it: once it goes, it is gone for good."}</span><button class="b p" disabled={doing === key} onclick={() => dropLeft(l.app)}>Delete the data</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div>
+        {/if}
+        {#if tried[key]}<div class="tf"><Failure error={tried[key]!.error} onretry={tried[key]!.again} /></div>{/if}
+        {#if did[key]}<p class="did">{did[key]}</p>{/if}
+      {/each}
+    </section>
 
+    <Section icon="up" title="How it grows" statement={!fill ? "Not measured yet" : fill.growth > 0 ? `${big(fill.growth)} more each day` : "It does not grow"} caption={fill && Number.isFinite(fill.days) ? (fill.days >= 730 ? "At this pace there is room for years." : `At this pace the storage is full in ${lasts(fill.days)}.`) : "How full the disks were over the last week."}>
+      {#if d.history.length > 1 && fill}
+        <Trend label="Used over the last week" points={d.history.map((p) => ({ at: new Date(p.at).toISOString(), v: p.used }))} step={Math.max(60, (d.history.at(-1)!.at - d.history[0]!.at) / 1000 / (d.history.length - 1))} end={d.history.at(-1)!.at} span={7 * 864e5} max={fill.size} limit={fill.size} format={big} />
+      {:else}<p class="small">The line shows once the machines have reported a day.</p>{/if}
+      {#if !short}<div class="more"><button class="b" onclick={() => (opened = "more")}>More room</button></div>{/if}
+    </Section>
 
-    {#if !short}
-      <Section icon="plus" title="More room" statement={fill && fill.pct >= 65 ? "Worth planning" : "No hurry"} caption="When it gets tight, I ask you in time. You can also choose now.">
-        {@render options()}
-      </Section>
-    {/if}
-
-    <Last text={newest ? `Last here: ${machineName(newest.name)} joined, ${ago(newest.joined)}` : "No machine yet"} label="storage" />
+    <Last text={newest ? `${machineName(newest.name)} joined ${ago(newest.joined)}.` : "No machine yet."} label="storage" did={d.changes.filter((c) => areas(c).includes("store"))} />
   </div>
+{/if}
+
+{#snippet line(u: { app: string; files: number; database: number })}
+  {@const a = appOf(u.app)}
+  <Row title={a?.title || u.app} note={[u.files && `files ${big(u.files)}`, u.database && `database ${big(u.database)}`].filter(Boolean).join(", ")} href={`/apps/${encodeURIComponent(u.app)}`}>
+    {#snippet lead()}{#if a}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{:else}<span class="mt neu"><Icon name="files" /></span>{/if}{/snippet}
+    {#snippet trail()}<b class="num">{big(u.files + u.database)}</b>{/snippet}
+  </Row>
+{/snippet}
+
+{#if one}
+  {@const a = appOf(one.app)}
+  <Sheet title={a?.title || one.app} icon="files" page={`/apps/${encodeURIComponent(one.app)}`} onclose={() => (opened = "")}>
+    {#snippet lead()}{#if a}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{:else}<Icon name="files" />{/if}{/snippet}
+    <div class="ds-b first"><b>{big(one.files + one.database)}</b><span>{fill ? `${Math.max(1, Math.round((100 * (one.files + one.database)) / fill.used))} % of what is used. ` : ""}{a?.data?.secondCopy === "On" ? "It lies on two machines, so it counts twice." : ""}</span></div>
+    {#if one.files}<Row icon="files" title={d?.use?.measured ? "Files" : "Set aside for files"} note={a?.data?.size && d?.use?.measured ? `${a.data.size.replace("Gi", " GB").replace("Mi", " MB")} set aside for them` : ""}>{#snippet trail()}<b class="num">{big(one.files)}</b>{/snippet}</Row>{/if}
+    {#if one.database}<Row icon="db" title="Database" note={admin ? "its size and growth" : ""} href={admin ? "/databases" : undefined}>{#snippet trail()}<b class="num">{big(one.database)}</b>{/snippet}</Row>{/if}
+  </Sheet>
+{:else if opened === "small"}
+  <Sheet title="The small ones" icon="apps" onclose={() => (opened = "")}>{#each small as u (u.app)}{@render line(u)}{/each}</Sheet>
+{:else if opened === "more"}
+  <Sheet title="More room" icon="plus" onclose={() => (opened = "")}>
+    <div class="ds-b first"><b>No hurry</b><span>When it gets tight, I ask you in time. You can also choose now.</span></div>
+    {@render options()}
+  </Sheet>
+{:else if opened === "rest"}
+  <Sheet title="System and programs" icon="server" onclose={() => (opened = "")}>
+    <div class="ds-b first"><b>{big(fills.find((p) => p.rest)?.bytes ?? 0)}</b><span>The machines' own system, the programs of your apps and what the cell keeps about itself. Old program versions the machines clear by themselves.</span></div>
+    {#each machines as n (n.name)}<Row icon="server" title={machineName(n.name)} note={`${big(n.diskUsed!)} of ${big(n.disk)} used, ${growth(n)}`} href="/machines" />{/each}
+  </Sheet>
 {/if}
 
 <style>
@@ -300,16 +333,42 @@
     font: inherit;
     cursor: pointer;
   }
-  /* Bar paints with the tiles' gradient in the lively look; outside a tile it is the plain color. */
-  .fillbar {
-    --vizg: var(--viz);
+  .top {
+    margin-top: var(--s8);
   }
-  .rooms {
-    margin-top: var(--s4);
+  .pc {
+    font-size: var(--t-sm);
+    color: var(--mute);
+    font-variant-numeric: tabular-nums;
   }
-  .mt.sm {
-    width: 24px;
-    height: 24px;
+  .num {
+    font-size: var(--t-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .key {
+    display: flex;
+    gap: 16px;
+    margin-top: var(--s3);
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .key i {
+    width: 14px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+  .key .o {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .more {
+    margin-top: var(--s3);
   }
   .opc {
     display: grid;
