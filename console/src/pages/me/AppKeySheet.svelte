@@ -88,7 +88,8 @@
     }
   }
   function help() {
-    ask.open(`How do I make an API key or app password for myself in ${title}?`, title, true);
+    // Its name, not its title: a title is someone's free text.
+    ask.open(`How do I make an API key or app password for myself in the app ${pick}?`, `the app ${pick}`, true);
     onclose();
   }
 </script>

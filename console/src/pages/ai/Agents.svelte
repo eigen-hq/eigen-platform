@@ -255,7 +255,7 @@
       sub="Hand them a task, or ask what they did. They answer right here."
       placeholder="What should they do?"
       about="Agents"
-      suggest={["What did you do today?", ...(failedLast ? [`Why could you not finish "${line(failedLast, title(failedLast.app))}"?`] : []), "What do you remember about our apps?"]}
+      suggest={["What did you do today?", ...(failedLast ? [`Why could you not finish the task ${failedLast.name}?`] : []), "What do you remember about our apps?"]}
     />
 
     <Section icon="know" title="What they remember" statement={notes.length ? `${Word(notes.length)} ${notes.length === 1 ? "note" : "notes"} they keep` : "Nothing noted yet"} caption="Every task starts with the notes about what it is about.">

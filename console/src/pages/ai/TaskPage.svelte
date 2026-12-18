@@ -111,7 +111,7 @@
 {:else if !t}
   <Head title="Opening the conversation …" />
 {:else}
-  <Head title={line(t, title(t.app)).replace(/^About [^:]+: /, "")} sub="{asker} {ago(t.createdAt)}{t.app ? `, about ${title(t.app)}` : ''}." acting={live} dot={story.some((x) => x.need) ? "bad" : t.phase === "Failed" && !t.stopped ? "warn" : ""} about={line(t, title(t.app))} />
+  <Head title={line(t, title(t.app)).replace(/^About [^:]+: /, "")} sub="{asker} {ago(t.createdAt)}{t.app ? `, about ${title(t.app)}` : ''}." acting={live} dot={story.some((x) => x.need) ? "bad" : t.phase === "Failed" && !t.stopped ? "warn" : ""} about="the task {t.name}" />
   <p class="back pad"><a class="lk" href="/agents">‹ The agents</a></p>
   <div class="dwrap tp">
     <section class="dsec talk">
