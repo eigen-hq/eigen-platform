@@ -42,18 +42,20 @@
     value = sorted[Math.max(0, Math.min(sorted.length - 1, (i < 0 ? sorted.length - 1 : i) + Math.sign(dir)))]?.at ?? value;
   }
 
-  // A line under the axis per day, named as far as there is room.
+  // A line under the axis per day, per three hours on a line of a day or
+  // two; named as far as there is room.
   let w = $state(0);
+  const hourly = $derived(to - from <= 2 * DAY);
   const days = $derived.by(() => {
     const d = new Date(from);
-    d.setHours(24, 0, 0, 0);
+    const on = () => void (hourly ? d.setHours(d.getHours() - (d.getHours() % 3) + 3, 0, 0, 0) : d.setHours(24, 0, 0, 0));
     const all: number[] = [];
-    for (let t = d.getTime(); t < to; d.setDate(d.getDate() + 1), t = d.getTime()) all.push(t);
+    for (on(); d.getTime() < to; on()) all.push(d.getTime());
     return all;
   });
   // Every nth day has a name, so two names keep 46 px between them.
   const each = $derived(Math.max(1, Math.ceil((46 * days.length) / Math.max(1, w))));
-  const name = (t: number) => new Date(t).toLocaleDateString("en-GB", (to - from) / DAY > 8 ? { day: "numeric", month: "short" } : { weekday: "short" });
+  const name = (t: number) => hourly && new Date(t).getHours() ? new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : new Date(t).toLocaleDateString("en-GB", (to - from) / DAY > 8 ? { day: "numeric", month: "short" } : { weekday: "short" });
   const runs = $derived(points ? [{ from, to }] : (spans ?? [{ from, to }]));
 </script>
 

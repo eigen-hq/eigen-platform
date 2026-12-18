@@ -26,8 +26,8 @@ Tip: or ask the agents, for example "restore the wiki to yesterday". The agent t
 
 When a mistake hit an app's PostgreSQL database at a known time, such as orders deleted at 14:05, bring only its database back to the minute before. The app's files stay as they are.
 
-1. Open Databases, `https://console.{{domain}}/databases`, and tap the app's database in the picture.
-2. Under **Back to**, pick the minute before the mistake. A minute the database does not reach is refused, and the page says what it reaches.
+1. Open Databases, `https://console.{{domain}}/databases`, and pick the app's database under **Bring back**, or press it in the picture.
+2. Under **Back to**, drag the line to the minute before the mistake, or press a moment such as **An hour ago**; **A day**, **A week** and **All** say how far back the line reaches, and **The exact minute** takes it typed. A minute the database does not reach is refused, and the page says what it reaches.
 3. Press **Bring it back**, read what it means, and press **Bring it back** again. That is your approval, so it starts at once.
 4. Wait. The cell takes a safety backup, stops the app, rebuilds its database from the base backup, replays every change up to that minute and starts the app.
 
