@@ -39,7 +39,7 @@
   const agentName = (a: string) => a[0]!.toUpperCase() + a.slice(1);
 </script>
 
-<Section icon="todo" title="Promised" statement={open ? `${Word(open)} ${open === 1 ? "thing is" : "things are"} still to come` : "Nothing open right now"} caption={'Every "I\'ll get back to you" lands here. I keep it, or tell you beforehand why not.'}>
+<Section icon="todo" title="Promised" wide={!admin} statement={open ? `${Word(open)} ${open === 1 ? "thing is" : "things are"} still to come` : "Nothing open right now"} caption={'Every "I\'ll get back to you" lands here. I keep it, or tell you beforehand why not.'}>
   {#if !promises}
     <Failure error={lost} doing="reading what I promised you" {onretry} />
   {:else if promised.length}

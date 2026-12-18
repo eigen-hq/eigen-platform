@@ -3,13 +3,14 @@
   // no limit.
   import { step } from "../../lib/spend";
 
-  let { value = $bindable(), label, sign, none = "No limit" }: { value: number | null; label: string; /** The currency's sign. */ sign: string; none?: string } = $props();
+  let { value = $bindable(), label, sign, none = "No limit", by }: { value: number | null; label: string; /** The currency's sign. */ sign: string; none?: string; /** How much a tap adds; without it a tap fits a budget of tens and hundreds. */ by?: number } = $props();
+  const next = (v: number, up: boolean) => (by ? Math.max(0, (up ? Math.floor(v / by) + 1 : Math.ceil(v / by) - 1) * by) : step(v, up));
 </script>
 
 <span class="am" role="group" aria-label={label}>
-  <button type="button" disabled={!value} onclick={() => (value = step(value ?? 0, false) || null)} aria-label="{label}: less">−</button>
+  <button type="button" disabled={!value} onclick={() => (value = next(value ?? 0, false) || null)} aria-label="{label}: less">−</button>
   <label class:set={!!value}>{#if value}<span>{sign}</span>{/if}<input type="number" min="0" step="0.01" aria-label={label} bind:value placeholder={none} /></label>
-  <button type="button" onclick={() => (value = step(value ?? 0, true))} aria-label="{label}: more">+</button>
+  <button type="button" onclick={() => (value = next(value ?? 0, true))} aria-label="{label}: more">+</button>
 </span>
 
 <style>

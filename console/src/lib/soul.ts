@@ -5,8 +5,11 @@ import type { components } from "./api/schema";
 
 type Offer = components["schemas"]["LearningOffer"];
 
-/** An hour as a clock shows it: 18:00, 08:00. */
-export const hh = (h: number) => `${String(((h % 24) + 24) % 24).padStart(2, "0")}:00`;
+/** An hour as a clock shows it: 18:00, 08:00, and 20.5 as 20:30. */
+export const hh = (h: number) => {
+  const m = ((Math.round(h * 60) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
 
 /** The quiet parts of a day as [from, until) hours; the same hour twice is none, and quiet past midnight wraps. */
 export function quiet(from: number, until: number): [number, number][] {

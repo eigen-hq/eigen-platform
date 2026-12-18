@@ -5,13 +5,15 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
-  import { Word } from "../../lib/soul";
+  import { hh, Word } from "../../lib/soul";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
+  import Amount from "../ai/Amount.svelte";
+  import Day from "./Day.svelte";
 
   type All = components["schemas"]["AssistantsOverview"];
   type Settings = components["schemas"]["AssistantSettings"];
@@ -59,6 +61,8 @@
     else save(form);
   }
 
+  const hour = (t: string) => +t.split(":")[0]! + +(t.split(":")[1] ?? 0) / 60;
+  const sign = $derived(/^[A-Za-z]{3}$/.test(all?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: all!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
   const fmt = (n: number) => money(n, all?.currency || "USD");
   const LABEL: Record<All["people"][number]["state"], string> = {
     starting: "Starting",
@@ -74,15 +78,14 @@
 </script>
 
 <Section icon="team" title="Everyone's assistants" wide statement={all ? statement : lost ? "Everyone's assistants did not load" : "Reading …"} caption="You never see what one holds: its mail, its memory and its conversations stay with its person.">
-  {#snippet link()}{#if all && !form}<button class="lk" onclick={() => ((form = { ...all!.settings }), (said = ""), (failed = null))}>Change</button>{/if}{/snippet}
+  {#snippet link()}{#if all && !form}<button class="lk" onclick={() => ((form = { ...all!.settings }), (said = ""), (failed = null))}>Change ›</button>{/if}{/snippet}
   {#if lost && !all}<Failure error={lost} doing="reading everyone's assistants" onretry={load} />{/if}
   {#if all}
     {#if form}
       <form class="ed" onsubmit={submit}>
         <div class="pick"><span class="cap2">Assistants in this cell</span><Seg label="Assistants in this cell" options={[["on", "On for everyone"], ["off", "Off"]]} bind:value={() => (form!.off ? "off" : "on"), (v) => (form!.off = v === "off")} /></div>
-        <label>Each may spend at most a month<span class="money"><input type="number" min="0" step="0.5" bind:value={form.limit} required />{all.currency}</span></label>
-        <label>Quiet from<input type="time" bind:value={form.quietFrom} required /></label>
-        <label>Until<input type="time" bind:value={form.quietTo} required /></label>
+        <div class="pick"><span class="cap2">Each may spend at most a month</span><Amount bind:value={() => form!.limit, (v) => (form!.limit = v ?? 0)} label="Each may spend at most a month" {sign} none="0" by={1} /></div>
+        <div class="pick day"><span class="cap2">Quiet from {form.quietFrom} until {form.quietTo}, where a person set nothing else</span><Day small step={0.5} bind:from={() => hour(form!.quietFrom), (v) => (form!.quietFrom = hh(v))} bind:until={() => hour(form!.quietTo), (v) => (form!.quietTo = hh(v))} /></div>
         {#if failed}<div class="full"><Failure error={failed} doing="saving the assistants' settings" /></div>{/if}
         {#if confirmOff}
           <div class="full warn" role="alertdialog" aria-labelledby="h-off">
@@ -197,10 +200,9 @@
   }
   .ed {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, auto));
-    justify-content: start;
+    grid-template-columns: auto auto minmax(0, 1fr);
     align-items: start;
-    gap: 12px 20px;
+    gap: 16px 28px;
     padding: var(--s4);
     border-radius: var(--r-md);
     background: var(--bg-page);
@@ -212,33 +214,20 @@
   .ed .pact {
     margin-top: 0;
   }
-  .ed label,
   .pick {
     display: grid;
-    gap: 4px;
-    color: var(--mute);
+    gap: 6px;
+    align-content: start;
     justify-items: start;
+  }
+  .pick .cap2 {
+    font-size: var(--t-cap);
+  }
+  .day {
+    justify-items: stretch;
   }
   .ed :global(.seg2) {
     background: var(--surface);
-  }
-  .ed input {
-    height: 36px;
-    padding: 0 10px;
-    border-radius: var(--r-md);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-  }
-  .money {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--ink);
-  }
-  .money input {
-    width: 90px;
   }
   @container sec (max-width: 620px) {
     .ed {

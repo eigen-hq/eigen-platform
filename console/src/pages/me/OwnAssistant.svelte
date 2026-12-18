@@ -1,24 +1,25 @@
 <script lang="ts">
   // The person's own assistant in the cell (E-502 to E-506): switch it on
   // with one sign-in, write it a mail, see what it spent and when it keeps
-  // quiet, pause it, set its limit and quiet hours, remove it with its
-  // memory. The identity sends the browser back here with the code of the
+  // quiet, set both right there, pause it, remove it with its memory. The identity sends the browser back here with the code of the
   // sign-in, which this page hands to the API.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
   import { mark } from "../../lib/logos";
+  import { hh, hourIn } from "../../lib/soul";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
+  import Amount from "../ai/Amount.svelte";
   import Copy from "../guide/Copy.svelte";
+  import Day from "./Day.svelte";
+  import Step from "./Step.svelte";
 
-  let { admin }: { admin: boolean } = $props();
   type Mine = components["schemas"]["MyAssistant"];
-  let mine = $state<Mine | null>(null);
+  let { admin, mine = $bindable() }: { admin: boolean; /** What the API says of it, for the page's picture too. */ mine: Mine | null } = $props();
   // A failed read shows until the next read works; a failed action until the next one.
   let lost = $state<unknown>(null);
   let failed = $state<{ what: string; error: unknown; again: () => void } | null>(null);
@@ -93,26 +94,27 @@
       await load();
     });
 
-  // The settings: open on a click, with the values it has now.
-  let editing = $state(false);
-  let limit = $state(0);
-  let quietFrom = $state("");
-  let quietTo = $state("");
-  function edit() {
-    if (!mine) return;
-    [limit, quietFrom, quietTo] = [mine.limit, mine.quietFrom, mine.quietTo];
-    failed = null;
-    editing = true;
+  // Its limit and quiet hours as the person moves them; null while they are
+  // what is saved.
+  let limit = $state<number | null>(null);
+  let touched = $state(false);
+  let moving = $state<{ from: number; until: number } | null>(null);
+  const hour = (t: string) => +t.split(":")[0]! + +(t.split(":")[1] ?? 0) / 60;
+  const from = $derived(moving?.from ?? hour(mine?.quietFrom ?? "0"));
+  const until = $derived(moving?.until ?? hour(mine?.quietTo ?? "0"));
+  async function saveLimit() {
+    if (await change({ limit: limit ?? 0 }, "limit", "saving its limit")) touched = false;
   }
-  async function save(e: SubmitEvent) {
-    e.preventDefault();
-    if (await change({ limit, quietFrom, quietTo }, "save", "saving the limit and quiet hours")) editing = false;
+  async function saveQuiet() {
+    if (!moving) return;
+    const { from, until } = moving;
+    await change({ quietFrom: hh(from), quietTo: hh(until) }, "quiet", "saving its quiet hours");
+    moving = null;
   }
 
-  const on = $derived(!!mine && mine.state !== "off");
   const live = $derived(!!mine && (mine.state === "starting" || mine.state === "removing" || mine.changing || busy === "signin"));
   const LABEL: Record<Mine["state"], string> = {
-    off: "Your own assistant, by mail",
+    off: "One that answers your mail",
     starting: "It starts",
     running: "It works for you",
     paused: "Paused",
@@ -122,14 +124,8 @@
     removing: "It is being removed",
   };
   const fmt = (n: number) => money(n, mine?.currency || "USD");
-  const hour = (t: string) => +t.split(":")[0]! + +(t.split(":")[1] ?? 0) / 60;
-  const pc = (h: number) => `${((h / 24) * 100).toFixed(2)}%`;
-  // Quiet as spans of the day: across midnight it is two.
-  const calm = $derived.by((): [number, number][] => {
-    if (!mine) return [];
-    const [a, b] = [hour(mine.quietFrom), hour(mine.quietTo)];
-    return a === b ? [] : a < b ? [[a, b]] : [[a, 24], [0, b]];
-  });
+  const sign = $derived(/^[A-Za-z]{3}$/.test(mine?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: mine!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
+  const mood = $derived(live ? "work" : mine?.state === "paused" || mine?.state === "stopped" ? "sleep" : mine?.state === "failed" || mine?.state === "signedOut" ? "need" : "");
 
   // What people ask it most, as a mail to start from.
   const asks = [
@@ -140,109 +136,97 @@
   const mailto = (subject: string, body: string) => `mailto:${mine?.address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 </script>
 
-<div class="dh"><span class="ct"><Icon name="spark" /><span>Your assistant in the cell</span></span>{#if mine?.software}<span class="dh-n">{mine.software}</span>{/if}</div>
-<div class="dwrap">
-  <section class="dsec st-top own">
-    {#if !mine}
-      {#if lost}<Failure error={lost} doing="reading your assistant" onretry={load} />{:else}<div class="ds-b first"><b>Looking at your assistant …</b></div>{/if}
-    {:else}
-      <div>
-        <div class="ds-b first">
-          <b class:agentv={live}>{LABEL[mine.state]}</b>
-          <span>{mine.state === "off" ? "It lives in the cell and works in your name, with your rights. Write it a mail: it remembers, does what comes back each month, and asks you first for what cannot be undone." : mine.why || (mine.since ? `On since ${ago(mine.since)}. Write it a mail; it asks you first for anything that cannot be undone.` : "Write it a mail; it asks you first for anything that cannot be undone.")}</span>
-        </div>
+<section class="dsec own" id="own">
+  {#if !mine}
+    {#if lost}<Failure error={lost} doing="reading your assistant" onretry={load} />{:else}<div class="ds-b first"><b>Looking at your assistant …</b></div>{/if}
+  {:else}
+    <div class="l">
+      <div class="ds-b first">
+        <b class:agentv={live}>{LABEL[mine.state]}</b>
+        <span>{mine.state === "off" ? "It lives in the cell, remembers, does what comes back each month, and asks you first for what cannot be undone." : mine.why || (mine.since ? `On since ${ago(mine.since)}. Write it a mail; it asks you first for anything that cannot be undone.` : "Write it a mail; it asks you first for anything that cannot be undone.")}</span>
+      </div>
 
-        {#if mine.state === "off"}
-          <div class="rail how">
-            {#each [["key", "Agree once", "The sign-in page asks you to let it work in your name."], ["mail", "It writes you", "Minutes later, from its own address in the cell."], ["spark", "Mail it what you need", "It works in your apps, keeps schedules, sends a morning brief."]] as const as [icon, title, note] (title)}
-              <div class="prow"><span class="mt neu"><Icon name={icon} /></span><span class="nm">{title}<small>{note}</small></span></div>
-            {/each}
-          </div>
-          {#if mine.unavailable}<p class="small bad"><Icon name="lock" size={14} />{mine.unavailable}{#if admin}{" "}<a class="lk" href="/guide/own-assistant#everyone-s-assistants">What an admin changes ›</a>{/if}</p>{/if}
+      {#if mine.state === "off"}
+        <ol class="steps how">
+          <Step n={1} title="Agree once"><p>The sign-in page asks you to let it work in your name.</p></Step>
+          <Step n={2} title="It writes you"><p>Minutes later, from its own address in the cell.</p></Step>
+          <Step n={3} title="Mail it what you need"><p>It works in your apps, keeps schedules and sends a morning brief.</p></Step>
+        </ol>
+        {#if mine.unavailable}<p class="small bad"><Icon name="lock" size={14} />{mine.unavailable}{#if admin}{" "}<a class="lk" href="/guide/own-assistant#everyone-s-assistants">What an admin changes ›</a>{/if}</p>{/if}
+        <div class="pact"><button class="b p" disabled={!!mine.unavailable || !!busy} onclick={switchOn}><Icon name="spark" size={14} />{busy === "on" ? "Opening the sign-in …" : "Switch on my assistant"}</button></div>
+        <p class="small">Up to {fmt(mine.maxLimit)} a month, quiet {mine.quietFrom} to {mine.quietTo}. While on it takes {mine.memory} of the cell's memory.</p>
+      {:else}
+        {#if mine.state === "signedOut" || mine.state === "failed"}
           <div class="pact">
-            <button class="b p" disabled={!!mine.unavailable || !!busy} onclick={switchOn}><Icon name="spark" size={14} />{busy === "on" ? "Opening the sign-in …" : "Switch on my assistant"}</button>
+            <button class="b p" disabled={!!busy} onclick={switchOn}><Icon name="key" size={14} />{mine.state === "failed" ? "Sign it in and start it again" : "Sign it in again"}</button>
+            <a class="b" href="/guide/own-assistant#if-it-does-not-work">What to do</a>
           </div>
-          <p class="small">Up to {fmt(mine.maxLimit)} a month, quiet {mine.quietFrom} to {mine.quietTo}. While on it takes {mine.memory} of the cell's memory.</p>
-        {:else}
-          {#if mine.state === "signedOut" || mine.state === "failed"}
-            <div class="pact">
-              <button class="b p" disabled={!!busy} onclick={switchOn}><Icon name="key" size={14} />{mine.state === "failed" ? "Sign it in and start it again" : "Sign it in again"}</button>
-              <a class="b" href="/guide/own-assistant#if-it-does-not-work">What to do</a>
-            </div>
+        {/if}
+        {#if mine.address && mine.state !== "removing"}
+          <div class="addr"><Copy value={mine.address} box label="Its address" /></div>
+          {#if mine.state === "running"}
+            <span class="cap2 st">Mails to start from</span>
+            <div class="asks">{#each asks as [subject, body] (subject)}<a href={mailto(subject, body)}><Icon name="mail" size={14} /><span><b>{subject}</b><small>{body}</small></span></a>{/each}</div>
+            <div class="pact"><a class="b p" href="mailto:{mine.address}"><Icon name="mail" size={14} />Write to it</a></div>
           {/if}
-          {#if mine.address && mine.state !== "removing"}
-            <div class="pline0 addr"><span class="cap2">Its address</span><Copy value={mine.address} />{#if mine.state === "running"}<a class="b p" href="mailto:{mine.address}"><Icon name="mail" size={14} />Write to it</a>{/if}</div>
-            {#if mine.state === "running"}
-              <div class="tk-sug" aria-label="Mails to start from">{#each asks as [subject, body] (subject)}<a href={mailto(subject, body)}>{body}</a>{/each}</div>
-            {/if}
-          {/if}
+        {/if}
+      {/if}
+      {#if failed}<div class="fl"><Failure error={failed.error} doing={failed.what} onretry={failed.again} /></div>{/if}
+      {#if said}<p class="small" role="status">{said}</p>{/if}
+    </div>
 
-          {#if mine.state !== "removing"}
-            {#if editing}
-              <form class="ed" onsubmit={save}>
-                <label>Spend at most a month<span class="money"><input type="number" min="0" max={mine.maxLimit} step="0.5" bind:value={limit} required />{mine.currency}</span><small>Up to {fmt(mine.maxLimit)}, as an admin allows.</small></label>
-                <label>Quiet from<input type="time" bind:value={quietFrom} required /></label>
-                <label>Until<input type="time" bind:value={quietTo} required /><small>Its morning brief comes then.</small></label>
-                <div class="pact">
-                  <button class="b p" disabled={!!busy}>{busy === "save" ? "Saving …" : "Save"}</button>
-                  <button type="button" class="b" onclick={() => (editing = false)}>Cancel</button>
-                </div>
-              </form>
-            {:else if removing}
-              <div class="ed warn" role="alertdialog" aria-labelledby="h-remove">
-                <b id="h-remove">Remove your assistant and its memory?</b>
-                <p class="small">What it learned about you, its schedules, its mailbox and every mail in it go for good. You can switch on a new one later, which starts from nothing.</p>
-                <div class="pact">
-                  <button class="b bad" disabled={!!busy} onclick={remove}>{busy === "remove" ? "Removing …" : "Yes, remove it and its memory"}</button>
-                  <button class="b" onclick={() => (removing = false)}>Keep it</button>
-                </div>
-              </div>
-            {:else}
+    {#if mine.state === "off"}
+      <div class="pic" aria-label="An example">
+        <span class="cap2">An example</span>
+        <div class="mail you"><p>Remind me every month, a week before the VAT deadline, and prepare the numbers.</p><span class="fa">You</span></div>
+        <div class="mail it"><AppIcon title="Your assistant" mark={mark(["hermes"])} size={32} /><p>Done. On the 3rd of each month you get the numbers from your accounting app, ready to check.</p></div>
+        <div class="mail it later"><AppIcon title="Your assistant" mark={mark(["hermes"])} size={32} /><p><small>On the 3rd, 08:00</small>Here are the numbers for November. Two receipts are missing; shall I ask for them?</p></div>
+      </div>
+    {:else}
+      <div class="pic">
+        <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={mood} size={48} /><span class="nm">{mine.software || "Your assistant"}<small>It takes orders only from your mail, never from what it reads.</small></span></div>
+        {#if mine.state !== "removing"}
+          <div class="m">
+            <div class="h"><b class:bad={mine.reached}>{fmt(mine.spent)}<small>{" "}of {fmt(mine.limit)} this month</small></b></div>
+            <Bar pct={mine.limit ? (mine.spent / mine.limit) * 100 : 100} bad={mine.reached} label="{fmt(mine.spent)} of {fmt(mine.limit)} spent this month" />
+            <div class="h lim">
+              <span>At most a month<small>An admin allows up to {fmt(mine.maxLimit)}</small></span>
+              <Amount bind:value={() => (touched ? limit : mine!.limit), (v) => ((limit = v), (touched = true))} label="Spend at most a month" {sign} none="0" by={1} />
+              {#if touched && (limit ?? 0) !== mine.limit}<button class="b p" disabled={!!busy || (limit ?? 0) > mine.maxLimit} onclick={saveLimit}>{busy === "limit" ? "Saving …" : "Save"}</button>{/if}
+            </div>
+          </div>
+          <div class="m">
+            <div class="h"><span>Quiet from {hh(from)} until {hh(until)}<small>Its morning brief comes at {hh(until)}, Monday to Friday</small></span></div>
+            <Day small step={0.5} bind:from={() => from, (v) => (moving = { from: v, until })} bind:until={() => until, (v) => (moving = { from, until: v })} now={hourIn(mine.timeZone)} ondone={saveQuiet} />
+          </div>
+        {/if}
+      </div>
+      {#if mine.state !== "removing"}
+        <div class="foot">
+          {#if removing}
+            <div class="cfm" role="alertdialog" aria-labelledby="h-remove">
+              <b id="h-remove">Remove your assistant and its memory?</b>
+              <p class="small">What it learned about you, its schedules, its mailbox and every mail in it go for good. You can switch on a new one later, which starts from nothing.</p>
               <div class="pact">
-                {#if mine.state !== "stopped"}
-                  <button class="b" disabled={!!busy || mine.changing} onclick={() => change({ paused: !mine!.paused }, "pause", mine!.paused ? "starting it again" : "pausing it")}>{mine.paused ? "Start it again" : "Pause"}</button>
-                {/if}
-                <button class="b" disabled={!!busy} onclick={edit}>Limit and quiet hours</button>
-                <button class="b" disabled={!!busy} onclick={() => (removing = true)}>Remove</button>
-              </div>
-            {/if}
-          {/if}
-        {/if}
-        {#if failed}<div class="fl"><Failure error={failed.error} doing={failed.what} onretry={failed.again} /></div>{/if}
-        {#if said}<p class="small said" role="status">{said}</p>{/if}
-      </div>
-
-      <div class="st-ch">
-        {#if mine.state === "off"}
-          <div class="sayb" aria-label="An example">
-            <span class="cap2">Example</span>
-            <div class="mail you"><span class="fa">You</span><p>Remind me every month, a week before the VAT deadline, and prepare the numbers.</p></div>
-            <div class="mail it"><AppIcon title="Your assistant" mark={mark(["hermes"])} size={28} /><p>Done. On the 3rd of each month you get the numbers from your accounting app, ready to check.</p></div>
-          </div>
-        {:else}
-          <div class="pic">
-            <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={live ? "work" : mine.state === "paused" || mine.state === "stopped" ? "sleep" : mine.state === "failed" || mine.state === "signedOut" ? "need" : ""} size={48} /><span class="nm">Hermes<small>{mine.address ?? "your assistant"}</small></span></div>
-            <div class="tl">
-              <div><span class="cap2">This month</span><b class:bad={mine.reached}>{fmt(mine.spent)} <small>of {fmt(mine.limit)}</small></b><Bar pct={mine.limit ? (mine.spent / mine.limit) * 100 : 100} bad={mine.reached} label="{fmt(mine.spent)} of {fmt(mine.limit)} spent this month" /></div>
-              <div>
-                <span class="cap2">Quiet {mine.quietFrom} to {mine.quietTo}</span>
-                <div class="qd" role="img" aria-label="Quiet from {mine.quietFrom} to {mine.quietTo}, {mine.timeZone}">
-                  <i class="qd-a"></i>
-                  {#each calm as [a, b] (a)}<i class="qd-q" style:left={pc(a)} style:width={pc(b - a)}></i>{/each}
-                </div>
-                <small>Morning brief at {mine.quietTo}, Monday to Friday</small>
+                <button class="b bad" disabled={!!busy} onclick={remove}>{busy === "remove" ? "Removing …" : "Yes, remove it and its memory"}</button>
+                <button class="b" onclick={() => (removing = false)}>Keep it</button>
               </div>
             </div>
-            <p class="small"><Icon name="lock" size={13} />It takes orders only from your mail, never from what it reads.</p>
-          </div>
-        {/if}
-      </div>
+          {:else}
+            {#if mine.state !== "stopped"}<button class="b" disabled={!!busy || mine.changing} onclick={() => change({ paused: !mine!.paused }, "pause", mine!.paused ? "starting it again" : "pausing it")}>{mine.paused ? "Start it again" : "Pause"}</button>{/if}
+            <button class="b" disabled={!!busy} onclick={() => (removing = true)}>Remove</button>
+          {/if}
+        </div>
+      {/if}
     {/if}
-  </section>
-</div>
+  {/if}
+</section>
 
 <style>
   .own {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s5) var(--s8);
     align-items: start;
   }
   .small {
@@ -258,8 +242,9 @@
   .small.bad {
     color: var(--bad);
   }
-  .fl {
-    margin-top: var(--s3);
+  .fl,
+  .addr {
+    margin-top: var(--s4);
   }
   .b {
     text-decoration: none;
@@ -269,222 +254,180 @@
     color: var(--white);
     box-shadow: none;
   }
-  /* Off: the three steps as one path. */
   .how {
-    margin-top: var(--s4);
+    margin-top: var(--s5);
   }
-  .how::before {
-    top: 28px;
-    bottom: 28px;
+  .how :global(li) {
+    padding-bottom: var(--s4);
   }
-  .how .prow {
-    border-top: 0;
-    padding: 6px 0;
+  .how :global(li:last-child) {
+    padding-bottom: 0;
   }
-  .how .mt {
-    width: 32px;
-    height: 32px;
-    box-shadow: 0 0 0 4px var(--surface);
+  .how :global(.st) {
+    gap: 0;
   }
-  .how .mt :global(svg) {
-    width: 16px;
-    height: 16px;
+  .st {
+    margin: var(--s4) 0 6px;
   }
-  .addr {
-    margin-top: var(--s4);
-    gap: 8px 12px;
-  }
-  .addr .cap2 {
-    margin: 0;
-  }
-  .tk-sug {
-    margin-top: 4px;
-  }
-  .tk-sug a {
-    min-height: 30px;
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 12px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    font-size: var(--t-cap);
-    line-height: 1.35;
-    color: var(--ink);
-    text-decoration: none;
-    transition: background var(--d1) var(--ease), color var(--d1) var(--ease);
-  }
-  .tk-sug a:hover {
-    background: var(--ink);
-    color: var(--bg-page);
-  }
-  .ed {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, auto));
-    justify-content: start;
-    align-items: start;
-    gap: 12px 16px;
-    margin-top: var(--s4);
-    padding: var(--s4);
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    font-size: var(--t-sm);
-  }
-  .ed.warn {
-    display: block;
-  }
-  .ed .pact {
-    grid-column: 1 / -1;
-    margin-top: 0;
-  }
-  .ed label {
+  .asks {
     display: grid;
     gap: 4px;
-    color: var(--mute);
+    margin: 0 -10px;
   }
-  .ed small {
-    font-size: var(--t-cap);
-  }
-  .ed input {
-    height: 36px;
-    padding: 0 10px;
-    border-radius: var(--r-md);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-  }
-  .money {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--ink);
-  }
-  .money input {
-    width: 90px;
-  }
-  /* The picture: an example exchange while off, the month and the day while on. */
-  .sayb {
+  .asks a {
     display: grid;
-    gap: 12px;
-    padding: 20px;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 10px;
     border-radius: var(--r-md);
-    background: var(--bg-page);
+    color: inherit;
+    text-decoration: none;
+    transition: background var(--d1) var(--ease);
   }
-  .sayb .cap2 {
-    font-size: var(--t-micro);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: var(--tr-c);
+  .asks a :global(svg) {
+    margin-top: 3px;
   }
-  .mail {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 12px;
-    align-items: start;
+  .asks a:hover {
+    background: var(--tint-ink);
   }
-  .mail p {
-    margin: 0;
-    padding: 10px 14px;
-    border-radius: var(--r-md);
-    background: var(--surface);
+  .asks b {
+    display: block;
     font-size: var(--t-sm);
-    line-height: 1.4;
-    text-wrap: pretty;
-  }
-  .mail.it p {
-    font-weight: 500;
-  }
-  .fa {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: var(--ink);
-    color: var(--bg-page);
-    font-size: 9px;
     font-weight: 600;
+  }
+  .asks small {
+    display: block;
+    font-size: var(--t-cap);
+    line-height: 1.35;
+    color: var(--mute);
   }
   .pic {
     display: grid;
     gap: var(--s4);
     padding: 20px;
-    border-radius: var(--r-md);
+    border-radius: var(--r-lg);
     background: var(--bg-page);
+  }
+  /* Off: what a mail to it and its answers read like. */
+  .mail {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 12px;
+    align-items: end;
+    padding-right: 32px;
+  }
+  .mail.you {
+    grid-template-columns: minmax(0, 1fr) 32px;
+    padding: 0 0 0 32px;
+  }
+  .mail p {
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: var(--r-lg) var(--r-lg) var(--r-lg) 4px;
+    background: var(--surface);
+    font-size: var(--t-sm);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .mail.you p {
+    border-radius: var(--r-lg) var(--r-lg) 4px var(--r-lg);
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  .mail small {
+    display: block;
+    font-size: var(--t-micro);
+    color: var(--mute);
+  }
+  .fa {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--surface);
+    font-size: 10px;
+    font-weight: 600;
   }
   .who {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
   }
   .who .nm {
+    min-width: 0;
     font-weight: 600;
     font-size: var(--t-body);
-    min-width: 0;
   }
   .who small {
     display: block;
     font-weight: 400;
     font-size: var(--t-cap);
+    line-height: 1.35;
     color: var(--mute);
-    overflow-wrap: anywhere;
   }
-  .tl {
+  .m {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s4);
+    gap: 10px;
+    padding-top: var(--s4);
+    border-top: 1px solid var(--hl);
   }
-  .tl > div {
-    display: grid;
-    gap: 6px;
-    align-content: start;
+  .h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--t-sm);
   }
-  .tl b {
+  .h > span {
+    flex: 1 1 130px;
+    font-weight: 600;
+  }
+  .h small {
+    display: block;
+    font-size: var(--t-cap);
+    font-weight: 400;
+    color: var(--mute);
+  }
+  .h b {
     font-size: var(--t-title);
     font-weight: 600;
     letter-spacing: var(--tr-t);
     font-variant-numeric: tabular-nums;
   }
-  .tl b small {
-    font-size: var(--t-sm);
-    font-weight: 400;
-    color: var(--mute);
+  .h b small {
+    display: inline;
     letter-spacing: 0;
   }
-  .tl b.bad {
+  .h b.bad {
     color: var(--bad);
   }
-  .tl > div > small {
-    font-size: var(--t-cap);
-    color: var(--mute);
+  .lim .b {
+    height: 32px;
   }
-  .qd {
-    position: relative;
-    height: 8px;
-    margin: 6px 0 2px;
+  .foot {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
   }
-  .qd i {
-    position: absolute;
-    top: 0;
-    bottom: 0;
+  .foot .cfm {
+    flex: 1;
   }
-  .qd-a {
-    left: 0;
-    right: 0;
-    background: var(--ink);
-    border-radius: var(--r-xs);
-  }
-  .qd-q {
-    background: repeating-linear-gradient(135deg, var(--hl3) 0 1.5px, transparent 1.5px 5px), var(--bg-page);
-  }
-  .pic .small {
-    margin: 0;
-  }
-  @container sec (max-width: 520px) {
-    .tl {
-      grid-template-columns: minmax(0, 1fr);
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-lv]) .mail {
+      animation: rise 0.5s var(--ease) 0.2s backwards;
     }
-    .ed {
+    :global(:root[data-lv]) .mail.it {
+      animation-delay: 0.7s;
+    }
+    :global(:root[data-lv]) .mail.later {
+      animation-delay: 1.3s;
+    }
+  }
+  @media (max-width: 1000px) {
+    .own {
       grid-template-columns: minmax(0, 1fr);
     }
   }

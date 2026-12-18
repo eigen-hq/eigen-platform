@@ -2076,6 +2076,10 @@ export function cell(now: number, domain: string): Cell {
       { id: "7", actorKind: "machine", actor: "m3", action: "join", targets: ["node/m3"], outcome: "succeeded", startedAt: at(5 * HOUR), endedAt: at(5 * HOUR) },
       { id: "30", actorKind: "person", actor: "anna", action: "lockUser", targets: ["user/tom"], outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
       { id: "31", actorKind: "person", actor: "jonas", action: "unlockUser", targets: ["user/lea"], outcome: "succeeded", startedAt: at(4 * DAY + 3 * HOUR), endedAt: at(4 * DAY + 3 * HOUR) },
+      // What her own assistant did in her name (E-141): the record marks it.
+      { id: "43", actorKind: "person", actor: "anna", action: "createTask", targets: ["app/paperless"], detail: "via assistant", outcome: "succeeded", startedAt: at(2 * HOUR), endedAt: at(2 * HOUR) },
+      { id: "42", actorKind: "person", actor: "anna", action: "approveChange", targets: ["change/paperless-egress-9c1d", "app/paperless"], detail: "via assistant: not open to an assistant", outcome: "failed", startedAt: at(2 * HOUR - MIN), endedAt: at(2 * HOUR - MIN) },
+      { id: "41", actorKind: "person", actor: "anna", action: "createDeploy", targets: ["deploy/campaign-board"], detail: "via assistant", outcome: "succeeded", startedAt: at(4 * DAY), endedAt: at(4 * DAY) },
       { id: "4", actorKind: "person", actor: "anna", action: "approveChange", targets: ["change/nextcloud-update-3f8a", "app/nextcloud"], outcome: "succeeded", startedAt: at(3 * HOUR), endedAt: at(3 * HOUR) },
       { id: "3", actorKind: "operator", actor: "cell-operator", action: "backup", targets: ["app/nextcloud"], outcome: "succeeded", startedAt: at(9 * HOUR), endedAt: at(9 * HOUR - 4 * MIN) },
       { id: "2", actorKind: "agent", actor: "ops", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },
