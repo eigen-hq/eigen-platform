@@ -25,6 +25,7 @@
   import Tech from "../../ds/page/Tech.svelte";
   import { parts } from "../backups/shared";
   import type { PageProps } from "../page";
+  import AppKeys from "./AppKeys.svelte";
   import CellNotes from "./CellNotes.svelte";
   import Channels from "./Channels.svelte";
   import Learn from "./Learn.svelte";
@@ -412,6 +413,8 @@
         </div>
       {/if}
     </Section>
+
+    <AppKeys />
 
     <Section icon="user" title="Your account" wide={admin && !!learning.offers} statement={self?.name || me.username} caption={ROLE[role] ?? "You use the company's apps and share what you know."}>
       <div class="acct" class:two={admin && !!learning.offers}>

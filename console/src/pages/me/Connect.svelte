@@ -13,6 +13,7 @@
   import Icon from "../../ds/Icon.svelte";
   import CodeFile from "../guide/CodeFile.svelte";
   import Copy from "../guide/Copy.svelte";
+  import Step from "./Step.svelte";
 
   let { client, cannot, url, signed }: { client?: Client; cannot?: Unsupported; url: string; signed: components["schemas"]["Assistant"][] | null } = $props();
   const steps = $derived(client?.steps(url) ?? []);
@@ -43,31 +44,23 @@
 
   <ol class="steps">
     {#each steps as s, i (i)}
-      <li>
-        <span class="n">{i + 1}</span>
-        <div class="st">
-          <b>{s.title}</b>
-          {#if s.text}<p>{@render text(inline(s.text, []))}</p>{/if}
-          {#if s.install}<a class="b p" href={s.install.href}><Icon name="go" size={14} />{s.install.label}</a>{/if}
-          {#if s.copy}<Copy value={s.copy.value} box label={s.copy.label} />{/if}
-          {#if s.file}{@render file(s.file)}{/if}
-          {#if s.alt}
-            <details class="more">
-              <summary><Icon name="caret" size={12} />{s.alt.how ?? "Or add it by hand"}</summary>
-              {@render file(s.alt)}
-            </details>
-          {/if}
-        </div>
-      </li>
+      <Step n={i + 1} title={s.title} done={!!it}>
+        {#if s.text}<p>{@render text(inline(s.text, []))}</p>{/if}
+        {#if s.install}<a class="b p" href={s.install.href}><Icon name="go" size={14} />{s.install.label}</a>{/if}
+        {#if s.copy}<Copy value={s.copy.value} box label={s.copy.label} />{/if}
+        {#if s.file}{@render file(s.file)}{/if}
+        {#if s.alt}
+          <details class="more">
+            <summary><Icon name="caret" size={12} />{s.alt.how ?? "Or add it by hand"}</summary>
+            {@render file(s.alt)}
+          </details>
+        {/if}
+      </Step>
     {/each}
-    <li class:ok={!!it}>
-      <span class="n">{#if it}<Icon name="check" size={14} />{:else}{steps.length + 1}{/if}</span>
-      <div class="st">
-        <b>Try it.</b>
-        <p>Ask {client.name} <Copy value={ask} /></p>
-        <p class="live" class:on={!!it} role="status">{#if it}<span class="dot"></span>{it.name} signed in {ago(it.since)}.{:else}<span class="dot agent"></span>Waiting for it to sign in …{/if}</p>
-      </div>
-    </li>
+    <Step n={steps.length + 1} title="Try it." done={!!it}>
+      <p>Ask {client.name} <Copy value={ask} /></p>
+      <p class="live" class:on={!!it} role="status">{#if it}<span class="dot"></span>{it.name} signed in {ago(it.since)}.{:else}<span class="dot agent"></span>Waiting for it to sign in …{/if}</p>
+    </Step>
   </ol>
 
   <details class="more trouble">
@@ -122,66 +115,6 @@
   .label {
     font-weight: 600;
   }
-  /* The steps as one path: numbered stops on a line. */
-  .steps {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .steps li {
-    position: relative;
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 14px;
-    padding-bottom: var(--s5);
-  }
-  .steps li:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    left: 15.25px;
-    top: 34px;
-    bottom: 2px;
-    border-left: 1.5px solid var(--line);
-  }
-  .n {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: var(--bg-page);
-    font-size: var(--t-sm);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .ok .n {
-    background: var(--ink);
-    color: var(--bg-page);
-  }
-  .st {
-    display: grid;
-    gap: 8px;
-    justify-items: start;
-    min-width: 0;
-    padding-top: 5px;
-    font-size: var(--t-sm);
-    line-height: 1.5;
-  }
-  .st > :global(*) {
-    max-width: 100%;
-  }
-  .st :global(.box),
-  .st :global(.file) {
-    justify-self: stretch;
-  }
-  .st b {
-    font-size: var(--t-body);
-  }
-  .st p {
-    margin: 0;
-    color: var(--t2);
-    text-wrap: pretty;
-  }
   .live {
     display: flex;
     align-items: center;
@@ -224,6 +157,7 @@
     margin-bottom: 8px;
   }
   .trouble {
+    margin-top: var(--s5);
     padding: 12px 16px;
     border-radius: var(--r-md);
     background: var(--bg-page);

@@ -19,6 +19,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Copy from "../guide/Copy.svelte";
+  import AppKeys from "./AppKeys.svelte";
   import Connect from "./Connect.svelte";
   import Everyone from "./Everyone.svelte";
   import OwnAssistant from "./OwnAssistant.svelte";
@@ -161,6 +162,8 @@
     {#if failed}<div class="fl"><Failure error={failed.error} doing="signing out" onretry={failed.again} /></div>{/if}
     {#if said}<p class="small" role="status">{said}</p>{/if}
   </Section>
+
+  <AppKeys />
 
   {#if admin}<Everyone />{/if}
 
