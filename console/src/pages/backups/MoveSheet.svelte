@@ -18,6 +18,7 @@
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import { quoted } from "./backups";
 
   type S = components["schemas"];
   type Export = S["Export"];
@@ -179,13 +180,13 @@
     new ApiError({
       error: `${a.title} did not come in`,
       code: "move-app-failed",
-      detail: a.message ? upper(a.message) : "Its install or the restore of its data stopped.",
+      detail: "Its install or the restore of its data stopped.",
       next: [
         { text: `Open ${a.title}'s change under Changes for every step and its cause` },
         { text: a.backup ? `Remove ${a.title} on its page, press Look again below, then bring it in again: it comes with its backup` : `Remove ${a.title} on its page, then bring the export in again: ${a.title} comes again with its data` },
       ],
       evidence: a.change ? `/v0/changes/${a.change}` : undefined,
-      raw: a.restore ? `restore ${a.restore}` : undefined,
+      raw: [a.message, a.restore && `restore ${a.restore}`].filter(Boolean).join("\n") || undefined,
     });
   const brought = $derived((move?.apps ?? []).filter((a) => a.what === "bring"));
   const gapsIn = $derived((move?.apps ?? []).some((a) => a.phase === "Failed"));
@@ -216,7 +217,7 @@
         {/snippet}
       </Row>
       {@render failure(`dl:${latest.folder}`, "downloading the export")}
-      {#if latest.phase === "Failed" && latest.message}<div class="tf"><Failure error={latest.message} doing="the export" onretry={exportAll} /></div>{/if}
+      {#if latest.phase === "Failed" && latest.message}<div class="tf"><Failure error={quoted("The last export is not complete.", latest.message)} doing="the export" onretry={exportAll} /></div>{/if}
       {#if strip(latest).length && !live(latest.phase)}
         {@const parts = strip(latest)}
         {@const total = parts.reduce((s, p) => s + p.size, 0)}
@@ -306,7 +307,7 @@
         </Row>
       {/each}
       {#each brought as a, i (i)}
-        <Row title={a.title} note={a.phase === "Succeeded" ? upper(receipt(a)) : a.phase === "Failed" ? "stopped; see below" : a.message ? upper(a.message) : "waiting for its turn"}>
+        <Row title={a.title} note={a.phase === "Succeeded" ? upper(receipt(a)) : a.phase === "Failed" ? (a.message ? upper(a.message) : "stopped; see below") : a.message ? upper(a.message) : "waiting for its turn"}>
           {#snippet lead()}{@render appLead(a.name, a.title)}{/snippet}
           {#snippet trail()}{#if a.phase === "Succeeded" && a.url}<a class="b" href={a.url} target="_blank" rel="noreferrer">Open</a>{:else}{@render tag(a.phase)}{/if}{/snippet}
         </Row>
