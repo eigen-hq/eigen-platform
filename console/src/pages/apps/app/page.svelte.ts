@@ -467,6 +467,9 @@ export class AppPage {
     if (a.phase === "Ready") return `${t} is running.`;
     return `${t} is ${appState(a).label.toLowerCase()}.`;
   });
+  // How many people came within 30 days: of those who may open it where the
+  // cell names them, else as it counted; undefined when it does not know.
+  seen = $derived(this.bound?.signedIn && !this.app?.owner ? this.bound.mayOpen.filter((u) => this.bound!.signedIn!.includes(u)).length : this.use?.signedIn);
   sub = $derived.by(() => {
     const a = this.app;
     if (!a) return "";
@@ -478,7 +481,7 @@ export class AppPage {
     if (this.badge === "upd") return "Usually done within a few minutes. I backed it up first; if anything goes wrong, I put it back.";
     const m = this.trouble[0]?.message;
     if (isDown(a) || (a.phase === "Ready" && !isUp(a))) return m ? `${m[0]?.toUpperCase()}${m.slice(1).replace(/\.$/, "")}.` : "It does not pass its health check.";
-    const facts = [this.today ? `${this.today === 1 ? "one person" : `${this.today} people`} signed in today` : useLine(this.use), a.lastBackup && !a.owner && !a.copyOf ? `backed up ${ago(a.lastBackup.at)}` : "", a.url ? "" : "no web address"].filter(Boolean).join(", ");
+    const facts = [this.today ? `${this.today === 1 ? "one person" : `${this.today} people`} signed in today` : this.seen === 0 ? "nobody used it in 30 days" : useLine(this.seen === undefined ? undefined : { ...this.use!, signedIn: this.seen }), a.lastBackup && !a.owner && !a.copyOf ? `backed up ${ago(a.lastBackup.at)}` : "", a.url ? "" : "no web address"].filter(Boolean).join(", ");
     return facts ? `${facts[0]!.toUpperCase()}${facts.slice(1)}.` : "Nothing here needs you.";
   });
   acting = $derived(!!this.working || this.badge === "upd");

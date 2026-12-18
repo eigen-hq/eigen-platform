@@ -26,6 +26,9 @@ export function pinOf(c: Change): string {
   return (c.action === "update" || c.action === "install") && typeof d === "string" ? d : "";
 }
 
+/** Every value's path in a patch. */
+const leaves = (v: unknown, at = ""): string[] => (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length ? Object.entries(v).flatMap(([k, x]) => leaves(x, at ? `${at}.${k}` : k)) : [at]);
+
 /** One sentence for the change; title is the app's name for people. */
 export function headline(c: Change, title: string): string {
   const p = obj(c.patch);
@@ -66,6 +69,8 @@ export function headline(c: Change, title: string): string {
         return reach === "anyone" ? `Open ${title} to anyone who reaches the cell` : reach === "network" ? `Open ${title} only from the company's network` : `Open ${title} only to people signed in to the cell`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "ports")) return `Change the ports of ${title}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "appTools")) return `Change which apps ${title} uses for people`;
+      // More or less memory, wherever its source holds it.
+      if (keys.length === 1 && keys[0] === "source" && Object.values(obj(p.source)).every((v) => leaves(v).every((l) => /(^|\.)resources\.(limits|requests)\.memory$/.test(l)))) return `Change how much memory ${title} may use`;
       // Who gets in and where it connects, how much of it one visitor gets
       // (E-545, E-547).
       if (keys.length === 1 && keys[0] === "rules") return `Change who gets in to ${title}`;

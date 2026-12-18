@@ -12,9 +12,9 @@
   const app = $derived(s.app!);
   const only = $derived(!!app.owner || !!app.copyOf);
   const going = $derived(s.changes.some((c) => c.action === "remove" && (c.phase === "WaitingForApproval" || c.phase === "Running" || c.phase === "Pending")));
-  const n = $derived(s.use?.signedIn);
+  const n = $derived(s.seen);
   const statement = $derived(
-    s.paused ? "It sleeps until you need it" : app.copyOf ? "It is only a copy" : s.mine ? "Yours to keep or let go" : n === undefined ? "Somebody may still need it" : n === 0 ? "Nobody used it in 30 days" : s.use && hardlyUsed(s.use) ? `Only ${Word(n).toLowerCase()} of ${s.use.mayOpen} used it in 30 days` : `${Word(n)} ${n === 1 ? "person still uses" : "people still use"} it`,
+    s.paused ? "It sleeps until you need it" : app.copyOf ? "It is only a copy" : s.mine ? "Yours to keep or let go" : n === undefined ? "Somebody may still need it" : n === 0 ? "Nobody used it in 30 days" : s.use && hardlyUsed(s.use) && !s.bound?.signedIn ? `Only ${Word(n).toLowerCase()} of ${s.use.mayOpen} used it in 30 days` : `${Word(n)} ${n === 1 ? "person still uses" : "people still use"} it`,
   );
 </script>
 

@@ -48,21 +48,23 @@ An app installed from the catalog takes each newer catalog version, one update a
 
 For an app that must not change at a bad time, such as accounting before the year's close.
 
-1. On the app's page, under **Version and updates**, press **Hold this version**.
+1. On the app's page, under **Version**, press **Hold this one** next to **New versions**.
 
-Result: the page says whether the switch runs now or waits for an approval. Then it says "Holds its version: updates from the catalog wait for you". To let it update again, press **Update by itself**.
+Result: the page says whether the switch runs now or waits for an approval. Then it says "It stays at this version until you say otherwise." To let it update again, press **By themselves**.
+
+The line above shows the versions the app had and the one that is out. An app from your own repository has a third choice, **Ask me first**: each new version then waits for your yes.
 
 ## Update by hand
 
-1. On the app's page, press **Change** next to its version, or **Choose** next to "Another version" under **Version and updates**.
-2. Type the **New version**, or press "Take <version> from the catalog".
+1. On the app's page, under **Version**, press **Update to** with the version that is out. For another one, press **Versions**.
+2. Type **The version it should run**, or press the one from the catalog.
 3. Press **Ask for the update**. It runs once someone approves it in Changes.
 
 ## New builds of your own apps
 
 An app you deployed from a repository keeps its version until you take what is new:
 
-- **Update from source** on its page reads the repository again and prepares the update.
+- **Update from source**, under **Versions** on its page, reads the repository again and prepares the update.
 - **Updates from its repository** follows the repository: **Each new release** or **Every new commit** instead of **Hold this version**.
 - **New builds of your own apps** on Updates decides for every such app whether its new build then waits: **Wait for an admin** (the default) or **Apply by themselves**. An app's own choice on its page wins.
 
@@ -73,7 +75,7 @@ An app you changed in a copy of its source takes the project's new versions with
 1. Open Changes, `https://console.{{domain}}/changes`, and open the finished update.
 2. Press **Undo this change**. Only admins can.
 
-Or on Updates, press the update's tile in the line and press **Take it back**.
+Or on the app's page, under **Version**, press **Undo** next to its last update. Or on Updates, press the update's tile in the line and press **Take it back**.
 
 Result: a new update puts back the settings the update replaced, with a backup first. It does not put back data: if the new version changed data, see Guide: Restore data from a backup.
 

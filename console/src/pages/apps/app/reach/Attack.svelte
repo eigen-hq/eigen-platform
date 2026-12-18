@@ -108,6 +108,7 @@
   }
   .long :global(.seg2 button) {
     padding: 4px 10px;
+    white-space: nowrap;
   }
   .bar {
     display: block;

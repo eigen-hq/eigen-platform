@@ -31,7 +31,7 @@
           : came.length
             ? `${Word(came.length)} of ${may.length} came in the last 30 days`
             : "Nobody came in the last 30 days"
-        : useLine(s.use) || s.who,
+        : s.seen === 0 ? "Nobody used it in 30 days" : useLine(s.use) || s.who,
   );
   const caption = $derived(
     app.owner

@@ -59,7 +59,7 @@
   {/if}
   {#if kept && app.restoreTestHeld}<Row icon="shield" title="The next try waits" note={localTimes(app.restoreTestHeld.message)} />{/if}
   {#if app.data || s.nodes.length > 1 || s.mine}
-    <Row icon="server" title="Where it lies" note="{s.machines.join(' and ') || 'No machine yet'}{app.data ? (s.copyOn ? ', with a second copy' : ', one copy') : ''}{s.growAsked ? '; more room is on its way' : ''}">{#snippet trail()}<button class="lk" onclick={() => s.show("store")}>{s.admin && s.growable ? "Room and copies" : "Open"} ›</button>{/snippet}</Row>
+    <Row icon="server" title="Where it lies" note="{s.machines.join(' and ') || (s.up ? 'On your own machines' : 'No machine yet')}{app.data ? (s.copyOn ? ', with a second copy' : ', one copy') : ''}{s.growAsked ? '; more room is on its way' : ''}">{#snippet trail()}<button class="lk" onclick={() => s.show("store")}>{s.admin && s.growable ? "Room and copies" : "Open"} ›</button>{/snippet}</Row>
   {/if}
 </Section>
 

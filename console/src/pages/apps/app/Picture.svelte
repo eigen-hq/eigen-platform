@@ -143,7 +143,7 @@
         <div class="os">
           {#each shown as a, i (a.key)}
             <button type="button" class="n kb" class:off={a.off} onclick={a.open} style:--j={i}>
-              {#if a.logo}<AppIcon title={a.title} mark={a.logo} size={22} />{:else}<Icon name={a.icon} />{/if}<span><b>{a.title}</b><small>{a.note}</small></span>
+              {#if a.logo}<AppIcon title={a.title} mark={a.logo} size={22} />{:else}<Icon name={a.icon} />{/if}<span><b>{#each a.title.split(/(?<=\.)/) as part}{part}<wbr />{/each}</b><small>{a.note}</small></span>
             </button>
           {/each}
           {#if free}{@render node({ key: "net", icon: "globe", title: "The internet", note: s.bound ? "open, and it asked for nothing this week" : "websites and services", open: () => s.show("outside") }, 0)}{/if}
