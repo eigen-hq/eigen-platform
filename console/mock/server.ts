@@ -15,6 +15,7 @@ import { roomOf } from "../src/lib/room.ts";
 import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
+import { shelf } from "./people.ts";
 import { boundary } from "./boundary.ts";
 import { wiring } from "./wiring.ts";
 import { guide } from "./guide.ts";
@@ -703,6 +704,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   if (manner) return manner.answer;
   const door = doors(c, me, method, a!, b, d, e, body); // who gets in to an app, and how much
   if (door) return door.answer;
+  const shown = shelf(c, method, a!, b, query);
+  if (shown) return shown.answer;
   const waits = inbox(c, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
   if (waits) return waits.answer;
   // Taking back a command rule (E-531) is a change of the app, as an update is.

@@ -10,7 +10,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Form from "../deploy/Form.svelte";
 
-  let { onnavigate, onclose }: { onnavigate: (href: string) => void; onclose: () => void } = $props();
+  let { what = "link", onnavigate, onclose }: { /** What the person has, picked before. */ what?: "link" | "archive" | "file"; onnavigate: (href: string) => void; onclose: () => void } = $props();
 
   let earlier = $state<Deploy[]>([]);
   let failed = $state<unknown>(null);
@@ -30,8 +30,7 @@
 </script>
 
 <Sheet title="Bring your own app" icon="tools" wide {onclose}>
-  <p class="says">Give me its link, its files or its Compose file. I read it, tell you what I found, and it gets sign-in, backups and updates like every other app.</p>
-  <Form onnavigate={(href) => (onclose(), onnavigate(href))} />
+  <Form start={what} onnavigate={(href) => (onclose(), onnavigate(href))} />
   {#if failed}<Failure error={failed} doing="reading the earlier deploys" onretry={load} />{/if}
   {#if earlier.length}
     <h3>Earlier tries</h3>
@@ -44,12 +43,6 @@
 </Sheet>
 
 <style>
-  .says {
-    margin: 0 0 var(--s4);
-    font-size: var(--t-sm);
-    color: var(--t2);
-    line-height: 1.45;
-  }
   h3 {
     margin: var(--s5) 0 var(--s1);
     font-size: var(--t-micro);
