@@ -260,7 +260,7 @@
 
     <Section icon="know" title="What they remember" statement={notes.length ? `${Word(notes.length)} ${notes.length === 1 ? "note" : "notes"} they keep` : "Nothing noted yet"} caption="Every task starts with the notes about what it is about.">
       {#snippet link()}<a class="lk" href="/me">All in Settings ›</a>{/snippet}
-      <div class="slips">{#each noted as n (n.id)}<p>{n.text}</p>{/each}</div>
+      <div class="slips">{#each noted as n (n.id)}<p><span>{n.text}</span></p>{/each}</div>
     </Section>
 
     {#if d.web}
@@ -317,6 +317,8 @@
     background: var(--bg-page);
     font-size: var(--t-sm);
     line-height: 1.4;
+  }
+  .slips span {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;

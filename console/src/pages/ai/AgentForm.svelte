@@ -84,7 +84,7 @@
         <option value="fast">Fast: short, simple work, cheaper{fast ? ` (${fast})` : ""}</option>
         <option value="other">Another model</option>
       </select>
-      <small>{other ? "It stays on this one when the cell changes its provider." : "Both follow the providers under AI, Models and budgets."}</small>
+      <small>{other ? "It stays on this one when the cell changes its provider." : "Both follow the providers under AI."}</small>
     </label>
     <label
       >Tasks at once

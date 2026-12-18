@@ -13,7 +13,7 @@ The assistant is Hermes Agent by Nous Research, from the cell's catalog. Nothing
 
 ## Switch it on
 
-1. Open **Your assistant**, `https://console.{{domain}}/assistant`, from the account menu (your initials at the top right).
+1. Open **Your assistant**, `https://console.{{domain}}/assistant`, in Settings under **What is yours** (your initials at the top right lead there).
 2. Press **Switch on my assistant**. The cell's sign-in page asks whether "Your assistant in the cell" may work in your name. Agree.
 3. You are back on the page, which says it starts. A few minutes later it sends you a first mail from its own address in the cell, `assistant-` followed by your user name at the cell's mail domain. The page shows that address with **Write to it**.
 
@@ -42,7 +42,8 @@ It takes orders only from your mail. The mail server refuses mail to it from any
 On **Your assistant**:
 
 - **Pause** stops it: it does nothing and answers no mail, and keeps its memory. **Start it again** brings it back.
-- **Limit and quiet hours** sets what it may spend on the AI models each month, up to what an admin allows, and your quiet hours. The bar shows what it spent this month. At the limit it gets no answers until next month.
+- **At most a month** sets what it may spend on the AI models, up to what an admin allows: press + or −, then **Save**. The bar shows what it spent this month. At the limit it gets no answers until next month.
+- The day under it shows your quiet hours: pull the two handles. Letting go saves.
 - **Remove** asks once more and names what goes: what it learned about you, its schedules, its mailbox and every mail in it. **Yes, remove it and its memory** cannot be undone; you can switch on a new one later, which starts from nothing.
 
 It also shows under **Signed in with your account** as "Your assistant in the cell". Signing it out there stops it from working in your apps until you press **Sign it in again** on its card.
@@ -51,7 +52,7 @@ It also shows under **Signed in with your account** as "Your assistant in the ce
 
 Admins see **Everyone's assistants** on the same page: who switched theirs on, its state, since when, and what it cost this month against its limit. An admin never sees what one holds: its mail, its memory and its conversations stay with its person.
 
-**Change** sets for the whole cell:
+**Change ›** sets for the whole cell:
 
 - On or off. Off stops every assistant within a minute and keeps their memory; nobody can switch one on until an admin switches them on again.
 - What each may spend a month, 5 in the budget's currency unless changed. A person may set theirs lower.

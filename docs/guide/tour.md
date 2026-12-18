@@ -1,6 +1,6 @@
 ---
 title: "Find your way around the console"
-summary: "What each page of the console is for, where the guide and your account menu are, and where to ask the agents."
+summary: "What each page of the console is for, where the guide and your settings are, and where to ask the agents."
 area: Get started
 order: 2
 icon: overview
@@ -15,16 +15,17 @@ The console is where you run the cell: `https://console.{{domain}}`. Its places 
 - **Apps**: what runs, what is on its way, and installing an app. Each app has a page of its own.
 - **Team and access**: people and groups on the tab **Team**, who may use what and how people sign in on the tab **Access** (admins; auditors read it).
 - **Backups**: where the copies go, whether they work, and bringing one back.
-- **Security and updates**: what gets in and leaves the cell (admins; auditors read it).
+- **Security and updates**: whether the cell is protected and up to date, what gets in and leaves, and the **Audit log** (admins; auditors read it).
 - **Machines and storage**: how full the storage is, the databases, and the machines of the cell and how busy they are.
-- **Addresses and mail**, **AI**: the cell's mail and its models and budgets (admins).
+- **Addresses and mail**: the cell's addresses and its mail (admins).
+- **AI**: what AI costs and which model works for what, with **Outside agents** and **Outside tools**; the tab **Agents** is the team that works for you (admins).
 
 ## In the corner
 
-- **Settings**, at the bottom of the bar: how the agents talk to you, when they leave you alone, what they remember and promised you, and how the console looks (Guide: Tell the agents how you like it).
+- **Settings**, at the bottom of the bar: how the agents talk to you, when they leave you alone, what they remember and promised you, your own app keys, the cell you work in, and how the console looks (Guide: Tell the agents how you like it).
 - **Search** at the top, also with Ctrl K or Cmd K, finds a place or an app by name, and the guide.
-- Your initials open the account menu: **Agents** (admins), **Guide**, **Your assistant**, **Your own apps**, **Audit log**, **Outside agents**, **Outside tools**, the switch to **Light** or **Dark**, **Appearance**, and **Sign out**.
-- **Plan and bills**, in the same menu, is there only when a company hosts your cell for you. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.
+- Your initials lead to Settings too. Under **What is yours** it holds **Your assistant**, **Your own apps**, **Help and guide**, light or dark and the look, and **Sign out**.
+- When a company hosts your cell for you, Settings leads to your plan and bills, under **Who runs the machines**. It opens that company's website, where you change your plan and see your bills. The console itself holds no prices and no payment data.
 
 ## Help where you are
 

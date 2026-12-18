@@ -25,7 +25,7 @@ Warning: a personal app has no backups. Removing it, or letting it expire, delet
 
 Once everyone may, you need no admin and no console to start one: ask your assistant to put your tool on the cell. It starts it as an app just for you.
 
-What it may reach is yours to decide, signed in yourself, never your assistant's. When the app wants to reach something outside its walls, your assistant sends you to **Your own apps** in the console (also in your account menu at https://console.{{domain}}/own).
+What it may reach is yours to decide, signed in yourself, never your assistant's. When the app wants to reach something outside its walls, your assistant sends you to **Your own apps** in the console (also in Settings, at https://console.{{domain}}/own).
 
 1. Read what it wants to reach, such as the internet or the company's AI models.
 2. Press **Yes** when you know why it needs it, or **No** to install it without. To allow only part, switch off the rest first.
@@ -121,7 +121,7 @@ The switch at the top says who may start own apps. It turns on for everyone only
 - "The app needs more memory than it may take": ask Ops from the app's page to give it more, or choose a smaller setting in the app.
 - The app cannot load something from the internet, or its log says "not found" or "no such host": the internet is closed for it. Switch it on under **What it reaches outside** on its page.
 - "No machine has room for it": the copy is as large as the company database. Ask an admin to free disk or add one.
-- Its AI answers stop: your own apps used up this month's limit, or no admin has set one. The app's page says which; an admin changes it on AI, `https://console.{{domain}}/ai`, under **Models and budgets ›**.
+- Its AI answers stop: your own apps used up this month's limit, or no admin has set one. The app's page says which; an admin changes it on AI, `https://console.{{domain}}/ai`, under **Each one's limit ›**.
 - The name is taken: pick another name when you start it.
 - "the most one person runs": you have five own apps. Remove one on **Your own apps** first.
 - The app stops and starts again, or its log says it was killed: it took more memory or disk than an own app may. Ask Ops from the app's page, or make it a company app.

@@ -13,12 +13,12 @@ Before you start: you need an admin role. A key opens access from outside the ce
 
 ## Make a key
 
-1. Open AI, `https://console.{{domain}}/ai`, press **Models and budgets ›**, and under **Keys** press **Make a key**.
+1. Open AI, `https://console.{{domain}}/ai`, under **Who uses it** press **A key for a program outside ›**, then **Make a key**.
 2. Under **What it is for**, enter a short lowercase name, such as `laptop`.
-3. Press **Make**.
-4. Copy the key at once. The console shows it only this once.
+3. Press **Make the key**.
+4. Copy the key and the address your tool asks for at once, then press **I have it**. The console shows the key only this once.
 
-Result: the key is listed under **Keys**, and the console shows the two addresses to give the tool one click deeper.
+Result: the key is listed under **Keys from outside**.
 
 ## Use it in a tool
 
@@ -31,9 +31,9 @@ As the model, the tool asks for `default` (the cell's usual model), `fast` (its 
 
 ## Good to know
 
-- A key spends the company's money: its calls run on the cell's own provider keys. Give it a monthly amount under **Budgets** (see Guide: Set budgets for AI) and a **Tokens per hour** limit under **Routing** (see Guide: Choose the AI models).
+- A key spends the company's money: its calls run on the cell's own provider keys. Give it a monthly amount under **Who may spend how much** (see Guide: Set budgets for AI) and a **Tokens per hour** limit under **How calls go** (see Guide: Choose the AI models).
 - A key only calls models. It cannot reach the console, the API, apps or data, and it cannot see prices or change settings.
-- Its spend this month shows on AI under **Where the money goes** as `laptop key`; under **Models and budgets ›**, its tokens show under **Providers** and its budget under **Budgets**.
+- Its spend this month shows in the picture on AI as `laptop key`, its tokens under **Who uses the models**, and its budget under **Who may spend how much**.
 - To remove a key, press **Remove** on it, then **Remove** again. The gateway refuses it within a minute, and its budget goes with it. If a key may have leaked, remove it at once and make a new one under another name.
 
 ## If it does not work
@@ -42,7 +42,7 @@ As the model, the tool asks for `default` (the cell's usual model), `fast` (its 
 - "too many requests": the key used up its **Tokens per hour**. The next hour refills it.
 - "a key exists" when you make a key: the name is taken. Choose another name, or remove the old key first.
 - You lost the key: the cell keeps only a fingerprint of it and cannot show it again. Remove it and make a new one.
-- A key with a budget is stopped: a model it uses has no price, so its spend cannot be counted. Set the price under **Budget**.
+- A key with a budget is stopped: a model it uses has no price, so its spend cannot be counted. Set it under **What a model costs** (see Guide: Set budgets for AI).
 
 ## Details
 
@@ -51,4 +51,4 @@ As the model, the tool asks for `default` (the cell's usual model), `fast` (its 
 - The gateway answers over HTTPS. Most tools send the key as a bearer token (`Authorization: Bearer <key>`); an Anthropic client takes it as its auth token. A call without a valid key gets `401`.
 - **Tokens per hour** applies to each key on its own; without it there is no limit. A request that empties the allowance finishes; the next ones get "too many requests" until the hour refills it.
 - A key at its budget is refused until next month (in the cell's time zone) or a higher budget. It can overshoot by about one minute of use, because the cell reads the gateway's counts once a minute. Its spend does not count toward the budget of all agents.
-- The token list under **Models** shows a key's input and output tokens since the gateway last started.
+- **Who uses the models** shows a key's tokens over the last 30 days; opened, its models and calls since the gateway last started.

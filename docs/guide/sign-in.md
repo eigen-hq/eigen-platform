@@ -17,7 +17,7 @@ There is no "forgot password" link, and nobody can register on their own. An adm
 
 After ten wrong passwords in a row, the sign-in blocks the account for a while, so nobody can guess a password by trying. It lifts by itself.
 
-To sign out, people open the account menu (their initials at the top right) and press **Sign out**.
+To sign out, people open Settings (their initials at the top right) and press **Sign out** at its end.
 
 ## The second factor
 

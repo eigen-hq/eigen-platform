@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One model provider, inline in Models and budgets (E-280, E-485): its
+  // One model provider, in the sheet of the providers (E-280, E-485): its
   // key first, then its two models, read from its own list: the usual one
   // and a fast one for short, simple work. Both come suggested with their
   // prices; saving takes them.

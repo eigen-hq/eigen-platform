@@ -11,15 +11,15 @@ An open model is an AI model whose file is free to download. The cell can run on
 
 ## Turn on the ready-made open model
 
-1. Open AI, `https://console.{{domain}}/ai`, press **Models and budgets ›**, and under **Providers** press **Add a provider**.
-2. In **Provider**, choose **Open model in the cell**. There is no address, model or key to enter.
+1. Open AI, `https://console.{{domain}}/ai`, under **Which brain works for what** press **Change ›**, then **Add a provider**.
+2. Under **Where do the answers come from?**, tap the open model in your cell. There is no address, model or key to enter.
 3. Press **Save**.
 
 Result: the cell downloads the model and starts it. The first start takes a while, and agents wait until the model answers. Then it serves in the order of providers like any other (see Guide: Choose the AI models).
 
 ## Run a model of your own
 
-On AI, press **Models and budgets ›**: under **In your cell** you can run another model file, or several copies.
+On AI, press **Run one in your own cell ›** under **Which brain works for what**. **Models in your cell** opens, where you can run another model file, or several copies.
 
 1. Press **Add a model**.
 2. Enter a **Name**, for example `qwen`. Apps and agents ask for it as `cell-qwen`.
@@ -33,7 +33,7 @@ Result: the model's row shows, for example, "1 of 2 copies answering", and who u
 
 ## Good to know
 
-- An admin lets an agent run on the model on the agent's card on Agents (see Guide: Control what the agents may do), and a single task can pick it in the ask box. An outside tool reaches it with a key (see Guide: Let outside tools use the cell's models).
+- An admin lets an agent run on the model in the agent's room on Agents (see Guide: Control what the agents may do), and a single task can pick it in the ask box. An outside tool reaches it with a key (see Guide: Let outside tools use the cell's models).
 - **Change** on a model changes its file, memory and copies. `0` copies stops it and keeps it listed. **Remove the model** in the same form deletes it and its file; whatever still uses it fails until it names another model.
 - A model marked **for the knowledge search** is the small one that lets the search find by meaning. It answers no questions, and you change it in Knowledge (see Guide: Share knowledge with people and agents).
 - Speech input (the microphone in the ask box) and **Read aloud** run on small models in the cell, always. No provider hears them.
@@ -45,7 +45,7 @@ Tip: ask the agents "run an open model in the cell". The agent proposes it with 
 - Agents wait after you turned on the open model: it still downloads. Wait.
 - **No machine has room for a copy now**, or only some copies fit: nothing is refused for lack of hardware: the other copies wait, and the row says why, such as the memory a copy needs against the most any machine has free. Add a machine (see Guide: Add a machine), or lower the memory or the copies.
 - A task with images or PDFs fails on the ready-made model: it cannot see them. If the cell has another provider, pick its model for that task in the ask box.
-- An app or agent fails on a `cell-` model: nothing runs that model, and it never falls back to a hosted provider. Name another model, or run it under **In your cell**.
+- An app or agent fails on a `cell-` model: nothing runs that model, and it never falls back to a hosted provider. Name another model, or run it under **Models in your cell**.
 - The microphone does not show: the browser cannot record.
 - **Read aloud** takes a moment, or the voice does not answer: the first reading after a restart downloads the voices again, which needs outbound internet. The task page shows the error.
 
@@ -53,7 +53,7 @@ Tip: ask the agents "run an open model in the cell". The agent proposes it with 
 
 - The ready-made model is `cell-qwen3-4b-instruct-2507` (Qwen3 4B Instruct, a 2.5 GB file at a reduced precision), run with llama.cpp on the processors. It needs about 5 GB of memory on a machine and takes a context of about 32,000 tokens. One task at a time, others queue, and a long agent conversation can take minutes to read. Its provider name is `open` unless you give another, and it may be in the provider list once. Agents can run on it with no other provider. Its file stays on a volume of its own, so a later switch back starts at once.
 - **Name**: lowercase letters, digits and dashes, starting with a letter, at most 40 characters. **GGUF file**: up to 2048 characters, such as `https://huggingface.co/<repo>/resolve/<commit>/<file>.gguf`. **Copies**: 1 by default. **Storage** (new models only): room for the file, 8 GB by default. Sizes read as you write them (8 GB, 512 MB) or as Kubernetes writes them (8Gi); a GB here is a GiB. Name and storage are fixed after the first save.
-- **Memory for copies** shows each machine as a bar: what the software on it asks for against what it offers, and "takes no new copies" on a machine that is not ready or paused. What counts is what a machine offers minus what the software on it asks for, not the memory in use; the cell reads it about every 30 seconds.
+- **Memory for more** shows each machine as a bar: what the software on it asks for against what it offers, and "takes no new copies" on a machine that is not ready or paused. What counts is what a machine offers minus what the software on it asks for, not the memory in use; the cell reads it about every 30 seconds.
 - Before **Remove the model** deletes, the form names who asks for the model. **Remove** confirms, **Keep** cancels.
 - An app asks for a model in its manifest under `needs.models` as `cell-<name>`, with a gateway key of its own; its calls count under its name. A hosted provider's model may not take a `cell-` name.
 - Agents check `listCellModels` and `getModelRoom`, then propose `setCellModel`. Removing a model is yours, in the console.
