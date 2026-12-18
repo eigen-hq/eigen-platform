@@ -60,9 +60,6 @@ The user designed the console anew (2026-12-13, the artifact "Eigen Console: Des
 |---|---|---|
 | The console built anew from the design: overview with one answer and the inbox (E-532), the tiles and their sheets, the map (E-530), the knowledge graph, the conversation; every figure from the API | open: waits for the design | |
 | Security facts: a scan of the apps' images for known vulnerabilities (a new building block) | open | |
-| Storage by kind: how much of the cells' disks files, backups, databases and the system take | open | |
-| Pause and start an app: an app nobody needs for a while gives its memory back and keeps its data | open | |
-| Search over apps, people and changes, not only knowledge (`searchContext`) | open | |
 | Small fields the design shows: when an address's certificate ends, the size of a backup, an invited person who has not signed in yet, a reminder to set up a second factor, a task asked about one area or item instead of an app or the whole cell, who wrote an entry of the context graph, an app's own database in `getWiring`, the memory of all apps in one call | open | |
 
 ### Building blocks (E-230)
@@ -90,7 +87,6 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Feature | Status | Depends on |
 |---|---|---|
 | Disk per app: how much space each app's data takes, with a history like its CPU and memory (CPU and memory per app and machine, E-87, and disk per machine, E-266, run) | deliberately not now (2026-12-13) | |
-| Map of the cell in the console: the picture of who uses which app, with the numbers of `getWiring` (E-530), drawn in the console's new design | open | |
 | Mail per day on the cell's own mail server: in, out, bounced and spam, as the console's new design draws them (E-533 left it open). Switch on Stalwart's Prometheus endpoint through its settings (one ensure rule in `internal/stalwart`), add the mail server as a target of the `cell` scrape job with a keep-regex for its delivery and spam counters, and read the increase per UTC day from VictoriaMetrics. First check at `STALWART_COMMIT` which counters the build without the enterprise code has and what they are called; the oldest day sits at the 30-day retention edge | deliberately not now (2026-12-13) | |
 | Findings with an agent action beyond duplicate apps (those are on What they do, E-464): for example an app nobody signed in to for 30 days, with Ops proposing what to do about it | deliberately not now (2026-12-13) | |
 
@@ -106,7 +102,6 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Feature | Status | Depends on |
 |---|---|---|
 | The cell's protection on the new console (E-541): what is on, today's bans with their reasons and a one-click lift, held mail senders, apps under attack, each from the API's `getProtection`, `listBans` and `listMailSenders`; the inbox already carries the decisions | open | the new console |
-| Reach rules on the new console (E-545): on an app's page the rules as `getReachRules` says them, a picture of who gets in per path and port and where it connects, places as words with their addresses one click deeper, "would this pass?" with a source or destination typed in, and the ask box with the app as context to change them in words; places under the cell's settings | open: waits for the new console | The new console |
 | Post-quantum tunnels between machines: flannel `wireguard-native` is classical WireGuard (Curve25519), open to traffic recorded now and decrypted later where it crosses the internet. Switch once WireGuard or flannel offers a post-quantum handshake or a rotating pre-shared key in the style of Rosenpass (E-249) | open, waits on upstream | WireGuard, flannel |
 | Post-quantum mesh for people: Headscale and the Tailscale clients use classical WireGuard and Noise. Update once Tailscale ships a post-quantum handshake (E-249) | open, waits on upstream | Tailscale, Headscale |
 | Post-quantum signatures: ML-DSA for the cell's certificates (cert-manager, Let's Encrypt), the cell CA, Keycloak's token signatures and the release signature (`ssh-ed25519` in `get.sh`) once the Web PKI, OpenSSH and the libraries offer it (E-249) | open, waits on upstream | Web PKI, cert-manager, Keycloak, OpenSSH |

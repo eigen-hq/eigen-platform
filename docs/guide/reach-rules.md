@@ -6,7 +6,7 @@ order: 6
 icon: shield
 ---
 
-Every app has a reach (Guide: Choose who can open an app) and reaches what it needs. When that is not enough, say in your words who may reach an app and where it may connect, and an agent turns it into rules the cell holds. You never write a rule yourself, and an app without rules works as before.
+Every app has a reach (Guide: Choose who can open an app) and reaches what it needs. When that is not enough, give the app a door of its own: pick who gets in, or say it in your words and an agent turns it into rules the cell holds. An app without rules works as before.
 
 Before you start: you need an admin role. For places such as your offices, have their internet addresses at hand (your internet provider's contract or router shows them).
 
@@ -14,11 +14,26 @@ Before you start: you need an admin role. For places such as your offices, have 
 
 A place is a name for a list of addresses: "Office Berlin", "Accountant", "Partner Acme". Rules name places, so when an office moves to another provider you change the place once and every app follows.
 
-Ask an agent: "make a place Office Berlin with 203.0.113.0/28". It proposes the place, and you approve it in its task. `listPlaces` shows each place with the apps that use it.
+1. Open the page of an app from Apps, `https://console.{{domain}}/apps`. Under **How you get there**, press **The door**, then **Places**.
+2. Press **Add a place**, give it a name and its addresses, one per line.
+3. Press **Save**.
+
+Result: every app's rules can name it. Each place shows which apps do; one a rule names cannot be removed. Or ask an agent: "make a place Office Berlin with 203.0.113.0/28". It proposes the place, and you approve it in its task.
+
+## See and change the door
+
+1. Open the app's page and under **How you get there** press **The door**. The picture shows where visitors come from, each place, country and the rest of the world, and at the wall whether they get in, sign in first or stay out. An app with ports or rules for a part of it has a picture for each.
+2. Under **Ask the door**, pick a person and a place: "Would Lea get in from France?" The cell answers with the rule that decides. Nothing is sent to the app.
+3. Pick what to change, such as "Only from some countries", "Only for some people", "Only from an office" or **Keep someone out**, and press **Put it at the door**. For where the app itself connects, pick **Only to some servers** or **Never to somewhere**.
+4. The picture now shows how it would be, as a draft. Ask it again, then press **Propose**, or **Never mind**.
+
+Result: the new rules wait for a yes at the top of the app's page and under Changes, `https://console.{{domain}}/changes`. Until then the door stays as it is.
+
+Auditors see the door and may ask it; only admins change it. A personal app has none: only its owner opens it.
 
 ## Ask in your words
 
-Some examples, and what happens:
+Write it under **What it lets through** and press **Work it out**, or tell an agent anywhere. Some examples, and what happens:
 
 - "The payroll app opens only from our office and the accountant's." Everyone else gets a refusal before the app answers.
 - "Our partner's server reaches the CRM's API port; nobody else does." The port takes connections from the partner's addresses only. The app then runs on the cell's first machine, the one that sees who connects.
@@ -31,6 +46,17 @@ Some examples, and what happens:
 - "The CRM may only talk to api.stripe.com and our mail provider's smtp.example.com." It reaches those servers and nothing else outside.
 
 A rule that only keeps people out, or keeps an app from places, applies by itself when an agent sets it. One that lets more people in, or lets an app reach more, waits for an admin under Changes, `https://console.{{domain}}/changes`. "Only from the office" on an app behind the cell's sign-in is such a rule: office people then go straight in without signing in. To keep the sign-in, ask for "only from the office, signed in", which applies by itself. Every change goes to the change log and can be undone like any other.
+
+## Limit how much
+
+Under **The door**, **How much** holds two things for the app:
+
+- What one visitor may do: press **Add a limit**, say for which part (`/` is the whole app), how many requests a minute or a day, and how large an upload may be. Press **Add it**, then **Propose**.
+- How fast it sends to the internet, all visitors together. A pick is a change that waits for a yes.
+
+## When it gets too much
+
+When far too many visitors or crawlers come at once, press **Check every visitor** at the foot of **The door** and pick for how long. Each browser then solves a small sum before it gets in, which people hardly notice. It applies at once and ends by itself; **Stop the check** ends it earlier. The app's page says so while it runs. The cell switches it on by itself in a flood (Guide: How the cell protects itself).
 
 ## How the rules decide
 

@@ -34,7 +34,19 @@
   } = $props();
   let q = $state("");
   let box = $state<HTMLElement>();
-  $effect(() => box?.focus());
+  // The keyboard stays in the sheet while it is open and goes back to what opened it.
+  $effect(() => {
+    const from = document.activeElement;
+    box?.focus();
+    return () => from instanceof HTMLElement && from.isConnected && from.focus({ preventScroll: true });
+  });
+  function tab(e: KeyboardEvent) {
+    if (e.key !== "Tab" || !box) return;
+    const all = [...box.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select, textarea, summary, [tabindex="0"]')].filter((x) => x.offsetParent !== null);
+    const last = all.at(-1), at = document.activeElement;
+    const to = e.shiftKey ? (at === all[0] || at === box ? last : undefined) : at === last ? all[0] : undefined;
+    if (to) (e.preventDefault(), to.focus());
+  }
 
   function send() {
     if (!q.trim()) return;
@@ -47,7 +59,7 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="back" onclick={onclose}></div>
-<div class="sheet" class:wide class:mid role="dialog" aria-label={title} tabindex="-1" bind:this={box}>
+<div class="sheet" class:wide class:mid role="dialog" aria-label={title} tabindex="-1" bind:this={box} onkeydown={tab}>
   <header>
     <span class="t">{#if lead}{@render lead()}{:else}<Icon name={icon} size={18} />{/if}<span>{title}</span></span>
     <span class="r">
