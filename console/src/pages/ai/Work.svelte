@@ -1,0 +1,257 @@
+<script lang="ts">
+  // Everything the agents did (E-577), by what it was for: an app, your
+  // questions, new apps. A shelf opens to its tasks; the search reads them
+  // all.
+  import { logoKeys, mark } from "../../lib/logos";
+  import { plain } from "../../lib/prose";
+  import { needsYou } from "../../lib/rights";
+  import { agentName, asksAgent, task as line, taskState, type Task } from "../../lib/task";
+  import { plural } from "../../lib/text";
+  import { ago } from "../../lib/time";
+  import type { components } from "../../lib/api/schema";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import Mascot from "../../ds/Mascot.svelte";
+  import { failed, shelves, when, type Shelf } from "./team";
+  import { cap } from "./words";
+
+  let { tasks, all, apps, title, flat = false }: { /** One shelf's tasks, as rows at once. */ flat?: boolean; /** What shows, the newest first. */ tasks: Task[]; /** Every task, for whose question waits for whom. */ all: Task[]; apps: components["schemas"]["App"][]; title: (app: string) => string } = $props();
+  const SHOWN = 8;
+  const ROWS = 6;
+  let q = $state("");
+  let open = $state("");
+  let every = $state(false);
+  let rows = $state(ROWS);
+
+  const list = $derived(shelves(tasks, title));
+  const shown = $derived(every ? list : list.slice(0, SHOWN));
+  const shelf = $derived(list.find((s) => s.key === open));
+  const says = (x: Task) => plain(x.answer?.summary || x.result || "").split("\n")[0]!;
+  const hits = $derived.by(() => {
+    const w = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return w.length ? tasks.filter((x) => { const t = `${line(x, title(x.app))} ${x.input} ${says(x)} ${agentName(x) ?? ""}`.toLowerCase(); return w.every((y) => t.includes(y)); }) : null;
+  });
+  const icon = (app: string) => {
+    const a = apps.find((x) => x.name === app);
+    return a ? mark(logoKeys(a)) : mark([app]);
+  };
+  const open1 = (s: Shelf) => ((open = open === s.key ? "" : s.key), (rows = ROWS));
+  const waits = (x: Task) => !x.replyClosed && ((x.phase === "WaitingForInput" && !asksAgent(x, all)) || needsYou(x));
+  const busy = (x: Task) => x.phase === "Pending" || x.phase === "Running" || asksAgent(x, all);
+</script>
+
+{#snippet row(x: Task)}
+  <a class="tr" href="/agents/{encodeURIComponent(x.name)}">
+    <i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x)}></i>
+    <span class="tx"><b class:agentv={busy(x)}>{line(x, title(x.app)).replace(/^About [^:]+: /, "")}</b><small>{busy(x) ? taskState(x, asksAgent(x, all)).label : says(x) || (x.stopped ? `Stopped by ${x.stopped.by}` : "No answer")}</small></span>
+    <span class="by"><time class:bad={waits(x)} class:warn={failed(x)}>{waits(x) ? (x.phase === "WaitingForInput" ? "Asks you" : "Needs you") : x.stopped ? "Stopped" : failed(x) ? "Could not finish" : ago(when(x))}</time><small>{cap(agentName(x) ?? "An agent")}</small></span>
+  </a>
+{/snippet}
+
+{#if flat}
+  <div class="rows first">
+    {#each tasks.slice(0, rows) as x (x.name)}{@render row(x)}{/each}
+    {#if tasks.length > rows}<p class="small more"><button type="button" class="lk" onclick={() => (rows += 20)}>{tasks.length - rows} more</button></p>{/if}
+  </div>
+{:else}
+<label class="find"><Icon name="search" size={15} /><input type="search" bind:value={q} placeholder="Find something they did" aria-label="Find something the agents did" /></label>
+
+{#if hits}
+  <div class="rows first">
+    {#each hits.slice(0, 20) as x (x.name)}{@render row(x)}{:else}<p class="small">Nothing about "{q.trim()}". Ask the agents below; they read what is older, too.</p>{/each}
+    {#if hits.length > 20}<p class="small">And {hits.length - 20} more. Another word narrows it.</p>{/if}
+  </div>
+{:else}
+  <div class="sh">
+    {#each shown as s, i (s.key)}
+      <button type="button" class:on={open === s.key} aria-expanded={open === s.key} style:--i={i} onclick={() => open1(s)}>
+        {#if s.app}<AppIcon title={s.title} mark={icon(s.app)} size={40} />{:else}<span class="ic"><Icon name={s.icon} size={19} /></span>{/if}
+        <span class="nm"><b>{s.title}</b><small>{plural(s.tasks.length, "task")}</small></span>
+        <small class="ago">{ago(s.latest)}</small>
+        {#if s.tasks.some(waits)}<i class="dot bad" title="Something here waits for you"></i>{/if}
+      </button>
+    {/each}
+  </div>
+  {#if list.length > SHOWN && !shelf}<p class="small more"><button type="button" class="lk" onclick={() => (every = !every)}>{every ? "Show fewer" : `${list.length - SHOWN} more`}</button></p>{/if}
+  {#if shelf}
+    <div class="rows">
+      <div class="lg-d">{shelf.title}</div>
+      {#each shelf.tasks.slice(0, rows) as x (x.name)}{@render row(x)}{/each}
+      {#if shelf.tasks.length > rows}<p class="small more"><button type="button" class="lk" onclick={() => (rows += 20)}>{shelf.tasks.length - rows} more</button></p>{/if}
+      {#if shelf.app}<p class="small more"><a class="lk" href="/apps/{encodeURIComponent(shelf.app)}">Open {shelf.title} ›</a></p>{/if}
+    </div>
+  {/if}
+{/if}
+{/if}
+{#if !tasks.length}<div class="none"><Mascot mood="hello" size={36} /><p class="small">Nothing yet. Ask below, or from any app's page.</p></div>{/if}
+
+<style>
+  .find {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    max-width: 420px;
+    margin: 4px 0 var(--s4);
+    padding: 0 16px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    color: var(--mute);
+  }
+  .find:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .find input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--ink);
+    font-size: var(--t-sm);
+  }
+  .sh {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+  }
+  .sh button {
+    position: relative;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 12px;
+    padding: 12px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    text-align: left;
+    transition: box-shadow var(--d1) var(--ease);
+  }
+  .sh button:hover {
+    box-shadow: inset 0 0 0 1.5px var(--hl3);
+  }
+  .sh button.on {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .ic {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: var(--surface);
+  }
+  .nm b {
+    display: block;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sh small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .sh .ago {
+    display: none;
+  }
+  .sh .dot {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+  }
+  .rows .lg-d {
+    padding-top: var(--s5);
+  }
+  .tr {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: baseline;
+    margin: 0 -12px;
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    animation: rise 0.25s var(--ease) both;
+  }
+  .tr:hover {
+    background: var(--tint-ink);
+  }
+  .m {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink);
+    align-self: start;
+    margin-top: 6px;
+  }
+  .m.warn {
+    background: var(--warn);
+  }
+  .m.bad {
+    background: var(--bad);
+  }
+  .m.live {
+    background: var(--grad);
+  }
+  .tx {
+    min-width: 0;
+  }
+  .tx b {
+    display: block;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .tx small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .by {
+    display: grid;
+    justify-items: end;
+    font-size: var(--t-cap);
+    color: var(--mute);
+    white-space: nowrap;
+  }
+  .by small {
+    font-size: var(--t-cap);
+  }
+  time.bad {
+    color: var(--bad);
+    font-weight: 600;
+  }
+  time.warn {
+    color: var(--warn);
+  }
+  .more {
+    margin-top: var(--s3) !important;
+  }
+  .none {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-lv]) .sh button {
+      animation: rise 0.4s var(--ease) calc(var(--i) * 35ms) backwards;
+    }
+  }
+  @container sec (max-width: 480px) {
+    .sh {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sh button {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+    .by small {
+      display: none;
+    }
+  }
+</style>

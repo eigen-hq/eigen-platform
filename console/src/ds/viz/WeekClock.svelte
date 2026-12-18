@@ -6,7 +6,8 @@
   import { clusters, type Day, type Mark } from "../../lib/weeklog";
 
   // plan: what is planned for the next days, one more column at the right, its marks dashed rings.
-  let { days, picked = "", onpick, plan }: { days: Day[]; picked?: string; onpick: (key: string) => void; plan?: Mark[] } = $props();
+  // unit: what a mark is; a week of tasks is the agent's alone, so it needs no key.
+  let { days, picked = "", onpick, plan, unit = "change" }: { days: Day[]; picked?: string; onpick: (key: string) => void; plan?: Mark[]; unit?: "change" | "task" } = $props();
   const now = new Date();
   const nowAt = ((now.getHours() + now.getMinutes() / 60) / 24) * 100;
   // A cluster shows at most this many marks; the rest is a count.
@@ -17,7 +18,7 @@
 <div class="wkp" role="group" aria-label="The week by day and time of day" style:--n={days.length + (plan?.length ? 1 : 0)}>
   <div class="wk-ax" aria-hidden="true"><span data-h="0">Night</span><span data-h="6">Morning</span><span data-h="12">Afternoon</span><span data-h="18">Evening</span></div>
   {#each days as d (d.key)}
-    <button type="button" class="wk-c" class:now={d.today} class:on={picked === d.key} aria-pressed={picked === d.key} title="{d.title}: {d.hits} {d.hits === 1 ? 'change' : 'changes'}" aria-label="{d.title}: {d.hits} {d.hits === 1 ? 'change' : 'changes'}" onclick={() => onpick(picked === d.key ? "" : d.key)}>
+    <button type="button" class="wk-c" class:now={d.today} class:on={picked === d.key} aria-pressed={picked === d.key} title="{d.title}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" aria-label="{d.title}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" onclick={() => onpick(picked === d.key ? "" : d.key)}>
       <span class="wk-b" style:--nw={d.today ? `${nowAt}%` : undefined}>
         {#each clusters(d.marks) as g, gi (gi)}
           {@const shown = g.slice(0, MAX)}
@@ -47,7 +48,7 @@
     </button>
   {/if}
 </div>
-<div class="wk-k"><span><i class="wk-m ag"></i>Agent</span><span><i class="wk-m hu"></i>Person</span>{#if plan?.length}<span><i class="wk-m pl"></i>Planned</span>{/if}<span class="wk-h">Tap a day to read only it.</span></div>
+<div class="wk-k">{#if unit === "change"}<span><i class="wk-m ag"></i>Agent</span><span><i class="wk-m hu"></i>Person</span>{/if}{#if plan?.length}<span><i class="wk-m pl"></i>Planned</span>{/if}<span class="wk-h">Tap a day to read only it.</span></div>
 
 <style>
   .wkp {
@@ -87,7 +88,7 @@
     position: relative;
     border-radius: var(--r-sm);
     overflow: hidden;
-    background: linear-gradient(to bottom, var(--tint2) 0 25%, var(--tint) 25%);
+    background: linear-gradient(to bottom, var(--tint2) 0 25%, var(--tint-ink) 25%);
     transition: box-shadow var(--d1) var(--ease);
   }
   .wk-c:hover .wk-b,

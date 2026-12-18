@@ -1,102 +1,70 @@
 <script lang="ts">
-  // One agent in a sheet (E-201): what it does and how it stands, then
-  // its model, what it asks first, the kinds of task and tools it takes
-  // (E-224) and the rights it was given when it asked (E-462). "Change"
-  // opens the form. A model counts from its next call, the rest from its
-  // next task.
+  // One agent's room (E-201, E-577): who it is, its week with its hours and
+  // what went wrong, what it may do by itself, what it learned from the
+  // admins (E-557), the rights it was given when it asked (E-462), and its
+  // finer settings one click deeper.
   import { fastModel } from "../../lib/aimodels";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
+  import type { Change } from "../../lib/change";
+  import { itemPath } from "../../lib/route";
   import { rightDoes } from "../../lib/rights";
+  import { Word } from "../../lib/soul";
+  import { task as line, type Task } from "../../lib/task";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
+  import { oops, thisWeek, week as daysOf } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Mascot from "../../ds/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
   import "../../ds/page/sheet.css";
-  import { keepEscape, pretty } from "./words";
+  import WeekClock from "../../ds/viz/WeekClock.svelte";
+  import Learn from "../me/Learn.svelte";
+  import { learning } from "../me/learning.svelte";
+  import AgentForm from "./AgentForm.svelte";
+  import Powers from "./Powers.svelte";
+  import { failed as missed, isOf, job, when } from "./team";
+  import { cap, keepEscape, pretty } from "./words";
 
   type Agent = components["schemas"]["Agent"];
   let {
     agent,
-    title,
-    does,
     status,
-    week,
+    tasks,
+    changes,
     appTitle,
     onclose,
     onsaved,
-  }: { agent: Agent; title: string; does: string; status: { word: string; tone: string }; week: number; appTitle: (app: string) => string; onclose: () => void; onsaved: (a: Agent) => void } = $props();
+  }: { agent: Agent; status: { word: string; tone: string }; tasks: Task[]; changes: Change[]; appTitle: (app: string) => string; onclose: () => void; onsaved: (a: Agent) => void } = $props();
+  const title = $derived(`${cap(agent.name)} agent`);
 
-  const MAX = 8192;
-  const values = (a: Agent) => ({
-    model: a.model ?? "",
-    instructions: a.instructions,
-    maxTasks: a.maxTasks ?? 3,
-    askUpdate: !!a.askFirst?.includes("update"),
-    askRestart: !!a.askFirst?.includes("restart"),
-    withoutKinds: [...(a.withoutKinds ?? [])].sort(),
-    // A tool a release dropped shows no switch but stays switched off.
-    withoutTools: [...(a.withoutTools ?? [])].sort(),
-  });
-  const same = (x: string[], y: string[]) => x.join() === [...y].sort().join();
-  // now with only what this sheet switched: on taken out, off added.
-  const over = (now: string[] | undefined, was: string[], is: string[]) => [
-    ...new Set([...(now ?? []).filter((x) => !was.includes(x) || is.includes(x)), ...is.filter((x) => !was.includes(x))]),
-  ];
-  const toggle = (list: string[], v: string, on: boolean) => (on ? list.filter((x) => x !== v) : [...list, v]);
-  // listApps reads as "list apps", listMCPTools as "list mcp tools".
-  const words = (id: string) => id.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase();
-  const KINDS: Record<string, string> = { diagnose: "Diagnose problems", package: "Package apps", ask: "Answer questions", request: "Prepare what staff ask for", alert: "Sort out what apps did" };
-  type Kind = "update" | "restart";
-  const asks = (f: { askUpdate: boolean; askRestart: boolean }): Kind[] => [...(f.askUpdate ? (["update"] as const) : []), ...(f.askRestart ? (["restart"] as const) : [])];
-  // A save sends what changed since the sheet opened or last saved, not
-  // since the roster last refreshed: another admin's change stays.
-  // svelte-ignore state_referenced_locally
-  let base = $state(values(agent));
-  // svelte-ignore state_referenced_locally
-  let form = $state(values(agent));
-  let editing = $state(false);
-  let saved = $state("");
-  let failed = $state<{ error: unknown; doing: string; retry: () => void } | null>(null);
-  let busy = $state(false);
-  // The cell's usual and fast model (E-485), by what answers each now; any
-  // other is typed: a price list holds retired ones too.
+  // Its week: each finished task at its hour; a day narrows the list to it.
+  const mine = $derived(tasks.filter((x) => isOf(agent, x) && x.finishedAt && Date.now() - Date.parse(x.finishedAt) < 7 * 864e5).sort((a, b) => when(b).localeCompare(when(a))));
+  const done = $derived(mine.filter((x) => x.phase === "Succeeded").length);
+  const bad = $derived(mine.filter(missed).length);
+  let picked = $state("");
+  const clock = $derived(daysOf(mine.map((x) => ({ createdAt: when(x), requester: { kind: "Agent" }, x })), () => true, (m) => line(m.x, appTitle(m.x.app))));
+  const onDay = $derived(picked ? mine.filter((x) => new Date(when(x)).toDateString() === picked) : []);
+  const slips = $derived(thisWeek(changes.filter((c) => c.requester.kind === "Agent" && c.requester.name === agent.name)).flatMap((c) => { const o = oops(c, changes, tasks, appTitle(c.app)); return o ? [{ c, o }] : []; }));
+  let allSlips = $state(false);
+
+  // The cell's usual and fast model (E-485), by what answers each now.
   let models = $state<components["schemas"]["Models"] | null>(null);
   $effect(() => {
     api
       .GET("/v0/models")
       .then((m) => (models = must(m)))
-      .catch(() => {}); // Only the names in the model line.
+      .catch((e: unknown) => console.error("the models did not load; the names are left out", e));
   });
-  const LEVELS = ["", "fast"];
-  // svelte-ignore state_referenced_locally
-  let other = $state(!LEVELS.includes(agent.model ?? ""));
-  function pickModel(v: string) {
-    other = v === "other";
-    form.model = other ? (LEVELS.includes(base.model) ? "" : base.model) : v;
-  }
-  const usual = $derived(models?.model ? pretty(models.model) : "");
-  const fast = $derived(models ? pretty(fastModel(models)) : "");
-  const modelLine = $derived(
-    agent.model === "fast" ? `The fast one${fast ? `, ${fast}` : ""}` : agent.model ? pretty(agent.model) : `The cell's usual one${usual ? `, ${usual}` : ""}`,
-  );
-  const askLine = $derived(
-    base.askUpdate && base.askRestart ? "Before updates and restarts" : base.askUpdate ? "Before updates" : base.askRestart ? "Before restarts" : "Only for what an undo cannot bring back",
-  );
-  const takes = $derived(agent.kinds.filter((k) => !base.withoutKinds.includes(k)).map((k) => KINDS[k] ?? k));
-  const toolsOn = $derived(agent.allTools ? agent.allTools.length - base.withoutTools.filter((t) => agent.allTools?.includes(t)).length : 0);
+  const modelLine = $derived(agent.model === "fast" ? `The fast one${models ? `, ${pretty(fastModel(models))}` : ""}` : agent.model ? pretty(agent.model) : `The cell's usual one${models?.model ? `, ${pretty(models.model)}` : ""}`);
+  const toolsOn = $derived(agent.allTools ? agent.allTools.filter((t) => !agent.withoutTools?.includes(t)).length : 0);
+  const lessons = $derived((learning.offers ?? []).filter((o) => o.agent === agent.name));
 
-  const body = $derived({
-    ...(form.model.trim() !== base.model && { model: form.model.trim() }),
-    ...(form.instructions !== base.instructions && { instructions: form.instructions }),
-    ...(form.maxTasks !== base.maxTasks && { maxTasks: form.maxTasks }),
-    ...((form.askUpdate !== base.askUpdate || form.askRestart !== base.askRestart) && { askFirst: asks(form) }),
-    ...(!same(base.withoutKinds, form.withoutKinds) && { withoutKinds: form.withoutKinds as components["schemas"]["Task"]["kind"][] }),
-    ...(!same(base.withoutTools, form.withoutTools) && { withoutTools: form.withoutTools }),
-  });
-  const changed = $derived(Object.keys(body).length > 0);
-
+  let editing = $state(false);
+  let saved = $state("");
+  let failed = $state<{ error: unknown; doing: string; retry: () => void } | null>(null);
+  let busy = $state(false);
   async function run(doing: string, retry: () => void, step: () => Promise<void>) {
     busy = true;
     failed = null;
@@ -109,136 +77,63 @@
       busy = false;
     }
   }
-
   // Pause and resume: its tasks wait for another agent meanwhile.
   const pause = () =>
     run(`${agent.paused ? "resuming" : "pausing"} the ${title}`, pause, async () => {
       onsaved(must(await api.PATCH("/v0/agents/{name}", { params: { path: { name: agent.name } }, body: { paused: !agent.paused } })));
     });
-
-  // What it was given for good when it asked (E-462): taken back at once,
-  // apart from the form.
-  // svelte-ignore state_referenced_locally
-  let rights = $state(agent.rights ?? []);
+  // What it was given for good when it asked (E-462): taken back at once.
+  const rights = $derived(agent.rights ?? []);
   const takeBack = (r: { tool: string; app: string }) =>
     run(`taking a right back from the ${title}`, () => takeBack(r), async () => {
       const a = must(await api.DELETE("/v0/agents/{name}/rights/{tool}", { params: { path: { name: agent.name, tool: r.tool }, query: r.app ? { app: r.app } : {} } }));
-      rights = a.rights ?? [];
       saved = `Taken back: ${rightDoes(r, appTitle)}. Its next call is refused, also in a running task.`;
       onsaved(a);
     });
-
-  const save = () =>
-    run(`saving the ${title}`, save, async () => {
-      // The lists go whole: what this sheet switched, laid over what the
-      // cell holds now, so another admin's switch since stays.
-      const send: typeof body & { version?: string } = { ...body };
-      if (send.withoutKinds || send.withoutTools) {
-        const now = must(await api.GET("/v0/agents")).find((x) => x.name === agent.name);
-        if (send.withoutKinds) send.withoutKinds = over(now?.withoutKinds, base.withoutKinds, form.withoutKinds) as typeof send.withoutKinds;
-        if (send.withoutTools) send.withoutTools = over(now?.withoutTools, base.withoutTools, form.withoutTools);
-        send.version = now?.version;
-      }
-      const a = must(await api.PATCH("/v0/agents/{name}", { params: { path: { name: agent.name } }, body: send }));
-      saved = "Saved. A kind or tool switched off is refused from its next call. A model counts from its next call, the rest from its next task.";
-      base = values(a);
-      form = values(a);
-      editing = false;
-      onsaved(a);
-    });
-  function cancel() {
-    form = { ...base, withoutKinds: [...base.withoutKinds], withoutTools: [...base.withoutTools] };
-    other = !LEVELS.includes(base.model);
-    editing = false;
-  }
 </script>
 
-<Sheet {title} icon="robot" wide {onclose}>
+{#snippet lead()}<Mascot mood={agent.paused ? "neutral" : "hello"} size={40} />{/snippet}
+
+<Sheet {title} icon="robot" {lead} wide {onclose}>
   <div {@attach keepEscape}>
     <div class="ap-h">
       <div class="ap-s">
-        <span class="ap-n">{does}</span>
-        <span class="ap-z"><span class="zs {status.tone}"><i></i>{status.word}</span><span>{plural(week, "task")} done this week</span></span>
+        <span class="job">{job(agent)}</span>
+        <span class="ap-z"><span class="zs {status.tone}"><i></i>{status.word}</span></span>
       </div>
-      <span class="ap-a">
-        <button class="b" disabled={busy} onclick={pause}>{agent.paused ? "Resume" : "Pause"}</button>
-        {#if !editing}<button class="b p" disabled={busy} onclick={() => ((editing = true), (saved = ""))}>Change</button>{/if}
-      </span>
+      <span class="ap-a"><button class="b" disabled={busy} onclick={pause}>{agent.paused ? "Resume" : "Pause"}</button></span>
     </div>
     {#if agent.paused}<p class="sh-p">Paused. Its tasks wait for another agent that takes them.</p>{/if}
     {#if failed}<Failure error={failed.error} doing={failed.doing} onretry={failed.retry} />{/if}
     {#if saved}<p class="sh-said" role="status">{saved}</p>{/if}
 
-    {#if editing}
-      <form class="frm" onsubmit={(e) => (e.preventDefault(), save())}>
-        <div class="two">
-          <label
-            >Model
-            <select value={other ? "other" : form.model} onchange={(e) => pickModel(e.currentTarget.value)} disabled={busy}>
-              <option value="">Usual: thinks things through{usual ? ` (${usual})` : ""}</option>
-              <option value="fast">Fast: short, simple work, cheaper{fast ? ` (${fast})` : ""}</option>
-              <option value="other">Another model</option>
-            </select>
-            <small>{other ? "It stays on this one when the cell changes its provider." : "Both follow the providers under AI, Models and budgets."}</small>
-          </label>
-          <label
-            >Tasks at once
-            <input type="number" bind:value={form.maxTasks} min="1" max="20" required disabled={busy} />
-            <small>1 to 20. More works in parallel and spends faster.</small>
-          </label>
-        </div>
-        {#if other}
-          <label
-            >Its name
-            <input bind:value={form.model} required maxlength="128" pattern="[A-Za-z0-9._:\/@\-]+" placeholder="provider/model" disabled={busy} />
-            <small>A provider's model as provider/model, or one the cell runs (cell- and its name). While a budget is set, it needs a price.</small>
-          </label>
-        {/if}
-        <label
-          >Instructions
-          <textarea bind:value={form.instructions} maxlength={MAX} rows="5" placeholder="For every task, such as: Answer in German. Restarts only after 18:00." disabled={busy}></textarea>
-          <small>{form.instructions.length} of {MAX} characters</small>
-        </label>
-        <fieldset>
-          <legend>Ask first</legend>
-          <label class="tick"><input type="checkbox" bind:checked={form.askUpdate} disabled={busy} /> Updates</label>
-          <label class="tick"><input type="checkbox" bind:checked={form.askRestart} disabled={busy} /> Restarts</label>
-          <small>What the cell can undo applies itself. Ticked, it waits for a person. A new version of an app with data, access, removals and restores always wait.</small>
-        </fieldset>
-        <fieldset>
-          <legend>Takes</legend>
-          {#each agent.kinds as k (k)}
-            <label class="tick"><input type="checkbox" checked={!form.withoutKinds.includes(k)} onchange={(e) => (form.withoutKinds = toggle(form.withoutKinds, k, e.currentTarget.checked))} disabled={busy} /> {KINDS[k] ?? k}</label>
-          {/each}
-          <small>Unticked, it takes no new task of that kind; another agent takes it, or it waits.</small>
-        </fieldset>
-        {#if agent.allTools?.length}
-          <fieldset>
-            <legend>Tools, {agent.allTools.length - form.withoutTools.filter((t) => agent.allTools?.includes(t)).length} of {agent.allTools.length} on</legend>
-            <div class="tools">
-              {#each agent.allTools as t (t)}
-                <label class="tick" class:off={form.withoutTools.includes(t)}><input type="checkbox" checked={!form.withoutTools.includes(t)} onchange={(e) => (form.withoutTools = toggle(form.withoutTools, t, e.currentTarget.checked))} disabled={busy} /> {words(t)}</label>
-              {/each}
-            </div>
-            <small>Each tool is one call of the platform API. Unticked, the agent is not offered it and the API refuses it.</small>
-          </fieldset>
-        {/if}
-        <div class="acts">
-          <button class="b p" type="submit" disabled={!changed || busy}>{busy ? "Saving …" : "Save"}</button>
-          <button class="b" type="button" disabled={busy} onclick={cancel}>Cancel</button>
-        </div>
-      </form>
-    {:else}
-      <div class="pcard">
-        <Row icon="spark" title="Model" note={modelLine} />
-        <Row icon="todo" title="Ask first" note={askLine} />
-        <Row icon="robot" title="Takes" note={takes.length ? takes.join(", ") : "No task for now"} />
-        {#if agent.allTools?.length}<Row icon="tools" title="Tools" note="{toolsOn} of {agent.allTools.length} on, each one call of the platform API" />{/if}
-        <Row icon="chat" title="Instructions" note={agent.instructions.trim() || "None added to what it is told"} />
-        <Row icon="opt" title="Tasks at once" note="Up to {agent.maxTasks ?? 3}" />
-      </div>
-      {#if rights.length}
-        <h3 class="sh-h">Given when it asked</h3>
+    <section>
+      <h3>{mine.length ? `${Word(done)} done this week${bad ? `, ${bad} not finished` : ""}` : "Nothing finished this week"}</h3>
+      {#if mine.length}<div class="clock"><WeekClock days={clock} {picked} onpick={(k) => (picked = k)} unit="task" /></div>{/if}
+      {#if picked}
+        <ul class="day">{#each onDay as x (x.name)}<li><a href="/agents/{encodeURIComponent(x.name)}">{line(x, appTitle(x.app))}</a><time class:warn={missed(x)}>{missed(x) ? "Could not finish" : ago(when(x))}</time></li>{:else}<li class="small">Nothing that day.</li>{/each}</ul>
+      {/if}
+      {#each allSlips ? slips : slips.slice(0, 1) as { c, o } (c.name)}
+        <a class="slip" href={itemPath("/changes", c.name)}><Mascot mood="sorry" size={28} /><span><b>{o.says}.</b>{#if o.note}<small>{o.note}</small>{/if}</span></a>
+      {/each}
+      {#if slips.length > 1}<button type="button" class="lk sm" onclick={() => (allSlips = !allSlips)}>{allSlips ? "Show one" : `${plural(slips.length - 1, "more thing")} that went wrong, and what I did about ${slips.length === 2 ? "it" : "them"}`}</button>{/if}
+    </section>
+
+    <section>
+      <h3>What I may do</h3>
+      <div class="box"><Powers agents={[agent]} {onsaved} /></div>
+    </section>
+
+    {#if lessons.length}
+      <section>
+        <h3>Learned from you</h3>
+        <div class="col">{#each lessons as o (o.agent + o.kind)}<Learn offer={o} />{/each}</div>
+      </section>
+    {/if}
+
+    {#if rights.length}
+      <section>
+        <h3>Given when it asked</h3>
         <div class="pcard">
           {#each rights as r (`${r.tool}/${r.app}`)}
             <Row icon="key" title={rightDoes(r, appTitle)} note="By {r.by} {ago(r.at)}{r.app ? '' : ', in tasks about the whole cell'}">
@@ -246,20 +141,159 @@
             </Row>
           {/each}
         </div>
-      {/if}
+      </section>
     {/if}
+
+    <section>
+      <h3>How I work</h3>
+      {#if editing}
+        <AgentForm
+          {agent}
+          {models}
+          onclose={() => (editing = false)}
+          onsaved={(a) => {
+            editing = false;
+            saved = "Saved. A kind or tool switched off is refused from its next call. A model counts from its next call, the rest from its next task.";
+            onsaved(a);
+          }}
+        />
+      {:else}
+        <div class="how">
+          <div><span>Model</span><b>{modelLine}</b></div>
+          <div><span>Tasks at once</span><b>Up to {agent.maxTasks ?? 3}</b></div>
+          <div><span>Tools</span><b>{agent.allTools?.length ? `${toolsOn} of ${agent.allTools.length} on` : "none named"}</b></div>
+          <div class="full"><span>Told in every task</span><b>{agent.instructions.trim() || "Nothing yet, such as: Answer in German. Restarts only after 18:00."}</b></div>
+        </div>
+        <button type="button" class="b chg" onclick={() => ((editing = true), (saved = ""))}>Change</button>
+      {/if}
+    </section>
   </div>
 </Sheet>
 
 <style>
-  .tools {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    gap: 4px 12px;
-    max-height: 260px;
-    overflow: auto;
+  section {
+    padding: var(--s5) 0 0;
+    container: sec / inline-size;
   }
-  .tools .off {
+  h3 {
+    margin: 0 0 var(--s3);
+    font-size: var(--t-lead);
+    font-weight: 600;
+    letter-spacing: var(--tr-s);
+  }
+  .job {
+    font-size: var(--t-body);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .clock :global(.wkp) {
+    margin-top: 0;
+  }
+  .day {
+    margin: var(--s3) 0 0;
+    padding: 4px 16px;
+    list-style: none;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .day li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    font-size: var(--t-sm);
+  }
+  .day li + li {
+    border-top: 1px solid var(--hl);
+  }
+  .day a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  time {
+    font-size: var(--t-cap);
     color: var(--mute);
+    white-space: nowrap;
+  }
+  time.warn {
+    color: var(--warn);
+  }
+  .slip {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+    margin-top: var(--s3);
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    font-size: var(--t-sm);
+    line-height: 1.4;
+  }
+  .slip:hover {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .slip b {
+    display: block;
+    font-weight: 600;
+  }
+  .slip small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .sm {
+    margin-top: 8px;
+    font-size: var(--t-sm);
+  }
+  .box {
+    padding: 0 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .box :global(.seg2) {
+    background: var(--surface);
+    padding: 4px;
+    font-size: var(--t-cap);
+  }
+  .box :global(.seg2 button) {
+    padding: 4px 12px;
+  }
+  .col {
+    display: grid;
+    gap: 8px;
+  }
+  .how {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .how div {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .how .full {
+    grid-column: 1 / -1;
+  }
+  .how span {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .how b {
+    font-size: var(--t-sm);
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  .chg {
+    margin-top: var(--s3);
+  }
+  @container sec (max-width: 520px) {
+    .how {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

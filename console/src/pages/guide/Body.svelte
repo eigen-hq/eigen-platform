@@ -271,7 +271,7 @@
   }
   .path a:hover,
   .path a:focus-visible {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .path .done .n {
     background: var(--ink);

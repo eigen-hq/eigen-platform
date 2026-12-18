@@ -226,7 +226,7 @@
     transition: background var(--d1) var(--ease);
   }
   .picks button:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .picks button.on {
     background: var(--bg-page);

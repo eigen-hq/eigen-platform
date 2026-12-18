@@ -2546,7 +2546,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         input: typeof body.input === "string" ? body.input : "",
         requester: { kind: "Human", name: me.username },
         phase: "Running",
-        assignee: kind === "package" ? "packer" : "ops",
+        assignee: `cell-agent-${kind === "package" ? "packer" : "ops"}.mock`,
         createdAt: now,
         startedAt: now,
         finishedAt: null,

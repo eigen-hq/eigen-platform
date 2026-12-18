@@ -156,7 +156,7 @@
   }
   .track a:hover,
   .track a:focus-visible {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .n {
     width: 32px;

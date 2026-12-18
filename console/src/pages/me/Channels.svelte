@@ -180,7 +180,7 @@
     transition: background var(--d1) var(--ease);
   }
   .add:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .plus {
     width: 32px;

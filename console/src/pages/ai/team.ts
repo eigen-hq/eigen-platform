@@ -1,0 +1,108 @@
+// The agents as a team (E-577): what each does in its own words, what it
+// may do by itself, its week, and what its tasks were for. Pure, from what
+// the API answers.
+import type { components } from "../../lib/api/schema";
+import { agentName, type Task } from "../../lib/task";
+import type { IconName } from "../../ds/icons";
+
+export type Agent = components["schemas"]["Agent"];
+
+/** A few things as a sentence: "a", "a and b", "a, b and c". */
+export const and = (xs: string[]) => (xs.length > 2 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs.join(" and "));
+
+/** The kinds of task it takes now. */
+export const kinds = (a: Agent) => a.kinds.filter((k) => !a.withoutKinds?.includes(k));
+
+const JOB: Record<string, [string, IconName]> = {
+  diagnose: ["find out why something does not work", "search"],
+  package: ["make new software ready to install", "apps"],
+  ask: ["answer what you ask", "chat"],
+  request: ["prepare what your staff ask for", "team"],
+  alert: ["look into what an app should not have done", "shield"],
+};
+/** What it does, in its own words. */
+export function job(a: Agent): string {
+  const k = kinds(a);
+  return k.length ? `I ${and(k.map((x) => JOB[x]?.[0] ?? `take ${x} tasks`))}.` : "I take no new work until you give me some.";
+}
+/** The sign of its first job, beside its face. */
+export const badge = (a: Agent): IconName => JOB[a.kinds[0] ?? ""]?.[1] ?? "robot";
+
+/** A task is an agent's when it names the agent or the agent took it; any other is of each agent of its kind. */
+export function isOf(a: Agent, x: Task): boolean {
+  const n = agentName(x);
+  return n ? n === a.name : kinds(a).includes(x.kind);
+}
+
+/** alone: it does it; asks: it waits for a yes; no: the platform refuses it. */
+export type Mode = "alone" | "asks" | "no";
+export const MODE: Record<Mode, string> = { alone: "By itself", asks: "Asks you", no: "Not at all" };
+
+/**
+ * What an agent may do, in a person's words: the tools behind it, the kind
+ * of change its askFirst names (E-205), and whether it always waits for a
+ * person, whatever is set.
+ */
+export type Power = { key: string; icon: IconName; title: string; note: string; tools: string[]; kind?: "update" | "restart"; always?: boolean };
+export const POWERS: Power[] = [
+  { key: "look", icon: "eye", title: "Look into an app", note: "Its state, its log and its use. Never a password or a key.", tools: ["appLogs", "appEvents", "appUsage", "listPods"] },
+  { key: "restart", icon: "reset", title: "Restart an app", note: "When it stops answering. It is back in moments.", tools: ["restartApp"], kind: "restart" },
+  { key: "update", icon: "sliders", title: "Change or update an app", note: "What an undo brings back, such as more memory. Access, storage and a new version of an app with data always wait for you.", tools: ["updateApp"], kind: "update" },
+  { key: "install", icon: "plus", title: "Install an app", note: "From the catalog. Any other software waits for you.", tools: ["installApp"] },
+  { key: "restore", icon: "backup", title: "Bring back a backup", note: "It turns back time for everyone in the app, so you decide.", tools: ["restoreApp"], always: true },
+  { key: "remove", icon: "x", title: "Remove an app", note: "People lose it, so you decide.", tools: ["removeApp"], always: true },
+  { key: "settings", icon: "set", title: "Change the cell's settings", note: "Mail, backups, the AI models: it prepares it, you say yes.", tools: ["setModels", "setMail", "setBackupTarget", "setMailDomain", "setDNSZone", "setDNSRecords", "setProtection"], always: true },
+  { key: "outside", icon: "globe", title: "Act outside the cell", note: "In systems you lent it, it reads by itself. Anything that changes something waits for you.", tools: ["callMCPTool"], always: true },
+];
+
+const has = (a: Agent, p: Power) => p.tools.filter((t) => (a.allTools ?? a.tools).includes(t));
+/** Where it stands for this agent; undefined when it is not its job at all. */
+export function mode(a: Agent, p: Power): Mode | undefined {
+  const t = has(a, p);
+  if (!t.length) return undefined;
+  if (t.every((x) => a.withoutTools?.includes(x))) return "no";
+  return p.always || (p.kind && a.askFirst?.includes(p.kind)) ? "asks" : "alone";
+}
+/** What one may pick for it. */
+export const modes = (p: Power): Mode[] => (p.always ? ["asks", "no"] : p.kind ? ["alone", "asks", "no"] : ["alone", "no"]);
+
+/** The change of the agent that sets it, over the agent as it stands now. */
+export function setMode(now: Agent, p: Power, to: Mode): { withoutTools: string[]; askFirst?: ("update" | "restart")[]; version?: string } {
+  const t = has(now, p);
+  const without = (now.withoutTools ?? []).filter((x) => !t.includes(x));
+  const first = (now.askFirst ?? []).filter((k): k is "update" | "restart" => (k === "update" || k === "restart") && k !== p.kind);
+  return { withoutTools: to === "no" ? [...without, ...t] : without, ...(p.kind && to !== "no" && { askFirst: to === "asks" ? [...first, p.kind] : first }), version: now.version };
+}
+
+/** When a task counts: its end, or its start while it runs. */
+export const when = (x: Task) => x.finishedAt ?? x.createdAt;
+/** It ended without an answer, and no person stopped it. */
+export const failed = (x: Task) => x.phase === "Failed" && !x.stopped;
+
+export type Day = { key: string; label: string; title: string; today: boolean; done: number; bad: number };
+/** The last seven days of an agent's finished work, oldest first. */
+export function days(tasks: Task[], now = Date.now()): Day[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - (6 - i));
+    const key = d.toDateString();
+    const on = tasks.filter((x) => x.finishedAt && new Date(x.finishedAt).toDateString() === key);
+    return { key, label: d.toLocaleDateString("en", { weekday: "narrow" }), title: i === 6 ? "Today" : d.toLocaleDateString("en", { weekday: "long" }), today: i === 6, done: on.filter((x) => x.phase === "Succeeded").length, bad: on.filter(failed).length };
+  });
+}
+
+export type Shelf = { key: string; title: string; app?: string; icon: IconName; tasks: Task[]; latest: string };
+const ABOUT: Partial<Record<Task["kind"], [string, IconName]>> = { package: ["New apps", "plus"], ask: ["Your questions", "chat"], request: ["What staff ask for", "team"] };
+/** The tasks by what they were for: the app, else the kind of work; the newest first. */
+export function shelves(tasks: Task[], title: (app: string) => string): Shelf[] {
+  const out = new Map<string, Shelf>();
+  for (const x of tasks) {
+    const about = x.kind === "package" || !x.app ? (ABOUT[x.kind] ?? ["The cell itself", "server" as IconName]) : undefined;
+    const key = about ? about[0] : `app/${x.app}`;
+    const s = out.get(key) ?? { key, title: about ? about[0] : title(x.app), app: about ? undefined : x.app, icon: about?.[1] ?? "apps", tasks: [], latest: "" };
+    s.tasks.push(x);
+    if (when(x) > s.latest) s.latest = when(x);
+    out.set(key, s);
+  }
+  return [...out.values()].sort((a, b) => b.latest.localeCompare(a.latest));
+}
