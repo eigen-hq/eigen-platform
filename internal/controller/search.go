@@ -71,9 +71,7 @@ func (r *SearchReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	if !on {
 		// Scaled to nothing, not removed: the operator creates and patches
 		// what it runs in the system namespace, it does not delete it.
-		d := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Search}}
-		err := r.Patch(ctx, d, client.RawPatch("application/merge-patch+json", []byte(`{"spec":{"replicas":0}}`)))
-		return ctrl.Result{}, client.IgnoreNotFound(err)
+		return ctrl.Result{}, patchService(ctx, r.Client, cell.Search, `{"spec":{"replicas":0}}`)
 	}
 	cfg, err := cell.LoadConfig(ctx, r)
 	if err != nil {

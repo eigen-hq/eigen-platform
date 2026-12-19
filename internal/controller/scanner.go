@@ -195,8 +195,7 @@ func (s *Scanner) run(ctx context.Context, front, engine bool, dep *appsv1.Deplo
 		dep   *appsv1.Deployment
 	}{{front, cell.Scan, s.Front, scanFrontDeployment(s.Front)}, {engine, scanEngine, s.Image, dep}} {
 		if !d.on {
-			off := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: d.name}}
-			if err := s.Client.Patch(ctx, off, client.RawPatch("application/merge-patch+json", []byte(`{"spec":{"replicas":0}}`))); client.IgnoreNotFound(err) != nil {
+			if err := patchService(ctx, s.Client, d.name, `{"spec":{"replicas":0}}`); err != nil {
 				return err
 			}
 			continue
