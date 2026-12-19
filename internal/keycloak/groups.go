@@ -42,6 +42,8 @@ type kgroup struct {
 	Path       string              `json:"path"`
 	ParentID   string              `json:"parentId"`
 	Attributes map[string][]string `json:"attributes"`
+	// Below counts the groups below it; nil when the answer leaves it out.
+	Below *int `json:"subGroupCount"`
 }
 
 func (g kgroup) kind() string {
@@ -62,6 +64,9 @@ func (c *Client) groups(ctx context.Context) ([]kgroup, error) {
 	walk = func(gs []kgroup) error {
 		for _, g := range gs {
 			all = append(all, g)
+			if g.Below != nil && *g.Below == 0 {
+				continue
+			}
 			var children []kgroup
 			if err := c.do(ctx, http.MethodGet, "groups/"+g.ID+"/children?briefRepresentation=false&max=100000", nil, &children); err != nil {
 				return err
@@ -101,6 +106,11 @@ func (c *Client) members(ctx context.Context, groupID string) ([]kuser, error) {
 		return nil, err
 	}
 	return slices.DeleteFunc(us, func(u kuser) bool { return hiddenUser(u.Username) }), nil
+}
+
+// membersOf are the direct members of each group, in the groups' order.
+func (c *Client) membersOf(ctx context.Context, groups []kgroup) ([][]kuser, error) {
+	return each(ctx, groups, func(ctx context.Context, g kgroup) ([]kuser, error) { return c.members(ctx, g.ID) })
 }
 
 // grantsSuperuser reports whether the group or one of its ancestors holds
@@ -161,14 +171,14 @@ func (c *Client) ListGroups(ctx context.Context) ([]Group, error) {
 	for _, g := range all {
 		names[g.ID] = g.Name
 	}
+	members, err := c.membersOf(ctx, all)
+	if err != nil {
+		return nil, err
+	}
 	groups := make([]Group, 0, len(all))
-	for _, g := range all {
-		us, err := c.members(ctx, g.ID)
-		if err != nil {
-			return nil, err
-		}
+	for i, g := range all {
 		out := Group{Name: g.Name, Kind: g.kind(), Parent: names[g.ParentID], Members: []string{}}
-		for _, u := range us {
+		for _, u := range members[i] {
 			out.Members = append(out.Members, u.Username)
 		}
 		groups = append(groups, out)

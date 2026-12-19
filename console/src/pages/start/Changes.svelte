@@ -10,6 +10,7 @@
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
+  import { wholeChange } from "../../lib/wholechange.svelte";
   import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { byDay, clock24 } from "../../lib/time";
@@ -275,7 +276,8 @@
 
   // One change, or one request.
   const request = $derived(open?.startsWith("requests/") ? open.slice("requests/".length) : undefined);
-  const current = $derived(open && !request ? changes?.find((c) => c.name === open) : undefined);
+  const shown = wholeChange(() => (open && !request ? changes?.find((c) => c.name === open) : undefined));
+  const current = $derived(shown.change);
   const status = (c: Change) => {
     if (c.phase === "WaitingForApproval") return { text: c.mayDecide ? "Waits for you" : "Waits for an admin", tone: "warn" };
     const e = ended(c);

@@ -152,6 +152,16 @@ func (f *fakeIdentity) ListGroups(context.Context) ([]keycloak.Group, error) {
 	return out, nil
 }
 
+func (f *fakeIdentity) GroupParents(context.Context) (map[string]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := map[string]string{}
+	for name := range f.groups {
+		out[name] = f.structure[name].Parent
+	}
+	return out, nil
+}
+
 func (f *fakeIdentity) CreateGroup(_ context.Context, g keycloak.Group) (keycloak.Group, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

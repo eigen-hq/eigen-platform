@@ -149,6 +149,12 @@ func TestBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	bare := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org"}})
+	bare.server.Identity.(*fakeIdentity).users = nil
+	if code, body := bare.do("GET", "/v0/boundary", "admin", nil); code != 200 || field(body, "exits") == nil {
+		t.Errorf("a cell nothing leaves: %d %v", code, body)
+	}
+
 	read := func(who string) boundaryView {
 		t.Helper()
 		code, body := h.do("GET", "/v0/boundary", who, nil)

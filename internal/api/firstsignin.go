@@ -54,6 +54,8 @@ func (s *Server) firstSignIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 		}
 		out.Values, out.Problem = append(out.Values, st.Values...), st.Problem
 	}
+	// A password: kept nowhere on its way and never compressed (compress).
+	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, out)
 	return nil
 }

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/errgroup"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -200,18 +201,21 @@ func (s *Server) cellPods(ctx context.Context) ([]corev1.Pod, error) {
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
 	}
-	var pods corev1.PodList
-	if err := s.Kube.List(ctx, &pods, client.InNamespace(cell.SystemNamespace)); err != nil {
+	lists := make([]corev1.PodList, len(apps.Items)+1)
+	g, ctx := errgroup.WithContext(ctx)
+	g.SetLimit(8)
+	g.Go(func() error { return s.Kube.List(ctx, &lists[0], client.InNamespace(cell.SystemNamespace)) })
+	for i, a := range apps.Items {
+		g.Go(func() error { return s.appList(ctx, &lists[i+1], "app-"+a.Name) })
+	}
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
-	for _, a := range apps.Items {
-		var list corev1.PodList
-		if err := s.appList(ctx, &list, "app-"+a.Name); err != nil {
-			return nil, err
-		}
-		pods.Items = append(pods.Items, list.Items...)
+	var pods []corev1.Pod
+	for _, l := range lists {
+		pods = append(pods, l.Items...)
 	}
-	return slices.DeleteFunc(pods.Items, func(p corev1.Pod) bool {
+	return slices.DeleteFunc(pods, func(p corev1.Pod) bool {
 		return p.Status.Phase == corev1.PodSucceeded || p.Status.Phase == corev1.PodFailed
 	}), nil
 }
