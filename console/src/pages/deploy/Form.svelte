@@ -19,6 +19,8 @@
   import Here from "./Here.svelte";
 
   let { start = "link", onnavigate }: { /** What is picked first. */ start?: "link" | "archive" | "file"; onnavigate: (href: string) => void } = $props();
+  // A finger chooses; only a pointer drops.
+  const touch = matchMedia("(pointer: coarse)").matches;
   let what = $state<"link" | "archive" | "file">(untrack(() => start));
   let link = $state("");
   let ref = $state("");
@@ -174,16 +176,16 @@
   {:else if what === "archive"}
     <label class="zone" class:has={!!archive}>
       <span class="mt neu"><Icon name={archive ? "files" : "clip"} /></span>
-      {#if archive}<b>{archive.name}</b><small>{size(archive.size)}. Drop or choose another to replace it.</small>
-      {:else}<b>Drop the app's files here</b><small>A .zip, .tar.gz or .tgz up to 100 MB, or choose it</small>{/if}
+      {#if archive}<b>{archive.name}</b><small>{size(archive.size)}. {touch ? "Choose" : "Drop or choose"} another to replace it.</small>
+      {:else}<b>{touch ? "Choose the app's files" : "Drop the app's files here"}</b><small>A .zip, .tar.gz or .tgz up to 100 MB{touch ? "" : ", or choose it"}</small>{/if}
       <input class="pick" type="file" accept=".zip,.tar.gz,.tgz" onchange={(e) => (archive = e.currentTarget.files?.[0] ?? null)} />
     </label>
     <label class="ln"><span>Folder of the app, empty for the top</span><input class="fi tt" bind:value={folder} autocomplete="off" spellcheck="false" placeholder="the top" /></label>
   {:else}
     <label class="zone slim" class:has={!!picked}>
       <span class="mt neu"><Icon name="files" /></span>
-      {#if picked}<b>{picked}</b><small>Read below. Drop or choose another to replace it.</small>
-      {:else}<b>Drop a Compose file or App manifest here</b><small>or choose it, or paste it below</small>{/if}
+      {#if picked}<b>{picked}</b><small>Read below. {touch ? "Choose" : "Drop or choose"} another to replace it.</small>
+      {:else}<b>{touch ? "Choose a Compose file or App manifest" : "Drop a Compose file or App manifest here"}</b><small>or {touch ? "" : "choose it, or "}paste it below</small>{/if}
       <input class="pick" type="file" accept=".yml,.yaml,text/yaml" onchange={pick} />
     </label>
     <label class="ln"><span>Its text</span><textarea class="fi tt" bind:value={text} rows="7" spellcheck="false" placeholder={"services:\n  wiki:\n    image: ..."}></textarea></label>

@@ -28,7 +28,7 @@
 </script>
 
 <div class="head">
-  <h1 class="h1">{title}</h1>
+  <h1 class="h1" class:long={title.length > 48}>{title}</h1>
   {#if sub}
     <div class="sub">
       {#if acting}
@@ -55,6 +55,7 @@
     letter-spacing: var(--tr-d);
     line-height: 1.05;
     text-wrap: balance;
+    overflow-wrap: break-word;
     margin: 0;
   }
   .sub {
@@ -97,6 +98,8 @@
     inset: 0;
     border-radius: 50%;
     background: inherit;
+  }
+  :global(:root[data-lv]) .sdot::after {
     animation: ping 2.8s var(--ease, ease) infinite;
   }
   .sdot.warn {
@@ -108,6 +111,16 @@
   @media (max-width: 720px) {
     .head {
       padding: var(--s6) var(--s4) 0;
+    }
+    /* A person's own sentence as the title: it still leaves room for the page. */
+    .h1.long {
+      font-size: var(--t-num);
+      line-height: 1.12;
+      letter-spacing: var(--tr-t);
+    }
+    .hst .lk {
+      display: block;
+      margin: 4px 0 0;
     }
   }
 </style>

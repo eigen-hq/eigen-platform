@@ -171,7 +171,7 @@
     font-size: var(--t-sm);
     color: var(--mute);
   }
-  @media (max-width: 720px) {
+  @container sheet (max-width: 750px) {
     .zn-z {
       padding: var(--s3);
     }
@@ -180,13 +180,26 @@
       max-width: none;
     }
   }
-  @container sheet (max-width: 750px) {
+  /* On a phone three frames in each other take little: the names need the width. */
+  @media (max-width: 720px) {
+    .zn.dsec {
+      padding: 0;
+    }
     .zn-z {
-      padding: var(--s3);
+      padding: var(--s3) 6px 6px;
+    }
+    .zn-l,
+    .zn-0 {
+      padding-inline: 8px;
     }
     .zn-a {
       flex-basis: 100%;
       max-width: none;
+      padding-right: 12px;
+    }
+    .nm b {
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
   }
 </style>

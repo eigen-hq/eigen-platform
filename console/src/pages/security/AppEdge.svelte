@@ -132,7 +132,7 @@
 {#if a.waiting}<p class="said"><Icon name="todo" size={14} />{plural(a.waiting, "change")} of {a.title} {a.waiting === 1 ? "waits" : "wait"} for a decision. <a class="lk" href="/changes">Changes ›</a></p>{/if}
 
 <span class="cap2 apc">Who gets in</span>
-<div class="blk two">
+<div class="blk">
   <Row icon="team" title="Who can open it" note={audience(b, a)}>
     {#snippet trail()}{#if narrowable && !picked}<button class="b sm" onclick={pickGroups}>Change</button>{/if}{/snippet}
   </Row>
@@ -185,7 +185,7 @@
 </div>
 
 <span class="cap2 apc">Where it goes</span>
-<div class="blk two">
+<div class="blk">
   <Row icon={a.internet ? "globe" : "lock"} title={a.internet ? "Reaches the internet" : "Reaches nothing outside"} note={a.internet ? `${a.outbound.length ? `ports ${a.outbound.map((o) => (o.port ? `${o.port}/${o.protocol ?? "TCP"}` : "of every kind")).join(", ")}` : ""}` : a.owner ? `until ${nameOf(b, a.owner)} allows it` : ""}>
     {#snippet trail()}
       {#if admin && company && a.kind !== "noWeb" && !cutting}
@@ -208,7 +208,7 @@
 </div>
 
 <span class="cap2 apc">AI models</span>
-<div class="blk two">
+<div class="blk">
   {#each uses as { p, u } (p.name + u.name)}
     {@const m = p.inside ? undefined : logoMark(providerLogo(p))}
     {@const note = `${u.data} · ${tokens(u.input + u.output)} tokens · ${p.inside ? "in your cell" : money(u.cost, b.models.currency)}`}
@@ -321,14 +321,5 @@
     display: flex;
     gap: 6px;
     margin-left: auto;
-  }
-  @media (max-width: 520px) {
-    .two :global(.prow) {
-      grid-template-columns: 32px minmax(0, 1fr);
-    }
-    .two :global(.prow .tr) {
-      grid-column: 2;
-      justify-self: start;
-    }
   }
 </style>

@@ -212,13 +212,15 @@
   }
   @container sec (max-width: 560px) {
     .tn {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: stretch;
     }
     .sd {
       min-height: 0;
+      padding: 14px 12px;
     }
     .ar {
-      padding: 6px 18px;
+      padding: 0 6px;
     }
     .ar > :global(.th) {
       display: none;

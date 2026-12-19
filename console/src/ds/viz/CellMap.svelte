@@ -5,16 +5,20 @@
   // lights them, and bits run through each that works. In "data flow" only
   // what was measured runs, as much as was measured. An app that is down
   // stands faded, its lines broken. A tap on anything lights what it is
-  // wired to, a second one opens its place.
+  // wired to, a second one opens its place. A narrow screen gets the same map
+  // upright: as many apps in a row as fit, and the lines run down between them.
   import type { AppState } from "../AppIcon.svelte";
   import { icons, type IconName } from "../icons";
   import { mark, type Mark } from "../../lib/logos";
-  import { amount, related, SH, SW, type CellMap, type Used } from "../../lib/cellmap";
+  import { amount, gutter, related, SH, SW, tall, type CellMap, type Used } from "../../lib/cellmap";
   import Strands from "./Strands.svelte";
   import type { Strand } from "./strings";
 
-  let { m, sel = "", flow = false, markOf, stateOf, onpick, onopen }: { m: CellMap; sel?: string; flow?: boolean; markOf: (app: string) => Mark | undefined; stateOf: (app: string) => AppState; onpick: (key: string) => void; onopen?: (key: string) => void } = $props();
+  let { m: whole, sel = "", flow = false, markOf, stateOf, onpick, onopen }: { m: CellMap; sel?: string; flow?: boolean; markOf: (app: string) => Mark | undefined; stateOf: (app: string) => AppState; onpick: (key: string) => void; onopen?: (key: string) => void } = $props();
   let box = $state<HTMLElement>();
+  let wide = $state(0);
+  const m = $derived(wide && wide < 760 ? tall(whole, wide) : whole);
+  const gx = $derived(m.frame.x + (m.tall ? 10 : 20));
   // Under the pointer the map shows what a thing is wired to, as a tap does.
   let hov = $state("");
   const look = $derived(sel || hov);
@@ -58,13 +62,13 @@
     for (const s of m.services) {
       const us = m.apps.filter((a) => a.uses.includes(s.key));
       us.forEach((a, i) => {
-        const px = s.x + 16 + (SW - 32) * (us.length > 1 ? i / (us.length - 1) : 0.5);
+        const q = us.length > 1 ? i / (us.length - 1) : 0.5, px = m.tall ? s.cx - 14 + 28 * q : s.x + 16 + (SW - 32) * q;
         const y1 = a.y + 50, y2 = m.sy - 2;
-        out.push({ id: `${a.name}-${s.key}`, d: `M${a.x.toFixed(1)} ${y1} C${a.x.toFixed(1)} ${y1 + 70} ${px.toFixed(1)} ${y2 - 70} ${px.toFixed(1)} ${y2}`, ends: [a.name, s.key], color: line(a.name), used: m.measured.get(`${a.name}|${s.key}`) });
+        out.push({ id: `${a.name}-${s.key}`, d: m.tall ? gutter(m, a, px, out.length) : `M${a.x.toFixed(1)} ${y1} C${a.x.toFixed(1)} ${y1 + 70} ${px.toFixed(1)} ${y2 - 70} ${px.toFixed(1)} ${y2}`, ends: [a.name, s.key], color: line(a.name), used: m.measured.get(`${a.name}|${s.key}`) });
       });
     }
     // The sign-in: a short plug from each app behind it.
-    for (const a of m.apps) if (a.signIn) out.push({ id: `${a.name}-login`, d: `M${a.x.toFixed(1)} ${m.gate.y + 20} V${a.y - 28}`, ends: [a.name, "login"], color: line(a.name), cls: "stub" });
+    for (const a of m.apps) if (a.signIn) out.push({ id: `${a.name}-login`, d: `M${a.x.toFixed(1)} ${m.gate.y + 20} V${a.y - 28}`, ends: [a.name, "login"], color: line(a.name), cls: "stub", idle: m.tall && a.y > m.rows[0]! });
     // Apps that use each other, as arcs over the row.
     for (const l of m.links) {
       const a = m.apps.find((x) => x.name === l.from), b = m.apps.find((x) => x.name === l.to);
@@ -78,10 +82,13 @@
         out.push({ id: `${w.key}-gate`, d: `M${w.x} ${w.y + 26} V${m.gate.y - 20}`, ends: [w.key, "login"], color: "", ext: true });
         for (const name of w.apps) {
           const a = m.apps.find((x) => x.name === name)!;
-          out.push({ id: `${w.key}-${name}`, d: `M${w.x + 30} ${w.y + 26} C${w.x + 30} 130 ${a.x} 120 ${a.x} ${a.y - 30}`, ends: [w.key, name], color: line(name), ext: true, idle: true });
+          out.push({ id: `${w.key}-${name}`, d: `M${w.x + 30} ${w.y + 26} C${w.x + 30} ${m.gate.y - 58} ${a.x} ${m.gate.y - 68} ${a.x} ${a.y - 30}`, ends: [w.key, name], color: line(name), ext: true, idle: true });
         }
-      } else if (w.to === "frame") out.push({ id: `${w.key}-frame`, d: `M${w.x} ${m.frame.y + m.frame.h} V${w.y - 26}`, ends: [w.key], color: "var(--ok)", ext: true, once: true });
-      else out.push({ id: `${w.key}-${w.to}`, d: `M${w.x} ${m.sy + SH + 2} V${w.y - 26}`, ends: [w.key, w.to], color: "", ext: true });
+      } else if (w.to === "frame") out.push({ id: `${w.key}-frame`, d: `M${w.x} ${m.frame.y + m.frame.h} V${w.y - 22}`, ends: [w.key], color: "var(--ok)", ext: true, once: true });
+      else if (m.tall) {
+        const x = m.services.find((s) => s.key === w.to)!.cx, y = m.sy + 72;
+        out.push({ id: `${w.key}-${w.to}`, d: `M${x} ${y} C${x} ${y + 34} ${w.x} ${w.y - 56} ${w.x} ${w.y - 22}`, ends: [w.key, w.to], color: "", ext: true });
+      } else out.push({ id: `${w.key}-${w.to}`, d: `M${w.x} ${m.sy + SH + 2} V${w.y - 26}`, ends: [w.key, w.to], color: "", ext: true });
     }
     return out;
   });
@@ -136,39 +143,49 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="mapbox" bind:this={box} onpointermove={follow}>
-<svg class="back" viewBox="0 0 1000 {m.height}" aria-hidden="true">
-  <rect class="frm" x={m.frame.x} y={m.frame.y} width={m.frame.w} height={m.frame.h} rx="34" />
+<div class="mapbox" bind:this={box} bind:clientWidth={wide} onpointermove={follow}>
+<svg class="back" viewBox="0 0 {m.width} {m.height}" aria-hidden="true">
+  <rect class="frm" x={m.frame.x} y={m.frame.y} width={m.frame.w} height={m.frame.h} rx={m.tall ? 26 : 34} />
 </svg>
-<Strands {strands} width={1000} area={box} onnear={(id) => (near = id)} />
-<svg class="map" class:focus={!!look} viewBox="0 0 1000 {m.height}" role="group" aria-label="Map of the cell: the world, the sign-in, {m.apps.length} apps and the services they share">
-  <text class="lab" x={m.frame.x + 20} y={m.frame.y + 31}>Your cell</text>
-  {#if m.world.some((w) => w.y < m.frame.y)}<text class="lane" x={m.frame.x + 4} y="22">Outside</text>{/if}
+<Strands {strands} width={m.width} area={box} onnear={(id) => (near = id)} />
+<svg class="map" class:tall={m.tall} class:focus={!!look} viewBox="0 0 {m.width} {m.height}" role="group" aria-label="Map of the cell: the world, the sign-in, {m.apps.length} apps and the services they share">
+  <text class="lab" x={m.frame.x + (m.tall ? 16 : 20)} y={m.frame.y + (m.tall ? 26 : 31)}>Your cell</text>
+  {#if !m.tall && m.world.some((w) => w.y < m.frame.y)}<text class="lane" x={m.frame.x + 4} y="22">Outside</text>{/if}
 
   {#each m.world as w (w.key)}
-    {@const wide = w.y < m.frame.y ? 208 : 148}
+    {@const up = w.y < m.frame.y}
+    {@const wide = m.tall && up ? Math.min(208, m.frame.w / m.world.filter((x) => x.y === w.y).length - 6) : up ? 208 : 148}
+    {@const room = Math.floor((wide - 58) / 6)}
+    {@const tx = m.tall ? -55 : -50}
     <g class="node out" class:hi={lit?.has(w.key)} transform="translate({w.x} {w.y})" role="button" tabindex="0" aria-label="{w.title}: {w.sub}" aria-pressed={sel === w.key} {...hover(w.key)} {...twice(w.key)} onclick={() => tap(w.key)} onkeydown={(e) => key(e, w.key)}>
+      {#if m.tall && !up}
+        {@const one = w.who?.length === 1 ? mark(w.who[0]!.logo) : undefined}
+        <rect class="hit" x="-50" y="-22" width="100" height="72" />
+        {#if one}{@render logo(one, -20, -20, 40, w.who![0]!.title)}{:else}<rect class="ib" x="-21" y="-21" width="42" height="42" rx="21" />{@render icon(ICON[w.key]!, -11, -11)}{/if}
+        <text class="sub" text-anchor="middle" y="38">{short(w.title, 16)}</text>
+      {:else}
       <rect x={-wide / 2} y="-26" width={wide} height="52" rx="26" />
-      <g transform="translate({104 - wide / 2} 0)">
+      <g transform="translate({(m.tall ? 100 : 104) - wide / 2} 0)">
         {#if w.who?.length === 1 && mark(w.who[0]!.logo)}{@render logo(mark(w.who[0]!.logo), -94, -17, 34, w.who[0]!.title)}
         {:else}
           <rect class="ib" x="-94" y="-17" width="34" height="34" rx="17" />
           {@render icon(ICON[w.key]!, -88, -11)}
         {/if}
-        <text class="lab" x="-50" y="-3">{short(w.title, wide > 150 ? 22 : 13)}</text>
+        <text class="lab" x={tx} y="-3">{short(w.title, m.tall ? Math.floor((wide - 50) / 7.2) : wide > 150 ? 22 : 13)}</text>
         {#if (w.who?.length ?? 0) > 1}
           {#each w.who!.slice(0, 5) as p, i (p.title)}{@render logo(mark(p.logo), -50 + i * 19, 2, 16, p.title)}{/each}
-        {:else}<text class="sub" x="-50" y="13">{short(w.sub, wide > 150 ? 26 : 15)}</text>{/if}
+        {:else}<text class="sub" x={tx} y="13">{short(w.sub, m.tall ? room + 1 : wide > 150 ? 26 : 15)}</text>{/if}
       </g>
+      {/if}
     </g>
   {/each}
 
   <g class="node gate" class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="The sign-in" aria-pressed={sel === "login"} {...hover("login")} {...twice("login")} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
-    <rect x={m.frame.x + 20} y={m.gate.y - 20} width={m.frame.w - 40} height="40" rx="20" />
-    {@render icon("login", m.frame.x + 34, m.gate.y - 11, 22)}
-    <text class="lab" x={m.frame.x + 66} y={m.gate.y + 5}>Sign-in</text>
-    <text class="sub" x={m.frame.x + 136} y={m.gate.y + 5}>one account for {m.gate.web - m.gate.open} of {m.gate.web} apps{m.gate.people ? ` · ${m.gate.people} people` : ""}{m.gate.agents ? ` · ${m.gate.agents} agents` : ""}</text>
-    {#if m.gate.open}<text class="sub warn" x={m.frame.x + m.frame.w - 36} y={m.gate.y + 5} text-anchor="end">{m.gate.open} open without it</text>{/if}
+    <rect x={gx} y={m.gate.y - 20} width={m.frame.x * 2 + m.frame.w - gx * 2} height="40" rx="20" />
+    {@render icon("login", gx + 14, m.gate.y - 11, 22)}
+    <text class="lab" x={gx + 46} y={m.gate.y + 5}>Sign-in</text>
+    <text class="sub" x={gx + 116} y={m.gate.y + 5}>{m.tall ? "" : "one account for "}{m.gate.web - m.gate.open} of {m.gate.web} apps{m.gate.people ? ` · ${m.gate.people} people` : ""}{m.gate.agents && !m.tall ? ` · ${m.gate.agents} agents` : ""}</text>
+    {#if m.gate.open && !m.tall}<text class="sub warn" x={m.frame.x + m.frame.w - 36} y={m.gate.y + 5} text-anchor="end">{m.gate.open} open without it</text>{/if}
   </g>
 
   {#each m.apps as a (a.name)}
@@ -184,8 +201,15 @@
     </g>
   {/each}
 
-  {#each m.services as s (s.key)}
+  {#each m.services as s, i (s.key)}
     <g class="node svc" class:hi={lit?.has(s.key)} transform="translate({s.x.toFixed(1)} {m.sy})" role="button" tabindex="0" aria-label="{s.title}: {s.metric}" aria-pressed={sel === s.key} {...hover(s.key)} {...twice(s.key)} onclick={() => tap(s.key)} onkeydown={(e) => key(e, s.key)}>
+      {#if m.tall}
+        {@const x = s.cx - s.x}
+        <rect class="hit" width={x * 2} height="80" />
+        <rect class="ib" x={x - 21} y="4" width="42" height="42" rx="21" />
+        {@render icon(ICON[s.key]!, x - 11, 14)}
+        <text class="sub" text-anchor="middle" {x} y={x < 26 && i % 2 ? 76 : 63}>{s.title}</text>
+      {:else}
       <rect class="card" width={SW} height={SH} rx="22" />
       <rect class="ib" x="14" y="14" width="36" height="36" rx="18" />
       {@render icon(ICON[s.key]!, 21, 21)}
@@ -193,6 +217,7 @@
       <text class="sub" x="14" y="89">{s.sub}</text>
       <text class="met" x="14" y="110">{short(s.metric, 19)}</text>
       {#each s.users.slice(0, 14) as u, i (u)}<rect x={14 + i * 8} y="119" width="6" height="6" rx="1.5" style:fill={tint(u)} />{/each}
+      {/if}
     </g>
   {/each}
 </svg>
@@ -228,6 +253,12 @@
   .lab {
     font-size: var(--t-body);
     font-weight: 600;
+  }
+  .tall .lab {
+    font-size: var(--t-sm);
+  }
+  .tall .out .lab {
+    font-size: var(--t-cap);
   }
   .sub {
     font-size: var(--t-micro);
@@ -337,13 +368,16 @@
   .ib {
     fill: var(--accent-soft);
   }
+  .hit {
+    fill: transparent;
+  }
   .icn {
     fill: var(--accent-ink);
   }
-  .out rect:first-child {
+  .out rect:first-child:not(.hit) {
     fill: var(--bg-page);
   }
-  .out.hi rect:first-child {
+  .out.hi rect:first-child:not(.hit) {
     stroke: var(--accent);
     stroke-width: 2;
   }

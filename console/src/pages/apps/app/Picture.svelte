@@ -499,9 +499,24 @@
       margin: 0;
     }
   }
-  @container sec (max-width: 340px) {
+  @container sec (max-width: 400px) {
+    .inn,
+    .out {
+      padding: 12px;
+    }
     .ns {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* The narrowest phones: the button goes under the app's words. */
+  @container sec (max-width: 290px) {
+    .app .b {
+      grid-column: 2;
+      grid-row: auto;
+      margin-top: 8px;
+    }
+    .tl {
+      grid-row: 1 / span 5;
     }
   }
 </style>

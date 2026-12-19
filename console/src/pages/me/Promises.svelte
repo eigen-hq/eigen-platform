@@ -48,7 +48,7 @@
       {#each promised as g (g.key)}
         <div class="lg-d">{g.day}</div>
         {#each g.items as p (p.id)}
-          <div class="prow two">
+          <div class="prow ln two">
             <span class="pr-o" class:done={p.state !== "open"}><i></i></span>
             <span class="nm">{#if admin}<a href="/agents/{encodeURIComponent(p.task)}">{p.what || "Something private"}</a>{:else}{p.what || "Something private"}{/if}<small title="Promised {ago(p.at)}{p.person ? '' : ', to the admins'}"><Mascot mood="neutral" size={16} />{agentName(p.agent)}{#if p.state === "missed"}. Missed: {p.why || "the conversation could not go on"}{/if}</small></span>
             <span class="tr">

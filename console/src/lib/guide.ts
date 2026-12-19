@@ -110,6 +110,8 @@ export function startPath(g: Guide): { section: Section; why: string }[] {
 const pages: Record<string, string> = {
   "/": "Start",
   "/apps": "Apps",
+  "/jobs": "What they do",
+  "/deploys": "Installs",
   "/catalog": "Catalog",
   "/malware": "Malware protection",
   "/machines": "Machines",

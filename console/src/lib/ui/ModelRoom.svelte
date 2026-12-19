@@ -4,6 +4,7 @@
   // free, and with a size how many copies of it fit there now.
   import type { components } from "../api/schema";
   import { bytes } from "../change";
+  import Bar from "../../ds/viz/Bar.svelte";
   import Tag from "./Tag.svelte";
   let { room, asked }: { room: components["schemas"]["ModelRoom"]; asked?: number } = $props();
   const pct = (m: { memory: number; free: number }) => (m.memory ? Math.min(100, Math.max(0, ((m.memory - m.free) / m.memory) * 100)) : 0);
@@ -13,7 +14,7 @@
   {#each room.machines as m (m.name)}
     <li class:closed={!m.open}>
       <span class="name mono">{m.name}</span>
-      <span class="track" aria-hidden="true"><span style:width="{pct(m)}%"></span></span>
+      <span class="track"><Bar pct={pct(m)} label="{Math.round(pct(m))}% of the memory of {m.name} is taken" /></span>
       <span class="free mono">{bytes(m.free)} free of {bytes(m.memory)}</span>
       {#if !m.open}
         <Tag>takes no new copies</Tag>
@@ -48,7 +49,7 @@
     grid-template-columns: minmax(80px, 140px) minmax(80px, 1fr) auto auto;
     align-items: center;
     gap: 10px;
-    font-size: 12.5px;
+    font-size: var(--t-cap);
     color: var(--t2);
   }
   li.empty {
@@ -70,20 +71,11 @@
     white-space: nowrap;
   }
   .track {
-    height: 5px;
-    border-radius: 3px;
-    background: var(--tint2);
-    overflow: hidden;
-  }
-  .track span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--mute);
+    min-width: 0;
   }
   .sum {
     margin: 10px 0 0;
-    font-size: 12.5px;
+    font-size: var(--t-cap);
     color: var(--t2);
   }
   .sum.short {
@@ -91,11 +83,18 @@
   }
   @media (max-width: 560px) {
     li {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 10px;
+    }
+    li + li {
+      margin-top: 8px;
     }
     .track {
       grid-column: 1 / -1;
       order: 3;
+    }
+    .free {
+      order: 4;
     }
   }
 </style>

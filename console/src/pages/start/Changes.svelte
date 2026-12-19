@@ -564,10 +564,6 @@
     color: var(--bg-page);
   }
   @container sec (max-width: 520px) {
-    .prow .tr {
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
     .prow .tr time,
     .prow .tr:not(:has(:not(time))) {
       display: none;
