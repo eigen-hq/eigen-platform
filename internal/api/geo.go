@@ -196,5 +196,5 @@ func refusedByCountry(w http.ResponseWriter, r *http.Request) error {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusForbidden)
-	return refusedPage.Execute(w, map[string]string{"Title": title, "Text": text})
+	return stopped{Title: title, Text: []string{text}}.write(w)
 }

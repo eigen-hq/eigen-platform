@@ -1,16 +1,26 @@
 <#-- The cell's sign-in pages: the console's look, not the identity
      product's (a sign-in page in another product's look on this domain is
      what browsers flag as phishing). Keycloak's own pages fill the
-     sections; this file is only the frame around them. -->
+     sections; this file is the frame around them, with the light beside it
+     (login.light.js) that shows how it goes. -->
 <#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false>
+<#assign wrong = (message?has_content && message.type = "error") || pageId = "error" || pageId = "login-page-expired">
 <!DOCTYPE html>
 <html class="${properties.kcHtmlClass!}" lang="${lang}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="dark light">
     <title>${title!} - ${realm.displayName!realm.name}</title>
+    <script>
+        // The tone the person chose in the console (it leaves it in this cookie), else the console's own: dark.
+        (function (m) {
+            var tone = m ? m[1] : "dark";
+            if (tone === "system") tone = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+            document.documentElement.dataset.tone = tone;
+        })(/(?:^|; )cell_tone=(dark|light|system)/.exec(document.cookie));
+    </script>
     <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/mark.svg">
     <link rel="preload" href="${url.resourcesPath}/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
     <#list (properties.styles!"")?split(' ') as style><#if style?has_content>
@@ -34,13 +44,21 @@
     </script>
     </#if>
 </head>
-<body class="${bodyClass}" data-page-id="login-${pageId}">
+<body class="${bodyClass}<#if pageId = "info" && !messageHeader?? && !requiredActions??> said</#if>" data-page-id="login-${pageId}">
+<canvas class="light" aria-hidden="true" data-mood="<#if wrong>sorry<#elseif pageId = "info">happy<#elseif pageId = "login" || pageId = "logout-confirm" || pageId = "login-update-password">awake<#else>ask</#if>"></canvas>
+<div class="brand">
+    <svg viewBox="0 0 32 32" width="22" height="22" fill="currentColor" aria-hidden="true"><rect width="18" height="8" rx="1"/><path d="M0 11a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1z"/><path d="M32 31a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 0 1-1V9a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1z"/></svg>
+    <span>${realm.displayName!realm.name}</span>
+</div>
 <main class="shell">
-    <div class="brand">
-        <img class="mark" src="${url.resourcesPath}/img/mark.svg" alt="" width="28" height="28">
-        <span>${realm.displayName!realm.name}</span>
-    </div>
-    <h1 id="kc-page-title"><#nested "header"></h1>
+    <h1 id="kc-page-title"><#if pageId = "login-otp">${msg("cellOneMore")}<#else><#nested "header"></#if></h1>
+    <#if pageId = "login">
+    <script>
+        (function (h) {
+            document.getElementById("kc-page-title").textContent = h < 5 || h > 17 ? "${msg("cellEvening")}" : h < 12 ? "${msg("cellMorning")}" : "${msg("cellDay")}";
+        })(new Date().getHours());
+    </script>
+    </#if>
     <#if auth?has_content && auth.showUsername() && !auth.showResetCredentials()>
         <#nested "show-username">
         <div class="who">
@@ -48,7 +66,7 @@
             <a href="${url.loginRestartFlowUrl}" class="who-reset">${msg("cellNotYou")}</a>
         </div>
     </#if>
-    <section class="card">
+    <section class="body">
         <#-- App-initiated actions should not see warnings about the action they asked for. -->
         <#if displayMessage && message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
             <div class="alert alert-${message.type}" role="<#if message.type = 'error'>alert<#else>status</#if>">
@@ -71,8 +89,9 @@
             <div class="info"><#nested "info"></div>
         </#if>
     </section>
-    <p class="foot">${msg("cellFoot")}</p>
+    <#if pageId = "login" || pageId = "login-otp" || wrong><p class="foot">${msg("cellFoot")}</p></#if>
 </main>
+<script type="module" src="${url.resourcesPath}/js/light.js"></script>
 </body>
 </html>
 </#macro>
