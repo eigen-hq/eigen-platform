@@ -626,6 +626,10 @@
     .kgrid.open {
       grid-template-columns: minmax(0, 1fr);
     }
+    /* Under each other, what was opened comes first. */
+    .kgrid > .entry {
+      order: -1;
+    }
   }
   @media (max-width: 720px) {
     .info {

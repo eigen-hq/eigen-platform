@@ -15,7 +15,7 @@
 .cflag{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-cap);font-weight:600;white-space:nowrap}
 .cflag i{width:8px;height:8px;border-radius:50%;background:var(--bad);animation:pulse var(--pulse) ease-in-out infinite;flex:none}
 .cflag.bad{color:var(--bad)}.cflag.warn i{background:var(--grad)}
-.prow{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;font-size:var(--t-cap);line-height:1.35}
+.prow{--px:0px;display:grid;grid-template-columns:minmax(32px,auto) minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px var(--px);font-size:var(--t-cap);line-height:1.35}
 .prow+.prow,.pline+.prow,.pline0+.prow{border-top:1px solid var(--hl)}
 .prow:last-child{padding-bottom:1px}
 .prow .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}.prow .nm small{display:block;font-weight:400;color:var(--mute);font-size:var(--t-cap);line-height:1.35}
@@ -23,11 +23,15 @@
 .prow.off>.fa{opacity:.35}
 .prow .tile,.pline .tile{--ts:32px;position:relative;transform:none;flex:none}
 .prow>.mt{width:32px;height:32px;border-radius:var(--r-sm)}.prow>.mt svg{width:17px;height:17px}
-.prow>.cyl,.prow>.m.s{justify-self:center}
-.prow .tr{display:flex;align-items:center;gap:8px}
+/* What one can do stays beside the row's words while it fits, and drops under them when it does not. A row that always keeps its line is .ln. */
+.prow:has(>.tr):not(.ln){display:flex;flex-wrap:wrap;gap:6px 12px;padding-left:calc(var(--px) + 44px)}
+.prow:has(>.tr):not(.ln)>:first-child{flex:none;min-width:32px;margin-left:-44px}
+.prow:has(>.tr):not(.ln)>.m{min-width:0;margin-right:calc(32px - var(--ms))}
+.prow:has(>.tr):not(.ln)>:nth-child(2){flex:1 1 150px}
+.prow .tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .prow time{font-size:var(--t-cap);color:var(--mute);font-variant-numeric:tabular-nums}
 .stp{display:inline-flex;align-items:center;gap:2px;background:var(--bg-page);border-radius:var(--r-pill);padding:2px}
-.stp button{width:26px;height:26px;border-radius:50%;background:transparent;font-size:var(--t-lead);line-height:1;display:grid;place-items:center;padding:0}
+.stp button{width:calc(var(--h-b) - 4px);height:calc(var(--h-b) - 4px);border-radius:50%;background:transparent;font-size:var(--t-lead);line-height:1;display:grid;place-items:center;padding:0}
 .stp button:hover{background:var(--tint2)}.stp button:disabled{opacity:.3;cursor:default;background:transparent}
 .stp b{min-width:60px;text-align:center;font-size:var(--t-sm);font-weight:600;font-variant-numeric:tabular-nums;padding:0 4px;white-space:nowrap}
 .pline0{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 8px}
@@ -55,7 +59,7 @@
 .ds-b b{display:block;font-size:var(--t-title);font-weight:600;letter-spacing:var(--tr-t);line-height:1.2}
 .ds-b span{display:block;font-size:var(--t-sm);color:var(--mute);margin-top:6px;line-height:1.35;max-width:52ch;text-wrap:pretty}
 .dsec button,.ap-a button{font:inherit;border:0;cursor:pointer;color:inherit}
-.dsec .b,.ap-a .b,.clear .tk .dsec .b{height:30px;padding:0 12px;font-size:var(--t-sm);font-weight:500;display:inline-flex;align-items:center;border-radius:var(--r-pill);box-shadow:none;white-space:nowrap;cursor:pointer;transition:background var(--d1) var(--ease),color var(--d1) var(--ease),opacity var(--d1) var(--ease)}
+.dsec .b,.ap-a .b,.clear .tk .dsec .b{height:var(--h-b);padding:0 12px;font-size:var(--t-sm);font-weight:500;display:inline-flex;align-items:center;border-radius:var(--r-pill);box-shadow:none;white-space:nowrap;cursor:pointer;transition:background var(--d1) var(--ease),color var(--d1) var(--ease),opacity var(--d1) var(--ease)}
 .dsec.dask{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:var(--s4) var(--s8);align-items:center}
 .dsec.dask.open{grid-template-columns:minmax(0,1fr);align-items:start}
 .da-h b{display:block;font-size:var(--t-title);font-weight:600;letter-spacing:var(--tr-t);line-height:1.2}
@@ -66,11 +70,12 @@
 .dask .blk{background:var(--bg-page)}.dask .bw{--surface:var(--pg0);--bg-page:var(--sf0)}
 .ap-f{margin-top:var(--s3);font-size:var(--t-sm)}
 .ap-t{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-.ap-t div{background:var(--bg-page);border-radius:var(--r-md);padding:12px 12px;display:grid;gap:2px}
+.ap-t div{background:var(--bg-page);border-radius:var(--r-md);padding:12px 12px;display:grid;align-content:start;gap:2px;min-width:0}.ap-t b{overflow-wrap:anywhere}
 .ap-t span{font-size:var(--t-micro);color:var(--mute)}.ap-t b{font-size:var(--t-sm);font-weight:600;font-variant-numeric:tabular-nums}
 .ds-b.first{margin-top:0}
 .dsec>.ap-t{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dsec .seg2{font-size:var(--t-cap);padding:4px;background:var(--bg-page)}.dsec .seg2>span{padding:4px 12px;white-space:nowrap}
+@media (pointer:coarse){.seg2>span,.dsec .seg2>span,.dh .seg2>span{padding:7px 12px}}
 .dwrap.dtop{margin-top:var(--s8)}.dtop+.dh{margin-top:var(--s5)}
 .dsec.need{box-shadow:inset 0 0 0 1.5px var(--bad)}
 .dn-b{margin-top:var(--s3)}
@@ -94,7 +99,7 @@
 .dh .lk{margin-left:0;font-size:var(--t-sm);font-weight:500}
 .dwrap.col{display:grid;gap:var(--s3)}
 .pline0.end{padding:var(--s3) 0 0}
-.prow.sr{padding:8px 12px;border-radius:var(--r-md);cursor:pointer;outline:0;border-top:0!important}
+.prow.sr{--px:12px;border-radius:var(--r-md);cursor:pointer;outline:0;border-top:0!important}
 .prow.sr:hover,.prow.sr:focus-visible{background: var(--tint-ink)}
 .tnav .ptabs span,.top>.ptabs span{white-space:nowrap}
 .dsec.og{--g:var(--s3)}
@@ -117,11 +122,6 @@
 .ptabs a.on{background:var(--ink);color:var(--bg-page)}
 .tdot{width:6px;height:6px;border-radius:50%;background:var(--bad);flex:none}
 .tdot.warn{background:var(--grad)}
-/* A narrow section: what one can do drops under the row's words. */
-@container sec (max-width:400px){
-  .prow{grid-template-columns:32px minmax(0,1fr)}
-  .prow .tr{grid-column:2;justify-self:start;flex-wrap:wrap}
-}
 @container sheet (max-width:750px){
   .dgrid{grid-template-columns:minmax(0,1fr)}
   .st-top{grid-template-columns:minmax(0,1fr)}
@@ -130,6 +130,7 @@
   .dsec>.ap-t{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:720px){
+  .dsec>.ch{height:auto;min-height:20px;flex-wrap:wrap}
   .dwrap,.dgrid,.dh{padding-left:var(--s4);padding-right:var(--s4)}
 }
 /* A picture outside a tile: black and white, and in color while the pointer is on it (as Tile does for its own). */

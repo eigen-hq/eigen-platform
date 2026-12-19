@@ -47,7 +47,7 @@
       {@const n = l.node}
       {#if n.kind === "folder"}
         <li role="treeitem" aria-level={l.depth + 1} aria-expanded={open(n, l.depth)} aria-selected="false" style:--d={l.depth}>
-          <button type="button" class="prow" onclick={() => toggle(n)}>
+          <button type="button" class="prow ln" onclick={() => toggle(n)}>
             <span class="mt neu"><Icon name="files" /></span>
             <span class="nm">{n.name}<small>{count(n) === 1 ? "1 file" : `${count(n)} files`}</small></span>
             <span class="tr"><span class="chev" class:on={open(n, l.depth)}><Icon name="caret" size={14} /></span></span>
@@ -58,7 +58,7 @@
         {@const m = fileMark(n.name)}
         {#if f}
           <li role="treeitem" aria-level={l.depth + 1} aria-selected="false" style:--d={l.depth}>
-            <div class="prow">
+            <div class="prow ln">
               <span class="mt neu">{#if m}<Mark mark={m} size={16} />{:else if ext(n.name)}<b class="ext">{ext(n.name)}</b>{:else}<Icon name="files" />{/if}</span>
               <span class="nm" title={f.shown}>{n.name}<small class:del={f.change === "deleted"}>{f.change === "deleted" ? "deleted since" : "changed since"}</small></span>
               <span class="tr">{@render trail(f)}</span>
@@ -119,13 +119,5 @@
   }
   .chev.on {
     rotate: 180deg;
-  }
-  /* The file's action stays on the right at every width, as in the design. */
-  li > .prow {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-  }
-  li > .prow > .tr {
-    grid-column: auto;
-    justify-self: end;
   }
 </style>

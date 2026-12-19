@@ -86,6 +86,20 @@
     color: var(--ink);
     box-shadow: 0 0 0 2px var(--surface);
   }
+  /* Narrow: one line per person, the apps at its end. */
+  @container sec (max-width: 420px) {
+    .own {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s4);
+    }
+    li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .ap {
+      justify-content: flex-end;
+    }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .ap a {
       animation: pop 0.4s calc(0.15s + var(--i) * 90ms) var(--ease) backwards;

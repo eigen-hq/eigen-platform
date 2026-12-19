@@ -7,6 +7,7 @@
   import Icon from "./Icon.svelte";
   import type { IconName } from "./icons";
   import Mascot from "./Mascot.svelte";
+  import { more } from "./more";
 
   let {
     title,
@@ -70,7 +71,7 @@
       <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </span>
   </header>
-  <div class="body">{@render children()}</div>
+  <div class="body" use:more={"y"}>{@render children()}</div>
   {#if ask.can && asks}<form class="ask" onsubmit={(e) => (e.preventDefault(), send())}>
     <Mascot mood={q ? "listen" : "neutral"} size={28} ring />
     <input bind:value={q} type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask about this …" aria-label="Ask the agent about {title}" />
@@ -85,6 +86,7 @@
     z-index: 55;
     background: color-mix(in oklch, #000 34%, transparent);
     animation: fadein 0.25s var(--ease) both;
+    touch-action: none;
   }
   .sheet {
     position: fixed;
@@ -93,7 +95,7 @@
     left: calc(var(--nav-w) + (100vw - var(--nav-w)) / 2);
     translate: -50% 0;
     width: min(440px, calc(100vw - var(--nav-w) - 2 * var(--s5)));
-    max-height: calc(100vh - 96px);
+    max-height: calc(100dvh - 96px);
     display: flex;
     flex-direction: column;
     padding: var(--s5);
@@ -199,12 +201,13 @@
     .sheet.wide,
     .sheet.mid {
       top: auto;
-      bottom: var(--s2);
+      bottom: calc(var(--s2) + env(safe-area-inset-bottom));
       left: var(--s2);
       right: var(--s2);
       translate: none;
       width: auto;
-      max-height: 82vh;
+      max-height: 86dvh;
+      padding: var(--s4);
     }
   }
 </style>

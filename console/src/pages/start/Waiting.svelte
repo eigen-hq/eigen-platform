@@ -142,10 +142,4 @@
     font: inherit;
     cursor: pointer;
   }
-  @container sec (max-width: 520px) {
-    .prow .tr {
-      flex-wrap: wrap;
-      justify-content: flex-start;
-    }
-  }
 </style>

@@ -919,13 +919,6 @@
     color: var(--t2);
   }
   .prow {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-    gap: 12px;
-    align-items: center;
-    padding: 8px 0;
-    font-size: var(--t-cap);
-    line-height: 1.35;
     color: inherit;
     text-decoration: none;
   }
