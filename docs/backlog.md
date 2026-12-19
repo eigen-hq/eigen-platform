@@ -60,7 +60,7 @@ The user designed the console anew (2026-12-13, the artifact "Eigen Console: Des
 |---|---|---|
 | The console built anew from the design: overview with one answer and the inbox (E-532), the tiles and their sheets, the map (E-530), the knowledge graph, the conversation; every figure from the API | open: waits for the design | |
 | Security facts: a scan of the apps' images for known vulnerabilities (a new building block) | open | |
-| Small fields the design shows: when an address's certificate ends, the size of a backup, an invited person who has not signed in yet, a reminder to set up a second factor, a task asked about one area or item instead of an app or the whole cell, who wrote an entry of the context graph, an app's own database in `getWiring`, the memory of all apps in one call | open | |
+| Small fields the design shows: a task asked about one area or item instead of an app or the whole cell, an app's own database in `getWiring`, the memory of all apps in one call | open | |
 
 ### Building blocks (E-230)
 

@@ -64,7 +64,7 @@ export function turn(c: Change, changes: Change[], app: App | undefined, when: (
         const size = [...(Array.isArray(needs.volumes) ? needs.volumes.map(obj) : []), obj(needs.database)].map((v) => v.size).find((x): x is string => typeof x === "string");
         return to(open(c) && app?.data?.size ? room(app.data.size) : "Less room", size ? room(size) : "More room");
       }
-      return to("As it was set", `With ${list([...new Set(keys.map((k) => KEYS[k] ?? "its settings"))]) || "its settings"} changed`, gets);
+      return to("As it was set", `${done ? "Changed" : "Changes"} ${list([...new Set(keys.map((k) => KEYS[k] ?? "its settings"))]) || "its settings"}`, gets);
     }
   }
 }

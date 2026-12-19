@@ -152,7 +152,7 @@
     cursor: pointer;
   }
   button.sp:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
     border-color: var(--ink) !important;
   }
   .sp .mt {

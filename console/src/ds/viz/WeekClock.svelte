@@ -165,13 +165,19 @@
   }
   .wk-n {
     position: absolute;
-    right: 2px;
+    right: 4px;
     margin-top: -5px;
     line-height: 12px;
     font-size: var(--t-micro);
     font-weight: 600;
     color: var(--t2);
     z-index: 2;
+  }
+  /* The line of now runs behind a count, not through it. */
+  .wk-c.now .wk-n:not(.all) {
+    padding: 0 2px;
+    border-radius: 4px;
+    background: var(--bg-page);
   }
   .wk-n.all {
     right: auto;
