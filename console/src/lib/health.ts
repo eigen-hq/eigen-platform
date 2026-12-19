@@ -39,14 +39,6 @@ export const healthOf = (): Promise<Health | null> =>
 type Work = components["schemas"]["PlannedWork"];
 
 
-/** Planned work on a machine in a few words (E-421): what it is, and for a
- * window until when and who set it. */
-export function plannedWords(w: Work): string {
-  if (w.kind === "window") return `Planned work until ${clock24(w.until!)}${w.by ? `, set by ${w.by}` : ""}`;
-  if (w.kind === "packages") return "Updating its system";
-  return "Restarting as planned";
-}
-
 /** What planned work means for the cell, in one sentence. */
 export function plannedLine(w: Work): string {
   if (w.kind === "window") return `Until ${clock24(w.until!)}${w.by ? `, set by ${w.by}` : ""}: the cell leaves it alone and raises no alarm meanwhile.`;
