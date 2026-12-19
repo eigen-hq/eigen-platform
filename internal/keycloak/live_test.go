@@ -3,11 +3,17 @@ package keycloak
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"html"
+	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -356,6 +362,42 @@ func TestLive(t *testing.T) {
 	if last, in := seen(); last == nil || time.Since(*last) > time.Minute || !in {
 		t.Fatalf("%s signed in, and it does not show: %v %t", p, last, in)
 	}
+	// Someone's own assistants: none, one they agreed to, none after they
+	// signed it out; an account that is gone has none.
+	must(c.EnsureAssistants(ctx, "gw-"+s, "not a secret"))
+	assistant, name, err := c.RegisterAssistant(ctx, "Claude", []string{"https://assistant.example.test/cb"})
+	must(err)
+	t.Cleanup(func() {
+		for _, id := range []string{assistant, "gw-" + s} {
+			if id, err := c.clientID(ctx, id); err == nil && id != "" {
+				_ = c.deleteGone(ctx, "clients/"+id)
+			}
+		}
+	})
+	pu, err := c.user(ctx, p)
+	must(err)
+	qu, err := c.user(ctx, q)
+	must(err)
+	theirs := func() []Assistant {
+		t.Helper()
+		of, err := c.AssistantsOf(ctx, []string{qu.ID, pu.ID, "00000000-0000-0000-0000-000000000000"})
+		must(err)
+		if len(of) != 3 || len(of[0]) > 0 || len(of[2]) > 0 {
+			t.Fatalf("assistants %+v", of)
+		}
+		return of[1]
+	}
+	if as := theirs(); len(as) > 0 {
+		t.Fatalf("assistants before one was agreed to: %+v", as)
+	}
+	agree(t, base, assistant, p, "a long enough password")
+	if as := theirs(); len(as) != 1 || as[0].ID != assistant || as[0].Name != name || time.Since(as[0].Since) > time.Minute || as[0].LastUsed == nil || time.Since(*as[0].LastUsed) > time.Minute {
+		t.Fatalf("the assistant %s (%s) agreed to: %+v", assistant, name, as)
+	}
+	must(c.SignOutAssistant(ctx, p, assistant))
+	if as := theirs(); len(as) > 0 {
+		t.Fatalf("assistants after the sign-out: %+v", as)
+	}
 	_, err = c.SetLoginPolicy(ctx, before)
 	must(err)
 	if code != http.StatusOK {
@@ -448,6 +490,72 @@ func grant(t *testing.T, base, username, password string) int {
 	}
 	_ = resp.Body.Close()
 	return resp.StatusCode
+}
+
+// cookies are a browser's on one host, also the Secure ones, which Go's own
+// jar keeps from a test server without TLS.
+type cookies map[string]*http.Cookie
+
+func (c cookies) SetCookies(_ *url.URL, set []*http.Cookie) {
+	for _, k := range set {
+		c[k.Name] = k
+	}
+}
+
+func (c cookies) Cookies(*url.URL) []*http.Cookie { return slices.Collect(maps.Values(c)) }
+
+// agree signs a person in to an assistant as a browser does: the sign-in,
+// the consent, and the assistant's first tokens, with access that lasts.
+func agree(t *testing.T, base, assistant, username, password string) {
+	t.Helper()
+	const back = "https://assistant.example.test/cb"
+	verifier := rand.Text() + rand.Text()
+	sum := sha256.Sum256([]byte(verifier))
+	browser := &http.Client{Jar: cookies{}, CheckRedirect: func(r *http.Request, _ []*http.Request) error {
+		if strings.HasPrefix(r.URL.String(), back) {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}}
+	form := regexp.MustCompile(`<form[^>]*action="([^"]+)"`)
+	resp, err := browser.Get(Issuer(base) + "/protocol/openid-connect/auth?" + url.Values{"client_id": {assistant}, "redirect_uri": {back}, "response_type": {"code"},
+		"scope": {"openid offline_access"}, "code_challenge_method": {"S256"}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}}.Encode())
+	for _, fill := range []url.Values{{"username": {username}, "password": {password}}, {"accept": {"Yes"}}} {
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		to := form.FindSubmatch(page)
+		if to == nil {
+			t.Fatalf("no form to fill in (HTTP %d): %s", resp.StatusCode, page)
+		}
+		for _, hidden := range regexp.MustCompile(`type="hidden" name="(\w+)" value="([^"]*)"`).FindAllSubmatch(page, -1) {
+			fill.Set(string(hidden[1]), html.UnescapeString(string(hidden[2])))
+		}
+		at, perr := resp.Request.URL.Parse(html.UnescapeString(string(to[1])))
+		if perr != nil {
+			t.Fatal(perr)
+		}
+		resp, err = browser.PostForm(at.String(), fill)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	to, err := resp.Location()
+	if err != nil || to.Query().Get("code") == "" {
+		t.Fatalf("no code for the assistant: HTTP %d, %v", resp.StatusCode, err)
+	}
+	resp, err = http.PostForm(Issuer(base)+"/protocol/openid-connect/token", url.Values{"grant_type": {"authorization_code"}, "client_id": {assistant},
+		"code": {to.Query().Get("code")}, "redirect_uri": {back}, "code_verifier": {verifier}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("the assistant got no tokens: HTTP %d", resp.StatusCode)
+	}
 }
 
 // failOn fails every request whose path holds the text.

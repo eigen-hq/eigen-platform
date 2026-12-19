@@ -3,6 +3,7 @@ package cell
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -11,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -127,12 +129,13 @@ func DiskGrowth(ctx context.Context, query func(ctx context.Context, promql stri
 		}
 		return out, err
 	}
-	long, err := rate("24h")
-	if err != nil {
-		return nil, err
-	}
-	short, err := rate("6h")
-	if err != nil {
+	var long, short map[string]float64
+	var longErr, shortErr error
+	var wg sync.WaitGroup
+	wg.Go(func() { long, longErr = rate("24h") })
+	wg.Go(func() { short, shortErr = rate("6h") })
+	wg.Wait()
+	if err := errors.Join(longErr, shortErr); err != nil {
 		return nil, err
 	}
 	out := map[string]float64{}

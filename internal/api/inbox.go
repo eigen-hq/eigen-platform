@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -92,12 +93,12 @@ func (s *Server) inbox(ctx context.Context, c *Caller) (inboxView, error) {
 		// A role gained since the task ran does not widen what it reads (E-234).
 		who = &Caller{ID: u.UID, Username: u.Username, Groups: capped(u.Groups, task.For), Role: cmp.Or(task.For, RoleOf(u.Groups))}
 	}
-	items, err := s.waiting(ctx, c, who)
-	if err != nil {
-		return out, err
-	}
-	later, err := s.systemConfig(ctx, inboxLater)
-	if err != nil {
+	var items []inboxItem
+	var later *corev1.ConfigMap
+	if err := sideBySide(ctx,
+		func(ctx context.Context) (err error) { items, err = s.waiting(ctx, c, who); return },
+		func(ctx context.Context) (err error) { later, err = s.systemConfig(ctx, inboxLater); return },
+	); err != nil {
 		return out, err
 	}
 	now := s.now()
@@ -130,6 +131,15 @@ func laterOf(cm *corev1.ConfigMap, person, item string) string {
 // only that app's.
 func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, error) {
 	model := c.Role == RoleAgent || c.Via != ""
+	type from func(context.Context, func(inboxItem)) error
+	sources := []from{func(ctx context.Context, add func(inboxItem)) error { return s.waitingChanges(ctx, who, add) }}
+	if who.Role == RoleAdmin {
+		sources = append(sources,
+			func(ctx context.Context, add func(inboxItem)) error { return s.waitingRequests(ctx, model, add) },
+			func(ctx context.Context, add func(inboxItem)) error { return s.waitingInTasks(ctx, c, who, add) },
+			s.waitingAlerts, s.waitingHolds, s.waitingAttacks)
+	}
+	var mu sync.Mutex
 	var out []inboxItem
 	add := func(it inboxItem) {
 		if app := taskOf(ctx).App; c.Role == RoleAgent && app != "" && it.App != app {
@@ -139,27 +149,16 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, erro
 		if it.Open != nil && !offered(c, it.Open.Operation) {
 			it.Open = nil
 		}
+		mu.Lock()
+		defer mu.Unlock()
 		out = append(out, it)
 	}
-	if err := s.waitingChanges(ctx, who, add); err != nil {
-		return nil, err
+	reads := make([]func(context.Context) error, len(sources))
+	for i, read := range sources {
+		reads[i] = func(ctx context.Context) error { return read(ctx, add) }
 	}
-	if who.Role == RoleAdmin {
-		if err := s.waitingRequests(ctx, model, add); err != nil {
-			return nil, err
-		}
-		if err := s.waitingInTasks(ctx, c, who, add); err != nil {
-			return nil, err
-		}
-		if err := s.waitingAlerts(ctx, add); err != nil {
-			return nil, err
-		}
-		if err := s.waitingHolds(ctx, add); err != nil {
-			return nil, err
-		}
-		if err := s.waitingAttacks(ctx, add); err != nil {
-			return nil, err
-		}
+	if err := sideBySide(ctx, reads...); err != nil {
+		return nil, err
 	}
 	slices.SortFunc(out, func(a, b inboxItem) int { return cmp.Or(b.At.Compare(a.At), strings.Compare(a.ID, b.ID)) })
 	return out, nil

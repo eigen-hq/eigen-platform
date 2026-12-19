@@ -13,7 +13,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -36,8 +35,11 @@ import (
 
 // protection is the cell's protection and the hosting profile's ceilings.
 func (s *Server) protection(ctx context.Context) (cell.Protection, cell.Ceilings, error) {
-	cm, err := s.systemConfig(ctx, cell.ProtectionConfig)
-	if err != nil {
+	var cm, h *corev1.ConfigMap
+	if err := sideBySide(ctx,
+		func(ctx context.Context) (err error) { cm, err = s.systemConfig(ctx, cell.ProtectionConfig); return },
+		func(ctx context.Context) (err error) { h, err = s.systemConfig(ctx, cell.HostingProfile); return },
+	); err != nil {
 		return cell.Protection{}, cell.Ceilings{}, err
 	}
 	var data map[string]string
@@ -45,10 +47,6 @@ func (s *Server) protection(ctx context.Context) (cell.Protection, cell.Ceilings
 		data = cm.Data
 	}
 	p, err := cell.ReadProtection(data)
-	if err != nil {
-		return p, cell.Ceilings{}, err
-	}
-	h, err := s.systemConfig(ctx, cell.HostingProfile)
 	if err != nil || h == nil {
 		return p, cell.Ceilings{}, err
 	}
@@ -191,28 +189,40 @@ func (s *Server) getProtection(w http.ResponseWriter, r *http.Request, _ *Caller
 }
 
 func (s *Server) protectionView(ctx context.Context) (protectionView, error) {
-	p, ceil, err := s.protection(ctx)
-	if err != nil {
+	var p cell.Protection
+	var ceil cell.Ceilings
+	var key string
+	var apps cellv1.AppList
+	var attacks *corev1.ConfigMap
+	var held map[string]mailHold
+	var alerts, active []csAlert
+	var alertsErr, activeErr, refusedErr error
+	var refused int64
+	reads := []func(context.Context) error{
+		func(ctx context.Context) (err error) { p, ceil, err = s.protection(ctx); return },
+		func(ctx context.Context) (err error) { key, err = s.reputationKey(ctx); return },
+		func(ctx context.Context) error { return s.Kube.List(ctx, &apps) },
+		func(ctx context.Context) (err error) {
+			attacks, err = s.systemConfig(ctx, cell.UnderAttackConfig)
+			return
+		},
+		func(ctx context.Context) (err error) { held, err = s.held(ctx); return },
+		func(ctx context.Context) error { refused, refusedErr = s.refusedToday(ctx); return nil },
+	}
+	if s.CrowdSec != nil {
+		reads = append(reads,
+			func(ctx context.Context) error { alerts, alertsErr = s.CrowdSec.alerts(ctx, false); return nil },
+			func(ctx context.Context) error { active, activeErr = s.CrowdSec.alerts(ctx, true); return nil })
+	}
+	if err := sideBySide(ctx, reads...); err != nil {
 		return protectionView{}, err
 	}
-	v := protectionView{Settings: settingsOf(p), Off: exposed(p), UnderAttack: []underAttackView{}, Apps: []limitedApp{},
+	v := protectionView{Held: heldViews(held), Settings: settingsOf(p), Off: exposed(p), UnderAttack: []underAttackView{}, Apps: []limitedApp{},
 		Today: protectionToday{Reasons: []reasonCount{}}}
 	if ceil.Any() {
 		v.Ceilings = &ceil
 	}
-	key, err := s.reputationKey(ctx)
-	if err != nil {
-		return v, err
-	}
 	v.Settings.ReputationKey = key != ""
-	var apps cellv1.AppList
-	if err := s.Kube.List(ctx, &apps); err != nil {
-		return v, err
-	}
-	attacks, err := s.systemConfig(ctx, cell.UnderAttackConfig)
-	if err != nil {
-		return v, err
-	}
 	now := s.now()
 	for i := range apps.Items {
 		a := &apps.Items[i]
@@ -228,21 +238,6 @@ func (s *Server) protectionView(ctx context.Context) (protectionView, error) {
 			v.Apps = append(v.Apps, limitedApp{App: a.Name, Title: titleOf(a), Limits: a.Spec.Access.Limits, Bandwidth: a.Spec.BandwidthOf(p.Bandwidth, ceil.Bandwidth)})
 		}
 	}
-	held, err := s.held(ctx)
-	if err != nil {
-		return v, err
-	}
-	v.Held = heldViews(held)
-	var wg sync.WaitGroup
-	var alerts, active []csAlert
-	var alertsErr, activeErr, refusedErr error
-	var refused int64
-	if s.CrowdSec != nil {
-		wg.Go(func() { alerts, alertsErr = s.CrowdSec.alerts(ctx, false) })
-		wg.Go(func() { active, activeErr = s.CrowdSec.alerts(ctx, true) })
-	}
-	wg.Go(func() { refused, refusedErr = s.refusedToday(ctx) })
-	wg.Wait()
 	if s.CrowdSec == nil {
 		v.Today.Unknown = append(v.Today.Unknown, "This cell runs without the detection at its edge.")
 	} else if err := alertsErr; err != nil {
