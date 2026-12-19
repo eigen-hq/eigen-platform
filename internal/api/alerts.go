@@ -330,19 +330,21 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if only != "" {
 		opts = append(opts, client.MatchingLabels{cellv1.LabelApp: only})
 	}
-	if err := s.Kube.List(ctx, &alerts, opts...); err != nil {
-		return err
-	}
 	var apps cellv1.AppList
-	if err := s.Kube.List(ctx, &apps); err != nil {
-		return err
-	}
-	allowed, err := cell.ReadAllowed(ctx, s.Kube)
-	if err != nil {
-		return err
-	}
-	applied, err := s.appliedCuts(ctx)
-	if err != nil {
+	var allowed cell.Allowed
+	var applied map[string]bool
+	var nodes corev1.NodeList
+	var ds appsv1.DaemonSet
+	if err := sideBySide(ctx,
+		func(ctx context.Context) error { return s.Kube.List(ctx, &alerts, opts...) },
+		func(ctx context.Context) error { return s.Kube.List(ctx, &apps) },
+		func(ctx context.Context) (err error) { allowed, err = cell.ReadAllowed(ctx, s.Kube); return },
+		func(ctx context.Context) (err error) { applied, err = s.appliedCuts(ctx); return },
+		func(ctx context.Context) error { return s.Kube.List(ctx, &nodes) },
+		func(ctx context.Context) error {
+			return client.IgnoreNotFound(s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Sensor}, &ds))
+		},
+	); err != nil {
 		return err
 	}
 	byName := map[string]*cellv1.App{}
@@ -358,15 +360,7 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request, c *Caller) e
 		out.Alerts = append(out.Alerts, viewAlert(&alerts.Items[i], byName[alerts.Items[i].Spec.App], allowed, applied))
 	}
 	slices.SortFunc(out.Alerts, func(a, b alertView) int { return cmpTime(b.LastAt, a.LastAt) })
-	var nodes corev1.NodeList
-	if err := s.Kube.List(ctx, &nodes); err != nil {
-		return err
-	}
 	out.Machines = len(nodes.Items)
-	var ds appsv1.DaemonSet
-	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Sensor}, &ds); client.IgnoreNotFound(err) != nil {
-		return err
-	}
 	out.Watched = int(ds.Status.NumberReady)
 	writeJSON(w, http.StatusOK, out)
 	return nil

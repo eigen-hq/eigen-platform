@@ -175,24 +175,38 @@ func (s *Server) listMailboxes(w http.ResponseWriter, r *http.Request, _ *Caller
 	if err != nil {
 		return err
 	}
-	list, err := mb.List(r.Context())
-	if err != nil {
-		return mailboxError(err)
-	}
-	users, err := s.Identity.ListUsers(r.Context())
-	if err != nil {
-		return identityError(err)
-	}
-	owners, err := s.mailboxOwners(r.Context())
-	if err != nil {
-		return err
-	}
+	var list []stalwart.Mailbox
+	var users []keycloak.User
+	var owners map[string]string
 	var admins adminMail
-	if admins.Postmaster, err = mb.AdminMail(r.Context(), stalwart.Postmaster); err != nil {
-		return mailboxError(err)
-	}
-	if admins.Abuse, err = mb.AdminMail(r.Context(), stalwart.Abuse); err != nil {
-		return mailboxError(err)
+	if err := sideBySide(r.Context(),
+		func(ctx context.Context) (err error) {
+			if list, err = mb.List(ctx); err != nil {
+				return mailboxError(err)
+			}
+			return nil
+		},
+		func(ctx context.Context) (err error) {
+			if users, err = s.Identity.ListUsers(ctx); err != nil {
+				return identityError(err)
+			}
+			return nil
+		},
+		func(ctx context.Context) (err error) { owners, err = s.mailboxOwners(ctx); return },
+		func(ctx context.Context) (err error) {
+			if admins.Postmaster, err = mb.AdminMail(ctx, stalwart.Postmaster); err != nil {
+				return mailboxError(err)
+			}
+			return nil
+		},
+		func(ctx context.Context) (err error) {
+			if admins.Abuse, err = mb.AdminMail(ctx, stalwart.Abuse); err != nil {
+				return mailboxError(err)
+			}
+			return nil
+		},
+	); err != nil {
+		return err
 	}
 	out := mailboxesView{Domain: o.domain, Host: o.host(), IMAPPort: imapPort, SMTPPort: smtpPort, Mailboxes: []mailboxView{}, AdminMail: admins}
 	for _, m := range list {

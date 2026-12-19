@@ -20,12 +20,12 @@
       "each": {
         "/v0/actions?limit=200": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 2}, "why": "From the platform's database only."},
         "/v0/agents": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 4}, "why": "From memory."},
-        "/v0/alerts": {"max": {"cluster": 3, "identity": 0, "other": 0, "row": 6, "kB": 15}, "why": "The list comes from memory; what an admin allowed, the machines and the sensor are read live."},
+        "/v0/alerts": {"max": {"cluster": 3, "identity": 0, "other": 0, "row": 2, "kB": 15}, "why": "The list comes from memory; what an admin allowed, the machines and the sensor are read live, at once."},
         "/v0/apps": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 55}, "why": "From memory, plus one live read of the settings."},
         "/v0/backups": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 7}, "why": "From memory."},
         "/v0/boundary": {"max": {"cluster": 11, "identity": 55, "other": 1, "row": 26, "kB": 3}, "why": "The widest read there is: people, what each of them agreed to for an assistant, models and exits. It asks about them at once."},
         "/v0/capabilities": {"max": {"cluster": 1, "identity": 19, "other": 1, "row": 14, "kB": 5}, "why": "People, then one read of the new sign-ins for all apps; who signed in to each app is read once and kept."},
-        "/v0/capacity": {"max": {"cluster": 24, "identity": 0, "other": 2, "row": 14, "kB": 2}, "why": "The pods of each app are a read of their own (the API's role is bound per app), so this grows with the apps; they are read at once."},
+        "/v0/capacity": {"max": {"cluster": 24, "identity": 0, "other": 2, "row": 8, "kB": 2}, "why": "The pods of each app are a read of their own (the API's role is bound per app), so this grows with the apps; they are read at once."},
         "/v0/catalog": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 3}, "why": "From the files of the release."},
         "/v0/changes": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 180}, "why": "From memory, and ended changes without the manifest they installed: the whole log was 1.1 MB on the wire."},
         "/v0/company": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "One setting."},
@@ -35,18 +35,18 @@
         "/v0/groups": {"max": {"cluster": 0, "identity": 13, "other": 0, "row": 6, "kB": 2}, "why": "The groups, then the members of each at once."},
         "/v0/health": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "One object the operator keeps."},
         "/v0/hosting": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "One setting. It is read around every page."},
-        "/v0/inbox": {"max": {"cluster": 4, "identity": 0, "other": 0, "row": 8, "kB": 2}, "why": "The lists come from memory; four settings are read live. It is read around every page."},
+        "/v0/inbox": {"max": {"cluster": 4, "identity": 0, "other": 0, "row": 2, "kB": 2}, "why": "The lists come from memory; four settings are read live, at once. It is read around every page."},
         "/v0/learning": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 2}, "why": "What agents learn about, from memory. It is read around every page, and took 0.8 s when it read the change log anew."},
         "/v0/login-policy": {"max": {"cluster": 0, "identity": 2, "other": 0, "row": 4, "kB": 2}, "why": "The realm and its sign-in flow."},
         "/v0/mail": {"max": {"cluster": 2, "identity": 1, "other": 0, "row": 6, "kB": 2}, "why": "The mail settings; names are looked up in DNS, which is not measured here."},
         "/v0/mail/revoking": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "One object."},
-        "/v0/mailboxes": {"max": {"cluster": 3, "identity": 18, "other": 0, "row": 14, "kB": 2}, "why": "People once, plus who may use which mailbox."},
+        "/v0/mailboxes": {"max": {"cluster": 3, "identity": 18, "other": 0, "row": 12, "kB": 2}, "why": "People once, plus who may use which mailbox."},
         "/v0/malware": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "From memory, plus the scanner's state."},
         "/v0/models/budget": {"max": {"cluster": 2, "identity": 0, "other": 0, "row": 4, "kB": 2}, "why": "Two settings."},
         "/v0/models/spend": {"max": {"cluster": 2, "identity": 0, "other": 0, "row": 4, "kB": 2}, "why": "Two settings, the rest from the platform's database."},
-        "/v0/nodes": {"max": {"cluster": 26, "identity": 0, "other": 4, "row": 22, "kB": 2}, "why": "As capacity: the pods of each app, read at once, and the machines' figures."},
+        "/v0/nodes": {"max": {"cluster": 25, "identity": 0, "other": 4, "row": 8, "kB": 2}, "why": "As capacity: the pods of each app, read at once, and the machines' figures."},
         "/v0/own-apps": {"max": {"cluster": 4, "identity": 0, "other": 0, "row": 8, "kB": 2}, "why": "Settings read live."},
-        "/v0/protection": {"max": {"cluster": 5, "identity": 0, "other": 3, "row": 12, "kB": 2}, "why": "Settings, then the detection's last day and its bans at once. The 13 days before are counted once and kept."},
+        "/v0/protection": {"max": {"cluster": 5, "identity": 0, "other": 3, "row": 2, "kB": 2}, "why": "Settings, the detection's last day and its bans, all at once. The 13 days before are counted once and kept."},
         "/v0/protection/bans": {"max": {"cluster": 2, "identity": 0, "other": 1, "row": 6, "kB": 2}, "why": "The detection's bans."},
         "/v0/quarantine": {"max": {"cluster": 2, "identity": 0, "other": 0, "row": 4, "kB": 2}, "why": "The finds from the platform's database, plus the scanner's settings."},
         "/v0/requests": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 2}, "why": "From memory."},
@@ -79,7 +79,7 @@
       "all": {"why": "", "max": {}},
       "each": {
         "Start page, API just started": {"max": {"cluster": 65, "identity": 70, "other": 23, "kB": 0.5, "median": 1500, "slowest": 3000}, "why": "The API takes requests once its memory is filled, so lists come from there at once; each person's last sign-in and the 13 finished days of the detection are read for the first time. The kB are what an event stream says that opens now: nothing. Measured 0.2 s, and 250 kB when what filled the memory counted as moved."},
-        "/v0/protection, API just started": {"max": {"cluster": 5, "identity": 0, "other": 17, "row": 16, "kB": 0.5, "median": 600, "slowest": 1500}, "why": "The finished days are counted three at a time: one after the other, this was 20 calls in a row. An API on a cell counts them while it still starts."}
+        "/v0/protection, API just started": {"max": {"cluster": 5, "identity": 0, "other": 17, "row": 14, "kB": 0.5, "median": 600, "slowest": 1500}, "why": "The finished days are counted three at a time: one after the other, this was 20 calls in a row. An API on a cell counts them while it still starts."}
       }
     },
     {
@@ -87,12 +87,12 @@
       "title": "Console, opening a page",
       "all": {"why": "On an API as fast as since E-585, a page says its headline after 0.2 to 0.55 s and is back after 0.05 s. Reading a route twice is always a bug. The kB are the code and styles a browser loads for it: the frame, about 250 kB, and the page itself.", "max": {"open": 1500, "back": 300, "same": 1}},
       "each": {
-        "Start page": {"max": {"kB": 400, "requests": 28}, "why": "A request per tile, plus the frame."},
-        "Apps page": {"max": {"kB": 500, "requests": 38}, "why": "One request per app for its figures, plus the lists."},
-        "Changes page": {"max": {"kB": 385, "requests": 18}, "why": "What it reads now, and two more."},
-        "Security page": {"max": {"kB": 385, "requests": 23}, "why": "What it reads now, and two more."},
-        "Team page": {"max": {"kB": 395, "requests": 20}, "why": "What it reads now, and two more."},
-        "Map page": {"max": {"kB": 360, "requests": 14}, "why": "What it reads now, and two more."}
+        "Start page": {"max": {"kB": 345, "requests": 28}, "why": "A request per tile, plus the frame."},
+        "Apps page": {"max": {"kB": 470, "requests": 38}, "why": "One request per app for its figures, plus the lists."},
+        "Changes page": {"max": {"kB": 330, "requests": 18}, "why": "What it reads now, and two more."},
+        "Security page": {"max": {"kB": 330, "requests": 23}, "why": "What it reads now, and two more."},
+        "Team page": {"max": {"kB": 340, "requests": 20}, "why": "What it reads now, and two more."},
+        "Map page": {"max": {"kB": 305, "requests": 14}, "why": "What it reads now, and two more."}
       }
     },
     {

@@ -3,9 +3,10 @@
 Shown in the console next to an app or container of the same Helm chart,
 image or name (`src/lib/logos.ts`). A file here wins over the project's mark
 from simple-icons (CC0-1.0 drawings; the marks stay their owners'
-trademarks), which `logos.ts` imports by name for a curated list: apps, and the
+trademarks), which `logos.ts` imports by name for a curated list of apps and services. The
 languages, frameworks, base images, tools and file types a repository names
-(E-410). They are the projects' own marks, used to name their
+(E-410) are in `logos-tools.ts` (color and name) and `logos-drawn.ts` (the
+drawings, loaded when the first one is drawn, E-595). They are the projects' own marks, used to name their
 software, and stay under their projects' terms:
 
 | File | Project | Source |
@@ -18,7 +19,7 @@ software, and stay under their projects' terms:
 | vscode.svg, microsoftcopilot.svg | Visual Studio Code, Microsoft 365 Copilot | github.com/homarr-labs/dashboard-icons, `svg/visual-studio-code.svg` and `svg/microsoft-copilot.svg` (the drawings Apache-2.0, the marks Microsoft's), fetched 2026-12-08 |
 | devin.svg | Devin Desktop | devin.ai, `favicon.svg` (the mark Cognition's), fetched 2026-12-08 |
 | langdock.svg | Langdock | langdock.com/brand-kit, `images/brand-blue.svg` (the mark Langdock's), fetched 2026-12-08; only its symbol, in its blue, without the card and the word |
-| hermes.svg | Hermes Agent | github.com/NousResearch/hermes-agent, `assets/icon-master.svg` (MIT, the mark Nous Research's), fetched 2026-12-12; coordinates rounded to whole pixels |
+| hermes.svg | Hermes Agent | github.com/NousResearch/hermes-agent, `assets/icon-master.svg` (MIT, the mark Nous Research's), fetched 2026-12-12; coordinates rounded to a thousandth of its width |
 
 Changed here: inline `style` attributes and `<style>` class rules became
 presentation attributes (`fill`, `stroke`), and CSS variables without an
