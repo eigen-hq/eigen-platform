@@ -72,7 +72,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][]): Item[] {
     const p = { name: a.name };
     out.push({
       id: `alert:${a.name}`, kind: "alert", title: `${a.title}: ${a.text.short}`, why: a.text.why, app: a.app, by: { kind: "operator", name: "Sensor" }, at: a.lastAt ?? new Date().toISOString(), open: { operation: "getAlert", params: p },
-      actions: [act("harmless", "Harmless", "decideAlert", p, { verdict: "harmless" }), act("malicious", "Malicious", "decideAlert", p, { verdict: "malicious" })],
+      actions: [act("malicious", "Cut it off", "decideAlert", p, { verdict: "malicious" }), act("harmless", "It is harmless", "decideAlert", p, { verdict: "harmless" })],
     });
   }
   for (const h of held) {

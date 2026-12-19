@@ -29,6 +29,14 @@ export function pinOf(c: Change): string {
 /** Every value's path in a patch. */
 const leaves = (v: unknown, at = ""): string[] => (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length ? Object.entries(v).flatMap(([k, x]) => leaves(x, at ? `${at}.${k}` : k)) : [at]);
 
+/** The one memory limit a patch sets, as people say it; "" when it sets several or none. */
+function memoryTo(source: unknown): string {
+  const all = [...new Set(limits(source))];
+  const m = all.length === 1 ? /^(\d+(?:\.\d+)?)([MG])i?$/.exec(all[0]!) : null;
+  return m ? `${m[1]} ${m[2]}B` : "";
+}
+const limits = (v: unknown): string[] => Object.entries(obj(v)).flatMap(([k, x]) => (k === "limits" && typeof obj(x).memory === "string" ? [obj(x).memory as string] : limits(x)));
+
 /** One sentence for the change; title is the app's name for people. */
 export function headline(c: Change, title: string): string {
   const p = obj(c.patch);
@@ -70,14 +78,21 @@ export function headline(c: Change, title: string): string {
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "ports")) return `Change the ports of ${title}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "appTools")) return `Change which apps ${title} uses for people`;
       // More or less memory, wherever its source holds it.
-      if (keys.length === 1 && keys[0] === "source" && Object.values(obj(p.source)).every((v) => leaves(v).every((l) => /(^|\.)resources\.(limits|requests)\.memory$/.test(l)))) return `Change how much memory ${title} may use`;
+      if (keys.length === 1 && keys[0] === "source" && Object.values(obj(p.source)).every((v) => leaves(v).every((l) => /(^|\.)resources\.(limits|requests)\.memory$/.test(l)))) {
+        const to = memoryTo(p.source);
+        return to ? `Give ${title} ${to} of memory` : `Change how much memory ${title} may use`;
+      }
       // Who gets in and where it connects, how much of it one visitor gets
       // (E-545, E-547).
       if (keys.length === 1 && keys[0] === "rules") return `Change who gets in to ${title}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "limits")) return `Change what one visitor may do in ${title}`;
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "bandwidth")) return `Change how fast ${title} sends`;
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "volumes" || k === "database")) return `Give ${title} more room`;
-      if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "outbound")) return `Change what ${title} reaches outside the cell`;
+      if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "outbound")) {
+        const to = obj(p.needs).outbound;
+        const only = Array.isArray(to) && to.length === 1 ? obj(to[0]) : {};
+        return typeof only.address === "string" && only.address ? `Let ${title} reach ${only.address}` : `Change what ${title} reaches outside the cell`;
+      }
       // A person pausing or starting their assistant (E-506).
       if (keys.length === 1 && keys[0] === "assistant" && typeof obj(p.assistant).paused === "boolean" && Object.keys(obj(p.assistant)).length === 1) return obj(p.assistant).paused ? `Pause ${title}` : `Start ${title}`;
       // An admin pausing or starting a company app (E-569).

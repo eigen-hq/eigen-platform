@@ -320,6 +320,8 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 	switch {
 	case version != "" && len(p) == 1:
 		return "Update " + title + " to " + version
+	case len(p) == 1 && memoryTo(p["source"]) != "":
+		return "Give " + title + " " + memoryTo(p["source"]) + " of memory"
 	case only(access, "groups"):
 		return "Change who can open " + title
 	case reach == "anyone" && only(access, "reach", "groups"):
@@ -334,6 +336,8 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 		return "Change which apps " + title + " uses for people"
 	case only(needs, "volumes", "database"):
 		return "Give " + title + " more room"
+	case only(needs, "outbound") && onlyAddress(needs["outbound"]) != "":
+		return "Let " + title + " reach " + onlyAddress(needs["outbound"])
 	case only(needs, "outbound"):
 		return "Change what " + title + " reaches outside the cell"
 	case only(access, "limits"):
@@ -346,6 +350,52 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 		return "Drop the second copy of the data of " + title
 	}
 	return "Change the settings of " + title
+}
+
+// onlyAddress is the device a patch lets an app reach; "" when it names
+// none or several.
+func onlyAddress(outbound any) string {
+	l, _ := outbound.([]any)
+	if len(l) != 1 {
+		return ""
+	}
+	m, _ := l[0].(map[string]any)
+	at, _ := m["address"].(string)
+	return at
+}
+
+// memoryTo is the one memory limit a patch of an app's source sets, as
+// people say it ("1 GB"); "" when it sets several, none or anything else.
+func memoryTo(source any) string {
+	var found []string
+	other := false
+	var walk func(v any, path []string)
+	walk = func(v any, path []string) {
+		if m, ok := v.(map[string]any); ok {
+			for k, x := range m {
+				walk(x, append(slices.Clone(path), k))
+			}
+			return
+		}
+		s, _ := v.(string)
+		switch n := len(path); {
+		case n < 3 || path[n-1] != "memory" || path[n-3] != "resources" || path[n-2] != "limits" && path[n-2] != "requests":
+			other = true
+		case path[n-2] == "limits" && !slices.Contains(found, s):
+			found = append(found, s)
+		}
+	}
+	walk(source, nil)
+	if other || len(found) != 1 {
+		return ""
+	}
+	if n, ok := strings.CutSuffix(strings.TrimSuffix(found[0], "i"), "G"); ok {
+		return n + " GB"
+	}
+	if n, ok := strings.CutSuffix(strings.TrimSuffix(found[0], "i"), "M"); ok {
+		return n + " MB"
+	}
+	return ""
 }
 
 // waitingRequests are what staff asked for that waits for an admin (E-496).
@@ -527,8 +577,8 @@ func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 		add(inboxItem{ID: "alert:" + a.Name, Kind: "alert", Title: v.Title + ": " + cmp.Or(v.Text.Short, a.Spec.Rule), Why: v.Text.Why, App: a.Spec.App,
 			By: inboxBy{Kind: "operator", Name: "Sensor"}, At: at, Open: refp("getAlert", "name", a.Name),
 			Actions: []inboxAction{
-				act("harmless", "Harmless", name, map[string]any{"verdict": cellv1.VerdictHarmless}),
-				act("malicious", "Malicious", name, map[string]any{"verdict": cellv1.VerdictMalicious}),
+				act("malicious", "Cut it off", name, map[string]any{"verdict": cellv1.VerdictMalicious}),
+				act("harmless", "It is harmless", name, map[string]any{"verdict": cellv1.VerdictHarmless}),
 			}})
 	}
 	return nil

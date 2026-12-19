@@ -158,10 +158,7 @@
   });
   // Planned updates and the like that all do the same harmless thing: one yes for all (each names its app as seen, E-247).
   const bulk = $derived(mine.filter((c) => !off.has(`change:${c.name}`) && c.action === "update" && c.risk !== "high" && /^Update /.test(headline(c, "x"))));
-  // What went wrong this week and nobody picked up since.
-  const loose = $derived(weekly.filter((c) => (c.phase === "Failed" || c.phase === "RolledBack") && !weekly.some((x) => x.app === c.app && x.createdAt > c.createdAt && (x.action === c.action || (!!c.task && x.task === c.task)))));
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
-    const l = loose[0];
     return [
       bulk.length > 1 && {
         key: `bulk/${bulk.map((c) => c.name).join()}`,
@@ -177,13 +174,6 @@
           }
           return { said: `Good. I take ${list.length === 2 ? "both" : `all ${word(list.length)}`} one after the other.` };
         },
-      },
-      admin && ask.can && !!l && {
-        key: `loose/${l.name}`,
-        say: `${title(l.app)}: a change did not work out on ${new Date(l.createdAt).toLocaleDateString("en-GB", { weekday: "long" })}, and nobody looked into it.`,
-        why: l.phase === "RolledBack" ? "The app is as it was before, so nothing is broken. I can find out why it did not hold." : "I can find out why and say what to do.",
-        yes: "Look into it",
-        open: () => ask.open(`The change ${l.name} of the app ${l.app} did not work out. Look up why, and say what we do.`, "Changes", true),
       },
     ];
   });

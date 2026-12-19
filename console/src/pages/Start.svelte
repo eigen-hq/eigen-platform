@@ -268,11 +268,11 @@
   function say(i: Item): { q: string; why: string; lead: Row["lead"] } {
     const c = changeOf(i);
     const lead: Row["lead"] = i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" ? { icon: "mail" } : { agent: true };
-    if (c) return { q: `${named(c, title(c.app))}?`, why: c.reason || safety(c), lead };
+    if (c) return { q: named(c, title(c.app)), why: c.reason || safety(c), lead };
     const t = todoOf(i);
     if (t) return { q: t.title, why: `${t.why}${t.who ? ` For ${t.who}.` : ""}`, lead };
     if (i.kind === "request") return { q: i.title, why: i.why || `Asked by ${nameOf(i.by.name)}`, lead };
-    return { q: i.kind === "proposal" ? `${i.title}?` : i.title, why: i.why ?? "", lead };
+    return { q: i.title, why: i.why ?? "", lead };
   }
   // Every card as a row, for the sheet that lists all that waits.
   const rows = $derived(
@@ -354,8 +354,10 @@
     }
   }
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit" });
-  const KIND: Record<Item["kind"], string> = { change: "To-Do", request: "A request", question: "A question for you", proposal: "My proposal", right: "May I?", todo: "To-Do", alert: "Is this harmless?", hold: "Held mail", attack: "Protection" };
-  const primary = (a: Answer) => ["yes", "task", "done", "release", "off"].includes(a.answer);
+  // A person's change names who asks; what an agent proposes is a recommendation (E-589).
+  const kind = (i: Item) => (i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : KIND[i.kind]);
+  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", attack: "Protection" };
+  const primary = (a: Answer) => ["yes", "task", "done", "malicious", "release", "off"].includes(a.answer);
 
   function go(href: string) {
     open = null;
@@ -482,7 +484,7 @@
         {@const taps = i.actions.filter(tap)}
         {@const href = whole(i)}
         <div class="todo" class:open={asking === card.key}>
-          <div class="th"><span class="ct"><Icon name="todo" /><span>{KIND[i.kind]}</span></span><span class="tm">{ago(i.at)}</span></div>
+          <div class="th"><span class="ct"><Icon name="todo" /><span>{kind(i)}</span></span><span class="tm">{ago(i.at)}</span></div>
           <div class="tq">
             {@render face(x.lead, i.by.name)}
             <div><a class="qa" {href}><b>{x.q}</b></a>{#if x.why}<small>{x.why}</small>{/if}</div>
@@ -499,7 +501,7 @@
               {/each}
               {#if t?.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}
             {/if}
-            <button class="b" disabled={busy === card.key} onclick={() => later(card)}>Later</button>
+            <button class="b q" disabled={busy === card.key} onclick={() => later(card)}>Later</button>
             {#if i.kind !== "question" || asking === card.key}{@render askBtn(card.key)}{/if}
           </div>
         </div>

@@ -148,21 +148,13 @@
   const down = $derived(m ? m.apps.filter((a) => stateOf(a.name) === "need") : []);
   const bare = $derived(m ? m.apps.filter((a) => a.web && !a.signIn) : []);
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
-    const x = down[0], o = bare[0];
-    const by = x && m ? [...new Set(m.links.filter((l) => l.to === x.name && l.from !== x.name).map((l) => title(l.from)))] : [];
+    const o = bare[0];
     return [
-      !!x && {
-        key: `down/${x.name}/${x.app.phase}/${x.app.cutOff}`,
-        say: x.app.cutOff ? `${x.title} is cut off from the network.` : `${x.title} does not run right now.`,
-        why: by.length ? `${new Intl.ListFormat("en").format(by)} ${by.length === 1 ? "uses" : "use"} it. Its page says what happened and what helps.` : "No other app uses it. Its page says what happened and what helps.",
-        yes: "Open it",
-        href: place(x.name)![0],
-      },
       !!o && {
         key: `bare/${bare.map((a) => a.name).join()}`,
         say: bare.length === 1 ? `${o.title} opens without the sign-in.` : `${bare.length} apps open without the sign-in.`,
-        why: `Whoever reaches the address gets in${bare.length > 1 ? `: ${new Intl.ListFormat("en").format(bare.map((a) => a.title))}` : ""}. Fine for a public page; if it is not one, say who may open it.`,
-        yes: "Look at it",
+        why: `Whoever reaches the address gets in${bare.length > 1 ? `: ${new Intl.ListFormat("en").format(bare.map((a) => a.title))}` : ""}. Fine for a public page only.`,
+        yes: "Choose who may open it",
         href: place(o.name)![0],
       },
     ];
