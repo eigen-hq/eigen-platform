@@ -53,7 +53,7 @@
         <span class="acts">
           <button class="b p" disabled={busy === a.name} onclick={() => expect(a, hosts)}>It's expected</button>
           <button class="b" onclick={() => onlook(hosts.length === 1 ? `out:host:${hosts[0]}` : `app:${a.name}`)}>Look</button>
-          {#if ask.can}<button class="b" onclick={() => ask.open(failureAsk([`${a.title} (app ${a.name}) looked up ${hosts.length === 1 ? "a place" : "places"} on the internet it never reached before:`], hosts.join("\n"), "Why does it reach them, and is that expected for this app?"), `${a.title}, In and out`, true)}>Ask</button>{/if}
+          {#if ask.can}<button class="b" onclick={() => ask.open(failureAsk([`The app ${a.name} looked up ${hosts.length === 1 ? "a place" : "places"} on the internet it never reached before:`], hosts.join("\n"), "Why does it reach them, and is that expected for this app?"), `the app ${a.name}, In and out`, true)}>Ask</button>{/if}
         </span>
       </div>
       {#if tried[a.name]}<Failure error={tried[a.name]} doing="marking new places expected for {a.title}" onretry={() => expect(a, hosts)} />{/if}

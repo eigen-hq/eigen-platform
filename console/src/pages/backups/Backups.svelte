@@ -162,7 +162,7 @@
   const next = $derived(d ? planned({ apps: d.apps, catalog: [], changes: [], nodes: [] }).find((p) => p.kind === "test")?.at : undefined);
   const proof = $derived(tested.find((t) => t.passed));
   // What an app or an outside server answered never goes into a question: the agent reads it itself.
-  const flopAsk = (a: App) => `The last restore test of ${a.title || a.name} failed. Look up why, and say what we do.`;
+  const flopAsk = (a: App) => `The last restore test of the app ${a.name} failed. Look up why, and say what we do.`;
 
   // The copies there are, a bar per day of the retention.
   const stock = $derived.by(() => {
@@ -252,7 +252,7 @@
         },
       },
       !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${lateLine(p).split(/(?<=\.) /).at(-1)}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
-      !!t && { key: `flop/${t.app.name}/${t.at}`, say: `${t.app.title || t.app.name} did not come up from its backup.`, why: `I tried it ${ago(t.at)}: ${plainOf(t.message) || "the copy did not start"}.`, yes: "Find out why", open: () => ask.open(flopAsk(t.app), t.app.title || t.app.name, true) },
+      !!t && { key: `flop/${t.app.name}/${t.at}`, say: `${t.app.title || t.app.name} did not come up from its backup.`, why: `I tried it ${ago(t.at)}: ${plainOf(t.message) || "the copy did not start"}.`, yes: "Find out why", open: () => ask.open(flopAsk(t.app), `the app ${t.app.name}`, true) },
       target.configured && !failing && !(target.places ?? []).length && { key: "second", say: "All copies lie in one place.", why: "If that provider fails or locks you out, every copy is gone.", yes: "Add a place", open: () => openPlace("") },
     ];
   });
@@ -314,7 +314,7 @@
       {#each flops.slice(0, 3) as t (t.app.name)}
         <Row title={t.app.title || t.app.name} note={plainOf(t.message) || "The copy did not come up."}>
           {#snippet lead()}{@render appLead(t.app)}{/snippet}
-          {#snippet trail()}{#if ask.can}<button class="b" onclick={() => ask.open(flopAsk(t.app), t.app.title || t.app.name)}>Ask</button>{:else}<time>{ago(t.at)}</time>{/if}{/snippet}
+          {#snippet trail()}{#if ask.can}<button class="b" onclick={() => ask.open(flopAsk(t.app), `the app ${t.app.name}`)}>Ask</button>{:else}<time>{ago(t.at)}</time>{/if}{/snippet}
         </Row>
       {/each}
       {#each held.slice(0, 2) as a (a.name)}

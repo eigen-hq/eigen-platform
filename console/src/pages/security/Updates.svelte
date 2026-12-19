@@ -213,7 +213,7 @@
         say: `${title(f.app)} could not take its last update.`,
         why: "It runs as before.",
         yes: "Find out why",
-        open: () => ask.open(`The last update of ${title(f.app)} went back (change ${f.name}). Why, and what would make it work?`, "Updates", true),
+        open: () => ask.open(`The last update of the app ${f.app} went back (change ${f.name}). Why, and what would make it work?`, "Updates", true),
       },
     ];
   });
@@ -247,7 +247,7 @@
           <button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>
           <button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>
           <button type="button" class="b q" onclick={() => readNotes(c.app, versionOf(c))}><Icon name="log" size={14} />What changes?</button>
-          {#if ask.can}<button type="button" class="b q" onclick={() => ask.open(`About the update of ${title(c.app)} that waits (change ${c.name}): `, "Updates")}><Icon name="chat" size={14} />Ask first</button>{/if}
+          {#if ask.can}<button type="button" class="b q" onclick={() => ask.open(`About the update of the app ${c.app} that waits (change ${c.name}): `, "Updates")}><Icon name="chat" size={14} />Ask first</button>{/if}
         </div>
       {/if}
     {/each}
