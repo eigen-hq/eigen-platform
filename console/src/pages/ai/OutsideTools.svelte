@@ -10,7 +10,6 @@
   import Ghost from "../../ds/page/Ghost.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import "../../ds/page/sheet.css";
   import AgentPick from "./AgentPick.svelte";
   import { cap, keepEscape } from "./words";
 

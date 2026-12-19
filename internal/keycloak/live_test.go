@@ -339,7 +339,23 @@ func TestLive(t *testing.T) {
 	}
 	_, err = c.SetLoginPolicy(ctx, LoginPolicy{PasswordMinLength: before.PasswordMinLength})
 	must(err)
+	// Read once, the sign-ins are carried on by the log (E-592).
+	seen := func() (last *time.Time, in bool) {
+		t.Helper()
+		users, err := c.ListUsers(ctx)
+		must(err)
+		i := slices.IndexFunc(users, func(u User) bool { return u.Username == p })
+		by, err := c.SignedIn(ctx, []string{"cell-api"}, time.Now().Add(-24*time.Hour))
+		must(err)
+		return users[i].LastLogin, slices.Contains(by["cell-api"], users[i].UID)
+	}
+	if last, in := seen(); last != nil || in {
+		t.Fatalf("%s signed in before they did: %v %t", p, last, in)
+	}
 	code = grant(t, base, p, "a long enough password")
+	if last, in := seen(); last == nil || time.Since(*last) > time.Minute || !in {
+		t.Fatalf("%s signed in, and it does not show: %v %t", p, last, in)
+	}
 	_, err = c.SetLoginPolicy(ctx, before)
 	must(err)
 	if code != http.StatusOK {
@@ -349,6 +365,23 @@ func TestLive(t *testing.T) {
 	must(err)
 	if time.Since(last) > time.Minute {
 		t.Fatalf("last use %v", last)
+	}
+
+	// Who has a second factor, whichever it is.
+	for kind, data := range map[string]string{"none": "", "otp": `{"subType":"totp","digits":6,"counter":0,"period":30,"algorithm":"HmacSHA1"}`,
+		"webauthn": `{"aaguid":"00000000-0000-0000-0000-000000000000","credentialId":"abcd","counter":0,"attestationStatementFormat":"none","credentialPublicKey":"abcd"}`} {
+		t.Cleanup(func() { _ = c.RemoveUser(ctx, kind+"-"+s) })
+		u := map[string]any{"username": kind + "-" + s, "enabled": true}
+		if data != "" {
+			secret := map[string]string{"otp": `{"value":"not a secret"}`, "webauthn": "{}"}[kind]
+			u["credentials"] = []map[string]string{{"type": kind, "secretData": secret, "credentialData": data}}
+		}
+		must(c.do(ctx, http.MethodPost, "users", u, nil))
+	}
+	factors, err := c.SecondFactors(ctx)
+	must(err)
+	if has, known := factors["none-"+s]; !factors["otp-"+s] || !factors["webauthn-"+s] || has || !known {
+		t.Fatalf("second factors: %v", factors)
 	}
 
 	// Lock, invite, unlock.

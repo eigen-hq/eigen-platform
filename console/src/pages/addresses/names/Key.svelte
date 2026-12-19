@@ -5,7 +5,6 @@
   import { Doing } from "../../../lib/doing.svelte";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
-  import "../../../ds/page/sheet.css";
 
   type S = components["schemas"];
   let { cell, ondone, onclose }: { cell: string; ondone: (dns: S["DNS"], said: string) => void; onclose: () => void } = $props();

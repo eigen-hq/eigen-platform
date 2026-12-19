@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -13,7 +12,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -336,9 +334,7 @@ func (s *Server) uses(ctx context.Context, apps []cellv1.App, users []keycloak.U
 		memory = []map[string]float64{{}}
 	}
 	out := make([]appUse, len(apps))
-	errs := make([]error, len(apps))
-	since := s.now().Add(-usedWithin)
-	var wg sync.WaitGroup
+	var ask []string
 	for i := range apps {
 		a, u := &apps[i], &out[i]
 		u.InstalledAt, u.who = a.CreationTimestamp.UTC(), map[string]bool{}
@@ -362,28 +358,24 @@ func (s *Server) uses(ctx context.Context, apps []cellv1.App, users []keycloak.U
 			}
 		}
 		u.MayOpen = new(len(u.who))
-		wg.Go(func() {
-			ids, err := s.Identity.SignedIn(ctx, a.Name, since)
-			if errors.Is(err, keycloak.ErrNotFound) {
-				u.Unknown = "its sign-in is not set up yet"
-				return
-			}
-			if err != nil {
-				errs[i] = err
-				return
-			}
-			u.signed = map[string]bool{}
-			for _, id := range ids {
-				if people[id] {
-					u.signed[id] = true
-				}
-			}
-			u.SignedIn = new(len(u.signed))
-		})
+		ask = append(ask, a.Name)
 	}
-	wg.Wait()
-	if err := errors.Join(errs...); err != nil {
+	signed, err := s.Identity.SignedIn(ctx, ask, s.now().Add(-usedWithin))
+	if err != nil {
 		return nil, identityError(err)
+	}
+	for i := range out {
+		u := &out[i]
+		if u.Open {
+			continue
+		}
+		u.signed = map[string]bool{}
+		for _, id := range signed[apps[i].Name] {
+			if people[id] {
+				u.signed[id] = true
+			}
+		}
+		u.SignedIn = new(len(u.signed))
 	}
 	return out, nil
 }

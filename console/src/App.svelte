@@ -15,38 +15,13 @@
   import { isDown } from "./lib/home";
   import { turn } from "./ds/alive";
   import Shell from "./shell/Shell.svelte";
+  import Page from "./shell/Page.svelte";
+  import { Code } from "./shell/code.svelte";
   import { inbox } from "./shell/inbox.svelte";
   import { moment } from "./shell/moment.svelte";
   import type { Role } from "./shell/nav";
   import type { Component } from "svelte";
-  import Start from "./pages/Start.svelte";
   import type { PageProps } from "./pages/page";
-  import Apps from "./pages/apps/Apps.svelte";
-  import Catalog from "./pages/apps/Catalog.svelte";
-  import Team from "./pages/team/Team.svelte";
-  import Access from "./pages/team/Access.svelte";
-  import Backups from "./pages/backups/Backups.svelte";
-  import Security from "./pages/security/Security.svelte";
-  import Updates from "./pages/security/Updates.svelte";
-  import InAndOut from "./pages/security/InAndOut.svelte";
-  import Audit from "./pages/security/Audit.svelte";
-  import Storage from "./pages/storage/Storage.svelte";
-  import Databases from "./pages/storage/Databases.svelte";
-  import Machines from "./pages/storage/Machines.svelte";
-  import Addresses from "./pages/addresses/Addresses.svelte";
-  import Mail from "./pages/addresses/Mail.svelte";
-  import AI from "./pages/ai/AI.svelte";
-  import Agents from "./pages/ai/Agents.svelte";
-  import Changes from "./pages/start/Changes.svelte";
-  import MapPage from "./pages/start/Map.svelte";
-  import Knowledge from "./pages/start/Knowledge.svelte";
-  import Me from "./pages/me/Me.svelte";
-  import Deploy from "./pages/deploy/Deploy.svelte";
-  import Assistant from "./pages/me/Assistant.svelte";
-  import Guide from "./pages/guide/Guide.svelte";
-  import OwnApps from "./pages/own/OwnApps.svelte";
-  import Malware from "./pages/malware/Malware.svelte";
-  import Jobs from "./pages/apps/Jobs.svelte";
   import { adoptZone } from "./lib/adoptzone";
 
   const cell = location.hostname.replace(/^console\./, "");
@@ -147,12 +122,18 @@
     const to = (e: Event) => {
       const a = e.target instanceof Element ? e.target.closest("a") : null;
       clearTimeout(soon);
-      if (a && a.origin === location.origin && a.pathname !== location.pathname) soon = setTimeout(ready, e.type === "pointerover" ? 70 : 0, a.pathname);
+      if (!a || a.origin !== location.origin || a.pathname === location.pathname) return;
+      const at = a.pathname;
+      soon = setTimeout(() => (bring(at), ready(at)), e.type === "pointerover" ? 70 : 0);
     };
     const on = ["pointerover", "pointerdown", "focusin"];
     for (const x of on) addEventListener(x, to, { passive: true });
     if (admin) teach(READS); // recorded as an admin: others learn theirs as they go
-    const idle = setTimeout(warm, 5000);
+    const idle = setTimeout(async () => {
+      warm();
+      for (const [at, p] of Object.entries(PAGES)) if (!p.for || p.for.includes(role)) await bring(at);
+      for (const at in OTHERS) await bring(at);
+    }, 5000);
     return () => {
       for (const x of on) removeEventListener(x, to);
       clearTimeout(soon);
@@ -187,6 +168,14 @@
 
   // Addresses of earlier consoles lead to where their content lives now.
   const moved = (p: string) => p.replace(/^\/(approvals|history)(?=\/|$)/, "/changes").replace(/^\/organization(?=\/|$)/, "/team");
+  let click = 0;
+  // The page's code first, so the old page gives way to the new one and not
+  // to a wait; after a moment it goes ahead and shows that it waits.
+  async function go(to: string, show: () => void, from?: Element) {
+    const mine = ++click;
+    await Promise.race([bring(to), new Promise((r) => setTimeout(r, 300))]);
+    if (mine === click) turn(show, from);
+  }
   function navigate(href: string, from?: Element) {
     const to = moved(href);
     // A find opens and closes over its page, which stays where it is.
@@ -197,13 +186,13 @@
       if (!stays) scrollTo(0, 0);
     };
     if (stays || to.replace(/#.*/, "") === path) show();
-    else turn(show, from);
+    else go(to, show, from);
   }
 
   onMount(() => {
     if (moved(location.pathname) !== location.pathname) history.replaceState(null, "", moved(location.pathname));
     path = location.pathname;
-    addEventListener("popstate", () => turn(() => (path = moved(location.pathname))));
+    addEventListener("popstate", () => go(location.pathname, () => (path = moved(location.pathname))));
     // Links inside the console stay in the page instead of loading it again.
     addEventListener("click", (e) => {
       const a = e.target instanceof Element ? e.target.closest("a") : null;
@@ -219,7 +208,8 @@
         await finishSignIn();
         path = location.pathname; // the login came back to the page it left
         if (!token()) await signIn();
-        const me = must(await api.GET("/v0/whoami"));
+        const [who] = await Promise.all([api.GET("/v0/whoami"), bring(path)]);
+        const me = must(who);
         setCaller(me);
         screen = { kind: "ready", me };
       } catch (e) {
@@ -235,29 +225,44 @@
   // The area pages (E-552), by their section, and who may open each. A
   // page the role may not see leads nowhere, as the sidebar shows.
   const oversees = ["admin", "auditor"];
-  const PAGES: Record<string, { page: Component<PageProps>; for?: string[] }> = {
-    "/apps": { page: Apps },
-    "/catalog": { page: Catalog, for: ["admin"] },
-    "/jobs": { page: Jobs, for: ["admin"] },
-    "/team": { page: Team, for: oversees },
-    "/access": { page: Access, for: oversees },
-    "/backups": { page: Backups },
-    "/security": { page: Security, for: oversees },
-    "/updates": { page: Updates, for: oversees },
-    "/in-and-out": { page: InAndOut, for: oversees },
-    "/audit": { page: Audit, for: oversees },
-    "/storage": { page: Storage },
-    "/databases": { page: Databases, for: ["admin"] },
-    "/machines": { page: Machines },
-    "/addresses": { page: Addresses, for: ["admin"] },
-    "/mail": { page: Mail, for: ["admin"] },
-    "/ai": { page: AI, for: ["admin"] },
-    "/agents": { page: Agents, for: ["admin"] },
-    "/changes": { page: Changes },
-    "/map": { page: MapPage, for: ["admin"] },
-    "/deploys": { page: Deploy, for: ["admin"] },
-    "/malware": { page: Malware, for: ["admin"] },
+  const PAGES: Record<string, { page: Code<Component<PageProps>>; for?: string[] }> = {
+    "/apps": { page: new Code(() => import("./pages/apps/Apps.svelte")) },
+    "/catalog": { page: new Code(() => import("./pages/apps/Catalog.svelte")), for: ["admin"] },
+    "/jobs": { page: new Code(() => import("./pages/apps/Jobs.svelte")), for: ["admin"] },
+    "/team": { page: new Code(() => import("./pages/team/Team.svelte")), for: oversees },
+    "/access": { page: new Code(() => import("./pages/team/Access.svelte")), for: oversees },
+    "/backups": { page: new Code(() => import("./pages/backups/Backups.svelte")) },
+    "/security": { page: new Code(() => import("./pages/security/Security.svelte")), for: oversees },
+    "/updates": { page: new Code(() => import("./pages/security/Updates.svelte")), for: oversees },
+    "/in-and-out": { page: new Code(() => import("./pages/security/InAndOut.svelte")), for: oversees },
+    "/audit": { page: new Code(() => import("./pages/security/Audit.svelte")), for: oversees },
+    "/storage": { page: new Code(() => import("./pages/storage/Storage.svelte")) },
+    "/databases": { page: new Code(() => import("./pages/storage/Databases.svelte")), for: ["admin"] },
+    "/machines": { page: new Code(() => import("./pages/storage/Machines.svelte")) },
+    "/addresses": { page: new Code(() => import("./pages/addresses/Addresses.svelte")), for: ["admin"] },
+    "/mail": { page: new Code(() => import("./pages/addresses/Mail.svelte")), for: ["admin"] },
+    "/ai": { page: new Code(() => import("./pages/ai/AI.svelte")), for: ["admin"] },
+    "/agents": { page: new Code(() => import("./pages/ai/Agents.svelte")), for: ["admin"] },
+    "/changes": { page: new Code(() => import("./pages/start/Changes.svelte")) },
+    "/map": { page: new Code(() => import("./pages/start/Map.svelte")), for: ["admin"] },
+    "/deploys": { page: new Code(() => import("./pages/deploy/Deploy.svelte")), for: ["admin"] },
+    "/malware": { page: new Code(() => import("./pages/malware/Malware.svelte")), for: ["admin"] },
   };
+  // The pages that take something else, or are for everyone.
+  const START = new Code(() => import("./pages/Start.svelte"));
+  const ME = new Code(() => import("./pages/me/Me.svelte"));
+  const ASSISTANT = new Code(() => import("./pages/me/Assistant.svelte"));
+  const GUIDE = new Code(() => import("./pages/guide/Guide.svelte"));
+  const OWN = new Code(() => import("./pages/own/OwnApps.svelte"));
+  const KNOWLEDGE = new Code(() => import("./pages/start/Knowledge.svelte"));
+  const OTHERS: Record<string, Code> = { "/": START, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/knowledge": KNOWLEDGE };
+  /** Brings the code of the page at a path; nothing for an address that leads nowhere. */
+  const bring = (to: string) => {
+    const at = route(moved(to)).section;
+    return (OTHERS[at] ?? PAGES[at]?.page)?.bring();
+  };
+  bring(location.pathname); // beside the sign-in, not after it
+
   const page = $derived(PAGES[section] && (!PAGES[section]!.for || PAGES[section]!.for!.includes(role)) ? PAGES[section]!.page : undefined);
 </script>
 
@@ -281,21 +286,20 @@
     {dots}
   >
     {#if section === "/" && runs}
-      <Start {admin} {cell} {role} onnavigate={navigate} />
+      <Page of={START}>{#snippet children(P)}<P {admin} {cell} {role} onnavigate={navigate} />{/snippet}</Page>
       {#if !admin}<p class="readonly start" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>{/if}
     {:else if section === "/me"}
-      <Me {role} {admin} {cell} {me} plan={hosting.plan} onnavigate={navigate} onsignout={() => leave(signOut)} />
+      <Page of={ME}>{#snippet children(P)}<P {role} {admin} {cell} {me} plan={hosting.plan} onnavigate={navigate} onsignout={() => leave(signOut)} />{/snippet}</Page>
     {:else if section === "/assistant"}
-      <Assistant {cell} {admin} />
+      <Page of={ASSISTANT}>{#snippet children(P)}<P {cell} {admin} />{/snippet}</Page>
     {:else if section === "/guide"}
-      <Guide open={rest} {admin} onnavigate={navigate} />
+      <Page of={GUIDE}>{#snippet children(P)}<P open={rest} {admin} onnavigate={navigate} />{/snippet}</Page>
     {:else if section === "/own"}
-      <OwnApps {role} {admin} {cell} {me} onnavigate={navigate} />
+      <Page of={OWN}>{#snippet children(P)}<P {role} {admin} {cell} {me} onnavigate={navigate} />{/snippet}</Page>
     {:else if runs && page}
-      {@const P = page}
-      {#key section}<P {role} {admin} {cell} {me} open={rest} plan={hosting.plan} onnavigate={navigate} />{/key}
+      {#key section}<Page of={page}>{#snippet children(P)}<P {role} {admin} {cell} {me} open={rest} plan={hosting.plan} onnavigate={navigate} />{/snippet}</Page>{/key}
     {:else if !own && (!runs || section === "/knowledge")}
-      <Knowledge {role} {admin} {cell} {me} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />
+      <Page of={KNOWLEDGE}>{#snippet children(P)}<P {role} {admin} {cell} {me} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />{/snippet}</Page>
     {:else}
       {#if PAGES[section]?.for}
           {@const theirs = PAGES[section]!.for!}

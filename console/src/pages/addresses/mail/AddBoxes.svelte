@@ -8,7 +8,6 @@
   import Sheet from "../../../ds/Sheet.svelte";
   import Ok from "../../../ds/page/Ok.svelte";
   import Row from "../../../ds/page/Row.svelte";
-  import "../../../ds/page/sheet.css";
 
   let { people, domain, onchanged, onclose }: { people: components["schemas"]["User"][]; domain: string; onchanged: () => unknown; onclose: () => void } = $props();
   const doing = new Doing(() => onchanged());

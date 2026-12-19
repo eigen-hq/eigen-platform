@@ -30,10 +30,8 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import "../../ds/page/sheet.css";
   import type { PageProps } from "../page";
   import Purpose from "./app/Purpose.svelte";
-  import "./app.css";
 
   type S = components["schemas"];
   let { onnavigate }: PageProps = $props();

@@ -10,7 +10,6 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Gates from "./Gates.svelte";
-  import "../../ds/page/sheet.css";
 
   type Protection = components["schemas"]["Protection"];
   let { protection, admin, only, onchanged }: { protection: Protection; admin: boolean; /** Only these, such as the limits for mail. */ only?: Guard["key"][]; onchanged: (p: Protection) => void } = $props();

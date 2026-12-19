@@ -380,6 +380,16 @@ func (f *fakeIdentity) Discovery(context.Context) (map[string]any, error) {
 
 // Every account has two assistants: its own name's and ChatGPT; and its
 // assistant in the cell once it agreed to it.
+func (f *fakeIdentity) AssistantsOf(ctx context.Context, ids []string) (out [][]keycloak.Assistant, err error) {
+	users, _ := f.ListUsers(ctx)
+	for _, id := range ids {
+		i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.UID == id })
+		as, _ := f.Assistants(ctx, users[i].Username)
+		out = append(out, as)
+	}
+	return out, nil
+}
+
 func (f *fakeIdentity) Assistants(_ context.Context, username string) ([]keycloak.Assistant, error) {
 	since := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
 	out := []keycloak.Assistant{

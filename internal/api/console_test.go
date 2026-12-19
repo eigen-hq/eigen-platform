@@ -26,9 +26,10 @@ func TestLogin(t *testing.T) {
 func TestConsole(t *testing.T) {
 	h := newHarness(t)
 	h.server.Console = &Console{Host: "console.x", MCPHost: "mcp.x", AuthOrigin: "https://auth.x", Files: fstest.MapFS{
-		"index.html":         {Data: []byte("<!doctype html>console")},
-		"assets/app-1a2b.js": {Data: []byte("app()")},
-		"favicon.ico":        {Data: []byte("icon")},
+		"index.html":            {Data: []byte("<!doctype html>console")},
+		"assets/app-1a2b.js":    {Data: []byte("app()")},
+		"assets/app-1a2b.js.br": {Data: []byte("in brotli")},
+		"favicon.ico":           {Data: []byte("icon")},
 	}}
 	get := func(host, path, token string) (*http.Response, string) {
 		t.Helper()
@@ -54,6 +55,20 @@ func TestConsole(t *testing.T) {
 	}
 	if resp, body := get("console.x", "/assets/app-1a2b.js", ""); body != "app()" || !strings.Contains(resp.Header.Get("Cache-Control"), "immutable") {
 		t.Errorf("asset: %q %v", body, resp.Header)
+	}
+	// In brotli, as the build left it, where the browser takes it (E-592).
+	req, _ := http.NewRequest("GET", h.srv.URL+"/assets/app-1a2b.js", nil)
+	req.Host = "console.x"
+	req.Header.Set("Accept-Encoding", "gzip, deflate, br")
+	resp, err := h.srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if string(data) != "in brotli" || resp.Header.Get("Content-Encoding") != "br" || resp.Header.Get("Vary") != "Accept-Encoding" ||
+		!strings.HasPrefix(resp.Header.Get("Content-Type"), "text/javascript") || !strings.Contains(resp.Header.Get("Cache-Control"), "immutable") {
+		t.Errorf("asset in brotli: %q %v", data, resp.Header)
 	}
 	if resp, _ := get("console.x", "/assets/app-old.js", ""); resp.StatusCode != 404 {
 		t.Errorf("missing asset: %d", resp.StatusCode)

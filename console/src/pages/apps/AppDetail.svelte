@@ -22,7 +22,6 @@
   import Row from "../../ds/page/Row.svelte";
   import { dots } from "../../shell/dots.svelte";
   import type { PageProps } from "../page";
-  import "./app.css";
   import Adapted from "./app/Adapted.svelte";
   import Cut from "./app/Cut.svelte";
   import Data from "./app/Data.svelte";

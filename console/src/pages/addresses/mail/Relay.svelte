@@ -8,7 +8,6 @@
   import Failure from "../../../lib/ui/Failure.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
-  import "../../../ds/page/sheet.css";
 
   let { mail, onchanged, ondone, onclose }: { mail: components["schemas"]["Mail"]; onchanged: () => unknown; ondone: (said: string) => void; onclose: () => void } = $props();
   const doing = new Doing();

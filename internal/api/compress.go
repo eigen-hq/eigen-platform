@@ -16,7 +16,7 @@ import (
 // passwords and keys.
 func compress(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet || r.Header.Get("Range") != "" || !takesGzip(r.Header.Get("Accept-Encoding")) {
+		if r.Method != http.MethodGet || r.Header.Get("Range") != "" || !accepts(r, "gzip") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -27,10 +27,11 @@ func compress(next http.Handler) http.Handler {
 	})
 }
 
-func takesGzip(accept string) bool {
-	for part := range strings.SplitSeq(accept, ",") {
+// accepts tells whether who asks reads answers in the encoding.
+func accepts(r *http.Request, encoding string) bool {
+	for part := range strings.SplitSeq(r.Header.Get("Accept-Encoding"), ",") {
 		name, q, _ := strings.Cut(part, ";")
-		if strings.TrimSpace(name) == "gzip" {
+		if strings.TrimSpace(name) == encoding {
 			return strings.ReplaceAll(q, " ", "") != "q=0"
 		}
 	}
@@ -73,7 +74,7 @@ func (z *gzipWriter) begin(first int) {
 	z.begun = true
 	h := z.Header()
 	kind, _, _ := strings.Cut(h.Get("Content-Type"), ";")
-	if worthGzip[kind] {
+	if worthGzip[kind] && h.Get("Content-Encoding") == "" {
 		h.Add("Vary", "Accept-Encoding")
 		if first > small && (z.status == 0 || z.status == http.StatusOK) && h.Get("Content-Disposition") == "" && !strings.Contains(h.Get("Cache-Control"), "no-store") {
 			h.Set("Content-Encoding", "gzip")

@@ -32,7 +32,6 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import "../../ds/page/sheet.css";
   import AddressZones from "../../ds/viz/AddressZones.svelte";
   import Term from "../../ds/viz/Term.svelte";
   import { cap, Word } from "../ai/words";

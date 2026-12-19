@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -15,6 +14,11 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/sync/errgroup"
+	"golang.org/x/sync/singleflight"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // CrowdSec is the cell's detection at its edge (E-541): its local API,
@@ -31,8 +35,11 @@ type CrowdSec struct {
 	jwt string
 	exp time.Time
 	// days are the alerts of each finished UTC day: they no longer change,
-	// and reading them again takes seconds and megabytes (E-585).
+	// and reading them again takes seconds and megabytes (E-585). Replaced
+	// whole, never changed.
 	days map[time.Time]int
+	// counting is the count of them that runs now.
+	counting singleflight.Group
 }
 
 // crowdsecMachine is the API's name at the detection.
@@ -164,47 +171,78 @@ func (c *CrowdSec) alerts(ctx context.Context, active bool) ([]csAlert, error) {
 
 // caughtDays are the alerts of each of the last n UTC days, today last;
 // lately are those of the last 24 hours. It asks only for the finished days
-// it has not counted yet, one at a time, so each answer stays small and a
-// day once counted stays.
+// it has not counted yet.
 func (c *CrowdSec) caughtDays(ctx context.Context, n int, now time.Time, lately []csAlert) ([]int, error) {
-	const day = 24 * time.Hour
-	today := now.UTC().Truncate(day)
-	first := today.Add(-time.Duration(n-1) * day)
-	on := func(alerts []csAlert, d time.Time) (n int) {
-		for _, a := range alerts {
-			if a.CreatedAt.UTC().Truncate(day).Equal(d) {
-				n++
-			}
-		}
-		return n
+	past, err := cell.Together(ctx, &c.counting, "days", func(ctx context.Context) (map[time.Time]int, error) { return c.countPast(ctx, n, now) })
+	if err != nil {
+		return nil, err
 	}
+	today := now.UTC().Truncate(24 * time.Hour)
 	out := make([]int, n)
 	for i := range n - 1 {
-		d := first.Add(time.Duration(i) * day)
-		c.mu.Lock()
-		count, known := c.days[d]
-		c.mu.Unlock()
-		if !known {
-			// A minute wider on both sides; on counts only the day's.
+		out[i] = past[today.AddDate(0, 0, i+1-n)]
+	}
+	out[n-1] = countOn(lately, today)
+	return out, nil
+}
+
+// countPast counts the alerts of the finished ones of the last n days. Three
+// at a time: a day's answer can be megabytes.
+func (c *CrowdSec) countPast(ctx context.Context, n int, now time.Time) (map[time.Time]int, error) {
+	const day = 24 * time.Hour
+	today := now.UTC().Truncate(day)
+	c.mu.Lock()
+	known := c.days
+	c.mu.Unlock()
+	out := map[time.Time]int{}
+	var mu sync.Mutex
+	g, ctx := errgroup.WithContext(ctx)
+	g.SetLimit(3)
+	for i := 1; i < n; i++ {
+		d := today.AddDate(0, 0, -i)
+		if count, ok := known[d]; ok {
+			mu.Lock()
+			out[d] = count
+			mu.Unlock()
+			continue
+		}
+		g.Go(func() error {
+			// A minute wider on both sides; countOn takes only the day's.
 			q := url.Values{"since": {fmt.Sprintf("%dm", int(now.Sub(d).Minutes())+1)}, "limit": {"5000"},
 				"until": {fmt.Sprintf("%dm", max(int(now.Sub(d.Add(day)).Minutes())-1, 0))}}
 			var all []csAlert
 			if err := c.call(ctx, http.MethodGet, "/v1/alerts?"+q.Encode(), &all); err != nil {
-				return nil, err
+				return err
 			}
-			count = on(all, d)
-			c.mu.Lock()
-			if c.days == nil {
-				c.days = map[time.Time]int{}
-			}
-			c.days[d] = count
-			maps.DeleteFunc(c.days, func(d time.Time, _ int) bool { return d.Before(first) })
-			c.mu.Unlock()
-		}
-		out[i] = count
+			mu.Lock()
+			defer mu.Unlock()
+			out[d] = countOn(all, d)
+			return nil
+		})
 	}
-	out[n-1] = on(lately, today)
-	return out, nil
+	err := g.Wait()
+	// What was counted stays, also when another day did not answer.
+	c.mu.Lock()
+	c.days = out
+	c.mu.Unlock()
+	return out, err
+}
+
+// countOn is how many of the alerts are from the UTC day d.
+func countOn(alerts []csAlert, d time.Time) (n int) {
+	for _, a := range alerts {
+		if a.CreatedAt.UTC().Truncate(24 * time.Hour).Equal(d) {
+			n++
+		}
+	}
+	return n
+}
+
+// CountPast counts what the detection caught on the days before, so nobody
+// who opens the page waits for it.
+func (c *CrowdSec) CountPast(ctx context.Context) error {
+	_, err := c.caughtDays(ctx, caughtFor, time.Now(), nil)
+	return err
 }
 
 // lift ends every ban of address; it says how many there were.

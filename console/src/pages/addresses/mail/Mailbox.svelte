@@ -10,7 +10,6 @@
   import Icon from "../../../ds/Icon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
   import Row from "../../../ds/page/Row.svelte";
-  import "../../../ds/page/sheet.css";
 
   let {
     box,

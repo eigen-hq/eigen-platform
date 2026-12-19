@@ -13,7 +13,6 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
-  import "../../ds/page/sheet.css";
   import Step from "./Step.svelte";
 
   type S = components["schemas"];

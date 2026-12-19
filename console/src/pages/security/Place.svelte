@@ -20,7 +20,6 @@
   import Tech from "../../ds/page/Tech.svelte";
   import Piles from "../../ds/viz/Piles.svelte";
   import { decided, waits } from "../backups/shared";
-  import "../../ds/page/sheet.css";
 
   let { p, b, admin, appMark, part, onchanged, onapp, onclose }: { p: Place; b: Boundary; admin: boolean; appMark: (name: string) => Mark | undefined; /** What a part of the platform is called. */ part: (name: string) => string; onchanged: () => unknown; onapp: (name: string) => void; onclose: () => void } = $props();
 

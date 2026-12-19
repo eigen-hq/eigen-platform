@@ -296,6 +296,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		sum := sha256.Sum256([]byte("crowdsec\x00" + secret))
 		platform.CrowdSec = &cellapi.CrowdSec{URL: env("CROWDSEC_URL", "http://cell-crowdsec.cell-system.svc.cluster.local:8080"),
 			Token: token, Password: hex.EncodeToString(sum[:]), HTTP: hc}
+		// Counted while the API still starts; KeepProtection tries again.
+		go func() {
+			if err := platform.CrowdSec.CountPast(ctx); err != nil && ctx.Err() == nil {
+				log.Warn("what the detection caught on the days before is not counted yet", "error", err)
+			}
+		}()
 	}
 	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {
 		platform.Registry = &oci.Registry{Password: pw}
@@ -379,6 +385,13 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			}
 		}()
 	})
+	// The first page that opens finds the memory filled; the API before this
+	// one answers until then. It also runs without: slower, from the cluster.
+	fill, filled := context.WithTimeout(ctx, 10*time.Second)
+	if !cellapi.Filled(fill, kube) && ctx.Err() == nil {
+		log.Warn("ready before the platform's objects are in memory")
+	}
+	filled()
 	handler := platform.Handler()
 	ready.Store(&handler)
 	log.Info("api ready")

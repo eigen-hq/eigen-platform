@@ -21,7 +21,6 @@
   import Mascot from "../../ds/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
-  import "../../ds/page/sheet.css";
   import Bar from "../../ds/viz/Bar.svelte";
   import Points from "../../ds/viz/Points.svelte";
   import WeekClock from "../../ds/viz/WeekClock.svelte";
