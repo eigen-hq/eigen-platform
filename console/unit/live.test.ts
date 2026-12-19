@@ -61,6 +61,20 @@ test("a stream that comes back has the page read again, the first one does not",
   assert.deepEqual(got.map((e) => e.kind), ["ChangeRequest"]);
 });
 
+test("a stream that opens only at the second try has the page read again", async () => {
+  let tries = 0;
+  let stop!: () => void;
+  const e = await new Promise<CellEvent>((done) => {
+    stop = follow(
+      async () => ({ data: new ReadableStream<Uint8Array>(), response: new Response(null, { status: tries++ ? 200 : 503 }) }),
+      done,
+      () => {},
+    );
+  });
+  stop();
+  assert.equal(e.kind, "ChangeRequest");
+});
+
 test("a refused stream is reported, not read", async () => {
   let why = "";
   const stop = follow(async () => ({ data: null, response: new Response(null, { status: 503 }) }), () => assert.fail("no events"), (_, w) => (why = w ?? ""));

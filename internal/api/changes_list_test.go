@@ -20,8 +20,8 @@ func TestLeanLists(t *testing.T) {
 			Spec:   cellv1.ChangeRequestSpec{App: "notes", Action: action, Risk: "low", Patch: manifest, Requester: cellv1.Requester{Kind: "Human", Name: "admin-user"}},
 			Status: cellv1.ChangeRequestStatus{Phase: phase, Output: "what it printed"}}
 	}
-	long := strings.Repeat("a\u00e4", 900)
-	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "asked"}, Spec: cellv1.TaskSpec{Kind: "ask", Input: long, Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+	long := strings.Repeat("a\u00e4", 1000) // 3000 bytes
+	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "asked"}, Spec: cellv1.TaskSpec{Kind: "ask", Input: long + long, Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Result: long, Answer: &cellv1.TaskAnswer{Summary: long, Understood: "it",
 			Findings: []cellv1.TaskFinding{{Claim: "c", Status: "confirmed"}}, Receipt: &cellv1.TaskReceipt{Change: "done", Outcome: "worked"}}}}
 	open := task.DeepCopy()
@@ -60,12 +60,12 @@ func TestLeanLists(t *testing.T) {
 	}
 
 	tasks := list("/v0/tasks")
-	if field(tasks["open"], "input") != long {
+	if field(tasks["open"], "input") != long+long {
 		t.Error("the input of an open task is cut: its agent chooses the model by it")
 	}
 	short := tasks["asked"]
 	for _, at := range [][]string{{"input"}, {"result"}, {"answer", "summary"}} {
-		if s := field(short, at...).(string); len(s) > 610 || !strings.HasSuffix(s, "\u2026") || !strings.HasPrefix(long, strings.TrimSuffix(s, "\u2026")) {
+		if s := field(short, at...).(string); len(s) > 4010 || at[0] != "input" && len(s) > 310 || !strings.HasSuffix(s, "\u2026") || !strings.HasPrefix(long+long, strings.TrimSuffix(s, "\u2026")) {
 			t.Errorf("%v lists %d bytes: %.20q", at, len(s), s)
 		}
 	}

@@ -21,7 +21,7 @@ func TestCaughtDays(t *testing.T) {
 			writeJSON(w, http.StatusOK, map[string]any{"token": "t", "expire": time.Now().Add(time.Hour)})
 			return
 		}
-		asked = append(asked, r.URL.Query().Get("since"))
+		asked = append(asked, r.URL.Query().Get("since")+" "+r.URL.Query().Get("until"))
 		writeJSON(w, http.StatusOK, []csAlert{at(0, 3), at(0, 1), at(1, 23), at(2, 1), at(2, 0), at(3, 23)})
 	}))
 	defer srv.Close()
@@ -37,7 +37,7 @@ func TestCaughtDays(t *testing.T) {
 	if err != nil || !slices.Equal(got, []int{1, 2, 0}) {
 		t.Errorf("the next day: %v, %v", got, err)
 	}
-	if !slices.Equal(asked, []string{"55h", "31h"}) {
+	if !slices.Equal(asked, []string{"3241m 1799m", "1801m 359m", "1801m 359m"}) {
 		t.Errorf("asked for %v", asked)
 	}
 }

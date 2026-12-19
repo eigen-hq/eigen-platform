@@ -153,7 +153,8 @@ type csAlert struct {
 // alerts are the detection's alerts of the last day; active: only those
 // whose ban still holds.
 func (c *CrowdSec) alerts(ctx context.Context, active bool) ([]csAlert, error) {
-	q := url.Values{"since": {"24h"}, "limit": {"10000"}}
+	// An alert is about 6 KB, and send reads at most 32 MiB.
+	q := url.Values{"since": {"24h"}, "limit": {"5000"}}
 	if active {
 		q = url.Values{"has_active_decision": {"true"}, "limit": {"1000"}}
 	}
@@ -163,54 +164,46 @@ func (c *CrowdSec) alerts(ctx context.Context, active bool) ([]csAlert, error) {
 
 // caughtDays are the alerts of each of the last n UTC days, today last;
 // lately are those of the last 24 hours. It asks only for the finished days
-// it has not counted yet.
+// it has not counted yet, one at a time, so each answer stays small and a
+// day once counted stays.
 func (c *CrowdSec) caughtDays(ctx context.Context, n int, now time.Time, lately []csAlert) ([]int, error) {
 	const day = 24 * time.Hour
 	today := now.UTC().Truncate(day)
 	first := today.Add(-time.Duration(n-1) * day)
-	c.mu.Lock()
-	days := maps.Clone(c.days)
-	c.mu.Unlock()
-	ask := first
-	for ask.Before(today) {
-		if _, ok := days[ask]; !ok {
-			break
-		}
-		ask = ask.Add(day)
-	}
-	if ask.Before(today) {
-		q := url.Values{"since": {fmt.Sprintf("%dh", int(now.Sub(ask).Hours())+1)}, "limit": {"10000"}}
-		var all []csAlert
-		if err := c.call(ctx, http.MethodGet, "/v1/alerts?"+q.Encode(), &all); err != nil {
-			return nil, err
-		}
-		days = map[time.Time]int{}
-		for d := ask; d.Before(today); d = d.Add(day) {
-			days[d] = 0
-		}
-		for _, a := range all {
-			if d := a.CreatedAt.UTC().Truncate(day); !d.Before(ask) && d.Before(today) {
-				days[d]++
+	on := func(alerts []csAlert, d time.Time) (n int) {
+		for _, a := range alerts {
+			if a.CreatedAt.UTC().Truncate(day).Equal(d) {
+				n++
 			}
 		}
-		c.mu.Lock()
-		if c.days == nil {
-			c.days = map[time.Time]int{}
-		}
-		maps.Copy(c.days, days)
-		maps.DeleteFunc(c.days, func(d time.Time, _ int) bool { return d.Before(first) })
-		days = maps.Clone(c.days)
-		c.mu.Unlock()
+		return n
 	}
 	out := make([]int, n)
 	for i := range n - 1 {
-		out[i] = days[first.Add(time.Duration(i)*day)]
-	}
-	for _, a := range lately {
-		if !a.CreatedAt.Before(today) {
-			out[n-1]++
+		d := first.Add(time.Duration(i) * day)
+		c.mu.Lock()
+		count, known := c.days[d]
+		c.mu.Unlock()
+		if !known {
+			// A minute wider on both sides; on counts only the day's.
+			q := url.Values{"since": {fmt.Sprintf("%dm", int(now.Sub(d).Minutes())+1)}, "limit": {"5000"},
+				"until": {fmt.Sprintf("%dm", max(int(now.Sub(d.Add(day)).Minutes())-1, 0))}}
+			var all []csAlert
+			if err := c.call(ctx, http.MethodGet, "/v1/alerts?"+q.Encode(), &all); err != nil {
+				return nil, err
+			}
+			count = on(all, d)
+			c.mu.Lock()
+			if c.days == nil {
+				c.days = map[time.Time]int{}
+			}
+			c.days[d] = count
+			maps.DeleteFunc(c.days, func(d time.Time, _ int) bool { return d.Before(first) })
+			c.mu.Unlock()
 		}
+		out[i] = count
 	}
+	out[n-1] = on(lately, today)
 	return out, nil
 }
 

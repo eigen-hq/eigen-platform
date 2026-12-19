@@ -439,11 +439,12 @@ func mayTakeTask(a *cellv1.Agent, t *cellv1.Task) error {
 }
 
 // inList is an ended task as the list of tasks shows it (E-585): how its
-// input, result and answer begin. The task itself has them whole; together
-// they were most of the list's bytes. One still open is listed whole: its
+// result and answer begin, and its input but for the end of a very long one
+// (people search the list by it). The task itself has them whole; they were
+// most of the list's bytes. One still open is listed whole: its
 // agent chooses the model by its length before it takes it.
 func inList(v taskView) taskView {
-	v.Input, v.Result = begin(v.Input, 600), begin(v.Result, 300)
+	v.Input, v.Result = begin(v.Input, 4000), begin(v.Result, 300)
 	if v.Answer != nil {
 		v.Answer = &answerView{TaskAnswer: &cellv1.TaskAnswer{Summary: begin(v.Answer.Summary, 300), Receipt: v.Answer.Receipt}}
 	}

@@ -404,7 +404,7 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	if assistantsErr != nil {
 		problem("Assistants", identityError(assistantsErr))
 	}
-	out.Exits = slices.Concat(exits, s.boundarySupport(all), assistants)
+	out.Exits = append(append(exits, s.boundarySupport(all)...), assistants...) // exits is never nil
 	slices.SortStableFunc(out.Exits, func(a, b boundaryExit) int {
 		return cmp.Or(cmp.Compare(exitOrder(a.Kind), exitOrder(b.Kind)), strings.Compare(a.Name, b.Name), strings.Compare(strings.Join(a.Who, ","), strings.Join(b.Who, ",")))
 	})

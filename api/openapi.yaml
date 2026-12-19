@@ -4234,7 +4234,7 @@ paths:
     get:
       operationId: listTasks
       x-assistant: true
-      description: "The agents' tasks, newest first; app narrows them to one app's. An ended task is listed with how its input, result and answer's summary begin and its answer's receipt; getTask shows them whole. Tasks that came back from a lost cell's backup are among them, readOnly (E-537)."
+      description: "The agents' tasks, newest first; app narrows them to one app's. An ended task is listed with how its result and its answer's summary begin, its answer's receipt, and its input up to 4,000 bytes; getTask shows them whole. Tasks that came back from a lost cell's backup are among them, readOnly (E-537)."
       parameters:
         - {name: app, in: query, schema: {type: string}}
         - {name: phase, in: query, schema: {type: string, enum: [Pending, Running, WaitingForInput, Succeeded, Failed]}}
