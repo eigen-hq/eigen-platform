@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/sync/errgroup"
@@ -124,20 +125,23 @@ func viewNode(n *corev1.Node) nodeView {
 }
 
 func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	ctx := r.Context()
 	var nodes corev1.NodeList
-	if err := s.Kube.List(ctx, &nodes); err != nil {
-		return err
-	}
-	pods, err := s.cellPods(ctx)
-	if err != nil {
+	var pods []corev1.Pod
+	var said map[string]cell.Machine
+	var gone corev1.ConfigMap
+	var use machineUse
+	if err := sideBySide(r.Context(),
+		func(ctx context.Context) error { return s.Kube.List(ctx, &nodes) },
+		func(ctx context.Context) (err error) { pods, err = s.cellPods(ctx); return },
+		func(ctx context.Context) (err error) { said, err = cell.ReadMachines(ctx, s.Kube); return },
+		func(ctx context.Context) error {
+			return client.IgnoreNotFound(s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MachinesGone}, &gone))
+		},
+		func(ctx context.Context) error { use = s.machineUse(ctx); return nil },
+	); err != nil {
 		return err
 	}
 	on, calls := placed(pods)
-	said, err := cell.ReadMachines(ctx, s.Kube)
-	if err != nil {
-		return err
-	}
 	out := []nodeView{}
 	byName := map[string]*nodeView{}
 	now := time.Now()
@@ -155,16 +159,11 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		v.System = slices.Contains(on[v.Name], "")
 		v.Apps = slices.DeleteFunc(v.Apps, func(a string) bool { return a == "" })
 	}
-	var gone corev1.ConfigMap
-	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MachinesGone}, &gone); client.IgnoreNotFound(err) != nil {
-		return err
-	}
 	for name := range gone.Data {
 		if v := byName[name]; v != nil {
 			v.Gone = true
 		}
 	}
-	disks, _ := s.disks(ctx)
 	for i := range nodes.Items {
 		n := &nodes.Items[i]
 		since, by, ok := strings.Cut(said[n.Name].Leaving, " ")
@@ -172,13 +171,13 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			continue
 		}
 		unix, _ := strconv.ParseInt(since, 10, 64)
-		l := &leaving{Since: time.Unix(unix, 0).UTC(), By: by, Stage: "moving", Data: disks[n.Name].Held}
+		l := &leaving{Since: time.Unix(unix, 0).UTC(), By: by, Stage: "moving", Data: use.disks[n.Name].Held}
 		if n.Labels[cell.LabelLeave] != "" {
 			l.Stage = "stopping"
 		}
 		byName[n.Name].Leaving = l
 	}
-	s.nodeUsage(r, byName)
+	use.onto(byName)
 	markUnmeasured(out, now)
 	for i := range out {
 		slices.Sort(out[i].Apps)
@@ -192,6 +191,16 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	})
 	writeJSON(w, http.StatusOK, out)
 	return nil
+}
+
+// sideBySide makes reads that do not need each other's answer side by side. The
+// first that fails ends the others.
+func sideBySide(ctx context.Context, reads ...func(context.Context) error) error {
+	g, ctx := errgroup.WithContext(ctx)
+	for _, read := range reads {
+		g.Go(func() error { return read(ctx) })
+	}
+	return g.Wait()
 }
 
 // cellPods are the pods of the apps and of the cell's own services that
@@ -397,39 +406,54 @@ func why(spec *cellv1.AppSpec, m cell.Machine) string {
 	return "its images do not run on this machine"
 }
 
-// nodeUsage adds what the machines use: processor and memory from the
-// metrics store, disk from Longhorn (cells on one's own machines). Either may
-// be missing, a local cell has no Longhorn; then the view leaves it out.
-func (s *Server) nodeUsage(r *http.Request, nodes map[string]*nodeView) {
-	ctx := r.Context()
-	cpu, mem, err := s.nodesNow(ctx)
-	if err != nil {
-		s.log().Warn("no machine usage from the metrics store", "error", err)
-	}
+// machineUse is what the machines use now, by name, as far as the metrics
+// store and Longhorn tell; without Longhorn there are no disks.
+type machineUse struct {
+	cpu, memory, growth map[string]float64
+	disks               map[string]disk
+}
+
+func (s *Server) machineUse(ctx context.Context) machineUse {
+	var u machineUse
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		var err error
+		if u.cpu, u.memory, err = s.nodesNow(ctx); err != nil {
+			s.log().Warn("no machine usage from the metrics store", "error", err)
+		}
+	})
+	wg.Go(func() { u.growth = s.diskGrowth(ctx) })
+	wg.Go(func() { u.disks, _ = s.disks(ctx) })
+	wg.Wait()
+	return u
+}
+
+// diskGrowth is how many bytes a day each machine's disk grows (E-266).
+func (s *Server) diskGrowth(ctx context.Context) map[string]float64 {
 	growth, err := cell.DiskGrowth(ctx, func(ctx context.Context, q string) ([]cell.Series, error) {
 		return s.query(ctx, "/api/v1/query", url.Values{"query": {q}})
 	})
 	if err != nil {
 		s.log().Warn("no disk growth from the metrics store", "error", err)
 	}
+	return growth
+}
+
+// onto puts the use on the machines; what was not told stays empty, and
+// the disk the machine's capacity.
+func (u machineUse) onto(nodes map[string]*nodeView) {
 	for name, v := range nodes {
-		c, okC := cpu[name]
-		m, okM := mem[name]
+		c, okC := u.cpu[name]
+		m, okM := u.memory[name]
 		if okC && okM {
 			b := int64(m)
 			v.CPUUsed, v.MemoryUsed = &c, &b
 		}
-		if g, ok := growth[name]; ok {
+		if g, ok := u.growth[name]; ok {
 			day := int64(g)
 			v.DiskGrowth = &day
 		}
-	}
-	disks, ok := s.disks(ctx)
-	if !ok {
-		return // no Longhorn: the disk stays the machine's capacity, without use
-	}
-	for name, d := range disks {
-		if v := nodes[name]; v != nil && d.Size > 0 {
+		if d := u.disks[name]; d.Size > 0 {
 			used := d.Size - d.Free
 			v.Disk, v.DiskUsed = d.Size, &used
 		}

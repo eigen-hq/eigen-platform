@@ -13,6 +13,7 @@
   import Icon from "./ds/Icon.svelte";
   import Mascot from "./ds/Mascot.svelte";
   import { isDown } from "./lib/home";
+  import { draw } from "./lib/logos";
   import { turn } from "./ds/alive";
   import Shell from "./shell/Shell.svelte";
   import Page from "./shell/Page.svelte";
@@ -133,6 +134,7 @@
       warm();
       for (const [at, p] of Object.entries(PAGES)) if (!p.for || p.for.includes(role)) await bring(at);
       for (const at in OTHERS) await bring(at);
+      await draw();
     }, 5000);
     return () => {
       for (const x of on) removeEventListener(x, to);
