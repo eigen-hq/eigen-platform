@@ -47,7 +47,7 @@
     <span class="b2">{#if logo}<AppIcon title={h.host} mark={logo} size={36} />{:else}<span class="mt neu"><Icon name="globe" /></span>{/if}<span><b>{h.host}</b><small>{h.refused ? "refused: it may not go there" : "outside your house"}</small></span></span>
   </div>
   <section class="ax-pic">
-    <div class="ds-b first"><b>{h.refused ? "It tried, and I did not let it" : h.new ? "This one is new" : h.expected ? "You said this is expected" : "A way it uses regularly"}</b><span>{lookupWords(h).replace(/^./, (x) => x.toUpperCase())}, last {ago(h.last)}, first {ago(h.first)}. I see where it goes, not what it sends: the connection is encrypted.</span></div>
+    <div class="ds-b first"><b>{h.refused ? "It tried, and I did not let it" : h.new ? "This one is new" : h.expected ? "You said this is expected" : "A way it uses regularly"}</b><span title={lookupWords(h)}>{(h.lookups || h.refused).toLocaleString("en")} {(h.lookups || h.refused) === 1 ? "time" : "times"}, last {ago(h.last)}, first {ago(h.first)}</span></div>
     <Bars days={h.days} label="How often {s.title} asked for {h.host} on each of the last seven days" />
   </section>
   {#if failed}<Failure error={failed} doing="marking a place {s.title} goes to as expected" />{/if}
@@ -60,6 +60,7 @@
       {/if}
     {/if}
     <button class="lk" onclick={() => s.show("outside")}>All it may reach ›</button>
+    <span class="enc" title="I see where it goes, not what it sends"><Icon name="lock" size={12} />Encrypted: I see where it goes, not what</span>
   </div>
 {:else}<p class="ax-note">{s.title} has not asked for {s.way} in the last seven days.</p>{/if}
 
@@ -70,6 +71,14 @@
   .gap {
     margin-top: var(--s3);
     gap: 8px;
+  }
+  .enc {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .rt {
     display: grid;

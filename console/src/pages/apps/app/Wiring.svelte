@@ -57,7 +57,7 @@
     if (!l.used) return "";
     const [one, many] = units[l.used.unit] ?? [l.used.unit, l.used.unit];
     const n = l.used.count;
-    return `${n.toLocaleString("en")} ${n === 1 ? one : many} this week${l.used.peak ? `, up to ${l.used.peak} connections at once` : ""}`;
+    return `${n.toLocaleString("en")} ${n === 1 ? one : many} ${l.used.peak ? `, up to ${l.used.peak} connections at once` : ""}`;
   }
   const said = $derived(`${users.length ? `${users.length} use ${title}` : `Nothing uses ${title}`}; ${used.length ? `it uses ${used.length}` : "it uses nothing"}`);
 </script>
@@ -89,12 +89,6 @@
 {:else if !view}
   <p class="ax-note">Reading …</p>
 {:else}
-  <div class="ap-h">
-    <div class="ap-s">
-      <span class="ap-n">What uses {title} and what it uses, in the last 7 days</span>
-      <span class="ap-z"><span class="zs {users.length || used.length ? 'ok' : 'none'}"><i></i>{users.length ? `${users.length} ${users.length === 1 ? "uses" : "use"} it` : "Nothing uses it"}</span><span>{used.length ? `it uses ${used.length}` : "it uses nothing"}</span></span>
-    </div>
-  </div>
   <div class="ax-pic">
     <div class="wp" role="img" aria-label={said}>
       {@render side(users, "Nothing")}
@@ -105,15 +99,13 @@
     </div>
   </div>
   {#if usedBy.length}
-    <h3 class="ax-h">Uses {title}</h3>
+    <h3 class="ax-h">Breaks without {title}</h3>
     <div class="ax-card">{#each usedBy as l (l.from + l.via)}{@render wire(l, l.from, byWays)}{/each}</div>
-    <p class="ax-note">What breaks without {title}.</p>
   {/if}
   {#if uses.length}
     <h3 class="ax-h">{title} uses</h3>
     <div class="ax-card">{#each uses as l (l.to + l.via)}{@render wire(l, l.to, toWays)}{/each}</div>
   {/if}
-  {#if !usedBy.length && !uses.length}<p class="ax-note">Nothing used {title} this week, and it used nothing. A declared link would show all the same.</p>{/if}
   {#each view.problems as p (p)}<p class="ax-note bad">{p}</p>{/each}
   <Tech
     cells={distinct([

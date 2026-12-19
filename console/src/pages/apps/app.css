@@ -221,7 +221,7 @@
   font-size: var(--t-cap);
   height: 28px;
 }
-.ax-card .ax-chips button {
+:is(.ax-card, .ax-pic) .ax-chips button {
   background: var(--surface);
 }
 .ax-chips button.on {
@@ -285,7 +285,8 @@ button.lk,
   gap: 6px 8px;
   margin-top: var(--s3);
 }
-.dsec .ax-pill {
+:is(.dsec, .body) .ax-pill {
+  border: 0;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -301,7 +302,7 @@ button.lk,
   text-decoration: none;
   transition: box-shadow var(--d1) var(--ease);
 }
-.dsec .ax-pill:is(button, a):hover {
+:is(.dsec, .body) .ax-pill:is(button, a):hover {
   box-shadow: inset 0 0 0 1px var(--hl3);
 }
 .ax-pill > svg {
@@ -327,7 +328,9 @@ button.lk,
   grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
   gap: 8px;
 }
-.dsec .ax-ly {
+:is(.dsec, .body) .ax-ly {
+  border: 0;
+  font: inherit;
   display: grid;
   align-content: start;
   justify-items: start;
@@ -341,8 +344,16 @@ button.lk,
   transition: box-shadow var(--d1) var(--ease);
   animation: popin 0.4s calc(0.15s + var(--j, 0) * 60ms) var(--ease) both;
 }
-.dsec .ax-ly:is(button, a):hover {
+:is(.dsec, .body) .ax-ly:is(button, a):not(:disabled):hover {
   box-shadow: inset 0 0 0 1px var(--hl3);
+}
+button.ax-ly:not(:disabled) {
+  cursor: pointer;
+}
+/* One of several to pick from. */
+:is(.dsec, .body) .ax-ly.on,
+:is(.dsec, .body) .ax-ly.on:hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 .ax-ly > i {
   display: flex;

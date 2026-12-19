@@ -144,9 +144,9 @@
   {:else if unread}<Failure error={unread} doing="reading who gets in to {s.title}" onretry={read} />
   {:else if !s.rules}<p class="ax-note">Asking the door …</p>
   {:else}
-    {#if app.cutOff || app.firstSignIn.pending}<p class="wait"><b>{app.cutOff ? "It is cut off: nobody gets in now." : "Only the cell's admins get in until its setup is done."}</b> This is how the door stands after that.</p>{/if}
+    {#if app.cutOff || app.firstSignIn.pending}<p class="wait"><b>{app.cutOff ? "Cut off: nobody gets in now." : "Only admins get in until its setup is done."}</b></p>{/if}
     {#if s.attack}<Attack {s} />{/if}
-    {#if asked}<p class="wait"><b>New rules wait for a yes.</b> Until then the door stays as it is here.</p>{/if}
+    {#if asked}<p class="wait"><b>New rules wait for a yes.</b></p>{/if}
     <div class="top">
       <h3>{differs ? "How it would be" : says}</h3>
       {#if parts.length > 1}<Seg bind:value={() => shown, (v) => (part = v)} options={parts} label="Part of the app" />{/if}
@@ -154,7 +154,7 @@
     <Door {arrivals} app={{ title: s.title, mark: s.mark }} part={shown ? (parts.find(([k]) => k === shown)?.[1] ?? "") : ""} names={s.names} checked={!!s.attack} picked={from} onpick={(o) => (from = o.key)} />
     {#if refused}<Failure error={refused} doing="trying rules for who gets in to {s.title}" />{/if}
     {#if differs}
-      <div class="bar" role="status"><span><b>This is a draft.</b> Nothing changes until you propose it and someone approves it.</span><span class="ax-acts"><button class="b p" disabled={s.asking || !!refused} onclick={save}>Propose</button><button class="b" onclick={() => ((draft = null), (edit = null))}>Never mind</button></span></div>
+      <div class="bar" role="status"><span><b>A draft.</b> Nothing changed yet.</span><span class="ax-acts"><button class="b p" disabled={s.asking || !!refused} onclick={save}>Propose</button><button class="b" onclick={() => ((draft = null), (edit = null))}>Never mind</button></span></div>
     {/if}
 
     <h3 class="ax-h">Ask the door</h3>
@@ -172,13 +172,13 @@
       <div class="ax-card">
         {#each inn as x (x.r.name)}{@render row(x.r, x.i)}{/each}
       </div>
-    {:else if !edit}<p class="ax-note">No rules of its own: it opens as its sign-in and its groups say.</p>{/if}
+    {:else if !edit}<p class="ax-note">No rules of its own</p>{/if}
     {#if edit && edit.form.dir === "in"}{@render editor()}
     {:else if s.admin}<span class="ax-chips add">{#each starts as [label, form] (label)}<button type="button" onclick={() => (edit = { at: rules.length, form })}>{label}</button>{/each}</span>{/if}
 
     <h3 class="ax-h">Where it goes itself</h3>
     <div class="ax-card">
-      {#each out as x (x.r.name)}{@render row(x.r, x.i)}{:else}<Row icon="out" title={s.online ? "To the internet, as it needs" : "Nowhere outside the cell"} note="No rule of its own">{#snippet trail()}<button class="lk" onclick={() => s.show("outside")}>What it reaches ›</button>{/snippet}</Row>{/each}
+      {#each out as x (x.r.name)}{@render row(x.r, x.i)}{:else}<Row icon="out" title={s.online ? "To the internet, as it needs" : "Nowhere outside the cell"} >{#snippet trail()}<button class="lk" onclick={() => s.show("outside")}>What it reaches ›</button>{/snippet}</Row>{/each}
     </div>
     {#if edit && edit.form.dir === "out"}{@render editor()}
     {:else if s.admin}<span class="ax-chips add"><button type="button" onclick={() => (edit = { at: rules.length, form: blank({ dir: "out" }) })}>Only to some servers</button><button type="button" onclick={() => (edit = { at: rules.length, form: blank({ dir: "out", effect: "deny" }) })}>Never to somewhere</button></span>{/if}

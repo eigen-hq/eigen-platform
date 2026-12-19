@@ -8,8 +8,9 @@
   import type { components } from "../../../lib/api/schema";
   import { obj, open, type Change } from "../../../lib/change";
   import { isNew, reachChange, reachRows, type Outbound } from "../../../lib/reach";
+  import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
-  import { plural } from "../../../lib/text";
+  import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
@@ -108,35 +109,31 @@
   const net = $derived(internet?.entries.some((o) => o.port === 0) ? "Every port, ping included" : internet ? `${online ? "Websites, and " : "Only "}${internet.line}` : online ? "Websites and services" : "Closed");
 </script>
 
-<div class="ap-h">
-  <div class="ap-s">
-    <span class="ap-n">Besides what it was given, it reaches nothing outside the cell.</span>
-    <span class="ap-z"><span class="zs {online || internet ? 'ok' : 'none'}"><i></i>{app.copyOf ? "Reaches nothing" : online || internet ? "The internet is open" : "The internet is closed"}</span>{#if devices.length}<span>{plural(devices.length, "device")} in your network</span>{/if}</span>
-  </div>
-</div>
-
 {#if app.copyOf}
-  <p class="ax-says">A copy reaches nothing outside the cell, so it never touches what {app.copyOf.app} uses.</p>
-{:else}
-  <div class="ax-card">
-    <Row icon="globe" title="The internet" note={net}>
-      {#snippet trail()}
-        {#if onlineAsked}<a class="lk" href={itemPath("/changes", onlineAsked.name)}>Changing ›</a>
-        {:else if mine || admin}<Seg bind:value={() => (online ? "open" : "closed"), (v) => (v === "open") !== online && setOnline(v === "open")} options={[["closed", "Closed"], ["open", "Open"]]} label="Websites and services on the internet" />{/if}
-      {/snippet}
-    </Row>
-    {#each devices as r (r.name + r.line)}
-      <Row icon="lan" title={r.name} note={r.problem || portsOf(r.line)}>
-        {#snippet trail()}<span class="zs {r.problem ? 'wait' : 'ok'}"><i></i>{r.problem ? "Not found" : "Reaches it"}</span>{/snippet}
-      </Row>
-    {/each}
-    {#each askedDevices as r (r.name + r.line)}
-      <Row icon="lan" title={r.name} note={portsOf(r.line)}>
-        {#snippet trail()}<a class="lk" href={itemPath("/changes", reachAsked!.name)}>Asked for ›</a>{/snippet}
-      </Row>
-    {/each}
+  <div class="wires" role="img" aria-label="A copy reaches nothing outside the cell">
+    <span class="me"><AppIcon {title} mark={mark(logoKeys(app))} size={40} /></span>
+    <div class="ws"><div class="w off"><i></i><span class="to"><Icon name="globe" size={18} /><span><b>Nothing outside</b><small>so it never touches what {app.copyOf.app} uses</small></span></span></div></div>
   </div>
-  {#if !devices.length && !askedDevices.length}<p class="ax-note">Nothing in your company's own network, such as a file server or a directory.</p>{/if}
+{:else}
+  <div class="wires" role="group" aria-label="What {title} may reach outside the cell">
+    <span class="me"><AppIcon {title} mark={mark(logoKeys(app))} size={40} /></span>
+    <div class="ws">
+      <div class="w" class:off={!online && !internet}>
+        <i></i>
+        <span class="to"><Icon name="globe" size={18} /><span><b>The internet</b>{#if internet}<small>{net}</small>{/if}</span>
+          {#if onlineAsked}<a class="lk" href={itemPath("/changes", onlineAsked.name)}>Changing ›</a>
+          {:else if mine || admin}<Seg bind:value={() => (online ? "open" : "closed"), (v) => (v === "open") !== online && setOnline(v === "open")} options={[["closed", "Closed"], ["open", "Open"]]} label="Websites and services on the internet" />
+          {:else}<small>{online || internet ? "Open" : "Closed"}</small>{/if}
+        </span>
+      </div>
+      {#each devices as r (r.name + r.line)}
+        <div class="w" class:lost={r.problem}><i></i><span class="to"><Icon name="lan" size={18} /><span><b>{r.name}</b><small>{r.problem || portsOf(r.line)}</small></span></span></div>
+      {/each}
+      {#each askedDevices as r (r.name + r.line)}
+        <div class="w off"><i></i><span class="to"><Icon name="lan" size={18} /><span><b>{r.name}</b><small>{portsOf(r.line)}</small></span><a class="lk" href={itemPath("/changes", reachAsked!.name)}>Asked for ›</a></span></div>
+      {/each}
+    </div>
+  </div>
   {#if reach.length}<Tech cells={distinct(reach.flatMap((r) => r.detail.map(([k, v]) => [`${r.name}: ${k.toLowerCase()}`, v] as [string, string])))} />{/if}
 
   {#if admin}
@@ -162,7 +159,7 @@
         <label class="ax-fl">What it is<input bind:value={dev.purpose} maxlength="200" placeholder="Office file server" autocomplete="off" required /></label>
         <label class="ax-fl">Its address or name
           <input bind:value={dev.address} oninput={() => (dev.address = dev.address.toLowerCase())} placeholder={ipv6 ? "192.168.1.20, fd00::20 or nas.office.lan" : "192.168.1.20 or nas.office.lan"} autocomplete="off" spellcheck="false" required pattern={"\\d{1,3}(\\.\\d{1,3}){3}(/\\d{1,2})?|[0-9a-f]*:[0-9a-f:.]*(/\\d{1,3})?|([a-z0-9]([a-z0-9\\-]*[a-z0-9])?\\.)+[a-z][a-z0-9\\-]*"} />
-          <small>A range such as 192.168.1.0/24 for several devices; a name in your network's DNS follows the device when its address changes.{ipv6 ? "" : " IPv6 addresses work once the cell's machines have one."}</small>
+          <small>192.168.1.0/24 for several devices.{ipv6 ? "" : " IPv6 once the cell's machines have one."}</small>
         </label>
         <span class="ax-fl">Ports
           <span class="ax-chips">
@@ -175,7 +172,7 @@
             <label class="ax-fl">Port<input type="number" min="1" max="65535" required bind:value={dev.port} placeholder="445" /></label>
             <span class="ax-fl">Protocol<span class="ax-chips">{#each ["TCP", "UDP"] as const as p (p)}<button type="button" class:on={dev.protocol === p} onclick={() => (dev.protocol = p)}>{p}</button>{/each}</span></span>
           </div>
-        {:else}<p class="ax-note">Every port and protocol, ping included: for a monitor that checks the devices.</p>{/if}
+        {:else}<p class="ax-note">Every port and protocol, ping included.</p>{/if}
         {#if clash}<p class="ax-note bad" role="alert">The list has {entry?.address}{entry?.port ? ` on port ${entry.port}` : ""} already.</p>{/if}
         <div class="ax-acts"><button class="b" type="submit" disabled={!entry || clash}><Icon name="plus" size={13} />Add to the list</button></div>
       </form>
@@ -192,5 +189,99 @@
 <style>
   .gap {
     margin-top: var(--s3);
+  }
+  /* The app, and a line to each thing it may reach: drawn, or cut. */
+  .wires {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    padding: var(--s4);
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .me {
+    position: relative;
+    z-index: 1;
+  }
+  .ws {
+    display: grid;
+    gap: 8px;
+    margin-left: 14px;
+    position: relative;
+  }
+  .ws::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    top: 50%;
+    width: 14px;
+    border-top: 2px solid var(--ink);
+  }
+  /* The stem, from the first line to the last. */
+  .w::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: -4px;
+    bottom: -4px;
+    border-left: 2px solid var(--ink);
+  }
+  .w:first-child::before {
+    top: 50%;
+  }
+  .w:last-child::before {
+    bottom: 50%;
+  }
+  .w {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: center;
+    position: relative;
+  }
+  .w > i {
+    border-top: 2px solid var(--ink);
+    transform-origin: 0 50%;
+    animation: growx 0.4s var(--ease) both;
+  }
+  .w.off > i {
+    border-top: 2px dashed var(--hl3);
+  }
+  .w.lost > i {
+    border-top: 2px dashed var(--warn);
+  }
+  .to {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    font-size: var(--t-sm);
+  }
+  .w.off .to {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--hl);
+  }
+  .w.off .to > :global(svg),
+  .w.off .to b {
+    color: var(--mute);
+  }
+  .to > span {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .to small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .to > :global(svg) {
+    flex: none;
+  }
+  .to :global(.seg2) {
+    background: var(--bg-page);
   }
 </style>

@@ -55,18 +55,18 @@
 </script>
 
 {#if failed}<Failure error={failed} doing="changing how much {s.title} takes and sends" />{/if}
-{#if asked}<p class="ax-says">A change of this waits already; until it is decided, what you see here holds.</p>{/if}
+{#if asked}<p class="ax-says">A change of this waits for a yes.</p>{/if}
 {#if s.app?.url}
   <h3 class="ax-h">What one visitor may do</h3>
   <div class="ax-card">
     {#each limits as l (l.path)}
       <Row icon="sliders" title={limitWords(l)} note="{l.path === '/' ? 'In the whole app' : `Under ${l.path}`}{l.why ? `: ${l.why}` : ''}">{#snippet trail()}{#if s.admin}<button class="lk" onclick={() => (limits = limits.filter((x) => x !== l))}>Take away</button>{/if}{/snippet}</Row>
-    {:else}<Row icon="sliders" title="As much as they like" note="A limit helps where one visitor alone can make it slow or costly, such as an upload or an AI answer" />{/each}
+    {:else}<Row icon="sliders" title="As much as they like" />{/each}
   </div>
   {#if s.admin}
     {#if fresh}
       <form class="ax-card ax-form new" onsubmit={(e) => (e.preventDefault(), add())}>
-        <label class="ax-fl">For which part<input bind:value={fresh.path} spellcheck="false" autocapitalize="off" placeholder="/" /><small>/ is the whole app, /api everything that starts with it.</small></label>
+        <label class="ax-fl">For which part<input bind:value={fresh.path} spellcheck="false" autocapitalize="off" placeholder="/" /><small>/ is the whole app</small></label>
         <div class="nums">
           <label class="ax-fl"><input type="number" min="0" max="100000" bind:value={fresh.perMinute} />requests a minute</label>
           <label class="ax-fl"><input type="number" min="0" max="10000000" bind:value={fresh.perDay} />requests a day</label>
@@ -86,7 +86,7 @@
   <button type="button" class:on={!own} aria-pressed={!own} disabled={!s.admin || s.asking || !own} onclick={() => speed(0)}><span class="ar" aria-hidden="true"><Icon name="arrow" size={16} /></span><b>As every app</b><small>{cell ? `${cell} Mbit/s, the cell's own` : "The cell's own"}</small></button>
   {#each speeds as n (n)}<button type="button" class:on={own === n} aria-pressed={own === n} disabled={!s.admin || s.asking || own === n} onclick={() => speed(n)}><span class="ar" aria-hidden="true">{#each { length: n >= 500 ? 3 : n >= 100 ? 2 : 1 } as _, i (i)}<Icon name="arrow" size={16} />{/each}</span><b>{n} Mbit/s</b><small>{feels[n] ?? "its own"}</small></button>{/each}
 </div>
-<p class="ax-note">What it sends to the internet, all visitors together. The line of the machine is shared, so one app cannot take it all.{s.admin ? " A pick is a change: it applies once someone approves it." : ""}</p>
+<p class="ax-note">All visitors together</p>
 
 <style>
   .new {

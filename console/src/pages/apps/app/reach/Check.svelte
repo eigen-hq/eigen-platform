@@ -65,8 +65,8 @@
     {#key answer.n}
       <div class="walk {p}" aria-hidden="true"><i class="t"></i><i class="gate"><Icon name={p === "out" ? "x" : p === "sign" ? "lock" : "arrow"} size={13} /></i><span class="me"><Icon name="user" size={15} /></span></div>
     {/key}
-    <div class="a" aria-live="polite"><b>{says}</b><span>{because}</span></div>
-    {#if ahead.length}<details><summary>What stands in front of the rules</summary><ul>{#each ahead as a (a)}<li>{a}</li>{/each}</ul></details>{/if}
+    <div class="a" aria-live="polite"><b>{says}</b></div>
+    <details><summary>Why?</summary><p>{because}</p>{#if ahead.length}<p>In front of every rule:</p><ul>{#each ahead as a (a)}<li>{a}</li>{/each}</ul>{/if}</details>
   {/if}
 </div>
 
@@ -154,7 +154,9 @@
     letter-spacing: var(--tr-t);
     line-height: 1.2;
   }
-  .a span,
+  details p {
+    margin: 4px 0 0;
+  }
   details {
     font-size: var(--t-sm);
     color: var(--mute);
