@@ -5,8 +5,11 @@ import type { components } from "./api/schema";
 
 type Offer = components["schemas"]["LearningOffer"];
 
-/** An hour as a clock shows it: 18:00, 08:00. */
-export const hh = (h: number) => `${String(((h % 24) + 24) % 24).padStart(2, "0")}:00`;
+/** An hour as a clock shows it: 18:00, 08:00, and 20.5 as 20:30. */
+export const hh = (h: number) => {
+  const m = ((Math.round(h * 60) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+};
 
 /** The quiet parts of a day as [from, until) hours; the same hour twice is none, and quiet past midnight wraps. */
 export function quiet(from: number, until: number): [number, number][] {
@@ -37,11 +40,12 @@ const name = (a: string) => a[0]!.toUpperCase() + a.slice(1);
 export const sentence = (t: string) => (t ? name(t) : t);
 
 /** What an offer asks and what each answer sets (askFirst for the agent's kind). */
-export function offerWords(o: Offer): { title: string; question: string; yes: string; no: string; take: boolean; keep: boolean; taken: string } {
+export function offerWords(o: Offer): { title: string; question: string; why: string; yes: string; no: string; take: boolean; keep: boolean; taken: string } {
   const A = name(o.agent);
   const does = o.kind === "update" ? "updates" : "restarts";
   const title = `${o.kind === "update" ? "Updates" : "Restarts"} by ${A}`;
   if (o.offer === "alone")
-    return { title, question: `Shall ${A} ${o.kind} apps alone from now on, where the platform can undo it?`, yes: `${name(o.kind)} alone`, no: "Keep asking", take: false, keep: true, taken: `${A} now ${does} apps alone where the platform can undo it. Each one shows under Changes.` };
-  return { title, question: `Shall ${A} ask you first before it ${does} an app?`, yes: "Ask me first", no: "Keep it as it is", take: true, keep: false, taken: `${A} asks you first before it ${does} an app.` };
+    return { title, question: `May ${A} ${o.kind} apps alone?`, why: `An admin said yes ${times(o.count)}. Only what can be undone.`, yes: `${name(o.kind)} alone`, no: "Keep asking", take: false, keep: true, taken: `${A} now ${does} apps alone where it can be undone.` };
+  return { title, question: `Shall ${A} ask before it ${does} an app?`, why: `An admin undid it ${times(o.count)}.`, yes: "Ask me first", no: "Keep it as it is", take: true, keep: false, taken: `${A} now asks you first.` };
 }
+const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);

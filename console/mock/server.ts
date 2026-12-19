@@ -23,6 +23,7 @@ import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
 import { soul } from "./soul.ts";
+import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { joins, machines } from "./care.ts";
 import { inbox } from "./inbox.ts";
@@ -705,6 +706,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   // Preferences, promises, notes, learning and handovers (E-554 to E-558).
   const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body);
   if (manner) return manner.answer;
+  const own = ai(c, role, method, a, b, d, body);
+  if (own) return own.answer;
   const door = doors(c, me, method, a!, b, d, e, body); // who gets in to an app, and how much
   if (door) return door.answer;
   const waits = inbox(c, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
@@ -1851,16 +1854,6 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         .sort((x, y) => y.spent - x.spent || y.tokens - x.tokens);
       return { currency: c.modelsBudget.currency, timeZone: "Europe/Berlin", monthly: c.modelsBudget.monthly ?? 0, thisMonth, lastMonth: days(now.getUTCMonth() - 1, 30), unpriced: [], models } satisfies S["ModelsSpend"];
     }
-    case "GET models/tokens": {
-      // Made-up days: each account's tokens spread over 30 days, less at weekends.
-      const start = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() - 29);
-      const accounts = [...c.modelsUsage.accounts.map((a) => ({ account: a.account, sum: a.inputTokens + a.outputTokens })), { account: "assistant-jonas", sum: 90_000 }, { account: "assistant-lea", sum: 140_000 }].map(({ account, sum }, k) => {
-        const days = Array.from({ length: 30 }, (_, i) => ({ day: new Date(start + i * 864e5).toISOString(), tokens: Math.round((sum / 30) * ([0, 6].includes(new Date(start + i * 864e5).getUTCDay()) ? 0.2 : 0.6 + ((i * 7 + k * 3) % 5) * 0.2)) }));
-        const last24h = days[29]!.tokens, usualDay = Math.round(days.slice(22, 29).reduce((s, x) => s + x.tokens, 0) / 7);
-        return { account, days, last24h, usualDay, ...(usualDay >= 1000 ? { growth: Math.round((last24h / usualDay) * 10) / 10 } : {}) };
-      });
-      return { since: new Date(start).toISOString(), accounts } satisfies S["ModelsTokens"];
-    }
     case "GET databases":
       // Made-up sizes: every third app keeps no database of its own.
       return c.apps
@@ -2572,7 +2565,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         input: typeof body.input === "string" ? body.input : "",
         requester: { kind: "Human", name: me.username },
         phase: "Running",
-        assignee: kind === "package" ? "packer" : "ops",
+        assignee: `cell-agent-${kind === "package" ? "packer" : "ops"}.mock`,
         createdAt: now,
         startedAt: now,
         finishedAt: null,

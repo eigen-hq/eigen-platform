@@ -9,21 +9,20 @@ page: /me
 
 Agents keep notes so the next task does not start from nothing: a cause they found and its fix, a quirk of an app, a house rule you told them. Read them to see what the agents go by, add what they cannot find out, and correct what is wrong.
 
-Before you start: you need an admin role. The notes are in Settings, `https://console.{{domain}}/me`; on Agents, **What they remember** leads there.
+Before you start: you need an admin role. The notes are in Settings, `https://console.{{domain}}/me`; on Agents, **What they remember** shows the newest ones.
 
 ## Read the notes
 
-1. In Settings, press **Every note of the cell**. The notes are grouped under the whole cell, which every task reads, and under each app, which only tasks about that app read.
-2. Check each note's writer: the tag **Agent** or **Person**, and for an agent a link to the task it came from.
+1. In Settings, beside **What I remember**, press **Every note of the cell ›**. The notes lie there as slips: first those **Every task** reads, then those of each app, which only tasks about that app read.
+2. Look at the face on a slip: an agent's, or a person's initials. Press the slip to see who wrote it, with **Conversation ›** for the task it came from.
 
 Or open an app's page: **My notes** shows what stands there about this app, with what an agent promised to do about it and when.
 
 ## Add a note
 
-1. Press **Add a note**.
-2. Under **About**, choose the whole cell or an app.
-3. Under **Note**, write one fact, for example "Backups go to the office NAS; restarts only after 18:00."
-4. Press **Keep the note**.
+1. Press the empty slip: **For every task**, or the one of an app. For an app without a note yet, press its logo beside **Another app** first.
+2. Write one fact, for example "Backups go to the office NAS; restarts only after 18:00."
+3. Press **Keep it**.
 
 Result: every later task in that scope starts with the note.
 
@@ -33,12 +32,12 @@ Add what is true and what agents cannot find out: a policy, a preference, the re
 
 ## Correct or forget a note
 
-1. Press **Correct** on the note.
-2. Change the text, and press **Save the correction**.
+1. Press the slip, then **Correct**.
+2. Change the text, and press **Save**.
 
 To have agents stop reading a note, press **Forget** instead.
 
-Result: the old note stays 30 days under "forgotten or replaced, kept 30 days". **Restore** brings it back.
+Result: the old note stays 30 days under "forgotten, kept 30 days". **Bring back** returns it. Press it there and then **Delete for good** when it must not stay at all.
 
 ## Good to know
 

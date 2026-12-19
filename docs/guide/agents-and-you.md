@@ -13,16 +13,19 @@ Before you start: everyone signed in has these settings. Warnings reach admins o
 
 ## How the agents answer you
 
-1. In Settings, under **How I talk to you**, choose the **Length**: Short, Normal or In detail.
-2. Choose the **Words**: Plain (the agents explain technical terms) or Technical (versions, limits and logs, without explanations).
+1. In Settings, under **How I talk to you**, press the bubble as long as you like the answers: **Short**, **Normal** or **In detail**.
+2. Below it, choose the words: **Plain** (the agents explain technical terms) or **Technical** (versions, limits and logs, without explanations).
 
-Result: from your next conversation on, the agents answer and ask you that way. Beside the switches, an example shows how a short outage would read. A conversation that already runs keeps going as it started. Technical also opens the technical detail on every page of the console and drops the dotted explanations under technical words.
+Result: from your next conversation on, the agents answer and ask you that way. Beside the bubbles, an example shows how a short outage would read. A conversation that already runs keeps going as it started. Technical also opens the technical detail on every page of the console and drops the dotted explanations under technical words.
 
 ## When the platform leaves you alone
 
-1. In Settings, under **When I get in touch**, set **Quiet from** and **Until**, in the cell's time zone. There are no quiet hours until you set them: **Quiet evenings, 18:00 until 08:00** sets the usual ones in one click, and the same hour twice means none.
+1. In Settings, under **When I get in touch**, press **Quiet from 18:00 until 08:00 ›**. There are no quiet hours until you set them.
+2. Pull the two handles of the day to the hours you like, in the cell's time zone. **Always reach me ›** takes the quiet hours away.
 
-Result: in your quiet hours the platform mails you no warning that can wait: an app that needs attention, a request from staff. You find it in the console in the morning. Nothing that can wait rings a chat channel then either. An emergency still reaches you at once: data is at risk (a backup fails, a disk fills), nobody can work (the cell needs attention, a machine fails), malware is found or an app acts against its rules. **An emergency reaches me** picks how: **By mail** (and the cell's channels), or **By the cell's channels**, which leaves your mail quiet while the cell has a channel. For a call or a text, connect an incident service under channels; the cell itself speaks no phone standard. Settings shows the address your warnings go to; admins send them to a chat as well with **Channels** (Guide: Get warnings by mail or chat).
+Result: in your quiet hours the platform mails you no warning that can wait: an app that needs attention, a request from staff. You find it in the console in the morning. Nothing that can wait rings a chat channel then either. An emergency still reaches you at once: data is at risk (a backup fails, a disk fills), nobody can work (the cell needs attention, a machine fails), malware is found or an app acts against its rules. For a call or a text, connect an incident service as a channel; the cell itself speaks no phone standard.
+
+For admins, **Where warnings reach you** shows your mail address and every channel, each by its logo. **Channels ›** adds one, such as a chat (Guide: Get warnings by mail or chat). **At night**, beside your mail, is for emergencies in your quiet hours: on, they come by mail too; off, only by the channels, while the cell has one.
 
 ## What the agents promised you
 
@@ -41,30 +44,40 @@ Admins bring in a person themselves at any time:
 1. In the ask box, open the options (the sliders) and press **Talk to a person**.
 2. Press **Bring in** beside your admins or beside your host's support.
 
-Result: they get a mail with your question, what the agent understood and checked, and a link to the conversation, so nobody tells it twice. Support opens the conversation once an admin lets them in: in Settings, **Let someone in** (Guide: Let outside support in). The agent never sends anything outside the cell itself.
+Result: they get a mail with your question, what the agent understood and checked, and a link to the conversation, so nobody tells it twice. Support opens the conversation once an admin lets them in: in Settings, **Let someone in ›** (Guide: Let outside support in). The agent never sends anything outside the cell itself.
 
 ## What the agents keep about you
 
 Agents keep notes about you when you tell them something about how you work, for example "I decide on costs, Jonas on technology". Only your own conversations read notes about you.
 
 1. Open **What I remember** in Settings: what is about you, your words ("the cloud" means Files) and your rules, each with where it came from.
-2. To forget a note, press the x on it (**Forget**); **Bring back** returns it within 30 days.
+2. To forget a note, press it, then **Forget**; **Bring back** returns it within 30 days. A lock on a note means only your own conversations read it, the people mean everyone's do.
 
-Admins also see the company's words and rules there, and keep a note at once under **Shall I remember something?**: choose About me, A word of ours or A rule, write it as you would tell a new colleague, and send it. **Every note of the cell** opens all notes, the ones about each app too (Guide: Read what the agents remember).
+Admins also see the company's words and rules there, correct a note with **Correct**, and write a new one on the empty slip that ends each group (**Something about me**, **A word of ours**, **A rule**), as you would tell a new colleague. **Every note of the cell ›** opens all notes, the ones about each app too (Guide: Read what the agents remember).
 
 ## What the agents learn from you
 
-Admins see under **Learned from you** what an agent noticed in their decisions: after 5 yeses in a row to the same kind of change, it offers to do it alone where the platform can undo it; after an admin undid 2 of its own changes, it offers to ask first. The dots are the decisions it rests on.
+Admins see under **Learned from you** what an agent noticed in their decisions: after 5 yeses in a row to the same kind of change, it offers to do it alone where the platform can undo it; after an admin undid 2 of its own changes, it offers to ask first. The ticks are the decisions it rests on.
 
 - Answer the question; it applies at once. **Take back** puts it the way it was.
 - Keeping it as it is lets the offer rest until new decisions come in.
 - When an offer waits, the ask box says **I noticed something** and asks once when you open it.
 
-The agent never changes what it may do by itself. What each agent may do alone is under Access (Guide: Control what the agents may do).
+The agent never changes what it may do by itself. When it has learned something, its room on Agents offers it too. What each agent may do alone is on Agents (Guide: Control what the agents may do).
 
-## Your account
+## Give an app your own key
 
-Under **Your account**: your name and role in plain words, **Appearance** (**Adjust** opens colors and how lively the console is; Guide: Change how the console looks), **Light or dark**, **Your assistant**, **Your own apps**, for admins of a hosted cell **Plan and bills**, and **Sign out**.
+Most apps know you by your cell account, and the agents and your assistant work there as you without anything to set up. Some apps keep a sign-in of their own. For one of those, give a key you make in the app.
+
+1. In Settings, under **Your own app keys**, press **Add a key** and pick the app. **Your assistant** has the same card.
+2. Make the key in the app, where it lists access tokens or app passwords. When you do not find it, press **Show me how**: the agent looks it up.
+3. Paste it and press **Keep the key**.
+
+Result: your agents and your assistant work in that app as you, with your rights there. The key stays in the cell and goes to that app only; no agent reads it and the console never shows it again. To end it, open the app's key and press **Take it back**. If the app knows you without a key, Settings says so, and there is nothing to do.
+
+## What is yours
+
+Under **What is yours**: **Your assistant**, **Your own apps**, how the console looks (Guide: Change how the console looks), the cell you work in (its clock, who runs the machines, who from outside is in, and how to move), and at the end your name, your role in plain words and **Sign out**. For admins of a hosted cell, **Runs the machines** leads to your plan and bills.
 
 ## If it does not work
 
@@ -72,10 +85,11 @@ Under **Your account**: your name and role in plain words, **Appearance** (**Adj
 - A warning came at night: it was an emergency, or you are not in your quiet hours in the cell's time zone. Settings names the zone.
 - "No other admin can be reached by mail": you are the only admin with an address. Hand it to support, or give a second person admin rights.
 - "This cell has no support from a host": nobody hosts your cell. Let the person who supports you in for a while instead (Guide: Let outside support in).
-- **Shall I remember something?** is missing: only admins keep notes directly. Anyone else tells an admin, who keeps it for them.
+- The empty slip is missing: only admins keep notes directly. Anyone else tells an admin, who keeps it for them.
 
 ## Details
 
+- Your own app keys: `listMyAppKeys`, `setMyAppKey` and `removeMyAppKey`. Only you set one, signed in yourself: no assistant and no app does. A key for an app that takes a login of its own with it keeps both.
 - The operations: `getMyPreferences` and `setMyPreferences`; `listMyPromises`, `releasePromise` and `restorePromise` (admins see everyone's with `listPromises`); `handOver`; `listMyNotes`, `forgetMyNote` and `restoreMyNote`; for admins `createNote`, `listLearning` and `decideLearning`.
 - Agents keep promises with `createPromise`: due within 30 days, at most 10 open in a conversation. One that works or waits for your answer is woken once it is free.
 - Notes about you are kept by your account, not your name: someone who later gets the same username does not see them.
