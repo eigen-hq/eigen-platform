@@ -2,6 +2,7 @@
   // Changes one click deeper (E-552): the latest changes as a short
   // timeline, what agents looked into on their own, and the week in numbers.
   import { ended, type Change } from "../../../lib/change";
+  import { initials } from "../../../lib/team";
   import { looked } from "../../../lib/home";
   import { ago, clock24 } from "../../../lib/time";
   import Mascot from "../../../ds/Mascot.svelte";
@@ -11,7 +12,6 @@
 
   const DAY = 864e5;
   const agent = (c: Change) => c.requester.kind !== "Human";
-  const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
   const latest = $derived([...d.changes].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(0, 4));
   const week = $derived(d.changes.filter((c) => Date.now() - Date.parse(c.createdAt) < 7 * DAY));
   const seen = $derived(looked(d.tasks ?? [], d.changes, d.findings?.all ?? [], d.apps, title).slice(0, 3));

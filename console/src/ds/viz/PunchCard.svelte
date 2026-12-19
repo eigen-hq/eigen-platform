@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+  import { initials } from "../../lib/team";
   // Who did something when (E-577): a row per person or agent, a column per
   // day, a dot as big as what they did. An amber ring: some of it did not go
   // through. A face or a dot narrows the page to it.
@@ -15,7 +16,6 @@
 
   const most = $derived(Math.max(1, ...rows.flatMap((r) => r.n)));
   const size = (n: number) => 12 + Math.sqrt(n / most) * 26;
-  const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
   // Many columns name only every few.
   const every = $derived(cols.length > 14 ? 5 : 1);
 </script>

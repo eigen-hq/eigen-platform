@@ -63,13 +63,7 @@ export function ownLimits(s: S["MailSenders"] | undefined): { address: string; h
 }
 
 /** A person's initials, for a face. */
-export const initials = (n: string) =>
-  n
-    .split(/[\s.@_-]+/)
-    .filter(Boolean)
-    .map((w) => w[0]!.toUpperCase())
-    .join("")
-    .slice(0, 2) || "?";
+export { initials } from "./team.ts";
 
 /** A sender's day as listMailSenders writes it (its items are open objects in the schema). */
 export type SenderDay = { address: string; sent: number; bounced: number; usual: number };

@@ -3,6 +3,7 @@
   // you as cards you answer right there, then a tile per area, each one
   // statement and one picture with the detail a click deeper.
   import { api, ApiError, must, signedIn } from "../lib/api/client";
+  import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
   import { safety, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, plannedLine, type Health } from "../lib/health";
@@ -320,7 +321,6 @@
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit" });
   const KIND: Record<Item["kind"], string> = { change: "To-Do", request: "A request", question: "A question for you", proposal: "My proposal", right: "May I?", todo: "To-Do", alert: "Is this harmless?", hold: "Held mail", attack: "Protection" };
   const primary = (a: Answer) => ["yes", "task", "done", "release", "off"].includes(a.answer);
-  const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
 
   function go(href: string) {
     open = null;
