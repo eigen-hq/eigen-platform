@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The doors for laptops, servers and tools (E-371, E-577): each shut until
-  // it is opened for one. Beside them the apps whose ports or extra names
+  // The doors for laptops, servers and tools (E-371, E-587): each shut until
+  // it is opened for one; light falls through an open one. Beside them the apps whose ports or extra names
   // let devices in without a sign-in (ported).
   import { api, must } from "../../lib/api/client";
   import type { Mark } from "../../lib/logos";
@@ -74,15 +74,19 @@
     height: 64px;
     margin-bottom: 6px;
     border-radius: 6px 6px 0 0;
-    box-shadow: inset 0 0 0 2px var(--hl3);
+    background: var(--bg-page);
     perspective: 160px;
   }
   .f.open {
-    box-shadow: inset 0 0 0 2px var(--ink);
-    background: var(--bg-page);
+    --l: var(--ink);
+    background: radial-gradient(120% 90% at 60% 100%, color-mix(in oklch, var(--l) 62%, transparent), transparent 78%), var(--bg-page);
+    box-shadow: 0 8px 22px -6px color-mix(in oklch, var(--l) 50%, transparent);
   }
-  .f.warn {
-    box-shadow: inset 0 0 0 2px var(--warn);
+  :global(:root[data-lv]) .f.open {
+    --l: var(--g2);
+  }
+  :global(:root) .f.open.warn {
+    --l: var(--warn);
   }
   .leaf {
     position: absolute;

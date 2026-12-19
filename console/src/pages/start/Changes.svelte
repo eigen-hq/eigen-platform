@@ -3,7 +3,7 @@
   // (an agent's own mistakes in its voice), and taking it back. What waits
   // for an OK comes first; one change opens under /changes/<name>, what
   // staff asked for under /changes/requests/<id>.
-  import { api, ApiError, must, type Api } from "../../lib/api/client";
+  import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { ended, headline, type Change } from "../../lib/change";
   import { csv, download } from "../../lib/csv";

@@ -13,6 +13,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Wires from "../../ds/viz/Wires.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Alarm from "./Alarm.svelte";
@@ -58,17 +59,17 @@
   <Todo bad label="Stopped" when={ago(stoppedAt)} icon="shield" question="It brings {badPackages(open.length)}." sub="Nothing of it ran in your cell.">
     {#each open as f (f.key)}
       <div class="fd">
-        <span class="fls">
+        <Wires wires={[{ from: "files", to: "bad", color: "var(--bad)" }, { from: "bad", to: "stop", color: "var(--bad)" }, { from: "stop", to: "app", state: "rest", dashed: true }]} />
+        <span class="fls" data-at="files">
           {#each f.files.slice(0, 3) as p (p)}
             {@const m = fileMark(p)}
             {#if onfile && !f.image}<button class="fl" onclick={() => onfile(p)}>{#if m}<Mark mark={m} size={14} />{:else}<Icon name="files" size={14} />{/if}{p.split("/").pop()}</button>{:else}<span class="fl">{#if m}<Mark mark={m} size={14} />{:else}<Icon name="files" size={14} />{/if}{p.split("/").pop()}</span>{/if}
           {/each}
           {#if f.files.length > 3}<span class="mo">+{f.files.length - 3}</span>{/if}
         </span>
-        <span class="ln"></span>
-        <span class="pk"><AppIcon title={f.ecosystem} mark={mark(registryKeys(f.ecosystem))} size={56} state="need" /><b>{findName(f)}</b></span>
-        <span class="ln cut"><i><Icon name="shield" size={16} /></i></span>
-        <span class="to"><AppIcon {title} mark={logo} size={56} /></span>
+        <span class="pk"><span data-at="bad"><AppIcon title={f.ecosystem} mark={mark(registryKeys(f.ecosystem))} size={56} state="need" /></span><b>{findName(f)}</b></span>
+        <i class="stop" data-at="stop"><Icon name="shield" size={16} /></i>
+        <span class="to" data-at="app"><AppIcon {title} mark={logo} size={56} /></span>
       </div>
       <p class="does">{f.does}{#if reportUrl(f)}{" "}<a class="lk" href={reportUrl(f)} target="_blank" rel="noopener noreferrer">Report ›</a>{/if}</p>
     {/each}
@@ -117,7 +118,9 @@
     font-family: "Geist Mono Variable", ui-monospace, monospace;
   }
   .fd {
+    position: relative;
     display: flex;
+    gap: clamp(28px, 7%, 80px);
     align-items: center;
     justify-content: center;
     padding: var(--s5) var(--s4);
@@ -155,30 +158,17 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .ln {
+  /* As far as it got. */
+  .stop {
     position: relative;
-    flex: 1 0 36px;
-    max-width: 110px;
-    height: 2px;
-    margin: 0 10px;
-    background: var(--bad);
-  }
-  .cut {
-    flex-basis: 72px;
-    background: linear-gradient(90deg, var(--bad) 50%, transparent 50%), repeating-linear-gradient(90deg, var(--line) 0 5px, transparent 5px 11px);
-  }
-  .cut i {
-    position: absolute;
-    left: 50%;
-    top: 50%;
     display: grid;
     place-items: center;
+    flex: none;
     width: 36px;
     height: 36px;
     border-radius: 50%;
     background: var(--bad);
     color: #fff;
-    translate: -50% -50%;
   }
   .pk {
     position: relative;
@@ -189,12 +179,19 @@
     text-align: center;
   }
   .pk b {
+    position: relative;
+    background: var(--bg-page);
     font-size: var(--t-cap);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
   .to {
     opacity: 0.4;
+  }
+  /* Level with the package, above its name. */
+  .stop,
+  .to {
+    margin-bottom: 26px;
   }
   .does,
   .said {
@@ -235,20 +232,14 @@
   @container sec (max-width: 560px) {
     .fd {
       flex-direction: column;
-      gap: 10px;
+      gap: 26px;
+    }
+    .stop,
+    .to {
+      margin: 0;
     }
     .fls {
       justify-items: center;
-    }
-    .ln {
-      flex: none;
-      width: 2px;
-      height: 22px;
-      margin: 0;
-    }
-    .cut {
-      height: 56px;
-      background: linear-gradient(var(--bad) 50%, transparent 50%), repeating-linear-gradient(var(--line) 0 5px, transparent 5px 11px);
     }
   }
 </style>

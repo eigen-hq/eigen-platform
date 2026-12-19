@@ -1,17 +1,19 @@
 <script lang="ts">
-  // Whom the agents bring in when they are stuck (E-556), as a chain: the
+  // Whom the agents bring in when they are stuck (E-556), as a thread: the
   // agent, the cell's other admins, who get a mail, then the host's support.
   import type { components } from "../../lib/api/schema";
   import { initials } from "../../lib/team";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
 
   type S = components["schemas"];
   let { users, host, username, admin, oversees, onsupport }: { /** Everyone, for those who may read them. */ users?: S["User"][]; /** Who hosts the cell. */ host?: S["Hosting"]["plan"]; username: string; admin: boolean; oversees: boolean; onsupport: () => void } = $props();
 
   const admins = $derived((users ?? []).filter((u) => u.active && !u.machine && u.groups.includes("cell-admins") && u.username !== username));
   const reachable = $derived(admins.some((u) => u.email));
+  const way = $derived(users && !reachable ? "rest" : "works");
   const name = (u: S["User"]) => u.name || u.username;
   const MAX = 3;
 </script>
@@ -20,7 +22,7 @@
   {#snippet link()}{#if oversees}<button class="lk" onclick={() => onsupport()}>{admin ? "Let someone in ›" : "Support ›"}</button>{/if}{/snippet}
   <ol>
     <li><Mascot mood="worry" size={56} ring /><b>Me</b></li>
-    <li class="w" aria-hidden="true"><i class:off={!!users && !reachable}></i><span><Icon name="mail" size={15} /></span><i class:off={!!users && !reachable}></i></li>
+    <li class="w" aria-hidden="true"><Thread state={way} /><span><Icon name="mail" size={15} /></span><Thread state={way} /></li>
     {#if users && !admins.length}
       <li class="none"><a href="/team"><span class="fa"><Icon name="plus" size={20} /></span><b>A second admin ›</b></a></li>
     {:else}
@@ -31,7 +33,7 @@
       </li>
     {/if}
     {#if host}
-      <li class="w" aria-hidden="true"><i></i><span><Icon name="key" size={15} /></span><i></i></li>
+      <li class="w" aria-hidden="true"><Thread /><span><Icon name="key" size={15} /></span><Thread /></li>
       <li><span class="fa"><Icon name="user" size={22} /></span><b>{host.name}</b></li>
     {/if}
   </ol>
@@ -84,12 +86,10 @@
     margin-left: -16px;
   }
   .none .fa {
-    background: none;
+    background: var(--bg-page);
     color: var(--ink);
-    border: 1.5px dashed var(--hl3);
-    box-sizing: border-box;
   }
-  /* What goes along the line: our conversation, as a mail. */
+  /* What goes along the thread: our conversation, as a mail. */
   .w {
     flex: 1;
     display: flex;
@@ -98,15 +98,7 @@
     min-width: 56px;
     padding: 0 8px;
   }
-  .w i {
-    flex: 1;
-    border-top: 1.5px solid var(--ink);
-    transform-origin: left;
-  }
-  .w i.off {
-    border-top: 1.5px dashed var(--hl3);
-  }
-  .w span {
+  .w > span:not(:global(.th)) {
     width: 32px;
     height: 32px;
     display: grid;
@@ -115,10 +107,7 @@
     background: var(--bg-page);
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .w i {
-      animation: growx 0.4s var(--ease) 0.2s backwards;
-    }
-    :global(:root[data-lv]) .w span {
+    :global(:root[data-lv]) .w > span:not(:global(.th)) {
       animation: pop 0.35s var(--ease) 0.45s backwards;
     }
   }

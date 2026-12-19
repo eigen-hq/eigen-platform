@@ -4,10 +4,11 @@
 </script>
 
 <script lang="ts">
-  // Who asks on the left, who answers on the right, and a band between
-  // them as wide as what went that way. Black and white at rest; pointing
-  // at one lights what goes through it.
-  import type { Snippet } from "svelte";
+  // Who asks on the left, who answers on the right, and between them streams
+  // of light (E-587), each as wide and as dense as what went that way. The
+  // pointer parts them; pointing at a name lights what goes through it.
+  import { onMount, type Snippet } from "svelte";
+  import { dice, drift, fit, hand, lights, lit, loop, palette } from "../motion";
 
   type Side = "from" | "to";
   let {
@@ -27,10 +28,8 @@
     label: string;
   } = $props();
 
-  const id = `fl${Math.random().toString(36).slice(2, 8)}`;
   // What the pointer or the focus is on.
   let hot = $state<{ side: Side; id: string } | null>(null);
-  const lit = (b: FlowBand) => !!hot && b[hot.side] === hot.id;
 
   const GAP = 5;
   type Span = { a: number; b: number };
@@ -77,12 +76,70 @@
     const fromL = slices(L, "from", ro, "to"), toR = slices(R, "to", lo, "from");
     return {
       L, R, ly: labels(left, L), ry: labels(right, R),
-      paths: bands.filter((x) => fromL.has(x) && toR.has(x)).map((x) => {
-        const p = fromL.get(x)!, q = toR.get(x)!;
-        return { d: `M0 ${p.a}C50 ${p.a} 50 ${q.a} 100 ${q.a}L100 ${q.b}C50 ${q.b} 50 ${p.b} 0 ${p.b}Z`, band: x };
-      }),
+      streams: bands.filter((x) => fromL.has(x) && toR.has(x)).map((x) => ({ band: x, p: fromL.get(x)!, q: toR.get(x)! })),
     };
   });
+
+  // The streams: most of the light runs in threads that wind around each
+  // other, the rest loose between them.
+  const OUT = 16;
+  let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
+  onMount(() => {
+    type Grain = { s: number; v: number; th: number; sp: number; seed: number; size: number };
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el), glow = lights(), R = dice(23);
+    let of: unknown, grains: Grain[][] = [], shine: number[] = [], front = 0;
+    drawn = loop(el, (dt, t, live) => {
+      const { w, h, dpr } = fit(el), c = look(), all = glow(c), W = w - 2 * OUT, tall = h - 2 * OUT;
+      if (W <= 0) return;
+      const px = tall / 100, Y = (v: number) => OUT + v * px;
+      if (of !== geo) {
+        of = geo;
+        grains = geo.streams.map(({ p, q }) => Array.from({ length: Math.round(Math.max(30, Math.min(2800, ((p.b - p.a + q.b - q.a) / 2) * px * W * 0.08))) }, () => ({ s: R(), v: R() * 2 - 1, th: R() < 0.62 ? 1 : 0, sp: 0.7 + R() * 0.6, seed: R() * 40, size: 2.6 + R() * R() * 3.8 })));
+        shine = geo.streams.map(() => 1);
+      }
+      at.ease(dt);
+      front += (1.15 - front) * (live ? 1 - Math.exp(-dt * 2.2) : 1);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = c.dark ? "lighter" : "source-over";
+      geo.streams.forEach(({ band, p, q }, i) => {
+        const on = !!hot && band[hot.side] === hot.id;
+        shine[i]! += ((on ? 1.5 : hot ? 0.16 : 1) - shine[i]!) * (live ? 1 - Math.exp(-dt * 9) : 1);
+        const mean = ((p.b - p.a + q.b - q.a) / 2) * px, threads = Math.max(1, Math.round(mean / 16));
+        for (const g of grains[i]!) {
+          if (live) g.s += (dt * g.sp * (on ? 100 : 56)) / W;
+          if (g.s > 1) g.s -= 1;
+          const k = g.s * g.s * (3 - 2 * g.s), top = Y(p.a + (q.a - p.a) * k), wide = (p.b - p.a + (q.b - q.a - p.b + p.a) * k) * px;
+          // Its own thread's place in the stream, winding; or anywhere in it.
+          let v = g.v;
+          if (g.th) {
+            const n = Math.floor(((g.v + 1) / 2) * threads), own = threads > 1 ? ((n + 0.5) / threads) * 2 - 1 : 0;
+            v = own * 0.9 + (drift(n * 2.1 + i, g.s * 2.6, t * 0.45) * 2.6) / threads + ((g.seed % 1) - 0.5) * (0.7 / threads);
+          }
+          let x = OUT + g.s * W, y = top + wide * (0.5 + Math.max(-1, Math.min(1, v)) * 0.47) + drift(g.seed, g.s * 3, t) * 0.8;
+          const mx = x - at.x, my = y - at.y, d = Math.hypot(mx, my) || 1, f = 20 * at.on * Math.max(0, 1 - d / 52) ** 2;
+          x += (mx / d) * f;
+          y += (my / d) * f;
+          const ends = Math.min(1, g.s * 14 + 0.25, (1 - g.s) * 14 + 0.25, Math.max(0, (front - g.s) * 8));
+          ctx.globalAlpha = Math.min(1, ends * shine[i]! * (g.th ? 0.72 : 0.4) * (0.75 + 0.25 * Math.sin(t * 2.2 + g.seed * 6)));
+          const z = g.size * (g.th ? 1.7 : 1.4);
+          ctx.drawImage(lit(all, 0.04 + g.s * 0.92), x - z / 2, y - z / 2, z, z);
+        }
+      });
+      // Where a stream begins and ends: an edge of light.
+      for (const [spans, x, k, side] of [[geo.L, OUT, 0.04, "from"], [geo.R, w - OUT, 0.96, "to"]] as const)
+        for (const [id, { a, b }] of spans) {
+          const used = bands.some((y) => y[side] === id), on = !hot || (hot.side === side ? hot.id === id : bands.some((y) => y[side] === id && y[hot!.side] === hot!.id)), y0 = Y(a) - 5, tall = (b - a) * px + 10;
+          for (const [z, al] of [[22, 0.35], [6, 0.95]] as const) {
+            ctx.globalAlpha = al * (used ? (on ? 1 : 0.2) : 0.3) * Math.min(1, front);
+            ctx.drawImage(lit(all, k), x - z / 2, y0, z, tall);
+          }
+        }
+      ctx.globalAlpha = 1;
+    });
+    return () => (drawn?.stop(), at.stop());
+  });
+  $effect(() => (void geo, void hot, drawn?.kick()));
 </script>
 
 {#snippet body(n: FlowNode, side: Side)}
@@ -93,11 +150,9 @@
 {/snippet}
 
 {#snippet column(nodes: FlowNode[], side: Side)}
-  {@const spans = side === "from" ? geo.L : geo.R}
   {@const at = side === "from" ? geo.ly : geo.ry}
   <div class="sk-c {side === 'from' ? 'l' : 'r'}">
     {#each nodes as n (n.id)}
-      {@const s = spans.get(n.id)!}
       {@const on = () => (hot = { side, id: n.id })}
       {@const off = () => (hot = null)}
       {#if onopen}
@@ -105,24 +160,20 @@
       {:else}
         <div class="sk-n" style:top="{at.get(n.id)}%">{@render body(n, side)}</div>
       {/if}
-      <i class="sk-b" style:top="{s.a}%" style:height="{s.b - s.a}%"></i>
     {/each}
   </div>
 {/snippet}
 
-<div class="sk" class:hot={!!hot} role="group" aria-label={label}>
+<div class="sk" role="group" aria-label={label}>
   {@render column(left, "from")}
-  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient {id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">{#each [0, 0.34, 0.67, 1] as o, i (i)}<stop offset={o} style:stop-color="var(--g{i + 1})" />{/each}</linearGradient></defs>
-    {#each geo.paths as p, i (i)}<path d={p.d} class:lit={lit(p.band)} fill={lit(p.band) ? `url(#${id})` : "var(--ink)"} />{/each}
-  </svg>
+  <div class="sk-s"><canvas bind:this={cv} style:--out="{OUT}px" aria-hidden="true"></canvas></div>
   {@render column(right, "to")}
 </div>
 
 <style>
   .sk {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(56px, 0.62fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.8fr) minmax(56px, 1fr) minmax(0, 0.7fr);
     height: 264px;
     margin: var(--s5) 0 calc(var(--s5) + 4px);
   }
@@ -130,34 +181,14 @@
     position: relative;
     min-width: 0;
   }
-  svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-    overflow: visible;
+  .sk-s {
+    position: relative;
   }
-  path {
-    opacity: 0.14;
-    transition: opacity var(--d2) var(--ease);
-  }
-  .hot path {
-    opacity: 0.06;
-  }
-  .hot path.lit {
-    opacity: 0.9;
-  }
-  .sk-b {
+  canvas {
     position: absolute;
-    width: 6px;
-    border-radius: var(--r-xs, 2px);
-    background: var(--ink);
-    min-height: 3px;
-  }
-  .l .sk-b {
-    right: 0;
-  }
-  .r .sk-b {
-    left: 0;
+    inset: calc(-1 * var(--out));
+    width: calc(100% + 2 * var(--out));
+    height: calc(100% + 2 * var(--out));
   }
   .sk-n {
     position: absolute;
@@ -242,14 +273,6 @@
     }
     .sk-n {
       gap: 6px;
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) svg {
-      animation: wipe 0.9s var(--ease) 0.15s backwards;
-    }
-    :global(:root[data-lv]) .r .sk-b {
-      animation: growy 0.4s var(--ease) 0.8s backwards;
     }
   }
 </style>

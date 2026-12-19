@@ -108,6 +108,9 @@
   .on .bb i {
     background: var(--ink);
   }
+  :global(:root[data-lv]) .on .bb i {
+    background: linear-gradient(90deg, var(--g1), var(--g2));
+  }
   .bb.w {
     font-size: var(--t-sm);
   }

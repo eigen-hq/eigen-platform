@@ -2,7 +2,12 @@
   // A moment on a line of time (E-577): drag it, or move it with the arrow
   // keys. With points it snaps from one to the next (backups); without, it
   // takes any minute inside the spans (a database's record of changes).
-  // Where there is nothing to go back to, the line is broken.
+  // Where there is nothing to go back to, the line is broken. The line is
+  // a trail of light (E-587): bright up to the moment, and what came after,
+  // which goes back, pales.
+  import { onMount } from "svelte";
+  import { dice, fit, lights, lit, loop, palette, spread } from "../motion";
+
   let {
     value = $bindable(),
     from,
@@ -57,19 +62,52 @@
   const each = $derived(Math.max(1, Math.ceil((46 * days.length) / Math.max(1, w))));
   const name = (t: number) => hourly && new Date(t).getHours() ? new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : new Date(t).toLocaleDateString("en-GB", (to - from) / DAY > 8 ? { day: "numeric", month: "short" } : { weekday: "short" });
   const runs = $derived(points ? [{ from, to }] : (spans ?? [{ from, to }]));
+
+  let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
+  onMount(() => {
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), glow = lights(), R = dice(17);
+    const bits = Array.from({ length: 900 }, () => ({ u: R(), v: spread(R), s: 2.2 + R() * R() * 5, seed: R() * 40 }));
+    let mark = -1;
+    drawn = loop(el, (dt, t, live) => {
+      const { w, h, dpr } = fit(el), c = look(), all = glow(c), y = h / 2, ink = c.ink.map(Math.round).join();
+      if (!w) return;
+      const to = (X(value) / 100) * w;
+      mark = mark < 0 || !live ? to : mark + (to - mark) * (1 - Math.exp(-dt * 12));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      for (const r of runs) {
+        const a = (X(r.from) / 100) * w, b = (X(r.to) / 100) * w, m = Math.max(a, Math.min(b, mark));
+        ctx.fillStyle = `rgba(${ink},.16)`;
+        ctx.fillRect(m, y - 0.75, b - m, 1.5);
+        ctx.fillStyle = `rgba(${ink},.4)`;
+        ctx.fillRect(a, y - 0.75, m - a, 1.5);
+        ctx.globalCompositeOperation = c.dark ? "lighter" : "source-over";
+        const many = Math.min(bits.length, (b - a) * 0.8);
+        for (let i = 0; i < many; i++) {
+          const p = bits[i]!, x = a + p.u * (b - a), past = x > mark, close = Math.exp(-Math.abs(x - mark) / 60), z = p.s * (past ? 1.1 : 1.5 + close * 0.8);
+          ctx.globalAlpha = (past ? 0.16 : c.dark ? 0.5 + close * 0.4 : 0.75) * (0.8 + 0.2 * Math.sin(t * 1.1 + p.seed * 6));
+          ctx.drawImage(lit(all, (x / w) * 0.98), x - z / 2, y + p.v * (past ? 10 : 5) * (0.7 + 0.5 * Math.sin(x * 0.021 + 1)) + Math.sin(t * 0.6 + p.seed) * 0.8 - z / 2, z, z);
+        }
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+      }
+    });
+    return () => drawn?.stop();
+  });
+  $effect(() => (void value, void runs, drawn?.kick()));
 </script>
 
 <div class="tl" bind:clientWidth={w}>
   <div class="bub" style:left="{X(value)}%" style:--x={X(value) / 100}><b>{format(value)}</b></div>
   <div class="track">
-    {#each runs as s, i (i)}<i class="run" style:left="{X(s.from)}%" style:width="{X(s.to) - X(s.from)}%"></i>{/each}
+    <canvas bind:this={cv} aria-hidden="true"></canvas>
     {#each days as t, i (t)}<i class="day" class:big={(days.length - 1 - i) % each === 0} style:left="{X(t)}%"></i>{/each}
     {#each sorted as p, i (p.at)}<i class="pt {p.tone ?? 'plain'}" class:on={p.at === value} style:left="{X(p.at)}%" style:--p={i / Math.max(1, sorted.length - 1)} title={p.label}></i>{/each}
     <i class="head" style:left="{X(value)}%"></i>
     <input type="range" min={from} max={to} step={MIN} {value} aria-label={label} aria-valuetext={format(value)} oninput={(e) => (value = snap(Number(e.currentTarget.value)))} onkeydown={keys} />
   </div>
   <div class="names" aria-hidden="true">
-    {#each days as t, i (t)}{#if (days.length - 1 - i) % each === 0 && X(t) < 94}<span style:left="{X(t)}%">{name(t)}</span>{/if}{/each}
+    {#each days as t, i (t)}{#if (days.length - 1 - i) % each === 0 && (1 - X(t) / 100) * w > 46}<span style:left="{X(t)}%">{name(t)}</span>{/if}{/each}
     <span class="now">now</span>
   </div>
 </div>
@@ -102,12 +140,11 @@
     position: absolute;
     pointer-events: none;
   }
-  .run {
-    top: 17px;
-    height: 2px;
-    border-radius: 1px;
-    background: color-mix(in oklch, var(--ink) 30%, transparent);
-    transform-origin: 0 50%;
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
   .day {
     top: 26px;
@@ -142,6 +179,7 @@
     margin-left: -1px;
     border-radius: 1px;
     background: var(--ink);
+    box-shadow: 0 0 10px color-mix(in oklch, var(--ink) 55%, transparent);
   }
   input {
     position: absolute;
@@ -181,9 +219,6 @@
     color: var(--ink);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .run {
-      animation: growx 0.7s var(--ease) both;
-    }
     .pt {
       animation: pop 0.35s calc(0.2s + var(--p) * 0.4s) var(--ease) backwards;
     }

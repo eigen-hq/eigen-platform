@@ -1,6 +1,6 @@
 <script lang="ts">
   // The audit log (E-552, E-577): who did what in the cell. The picture is
-  // who was busy on which day; a question, a face, a dot, an app or a kind
+  // who was busy on which day; a question, a face, a light, an app or a kind
   // narrows it, and below stands what each one did, day by day. Each action
   // opens its detail; the raw record and the export are one click deeper.
   import { tick } from "svelte";
@@ -163,7 +163,7 @@
       const mine = (rows ?? []).filter((a) => row(a) === key);
       const per = cols.map((c) => mine.filter((a) => Date.parse(a.startedAt) >= c.from && Date.parse(a.startedAt) < c.to));
       const k = mine[0]!.actorKind;
-      return { key, name: nameOf(key), kind: k === "person" ? "person" : k === "agent" ? "agent" : "other", icon: k === "operator" ? "set" : k === "machine" ? "server" : undefined, n: per.map((x) => x.length), bad: per.map((x) => x.some(notDone)) };
+      return { key, name: nameOf(key), kind: k === "person" ? "person" : k === "agent" ? "agent" : "other", icon: k === "operator" ? "set" : k === "machine" ? "server" : undefined, n: per.map((x) => x.length), bad: per.map((x) => x.filter(notDone).length) };
     }),
   );
   const pickDot = (w: string, c: number) => ((actor = w), (span = c >= 0 ? { from: cols[c]!.from, to: cols[c]!.to, label: cols[c]!.long } : null));

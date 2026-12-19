@@ -339,7 +339,7 @@
     color: var(--ink);
   }
   .warning {
-    background: color-mix(in oklch, var(--warn) 14%, var(--surface));
+    background: color-mix(in oklab, var(--warn) 14%, var(--surface));
     box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--warn) 50%, transparent);
   }
   .warning > :global(svg),

@@ -38,15 +38,12 @@
     --who: var(--warn);
   }
   .glass {
-    stroke: var(--mute);
-    stroke-width: 2.5;
-    fill: color-mix(in oklch, var(--ink) 5%, transparent);
+    stroke: color-mix(in oklch, var(--who) 42%, transparent);
+    stroke-width: 2;
+    fill: color-mix(in oklch, var(--who) 8%, transparent);
   }
-  .need .glass {
-    stroke: var(--bad);
-  }
-  .agent .glass {
-    stroke: var(--warn);
+  :global(:root[data-lv]) .who {
+    filter: drop-shadow(0 0 7px color-mix(in oklch, var(--who) 60%, transparent));
   }
   .shine {
     stroke: color-mix(in oklch, var(--ink) 22%, transparent);
@@ -78,7 +75,7 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     /* It moves only while it really still runs. */
-    .off .who {
+    :global(:root[data-lv]) .off .who {
       animation: hopj 2.6s var(--ease) infinite;
     }
     @keyframes hopj {

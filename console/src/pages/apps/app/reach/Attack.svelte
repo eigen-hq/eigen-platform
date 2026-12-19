@@ -6,6 +6,7 @@
   import Failure from "../../../../lib/ui/Failure.svelte";
   import Icon from "../../../../ds/Icon.svelte";
   import Seg from "../../../../ds/page/Seg.svelte";
+  import Bar from "../../../../ds/viz/Bar.svelte";
   import { either } from "./rules";
   import type { AppPage } from "../page.svelte";
 
@@ -46,7 +47,7 @@
     {#if on}
       <b>Every browser is checked until {clock(on.until)}</b>
       <small>Since {ago(on.since)}{on.by ? `, switched on by ${s.names[on.by] ?? on.by}` : ""}{on.paths?.length ? `, only ${either(on.paths)}` : ""}</small>
-      <span class="bar" role="img" aria-label="{Math.round(left * 100)} percent of the time is left"><i style:width="{left * 100}%"></i></span>
+      <span class="left"><Bar pct={left * 100} label="{Math.round(left * 100)} percent of the time is left" /></span>
     {:else}
       <b>Under attack?</b>
       <small>Every browser proves itself first. People hardly notice, floods stop.</small>
@@ -68,7 +69,7 @@
     background: var(--bg-page);
   }
   .on {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
   .i {
     width: 32px;
@@ -110,20 +111,10 @@
     padding: 4px 10px;
     white-space: nowrap;
   }
-  .bar {
+  .left {
     display: block;
-    height: 4px;
+    max-width: 320px;
     margin-top: 8px;
-    border-radius: var(--r-pill);
-    background: var(--hl3);
-    overflow: hidden;
-  }
-  .bar i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--ink);
-    transition: width var(--d3) var(--ease);
   }
   @container sec (max-width: 520px) {
     .at {

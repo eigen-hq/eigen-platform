@@ -22,7 +22,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
   import House from "../../ds/viz/House.svelte";
-  import MonthChart from "../../ds/viz/Month.svelte";
+  import Spark from "../../ds/viz/Spark.svelte";
   import type { PageProps } from "../page";
   import { askers, growth, host, hostLogo, UNUSUAL, type AIData, type Asker } from "./askers";
   import Brains from "./Brains.svelte";
@@ -130,10 +130,10 @@
   const shown = $derived(draft ?? monthly);
   // From none, the first step holds what this month heads for.
   const up = () => (draft = shown ? step(shown, true) : cover(Math.max(m?.end ?? 0, m?.now ?? 0, (d?.spend.lastMonth ?? []).reduce((s, x) => s + x.agents, 0))));
-  async function setBudget(v: number) {
+  async function setBudget(set: number | { keys: Record<string, number> }) {
     // The API replaces the budget: everything else goes back as it is now.
     const b = must(await api.GET("/v0/models/budget"));
-    must(await api.PUT("/v0/models/budget", { body: { currency: b.currency, monthly: v, agents: b.agents, keys: b.keys, apps: b.apps, ownApps: b.ownApps, departments: b.departments, knowledge: b.knowledge, prices: b.prices } }));
+    must(await api.PUT("/v0/models/budget", { body: { currency: b.currency, monthly: typeof set === "number" ? set : b.monthly, agents: b.agents, keys: typeof set === "number" ? b.keys : set.keys, apps: b.apps, ownApps: b.ownApps, departments: b.departments, knowledge: b.knowledge, prices: b.prices } }));
     await reload.run();
   }
   async function apply() {
@@ -189,11 +189,23 @@
     const o = p && d.offered?.find((x) => x.name === p.name);
     const fast = p && !p.fast && o?.usual === p.model ? o.models.find((x) => x.name === o.fast) : undefined;
     const less = fast && cheaper(fast, o?.models.find((x) => x.name === p?.model));
-    const u = unusual[0];
+    const u = unusual.find((x) => x.who.kind === "key" && !x.cap);
+    const limit = cover((u?.spent ?? 0) * 1.5);
     return [
       none && { key: "provider", say: "I need a brain to work.", why: "A provider's key, or a model in your own cell.", yes: "Choose one", open: () => (deeper = "add") },
       (over || reached) && { key: `raise/${enough}`, say: reached ? "Shall we go on working?" : `The budget ends around ${until || "the last days"}.`, why: `${name} needs about ${money(m.end ?? m.now)}.`, yes: `Raise it to ${money(enough)}`, run: toBudget(enough, `Done. We may spend up to ${money(enough)} a month.`) },
-      !!u && { key: `unusual/${u.key}/${new Date().toISOString().slice(0, 10)}`, say: `${u.title} is ${Math.round(growth(u))} times busier than usual.`, ask: `the unusual use of models by the ${u.who.kind} ${u.who.name}`, why: u.cap ? `It stops at ${money(u.cap)} a month.` : "It has no limit of its own.", yes: "Find out why", open: () => ask.open(`Why does ${u.who.kind === "search" ? "the knowledge search" : `the ${WHAT[u.who.kind]} ${u.who.name}`} use the AI models so much more than on a usual day?`, "AI", true) },
+// An app's unusual use opens an agent's task by itself (E-589); into a key from outside the cell cannot see, so a limit holds it.
+      !!u && {
+        key: `unusual/${u.key}/${new Date().toISOString().slice(0, 10)}`,
+        say: `${u.title} is ${Math.round(growth(u))} times busier than usual.`,
+        ask: `the unusual use of models by the ${u.who.kind} ${u.who.name}`,
+        why: `It has no limit of its own. I would stop it at ${money(limit)} a month, so a lost key costs no more.`,
+        yes: `Stop it at ${money(limit)}`,
+        run: async () => {
+          await setBudget({ keys: { ...d!.budget.keys, [u.who.name]: limit } });
+          return { said: `Done. It stops at ${money(limit)} a month.`, undo: () => setBudget({ keys: d!.budget.keys && Object.fromEntries(Object.entries(d!.budget.keys).filter(([k]) => k !== u.who.name)) }) };
+        },
+      },
       !none && !bounded && m.end !== undefined && m.now > 0 && { key: "budget", say: "Nothing holds us when we spend.", why: `With a budget we pause at ${money(enough)}. Your apps keep running.`, yes: `Set ${money(enough)} a month`, run: toBudget(enough, `Done. We pause at ${money(enough)} a month.`) },
       !!fast && !!less && !!p && {
         key: `fast/${p.name}/${fast.name}`,
@@ -212,7 +224,6 @@
       d.models.providers.length === 1 && d.models.configured && { key: "second", say: `If ${host(d.models.providers[0]!)} fails, nobody steps in.`, why: "A second one keeps us working.", yes: "Add a second one", open: () => (deeper = "add") },
     ];
   });
-  const WHAT: Record<Asker["who"]["kind"], string> = { agent: "agent", app: "app", key: "outside key", assistant: "assistant of", own: "own apps of", search: "search", other: "account" };
 
   const failing = $derived((d?.mcp ?? []).filter((s) => s.lastCall && !s.lastCall.ok));
   const last = $derived(
@@ -279,18 +290,21 @@
           {#if stopped.length}<p class="small up bad">{stopped.slice(0, 2).map((u) => u.title).join(" and ")}{stopped.length > 2 ? ` and ${stopped.length - 2} more` : ""} stopped at {stopped.length === 1 ? "its" : "their"} limit. <button class="lk" onclick={() => (deeper = "budgets")}>Raise it ›</button></p>{/if}
         </div>
         <div>
-          <MonthChart
+          <Spark
             sofar={m.sofar}
             last={m.last}
-            length={m.length}
-            end={m.end}
+            days={m.length}
+            end={m.end ?? null}
             budget={shown || undefined}
-            first={`1 ${dayOf(first, { month: "short" })}`}
-            final={`${m.length} ${dayOf(first, { month: "short" })}`}
-            {money}
-            stop="The agents pause at"
-            {lastName}
-            label={`${bounded ? "The agents' spend" : "Spend"} in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}.`}
+            height={190}
+            says={{
+              budget: `The agents pause at ${money(shown)}`,
+              end: m.end !== undefined ? `≈ ${money(m.end)}` : "",
+              last: `${lastName} ${money(m.last.at(-1) ?? 0)}`,
+              first: `1 ${dayOf(first, { month: "short" })}`,
+              final: `${m.length} ${dayOf(first, { month: "short" })}`,
+            }}
+            label={`${bounded ? "The agents' spend" : "Spend"} in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.`}
           />
         </div>
       </div>

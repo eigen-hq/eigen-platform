@@ -12,6 +12,7 @@
   import Need from "../../ds/page/Need.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
+  import Chain from "../../ds/viz/Chain.svelte";
 
   let { b, appMark, onchanged, onlook }: { b: Boundary; appMark: (name: string) => Mark | undefined; onchanged: () => unknown; /** Opens the place, or the app when it reached several. */ onlook: (id: string) => void } = $props();
 
@@ -47,7 +48,7 @@
       {@const m = mark(hostLogo(hosts[0]!))}
       <div class="way">
         {@render logo(a.name, a.title)}
-        <span class="ln" aria-hidden="true"></span>
+        <span class="ln"><Chain links={["warn"]} gap={2} /></span>
         <span class="to">{#if m}<AppIcon title={hosts[0]!} mark={m} size={18} />{:else}<Icon name="globe" size={18} />{/if}</span>
         <span class="nm"><b>{hosts[0]}</b><small>{hosts.length > 1 ? `and ${hosts.length - 1} more, ` : ""}new for {a.title}</small></span>
         <span class="acts">
@@ -74,9 +75,8 @@
     border-top: 1px solid var(--line);
   }
   .ln {
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--warn) 0 7px, transparent 7px 12px);
-    background-size: 12px 2px;
+    position: relative;
+    height: 28px;
   }
   .to {
     display: grid;
@@ -84,7 +84,8 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 2px var(--warn);
+    background: color-mix(in oklab, var(--warn) 18%, var(--bg-page));
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--warn) 60%, transparent), 0 0 18px color-mix(in oklch, var(--warn) 32%, transparent);
   }
   .way .nm {
     display: grid;
@@ -109,16 +110,6 @@
     }
     .way .acts {
       grid-column: 1 / -1;
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .ln {
-      animation: flow 0.9s linear infinite;
-    }
-    @keyframes flow {
-      to {
-        background-position-x: 12px;
-      }
     }
   }
 </style>

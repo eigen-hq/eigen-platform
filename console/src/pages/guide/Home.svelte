@@ -10,6 +10,7 @@
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Row from "../../ds/page/Row.svelte";
+  import Wires from "../../ds/viz/Wires.svelte";
   import { AREA, icon } from "./icons";
   import TopicArt from "./TopicArt.svelte";
 
@@ -60,18 +61,21 @@
       <div class="ds-b first">
         <b>{count ? `${Word(count)} of ${Word(path.length).toLowerCase()} steps done` : `${Word(path.length)} steps, once, in this order`}</b>
       </div>
+      <div class="way">
+      <Wires wires={path.slice(1).map((p, i) => ({ from: path[i]!.section.slug, to: p.section.slug, state: done[path[i]!.section.slug] ? "works" : "rest" }))} />
       <ol class="track">
         {#each path as p, i (p.section.slug)}
           {@const ok = done[p.section.slug]}
           {@const next = !ok && path.slice(0, i).every((x) => done[x.section.slug])}
           <li class:ok class:next>
             <a href="/guide/{p.section.slug}">
-              <span class="n">{#if ok}<Icon name="check" size={14} />{:else}{i + 1}{/if}</span>
+              <span class="n" data-at={p.section.slug}>{#if ok}<Icon name="check" size={14} />{:else}{i + 1}{/if}</span>
               <span class="nm">{p.section.title}{#if next}<small>{p.why}</small>{/if}</span>
             </a>
           </li>
         {/each}
       </ol>
+      </div>
     </section>
   </div>
 {/if}
@@ -141,26 +145,15 @@
     white-space: nowrap;
   }
   /* The start path: one track, a stop per step, the done ones filled. */
+  .way {
+    position: relative;
+  }
   .track {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     margin: var(--s4) 0 0;
     padding: 0;
     list-style: none;
-  }
-  .track li {
-    position: relative;
-  }
-  .track li:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    top: 25px;
-    left: 48px;
-    right: 4px;
-    border-top: 1.5px solid var(--line);
-  }
-  .track li.ok:not(:last-child)::after {
-    border-top-color: var(--ink);
   }
   .track a {
     display: grid;
@@ -335,17 +328,6 @@
   @container sec (max-width: 900px) {
     .track {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .track li:not(:last-child)::after {
-      top: 44px;
-      bottom: -8px;
-      left: 25.25px;
-      right: auto;
-      border-top: 0;
-      border-left: 1.5px solid var(--line);
-    }
-    .track li.ok:not(:last-child)::after {
-      border-left-color: var(--ink);
     }
     .track a {
       grid-template-columns: 32px minmax(0, 1fr);

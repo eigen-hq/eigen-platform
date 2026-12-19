@@ -2,7 +2,8 @@
   // AI one click deeper (E-552): this month's spend, who spent it, and where
   // the month ends at this pace against the budget and last month.
   import { month, who } from "../../../lib/spend";
-  import MonthChart from "../../../ds/viz/Month.svelte";
+  import Spark from "../../../ds/viz/Spark.svelte";
+  import { theme } from "../../../lib/theme/theme.svelte";
   import type { Data } from "../../start";
 
   let { d, title }: { d: Data; title: (app: string) => string } = $props();
@@ -30,42 +31,25 @@
     const rest = all.slice(3).reduce((q, [, v]) => q + v, 0);
     return rest > 0 ? [...top, ["Others", rest] as [string, number]] : top;
   });
-  const total = $derived(by.reduce((q, [, v]) => q + v, 0));
-  const R = 38, C = 2 * Math.PI * R;
-  const arcs = $derived.by(() => {
-    let off = 0;
-    return by.map(([n, v], i) => {
-      const len = total ? (C * v) / total : 0;
-      const a = { n, v, i, dash: `${Math.max(len - 3, 1).toFixed(1)} ${C.toFixed(1)}`, off: (-off).toFixed(1) };
-      off += len;
-      return a;
-    });
-  });
+  const most = $derived(by[0]?.[1] ?? 1);
 </script>
 
 <div class="kiw">
   <div class="kl">
     <div class="hero"><b>{money(m.now)}</b><span>{budget ? `of ${money(budget)} for the agents in ${name}` : `in ${name}, no budget set`}</span></div>
     {#if by.length}
-      <div class="spr">
-        <svg viewBox="0 0 100 100" role="img" aria-label="Who spent it: {by.map(([n, v]) => `${n} ${money(v)}`).join(', ')}">
-          <circle cx="50" cy="50" r={R} class="base" />
-          {#each arcs as a (a.n)}<circle cx="50" cy="50" r={R} class="seg c{a.i}" stroke-dasharray={a.dash} stroke-dashoffset={a.off} transform="rotate(-90 50 50)" />{/each}
-        </svg>
-        <div class="leg">{#each by as [n, v], i (n)}<span><i class="c{i}"></i>{n}<em>{money(v)}</em></span>{/each}</div>
-      </div>
+      <div class="leg">{#each by as [n, v], i (n)}<span><i><u style:--s={Math.sqrt(v / most)} style:--c={theme.ramp(i * 0.1)}></u></i>{n}<em>{money(v)}</em></span>{/each}</div>
     {/if}
   </div>
   <div class="kr">
-    <MonthChart
+    <Spark
       sofar={m.sofar}
-      last={m.last}
-      length={m.length}
-      end={m.end}
+      days={m.length}
       {budget}
-      first={`1 ${short}`}
-      final={`${m.length} ${short}`}
-      {money}
+      end={m.end ?? null}
+      last={m.last}
+      height={190}
+      says={{ budget: budget ? money(budget) : "", end: m.end !== undefined ? `≈ ${money(m.end)}` : "", last: "", first: `1 ${short}`, final: `${m.length} ${short}` }}
       label={`Spend in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${budget ? `, budget ${money(budget)}` : ""}`}
     />
   </div>
@@ -88,46 +72,6 @@
     display: grid;
     gap: var(--s3);
   }
-  .spr {
-    display: flex;
-    gap: var(--s3);
-    align-items: center;
-  }
-  .spr svg {
-    width: 72px;
-    height: 72px;
-    flex: none;
-  }
-  .base {
-    fill: none;
-    stroke: var(--raised);
-    stroke-width: 12;
-  }
-  .seg {
-    fill: none;
-    stroke-width: 12;
-    stroke-linecap: round;
-  }
-  .seg.c0,
-  i.c0 {
-    stroke: var(--ink);
-    background: var(--ink);
-  }
-  .seg.c1,
-  i.c1 {
-    stroke: var(--mute);
-    background: var(--mute);
-  }
-  .seg.c2,
-  i.c2 {
-    stroke: color-mix(in oklch, var(--ink) 55%, var(--surface));
-    background: color-mix(in oklch, var(--ink) 55%, var(--surface));
-  }
-  .seg.c3,
-  i.c3 {
-    stroke: var(--hl3);
-    background: var(--hl3);
-  }
   .leg {
     display: grid;
     gap: 4px;
@@ -139,9 +83,22 @@
     gap: 6px;
   }
   .leg i {
-    width: 9px;
-    height: 9px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+  }
+  /* As large as what it spent. */
+  .leg u {
+    --p: var(--ink);
+    width: max(4px, calc(var(--s) * 100%));
+    aspect-ratio: 1;
     border-radius: 50%;
+    background: radial-gradient(circle, var(--p) 25%, color-mix(in oklch, var(--p) 45%, transparent) 70%);
+  }
+  :global(:root[data-lv]) .leg u {
+    --p: var(--c);
+    box-shadow: 0 0 12px color-mix(in oklch, var(--p) 45%, transparent);
   }
   .leg em {
     font-style: normal;

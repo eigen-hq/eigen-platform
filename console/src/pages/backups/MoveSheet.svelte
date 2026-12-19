@@ -222,7 +222,7 @@
         {@const parts = strip(latest)}
         {@const total = parts.reduce((s, p) => s + p.size, 0)}
         <div class="sbar" role="img" aria-label={parts.map((p) => `${p.label} ${bytes(p.size)}`).join(", ")}>
-          {#each parts as p (p.tone)}<i class={p.tone} style:flex-grow={Math.max(p.size / total, 0.04)}></i>{/each}
+          {#each parts as p (p.tone)}{#each { length: Math.max(1, Math.round((p.size / total) * 32)) } as _, k (k)}<i class={p.tone}></i>{/each}{/each}
         </div>
         <div class="sleg">{#each parts as p (p.tone)}<span><b class={p.tone}></b>{p.label} {bytes(p.size)}</span>{/each}</div>
       {/if}
@@ -415,7 +415,7 @@
     margin-top: 8px;
   }
   .pv {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
   h3.cap2 {
     margin: 0;
@@ -450,16 +450,16 @@
     color: var(--bad);
     white-space: nowrap;
   }
+  /* A light for each part of it, as many as it weighs. */
   .sbar {
     display: flex;
-    gap: 2px;
-    height: 8px;
-    margin: 8px 0 6px;
-    border-radius: var(--r-pill);
-    overflow: hidden;
+    gap: 4px;
+    margin: 12px 0 10px;
   }
   .sbar i {
-    flex-basis: 0;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
   }
   .sleg {
     display: flex;
@@ -475,9 +475,9 @@
     gap: 6px;
   }
   .sleg b {
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
   }
   .a {
     background: var(--accent);

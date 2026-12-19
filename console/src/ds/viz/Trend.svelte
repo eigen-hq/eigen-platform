@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { theme } from "../../lib/theme/theme.svelte";
+  import { CALM } from "../motion";
+
   // A figure over a span of time (E-126, E-577): a line over a soft area,
   // the last point as a dot, the limit as a dashed line, and a mark at each
   // thing that happened. A pause in the figures is a gap in the line. The
@@ -122,7 +125,7 @@
   >
     {#if w}
       <svg width={w} height={H} aria-hidden="true">
-        <defs><linearGradient {id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={w} y2="0">{#each [0, 0.34, 0.67, 1] as o, i (i)}<stop offset={o} style:stop-color="var(--g{i + 1})" />{/each}</linearGradient></defs>
+        <defs><linearGradient {id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={w} y2="0">{#each [0, 0.25, 0.5, 0.75, 1] as o (o)}<stop offset={o} style:stop-color={theme.ramp(o * CALM)} />{/each}</linearGradient></defs>
         <line x1="0" x2={w} y1={BASE} y2={BASE} class="gl" />
         {#if limit}
           <line x1="0" x2={w} y1={Y(limit)} y2={Y(limit)} class="lim" />

@@ -9,7 +9,7 @@
 
 <style>
   i {
-    --m: light-dark(color-mix(in oklab, var(--g3) 78%, white), color-mix(in oklab, var(--g3) calc((1 - var(--p)) * 45% + 8%), var(--ink)));
+    --m: light-dark(color-mix(in oklab, var(--g3) 45%, oklch(0.93 0.11 88)), color-mix(in oklab, var(--g3) calc((1 - var(--p)) * 45% + 8%), var(--ink)));
     display: block;
     flex: none;
     width: var(--s);

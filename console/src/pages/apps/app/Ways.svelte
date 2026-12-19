@@ -8,6 +8,7 @@
   import type { IconName } from "../../../ds/icons";
   import Section from "../../../ds/page/Section.svelte";
   import Code from "../../../ds/viz/Code.svelte";
+  import Wires from "../../../ds/viz/Wires.svelte";
   import type { AppPage } from "./page.svelte";
 
   let { s }: { s: AppPage } = $props();
@@ -34,6 +35,7 @@
     return named.length ? named : [app.reach === "network" ? "lan" : "globe"];
   });
   let cert = $state(false);
+  const goes = $derived(app.cutOff ? "cut" : s.up ? "works" : "rest");
 </script>
 
 <Section icon="globe" title="How you get there" {statement}>
@@ -55,9 +57,9 @@
     </div>
   {/if}
   {#if s.attack}
-    <button type="button" class="door atk" onclick={() => s.show("door")}><span class="o"><Icon name="globe" size={18} /><Icon name="robot" size={18} /></span><i></i><span class="g"><Icon name="shield" size={15} /></span><i></i><AppIcon title={s.title} mark={s.mark} size={28} /><span class="t"><b>Under attack</b><small>Every browser is checked until {new Date(s.attack.until).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}, since {ago(s.attack.since)}</small></span></button>
+    <button type="button" class="door atk" onclick={() => s.show("door")}><Wires wires={[{ from: "from", to: "lock", state: goes }, { from: "lock", to: "app", state: goes === "cut" ? "rest" : goes }]} /><span class="o" data-at="from"><Icon name="globe" size={18} /><Icon name="robot" size={18} /></span><span class="g"><span data-at="lock"><Icon name="shield" size={15} /></span></span><span class="to" data-at="app"><AppIcon title={s.title} mark={s.mark} size={28} /></span><span class="t"><b>Under attack</b><small>Every browser is checked until {new Date(s.attack.until).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}, since {ago(s.attack.since)}</small></span></button>
   {:else if s.sees && s.ruled && (app.url || app.ports.length)}
-    <button type="button" class="door" onclick={() => s.show("door")}><span class="o">{#each from as f (f)}<Icon name={f} size={18} />{/each}</span><i></i><span class="g"><Icon name={app.cutOff ? "x" : app.open || app.reach === "network" ? "arrow" : "lock"} size={14} /></span><i></i><AppIcon title={s.title} mark={s.mark} size={28} /><span class="t"><b>The door ›</b>{#if rules}<small>{plural(rules, "rule")}</small>{/if}</span></button>
+    <button type="button" class="door" onclick={() => s.show("door")}><Wires wires={[{ from: "from", to: "lock", state: goes }, { from: "lock", to: "app", state: goes === "cut" ? "rest" : goes }]} /><span class="o" data-at="from">{#each from as f (f)}<Icon name={f} size={18} />{/each}</span><span class="g"><span data-at="lock"><Icon name={app.cutOff ? "x" : app.open || app.reach === "network" ? "arrow" : "lock"} size={14} /></span></span><span class="to" data-at="app"><AppIcon title={s.title} mark={s.mark} size={28} /></span><span class="t"><b>The door ›</b>{#if rules}<small>{plural(rules, "rule")}</small>{/if}</span></button>
   {/if}
   {#if !app.url && app.ports.length}<div class="ax-pills">{#each app.ports as p (p.name)}<button class="ax-pill" onclick={() => s.show("address")}><Icon name="net" size={15} />{p.name}</button>{/each}</div>{/if}
 </Section>
@@ -207,8 +209,9 @@
   }
   /* Who comes, the wall with its lock, the app behind it. */
   .door {
+    position: relative;
     display: grid;
-    grid-template-columns: auto minmax(16px, 1fr) auto minmax(16px, 1fr) auto auto;
+    grid-template-columns: auto minmax(46px, 1fr) auto auto;
     align-items: center;
     width: 100%;
     margin-top: 8px;
@@ -224,16 +227,11 @@
   .o {
     display: flex;
     gap: 8px;
-    padding-right: 10px;
+    padding-right: 8px;
   }
-  .door > i {
-    height: 1.5px;
-    background: var(--hl3);
-    transform-origin: 0 50%;
-    animation: growx 0.5s 0.3s var(--ease) both;
-  }
-  .door > i + :global(.tile) {
-    margin-left: 10px;
+  .to {
+    display: grid;
+    padding-left: 6px;
   }
   .g {
     position: relative;
@@ -241,10 +239,12 @@
     place-items: center;
     align-self: stretch;
     min-height: 56px;
-    width: 30px;
-    background: linear-gradient(var(--ink), var(--ink)) 50% 0 / 3px 100% no-repeat;
+    background: linear-gradient(transparent, var(--ink), transparent) 50% 0 / 2px 100% no-repeat;
   }
-  .g > :global(svg) {
+  .g > span {
+    display: grid;
+  }
+  .g :global(svg) {
     padding: 6px;
     box-sizing: content-box;
     border-radius: 50%;
@@ -267,14 +267,14 @@
     color: var(--mute);
   }
   .atk .g {
-    background-image: linear-gradient(var(--warn), var(--warn));
+    background-image: linear-gradient(transparent, var(--warn), transparent);
   }
-  .atk .g > :global(svg) {
+  .atk .g :global(svg) {
     background: var(--warn);
   }
   @container sec (max-width: 360px) {
     .door {
-      grid-template-columns: auto minmax(12px, 1fr) auto minmax(12px, 1fr) auto;
+      grid-template-columns: auto minmax(46px, 1fr) auto;
       padding-bottom: 12px;
     }
     .t {

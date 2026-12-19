@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Signing in (E-552, E-577) as the way to the apps: the people, the two
+  // Signing in (E-552, E-577) as the way to the apps, a thread of
+  // light (E-587): the people, the two
   // locks a door asks for, the apps behind it. The first lock shows how
   // long a password has to be, the second is the switch for the second
   // factor; whoever has none yet stands before it.
@@ -10,6 +11,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
   import Switch from "../deploy/Switch.svelte";
   import type { TeamData } from "./data";
@@ -18,6 +20,7 @@
   const p = $derived(d.policy!);
   const without = $derived(people.filter((u) => d.security?.noSecondFactor.includes(u.username)));
 
+  let w = $state(0);
   let len = $state<number>();
   let busy = $state(false);
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
@@ -41,16 +44,18 @@
   }
 </script>
 
+{#snippet way(open = false)}<span class="way" aria-hidden="true">{#if w}<Thread down={w <= 720} state={open ? "rest" : "works"} dashed={open} />{/if}</span>{/snippet}
+
 <Section icon="login" title="Signing in" statement={p.secondFactorRequired ? "Two locks, then every app is open" : "One lock, then every app is open"} wide>
   {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
-  <ol aria-label="How people sign in" class:off={!p.secondFactorRequired}>
+  <ol aria-label="How people sign in" class:off={!p.secondFactorRequired} bind:clientWidth={w}>
     <li class="who">
       <span class="fs">{#each people.slice(0, 5) as u (u.username)}<i class="fa" title={nameOf(u)}>{initials(nameOf(u))}</i>{/each}{#if people.length > 5}<em>+{people.length - 5}</em>{/if}</span>
       <b>One account</b>
     </li>
     <li class="lock">
-      <span class="pw" role="img" aria-label="A password of at least {minLen} characters">{#each { length: Math.min(minLen, 24) } as _, i (i)}<i class:new={i >= p.passwordMinLength}></i>{/each}</span>
-      <b>Password</b>
+      <span class="pw" role="img" aria-label="A password of at least {minLen} characters">{#each { length: Math.min(minLen, 24) } as _, i (i)}<i class:new={i >= p.passwordMinLength} style:--k="{(i / Math.max(1, Math.min(minLen, 24) - 1)) * 100}%"></i>{/each}</span>
+      <b>Password</b>{@render way()}
       {#if admin}
         <span class="set"><Stepper value="{minLen} characters" label="New passwords" down={() => (len = Math.max(8, minLen - 1))} up={() => (len = Math.min(128, minLen + 1))} min={minLen <= 8} max={minLen >= 128} />
           {#if len !== undefined && len !== p.passwordMinLength}<button class="b p sm" disabled={busy} onclick={() => save({ passwordMinLength: len })}>Save</button>{/if}</span>
@@ -58,13 +63,13 @@
     </li>
     <li class="lock two">
       <span class="ph"><Icon name="phone" size={22} /></span>
-      <b>Second factor</b>
+      <b>Second factor</b>{@render way(!p.secondFactorRequired)}
       <span class="set">{#if admin}<Switch on={p.secondFactorRequired} label="Require a second factor" disabled={busy} onflip={() => save({ secondFactorRequired: !p.secondFactorRequired })} />{/if}<small>{p.secondFactorRequired ? "Required" : "Recommended"}</small></span>
       {#if without.length}<a class="miss" href="/team" title="{without.map(nameOf).join(', ')} have none yet">{#each without.slice(0, 4) as u (u.username)}<i class="fa">{initials(nameOf(u))}</i>{/each}<small>without</small></a>{/if}
     </li>
     <li class="in">
       <span class="ic">{#each apps.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={28} />{/each}</span>
-      <b>{apps.length} apps</b>
+      <b>{apps.length} apps</b>{@render way(!p.secondFactorRequired)}
     </li>
   </ol>
   {#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
@@ -88,19 +93,13 @@
     min-width: 0;
     text-align: center;
   }
-  /* The way from step to step; through an open second lock it is only dashed. */
-  li + li::before {
-    content: "";
+  /* The way from step to step; through an open second lock it only rests. */
+  .way {
     position: absolute;
-    right: calc(100% + 6px);
-    top: 35px;
-    width: 32px;
-    height: 2px;
-    background: var(--ink);
-  }
-  .off .two::before,
-  .off .in::before {
-    background: repeating-linear-gradient(90deg, var(--mute) 0 5px, transparent 5px 10px);
+    right: calc(100% + 4px);
+    top: 36px;
+    width: 36px;
+    display: flex;
   }
   li > :first-child {
     display: flex;
@@ -144,7 +143,6 @@
     gap: 5px;
     padding: 0 14px;
     border-radius: var(--r-lg);
-    border: 2px solid var(--ink);
     background: var(--bg-page);
   }
   .pw i {
@@ -153,17 +151,19 @@
     border-radius: 50%;
     background: var(--ink);
   }
+  :global(:root[data-lv]) .pw i {
+    background: color-mix(in oklch, var(--g2) var(--k), var(--g1));
+    box-shadow: 0 0 8px color-mix(in oklch, var(--g2) 60%, transparent);
+  }
   .pw i.new {
     background: var(--link);
     animation: pop 0.25s var(--ease) both;
   }
   .ph {
     border-radius: var(--r-lg);
-    border: 2px solid var(--ink);
     background: var(--bg-page);
   }
   .off .ph {
-    border: 2px dashed var(--line);
     color: var(--mute);
   }
   .set {
@@ -203,16 +203,12 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 34px;
     }
-    li + li::before {
+    .way {
       right: auto;
-      left: calc(50% - 1px);
-      top: -28px;
-      width: 2px;
-      height: 22px;
-    }
-    .off .two::before,
-    .off .in::before {
-      background: repeating-linear-gradient(0deg, var(--mute) 0 5px, transparent 5px 10px);
+      left: 50%;
+      top: -30px;
+      width: 0;
+      height: 26px;
     }
     li > :first-child {
       min-height: 56px;

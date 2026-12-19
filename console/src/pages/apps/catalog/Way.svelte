@@ -4,14 +4,16 @@
   // is the happy one.
   import Icon from "../../../ds/Icon.svelte";
   import type { IconName } from "../../../ds/icons";
+  import Wires from "../../../ds/viz/Wires.svelte";
 
   let { at }: { /** 0: asked, 1: being set up, 2: it answers. */ at: 0 | 1 | 2 } = $props();
   const STEPS: { icon: IconName; title: string }[] = [{ icon: "check", title: "Asked" }, { icon: "tools", title: "Setting up" }, { icon: "globe", title: "Answers" }];
 </script>
 
 <ol aria-label="How far the install is">
+  <Wires wires={[1, 2].map((i) => ({ from: `${i - 1}`, to: `${i}`, state: i <= at ? "works" : "rest" }))} />
   {#each STEPS as s, i (s.title)}
-    <li class:done={i < at || at === 2} class:now={i === at && at < 2} aria-current={i === at ? "step" : undefined}><span><Icon name={i < at || at === 2 ? "check" : s.icon} size={18} /></span><b>{s.title}</b></li>
+    <li class:done={i < at || at === 2} class:now={i === at && at < 2} aria-current={i === at ? "step" : undefined}><span data-at={`${i}`}><Icon name={i < at || at === 2 ? "check" : s.icon} size={18} /></span><b>{s.title}</b></li>
   {/each}
 </ol>
 
@@ -22,36 +24,23 @@
     padding: 0;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
+    position: relative;
   }
   li {
-    position: relative;
     display: grid;
     justify-items: center;
     gap: 10px;
     font-size: var(--t-sm);
     color: var(--mute);
   }
-  li + li::before {
-    content: "";
-    position: absolute;
-    right: calc(50% + 30px);
-    left: calc(-50% + 30px);
-    top: 21px;
-    height: 1.5px;
-    background: var(--line);
-    transform-origin: 0 50%;
-  }
-  li + li:is(.done, .now)::before {
-    background: var(--ink);
-  }
-  span {
+  li span {
     position: relative;
     display: grid;
     place-items: center;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px var(--line);
+    background: var(--bg-page);
   }
   .done,
   .now {
@@ -60,11 +49,9 @@
   .done span {
     background: var(--ink);
     color: var(--bg-page);
-    box-shadow: none;
   }
   .now span {
     border: 2.5px solid transparent;
-    box-shadow: none;
     background: linear-gradient(var(--surface), var(--surface)) padding-box, conic-gradient(from var(--ang) in oklch, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1)) border-box;
   }
   b {
@@ -73,9 +60,6 @@
   @media (prefers-reduced-motion: no-preference) {
     .now span {
       animation: ang 2.6s linear infinite;
-    }
-    li + li:is(.done, .now)::before {
-      animation: growx 0.5s var(--ease) both;
     }
   }
 </style>

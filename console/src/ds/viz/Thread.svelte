@@ -5,6 +5,7 @@
   // given and never moves what is around it.
   import Strands from "./Strands.svelte";
   import type { Strand } from "./strings";
+  import { hue as byPlace } from "./Wires.svelte";
 
   let { state: is = "works", both = false, dashed = false, back = false, down = false, color, size = 28 }: {
     /** works: light runs; rest: it is there, nothing runs; cut: it does not work. */
@@ -17,7 +18,7 @@
     back?: boolean;
     /** From top to bottom instead of left to right. */
     down?: boolean;
-    /** Its own color; without one it takes the gradient's at its place on the page. */
+    /** Its own color, at rest too; without one it takes one between green and blue, by its place on the page, while light runs. */
     color?: string;
     /** How much room it has to swing, in pixels. */
     size?: number;
@@ -27,8 +28,8 @@
     const [a, b] = down ? [`${w / 2} 2`, `${w / 2} ${h - 2}`] : [`2 ${h / 2}`, `${w - 2} ${h / 2}`];
     return back ? `M${b}L${a}` : `M${a}L${b}`;
   });
-  const hue = $derived(color ?? (host && w ? `var(--g${1 + Math.min(3, Math.floor(((host.getBoundingClientRect().left + w / 2) / innerWidth) * 4))})` : undefined));
-  const strands = $derived<Strand[]>(w > 4 && h > 4 ? [{ id: "a", d, both, dashed, color: hue, flow: is === "works" ? 0.5 : 0, look: is === "cut" ? "cut" : is === "works" ? "lit" : undefined }] : []);
+  const hue = $derived(color ?? (host && w ? byPlace((host.getBoundingClientRect().left + w / 2) / innerWidth) : undefined));
+  const strands = $derived<Strand[]>(w > 4 && h > 4 ? [{ id: "a", d, both, dashed, color: hue, flow: is === "works" ? 0.5 : 0, look: is === "cut" ? "cut" : is === "works" || color ? "lit" : undefined }] : []);
 </script>
 
 <span class="th" class:down bind:this={host} bind:clientWidth={w} bind:clientHeight={h} style:--size="{size}px" aria-hidden="true">{#if w}<Strands {strands} width={w} area={host} />{/if}</span>

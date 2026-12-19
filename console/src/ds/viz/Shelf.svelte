@@ -45,7 +45,7 @@
     grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
     grid-auto-rows: 190px;
     /* The board under every row of jars. */
-    background: repeating-linear-gradient(to bottom, transparent 0 var(--up), var(--hl3) var(--up) calc(var(--up) + 3px), transparent calc(var(--up) + 3px) 190px);
+    background: repeating-linear-gradient(to bottom, transparent 0 var(--up), var(--hl) var(--up) calc(var(--up) + 3px), transparent calc(var(--up) + 3px) 190px);
   }
   li {
     min-width: 0;
@@ -123,7 +123,7 @@
     display: grid;
     justify-items: center;
     width: 100%;
-    border-bottom: 3px solid var(--hl3);
+    border-bottom: 3px solid var(--hl);
   }
   .sit :global(.m) {
     margin-bottom: -6px;

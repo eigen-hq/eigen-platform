@@ -147,7 +147,7 @@
   });
   let form = 0;
   function start(el: HTMLCanvasElement, under: HTMLCanvasElement) {
-    const ctx = el.getContext("2d")!, look = palette(el), at = hand(el, area), seen = new Map<string, number>();
+    const ctx = el.getContext("2d")!, look = palette(el, true), at = hand(el, area), seen = new Map<string, number>();
     let of: unknown, pace = 0, next = 0, vyaw = 0, drag: { x: number; y: number; moved: number } | null = null, pinch = 0, opened = form > 0;
     const ptrs = new Map<number, { x: number; y: number }>();
     running = [];

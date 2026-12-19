@@ -1,13 +1,14 @@
 <script lang="ts">
-  // Where the month's money goes, as one picture: how far the month is on
-  // its way to where it ends at this pace, and under it who asked which
-  // model, each band as wide as its money.
+  // Where the month's money goes, as one picture: the month as a comet
+  // on its way to where it ends at this pace, and under it who asked which
+  // model, as streams of light as dense and as wide as their money (E-587).
   import { mark } from "../../lib/logos";
   import { modelLogo } from "../../lib/aimodels";
   import { who, whoKey, type Month } from "../../lib/spend";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Num from "../../ds/Num.svelte";
+  import Spark from "../../ds/viz/Spark.svelte";
   import Flow, { type FlowBand, type FlowNode } from "../../ds/viz/Flow.svelte";
   import { bare, type AIData, type Asker } from "./askers";
   import Face from "./Face.svelte";
@@ -49,8 +50,6 @@
     });
     return { left, right, bands: [...bands.values()] };
   });
-  // How far the money is on its way; before three full days, how far the month is.
-  const share = $derived(total.end ? Math.min(1, total.now / total.end) : total.sofar.length / total.length);
 </script>
 
 {#snippet lead(n: FlowNode, side: "from" | "to")}
@@ -64,7 +63,7 @@
 
 <div class="way">
   <div><b><Num text={money(total.now)} /></b><span>all together so far</span></div>
-  <div class="bar" role="img" aria-label={total.end ? `${money(total.now)} spent so far, about ${money(total.end)} by the end of ${month} at this pace` : `${money(total.now)} spent so far; too early to say where ${month} ends`}><i style:width="{(share * 100).toFixed(1)}%"></i></div>
+  <div class="bar"><Spark sofar={total.sofar} days={total.length} end={total.end ?? null} height={64} label={total.end ? `${money(total.now)} spent so far, about ${money(total.end)} by the end of ${month} at this pace` : `${money(total.now)} spent so far; too early to say where ${month} ends`} /></div>
   <div class="end"><b>{total.end !== undefined ? `≈ ${money(total.end)}` : "?"}</b><span>{total.end !== undefined ? `by the end of ${month}` : "too early to say"}</span></div>
 </div>
 {#if flow}
@@ -103,36 +102,6 @@
   .end b {
     color: var(--mute);
   }
-  /* The month as a way: gone solid, ahead dotted. */
-  .bar {
-    position: relative;
-    height: 12px;
-  }
-  .bar::before {
-    content: "";
-    position: absolute;
-    inset: 5px 0 auto;
-    border-top: 2px dotted var(--hl3);
-  }
-  .bar i {
-    position: absolute;
-    inset: 0 auto 0 0;
-    border-radius: var(--r-pill);
-    background: var(--viz);
-    transform-origin: left;
-  }
-  .bar i::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    top: -4px;
-    width: 20px;
-    height: 20px;
-    box-sizing: border-box;
-    border-radius: 50%;
-    background: var(--surface);
-    border: 5px solid var(--viz);
-  }
   .home {
     width: 32px;
     height: 32px;
@@ -152,11 +121,6 @@
     }
     .way b {
       font-size: var(--t-title);
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .bar i {
-      animation: growx 0.9s var(--ease) 0.1s backwards;
     }
   }
 </style>

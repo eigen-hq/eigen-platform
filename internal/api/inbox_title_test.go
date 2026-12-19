@@ -15,6 +15,7 @@ func TestChangeTitle(t *testing.T) {
 		`{"source":{"image":{"resources":{"limits":{"memory":"512Mi"}}}}}`:                                       "Give files 512 MB of memory",
 		`{"source":{"image":{"tag":"2","resources":{"limits":{"memory":"1Gi"}}}}}`:                               "Change the settings of files",
 		`{"needs":{"outbound":[{"address":"192.168.1.20","port":445}]}}`:                                         "Let files reach 192.168.1.20",
+		`{"needs":{"outbound":[{"address":"192.168.1.20","port":445,"purpose":"Office file server"}]}}`:          "Let files reach Office file server (192.168.1.20)",
 		`{"needs":{"outbound":[]}}`: "Change what files reaches outside the cell",
 	} {
 		cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "files", Action: "update", Patch: &apiextv1.JSON{Raw: []byte(patch)}}}

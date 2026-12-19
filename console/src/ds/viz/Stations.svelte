@@ -1,27 +1,35 @@
 <script lang="ts">
-  // Steps as connected stations (E-552): left to right, top to bottom on a
-  // narrow screen, numbered; the key one dark.
+  // Steps as connected stations (E-552, E-587): left to right, top to bottom
+  // on a narrow screen, numbered, with light running from one to the next;
+  // the key one stands out.
   import Icon from "../Icon.svelte";
   import type { IconName } from "../icons";
+  import Wires from "./Wires.svelte";
 
   let { steps, label }: { steps: { icon: IconName; title: string; note: string; key?: boolean }[]; label: string } = $props();
 </script>
 
+<div class="way">
+<Wires wires={steps.slice(1).map((_, i) => ({ from: `s${i}`, to: `s${i + 1}` }))} />
 <ol class="flw" aria-label={label}>
   {#each steps as s, i (i)}
-    {#if i}<li class="fl-a" aria-hidden="true"></li>{/if}
-    <li class="fl-n" class:key={s.key}>
+    <li class="fl-n" class:key={s.key} data-at="s{i}">
       <span class="mt neu"><Icon name={s.icon} /></span>
       <b><span class="n">{i + 1} · </span>{s.title}</b>
       <small>{s.note}</small>
     </li>
   {/each}
 </ol>
+</div>
 
 <style>
+  .way {
+    position: relative;
+  }
   .flw {
     display: flex;
     align-items: stretch;
+    gap: 40px;
     margin: var(--s4) 0 var(--s2);
     padding: 0;
     list-style: none;
@@ -60,53 +68,15 @@
     background: var(--surface);
   }
   .fl-n.key {
-    background: var(--ink);
-    color: var(--bg-page);
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
-  .fl-n.key small,
-  .fl-n.key .n {
-    color: color-mix(in oklch, var(--bg-page) 66%, transparent);
+  :global(:root[data-lv]) .fl-n.key {
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--g2) 60%, transparent), 0 0 30px -6px color-mix(in oklch, var(--g2) 70%, transparent);
   }
-  .fl-n.key .mt.neu {
-    background: color-mix(in oklch, var(--bg-page) 16%, transparent);
-    color: var(--bg-page);
-  }
-  .fl-a {
-    flex: none;
-    align-self: center;
-    width: 28px;
-    height: 1.5px;
-    background: var(--line);
-    position: relative;
-    margin: 0 4px;
-  }
-  .fl-a::after {
-    content: "";
-    position: absolute;
-    right: -1px;
-    top: 50%;
-    width: 7px;
-    height: 7px;
-    border-top: 1.5px solid var(--hl3);
-    border-right: 1.5px solid var(--hl3);
-    transform: translateY(-50%) rotate(45deg);
-  }
-  @container sec (max-width: 560px) {
+  @container (max-width: 560px) {
     .flw {
       flex-direction: column;
-    }
-    .fl-a {
-      width: 1.5px;
-      height: 20px;
-      margin: 4px 0 4px 30px;
-      align-self: flex-start;
-    }
-    .fl-a::after {
-      right: auto;
-      left: 50%;
-      top: auto;
-      bottom: -1px;
-      transform: translateX(-50%) rotate(135deg);
+      gap: 28px;
     }
   }
 </style>

@@ -282,7 +282,7 @@
   }
   .word.open {
     color: var(--warn);
-    border: 1px dashed var(--warn);
+    border-color: color-mix(in oklch, var(--warn) 55%, transparent);
   }
   .frm.opt textarea {
     height: auto;

@@ -15,6 +15,7 @@
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
+  import Moon from "../../ds/viz/Moon.svelte";
   import { backedUp, gapLine, plainOf, quoted, running, sentenceOf } from "./backups";
 
   type S = components["schemas"];
@@ -126,6 +127,7 @@
 
   // Each app's last 14 days: what the newest backup of each day came to.
   const marks = { ok: "backed up", part: "without the app's keys", warn: "failed", wait: "running", none: "no backup" } as const;
+  const MOON = { ok: "ok", part: "late", warn: "miss", wait: "none", none: "none" } as const;
   const gapTag = { none: "No copy", failed: "Failed", late: "Late", incomplete: "Incomplete" } as const;
   const markOf = (b?: Backup): keyof typeof marks => (!b ? "none" : running(b) ? "wait" : b.phase === "Failed" ? "warn" : incomplete(b) ? "part" : "ok");
   const perApp = $derived(
@@ -271,7 +273,7 @@
       {#snippet lead()}{@render appLead(p.app.name)}{/snippet}
       {#snippet trail()}
         <span class="days" role="img" aria-label={`The last 14 days: ${p.days.filter((x) => x.mark === "ok").length} backed up, ${p.days.filter((x) => x.mark === "warn").length} failed`}>
-          {#each p.days as x (x.day)}<i class={x.mark} title="{x.day}: {marks[x.mark]}"></i>{/each}
+          {#each p.days as x, i (x.day)}<Moon state={MOON[x.mark]} p={i / Math.max(1, p.days.length - 1)} size={9} title="{x.day}: {marks[x.mark]}" />{/each}
         </span>
         <time>{p.ended ? ago(at(p.ended)) : "never"}</time>
       {/snippet}
@@ -413,27 +415,8 @@
   }
   .days {
     display: inline-flex;
-    gap: 2px;
-    align-items: flex-end;
-    height: 16px;
-  }
-  .days i {
-    width: 4px;
-    height: 16px;
-    border-radius: 1px;
-    background: var(--viz);
-  }
-  .days i.part,
-  .days i.wait {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--viz);
-  }
-  .days i.warn {
-    background: var(--bad);
-  }
-  .days i.none {
-    height: 4px;
-    background: var(--hl3);
+    align-items: center;
+    gap: 4px;
   }
   time {
     min-width: 72px;

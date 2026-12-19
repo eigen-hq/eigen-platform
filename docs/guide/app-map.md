@@ -14,7 +14,7 @@ Before you start: you need an admin role.
 ## Find apps you do not need twice
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press **What they do** above your apps.
-2. Look at **More than one app for the same job** first. Each card names the app to keep and why. The bars show how many people signed in to each app in the last 30 days.
+2. Look at **More than one app for the same job** first. Each card names the app to keep and why. The lights show how many people signed in to each app in the last 30 days.
 3. Under each other app, press **Ask Ops how to move it**. The agent looks at what is in the app and who uses it, and tells you the steps. It changes nothing yet.
 4. Once its data is moved and its people know, remove the app (Guide: Remove an app).
 

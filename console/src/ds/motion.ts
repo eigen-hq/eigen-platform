@@ -109,7 +109,11 @@ export function shown(c: RGB, dark: boolean): RGB {
 const STEPS = 24;
 export type Paint = { ink: RGB; surface: RGB; accent: RGB; bad: RGB; ok: RGB; /** The look's gradient, in steps. */ ramp: RGB[]; dark: boolean; /** Any color the styles name, resolved. */ css: (color: string) => RGB };
 /** The look's paint for a canvas, read again only when the look changed. */
-export function palette(el: Element): () => Paint {
+/** How far along the gradient what is fine goes: green over blue to violet. Orange and red mean something to do (E-587). */
+export const CALM = 0.5;
+
+/** The look's colors, resolved for a canvas; whole takes the gradient to its end, for a picture that tells no state. */
+export function palette(el: Element, whole = false): () => Paint {
   let stamp = "", p: Paint | undefined;
   return () => {
     const root = document.documentElement, now = root.getAttribute("style") ?? "";
@@ -118,7 +122,7 @@ export function palette(el: Element): () => Paint {
       const s = getComputedStyle(root), v = (n: string) => rgb(s.getPropertyValue(n).trim() || "#888"), dark = root.style.colorScheme !== "light", known = new Map<string, RGB>();
       p = {
         ink: v("--ink"), surface: v("--surface"), accent: v("--accent"), bad: v("--bad"), ok: v("--ok"), dark,
-        ramp: Array.from({ length: STEPS }, (_, i) => rgb(theme.ramp(i / (STEPS - 1)))),
+        ramp: Array.from({ length: STEPS }, (_, i) => rgb(theme.ramp((i / (STEPS - 1)) * (whole ? 1 : CALM)))),
         css(color) {
           let c = known.get(color);
           if (!c) {

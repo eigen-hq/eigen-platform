@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type Day = { /** Says the day, such as "Today" or "16 Dec". */ when: string; /** Says its numbers. */ note: string; up: number; /** What stands under the ground: tries that failed. */ down?: number; /** So many of the pieces are plain, without light: what people did among what agents did. */ plain?: number };
+  export type Day = { /** Says the day, such as "Today" or "16 Dec". */ when: string; /** Says its numbers. */ note: string; up: number; /** What stands under the ground: tries that failed. */ down?: number; /** So many of the pieces are plain, without light: what people did among what agents did. */ plain?: number; /** So many of them are orange: not finished. */ warn?: number; /** So many of the pieces above and below did not get through: they are the hollow ones, on the outside. Without it all below are hollow. */ hollow?: [up: number, down: number] };
 </script>
 
 <script lang="ts">
@@ -19,6 +19,10 @@
     legend = [],
     small = false,
     height = 128,
+    bare = false,
+    over = $bindable(-1),
+    picked = -1,
+    onpick,
   }: {
     days: Day[];
     label: string;
@@ -30,17 +34,31 @@
     small?: boolean;
     /** As a card's main picture it stands higher. */
     height?: number;
+    /** Whoever shows it says the numbers below. */
+    bare?: boolean;
+    /** The day the pointer is on, -1 without one. */
+    over?: number;
+    /** The day that stays lit meanwhile; today without one. */
+    picked?: number;
+    /** Each day is a button; whoever shows the pile says its numbers. */
+    onpick?: (day: number) => void;
   } = $props();
 
-  let over = $state(-1), cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
+  let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   const seen = $derived(days[over] ?? days.at(-1));
   const under = $derived(days.some((d) => d.down));
-  const H = $derived(small ? 46 : height), LOW = $derived(height > 160 ? height * 0.3 : 34);
+  const H = $derived(small ? 46 : height), most = $derived(Math.max(1, ...days.map((d) => d.up))), low = $derived(Math.max(0, ...days.map((d) => d.down ?? 0)));
+  // Where both sides are to be compared, the ground lies so that one piece is as large on both.
+  const LOW = $derived.by(() => {
+    if (!days.some((d) => d.hollow)) return height > 160 ? height * 0.3 : 34;
+    const k = (low / most) ** 0.6;
+    return Math.min(H / 2, Math.max(34, (H * k) / (1 + k) + 8));
+  });
 
-  type Piece = { d: number; up: boolean; plain: boolean; tx: number; ty: number; x: number; y: number; vx: number; vy: number; wait: number; seed: number; path?: Path2D };
+  type Piece = { d: number; hollow: boolean; plain: boolean; warn: boolean; tx: number; ty: number; x: number; y: number; vx: number; vy: number; wait: number; seed: number; path?: Path2D };
   onMount(() => {
     const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el, el.parentElement!), glow = lights(), R = dice(17);
-    let ps: Piece[] = [], of: unknown, paint: unknown, ink: HTMLCanvasElement | undefined, wide = 0, size = 8, age = 0;
+    let ps: Piece[] = [], of: unknown, paint: unknown, ink: HTMLCanvasElement | undefined, warn: HTMLCanvasElement | undefined, wide = 0, size = 8, age = 0;
     // The places a hill fills, from the ground up: a close packing, the lowest first and the sides after the middle.
     function slope(room: number, half: number) {
       const cells: { x: number; y: number; at: number }[] = [];
@@ -53,17 +71,17 @@
     }
     function lay(w: number) {
       [of, wide] = [days, w];
-      const base = H - (under ? LOW : 4), col = (w - 20) / Math.max(1, days.length), room = base - 8, most = Math.max(1, ...days.map((d) => d.up)), low = Math.max(0, ...days.map((d) => d.down ?? 0));
+      const base = H - (under ? LOW : 4), col = (w - 20) / Math.max(1, days.length), room = base - 8, half = days.some((d) => d.hollow) ? col * 0.54 : col;
       const fits = (each = 1) => (cells[Math.ceil(most / each) - 1]?.at ?? Infinity) <= room && (!low || (cells[Math.ceil(low / each) - 1]?.y ?? Infinity) <= LOW - 12);
       // The largest piece with which the fullest day still fits.
-      let cells = slope(room, col), each = 1;
-      for (size = foes ? 17 : small ? 7 : 11; size > (small ? 3 : 3.6); size -= 0.25) if (((cells = slope(room, col)), fits())) break;
+      let cells = slope(room, half), each = 1;
+      for (size = foes ? 17 : small ? 7 : 11; size > (small ? 3 : 3.6); size -= 0.25) if (((cells = slope(room, half)), fits())) break;
       while (!fits(each) && each < 1e6) each = Math.ceil(each * 1.2);
       ps = days.flatMap((d, i) =>
         [d.up, d.down ?? 0].flatMap((n, side) =>
           cells.slice(0, Math.ceil(n / each)).map((c, j) => {
             const tx = 10 + col * (i + 0.5) + c.x + (R() - 0.5) * size * 0.2, ty = side ? base + 5 + c.y : base - c.y;
-            return { d: i, up: !side, plain: !side && j * each < (d.plain ?? 0), tx, ty, x: tx + (R() - 0.5) * 20, y: side ? base : -10 - R() * 60, vx: 0, vy: 0, wait: i * 0.035 + j * 0.006 + R() * 0.12, seed: R() * 40, path: foes && !side && i === days.length - 1 ? new Path2D(critter(`c${i}-${j}`, 0, 0, size * 0.5)) : undefined };
+            return { d: i, hollow: j * each >= n - (d.hollow?.[side] ?? (side ? n : 0)), plain: !side && j * each < (d.plain ?? 0), warn: !side && (j + 1) * each > n - (d.warn ?? 0), tx, ty, x: tx + (R() - 0.5) * 20, y: side ? base : -10 - R() * 60, vx: 0, vy: 0, wait: i * 0.035 + j * Math.min(0.006, 1.4 / n) + R() * 0.12, seed: R() * 40, path: foes && !side && i === days.length - 1 ? new Path2D(critter(`c${i}-${j}`, 0, 0, size * 0.5)) : undefined };
           }),
         ),
       );
@@ -72,12 +90,12 @@
       const { w, h, dpr } = fit(el), c = look(), all = glow(c);
       if (!w) return;
       if (of !== days || wide !== w) lay(w);
-      if (paint !== c) (paint = c), (ink = undefined);
+      if (paint !== c) (paint = c), (ink = warn = undefined);
       at.ease(dt);
       age += dt;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      const last = days.length - 1, bright = over >= 0 ? over : last;
+      const last = days.length - 1, bright = over >= 0 ? over : picked >= 0 ? picked : last, rest = onpick && bright !== last ? 0.42 : foes ? 0.62 : 0.78;
       const css = (a: number) => `rgba(${c.ink.map(Math.round).join()},${a})`;
       for (const p of ps) {
         if (!live) [p.x, p.y] = [p.tx, p.ty];
@@ -89,7 +107,7 @@
           p.y += p.vy * dt;
         }
         const on = p.d === bright, k = Math.min(1, Math.max(0, p.x / w));
-        if (!p.up) {
+        if (p.hollow) {
           ctx.globalAlpha = on ? 0.95 : 0.4;
           ctx.strokeStyle = css(1);
           ctx.lineWidth = Math.min(1.5, size * 0.2);
@@ -105,25 +123,27 @@
           ctx.restore();
         } else {
           // A slow light runs over the heaps.
-          ctx.globalAlpha = Math.min(1, (on || small ? 1 : foes ? 0.62 : 0.78) * (0.8 + 0.2 * Math.sin(k * 9 - t * 1.3 + p.seed * 0.3)));
+          ctx.globalAlpha = Math.min(1, (on || small ? 1 : rest) * (0.8 + 0.2 * Math.sin(k * 9 - t * 1.3 + p.seed * 0.3)));
           const z = size * (on ? 2.3 : 2.05);
-          ctx.drawImage(p.plain ? (ink ??= spark(c.ink, 0.22)) : lit(all, 0.04 + k * 0.92), p.x - z / 2, p.y - z / 2, z, z);
+          ctx.drawImage(p.warn ? (warn ??= spark(c.css("var(--warn)"))) : p.plain ? (ink ??= spark(c.ink, 0.22)) : lit(all, 0.04 + k * 0.92), p.x - z / 2, p.y - z / 2, z, z);
         }
       }
       ctx.globalAlpha = 1;
     });
     return () => (drawn?.stop(), at.stop());
   });
-  $effect(() => (void days, void over, drawn?.kick()));
+  $effect(() => (void days, void over, void picked, drawn?.kick()));
 </script>
 
 <div class="w">
-<div class="pl" class:small role="img" title={small && over >= 0 && seen ? `${seen.when}: ${seen.note}` : undefined} aria-label={label} style:height="{H}px" onpointermove={(e) => (over = Math.min(days.length - 1, Math.max(0, Math.floor(((e.clientX - cv!.getBoundingClientRect().left) / cv!.clientWidth) * days.length))))} onpointerleave={() => (over = -1)}>
+<!-- svelte-ignore a11y_no_static_element_interactions (the days inside are its buttons, or it is one picture) -->
+<div class="pl" class:small role={onpick ? "group" : "img"} title={small && over >= 0 && seen ? `${seen.when}: ${seen.note}` : undefined} aria-label={label} style:height="{H}px" onpointermove={(e) => (over = Math.min(days.length - 1, Math.max(0, Math.floor(((e.clientX - cv!.getBoundingClientRect().left) / cv!.clientWidth) * days.length))))} onpointerleave={() => (over = -1)}>
   <canvas bind:this={cv} aria-hidden="true"></canvas>
   {#if under}<hr style:bottom="{LOW - 1}px" />{/if}
+  {#if onpick}<div class="dy">{#each days as d, i (i)}<button type="button" aria-label="{d.when}: {d.note}" aria-pressed={i === (picked < 0 ? days.length - 1 : picked)} onfocus={() => (over = i)} onblur={() => (over = -1)} onclick={() => onpick(i)}></button>{/each}</div>{/if}
 </div>
-{#if small}<p class="ax" aria-hidden="true">{#each days as d, i (i)}<span title="{d.when}: {d.note}">{d.when[0]}</span>{/each}</p>
-{:else}<p class="lg">
+{#if small || onpick}<p class="ax" aria-hidden="true">{#each days as d, i (i)}<span title="{d.when}: {d.note}">{d.when[0]}</span>{/each}</p>
+{:else if !bare}<p class="lg">
   {#each legend as l, i (l)}<span><i class:f={i === 1}></i>{l}</span>{/each}
   <span class="r">{#if seen}<b>{seen.when}</b>{seen.note}{/if}</span>
 </p>{/if}
@@ -139,6 +159,19 @@
   }
   .pl.small {
     margin: 0;
+  }
+  .dy {
+    position: absolute;
+    inset: 0 10px;
+    display: flex;
+  }
+  .dy button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
   }
   .ax {
     display: flex;

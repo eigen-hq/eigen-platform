@@ -124,10 +124,11 @@
   // What somebody asked for and the catalog has.
   const offers = $derived.by((): (Offer | false | undefined)[] => {
     const r = requests.find((x) => x.waits && x.plan?.way === "catalog");
-    return [r && { key: `asked/${r.id}/${r.people.length}`, say: `${r.people.length > 1 ? `${r.people.length} people want` : "Someone wants"} ${r.plan!.title}.`, why: "It is on the shelf.", yes: "Decide", href: `/changes/requests/${encodeURIComponent(r.id)}` }];
+    return [r && { key: `asked/${r.id}/${r.people.length}`, say: `I would add ${r.plan!.title}.`, why: `${r.people.length > 1 ? `${r.people.length} people ask` : "Someone asks"} for it.`, yes: `Add ${r.plan!.title}`, href: `/changes/requests/${encodeURIComponent(r.id)}` }];
   });
 
-  let peek = $state("");
+  // What does that job leads here with the app it recommends.
+  let peek = $state(decodeURIComponent(location.hash.slice(1)));
   const open = $derived(catalog?.find((e) => e.name === peek));
   let adding = $state<"" | "link" | "archive" | "file">("");
   const installs = $derived(changes.filter((c) => c.action === "install"));

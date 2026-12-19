@@ -437,16 +437,10 @@
     gap: 6px;
     padding: 10px 12px;
     border-radius: var(--r-md);
-    border: 1.5px solid var(--hl);
-  }
-  .dock .z0 {
-    border: 1.5px dashed var(--hl3);
+    background: var(--tint-ink);
   }
   .dock .z1 {
     flex: 1 1 320px;
-  }
-  .dock .z2 {
-    border-color: var(--viz);
   }
   .zl {
     display: flex;

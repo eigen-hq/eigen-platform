@@ -47,6 +47,9 @@
     left: 27.25px;
     border-left: 1.5px solid var(--line);
   }
+  :global(:root[data-lv]) li.done:not(:last-child)::before {
+    border-color: var(--g1);
+  }
   .n {
     width: 32px;
     height: 32px;

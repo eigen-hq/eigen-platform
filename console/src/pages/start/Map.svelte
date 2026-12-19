@@ -320,11 +320,17 @@
     background: var(--bg-page);
   }
   .info li.bad {
-    box-shadow: inset 0 0 0 1.5px var(--warn);
+    background: color-mix(in oklab, var(--warn) 18%, var(--bg-page));
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--warn) 60%, transparent);
   }
   .to {
     width: 22px;
-    border-top: 1.5px solid var(--ink);
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, var(--ink));
+  }
+  :global(:root[data-lv]) .to {
+    background: linear-gradient(90deg, transparent, var(--g1), var(--g2));
   }
   @media (prefers-reduced-motion: no-preference) {
     .info li {

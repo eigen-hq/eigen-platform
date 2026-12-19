@@ -83,6 +83,9 @@
     stroke-width: 2;
     stroke-linecap: round;
   }
+  circle {
+    stroke: color-mix(in oklch, var(--ink) 18%, transparent);
+  }
   path {
     transform-origin: 20px 20px;
   }

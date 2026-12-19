@@ -75,15 +75,14 @@
     padding: 10px 14px;
     border: 0;
     border-radius: var(--r-md);
-    background: none;
-    box-shadow: inset 0 0 0 1.5px var(--line);
+    background: color-mix(in oklch, var(--ink) 4%, transparent);
     color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
   }
   .out:hover {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    background: var(--tint2);
   }
   .gh {
     opacity: 0.45;

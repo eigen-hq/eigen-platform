@@ -15,6 +15,8 @@
   import Mascot from "../../ds/Mascot.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
+  import { hue } from "../../ds/viz/Wires.svelte";
   import AppKeySheet from "./AppKeySheet.svelte";
 
   let { wide = false }: { wide?: boolean } = $props();
@@ -49,7 +51,7 @@
   {#if keys}
     {#each keys as k (k.app)}
       <button type="button" class="kr" onclick={() => (open = k.app ?? "")} aria-label="Your key for {title(k)}: open">
-        <span class="line"><Mascot mood="neutral" size={28} /><i></i><span class="ky"><Icon name="key" size={13} /></span><i></i><AppIcon title={title(k)} mark={mark([k.app ?? "", title(k)])} size={40} /></span>
+        <span class="line"><Mascot mood="neutral" size={28} /><Thread state="rest" color={hue(0.5)} /><span class="ky"><Icon name="key" size={13} /></span><Thread state="rest" color={hue(0.5)} /><AppIcon title={title(k)} mark={mark([k.app ?? "", title(k)])} size={40} /></span>
         <span class="nm">{title(k)}<small>since {ago(k.at)}</small></span>
         <span class="lk">Open ›</span>
       </button>
@@ -84,11 +86,7 @@
   .line {
     display: flex;
     align-items: center;
-  }
-  .line i {
-    width: 20px;
-    border-top: 1.5px solid var(--ink);
-    transform-origin: left;
+    width: 172px;
   }
   .ky {
     width: 26px;
@@ -116,9 +114,6 @@
     white-space: nowrap;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .line i {
-      animation: growx 0.4s var(--ease) 0.15s backwards;
-    }
     :global(:root[data-lv]) .line .ky {
       animation: pop 0.35s var(--ease) 0.4s backwards;
     }
@@ -130,8 +125,8 @@
     .kr .lk {
       display: none;
     }
-    .line i {
-      width: 12px;
+    .line {
+      width: 136px;
     }
   }
 </style>

@@ -321,7 +321,7 @@
   }
   .kind:hover {
     transform: translateY(-2px);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
   .kind.on {
     box-shadow: inset 0 0 0 1.5px var(--ink);
@@ -339,12 +339,18 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    border: 1.5px dashed var(--hl3);
     border-radius: var(--r-md);
+    background: var(--tint-ink);
+    opacity: 0.5;
   }
   .kind em.back {
-    border: 1.5px solid var(--ink);
+    background: var(--surface);
+    box-shadow: 0 0 22px -4px color-mix(in oklch, var(--g2) 60%, transparent);
     color: var(--ink);
+    opacity: 1;
+  }
+  :global(:root:not([data-lv])) .kind em.back {
+    box-shadow: none;
   }
   .sure {
     flex-basis: 100%;

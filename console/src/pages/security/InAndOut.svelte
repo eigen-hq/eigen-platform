@@ -7,7 +7,7 @@
   import { api, must } from "../../lib/api/client";
   import { visit } from "../../lib/visit";
   import type { components } from "../../lib/api/schema";
-  import { appOfUse, audience, counted, exitKinds, hostLogo, money, nameOf, picture, places, providerLogo, providerPlace, providerTitle, summary, wayIn, type BApp, type BExit } from "../../lib/boundary";
+  import { appOfUse, audience, counted, exitKinds, hostLogo, money, nameOf, picture, places, providerLogo, providerPlace, providerTitle, summary, tokens, wayIn, type BApp, type BExit } from "../../lib/boundary";
   import { headline, obj } from "../../lib/change";
   import { doors, headOf, iconOf, idleOut, open as openToAll, outside, shortHost, skipped } from "../../lib/inout";
   import { Word } from "../../lib/layers";
@@ -31,6 +31,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import Bar from "../../ds/viz/Bar.svelte";
   import Crossing, { type Inside } from "../../ds/viz/Crossing.svelte";
   import Tiles, { type Tile } from "../../ds/viz/Tiles.svelte";
   import { decided, waits } from "../backups/shared";
@@ -194,7 +195,7 @@
 
 {#snippet logo(name: string, title: string)}<AppIcon {title} mark={appMark(name)} size={32} />{/snippet}
 {#snippet icon(n: IconName)}<span class="mt neu"><Icon name={n} size={17} /></span>{/snippet}
-{#snippet appTiles(list: BApp[])}<Tiles items={list.map((a) => ({ id: `app:${a.name}`, label: a.title, sub: opened(a), mark: appMark(a.name), warn: openToAll(a), share: a.signedIn && a.mayOpen.length ? a.signedIn.length / a.mayOpen.length : 0 }))} onpick={(id) => (shown = id)} />{/snippet}
+{#snippet appTiles(list: BApp[])}<Tiles items={list.map((a) => ({ id: `app:${a.name}`, label: a.title, sub: opened(a), mark: appMark(a.name), warn: openToAll(a), people: a.signedIn && a.mayOpen.length ? ([a.signedIn.length, a.mayOpen.length] as [number, number]) : undefined }))} onpick={(id) => (shown = id)} />{/snippet}
 
 {#snippet exitRow(e: BExit)}
   {@const m = exitMark(e)}
@@ -240,11 +241,11 @@
     </Section>
 
     <Section icon="ai" title="AI providers" statement={providers.some((p) => !p.inside) ? `${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month` : "Nothing went outside"}>
-      {#each providers as p, i (p.name)}
+      {#each providers as p (p.name)}
         {@const m = p.inside ? undefined : mark(providerLogo(p))}
         <button type="button" class="prow sr" onclick={() => (shown = `out:provider:${p.name}`)}>
           {#if m}<AppIcon title={providerTitle(p)} mark={m} size={32} />{:else}{@render icon(p.inside ? "server" : "spark")}{/if}
-          <span class="nm">{providerTitle(p)}<small>{p.inside ? "in your cell" : p.country ? providerPlace(p).replace("Based in ", "") : ""}</small><span class="bar"><i class:in={p.inside} style:--w="{Math.max(1, ((p.input + p.output) / toks) * 100)}%" style:--j={i}></i></span></span>
+          <span class="nm">{providerTitle(p)}<small>{[p.inside ? "in your cell" : p.country ? providerPlace(p).replace("Based in ", "") : "", `${tokens(p.input + p.output)} tokens`].filter(Boolean).join(", ")}</small><Bar pct={((p.input + p.output) / toks) * 100} label="" /></span>
           <span class="tr">{#if !p.inside && !p.country && p.name}<span class="nw">Country?</span>{/if}<time>{p.inside ? "free" : money(p.cost, b.models.currency)}</time></span>
         </button>
       {:else}
@@ -355,25 +356,6 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .bar {
-    display: block;
-    height: 4px;
-    margin-top: 8px;
-    border-radius: 2px;
-    background: var(--tint2);
-    overflow: hidden;
-  }
-  .bar i {
-    display: block;
-    width: var(--w);
-    height: 100%;
-    border-radius: 2px;
-    background: var(--viz);
-    transform-origin: left;
-  }
-  .bar .in {
-    opacity: 0.45;
-  }
   .bub {
     display: flex;
     flex-wrap: wrap;
@@ -398,7 +380,8 @@
     scale: 1.08;
   }
   .bub .new {
-    box-shadow: 0 0 0 2px var(--warn);
+    background: color-mix(in oklab, var(--warn) 18%, var(--bg-page));
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--warn) 60%, transparent), 0 0 20px color-mix(in oklch, var(--warn) 32%, transparent);
   }
   .bub b {
     font-weight: 600;
@@ -448,9 +431,6 @@
     color: var(--mute);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .bar i {
-      animation: growx 0.7s calc(0.2s + var(--j) * 90ms) var(--ease) both;
-    }
     .bub button {
       animation: pop 0.45s calc(0.1s + var(--j) * 25ms) var(--ease) both;
     }

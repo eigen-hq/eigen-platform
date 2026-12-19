@@ -1,7 +1,7 @@
 <script lang="ts">
   // Apps that run the company's own changes (E-497): the project's tile
-  // with the company's layer on it, the versions it is behind as steps
-  // ahead of it, and who looks after it.
+  // with the company's layer on it, a light for where it is and one not lit
+  // yet for each version it is behind, and who looks after it.
   import type { components } from "../../../lib/api/schema";
   import { misfits, standing } from "../../../lib/adapted";
   import { logoKeys, mark } from "../../../lib/logos";
@@ -64,7 +64,7 @@
     width: 40px;
     height: 40px;
     border-radius: 9px;
-    box-shadow: inset 0 0 0 1.5px var(--hl3);
+    background: color-mix(in oklch, var(--g2) 45%, transparent);
   }
   .n {
     display: grid;
@@ -86,28 +86,20 @@
     align-items: center;
   }
   u {
-    position: relative;
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px var(--hl3);
-    text-decoration: none;
+    background: color-mix(in oklch, var(--ink) 20%, transparent);
   }
   u + u {
-    margin-left: 10px;
-  }
-  u + u::before {
-    content: "";
-    position: absolute;
-    left: -10px;
-    top: 4px;
-    width: 10px;
-    height: 1.5px;
-    background: var(--hl3);
+    margin-left: 5px;
   }
   .me {
     background: var(--ink);
-    box-shadow: none;
+  }
+  :global(:root[data-lv]) .me {
+    background: var(--g1);
+    box-shadow: 0 0 10px color-mix(in oklch, var(--g1) 80%, transparent);
   }
   .st :global(svg) {
     margin-left: 6px;
@@ -127,6 +119,6 @@
   .fa.no {
     background: none;
     color: var(--mute);
-    box-shadow: inset 0 0 0 1.5px var(--hl3);
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
 </style>

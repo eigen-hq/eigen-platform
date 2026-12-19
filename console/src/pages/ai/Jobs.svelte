@@ -1,6 +1,6 @@
 <script lang="ts">
   // Which brain works for what: each model by its maker's logo, with the
-  // jobs it has beside it. One that only waits for its turn is dashed.
+  // jobs it has beside it. One that only waits for its turn is quiet.
   import type { components } from "../../lib/api/schema";
   import { modelLogo } from "../../lib/aimodels";
   import { mark } from "../../lib/logos";
@@ -92,7 +92,6 @@
   }
   .js .waits {
     background: none;
-    border: 1.5px dashed var(--hl3);
     color: var(--mute);
   }
   .home {

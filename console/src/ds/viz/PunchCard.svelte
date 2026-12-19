@@ -1,21 +1,27 @@
 <script lang="ts" module>
   import type { IconName } from "../icons";
   /** A row: a person with a face, an agent, or the platform, with how much they did in each column. */
-  export type Puncher = { key: string; name: string; kind: "person" | "agent" | "other"; icon?: IconName; n: number[]; bad: boolean[] };
+  export type Puncher = { key: string; name: string; kind: "person" | "agent" | "other"; icon?: IconName; n: number[]; /** How many of them did not go through. */ bad: number[] };
 </script>
 
 <script lang="ts">
   import { initials } from "../../lib/team";
-  // Who did something when (E-577): a row per person or agent, a column per
-  // day, a dot as big as what they did. An amber ring: some of it did not go
-  // through. A face or a dot narrows the page to it.
+  // Who did something when (E-577, E-587): a row per person or agent, a
+  // column per day, a light for each thing they did, close together. An
+  // orange one did not go through, so the days stay green to purple. A face or a day narrows the page to it.
+  import { theme } from "../../lib/theme/theme.svelte";
   import Icon from "../Icon.svelte";
   import Mascot from "../Mascot.svelte";
 
   let { rows, cols, who = "", col = -1, label, onpick }: { rows: Puncher[]; cols: { short: string; long: string }[]; who?: string; col?: number; label: string; onpick: (who: string, col: number) => void } = $props();
 
-  const most = $derived(Math.max(1, ...rows.flatMap((r) => r.n)));
-  const size = (n: number) => 12 + Math.sqrt(n / most) * 26;
+  // The lights lie like the seeds of a sunflower; more than 60 look the same, their number is at the pointer.
+  function seeds(n: number) {
+    const at = Array.from({ length: Math.min(n, 60) }, (_, i) => ({ x: 5.6 * Math.sqrt(i + 0.5) * Math.cos(i * 2.39996), y: 5.6 * Math.sqrt(i + 0.5) * Math.sin(i * 2.39996) }));
+    const mx = at.reduce((s, p) => s + p.x, 0) / at.length, my = at.reduce((s, p) => s + p.y, 0) / at.length;
+    const lie = at.map((p) => ({ x: p.x - mx, y: p.y - my }));
+    return { lie, r: Math.max(...lie.map((p) => Math.hypot(p.x, p.y))) + 4 };
+  }
   // Many columns name only every few.
   const every = $derived(cols.length > 14 ? 5 : 1);
 </script>
@@ -28,7 +34,13 @@
     </button>
     {#each r.n as n, c (c)}
       <span class="cell" class:dim={(!!who && who !== r.key) || (col >= 0 && col !== c)}>
-        {#if n}<button type="button" class:bad={r.bad[c]} class:on={who === r.key && col === c} style:--s="{size(n)}px" style:--j={i + c} aria-label="{r.name}, {cols[c]!.long}: {n} {n === 1 ? 'action' : 'actions'}{r.bad[c] ? ', some did not go through' : ''}" title="{cols[c]!.long}: {n}" onclick={() => (who === r.key && col === c ? onpick("", -1) : onpick(r.key, c))}></button>{/if}
+        {#if n}
+          {@const s = seeds(n)}
+          {@const bad = r.bad[c] ? Math.max(1, Math.round((r.bad[c] / n) * s.lie.length)) : 0}
+          <button type="button" class:on={who === r.key && col === c} style:--j={i + c} style:--c={theme.level ? theme.ramp((0.45 * c) / (cols.length - 1)) : undefined} aria-label="{r.name}, {cols[c]!.long}: {n} {n === 1 ? 'action' : 'actions'}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" title="{cols[c]!.long}: {n}{r.bad[c] ? `, ${r.bad[c]} did not go through` : ''}" onclick={() => (who === r.key && col === c ? onpick("", -1) : onpick(r.key, c))}>
+            <svg viewBox="{-s.r} {-s.r} {2 * s.r} {2 * s.r}" style:width="{Math.min(40, 2.5 * s.r)}px" aria-hidden="true">{#each s.lie as p, k (k)}<circle class:bad={k >= s.lie.length - bad} cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r="4" />{/each}</svg>
+          </button>
+        {/if}
       </span>
     {/each}
   {/each}
@@ -41,7 +53,6 @@
     display: grid;
     grid-template-columns: minmax(90px, 170px) repeat(var(--n), minmax(0, 1fr));
     align-items: center;
-    gap: 2px;
     margin-top: var(--s5);
   }
   button {
@@ -88,29 +99,36 @@
   }
   .cell {
     display: grid;
-    place-items: center;
     height: 44px;
-    border-radius: var(--r-sm);
-    background: linear-gradient(var(--hl), var(--hl)) center / 100% 1px no-repeat;
     transition: opacity var(--d2) var(--ease);
   }
+  /* A day without anything is a light that is out. */
+  .cell:empty {
+    background: radial-gradient(circle, color-mix(in oklch, var(--ink) 15%, transparent) 1.8px, transparent 2.4px);
+  }
   .cell button {
-    width: min(var(--s), 94%);
-    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    min-width: 0;
     padding: 0;
-    border-radius: 50%;
-    background: var(--viz);
-    box-shadow: 0 0 0 3px var(--surface);
-    transition: scale var(--d1) var(--ease);
+    border-radius: var(--r-md);
+    transition: background var(--d1) var(--ease);
   }
   .cell button:hover,
   .cell button.on {
-    scale: 1.14;
+    background: var(--bg-page);
   }
-  .cell .bad {
-    box-shadow:
-      0 0 0 3px var(--surface),
-      0 0 0 5px var(--warn);
+  svg {
+    max-width: 100%;
+    overflow: visible;
+  }
+  circle {
+    fill: var(--c, var(--ink));
+    filter: drop-shadow(0 0 3px color-mix(in oklch, var(--c, transparent) 70%, transparent));
+  }
+  .bad {
+    fill: var(--warn);
+    filter: drop-shadow(0 0 3px color-mix(in oklch, var(--warn) 70%, transparent));
   }
   .dim {
     opacity: 0.22;
@@ -140,14 +158,13 @@
     font-weight: 700;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .cell button {
+    svg {
       animation: pop 0.4s calc(0.1s + var(--j) * 35ms) var(--ease) both;
     }
   }
   @container sec (max-width: 560px) {
     .pc {
       grid-template-columns: 36px repeat(var(--n), minmax(0, 1fr));
-      gap: 1px;
     }
     .who {
       padding: 0 4px;

@@ -91,7 +91,7 @@ export function headline(c: Change, title: string): string {
       if (keys.length === 1 && keys[0] === "needs" && Object.keys(obj(p.needs)).every((k) => k === "outbound")) {
         const to = obj(p.needs).outbound;
         const only = Array.isArray(to) && to.length === 1 ? obj(to[0]) : {};
-        return typeof only.address === "string" && only.address ? `Let ${title} reach ${only.address}` : `Change what ${title} reaches outside the cell`;
+        return typeof only.address === "string" && only.address ? `Let ${title} reach ${only.purpose ? `${only.purpose} (${only.address})` : only.address}` : `Change what ${title} reaches outside the cell`;
       }
       // A person pausing or starting their assistant (E-506).
       if (keys.length === 1 && keys[0] === "assistant" && typeof obj(p.assistant).paused === "boolean" && Object.keys(obj(p.assistant)).length === 1) return obj(p.assistant).paused ? `Pause ${title}` : `Start ${title}`;

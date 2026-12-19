@@ -4,6 +4,8 @@
   import type { components } from "../../../lib/api/schema";
   import type { Mark } from "../../../lib/logos";
   import { sizeOf } from "../../../lib/room";
+  import AppIcon from "../../../ds/AppIcon.svelte";
+  import Discs from "../../../ds/viz/Discs.svelte";
   import { plural } from "../../../lib/text";
   import type { Data } from "../../start";
 
@@ -21,11 +23,12 @@
   const weekly = (x: Db) => (x.growth !== null && x.growthSince ? (x.growth * WEEK) / Math.max(WEEK, Date.now() - Date.parse(x.growthSince)) : null);
   const grows = $derived(dbs.reduce((q, x) => q + (weekly(x) ?? 0), 0));
   const timed = $derived(dbs.filter((x) => x.restore.length).length);
-  const color = (x: Db) => {
+  const logo = (x: Db) => {
     const a = d.apps.find((p) => p.name === x.app);
-    const m = a && markOf(a);
-    return m && "hex" in m ? `#${m.hex}` : "var(--app-mono)";
+    return a && markOf(a);
   };
+  const stack = (size: number) => Math.max(1, Math.round((size / max) * 6));
+  const together = $derived(rest.reduce((q, x) => q + (x.size ?? 0), 0));
   const growth = (x: Db) => {
     const w = weekly(x);
     return w === null ? "" : Math.abs(w) < 1e6 ? "steady" : `${w > 0 ? "+" : "−"}${sizeOf(Math.abs(w))} a week`;
@@ -41,18 +44,18 @@
     </div>
   </div>
   <div class="dbl">
-    {#each top as x (x.app)}
+    {#each top as x, i (x.app)}
       <a href="/databases" class="r">
-        <span class="cyl" style:--c={color(x)}></span>
+        <span class="ds"><Discs n={stack(x.size ?? 0)} hollow={x.size === null} p={i / 4} /></span>
+        <AppIcon title={x.title || x.app} mark={logo(x)} size={20} />
         <span class="nm">{x.title || x.app}</span>
-        <span class="sz">{x.size === null ? "unknown" : sizeOf(x.size)}<small>{growth(x)}</small></span>
-        <span class="bar"><i style:width="{Math.round(((x.size ?? 0) / max) * 100)}%" style:background={color(x)}></i></span>
+        <span class="sz">{x.size === null ? "unknown" : sizeOf(x.size)}{#if growth(x)}<small>{growth(x)}</small>{/if}</span>
       </a>
     {/each}
     {#if rest.length}
-      <div class="more">
-        <span class="cyls">{#each rest.slice(0, 5) as x (x.app)}<span class="cyl" style:--c={color(x)}></span>{/each}</span>
-        {plural(rest.length, "more", "more")}, together {sizeOf(rest.reduce((q, x) => q + (x.size ?? 0), 0))}
+      <div class="r more">
+        <span class="ds"><Discs n={stack(together)} p={1} /></span>
+        <span class="nm">{plural(rest.length, "more", "more")}, together {sizeOf(together)}</span>
       </div>
     {/if}
   </div>
@@ -80,9 +83,10 @@
   }
   .r {
     display: grid;
-    grid-template-columns: 16px minmax(0, 1fr) auto;
-    gap: 2px 8px;
-    align-items: center;
+    grid-template-columns: 24px 20px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+    line-height: 20px;
     font-size: var(--t-cap);
     color: inherit;
     text-decoration: none;
@@ -107,53 +111,12 @@
     font-size: var(--t-micro);
     margin-left: 6px;
   }
-  .bar {
-    grid-column: 2 / -1;
-    height: 6px;
-    border-radius: var(--r-xs);
-    background: var(--bg-page);
-    overflow: hidden;
-  }
-  .bar i {
-    display: block;
-    height: 100%;
-    border-radius: var(--r-xs);
-    opacity: 0.85;
-  }
-  .cyl {
-    grid-row: span 2;
-    width: 16px;
-    height: 20px;
-    border-radius: 8px / 4px;
-    background: var(--c);
-    position: relative;
-    opacity: 0.85;
-  }
-  .cyl::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 7px;
-    border-radius: 50%;
-    background: color-mix(in oklch, var(--c) 70%, #fff);
-  }
   .more {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     color: var(--mute);
-    font-size: var(--t-micro);
   }
-  .cyls {
-    display: flex;
-    gap: 2px;
-  }
-  .more .cyl {
-    width: 10px;
-    height: 13px;
-  }
-  .more .cyl::before {
-    height: 5px;
+  .more .nm {
+    grid-column: 2 / -1;
+    font-weight: 400;
   }
   @media (max-width: 720px) {
     .dbw {

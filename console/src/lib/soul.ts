@@ -45,7 +45,7 @@ export function offerWords(o: Offer): { title: string; question: string; why: st
   const does = o.kind === "update" ? "updates" : "restarts";
   const title = `${o.kind === "update" ? "Updates" : "Restarts"} by ${A}`;
   if (o.offer === "alone")
-    return { title, question: `May ${A} ${o.kind} apps alone?`, why: `An admin said yes ${times(o.count)}. Only what can be undone.`, yes: `${name(o.kind)} alone`, no: "Keep asking", take: false, keep: true, taken: `${A} now ${does} apps alone where it can be undone.` };
-  return { title, question: `Shall ${A} ask before it ${does} an app?`, why: `An admin undid it ${times(o.count)}.`, yes: "Ask me first", no: "Keep it as it is", take: true, keep: false, taken: `${A} now asks you first.` };
+    return { title, question: `I would let ${A} ${o.kind} apps alone.`, why: `An admin said yes ${times(o.count)}. Only what can be undone.`, yes: `${name(o.kind)} alone`, no: "Keep asking", take: false, keep: true, taken: `${A} now ${does} apps alone where it can be undone.` };
+  return { title, question: `${A} should ask before it ${does} an app.`, why: `An admin undid it ${times(o.count)}.`, yes: "Ask me first", no: "Keep it as it is", take: true, keep: false, taken: `${A} now asks you first.` };
 }
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);

@@ -23,6 +23,7 @@
   import Row from "../../ds/page/Row.svelte";
   import "../../ds/page/sheet.css";
   import Bar from "../../ds/viz/Bar.svelte";
+  import Points from "../../ds/viz/Points.svelte";
   import WeekClock from "../../ds/viz/WeekClock.svelte";
   import Learn from "../me/Learn.svelte";
   import { learning } from "../me/learning.svelte";
@@ -165,7 +166,7 @@
       {:else}
         <div class="how">
           <div class="md">{#if model}<AppIcon title={pretty(model)} mark={mark(modelLogo(bare(model)))} size={36} />{/if}<span>{agent.model === "fast" ? "Fast brain" : agent.model ? "Its own brain" : "Usual brain"}</span><b>{model ? pretty(model) : "Not set"}</b></div>
-          <div><span>Tasks at once</span><b class="at"><i>{agent.maxTasks ?? 3}</i>{#each Array.from({ length: Math.min(agent.maxTasks ?? 3, 10) }) as _, i (i)}<s></s>{/each}</b></div>
+          <div><span>Tasks at once</span><b class="at"><i>{agent.maxTasks ?? 3}</i><span class="pt" style:width="{Math.min(agent.maxTasks ?? 3, 10) * 15}px"><Points of={Array.from({ length: Math.min(agent.maxTasks ?? 3, 10) }, () => 1)} on={99} height={14} /></span></b></div>
           <div><span>Tools</span><b>{agent.allTools?.length ? `${toolsOn} of ${agent.allTools.length}` : "None"}</b>{#if agent.allTools?.length}<Bar pct={(toolsOn / agent.allTools.length) * 100} label="{toolsOn} of {agent.allTools.length} tools on" />{/if}</div>
           <div class="full"><span>Told in every task</span><b>{agent.instructions.trim() || "Nothing yet"}</b></div>
         </div>
@@ -318,12 +319,6 @@
   .at i {
     margin-right: 6px;
     font-style: normal;
-  }
-  .at s {
-    width: 12px;
-    height: 12px;
-    border-radius: 4px;
-    background: var(--ink);
   }
   .chg {
     margin-top: var(--s3);

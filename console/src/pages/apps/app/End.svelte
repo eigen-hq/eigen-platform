@@ -8,6 +8,7 @@
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
+  import Thread from "../../../ds/viz/Thread.svelte";
   import type { AppPage } from "./page.svelte";
   import Sure from "./Sure.svelte";
 
@@ -26,6 +27,7 @@
 {#snippet scene(me: "on" | "sleep" | "gone", data: boolean)}
   <span class="sc {me}" aria-hidden="true">
     <span class="ic"><AppIcon title={s.title} mark={s.mark} state={me === "sleep" ? "sleep" : ""} size={52} /></span>
+    <span class="li"><Thread state={me === "on" ? "works" : "rest"} both dashed={me === "gone"} /></span>
     <span class="da" class:off={!data}><Icon name="db" size={26} /></span>
   </span>
 {/snippet}
@@ -89,28 +91,18 @@
     animation: popin 0.5s 0.2s var(--ease) both;
   }
   .da {
-    position: relative;
     width: 52px;
     height: 52px;
-    margin-left: 26px;
     border-radius: 12px;
     background: var(--surface);
     animation-delay: 0.3s;
   }
-  .da::before {
-    content: "";
-    position: absolute;
-    right: 100%;
-    width: 26px;
-    height: 2px;
-    background: var(--hl3);
-  }
   .da.off {
-    background: none;
-    border: 1.5px dashed var(--hl3);
+    background: var(--tint-ink);
   }
-  .da.off::before {
-    background: repeating-linear-gradient(90deg, var(--hl3) 0 4px, transparent 4px 8px);
+  .li {
+    display: flex;
+    width: 44px;
   }
   .da.off > :global(svg),
   .gone .ic > :global(.tile) {
@@ -119,14 +111,6 @@
   }
   .gone .ic > :global(.tile) {
     box-shadow: none;
-  }
-  .gone .ic {
-    border-radius: 13px;
-    outline: 1.5px dashed var(--hl3);
-    outline-offset: -1px;
-  }
-  .gone .da::before {
-    background: repeating-linear-gradient(90deg, var(--hl3) 0 4px, transparent 4px 8px);
   }
   b {
     font-size: var(--t-body);

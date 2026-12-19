@@ -1,10 +1,11 @@
 <script lang="ts">
-  // Security one click deeper (E-552): the layers of protection as a ring
-  // around a shield, each layer in a line, then the next update.
+  // Security one click deeper (E-552): the shells of light of the tile, each
+  // layer in a line, then the next update.
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "../../../ds/Icon.svelte";
+  import Arcs from "../../../ds/viz/Arcs.svelte";
   import type { Layer } from "../../../lib/layers";
   import type { TileModel } from "../../start";
 
@@ -22,9 +23,6 @@
   }
   $effect(() => void load());
 
-  const R = 42, C = 2 * Math.PI * R;
-  const seg = $derived(C / Math.max(1, layers.length));
-  const done = $derived(layers.filter((l) => l.done).length);
   const next = $derived(
     (updates ?? []).flatMap((u) => (u.runsAt ? [{ ...u, runsAt: u.runsAt }] : [])).sort((x, y) => x.runsAt.localeCompare(y.runsAt))[0],
   );
@@ -39,13 +37,7 @@
 </script>
 
 <div class="shield">
-  <svg viewBox="0 0 100 100" class="sring" role="img" aria-label="{done} of {layers.length} layers complete">
-    {#each layers as l, i (l.label)}
-      <circle cx="50" cy="50" r={R} class:warn={!l.done} stroke-dasharray="{(seg - 10).toFixed(1)} {C.toFixed(1)}" stroke-dashoffset={(-i * seg).toFixed(1)} transform="rotate(-84 50 50)" />
-    {/each}
-    <path class="sh" class:warn={done < layers.length} d="M50 27 L67 33 Q68 56 50 74 Q32 56 33 33 Z" />
-    {#if done === layers.length}<path class="ck" d="M42.5 50.5 l5.5 5.5 l10 -11" />{:else}<path class="ck warn" d="M50 41 v12 M50 60 v0.5" />{/if}
-  </svg>
+  <Arcs {layers} />
   <div class="hero"><b>{t.hero}</b><span>{t.caption}</span></div>
 </div>
 <div class="slist">
@@ -66,42 +58,8 @@
 <style>
   .shield {
     display: flex;
-    gap: var(--s3);
+    gap: var(--s4);
     align-items: center;
-  }
-  .sring {
-    width: 72px;
-    height: 72px;
-    flex: none;
-  }
-  .sring circle {
-    fill: none;
-    stroke: var(--ok);
-    stroke-width: 8;
-    stroke-linecap: round;
-  }
-  .sring circle.warn {
-    stroke: var(--warn);
-  }
-  .sh {
-    fill: color-mix(in oklch, var(--ok) 16%, var(--surface));
-    stroke: var(--ok);
-    stroke-width: 2.5;
-    stroke-linejoin: round;
-  }
-  .sh.warn {
-    fill: color-mix(in oklch, var(--warn) 16%, var(--surface));
-    stroke: var(--warn);
-  }
-  .ck {
-    fill: none;
-    stroke: var(--ok);
-    stroke-width: 3.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .ck.warn {
-    stroke: var(--warn);
   }
   .shield .hero :global(b) {
     font-size: var(--t-title);
@@ -124,11 +82,11 @@
     border-radius: var(--r-sm);
     display: grid;
     place-items: center;
-    background: color-mix(in oklch, var(--ok) 12%, var(--surface));
+    background: color-mix(in oklab, var(--ok) 12%, var(--surface));
     color: var(--ok);
   }
   .warn .li {
-    background: color-mix(in oklch, var(--warn) 14%, var(--surface));
+    background: color-mix(in oklab, var(--warn) 14%, var(--surface));
     color: var(--warn);
   }
   .slist b {

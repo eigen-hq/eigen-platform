@@ -14,6 +14,7 @@
   import type { IconName } from "../../ds/icons";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
+  import Wires from "../../ds/viz/Wires.svelte";
   import Files from "./Files.svelte";
   import { blockMark, SHORT } from "./kit";
   import Reads, { byHand } from "./Reads.svelte";
@@ -78,13 +79,13 @@
   <div class="ch"><span class="ct"><Icon name="apps" /><span>What is inside</span></span>{#if services.length}<button class="lk" onclick={() => (open = "services")}>{plural(services.length, "service")} ›</button>{/if}</div>
   {#if inner.length}
     <div class="pic">
-      <div class="box">
+      <Wires wires={[{ from: "cell", to: "app", both: true }]} />
+      <div class="box" data-at="app">
         {#each inner.slice(0, 11) as s (s.name)}{@render face(s)}{/each}
         {#if inner.length > 11}<button class="sv more" onclick={() => (open = "services")}><b>+{inner.length - 11}</b><small>more</small></button>{/if}
       </div>
       {#if cell.length}
-        <span class="ln"></span>
-        <div class="cell" aria-label="From the cell">
+        <div class="cell" data-at="cell" aria-label="From the cell">
           <em>From the cell</em>
           {#each cell as b (b.key)}<span>{#if b.mark}<Mark mark={b.mark} size={18} />{:else}<Icon name={b.icon} size={18} />{/if}<b>{b.name}</b></span>{/each}
         </div>
@@ -107,7 +108,7 @@
     {/if}
     {#if vars.length}
       <button onclick={() => (open = "reads")}>
-        <span class="tp bar">{#each hands as x (x.key)}<i class="s-{x.key}" style:flex-grow={x.vars.length}></i>{/each}</span>
+        <span class="tp dots">{#each hands as x (x.key)}{#each x.vars as v (v.name)}<i class="s-{x.key}"></i>{/each}{/each}</span>
         <b>{plural(vars.length, "setting")}</b>{#if hands[0]?.key === "enter"}<small>{hands[0].vars.length} from you</small>{/if}
       </button>
     {/if}
@@ -171,8 +172,10 @@
 
 <style>
   .pic {
+    position: relative;
     display: flex;
     align-items: center;
+    gap: 56px;
     margin-top: var(--s4);
   }
   .box {
@@ -184,7 +187,6 @@
     padding: var(--s5) var(--s4);
     border-radius: var(--r-lg);
     background: var(--bg-page);
-    box-shadow: inset 0 0 0 2px var(--ink);
   }
   .sv {
     display: grid;
@@ -217,12 +219,8 @@
     background: var(--tint2);
     font-size: var(--t-sm);
   }
-  .ln {
-    flex: 0 0 56px;
-    height: 2px;
-    background: var(--ink);
-  }
   .cell {
+    position: relative;
     display: grid;
     gap: 6px;
   }
@@ -251,9 +249,9 @@
     width: 100%;
     margin-top: var(--s3);
     padding: 12px 16px;
-    border: 2px dashed var(--line);
+    border: 0;
     border-radius: var(--r-md);
-    background: none;
+    background: color-mix(in oklch, var(--ink) 4%, transparent);
     color: inherit;
     font: inherit;
     font-size: var(--t-sm);
@@ -261,7 +259,7 @@
     cursor: pointer;
   }
   .out:hover {
-    border-color: var(--mute);
+    background: var(--tint2);
   }
   .out b {
     margin-left: 6px;
@@ -322,13 +320,17 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .bar {
-    gap: 3px;
+  /* A point for each, by who fills it in. */
+  .dots {
+    flex-wrap: wrap;
+    align-content: center;
+    overflow: hidden;
+    gap: 4px;
   }
-  .bar i {
-    height: 12px;
-    min-width: 4px;
-    border-radius: 3px;
+  .dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
     background: var(--c);
   }
   .s-enter {
@@ -342,6 +344,12 @@
   }
   .s-set {
     --c: color-mix(in oklch, var(--ink) 18%, transparent);
+  }
+  :global(:root[data-lv]) .s-made {
+    --c: var(--g2);
+  }
+  :global(:root[data-lv]) .s-wired {
+    --c: var(--g1);
   }
   button.lk {
     border: 0;
@@ -367,15 +375,13 @@
     .pic {
       flex-direction: column;
       align-items: stretch;
-    }
-    .ln {
-      flex: none;
-      width: 2px;
-      height: 24px;
-      margin-left: 40px;
+      gap: 32px;
     }
     .tiles {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tp:not(.dots) {
+      gap: 4px;
     }
   }
 </style>

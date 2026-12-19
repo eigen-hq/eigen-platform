@@ -1,9 +1,9 @@
 <script lang="ts">
-  // A day with its quiet hours (E-555, E-506): the sun and the moon over
-  // it, and two handles to pull the quiet hours by. The arrow keys move a
+  // A day with its quiet hours (E-555, E-506): a sky with the light of the
+  // day, the night with its moon and stars where it is quiet (E-587), and two handles to pull the quiet hours by. The arrow keys move a
   // handle too.
   import { hh, quiet } from "../../lib/soul";
-  import Icon from "../../ds/Icon.svelte";
+  import Moon from "../../ds/viz/Moon.svelte";
 
   let {
     from = $bindable(),
@@ -37,8 +37,8 @@
 <div class="day" class:small style:--last={24 - step}>
   <div class="sky">
     {#each calm as [a, b] (a)}<i class="q" style:left={pc(a)} style:width={pc(b - a)}></i>{/each}
-    <span class="s sun" class:dim={calm.some(([a, b]) => a <= 12 && b > 12)}><Icon name="sun" size={small ? 15 : 18} /></span>
-    <span class="s m1"><Icon name="moon" size={small ? 13 : 15} /></span>
+    <span class="s sun" class:dim={calm.some(([a, b]) => a <= 12 && b > 12)}></span>
+    <span class="s m1"><Moon state="ok" size={small ? 18 : 24} /></span>
     {#if now !== undefined}<i class="n" style:left={pc(now)} title="Now, {hh(now)}"></i>{/if}
     {#if calm.length || held}
       {@render handle("Quiet from", from, (h) => (from = h))}
@@ -61,8 +61,10 @@
     position: relative;
     height: var(--h);
     border-radius: var(--r-md);
-    background: var(--ink);
-    color: var(--bg-page);
+    background: color-mix(in oklch, var(--ink) 16%, var(--bg-page));
+  }
+  :global(:root[data-lv]) .sky {
+    background: radial-gradient(26% 130% at 52% 60%, color-mix(in oklch, var(--g3) 42%, transparent), transparent), linear-gradient(90deg, color-mix(in oklch, var(--g4) 45%, var(--bg-page)) 18%, color-mix(in oklch, var(--g2) 55%, var(--bg-page)) 36% 66%, color-mix(in oklch, var(--g4) 50%, var(--bg-page)) 86%);
   }
   .sky > i {
     position: absolute;
@@ -70,7 +72,8 @@
     bottom: 0;
   }
   .q {
-    background: repeating-linear-gradient(135deg, var(--hl3) 0 1.5px, transparent 1.5px 7px), var(--bg-page);
+    --star: color-mix(in oklch, var(--ink) 55%, transparent);
+    background: radial-gradient(circle at 12px 16px, var(--star) 0.8px, transparent 1.4px) 0 0 / 61px 47px, radial-gradient(circle at 34px 30px, var(--star) 0.6px, transparent 1.2px) 0 0 / 83px 59px, radial-gradient(circle at 52px 8px, var(--star) 0.9px, transparent 1.5px) 0 0 / 97px 71px, var(--bg-page);
   }
   .q:first-child {
     border-radius: var(--r-md) 0 0 var(--r-md);
@@ -87,13 +90,20 @@
   }
   .sun {
     left: 52%;
+    width: 22px;
+    height: 22px;
+    background: var(--ink);
+    transition: opacity var(--d2) var(--ease);
   }
   .sun.dim {
-    color: var(--mute);
+    opacity: 0;
+  }
+  :global(:root[data-lv]) .sun {
+    background: color-mix(in oklch, var(--g3) 55%, white);
+    box-shadow: 0 0 14px 2px var(--g3), 0 0 44px 10px color-mix(in oklch, var(--g3) 55%, transparent);
   }
   .m1 {
     left: 8%;
-    background: var(--ink);
   }
   .n {
     width: 3px;

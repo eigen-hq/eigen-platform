@@ -8,7 +8,7 @@
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "../../../ds/Icon.svelte";
-  import DiskParts from "../../../ds/viz/DiskParts.svelte";
+  import Vessel from "../../../ds/viz/Vessel.svelte";
   import { fillOf, partsOf, tight } from "../../storage/storage";
   import type { Data } from "../../start";
 
@@ -36,12 +36,11 @@
 </script>
 
 {#if fill}
-  <div class="hero"><b>{fill.pct} %</b><span>of {sizeOf(fill.size)} used</span></div>
-  {#if parts.length}
-    <DiskParts {parts} size={fill.size} label="{fill.pct} percent used: {parts.map((p) => `${p.name} ${p.text}`).join(', ')}" />
-  {:else}
-    <div class="bar" class:bad={tight(fill)} role="img" aria-label="{fill.pct} percent used"><i style:width="{fill.pct}%"></i></div>
-  {/if}
+  {@const rest = parts.find((p) => p.rest)}
+  <Vessel pct={fill.pct} bad={tight(fill)} used={fill.used} height={300} label="{fill.pct} percent used{parts.length ? `: ${parts.map((p) => `${p.name} ${p.text}`).join(', ')}` : ''}" items={parts.filter((p) => !p.rest).map((p) => ({ key: p.key, title: p.key === "left" ? "Removed apps" : p.name, size: p.bytes, text: p.text, spare: p.key === "left" }))} rest={rest && { key: "rest", title: rest.name, text: rest.text }}>
+    {#snippet lead(key, size)}<Icon name={key === "rest" ? "server" : key === "db" ? "db" : "files"} size={Math.round(size * 0.7)} />{/snippet}
+    <div class="hero"><b>{fill.pct} %</b><span>of {sizeOf(fill.size)} used</span></div>
+  </Vessel>
 {:else}
   <div class="hero"><b>{memory} %</b><span>of the memory taken</span></div>
 {/if}
@@ -69,20 +68,3 @@
   <div class="st" class:bad={!c.enough}><span>Memory</span><b>{memory} % taken</b></div>
   <div class="st"><span>Processors</span><b>{+c.cpu.reserved.toFixed(1)} of {c.cpu.size} cores</b></div>
 </div>
-
-<style>
-  .bar {
-    height: 14px;
-    border-radius: var(--r-xs);
-    background: var(--raised);
-    overflow: hidden;
-  }
-  .bar i {
-    display: block;
-    height: 100%;
-    background: var(--ink);
-  }
-  .bar.bad i {
-    background: var(--bad);
-  }
-</style>

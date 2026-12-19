@@ -11,9 +11,11 @@
 <script lang="ts">
   // The person's assistants on one side, their apps on the other, and the
   // cell between, where every call carries their name and their rights
-  // (E-140, E-502). A line has color while an assistant is connected right now.
+  // (E-140, E-502). Light runs through a thread while an assistant is
+  // connected right now.
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Wires, { type Wire } from "../../ds/viz/Wires.svelte";
 
   let {
     friends,
@@ -39,44 +41,34 @@
     onown: () => void;
   } = $props();
 
-  const id = $props.id();
   const MAX = 4;
   const shown = $derived(friends.slice(0, friends.length > MAX ? MAX - 1 : MAX));
   const COLS = 3;
   const FIT = 9;
   const grid = $derived((apps ?? []).slice(0, (apps?.length ?? 0) > FIT ? FIT - 1 : FIT));
   const over = $derived((apps?.length ?? 0) - grid.length);
-  const left = $derived(shown.length + (friends.length > shown.length ? 1 : 0) || 1);
   const rows = $derived(Math.max(1, Math.ceil((grid.length + (over ? 1 : 0)) / COLS)));
-  // Every row is as high as the next, so a wire leaves from its middle.
-  const at = (i: number, n: number) => ((i + 0.5) / n) * 100;
-  const inn = (y: number) => `M0 ${y}C60 ${y} 40 50 100 50`;
-  const out = (y: number) => `M0 50C60 50 40 ${y} 100 ${y}`;
   const live = $derived(friends.some((f) => f.live));
+  // One thread from each assistant, and one to each row of apps; on a phone one down to all of them.
+  const wires = $derived<Wire[]>([
+    ...(friends.length ? shown.map((f): Wire => ({ from: f.id, to: "cell", state: f.live ? "works" : "rest", both: true })) : [{ from: "none", to: "cell", state: "rest", dashed: true } as Wire]),
+    ...(friends.length > shown.length ? [{ from: "rest", to: "cell", state: "rest" } as Wire] : []),
+    ...["apps", ...Array.from({ length: rows }, (_, i) => `row${i}`)].map((to): Wire => ({ from: "cell", to, state: live || own?.state === "" ? "works" : "rest", both: true, dashed: !friends.length && !own })),
+  ]);
 </script>
 
-{#snippet wires(ys: { y: number; live?: boolean }[], to: (y: number) => string, on: boolean)}
-  <svg class="w" class:on viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    {#each ys as w, i (i)}<path d={to(w.y)} />{#if w.live}<path class="lv" d={to(w.y)} style:stroke="url(#{id})" />{/if}{/each}
-  </svg>
-{/snippet}
-
 <div class="br">
-  <svg class="defs" aria-hidden="true"><defs><linearGradient {id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">{#each [0, 0.34, 0.67, 1] as o, i (i)}<stop offset={o} style:stop-color="var(--g{i + 1})" />{/each}</linearGradient></defs></svg>
-
-  <div class="half">
-    <div class="fr">
+  <Wires {wires} />
+  <div class="fr">
       {#each shown as f (f.id)}
-        <button type="button" class="f" onclick={onfriend}><AppIcon title={f.title} mark={f.mark} size={44} /><span><b>{f.title}</b><small>{f.note}</small></span></button>
+        <button type="button" class="f" data-at={f.id} onclick={onfriend}><AppIcon title={f.title} mark={f.mark} size={44} /><span><b>{f.title}</b><small>{f.note}</small></span></button>
       {:else}
-        <button type="button" class="f none" onclick={onconnect}><span class="gs">{#each ghosts as g (g.title)}<AppIcon title={g.title} mark={g.mark} size={36} />{/each}</span><span><b>Connect yours ›</b></span></button>
+        <button type="button" class="f none" data-at="none" onclick={onconnect}><span class="gs">{#each ghosts as g (g.title)}<AppIcon title={g.title} mark={g.mark} size={36} />{/each}</span><span><b>Connect yours ›</b></span></button>
       {/each}
-      {#if friends.length > shown.length}<button type="button" class="f rest" onclick={onfriend}><span><b>{friends.length - shown.length} more ›</b></span></button>{/if}
+      {#if friends.length > shown.length}<button type="button" class="f rest" data-at="rest" onclick={onfriend}><span><b>{friends.length - shown.length} more ›</b></span></button>{/if}
     </div>
-    {@render wires(friends.length ? Array.from({ length: left }, (_, i) => ({ y: at(i, left), live: shown[i]?.live })) : [{ y: 50 }], inn, friends.length > 0)}
-  </div>
 
-  <div class="cell">
+  <div class="cell" data-at="cell">
     <span class="cap2">The cell</span>
     <span class="me">{face}</span>
     <b>In your name</b>
@@ -85,7 +77,8 @@
   </div>
 
   <div class="half r">
-    {@render wires(Array.from({ length: rows }, (_, i) => ({ y: at(i, rows), live })), out, friends.length > 0 || !!own)}
+    <i class="at down" data-at="apps"></i>
+    {#each { length: rows } as _, i (i)}<i class="at" data-at="row{i}" style:top="{((i + 0.5) / rows) * 100}%"></i>{/each}
     {#if apps?.length}
       <div class="ap">
         {#each grid as a, i (a.name)}
@@ -101,43 +94,26 @@
 
 <style>
   .br {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: clamp(40px, 9cqw, 110px);
     align-items: center;
     padding: var(--s3) 0;
   }
-  .defs {
-    position: absolute;
-    width: 0;
-    height: 0;
-  }
-  .half {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(40px, 9cqw, 96px);
+  .br > :not(:global(.wi)) {
+    position: relative;
     min-width: 0;
   }
-  .half.r {
-    grid-template-columns: clamp(40px, 9cqw, 96px) minmax(0, 1fr);
+  /* Where the threads end before a row of apps. */
+  .at {
+    position: absolute;
+    left: 4px;
+    width: 1px;
+    height: 1px;
   }
-  .w {
-    width: 100%;
-    height: 100%;
-    display: block;
-    overflow: visible;
-  }
-  .w path {
-    fill: none;
-    stroke: var(--line);
-    stroke-width: 1.5;
-    stroke-dasharray: 3 5;
-    vector-effect: non-scaling-stroke;
-  }
-  .w.on path {
-    stroke: var(--ink);
-    stroke-dasharray: none;
-  }
-  .w .lv {
-    stroke-width: 3.5;
+  .at.down {
+    display: none;
   }
   .fr {
     display: grid;
@@ -174,8 +150,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding: 18px;
-    background: none;
-    border: 1.5px dashed var(--line);
   }
   .gs {
     display: flex;
@@ -198,8 +172,11 @@
     width: 188px;
     padding: 16px 14px 14px;
     border-radius: var(--r-lg);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    background: var(--bg-page);
     text-align: center;
+  }
+  :global(:root[data-lv]) .cell {
+    box-shadow: 0 0 56px -18px color-mix(in oklch, var(--g2) 60%, transparent);
   }
   .cell > .cap2 {
     margin-bottom: 8px;
@@ -232,7 +209,7 @@
     margin-top: 12px;
     padding: 8px 10px;
     border-radius: var(--r-md);
-    background: var(--bg-page);
+    background: var(--surface);
     font-size: var(--t-sm);
     font-weight: 600;
     text-align: left;
@@ -308,44 +285,26 @@
     text-wrap: pretty;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .w {
-      animation: wipe 0.6s var(--ease) 0.2s backwards;
-    }
-    :global(:root[data-lv]) .r .w {
-      animation-delay: 0.65s;
-    }
     :global(:root[data-lv]) .ap > * {
-      animation: pop 0.4s var(--ease) calc(0.8s + var(--i, 0) * 40ms) backwards;
+      animation: pop 0.4s var(--ease) calc(0.3s + var(--i, 0) * 40ms) backwards;
     }
   }
   /* A phone shows it from top to bottom. */
   @container sec (max-width: 700px) {
-    .br,
-    .half,
-    .half.r {
+    .br {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .w {
-      display: none;
+      gap: 44px;
     }
     .cell {
-      position: relative;
       width: 100%;
-      margin: 32px 0;
     }
-    .cell::before,
-    .cell::after {
-      content: "";
-      position: absolute;
+    .at {
+      display: none;
+    }
+    .at.down {
+      display: block;
       left: 50%;
-      height: 32px;
-      border-left: 1.5px solid var(--ink);
-    }
-    .cell::before {
-      bottom: 100%;
-    }
-    .cell::after {
-      top: 100%;
+      top: 0;
     }
     .no {
       padding: 0;

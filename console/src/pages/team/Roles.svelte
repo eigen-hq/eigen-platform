@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The console roles as stairs (E-552, E-577): the higher the step, the
+  // The console roles as stairs of light (E-552, E-587): the higher the step, the
   // more someone may do here, with the people who stand on it. Everyone
   // else stands on the ground floor with their own apps. A step opens its
   // group.
@@ -81,7 +81,6 @@
   }
   .fa.no {
     background: none;
-    border: 1.5px dashed var(--line);
     color: var(--mute);
     box-shadow: none;
   }
@@ -93,18 +92,17 @@
     height: calc(58px + var(--i) * 34px);
     padding: 10px 6px;
     border-radius: var(--r-md) var(--r-md) 0 0;
-    background: color-mix(in oklch, var(--ink) calc(9% + var(--i) * 6%), var(--bg-page));
+    background: linear-gradient(color-mix(in oklch, var(--ink) calc(12% + var(--i) * 5%), transparent), transparent);
+    box-shadow: inset 0 2px color-mix(in oklch, var(--ink) calc(30% + var(--i) * 20%), transparent);
     text-align: center;
     transform-origin: 50% 100%;
     animation: growy 0.5s calc(var(--i) * 70ms) var(--ease) both;
     transition: background var(--d1) var(--ease);
   }
-  .sp:last-child .bl {
-    background: var(--ink);
-    color: var(--bg-page);
-  }
-  .sp:last-child small {
-    color: color-mix(in oklch, var(--bg-page) 70%, transparent);
+  :global(:root[data-lv]) .bl {
+    --c: color-mix(in oklch, var(--g2) calc(var(--i) / (var(--n) - 1) * 100%), var(--g1));
+    background: linear-gradient(color-mix(in oklch, var(--c) calc(18% + var(--i) * 12%), transparent), transparent);
+    box-shadow: inset 0 2px var(--c), 0 -6px 18px -8px var(--c);
   }
   button.sp:hover .bl,
   button.sp:focus-visible .bl {

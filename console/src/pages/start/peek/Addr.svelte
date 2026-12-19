@@ -8,6 +8,7 @@
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import type { IconName } from "../../../ds/icons";
+  import Bar from "../../../ds/viz/Bar.svelte";
   import type { Data } from "../../start";
 
   type App = components["schemas"]["App"];
@@ -66,7 +67,7 @@
     <div class="mbox">
       <div class="mhead">
         <span class="cap2">Mail today</span>
-        {#if delivered !== null}<span class="deliv"><span>Delivered</span><span class="mtr"><i style:width="{Math.round(delivered * 100)}%"></i></span><b class:bad={delivered < 0.95}>{delivered >= 0.98 ? "very well" : delivered >= 0.95 ? "well" : "poorly"}</b></span>{/if}
+        {#if delivered !== null}<span class="deliv"><span>Delivered</span><span class="mtr"><Bar pct={delivered * 100} bad={delivered < 0.95} label="{Math.round(delivered * 100)}% delivered" /></span><b class:bad={delivered < 0.95}>{delivered >= 0.98 ? "very well" : delivered >= 0.95 ? "well" : "poorly"}</b></span>{/if}
       </div>
       <div class="mgrid">
         <div><span class="mi"><Icon name="mail" size={13} /></span><b>{today.received ?? "–"}</b><span>in</span></div>
@@ -143,7 +144,7 @@
     padding: 1px 8px;
     border-radius: var(--r-pill);
     font-size: var(--t-micro);
-    background: color-mix(in oklch, var(--ok) 12%, var(--bg-page));
+    background: color-mix(in oklab, var(--ok) 12%, var(--bg-page));
     white-space: nowrap;
   }
   .tg.in {
@@ -185,16 +186,7 @@
     color: var(--mute);
   }
   .mtr {
-    width: 70px;
-    height: 5px;
-    border-radius: var(--r-xs);
-    background: var(--surface);
-    overflow: hidden;
-  }
-  .mtr i {
-    display: block;
-    height: 100%;
-    background: var(--ok);
+    width: 90px;
   }
   .deliv b {
     color: var(--ok);

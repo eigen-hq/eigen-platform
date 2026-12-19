@@ -1,7 +1,7 @@
 <script lang="ts">
-  // What agents do alone (E-95, E-205, E-237), as two lines: what stands on
-  // the upper one runs through, what stands on the lower one stops at an
-  // admin. A tap moves what may be moved; what the platform fixes carries a
+  // What agents do alone (E-95, E-205, E-237), as two threads: light
+  // runs through the upper one and what stands on it, the lower one rests
+  // until an admin says yes. A tap moves what may be moved; what the platform fixes carries a
   // lock and says why.
   import { api, must } from "../../lib/api/client";
   import { rightDoes } from "../../lib/rights";
@@ -12,6 +12,7 @@
   import Mascot from "../../ds/Mascot.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
   import type { TeamData } from "./data";
 
   let { d, admin, deciders, title, onchanged }: { d: TeamData; admin: boolean; /** The admins' initials: where the lower line ends. */ deciders: string[]; title: (app: string) => string; onchanged: () => Promise<void> } = $props();
@@ -84,12 +85,12 @@
   <div class="two">
     <div class="ln go">
       <Mascot mood="happy" size={44} ring />
-      <ul aria-label="On their own">{#each through as s (s.key)}{@render stop(s)}{/each}</ul>
+      <div class="run"><span class="wire"><Thread /></span><ul aria-label="On their own">{#each through as s (s.key)}{@render stop(s)}{/each}</ul></div>
       <span class="end"><Icon name="check" size={18} /></span>
     </div>
     <div class="ln">
       <Mascot mood="ask" size={44} ring />
-      <ul aria-label="Ask you first">{#each held as s (s.key)}{@render stop(s)}{/each}</ul>
+      <div class="run"><span class="wire"><Thread state="rest" dashed /></span><ul aria-label="Ask you first">{#each held as s (s.key)}{@render stop(s)}{/each}</ul></div>
       <span class="end fs">{#each deciders.slice(0, 2) as x, i (i)}<i class="fa">{x}</i>{/each}{#if deciders.length > 2}<i class="fa">+{deciders.length - 2}</i>{/if}</span>
     </div>
   </div>
@@ -116,6 +117,9 @@
     border-radius: var(--r-lg);
     background: var(--bg-page);
   }
+  .run {
+    position: relative;
+  }
   ul {
     position: relative;
     display: flex;
@@ -125,18 +129,10 @@
     padding: 0;
     list-style: none;
   }
-  /* The line: it runs through above, and stops at the person below. */
-  ul::before {
-    content: "";
+  .wire {
     position: absolute;
-    left: calc(-1 * var(--s4));
-    right: calc(-1 * var(--s4));
-    top: 21px;
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--line) 0 5px, transparent 5px 11px);
-  }
-  .go ul::before {
-    background: var(--ink);
+    inset: 22px calc(-1 * var(--s4)) auto;
+    display: flex;
   }
   li {
     position: relative;
@@ -167,7 +163,7 @@
     border-radius: 50%;
     background: var(--surface);
     color: var(--ink);
-    box-shadow: inset 0 0 0 1.5px var(--line), 0 0 0 6px var(--bg-page);
+    box-shadow: 0 0 0 6px var(--bg-page);
     transition: transform var(--d2) var(--ease), background var(--d2) var(--ease);
   }
   .go li i {
@@ -261,9 +257,8 @@
       gap: 10px;
       padding: var(--s4) var(--s3);
     }
-    ul::before {
-      left: -10px;
-      right: -10px;
+    .wire {
+      inset-inline: -10px;
     }
     li {
       flex: 0 0 33.3%;

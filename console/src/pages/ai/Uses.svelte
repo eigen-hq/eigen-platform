@@ -1,12 +1,13 @@
 <script lang="ts">
   // Everyone who uses the models, one click deeper on the AI page: their
-  // last 30 days, and which model did what for them since the gateway last
+  // last 30 days as points of light, and which model did what for them since the gateway last
   // started.
   import type { components } from "../../lib/api/schema";
   import { modelTitle, usageLine } from "../../lib/aimodels";
   import { who, whoKey } from "../../lib/spend";
   import Sheet from "../../ds/Sheet.svelte";
   import "../../ds/page/sheet.css";
+  import Points from "../../ds/viz/Points.svelte";
   import { growth, UNUSUAL, type Asker } from "./askers";
   import Face from "./Face.svelte";
   import { keepEscape, pretty } from "./words";
@@ -25,7 +26,6 @@
 <Sheet title="Who uses the models" icon="team" wide {onclose}>
   <div {@attach keepEscape}>
     {#each all as u (u.key)}
-      {@const top = Math.max(1, ...u.days)}
       {@const p = pick?.key === u.key ? pick.i : -1}
       <article class="pcard">
         <button type="button" class="h" aria-expanded={open === u.key} onclick={() => (open = open === u.key ? "" : u.key)}>
@@ -34,10 +34,7 @@
           <span class="m"><b>{money(u.spent)}</b><small>this month</small></span>
         </button>
         {#if u.days.length}
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <div class="d" onpointerleave={() => (pick = null)}>
-            {#each u.days as v, i (i)}<i class:on={i === p} class:hot={i === u.days.length - 1 && growth(u) >= UNUSUAL} onpointerenter={() => (pick = { key: u.key, i })}><em style:height="{Math.max(4, (v / top) * 100).toFixed(0)}%"></em></i>{/each}
-          </div>
+          <Points of={u.days} hot={growth(u) >= UNUSUAL} on={p} height={34} onover={(i) => (pick = i < 0 ? null : { key: u.key, i })} />
           <small class="s">{p >= 0 ? `${day(p, u.days.length)}: ${tokens(u.days[p]!)} tokens` : growth(u) >= UNUSUAL ? `${Math.round(growth(u))} times its usual day: ${tokens(u.last24h)} tokens` : `${tokens(u.last24h)} tokens in a day, usually ${tokens(u.usualDay)}`}</small>
         {/if}
         {#if open === u.key}
@@ -90,32 +87,6 @@
   small {
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  .d {
-    display: flex;
-    align-items: stretch;
-    height: 44px;
-    margin-top: 8px;
-  }
-  .d i {
-    flex: 1;
-    display: flex;
-    align-items: flex-end;
-    padding: 0 1px;
-  }
-  .d em {
-    width: 100%;
-    border-radius: 2px;
-    background: var(--viz);
-    opacity: 0.4;
-    transition: opacity var(--d1) var(--ease);
-  }
-  .d i:last-child em,
-  .d i.on em {
-    opacity: 1;
-  }
-  .d i.hot em {
-    background: var(--warn);
   }
   .s {
     display: block;

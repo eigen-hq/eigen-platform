@@ -93,7 +93,7 @@
     gap: 8px;
     min-height: 112px;
     padding: var(--s4);
-    border: 2px solid var(--ink);
+    border: 0;
     border-radius: var(--r-md);
     background: var(--bg-page);
     color: inherit;
@@ -115,8 +115,10 @@
     pointer-events: none;
   }
   .plate.no {
-    border: 2px dashed var(--line);
     color: var(--mute);
+  }
+  :global(:root[data-lv]) .plate:not(.no) {
+    box-shadow: 0 0 44px -20px var(--g2), inset 0 1px color-mix(in oklch, var(--g2) 45%, transparent);
   }
   .plate:disabled {
     color: var(--ink);
@@ -183,6 +185,10 @@
     stroke: var(--ink);
     stroke-width: 3;
     stroke-linecap: round;
+  }
+  circle {
+    stroke: color-mix(in oklch, var(--ink) 14%, transparent);
+    stroke-width: 2;
   }
   .m {
     stroke-width: 2;

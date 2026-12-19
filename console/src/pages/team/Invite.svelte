@@ -10,6 +10,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
   import { moment } from "../../shell/moment.svelte";
   import type { TeamData } from "./data";
   import Secret from "./Secret.svelte";
@@ -82,7 +83,7 @@
 
 {#if done}
   {#if done.mailed}
-    <div class="way" role="status"><Icon name="mail" size={20} /><span class="wr"></span><b>{email}</b><small>The link works until {done.until}.</small></div>
+    <div class="way" role="status"><Icon name="mail" size={20} /><Thread /><b>{email}</b><small>The link works until {done.until}.</small></div>
   {:else if done.secret}<Secret {...done.secret} />{/if}
   <div class="acts"><button type="button" class="b p" onclick={again}>{script ? "Another one" : "Invite someone else"}</button><a class="b" href={itemPath("/team", done.username)}>Look at {first}</a></div>
 {:else}
@@ -123,11 +124,11 @@
     padding: 34px var(--s4) var(--s4);
     border-radius: var(--r-lg);
     background: var(--bg-page);
-    border: 2px solid var(--ink);
-    transition: border-color var(--d2) var(--ease);
+    transition: box-shadow var(--d2) var(--ease);
   }
-  .badge.blank {
-    border: 2px dashed var(--line);
+  /* It lights up as soon as it is somebody's. */
+  :global(:root[data-lv]) .badge:not(.blank) {
+    box-shadow: 0 0 64px -20px var(--g2), inset 0 1px color-mix(in oklch, var(--g2) 50%, transparent);
   }
   /* The slot the badge hangs from. */
   .clip {
@@ -154,8 +155,7 @@
     letter-spacing: var(--tr-s);
   }
   .blank .fa {
-    background: none;
-    border: 2px dashed var(--line);
+    background: var(--surface);
     color: var(--mute);
   }
   .fa i {
@@ -210,10 +210,6 @@
     text-align: center;
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  .wr {
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 11px);
   }
   form {
     display: grid;

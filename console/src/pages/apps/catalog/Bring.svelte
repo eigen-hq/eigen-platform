@@ -5,6 +5,7 @@
   import { sourceMark } from "../../../lib/logos";
   import Mark from "../../../lib/ui/Mark.svelte";
   import Icon from "../../../ds/Icon.svelte";
+  import Wires from "../../../ds/viz/Wires.svelte";
 
   let { onpick }: { onpick: (what: "link" | "archive" | "file") => void } = $props();
   const WAYS = [
@@ -16,17 +17,19 @@
 </script>
 
 <div class="br">
+  <Wires wires={WAYS.map((w) => ({ from: w.key, to: "own" }))} />
   <div class="ways">
-    {#each WAYS as w, i (w.key)}<button type="button" style:--j={i} onclick={() => onpick(w.what)}><span>{#if w.logo}<Mark mark={w.logo} size={24} />{:else}<Icon name={w.icon} size={22} />{/if}</span><b>{w.title}</b></button>{/each}
+    {#each WAYS as w, i (w.key)}<button type="button" data-at={w.key} style:--j={i} onclick={() => onpick(w.what)}><span>{#if w.logo}<Mark mark={w.logo} size={24} />{:else}<Icon name={w.icon} size={22} />{/if}</span><b>{w.title}</b></button>{/each}
   </div>
-  <svg viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true">{#each [12, 37, 63, 88] as y (y)}<path pathLength="1" vector-effect="non-scaling-stroke" d="M0 {y}C60 {y} 60 43 120 43" />{/each}</svg>
-  <button type="button" class="to" onclick={() => onpick("link")}><span><Icon name="plus" size={30} /></span><b>Your own app</b></button>
+  <button type="button" class="to" onclick={() => onpick("link")}><span data-at="own"><Icon name="plus" size={30} /></span><b>Your own app</b></button>
 </div>
 
 <style>
   .br {
     display: grid;
-    grid-template-columns: minmax(0, auto) minmax(40px, 1fr) auto;
+    position: relative;
+    grid-template-columns: minmax(0, auto) auto;
+    justify-content: space-between;
     align-items: center;
     margin-top: var(--s4);
   }
@@ -59,15 +62,6 @@
     font-weight: 600;
     white-space: nowrap;
   }
-  svg {
-    width: 100%;
-    height: 216px;
-  }
-  path {
-    fill: none;
-    stroke: var(--hl3);
-    stroke-width: 1.5;
-  }
   .to {
     display: grid;
     justify-items: center;
@@ -88,9 +82,6 @@
     transform: translateY(-4px) scale(1.04);
   }
   @media (prefers-reduced-motion: no-preference) {
-    path {
-      animation: draw 0.9s 0.2s var(--ease) both;
-    }
     .ways button {
       animation: popin 0.35s calc(var(--j) * 60ms) var(--ease) backwards;
     }
@@ -102,7 +93,6 @@
     .ways {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    svg,
     .to {
       display: none;
     }

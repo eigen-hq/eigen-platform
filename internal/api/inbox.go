@@ -361,6 +361,9 @@ func onlyAddress(outbound any) string {
 	}
 	m, _ := l[0].(map[string]any)
 	at, _ := m["address"].(string)
+	if purpose, _ := m["purpose"].(string); at != "" && purpose != "" {
+		return purpose + " (" + at + ")"
+	}
 	return at
 }
 

@@ -11,6 +11,8 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
+  import { hue } from "../../ds/viz/Wires.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
@@ -91,19 +93,19 @@
       {#each list as c (c.name)}
         <li>
           <button type="button" onclick={() => edit(c)} aria-label="{c.title}: {whom(c)}. {admin ? 'Change' : 'Look'}">
-            {@render faces(inOf(c))}<span class="wr" class:cut={!inOf(c).length}></span><AppIcon title={c.title} mark={mark([c.name])} size={40} /><span class="nm"><b>{c.title}</b><small>{whom(c)}</small></span>
+            {@render faces(inOf(c))}<Thread state="rest" color={inOf(c).length ? hue(0.5) : undefined} /><AppIcon title={c.title} mark={mark([c.name])} size={40} /><span class="nm"><b>{c.title}</b><small>{whom(c)}</small></span>
           </button>
         </li>
       {/each}
       {#each scripts as u (u.username)}
         <li>
-          <a href={itemPath("/team", u.username)} aria-label="{nameOf(u)}: a script that signs in"><span class="fs"><i class="ic"><Icon name="tools" size={16} /></i></span><span class="wr" class:cut={!u.active}></span><i class="ic"><Icon name="key" size={18} /></i><span class="nm"><b>{nameOf(u)}</b><small>Script</small></span></a>
+          <a href={itemPath("/team", u.username)} aria-label="{nameOf(u)}: a script that signs in"><span class="fs"><i class="ic"><Icon name="tools" size={16} /></i></span><Thread state="rest" color={u.active ? hue(0.5) : undefined} /><i class="ic"><Icon name="key" size={18} /></i><span class="nm"><b>{nameOf(u)}</b><small>Script</small></span></a>
         </li>
       {/each}
     </ul>
     {#if onscript}<p class="more"><button class="lk" onclick={onscript}>New account for a script ›</button></p>{/if}
   {:else}
-    <button type="button" class="none" disabled={!admin} onclick={() => edit()}>{@render faces(people)}<span class="wr cut"></span><i class="ic no"><Icon name="plus" size={18} /></i></button>
+    <button type="button" class="none" disabled={!admin} onclick={() => edit()}>{@render faces(people)}<Thread state="rest" dashed /><i class="ic no"><Icon name="plus" size={18} /></i></button>
   {/if}
 </Section>
 
@@ -111,13 +113,13 @@
   <Sheet title={made ? made.title : form?.editing ? form.title || form.editing : "Add a service"} icon="globe" onclose={() => ((form = null), (made = null))}>
     {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
     {#if made}
-      <div class="pic">{@render faces(inOf(made), 5)}<span class="wr"></span><AppIcon title={made.title} mark={mark([made.name])} size={56} /></div>
+      <div class="pic">{@render faces(inOf(made), 5)}<Thread /><AppIcon title={made.title} mark={mark([made.name])} size={56} /></div>
       <p class="says">Enter these three in {made.title}, under single sign-on (OIDC).</p>
       <Secret label="Issuer" value={made.issuer ?? ""} />
       <Secret label="Client ID" value={made.clientId} />
       <Secret label="Client secret" value={made.secret ?? ""} note="Shown only now." />
     {:else if form && admin}
-      <div class="pic">{@render faces(inOf(form), 5)}<span class="wr" class:cut={!inOf(form).length}></span><AppIcon title={form.title || "?"} mark={mark([short])} size={56} /></div>
+      <div class="pic">{@render faces(inOf(form), 5)}<Thread state={inOf(form).length ? "works" : "rest"} /><AppIcon title={form.title || "?"} mark={mark([short])} size={56} /></div>
       <form class="f" onsubmit={save}>
         <label>Name people know<input bind:value={form.title} required={!form.editing} autocomplete="off" placeholder="CRM" /></label>
         <label>Where it sends people back<textarea bind:value={form.uris} rows="2" required placeholder="https://crm.example.com/oidc/callback"></textarea><small>Its settings call this the callback address.</small></label>
@@ -199,13 +201,6 @@
     box-shadow: inset 0 0 0 1.5px var(--ink);
     outline: 0;
   }
-  .wr {
-    height: 2px;
-    background: var(--ink);
-  }
-  .wr.cut {
-    background: repeating-linear-gradient(90deg, var(--mute) 0 5px, transparent 5px 10px);
-  }
   .fs {
     display: flex;
     align-items: center;
@@ -240,8 +235,6 @@
     height: 32px;
   }
   .no {
-    background: none;
-    border: 1.5px dashed var(--line);
     color: var(--mute);
   }
   .fa + .fa {

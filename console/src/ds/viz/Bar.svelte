@@ -57,7 +57,7 @@
     background: var(--ink);
   }
   :global(:root[data-lv]) .vb {
-    --ramp: linear-gradient(90deg, var(--g1), var(--g2), var(--g3), var(--g4));
+    --ramp: linear-gradient(90deg in oklch, var(--g1), var(--g2) 66%, color-mix(in oklch, var(--g2), var(--g3)));
     --halo: color-mix(in oklch, var(--g2) 45%, transparent);
   }
   :global(:root) .vb.warn {
