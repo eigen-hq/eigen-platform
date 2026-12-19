@@ -1,7 +1,8 @@
-/* The sign-in pages in the console's look (E-552): its default, Eigen and
-   Lively, night by default and paper when the system asks for light. The
-   colors are the console's theme engine's output for that default
-   (console/src/lib/theme), so the first page a person sees is the console's. */
+/* The sign-in pages in the console's look (E-586): the light with the face
+   beside the form, no box around it. The colors are the output of the
+   console's theme engine for its default look (console/src/lib/theme), so the
+   first page a person sees is the console's. Dark unless the person chose
+   otherwise there. */
 @font-face {
   font-family: "Plus Jakarta Sans Variable";
   font-style: normal;
@@ -11,63 +12,38 @@
 }
 :root {
   color-scheme: dark;
-  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
-  --radius-control: 999px;
-  --radius-tile: 999px;
-  --radius-panel: 20px;
-  --color-bg: oklch(0.165 0.004 265);
-  --color-surface: oklch(0.215 0.004 265);
-  --color-surface-2: oklch(0.165 0.004 265);
-  --color-hover: oklch(0.27 0.004 265);
-  --color-line: oklch(0.958 0.002 265 / 0.124);
-  --color-line-strong: oklch(0.958 0.002 265 / 0.2);
-  --color-ink: oklch(0.958 0.002 265);
-  --color-on-ink: oklch(0.2 0 0);
-  --color-text: oklch(0.718 0.003 265);
-  --color-muted: oklch(0.718 0.003 265);
-  --color-ok: oklch(0.623 0.145 158);
-  --color-ok-tile: oklch(0.3 0.05 158);
-  --color-warn-text: oklch(0.784 0.17 70.1);
-  --color-warn-bg: oklch(0.3 0.06 70);
-  --color-warn-edge: oklch(0.662 0.191 22.1);
-  --color-agent: oklch(0.632 0.14 262);
-  --color-agent-tile: oklch(0.3 0.05 252);
-  --color-agent-ink: oklch(0.8 0.115 252);
+  --bg: oklch(0.165 0.004 265);
+  --ink: oklch(0.958 0.002 265);
+  --mute: oklch(0.718 0.003 265);
+  --accent: oklch(0.632 0.14 262);
+  --ok: oklch(0.623 0.145 158);
+  --bad: oklch(0.662 0.191 22.1);
+  --on-ink: oklch(0.2 0 0);
   --g1: oklch(0.7 0.152 158);
   --g2: oklch(0.7 0.137 259.6);
   --g3: oklch(0.7 0.179 76.9);
   --g4: oklch(0.7 0.201 22.1);
-  --aur: 21%;
-  --shadow-raised: 0 1px 2px #0000004d, 0 12px 32px #00000066;
+  --aur: 16%;
+  --well: color-mix(in oklch, var(--ink) 7%, var(--bg));
+  --well2: color-mix(in oklch, var(--ink) 12%, var(--bg));
+  --ease: cubic-bezier(0.22, 0.8, 0.26, 1);
 }
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --color-bg: oklch(1 0.004 265);
-    --color-surface: oklch(0.965 0.004 265);
-    --color-surface-2: oklch(1 0.004 265);
-    --color-hover: oklch(0.93 0.004 265);
-    --color-line: oklch(0.17 0.006 265 / 0.082);
-    --color-line-strong: oklch(0.17 0.006 265 / 0.133);
-    --color-ink: oklch(0.17 0.006 265);
-    --color-on-ink: oklch(1 0 0);
-    --color-text: oklch(0.47 0.004 265);
-    --color-muted: oklch(0.47 0.004 265);
-    --color-ok: oklch(0.511 0.143 150.9);
-    --color-ok-tile: oklch(0.95 0.03 150);
-    --color-warn-text: oklch(0.5 0.14 60);
-    --color-warn-bg: oklch(0.96 0.04 72);
-    --color-warn-edge: oklch(0.547 0.216 22.5);
-    --color-agent: oklch(0.52 0.165 252);
-    --color-agent-tile: oklch(0.955 0.03 252);
-    --color-agent-ink: oklch(0.43 0.165 252);
-    --g1: oklch(0.56 0.15 150.9);
-    --g2: oklch(0.56 0.161 249.6);
-    --g3: oklch(0.56 0.147 78.8);
-    --g4: oklch(0.56 0.227 22.5);
-    --aur: 22%;
-    --shadow-raised: 0 1px 2px #0000000f, 0 12px 32px #00000014;
-  }
+:root[data-tone="light"] {
+  color-scheme: light;
+  --bg: oklch(1 0.004 265);
+  --ink: oklch(0.17 0.006 265);
+  --mute: oklch(0.47 0.004 265);
+  --accent: oklch(0.52 0.165 252);
+  --ok: oklch(0.511 0.143 150.9);
+  --bad: oklch(0.547 0.216 22.5);
+  --on-ink: oklch(1 0 0);
+  --g1: oklch(0.56 0.15 150.9);
+  --g2: oklch(0.56 0.161 249.6);
+  --g3: oklch(0.56 0.147 78.8);
+  --g4: oklch(0.56 0.227 22.5);
+  --aur: 13%;
+  --well: color-mix(in oklch, var(--ink) 5%, var(--bg));
+  --well2: color-mix(in oklch, var(--ink) 9%, var(--bg));
 }
 *,
 *::before,
@@ -75,159 +51,172 @@
   box-sizing: border-box;
 }
 html {
-  background: var(--color-bg);
+  background: var(--bg);
 }
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
-  background: var(--color-bg);
-  color: var(--color-ink);
-  font: 400 14px/1.45 var(--font-sans);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background: radial-gradient(52% 70% at 72% 50%, color-mix(in oklch, var(--g2) var(--aur), transparent), transparent 72%), radial-gradient(40% 46% at 100% 0, color-mix(in oklch, var(--g1) var(--aur), transparent), transparent 70%),
+    radial-gradient(44% 46% at 92% 100%, color-mix(in oklch, var(--g4) calc(var(--aur) * 0.8), transparent), transparent 70%), var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.45 "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 button,
-input,
-select,
-textarea {
+input {
   font: inherit;
   color: inherit;
 }
 a {
-  color: var(--color-ink);
+  color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: var(--color-line-strong);
-  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in oklch, var(--ink) 35%, transparent);
+  text-underline-offset: 4px;
 }
 a:hover {
   text-decoration-color: currentColor;
 }
 :focus-visible {
-  outline: 2px solid var(--color-agent);
-  outline-offset: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
-/* The page: one column, the console's whole-page state. */
-.shell {
-  display: grid;
-  gap: 18px;
-  width: min(420px, 100% - 48px);
-  margin: 14vh auto 48px;
+/* The page: the light over all of it, the words and the form on the left. */
+.light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
 }
 .brand {
+  position: absolute;
+  top: 32px;
+  left: clamp(24px, 7.5vw, 128px);
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: var(--color-text);
-  font-weight: 500;
+  gap: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
-.mark {
-  display: block;
-  border-radius: 9px;
+.shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 28px;
+  width: min(420px, 100vw - 48px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin-left: clamp(24px, 7.5vw, 128px);
+  padding: 104px 0 64px;
 }
 h1 {
-  margin: 10px 0 0;
-  font-size: 40px;
-  line-height: 1.05;
-  font-weight: 500;
-  letter-spacing: -0.035em;
+  margin: 0;
+  width: max-content;
+  max-width: min(620px, 100vw - 48px);
+  font-size: clamp(40px, 4.6vw, 64px);
+  line-height: 1.04;
+  font-weight: 700;
+  letter-spacing: -0.04em;
   text-wrap: balance;
+}
+h1 p {
+  margin: 0;
 }
 .who {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  color: var(--color-text);
+  gap: 12px;
+  margin-top: -14px;
+  font-size: 18px;
+}
+.who-reset {
+  color: var(--mute);
   font-size: 15px;
 }
-.who-name {
-  color: var(--color-ink);
-  font-weight: 500;
-}
-.card {
+.body,
+.body > form,
+#kc-form,
+#kc-form-wrapper,
+#kc-form-wrapper > form {
   display: grid;
-  gap: 16px;
-  padding: 24px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-raised);
-}
-.card > form,
-.card #kc-form,
-.card #kc-form-wrapper {
-  display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
 }
 .foot {
   margin: 0;
-  color: var(--color-muted);
-  font-size: 13px;
+  color: var(--mute);
+  font-size: 14px;
 }
 
 /* Fields. */
 .field {
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
-.label,
-.card label {
-  color: var(--color-text);
-  font-size: 13px;
+.label {
+  color: var(--mute);
+  font-size: 14px;
   font-weight: 500;
 }
 .input {
   width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-2);
-  color: var(--color-ink);
-  transition: border-color 0.16s ease;
+  height: 56px;
+  padding: 0 22px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(var(--well), var(--well)) padding-box, linear-gradient(var(--well), var(--well)) border-box;
+  font-size: 18px;
+  font-weight: 500;
+  transition: background-color 0.16s var(--ease);
 }
 .input:hover {
-  border-color: var(--color-line-strong);
+  background: linear-gradient(var(--well2), var(--well2)) padding-box, linear-gradient(var(--well2), var(--well2)) border-box;
 }
+/* The field one types in wears the light's colors. */
 .input:focus {
   outline: none;
-  border-color: var(--color-agent);
-  box-shadow: 0 0 0 3px var(--color-agent-tile);
+  background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(100deg in oklch, var(--g1), var(--g2), var(--g3), var(--g4)) border-box;
 }
-.input[aria-invalid="true"] {
-  border-color: var(--color-warn-edge);
+.input[aria-invalid="true"]:not(:focus) {
+  border-color: var(--bad);
 }
-/* Below 16px a phone zooms into a field on focus. */
-@media (max-width: 720px) {
-  .input {
-    font-size: 16px;
-  }
+.input:autofill {
+  -webkit-text-fill-color: var(--ink);
+  transition: background-color 99999s;
 }
 .input-group {
   position: relative;
 }
 .input-group .input {
-  padding-right: 44px;
+  padding-right: 60px;
 }
 .reveal {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 32px;
-  height: 32px;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 50%;
   background: transparent;
-  color: var(--color-muted);
+  color: var(--mute);
   cursor: pointer;
 }
 .reveal:hover {
-  background: var(--color-hover);
-  color: var(--color-ink);
+  background: var(--well2);
+  color: var(--ink);
 }
 .reveal i {
   display: block;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   margin: auto;
   background: currentColor;
   -webkit-mask: var(--icon) center / contain no-repeat;
@@ -240,235 +229,338 @@ h1 {
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.2 3.2M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6'/%3E%3Cpath d='M9.9 9.9a3 3 0 0 0 4.2 4.2'/%3E%3Cpath d='M2 2l20 20'/%3E%3C/svg%3E");
 }
 .field-error {
-  color: var(--color-warn-text);
-  font-size: 13px;
+  display: block;
+  margin-top: 8px;
+  color: var(--bad);
+  font-size: 15px;
+  font-weight: 500;
 }
-.required {
-  color: var(--color-muted);
+
+/* A six-digit code: a place for each digit under one field. */
+.wrap:has(:is(#otp, #totp)) {
+  --slot: min(60px, (100vw - 48px) / 6.84);
+  --gap: calc(var(--slot) / 6);
+  --one: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 72' preserveAspectRatio='none'%3E%3Crect x='0' y='0' width='60' height='72' rx='18'/%3E%3C/svg%3E");
+  --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 72' preserveAspectRatio='none'%3E%3Crect x='2' y='2' width='56' height='68' rx='16'/%3E%3C/svg%3E");
+  position: relative;
 }
+.wrap:has(:is(#otp, #totp))::before,
+.wrap:has(:is(#otp, #totp):is(:focus, [aria-invalid="true"]))::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--slot) * 6 + var(--gap) * 5);
+  height: 72px;
+  background: var(--well);
+  -webkit-mask: var(--one) 0 0 / calc(var(--slot) + var(--gap)) 72px repeat-x;
+  mask: var(--one) 0 0 / calc(var(--slot) + var(--gap)) 72px repeat-x;
+  pointer-events: none;
+}
+.wrap:has(:is(#otp, #totp)[aria-invalid="true"])::before {
+  background: var(--bad);
+}
+.wrap:has(:is(#otp, #totp):focus)::before {
+  background: linear-gradient(100deg in oklch, var(--g1), var(--g2), var(--g3), var(--g4));
+}
+.wrap:has(:is(#otp, #totp):is(:focus, [aria-invalid="true"]))::after {
+  background: var(--bg);
+  -webkit-mask-image: var(--hole);
+  mask-image: var(--hole);
+}
+:is(#otp, #totp).input {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--slot) * 6 + var(--gap) * 6);
+  height: 72px;
+  padding: 0 0 0 calc((var(--slot) - 1ch) / 2);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 500 30px ui-monospace, "SF Mono", Consolas, monospace;
+  letter-spacing: calc(var(--slot) + var(--gap) - 1ch);
+  caret-color: var(--g2);
+}
+
 .checkbox label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 400;
+  gap: 10px;
+  color: var(--mute);
+  font-size: 15px;
 }
 .checkbox input {
-  accent-color: var(--color-agent);
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
 }
 
-/* Buttons: the console's primary (ink) and outline. */
-.btn {
+/* Buttons: the console's primary (ink) and the quiet one. */
+.btn,
+#kc-info-message p a,
+#backToApplication {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 34px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  font-weight: 500;
+  height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.16s ease;
+  transition: scale 0.25s var(--ease), background-color 0.16s var(--ease);
 }
-.btn-lg {
-  height: 40px;
-  padding: 0 18px;
-  border-radius: var(--radius-tile);
+:is(.btn, #kc-info-message p a, #backToApplication):hover:not(:disabled) {
+  scale: 1.02;
+}
+:is(.btn, #kc-info-message p a, #backToApplication):active:not(:disabled) {
+  scale: 0.98;
 }
 .btn-block {
   width: 100%;
 }
-.btn-primary {
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-}
-.btn-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-ink) 88%, var(--color-bg));
-}
 .btn-secondary {
-  border-color: var(--color-line);
-  background: var(--color-surface);
-  color: var(--color-ink);
+  background: var(--well);
+  color: var(--ink);
 }
 .btn-secondary:hover:not(:disabled) {
-  background: var(--color-hover);
+  background: var(--well2);
 }
 .btn:disabled {
   cursor: default;
   opacity: 0.55;
 }
-.buttons {
+.buttons,
+#kc-oauth #kc-form-buttons > div {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
-.buttons > * {
+:is(.buttons, #kc-oauth #kc-form-buttons > div) > * {
   flex: 1 1 0;
+}
+#kc-form-buttons {
+  margin-top: 6px;
 }
 .link {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-text);
+  color: var(--mute);
   text-decoration: underline;
-  text-decoration-color: var(--color-line-strong);
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 .link:hover {
-  color: var(--color-ink);
+  color: var(--ink);
 }
 
-/* Messages: warm for what needs a look, green for what went well. */
+/* What the page has to say: plain words, a red dot where something went wrong. */
 .alert {
-  padding: 10px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-2);
-  color: var(--color-text);
+  display: flex;
+  gap: 12px;
+  color: var(--mute);
 }
-.alert-error,
-.alert-warning {
-  border-color: var(--color-warn-edge);
-  background: var(--color-warn-bg);
-  color: var(--color-warn-text);
+.alert-error::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 0.5em;
+  border-radius: 50%;
+  background: var(--bad);
 }
-.alert-success {
-  border-color: transparent;
-  background: var(--color-ok-tile);
-  color: var(--color-ok);
+.alert-error {
+  color: var(--ink);
 }
-.card p {
+.body p {
   margin: 0;
-  color: var(--color-text);
 }
 .instruction {
-  color: var(--color-text);
+  color: var(--mute);
+  font-size: 18px;
+}
+#kc-info-message,
+#kc-error-message,
+#kc-logout-confirm,
+#kc-logout-confirm form {
+  display: grid;
+  justify-items: start;
+  gap: 28px;
+}
+#kc-logout-confirm :is(form, .field, #kc-form-buttons) {
+  width: 100%;
+}
+/* The headline said it already. */
+#kc-logout-confirm .instruction,
+.said #kc-info-message .instruction {
+  display: none;
+}
+#kc-logout-confirm #kc-info-message p a {
+  background: var(--well);
+  color: var(--ink);
 }
 
-/* Second factor setup: numbered steps, the code as a picture. */
-#kc-totp-settings {
+/* A second factor: the picture to scan, beside it what it is for. */
+.scan {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 15px;
+  color: var(--mute);
+}
+.scan > div:last-child {
   display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 0 0 0 20px;
-  color: var(--color-text);
+  gap: 8px;
 }
-#kc-totp-settings li::marker {
-  color: var(--color-muted);
-}
-#kc-totp-settings p {
-  margin: 0 0 6px;
-}
-#kc-totp-supported-apps {
-  margin: 4px 0 0;
-  padding-left: 18px;
+.scan b {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
 }
 #kc-totp-secret-qr-code {
-  display: block;
-  width: 168px;
-  height: 168px;
-  margin: 8px 0;
-  padding: 8px;
-  border-radius: var(--radius-tile);
+  flex: none;
+  width: 188px;
+  height: 188px;
+  border-radius: 24px;
   background: #fff;
 }
+/* On the phone itself nobody can scan: it opens the app instead. */
+.here {
+  display: none;
+}
+@media (pointer: coarse) {
+  .here {
+    display: inline-flex;
+  }
+}
+.key {
+  flex: none;
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  width: 188px;
+  height: 188px;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--well);
+}
 #kc-totp-secret-key {
-  font-family: ui-monospace, monospace;
-  color: var(--color-ink);
-  word-break: break-all;
+  font: 600 16px/1.5 ui-monospace, "SF Mono", Consolas, monospace;
+  color: var(--ink);
+  word-break: break-word;
 }
 
-/* Consent (an assistant asks to act for the person). */
+/* Consent: what an assistant may do for the person. */
+#kc-oauth,
+#kc-oauth form {
+  display: grid;
+  gap: 22px;
+}
+#kc-oauth h3 {
+  margin: 0;
+  color: var(--mute);
+  font-size: 16px;
+  font-weight: 400;
+}
 #kc-oauth ul {
   display: grid;
-  gap: 6px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 #kc-oauth li {
-  padding: 8px 12px;
-  border-radius: var(--radius-control);
-  background: var(--color-surface-2);
-  color: var(--color-ink);
-}
-#kc-oauth h3 {
-  margin: 0 0 8px;
-  font-size: 14px;
+  display: flex;
+  gap: 12px;
   font-weight: 500;
-  color: var(--color-text);
+}
+#kc-oauth li::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  background: var(--ok);
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
 }
 
-#kc-form-options:empty,
-.options:empty {
+/* The ways to sign in, where there are several. */
+#kc-select-credential-form button {
+  display: block;
+  width: 100%;
+  padding: 18px 22px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--well);
+  text-align: left;
+  cursor: pointer;
+}
+#kc-select-credential-form button + button {
+  margin-top: 10px;
+}
+#kc-select-credential-form button:hover {
+  background: var(--well2);
+}
+
+:is(#kc-form-options, .options, .field):not(:has(*:not(div, script):not(input[type="hidden"]))) {
   display: none;
 }
-#kc-info-message p {
-  margin: 0;
-}
-/* The one way on from a message, as the primary button. */
-#kc-info-message p + p a {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  margin-top: 18px;
-  padding: 0 18px;
-  border-radius: var(--radius-tile);
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-  font-weight: 500;
-  text-decoration: none;
-}
-#kc-info-message p + p a:hover {
-  background: color-mix(in srgb, var(--color-ink) 88%, var(--color-bg));
-}
 
-/* The console's look on top of the shared frame: the soft light behind the
-   headline (Lively), heavy tight headlines, cards without a border. */
-body {
-  font-size: 15px;
-  background:
-    radial-gradient(60% 45% at 18% 0%, color-mix(in oklch, var(--g2) var(--aur), transparent), transparent 70%),
-    radial-gradient(50% 40% at 85% 8%, color-mix(in oklch, var(--g1) calc(var(--aur) * 0.8), transparent), transparent 70%),
-    radial-gradient(45% 35% at 55% 100%, color-mix(in oklch, var(--g3) calc(var(--aur) * 0.5), transparent), transparent 70%),
-    var(--color-bg);
-  background-attachment: fixed;
-}
-h1 {
-  font-size: 44px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-}
-.brand {
-  color: var(--color-ink);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.mark {
-  border-radius: 8px;
-}
-.card {
-  border: 0;
-}
-.input {
-  height: 44px;
-  padding: 0 18px;
-}
-.btn {
-  height: 44px;
-  padding: 0 20px;
-}
-.alert {
-  border-radius: 12px;
+/* A narrow screen: the face above the form. */
+@media (max-width: 899px) {
+  body {
+    background: radial-gradient(110% 42% at 50% 14%, color-mix(in oklch, var(--g2) var(--aur), transparent), transparent 72%), radial-gradient(70% 30% at 100% 0, color-mix(in oklch, var(--g1) var(--aur), transparent), transparent 70%), var(--bg);
+  }
+  .brand {
+    top: 22px;
+    left: 24px;
+    font-size: 15px;
+  }
+  .shell {
+    align-content: start;
+    gap: 22px;
+    margin: 0 auto;
+    padding: calc(60px + min(42vw, 190px) + 42px) 0 40px;
+  }
+  .light {
+    height: 620px;
+  }
+  .scan {
+    align-items: flex-start;
+    gap: 18px;
+  }
+  #kc-totp-secret-qr-code,
+  .key {
+    width: 148px;
+    height: 148px;
+    padding: 0;
+  }
+  .key {
+    padding: 12px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .shell {
-    animation: rise 0.5s cubic-bezier(0.22, 0.8, 0.26, 1) both;
+  .brand,
+  .shell > * {
+    animation: rise 0.7s var(--ease) backwards;
+  }
+  .shell > :nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .shell > :nth-child(n + 3) {
+    animation-delay: 0.12s;
   }
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(14px);
   }
 }
