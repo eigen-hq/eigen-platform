@@ -272,41 +272,93 @@ func (c *Client) Assistants(ctx context.Context, username string) ([]Assistant, 
 	if err != nil {
 		return nil, err
 	}
-	var consents []struct {
+	of, err := c.AssistantsOf(ctx, []string{u.ID})
+	if err != nil {
+		return nil, err
+	}
+	return of[0], nil
+}
+
+// AssistantsOf are the Assistants of each of these accounts, by id. An
+// assistant several people use is asked for once.
+// ponytail: still one call per person; the identity lists no consents of
+// everyone.
+func (c *Client) AssistantsOf(ctx context.Context, ids []string) ([][]Assistant, error) {
+	type consent struct {
 		ClientID string `json:"clientId"`
 		Created  int64  `json:"createdDate"`
 	}
-	if err := c.do(ctx, http.MethodGet, "users/"+u.ID+"/consents", nil, &consents); err != nil {
+	consents, err := each(ctx, ids, func(ctx context.Context, id string) (cs []consent, err error) {
+		// An account removed a moment ago has none.
+		if err = c.do(ctx, http.MethodGet, "users/"+id+"/consents", nil, &cs); notFound(err) {
+			err = nil
+		}
+		return slices.DeleteFunc(cs, func(k consent) bool { return !IsAssistant(k.ClientID) }), err
+	})
+	if err != nil {
 		return nil, err
 	}
-	out := []Assistant{}
-	for _, k := range consents {
-		if !IsAssistant(k.ClientID) {
-			continue
-		}
+	var names []string
+	for _, k := range slices.Concat(consents...) {
+		names = append(names, k.ClientID)
+	}
+	slices.Sort(names)
+	names = slices.Compact(names)
+	found, err := each(ctx, names, func(ctx context.Context, name string) (*assistantRep, error) {
 		var cs []assistantRep
-		if err := c.do(ctx, http.MethodGet, "clients?clientId="+esc(k.ClientID), nil, &cs); err != nil {
+		if err := c.do(ctx, http.MethodGet, "clients?clientId="+esc(name), nil, &cs); err != nil {
 			return nil, err
 		}
-		i := slices.IndexFunc(cs, func(x assistantRep) bool { return x.ClientID == k.ClientID })
-		if i < 0 {
-			continue
+		if i := slices.IndexFunc(cs, func(x assistantRep) bool { return x.ClientID == name }); i >= 0 {
+			return &cs[i], nil
 		}
-		a := Assistant{ID: k.ClientID, Name: cs[i].Name, Since: time.UnixMilli(k.Created).UTC()}
+		return nil, nil // removed since
+	})
+	if err != nil {
+		return nil, err
+	}
+	type use struct {
+		who int
+		k   consent
+		rep *assistantRep
+	}
+	var uses []use
+	for i, ks := range consents {
+		for _, k := range ks {
+			if n, _ := slices.BinarySearch(names, k.ClientID); found[n] != nil {
+				uses = append(uses, use{i, k, found[n]})
+			}
+		}
+	}
+	as, err := each(ctx, uses, func(ctx context.Context, u use) (Assistant, error) {
+		a := Assistant{ID: u.k.ClientID, Name: u.rep.Name, Since: time.UnixMilli(u.k.Created).UTC()}
 		var offline []struct {
 			LastAccess int64 `json:"lastAccess"`
 		}
-		if err := c.do(ctx, http.MethodGet, "users/"+u.ID+"/offline-sessions/"+cs[i].ID, nil, &offline); err != nil {
-			return nil, err
+		err := c.do(ctx, http.MethodGet, "users/"+ids[u.who]+"/offline-sessions/"+u.rep.ID, nil, &offline)
+		if notFound(err) {
+			err = nil
 		}
 		for _, s := range offline {
 			if t := time.UnixMilli(s.LastAccess).UTC(); a.LastUsed == nil || t.After(*a.LastUsed) {
 				a.LastUsed = &t
 			}
 		}
-		out = append(out, a)
+		return a, err
+	})
+	if err != nil {
+		return nil, err
 	}
-	slices.SortFunc(out, func(a, b Assistant) int { return b.Since.Compare(a.Since) })
+	out := make([][]Assistant, len(ids))
+	for i := range out {
+		out[i] = []Assistant{}
+	}
+	for i, u := range uses {
+		out[u.who] = append(out[u.who], as[i])
+	}
+	for _, l := range out {
+		slices.SortFunc(l, func(a, b Assistant) int { return b.Since.Compare(a.Since) })
+	}
 	return out, nil
 }
 

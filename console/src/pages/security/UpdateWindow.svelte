@@ -12,7 +12,6 @@
   import Stepper from "../../ds/page/Stepper.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import NightDial from "../../ds/viz/NightDial.svelte";
-  import "../../ds/page/sheet.css";
 
   type Settings = components["schemas"]["UpdateSettings"];
   let { win, onchanged }: { win: Settings; onchanged: (w: Settings) => void } = $props();

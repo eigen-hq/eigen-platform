@@ -14,7 +14,6 @@
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import Tank from "../../ds/viz/Tank.svelte";
-  import "../../ds/page/sheet.css";
   import { moment } from "../../shell/moment.svelte";
   import Amount from "./Amount.svelte";
   import { bare } from "./askers";

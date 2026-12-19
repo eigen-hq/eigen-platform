@@ -196,25 +196,29 @@ func (c *Client) ResetSecondFactor(ctx context.Context, username string) (int, e
 	return len(fs), nil
 }
 
-// SecondFactors counts the second factors of each person, by username.
-// Service accounts and hidden accounts are left out: they sign in without
-// one.
-func (c *Client) SecondFactors(ctx context.Context) (map[string]int, error) {
+// SecondFactors tells of each person, by username, whether they have a second
+// factor. Service accounts and hidden accounts are left out: they sign in
+// without one. The list of accounts says who has an authenticator app; only
+// the others are asked for a security key or recovery codes.
+func (c *Client) SecondFactors(ctx context.Context) (map[string]bool, error) {
 	users, err := c.users(ctx)
 	if err != nil {
 		return nil, err
 	}
 	users = slices.DeleteFunc(users, kuser.machine)
-	counts, err := each(ctx, users, func(ctx context.Context, u kuser) (int, error) {
+	has, err := each(ctx, users, func(ctx context.Context, u kuser) (bool, error) {
+		if u.TOTP {
+			return true, nil
+		}
 		fs, err := c.factors(ctx, u.ID)
-		return len(fs), err
+		return len(fs) > 0, err
 	})
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]int{}
+	out := map[string]bool{}
 	for i, u := range users {
-		out[u.Username] = counts[i]
+		out[u.Username] = has[i]
 	}
 	return out, nil
 }

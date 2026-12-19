@@ -36,11 +36,8 @@ func TestKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	k := kube.(*kept)
-	for !k.synced.Load() {
-		if ctx.Err() != nil {
-			t.Fatal("the memory never filled")
-		}
-		time.Sleep(10 * time.Millisecond)
+	if !Filled(ctx, kube) {
+		t.Fatal("the memory never filled")
 	}
 	get := context.WithValue(ctx, answersGet{}, true)
 	change := func(name string) *cellv1.ChangeRequest {
@@ -85,6 +82,25 @@ func TestKept(t *testing.T) {
 	}
 	if len(live.Items) != 30 || len(live.Items[0].ManagedFields) == 0 {
 		t.Fatalf("a read outside a GET came from memory: %d", len(live.Items))
+	}
+
+	// An API that just started tells nothing of what was there before (E-593).
+	again, err := Keep(ctx, slog.New(slog.DiscardHandler), cfg, newHarness(t).kube.Scheme())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !Filled(ctx, again) {
+		t.Fatal("the second memory never filled")
+	}
+	started, err := again.Watch(get, &cellv1.ChangeRequestList{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer started.Stop()
+	select {
+	case e := <-started.ResultChan():
+		t.Fatalf("the stream of an API that just started begins with %s %s", e.Type, e.Object.(*cellv1.ChangeRequest).Name)
+	case <-time.After(300 * time.Millisecond):
 	}
 
 	// A stream that opens starts with what moved a moment ago only.

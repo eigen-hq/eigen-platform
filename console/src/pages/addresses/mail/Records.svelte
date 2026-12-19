@@ -4,7 +4,6 @@
   import type { components } from "../../../lib/api/schema";
   import Ok from "../../../ds/page/Ok.svelte";
   import Row from "../../../ds/page/Row.svelte";
-  import "../../../ds/page/sheet.css";
 
   let { records }: { records: NonNullable<components["schemas"]["Mail"]["ownServer"]>["records"] } = $props();
 </script>

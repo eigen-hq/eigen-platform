@@ -15,7 +15,6 @@
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
-  import "../../ds/page/sheet.css";
 
   type Search = components["schemas"]["KnowledgeSearch"];
   type Way = "cell" | "provider" | "off";

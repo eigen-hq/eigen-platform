@@ -1,9 +1,9 @@
 // How the console opens its pages (E-590): how long until a page says its
-// headline, how long when a person comes back to it, how many requests it
-// makes and how often the same one, and the size of the built files. It only
-// measures; make perf holds the figures against test/perf/limits.json.
+// headline, how long when a person comes back to it, how much code and style
+// the browser loads for it, how many requests it makes and how often the same
+// one, and the size of the built files. It only measures; make perf holds the
+// figures against test/perf/limits.json.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { built } from "./playwright.config";
 
@@ -19,6 +19,9 @@ const SLOW = "0.2";
 const AWAY = "/backups";
 // The same pages as test/perf/perf.go.
 const PAGES = { Start: "/", Apps: "/apps", Changes: "/changes", Security: "/security", Team: "/team", Map: "/map" };
+
+/** What these built files weigh on the wire, in kB: brotli, as the API hands them out. */
+const weigh = (files: string[]) => files.reduce((n, f) => n + readFileSync(`${built}/assets/${f}.br`).length, 0) / 1024;
 
 /**
  * The time until the page says its headline, counted from its start or from
@@ -37,7 +40,7 @@ const headline = (page: Page, act?: "back" | string) =>
 for (const [name, path] of Object.entries(PAGES)) {
   test(name, async ({ browser, baseURL }) => {
     const open: number[] = [], back: number[] = [];
-    let requests = 0, same = 0, note = "";
+    let requests = 0, same = 0, kB = 0, note = "";
     for (let run = 0; run < RUNS; run++) {
       const context = await browser.newContext();
       await context.addCookies([{ name: "mock-slow", value: SLOW, url: baseURL! }]);
@@ -55,6 +58,8 @@ for (const [name, path] of Object.entries(PAGES)) {
       page.on("requestfinished", ended).on("requestfailed", ended);
       await page.goto(path);
       open.push(await headline(page));
+      const loaded = await page.evaluate(() => performance.getEntriesByType("resource").map((r) => r.name));
+      kB = Math.max(kB, weigh(loaded.filter((u) => /\/assets\/[^/]+\.(js|css)$/.test(u)).map((u) => u.slice(u.lastIndexOf("/") + 1))));
       // Until nothing is asked any more; 5 s after it opened the console
       // reads ahead for other pages, which is not this page's.
       while (flying || Date.now() - last < 300) await page.waitForTimeout(50);
@@ -67,13 +72,12 @@ for (const [name, path] of Object.entries(PAGES)) {
       back.push(await headline(page, "back"));
       await context.close();
     }
-    rows.push({ section: "console", name: `${name} page`, got: { open: Math.min(...open), back: Math.min(...back), requests, same }, note });
+    rows.push({ section: "console", name: `${name} page`, got: { kB, open: Math.min(...open), back: Math.min(...back), requests, same }, note });
   });
 }
 
 test("the built files", () => {
-  const size = (end: string) =>
-    readdirSync(`${built}/assets`).filter((f) => f.endsWith(end)).reduce((n, f) => n + gzipSync(readFileSync(`${built}/assets/${f}`)).length, 0) / 1024;
+  const size = (end: string) => weigh(readdirSync(`${built}/assets`).filter((f) => f.endsWith(end)));
   rows.push({ section: "files", name: "JavaScript", got: { kB: size(".js") } }, { section: "files", name: "Styles", got: { kB: size(".css") } });
 });
 

@@ -23,6 +23,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"golang.org/x/sync/singleflight"
 	corev1client "k8s.io/client-go/kubernetes/typed/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -141,7 +142,7 @@ type Identity interface {
 	UnlockUser(ctx context.Context, username string) (keycloak.User, error)
 	EndSessions(ctx context.Context, username string) (int, error)
 	ResetSecondFactor(ctx context.Context, username string) (int, error)
-	SecondFactors(ctx context.Context) (map[string]int, error)
+	SecondFactors(ctx context.Context) (map[string]bool, error)
 	LoginPolicy(ctx context.Context) (keycloak.LoginPolicy, error)
 	SetLoginPolicy(ctx context.Context, p keycloak.LoginPolicy) (keycloak.LoginPolicy, error)
 	CreateAppPassword(ctx context.Context, username string) (string, error)
@@ -154,8 +155,8 @@ type Identity interface {
 	GetMail(ctx context.Context) (*keycloak.Mail, error)
 	InviteUser(ctx context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error)
 	CheckAccess(ctx context.Context, app, username string) (bool, error)
-	// SignedIn are the ids of who signed in to an app since then (E-464).
-	SignedIn(ctx context.Context, app string, since time.Time) ([]string, error)
+	// SignedIn are the ids of who signed in to each app since then (E-464).
+	SignedIn(ctx context.Context, apps []string, since time.Time) (map[string][]string, error)
 	// SignIns are the sign-ins to the clients and failed tries since then
 	// (E-533).
 	SignIns(ctx context.Context, clients []string, since time.Time) ([]keycloak.SignIn, error)
@@ -165,6 +166,7 @@ type Identity interface {
 	// A person's own assistants, each a client of its own (E-430).
 	RegisterAssistant(ctx context.Context, clientName string, redirects []string) (string, string, error)
 	Assistants(ctx context.Context, username string) ([]keycloak.Assistant, error)
+	AssistantsOf(ctx context.Context, ids []string) ([][]keycloak.Assistant, error)
 	SignOutAssistant(ctx context.Context, username, clientID string) error
 	SignOutAssistants(ctx context.Context, username string) (int, error)
 	PruneAssistants(ctx context.Context, before time.Time) (int, error)
@@ -193,6 +195,8 @@ type Identity interface {
 
 type Server struct {
 	Kube client.WithWatch
+	// asked is what several parts of one page read now, together.
+	asked singleflight.Group
 	// Lookup looks up the device names apps reach (E-424); nil is the
 	// cell's DNS.
 	Lookup cellv1.Lookup

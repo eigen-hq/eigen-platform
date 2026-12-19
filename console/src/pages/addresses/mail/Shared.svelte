@@ -12,7 +12,6 @@
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
   import Switch from "../../deploy/Switch.svelte";
-  import "../../../ds/page/sheet.css";
 
   type Boxes = components["schemas"]["Mailboxes"];
   let {

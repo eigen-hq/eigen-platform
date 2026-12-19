@@ -2,6 +2,7 @@ package api
 
 import (
 	"io/fs"
+	"mime"
 	"net/http"
 	"path"
 	"strings"
@@ -96,6 +97,13 @@ func (s *Server) serveConsole(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasPrefix(name, "assets/") {
 		h.Set("Cache-Control", "public, max-age=31536000, immutable") // file names carry a content hash
+		// The build left it in brotli beside it (console/vite.config.ts).
+		if _, err := fs.Stat(s.Console.Files, name+".br"); err == nil && accepts(r, "br") && r.Header.Get("Range") == "" {
+			h.Set("Content-Type", mime.TypeByExtension(path.Ext(name)))
+			h.Set("Content-Encoding", "br")
+			h.Add("Vary", "Accept-Encoding")
+			name += ".br"
+		}
 	} else {
 		h.Set("Cache-Control", "no-cache")
 	}

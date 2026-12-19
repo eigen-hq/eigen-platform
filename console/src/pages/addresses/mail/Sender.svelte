@@ -11,7 +11,6 @@
   import Icon from "../../../ds/Icon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
   import Bar from "../../../ds/viz/Bar.svelte";
-  import "../../../ds/page/sheet.css";
 
   type S = components["schemas"];
   let { address = "", today, senders, onchanged, onclose }: { /** Empty: the person names it. */ address?: string; today?: SenderDay; senders: S["MailSenders"]; onchanged: () => unknown; onclose: () => void } = $props();

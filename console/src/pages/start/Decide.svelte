@@ -5,7 +5,6 @@
   // the checks (E-313) or the change itself (E-527) before the yes, or let
   // a command run by itself from now on (E-531). Who decides is the API's
   // to say (mayDecide): anyone else reads who asked and why.
-  import "../../ds/page/sheet.css";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { argvText, grants, groupsOf, onFail, triedLine, type Change } from "../../lib/change";

@@ -54,10 +54,14 @@ type Client struct {
 	eventsOn bool
 	selfID   string
 
-	// asked is the list of people being read now, by writes: the changes
-	// this process made in the identity (ListUsers).
+	// asked is what several parts of one page read now, together; writes
+	// are the changes this process made in the identity (now).
 	asked  singleflight.Group
 	writes atomic.Int64
+
+	// known are the sign-ins read so far (signedin.go).
+	knownMu sync.Mutex
+	known   known
 }
 
 // each asks f about every item, a few at a time, and returns the answers in

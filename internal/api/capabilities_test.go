@@ -22,8 +22,8 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
-func (f *fakeIdentity) SignedIn(_ context.Context, app string, _ time.Time) ([]string, error) {
-	return f.signedIn[app], nil
+func (f *fakeIdentity) SignedIn(context.Context, []string, time.Time) (map[string][]string, error) {
+	return f.signedIn, nil
 }
 
 // What to do about two apps for one job follows from the platform's own

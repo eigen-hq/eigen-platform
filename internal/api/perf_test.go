@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -82,7 +83,7 @@ func TestPerformance(t *testing.T) {
 	mem := &store.Memory{}
 
 	// start is an API that just started, as cmd/api starts it.
-	start := func() (*perf.Cell, *kept) {
+	start := func() *perf.Cell {
 		h := newHarness(t)
 		s := h.server
 		kube, err := Keep(t.Context(), slog.New(slog.DiscardHandler), counted, h.kube.Scheme())
@@ -95,51 +96,62 @@ func TestPerformance(t *testing.T) {
 		s.CrowdSec = &CrowdSec{URL: detection, HTTP: &http.Client{}}
 		s.Metrics, s.Catalog, s.Mailboxes, s.DNS = metrics, appcatalog.FS, boxes, fakeDNS{}
 		s.Transcripts, s.Notes, s.Usage, s.Actions, s.ContextIndex, s.Attachments, s.Finds, s.Lookups, s.Traffic = mem, mem, mem, mem, mem, mem, mem, mem, mem
+		fill, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+		if !Filled(fill, kube) {
+			t.Fatal("the memory never filled")
+		}
 		c := perf.NewCell(h.srv.URL, "admin", 7)
 		c.Reset, c.Count = w.reset, w.count
-		return c, kube.(*kept)
+		return c
 	}
 	reads, err := perf.Reads("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	// The first answers of an API that just started: a page opens before
-	// its memory is filled and before the past days are counted.
-	first := perf.Row{Section: "first", Name: "Start page, API just started", Got: map[string]float64{}}
-	var times []time.Duration
+	// The first answers of an API that just started: nothing is known of the
+	// identity and the past days are not counted yet. cmd/api counts them
+	// while it starts; here the page is faster than that. And a stream that
+	// opens then tells nothing: what it tells makes the page read again.
+	var first []perf.Row
 	var c *perf.Cell
-	var k *kept
-	for range 3 {
-		c, k = start()
-		w.reset()
-		_, took, slowest, err := c.All(t.Context(), reads["/"])
-		if err != nil {
-			t.Fatal(err)
+	for _, f := range []struct {
+		name   string
+		routes []string
+	}{{"Start page, API just started", reads["/"]}, {"/v0/protection, API just started", []string{"/v0/protection"}}} {
+		row := perf.Row{Section: "first", Name: f.name, Got: map[string]float64{}}
+		var times []time.Duration
+		for range 3 {
+			c = start()
+			row.Got["kB"] = max(row.Got["kB"], listen(t, c))
+			w.reset()
+			_, took, slowest, err := c.All(t.Context(), f.routes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			times = append(times, took)
+			n := w.count()
+			for _, k := range []string{"cluster", "identity", "other"} {
+				row.Got[k] = max(row.Got[k], n[k])
+			}
+			if len(f.routes) == 1 {
+				row.Got["row"] = min(n["row"], cmp.Or(row.Got["row"], n["row"]))
+			} else {
+				row.Note = "slowest " + slowest
+			}
 		}
-		times, first.Note = append(times, took), "slowest "+slowest
-		n := w.count()
-		first.Got["identity"], first.Got["other"] = max(first.Got["identity"], n["identity"]), max(first.Got["other"], n["other"])
+		perf.Times(&row, times)
+		first = append(first, row)
 	}
-	perf.Times(&first, times)
 
-	for deadline := time.Now().Add(time.Minute); !k.synced.Load(); time.Sleep(10 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatal("the memory never filled")
-		}
-	}
 	rows, err := c.Routes(t.Context(), reads, "routes", "pages")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	// A stream that opens while nothing moves tells nothing: what it tells
-	// makes the page read again.
-	k.mu.Lock()
-	clear(k.moved)
-	k.mu.Unlock()
 	rows = append(rows, perf.Row{Section: "routes", Name: "/v0/events, nothing moves", Got: map[string]float64{"kB": listen(t, c)}})
-	if err := perf.Save(filepath.Join(dir, "api.json"), append([]perf.Row{first}, rows...)); err != nil {
+	if err := perf.Save(filepath.Join(dir, "api.json"), append(first, rows...)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -240,7 +252,8 @@ const (
 func fakeRealm() http.Handler {
 	var users, groups []map[string]any
 	for i := range seedPeople {
-		users = append(users, map[string]any{"id": fmt.Sprint("u", i), "username": fmt.Sprintf("person-%02d", i), "firstName": "Person", "lastName": fmt.Sprint("Number ", i), "enabled": true})
+		users = append(users, map[string]any{"id": fmt.Sprint("u", i), "username": fmt.Sprintf("person-%02d", i), "firstName": "Person", "lastName": fmt.Sprint("Number ", i), "enabled": true,
+			"totp": i%4 > 0})
 	}
 	for i := range seedMachines {
 		users = append(users, map[string]any{"id": fmt.Sprint("a", i), "username": fmt.Sprint("cell-agent-", i), "enabled": true, "attributes": map[string][]string{"cell-machine": {"true"}}})
@@ -266,7 +279,9 @@ func fakeRealm() http.Handler {
 		case last == "members":
 			v = users[:5]
 		case last == "credentials":
-			v = []map[string]any{{"id": "p", "type": "password"}, {"id": "o", "type": "otp"}}
+			v = []map[string]any{{"id": "p", "type": "password"}, {"id": "k", "type": "webauthn"}}
+		case last == "consents" && len(path) == len("users/u0/consents"): // ten of them use an assistant
+			v = []map[string]any{{"clientId": keycloak.AssistantPrefix + "desk", "createdDate": 1000}}
 		case path == "clients":
 			v = []map[string]any{{"id": "c", "clientId": q.Get("clientId")}}
 		case last == "executions":

@@ -9,7 +9,6 @@
   import Sheet from "../../ds/Sheet.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";
   import Row from "../../ds/page/Row.svelte";
-  import "../../ds/page/sheet.css";
   import { keepEscape } from "./words";
 
   let { tokensPerHour, onclose }: { tokensPerHour?: number; onclose: () => void } = $props();

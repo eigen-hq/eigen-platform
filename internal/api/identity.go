@@ -833,7 +833,7 @@ type securityView struct {
 // nowhere and are left out.
 func (s *Server) security(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	var users []keycloak.User
-	var factors map[string]int
+	var factors map[string]bool
 	g, ctx := errgroup.WithContext(r.Context())
 	g.Go(func() (err error) { users, err = s.Identity.ListUsers(ctx); return })
 	g.Go(func() (err error) { factors, err = s.Identity.SecondFactors(ctx); return })
@@ -848,11 +848,11 @@ func (s *Server) security(w http.ResponseWriter, r *http.Request, _ *Caller) err
 		if u.Superuser || slices.Contains(u.Groups, GroupAdmins) {
 			out.Admins = append(out.Admins, u.Username)
 		}
-		n, person := factors[u.Username]
+		has, person := factors[u.Username]
 		if !person {
 			continue
 		}
-		if n == 0 {
+		if !has {
 			out.NoSecondFactor = append(out.NoSecondFactor, u.Username)
 		}
 		last := u.Joined

@@ -1,7 +1,7 @@
 /* The apps area's own pieces (E-552, from the design's app sheet): the
    head of an app or a part of it (what it is, how it stands, what one does
    with it), the card of rows on the page's tone, and the few form parts the
-   detail one click deeper needs. Loaded by the apps pages; every class
+   detail one click deeper needs. Loaded in main.ts; every class
    starts with ax- or is the design's own name. */
 
 /* What it is, how it stands, and what one does with it (the design's ap-h). */
