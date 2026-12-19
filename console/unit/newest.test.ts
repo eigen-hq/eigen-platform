@@ -73,3 +73,24 @@ test("a save answered after its drawer was closed or replaced leaves the open on
   t.close();
   assert.equal(t.current(bob), false);
 });
+
+test("a tab nobody looks at loads once and catches up when the person is back", async () => {
+  const tab = Object.assign(new EventTarget(), { hidden: true });
+  Object.assign(globalThis, { document: tab });
+  let runs = 0;
+  const page = coalesce(async () => void runs++);
+  const left = coalesce(async () => void runs++);
+  delete (globalThis as { document?: unknown }).document;
+  await page.run(); // opened in a tab behind this one
+  assert.equal(runs, 1);
+  await page.run();
+  await page.run();
+  assert.equal(runs, 1);
+  await left.run();
+  await left.run();
+  left.stop();
+  tab.hidden = false;
+  tab.dispatchEvent(new Event("visibilitychange"));
+  await page.run();
+  assert.equal(runs, 4, "the first load of each, the catch-up and the run after it");
+});

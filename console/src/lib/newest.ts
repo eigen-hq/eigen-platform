@@ -24,15 +24,30 @@ export function newest() {
  * that ask for them still end with the newest state, instead of each one
  * making the one before STALE. After stop() nothing queued starts, so a
  * page that was left cannot outrun the next one. load handles its own
- * errors.
+ * errors. In a tab nobody looks at only the first run loads (E-588); what
+ * was asked for meanwhile runs once when the person comes back.
  */
 export function coalesce(load: () => Promise<void>) {
   let running: Promise<void> | null = null;
   let again = false;
   let stopped = false;
-  return {
+  let loaded = false;
+  let missed = false;
+  const tab = globalThis.document;
+  const back = () => {
+    if (!missed || tab.hidden) return;
+    missed = false;
+    void self.run();
+  };
+  tab?.addEventListener("visibilitychange", back);
+  const self = {
     run(): Promise<void> {
       if (stopped) return Promise.resolve();
+      if (loaded && tab?.hidden) {
+        missed = true;
+        return Promise.resolve();
+      }
+      loaded = true;
       if (running) {
         again = true;
         return running;
@@ -51,8 +66,10 @@ export function coalesce(load: () => Promise<void>) {
     },
     stop() {
       stopped = true;
+      tab?.removeEventListener("visibilitychange", back);
     },
   };
+  return self;
 }
 
 /**
