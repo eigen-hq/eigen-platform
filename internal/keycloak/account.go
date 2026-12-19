@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"time"
 )
 
@@ -197,23 +198,23 @@ func (c *Client) ResetSecondFactor(ctx context.Context, username string) (int, e
 
 // SecondFactors counts the second factors of each person, by username.
 // Service accounts and hidden accounts are left out: they sign in without
-// one. ponytail: one call per person; a cell with hundreds of people would
-// want them in parallel.
+// one.
 func (c *Client) SecondFactors(ctx context.Context) (map[string]int, error) {
 	users, err := c.users(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]int{}
-	for _, u := range users {
-		if u.machine() {
-			continue
-		}
+	users = slices.DeleteFunc(users, kuser.machine)
+	counts, err := each(ctx, users, func(ctx context.Context, u kuser) (int, error) {
 		fs, err := c.factors(ctx, u.ID)
-		if err != nil {
-			return nil, err
-		}
-		out[u.Username] = len(fs)
+		return len(fs), err
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]int{}
+	for i, u := range users {
+		out[u.Username] = counts[i]
 	}
 	return out, nil
 }

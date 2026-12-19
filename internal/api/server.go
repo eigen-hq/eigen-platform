@@ -146,6 +146,8 @@ type Identity interface {
 	SetLoginPolicy(ctx context.Context, p keycloak.LoginPolicy) (keycloak.LoginPolicy, error)
 	CreateAppPassword(ctx context.Context, username string) (string, error)
 	ListGroups(ctx context.Context) ([]keycloak.Group, error)
+	// GroupParents names each group's parent, without reading any members.
+	GroupParents(ctx context.Context) (map[string]string, error)
 	CreateGroup(ctx context.Context, g keycloak.Group) (keycloak.Group, error)
 	SetGroupStructure(ctx context.Context, name, kind, parent string) (keycloak.Group, error)
 	ChangeGroupMembers(ctx context.Context, group string, add, remove []string) (keycloak.Group, error)
@@ -793,7 +795,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		writeError(w, errorf(http.StatusNotFound, "no such endpoint: %s %s", r.Method, r.URL.Path))
 	})
-	return mux
+	return compress(mux)
 }
 
 func (s *Server) wrap(rt route) http.HandlerFunc {
@@ -944,6 +946,11 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 		if err := s.limited(rt, r, c); err != nil {
 			s.fail(w, r, err)
 			return
+		}
+		if rt.method == http.MethodGet {
+			// From here on lists come from memory (kept); who may read was
+			// decided on the cluster itself.
+			r = r.WithContext(context.WithValue(r.Context(), answersGet{}, true))
 		}
 		run := rt
 		if sp, ok := proposable[rt.method+" "+rt.path]; ok && sp.check != nil && c != nil && c.Role == RoleAgent {

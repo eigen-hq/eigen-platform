@@ -260,8 +260,8 @@ type SignIn struct {
 // ponytail: stops at 100 000 events per client; page by day if a client
 // ever comes near.
 func (c *Client) SignIns(ctx context.Context, clients []string, since time.Time) ([]SignIn, error) {
-	var out []SignIn
-	for _, client := range clients {
+	parts, err := each(ctx, clients, func(ctx context.Context, client string) ([]SignIn, error) {
+		var out []SignIn
 		for page := 0; page < 100_000; page += 1000 {
 			q := url.Values{"type": {"LOGIN", "LOGIN_ERROR"}, "client": {client}, "dateFrom": {strconv.FormatInt(since.UnixMilli(), 10)},
 				"first": {strconv.Itoa(page)}, "max": {"1000"}}
@@ -288,6 +288,7 @@ func (c *Client) SignIns(ctx context.Context, clients []string, since time.Time)
 				break
 			}
 		}
-	}
-	return out, nil
+		return out, nil
+	})
+	return slices.Concat(parts...), err
 }

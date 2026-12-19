@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -122,6 +123,9 @@ func exposed(p cell.Protection) []string {
 	return out
 }
 
+// caughtFor is how many days of what the detection caught show.
+const caughtFor = 14
+
 type protectionToday struct {
 	// Banned are the addresses refused now; Caught what the detection
 	// caught in the last day, by reason, the most first.
@@ -229,9 +233,19 @@ func (s *Server) protectionView(ctx context.Context) (protectionView, error) {
 		return v, err
 	}
 	v.Held = heldViews(held)
+	var wg sync.WaitGroup
+	var alerts, active []csAlert
+	var alertsErr, activeErr, refusedErr error
+	var refused int64
+	if s.CrowdSec != nil {
+		wg.Go(func() { alerts, alertsErr = s.CrowdSec.alerts(ctx, false) })
+		wg.Go(func() { active, activeErr = s.CrowdSec.alerts(ctx, true) })
+	}
+	wg.Go(func() { refused, refusedErr = s.refusedToday(ctx) })
+	wg.Wait()
 	if s.CrowdSec == nil {
 		v.Today.Unknown = append(v.Today.Unknown, "This cell runs without the detection at its edge.")
-	} else if alerts, err := s.CrowdSec.alerts(ctx, false); err != nil {
+	} else if err := alertsErr; err != nil {
 		v.Today.Unknown = append(v.Today.Unknown, "The detection does not answer: what it caught today is not known.")
 		s.log().Warn("protection: the detection does not answer", "error", err)
 	} else {
@@ -244,17 +258,17 @@ func (s *Server) protectionView(ctx context.Context) (protectionView, error) {
 			v.Today.Reasons = append(v.Today.Reasons, reasonCount{reason, n})
 		}
 		slices.SortFunc(v.Today.Reasons, func(a, b reasonCount) int { return cmp.Or(b.Count-a.Count, strings.Compare(a.Reason, b.Reason)) })
-		if days, err := s.CrowdSec.caughtDays(ctx, 14, now); err == nil {
+		if days, err := s.CrowdSec.caughtDays(ctx, caughtFor, now, alerts); err == nil {
 			v.Today.Days = days
 		}
-		if active, err := s.CrowdSec.alerts(ctx, true); err == nil {
+		if activeErr == nil {
 			v.Today.Banned = len(bans(active))
 		}
 	}
-	if n, err := s.refusedToday(ctx); err != nil {
+	if refusedErr != nil {
 		v.Today.Unknown = append(v.Today.Unknown, "The metrics do not answer: how many requests the limits turned away is not known.")
 	} else {
-		v.Today.Refused = &n
+		v.Today.Refused = &refused
 	}
 	v.Says = protectionSays(p, v)
 	return v, nil
@@ -794,6 +808,12 @@ func (s *Server) keepProtection(ctx context.Context, g *guard, slow bool) error 
 	}
 	if err := s.floodRule(ctx); err != nil {
 		errs = append(errs, fmt.Errorf("the flood rule: %w", err))
+	}
+	if s.CrowdSec != nil {
+		// Counted here, so nobody who opens the page waits for it.
+		if _, err := s.CrowdSec.caughtDays(ctx, caughtFor, s.now(), nil); err != nil {
+			errs = append(errs, fmt.Errorf("what the detection caught: %w", err))
+		}
 	}
 	if err := s.guardMail(ctx, p, g); err != nil {
 		errs = append(errs, fmt.Errorf("the mail guard: %w", err))

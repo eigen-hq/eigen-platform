@@ -108,6 +108,16 @@ func TestUsageHistory(t *testing.T) {
 			t.Errorf("app query %d: %v", i, q.Get("query"))
 		}
 	}
+	// Whoever needs two figures asks the store for two, not nine (E-585).
+	store.asks = nil
+	if code, _ := h.do("GET", "/v0/apps/notes/usage?range=7d&figures=requests,available", "agent", nil); code != 200 || len(store.asks) != 2 {
+		t.Errorf("two figures: %d, %d queries", code, len(store.asks))
+	}
+	for _, q := range store.asks {
+		if got := q.Get("query"); got != want[2] && got != want[6] {
+			t.Errorf("two figures ask for %s", got)
+		}
+	}
 	// A span can end in the past, so an answer shows a reading as the
 	// agent saw it (E-126).
 	store.asks = nil
@@ -120,7 +130,7 @@ func TestUsageHistory(t *testing.T) {
 	}
 	for path, want := range map[string]int{
 		"/v0/nodes/z-server/usage?end=2999-01-01T00:00:00Z": 400, "/v0/nodes/z-server/usage?end=yesterday": 400,
-		"/v0/nodes/z-server/usage?range=5m": 400, "/v0/nodes/gone/usage": 404, "/v0/apps/gone/usage": 404,
+		"/v0/nodes/z-server/usage?range=5m": 400, "/v0/nodes/z-server/usage?figures=speed": 400, "/v0/nodes/gone/usage": 404, "/v0/apps/gone/usage": 404,
 	} {
 		if code, _ := h.do("GET", path, "admin", nil); code != want {
 			t.Errorf("%s: %d, want %d", path, code, want)

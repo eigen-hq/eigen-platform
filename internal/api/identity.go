@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -830,12 +832,12 @@ type securityView struct {
 // password alone, and which accounts nobody uses. Locked accounts sign in
 // nowhere and are left out.
 func (s *Server) security(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	users, err := s.Identity.ListUsers(r.Context())
-	if err != nil {
-		return identityError(err)
-	}
-	factors, err := s.Identity.SecondFactors(r.Context())
-	if err != nil {
+	var users []keycloak.User
+	var factors map[string]int
+	g, ctx := errgroup.WithContext(r.Context())
+	g.Go(func() (err error) { users, err = s.Identity.ListUsers(ctx); return })
+	g.Go(func() (err error) { factors, err = s.Identity.SecondFactors(ctx); return })
+	if err := g.Wait(); err != nil {
 		return identityError(err)
 	}
 	out := securityView{DormantAfterDays: int(dormantAfter.Hours() / 24), Admins: []string{}, NoSecondFactor: []string{}, Dormant: []string{}}

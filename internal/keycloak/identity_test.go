@@ -6,68 +6,108 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
-	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
 
-// An account that never signed in must not walk the whole LOGIN log, which
-// the agents' sign-ins fill: the paged scan stops after a few pages and the
-// rest is asked per account.
-func TestLastLoginsBoundedByNeverSignedIn(t *testing.T) {
-	const pages = 50
-	requests := 0
+// People are read at once and shared by those who ask in the same moment,
+// never past a change; a group with none below it is not asked for them
+// (E-585).
+func TestListUsers(t *testing.T) {
+	var mu sync.Mutex
+	asked := map[string]int{}
+	hold := make(chan struct{})
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requests++
-		q := r.URL.Query()
-		type ev struct {
-			Time   int64  `json:"time"`
-			UserID string `json:"userId"`
-		}
-		events := []ev{}
-		switch {
-		case q.Get("user") != "":
-			// Only the agent ever signed in.
-			if q.Get("user") == "agent" {
-				events = append(events, ev{Time: 2000, UserID: "agent"})
+		path := strings.TrimPrefix(r.URL.Path, "/admin/realms/cell/")
+		mu.Lock()
+		asked[path]++
+		mu.Unlock()
+		var v any = []any{}
+		switch path {
+		case "users":
+			<-hold
+			mu.Lock()
+			v = []map[string]any{{"id": "1", "username": "ann", "enabled": true}, {"id": "2", "username": "bob", "enabled": true}}
+			mu.Unlock()
+		case "groups":
+			v = []map[string]any{{"id": "g1", "name": "Sales", "subGroupCount": 1}, {"id": "g2", "name": "HR", "subGroupCount": 0}}
+		case "groups/g1/children":
+			v = []map[string]any{{"id": "g3", "name": "Sales North", "parentId": "g1", "subGroupCount": 0}}
+		case "groups/g1/members", "groups/g3/members":
+			v = []map[string]any{{"id": "1", "username": "ann"}}
+		case "clients":
+			v = []map[string]any{{"id": "rm", "clientId": "realm-management"}}
+		case "clients/rm/roles/realm-admin/groups":
+			v = []map[string]any{{"id": "g1"}}
+		case "events":
+			if r.URL.Query().Get("user") == "1" {
+				v = []map[string]any{{"time": 2000, "userId": "1"}}
 			}
-		default:
-			first, _ := strconv.Atoi(q.Get("first"))
-			n, _ := strconv.Atoi(q.Get("max"))
-			if first/n < pages {
-				for i := range n {
-					events = append(events, ev{Time: int64(2000 - first - i), UserID: "agent"})
-				}
-			}
 		}
-		_ = json.NewEncoder(w).Encode(events)
+		_ = json.NewEncoder(w).Encode(v)
 	}))
 	defer srv.Close()
 	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
 
-	got, err := c.lastLogins(t.Context(), map[string]bool{"agent": true, "never": true})
-	if err != nil {
+	type answer struct {
+		users []User
+		err   error
+	}
+	got := make(chan answer)
+	ask := func() { us, err := c.ListUsers(t.Context()); got <- answer{us, err} }
+	go ask()
+	go ask()
+	for { // both wait for the same answer once the accounts are asked for
+		mu.Lock()
+		n := asked["users"]
+		mu.Unlock()
+		if n > 0 {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	time.Sleep(20 * time.Millisecond)
+	// One who asks after a change gets an answer of their own.
+	if err := c.do(t.Context(), http.MethodPut, "users/1", map[string]any{}, nil); err != nil {
 		t.Fatal(err)
 	}
-	if requests > 5 {
-		t.Errorf("%d requests for one account that never signed in", requests)
+	go ask()
+	time.Sleep(20 * time.Millisecond)
+	close(hold)
+	for range 3 {
+		a := <-got
+		if a.err != nil {
+			t.Fatal(a.err)
+		}
+		ann, bob := a.users[0], a.users[1]
+		if !slices.Equal(ann.Groups, []string{"Sales", "Sales North"}) || !ann.Superuser || ann.LastLogin == nil || !ann.LastLogin.Equal(time.UnixMilli(2000)) {
+			t.Errorf("ann: %+v", ann)
+		}
+		if len(bob.Groups) > 0 || bob.Superuser || bob.LastLogin != nil {
+			t.Errorf("bob: %+v", bob)
+		}
 	}
-	if !got["agent"].Equal(time.UnixMilli(2000).UTC()) {
-		t.Errorf("agent: %v", got["agent"])
+	if asked["users"] != 2 {
+		t.Errorf("the accounts were read %d times for two who share and one after a change", asked["users"])
 	}
-	if _, ok := got["never"]; ok {
-		t.Errorf("never: %v", got["never"])
+	if asked["groups/g2/children"]+asked["groups/g3/children"] > 0 {
+		t.Error("groups with none below them were asked for them")
 	}
 }
 
 // Sign-ins are asked per client; an agent's sign-in is left out, a failed
 // try under any name counts (E-533).
 func TestSignIns(t *testing.T) {
+	var mu sync.Mutex
 	var asked []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
+		mu.Lock()
 		asked = append(asked, q.Get("client")+" "+q.Get("type")+","+q["type"][1])
+		mu.Unlock()
 		events := []map[string]any{}
 		if q.Get("client") == "notes" {
 			events = append(events, map[string]any{"time": 2000, "type": "LOGIN", "userId": "ann", "details": map[string]string{"username": "ann"}},
@@ -86,7 +126,8 @@ func TestSignIns(t *testing.T) {
 	}
 	want := []SignIn{{At: time.UnixMilli(2000).UTC(), Client: "notes", UserID: "ann"}, {At: time.UnixMilli(3000).UTC(), Client: "notes", Failed: true},
 		{At: time.UnixMilli(5000).UTC(), Client: "notes", Failed: true}}
-	if len(asked) != 2 || asked[0] != ConsoleClient+" LOGIN,LOGIN_ERROR" || !slices.Equal(got, want) {
+	slices.Sort(asked)
+	if !slices.Equal(asked, []string{ConsoleClient + " LOGIN,LOGIN_ERROR", "notes LOGIN,LOGIN_ERROR"}) || !slices.Equal(got, want) {
 		t.Errorf("asked %q, got %+v", asked, got)
 	}
 }

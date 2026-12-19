@@ -124,9 +124,13 @@ func (s *Server) supportAccounts(ctx context.Context) ([]keycloak.User, error) {
 	if err != nil {
 		return nil, err
 	}
+	return supportOf(all), nil
+}
+
+func supportOf(all []keycloak.User) []keycloak.User {
 	return slices.DeleteFunc(all, func(u keycloak.User) bool {
 		return !slices.Contains(u.Groups, GroupSupport) || RoleOf(u.Groups) != RoleNone || u.Machine || u.Superuser
-	}), nil
+	})
 }
 
 // supportAccount is the support account of the name; with none, the only

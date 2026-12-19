@@ -1,0 +1,120 @@
+package api
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"os"
+	"testing"
+	"time"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/watch"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/envtest"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
+// TestKept keeps the platform's objects in memory against a real API server
+// (E-585): a list right after a write shows it, dry runs pass, lists come by
+// name, and an event stream tells only what moves.
+func TestKept(t *testing.T) {
+	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
+		t.Skip("KUBEBUILDER_ASSETS is not set (make test-pkg PKG=./internal/api RUN=TestKept runs this)")
+	}
+	env := &envtest.Environment{CRDDirectoryPaths: []string{"../../deploy/crd"}, ErrorIfCRDPathMissing: true}
+	cfg, err := env.Start()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = env.Stop() })
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	kube, err := Keep(ctx, slog.New(slog.DiscardHandler), cfg, newHarness(t).kube.Scheme())
+	if err != nil {
+		t.Fatal(err)
+	}
+	k := kube.(*kept)
+	for !k.synced.Load() {
+		if ctx.Err() != nil {
+			t.Fatal("the memory never filled")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	get := context.WithValue(ctx, answersGet{}, true)
+	change := func(name string) *cellv1.ChangeRequest {
+		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Reason: "a test",
+			Requester: cellv1.Requester{Kind: "Human", Name: "ada"}}}
+	}
+	if err := k.Create(ctx, change("dry"), client.DryRunAll); err != nil {
+		t.Fatalf("a dry run: %v", err)
+	}
+	// Each write shows in the list right after it, whatever the watch's delay.
+	for i := range 30 {
+		name := fmt.Sprintf("c-%02d", 29-i)
+		c := change(name)
+		if err := k.Create(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+		var list cellv1.ChangeRequestList
+		if err := k.List(get, &list); err != nil {
+			t.Fatal(err)
+		}
+		if len(list.Items) != i+1 || list.Items[0].Name != name {
+			t.Fatalf("after %s: %d changes, the first %s", name, len(list.Items), list.Items[0].Name)
+		}
+		if len(list.Items[0].ManagedFields) > 0 {
+			t.Fatal("the list is not from memory")
+		}
+		c.Status.Phase = cellv1.RunRunning
+		if err := k.Status().Update(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+		if err := k.List(get, &list); err != nil {
+			t.Fatal(err)
+		}
+		if list.Items[0].Status.Phase != cellv1.RunRunning {
+			t.Fatalf("%s: the list is from before its status was written", name)
+		}
+	}
+	// Outside a GET the cluster itself is read.
+	var live cellv1.ChangeRequestList
+	if err := k.List(ctx, &live); err != nil {
+		t.Fatal(err)
+	}
+	if len(live.Items) != 30 || len(live.Items[0].ManagedFields) == 0 {
+		t.Fatalf("a read outside a GET came from memory: %d", len(live.Items))
+	}
+
+	// A stream that opens starts with what moved a moment ago only.
+	k.mu.Lock()
+	clear(k.moved)
+	k.moved[live.Items[3].UID] = time.Now()
+	k.mu.Unlock()
+	w, err := k.Watch(get, &cellv1.ChangeRequestList{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Stop()
+	next := func() (watch.EventType, *cellv1.ChangeRequest) {
+		select {
+		case e := <-w.ResultChan():
+			return e.Type, e.Object.(*cellv1.ChangeRequest)
+		case <-time.After(5 * time.Second):
+			t.Fatal("no event")
+		}
+		return "", nil
+	}
+	if kind, c := next(); kind != watch.Added || c.Name != "c-03" {
+		t.Errorf("the stream starts with %s %s", kind, c.Name)
+	}
+	done := live.Items[7].DeepCopy()
+	done.Status.Phase = cellv1.RunSucceeded
+	if err := k.Status().Update(ctx, done); err != nil {
+		t.Fatal(err)
+	}
+	if kind, c := next(); kind != watch.Modified || c.Name != "c-07" || c.Status.Phase != cellv1.RunSucceeded {
+		t.Errorf("then %s %s %s", kind, c.Name, c.Status.Phase)
+	}
+}

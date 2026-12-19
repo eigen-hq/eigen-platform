@@ -228,15 +228,11 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 // principals are whom an account reads as: everyone, itself, its groups
 // and the groups above them.
 func (s *Server) principals(ctx context.Context, id string, groups []string) ([]string, error) {
-	all, err := s.Identity.ListGroups(ctx)
+	parent, err := s.Identity.GroupParents(ctx)
 	if err != nil {
 		return nil, identityError(err)
 	}
 	out := []string{store.ReadersAll, person + id}
-	parent := map[string]string{}
-	for _, g := range all {
-		parent[g.Name] = g.Parent
-	}
 	seen := map[string]bool{}
 	for _, g := range groups {
 		for ; g != "" && !seen[g]; g = parent[g] {

@@ -243,12 +243,55 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		return strings.Compare(strings.ToLower(cmp.Or(a.Spec.Title, a.Name)), strings.ToLower(cmp.Or(b.Spec.Title, b.Name)))
 	})
 
-	// Who gets in.
-	users, err := s.Identity.ListUsers(ctx)
-	if err != nil {
-		problem("Who may open each app", identityError(err))
+	// The sources are read at once; each that fails is a problem, told
+	// below in the page's order.
+	var all, users []keycloak.User
+	var uses []appUse
+	var changes cellv1.ChangeRequestList
+	var lookups []store.Lookup
+	var exits, assistants []boundaryExit
+	jobs := func(*cellv1.App) readJobs { return readJobs{} }
+	expected := map[string][]string{}
+	from := now.Truncate(24*time.Hour).AddDate(0, 0, 1-lookupDays)
+	out.Lookups.From = from
+	var usersErr, usesErr, jobsErr, changesErr, expectedErr, lookupsErr, modelsErr, assistantsErr error
+	var exitProblems []string
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		if all, usersErr = s.Identity.ListUsers(ctx); usersErr != nil {
+			return
+		}
+		users = inside(slices.Clone(all))
+		wg.Go(func() { uses, usesErr = s.uses(ctx, apps, users) })
+		wg.Go(func() { assistants, assistantsErr = s.boundaryAssistants(ctx, users) })
+	})
+	wg.Go(func() {
+		read, err := s.jobs(ctx)
+		if jobsErr = err; err == nil {
+			jobs = read
+		}
+		out.Models, modelsErr = s.boundaryModels(ctx, apps, jobs)
+	})
+	wg.Go(func() { changesErr = s.Kube.List(ctx, &changes) })
+	if s.Lookups != nil {
+		wg.Go(func() {
+			if m, err := s.Lookups.ExpectedHosts(ctx); err != nil {
+				expectedErr = err
+			} else {
+				expected = m
+			}
+		})
+		wg.Go(func() { lookups, lookupsErr = s.Lookups.Lookups(ctx, now.Add(-store.LookupKeep)) })
 	}
-	users = slices.DeleteFunc(users, func(u keycloak.User) bool { return !u.Active || u.Machine || u.Removed != nil || u.Support != nil })
+	wg.Go(func() {
+		exits = s.boundaryExits(ctx, func(what string, err error) { exitProblems = append(exitProblems, what+": "+err.Error()) })
+	})
+	wg.Wait()
+
+	// Who gets in.
+	if usersErr != nil {
+		problem("Who may open each app", identityError(usersErr))
+	}
 	byID := map[string]string{}
 	var admins []string
 	for _, u := range users {
@@ -258,39 +301,26 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		out.People = append(out.People, boundaryPerson{Username: u.Username, Name: u.Name})
 		byID[u.UID] = u.Username
 	}
-	var uses []appUse
-	if err == nil {
-		if uses, err = s.uses(ctx, apps); err != nil {
-			problem("Who signed in", err)
-			uses = nil
-		}
+	if usesErr != nil {
+		problem("Who signed in", usesErr)
 	}
-	jobs, err := s.jobs(ctx)
-	if err != nil {
-		problem("What each app is for", err)
-		jobs = func(*cellv1.App) readJobs { return readJobs{} }
+	if jobsErr != nil {
+		problem("What each app is for", jobsErr)
 	}
 	waiting := map[string]int{}
-	var changes cellv1.ChangeRequestList
-	if err := s.Kube.List(ctx, &changes); err != nil {
-		problem("Changes waiting for a decision", err)
+	if changesErr != nil {
+		problem("Changes waiting for a decision", changesErr)
 	}
 	for _, c := range changes.Items {
 		if c.Status.Phase == cellv1.RunWaitingForApproval {
 			waiting[c.Spec.App]++
 		}
 	}
-	expected := map[string][]string{}
-	var lookups []store.Lookup
-	from := now.Truncate(24*time.Hour).AddDate(0, 0, 1-lookupDays)
-	out.Lookups.From = from
-	if s.Lookups != nil {
-		if expected, err = s.Lookups.ExpectedHosts(ctx); err != nil {
-			problem("Names marked expected", err)
-		}
-		if lookups, err = s.Lookups.Lookups(ctx, now.Add(-store.LookupKeep)); err != nil {
-			problem("Where apps went", err)
-		}
+	if expectedErr != nil {
+		problem("Names marked expected", expectedErr)
+	}
+	if lookupsErr != nil {
+		problem("Where apps went", lookupsErr)
 	}
 	if len(lookups) > 0 {
 		out.Lookups.Since = &lookups[0].Day
@@ -364,10 +394,20 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		}
 	}
 
-	if out.Models, err = s.boundaryModels(ctx, apps, jobs); err != nil {
-		problem("What went to the model providers", err)
+	if modelsErr != nil {
+		problem("What went to the model providers", modelsErr)
 	}
-	out.Exits = s.boundaryExits(ctx, users, problem)
+	out.Problems = append(out.Problems, exitProblems...)
+	if usersErr != nil {
+		problem("Support access", identityError(usersErr))
+	}
+	if assistantsErr != nil {
+		problem("Assistants", identityError(assistantsErr))
+	}
+	out.Exits = append(append(exits, s.boundarySupport(all)...), assistants...) // exits is never nil
+	slices.SortStableFunc(out.Exits, func(a, b boundaryExit) int {
+		return cmp.Or(cmp.Compare(exitOrder(a.Kind), exitOrder(b.Kind)), strings.Compare(a.Name, b.Name), strings.Compare(strings.Join(a.Who, ","), strings.Join(b.Who, ",")))
+	})
 	writeJSON(w, http.StatusOK, out)
 	return nil
 }
@@ -627,7 +667,7 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 
 // boundaryExits are the other ways out of the cell and in: each source that
 // fails is a problem, and the rest still shows.
-func (s *Server) boundaryExits(ctx context.Context, people []keycloak.User, problem func(string, error)) []boundaryExit {
+func (s *Server) boundaryExits(ctx context.Context, problem func(string, error)) []boundaryExit {
 	out := []boundaryExit{}
 	yes := true
 	if t, err := s.backupTarget(ctx); err != nil {
@@ -695,16 +735,25 @@ func (s *Server) boundaryExits(ctx context.Context, people []keycloak.User, prob
 				Data: "the name and email address of each person who signs in there with their cell account"})
 		}
 	}
-	if support, err := s.supportAccounts(ctx); err != nil {
-		problem("Support access", identityError(err))
-	} else {
-		for _, u := range support {
-			if v := s.viewSupport(u); v.Open {
-				out = append(out, boundaryExit{Kind: "support", Name: cmp.Or(v.Name, v.Username), Who: []string{v.By}, Since: v.Since, Until: v.Until,
-					Data: "support staff reach the console with " + cmp.Or(v.Level, "their") + " rights"})
-			}
+	return out
+}
+
+// boundarySupport are the support accounts let in now.
+func (s *Server) boundarySupport(all []keycloak.User) []boundaryExit {
+	var out []boundaryExit
+	for _, u := range supportOf(slices.Clone(all)) {
+		if v := s.viewSupport(u); v.Open {
+			out = append(out, boundaryExit{Kind: "support", Name: cmp.Or(v.Name, v.Username), Who: []string{v.By}, Since: v.Since, Until: v.Until,
+				Data: "support staff reach the console with " + cmp.Or(v.Level, "their") + " rights"})
 		}
 	}
+	return out
+}
+
+// boundaryAssistants are the assistants people connected; those it could
+// read come along with an error.
+func (s *Server) boundaryAssistants(ctx context.Context, people []keycloak.User) ([]boundaryExit, error) {
+	var out []boundaryExit
 	// ponytail: one call per person; a cell of hundreds wants the identity
 	// to list consents at once.
 	var mu sync.Mutex
@@ -729,13 +778,7 @@ func (s *Server) boundaryExits(ctx context.Context, people []keycloak.User, prob
 		})
 	}
 	wg.Wait()
-	if err := errors.Join(errs...); err != nil {
-		problem("Assistants", identityError(err))
-	}
-	slices.SortStableFunc(out, func(a, b boundaryExit) int {
-		return cmp.Or(cmp.Compare(exitOrder(a.Kind), exitOrder(b.Kind)), strings.Compare(a.Name, b.Name), strings.Compare(strings.Join(a.Who, ","), strings.Join(b.Who, ",")))
-	})
-	return out
+	return out, errors.Join(errs...)
 }
 
 func exitOrder(kind string) int {

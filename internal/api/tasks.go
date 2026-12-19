@@ -438,6 +438,28 @@ func mayTakeTask(a *cellv1.Agent, t *cellv1.Task) error {
 	return mayTake(a, t.Spec.Kind, t.Spec.App)
 }
 
+// inList is an ended task as the list of tasks shows it (E-585): how its
+// result and answer begin, and its input but for the end of a very long one
+// (people search the list by it). The task itself has them whole; they were
+// most of the list's bytes. One still open is listed whole: its
+// agent chooses the model by its length before it takes it.
+func inList(v taskView) taskView {
+	v.Input, v.Result = begin(v.Input, 4000), begin(v.Result, 300)
+	if v.Answer != nil {
+		v.Answer = &answerView{TaskAnswer: &cellv1.TaskAnswer{Summary: begin(v.Answer.Summary, 300), Receipt: v.Answer.Receipt}}
+	}
+	return v
+}
+
+// begin is how s begins, n bytes at most and the mark of a cut.
+func begin(s string, n int) string {
+	s = strings.TrimSpace(s)
+	if short := cut(s, n); len(short) < len(s) {
+		return strings.TrimSpace(short) + "\u2026"
+	}
+	return s
+}
+
 func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var list cellv1.TaskList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
@@ -469,6 +491,11 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 		if (q.Get("app") == "" || v.App == q.Get("app")) && (q.Get("phase") == "" || v.Phase == q.Get("phase")) && agentSees(r.Context(), c, t) {
 			out = append(out, v)
 			uids[t.Name] = string(t.UID)
+		}
+	}
+	for i := range out {
+		if cellv1.RunPhase(out[i].Phase).Ended() {
+			out[i] = inList(out[i])
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
