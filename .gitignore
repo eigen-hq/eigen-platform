@@ -20,6 +20,8 @@ secrets/
 
 # Lokale Zelle
 .cell/
+# What make a11y found
+.a11y/
 tmp/
 
 # Performance tests (make perf)

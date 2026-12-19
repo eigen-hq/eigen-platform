@@ -8,7 +8,8 @@
     "check": "npm run gen && svelte-check --fail-on-warnings && node --test unit/*.test.ts",
     "build": "npm run check && vite build",
     "mock": "npm run gen && vite --mode mock --port 5210 --strictPort",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "a11y": "npm run gen && playwright test --config a11y/playwright.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
@@ -28,6 +29,7 @@
     "svelte": "5.59.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.1",
     "@sveltejs/vite-plugin-svelte": "7.3.2",
     "@tsconfig/svelte": "5.0.9",
