@@ -1,84 +1,91 @@
 <script lang="ts">
-  // A month's spend so far, its projection to the month's end and the budget line.
+  // A month's spend as a comet (E-587): its tail is what was spent so far,
+  // its head is today, and the sparks ahead are where it flies at this pace.
+  // The budget is the ceiling above it.
+  import { onMount } from "svelte";
+  import { dice, fit, hand, lights, lit, loop, palette } from "../motion";
+
   let { sofar, days, budget, label }: { sofar: number[]; days: number; budget?: number; label: string } = $props();
-  const id = `vs${Math.random().toString(36).slice(2, 8)}`;
-  const W = 200, H = 48;
-  const geo = $derived.by(() => {
-    const n = Math.max(1, sofar.length - 1), now = sofar.at(-1) ?? 0;
-    const end = n ? (now / n) * (days - 1) : now;
-    const top = Math.max(budget ?? 0, end, now, 1) * 1.04;
-    const X = (d: number) => 3 + (d / Math.max(1, days - 1)) * (W - 8), Y = (v: number) => H - 4 - (v / top) * (H - 9);
-    return { pts: sofar.map((v, d) => `${X(d).toFixed(1)},${Y(v).toFixed(1)}`).join(" "), nx: X(n), ny: Y(now), ex: X(days - 1), ey: Y(end), by: budget ? Y(budget) : null, x0: X(0), y0: Y(0) };
+  const H = 60;
+  let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
+
+  onMount(() => {
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el), glow = lights(), R = dice(3);
+    const ps = Array.from({ length: 320 }, () => ({ k: R(), v: (R() + R() + R() - 1.5) / 1.5, s: 1.6 + R() * R() * 4, seed: R() * 40 }));
+    let grown = 0;
+    drawn = loop(el, (dt, t, live) => {
+      const { w, h, dpr } = fit(el), c = look(), all = glow(c);
+      if (!w || !sofar.length) return;
+      at.ease(dt);
+      grown += (1 - grown) * (live ? 1 - Math.exp(-dt * 2.6) : 1);
+      const n = Math.max(1, sofar.length - 1), now = sofar.at(-1)!, end = (now / n) * (days - 1), top = Math.max(budget ?? 0, end, now, 1) * 1.04;
+      const X = (d: number) => 4 + (d / Math.max(1, days - 1)) * (w - 12), Y = (v: number) => h - 6 - (v / top) * (h - 14);
+      const val = (d: number) => {
+        const a = Math.max(0, Math.min(n, Math.floor(d))), b = Math.min(n, a + 1);
+        return (sofar[a] ?? now) + ((sofar[b] ?? now) - (sofar[a] ?? now)) * Math.max(0, Math.min(1, d - a));
+      };
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const ink = c.ink.map(Math.round).join();
+      if (budget) {
+        const g = ctx.createLinearGradient(0, 0, w, 0);
+        g.addColorStop(0, `rgba(${ink},.05)`);
+        g.addColorStop(1, `rgba(${ink},.5)`);
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, Y(budget));
+        ctx.lineTo(w, Y(budget));
+        ctx.stroke();
+      }
+      ctx.globalCompositeOperation = c.dark ? "lighter" : "source-over";
+      const head = n * grown;
+      for (const p of ps) {
+        // Denser and brighter toward today; the light runs up the tail.
+        const k = live ? (p.k + t * 0.05) % 1 : p.k, f = Math.sqrt(k), d = head * f, x = X(d), lean = p.v * (1.2 + (1 - f) * 4 + Math.sin(t * 1.4 + p.seed) * 0.6);
+        let y = Y(val(d)) + lean;
+        const mx = x - at.x, my = y - at.y, q = Math.hypot(mx, my) || 1;
+        y += (my / q) * 14 * at.on * Math.max(0, 1 - q / 34) ** 2;
+        const z = p.s * (1.2 + f * 1.1);
+        ctx.globalAlpha = c.dark ? 0.1 + f * f * 0.5 : 0.2 + f * f * 0.7;
+        ctx.drawImage(lit(all, 0.05 + (x / w) * 0.9), x - z / 2, y - z / 2, z, z);
+      }
+      // Ahead of today: where it goes at this pace.
+      const ahead = days - 1 - n;
+      for (let i = 1; i <= ahead; i++) {
+        const x = X(n + i), y = Y(now + ((end - now) * i) / Math.max(1, ahead)), z = 5 + 1.6 * Math.sin(t * 3 - i * 0.7);
+        ctx.globalAlpha = (0.25 + 0.45 * Math.max(0, Math.sin(t * 2.2 - i * 0.55)) + (live ? 0 : 0.3)) * grown;
+        ctx.drawImage(lit(all, 0.05 + (x / w) * 0.9), x - z / 2, y - z / 2, z, z);
+      }
+      const hx = X(head), hy = Y(val(head));
+      for (const [z, al] of [[38, 0.45], [16, 0.9]] as const) {
+        ctx.globalAlpha = al;
+        const s = z * (1 + 0.07 * Math.sin(t * 2.6));
+        ctx.drawImage(lit(all, 0.05 + (hx / w) * 0.9), hx - s / 2, hy - s / 2, s, s);
+      }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgb(${ink})`;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 3.2, 0, 7);
+      ctx.fill();
+    });
+    return () => (drawn?.stop(), at.stop());
   });
+  $effect(() => (void sofar, void days, void budget, drawn?.kick()));
 </script>
 
-<svg class="vs" viewBox="0 0 {W} {H}" preserveAspectRatio="none" role="img" aria-label={label}>
-  <defs><linearGradient {id} gradientUnits="userSpaceOnUse" x1="3" y1="0" x2={geo.nx} y2="0">{#each [0, 0.34, 0.67, 1] as o, i (i)}<stop offset={o} style="stop-color:var(--vz{i + 1},var(--viz))" />{/each}</linearGradient></defs>
-  {#if geo.by !== null}<line class="bud" x1="3" x2={W - 3} y1={geo.by} y2={geo.by} />{/if}
-  <polygon class="ar" points="{geo.x0},{geo.y0} {geo.pts} {geo.nx},{geo.y0}" />
-  <line class="pr" x1={geo.nx} y1={geo.ny} x2={geo.ex} y2={geo.ey} />
-  <polyline class="cu" points={geo.pts} style="stroke:url(#{id}) var(--viz)" />
-  <line class="pg" x1={geo.nx} y1={geo.ny} x2={geo.nx} y2={geo.ny} />
-  <line class="halo" x1={geo.nx} y1={geo.ny} x2={geo.nx} y2={geo.ny} />
-  <line class="dot" x1={geo.nx} y1={geo.ny} x2={geo.nx} y2={geo.ny} />
-  <line class="end" x1={geo.ex} y1={geo.ey} x2={geo.ex} y2={geo.ey} />
-</svg>
+<div class="vs" role="img" aria-label={label} style:height="{H}px"><canvas bind:this={cv} aria-hidden="true"></canvas></div>
 
 <style>
   .vs {
+    position: relative;
     width: 100%;
-    height: 48px;
-    display: block;
-    overflow: visible;
-    animation: wipe 1.1s 0.25s var(--ease) both;
   }
-  .vs * {
-    vector-effect: non-scaling-stroke;
-    fill: none;
-  }
-  .bud {
-    stroke: var(--hl3);
-    stroke-width: 1;
-    stroke-dasharray: 3 4;
-  }
-  .ar {
-    fill: color-mix(in oklch, var(--viz) 8%, transparent);
-  }
-  .cu {
-    stroke: var(--viz);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .pr {
-    stroke: var(--viz);
-    stroke-width: 1.5;
-    stroke-dasharray: 0.1 5;
-    stroke-linecap: round;
-  }
-  .halo {
-    stroke: var(--surface);
-    stroke-width: 12;
-    stroke-linecap: round;
-  }
-  .dot {
-    stroke: var(--viz);
-    stroke-width: 7;
-    stroke-linecap: round;
-  }
-  .end {
-    stroke: color-mix(in oklch, var(--viz) 45%, var(--surface));
-    stroke-width: 5;
-    stroke-linecap: round;
-  }
-  .pg {
-    display: none;
-  }
-  :global(:root[data-lv]) .pg {
-    display: inline;
-    stroke: var(--viz);
-    stroke-linecap: round;
-    stroke-width: 7;
-    animation: ping2 4s var(--ease) infinite;
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
 </style>

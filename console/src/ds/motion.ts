@@ -150,6 +150,21 @@ export function spark(c: RGB, core = 0.16): HTMLCanvasElement {
   return el;
 }
 
+const LIGHTS = 24;
+/** Points of light along the look's gradient, painted again only when the look changes; in plain ink where the look is calm. */
+export function lights(): (c: Paint) => HTMLCanvasElement[] {
+  let of: Paint | undefined, out: HTMLCanvasElement[] = [];
+  return (c) => {
+    if (c !== of) out = Array.from({ length: LIGHTS }, (_, i) => spark(theme.level ? along(c.ramp, i / (LIGHTS - 1)) : c.ink));
+    of = c;
+    return out;
+  };
+}
+/** The point of light for a place along the gradient, 0 to 1. */
+export const lit = (of: HTMLCanvasElement[], k: number) => of[Math.max(0, Math.min(LIGHTS - 1, Math.floor(k * LIGHTS)))]!;
+/** A normal spread around 0, about -1 to 1. */
+export const spread = (r: () => number) => (r() + r() + r() - 1.5) / 1.5;
+
 /** Sizes a canvas to its box in device pixels; answers its size in CSS pixels. */
 export function fit(el: HTMLCanvasElement, most = 2): { w: number; h: number; dpr: number } {
   const dpr = Math.min(most, devicePixelRatio || 1), w = el.clientWidth, h = el.clientHeight;

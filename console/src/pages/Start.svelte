@@ -31,14 +31,14 @@
   import Waiting from "../ds/page/Waiting.svelte";
   import Address from "../ds/viz/Address.svelte";
   import Arcs from "../ds/viz/Arcs.svelte";
-  import Bar from "../ds/viz/Bar.svelte";
+  import Tank from "../ds/viz/Tank.svelte";
   import Cylinders from "../ds/viz/Cylinders.svelte";
   import MiniCloud from "../ds/viz/MiniCloud.svelte";
   import MiniMap from "../ds/viz/MiniMap.svelte";
   import Faces from "../ds/viz/Faces.svelte";
   import Nights from "../ds/viz/Nights.svelte";
   import Spark from "../ds/viz/Spark.svelte";
-  import Week from "../ds/viz/Week.svelte";
+  import Piles from "../ds/viz/Piles.svelte";
   import { word, Word } from "../lib/soul";
   import { named, OUTLINE, since, tiles, waits, type Data, type Row, type TileModel, type Wait } from "./start";
   import Peek from "./start/Peek.svelte";
@@ -382,11 +382,11 @@
   {:else if v.kind === "nights"}<Nights nights={v.nights} />
   {:else if v.kind === "arcs"}<Arcs layers={v.layers} />
   {:else if v.kind === "faces"}<Faces people={v.people} agents={v.agents} />
-  {:else if v.kind === "bar"}<Bar pct={v.pct} bad={v.bad} label={v.label} />
+  {:else if v.kind === "bar"}<Tank pct={v.pct} bad={v.bad} label={v.label} />
   {:else if v.kind === "spark"}<Spark sofar={v.sofar} days={v.days} budget={v.budget} label={v.label} />
   {:else if v.kind === "addr"}<Address first={v.first} more={v.more} />
   {:else if v.kind === "cyl"}<Cylinders items={v.items} label={v.label} />
-  {:else if v.kind === "week"}<Week days={v.days} label={v.label} />
+  {:else if v.kind === "week"}<Piles small days={v.days.map((x) => ({ when: x.title, note: `${x.agents} by agents, ${x.people} by people`, up: x.agents + x.people, plain: x.people }))} label={v.label} />
   {:else if v.kind === "map"}<MiniMap apps={v.apps} services={v.services} links={v.links} />
   {:else if v.kind === "graph"}<MiniCloud graph={v.graph} markOf={(g) => { const a = d?.apps.find((x) => x.name === g); return a ? markOf(a) : mark([g]); }} />{/if}
 {/snippet}

@@ -8,6 +8,7 @@
   import Failure from "../../../lib/ui/Failure.svelte";
   import AppIcon, { STATE_LABEL } from "../../../ds/AppIcon.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
+  import Swarm from "../../../ds/viz/Swarm.svelte";
   import { appBadge, type Data } from "../../start";
 
   type App = components["schemas"]["App"];
@@ -34,17 +35,12 @@
     (today ?? [])
       .filter((x) => x.people > 0)
       .sort((x, y) => y.people - x.people)
-      .slice(0, 3)
+      .slice(0, 6)
       .flatMap((x) => {
         const a = d.apps.find((p) => p.name === x.app);
         return a ? [{ a, people: x.people }] : [];
       }),
   );
-  const most = $derived(Math.max(1, ...top.map((x) => x.people)));
-  const hex = (a: App) => {
-    const m = markOf(a);
-    return m && "hex" in m ? `#${m.hex}` : "var(--ink)";
-  };
 </script>
 
 <div class="pkrow"><Seg bind:value={view} options={[["grid", "Grid"], ["table", "Table"]]} label="How to show the apps" /></div>
@@ -72,14 +68,7 @@
 {#if top.length}
   <div class="ptop">
     <span class="cap2">Used most today</span>
-    {#each top as x (x.a.name)}
-      <div>
-        <AppIcon title={name(x.a)} mark={markOf(x.a)} size={24} />
-        <span>{name(x.a)}</span>
-        <span class="bar"><i style:width="{Math.round((x.people / most) * 100)}%" style:background={hex(x.a)}></i></span>
-        <span class="num">{plural(x.people, "person", "people")}</span>
-      </div>
-    {/each}
+    <Swarm label="People who used each app today" apps={top.map((x) => ({ title: name(x.a), mark: markOf(x.a), n: x.people, low: false, href: `/apps/${encodeURIComponent(x.a.name)}`, note: `${plural(x.people, "person", "people")} today` }))} />
   </div>
 {/if}
 <div class="wf">
@@ -189,29 +178,5 @@
   .ptop {
     display: grid;
     gap: 8px;
-  }
-  .ptop > div {
-    display: grid;
-    grid-template-columns: 24px 110px minmax(0, 1fr) auto;
-    gap: 8px;
-    align-items: center;
-    font-size: var(--t-cap);
-  }
-  .bar {
-    height: 8px;
-    border-radius: var(--r-xs);
-    background: var(--bg-page);
-    overflow: hidden;
-  }
-  .bar i {
-    display: block;
-    height: 100%;
-    opacity: 0.85;
-  }
-  .num {
-    font-size: var(--t-micro);
-    color: var(--mute);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 </style>

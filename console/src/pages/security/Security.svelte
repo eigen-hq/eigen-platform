@@ -31,10 +31,9 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import CaughtBars from "../../ds/viz/CaughtBars.svelte";
+  import Piles from "../../ds/viz/Piles.svelte";
   import Dome from "../../ds/viz/Dome.svelte";
   import Folk from "../../ds/viz/Folk.svelte";
-  import SignInBars from "../../ds/viz/SignInBars.svelte";
   import type { PageProps } from "../page";
   import LayerMore from "./LayerMore.svelte";
   import Protection from "./Protection.svelte";
@@ -175,7 +174,6 @@
   const guards = $derived(protection ? settingsOf(protection) : undefined);
   const open = $derived(guards ? gaps(guards) : []);
   const attacked = $derived((protection?.underAttack ?? []).map((u) => ({ app: String(u.app ?? ""), title: String(u.title ?? u.app ?? "An app"), why: typeof u.why === "string" && u.why ? u.why : "it was flooded with requests", until: typeof u.until === "string" ? u.until : "" })));
-  const most = $derived(Math.max(1, ...(edge?.reasons ?? []).map((r) => r.count)));
 
   // The sign-ins of the month, and who can change everything.
   const si = $derived(signIns ? signInsSaid(signIns) : undefined);
@@ -335,9 +333,9 @@
 
     {#if edge}
       <Section icon="net" title="Kept out" statement={edge.caught ? `${plural(edge.caught, "attacker")} today` : "Nobody tried today"} >
-        {#if edge.days.length}<CaughtBars days={edge.days} />{/if}
+        {#if edge.days.length}<Piles foes days={edge.days.map((n, i) => ({ when: i === edge.days.length - 1 ? "Today" : ago(new Date(Date.now() - (edge.days.length - 1 - i) * 864e5).toISOString()), note: `${n} caught`, up: n }))} label="Caught in the last {edge.days.length} days: {edge.days.reduce((n, v) => n + v, 0)}, {edge.days.at(-1)} today" />{/if}
         <div class="why">
-          {#each edge.reasons as r (r.reason)}<div><span>{r.reason}</span><i style:width="{(r.count / most) * 100}%"></i><b>{r.count}</b></div>{/each}
+          {#each edge.reasons as r (r.reason)}<div><b>{r.count}</b><span>{r.reason}</span></div>{/each}
         </div>
         {#if bans?.bans?.length || attacked.length}<div class="pline0 end"><button type="button" class="lk" onclick={() => (sheet = "kept")}>{bans?.bans?.length ? `${plural(bans.bans.length, "address", "addresses")} kept out now ›` : "Apps that check their visitors ›"}</button></div>{/if}
       </Section>
@@ -345,7 +343,7 @@
 
     {#if signIns && si}
       <Section icon="login" title="Sign-ins" statement={si.statement}>
-        <SignInBars days={signIns.days} />
+        <Piles days={signIns.days.map((d, i) => ({ when: i === signIns!.days.length - 1 ? "Today" : day(d.day), note: `${d.signIns} signed in, ${d.failed} failed`, up: d.signIns, down: d.failed }))} legend={["signed in", "failed"]} label="Sign-ins of the last {signIns.days.length} days: {signIns.days.reduce((n, d) => n + d.signIns, 0)} sign-ins, {si.failed} failed tries" />
         {#if signIns.today.length}
           <Folk who={signIns.today.map((t) => ({ key: t.app, name: title(t.app), note: plural(t.people, "person", "people"), kind: "app" as const, mark: logo(t.app), href: `/apps/${encodeURIComponent(t.app)}` }))} />
         {:else}<p class="small">Nobody signed in to an app today yet.</p>{/if}
@@ -452,25 +450,22 @@
     background: var(--bad);
   }
   .why {
-    display: grid;
-    gap: 8px;
-    margin-top: var(--s4);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin-top: var(--s2);
     font-size: var(--t-sm);
+    color: var(--t2);
   }
   .why div {
-    display: grid;
-    grid-template-columns: minmax(0, 11em) minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-  }
-  .why i {
-    height: 6px;
-    border-radius: 3px;
-    background: var(--viz);
-    transform-origin: left;
-    animation: growx 0.7s 0.3s var(--ease) both;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
   }
   .why b {
+    font-size: var(--t-title);
+    font-weight: 600;
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
   #gates {
