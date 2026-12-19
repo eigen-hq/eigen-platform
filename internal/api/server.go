@@ -146,6 +146,8 @@ type Identity interface {
 	SetLoginPolicy(ctx context.Context, p keycloak.LoginPolicy) (keycloak.LoginPolicy, error)
 	CreateAppPassword(ctx context.Context, username string) (string, error)
 	ListGroups(ctx context.Context) ([]keycloak.Group, error)
+	// GroupParents names each group's parent, without reading any members.
+	GroupParents(ctx context.Context) (map[string]string, error)
 	CreateGroup(ctx context.Context, g keycloak.Group) (keycloak.Group, error)
 	SetGroupStructure(ctx context.Context, name, kind, parent string) (keycloak.Group, error)
 	ChangeGroupMembers(ctx context.Context, group string, add, remove []string) (keycloak.Group, error)

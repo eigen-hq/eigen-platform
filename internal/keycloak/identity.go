@@ -14,6 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"golang.org/x/sync/errgroup"
 	"golang.org/x/text/runes"
 	"golang.org/x/text/transform"
 	"golang.org/x/text/unicode/norm"
@@ -236,10 +237,14 @@ func (c *Client) superusers(ctx context.Context) (users, groups map[string]bool,
 	var us, gs []struct {
 		ID string `json:"id"`
 	}
-	if err := c.do(ctx, http.MethodGet, "clients/"+rm+"/roles/realm-admin/users?max=100000", nil, &us); err != nil {
-		return nil, nil, err
-	}
-	if err := c.do(ctx, http.MethodGet, "clients/"+rm+"/roles/realm-admin/groups?max=100000", nil, &gs); err != nil {
+	eg, gctx := errgroup.WithContext(ctx)
+	eg.Go(func() error {
+		return c.do(gctx, http.MethodGet, "clients/"+rm+"/roles/realm-admin/users?max=100000", nil, &us)
+	})
+	eg.Go(func() error {
+		return c.do(gctx, http.MethodGet, "clients/"+rm+"/roles/realm-admin/groups?max=100000", nil, &gs)
+	})
+	if err := eg.Wait(); err != nil {
 		return nil, nil, err
 	}
 	users, groups = map[string]bool{}, map[string]bool{}
@@ -275,41 +280,18 @@ func (c *Client) superuser(ctx context.Context, u *kuser) (bool, error) {
 	return false, nil
 }
 
-// lastLogins is when each account last signed in, by id, from the LOGIN
-// events. It reads a few pages newest first, then asks per account for
-// those still missing: an account that never signed in (a fresh invite, a
-// machine account) would otherwise walk the whole log, which the agents'
-// sign-ins fill with tens of thousands of events.
-func (c *Client) lastLogins(ctx context.Context, ids map[string]bool) (map[string]time.Time, error) {
-	out := map[string]time.Time{}
-	const page, pages = 1000, 3
-	for first := 0; len(out) < len(ids) && first < page*pages; first += page {
-		var events []struct {
-			Time   int64  `json:"time"`
-			UserID string `json:"userId"`
-		}
-		if err := c.do(ctx, http.MethodGet, fmt.Sprintf("events?type=LOGIN&first=%d&max=%d", first, page), nil, &events); err != nil {
-			return nil, err
-		}
-		for _, e := range events {
-			if _, seen := out[e.UserID]; !seen && ids[e.UserID] {
-				out[e.UserID] = time.UnixMilli(e.Time).UTC()
-			}
-		}
-		if len(events) < page {
-			return out, nil
-		}
+// lastLogins is when each account last signed in, by id. Asked per account,
+// which the identity answers from an index: the LOGIN events of all of them
+// are tens of thousands, most of them the agents' own sign-ins.
+func (c *Client) lastLogins(ctx context.Context, users []kuser) (map[string]time.Time, error) {
+	times, err := each(ctx, users, func(ctx context.Context, u kuser) (*time.Time, error) { return c.lastLogin(ctx, u.ID, "") })
+	if err != nil {
+		return nil, err
 	}
-	for id := range ids {
-		if _, seen := out[id]; seen {
-			continue
-		}
-		t, err := c.lastLogin(ctx, id, "")
-		if err != nil {
-			return nil, err
-		}
+	out := map[string]time.Time{}
+	for i, t := range times {
 		if t != nil {
-			out[id] = *t
+			out[users[i].ID] = *t
 		}
 	}
 	return out, nil
@@ -340,38 +322,54 @@ func (c *Client) lastLogin(ctx context.Context, userID, clientID string) (*time.
 	return &t, nil
 }
 
+// ListUsers reads the people, agents and support accounts of the cell.
+// Several parts of one page ask for them in the same moment and share one
+// answer, unless this process changed something in the identity since it
+// was asked.
 func (c *Client) ListUsers(ctx context.Context) ([]User, error) {
-	all, err := c.users(ctx)
-	if err != nil {
+	ch := c.asked.DoChan(strconv.FormatInt(c.writes.Load(), 10), func() (any, error) {
+		// The others still wait when the first one goes away.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
+		return c.listUsers(ctx)
+	})
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case r := <-ch:
+		if r.Err != nil {
+			return nil, r.Err
+		}
+		return slices.Clone(r.Val.([]User)), nil
+	}
+}
+
+func (c *Client) listUsers(ctx context.Context) ([]User, error) {
+	var all []kuser
+	var groups []kgroup
+	var suUsers, suGroups map[string]bool
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() (err error) { all, err = c.users(gctx); return })
+	g.Go(func() (err error) { groups, err = c.groups(gctx); return })
+	g.Go(func() (err error) { suUsers, suGroups, err = c.superusers(gctx); return })
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
-	groups, err := c.groups(ctx)
-	if err != nil {
-		return nil, err
-	}
-	suUsers, suGroups, err := c.superusers(ctx)
-	if err != nil {
+	var members [][]kuser
+	var last map[string]time.Time
+	g, gctx = errgroup.WithContext(ctx)
+	g.Go(func() (err error) { members, err = c.membersOf(gctx, groups); return })
+	g.Go(func() (err error) { last, err = c.lastLogins(gctx, all); return })
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
 	of := map[string][]string{}
-	for _, g := range groups {
+	for i, g := range groups {
 		su := grantsSuperuser(groups, g, suGroups)
-		ms, err := c.members(ctx, g.ID)
-		if err != nil {
-			return nil, err
-		}
-		for _, m := range ms {
+		for _, m := range members[i] {
 			of[m.ID] = append(of[m.ID], g.Name)
 			suUsers[m.ID] = suUsers[m.ID] || su
 		}
-	}
-	ids := map[string]bool{}
-	for _, u := range all {
-		ids[u.ID] = true
-	}
-	last, err := c.lastLogins(ctx, ids)
-	if err != nil {
-		return nil, err
 	}
 	users := make([]User, 0, len(all))
 	for _, u := range all {

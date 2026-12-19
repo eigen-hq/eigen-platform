@@ -14,7 +14,11 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+
+	"golang.org/x/sync/errgroup"
+	"golang.org/x/sync/singleflight"
 )
 
 // Realm is the cell's realm; deploy/base/identity.yaml declares it.
@@ -49,6 +53,26 @@ type Client struct {
 	// the platform's own account (events.go).
 	eventsOn bool
 	selfID   string
+
+	// asked is the list of people being read now, by writes: the changes
+	// this process made in the identity (ListUsers).
+	asked  singleflight.Group
+	writes atomic.Int64
+}
+
+// each asks f about every item, a few at a time, and returns the answers in
+// the items' order.
+func each[T, R any](ctx context.Context, items []T, f func(context.Context, T) (R, error)) ([]R, error) {
+	out := make([]R, len(items))
+	g, ctx := errgroup.WithContext(ctx)
+	g.SetLimit(8)
+	for i, item := range items {
+		g.Go(func() (err error) {
+			out[i], err = f(ctx, item)
+			return err
+		})
+	}
+	return out, g.Wait()
 }
 
 // LockStructure and LockPolicy are the names Lock holds.
@@ -150,6 +174,10 @@ func (c *Client) send(ctx context.Context, method, path string, in, out any) (ht
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
+	if method != http.MethodGet {
+		// Also when it fails: it may have changed something.
+		defer c.writes.Add(1)
+	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
 		return nil, err
