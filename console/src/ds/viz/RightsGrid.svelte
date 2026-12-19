@@ -106,7 +106,7 @@
   }
   button.c:hover,
   button.c:focus-visible {
-    background: var(--tint);
+    background: var(--tint-ink);
     outline: 0;
   }
   .c i {

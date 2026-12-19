@@ -703,7 +703,7 @@ func (s *Server) checkTaskModel(ctx context.Context, model string) error {
 	}
 	for _, m := range v.Answering(model) {
 		if _, ok := b.price(m); !ok {
-			return errorf(http.StatusBadRequest, "model: no price for %s while a budget bounds the agents; an admin sets one under Budget first", m)
+			return errorf(http.StatusBadRequest, "model: no price for %s while a budget bounds the agents; an admin sets one on the AI page first", m)
 		}
 	}
 	return nil

@@ -42,7 +42,7 @@
   }
   a:hover,
   a:focus-visible {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   em {
     font-style: normal;

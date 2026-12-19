@@ -8,6 +8,7 @@ import { ended, headline, type Change } from "../lib/change.ts";
 import { what, type Finding } from "../lib/finding.ts";
 import { isDown, isUp, lastBackup, looked } from "../lib/home.ts";
 import { misfits } from "../lib/adapted.ts";
+import type { Layer } from "../lib/layers.ts";
 import { heldFrom, heldLately, heldName, MALWARE, scans, turning } from "../lib/malware.ts";
 import type { Mark } from "../lib/logos.ts";
 import { plural } from "../lib/text.ts";
@@ -31,6 +32,8 @@ export type Data = {
   tasks?: S["Task"][];
   todos?: S["Todo"][];
   quarantine?: S["Quarantine"];
+  /** The layers of protection, as the Security page counts them. */
+  layers?: Layer[];
   /** What the cell's checks found: failures, and the warnings no agent took yet. */
   findings?: { problems: Finding[]; warnings: Finding[]; all: Finding[] };
   /** Planned work on machines, in words. */
@@ -70,8 +73,6 @@ export type TileModel = {
   peek?: { wide?: boolean; suggest: string[] };
 };
 
-/** A layer of protection, in a word and a value. */
-export type Layer = { label: string; done: boolean; note: string; value: string; icon: IconName };
 
 const title = (d: Data) => (name: string) => d.apps.find((a) => a.name === name)?.title || name;
 const initials = (name: string) => name.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
@@ -157,21 +158,14 @@ function backup(d: Data, markOf: MarkOf): TileModel | null {
 }
 
 function security(d: Data): TileModel | null {
-  if (!d.security) return null;
-  const s = d.security, addressed = d.apps.filter((a) => a.url);
-  const waitingUpdates = d.changes.filter((c) => c.phase === "WaitingForApproval" && c.action === "update").length;
-  const pending = addressed.filter((a) => a.certificate?.ready === false).length;
-  const people = (d.users ?? []).filter((u) => !u.machine && u.active).length;
-  const layers: Layer[] = [
-    { label: "Encryption", icon: "lock", done: !pending, value: pending ? `${pending} waiting` : "everywhere", note: pending ? "a certificate is missing" : "every address has its certificate" },
-    { label: "Updates", icon: "log", done: !waitingUpdates, value: waitingUpdates ? `${waitingUpdates} waiting` : "current", note: waitingUpdates ? `${plural(waitingUpdates, "update")} waiting for your OK` : "no update waits for your OK" },
-    { label: "Second factor", icon: "team", done: !s.noSecondFactor.length, value: s.noSecondFactor.length ? (people ? `${Math.max(0, people - s.noSecondFactor.length)} of ${people}` : `${s.noSecondFactor.length} without`) : "everyone", note: s.noSecondFactor.length ? `${s.noSecondFactor.join(", ")} without one` : "everyone has one" },
-    { label: "Old accounts", icon: "user", done: !s.dormant.length, value: s.dormant.length ? `${s.dormant.length} away` : "none", note: s.dormant.length ? `${s.dormant.join(", ")} away for over ${s.dormantAfterDays} days` : "everyone signed in lately" },
-  ];
-  const done = layers.filter((l) => l.done).length;
+  if (!d.security || !d.layers?.length) return null;
+  const s = d.security, layers = d.layers;
+  // The same layers as the Security page counts.
+  const done = layers.filter((l) => l.done).length, bad = layers.some((l) => l.tone === "bad");
   return {
     key: "sec", title: "Security", icon: "sec", page: "/security",
-    hero: done === layers.length ? "Protected" : done >= layers.length - 1 ? "Nearly there" : "Gaps open", sentence: false,
+    hero: bad ? "Needs you" : done >= layers.length - 1 ? "Protected" : "Gaps open", sentence: false,
+    tone: bad ? "bad" : undefined, state: bad ? "bad" : undefined,
     caption: `${done} of ${layers.length} layers complete`,
     visual: { kind: "arcs", layers },
     peek: { suggest: [...(s.noSecondFactor.length ? [`Remind ${and(s.noSecondFactor.slice(0, 2).map((n) => (d.users?.find((u) => u.username === n)?.name || n).split(" ")[0]!))} about the second factor`] : []), "What was blocked today?"] },
@@ -215,15 +209,16 @@ function ai(d: Data): TileModel | null {
   const s = d.spend;
   if (!s) return null;
   const money = (v: number) => new Intl.NumberFormat([], { style: "currency", currency: s.currency || "EUR", maximumFractionDigits: v < 10 ? 2 : 0 }).format(v);
-  let sum = 0;
-  const sofar = [0, ...s.thisMonth.map((x) => (sum += x.all))];
   const now = new Date(), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const budget = d.budget?.monthly ?? (s.monthly || undefined);
+  // The budget bounds the agents alone (E-169), so beside it stands what they spent.
+  const budget = d.budget?.monthly || s.monthly || undefined;
+  let sum = 0;
+  const sofar = [0, ...s.thisMonth.map((x) => (sum += budget ? x.agents : x.all))];
   const month = now.toLocaleDateString("en", { month: "long" });
   const agents = s.thisMonth.reduce((q, x) => q + x.agents, 0);
   return {
     key: "ai", title: "AI", icon: "ai", page: "/ai",
-    hero: money(sum), caption: budget ? `of ${money(budget)} in ${month}` : `in ${month}, no budget set`,
+    hero: money(sum), caption: budget ? `of ${money(budget)} for the agents` : `in ${month}, no budget set`,
     tone: budget && sum > budget ? "bad" : undefined,
     visual: { kind: "spark", sofar, days, budget, label: `Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}` },
     peek: { wide: true, suggest: ["What does most of it go to?", "Can I change the budget?"] },

@@ -110,7 +110,7 @@
     transition: background var(--d1) var(--ease);
   }
   .days button:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .days button.on {
     background: var(--tint2);

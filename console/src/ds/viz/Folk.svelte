@@ -53,7 +53,7 @@
     transition: background var(--d1) var(--ease);
   }
   :is(a, button).p:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .p.on {
     background: var(--tint2);
