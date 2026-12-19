@@ -1,9 +1,9 @@
 <script lang="ts">
-  // Why a deploy failed and what to do now (E-410, E-519): what failed, the
-  // cause in plain words (the packer's own reading when it has one, else
-  // the platform's sentence), the ways on as rows with their button (each
-  // option of the packer runs it again with that option as a note, or the
-  // person's own words), and the evidence one click deeper.
+  // Why an install failed and what to do now (E-410, E-519): the cause in
+  // plain words (the packer's own reading when it has one, else the
+  // platform's sentence), the ways on side by side (each option of the
+  // packer runs it again with that option as a note, or the person's own
+  // words), and the evidence one click deeper.
   import { api } from "../../lib/api/client";
   import type { GitAccess } from "../../lib/adapted";
   import { again, failure, ownUpdate, type Deploy, type Phase } from "../../lib/deploy";
@@ -13,7 +13,9 @@
   import Prose from "../../lib/ui/Prose.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
+  import Icon from "../../ds/Icon.svelte";
   import Access from "./Access.svelte";
+  import Choice from "./Choice.svelte";
   import Todo from "./Todo.svelte";
 
   let {
@@ -37,14 +39,6 @@
   const rerun = $derived(again(d) === "read" || again(d) === "text");
   let note = $state("");
   let evidence = $state(false);
-  const WHAT: Record<string, string> = {
-    read: "I could not fetch what was given.",
-    understand: "I could not read its files.",
-    prepare: "I could not prepare it to run.",
-    install: "The install did not go through.",
-    check: "It did not answer as it should.",
-    run: "It stopped running.",
-  };
   // A private repository (E-499): the first of its sources the cell cannot
   // read is the one to give access to.
   let closed = $state("");
@@ -68,46 +62,38 @@
   const said = $derived(ans?.summary ?? (d.summary || record?.note || "Nothing recorded the cause."));
 </script>
 
-<Todo bad label="It did not work" when={ago(when)} mood="sorry" question="{failure(d, phase)}." sub={ownUpdate(d) ? "Nothing changed: the app runs as before." : phase.key === "prepare" && ans ? "I could not write a way to run it that works." : WHAT[phase.key]}>
+<Todo bad label={ownUpdate(d) ? "The app runs as before" : ""} when={ago(when)} mood="sorry" question={misfit ? `${failure(d, phase)}.` : "What shall I try?"}>
   <div class="why"><Prose text={said} /></div>
-  {#if ans?.summary && onwork}<p class="by">My reading{task?.stepCount ? `, after ${task.stepCount} steps` : ""}. <button class="lk" onclick={onwork}>See my work</button></p>{/if}
   {#if other}
     <p class="by">The cell can read it now as {other}. Deploy that link: this one keeps asking for a token.</p>
   {:else if closed}
-    <div class="acc"><Access url={closed} why={closedWhy} onread={given} /></div>
+    <Access url={closed} why={closedWhy} onread={given} />
   {/if}
 
   <div class="ways">
     {#if oncompany}
-      <Row icon="apps" title="Run it as a company app" note="Company apps run outside the sandbox. An admin looks at what it gets, then installs it; it starts empty.">
-        {#snippet trail()}<button class="b p" disabled={busy} onclick={oncompany}>Make it a company app</button>{/snippet}
-      </Row>
+      <Choice pick icon="apps" title="Run it for the company" note="Outside the sandbox, once an admin looked at it. It starts empty." go="Make it a company app" disabled={busy} onclick={oncompany} />
     {/if}
     {#if misfit && d.start?.appUID}
-      <Row icon="tools" title={d.fit?.result === "Unrelated" ? "Say which version the copy started from" : "Solve it in your copy"} note={d.fit?.result === "Unrelated" ? "With that version the cell knows what you changed, and puts it on each new version from then on." : "The app's page has what does not fit and the task for your coding tool. Once it is pushed, the cell goes on by itself."}>
-        {#snippet trail()}<a class="b p" href="{itemPath('/apps', d.start!.name)}#changes">{d.fit?.result === "Unrelated" ? "Name the version" : "See the task"}</a>{/snippet}
-      </Row>
+      <Choice pick icon="tools" title={d.fit?.result === "Unrelated" ? "Where did your copy start?" : "Solve it in your copy"} note={d.fit?.result === "Unrelated" ? "With that version I know what you changed." : "Push it, and I go on by myself."} go={d.fit?.result === "Unrelated" ? "Name the version" : "See the task"} href="{itemPath('/apps', d.start.name)}#changes" />
     {/if}
     {#if rerun}
-      {#each ans?.options ?? [] as o, i (i)}
-        <Row icon={o.recommended ? "spark" : "reset"} title="{o.title}{o.recommended ? ' (my pick)' : ''}" note={[o.why, o.risk ? `Risk ${o.risk}` : "", o.effort ?? ""].filter(Boolean).join(" · ")}>
-          {#snippet trail()}{#if notes}<button class="b" class:p={o.recommended} disabled={busy} onclick={() => onagain(`${o.title}. ${o.why ?? ""}`.trim())}>Try this way</button>{/if}{/snippet}
-        </Row>
+      {#each notes ? (ans?.options ?? []) : [] as o, i (i)}
+        <Choice pick={o.recommended} icon={o.recommended ? "spark" : "tools"} title={o.title} note={o.why} risk={o.risk} go="Try this way" disabled={busy} onclick={() => onagain(`${o.title}. ${o.why ?? ""}`.trim())} />
       {/each}
-      <Row icon="reset" title="Try again as it is" note="For a cause outside the app, such as a registry or a network that was away.">
-        {#snippet trail()}<button class="b" disabled={busy} onclick={() => onagain("")}>Try again</button>{/snippet}
-      </Row>
+      <Choice icon="reset" title="Once more, as it is" note="When a registry or the network was away." go="Try again" disabled={busy} onclick={() => onagain("")} />
     {/if}
   </div>
   {#if notes}
     <form class="own" onsubmit={(e) => (e.preventDefault(), note.trim() && onagain(note.trim()))}>
-      <textarea bind:value={note} rows="3" maxlength="2000" aria-label="What to change" placeholder="Tell me what to change, for example: build it with Node 22, or leave its own mail server out."></textarea>
-      <button class="b p" type="submit" disabled={busy || !note.trim()}>Try again with this</button>
+      <input bind:value={note} maxlength="2000" aria-label="What to change" placeholder="Or tell me: build it with Node 22 …" autocomplete="off" />
+      <button type="submit" aria-label="Try again with this" disabled={busy || !note.trim()}><Icon name="up" size={18} /></button>
     </form>
   {/if}
 
   {#snippet buttons()}
     <button class="b" disabled={busy} onclick={onask}>Ask Ops about it</button>
+    {#if ans?.summary && onwork}<button class="b" onclick={onwork}>See my work</button>{/if}
     <button class="b q" onclick={() => (evidence = true)}>Show the evidence</button>
   {/snippet}
 </Todo>
@@ -131,70 +117,66 @@
     font-family: "Geist Mono Variable", ui-monospace, monospace;
   }
   .why {
-    font-size: var(--t-sm);
-    color: var(--t2);
+    max-width: 68ch;
+    font-size: var(--t-body);
     line-height: 1.45;
+    overflow-wrap: anywhere;
   }
   .by {
-    margin: 6px 0 0;
-    font-size: var(--t-cap);
+    margin: 0;
+    font-size: var(--t-sm);
     color: var(--mute);
     overflow-wrap: anywhere;
   }
-  button.lk {
-    border: 0;
-    background: none;
-    padding: 0;
-    font: inherit;
-    cursor: pointer;
-  }
-  .acc {
-    margin-top: var(--s3);
-  }
   .ways {
-    margin-top: var(--s3);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--s3);
   }
-  .ways :global(.b) {
-    height: 30px;
-    padding: 0 12px;
-    text-decoration: none;
+  .ways:empty {
+    display: none;
   }
   .own {
     display: flex;
+    align-items: center;
     gap: 8px;
-    align-items: flex-end;
-    margin-top: var(--s3);
-  }
-  .own textarea {
-    flex: 1;
-    min-width: 0;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: var(--r-md);
+    height: 48px;
+    padding: 0 6px 0 18px;
+    border-radius: var(--r-pill);
     background: var(--bg-page);
-    color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--hl);
-    font: inherit;
-    font-size: var(--t-sm);
-    resize: vertical;
-    outline: 0;
   }
-  .own textarea:focus-visible {
+  .own:focus-within {
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  .own .b {
-    height: 36px;
+  .own input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-body);
+    outline: 0;
   }
-  .b:disabled {
-    opacity: 0.5;
+  .own button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+    cursor: pointer;
+  }
+  .own button:disabled {
+    opacity: 0.35;
     cursor: default;
   }
   h3 {
     margin: var(--s4) 0 var(--s1);
-    font-size: var(--t-micro);
+    font-size: var(--t-cap);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: var(--tr-c);
     color: var(--mute);
   }
   pre {
@@ -205,11 +187,5 @@
     font-size: var(--t-cap);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-  }
-  @media (max-width: 560px) {
-    .own {
-      flex-direction: column;
-      align-items: stretch;
-    }
   }
 </style>

@@ -1,9 +1,10 @@
 <script lang="ts">
-  // What a check for malicious packages looked at, in one row, and one
-  // click deeper what it cannot see (E-463): nobody should read a clean
-  // check as proof.
+  // What a check for malicious packages looked at, as one tap, and behind it
+  // what it cannot see (E-463): nobody should read a clean check as proof.
   import { clean, UNCHECKED, type Check } from "../../lib/malware";
   import { ago } from "../../lib/time";
+  import { plural } from "../../lib/text";
+  import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
 
@@ -13,9 +14,7 @@
   let open = $state(false);
 </script>
 
-<Row icon="shield" title={title || said.text} note={check ? `Checked ${ago(check.at)}` : "Once it runs"}>
-  {#snippet trail()}<button class="lk" onclick={() => (open = true)}>What it cannot see ›</button>{/snippet}
-</Row>
+<button type="button" class="chk" onclick={() => (open = true)}><Icon name="shield" size={16} /><b>{title || (check?.index && !check.found.length && check.packages && !check.unread.length ? `${plural(check.packages, "package")} checked` : said.text)}</b>{#if check}<span>{ago(check.at)}</span>{/if}</button>
 
 {#if open}
   <Sheet title="The package check" icon="shield" onclose={() => (open = false)}>
@@ -25,21 +24,37 @@
       {:else}The cell has no copy of the list of malicious packages yet, so nothing was compared. It makes one every night.{/if}
     </p>
     <h3>What it cannot see</h3>
-    <Row icon="warn" title="New malicious code" note="Nobody has reported it yet. Without a find, an app is not proven harmless." />
-    <Row icon="sec" title="Ordinary security holes" note="They never stop an app, and they are not in this list." />
+    <Row icon="warn" title="New malicious code" note="Nobody has reported it yet." />
+    <Row icon="sec" title="Ordinary security holes" note="They never stop an app." />
     <Row icon="apps" title="PHP and system packages in an image" note="The list covers npm, PyPI, RubyGems, crates.io, NuGet, Go and Maven." />
     {#each check?.unread ?? [] as u, i (i)}<Row icon="files" title="{u.what}: not read" note={u.why} />{/each}
   </Sheet>
 {/if}
 
 <style>
-  button.lk {
+  .chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 14px 0 10px;
     border: 0;
-    background: none;
-    padding: 0;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    color: inherit;
     font: inherit;
-    font-size: var(--t-sm);
+    font-size: var(--t-cap);
+    text-align: left;
     cursor: pointer;
+  }
+  .chk:hover {
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .chk b {
+    font-weight: 600;
+  }
+  .chk span {
+    color: var(--mute);
     white-space: nowrap;
   }
   .says {
@@ -52,8 +67,6 @@
     margin: 0 0 var(--s1);
     font-size: var(--t-micro);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: var(--tr-c);
     color: var(--mute);
   }
 </style>

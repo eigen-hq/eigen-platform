@@ -992,6 +992,11 @@ export function cell(now: number, domain: string): Cell {
         { at: at(MIN + 20_000), call: "GET /v0/deploys/office-b7m1/files?path=deploy/livekit.yaml" },
       ],
     }),
+    task("package-board-k2m1", "package", "board", "Running", 35 * MIN, {
+      input: "compose.yaml with one service",
+      finishedAt: null,
+      steps: [{ at: at(34 * MIN), call: "GET /v0/deploys/board-q8r1" }],
+    }),
     task("package-office-q2w9", "package", "office", "WaitingForInput", 9 * MIN, {
       input: "compose.yaml of https://github.com/eigen-hq/office",
       result: "eigen Office brings its own mail server, Stalwart. Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?",
@@ -1377,6 +1382,12 @@ export function cell(now: number, domain: string): Cell {
     ).map((item, seq) => ({ seq, at: at(9 * MIN - seq * 20_000), item })),
     // Two turns: a question answered with one click, then the next question.
     // The packer on eigen Office: at work, asking, and after a rollback.
+    "package-board-k2m1": (
+      [
+        { type: "message", role: "user", parts: text("Deploy board-q8r1: package app board (a company app) from a pasted Compose file. Write the manifest with setDeployManifest; the platform installs it and tells you how it went.") },
+        { type: "message", role: "assistant", parts: text("One service on port 8080. I look for where it keeps its data.") },
+      ] satisfies S["TranscriptItem"][]
+    ).map((item, seq) => ({ seq, at: at(35 * MIN - seq * 15_000), item })),
     "package-office-b7m1": (
       [
         { type: "message", role: "user", parts: text("Deploy office-b7m1: package app office (a company app) from the Compose file compose.yaml of https://github.com/eigen-hq/office. Write the manifest with setDeployManifest; the platform installs it and tells you how it went.") },
