@@ -30,7 +30,7 @@
     transition: background var(--d1) var(--ease);
   }
   .fan:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .a {
     display: flex;

@@ -54,7 +54,7 @@ Tip: you can ask the agents, for example "use Anthropic for the agents". The age
 
 - **Waiting for an agent** on tasks: no provider works yet, the switch after a save still runs (wait a minute), an open model still downloads, the agent is paused (see Guide: Ask the agents), or its budget is reached (see Guide: Set budgets for AI).
 - "refused the key", for example "api.anthropic.com refused the key (401)": check the key and that it may use the model, then press the button again. Nothing was saved.
-- A save fails with "set its price under Budget first": while a budget bounds agents, every model that may answer needs a price. The cell fills in the price its list knows; for another model press **Each one's limit ›** on AI, set it under **What a model costs**, then save the provider.
+- A save fails with "an admin sets one on the AI page first": while a budget bounds agents, every model that may answer needs a price. The cell fills in the price its list knows; for another model press **Each one's limit ›** on AI, set it under **What a model costs**, then save the provider.
 - A provider cannot be changed or removed, and the message names agents: they run on one of its models. Give them another model first.
 - "the model providers changed meanwhile": someone else saved at the same time. Open the provider again, give the key again and save.
 - A task fails at once after a provider was removed: it ran on a model of that provider. Ask again with another model.

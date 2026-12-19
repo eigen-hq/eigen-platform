@@ -164,7 +164,7 @@
   }
   button.og-h:hover,
   button.og-h:focus-visible {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .og-h b {
     font-size: var(--t-micro);

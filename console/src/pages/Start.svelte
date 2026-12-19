@@ -11,6 +11,8 @@
   import { logoKeys, mark } from "../lib/logos";
   import { coalesce } from "../lib/newest";
   import { task } from "../lib/task";
+  import { layers, type Parts } from "../lib/layers";
+  import { behind } from "../lib/updates";
   import { machineName, plural } from "../lib/text";
   import { ago } from "../lib/time";
   import Failure from "../lib/ui/Failure.svelte";
@@ -34,7 +36,7 @@
   import Spark from "../ds/viz/Spark.svelte";
   import Week from "../ds/viz/Week.svelte";
   import { word, Word } from "../lib/soul";
-  import { named, since, tiles, waits, type Data, type Layer, type Row, type TileModel, type Wait } from "./start";
+  import { named, since, tiles, waits, type Data, type Row, type TileModel, type Wait } from "./start";
   import Peek from "./start/Peek.svelte";
   import PeekApps from "./start/peek/Apps.svelte";
   import PeekAddr from "./start/peek/Addr.svelte";
@@ -94,7 +96,12 @@
         ["tasks", admin, () => api.GET("/v0/tasks")],
         ["todos", admin, () => api.GET("/v0/todos")],
         ["nodes", true, () => api.GET("/v0/nodes")],
-        ["quarantine", admin, () => api.GET("/v0/quarantine")],
+        ["quarantine", oversees, () => api.GET("/v0/quarantine")],
+        ["protection", oversees, () => api.GET("/v0/protection")],
+        ["alerts", oversees, () => api.GET("/v0/alerts")],
+        ["malware", oversees, () => api.GET("/v0/malware")],
+        ["policy", oversees, () => api.GET("/v0/login-policy")],
+        ["catalog", oversees, () => api.GET("/v0/catalog")],
       ];
       const got = await Promise.allSettled(parts.map(([, on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
       const next: Record<string, unknown> = { apps, changes };
@@ -115,6 +122,9 @@
       };
       // Planned work an admin set, or any that holds a failure (E-421).
       next.planned = nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(h, n.name).length)).map((n) => ({ machine: machineName(n.name), line: plannedLine(n.planned!), apps: n.apps }));
+      // The layers of protection by the same rule as the Security page.
+      const p = next as Parts & Data & { alerts?: components["schemas"]["Sensor"]; catalog?: components["schemas"]["CatalogEntry"][] };
+      next.layers = p.security && layers({ ...p, sensor: p.alerts, behind: p.catalog && behind(apps, p.catalog, changes), admin });
       d = next as Data;
       localStorage.setItem(SEEN, new Date().toISOString());
       missed = lost;
@@ -520,7 +530,7 @@
     {#snippet children(say)}
       {#if t.key === "apps"}<PeekApps d={data} {admin} {markOf} />
       {:else if t.key === "backup"}<PeekBackup d={data} {t} />
-      {:else if t.key === "sec" && t.visual.kind === "arcs"}<PeekSec {t} layers={t.visual.layers as Layer[]} />
+      {:else if t.key === "sec" && t.visual.kind === "arcs"}<PeekSec {t} layers={t.visual.layers} />
       {:else if t.key === "team"}<PeekTeam d={data} {say} />
       {:else if t.key === "store"}<PeekStore d={data} {title} />
       {:else if t.key === "ai"}<PeekAi d={data} {title} />
