@@ -44,6 +44,23 @@ data:
     path: /
     appsec_configs: [crowdsecurity/appsec-default]
     labels: {type: appsec}
+  # What the platform's API answered to someone signed in is no attack
+  # (E-588): opening the console reads some 70 different paths in seconds,
+  # which the rule against crawlers takes for one. Without a sign-in the API
+  # refuses, and a refusal counts as before; so do the paths it answers to
+  # anyone, which are named here (TestSignedInAnswers).
+  signed-in.yaml: |
+    name: cell/signed-in
+    description: "What the platform's API answered to someone signed in"
+    filter: "evt.Meta.service == 'http' && evt.Meta.log_type == 'http_access-log'"
+    whitelist:
+      reason: "the platform's API answered someone signed in"
+      expression:
+        - >-
+          evt.Meta.http_verb == 'GET' && evt.Meta.http_status startsWith '2'
+          && evt.Meta.traefik_router_name matches '^websecure-cell-system-cell-(console|api)-'
+          && evt.Meta.http_path startsWith '/v0/'
+          && !(evt.Meta.http_path matches '^/v0/(login([?]|$)|refused/|geo/|health/public|nodes/join|agents/[^/]+/a2a/|apps/[^/]+/documents)')
   # A ban lasts 4 hours and applies itself (E-95): an admin lifts it in
   # one step.
   profiles.yaml: |
@@ -156,6 +173,7 @@ spec:
             - {name: data, mountPath: /var/lib/crowdsec/data}
             - {name: cell, mountPath: /etc/crowdsec/config.yaml.local, subPath: config.yaml.local}
             - {name: cell, mountPath: /etc/crowdsec/profiles.yaml, subPath: profiles.yaml}
+            - {name: cell, mountPath: /etc/crowdsec/parsers/s02-enrich/cell-signed-in.yaml, subPath: signed-in.yaml}
             - {name: cell, mountPath: /etc/cell-crowdsec}
             - {name: containers, mountPath: /var/log/containers, readOnly: true}
             - {name: pods, mountPath: /var/log/pods, readOnly: true}
@@ -169,6 +187,7 @@ spec:
             items:
               - {key: config.yaml.local, path: config.yaml.local}
               - {key: profiles.yaml, path: profiles.yaml}
+              - {key: signed-in.yaml, path: signed-in.yaml}
               - {key: traefik.yaml, path: traefik.yaml}
               - {key: appsec.yaml, path: appsec/appsec.yaml}
         - {name: containers, hostPath: {path: /var/log/containers}}

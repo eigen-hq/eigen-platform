@@ -798,10 +798,8 @@ func (s *Server) keepProtection(ctx context.Context, g *guard, slow bool) error 
 		return err
 	}
 	var errs []error
-	if slow {
-		if err := s.keepEdge(ctx, p, g); err != nil {
-			errs = append(errs, fmt.Errorf("the ingress's trusted addresses: %w", err))
-		}
+	if err := s.keepEdge(ctx, p, g); err != nil {
+		errs = append(errs, fmt.Errorf("the ingress's trusted addresses: %w", err))
 	}
 	if err := s.endAttacks(ctx); err != nil {
 		errs = append(errs, fmt.Errorf("ending visitor checks: %w", err))
