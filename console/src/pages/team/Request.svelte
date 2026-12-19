@@ -30,10 +30,10 @@
     id,
     apps,
     seen = 0,
-    admin = true,
+    admin,
     users,
     onchange,
-  }: { id: string; apps: Map<string, App>; seen?: number; admin?: boolean; /** The accounts, where the page has them; read here otherwise. */ users?: User[]; onchange: () => void } = $props();
+  }: { id: string; apps: Map<string, App>; seen?: number; admin: boolean; /** The accounts, where the page has them; read here otherwise. */ users?: User[]; onchange: () => void } = $props();
 
   let r = $state.raw<Request | null>(null);
   let read = $state.raw<User[]>([]);
