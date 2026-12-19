@@ -14,14 +14,14 @@ Before you start: you need the admin or auditor role. Nobody else sees the log.
 ## Find what happened
 
 1. Open the Audit log, `https://console.{{domain}}/audit`. It is a tab of **Security and updates** in the sidebar, as **Audit log**.
-2. The sentence at the top counts the actions of the period, by people, agents, the operator and machines, how many did not go through and how many touched security. The bars under **Who did what** show them per day, today on the right.
-3. Pick the period beside **Who did what**: 7, 30 or 90 days.
-4. Narrow it: **All**, **People**, **Agents**, **Operator**, **Machines**, **Did not go through** (failed and rolled back) or **Security**. Below, **By** picks one person or agent, and **On** one app; press it again to show everyone.
-5. To read further back in the period, press **Show older**.
+2. The sentence at the top counts the actions of the period, how many did not go through and how many touched security. Under **Who did what** each person and agent has a row and each day a column, today on the right: the bigger the dot, the more they did. An amber ring means that some of it did not go through.
+3. Type your question at the top, such as "What did Jonas change last week?", and press **Find it**. It understands names, apps, times (today, yesterday, last week, this month, a weekday, the last 10 days), what was done (restarted, updated, removed) and **Did not go through** or **Security**. The question stays in your browser.
+4. Or tap: a face shows one person or agent, a dot that day of theirs, a day everyone on it, and under **On** an app's logo what happened to it. **All**, **People**, **Agents**, **Operator**, **Machines**, **Did not go through** (failed and rolled back) and **Security** pick a kind. What you picked stands above the list; press one to take it away, or **Show everything**.
+5. Pick the period beside **Who did what**: 7, 30 or 90 days. To read further back in it, press **Show older**.
 
-Result: the actions by day, newest first. Each row says what was done, by whom, on what and when, and marks one that did not go through, waits for an approval or touched security.
+Result: the actions by day, newest first, and on each day what each one did. The same thing done several times counts as one, with how often; press it to see each. One that did not go through, waits for an approval or touched security says so.
 
-Press a row to open it: who did it and when, the detail, what it acted on (each opens its page), the agent's task with its reasons, and how it ended. For an action on an app or a machine, an admin presses **What it did to** the app to see its key figures before and after, and what else happened to it around then.
+Press an action to open it: who did it and when, the detail, what it acted on (each opens its page; a change has its plan and its way back), the agent's task with its reasons, and how it ended. For an action on an app or a machine, an admin presses **What it did to** the app to see its key figures before and after, and what else happened to it around then. **Find out why** hands one that did not go through to the agent.
 
 **Operator** is the platform itself, doing what an approved change, a backup or a clean-up needs.
 
@@ -36,7 +36,7 @@ An action marked **Security** matters for who can get in, such as a new admin or
 1. Read who did it and the detail.
 2. Lock the account, or sign it out everywhere (Guide: Remove a person, or bring them back).
 3. If they are an admin, take them out of `cell-admins` (Guide: Who may do what).
-4. Check the rest of that person's rows.
+4. Check the rest of that person's actions.
 
 ## If it does not work
 

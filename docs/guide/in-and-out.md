@@ -15,32 +15,32 @@ Before you start: you need the admin or auditor role. Auditors read everything h
 
 Open In and out, `https://console.{{domain}}/in-and-out`. It is a tab of **Security and updates** in the sidebar, as **In and out**.
 
-The sentence at the top says what wants a look first: an app open to anyone with the link, support staff let in, or a new place on the internet. When nothing does, it says how people get in. The line under it counts who reaches how many apps, what went to AI providers this month and where apps reached on the internet.
+The sentence at the top says what wants a look first: an app open to anyone with the link, support staff let in, or a new place on the internet. When nothing does, it says how people get in. The line under it counts who reaches how many apps.
 
 Under **Your cell's edge** stands the picture:
 
-- On the left, **Who gets in**: everyone with an account, each group, the owners of their own apps, anyone with the link, devices and programs that use ports, people's assistants and support staff you let in.
-- In the middle, **Your cell** with its apps.
-- On the right, **What leaves**: each AI provider with the country it is based in, the internet with how many places apps looked up, backups, mail, warning channels, outside agents and tools, web search and services that sign in with your accounts.
+- On the left, **Comes in**: everyone with an account, each group, the owners of their own apps, anyone with the link, devices and programs that use ports, people's assistants and support staff you let in.
+- In the middle the house, **Your cell**, with its apps.
+- On the right, **Goes out**: the places on the internet your apps looked up most, by their logo, then each AI provider, backups, mail, warning channels, outside agents and tools, web search and services that sign in with your accounts. A place an app never reached before stands first and says **New**.
 
-An item marked in amber wants a look, and so does its line. Press an item to open its details.
+An item marked in amber wants a look, and so does its line. Point at anything, or press an app, and what it is connected to stays lit: who gets to it and where it goes. Press an item on either side to open its details.
 
 ## Answer a new place on the internet
 
-When an app looked up a place it never reached before, it waits for an admin under **Waits for you** at the top.
+When an app looked up a place it never reached before, it waits for an admin under **Waits for you** at the top: the app, a line and the place.
 
-1. Read the place, the app and how often it was looked up.
+1. Read the app and the place.
 2. Press **It's expected** when it belongs to the app. It is no longer shown as new.
-3. Or press **Ask**: the agent looks at the app and tells you why it goes there.
+3. Or press **Look** to see how often and since when, or **Ask**: the agent looks at the app and tells you why it goes there.
 
 ## Who can see an app
 
-1. Under **Who opens your apps**, press the app. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
-2. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A greyed name has not signed in within 30 days.
+1. Under **Who opens your apps**, press the app. The ring around it fills with the share of people who may open it and did in the last 30 days. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
+2. The line at the top of its sheet shows who comes in, through a sign-in or not, and how far the app goes out. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A greyed name has not signed in within 30 days.
 3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand below it; press **Show** to list them.
-4. To narrow it, press **Change** beside **Who can open it**, tap the groups and press **Propose**. It waits for an approval under Changes, like any change of an app.
+4. To narrow it, press **Change** beside **Who can open it**, tap the groups and press **Change it**. It takes effect in a moment; **Undo** takes it back. Where your company wants a second person to decide, it waits under Changes first.
 5. Below the people stand the other apps that read and write in it as the person signed in to them, and for whom. They are taken away on that app's page (Guide: Let one app use another app's data).
-6. To change from where it opens, press **Change** beside **How it is reached**: anyone, only people signed in to the cell, or only from your company's network, then **Propose** (Guide: Choose who can open an app).
+6. To change from where it opens, press **Change** beside **How it is reached**: anyone, only people signed in to the cell, or only from your company's network, then **Change it** (Guide: Choose who can open an app).
 
 Result: once approved, people outside the groups get the cell's page instead of the app at their next sign-in (Guide: Choose who can open an app).
 
@@ -48,7 +48,7 @@ Result: once approved, people outside the groups get the cell's page instead of 
 
 1. Under **AI providers**, press a provider.
 2. Read what it got this month: tokens in and out, and the cost at your cell's prices. Below, each app, agent, person and key that used it, and what kind of data that is: for an app, what people put into it; for an agent, what it reads for its tasks.
-3. To move an app to another model, press the app and, under **AI models**, tap one of the cell's own models, so nothing leaves, or another provider, then **Propose the move**. It waits for an approval.
+3. To move an app to another model, press the app and, under **AI models**, tap one of the cell's own models, so nothing leaves, or another provider, then **Move them**.
 
 Result: the app asks the new model once the change ran (Guide: Choose the AI models an app uses).
 
@@ -56,16 +56,18 @@ The cell never reads or keeps what was sent for this page: the kind of data come
 
 ## Where apps reach on the internet
 
-1. Under **The internet**, the places looked up most in the last 7 days stand first, new ones before the rest. Press **Every place, by app** to see them all, per app and per part of the platform, with a bar for each day.
-2. Press a place, or an app's name, to open the app. On a place:
-   - **Expected**: it belongs to the app. It is no longer shown as new.
+1. Under **The internet**, each place looked up in the last 7 days is a circle: the bigger, the more often, with an amber ring when it is new. Press **Every place, by app** to see them all, per app and per part of the platform, with a bar for each day.
+2. Press a place to see each day's lookups, since when, and which apps go there. For each app:
+   - **It's expected**: it belongs to the app. It is no longer shown as new.
    - **Ask why**: the agent looks at the app and tells you why it goes there.
-   - **Cut it**, beside **Reaches the internet**: the app then reaches nothing on the internet, also not the places it needs. The page names them before you press **Propose to cut it**.
+   - **Close it**: the cell opens or closes the whole internet for an app, not a single place, so it names what else the app loses before you press. **Undo** opens it again, and **Ask for another way** lets the agent look for a way to close only this place.
+3. On an app's own sheet the same is **Cut it**, beside **Reaches the internet**, then **Cut it off**.
 
 ## What else leaves, and who else gets in
 
-- **Other ways out** lists backups, mail, warning channels, outside agents and tools, web search and services that sign in with your accounts. Press one to read where it goes, whether it is encrypted and who uses it. An admin also switches web search and reading for agents here, under **Agents read the web** (Guide: Let agents look things up on the web).
-- **Also let in** lists people's assistants, support staff while their access lasts, and apps whose ports or extra names skip the sign-in. An admin opens **Laptops, servers and tools** for what may connect from outside, each closed until it is opened for one.
+- In the picture, press backups, mail, warning channels, outside agents and tools, web search or the services that sign in with your accounts to read where it goes, whether it is encrypted and who uses it. Web search for agents is switched on and off under AI (Guide: Let agents look things up on the web).
+- On its left side, press people's assistants or support staff to read whose they are and until when they get in.
+- **Doors for devices and tools** draws each door as open or shut: apps whose ports or extra names let devices in without a sign-in, in amber, and, for admins, the sign-in for outside services, models for tools on laptops, mail programs and database logins. Press a door to open its page. **Databases and logins** lists the cell's own databases, where an admin also adds one, and every tool with a login to a database.
 
 ## If it does not work
 

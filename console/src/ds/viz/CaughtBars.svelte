@@ -11,7 +11,7 @@
     <span class:on={i === days.length - 1} title="{days.length - 1 - i === 0 ? 'Today' : `${days.length - 1 - i} days ago`}: {v} caught"><i style:height={h(v)}></i></span>
   {/each}
 </div>
-<p class="lg">The last {days.length} days, today on the right.</p>
+<p class="lg">today</p>
 
 <style>
   .cb {
@@ -38,6 +38,7 @@
     background: var(--viz);
   }
   .lg {
+    text-align: right;
     font-size: var(--t-micro);
     color: var(--mute);
     margin: 8px 0 var(--s3);

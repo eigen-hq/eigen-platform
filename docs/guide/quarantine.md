@@ -9,14 +9,14 @@ page: /malware
 
 The cell checks files and mail for malware before anyone gets them: what people put into an app that has its files checked, such as Nextcloud, and every mail that reaches or leaves the cell's mailboxes. You set nothing up. The scanner starts by itself with the first mailbox or the first such app.
 
-**Malware protection** shows all of it on one page. A quiet line under your apps leads there, and what was stopped lately waits for you on the overview.
+**Malware protection** shows all of it on one page: four lenses for what is watched (files, mail, what apps bring along and what they do), and under them a shelf with a jar for each thing that was stopped. Press a lens to see what is behind it, a jar to read its story. A jar without a lid still runs. What was stopped lately also waits for you on the overview.
 
 ## A file or a mail was stopped
 
 Nobody got it. A file was refused as it came in. In place of a mail from outside, the recipient got a notice with the sender and the subject. Someone of yours who sent malware read in their mail program that it was refused.
 
-1. Open **Malware protection** and press the file. You read what the malware does, who it came from and when.
-2. Follow **What to do**. If one of your colleagues uploaded or sent it and does not know the file, their computer may be infected: have it checked.
+1. Open **Malware protection** and press the jar with the file. The picture shows where it came from and that nobody got it; below you read **What it is** and **Where it came from**.
+2. Follow **What you can do**. If one of your colleagues uploaded or sent it and does not know the file, their computer may be infected: have it checked.
 3. Press **Delete it for good**. If you are not sure, ask in the box below first; Ops knows which file you mean.
 
 To clear everything that waits, press **Delete all**. What you leave alone goes by itself after 30 days.
@@ -47,7 +47,7 @@ The scanner needs 1.2 GiB of memory for its signatures. When no machine has that
 
 - New malware nobody has written a signature for yet, and what is inside an archive or document with a password.
 - What comes after the first 100 MB of a file, or after 200 MB of an unpacked archive.
-- Files people give to an app that does not have them checked. The page names the apps that do.
+- Files people give to an app that does not have them checked. Press **Files** on the page to see the apps that do.
 - Files that were in an app before. Nextcloud checks its own little by little.
 
 No find is no proof. It takes nothing away from a computer's own virus protection.
@@ -58,7 +58,7 @@ An app your company built has its uploads checked with one line in its manifest,
 
 ## Details
 
-- See it work without any risk: put the test file of EICAR, made for trying out virus scanners, into Nextcloud or mail it to a mailbox. It is harmless. Your computer's own protection may stop you from downloading it.
+- See it work without any risk, with **Try it yourself** on the page: put the test file of EICAR, made for trying out virus scanners, into Nextcloud or mail it to a mailbox. It is harmless. Your computer's own protection may stop you from downloading it.
 - The scanner is ClamAV. Its signatures come from the ClamAV project several times a day. No file, name or fingerprint leaves the cell.
 - The quarantine keeps copies of up to 50 MB each and 256 MB in all for 30 days; when it is full, the oldest go first. A find without a copy stays on the list for 90 days. A larger mail from outside with malware is refused, and its sender learns why.
 - Agents and people's assistants read the state and the finds with `getQuarantine`, without the people, senders and folders. The decisions are `releaseFind`, `deleteFind` and `setMalwareScanner`, for an admin signed in to the console.

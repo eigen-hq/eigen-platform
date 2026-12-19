@@ -1,28 +1,30 @@
 <script lang="ts">
-  // The audit log (E-552): who did what in the cell, by day, with the
-  // actions per day as a picture. Filter by kind, person or app; each entry
-  // opens its detail and, for an admin, what it did to the app's charts.
-  // Export hands over the period as CSV with the filter that is picked.
-  import { api, must } from "../../lib/api/client";
+  // The audit log (E-552, E-577): who did what in the cell. The picture is
+  // who was busy on which day; a question, a face, a dot, an app or a kind
+  // narrows it, and below stands what each one did, day by day. Each action
+  // opens its detail; the raw record and the export are one click deeper.
+  import { tick } from "svelte";
+  import { api, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
+  import { needs, readAsk, type Span } from "../../lib/auditask";
   import { auditCsv, failed as notDone, fits, said, who, type Filter } from "../../lib/audit";
-  import { headOf, perDay, targetHref, targetWord, top } from "../../lib/auditview";
+  import { grouped, headOf, targetWord, top } from "../../lib/auditview";
   import { download } from "../../lib/csv";
+  import { logoKeys, mark } from "../../lib/logos";
   import { newest, STALE } from "../../lib/newest";
-  import { itemPath } from "../../lib/route";
-  import { byDay, clock24, localTimes } from "../../lib/time";
+  import { ROLES } from "../../lib/team";
+  import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { ask } from "../../shell/ask.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
-  import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Seg from "../../ds/page/Seg.svelte";
-  import Row from "../../ds/page/Row.svelte";
-  import Tech from "../../ds/page/Tech.svelte";
-  import DayBars from "../../ds/viz/DayBars.svelte";
-  import { ROLES } from "../../lib/team";
-  import Impact from "./Impact.svelte";
+  import PunchCard, { type Puncher } from "../../ds/viz/PunchCard.svelte";
+  import ActionSheet from "./ActionSheet.svelte";
+  import DayStory from "./DayStory.svelte";
   import type { PageProps } from "../page";
 
   let { admin }: PageProps = $props();
@@ -30,9 +32,6 @@
   type Action = components["schemas"]["Action"];
   type Days = "7" | "30" | "90";
   let days = $state<Days>("7");
-  let kind = $state<Filter>("all");
-  let actor = $state("");
-  let target = $state("");
   let rows = $state<Action[] | null>(null);
   let next = $state<string | undefined>();
   let failed = $state<unknown>(null);
@@ -41,7 +40,8 @@
   let exportFailed = $state<unknown>(null);
   // Names and titles only make the rows read better; without them they show usernames and app names.
   let names = $state<Record<string, string>>({});
-  let titles = $state<Record<string, string>>({});
+  let apps = $state<components["schemas"]["App"][]>([]);
+  const titles = $derived(Object.fromEntries(apps.map((x) => [x.name, x.title || x.name])));
 
   const since = (d: Days) => new Date(Date.now() - Number(d) * 86400_000).toISOString();
   const page = (from: string, limit: number, before?: string) => api.GET("/v0/actions", { params: { query: { since: from, limit, before } } });
@@ -85,23 +85,79 @@
   $effect(() => {
     Promise.allSettled([api.GET("/v0/users").then(must), api.GET("/v0/apps").then(must)]).then(([u, a]) => {
       if (u.status === "fulfilled") names = Object.fromEntries(u.value.map((x) => [x.username, x.name || x.username]));
-      if (a.status === "fulfilled") titles = Object.fromEntries(a.value.map((x) => [x.name, x.title || x.name]));
+      if (a.status === "fulfilled") apps = a.value;
     });
   });
 
-  const keep = (a: Action) => (!actor || a.actor === actor) && (!target || a.targets.includes(target));
+  // What narrows the log, each on its own: kind, who, which app, when, a word.
+  let kind = $state<Filter>("all");
+  let actor = $state("");
+  let target = $state("");
+  let span = $state<Span | null>(null);
+  let word = $state("");
+  let q = $state("");
+  let missed = $state(false);
+  let answer = $state<HTMLElement>();
+  // The operator and the machines stand in the picture as one each.
+  const row = (a: Action) => (a.actorKind === "operator" ? "#operator" : a.actorKind === "machine" ? "#machine" : a.actor);
+  const keep = (a: Action) => {
+    const t = Date.parse(a.startedAt);
+    return (!actor || row(a) === actor) && (!target || a.targets.includes(target)) && (!span || (t >= span.from && t < span.to)) && (!word || `${a.action} ${said(a.action)}`.toLowerCase().includes(word));
+  };
   const shown = $derived((rows ?? []).filter((a) => fits(a, kind) && keep(a)));
+  const narrowed = $derived(kind !== "all" || !!actor || !!target || !!span || !!word);
+  const clear = () => ((kind = "all"), (actor = target = word = q = ""), (span = null), (missed = false));
+
+  function asked(e?: SubmitEvent) {
+    e?.preventDefault();
+    if (!q.trim()) return;
+    const r = readAsk(q, { people: names, apps: titles, me: signedIn()?.username });
+    missed = !Object.keys(r).length;
+    if (missed) return;
+    [kind, actor, target, word, span] = [r.kind ?? "all", r.actor ?? "", r.target ?? "", r.word ?? "", r.span ?? null];
+    if (r.span && Number(needs(r.span)) > Number(days)) days = needs(r.span);
+    // The answer stands below the picture: go there.
+    void tick().then(() => answer?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  }
+  const tryThis = (text: string) => ((q = text), asked());
+
   const head = $derived(rows ? headOf(rows, Number(days), !!next) : null);
-  const bars = $derived(rows ? perDay(rows, Number(days)) : []);
-  const actors = $derived(top((rows ?? []).filter((a) => a.actorKind !== "operator").map((a) => a.actor)));
-  const targets = $derived(top((rows ?? []).flatMap((a) => a.targets.filter((t) => t.startsWith("app/")))));
+  const nameOf = (key: string) => (key === "#operator" ? "Operator" : key === "#machine" ? "Machines" : (names[key] ?? key.replace(/^ops$/, "Ops")));
   const person = (a: Action) => (a.actorKind === "person" ? (names[a.actor] ?? a.actor) : who(a));
-  const word = (t: string) => targetWord(t, (k, n) => (k === "app" ? titles[n] : k === "user" ? names[n] : k === "group" ? ROLES.find((r) => r.group === n)?.label.replace(/$/, "s") : undefined));
+  const inWords = (t: string) => targetWord(t, (k, n) => (k === "app" ? titles[n] : k === "user" ? names[n] : k === "group" ? ROLES.find((r) => r.group === n)?.label.replace(/$/, "s") : undefined));
+  const things = (a: Action) => a.targets.filter((t) => !t.startsWith("change/"));
   // The first line names what people know; a change's id and the detail are one click deeper.
-  const onWhat = (a: Action) => a.targets.filter((t) => !t.startsWith("change/")).map(word).join(", ") || (a.targets.length ? "a change" : "the cell");
-  const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
-  const END = { succeeded: "Done", accepted: "Waits for an approval", failed: "Did not go through", rolledBack: "Rolled back" } as const;
-  const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const onWhat = (a: Action) => things(a).map(inWords).join(", ") || (a.targets.length ? "a change" : "the cell");
+
+  // The picture's columns: a day each, or a week each for 90 days. The last one ends now.
+  const cols = $derived.by(() => {
+    const step = days === "90" ? 7 : 1, n = days === "90" ? 13 : Number(days);
+    return Array.from({ length: n }, (_, i) => {
+      const a = new Date();
+      a.setHours(0, 0, 0, 0);
+      a.setDate(a.getDate() - (n - 1 - i) * step - (step - 1));
+      const b = new Date(a);
+      b.setDate(b.getDate() + step);
+      const at = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      const today = step === 1 && i === n - 1;
+      return { from: a.getTime(), to: b.getTime(), short: today ? "Today" : n === 7 ? a.toLocaleDateString("en-GB", { weekday: "short" }) : n === 30 ? String(a.getDate()) : at(a), long: today ? "today" : step === 1 ? a.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : `the week from ${at(a)}` };
+    });
+  });
+  const col = $derived(span ? cols.findIndex((c) => c.from === span!.from && c.to === span!.to) : -1);
+  const ROWS = 7;
+  let everyone = $state(false);
+  const all = $derived(top((rows ?? []).map(row), 99));
+  const card = $derived<Puncher[]>(
+    (everyone ? all : all.slice(0, ROWS)).map(([key]) => {
+      const mine = (rows ?? []).filter((a) => row(a) === key);
+      const per = cols.map((c) => mine.filter((a) => Date.parse(a.startedAt) >= c.from && Date.parse(a.startedAt) < c.to));
+      const k = mine[0]!.actorKind;
+      return { key, name: nameOf(key), kind: k === "person" ? "person" : k === "agent" ? "agent" : "other", icon: k === "operator" ? "set" : k === "machine" ? "server" : undefined, n: per.map((x) => x.length), bad: per.map((x) => x.some(notDone)) };
+    }),
+  );
+  const pickDot = (w: string, c: number) => ((actor = w), (span = c >= 0 ? { from: cols[c]!.from, to: cols[c]!.to, label: cols[c]!.long } : null));
+
+  const onApps = $derived(top((rows ?? []).flatMap((a) => a.targets.filter((t) => t.startsWith("app/"))), 12));
   const KINDS: [Filter, string][] = [
     ["all", "All"],
     ["person", "People"],
@@ -111,12 +167,24 @@
     ["failed", "Did not go through"],
     ["security", "Security"],
   ];
+  const chips = $derived(
+    [
+      kind !== "all" && { text: KINDS.find(([k]) => k === kind)![1], off: () => (kind = "all") },
+      actor && { text: nameOf(actor), off: () => (actor = "") },
+      target && { text: inWords(target), off: () => (target = "") },
+      word && { text: `"${word}"`, off: () => (word = "") },
+      span && { text: span.label, off: () => (span = null) },
+    ].filter((x) => !!x),
+  );
+
+  let open = $state<Action | null>(null);
+  const appOf = (a: Action) => apps.find((x) => a.targets.includes(`app/${x.name}`));
 
   async function exportCsv() {
     exporting = true;
     exportFailed = null;
     try {
-      // The person and app filter ride along on every page the export reads.
+      // Every filter rides along on every page the export reads.
       const { name, body } = await auditCsv(async (s, before) => {
         const p = must(await page(s, 1000, before));
         return { ...p, actions: p.actions.filter(keep) };
@@ -129,17 +197,31 @@
     }
   }
 
-  let open = $state<Action | null>(null);
-  let impact = $state<{ id: string; target: string } | null>(null);
-  const charted = $derived(open?.targets.find((t) => t.startsWith("app/") || t.startsWith("node/")));
-  const pick = (a: Action) => ((open = a), (impact = null));
+  const offers = $derived.by((): (Offer | false)[] => {
+    const list = rows ?? [];
+    const sec = list.filter((a) => a.security);
+    // One operation that failed again and again on one app that exists: any
+    // other name in a target is what somebody typed, and no text for the agent.
+    const stuck = grouped(list.filter((a) => notDone(a) && appOf(a)), (a) => `${a.action}|${appOf(a)!.name}`).find(([, l]) => l.length >= 3);
+    const stuckSays = stuck && `"${said(stuck[1][0]!.action)}" on ${titles[appOf(stuck[1][0]!)!.name]} did not go through ${stuck[1].length} times.`;
+    return [
+      sec.length > 0 && kind !== "security" && {
+        key: `sec:${sec[0]!.id}`,
+        say: `${sec.length === 1 ? "One action" : `${sec.length} actions`} changed who has power here.`,
+        why: "Do you know about each one?",
+        yes: "Show me",
+        open: () => (clear(), (kind = "security")),
+      },
+      !!stuck && !!stuckSays && ask.can && {
+        key: `stuck:${stuck[0]}`,
+        say: stuckSays,
+        why: "Trying once more will not help.",
+        yes: "Find out why",
+        open: () => ask.open(`${stuckSays} What stands in its way?`, "Audit log", true),
+      },
+    ];
+  });
 </script>
-
-{#snippet face(a: Action)}
-  {#if a.actorKind === "person"}<span class="fa" aria-hidden="true">{initials(person(a))}</span>
-  {:else if a.actorKind === "agent"}<Mascot mood="neutral" size={28} />
-  {:else}<span class="mt neu"><Icon name={a.actorKind === "machine" ? "server" : "set"} size={17} /></span>{/if}
-{/snippet}
 
 {#if failed && !rows}
   <Head title="Audit log" sub="I could not read the record." dot="bad" />
@@ -150,243 +232,201 @@
   <Head title={head.title} sub={head.sub} />
 {/if}
 
-<div class="dh">
-  <span class="ct"><Icon name="log" /><span>Who did what</span></span>
-  <span class="dh-r">
-    <Seg label="Period" options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]]} bind:value={days} />
-    <button class="lk" onclick={exportCsv} disabled={!rows?.length || exporting}>{exporting ? "Exporting …" : "Export as a table"}</button>
-  </span>
+<div class="dwrap top col">
+  <form class="dsec find" onsubmit={asked}>
+    <Icon name="search" size={20} />
+    <input bind:value={q} type="text" autocomplete="off" enterkeyhint="search" placeholder="What did Jonas change last week?" aria-label="Ask the log who did what" />
+    <button class="b p" disabled={!q.trim()}>Find it</button>
+    {#if missed}<p role="status">Name a person, an app or a day.</p>
+    {:else if !narrowed}<p>{#each ["What did the agents do today?", "What did not go through this week?", "Who changed admin rights this month?"] as t (t)}<button type="button" onclick={() => tryThis(t)}>{t}</button>{/each}</p>{/if}
+  </form>
+
+  {#if rows}
+    <section class="dsec">
+      <div class="ch">
+        <span class="ct"><Icon name="log" /><span>Who did what</span></span>
+        <Seg label="Period" options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]]} bind:value={() => days, (v) => ((days = v), (span = null))} />
+      </div>
+      {#if card.length}
+        <PunchCard rows={card} {cols} who={actor} {col} label="Who did something when, over the last {days} days{next ? ', the newest read so far' : ''}" onpick={pickDot} />
+        {#if all.length > ROWS}<div class="pline0"><button class="lk" onclick={() => (everyone = !everyone)}>{everyone ? "Only the busiest" : `All ${all.length} ›`}</button></div>{/if}
+      {:else}<p class="small">Nothing happened in the last {days} days.</p>{/if}
+      <div class="flt" role="group" aria-label="Which actions">
+        {#each KINDS as [k, t] (k)}{#if k === "all" || rows.some((a) => fits(a, k))}<button type="button" class:on={kind === k} aria-pressed={kind === k} onclick={() => (kind = k)}>{t}</button>{/if}{/each}
+      </div>
+      {#if onApps.length > 1}
+        <div class="flt apps" role="group" aria-label="On which app">
+          <span class="cap2">On</span>
+          {#each onApps as [x, n] (x)}
+            {@const app = apps.find((y) => `app/${y.name}` === x)}
+            <button type="button" class:on={target === x} aria-pressed={target === x} title="{inWords(x)}, {plural(n, 'action')}" aria-label="{inWords(x)}, {plural(n, 'action')}" onclick={() => (target = target === x ? "" : x)}><AppIcon title={inWords(x)} mark={app ? mark(logoKeys(app)) : undefined} size={30} /></button>
+          {/each}
+        </div>
+      {/if}
+    </section>
+  {/if}
 </div>
-{#if exportFailed}<div class="dwrap"><Failure error={exportFailed} doing="exporting the audit log" onretry={exportCsv} /></div>{/if}
+
+{#if !narrowed}<div class="dgrid mid"><Offers {offers} about="Audit log" /></div>{/if}
 
 {#if rows}
+  <div class="dh at" bind:this={answer}>
+    <span class="ct"><Icon name="log" /><span>{narrowed ? plural(shown.length, "action") : "Day by day"}</span>{#each chips as c (c.text)}<button type="button" class="chip" aria-label="Show without {c.text}" onclick={c.off}>{c.text}<Icon name="x" size={11} /></button>{/each}</span>
+    <span class="dh-r">{#if chips.length > 1}<button class="lk" onclick={clear}>Show everything</button>{/if}<button class="lk" onclick={exportCsv} disabled={!rows.length || exporting}>{exporting ? "Exporting …" : "Export as a table"}</button></span>
+  </div>
+  {#if exportFailed}<div class="dwrap"><Failure error={exportFailed} doing="exporting the audit log" onretry={exportCsv} /></div>{/if}
   <div class="dwrap col">
-    <section class="dsec">
-      <div class="ds-b first"><b>Every change, with who made it</b><span>People, agents, the operator and machines joining or leaving. Refused changes stand here as not gone through; reads do not.</span></div>
-      <DayBars days={bars} keys={["People", "Agents", "Operator and machines"]} label="Actions per day over the last {days} days{next ? ', the newest 200 read so far' : ''}" />
-      <div class="flt" role="group" aria-label="Which actions">
-        {#each KINDS as [k, t] (k)}<button type="button" class:on={kind === k} aria-pressed={kind === k} onclick={() => (kind = k)}>{t}</button>{/each}
-      </div>
-      {#if actors.length > 1}
-        <div class="flt" role="group" aria-label="By whom">
-          <span class="cap2">By</span>
-          {#each actors as [x, n] (x)}<button type="button" class:on={actor === x} aria-pressed={actor === x} onclick={() => (actor = actor === x ? "" : x)}>{names[x] ?? x}<small>{n}</small></button>{/each}
-        </div>
-      {/if}
-      {#if targets.length > 1}
-        <div class="flt" role="group" aria-label="On which app">
-          <span class="cap2">On</span>
-          {#each targets as [x, n] (x)}<button type="button" class:on={target === x} aria-pressed={target === x} onclick={() => (target = target === x ? "" : x)}>{word(x)}<small>{n}</small></button>{/each}
-        </div>
-      {/if}
-    </section>
-
-    <section class="dsec">
-      {#each byDay(shown, (a) => a.startedAt) as d (d.key)}
-        <div class="lg-d">{d.day}</div>
-        {#each d.items as a (a.id)}
-          <button type="button" class="prow sr" onclick={() => pick(a)}>
-            {@render face(a)}
-            <span class="nm">{said(a.action)}<small>{person(a)} · {onWhat(a)}</small></span>
-            <span class="tr">{#if a.security}<span class="sc">Security</span>{/if}{#if notDone(a)}<span class="nw">{END[a.outcome ?? "failed"]}</span>{:else if a.outcome === "accepted"}<span class="qt">Waits</span>{/if}<time datetime={a.startedAt}>{clock24(a.startedAt)}</time></span>
-          </button>
-        {/each}
-      {:else}
-        <p class="small">Nothing {kind === "all" && !actor && !target ? "" : "of this kind "}in the last {days} days{next ? " among the newest read so far" : ""}.</p>
-      {/each}
-      {#if next}<div class="pline0 end"><button class="lk" onclick={loadMore} disabled={more}>{more ? "Reading …" : "Show older"}</button></div>{/if}
-      {#if failed}<Failure error={failed} doing="reading older actions" onretry={loadMore} />{/if}
-    </section>
+    {#if shown.length}<DayStory actions={shown} {row} {nameOf} {onWhat} {appOf} {titles} onopen={(a) => (open = a)} />
+    {:else}
+      <section class="dsec"><p class="small">Nothing {narrowed ? "that fits " : ""}in the last {days} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button class="lk" onclick={clear}>Show everything</button>{/if}</p></section>
+    {/if}
+    {#if next}<div class="pline0 end"><button class="b" onclick={loadMore} disabled={more}>{more ? "Reading …" : "Show older"}</button></div>{/if}
+    {#if failed}<Failure error={failed} doing="reading older actions" onretry={loadMore} />{/if}
   </div>
 {/if}
 
 <div class="dgrid">
-  <AskBand title="Looking for who did something?" sub="Say what changed or went missing. I tell you who, when and why." placeholder="What are you looking for?" about="Audit log" suggest={["Who changed admin rights this month?", "What did the agents do today?", "Why did an action not go through?"]} />
+  <AskBand title="Something looks wrong?" sub="" placeholder="What looks wrong?" about="Audit log" suggest={["An app changed and I do not know why", "Someone has rights they should not have", "Take back the last change of an app"]} />
 </div>
 
 {#if open}
-  {@const a = open}
-  <Sheet title={said(a.action)} icon="log" wide onclose={() => (open = null)}>
-    {#snippet lead()}{@render face(a)}{/snippet}
-    <div class="ap-h">
-      <span class="ap-n">{person(a)}, {a.actorKind === "person" ? "a person" : a.actorKind === "agent" ? "an agent" : a.actorKind === "machine" ? "a machine" : "the operator, on its own or after an approval"} · {full(a.startedAt)}</span>
-      <span class="ap-z"><span class="zs" class:warn={notDone(a)} class:idle={!a.outcome && !a.endedAt}><i></i>{a.outcome ? END[a.outcome] : a.endedAt ? "Ended without a result" : "Still running"}</span>{#if a.endedAt}<span>ended {full(a.endedAt)}</span>{/if}</span>
-    </div>
-    {#if a.detail}<p class="says">{localTimes(a.detail)}</p>{/if}
-    {#if a.security}<p class="says wn">{a.security}</p>{/if}
-    <div class="blk">
-      {#each a.targets as t (t)}
-        {@const href = targetHref(t)}
-        {@const k = t.split("/")[0]}
-        <Row icon={k === "app" ? "apps" : k === "user" ? "user" : k === "node" ? "server" : k === "group" ? "team" : "log"} title={word(t)} note={{ app: "the app", user: "the person", node: "the machine", group: "the group", change: "the change" }[k ?? ""] ?? "what it acted on"} {href}>
-          {#snippet trail()}{#if href}<Icon name="go" size={14} />{/if}{/snippet}
-        </Row>
-      {:else}
-        <Row icon="home" title="The cell" note="nothing named" />
-      {/each}
-      {#if a.task}
-        <Row title="The task it acted in" note="what the agent understood, checked and did" href={itemPath("/agents", a.task)}>
-          {#snippet lead()}<Mascot mood="neutral" size={32} />{/snippet}
-          {#snippet trail()}<Icon name="go" size={14} />{/snippet}
-        </Row>
-      {/if}
-    </div>
-    {#if admin && charted}
-      {#if impact}
-        <Impact id={impact.id} target={impact.target} onpick={(id) => (impact = { id, target: impact!.target })} />
-      {:else}
-        <button class="lk" onclick={() => (impact = { id: a.id, target: charted })}>What it did to {word(charted)} ›</button>
-      {/if}
-    {/if}
-    <Tech cells={[["Record", a.id], ["Operation", a.action], ["Actor", `${a.actorKind}: ${a.actor}`], ["On", a.targets.join(", ") || "cell"], ...(a.task ? [["Task", a.task] as [string, string]] : []), ["Started", a.startedAt]]} />
-  </Sheet>
+  {#key open.id}<ActionSheet a={open} {admin} person={person(open)} word={inWords} onclose={() => (open = null)} />{/key}
 {/if}
 
 <style>
   .top {
-    margin-top: var(--s5);
+    margin-top: var(--s8);
   }
-  .dh-r .lk {
+  .find {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  .find > .b {
+    display: inline-flex;
+    justify-content: center;
+    padding: 0 16px;
+  }
+  .find input {
+    min-width: 0;
+    height: 40px;
     border: 0;
+    outline: 0;
     background: none;
-    padding: 0;
+    color: var(--ink);
     font: inherit;
+    font-size: var(--t-title);
+    letter-spacing: -0.01em;
+  }
+  .find input::placeholder {
+    color: var(--mute);
+  }
+  .find:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .find p {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 0;
     font-size: var(--t-sm);
+    color: var(--mute);
   }
-  .dh-r .lk:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  button.prow {
-    width: 100%;
+  .find p button,
+  .flt button {
+    min-height: 30px;
+    padding: 4px 12px;
     border: 0;
-    background: none;
-    font: inherit;
-    font-size: var(--t-cap);
-    color: inherit;
-    text-align: left;
-  }
-  .fa {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
+    border-radius: var(--r-pill);
     background: var(--bg-page);
     color: var(--ink);
-    display: grid;
-    place-items: center;
-    font-size: var(--t-mark);
-    font-weight: 600;
-  }
-  .mt {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--r-sm);
+    font: inherit;
+    font-size: var(--t-cap);
+    font-weight: 500;
   }
   .flt {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    margin-top: var(--s3);
-  }
-  .flt .cap2 {
-    margin-right: 4px;
-  }
-  .flt button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 12px;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
-    font-size: var(--t-cap);
-    font-weight: 500;
-  }
-  .flt button small {
-    color: var(--mute);
-    font-variant-numeric: tabular-nums;
+    margin-top: var(--s4);
   }
   .flt button.on {
     background: var(--ink);
     color: var(--bg-page);
   }
-  .flt button.on small {
-    color: inherit;
-    opacity: 0.7;
+  .apps {
+    gap: 2px;
   }
-  .nw {
-    font-size: var(--t-cap);
-    font-weight: 600;
-    color: var(--warn);
-    white-space: nowrap;
+  .apps .cap2 {
+    margin-right: 6px;
   }
-  .sc,
-  .qt {
-    font-size: var(--t-cap);
-    color: var(--mute);
-    white-space: nowrap;
+  .flt.apps button {
+    padding: 5px;
+    border-radius: var(--r-md);
+    background: none;
   }
-  .ap-h {
-    display: grid;
-    gap: 6px;
-    margin: 0 0 var(--s3);
+  .flt.apps button:hover {
+    background: var(--bg-page);
   }
-  .ap-n {
-    font-size: var(--t-cap);
-    color: var(--mute);
+  .flt.apps button.on {
+    box-shadow: inset 0 0 0 2px var(--viz);
   }
-  .ap-z {
-    display: flex;
+  .dh .ct {
     flex-wrap: wrap;
-    gap: 6px 12px;
-    font-size: var(--t-sm);
   }
-  .ap-z > span:not(.zs) {
-    color: var(--mute);
-  }
-  .zs {
+  .chip {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--bg-page);
+    font: inherit;
+    font-size: var(--t-cap);
+    font-weight: 600;
   }
-  .zs i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--ok);
+  .dh-r {
+    gap: 4px 16px;
   }
-  .zs.warn i {
-    background: var(--warn);
-  }
-  .zs.idle i {
-    background: var(--link);
-  }
-  .blk {
-    margin-top: var(--s3);
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    padding: 4px 16px;
-  }
-  .blk :global(.prow .mt.neu) {
-    background: var(--surface);
-  }
-  .says {
-    margin: var(--s3) 0;
-    color: var(--t2);
-    font-size: var(--t-sm);
-  }
-  .says.wn {
-    color: var(--ink);
-    padding-left: 12px;
-    border-left: 2px solid var(--warn);
+  .dh-r .lk:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
   .small {
-    margin: var(--s3) 0 0;
-    font-size: var(--t-cap);
+    margin: 0;
+    font-size: var(--t-sm);
     color: var(--mute);
   }
   .dgrid {
     margin-top: var(--s3);
+  }
+  .mid {
+    padding-bottom: 0;
+    margin-bottom: 0;
+  }
+  .at {
+    scroll-margin-top: 76px;
+  }
+  @media (max-width: 720px) {
+    .find {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .find input {
+      font-size: var(--t-lead);
+    }
+    .find > .b {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+    .ch {
+      flex-wrap: wrap;
+      height: auto;
+    }
   }
 </style>

@@ -20,7 +20,7 @@ The cell never bans its own machines, your office's addresses, or an address som
 
 ## Spam reputation lists
 
-Incoming mail is filtered by its content, SPF, DKIM, DMARC and the malware scan. A reputation list adds what others know: addresses and domains that send spam. The cell asks none until you switch one on, because most lists allow only some uses and every question leaves the cell. Read the terms below and switch on only what your company's use allows; your account with a list may allow more than its free use. Ask an agent, such as "switch on Spamhaus with our Data Query Service key"; you approve it and enter the key yourself.
+Incoming mail is filtered by its content, SPF, DKIM, DMARC and the malware scan. A reputation list adds what others know: addresses and domains that send spam. The cell asks none until you switch one on, because most lists allow only some uses and every question leaves the cell. Read the terms below and switch on only what your company's use allows; your account with a list may allow more than its free use. On Security, under **Gates**, press **A list** beside **Asked about spam**, pick the list, read its terms, enter its key if it takes one, and press **Switch it on**. Or ask an agent, such as "switch on Spamhaus with our Data Query Service key"; you approve it and enter the key yourself.
 
 - Spamhaus ZEN (`zen.spamhaus.org`, addresses) and Spamhaus DBL (`dbl.spamhaus.org`, domains): free only for non-commercial use at modest volume, and never through a public DNS resolver, which Spamhaus refuses. A company's mail is commercial use.
 - Spamhaus's Data Query Service (`zen.dq.spamhaus.net`, `dbl.dq.spamhaus.net`): takes the key of your Spamhaus account. The free account is for non-commercial use at modest volume; a company's mail needs a paid one.
@@ -40,10 +40,10 @@ A listed sender's address adds 4 to a mail's spam score and a listed domain in i
 
 ## What you decide
 
-- Lift a ban of an address that should get in: on Security, open **Attacks** and press **Let in** beside it (Guide: See whether you are protected). Or add your office's address so it is never banned.
-- Release or lock a held sender.
-- Give a sender a limit of its own, such as a newsletter to 3,000 people a month.
-- Loosen or switch off a protection. The cell says in plain words what that leaves open. If a hosting provider runs your cell, some protections keep a ceiling it sets and stay on.
+- Lift a ban of an address that should get in: on Security, under **Kept out**, open who is kept out now and press **Let in** beside it (Guide: See whether you are protected). Or press **Your office** beside **Always gets in** and add its address, so it is never refused.
+- Release or lock a held sender, or hold one yourself: on Mail (Guide: Set up the cell's mail).
+- Give a sender a limit of its own, such as a newsletter to 3,000 people a month: on Mail, press the sender.
+- Loosen or switch off a protection: on Security, **Gates** draws the wall of your house with a gate for each protection and the switch in the gate. What it stops stands in front of a closed gate and walks through an open one, and a limit is a number beside the gate. Press a gate's name to read what it does. Before one opens, the cell says in plain words what could go wrong; **Undo** closes it again. While one is open, it is amber, the picture of the layers has a gap, and the agent proposes closing it. If a hosting provider runs your cell, some protections keep a ceiling it sets and stay on.
 
 Ask an agent in your words, such as "why is the cell banning 203.0.113.7?" or "our newsletter goes to 3,000 people on the first of each month".
 
