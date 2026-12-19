@@ -135,3 +135,25 @@
 /* A picture outside a tile: black and white, and in color while the pointer is on it (as Tile does for its own). */
 .hue{--vk:var(--vrest,0%);--vz1:color-mix(in oklab,var(--g1) var(--vk),var(--viz));--vz2:color-mix(in oklab,color-mix(in oklch,var(--g1) 67%,var(--g2)) var(--vk),var(--viz));--vz3:color-mix(in oklab,color-mix(in oklch,var(--g1) 33%,var(--g2)) var(--vk),var(--viz));--vz4:color-mix(in oklab,var(--g2) var(--vk),var(--viz));--vizg:linear-gradient(90deg,var(--vz1),var(--vz2),var(--vz3),var(--vz4));transition:--vk .6s var(--ease)}
 .hue:hover,.hue:focus-within{--vk:var(--vhov,0%)}
+
+/* Instead of a page: the agent's face and what it says (signing in, nothing here, not loaded). */
+.notice {
+  min-height: 70vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 32px;
+  text-align: center;
+}
+.notice h1 {
+  margin: 8px 0 0;
+  font-size: var(--t-title);
+  font-weight: var(--fw-h);
+  letter-spacing: var(--tr-t);
+}
+.notice p {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--mute);
+}

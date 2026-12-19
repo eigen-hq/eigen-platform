@@ -324,24 +324,4 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .notice {
-    min-height: 70vh;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 12px;
-    padding: 32px;
-    text-align: center;
-  }
-  .notice h1 {
-    margin: 8px 0 0;
-    font-size: var(--t-title);
-    font-weight: var(--fw-h);
-    letter-spacing: var(--tr-t);
-  }
-  .notice p {
-    margin: 0;
-    max-width: 52ch;
-    color: var(--mute);
-  }
 </style>
