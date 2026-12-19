@@ -11,7 +11,7 @@ test("the admin sees the machines and gets a join command", async ({ page, baseU
   await expect(page.getByRole("navigation", { name: "Storage" }).getByRole("link", { name: "Machines" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Health and failure", { exact: true })).toBeVisible();
   // A machine opens in a sheet; the version of the cell's base waits one click deeper.
-  await page.getByRole("button", { name: /: open$/ }).first().click();
+  await page.getByRole("button", { name: /the cell itself$/ }).first().click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByText("Kubernetes")).toHaveCount(0);
   await sheet.getByRole("button", { name: "Show for technicians" }).click();

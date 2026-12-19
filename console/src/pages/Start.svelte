@@ -544,9 +544,9 @@
         kind={t.kind}
         index={i}
         onopen={() => (t.peek ? (open = { t, at: tileTop }) : t.page && go(t.page))}
+        corner={t.key === "apps" && admin ? add : undefined}
       >
         {#snippet visual()}{@render picture(t)}{/snippet}
-        {#snippet corner()}{#if t.key === "apps" && admin}<a class="cadd" href="/catalog" aria-label="Add an app" title="Add an app" onclick={(e) => e.stopPropagation()}><Icon name="plus" size={14} /></a>{/if}{/snippet}
       </Tile>
       {:else}
         <TileWait title={o.title} icon={o.icon} kind={o.kind} index={i} />
@@ -554,6 +554,8 @@
     {/each}
   </div>
 {/if}
+
+{#snippet add()}<a class="cadd" href="/catalog" aria-label="Add an app" title="Add an app" onclick={(e) => e.stopPropagation()}><Icon name="plus" size={14} /></a>{/snippet}
 
 {#snippet prow(r: Row, close: () => void)}
   {#if r.href}
