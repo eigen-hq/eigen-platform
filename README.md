@@ -23,6 +23,7 @@ make status      # state of the base services
 make test        # unit, API and controller tests (envtest)
 make perf        # performance tests: the API and the console on a cell's amount of data, no cell needed
 make e2e         # end-to-end tests against the local cell, through the API
+make a11y        # accessibility of the console, without a cell (see below)
 make demo        # target demo step by step against the local cell, then try it yourself
 make dr-test     # restore into a freshly built cell (deletes the local cell)
 make vm-test     # acceptance on two fresh Ubuntu VMs (Lima, local), the second joins through the API
@@ -35,6 +36,8 @@ make cell-down   # delete the local cell
 read -rs CELL_PERF_TOKEN && export CELL_PERF_TOKEN   # an admin's access token
 CELL_PERF_URL=https://api.<domain> make perf-live
 ```
+
+`make a11y` also runs only on purpose (E-591), takes about four minutes and needs no cell; `make a11y RUN=Team` looks at one page. It ends with a table of the problems and fails (a non-zero exit code) for those that `console/a11y/known.json` does not name, and when a page could not be checked. After a fix, `make a11y KNOWN=write` takes it off that list. A CI calls the same target on a machine with Node and reads `.a11y/report.json`: `ok`, what is new (`new`), what could not be checked (`broken`) and what is fixed (`gone`). The list was written on macOS: text close to the limit of contrast may be judged differently where fonts are drawn differently, so the first run elsewhere may need one `KNOWN=write`.
 
 On your own server, for installation and update (requirements and steps in `docs/installation.md`):
 
