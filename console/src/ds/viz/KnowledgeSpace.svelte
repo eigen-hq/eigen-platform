@@ -1,11 +1,18 @@
 <script lang="ts">
-  // The knowledge as a space (E-468, the design's kgPage): plain canvas 2D
-  // with a small 3D projection, no library. Drag turns, the wheel or two
-  // fingers fly in, a tap brings a point forward. It stands still until the
-  // person moves it (E-93) and draws only while something moves; with
-  // reduced motion it jumps instead of flying.
+  // The knowledge as a living memory (E-468, E-584): a cloud that breathes
+  // and turns slowly, each app its own region in it. Thoughts run along the
+  // threads from entry to entry, also from where the pointer is. Drag turns
+  // it, the wheel or two fingers fly in, a tap brings an entry forward.
+  // cloud.ts draws the matter on the graphics card; the canvas over it the
+  // logos, the entries up close and the names. With a look that stands
+  // still, or reduced motion, it stands still and jumps instead of flying.
   import { untrack } from "svelte";
-  import { around, project, type Cam, type KEdge, type KNode, type P3 } from "../../lib/kg3";
+  import { around, BODY, drifting, project, type Cam, type KEdge, type KNode, type P3 } from "../../lib/kg3";
+  import { theme } from "../../lib/theme/theme.svelte";
+  import { moves } from "../alive";
+  import { icons } from "../icons";
+  import { along, fit as size, hand, loop, palette, rgb, shown, type RGB } from "../motion";
+  import { matter, type Matter } from "./cloud";
 
   let {
     nodes,
@@ -16,7 +23,9 @@
     colorOf,
     pathOf,
     imageOf,
-    onpick,
+    onpick = () => {},
+    mini = false,
+    area,
   }: {
     nodes: KNode[];
     edges: KEdge[];
@@ -29,312 +38,355 @@
     pathOf: (group: string) => string | undefined;
     /** Its logo as a picture, when it has no path. */
     imageOf: (group: string) => string | undefined;
-    onpick: (id: string) => void;
+    onpick?: (id: string) => void;
+    /** A small one to look at, such as on Start: no names, no controls. */
+    mini?: boolean;
+    /** Where the pointer counts, for a small one. */
+    area?: HTMLElement;
   } = $props();
 
-  let cv = $state<HTMLCanvasElement>();
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // How far the whole space reaches, for the limits of the zoom.
-  const reach = $derived(Math.max(260, ...[...pos.values()].map((p) => Math.hypot(p.x, p.y, p.z))));
-  const cam: Cam = { yaw: 0.6, pitch: -0.25, dist: 820, tx: 0, ty: 0, tz: 0 };
+  let cv = $state<HTMLCanvasElement>(), gl = $state<HTMLCanvasElement>();
+  const cam: Cam = { yaw: 0.5, pitch: -0.2, dist: 1500, tx: 0, ty: 0, tz: 0 };
+  /** The camera with the lean towards the pointer: what is drawn and picked. */
+  let view: Cam = { ...cam };
   type Goal = { tx: number; ty: number; tz: number; dist: number; yaw?: number };
   let goal: Goal | null = null;
-  let spin = $state(false);
-  let hover = "";
-  let w = 0, h = 0, dpr = 1, raf = 0, last = 0;
-  let drag: { x: number; y: number; moved: number } | null = null;
-  const ptrs = new Map<number, { x: number; y: number }>();
-  let pinch = 0;
+  let spin = $state(true);
+  let hover = "", w = 0, h = 0, now = 0, much = 1;
+  let kick = () => {};
+  let cloud: Matter | undefined;
 
-  const kick = () => {
-    if (!raf) raf = requestAnimationFrame(frame);
-  };
-  /** Where the camera sees these points whole, turned as it is or by yaw. */
-  function fit(ps: P3[], yaw = cam.yaw): Goal {
-    if (!ps.length) return { tx: 0, ty: 0, tz: 0, dist: 820 };
-    const mid = (k: "x" | "y" | "z") => (Math.min(...ps.map((p) => p[k])) + Math.max(...ps.map((p) => p[k]))) / 2;
-    const [tx, ty, tz] = [mid("x"), mid("y"), mid("z")];
-    const [W, H] = [w || 900, h || 560], F = Math.min(W, 900) * 0.62;
-    // As project() turns a point: how far back the camera stands so that it stays inside.
-    const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(cam.pitch), Math.sin(cam.pitch)];
-    const back = ps.map((p) => {
-      const x = (p.x - tx) * cy - (p.z - tz) * sy, z = (p.x - tx) * sy + (p.z - tz) * cy, y = (p.y - ty) * cp - z * sp;
-      return Math.max((Math.abs(x) * F) / (W / 2 - 40), (Math.abs(y) * F) / (H / 2 - 48)) - ((p.y - ty) * sp + z * cp);
-    });
-    return { tx, ty, tz, dist: Math.max(300, ...back) };
-  }
-  /** Everything, from the side it looks largest. */
+  /** Where the camera sees the whole body. */
   function home(): Goal {
-    const ps = [...pos.values()];
-    return Array.from({ length: 16 }, (_, i) => 0.6 + (i * Math.PI) / 8)
-      .map((yaw) => ({ ...fit(ps, yaw), yaw }))
-      .reduce((best, g) => (g.dist < best.dist ? g : best));
+    const [W, H, edge] = [w || 900, h || 620, mini ? 6 : 34], F = Math.min(W, 900) * 0.62;
+    // Its crown reaches further than its base, so the middle lies a little up.
+    return { tx: 0, ty: -24, tz: 0, dist: Math.max(260, (BODY.x * 1.14 * F) / (W / 2 - edge), (BODY.y * 1.08 * F) / (H / 2 - edge)) + BODY.z * (mini ? 0.2 : 0.34) };
+  }
+  /** Where it sees these entries whole, turned as it is. */
+  function around3(ps: P3[]): Goal {
+    const mid = (k: "x" | "y" | "z") => (Math.min(...ps.map((p) => p[k])) + Math.max(...ps.map((p) => p[k]))) / 2;
+    const [tx, ty, tz] = [mid("x"), mid("y"), mid("z")], far = Math.max(60, ...ps.map((p) => Math.hypot(p.x - tx, p.y - ty, p.z - tz)));
+    return { tx, ty, tz, dist: Math.max(300, (far * Math.min(w || 900, 900) * 0.62) / (Math.min(w || 900, h || 560) / 2 - 50) + far * 0.5) };
   }
   // What to look at while nothing is picked: what a search found, else everything.
   const rest = () => {
     const ps = [...(lit ?? [])].flatMap((id) => pos.get(id) ?? []);
-    return ps.length ? fit(ps) : home();
+    return ps.length ? around3(ps) : home();
   };
+  /** Where an entry is seen up close, and an app with everything it knows. */
+  const toward = (id: string, p: P3): Goal => ({ ...(id.startsWith("hub:") ? around3([...around(edges, id)].flatMap((n) => pos.get(n) ?? [])) : { dist: 320 }), tx: p.x, ty: p.y, tz: p.z });
   function fly(to: Goal) {
-    if (reduce) Object.assign(cam, to);
+    if (!moves()) Object.assign(cam, to);
     else goal = to;
     kick();
   }
-
-  // A point picked here or by the page: the camera goes there, else to what a search found, else back to everything.
+  // An entry picked here or by the page: the camera goes there, else to what a search found, else back to everything.
   $effect(() => {
-    const id = selected;
-    const p = id ? pos.get(id) : undefined;
-    void lit;
+    const id = selected, found = lit;
     untrack(() => {
-      if (p) spin = false;
-      fly(!p ? rest() : { tx: p.x, ty: p.y, tz: p.z, dist: nodes.find((n) => n.id === id)?.kind === "hub" ? 420 : 300 });
+      const p = id ? pos.get(id) : undefined;
+      cloud?.lit(bright());
+      if (!w) return;
+      fly(p ? toward(id, p) : rest());
+      if (p) think(id, 1);
+      else for (const f of [...(found ?? [])].slice(0, 12)) think(f, 0.9);
     });
   });
-  $effect(() => {
-    void nodes, edges, lit;
-    kick();
-  });
+  /** What stays bright: the picked one with its neighbors, or what a search found. */
+  const bright = () => (selected ? around(edges, selected) : lit);
 
-  // Colors come from the look's tokens, read each frame, so a change of tone shows at once.
-  function colors(el: HTMLElement) {
-    const s = getComputedStyle(el), v = (n: string) => s.getPropertyValue(`--${n}`).trim();
-    return { ink: v("ink"), mute: v("mute"), acc: v("accent"), lo: v("accent-lo"), soft: v("accent-soft"), surf: v("surface"), font: v("font") || "sans-serif", white: v("white") || v("surface"), mono: v("app-mono") || v("mute") };
+  // Thoughts: an entry lights up, and it runs on along its threads, weaker each time.
+  let running: { to: string; at: number; power: number }[] = [];
+  const told = new Map<string, number>();
+  const threads = $derived.by(() => {
+    const m = new Map<string, number[]>();
+    edges.forEach((e, i) => {
+      for (const x of [e.a, e.b]) (m.get(x) ?? m.set(x, []).get(x)!).push(i);
+    });
+    return m;
+  });
+  function think(id: string, power: number) {
+    if (!moves() || now - (told.get(id) ?? -9) < 0.5) return;
+    told.set(id, now);
+    cloud?.flash(id, now, power);
+    if (power < 0.3 || running.length > 60) return;
+    const all = threads.get(id) ?? [], some = all.length > 4 ? Array.from({ length: 4 }, () => all[Math.floor(Math.random() * all.length)]!) : all;
+    for (const i of new Set(some)) {
+      cloud?.pass(i, id, now);
+      const e = edges[i]!;
+      running.push({ to: e.a === id ? e.b : e.a, at: now + 0.75, power: power * 0.62 });
+    }
   }
-  const paths = new Map<string, Path2D>();
-  const pics = new Map<string, HTMLImageElement>();
+
+  const paths = new Map<string, Path2D>(), pics = new Map<string, HTMLImageElement>();
+  const pathFor = (d: string) => paths.get(d) ?? paths.set(d, new Path2D(d)).get(d)!;
   function picFor(url: string) {
     let p = pics.get(url);
     if (!p) {
       p = new Image();
-      p.onload = kick;
+      p.onload = () => kick();
       p.src = url;
       pics.set(url, p);
     }
     return p.complete && p.naturalWidth ? p : undefined;
   }
-  const pathFor = (d: string) => paths.get(d) ?? paths.set(d, new Path2D(d)).get(d)!;
+  // A grey or black brand says nothing in light: its region takes the look's gradient.
+  const brand = (g: string): RGB | undefined => {
+    const c = colorOf(g), v = c && rgb(c);
+    return v && Math.max(...v) - Math.min(...v) > 38 ? v : undefined;
+  };
+  const css = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 
-  function frame(now: number) {
-    raf = 0;
-    if (!cv) return;
-    const dt = Math.min(50, now - (last || now));
-    last = now;
-    if (spin && !drag) cam.yaw += dt * 0.00012;
-    if (goal) {
-      const k = 1 - Math.pow(0.004, dt / 1000);
-      for (const key of ["tx", "ty", "tz", "dist"] as const) cam[key] += (goal[key] - cam[key]) * k;
-      if (goal.yaw !== undefined) cam.yaw += (goal.yaw - cam.yaw) * k;
-      if (Math.abs(goal.dist - cam.dist) < 1 && Math.abs(goal.tx - cam.tx) < 0.5) goal = null;
-    }
-    draw(cv);
-    if (spin || goal || drag) kick();
-    else last = 0;
-  }
+  // Built anew only when what is known changed, not each time the page reads it.
+  const built = $derived(`${nodes.map((n) => n.id).join()}|${edges.length}`);
+  $effect(() => {
+    void built;
+    const el = cv, under = gl;
+    if (!el || !under) return;
+    return untrack(() => start(el, under));
+  });
+  let form = 0;
+  function start(el: HTMLCanvasElement, under: HTMLCanvasElement) {
+    const ctx = el.getContext("2d")!, look = palette(el), at = hand(el, area), seen = new Map<string, number>();
+    let of: unknown, pace = 0, next = 0, vyaw = 0, drag: { x: number; y: number; moved: number } | null = null, pinch = 0, opened = form > 0;
+    const ptrs = new Map<number, { x: number; y: number }>();
+    running = [];
 
-  function draw(el: HTMLCanvasElement) {
-    const ctx = el.getContext("2d");
-    if (!ctx || !w) return;
-    const C = colors(el);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    const near = selected ? around(edges, selected) : null;
-    const Q = new Map(nodes.map((n) => [n.id, pos.has(n.id) ? project(pos.get(n.id)!, cam, w, h) : null]));
-    const fog = (z: number) => Math.max(0.12, Math.min(1, 1.5 - z / (cam.dist * 1.35)));
-    const off = (id: string) => (near ? !near.has(id) : !!lit && !lit.has(id) && !id.startsWith("hub:"));
-    // The threads, far ones first.
-    const E = edges.map((e) => ({ e, p: Q.get(e.a), q: Q.get(e.b) })).filter((x) => x.p && x.q).sort((a, b) => b.p!.z + b.q!.z - a.p!.z - a.q!.z);
-    ctx.lineCap = "round";
-    for (const { e, p, q } of E) {
-      const on = !!selected && (e.a === selected || e.b === selected);
-      let al = fog((p!.z + q!.z) / 2) * 0.5;
-      if (off(e.a) || off(e.b)) al *= 0.12;
-      if (on) al = 1;
-      ctx.globalAlpha = al;
-      ctx.strokeStyle = e.kind === "cross" ? C.acc : C.mute;
-      ctx.lineWidth = (on ? 2.2 : e.kind === "cross" ? 1.6 : 1.1) * Math.min(1.6, Math.max(0.6, ((p!.f + q!.f) / 2) * 1.3));
-      ctx.setLineDash(e.kind === "app" ? [1.5, 5] : []);
-      ctx.beginPath();
-      ctx.moveTo(p!.x, p!.y);
-      ctx.lineTo(q!.x, q!.y);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    // The points, far ones first.
-    const names: { rank: number; x: number; y: number; half: number; high: number; write: () => void }[] = [];
-    // Of what a search found, the best few by name: more would cover each other.
-    const first = new Set([...(lit ?? [])].slice(0, 5));
-    const order = nodes.filter((n) => Q.get(n.id)).sort((a, b) => Q.get(b.id)!.z - Q.get(a.id)!.z);
-    for (const n of order) {
-      const q = Q.get(n.id)!;
-      const dim = off(n.id);
-      let al = fog(q.z);
-      if (dim) al *= 0.18;
-      if (n.id === selected || n.id === hover) al = 1;
-      ctx.globalAlpha = al;
-      const col = colorOf(n.group) ?? (n.group === "/people" || n.group === "/guide" ? C.acc : C.mono);
-      const s = Math.max(0.35, Math.min(3, q.f * 1.15));
-      if (n.kind === "hub") {
-        const side = 46 * s;
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.roundRect(q.x - side / 2, q.y - side / 2, side, side, side * 0.26);
-        ctx.fill();
-        const d = pathOf(n.group), url = d ? undefined : imageOf(n.group), pic = url && picFor(url);
-        ctx.fillStyle = C.white;
-        if (pic) {
-          // A picture logo sits on a white tile, as everywhere.
-          ctx.fill();
-          const k = (side * 0.64) / Math.max(pic.naturalWidth, pic.naturalHeight), [pw, ph] = [pic.naturalWidth * k, pic.naturalHeight * k];
-          ctx.drawImage(pic, q.x - pw / 2, q.y - ph / 2, pw, ph);
-        } else if (d) {
-          ctx.save();
-          ctx.translate(q.x - side * 0.26, q.y - side * 0.26);
-          ctx.scale((side * 0.52) / 24, (side * 0.52) / 24);
-          ctx.fill(pathFor(d));
-          ctx.restore();
-        } else {
-          ctx.font = `700 ${14 * s}px ${C.font}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(n.label.slice(0, 2).toUpperCase(), q.x, q.y + 0.5);
-        }
-      } else if (n.kind === "note") {
-        ctx.fillStyle = C.soft;
-        ctx.strokeStyle = C.acc;
-        ctx.lineWidth = 2 * s;
-        ctx.beginPath();
-        ctx.arc(q.x, q.y, 11 * s, 0, 7);
-        ctx.fill();
-        ctx.stroke();
-      } else if (n.kind === "person" || n.kind === "company" || n.kind === "ticket") {
-        const r = 10 * s;
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.arc(q.x, q.y, r, 0, 7);
-        ctx.fill();
-        if (n.kind !== "ticket") {
-          // A person or a company wears a ring (E-468).
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 1.5 * s;
+    const run = loop(el, (dt, t, live) => {
+      const box = size(el), c = look();
+      if (!box.w) return;
+      const was = w;
+      [w, h, now] = [box.w, box.h, t];
+      much = live ? [0, 1, 1.35][theme.level]! : 0;
+      size(under);
+      if (of !== c) {
+        of = c;
+        cloud?.free();
+        cloud = matter(under, nodes, edges, pos, brand, c, mini ? 0.42 : w < 600 ? 0.55 : 1);
+        cloud?.lit(bright());
+      }
+      if (!opened) {
+        opened = true;
+        const p = selected ? pos.get(selected) : undefined, to = p ? toward(selected, p) : rest();
+        Object.assign(cam, to, live ? { dist: to.dist * 1.7, yaw: cam.yaw - 0.9 } : {});
+        if (live) goal = { ...to, yaw: cam.yaw + 0.9 };
+      } else if (was && Math.abs(was - w) > 40 && !selected) fly(rest()); // another shape, such as beside an open entry: what was whole stays whole
+      form = live ? Math.min(1, form + dt / 2.1) : 1;
+
+      // The camera: to its goal, on with the turn, and a lean towards the pointer.
+      if (live) at.ease(dt);
+      else at.on = 0;
+      if (goal) {
+        const k = 1 - Math.pow(0.012, dt);
+        for (const key of ["tx", "ty", "tz", "dist"] as const) cam[key] += (goal[key] - cam[key]) * k;
+        if (goal.yaw !== undefined) cam.yaw += (goal.yaw - cam.yaw) * k;
+        if (Math.abs(goal.dist - cam.dist) < 1 && Math.abs(goal.tx - cam.tx) < 0.5) goal = null;
+      }
+      pace += ((spin && live && !selected && !drag ? (at.on > 0.3 && !mini ? 0.02 : 0.085) : 0) - pace) * (1 - Math.exp(-dt * 2.5));
+      if (!drag) cam.yaw += (pace + vyaw) * dt;
+      vyaw *= Math.exp(-dt * 2.2);
+      const lean = live && !drag ? at.on * (mini ? 0.5 : 0.16) : 0;
+      view = { ...cam, yaw: cam.yaw - (at.x / w - 0.5) * lean, pitch: cam.pitch + (at.y / h - 0.5) * lean * 0.7 };
+
+      // Thoughts that arrive, one now and then from nowhere, and those the pointer wakes.
+      const here = running.filter((r) => r.at <= t);
+      if (here.length) {
+        running = running.filter((r) => r.at > t);
+        for (const r of here) think(r.to, r.power);
+      }
+      if (live && form > 0.8 && t > next) {
+        next = t + 0.3 + Math.random() * (selected ? 1.6 : 0.8);
+        const from = selected ? [...around(edges, selected)] : nodes.map((n) => n.id);
+        if (from.length) think(from[Math.floor(Math.random() * from.length)]!, 0.85);
+      }
+      const Q = new Map<string, NonNullable<ReturnType<typeof project>>>();
+      let close = "", cd = mini ? 70 : 60;
+      for (const n of nodes) {
+        const p = pos.get(n.id), q = p && project(drifting(p, t, much), view, w, h);
+        if (!q) continue;
+        Q.set(n.id, q);
+        const d = Math.hypot(q.x - at.x, q.y - at.y);
+        if (at.on > 0.3 && d < cd) [close, cd] = [n.id, d];
+      }
+      if (close && Math.hypot(at.vx, at.vy) > 30) think(close, 1);
+
+      cloud?.draw({ w, h, dpr: box.dpr, t, cam: view, hand: [at.x, at.y, at.on], form, calm: bright() ? 1 : 0, much, dark: c.dark });
+      ctx.setTransform(box.dpr, 0, 0, box.dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      over(ctx, Q, c, dt, t, live);
+    });
+
+    /** What lies over the cloud: logos, entries up close, names. */
+    function over(ctx: CanvasRenderingContext2D, Q: Map<string, { x: number; y: number; f: number; z: number }>, c: ReturnType<typeof look>, dt: number, t: number, live: boolean) {
+      const near = selected ? around(edges, selected) : null, font = getComputedStyle(el).fontFamily;
+      const fog = (z: number) => Math.max(0.2, Math.min(1, 1.5 - z / (view.dist * 1.35)));
+      const off = (id: string) => (near ? !near.has(id) : !!lit && !lit.has(id) && !id.startsWith("hub:"));
+      const show = Math.max(0, form * 1.6 - 0.6);
+      // How big a point is while the whole body is in view: closer than that, entries show what they are.
+      const far = (Math.min(w, 900) * 0.62) / home().dist;
+      // Without graphics the threads are plain lines.
+      if (!cloud)
+        for (const e of edges) {
+          const [p, q] = [Q.get(e.a), Q.get(e.b)];
+          if (!p || !q) continue;
+          ctx.strokeStyle = css(e.kind === "cross" ? c.accent : c.ink, off(e.a) || off(e.b) ? 0.04 : 0.22);
           ctx.beginPath();
-          ctx.arc(q.x, q.y, r + 3.5 * s, 0, 7);
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
           ctx.stroke();
         }
-      } else {
-        const side = 20 * s;
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.roundRect(q.x - side / 2, q.y - side / 2, side, side, side * 0.3);
-        ctx.fill();
-        ctx.fillStyle = C.white;
-        ctx.fillRect(q.x - side * 0.25, q.y - side * 0.15, side * 0.5, side * 0.08);
-        ctx.fillRect(q.x - side * 0.25, q.y + side * 0.05, side * 0.35, side * 0.08);
-      }
-      if (n.id === selected) {
-        ctx.strokeStyle = C.ink;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(q.x, q.y, (n.kind === "hub" ? 36 : 20) * s, 0, 7);
-        ctx.stroke();
-      }
-      // Names: the groups always, else when near, picked, a neighbor, found or under the pointer.
-      const named = n.kind === "hub" || n.id === selected || n.id === hover || (near?.has(n.id) ?? false) || first.has(n.id) || (!selected && !lit && q.f > 1.05);
-      if (named && !(dim && n.id !== hover)) {
-        const fs = Math.max(10, Math.min(15, 11 * Math.sqrt(s)));
-        const ty = q.y + (n.kind === "hub" ? 27 : 15) * s + 3;
-        const text = n.label.length > 42 ? `${n.label.slice(0, 41)}…` : n.label;
-        const bold = n.kind === "hub" || n.id === selected;
-        ctx.font = `${bold ? 600 : 500} ${fs}px ${C.font}`;
-        const write = () => {
+      // An entry's name never lies over a logo.
+      const tiles: { x: number; y: number; r: number }[] = [];
+      const names: { id: string; rank: number; x: number; y: number; half: number; high: number; bold: boolean; text: string; al: number }[] = [];
+      const first = new Set([...(lit ?? [])].slice(0, 5));
+      const order = nodes.filter((n) => Q.has(n.id)).sort((a, b) => +(a.id === selected) - +(b.id === selected) || Q.get(b.id)!.z - Q.get(a.id)!.z);
+      for (const n of order) {
+        const q = Q.get(n.id)!, hub = n.kind === "hub", on = n.id === selected || n.id === hover, dim = off(n.id);
+        const al = (on || (lit && !dim && !hub) ? 1 : (hub ? Math.max(0.62, fog(q.z)) : fog(q.z)) * (dim ? 0.2 : 1)) * show, s = Math.max(mini ? Math.min(0.3, w / 800) : 0.4, Math.min(3, q.f * 1.15));
+        const own = brand(n.group), col = own ? shown(own, c.dark) : along(c.ramp, 0.5 + (pos.get(n.id)!.x / BODY.x) * 0.46);
+        const flash = live ? Math.exp(-(t - (told.get(n.id) ?? -9)) * 2.6) : 0;
+        if (hub) {
+          const side = (mini ? 40 : 34) * s * (1 + flash * 0.12), d = pathOf(n.group), sign = n.group.startsWith("/") ? icons[n.group === "/guide" ? "book" : "team"] : undefined, url = d ? undefined : imageOf(n.group), pic = url && picFor(url);
           ctx.globalAlpha = al;
-          ctx.font = `${bold ? 600 : 500} ${fs}px ${C.font}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "top";
-          ctx.lineWidth = 4;
-          ctx.lineJoin = "round";
-          ctx.strokeStyle = C.surf;
-          ctx.strokeText(text, q.x, ty);
-          ctx.fillStyle = C.ink;
-          ctx.fillText(text, q.x, ty);
-        };
-        const rank = n.id === selected || n.id === hover ? 0 : first.has(n.id) ? 1 : n.kind === "hub" ? 2 : 3;
-        names.push({ rank: rank * 1e5 + q.z, x: q.x, y: ty, half: ctx.measureText(text).width / 2, high: fs, write });
+          if (!dim) tiles.push({ x: q.x, y: q.y, r: side / 2 });
+          if (flash > 0.05) {
+            // The logo of a region that thinks shines.
+            const g = ctx.createRadialGradient(q.x, q.y, side * 0.4, q.x, q.y, side * 1.25);
+            g.addColorStop(0, css(col, 0.5 * flash));
+            g.addColorStop(1, css(col, 0));
+            ctx.fillStyle = g;
+            ctx.fillRect(q.x - side * 1.3, q.y - side * 1.3, side * 2.6, side * 2.6);
+          }
+          ctx.fillStyle = pic ? "#fff" : (colorOf(n.group) ?? css(col.map((v) => v * 0.8) as RGB));
+          ctx.beginPath();
+          ctx.roundRect(q.x - side / 2, q.y - side / 2, side, side, side * 0.26);
+          ctx.fill();
+          ctx.strokeStyle = css(c.ink, 0.16);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = "#fff";
+          if (pic) {
+            const k = (side * 0.64) / Math.max(pic.naturalWidth, pic.naturalHeight), [pw, ph] = [pic.naturalWidth * k, pic.naturalHeight * k];
+            ctx.drawImage(pic, q.x - pw / 2, q.y - ph / 2, pw, ph);
+          } else if (d || sign) {
+            const box = d ? 24 : 256, k = d ? 0.52 : 0.6;
+            ctx.save();
+            ctx.translate(q.x - (side * k) / 2, q.y - (side * k) / 2);
+            ctx.scale((side * k) / box, (side * k) / box);
+            ctx.fill(pathFor(d ?? sign!));
+            ctx.restore();
+          } else {
+            ctx.font = `700 ${side * 0.32}px ${font}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(n.label.slice(0, 2).toUpperCase(), q.x, q.y + 0.5);
+          }
+        } else if (!mini) {
+          // From afar an entry is a grain of light; up close, or found, it shows what it is. What steps back stays a grain.
+          const shape = cloud ? (on || (lit && !dim) ? 1 : dim ? 0 : Math.min(1, (q.f / far - 1.7) / 0.5)) : 1;
+          if (shape > 0.01) {
+            ctx.globalAlpha = al * shape;
+            const r = 9.5 * s * (1 + flash * 0.18);
+            ctx.fillStyle = css(col);
+            ctx.strokeStyle = css(col);
+            ctx.beginPath();
+            if (n.kind === "note" || n.kind === "person" || n.kind === "company" || n.kind === "ticket") {
+              ctx.arc(q.x, q.y, n.kind === "note" ? r : r * 0.85, 0, 7);
+              if (n.kind === "note") {
+                ctx.fillStyle = css(c.surface);
+                ctx.lineWidth = 2.2 * s;
+                ctx.fill();
+                ctx.stroke();
+              } else ctx.fill();
+              if (n.kind === "person" || n.kind === "company") {
+                // A person or a company wears a ring (E-468).
+                ctx.lineWidth = 1.5 * s;
+                ctx.beginPath();
+                ctx.arc(q.x, q.y, r * 0.85 + 3.5 * s, 0, 7);
+                ctx.stroke();
+              }
+            } else {
+              ctx.roundRect(q.x - r, q.y - r, r * 2, r * 2, r * 0.6);
+              ctx.fill();
+              ctx.fillStyle = css(c.dark ? [16, 16, 20] : [255, 255, 255], 0.85);
+              ctx.fillRect(q.x - r * 0.5, q.y - r * 0.32, r, r * 0.17);
+              ctx.fillRect(q.x - r * 0.5, q.y + r * 0.1, r * 0.7, r * 0.17);
+            }
+          }
+        }
+        if (on && !mini) {
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = css(c.ink);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(q.x, q.y, (hub ? 27 : 18) * s, 0, 7);
+          ctx.stroke();
+        }
+        // Names: the groups always, else when near, picked, a neighbor, found or under the pointer.
+        if (mini || !(hub || on || near?.has(n.id) || first.has(n.id) || (!selected && !lit && q.f / far > 1.9)) || (dim && n.id !== hover)) continue;
+        const fs = Math.max(11, Math.min(15, 11.5 * Math.sqrt(s))), bold = hub || n.id === selected, text = n.label.length > 42 ? `${n.label.slice(0, 41)}…` : n.label;
+        ctx.font = `${bold ? 600 : 500} ${fs}px ${font}`;
+        const rank = (on ? 0 : first.has(n.id) ? 1 : hub ? 2 : 3) - ((seen.get(n.id) ?? 0) > 0.5 ? 0.9 : 0);
+        names.push({ id: n.id, rank: rank * 1e5 + q.z, x: q.x, y: q.y + (hub ? 20 : 14) * s + 4, half: ctx.measureText(text).width / 2, high: fs, bold, text, al });
       }
+      // One that would cover another stays away; one that stands keeps its place, so nothing flickers as they drift.
+      const set: typeof names = [];
+      for (const a of names.sort((a, b) => a.rank - b.rank)) {
+        const free = !set.some((b) => Math.abs(a.x - b.x) < a.half + b.half + 4 && Math.abs(a.y - b.y) < Math.max(a.high, b.high) + 2) && (a.id.startsWith("hub:") || !tiles.some((b) => Math.abs(a.x - b.x) < a.half + b.r && a.y < b.y + b.r && a.y + a.high > b.y - b.r));
+        if (free) set.push(a);
+        const was = seen.get(a.id) ?? 0, v = live ? was + ((free ? 1 : 0) - was) * (1 - Math.exp(-dt * 9)) : free ? 1 : 0;
+        seen.set(a.id, v);
+        if (v < 0.02) continue;
+        ctx.globalAlpha = a.al * v;
+        ctx.font = `${a.bold ? 600 : 500} ${a.high}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.lineWidth = 4;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = css(c.surface, 0.85);
+        ctx.strokeText(a.text, a.x, a.y);
+        ctx.fillStyle = css(c.ink);
+        ctx.fillText(a.text, a.x, a.y);
+      }
+      ctx.globalAlpha = 1;
     }
-    // Names come last, so no point covers one, and one that would cover another stays away.
-    const set: typeof names = [];
-    for (const a of names.sort((a, b) => a.rank - b.rank)) {
-      if (set.some((b) => Math.abs(a.x - b.x) < a.half + b.half + 4 && Math.abs(a.y - b.y) < Math.max(a.high, b.high) + 2)) continue;
-      set.push(a);
-      a.write();
-    }
-    ctx.globalAlpha = 1;
-  }
+    kick = run.kick;
 
-  // The front-most point under the pointer.
-  function pick(mx: number, my: number): string {
-    let best = "", bz = Infinity;
-    for (const n of nodes) {
-      const p = pos.get(n.id), q = p && project(p, cam, w, h);
-      if (!q) continue;
-      const r = Math.max(8, (n.kind === "hub" ? 30 : 12) * q.f);
-      if (Math.hypot(q.x - mx, q.y - my) < r + 6 && q.z < bz) [best, bz] = [n.id, q.z];
+    // The front-most entry under the pointer, where it is drawn right now.
+    function pick(mx: number, my: number): string {
+      let best = "", bz = Infinity;
+      for (const n of nodes) {
+        const p = pos.get(n.id), q = p && project(drifting(p, now, much), view, w, h);
+        if (!q) continue;
+        const r = Math.max(8, (n.kind === "hub" ? 26 : 12) * q.f);
+        if (Math.hypot(q.x - mx, q.y - my) < r + 6 && q.z < bz) [best, bz] = [n.id, q.z];
+      }
+      return best;
     }
-    return best;
-  }
-
-  $effect(() => {
-    const el = cv;
-    if (!el) return;
-    const size = () => {
-      const r = el.getBoundingClientRect(), was = w;
-      dpr = Math.min(2, devicePixelRatio || 1);
-      el.width = Math.round(r.width * dpr);
-      el.height = Math.round(r.height * dpr);
-      [w, h] = [r.width, r.height];
-      // Another shape, such as beside an open entry: what was whole stays whole.
-      if (was && Math.abs(was - w) > 40 && !untrack(() => selected)) untrack(() => fly(rest()));
-      kick();
-    };
-    size();
-    // A deep link already flew (or jumped) to its entry.
-    if (!untrack(() => selected)) {
-      // It opens with one turn towards the person, then stands still.
-      const to = home();
-      Object.assign(cam, to, reduce ? {} : { dist: to.dist * 1.9, yaw: to.yaw! - 1.1 });
-      if (!reduce) fly(to);
-    }
-    const ro = new ResizeObserver(size);
-    ro.observe(el);
-    // A new tone or look repaints the space.
-    const mo = new MutationObserver(kick);
-    mo.observe(document.documentElement, { attributes: true });
-    const at = (e: PointerEvent) => {
+    const spot = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top] as const;
     };
+    const nearest = 130;
     const down = (e: PointerEvent) => {
       el.setPointerCapture(e.pointerId);
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      // What is seen is what is held: the lean becomes the camera's own.
+      [cam.yaw, cam.pitch] = [view.yaw, view.pitch];
       drag = { x: e.clientX, y: e.clientY, moved: 0 };
-      pinch = 0;
+      pinch = vyaw = 0;
     };
     const move = (e: PointerEvent) => {
       if (!ptrs.has(e.pointerId)) {
-        const now = pick(...at(e));
-        el.style.cursor = now ? "pointer" : "grab";
-        if (now !== hover) {
-          hover = now;
-          kick();
-        }
+        const it = pick(...spot(e));
+        el.style.cursor = it ? "pointer" : "grab";
+        if (it !== hover) (hover = it), kick();
         return;
       }
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (ptrs.size === 2) {
-        const [a, b] = [...ptrs.values()];
-        const d = Math.hypot(a!.x - b!.x, a!.y - b!.y);
-        if (pinch) cam.dist = Math.max(140, Math.min(reach * 5, (cam.dist * pinch) / d));
+        const [a, b] = [...ptrs.values()], d = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+        if (pinch) cam.dist = Math.max(nearest, Math.min(3000, (cam.dist * pinch) / d));
         pinch = d;
         goal = null;
         return kick();
@@ -344,14 +396,15 @@
       drag = { x: e.clientX, y: e.clientY, moved: drag.moved + Math.abs(dx) + Math.abs(dy) };
       cam.yaw += dx * 0.006;
       cam.pitch = Math.max(-1.4, Math.min(1.4, cam.pitch + dy * 0.006));
-      spin = false;
+      // Let go while it moves, and it turns on.
+      vyaw = vyaw * 0.6 + dx * 0.006 * 60 * 0.4 * 0.5;
       if (goal?.yaw !== undefined) goal = null;
       el.style.cursor = "grabbing";
       kick();
     };
     const up = (e: PointerEvent) => {
       if (drag && drag.moved < 6 && ptrs.size === 1) {
-        const id = pick(...at(e));
+        const id = pick(...spot(e));
         onpick(id === selected ? "" : id);
       }
       ptrs.delete(e.pointerId);
@@ -363,28 +416,40 @@
       ptrs.delete(e.pointerId);
       drag = null;
     };
+    const leave = () => hover && ((hover = ""), kick());
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      cam.dist = Math.max(140, Math.min(reach * 5, cam.dist * Math.exp(e.deltaY * 0.0012)));
+      cam.dist = Math.max(nearest, Math.min(3000, cam.dist * Math.exp(e.deltaY * 0.0012)));
       goal = null;
       kick();
     };
-    el.addEventListener("pointerdown", down);
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", cancel);
-    el.addEventListener("wheel", wheel, { passive: false });
+    if (!mini) {
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", cancel);
+      el.addEventListener("pointerleave", leave);
+      el.addEventListener("wheel", wheel, { passive: false });
+    }
+    const ro = new ResizeObserver(run.kick);
+    ro.observe(el);
     return () => {
       ro.disconnect();
-      mo.disconnect();
-      cancelAnimationFrame(raf);
-      raf = 0;
+      run.stop();
+      at.stop();
+      cloud?.free();
+      cloud = undefined;
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", cancel);
+      el.removeEventListener("pointerleave", leave);
       el.removeEventListener("wheel", wheel);
     };
+  }
+  $effect(() => {
+    const under = gl;
+    return () => under?.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
   });
 
   function key(e: KeyboardEvent) {
@@ -398,42 +463,54 @@
     else if (k === "Escape") onpick("");
     else return;
     e.preventDefault();
-    spin = false;
     kick();
   }
   function zoom(by: number) {
     goal = null;
-    const d = Math.max(140, Math.min(reach * 5, cam.dist * by));
-    if (reduce) cam.dist = d;
-    else goal = { tx: cam.tx, ty: cam.ty, tz: cam.tz, dist: d };
+    const dist = Math.max(130, Math.min(3000, cam.dist * by));
+    if (!moves()) cam.dist = dist;
+    else goal = { tx: cam.tx, ty: cam.ty, tz: cam.tz, dist };
     kick();
   }
 </script>
 
-<div class="kg">
-  <canvas bind:this={cv} tabindex="0" aria-label="Your knowledge as a space. Arrow keys turn it, plus and minus go closer and away. The list below holds the same entries." onkeydown={key}></canvas>
-  <div class="kgctl">
-    <button type="button" aria-label="Closer" onclick={() => zoom(0.7)}>+</button>
-    <button type="button" aria-label="Further away" onclick={() => zoom(1 / 0.7)}>−</button>
-    <button type="button" onclick={() => (onpick(""), fly(home()))}>Everything</button>
-    {#if !reduce}<button type="button" aria-pressed={spin} onclick={() => ((spin = !spin), kick())}>Turn</button>{/if}
-  </div>
+<div class="kg" class:mini>
+  <canvas bind:this={gl} aria-hidden="true"></canvas>
+  {#if mini}<canvas bind:this={cv} aria-hidden="true"></canvas>
+  {:else}
+    <canvas class="top" bind:this={cv} tabindex="0" aria-label="Your knowledge as a space. Arrow keys turn it, plus and minus go closer and away. The list below holds the same entries." onkeydown={key}></canvas>
+    <div class="kgctl">
+      <button type="button" aria-label="Closer" onclick={() => zoom(0.7)}>+</button>
+      <button type="button" aria-label="Further away" onclick={() => zoom(1 / 0.7)}>−</button>
+      <button type="button" onclick={() => (onpick(""), fly(home()))}>Everything</button>
+      {#if theme.level && moves()}<button type="button" aria-pressed={spin} onclick={() => ((spin = !spin), kick())}>Turn</button>{/if}
+    </div>
+  {/if}
 </div>
 
 <style>
   .kg {
     position: relative;
+    height: 620px;
+  }
+  .kg.mini {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    pointer-events: none;
   }
   canvas {
-    display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: 560px;
+    height: 100%;
+  }
+  .top {
     touch-action: none;
     cursor: grab;
     outline: none;
-    background: radial-gradient(ellipse at 50% 45%, color-mix(in oklch, var(--accent-soft) 60%, transparent), transparent 70%);
   }
-  canvas:focus-visible {
+  .top:focus-visible {
     box-shadow: inset 0 0 0 2px var(--accent);
   }
   .kgctl {
@@ -464,7 +541,7 @@
     color: var(--on-primary);
   }
   @media (max-width: 720px) {
-    canvas {
+    .kg:not(.mini) {
       height: 440px;
     }
   }

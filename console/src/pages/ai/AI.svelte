@@ -2,9 +2,9 @@
   // AI (E-552, E-577): what AI costs this month against the budget, where
   // the money goes, which brain works for what, who uses it, and what never
   // leaves the cell. Each question has its settings one click deeper.
-  import { api, ApiError, applied, must } from "../../lib/api/client";
+  import { api, ApiError, applied, must, type Api } from "../../lib/api/client";
   import { mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { cheaper } from "../../lib/prices";
   import { cover, month, step } from "../../lib/spend";
   import { plural } from "../../lib/text";
@@ -15,6 +15,7 @@
   import AskBand from "../../ds/page/AskBand.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Ok from "../../ds/page/Ok.svelte";
@@ -45,27 +46,29 @@
 
   // What each part is, for the line that says what could not be read.
   type Part = [keyof AIData, string, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
-  const parts: Part[] = [
-    ["usage", "which model answered whom", () => api.GET("/v0/models/usage")],
-    ["tokens", "how busy everyone is", () => api.GET("/v0/models/tokens")],
-    ["offered", "what your providers have", () => api.GET("/v0/models/offered")],
-    ["cell", "the models in your cell", () => api.GET("/v0/models/cell")],
-    ["people", "everyone's assistants", () => api.GET("/v0/assistants")],
-    ["remote", "the outside agents", () => api.GET("/v0/remote-agents")],
-    ["mcp", "the outside tools", () => api.GET("/v0/mcp-servers")],
-    ["apps", "the apps", () => api.GET("/v0/apps")],
-    ["actions", "the latest change", () => api.GET("/v0/actions", { params: { query: { limit: 200 } } })],
+  const parts = (from: Api): Part[] => [
+    ["usage", "which model answered whom", () => from.GET("/v0/models/usage")],
+    ["tokens", "how busy everyone is", () => from.GET("/v0/models/tokens")],
+    ["offered", "what your providers have", () => from.GET("/v0/models/offered")],
+    ["cell", "the models in your cell", () => from.GET("/v0/models/cell")],
+    ["people", "everyone's assistants", () => from.GET("/v0/assistants")],
+    ["remote", "the outside agents", () => from.GET("/v0/remote-agents")],
+    ["mcp", "the outside tools", () => from.GET("/v0/mcp-servers")],
+    ["apps", "the apps", () => from.GET("/v0/apps")],
+    ["actions", "the latest change", () => from.GET("/v0/actions", { params: { query: { limit: 200 } } })],
   ];
-  async function load() {
+  async function load(from = api) {
     try {
-      const [models, spend, budget] = await Promise.all([api.GET("/v0/models").then(must), api.GET("/v0/models/spend").then(must), api.GET("/v0/models/budget").then(must)]);
-      const got = await Promise.allSettled(parts.map(([, , p]) => p().then(must)));
+      const list = parts(from);
+      const asked = Promise.allSettled(list.map(([, , p]) => p().then(must)));
+      const [models, spend, budget] = await Promise.all([from.GET("/v0/models").then(must), from.GET("/v0/models/spend").then(must), from.GET("/v0/models/budget").then(must)]);
+      const got = await asked;
       const next: Record<string, unknown> = { models, spend, budget };
       const lost: string[] = [];
       got.forEach((r, i) => {
-        if (r.status === "fulfilled") next[parts[i]![0]] = r.value;
+        if (r.status === "fulfilled") next[list[i]![0]] = r.value;
         // A part the person may not read is left out; any other failure is said.
-        else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(parts[i]![1]);
+        else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(list[i]![1]);
       });
       d = next as AIData;
       missed = lost;
@@ -74,7 +77,7 @@
       failed = e;
     }
   }
-  const reload = coalesce(load);
+  const reload = visit(load);
   $effect(() => {
     reload.run();
     const t = setInterval(reload.run, 60000);
@@ -234,7 +237,7 @@
 {#if failed && !d}
   <div class="pad"><Failure error={failed} doing="reading what AI costs" onretry={reload.run} /></div>
 {:else if !d || !head || !m || !total}
-  <Head title="Reading what AI costs …" />
+  <Waiting title="Looking at your AI" />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={dot} about="AI">
     {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={reload.run}>Try again</button></p>{/if}

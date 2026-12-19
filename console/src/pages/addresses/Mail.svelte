@@ -13,6 +13,7 @@
   import { settingsOf } from "../../lib/protections";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
+  import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -20,6 +21,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -70,30 +72,35 @@
     }
   }
 
-  async function load() {
+  async function load(from = api) {
+    // What does not wait for the mail server's answer starts with it.
+    const early = [part(true, () => from.GET("/v0/users")), part(true, () => from.GET("/v0/quarantine")), part(true, () => from.GET("/v0/changes", { params: { query: { app: "cell-mail" } } }))] as const;
+    let m: S["Mail"];
     try {
-      mail = must(await api.GET("/v0/mail"));
+      m = must(await from.GET("/v0/mail"));
       failed = null;
     } catch (e) {
       failed = e;
       return;
     }
-    const own = !!mail.ownServer;
-    [boxes, senders, backup, users, quarantine, changes, protection] = await Promise.all([
-      part(own, () => api.GET("/v0/mailboxes")),
-      part(own, () => api.GET("/v0/mail/senders")),
-      part(own, () => api.GET("/v0/mail/backup")),
-      part(true, () => api.GET("/v0/users")),
-      part(true, () => api.GET("/v0/quarantine")),
-      part(true, () => api.GET("/v0/changes", { params: { query: { app: "cell-mail" } } })),
-      part(own, () => api.GET("/v0/protection")),
+    const own = !!m.ownServer;
+    const limits = part(own, () => from.GET("/v0/protection"));
+    [boxes, senders, backup, users, quarantine, changes] = await Promise.all([
+      part(own, () => from.GET("/v0/mailboxes")),
+      part(own, () => from.GET("/v0/mail/senders")),
+      part(own, () => from.GET("/v0/mail/backup")),
+      ...early,
     ]);
+    // The head says what matters most of all of it, so it comes with the rest; only the limits, the slowest, join later.
+    mail = m;
+    protection = await limits;
   }
 
   $effect(() => {
-    load();
-    const t = setInterval(load, 60000);
-    return () => clearInterval(t);
+    const reload = visit(load);
+    reload.run();
+    const t = setInterval(reload.run, 60000);
+    return () => (clearInterval(t), reload.stop());
   });
 
   const server = $derived(mail?.ownServer);
@@ -131,7 +138,7 @@
     dots.set("/mail", !mail ? undefined : held.length ? "bad" : head?.dot === "warn" || ports.length || heldMail.length ? "warn" : undefined);
   });
 
-  const doing = new Doing(load);
+  const doing = new Doing(() => load());
   // One sheet at a time: what it is about, and for which address or name.
   let sheet = $state<{ of: "" | "sender" | "limits" | "box" | "add" | "shared" | "new" | "records" | "domain" | "relay"; id?: string }>({ of: "" });
   const close = () => (sheet = { of: "" });
@@ -201,19 +208,19 @@
 
 {#if failed && !mail}
   <Head title="I could not read your mail settings." sub="" />
-  <div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>
+  <div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>
 {:else if !head}
-  <Head title="Looking at your mail …" sub="" />
+  <Waiting title="Looking at your mail" />
 {:else}
   <Head title={head.title} sub={head.sub} dot={head.dot} about="Mail" />
 
-  <Held {held} onchanged={load} onlimit={(id) => (sheet = { of: "sender", id })} />
+  <Held {held} onchanged={() => load()} onlimit={(id) => (sheet = { of: "sender", id })} />
 
   <div class="dwrap top">
     {#if server}
       <section class="dsec">
         <div class="ch"><span class="ct"><Icon name="mail" /><span>Two weeks of mail</span></span></div>
-        {#if senders.err}<Failure error={senders.err} onretry={load} />
+        {#if senders.err}<Failure error={senders.err} onretry={() => load()} />
         {:else if days.length}<MailTide days={days.map((d) => ({ label: utcDay(d.day), received: d.received, spam: d.spam, sent: d.sent, bounced: d.bounced }))} />{/if}
       </section>
     {:else}
@@ -241,7 +248,7 @@
     {/if}
 
     {#if quarantine.err}
-      <Section icon="sec" title="Spam" statement="I could not read the held mail"><Failure error={quarantine.err} onretry={load} /></Section>
+      <Section icon="sec" title="Spam" statement="I could not read the held mail"><Failure error={quarantine.err} onretry={() => load()} /></Section>
     {:else if server || heldMail.length}
       <Section icon="sec" title="Spam" statement={heldMail.length ? (heldMail.length === 1 ? "A mail waits for your look" : `${Word(heldMail.length)} mails wait for your look`) : out.spam ? `${plural(out.spam, "mail")} went to Junk today` : out.spam === undefined ? "Nothing waits for a look" : "No spam came today"} need={heldMail.length > 0}>
         {#each heldMail as f (f.id)}
@@ -261,7 +268,7 @@
     {#if server}
       <Section icon="team" title="Mailboxes" statement={!boxes.v ? "Mailboxes" : without.length ? `${plural(without.length, "person has", "people have")} none yet` : "Everyone has one"}>
         {#snippet link()}{#if without.length}<button class="lk" onclick={() => (sheet = { of: "add" })}>Add ›</button>{/if}{/snippet}
-        {#if boxes.err}<Failure error={boxes.err} onretry={load} />{/if}
+        {#if boxes.err}<Failure error={boxes.err} onretry={() => load()} />{/if}
         {#if boxNote}<p class="said">{boxNote}</p>{/if}
         <Folk
           who={[
@@ -297,7 +304,7 @@
       {@render sending(false)}
 
       <Section icon="backup" title="Mail backup" statement={backup.v?.error ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={backup.v?.error ?? ""} need={!!backup.v?.error}>
-        {#if backup.err}<Failure error={backup.err} onretry={load} />{/if}
+        {#if backup.err}<Failure error={backup.err} onretry={() => load()} />{/if}
         {#if copies.length}
           <div class="nights" role="group" aria-label="Nights kept">{#each [...copies].reverse() as c, i (c.name)}<button type="button" class:on={night === c.name} aria-pressed={night === c.name} title={day(c.taken)} aria-label="The night of {day(c.taken)}" style:--j={i} onclick={() => ((night = night === c.name ? undefined : c.name), delete doing.said.restore)}><i></i></button>{/each}</div>
           <div class="nk"><span>{day(copies.at(-1)!.taken)}</span><span>{day(copies[0]!.taken)}</span></div>
@@ -346,27 +353,27 @@
 {/snippet}
 
 {#if sheet.of === "sender" && senders.v}
-  <Sender address={sheet.id} today={today.find((t) => t.address === sheet.id)} senders={senders.v} onchanged={load} onclose={close} />
+  <Sender address={sheet.id} today={today.find((t) => t.address === sheet.id)} senders={senders.v} onchanged={() => load()} onclose={close} />
 {:else if sheet.of === "limits" && protection.v}
   <Sheet title="Limits for every sender" icon="mail" mid onclose={close}>
-    <Protection protection={protection.v} admin only={["mail", "mailHold"]} onchanged={load} />
+    <Protection protection={protection.v} admin only={["mail", "mailHold"]} onchanged={() => load()} />
   </Sheet>
 {:else if box}
-  {#key box.name}<Mailbox {box} onchanged={load} ongone={(said) => ((boxNote = said), close())} onshared={(id) => (sheet = { of: "shared", id })} onclose={close} />{/key}
+  {#key box.name}<Mailbox {box} onchanged={() => load()} ongone={(said) => ((boxNote = said), close())} onshared={(id) => (sheet = { of: "shared", id })} onclose={close} />{/key}
 {:else if shared && boxes.v}
-  {#key shared.name}<Shared box={shared} boxes={boxes.v} onchanged={load} ongone={(said) => ((boxNote = said), close())} onclose={close} />{/key}
+  {#key shared.name}<Shared box={shared} boxes={boxes.v} onchanged={() => load()} ongone={(said) => ((boxNote = said), close())} onclose={close} />{/key}
 {:else if sheet.of === "new" && server}
-  <NewShared domain={server.domain} onchanged={load} onmade={(id) => (sheet = { of: "shared", id })} onclose={close} />
+  <NewShared domain={server.domain} onchanged={() => load()} onmade={(id) => (sheet = { of: "shared", id })} onclose={close} />
 {:else if sheet.of === "add"}
-  <AddBoxes people={without} domain={boxes.v?.domain ?? server?.domain ?? ""} onchanged={load} onclose={close} />
+  <AddBoxes people={without} domain={boxes.v?.domain ?? server?.domain ?? ""} onchanged={() => load()} onclose={close} />
 {:else if sheet.of === "records" && server}
   <Sheet title="Mail records" icon="net" onclose={close} wide>
     <Records records={server.records} />
   </Sheet>
 {:else if sheet.of === "domain" && server}
-  <Domain {server} onchanged={load} ondone={(said) => ((sendNote = said), close())} onclose={close} />
+  <Domain {server} onchanged={() => load()} ondone={(said) => ((sendNote = said), close())} onclose={close} />
 {:else if sheet.of === "relay" && mail}
-  <Relay {mail} onchanged={load} ondone={(said) => ((sendNote = said), close())} onclose={close} />
+  <Relay {mail} onchanged={() => load()} ondone={(said) => ((sendNote = said), close())} onclose={close} />
 {/if}
 
 <style>

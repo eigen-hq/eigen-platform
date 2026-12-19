@@ -3,13 +3,13 @@
   // (an agent's own mistakes in its voice), and taking it back. What waits
   // for an OK comes first; one change opens under /changes/<name>, what
   // staff asked for under /changes/requests/<id>.
-  import { api, ApiError, must } from "../../lib/api/client";
+  import { api, ApiError, must, type Api } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { ended, headline, type Change } from "../../lib/change";
   import { csv, download } from "../../lib/csv";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { byDay, clock24 } from "../../lib/time";
@@ -36,6 +36,7 @@
   import { named } from "../start";
   import OneChange from "./OneChange.svelte";
   import Waiting from "./Waiting.svelte";
+  import Reading from "../../ds/page/Waiting.svelte";
 
   type App = components["schemas"]["App"];
   type Task = components["schemas"]["Task"];
@@ -59,21 +60,32 @@
   let loads = $state(0);
 
   type Part = [string, boolean, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
-  async function load() {
+  async function load(from = api) {
     try {
-      const [c, a] = await Promise.all([api.GET("/v0/changes").then(must), api.GET("/v0/apps").then(must)]);
+      // Everything starts at once; the list shows as soon as it and the apps are in, the rest joins.
+      const cp = from.GET("/v0/changes").then(must), ap = from.GET("/v0/apps").then(must);
       // Receipts and what staff asked for are for admins (server.go).
       const held = inbox.load().then(() => true, () => false);
+      const asking = admin ? from.GET("/v0/requests") : undefined;
       const parts: Part[] = [
-        ["tasks", admin, () => api.GET("/v0/tasks")],
-        ["requests", admin, () => api.GET("/v0/requests")],
-        ["catalog", true, () => api.GET("/v0/catalog")],
+        ["tasks", admin, () => from.GET("/v0/tasks")],
+        ["requests", admin, () => asking!],
+        ["catalog", true, () => from.GET("/v0/catalog")],
         // What is planned (E-567): the update window, the machines, and who was locked out (admins and auditors read the action record).
-        ["window", true, () => api.GET("/v0/update-settings")],
-        ["nodes", true, () => api.GET("/v0/nodes")],
-        ["actions", admin || role === "auditor", () => api.GET("/v0/actions", { params: { query: { since: new Date(Date.now() - 7 * 864e5).toISOString(), limit: 1000 } } })],
+        ["window", true, () => from.GET("/v0/update-settings")],
+        ["nodes", true, () => from.GET("/v0/nodes")],
+        ["actions", admin || role === "auditor", () => from.GET("/v0/actions", { params: { query: { since: new Date(Date.now() - 7 * 864e5).toISOString(), limit: 1000 } } })],
       ];
-      const got = await Promise.allSettled(parts.map(([, on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
+      const asked = Promise.allSettled(parts.map(([, on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
+      // The head counts what staff asked for too, and not what is put off: it waits for both rather than say a number it takes back.
+      const [c, a, r] = await Promise.all([cp, ap, asking?.catch(() => undefined), inbox.read ? undefined : held]);
+      requests = r?.data ?? requests;
+      // cell-mail is the own mail server, whose store a restore brings back (E-276).
+      titles = new Map([["cell-mail", "Mailboxes"], ...a.map((x) => [x.name, x.title || x.name] as const)]);
+      changes = [...c].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
+      apps = a;
+      failed = null;
+      const got = await asked;
       const lost: string[] = [];
       const v: Record<string, unknown> = {};
       got.forEach((r, i) => {
@@ -84,10 +96,7 @@
       win = v.window as components["schemas"]["UpdateSettings"] | undefined;
       nodes = (v.nodes as components["schemas"]["Node"][] | undefined) ?? [];
       actions = (v.actions as { actions: components["schemas"]["Action"][] } | undefined)?.actions ?? [];
-      // cell-mail is the own mail server, whose store a restore brings back (E-276).
       titles = new Map([["cell-mail", "Mailboxes"], ...catalog.map((e) => [e.name, e.title] as const), ...a.map((x) => [x.name, x.title || x.name] as const)]);
-      changes = [...c].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
-      apps = a;
       tasks = (v.tasks as Task[] | undefined) ?? [];
       requests = (v.requests as Req[] | undefined) ?? [];
       if (!(await held)) lost.push("what is put off");
@@ -99,7 +108,7 @@
     }
   }
   $effect(() => {
-    const reload = coalesce(load);
+    const reload = visit(load);
     reload.run();
     const t = setInterval(reload.run, 30000);
     let soon: ReturnType<typeof setTimeout> | undefined;
@@ -343,24 +352,28 @@
 
 {#if request}
   <Head title="A request">{@render up()}</Head>
-  <div class="dwrap deep"><div class="dsec">{#key request}<RequestPage id={request} apps={byName} seen={loads} {admin} onchange={load} />{/key}</div></div>
+  <div class="dwrap deep"><div class="dsec">{#key request}<RequestPage id={request} apps={byName} seen={loads} {admin} onchange={() => load()} />{/key}</div></div>
 {:else if open}
   {#if current}
     {@const c = current}
-    <OneChange change={c} changes={changes ?? []} {tasks} app={byName.get(c.app)} {title} {admin} busy={busy === c.name} tried={tried[c.name]} {up} onundo={() => undo(c, true)} ondecided={load} />
+    <OneChange change={c} changes={changes ?? []} {tasks} app={byName.get(c.app)} {title} {admin} busy={busy === c.name} tried={tried[c.name]} {up} onundo={() => undo(c, true)} ondecided={() => load()} />
   {:else if failed}
-    <div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>
+    <div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>
   {:else if changes}
     <Head title="I cannot find this change." sub="It may be older than the log keeps.">{@render up()}</Head>
   {:else}
-    <Head title="Reading the change …" />
+    <Reading title="Looking at this change" />
   {/if}
 {:else}
-  <Head title={head.title} sub={head.sub} dot={asks ? "bad" : wrong ? "warn" : ""} about="Changes" />
-  {#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>{/if}
-  {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={load}>Try again</button></p>{/if}
+  {#if changes || failed}
+    <Head title={head.title} sub={head.sub} dot={asks ? "bad" : wrong ? "warn" : ""} about="Changes" />
+  {:else}
+    <Reading title="Looking at your changes" />
+  {/if}
+  {#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>{/if}
+  {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
-  <Waiting changes={mine} requests={wanted} {title} onload={load} />
+  <Waiting changes={mine} requests={wanted} {title} onload={() => load()} />
 
   {#if changes}
     <div class="dgrid of"><Offers {offers} about="Changes" /></div>

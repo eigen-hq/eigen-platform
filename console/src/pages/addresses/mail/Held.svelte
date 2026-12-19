@@ -114,7 +114,7 @@
     flex-wrap: wrap;
     gap: 6px;
   }
-  @media (max-width: 760px) {
+  @container sheet (max-width: 760px) {
     .hold {
       grid-template-columns: 36px 40px 36px minmax(0, 1fr);
     }

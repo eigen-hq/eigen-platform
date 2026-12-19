@@ -14,6 +14,7 @@
   import { plural } from "../../lib/text";
   import { ago, clock24, day } from "../../lib/time";
   import { behind } from "../../lib/updates";
+  import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -22,6 +23,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -69,28 +71,29 @@
       else lost[name] = e;
     }
   }
-  async function load() {
+  async function load(from = api) {
     await Promise.all([
-      part("security", api.GET("/v0/security").then(must), (v) => (security = v)),
-      part("users", api.GET("/v0/users").then(must), (v) => (users = v)),
-      part("policy", api.GET("/v0/login-policy").then(must), (v) => (policy = v)),
-      part("protection", api.GET("/v0/protection").then(must), (v) => (protection = v)),
-      part("bans", api.GET("/v0/protection/bans").then(must), (v) => (bans = v)),
-      part("sensor", api.GET("/v0/alerts").then(must), (v) => (sensor = v)),
-      part("quarantine", api.GET("/v0/quarantine").then(must), (v) => (quarantine = v)),
-      part("malware", api.GET("/v0/malware").then(must), (v) => (malware = v)),
-      part("signIns", api.GET("/v0/sign-ins").then(must), (v) => (signIns = v)),
-      part("apps", api.GET("/v0/apps").then(must), (v) => (apps = v)),
-      part("catalog", api.GET("/v0/catalog").then(must), (v) => (catalog = v)),
-      part("changes", api.GET("/v0/changes").then(must), (v) => (changes = v)),
-      part("actions", api.GET("/v0/actions", { params: { query: { limit: 200 } } }).then(must), (v) => (actions = v?.actions)),
+      part("security", from.GET("/v0/security").then(must), (v) => (security = v)),
+      part("users", from.GET("/v0/users").then(must), (v) => (users = v)),
+      part("policy", from.GET("/v0/login-policy").then(must), (v) => (policy = v)),
+      part("protection", from.GET("/v0/protection").then(must), (v) => (protection = v)),
+      part("bans", from.GET("/v0/protection/bans").then(must), (v) => (bans = v)),
+      part("sensor", from.GET("/v0/alerts").then(must), (v) => (sensor = v)),
+      part("quarantine", from.GET("/v0/quarantine").then(must), (v) => (quarantine = v)),
+      part("malware", from.GET("/v0/malware").then(must), (v) => (malware = v)),
+      part("signIns", from.GET("/v0/sign-ins").then(must), (v) => (signIns = v)),
+      part("apps", from.GET("/v0/apps").then(must), (v) => (apps = v)),
+      part("catalog", from.GET("/v0/catalog").then(must), (v) => (catalog = v)),
+      part("changes", from.GET("/v0/changes").then(must), (v) => (changes = v)),
+      part("actions", from.GET("/v0/actions", { params: { query: { limit: 200 } } }).then(must), (v) => (actions = v?.actions)),
     ]);
     loaded = true;
   }
   $effect(() => {
-    load();
-    const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    const reload = visit(load);
+    reload.run();
+    const t = setInterval(reload.run, 30000);
+    return () => (clearInterval(t), reload.stop());
   });
 
   const lagging = $derived(apps && catalog && changes ? behind(apps, catalog, changes) : undefined);
@@ -234,7 +237,7 @@
 {#snippet asking(text: string, about: string)}{#if ask.can}<button type="button" class="b q" onclick={() => ask.open(text, about)}><Icon name="chat" size={14} />Ask</button>{/if}{/snippet}
 
 {#if !loaded}
-  <Head title="Looking at your protection …" />
+  <Waiting title="Looking at your protection" />
 {:else}
   <Head title={hd.title} sub={acting ? `Ops is looking at ${sorting[0]!.title}.` : hd.sub} dot={hd.dot} {acting} about="Security" />
 {/if}
@@ -314,7 +317,7 @@
         </div>
       {/if}
       {#each unknown as k (k)}
-        {#each FROM[k].filter((p) => lost[p]) as p (p)}<div class="tfail"><Failure error={lost[p]} doing="reading {LABEL[k].toLowerCase()}" onretry={load} /></div>{/each}
+        {#each FROM[k].filter((p) => lost[p]) as p (p)}<div class="tfail"><Failure error={lost[p]} doing="reading {LABEL[k].toLowerCase()}" onretry={() => load()} /></div>{/each}
       {/each}
     </section>
   </div>
@@ -356,7 +359,7 @@
         />
       </Section>
     {:else if lost.signIns}
-      <Section icon="login" title="Sign-ins" statement="I could not read the sign-ins"><Failure error={lost.signIns} onretry={load} /></Section>
+      <Section icon="login" title="Sign-ins" statement="I could not read the sign-ins"><Failure error={lost.signIns} onretry={() => load()} /></Section>
     {/if}
 
     {#if security}
@@ -372,7 +375,7 @@
         </div>
       </Section>
     {:else if lost.security}
-      <Section icon="team" title="Accounts" statement="I could not read the accounts"><Failure error={lost.security} onretry={load} /></Section>
+      <Section icon="team" title="Accounts" statement="I could not read the accounts"><Failure error={lost.security} onretry={() => load()} /></Section>
     {/if}
 
     <AskBand title="Unsure about something?" sub="" placeholder="What happened?" about="Security" suggest={["Someone clicked a bad link", "What was kept out today?", "Are we safe from ransomware?"]} />
@@ -401,7 +404,7 @@
       </Row>
       {@render failure(`check/${u.app}`)}
     {/each}
-    {#if lost.bans}<Failure error={lost.bans} doing="reading who is kept out" onretry={load} />{/if}
+    {#if lost.bans}<Failure error={lost.bans} doing="reading who is kept out" onretry={() => load()} />{/if}
     {#if admin}<p class="says foot">Somebody of yours is on the list? <button type="button" class="lk" onclick={() => ((sheet = ""), toGates())}>Never refuse your office ›</button></p>{/if}
   </Sheet>
 {/if}

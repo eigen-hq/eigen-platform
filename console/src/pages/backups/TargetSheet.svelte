@@ -103,7 +103,7 @@
       <Seg bind:value={form.protocol} options={protocols.map((p) => [p.id, p.title] as [typeof p.id, string])} label="Kind" />
       <p class="hint">{protocols.find((p) => p.id === form.protocol)?.hint}</p>
       {#if form.protocol === "s3"}
-        <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage"], ["other", "Another S3 service"]]} label="Provider" />
+        <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another S3 service"]]} label="Provider" />
         {#if form.provider === "hetzner"}
           <span class="cap2">Location</span>
           <Seg bind:value={form.region} options={hetznerRegions.map((r) => [r.id, r.city] as [string, string])} label="Location" />
@@ -116,7 +116,7 @@
         <label>Access key<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
         <label>Secret key<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
       {:else if form.protocol === "sftp"}
-        <Seg bind:value={form.server} options={[["storagebox", "Hetzner Storage Box"], ["other", "Another SFTP server"]]} label="Server" />
+        <Seg bind:value={form.server} options={[["storagebox", "Hetzner Storage Box", "hetzner"], ["other", "Another SFTP server"]]} label="Server" />
         {#if form.server === "storagebox"}
           <label>Storage Box user<input bind:value={form.user} required pattern={"u[0-9]+(-sub[0-9]+)?"} placeholder="u123456" autocomplete="off" spellcheck="false" /></label>
           <span class="cap2">Port</span>

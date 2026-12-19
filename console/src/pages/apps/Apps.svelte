@@ -5,7 +5,7 @@
   // page, /apps/<name>; the rest of the page answers how much they are
   // used, what failed this week and what people run for themselves.
   import { untrack } from "svelte";
-  import { api, ApiError, must } from "../../lib/api/client";
+  import { api, ApiError, must, type Api } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { misfits } from "../../lib/adapted";
   import MalwareLine from "./list/Malware.svelte";
@@ -16,7 +16,7 @@
   import { isDown } from "../../lib/home";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -28,6 +28,7 @@
   import Head from "../../ds/page/Head.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -61,17 +62,18 @@
   let missed = $state<string[]>([]);
 
   const absent = (e: unknown) => e instanceof ApiError && e.problem.code === "forbidden";
-  async function load() {
+  async function load(from: Api = api) {
     try {
-      const [a, c] = await Promise.all([api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must)]);
-      // Each part only for who may read it (the routes in server.go).
+      // Each part only for who may read it (the routes in server.go); all start at once.
       const parts = [
-        ["agents", admin, async () => (tasks = must(await api.GET("/v0/tasks")))],
-        ["use", admin, async () => (map = must(await api.GET("/v0/capabilities")))],
-        ["deploys", admin, async () => (deploys = must(await api.GET("/v0/deploys")))],
-        ["people's own apps", admin, async () => (own = must(await api.GET("/v0/own-apps")))],
+        ["agents", admin, async () => (tasks = must(await from.GET("/v0/tasks")))],
+        ["use", admin, async () => (map = must(await from.GET("/v0/capabilities")))],
+        ["deploys", admin, async () => (deploys = must(await from.GET("/v0/deploys")))],
+        ["people's own apps", admin, async () => (own = must(await from.GET("/v0/own-apps")))],
       ] as const;
-      const got = await Promise.allSettled(parts.map(([, on, run]) => (on ? run() : Promise.resolve())));
+      const rest = Promise.allSettled(parts.map(([, on, run]) => (on ? run() : Promise.resolve())));
+      const [a, c] = await Promise.all([from.GET("/v0/apps").then(must), from.GET("/v0/changes").then(must)]);
+      const got = await rest;
       apps = a;
       changes = c.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       missed = got.flatMap((r, i) => (r.status === "rejected" && !absent(r.reason) ? [parts[i]![0]] : []));
@@ -103,7 +105,7 @@
 
   $effect(() => {
     if (props.open) return;
-    const reload = coalesce(load);
+    const reload = visit(load);
     reload.run();
     const t = setInterval(reload.run, 15000);
     let soon: ReturnType<typeof setTimeout> | undefined;
@@ -242,12 +244,12 @@
   {#key props.open}<AppDetail {...props} name={props.open.split("/")[0]!} />{/key}
 {:else if failed && !apps}
   <Head title="Your apps" />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading your apps" onretry={load} /></div>
+  <div class="dwrap dtop"><Failure error={failed} doing="reading your apps" onretry={() => load()} /></div>
 {:else if !apps || !head}
-  <Head title="Looking at your apps …" />
+  <Waiting title="Looking at your apps" />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={head.dot} about="Apps" />
-  {#if missed.length || weekMissed}<p class="missed">I could not read everything just now ({[...missed, ...(weekMissed ? ["the last seven days"] : [])].join(", ")}). <button class="lk" onclick={load}>Try again</button></p>{/if}
+  {#if missed.length || weekMissed}<p class="missed">I could not read everything just now ({[...missed, ...(weekMissed ? ["the last seven days"] : [])].join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
   {#if needs}
     <Need>

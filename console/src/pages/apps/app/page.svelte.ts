@@ -4,7 +4,7 @@
 // never read the same thing twice. Every change of the app is a change
 // request: approved, backed up and recorded like any other.
 import { untrack } from "svelte";
-import { api, ApiError, must } from "../../../lib/api/client";
+import { api, ApiError, must, type Api } from "../../../lib/api/client";
 import type { components } from "../../../lib/api/schema";
 import { outage, pausedLine, perDay, purposeName, useLine, workOn } from "../../../lib/apps";
 import { headline, obj, open as isOpen, withChange, type Change } from "../../../lib/change";
@@ -13,7 +13,7 @@ import { andList, madeBy, type Deploy } from "../../../lib/deploy";
 import { appState, isDown, isUp, waitsForCert } from "../../../lib/home";
 import { follow } from "../../../lib/live";
 import { logoKeys, mark } from "../../../lib/logos";
-import { coalesce } from "../../../lib/newest";
+import { visit } from "../../../lib/visit";
 import { itemPath } from "../../../lib/route";
 import { cutFor, type Alert } from "../../../lib/sensor";
 import { task } from "../../../lib/task";
@@ -111,25 +111,34 @@ export class AppPage {
 
   #at() { return { params: { path: { name: this.name } } }; }
 
-  load = async () => {
+  load = async (from: Api = api) => {
     const at = this.#at();
     try {
-      const got = await api.GET("/v0/apps/{name}", at);
+      // Everything that does not need the app's own answer starts with it.
+      const gotP = from.GET("/v0/apps/{name}", at);
+      const backupsP = from.GET("/v0/apps/{name}/backups", at).then(must);
+      const changesP = from.GET("/v0/changes", { params: { query: { app: this.name } } }).then(must);
+      backupsP.catch(() => {}); // a gone app answers 404 below; Promise.all reports the rest
+      changesP.catch(() => {});
+      // Each part only for who may read it (the routes in server.go): what
+      // runs inside is for admins (E-63).
+      const readP = this.#read([
+        ["containers", this.admin, async () => (this.pods = must(await from.GET("/v0/apps/{name}/pods", at)))],
+        ["events", this.admin, async () => (this.events = must(await from.GET("/v0/apps/{name}/events", at)).sort((x, y) => y.last.localeCompare(x.last)))],
+        ["deploys", this.admin, async () => (this.deploys = must(await from.GET("/v0/deploys")))],
+        ["agents", this.admin, async () => (this.tasks = must(await from.GET("/v0/tasks")))],
+      ]);
+      const got = await gotP;
       if (got.response.status === 404) {
         this.gone = true;
         return;
       }
       const a = must(got);
-      const [b, c] = await Promise.all([api.GET("/v0/apps/{name}/backups", at).then(must), api.GET("/v0/changes", { params: { query: { app: this.name } } }).then(must)]);
-      // Each part only for who may read it (the routes in server.go): what
-      // runs inside is for admins (E-63).
-      const missed = await this.#read([
-        ["containers", this.admin, async () => (this.pods = must(await api.GET("/v0/apps/{name}/pods", at)))],
-        ["events", this.admin, async () => (this.events = must(await api.GET("/v0/apps/{name}/events", at)).sort((x, y) => y.last.localeCompare(x.last)))],
-        ["deploys", this.admin, async () => (this.deploys = must(await api.GET("/v0/deploys")))],
-        ["agents", this.admin, async () => (this.tasks = must(await api.GET("/v0/tasks")))],
-        ["what cut it off", this.admin && a.cutOff, async () => (this.sensed = cutFor(must(await api.GET("/v0/alerts", { params: { query: { app: this.name } } })).alerts).get(this.name))],
+      const cutP = this.#read([
+        ["what cut it off", this.admin && a.cutOff, async () => (this.sensed = cutFor(must(await from.GET("/v0/alerts", { params: { query: { app: this.name } } })).alerts).get(this.name))],
       ]);
+      const [b, c, missed, cut] = await Promise.all([backupsP, changesP, readP, cutP]);
+      missed.push(...cut);
       this.app = a;
       this.backups = b.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       this.changes = c.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
@@ -145,56 +154,57 @@ export class AppPage {
     const r = await Promise.allSettled(on.map(([, , run]) => run()));
     return r.flatMap((x, i) => (x.status === "rejected" && !absent(x.reason) ? [on[i]![0]] : []));
   }
-  readNotes = async () => {
-    const mine = must(await api.GET("/v0/notes")).filter((n) => n.scope.kind === "app" && n.scope.name === this.name && !n.retiredAt);
+  readNotes = async (from: Api = api) => {
+    const mine = must(await from.GET("/v0/notes")).filter((n) => n.scope.kind === "app" && n.scope.name === this.name && !n.retiredAt);
     this.notes = mine.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
   };
-  readAttack = async () => {
-    const list = (must(await api.GET("/v0/protection")).underAttack ?? []) as Attack[];
+  readAttack = async (from: Api = api) => {
+    const list = (must(await from.GET("/v0/protection")).underAttack ?? []) as Attack[];
     this.attack = list.find((x) => x.app === this.name) ?? null;
   };
-  readRules = async () => {
-    this.rules = must(await api.GET("/v0/apps/{name}/rules", this.#at()));
+  readRules = async (from: Api = api) => {
+    this.rules = must(await from.GET("/v0/apps/{name}/rules", this.#at()));
   };
-  slow = async () => {
+  slow = async (from: Api = api) => {
     const name = this.name, a = this.app;
     if (!a) return;
     this.missedSlow = await this.#read([
-      ["machines", true, async () => (this.nodes = must(await api.GET("/v0/nodes")))],
-      ["catalog", true, async () => (this.catalog = must(await api.GET("/v0/catalog")))],
-      ["the other apps", true, async () => (this.others = must(await api.GET("/v0/apps")))],
-      ["planned updates", true, async () => (this.plans = must(await api.GET("/v0/updates")).filter((u) => u.app === name))],
-      ["where backups go", true, async () => (this.places = must(await api.GET("/v0/backup-target")).places)],
-      ["the cell's update settings", true, async () => (this.cellSource = must(await api.GET("/v0/update-settings")).sourceUpdates)],
-      ["how full its disks are", !!a.data, async () => (this.disk = must(await api.GET("/v0/storage")).apps.find((x) => x.app === name))],
-      ["use", this.admin, async () => (this.use = must(await api.GET("/v0/capabilities")).apps.find((m) => m.app === name)?.use)],
-      ["what it is wired to", this.sees, async () => (this.wiring = must(await api.GET("/v0/wiring", { params: { query: { app: name, range: "7d" } } })))],
+      ["machines", true, async () => (this.nodes = must(await from.GET("/v0/nodes")))],
+      ["catalog", true, async () => (this.catalog = must(await from.GET("/v0/catalog")))],
+      ["the other apps", true, async () => (this.others = must(await from.GET("/v0/apps")))],
+      ["planned updates", true, async () => (this.plans = must(await from.GET("/v0/updates")).filter((u) => u.app === name))],
+      ["where backups go", true, async () => (this.places = must(await from.GET("/v0/backup-target")).places)],
+      ["the cell's update settings", true, async () => (this.cellSource = must(await from.GET("/v0/update-settings")).sourceUpdates)],
+      ["how full its disks are", !!a.data, async () => (this.disk = must(await from.GET("/v0/storage")).apps.find((x) => x.app === name))],
+      ["use", this.admin, async () => (this.use = must(await from.GET("/v0/capabilities")).apps.find((m) => m.app === name)?.use)],
+      ["what it is wired to", this.sees, async () => (this.wiring = must(await from.GET("/v0/wiring", { params: { query: { app: name, range: "7d" } } })))],
       ["the last seven days", this.admin, async () => {
-        const u = must(await api.GET("/v0/apps/{name}/usage", { params: { path: { name }, query: { range: "7d" } } }));
+        const u = must(await from.GET("/v0/apps/{name}/usage", { params: { path: { name }, query: { range: "7d" } } }));
         this.week = { use: perDay(u), down: outage(u), peak: Math.max(0, ...u.points.map((p) => p.memory ?? 0)), limit: u.memoryLimit ?? 0, busy: (u.points.at(-1)?.requests ?? 0) > 0 };
       }],
       ["who gets in", this.sees, async () => {
-        const b = must(await api.GET("/v0/boundary"));
+        const b = must(await from.GET("/v0/boundary"));
         this.bound = b.apps.find((x) => x.name === name);
         this.names = Object.fromEntries(b.people.map((p) => [p.username, p.name || p.username]));
       }],
-      ["who was there today", this.sees, async () => (this.today = must(await api.GET("/v0/sign-ins")).today.find((x) => x.app === name)?.people ?? 0)],
+      ["who was there today", this.sees, async () => (this.today = must(await from.GET("/v0/sign-ins")).today.find((x) => x.app === name)?.people ?? 0)],
       ["its certificate", this.sees && !!a.url, async () => {
         const host = new URL(a.url!).host;
         // A wildcard covers one label: *.example.com is for wiki.example.com.
         const covers = (n: string) => n === host || (n.startsWith("*.") && n.slice(1) === host.slice(host.indexOf(".")));
-        this.cert = must(await api.GET("/v0/certificates")).certificates.find((c) => c.names.some(covers));
+        this.cert = must(await from.GET("/v0/certificates")).certificates.find((c) => c.names.some(covers));
       }],
-      ["attacks", this.sees && !!a.url, this.readAttack],
-      ["who it lets in", this.sees && this.ruled, this.readRules],
-      ["what it does while it runs", this.sees && !a.owner, async () => (this.sensor = must(await api.GET("/v0/alerts", { params: { query: { app: name } } })))],
-      ["my notes", this.admin, this.readNotes],
-      ["my promises", this.admin, async () => (this.promises = must(await api.GET("/v0/promises")))],
-      ["what it looked for on the internet", this.wishes, async () => (this.wish = must(await api.GET("/v0/apps/{name}/wishes", this.#at()))[0] ?? null)],
+      ["attacks", this.sees && !!a.url, () => this.readAttack(from)],
+      ["who it lets in", this.sees && this.ruled, () => this.readRules(from)],
+      ["what it does while it runs", this.sees && !a.owner, async () => (this.sensor = must(await from.GET("/v0/alerts", { params: { query: { app: name } } })))],
+      ["my notes", this.admin, () => this.readNotes(from)],
+      ["my promises", this.admin, async () => (this.promises = must(await from.GET("/v0/promises")))],
+      ["what it looked for on the internet", this.wishes, async () => (this.wish = must(await from.GET("/v0/apps/{name}/wishes", this.#at()))[0] ?? null)],
     ]);
     if (!this.wishes) this.wish = null;
   };
-  reload = coalesce(this.load);
+  reload = visit(this.load);
+  #rest = visit(this.slow);
 
   // Live events reload at once (a burst counts once); the poll covers what
   // is not on the stream (pods), quickly while the app is not settled.
@@ -216,11 +226,11 @@ export class AppPage {
         () => {},
         true,
       );
-      return () => (clearTimeout(soon), this.reload.stop(), stop());
+      return () => (clearTimeout(soon), this.reload.stop(), this.#rest.stop(), stop());
     });
     const moved = $derived(this.app ? `${this.app.phase} ${this.app.url ?? ""} ${this.changes.map((c) => c.name + c.phase).join()}` : "");
     $effect(() => {
-      if (moved) untrack(() => void this.slow());
+      if (moved) untrack(() => void this.#rest.run());
     });
   }
 

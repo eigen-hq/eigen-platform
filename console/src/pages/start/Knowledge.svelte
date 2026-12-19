@@ -7,16 +7,18 @@
   import { untrack } from "svelte";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { graphOf, groupOf, hubId, layout, lying, type KKind } from "../../lib/kg3";
+  import { graphOf, groupOf, hubId, layout, type KKind } from "../../lib/kg3";
   import { logoKeys, mark as logo } from "../../lib/logos";
   import { newest, STALE } from "../../lib/newest";
   import { plural } from "../../lib/text";
+  import { visit } from "../../lib/visit";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -37,9 +39,17 @@
   let failed = $state<unknown>(null);
   // Counts up when something changed, so an open entry is read again.
   let version = $state(0);
-  async function load() {
+  async function load(from = api) {
     try {
-      graph = must(await api.GET("/v0/context/graph"));
+      const names = role === "none" ? undefined : from.GET("/v0/apps").then(must);
+      names?.then(
+        (a) => (apps = a),
+        // Without a console role there are none, and the page works on (a 403 is no failure).
+        (e: unknown) => {
+          if (!(e instanceof ApiError && e.problem.code === "forbidden")) appsFailed = e instanceof Error ? e.message : String(e);
+        },
+      );
+      graph = must(await from.GET("/v0/context/graph"));
       failed = null;
       version++;
     } catch (e) {
@@ -47,22 +57,14 @@
     }
   }
   $effect(() => {
-    untrack(load);
+    const opened = visit(load);
+    untrack(opened.run);
+    return opened.stop;
   });
 
-  // The apps name the groups; without a console role there are none, and
-  // the page works on (a 403 is no failure).
+  // The apps name the groups.
   let apps = $state<App[]>([]);
   let appsFailed = $state("");
-  $effect(() => {
-    if (role === "none") return;
-    api
-      .GET("/v0/apps")
-      .then((a) => (apps = must(a)))
-      .catch((e: unknown) => {
-        if (!(e instanceof ApiError && e.problem.code === "forbidden")) appsFailed = e instanceof Error ? e.message : String(e);
-      });
-  });
   const byApp = $derived(new Map(apps.map((a) => [a.name, a])));
   const title = (g: string) => (g === "/guide" ? "Platform guide" : g === "/people" ? "Shared by people" : (byApp.get(g)?.title ?? g));
   const markOf = (g: string) => (g.startsWith("/") ? undefined : logo(logoKeys(byApp.get(g) ?? { name: g })));
@@ -83,11 +85,7 @@
   // The space: the newest entries, a hub per group, laid out once per graph.
   const CAP = 400;
   const model = $derived(graph ? graphOf(graph, title, CAP) : null);
-  const broad = matchMedia("(min-width: 721px)").matches;
-  const pos = $derived.by(() => {
-    const p = model ? layout(model.nodes, model.edges) : new Map();
-    return broad ? lying(p) : p;
-  });
+  const pos = $derived(model ? layout(model.nodes, model.edges) : new Map());
   const points = $derived(new Map((graph?.entries ?? []).map((e) => [e.id, e])));
   const groups = $derived.by(() => {
     const n = new Map<string, number>();
@@ -223,7 +221,7 @@
   );
   const head = $derived(
     !graph
-      ? { title: "Reading what your company knows …", sub: "" }
+      ? { title: "Knowledge", sub: "" }
       : own
         ? { title: "What one knows, everyone finds.", sub: `${plural(own, "thing")} from ${[fromApps && plural(fromApps, "app"), groups.some((g) => g.key === "/people") && "your people"].filter(Boolean).join(" and ")}${graph.more ? "; the newest 2,000 are here" : ""}.` }
         : { title: "Nothing shared yet.", sub: "So far only the platform's guide is here." },
@@ -235,7 +233,7 @@
   {:else}<span class="mt neu" style:width="{size}px" style:height="{size}px"><Icon name={kind === "guide" ? "book" : "team"} size={Math.round(size * 0.55)} /></span>{/if}
 {/snippet}
 
-<Head title={head.title} sub={head.sub} />
+{#if graph || failed}<Head title={head.title} sub={head.sub} />{:else}<Waiting title="Reading what your company knows" />{/if}
 
 <div class="dwrap dtop kq">
   <label class="find">
@@ -246,7 +244,7 @@
   {#if how}<button type="button" class="lk how" class:bad={!!search?.problem} onclick={() => (choosing = true)}>{how}</button>{/if}
 </div>
 
-{#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>{/if}
+{#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>{/if}
 {#if searchFailed}<div class="dwrap dtop"><Failure error={searchFailed} doing="the search" /></div>{/if}
 
 <div class="dgrid of"><Offers offers={proposals} about="Knowledge" max={1} /></div>
@@ -300,7 +298,7 @@
                 {mark}
                 {title}
                 onopen={go}
-                onchange={load}
+                onchange={() => load()}
                 onedit={(entry) => (form = { entry })}
                 ongone={() => (onnavigate("/knowledge"), load())}
                 onconnect={(e) => ((connecting = { id: e.id, title: e.title.replace(/^Guide: /, "") }), (wanted = ""), (connectFailed = null))}
@@ -328,7 +326,6 @@
         <button type="button" aria-pressed={selected === hubId(g.key)} onclick={() => pick(selected === hubId(g.key) ? "" : hubId(g.key))}>{@render mark(g.key.startsWith("/") ? undefined : g.key, g.key === "/guide" ? "guide" : undefined, 20)}{title(g.key)}<small>{g.count}</small></button>
       {/each}
     </div>
-    <div class="lg2"><span><i></i>belongs together</span><span><i class="ln2"></i>is in this app</span><span><i class="ln4"></i>across apps</span></div>
   </div>
 {/if}
 
@@ -502,7 +499,7 @@
     margin-left: 4px;
   }
   .entry {
-    max-height: 560px;
+    max-height: 620px;
     overflow: auto;
   }
   .entry .ch {
@@ -624,32 +621,6 @@
     .paper {
       animation: rise 0.4s calc(var(--i, 5) * 50ms) var(--ease) backwards;
     }
-  }
-  .lg2 {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-    font-size: var(--t-cap);
-    color: var(--mute);
-    margin-top: var(--s2);
-  }
-  .lg2 span {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .lg2 i {
-    display: inline-block;
-    width: 28px;
-    height: 0;
-    border-top: 1.6px solid var(--mute);
-  }
-  .lg2 i.ln2 {
-    border-top: 2px dotted var(--mute);
-  }
-  .lg2 i.ln4 {
-    border-color: var(--accent);
-    border-top-width: 2px;
   }
   @container sheet (max-width: 900px) {
     .kgrid.open {

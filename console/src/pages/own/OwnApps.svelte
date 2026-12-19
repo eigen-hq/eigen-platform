@@ -9,6 +9,7 @@
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
   import { newest, STALE } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -16,6 +17,7 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Asks from "../deploy/Asks.svelte";
   import Creds from "../deploy/Creds.svelte";
   import Todo from "../deploy/Todo.svelte";
@@ -41,9 +43,9 @@
   let answered = $state<string[]>([]);
 
   const guard = newest();
-  async function load() {
+  async function load(from = api) {
     try {
-      const v = await guard(api.GET("/v0/me/own-apps"));
+      const v = await guard(from.GET("/v0/me/own-apps"));
       if (v === STALE) return;
       view = must(v);
       // An answered start leaves the list once the platform took the answer;
@@ -55,9 +57,10 @@
     }
   }
   $effect(() => {
-    load();
-    const t = setInterval(load, 10000);
-    return () => clearInterval(t);
+    const reload = visit(load);
+    reload.run();
+    const t = setInterval(reload.run, 10000);
+    return () => (clearInterval(t), reload.stop());
   });
 
   async function act(f: () => Promise<void>): Promise<boolean> {
@@ -113,14 +116,14 @@
 
 {#if !view && failed}
   <Head title="Your own apps did not open." />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading your own apps" onretry={load} /></div>
+  <div class="dwrap dtop"><Failure error={failed} doing="reading your own apps" onretry={() => load()} /></div>
 {:else if !view}
-  <Head title="Looking at your own apps …" />
+  <Waiting title="Looking at your own apps" />
 {:else}
   <Head title={head} />
 
   <div class="dwrap dtop stack">
-    {#if failed}<Failure error={failed} doing="reading your own apps again" onretry={load} />{/if}
+    {#if failed}<Failure error={failed} doing="reading your own apps again" onretry={() => load()} />{/if}
     {#if actFailed}<Failure error={actFailed} doing="that step" onretry={retry && !busy ? () => void act(retry!) : undefined} />{/if}
     {#if ask}
       {#key ask.deploy}<Asks asks={ask.asks} title={titled(ask.app)} {busy} later="" ondecide={(allow, refuse) => decide(ask.deploy, allow, refuse)} />{/key}

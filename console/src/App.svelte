@@ -7,6 +7,9 @@
   import type { components } from "./lib/api/schema";
   import { newest, STALE } from "./lib/newest";
   import { route } from "./lib/route";
+  import { teach } from "./lib/api/memory";
+  import { READS } from "./lib/api/reads";
+  import { ready, warm } from "./lib/visit";
   import Icon from "./ds/Icon.svelte";
   import Mascot from "./ds/Mascot.svelte";
   import { isDown } from "./lib/home";
@@ -135,6 +138,27 @@
   });
   const mood = $derived(inbox.items.length || standing.down ? "bad" : standing.working ? "warn" : "ok");
   const dots = $derived(early);
+
+  // What a page needs is asked before it opens (E-584): when a person points
+  // at its link, and for the pages they use while nothing else happens.
+  $effect(() => {
+    if (screen.kind !== "ready" || !runs) return;
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const to = (e: Event) => {
+      const a = e.target instanceof Element ? e.target.closest("a") : null;
+      clearTimeout(soon);
+      if (a && a.origin === location.origin && a.pathname !== location.pathname) soon = setTimeout(ready, e.type === "pointerover" ? 70 : 0, a.pathname);
+    };
+    const on = ["pointerover", "pointerdown", "focusin"];
+    for (const x of on) addEventListener(x, to, { passive: true });
+    if (admin) teach(READS); // recorded as an admin: others learn theirs as they go
+    const idle = setTimeout(warm, 5000);
+    return () => {
+      for (const x of on) removeEventListener(x, to);
+      clearTimeout(soon);
+      clearTimeout(idle);
+    };
+  });
 
   // The cell takes the first admin's time zone without asking (E-416).
   $effect(() => {

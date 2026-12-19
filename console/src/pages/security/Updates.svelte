@@ -11,6 +11,7 @@
   import { ago, day } from "../../lib/time";
   import { behind, isVersion, runsIn, stuck, timeline, versionOf, whenOf, type Item } from "../../lib/updates";
   import { clockIn, span, zoneTime } from "../../lib/zone";
+  import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -19,6 +20,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -55,20 +57,21 @@
       else lost[name] = e;
     }
   }
-  async function load() {
+  async function load(from = api) {
     await Promise.all([
-      part("changes", api.GET("/v0/changes").then(must), (v) => (changes = v)),
-      part("apps", api.GET("/v0/apps").then(must), (v) => (apps = v)),
-      part("catalog", api.GET("/v0/catalog").then(must), (v) => (catalog = v)),
-      part("window", api.GET("/v0/update-settings").then(must), (v) => (win = v)),
-      part("plans", api.GET("/v0/updates").then(must), (v) => (plans = v)),
+      part("changes", from.GET("/v0/changes").then(must), (v) => (changes = v)),
+      part("apps", from.GET("/v0/apps").then(must), (v) => (apps = v)),
+      part("catalog", from.GET("/v0/catalog").then(must), (v) => (catalog = v)),
+      part("window", from.GET("/v0/update-settings").then(must), (v) => (win = v)),
+      part("plans", from.GET("/v0/updates").then(must), (v) => (plans = v)),
     ]);
     loaded = true;
   }
   $effect(() => {
-    load();
-    const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    const reload = visit(load);
+    reload.run();
+    const t = setInterval(reload.run, 30000);
+    return () => (clearInterval(t), reload.stop());
   });
 
   const title = (app: string) => apps?.find((a) => a.name === app)?.title || app;
@@ -230,7 +233,7 @@
 {#snippet said(key: string)}{#if done[key]}<p class="said" role="status"><Icon name="check" size={14} /><span>{done[key]}</span></p>{/if}{/snippet}
 
 {#if !loaded}
-  <Head title="Looking at your updates …" />
+  <Waiting title="Looking at your updates" />
 {:else}
   <Head title={hd.title} sub={hd.sub} dot={hd.dot} acting={hd.acting} about="Updates" />
 {/if}
@@ -260,12 +263,12 @@
       <div class="ch"><span class="ct"><Icon name="up" /><span>This week</span></span></div>
       {#if lost.changes}
         <div class="ds-b"><b>I could not read the updates</b></div>
-        <Failure error={lost.changes} onretry={load} />
+        <Failure error={lost.changes} onretry={() => load()} />
       {:else}
         <UpdateRoad {...road} mine={admin} bind:selected={() => sel?.id, (v) => (picked = v)} app={logo} clock={clockIn(win?.timeZone ?? "")} when={(i) => (i.at ? day(i.at) : "")} />
         {#if sel}{#key sel.id}<div class="sel">{@render detail(sel)}</div>{/key}{/if}
       {/if}
-      {#if lost.apps || lost.catalog || lost.plans}<Failure error={lost.apps ?? lost.catalog ?? lost.plans} doing="reading which apps are behind the catalog" onretry={load} />{/if}
+      {#if lost.apps || lost.catalog || lost.plans}<Failure error={lost.apps ?? lost.catalog ?? lost.plans} doing="reading which apps are behind the catalog" onretry={() => load()} />{/if}
     </section>
   </div>
 
@@ -286,7 +289,7 @@
         </div>
       </Section>
     {:else if lost.window}
-      <Section icon="log" title="Update window" statement="I could not read when updates run"><Failure error={lost.window} onretry={load} /></Section>
+      <Section icon="log" title="Update window" statement="I could not read when updates run"><Failure error={lost.window} onretry={() => load()} /></Section>
     {/if}
 
     {#if lately.length}

@@ -1,7 +1,7 @@
 // Unit checks of the knowledge space's layout (E-468, E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { graphOf, hubId, layout, project } from "../src/lib/kg3.ts";
+import { BODY, graphOf, hubId, layout, project } from "../src/lib/kg3.ts";
 
 const at = "2026-12-14T10:00:00Z";
 const graph = {
@@ -25,12 +25,12 @@ test("a hub per group, the guide and what people shared included, the API's refe
   assert.deepEqual(edges.find((e) => e.kind !== "app"), { a: "1", b: "2", kind: "cross" });
 });
 
-test("the same entries land in the same places, each near its hub", () => {
+test("the same entries land in the same places, inside the body", () => {
   const { nodes, edges } = graphOf(graph, (g) => g);
   const a = layout(nodes, edges), b = layout(nodes, edges);
   assert.deepEqual([...a], [...b]);
-  const hub = a.get(hubId("outline"))!, one = a.get("1")!;
-  assert.ok(Math.hypot(hub.x - one.x, hub.y - one.y, hub.z - one.z) < 120);
+  assert.equal(a.size, nodes.length);
+  for (const p of a.values()) assert.ok(Math.hypot(p.x / BODY.x, p.y / BODY.y, p.z / BODY.z) <= 1.001);
 });
 
 test("a point behind the camera is not drawn", () => {

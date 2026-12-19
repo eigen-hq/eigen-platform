@@ -8,10 +8,10 @@
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
   import { healthOf, onMachine } from "../../lib/health";
-  import { coalesce } from "../../lib/newest";
-  import { sizeOf as big } from "../../lib/room";
+    import { sizeOf as big } from "../../lib/room";
   import { machineName, plural } from "../../lib/text";
   import { ago } from "../../lib/time";
+  import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { areas } from "../../lib/weeklog";
   import { ask } from "../../shell/ask.svelte";
@@ -21,6 +21,7 @@
   import Num from "../../ds/Num.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -42,17 +43,19 @@
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
 
-  async function load() {
+  async function load(from = api) {
     try {
-      const [nodes, apps] = await Promise.all([api.GET("/v0/nodes").then(must), api.GET("/v0/apps").then(must)]);
-      const ready = nodes.filter((n) => n.ready);
-      const p = await parts({
-        cap: api.GET("/v0/capacity").then(must),
+      const asking = from.GET("/v0/nodes").then(must);
+      const asked = parts({
+        cap: from.GET("/v0/capacity").then(must),
         health: healthOf(),
-        usage: Promise.all(ready.map((n) => api.GET("/v0/nodes/{name}/usage", { params: { path: { name: n.name }, query: { range: "24h" } } }).then(must))),
-        trends: api.GET("/v0/trends", { params: { query: { range: "24h" } } }).then(must),
-        changes: api.GET("/v0/changes").then(must),
+        usage: asking.then((nodes) => Promise.all(nodes.filter((n) => n.ready).map((n) => from.GET("/v0/nodes/{name}/usage", { params: { path: { name: n.name }, query: { range: "24h" } } }).then(must)))),
+        trends: from.GET("/v0/trends", { params: { query: { range: "24h" } } }).then(must),
+        changes: from.GET("/v0/changes").then(must),
       });
+      const [nodes, apps] = await Promise.all([asking, from.GET("/v0/apps").then(must)]);
+      const ready = nodes.filter((n) => n.ready);
+      const p = await asked;
       d = { nodes, apps, cap: p.got.cap, health: p.got.health ?? null, usage: new Map((p.got.usage ?? []).map((u, i) => [ready[i]!.name, u])), trends: p.got.trends, changes: p.got.changes ?? [] };
       missed = p.missed;
       failed = null;
@@ -60,14 +63,15 @@
       failed = e;
     }
   }
+  const reload = visit(load);
+  $effect(() => () => reload.stop());
   // Machines are not on the event stream: the poll finds them, quickly while a join key is out or one leaves.
   let join = $state<S["Join"] | null>(null);
   const moving = $derived(!!d?.nodes.some((n) => n.leaving));
   $effect(() => {
-    const reload = coalesce(load);
     reload.run();
     const t = setInterval(reload.run, join || moving ? 5000 : 30000);
-    return () => (clearInterval(t), reload.stop());
+    return () => clearInterval(t);
   });
 
   // One more machine: the names before the key was made tell which one came in.
@@ -134,12 +138,12 @@
 {/snippet}
 
 {#if failed}
-  <div class="head"><Failure error={failed} doing="reading the machines" onretry={load} /></div>
+  <div class="head"><Failure error={failed} doing="reading the machines" onretry={() => load()} /></div>
 {:else if !d || !h}
-  <Head title="Looking at the machines …" />
+  <Waiting title="Looking at your machines" />
 {:else}
   <Head title={h.title} sub={h.sub} dot={h.dot} acting={h.acting} about="Machines">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={load}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
 
   <div class="dgrid top">
@@ -179,7 +183,7 @@
 {/if}
 
 {#if m && d}
-  {#key m.name}<MachineSheet {m} nodes={d.nodes} apps={d.apps} cap={d.cap} health={d.health} usage={d.usage.get(m.name)} {admin} onload={load} onclose={() => (opened = "")} />{/key}
+  {#key m.name}<MachineSheet {m} nodes={d.nodes} apps={d.apps} cap={d.cap} health={d.health} usage={d.usage.get(m.name)} {admin} onload={() => load()} onclose={() => (opened = "")} />{/key}
 {/if}
 {#if adding}<AddMachine cap={d?.cap} bind:join {joined} onclose={() => (adding = false)} onshow={(n) => ((adding = false), (opened = n))} />{/if}
 

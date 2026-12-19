@@ -8,16 +8,17 @@
   import type { Change } from "../../lib/change";
   import { ENGINES, engineOf } from "../../lib/dbconnect";
   import { logoKeys, mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
-  import { sizeOf as big } from "../../lib/room";
+    import { sizeOf as big } from "../../lib/room";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
+  import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -40,10 +41,11 @@
   let d = $state<Data | null>(null);
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
-  async function load() {
+  async function load(from = api) {
     try {
-      const [dbs, apps] = await Promise.all([api.GET("/v0/databases").then(must), api.GET("/v0/apps").then(must)]);
-      const p = await parts({ clients: api.GET("/v0/databases/clients").then(must), changes: api.GET("/v0/changes").then(must) });
+      const asked = parts({ clients: from.GET("/v0/databases/clients").then(must), changes: from.GET("/v0/changes").then(must) });
+      const [dbs, apps] = await Promise.all([from.GET("/v0/databases").then(must), from.GET("/v0/apps").then(must)]);
+      const p = await asked;
       d = { dbs: dbs.sort((x, y) => (y.size ?? 0) - (x.size ?? 0)), apps, ...p.got };
       missed = p.missed;
       failed = null;
@@ -52,7 +54,7 @@
     }
   }
   $effect(() => {
-    const reload = coalesce(load);
+    const reload = visit(load);
     reload.run();
     const t = setInterval(reload.run, 30000);
     return () => (clearInterval(t), reload.stop());
@@ -164,12 +166,12 @@
 {#snippet lead(name: string)}{#if name !== "rest"}<AppIcon title={named({ app: name })} mark={logo(name)} size={20} />{/if}{/snippet}
 
 {#if failed}
-  <div class="head"><Failure error={failed} doing="reading the databases" onretry={load} /></div>
+  <div class="head"><Failure error={failed} doing="reading the databases" onretry={() => load()} /></div>
 {:else if !d || !head}
-  <Head title="Looking at the databases …" />
+  <Waiting title="Looking at your databases" />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={head.dot} about="Databases">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={load}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
 
   <div class="dgrid top">
@@ -199,7 +201,7 @@
           {#each timed as x (x.app)}<button type="button" class="b" class:on={x === chosen} aria-pressed={x === chosen} onclick={() => (picked = x.app)}>{@render lead(x.app)}{named(x)}</button>{/each}
           {#each whole as x (x.app)}<a class="b whole" href="/backups#back" title="{named(x)} comes back with its app's backup" aria-label="{named(x)} comes back with its app's backup: open Backups">{@render lead(x.app)}{named(x)}<Icon name="backup" size={13} /></a>{/each}
         </div>
-        {#key chosen.app}<BackTo db={chosen} title={named(chosen)} changes={d.changes ?? []} ondone={load} />{/key}
+        {#key chosen.app}<BackTo db={chosen} title={named(chosen)} changes={d.changes ?? []} ondone={() => load()} />{/key}
         <Tech cells={[...ENGINES.filter((e) => dbs.some((x) => x.engine === e.key)).map((e): [string, string] => [e.name, plural(dbs.filter((x) => x.engine === e.key).length, "database")]), ["Together", big(total)], ["Earliest minute", earliest ? when(earliest) : "none"]]} />
       </section>
     {:else if whole.length}
@@ -244,7 +246,7 @@
 {/if}
 
 {#if db && d}
-  {#key db.app}<DbSheet {db} app={app(db.app)} clients={clients.filter((c) => c.app === db.app)} changes={d.changes ?? []} {give} onload={load} onclose={() => (opened = "")} />{/key}
+  {#key db.app}<DbSheet {db} app={app(db.app)} clients={clients.filter((c) => c.app === db.app)} changes={d.changes ?? []} {give} onload={() => load()} onclose={() => (opened = "")} />{/key}
 {/if}
 
 <style>

@@ -18,13 +18,13 @@ Before you start: you need an admin role.
 3. From there, open its page (the app, or the page of the service: Databases, Storage, AI), or press **Ask about it** to ask an agent what depends on it. A double click in the picture opens the page at once.
 4. Press **Everything** to see all of it again.
 
-Dots run along the busiest lines, so you see where your cell works right now. An app that is down stands faded, with red lines to what it uses.
+Bits run along every connection that works, so you see at once that your cell is alive. They say that two things are connected, not how much goes between them: for that, see **Data flow** below. The lines give way to your pointer, and the one under it says what it joins and how much the cell measured on it. An app that is down stands faded, with broken red lines to what it uses.
 
-To keep the picture calm, the lines to the world outside and the arcs between apps show only while you point at or press one of their ends. An arc over the apps means one app uses another: it calls it, shares its database, or uses its tools for the person signed in. An app without a line to the sign-in is open without it; the sign-in bar says how many. Under each app stands what it is for, or its name where two apps are for the same.
+To keep the picture calm, the lines from the world outside straight to an app, and arcs between apps nothing was measured on, show only while you point at or press one of their ends. An arc over the apps means one app uses another: it calls it, shares its database, or uses its tools for the person signed in. An app without a line to the sign-in is open without it; the sign-in bar says how many. Under each app stands what it is for, or its name where two apps are for the same.
 
 ## See how much goes where
 
-Press **Data flow**. Each line is as thick as what the cell measured on it in the last 24 hours, and under the picture stand the busiest. Calls, tool calls, tokens and busy minutes of a database are compared only with their own kind. **Connections** shows the lines again without numbers.
+Press **Data flow**. Each line is as thick as what the cell measured on it in the last 24 hours, only those lines run, and under the picture stand the busiest. Calls, tool calls, tokens and busy minutes of a database are compared only with their own kind. **Connections** shows the lines again without numbers.
 
 ## Good to know
 

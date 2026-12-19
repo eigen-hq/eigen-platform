@@ -103,7 +103,7 @@
     flex-wrap: wrap;
     gap: 6px;
   }
-  @media (max-width: 720px) {
+  @container sheet (max-width: 720px) {
     .way {
       grid-template-columns: 32px 40px 32px minmax(0, 1fr);
     }

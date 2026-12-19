@@ -5,7 +5,7 @@
 // measured. Pure: the SVG only draws where this puts things.
 import type { components } from "./api/schema";
 import { obj } from "./change.ts";
-import { providerTitle } from "./boundary.ts";
+import { hostLogo, providerLogo, providerTitle } from "./boundary.ts";
 
 type S = components["schemas"];
 type App = S["App"];
@@ -15,7 +15,7 @@ export type World = "net" | "lan" | "prov" | "mx" | "bk";
 export type Used = { count: number; unit: NonNullable<S["WiringLink"]["used"]>["unit"] };
 export type MApp = { name: string; title: string; app: App; x: number; y: number; uses: Svc[]; signIn: boolean; out: World[]; /** It has a web page people open (not a database block or a service without one). */ web: boolean };
 export type MSvc = { key: Svc; title: string; sub: string; metric: string; users: string[]; x: number; cx: number };
-export type MWorld = { key: World; title: string; sub: string; x: number; y: number; apps: string[]; to: "gate" | Svc | "apps" | "frame" };
+export type MWorld = { key: World; title: string; sub: string; x: number; y: number; apps: string[]; to: "gate" | Svc | "apps" | "frame"; /** Who it is, by name, with the names a logo may be filed under. */ who?: { title: string; logo: string[] }[] };
 export type MLink = { from: string; to: string; via: S["WiringLink"]["via"]; used?: Used };
 export type CellMap = {
   apps: MApp[];
@@ -84,7 +84,7 @@ export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: 
     if (ba?.devices?.length) out.push("lan");
     // Without the boundary, an app that asks nobody to sign in says so itself.
     const signIn = ba ? ba.wayIn !== "none" : !a.open;
-    return { name: a.name, title: a.title || a.name, app: a, x, y: AY + r * ROW, uses, signIn, out, web: !ba?.kind };
+    return { name: a.name, title: a.title || a.name, app: a, x, y: AY + r * ROW, uses, signIn, out, web: boundary ? !ba?.kind : !!a.url }; // until it is known who gets in, an app without an address is not "open"
   });
 
   const lastRow = AY + (rows - 1) * ROW;
@@ -138,11 +138,11 @@ export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: 
   }
   const outside = (boundary?.models.providers ?? []).filter((p) => !p.inside && p.users.length);
   if (outside.length)
-    world.push({ key: "prov", title: "AI providers", sub: outside.map(providerTitle).join(", "), x: at("ai"), y: by, apps: users("ai"), to: "ai" });
+    world.push({ key: "prov", title: outside.length === 1 ? providerTitle(outside[0]!) : "AI providers", sub: outside.length === 1 ? "AI models" : outside.map(providerTitle).join(", "), x: at("ai"), y: by, apps: users("ai"), to: "ai", who: outside.map((p) => ({ title: providerTitle(p), logo: providerLogo(p) })) });
   const mail = boundary?.exits.find((e) => e.kind === "mail");
-  if (mail) world.push({ key: "mx", title: "Mail world", sub: mail.host ? `by ${mail.host.split(".").slice(-2).join(".")}` : "our own server", x: at("mail"), y: by, apps: users("mail"), to: "mail" });
+  if (mail) world.push({ key: "mx", title: "Mail world", sub: mail.host ? `by ${mail.host.split(".").slice(-2).join(".")}` : "our own server", x: at("mail"), y: by, apps: users("mail"), to: "mail", who: mail.host ? [{ title: mail.host, logo: [mail.service ?? "", ...hostLogo(mail.host)].filter(Boolean) }] : undefined });
   const backup = boundary?.exits.find((e) => e.kind === "backup");
-  if (backup) world.push({ key: "bk", title: "Backups", sub: [backup.encrypted ? "encrypted" : "not encrypted", backup.region].filter(Boolean).join(", "), x: at("tools"), y: by, apps: [], to: "frame" });
+  if (backup) world.push({ key: "bk", title: "Backups", sub: [backup.encrypted ? "encrypted" : "not encrypted", backup.region].filter(Boolean).join(", "), x: at("tools"), y: by, apps: [], to: "frame", who: backup.service || backup.host ? [{ title: backup.service ?? backup.host!, logo: [backup.service ?? "", ...(backup.host ? hostLogo(backup.host) : [])].filter(Boolean) }] : undefined });
 
   const people = boundary?.people.length ?? 0;
   const agents = new Set((wiring?.nodes ?? []).filter((x) => x.kind === "agent").map((x) => x.id)).size;

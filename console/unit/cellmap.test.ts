@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { amount, cellMap, related } from "../src/lib/cellmap.ts";
 
 const app = (name: string, spec: object = {}, more: object = {}) => ({ name, title: name, phase: "Ready", groups: [], open: false, cutOff: false, lastBackup: null, conditions: [], spec, ...more }) as never;
-const apps = [app("wiki", { needs: { database: { engine: "postgres" }, models: [{ name: "default" }] }, mcp: { path: "/mcp" } }), app("notes", {}, { open: true }), app("files", { needs: { volumes: [{ name: "data" }] } })];
+const apps = [app("wiki", { needs: { database: { engine: "postgres" }, models: [{ name: "default" }] }, mcp: { path: "/mcp" } }), app("notes", {}, { open: true, url: "https://notes.test" }), app("files", { needs: { volumes: [{ name: "data" }] } })];
 const wiring = {
   at: "", since: "", range: "24h" as const, problems: [],
   nodes: [{ id: "agent/ops", kind: "agent" as const, title: "Ops" }],
@@ -20,6 +20,8 @@ test("each app uses what its manifest declares, and an open app has no sign-in",
   assert.deepEqual(wiki.uses, ["db", "ai", "know", "tools"]);
   assert.deepEqual(m.apps.find((a) => a.name === "files")!.uses, ["files"]);
   assert.equal(m.gate.open, 1);
+  // A database block is "open" too, but has no address: until the boundary says what it is, the map claims nothing.
+  assert.equal(cellMap([...apps, app("shared-db", {}, { open: true })], undefined, undefined, new Map()).gate.open, 1);
   assert.equal(m.gate.agents, 1);
 });
 

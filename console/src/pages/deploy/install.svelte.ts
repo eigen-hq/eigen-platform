@@ -1,7 +1,8 @@
 // One install as its page holds it (E-186, E-410): read every few seconds
 // while it moves, what waits for the person, and every step they can take.
 // Credentials go one way: the page sends them and keeps nothing (E-103).
-import { api, ApiError, must } from "../../lib/api/client";
+import { untrack } from "svelte";
+import { api, ApiError, must, type Api } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change";
 import { addNote, again, ended, freeName, made, missing, ownUpdate, phases, startable, takesCredentials, type AppService, type Deploy, type PhaseKey } from "../../lib/deploy";
@@ -9,6 +10,7 @@ import type { Entry } from "../../lib/files";
 import { imageKey, logoKeys, mark } from "../../lib/logos";
 import { newest, STALE } from "../../lib/newest";
 import { itemPath } from "../../lib/route";
+import { visit } from "../../lib/visit";
 import { failureAsk, type Task } from "../../lib/task";
 import { span, titled } from "./words";
 
@@ -79,9 +81,14 @@ export class Install {
 
     // Quickly while it moves; slowly once it ended (an approval or a run
     // again still shows up).
+    // The first read answers from memory, once per install (one is made per address).
+    const reload = visit((from) => this.load(from));
     $effect(() => {
-      void this.load();
-      const t = setInterval(() => void this.load(), this.live ? 3000 : 15000);
+      untrack(reload.run);
+      return reload.stop;
+    });
+    $effect(() => {
+      const t = setInterval(reload.run, this.live ? 3000 : 15000);
       return () => clearInterval(t);
     });
 
@@ -149,9 +156,9 @@ export class Install {
   }
 
   guard = newest();
-  async load() {
+  async load(from: Api = api) {
     try {
-      const answer = await this.guard(api.GET("/v0/deploys/{name}", this.path()));
+      const answer = await this.guard(from.GET("/v0/deploys/{name}", this.path()));
       if (answer === STALE) return;
       this.d = must(answer);
       this.failed = null;

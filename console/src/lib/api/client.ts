@@ -5,6 +5,7 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
 import { justSignedIn, LoginError, signIn, token } from "./auth.ts";
+import { forget, read, remember } from "./memory.ts";
 
 export type Caller = components["schemas"]["Caller"];
 
@@ -15,7 +16,8 @@ const auth: Middleware = {
     request.headers.set("Authorization", `Bearer ${t}`);
     return request;
   },
-  async onResponse({ response }) {
+  async onResponse({ request, response }) {
+    if (request.method !== "GET") forget();
     if (response.status !== 401) return undefined;
     // A token from a login a moment ago: another login would loop.
     if (justSignedIn()) {
@@ -26,8 +28,24 @@ const auth: Middleware = {
   },
 };
 
-export const api = createClient<paths>({ baseUrl: location.origin });
-api.use(auth);
+const client = (fetch: (r: Request) => Promise<Response>) => {
+  const c = createClient<paths>({ baseUrl: location.origin, fetch });
+  c.use(auth);
+  return c;
+};
+export const api = client((r) => read(r));
+export type Api = typeof api;
+
+/**
+ * The same API for a page that opens: first answers with what is kept in
+ * memory, then asks again only for what of it was old (old() says whether
+ * any was).
+ */
+export function recalled(): { first: Api; then: Api; old: () => boolean } {
+  let old = false;
+  const born = Date.now();
+  return { first: client((r) => remember(r, () => (old = true))), then: client((r) => read(r, born)), old: () => old };
+}
 
 /** A failure as the API answers it (E-519). */
 export type Problem = components["schemas"]["Error"];

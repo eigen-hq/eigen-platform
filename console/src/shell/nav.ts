@@ -123,6 +123,13 @@ export function areaOf(path: string, role: Role): Area | undefined {
   }
 }
 
+/** The sign of the page a path opens, for the light it opens with. */
+export function signOf(path: string): IconName {
+  const areas = AREAS.filter((a): a is Area => typeof a !== "string");
+  const own: Place[] = [{ href: "/guide", label: "", icon: "book" }, { href: "/assistant", label: "", icon: "ai" }, { href: "/own", label: "", icon: "apps" }, SETTINGS];
+  return [...START_TABS, ...areas.flatMap((a) => a.tabs), ...areas, ...own].find((t) => at(t, path))?.icon ?? "home";
+}
+
 /** Whether the path belongs to the place (a tab, a Start tab). */
 export function at(p: Place, path: string) {
   const s = route(path).section;

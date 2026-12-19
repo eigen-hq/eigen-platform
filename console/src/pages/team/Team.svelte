@@ -7,7 +7,7 @@
   import { api, must } from "../../lib/api/client";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { project, standing, type Request } from "../../lib/request";
   import { AGENTS, appsOf, chart, firstName, initials, isRoleGroup, loudest, marks, nameOf, peopleOf, reach, type App, type Mark, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
@@ -22,6 +22,7 @@
   import AskBand from "../../ds/page/AskBand.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -45,10 +46,10 @@
   let lost = $state<string[]>([]);
   // Counts the reloads: an open request reads itself anew with each.
   let loads = $state(0);
-  async function load() {
+  async function load(from = api) {
     loads++;
     try {
-      const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "settings", "boxes", "revoking"]);
+      const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "settings", "boxes", "revoking"], from);
       d = r.d;
       lost = r.lost;
       failed = null;
@@ -56,7 +57,7 @@
       failed = e;
     }
   }
-  const reload = coalesce(load);
+  const reload = visit(load);
   $effect(() => {
     reload.run();
     const t = setInterval(reload.run, 30000);
@@ -205,17 +206,17 @@
 
 {#if failed && !d}
   <Head title="Your team" />
-  <div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>
+  <div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>
 {:else if !d || !head}
-  <Head title="Looking at your team …" />
+  <Waiting title="Looking at your team" />
 {:else}
   <Head title={head.title} dot={head.dot} />
-  {#if failed}<div class="dwrap note"><Failure error={failed} onretry={load} /></div>{/if}
-  {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={load}>Try again</button></p>{/if}
+  {#if failed}<div class="dwrap note"><Failure error={failed} onretry={() => load()} /></div>{/if}
+  {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
   {#if waiting.length}
     <Need>
-      <Asks requests={allAsks ? waiting : waiting.slice(0, 3)} apps={d.apps} {nameFor} onlook={(r) => (sheet = { request: r })} onchanged={load} />
+      <Asks requests={allAsks ? waiting : waiting.slice(0, 3)} apps={d.apps} {nameFor} onlook={(r) => (sheet = { request: r })} onchanged={() => load()} />
       {#if waiting.length > 3}<p class="more"><button class="lk" onclick={() => (allAsks = !allAsks)}>{allAsks ? "Show fewer" : `${plural(waiting.length - 3, "more waits", "more wait")} for you`}</button></p>{/if}
     </Need>
   {/if}
@@ -299,7 +300,7 @@
       </Section>
     {/if}
 
-    <Company name={d.company?.name} zone={d.settings?.timeZone} {admin} onchanged={load} />
+    <Company name={d.company?.name} zone={d.settings?.timeZone} {admin} onchanged={() => load()} />
 
     {#if mine[0]}<Last text="Last here: {lastSaid(mine[0], d)}" href="/audit" label="the team" did={didOf(mine)} />{/if}
   </div>
@@ -312,7 +313,7 @@
     {#if u}
       <Sheet title={nameOf(u)} icon="user" mid onclose={() => (sheet = null)}>
         {#snippet lead()}<span class="fa">{initials(nameOf(u))}</span>{/snippet}
-        <Person {u} {d} {admin} me={me.username} onchanged={load} {onnavigate} />
+        <Person {u} {d} {admin} me={me.username} onchanged={() => load()} {onnavigate} />
       </Sheet>
     {/if}
   {:else if "agent" in s}
@@ -323,13 +324,13 @@
     </Sheet>
   {:else if "invite" in s}
     <Sheet title="Invite someone" icon="plus" onclose={() => (sheet = null)}>
-      <Invite {d} onchanged={load} />
+      <Invite {d} onchanged={() => load()} />
     </Sheet>
   {:else}
     {@const r = s.request}
     <Sheet title={r.title} icon="chat" wide onclose={() => (sheet = null)}>
       {#snippet lead()}<span class="fa">{initials(nameFor(r.people[0]?.username ?? "?"))}</span>{/snippet}
-      {#key r.id}<RequestView id={r.id} apps={appsMap} seen={loads} {admin} users={d.users} onchange={load} />{/key}
+      {#key r.id}<RequestView id={r.id} apps={appsMap} seen={loads} {admin} users={d.users} onchange={() => load()} />{/key}
     </Sheet>
   {/if}
 {/if}

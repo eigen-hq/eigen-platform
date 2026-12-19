@@ -5,6 +5,7 @@
   // the console looks and the cell they work in. For everyone signed in;
   // what only admins may do shows only to them.
   import { api, ApiError, must } from "../../lib/api/client";
+  import { visit } from "../../lib/visit";
   import type { components } from "../../lib/api/schema";
   import { prefs, type Preferences } from "../../lib/prefs.svelte";
   import { Word } from "../../lib/soul";
@@ -13,6 +14,7 @@
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
   import { parts } from "../backups/shared";
@@ -53,25 +55,29 @@
   function why(r: PromiseSettledResult<unknown>): unknown {
     return r.status === "rejected" ? r.reason : undefined;
   }
-  async function load() {
-    const [p, notes, promises] = await Promise.allSettled([prefs.load(), api.GET("/v0/me/notes").then(must), api.GET("/v0/me/promises").then(must)]);
-    const r = await parts({
-      cell: admin ? api.GET("/v0/notes").then(must) : undefined,
+  async function load(from = api) {
+    // Everything starts at once.
+    const asked = parts({
+      cell: admin ? from.GET("/v0/notes").then(must) : undefined,
       offers: admin ? learning.load() : undefined,
-      users: oversees ? api.GET("/v0/users").then(must) : undefined,
-      channels: admin ? api.GET("/v0/channels").then(must) : undefined,
-      support: oversees ? api.GET("/v0/support").then(must) : undefined,
-      company: role !== "none" ? api.GET("/v0/company").then(must) : undefined,
+      users: oversees ? from.GET("/v0/users").then(must) : undefined,
+      channels: admin ? from.GET("/v0/channels").then(must) : undefined,
+      support: oversees ? from.GET("/v0/support").then(must) : undefined,
+      company: role !== "none" ? from.GET("/v0/company").then(must) : undefined,
       // Admins and auditors get the plan from the frame; viewers and managers ask.
-      hosting: !oversees && role !== "none" ? api.GET("/v0/hosting").then(must) : undefined,
+      hosting: !oversees && role !== "none" ? from.GET("/v0/hosting").then(must) : undefined,
     });
+    const [p, notes, promises] = await Promise.allSettled([prefs.load(), from.GET("/v0/me/notes").then(must), from.GET("/v0/me/promises").then(must)]);
+    const r = await asked;
     const mine = got(p);
     if (mine) draft ??= { length: mine.length, words: mine.words, quietFrom: mine.quietFrom, quietUntil: mine.quietUntil, emergency: mine.emergency };
     d = { notes: got(notes), promises: got(promises), ...r.got, lost: { prefs: why(p), notes: why(notes), promises: why(promises) } };
     missed = r.missed;
   }
   $effect(() => {
-    load();
+    const reload = visit(load);
+    reload.run();
+    return () => reload.stop();
   });
 
   const mine = $derived(prefs.mine);
@@ -156,22 +162,22 @@
 </script>
 
 {#if !d}
-  <Head title="Looking at your settings …" />
+  <Waiting title="Looking at your settings" />
 {:else}
   <Head title="I adapt to you.">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={load}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
   <div class="dwrap of"><Offers {offers} about="Settings" /></div>
 
   <div class="dh"><span class="ct"><Icon name="chat" /><span>How I talk to you</span></span></div>
-  <div class="dwrap"><HowTalk {draft} lost={d.lost.prefs} result={of("talk")} {save} onretry={load} /></div>
+  <div class="dwrap"><HowTalk {draft} lost={d.lost.prefs} result={of("talk")} {save} onretry={() => load()} /></div>
 
   <div class="dh"><span class="ct"><Icon name="know" /><span>What I remember</span></span>{#if admin}<button class="lk" onclick={openNotes}>Every note of the cell ›</button>{/if}</div>
-  <div class="dwrap"><Memory notes={d.notes} cell={d.cell} lost={d.lost.notes} {admin} username={me.username} put={putNote} onretry={load} /></div>
+  <div class="dwrap"><Memory notes={d.notes} cell={d.cell} lost={d.lost.notes} {admin} username={me.username} put={putNote} onretry={() => load()} /></div>
 
   <div class="dh"><span class="ct"><Icon name="bell" /><span>When and where I reach you</span></span></div>
   <div class="dgrid mid">
-    <Quiet {draft} {mine} lost={d.lost.prefs} result={of("quiet")} {save} onretry={load} />
+    <Quiet {draft} {mine} lost={d.lost.prefs} result={of("quiet")} {save} onretry={() => load()} />
     {#if admin && mine && draft}<Reach {draft} {mine} channels={d.channels} username={me.username} result={of("reach")} {save} onopen={() => (sheet = "channels")} />{/if}
     <Stuck users={d.users} {host} username={me.username} {admin} {oversees} onsupport={() => (sheet = "support")} />
     {#if admin && learning.offers?.length}
@@ -180,7 +186,7 @@
         <div class="lrns">{#each learning.offers as o (o.agent + o.kind)}<Learn offer={o} />{/each}</div>
       </Section>
     {/if}
-    <Promises wide={!!learning.offers?.length} promises={d.promises} lost={d.lost.promises} {admin} onchange={(list) => d && (d.promises = list)} onretry={load} />
+    <Promises wide={!!learning.offers?.length} promises={d.promises} lost={d.lost.promises} {admin} onchange={(list) => d && (d.promises = list)} onretry={() => load()} />
   </div>
 
   <div class="dh"><span class="ct"><Icon name="user" /><span>What is yours</span></span></div>

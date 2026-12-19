@@ -8,9 +8,9 @@
   import { amount, cellMap } from "../../lib/cellmap";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
   import { Word } from "../../lib/soul";
   import { plural } from "../../lib/text";
+  import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -19,6 +19,7 @@
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import CellMap from "../../ds/viz/CellMap.svelte";
   import { appBadge } from "../start";
   import type { PageProps } from "../page";
@@ -33,33 +34,29 @@
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
 
-  type Part = [string, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
-  async function load() {
-    try {
-      const a = must(await api.GET("/v0/apps"));
-      const parts: Part[] = [
-        ["the measured wiring", () => api.GET("/v0/wiring", { params: { query: { range: "24h" } } })],
-        ["who gets in and what leaves", () => api.GET("/v0/boundary")],
-        ["the knowledge", () => api.GET("/v0/context/graph")],
-      ];
-      const got = await Promise.allSettled(parts.map(([, p]) => p().then(must)));
-      const lost: string[] = [];
-      got.forEach((r, i) => {
-        if (r.status === "rejected" && !(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(parts[i]![0]);
+  // All asked at once; the map stands as soon as the apps are known, and the rest joins it (E-584).
+  async function load(from = api) {
+    const lost: string[] = [];
+    const part = (name: string, ask: Promise<void>) =>
+      ask.catch((e: unknown) => {
+        if (!(e instanceof ApiError && e.problem.code === "forbidden")) lost.push(name);
       });
-      const v = <T,>(i: number) => (got[i]!.status === "fulfilled" ? ((got[i] as PromiseFulfilledResult<unknown>).value as T) : undefined);
-      wiring = v<S["Wiring"]>(0) ?? wiring;
-      boundary = v<S["Boundary"]>(1) ?? boundary;
-      graph = v<S["ContextGraph"]>(2) ?? graph;
-      apps = a;
-      missed = lost;
+    const rest = [
+      part("the measured wiring", from.GET("/v0/wiring", { params: { query: { range: "24h" } } }).then((r) => void (wiring = must(r)))),
+      part("who gets in and what leaves", from.GET("/v0/boundary").then((r) => void (boundary = must(r)))),
+      part("the knowledge", from.GET("/v0/context/graph").then((r) => void (graph = must(r)))),
+    ];
+    try {
+      apps = must(await from.GET("/v0/apps"));
       failed = null;
     } catch (e) {
       failed = e;
     }
+    await Promise.all(rest);
+    missed = lost;
   }
   $effect(() => {
-    const reload = coalesce(load);
+    const reload = visit(load);
     reload.run();
     const t = setInterval(reload.run, 60000);
     let soon: ReturnType<typeof setTimeout> | undefined;
@@ -93,7 +90,7 @@
   const VIA: Record<S["WiringLink"]["via"], string> = { sharedDatabase: "shares its database with", model: "asks the model", platformApi: "asks the platform for its people", agent: "is worked on by", calls: "calls", tools: "uses the tools of" };
 
   // What is picked and what it is wired to: each end as its logo or sign, with what ran between them.
-  type End = { app?: string; icon?: IconName; text: string; amount?: string; bad?: boolean };
+  type End = { app?: string; icon?: IconName; /** The names its logo may be filed under. */ logo?: string[]; text: string; amount?: string; bad?: boolean };
   const ICON: Record<string, IconName> = { db: "db", files: "files", mail: "mail", ai: "ai", know: "know", tools: "tools", net: "globe", lan: "lan", prov: "prov", mx: "mx", bk: "bk", login: "login" };
   const span = $derived(wiring ? { "1h": "in the last hour", "24h": "in 24 hours", "7d": "in 7 days", "30d": "in 30 days" }[wiring.range] : "");
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -101,7 +98,7 @@
     const u = m?.measured.get(`${app}|${key}`);
     return u ? amount(u) : undefined;
   };
-  const info = $derived.by((): { title: string; app?: string; icon?: IconName; sub: string; ends: End[] } | null => {
+  const info = $derived.by((): { title: string; app?: string; icon?: IconName; logo?: string[]; sub: string; ends: End[] } | null => {
     if (!m) return null;
     const a = m.apps.find((x) => x.name === sel);
     if (a)
@@ -121,7 +118,10 @@
     const s = m.services.find((x) => x.key === sel);
     if (s) return { title: s.title, icon: ICON[s.key], sub: s.users.length ? s.metric : "No app uses it yet", ends: s.users.map((u) => ({ app: u, text: title(u), amount: ran(u, s.key) })) };
     const w = m.world.find((x) => x.key === sel);
-    if (w) return { title: w.title, icon: ICON[w.key], sub: w.sub, ends: w.apps.map((u) => ({ app: u, text: title(u) })) };
+    if (w) {
+      const one = w.who?.length === 1 ? w.who[0]!.logo : undefined;
+      return { title: w.title, icon: ICON[w.key], logo: one, sub: one || !w.who ? w.sub : "", ends: [...(one ? [] : (w.who ?? []).map((p): End => ({ logo: p.logo, icon: ICON[w.key], text: p.title }))), ...w.apps.map((u): End => ({ app: u, text: title(u) }))] };
+    }
     if (sel === "login")
       return {
         title: "Sign-in",
@@ -170,7 +170,7 @@
   const chips = $derived(m ? [["", "Everything"], ["login", "Sign-in"], ...m.services.map((s) => [s.key, s.title])] : []);
 
   const head = $derived.by(() => {
-    if (!m) return { title: "Drawing your cell …", sub: "", dot: "" as const };
+    if (!m) return { title: "Your cell", sub: "", dot: "" as const };
     const n = m.apps.length, open = m.gate.open;
     return {
       title: !n ? "No app runs yet." : down.length === 1 ? `${down[0]!.title} needs a look.` : down.length ? `${Word(down.length)} apps need a look.` : "Everything is connected.",
@@ -180,11 +180,11 @@
   });
 </script>
 
-{#snippet end(e: { app?: string; icon?: IconName })}{#if e.app}<AppIcon title={title(e.app)} mark={markOf(e.app)} size={22} />{:else if e.icon}<span class="mt neu"><Icon name={e.icon} size={13} /></span>{/if}{/snippet}
+{#snippet end(e: { app?: string; icon?: IconName; logo?: string[]; text?: string })}{@const known = e.logo && mark(e.logo)}{#if e.app}<AppIcon title={title(e.app)} mark={markOf(e.app)} size={22} />{:else if known}<AppIcon title={e.text ?? ""} mark={known} size={22} />{:else if e.icon}<span class="mt neu"><Icon name={e.icon} size={13} /></span>{/if}{/snippet}
 
-<Head title={head.title} sub={head.sub} dot={head.dot} about="Map" />
+{#if m || failed}<Head title={head.title} sub={head.sub} dot={head.dot} about="Map" />{:else}<Waiting title="Drawing your cell" />{/if}
 
-{#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>{/if}
+{#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>{/if}
 
 {#if m && m.apps.length}
   <div class="dgrid of"><Offers {offers} about="Map" max={1} /></div>
@@ -219,7 +219,7 @@
       </div>
     </div>
     {#if m.problems.length || missed.length}
-      <p class="small lg-m">Some parts may be missing: {[...m.problems, ...missed.map((x) => `${x} could not be read`)].join("; ")}. <button class="lk" onclick={load}>Try again</button></p>
+      <p class="small lg-m">Some parts may be missing: {[...m.problems, ...missed.map((x) => `${x} could not be read`)].join("; ")}. <button class="lk" onclick={() => load()}>Try again</button></p>
     {/if}
   </div>
   <div class="dgrid">
