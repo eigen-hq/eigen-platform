@@ -94,7 +94,7 @@
     for (const name of want) {
       week[name] = { use: [], down: [] };
       api
-        .GET("/v0/apps/{name}/usage", { params: { path: { name }, query: { range: "7d" } } })
+        .GET("/v0/apps/{name}/usage", { params: { path: { name }, query: { range: "7d", figures: "requests,available" } } })
         .then(must)
         .then(
           (u) => (week[name] = { use: perDay(u), down: outage(u) }),
