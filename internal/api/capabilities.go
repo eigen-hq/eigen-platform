@@ -292,11 +292,15 @@ func (s *Server) getCapabilityMap(w http.ResponseWriter, r *http.Request, c *Cal
 		return err
 	}
 	list.Items = slices.DeleteFunc(list.Items, func(a cellv1.App) bool { return !mapped(&a) })
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return identityError(err)
+	}
 	read, err := s.jobs(ctx)
 	if err != nil {
 		return err
 	}
-	uses, err := s.uses(ctx, list.Items)
+	uses, err := s.uses(ctx, list.Items, inside(users))
 	if err != nil {
 		return err
 	}
@@ -311,14 +315,16 @@ func (s *Server) getCapabilityMap(w http.ResponseWriter, r *http.Request, c *Cal
 	return nil
 }
 
-// uses reads what the platform knows about the use of apps, in their order.
-func (s *Server) uses(ctx context.Context, apps []cellv1.App) ([]appUse, error) {
-	users, err := s.Identity.ListUsers(ctx)
-	if err != nil {
-		return nil, identityError(err)
-	}
+// inside are the people of the cell who may sign in: no agents, no support
+// let in, nobody locked or removed.
+func inside(users []keycloak.User) []keycloak.User {
+	return slices.DeleteFunc(users, func(u keycloak.User) bool { return !u.Active || u.Machine || u.Removed != nil || u.Support != nil })
+}
+
+// uses reads what the platform knows about the use of apps by the people
+// inside, in the apps' order.
+func (s *Server) uses(ctx context.Context, apps []cellv1.App, users []keycloak.User) ([]appUse, error) {
 	people := map[string]bool{}
-	users = slices.DeleteFunc(users, func(u keycloak.User) bool { return !u.Active || u.Machine || u.Removed != nil || u.Support != nil })
 	for _, u := range users {
 		people[u.UID] = true
 	}
