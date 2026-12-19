@@ -324,7 +324,16 @@ func (r *AppReconciler) ensureBucketBlock(ctx context.Context) (string, string, 
 	}
 	exists := err == nil
 	want, healthy, failed := blockImage(ctx, &cur, exists, BucketImage, "object storage")
-	if exists && cur.Spec.Template.Spec.Containers[0].Image != want && rolledOut(&cur) {
+	running := ""
+	if exists {
+		running = cur.Spec.Template.Spec.Containers[0].Image
+	}
+	up := exists && rolledOut(&cur) && cur.Status.AvailableReplicas > 0
+	if exists && running != want && !up && running == healthy && !progressFailed(&cur) {
+		// Paused (E-576) or still starting on the image that ran: it wakes
+		// on that image, and the switch waits until it can take the snapshot.
+		want = running
+	} else if exists && running != want && up {
 		if err := r.buckets().Snapshot(ctx, tok); err != nil {
 			return "", "", fmt.Errorf("snapshot before the update: %w", err)
 		}

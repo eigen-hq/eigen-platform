@@ -414,6 +414,47 @@ func TestBucketBlockRollsBack(t *testing.T) {
 	}
 }
 
+// A paused object storage (E-576) wakes on the image that ran, and takes
+// the snapshot before a new one only once it answers (E-300).
+func TestPausedBucketBlockSnapshotsBeforeUpdate(t *testing.T) {
+	ctx := context.Background()
+	old := BucketImage
+	defer func() { BucketImage = old }()
+	f := &fakeBuckets{buckets: map[string]string{}}
+	paused := bucketDeployment("garage:1", "garage:1", "")
+	paused.Spec.Replicas = ptr(int32(0))
+	paused.Generation = 1
+	paused.Status = appsv1.DeploymentStatus{ObservedGeneration: 1}
+	c := fakeClient(k8s.Scheme(), paused)
+	r := &AppReconciler{Client: c, Buckets: f}
+	get := func() appsv1.Deployment {
+		var d appsv1.Deployment
+		if err := c.Get(ctx, system(bucketBlock), &d); err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+
+	BucketImage = "garage:2"
+	if _, wait, err := r.ensureBucketBlock(ctx); err != nil || wait == "" {
+		t.Fatalf("paused: wait %q, err %v", wait, err)
+	}
+	if d := get(); d.Spec.Template.Spec.Containers[0].Image != "garage:1" || *d.Spec.Replicas != 1 || f.snapshots != 0 {
+		t.Fatalf("paused: image %s, replicas %d, snapshots %d; want woken on garage:1", d.Spec.Template.Spec.Containers[0].Image, *d.Spec.Replicas, f.snapshots)
+	}
+	d := get()
+	d.Status = appsv1.DeploymentStatus{ObservedGeneration: d.Generation, Replicas: 1, UpdatedReplicas: 1, AvailableReplicas: 1}
+	if err := c.Status().Update(ctx, &d); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := r.ensureBucketBlock(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if d := get(); d.Spec.Template.Spec.Containers[0].Image != "garage:2" || f.snapshots != 1 {
+		t.Fatalf("awake: image %s, snapshots %d", d.Spec.Template.Spec.Containers[0].Image, f.snapshots)
+	}
+}
+
 // A personal app's bucket goes once its own namespace is gone: on the pass
 // after, the grants found no namespace (a real API server refuses objects
 // in one that is gone; envtest does not, so the call is direct).
