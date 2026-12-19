@@ -57,7 +57,7 @@
 </script>
 
 {#snippet label(g: Guard, on: boolean)}
-  <div class="lb">
+  <div class="lb" data-label>
     <button type="button" class="nm" aria-expanded={told === g.key} onclick={() => (told = told === g.key ? "" : g.key)}>{g.what}{#if g.key === "bans" && caught}<em>{caught}</em>{/if}</button>
     {#if on && g.fields.length}
       <div class="nums">
