@@ -73,3 +73,29 @@ func TestKnownSignIns(t *testing.T) {
 	// Bob is among the new ones; the two others and both apps are asked for.
 	check("too many to carry on", 6, 2*time.Minute, 0, time.Minute, "ann", "bob", "eve")
 }
+
+// TestAssistantsOfGone: someone removed a moment ago takes nobody else's
+// assistants off the list (E-592).
+func TestAssistantsOfGone(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var v any = []any{}
+		switch r.URL.Path[len("/admin/realms/cell/"):] {
+		case "users/gone/consents":
+			w.WriteHeader(http.StatusNotFound)
+			return
+		case "users/ann/consents":
+			v = []map[string]any{{"clientId": AssistantPrefix + "desk", "createdDate": 1000}}
+		case "clients":
+			v = []map[string]any{{"id": "c", "clientId": AssistantPrefix + "desk", "name": "Desk"}}
+		case "users/ann/offline-sessions/c":
+			v = []map[string]any{{"lastAccess": 2000}}
+		}
+		_ = json.NewEncoder(w).Encode(v)
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
+	of, err := c.AssistantsOf(t.Context(), []string{"gone", "ann"})
+	if err != nil || len(of[0]) != 0 || len(of[1]) != 1 || of[1][0].Name != "Desk" || of[1][0].LastUsed == nil || !of[1][0].LastUsed.Equal(time.UnixMilli(2000)) {
+		t.Errorf("%+v, %v", of, err)
+	}
+}

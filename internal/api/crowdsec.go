@@ -97,6 +97,9 @@ func (c *CrowdSec) send(ctx context.Context, method, path, jwt string, body, out
 		return 0, err
 	}
 	defer func() { _ = res.Body.Close() }()
+	if day, ok := out.(*dayCount); ok && res.StatusCode < 300 {
+		return res.StatusCode, day.read(res.Body)
+	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, 32<<20))
 	if err != nil {
 		return res.StatusCode, err
@@ -186,8 +189,46 @@ func (c *CrowdSec) caughtDays(ctx context.Context, n int, now time.Time, lately 
 	return out, nil
 }
 
-// countPast counts the alerts of the finished ones of the last n days. Three
-// at a time: a day's answer can be megabytes.
+// dayCount counts a UTC day's alerts as they arrive, one in memory at a
+// time: a day of attacks is some 30 MB, and several are read at once.
+type dayCount struct {
+	day time.Time
+	n   int
+}
+
+func (c *dayCount) read(body io.Reader) error {
+	c.n = 0
+	dec := json.NewDecoder(body)
+	open, err := dec.Token()
+	if err != nil {
+		return fmt.Errorf("the detection's answer: %w", err)
+	}
+	if open == nil {
+		return nil // null: no alerts
+	}
+	if open != json.Delim('[') {
+		return fmt.Errorf("the detection's answer is no list of alerts: it begins with %v", open)
+	}
+	for dec.More() {
+		var a struct {
+			CreatedAt time.Time `json:"created_at"`
+		}
+		if err := dec.Decode(&a); err != nil {
+			return fmt.Errorf("the detection's answer: %w", err)
+		}
+		if a.CreatedAt.UTC().Truncate(24 * time.Hour).Equal(c.day) {
+			c.n++
+		}
+	}
+	// The end of the list: an answer that broke off is no count.
+	if _, err := dec.Token(); err != nil {
+		return fmt.Errorf("the detection's answer: %w", err)
+	}
+	return nil
+}
+
+// countPast counts the alerts of the finished ones of the last n days, three
+// at a time.
 func (c *CrowdSec) countPast(ctx context.Context, n int, now time.Time) (map[time.Time]int, error) {
 	const day = 24 * time.Hour
 	today := now.UTC().Truncate(day)
@@ -207,16 +248,16 @@ func (c *CrowdSec) countPast(ctx context.Context, n int, now time.Time) (map[tim
 			continue
 		}
 		g.Go(func() error {
-			// A minute wider on both sides; countOn takes only the day's.
+			// A minute wider on both sides; dayCount takes only the day's.
 			q := url.Values{"since": {fmt.Sprintf("%dm", int(now.Sub(d).Minutes())+1)}, "limit": {"5000"},
 				"until": {fmt.Sprintf("%dm", max(int(now.Sub(d.Add(day)).Minutes())-1, 0))}}
-			var all []csAlert
-			if err := c.call(ctx, http.MethodGet, "/v1/alerts?"+q.Encode(), &all); err != nil {
+			count := dayCount{day: d}
+			if err := c.call(ctx, http.MethodGet, "/v1/alerts?"+q.Encode(), &count); err != nil {
 				return err
 			}
 			mu.Lock()
 			defer mu.Unlock()
-			out[d] = countOn(all, d)
+			out[d] = count.n
 			return nil
 		})
 	}

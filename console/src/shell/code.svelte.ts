@@ -20,6 +20,8 @@ export class Code<C extends Any = Any> {
 
   /** Loads the code once; a failure is in why and the next call tries again. */
   bring(): Promise<void> {
+    // What failed ahead of time says nothing about the try that starts now.
+    if (!this.#going) this.why = "";
     return (this.#going ??= this.#load().then(
       (m) => {
         this.page = m.default;

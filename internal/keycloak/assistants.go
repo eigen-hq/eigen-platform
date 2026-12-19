@@ -289,7 +289,10 @@ func (c *Client) AssistantsOf(ctx context.Context, ids []string) ([][]Assistant,
 		Created  int64  `json:"createdDate"`
 	}
 	consents, err := each(ctx, ids, func(ctx context.Context, id string) (cs []consent, err error) {
-		err = c.do(ctx, http.MethodGet, "users/"+id+"/consents", nil, &cs)
+		// An account removed a moment ago has none.
+		if err = c.do(ctx, http.MethodGet, "users/"+id+"/consents", nil, &cs); notFound(err) {
+			err = nil
+		}
 		return slices.DeleteFunc(cs, func(k consent) bool { return !IsAssistant(k.ClientID) }), err
 	})
 	if err != nil {
@@ -333,6 +336,9 @@ func (c *Client) AssistantsOf(ctx context.Context, ids []string) ([][]Assistant,
 			LastAccess int64 `json:"lastAccess"`
 		}
 		err := c.do(ctx, http.MethodGet, "users/"+ids[u.who]+"/offline-sessions/"+u.rep.ID, nil, &offline)
+		if notFound(err) {
+			err = nil
+		}
 		for _, s := range offline {
 			if t := time.UnixMilli(s.LastAccess).UTC(); a.LastUsed == nil || t.After(*a.LastUsed) {
 				a.LastUsed = &t
