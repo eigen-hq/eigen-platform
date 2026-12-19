@@ -259,7 +259,7 @@
 
   <div class="dgrid">
     <Offers about="Team" {offers} />
-    <AskBand title="Is someone joining or leaving?" sub="" placeholder="Jonas leaves on Friday" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Someone cannot sign in"]} />
+    <AskBand title="Is someone joining or leaving?" sub="" placeholder="Jonas no longer works here" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Someone cannot sign in"]} />
 
     {#if out.length}
       <Section icon="sec" title="Stands out" statement="{plural(out.length, 'person', 'people')} may need a hand" wide>

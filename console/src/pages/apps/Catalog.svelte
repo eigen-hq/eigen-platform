@@ -12,7 +12,6 @@
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
-  import { names } from "../../lib/request";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -124,7 +123,7 @@
   // What somebody asked for and the catalog has.
   const offers = $derived.by((): (Offer | false | undefined)[] => {
     const r = requests.find((x) => x.waits && x.plan?.way === "catalog");
-    return [r && { key: `asked/${r.id}/${r.people.length}`, say: `${names(r)} asked for ${r.plan!.title}.`, why: "It is on the shelf.", yes: "Decide", href: `/changes/requests/${encodeURIComponent(r.id)}` }];
+    return [r && { key: `asked/${r.id}/${r.people.length}`, say: `${r.people.length > 1 ? `${r.people.length} people want` : "Someone wants"} ${r.plan!.title}.`, why: "It is on the shelf.", yes: "Decide", href: `/changes/requests/${encodeURIComponent(r.id)}` }];
   });
 
   let peek = $state("");

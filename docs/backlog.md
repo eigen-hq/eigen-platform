@@ -54,13 +54,12 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 
 ### The new console
 
-The user designed the console anew (2026-12-13, the artifact "Eigen Console: Design-Tokens"); the current console's look is replaced completely, nothing of it is kept. A comparison of that design with the API found these gaps; the rows built since are E-532 (one inbox), E-533 (daily figures) and E-534 (databases).
+The console is built anew from the user's design (2026-12-13, the artifact "Eigen Console: Design-Tokens"; E-552, E-559, E-577 to E-583). Open is what its API does not have yet.
 
 | Feature | Status | Depends on |
 |---|---|---|
-| The console built anew from the design: overview with one answer and the inbox (E-532), the tiles and their sheets, the map (E-530), the knowledge graph, the conversation; every figure from the API | open: waits for the design | |
 | Security facts: a scan of the apps' images for known vulnerabilities (a new building block) | open | |
-| Small fields the design shows: a task asked about one area or item instead of an app or the whole cell, an app's own database in `getWiring`, the memory of all apps in one call | open | |
+| What the console could show once the API has it: a leave on a set date (close everything on Friday evening), what a catalog app would replace, a person's devices and sessions, a reminder to set up a second factor, a task asked about one area or item instead of an app or the whole cell, an app's own database in `getWiring`, the memory of all apps in one call (E-583) | open | |
 
 ### Building blocks (E-230)
 
