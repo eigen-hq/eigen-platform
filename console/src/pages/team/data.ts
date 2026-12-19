@@ -21,6 +21,8 @@ export type TeamData = {
   settings?: S["UpdateSettings"];
   /** The people's mailboxes; absent without the cell's own mail server. */
   boxes?: S["Mailboxes"];
+  /** Whose mail passwords still wait to be ended (the mail server was away). */
+  revoking?: string[];
   sso?: S["SSOClient"][];
 };
 
@@ -39,6 +41,7 @@ export async function readTeam(admin: boolean, also: (keyof TeamData)[]): Promis
     ["company", true, () => api.GET("/v0/company")],
     ["settings", true, () => api.GET("/v0/update-settings")],
     ["boxes", admin, () => api.GET("/v0/mailboxes")],
+    ["revoking", admin, () => api.GET("/v0/mail/revoking")],
     ["sso", true, () => api.GET("/v0/sso-clients")],
   ];
   const parts = all.filter(([k, on]) => on && also.includes(k));
@@ -48,13 +51,13 @@ export async function readTeam(admin: boolean, also: (keyof TeamData)[]): Promis
   const lost: string[] = [];
   got.forEach((r, i) => {
     const k = parts[i]![0];
-    if (r.status === "fulfilled") d[k] = k === "actions" ? (r.value as S["ActionPage"]).actions : r.value;
+    if (r.status === "fulfilled") d[k] = k === "actions" ? (r.value as S["ActionPage"]).actions : k === "revoking" ? (r.value as S["MailRevoking"]).revoking : r.value;
     else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(k);
   });
   return { d: d as TeamData, lost };
 }
 
-const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who lacks a second factor", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", settings: "the time zone", boxes: "the mailboxes", sso: "the other services" };
+const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who lacks a second factor", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", settings: "the time zone", boxes: "the mailboxes", revoking: "whose mail is still open", sso: "the other services" };
 /** The parts that failed, in words. */
 export const lostWords = (lost: string[]) => lost.map((k) => WORDS[k as keyof TeamData] ?? k).join(", ");
 

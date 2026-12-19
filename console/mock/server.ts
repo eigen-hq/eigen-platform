@@ -1609,7 +1609,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       } satisfies S["OutsidePorts"];
     }
     case "GET mail/revoking":
-      return { revoking: [] };
+      return { revoking: c.users.filter((u) => u.deleteAt).map((u) => u.username) };
     case "GET mail/backup":
       return c.mailBackup;
     case "POST mail/restore": {

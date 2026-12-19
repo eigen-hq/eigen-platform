@@ -49,9 +49,11 @@ function newMark(u: User): Mark {
 }
 
 /** What stands out about a person, worst first; none when all is well. */
-export type Mark = { kind: "removed" | "locked" | "new" | "factor" | "away"; text: string; short: string; tone: "sleep" | "idle" | "warn" };
+export type Mark = { kind: "removed" | "locked" | "new" | "factor" | "away" | "mail"; text: string; short: string; tone: "sleep" | "idle" | "warn" };
 const DAY = 864e5;
-export function marks(u: User, sec?: { noSecondFactor: string[]; dormant: string[]; dormantAfterDays: number }, now = Date.now()): Mark[] {
+export function marks(u: User, sec?: { noSecondFactor: string[]; dormant: string[]; dormantAfterDays: number }, now = Date.now(), mailOpen: string[] = []): Mark[] {
+  // Shut out while the mail server was away: until it answers, mail is the one door still open.
+  if (mailOpen.includes(u.username)) return [...marks(u, sec, now), { kind: "mail", text: "their mail passwords work until the mail server answers again", short: "mail still open", tone: "warn" }];
   if (u.deleteAt) return [{ kind: "removed", text: `removed, deleted on ${new Date(u.deleteAt).toLocaleDateString("en", { month: "long", day: "numeric" })}`, short: "removed", tone: "sleep" }];
   if (!u.active) return [{ kind: "locked", text: "locked, cannot sign in", short: "locked", tone: "sleep" }];
   const out: Mark[] = [];
@@ -63,6 +65,9 @@ export function marks(u: User, sec?: { noSecondFactor: string[]; dormant: string
   }
   return out;
 }
+
+/** The mark a short line shows: an open door before what the person is. */
+export const loudest = (m: Mark[]) => m.find((x) => x.kind === "mail") ?? m[0];
 
 /** How a group reaches an app: everyone does, the group itself, or its department. */
 export type Reach = "everyone" | "direct" | "parent" | false;

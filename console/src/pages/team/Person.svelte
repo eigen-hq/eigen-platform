@@ -23,7 +23,7 @@
   let { u, d, admin, me, onchanged, onnavigate }: { u: User; d: TeamData; admin: boolean; me: string; onchanged: () => Promise<void>; onnavigate: (href: string) => void } = $props();
 
   const first = $derived(firstName(u));
-  const stands = $derived(marks(u, d.security));
+  const stands = $derived(marks(u, d.security, undefined, d.revoking));
   const role = $derived(roleOf(u));
   const groups = $derived(teamsOf(d.groups));
   const opens = $derived(appsOf(u, d.apps, d.groups));
@@ -189,7 +189,8 @@
         {@render key("login", "Signed in", u.lastLogin ? ago(u.lastLogin) : "never yet", u.lastLogin ? (stands.some((m) => m.kind === "away") ? "warn" : "") : "off", se)}
         {#if box}
           {#snippet mb()}<a class="b sm" href="/mail">Open</a>{/snippet}
-          {@render key("mx", "Mailbox", box.used ? bytes(box.used) : "empty", "", mb)}
+          {@const open = stands.some((m) => m.kind === "mail")}
+          {@render key("mx", "Mailbox", open ? "still open" : box.used ? bytes(box.used) : "empty", open ? "warn" : "", mb)}
         {/if}
       {/if}
     </ul>
