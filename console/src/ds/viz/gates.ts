@@ -63,8 +63,8 @@ export function gates(el: HTMLCanvasElement, host: HTMLElement, get: () => Gate[
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const mode = c.dark ? "lighter" : "source-over";
-    // On a phone the gates are taller than the screen: only what is in view is drawn, with fewer lights.
-    const from = -el.getBoundingClientRect().top - 30, to = from + innerHeight + 60, share = w < 480 ? 0.7 : 1;
+    // On a phone the gates are taller than the screen: only what is in view is drawn, with fewer lights. A still picture is drawn once, so whole.
+    const from = live ? -el.getBoundingClientRect().top - 30 : -Infinity, to = live ? from + innerHeight + 60 : Infinity, share = w < 480 ? 0.7 : 1;
 
     // The streams of what is only limited.
     ctx.globalCompositeOperation = mode;
