@@ -4,6 +4,7 @@
   // person moves through the console, so a question asked on one page goes
   // on on the next. What an agent noticed comes first, once (E-557).
   import { tick } from "svelte";
+  import Icon from "../ds/Icon.svelte";
   import Mascot from "../ds/Mascot.svelte";
   import type { Mood } from "../ds/mascot";
   import Talk from "../ds/talk/Talk.svelte";
@@ -23,6 +24,7 @@
   let open = $state(false);
   let task = $state("");
   let about = $state<string>();
+  let hello = $state<string>();
   let talkMood = $state<Mood>("hello");
   let talk = $state<Talk>();
   const mood = $derived<Mood>(open ? talkMood : (moment.now?.mood ?? "logo"));
@@ -47,6 +49,7 @@
     if (!r || r.n === seen) return;
     seen = r.n;
     about = r.about;
+    hello = r.hello;
     // A question about something else starts a new conversation.
     if (r.about && task) task = "";
     open = true;
@@ -68,14 +71,15 @@
       idea = learning.waiting[0]!;
       said = true;
     }
-    if (open) {
+    // On a phone the keyboard would cover what one can pick from: it comes with the tap into the box.
+    if (open && !matchMedia("(pointer: coarse)").matches) {
       await tick();
       talk?.focus();
     }
   }
   function fresh() {
     task = "";
-    about = undefined;
+    about = hello = undefined;
     idea = null;
     void tick().then(() => talk?.focus());
   }
@@ -108,7 +112,14 @@
 
 <div class="dock" class:open>
   {#if open}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="veil" onclick={toggle}></div>
     <div class="panel" role="dialog" aria-label="Conversation with the agent" bind:this={log}>
+      <header>
+        <Mascot {mood} size={28} />
+        {#if task}<button type="button" class="b sm" onclick={fresh}>New conversation</button>{/if}
+        <button type="button" class="x" aria-label="Close the conversation" onclick={toggle}><Icon name="x" size={14} /></button>
+      </header>
       <Talk
         bind:this={talk}
         bind:task
@@ -116,7 +127,7 @@
         at="dock"
         {admin}
         about={about ?? context ?? ""}
-        first={`Hello${name ? ` ${name}` : ""}. Ask me anything about your IT, or give me a task. It does not have to be exact.`}
+        first={hello ?? `Hello${name ? ` ${name}` : ""}. Ask me anything about your IT, or give me a task. It does not have to be exact.`}
         suggest={about ? [] : SUGGEST}
         before={first}
       />
@@ -173,6 +184,10 @@
     margin: 0 calc(-1 * var(--s4)) calc(-1 * var(--s4));
     padding: 12px var(--s4) var(--s4);
     background: var(--bg-page);
+  }
+  .veil,
+  header {
+    display: none;
   }
   .top {
     display: flex;
@@ -274,20 +289,78 @@
     opacity: 1;
     transform: none;
   }
-  /* A sheet has its own way to ask: the face steps aside while one is open. */
-  :global(body:has([role="dialog"]:is(.sheet, .peek))) .dock:not(.open) {
+  /* A sheet has its own way to ask, and the search too: the face steps aside while one is open. */
+  :global(body:has([role="dialog"]:is(.sheet, .peek, .box))) .dock:not(.open) {
     display: none;
   }
   @media (max-width: 720px) {
     .dock {
       right: var(--s4);
-      bottom: var(--s4);
+      bottom: calc(var(--s4) + env(safe-area-inset-bottom));
+    }
+    /* While one types, the keyboard leaves little room: the face steps aside. */
+    :global(body:has(main :is(input:not([type="checkbox"], [type="radio"]), textarea):focus)) .dock:not(.open) {
+      display: none;
+    }
+    /* Open, the conversation is a sheet from the bottom over the whole width. */
+    .dock.open {
+      inset: 0;
+      z-index: 58;
+      align-items: flex-end;
+    }
+    .open .call,
+    .top {
+      display: none;
+    }
+    .veil {
+      display: block;
+      position: absolute;
+      inset: 0;
+      background: color-mix(in oklch, #000 44%, transparent);
+      animation: fadein 0.25s var(--ease) both;
+      touch-action: none;
     }
     .panel {
-      width: calc(100vw - 2 * var(--s4) - 68px);
+      position: relative;
+      width: 100%;
+      min-height: 46dvh;
+      max-height: calc(100dvh - 56px);
+      display: flex;
+      flex-direction: column;
+      padding-top: 0;
+      border-radius: var(--r-screen) var(--r-screen) 0 0;
+      animation-name: sheetin;
+      --foot: calc(var(--s4) + env(safe-area-inset-bottom));
+      padding-bottom: var(--foot);
     }
-    .panel {
-      max-height: calc(100vh - 120px);
+    .panel > :global(.tk) {
+      flex: 1;
+    }
+    .panel :global(.tk-box) {
+      bottom: calc(-1 * var(--foot));
+      margin-bottom: calc(-1 * var(--foot));
+      padding-bottom: var(--foot);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: var(--s3);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: var(--s4) 0 var(--s3);
+      background: var(--bg-page);
+    }
+    .x {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      margin-left: auto;
+      border: 0;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--surface);
     }
   }
 </style>

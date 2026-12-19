@@ -65,6 +65,7 @@
       <Icon name="search" size={18} />
       <input bind:this={field} bind:value={q} onkeydown={keys} type="text" placeholder="An app, a place or a question" autocomplete="off" spellcheck="false" aria-label="Search" aria-controls="hits" />
       <kbd class="kbd">Esc</kbd>
+      <button type="button" class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </label>
     <div id="hits" role="listbox" aria-label="Results">
       {#each hits as h, i (h.label + i)}
@@ -119,7 +120,7 @@
     padding: 6px 2px 2px;
     border-top: 1px solid var(--hl);
   }
-  button {
+  #hits button {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr);
     gap: 12px;
@@ -131,7 +132,7 @@
     text-align: left;
     font-size: var(--t-sm);
   }
-  button.act {
+  #hits button.act {
     background: var(--tint-ink);
   }
   .ic {
@@ -151,5 +152,33 @@
     font-weight: 400;
     color: var(--mute);
     font-size: var(--t-cap);
+  }
+  .x {
+    display: none;
+  }
+  /* On a phone it starts at the top, over the keyboard, and closes with a tap. */
+  @media (max-width: 720px) {
+    .over {
+      padding: var(--s2) var(--s2) 0;
+    }
+    #hits {
+      max-height: calc(100dvh - 84px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    kbd {
+      display: none;
+    }
+    .x {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--surface);
+      color: var(--ink);
+    }
   }
 </style>

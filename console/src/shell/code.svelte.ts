@@ -1,4 +1,4 @@
-// The code of each page, loaded when it is needed (E-592): the console opens
+// The code of each page, loaded when it is needed (E-593): the console opens
 // with its frame and the one page a person is on. The others follow while
 // nothing else happens, so a click finds them here.
 import type { Component } from "svelte";

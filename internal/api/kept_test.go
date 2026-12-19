@@ -84,7 +84,7 @@ func TestKept(t *testing.T) {
 		t.Fatalf("a read outside a GET came from memory: %d", len(live.Items))
 	}
 
-	// An API that just started tells nothing of what was there before (E-592).
+	// An API that just started tells nothing of what was there before (E-593).
 	again, err := Keep(ctx, slog.New(slog.DiscardHandler), cfg, newHarness(t).kube.Scheme())
 	if err != nil {
 		t.Fatal(err)

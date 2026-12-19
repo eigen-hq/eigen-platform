@@ -32,6 +32,7 @@
   --d1: calc(var(--dur) * 0.4);
   --d2: calc(var(--dur) * 0.67);
   --d3: var(--dur);
+  --h-b: 30px;
   --h-s: 28px;
   --h-m: 32px;
   --h-l: 40px;
@@ -184,6 +185,41 @@ strong {
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
+}
+
+/* A finger is wider than a pointer: controls grow, and what stays small reaches further than it looks (E-592). */
+@media (pointer: coarse) {
+  :root {
+    --h-b: 36px;
+    --h-s: 34px;
+    --h-m: 38px;
+  }
+  :where(.lk, .lk2, .x, .tk-say, .seg2 > *, .stp button, [role="switch"]) {
+    position: relative;
+  }
+  :is(.lk, .lk2, .x, .tk-say, .seg2 > *, .stp button, [role="switch"])::after {
+    content: "";
+    position: absolute;
+    inset: -9px -4px;
+  }
+}
+
+/* What scrolls shows that it goes on: the edge something waits behind fades (ds/more.ts). */
+:is(.more-x, .more-y) {
+  --b: 0px;
+  --a: 0px;
+}
+:is(.more-x, .more-y).before {
+  --b: 28px;
+}
+:is(.more-x, .more-y).after {
+  --a: 28px;
+}
+.more-x:is(.before, .after) {
+  mask-image: linear-gradient(90deg, transparent, #000 var(--b), #000 calc(100% - var(--a)), transparent);
+}
+.more-y:is(.before, .after) {
+  mask-image: linear-gradient(transparent, #000 var(--b), #000 calc(100% - var(--a)), transparent);
 }
 
 /* A key on the keyboard. */

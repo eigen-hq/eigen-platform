@@ -479,4 +479,11 @@
       margin: 0;
     }
   }
+  /* The narrowest phones: what comes back says it alone. */
+  @container sec (max-width: 290px) {
+    .kind i > em:first-child,
+    .kind i > :global(svg) {
+      display: none;
+    }
+  }
 </style>

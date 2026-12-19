@@ -102,7 +102,7 @@
 {#if failed}<Failure error={failed} doing="reading what connects from outside" onretry={load} />{/if}
 
 <span class="cap2 apc">The cell's own databases</span>
-<div class="blk two">
+<div class="blk">
   {#each blocks as b (b.name)}
     {@const u = users(b)}
     <Row title={b.title || b.name} note="{engine(b).name}, {quantity(spec(b).needs?.database?.size ?? '1Gi')} · {u.length ? `shared by ${u.join(', ')}` : 'no app uses it yet'}" href={itemPath("/apps", b.name)}>
@@ -135,7 +135,7 @@
 </div>
 
 <span class="cap2 apc">Tools with a login to a database</span>
-<div class="blk two">
+<div class="blk">
   {#each clients ?? [] as c (`${c.app}.${c.name}`)}
     <Row title="{c.name} in {title(c.app)}" note="{c.write ? 'reads and changes data' : 'reads only'} · {c.public ? 'from the internet' : c.owner ? `${c.owner}'s devices` : 'from the cell network'} · added by {c.by}">
       {#snippet lead()}<AppIcon title={engineOf(c.engine).name} mark={mark([engineOf(c.engine).logo])} size={32} />{/snippet}
@@ -237,14 +237,5 @@
     align-items: center;
     gap: 6px;
     margin-left: 0;
-  }
-  @media (max-width: 520px) {
-    .two :global(.prow) {
-      grid-template-columns: 32px minmax(0, 1fr);
-    }
-    .two :global(.prow .tr) {
-      grid-column: 2;
-      justify-self: start;
-    }
   }
 </style>

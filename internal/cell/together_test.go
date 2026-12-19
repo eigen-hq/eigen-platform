@@ -12,7 +12,7 @@ import (
 )
 
 // TestTogether: those who ask at the same moment share one answer, and one
-// who goes away takes it from nobody (E-592).
+// who goes away takes it from nobody (E-593).
 func TestTogether(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var g singleflight.Group

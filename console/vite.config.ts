@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { mock } from "./mock/server.ts";
 
-// Each built file is also there in brotli, as small as it gets (E-592): the
+// Each built file is also there in brotli, as small as it gets (E-593): the
 // API hands it out as it is instead of compressing it anew for each browser.
 const packed: Plugin = {
   name: "packed",

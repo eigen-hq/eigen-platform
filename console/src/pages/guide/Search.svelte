@@ -45,6 +45,7 @@
       <Icon name="search" size={18} />
       <input bind:this={field} bind:value={q} onkeydown={keys} type="text" placeholder="What do you want to do?" autocomplete="off" spellcheck="false" aria-label="Search the guide" aria-controls="ghits" aria-activedescendant={hits.length ? `ghit-${active}` : undefined} />
       <kbd class="kbd">Esc</kbd>
+      <button type="button" class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </label>
     <div id="ghits" role="listbox" aria-label="Pages">
       {#if !q.trim()}<span class="cap2">Start here</span>{/if}
@@ -173,5 +174,31 @@
     padding: 16px 12px;
     font-size: var(--t-sm);
     color: var(--mute);
+  }
+  .x {
+    display: none;
+  }
+  /* On a phone it starts at the top, over the keyboard, and closes with a tap, as the search does. */
+  @media (max-width: 720px) {
+    .over {
+      padding: var(--s2) var(--s2) 0;
+    }
+    .box {
+      max-height: calc(100dvh - 2 * var(--s2));
+    }
+    kbd {
+      display: none;
+    }
+    .x {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--surface);
+      color: var(--ink);
+    }
   }
 </style>

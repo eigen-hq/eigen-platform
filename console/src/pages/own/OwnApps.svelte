@@ -198,6 +198,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s3);
+    /* Room under the last card for the agent in the corner. */
+    padding-bottom: calc(var(--s8) + 72px);
   }
   .why {
     margin: 0;

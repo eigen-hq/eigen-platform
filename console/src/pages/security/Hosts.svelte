@@ -63,17 +63,4 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .tr {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  @media (max-width: 520px) {
-    .prow {
-      grid-template-columns: 32px minmax(0, 1fr);
-    }
-    .prow .tr {
-      grid-column: 2;
-      justify-self: start;
-    }
-  }
 </style>

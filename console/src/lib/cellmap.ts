@@ -28,7 +28,11 @@ export type CellMap = {
   frame: { x: number; y: number; w: number; h: number };
   rows: number[];
   sy: number;
+  /** The picture's size in its own units. */
+  width: number;
   height: number;
+  /** The picture for a phone: small services, the world's chips short. */
+  tall: boolean;
   problems: string[];
 };
 
@@ -156,9 +160,48 @@ export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: 
     frame: { x: FX, y: FY, w: FW, h: sy + SH + 20 - FY },
     rows: Array.from({ length: rows }, (_, r) => AY + r * ROW),
     sy,
+    width: 1000,
+    tall: false,
     height: world.some((w) => w.y === by) ? by + 40 : sy + SH + 40,
     problems: [...(wiring?.problems ?? []), ...(boundary?.problems ?? [])],
   };
+}
+
+/** The same map for a narrow screen: as wide as the screen is, in its pixels, and as many rows as that takes. */
+export function tall(m: CellMap, width: number): CellMap {
+  const W = Math.max(320, width), FX = 8, FW = W - 2 * FX, per = Math.max(3, Math.floor(FW / 84)), col = FW / per;
+  const above = m.world.filter((w) => w.to === "gate"), below = m.world.filter((w) => w.to !== "gate").sort((a, b) => a.x - b.x);
+  const fy = above.length ? 74 : 12, gy = fy + 58, ay = gy + 76, row = 96, rows = Math.max(1, Math.ceil(m.apps.length / per));
+  const sy = ay + (rows - 1) * row + 134, end = sy + 92, by = end + 62, pitch = (FW - 12) / m.services.length;
+  const services = m.services.map((s, j) => ({ ...s, x: FX + 6 + j * pitch, cx: FX + 6 + (j + 0.5) * pitch }));
+  const spread = (i: number, n: number) => FX + (FW * (i + 0.5)) / n;
+  return {
+    ...m,
+    apps: m.apps.map((a, i) => ({ ...a, x: FX + col * ((i % per) + 0.5), y: ay + Math.floor(i / per) * row })),
+    services,
+    world: [...above.map((w, i) => ({ ...w, x: spread(i, above.length), y: 34 })), ...below.map((w, i) => ({ ...w, x: spread(i, below.length), y: by }))],
+    gate: { ...m.gate, y: gy },
+    frame: { x: FX, y: fy, w: FW, h: end - fy },
+    rows: Array.from({ length: rows }, (_, r) => ay + r * row),
+    sy,
+    width: W,
+    height: below.length ? by + 56 : end + 12,
+    tall: true,
+  };
+}
+
+/**
+ * The way of an app's line to a service in the tall map: out between two
+ * columns, down beside the apps under it, then to the service. `lane` keeps
+ * the lines of one gap apart.
+ */
+export function gutter(m: CellMap, a: { x: number; y: number }, px: number, lane: number): string {
+  const last = m.rows[m.rows.length - 1]!, y1 = a.y + 50, y2 = m.sy - 2, f = (v: number) => v.toFixed(1);
+  if (a.y === last) return `M${f(a.x)} ${y1} C${f(a.x)} ${y1 + 44} ${f(px)} ${y2 - 44} ${f(px)} ${y2}`;
+  const per = m.apps.filter((x) => x.y === m.rows[0]).length, half = m.frame.w / per / 2;
+  const right = px >= a.x ? a.x + half < m.frame.x + m.frame.w - 4 : a.x - half < m.frame.x + 4;
+  const gx = a.x + (right ? half : -half) + (((lane * 5) % 7) - 3) * 2.6;
+  return `M${f(a.x)} ${y1} C${f(a.x)} ${y1 + 16} ${f(gx)} ${y1 + 2} ${f(gx)} ${y1 + 40} V${last + 44} C${f(gx)} ${last + 88} ${f(px)} ${y2 - 40} ${f(px)} ${y2}`;
 }
 
 /** What is lit when something is picked: itself and what it is wired to. */

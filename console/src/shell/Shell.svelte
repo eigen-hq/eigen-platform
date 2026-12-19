@@ -8,6 +8,7 @@
   import Icon from "../ds/Icon.svelte";
   import Mark from "../ds/Mark.svelte";
   import { alive } from "../ds/alive";
+  import { strip } from "../ds/more";
   import { look } from "./look.svelte";
   import Appearance from "./Appearance.svelte";
   import Aurora, { type Mood } from "./Aurora.svelte";
@@ -107,7 +108,7 @@
       <button class="burger" aria-label="Menu" aria-expanded={menu} onclick={() => (menu = !menu)}><i></i></button>
       <a class="who" href="/"><Mark size={22} />Eigen</a>
       {#if area}
-        <div class="tnav">
+        <div class="tnav" use:strip={path}>
           <div class="crumb"><a class="bk" href="/" aria-label="Back to Start" title="Back to Start"><Icon name="back" size={14} /></a><b>{area.label}</b></div>
           {#if area.tabs.length > 1}
             <nav class="ptabs" aria-label={area.label}>
@@ -119,7 +120,7 @@
           {/if}
         </div>
       {:else if onStart && tabs.length > 1}
-        <nav class="tabs" aria-label="Start">
+        <nav class="tabs" aria-label="Start" use:strip={path}>
           {#each tabs as t (t.href)}
             <a href={t.href} class:on={tabOn(t)} aria-current={tabOn(t) ? "page" : undefined}>{t.label}</a>
           {/each}

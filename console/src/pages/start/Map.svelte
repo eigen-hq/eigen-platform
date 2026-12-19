@@ -185,14 +185,14 @@
       <div class="fchips" role="group" aria-label="What the lines show">
         {#each [["wire", "Connections"], ["flow", "Data flow"]] as [k, t] (k)}<button type="button" class:on={mode === k} aria-pressed={mode === k} onclick={() => (mode = k as "wire" | "flow")}>{t}</button>{/each}
       </div>
-      <div class="fchips" role="group" aria-label="Light up">
+      <div class="fchips up" role="group" aria-label="Light up">
         {#each chips as [k, t] (k)}<button type="button" class:on={sel === k} aria-pressed={sel === k} onclick={() => (sel = k!)}>{t}</button>{/each}
       </div>
       <a class="lk jobs" href="/jobs">What your apps do ›</a>
     </div>
     <div class="mapwrap">
-      <div class="scroll"><CellMap {m} {sel} flow={mode === "flow"} {markOf} {stateOf} onpick={(k) => (sel = k)} onopen={(k) => place(k) && onnavigate(place(k)![0])} /></div>
-      <div aria-live="polite">
+      <CellMap {m} {sel} flow={mode === "flow"} {markOf} {stateOf} onpick={(k) => (sel = k)} onopen={(k) => place(k) && onnavigate(place(k)![0])} />
+      <div class="say" aria-live="polite">
         {#if info}
           <div class="info">
             <span class="it">{@render end(info)}<b>{info.title}</b>{#if info.sub}<small>{info.sub}</small>{/if}</span>
@@ -274,7 +274,7 @@
     border-radius: var(--r-lg);
     box-shadow: var(--shadow-sm);
     position: relative;
-    overflow: hidden;
+    overflow: clip;
   }
   .info {
     display: grid;
@@ -351,12 +351,22 @@
     cursor: pointer;
   }
   @media (max-width: 720px) {
-    .scroll {
-      overflow-x: auto;
-      mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    /* Every service stands in the picture itself, a tap away. */
+    .up {
+      display: none;
     }
-    .scroll :global(svg.map) {
-      min-width: 760px;
+    /* What was tapped says what it is wired to without leaving the picture. */
+    .say {
+      position: sticky;
+      bottom: 0;
+    }
+    .info {
+      max-height: 46svh;
+      overflow-y: auto;
+      padding: var(--s4);
+      border-radius: var(--r-lg) var(--r-lg) 0 0;
+      background: color-mix(in oklch, var(--raised) 88%, transparent);
+      backdrop-filter: blur(18px);
     }
   }
 </style>

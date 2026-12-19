@@ -48,7 +48,7 @@ func TestCaughtDays(t *testing.T) {
 	}
 }
 
-// TestDayCount: a day counts only when its answer came whole (E-592).
+// TestDayCount: a day counts only when its answer came whole (E-593).
 func TestDayCount(t *testing.T) {
 	day := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
 	for body, want := range map[string]int{"null": 0, "[]": 0, `[{"created_at":"2026-12-18T23:00:00Z","events":[{}]},{"created_at":"2026-12-19T00:00:00Z"}]`: 1,

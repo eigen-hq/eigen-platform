@@ -232,12 +232,14 @@
 
   {#if waiting.length}
     <Need>
+      <div class="asks">
       {#each waiting.slice(0, 5) as x (x.name)}
         <Row title={line(x, title(x.app))} note={x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? plain(x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
           {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
           {#snippet trail()}<time class="bad">{x.phase === "WaitingForInput" ? "Asks you" : "Needs you"}</time>{/snippet}
         </Row>
       {/each}
+      </div>
       {#if waiting.length > 5}<p class="small more2">{waiting.length - 5} more. <a class="lk" href="/">Answer them all on Start ›</a></p>{/if}
     </Need>
   {/if}
@@ -296,6 +298,19 @@
 {/if}
 
 <style>
+  /* Narrow, the card's title already says that they ask: the words get the room. */
+  @container sec (max-width: 520px) {
+    .asks :global(.prow > .tr) {
+      display: none;
+    }
+    .asks :global(.prow .nm small) {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+    }
+  }
   .pad {
     padding: var(--s8) var(--pad) 0;
   }

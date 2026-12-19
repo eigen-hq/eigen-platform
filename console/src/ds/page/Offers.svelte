@@ -112,7 +112,7 @@
               <div class="of-b">
                 {#if o.href}<a class="b p" href={o.href}>{o.yes}</a>{:else}<button class="b p" onclick={() => yes(o)}>{o.yes}</button>{/if}
                 <button class="b" onclick={() => notNow(o)}>Not now</button>
-                <button class="b q" onclick={() => ask.open("", `${about}, your proposal "${o.ask ?? o.say}"`)}><Icon name="chat" size={14} />Ask back</button>
+                <button class="b q back" onclick={() => ask.open("", `${about}, your proposal "${o.ask ?? o.say}"`, false, `${o.say} What do you want to know about it?`)}><Icon name="chat" size={14} /><span>Ask back</span></button>
               </div>
             {/if}
           {/if}
@@ -167,6 +167,41 @@
   .of-b .b.q {
     background: transparent;
     color: var(--link);
+  }
+  /* On a phone the answers start under the face and share one line: yes, not now, and a sign to ask back. */
+  @container offers (max-width: 480px) {
+    .offer {
+      gap: 0 12px;
+    }
+    .offer > :global(.m) {
+      grid-row: 1 / span 2;
+    }
+    .of-t {
+      display: contents;
+    }
+    .of-t > :global(*) {
+      grid-column: 2;
+    }
+    .of-t > .of-b {
+      grid-column: 1 / -1;
+      flex-wrap: nowrap;
+    }
+    .of-b .b:not(.back) {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+    .of-b .b.back {
+      margin-left: auto;
+      flex: none;
+      width: var(--h-b);
+      padding: 0;
+      justify-content: center;
+      background: var(--bg-page);
+    }
+    .back span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
   }
   /* While the agent does it, its gradient runs around the card. */
   :global(:root[data-lv]) .offers .offer.doing {

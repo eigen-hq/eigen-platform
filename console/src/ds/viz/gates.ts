@@ -63,13 +63,15 @@ export function gates(el: HTMLCanvasElement, host: HTMLElement, get: () => Gate[
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const mode = c.dark ? "lighter" : "source-over";
+    // On a phone the gates are taller than the screen: only what is in view is drawn, with fewer lights. A still picture is drawn once, so whole.
+    const from = live ? -el.getBoundingClientRect().top - 30 : -Infinity, to = live ? from + innerHeight + 60 : Infinity, share = w < 480 ? 0.7 : 1;
 
     // The streams of what is only limited.
     ctx.globalCompositeOperation = mode;
     for (const g of list) {
       const r = rows.get(g.key);
-      if (!r || g.way !== "narrow") continue;
-      const dir = Math.sign(r.wall - r.x0) || 1, near = Math.abs(r.wall - r.x0), far = Math.abs(r.x1 - r.wall), many = Math.round(Math.min(900, (near + far) * 1.05));
+      if (!r || g.way !== "narrow" || r.cy < from || r.cy > to) continue;
+      const dir = Math.sign(r.wall - r.x0) || 1, near = Math.abs(r.wall - r.x0), far = Math.abs(r.x1 - r.wall), many = Math.round(Math.min(900, (near + far) * 1.05 * share));
       let gs = grains.get(g.key);
       if (!gs || gs.length !== many) grains.set(g.key, (gs = Array.from({ length: many }, () => ({ s: -near + R() * (near + far), v: R() * 2 - 1, sp: 0.75 + R() * 0.5, seed: R() * 40, back: 0, size: 2.6 + R() * R() * 3.6 }))));
       const half = (g.on ? g.wide : FULL) / 2, slim = half / (FULL / 2);
@@ -113,9 +115,10 @@ export function gates(el: HTMLCanvasElement, host: HTMLElement, get: () => Gate[
       ctx.globalAlpha = 1;
       ctx.fillStyle = g;
       ctx.fillRect(X - 26, top, 52, tall);
-      const many = Math.min(beads.length, Math.round(tall * 4.2));
+      const many = Math.round(Math.min(beads.length, tall * 4.2) * share);
       for (let i = 0; i < many; i++) {
         const b = beads[i]!, y = top + ((b.u + (live ? t * b.sp * 26 : 0) / tall) % 1) * tall;
+        if (y < from || y > to) continue;
         let x = X + b.v * 8, img = lit(all, clamp((y - top) / tall)), alpha = 0.9 * (0.7 + 0.3 * Math.sin(t * 2.4 + b.seed * 5));
         for (const q of own) {
           const r = rows.get(q.key)!, dy = (y - r.cy) / 27;

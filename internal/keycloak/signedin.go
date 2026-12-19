@@ -11,7 +11,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// known are the sign-ins this process read from the identity's log (E-592).
+// known are the sign-ins this process read from the identity's log (E-593).
 // Each account's last one and who signed in to each app are read once; from
 // then on the log's new entries carry them on, one call for all of them.
 type known struct {

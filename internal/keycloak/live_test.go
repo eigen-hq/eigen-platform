@@ -339,7 +339,7 @@ func TestLive(t *testing.T) {
 	}
 	_, err = c.SetLoginPolicy(ctx, LoginPolicy{PasswordMinLength: before.PasswordMinLength})
 	must(err)
-	// Read once, the sign-ins are carried on by the log (E-592).
+	// Read once, the sign-ins are carried on by the log (E-593).
 	seen := func() (last *time.Time, in bool) {
 		t.Helper()
 		users, err := c.ListUsers(ctx)

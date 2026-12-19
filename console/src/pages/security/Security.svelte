@@ -232,7 +232,7 @@
 </script>
 
 {#snippet failure(key: string)}{#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
-{#snippet asking(text: string, about: string)}{#if ask.can}<button type="button" class="b q" onclick={() => ask.open(text, about)}><Icon name="chat" size={14} />Ask</button>{/if}{/snippet}
+{#snippet asking(about: string, hello: string)}{#if ask.can}<button type="button" class="b q" onclick={() => ask.open("", about, false, hello)}><Icon name="chat" size={14} />Ask</button>{/if}{/snippet}
 
 {#if !loaded}
   <Waiting title="Looking at your protection" />
@@ -266,7 +266,7 @@
             <a class="b p" href="{MALWARE}/{encodeURIComponent(a.name)}">Decide how it comes back</a>
           {/if}
           <button type="button" class="b" onclick={() => (seen = a)}>What it did</button>
-          {@render asking(`About the alert ${a.name} of ${a.title}: `, "Security")}
+          {@render asking(`the alert ${a.name} of the app ${a.app}`, `${alertLine(a)}. What do you want to know about it?`)}
         </div>
       {/if}
     {/each}

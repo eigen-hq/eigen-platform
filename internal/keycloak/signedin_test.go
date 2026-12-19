@@ -13,7 +13,7 @@ import (
 )
 
 // TestKnownSignIns: sign-ins are read once, then one call brings the new
-// ones for everyone; after too many new ones they are read anew (E-592).
+// ones for everyone; after too many new ones they are read anew (E-593).
 func TestKnownSignIns(t *testing.T) {
 	now := time.Now().Truncate(time.Millisecond).UTC()
 	ago := func(d time.Duration) int64 { return now.Add(-d).UnixMilli() }
@@ -75,7 +75,7 @@ func TestKnownSignIns(t *testing.T) {
 }
 
 // TestAssistantsOfGone: someone removed a moment ago takes nobody else's
-// assistants off the list (E-592).
+// assistants off the list (E-593).
 func TestAssistantsOfGone(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var v any = []any{}

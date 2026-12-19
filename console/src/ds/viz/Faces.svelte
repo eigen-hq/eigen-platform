@@ -63,5 +63,15 @@
       width: 21px;
       height: 21px;
     }
+    .fa + .fa {
+      margin-left: -2px;
+    }
+    .ags {
+      gap: 0;
+      margin-left: 4px;
+    }
+    .ags span + span {
+      margin-left: -8px;
+    }
   }
 </style>

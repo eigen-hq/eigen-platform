@@ -56,7 +56,7 @@ func TestConsole(t *testing.T) {
 	if resp, body := get("console.x", "/assets/app-1a2b.js", ""); body != "app()" || !strings.Contains(resp.Header.Get("Cache-Control"), "immutable") {
 		t.Errorf("asset: %q %v", body, resp.Header)
 	}
-	// In brotli, as the build left it, where the browser takes it (E-592).
+	// In brotli, as the build left it, where the browser takes it (E-593).
 	req, _ := http.NewRequest("GET", h.srv.URL+"/assets/app-1a2b.js", nil)
 	req.Host = "console.x"
 	req.Header.Set("Accept-Encoding", "gzip, deflate, br")
