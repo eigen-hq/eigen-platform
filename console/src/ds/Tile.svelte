@@ -201,7 +201,7 @@
     transition: opacity var(--d2) var(--ease), transform var(--d2) var(--ease);
   }
   .cw:hover .go,
-  .cw:focus-visible .go {
+  .cw:has(.open:focus-visible) .go {
     opacity: 1;
     transform: none;
   }
