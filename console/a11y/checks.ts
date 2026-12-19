@@ -266,15 +266,15 @@ export async function parts(page: Page, found: Found, scope: string | undefined,
       const say = (rule: (typeof out)[number]["rule"], el: Element) => out.push({ rule, at: { name: name(el), example: example(el), frame: inFrame(el) } });
       const pointer = (e: Element | null) => !!e && getComputedStyle(e).cursor === "pointer";
       // Named by itself or by what it belongs to; the name of the sheet or the section around it says nothing of the picture.
-      const NAMED = [":is([role=img], [role=group], [role=button], a, button, figure, canvas)"].flatMap((of) => [`${of}[aria-label]:not([aria-label=""])`, `${of}[aria-labelledby]`]).join();
+      const NAMED = [":is([role=img], [role=group], [role=button], a, button, input, figure, canvas)"].flatMap((of) => [`${of}[aria-label]:not([aria-label=""])`, `${of}[aria-labelledby]`]).join();
       for (const el of root.querySelectorAll("*")) {
         if (pointer(el) && !pointer(el.parentElement) && seen(el) && !el.closest(`${FOCUS}, label, [disabled]`) && !el.querySelector(FOCUS)) say("mouse-only", el);
         if (touch && el.matches("a[href], button") && !inFrame(el) && !el.closest("[inert], [aria-hidden=true]") && el.getBoundingClientRect().width > 1 && el.checkVisibility({ visibilityProperty: true }) && !el.checkVisibility({ opacityProperty: true })) say("hover-only", el);
         if (el instanceof HTMLCanvasElement && seen(el) && !el.matches(NAMED)) {
           const box = el.parentElement!;
-          // A line between two things (ds/viz/Wires, Thread) says that they belong together: its words are theirs.
-          const line = box.closest(".wi, .th")?.parentElement;
-          const beside = [box, box.closest<HTMLElement>("a, button, [role=button]"), line, line?.parentElement];
+          const beside = [box, box.closest<HTMLElement>("a, button, [role=button]")];
+          // A box that is marked as decoration whole, such as a line that joins two things (ds/viz/Thread), leaves the words to what it joins.
+          if (box.matches("[aria-hidden=true]")) for (let e = box.parentElement, n = 0; e && n < 3; e = e.parentElement, n++) beside.push(e);
           if (!box.closest(NAMED) && !beside.some((e) => e && (e.innerText?.trim() || e.querySelector(NAMED)))) say("picture-words", el);
         }
       }

@@ -1,6 +1,15 @@
 [
   {
     "page": "Access",
+    "rule": "color-contrast",
+    "problem": "Text is too pale to read",
+    "elements": [
+      "dark: button.sp > span.bl > small",
+      "light: button.sp > span.bl > small"
+    ]
+  },
+  {
+    "page": "Access",
     "rule": "focus-unseen",
     "problem": "One does not see that the keyboard is here",
     "elements": [
@@ -14,7 +23,7 @@
     "elements": [
       "div.as > button.ap",
       "div.dgrid > section.dsec > ul > li > button",
-      "div.ln > ul > li > button.can",
+      "div.run > ul > li > button.can",
       "div.st > button.sp",
       "span.fs > button.fa",
       "span.fs > button.fa.fresh"
@@ -52,6 +61,14 @@
     "problem": "Voice control may not find it by the words one sees",
     "elements": [
       "section.dsec.tc > button.bars"
+    ]
+  },
+  {
+    "page": "Agents",
+    "rule": "role-img-alt",
+    "problem": "A picture has no words",
+    "elements": [
+      "div.w > div.pl.small"
     ]
   },
   {
@@ -110,8 +127,8 @@
     "rule": "target-size",
     "problem": "Too small to hit with a finger (under 24 pixels)",
     "elements": [
-      "div.n14 > button.ok",
-      "div.n14 > button.ok.now"
+      "div.n14 > button.now",
+      "section.dsec > div.n14 > button"
     ]
   },
   {
@@ -259,7 +276,8 @@
     "rule": "color-contrast",
     "problem": "Text is too pale to read",
     "elements": [
-      "light: span.tr > span.st.warn"
+      "light: span.tr > span.st.warn",
+      "light: span.wk-b > b.wk-n"
     ]
   },
   {
@@ -286,7 +304,7 @@
     "problem": "Voice control may not find it by the words one sees",
     "elements": [
       "div.pick > a.b.whole",
-      "div.sh > button.db.hue"
+      "div.sh > button.db"
     ]
   },
   {
@@ -357,6 +375,14 @@
     "problem": "One does not see that the keyboard is here",
     "elements": [
       "div.dlast > a.lk"
+    ]
+  },
+  {
+    "page": "In and out",
+    "rule": "role-img-alt",
+    "problem": "A picture has no words",
+    "elements": [
+      "span.nm > div.vb"
     ]
   },
   {
@@ -433,11 +459,18 @@
   },
   {
     "page": "Mail",
+    "rule": "role-img-alt",
+    "problem": "A picture has no words",
+    "elements": [
+      "button.br > div.vb"
+    ]
+  },
+  {
+    "page": "Mail",
     "rule": "target-size",
     "problem": "Too small to hit with a finger (under 24 pixels)",
     "elements": [
-      "div.days > button.on",
-      "div.tide > div.days > button"
+      "div.pl > div.dy > button"
     ]
   },
   {
@@ -599,15 +632,11 @@
     "rule": "label-content-name-mismatch",
     "problem": "Voice control may not find it by the words one sees",
     "elements": [
-      "div.tm.fill > button.tm-b.rest"
-    ]
-  },
-  {
-    "page": "Storage",
-    "rule": "target-size",
-    "problem": "Too small to hit with a finger (under 24 pixels)",
-    "elements": [
-      "div.tm.fill > button.tm-b.spare"
+      "div.all > button.bub.n-in",
+      "div.all > button.bub.n-under",
+      "div.all > button.bub.n-under.spare",
+      "div.all > button.bub.spare",
+      "div.all > button.rest"
     ]
   },
   {
