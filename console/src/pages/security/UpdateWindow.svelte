@@ -173,7 +173,7 @@
   }
   .zr:hover,
   .zr.on {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   @media (max-width: 720px) {
     .sg {

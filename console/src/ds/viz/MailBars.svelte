@@ -57,7 +57,7 @@
   button.br:hover,
   button.br:focus-visible {
     outline: 0;
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .br.off {
     color: var(--mute);

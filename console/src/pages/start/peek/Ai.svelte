@@ -9,12 +9,13 @@
 
   const s = $derived(d.spend!);
   const money = (v: number) => new Intl.NumberFormat([], { style: "currency", currency: s.currency || "EUR", maximumFractionDigits: v < 10 ? 2 : 0 }).format(v);
-  const m = $derived(month(s, "all"));
-  const budget = $derived(d.budget?.monthly ?? (s.monthly || undefined));
+  // The budget bounds the agents alone, so beside it stands what they spent.
+  const budget = $derived(d.budget?.monthly || s.monthly || undefined);
+  const m = $derived(month(s, budget ? "agents" : "all"));
   const first = $derived(s.thisMonth[0] ? new Date(s.thisMonth[0].day) : new Date());
   const name = $derived(first.toLocaleDateString("en", { month: "long" }));
   const short = $derived(first.toLocaleDateString("en", { month: "short" }));
-  const last = $derived(s.lastMonth.reduce((q, x) => q + x.all, 0));
+  const last = $derived(m.last.at(-1) ?? 0);
 
   // Who spent it: each app and agent, the three largest and the rest.
   const by = $derived.by(() => {
@@ -44,7 +45,7 @@
 
 <div class="kiw">
   <div class="kl">
-    <div class="hero"><b>{money(m.now)}</b><span>in {name}{budget ? `, budget ${money(budget)}` : ", no budget set"}</span></div>
+    <div class="hero"><b>{money(m.now)}</b><span>{budget ? `of ${money(budget)} for the agents in ${name}` : `in ${name}, no budget set`}</span></div>
     {#if by.length}
       <div class="spr">
         <svg viewBox="0 0 100 100" role="img" aria-label="Who spent it: {by.map(([n, v]) => `${n} ${money(v)}`).join(', ')}">
