@@ -8,7 +8,6 @@
   import { asStored, bytes, storedBody, trimSpace, utf8 } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import Sheet from "../../ds/Sheet.svelte";
-  import "../../ds/page/sheet.css";
 
   type Entry = components["schemas"]["ContextEntry"];
   type App = components["schemas"]["App"];

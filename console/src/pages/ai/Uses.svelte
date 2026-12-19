@@ -6,7 +6,6 @@
   import { modelTitle, usageLine } from "../../lib/aimodels";
   import { who, whoKey } from "../../lib/spend";
   import Sheet from "../../ds/Sheet.svelte";
-  import "../../ds/page/sheet.css";
   import Points from "../../ds/viz/Points.svelte";
   import { growth, UNUSUAL, type Asker } from "./askers";
   import Face from "./Face.svelte";

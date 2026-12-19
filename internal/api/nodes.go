@@ -195,8 +195,17 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request, _ *Caller) er
 }
 
 // cellPods are the pods of the apps and of the cell's own services that
-// run or wait to; the API reads no other namespace (E-70).
+// run or wait to; the API reads no other namespace (E-70). That is a read
+// per app, which the parts of a page that ask at the same moment share;
+// whoever decides something reads for themselves.
 func (s *Server) cellPods(ctx context.Context) ([]corev1.Pod, error) {
+	if ctx.Value(answersGet{}) == nil {
+		return s.readPods(ctx)
+	}
+	return cell.Together(ctx, &s.asked, "pods", s.readPods)
+}
+
+func (s *Server) readPods(ctx context.Context) ([]corev1.Pod, error) {
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err

@@ -24,7 +24,6 @@
   import Ok from "../page/Ok.svelte";
   import Answer from "./Answer.svelte";
   import { Followed, running } from "./follow.svelte";
-  import "./talk.css";
 
   type S = components["schemas"];
 

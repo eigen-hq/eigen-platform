@@ -16,7 +16,6 @@
   import Thread from "../../ds/viz/Thread.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import "../../ds/page/sheet.css";
   import { bare, host, hostLogo, type Provider } from "./askers";
   import ProviderForm from "./ProviderForm.svelte";
   import { keepEscape, pretty } from "./words";

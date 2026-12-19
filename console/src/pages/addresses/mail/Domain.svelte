@@ -7,7 +7,6 @@
   import Sheet from "../../../ds/Sheet.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Records from "./Records.svelte";
-  import "../../../ds/page/sheet.css";
 
   type Server = NonNullable<components["schemas"]["Mail"]["ownServer"]>;
   let { server, onchanged, ondone, onclose }: { server: Server; onchanged: () => unknown; ondone: (said: string) => void; onclose: () => void } = $props();

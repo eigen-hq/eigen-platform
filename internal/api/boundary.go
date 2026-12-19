@@ -3,7 +3,6 @@ package api
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -750,35 +749,24 @@ func (s *Server) boundarySupport(all []keycloak.User) []boundaryExit {
 	return out
 }
 
-// boundaryAssistants are the assistants people connected; those it could
-// read come along with an error.
+// boundaryAssistants are the assistants people connected.
 func (s *Server) boundaryAssistants(ctx context.Context, people []keycloak.User) ([]boundaryExit, error) {
-	var out []boundaryExit
-	// ponytail: one call per person; a cell of hundreds wants the identity
-	// to list consents at once.
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	var errs []error
-	slots := make(chan struct{}, 8)
-	for _, p := range people {
-		wg.Go(func() {
-			slots <- struct{}{}
-			defer func() { <-slots }()
-			as, err := s.Identity.Assistants(ctx, p.Username)
-			mu.Lock()
-			defer mu.Unlock()
-			if err != nil {
-				errs = append(errs, err)
-				return
-			}
-			for _, a := range as {
-				out = append(out, boundaryExit{Kind: "assistant", Name: a.Name, Who: []string{p.Username}, Since: &a.Since, LastUsed: a.LastUsed,
-					Data: "what " + p.Username + "'s assistant reads and does in the cell, with their rights"})
-			}
-		})
+	ids := make([]string, len(people))
+	for i, p := range people {
+		ids[i] = p.UID
 	}
-	wg.Wait()
-	return out, errors.Join(errs...)
+	of, err := s.Identity.AssistantsOf(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	var out []boundaryExit
+	for i, p := range people {
+		for _, a := range of[i] {
+			out = append(out, boundaryExit{Kind: "assistant", Name: a.Name, Who: []string{p.Username}, Since: &a.Since, LastUsed: a.LastUsed,
+				Data: "what " + p.Username + "'s assistant reads and does in the cell, with their rights"})
+		}
+	}
+	return out, nil
 }
 
 func exitOrder(kind string) int {

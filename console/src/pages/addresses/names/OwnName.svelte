@@ -14,7 +14,6 @@
   import Sheet from "../../../ds/Sheet.svelte";
   import { decided, waits } from "../../backups/shared";
   import Way from "./Way.svelte";
-  import "../../../ds/page/sheet.css";
 
   type S = components["schemas"];
   let { apps, dns, cell, onchanged, onclose }: { apps: S["App"][]; dns?: S["DNS"]; cell: string; onchanged: () => Promise<unknown>; onclose: () => void } = $props();

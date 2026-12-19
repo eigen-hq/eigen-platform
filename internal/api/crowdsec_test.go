@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -15,12 +17,15 @@ func TestCaughtDays(t *testing.T) {
 	at := func(days, hour int) csAlert {
 		return csAlert{CreatedAt: time.Date(2026, 12, 19-days, hour, 0, 0, 0, time.UTC)}
 	}
+	var mu sync.Mutex // days are asked for side by side
 	var asked []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v1/watchers/login" {
 			writeJSON(w, http.StatusOK, map[string]any{"token": "t", "expire": time.Now().Add(time.Hour)})
 			return
 		}
+		mu.Lock()
+		defer mu.Unlock()
 		asked = append(asked, r.URL.Query().Get("since")+" "+r.URL.Query().Get("until"))
 		writeJSON(w, http.StatusOK, []csAlert{at(0, 3), at(0, 1), at(1, 23), at(2, 1), at(2, 0), at(3, 23)})
 	}))
@@ -37,7 +42,20 @@ func TestCaughtDays(t *testing.T) {
 	if err != nil || !slices.Equal(got, []int{1, 2, 0}) {
 		t.Errorf("the next day: %v, %v", got, err)
 	}
-	if !slices.Equal(asked, []string{"3241m 1799m", "1801m 359m", "1801m 359m"}) {
+	slices.Sort(asked)
+	if !slices.Equal(asked, []string{"1801m 359m", "1801m 359m", "3241m 1799m"}) {
 		t.Errorf("asked for %v", asked)
+	}
+}
+
+// TestDayCount: a day counts only when its answer came whole (E-593).
+func TestDayCount(t *testing.T) {
+	day := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
+	for body, want := range map[string]int{"null": 0, "[]": 0, `[{"created_at":"2026-12-18T23:00:00Z","events":[{}]},{"created_at":"2026-12-19T00:00:00Z"}]`: 1,
+		`[{"created_at":"2026-12-18T23:00:00Z"}`: -1, `{"message":"no"}`: -1, "": -1} {
+		c := dayCount{day: day}
+		if err := c.read(strings.NewReader(body)); (err != nil) != (want < 0) || err == nil && c.n != want {
+			t.Errorf("%q: %d, %v", body, c.n, err)
+		}
 	}
 }

@@ -4,7 +4,6 @@
   import { Doing } from "../../../lib/doing.svelte";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
-  import "../../../ds/page/sheet.css";
 
   let { domain, onchanged, onmade, onclose }: { domain: string; onchanged: () => unknown; onmade: (name: string) => void; onclose: () => void } = $props();
   const doing = new Doing(() => onchanged());

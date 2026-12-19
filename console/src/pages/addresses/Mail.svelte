@@ -27,7 +27,6 @@
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import "../../ds/page/sheet.css";
   import Fan from "../../ds/viz/Fan.svelte";
   import Folk from "../../ds/viz/Folk.svelte";
   import Jar from "../../ds/viz/Jar.svelte";

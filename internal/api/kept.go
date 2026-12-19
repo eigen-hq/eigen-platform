@@ -102,7 +102,10 @@ func Keep(ctx context.Context, log *slog.Logger, cfg *rest.Config, scheme *runti
 	strip := cache.TransformStripManagedFields()
 	k.cache, err = cache.New(cfg, cache.Options{Scheme: scheme, HTTPClient: hc, Mapper: mapper, ReaderFailOnMissingInformer: true,
 		DefaultTransform: func(in any) (any, error) {
-			k.move(in)
+			// What fills the memory was there before; only what comes after moved.
+			if k.synced.Load() {
+				k.move(in)
+			}
 			return strip(in)
 		}})
 	if err != nil {
@@ -132,6 +135,21 @@ func Keep(ctx context.Context, log *slog.Logger, cfg *rest.Config, scheme *runti
 		}
 	}()
 	return k, nil
+}
+
+// Filled waits until the memory behind kube is filled, at most as long as
+// ctx lets it: an API that takes requests before that answers slowly, and an
+// event stream that opens before it tells of every object there is.
+func Filled(ctx context.Context, kube client.WithWatch) bool {
+	k, ok := kube.(*kept)
+	for ok && !k.synced.Load() {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	return true
 }
 
 // remembers tells whether o, or a list of it, is read from memory for ctx.

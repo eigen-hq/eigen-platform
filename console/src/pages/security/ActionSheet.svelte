@@ -14,7 +14,6 @@
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Impact from "./Impact.svelte";
-  import "../../ds/page/sheet.css";
 
   type Action = components["schemas"]["Action"];
   let { a, admin, person, word, onclose }: { a: Action; admin: boolean; /** Who did it, by name. */ person: string; /** What it acted on, in words. */ word: (target: string) => string; onclose: () => void } = $props();

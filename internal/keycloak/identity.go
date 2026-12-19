@@ -138,13 +138,15 @@ func hiddenUser(username string) bool { return strings.HasPrefix(username, "serv
 
 // kuser is a user as the admin API returns it.
 type kuser struct {
-	ID         string              `json:"id"`
-	Username   string              `json:"username"`
-	FirstName  string              `json:"firstName"`
-	LastName   string              `json:"lastName"`
-	Email      string              `json:"email"`
-	Enabled    bool                `json:"enabled"`
-	Created    int64               `json:"createdTimestamp"`
+	ID        string `json:"id"`
+	Username  string `json:"username"`
+	FirstName string `json:"firstName"`
+	LastName  string `json:"lastName"`
+	Email     string `json:"email"`
+	Enabled   bool   `json:"enabled"`
+	Created   int64  `json:"createdTimestamp"`
+	// TOTP: the account has an authenticator app.
+	TOTP       bool                `json:"totp"`
 	Attributes map[string][]string `json:"attributes"`
 }
 
@@ -176,11 +178,13 @@ func (u kuser) removed() *time.Time {
 
 // users reads every account of the realm, hidden ones left out.
 func (c *Client) users(ctx context.Context) ([]kuser, error) {
-	var all []kuser
-	if err := c.do(ctx, http.MethodGet, "users?briefRepresentation=false&max=100000", nil, &all); err != nil {
+	all, err := cell.Together(ctx, &c.asked, c.now("accounts"), func(ctx context.Context) (all []kuser, err error) {
+		return all, c.do(ctx, http.MethodGet, "users?briefRepresentation=false&max=100000", nil, &all)
+	})
+	if err != nil {
 		return nil, err
 	}
-	out := all[:0]
+	var out []kuser
 	for _, u := range all {
 		if !hiddenUser(u.Username) {
 			out = append(out, u)
@@ -188,6 +192,10 @@ func (c *Client) users(ctx context.Context) ([]kuser, error) {
 	}
 	return out, nil
 }
+
+// now names an answer several may share: one asked after this process
+// changed something in the identity is another one.
+func (c *Client) now(what string) string { return what + strconv.FormatInt(c.writes.Load(), 10) }
 
 // findUser finds an account by its exact name; nil if there is none.
 // Hidden accounts count as missing, so no change reaches them.
@@ -280,68 +288,13 @@ func (c *Client) superuser(ctx context.Context, u *kuser) (bool, error) {
 	return false, nil
 }
 
-// lastLogins is when each account last signed in, by id. Asked per account,
-// which the identity answers from an index: the LOGIN events of all of them
-// are tens of thousands, most of them the agents' own sign-ins.
-func (c *Client) lastLogins(ctx context.Context, users []kuser) (map[string]time.Time, error) {
-	times, err := each(ctx, users, func(ctx context.Context, u kuser) (*time.Time, error) { return c.lastLogin(ctx, u.ID, "") })
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]time.Time{}
-	for i, t := range times {
-		if t != nil {
-			out[users[i].ID] = *t
-		}
-	}
-	return out, nil
-}
-
-// lastLogin is one account's newest sign-in, to the client clientID when
-// it is set; nil for never.
-func (c *Client) lastLogin(ctx context.Context, userID, clientID string) (*time.Time, error) {
-	q := url.Values{"type": {"LOGIN"}, "user": {userID}, "max": {"1"}}
-	if clientID != "" {
-		q.Set("client", clientID)
-	}
-	var events []struct {
-		Time     int64  `json:"time"`
-		UserID   string `json:"userId"`
-		ClientID string `json:"clientId"`
-	}
-	if err := c.do(ctx, http.MethodGet, "events?"+q.Encode(), nil, &events); err != nil || len(events) == 0 {
-		return nil, err
-	}
-	e := events[0]
-	// A caller removes apps by it (E-192): a result that ignores its
-	// filters is an error, never a date.
-	if e.UserID != userID || clientID != "" && e.ClientID != clientID {
-		return nil, fmt.Errorf("keycloak: the event list ignored its filters (user %q, client %q)", e.UserID, e.ClientID)
-	}
-	t := time.UnixMilli(e.Time).UTC()
-	return &t, nil
-}
-
 // ListUsers reads the people, agents and support accounts of the cell.
 // Several parts of one page ask for them in the same moment and share one
 // answer, unless this process changed something in the identity since it
 // was asked.
 func (c *Client) ListUsers(ctx context.Context) ([]User, error) {
-	ch := c.asked.DoChan(strconv.FormatInt(c.writes.Load(), 10), func() (any, error) {
-		// The others still wait when the first one goes away.
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
-		defer cancel()
-		return c.listUsers(ctx)
-	})
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case r := <-ch:
-		if r.Err != nil {
-			return nil, r.Err
-		}
-		return slices.Clone(r.Val.([]User)), nil
-	}
+	all, err := cell.Together(ctx, &c.asked, c.now("people"), c.listUsers)
+	return slices.Clone(all), err
 }
 
 func (c *Client) listUsers(ctx context.Context) ([]User, error) {

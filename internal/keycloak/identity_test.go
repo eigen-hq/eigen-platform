@@ -44,7 +44,7 @@ func TestListUsers(t *testing.T) {
 			v = []map[string]any{{"id": "g1"}}
 		case "events":
 			if r.URL.Query().Get("user") == "1" {
-				v = []map[string]any{{"time": 2000, "userId": "1"}}
+				v = []map[string]any{{"time": 2000, "type": "LOGIN", "userId": "1"}}
 			}
 		}
 		_ = json.NewEncoder(w).Encode(v)

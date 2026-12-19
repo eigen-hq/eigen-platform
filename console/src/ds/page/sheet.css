@@ -1,7 +1,7 @@
 /* What a sheet one click deeper is built from (E-552, from the design's
    peek): a head with what it is, its state and its main action; rows on a
    card; and the forms of settings the design draws no screen for, in the
-   same density. Pages import it where they need it. */
+   same density. Loaded in main.ts. */
 .ap-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 var(--s3)}
 .ap-s{display:grid;gap:6px;min-width:0}
 .ap-n{font-size:var(--t-cap);color:var(--mute)}

@@ -13,7 +13,6 @@
   import Ghost from "../../ds/page/Ghost.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
-  import "../../ds/page/sheet.css";
   import { cap, keepEscape, pretty } from "./words";
 
   type CellModel = components["schemas"]["CellModel"];

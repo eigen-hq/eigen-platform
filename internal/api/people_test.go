@@ -126,12 +126,12 @@ func (f *fakeIdentity) ResetSecondFactor(_ context.Context, username string) (in
 	return 2, err
 }
 
-func (f *fakeIdentity) SecondFactors(context.Context) (map[string]int, error) {
+func (f *fakeIdentity) SecondFactors(context.Context) (map[string]bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	out := map[string]int{}
+	out := map[string]bool{}
 	for name := range f.users {
-		out[name] = f.factors[name]
+		out[name] = f.factors[name] > 0
 	}
 	return out, nil
 }
