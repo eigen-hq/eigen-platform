@@ -19,6 +19,7 @@
   let wide = $state(0);
   const m = $derived(wide && wide < 760 ? tall(whole, wide) : whole);
   const gx = $derived(m.frame.x + (m.tall ? 10 : 20));
+  const gate = $derived(`${m.tall ? "" : "one account for "}${m.gate.web - m.gate.open} of ${m.gate.web} apps${m.gate.people ? ` · ${m.gate.people} people` : ""}${m.gate.agents && !m.tall ? ` · ${m.gate.agents} agents` : ""}`);
   // Under the pointer the map shows what a thing is wired to, as a tap does.
   let hov = $state("");
   const look = $derived(sel || hov);
@@ -171,7 +172,7 @@
           <rect class="ib" x="-94" y="-17" width="34" height="34" rx="17" />
           {@render icon(ICON[w.key]!, -88, -11)}
         {/if}
-        <text class="lab" x={tx} y="-3">{short(w.title, m.tall ? Math.floor((wide - 50) / 7.2) : wide > 150 ? 22 : 13)}</text>
+        <text class="lab" x={tx} y="-3">{short(w.title, m.tall ? Math.floor((wide - 50) / 7.2) : wide > 150 ? 22 : 13)}</text>{" "}
         {#if (w.who?.length ?? 0) > 1}
           {#each w.who!.slice(0, 5) as p, i (p.title)}{@render logo(mark(p.logo), -50 + i * 19, 2, 16, p.title)}{/each}
         {:else}<text class="sub" x={tx} y="13">{short(w.sub, m.tall ? room + 1 : wide > 150 ? 26 : 15)}</text>{/if}
@@ -180,18 +181,18 @@
     </g>
   {/each}
 
-  <g class="node gate" class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="The sign-in" aria-pressed={sel === "login"} {...hover("login")} {...twice("login")} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
+  <g class="node gate" class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="Sign-in {gate}" aria-pressed={sel === "login"} {...hover("login")} {...twice("login")} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
     <rect x={gx} y={m.gate.y - 20} width={m.frame.x * 2 + m.frame.w - gx * 2} height="40" rx="20" />
     {@render icon("login", gx + 14, m.gate.y - 11, 22)}
-    <text class="lab" x={gx + 46} y={m.gate.y + 5}>Sign-in</text>
-    <text class="sub" x={gx + 116} y={m.gate.y + 5}>{m.tall ? "" : "one account for "}{m.gate.web - m.gate.open} of {m.gate.web} apps{m.gate.people ? ` · ${m.gate.people} people` : ""}{m.gate.agents && !m.tall ? ` · ${m.gate.agents} agents` : ""}</text>
+    <text class="lab" x={gx + 46} y={m.gate.y + 5}>Sign-in</text>{" "}
+    <text class="sub" x={gx + 116} y={m.gate.y + 5}>{gate}</text>
     {#if m.gate.open && !m.tall}<text class="sub warn" x={m.frame.x + m.frame.w - 36} y={m.gate.y + 5} text-anchor="end">{m.gate.open} open without it</text>{/if}
   </g>
 
   {#each m.apps as a (a.name)}
     {@const k = markOf(a.name)}
     {@const st = stateOf(a.name)}
-    <g class="node app" class:down={down.has(a.name)} class:hi={lit?.has(a.name)} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label={a.title} aria-pressed={sel === a.name} {...hover(a.name)} {...twice(a.name)} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
+    <g class="node app" class:down={down.has(a.name)} class:hi={lit?.has(a.name)} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label={label(a) === a.title ? a.title : `${label(a)}, ${a.title}`} aria-pressed={sel === a.name} {...hover(a.name)} {...twice(a.name)} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
       <rect class="at" x="-25" y="-25" width="50" height="50" rx="15" style:fill={k && "url" in k ? "var(--white)" : tint(a.name)} />
       {#if k && "path" in k}<svg x="-12" y="-12" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={k.path} class="lg" /></svg>
       {:else if k && "url" in k}<image href={k.url} x="-14" y="-14" width="28" height="28" />
@@ -202,7 +203,7 @@
   {/each}
 
   {#each m.services as s, i (s.key)}
-    <g class="node svc" class:hi={lit?.has(s.key)} transform="translate({s.x.toFixed(1)} {m.sy})" role="button" tabindex="0" aria-label="{s.title}: {s.metric}" aria-pressed={sel === s.key} {...hover(s.key)} {...twice(s.key)} onclick={() => tap(s.key)} onkeydown={(e) => key(e, s.key)}>
+    <g class="node svc" class:hi={lit?.has(s.key)} transform="translate({s.x.toFixed(1)} {m.sy})" role="button" tabindex="0" aria-label="{s.title}: {m.tall ? '' : `${s.sub}, `}{s.metric}" aria-pressed={sel === s.key} {...hover(s.key)} {...twice(s.key)} onclick={() => tap(s.key)} onkeydown={(e) => key(e, s.key)}>
       {#if m.tall}
         {@const x = s.cx - s.x}
         <rect class="hit" width={x * 2} height="80" />
@@ -213,8 +214,8 @@
       <rect class="card" width={SW} height={SH} rx="22" />
       <rect class="ib" x="14" y="14" width="36" height="36" rx="18" />
       {@render icon(ICON[s.key]!, 21, 21)}
-      <text class="lab" x="14" y="72">{s.title}</text>
-      <text class="sub" x="14" y="89">{s.sub}</text>
+      <text class="lab" x="14" y="72">{s.title}</text>{" "}
+      <text class="sub" x="14" y="89">{s.sub}</text>{" "}
       <text class="met" x="14" y="110">{short(s.metric, 19)}</text>
       {#each s.users.slice(0, 14) as u, i (u)}<rect x={14 + i * 8} y="119" width="6" height="6" rx="1.5" style:fill={tint(u)} />{/each}
       {/if}
@@ -424,9 +425,11 @@
   }
   .down .at,
   .down .at ~ :global(svg),
-  .down image,
-  .down .ini {
+  .down image {
     opacity: 0.45;
+  }
+  .down .ini {
+    fill: var(--ink);
   }
   @media (prefers-reduced-motion: no-preference) {
     :global(:root[data-lv]) .st.need {

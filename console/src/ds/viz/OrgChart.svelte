@@ -27,10 +27,10 @@
 </script>
 
 {#snippet member(m: OrgMember)}
-  <button type="button" class="og-m" class:off={m.off} class:ag={m.agent} class:fresh={m.fresh} onclick={() => onpick(m.key)} aria-label="{m.name}: open">
-    {#if m.agent}<Mascot mood="neutral" size={32} />{:else}<span class="fa">{m.initials}</span>{/if}
+  <button type="button" class="og-m" class:off={m.off} class:ag={m.agent} class:fresh={m.fresh} onclick={() => onpick(m.key)}>
+    {#if m.agent}<Mascot mood="neutral" size={32} />{:else}<span class="fa" aria-hidden="true" data-i={m.initials}></span>{/if}
     <span class="og-n">
-      <b>{m.name}{#if m.admin}<em>Admin</em>{/if}</b>
+      <b>{m.name}{#if m.admin}{" "}<em>Admin</em>{/if}</b>{" "}
       {#if m.note}<small>{#if m.tone}<i class={m.tone}></i>{/if}<span>{m.note}</span></small>{/if}
     </span>
   </button>
@@ -213,8 +213,11 @@
     box-shadow: inset 0 0 0 1.5px var(--ink);
     outline: 0;
   }
-  .og-m.off {
+  .og-m.off .fa {
     opacity: 0.5;
+  }
+  .og-m.off b {
+    opacity: 0.75;
   }
   .og-m.fresh {
     background: color-mix(in oklch, var(--surface) 45%, transparent);

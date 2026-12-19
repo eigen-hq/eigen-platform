@@ -78,7 +78,7 @@
 <div class="sw" role="group" aria-label={label} bind:this={host}>
   <canvas bind:this={cv} aria-hidden="true"></canvas>
   {#each apps as a (a.href)}
-    <a href={a.href} class:lo={a.low} title="{a.title}: {a.note}" aria-label="{a.title}: {a.note}"><span class="ic"><AppIcon title={a.title} mark={a.mark} size={SIZE} /></span><em>{a.n}</em></a>
+    <a href={a.href} class:lo={a.low} title="{a.title}: {a.note}" aria-label="{a.title}: {a.note}"><span class="ic"><AppIcon title={a.title} mark={a.mark} size={SIZE} /></span><em data-i={String(a.n)}></em></a>
   {/each}
 </div>
 

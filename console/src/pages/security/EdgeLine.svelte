@@ -76,6 +76,6 @@
     box-shadow: 0 0 0 3px var(--surface);
   }
   .warn .k {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
 </style>

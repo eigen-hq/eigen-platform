@@ -55,19 +55,16 @@
   }
 </script>
 
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (its title is the button) -->
 <div
   bind:this={el}
   class="cw {kind} {look ?? ''}"
   style:--i={index}
-  role="button"
-  tabindex="0"
-  aria-label="{title}: {hero}{unit ? ` ${unit}` : ''}, {caption}. Open the details"
   onclick={onopen}
-  onkeydown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onopen())}
   onpointermove={light}
 >
   <div class="ch">
-    <span class="ct"><Icon name={icon} /><span>{title}</span></span>
+    <button type="button" class="ct open" aria-label="{title}: {hero}{unit ? ` ${unit}` : ''}, {caption}. Open the details"><Icon name={icon} /><span>{title}</span></button>
     <span class="rt">
       {#if flag}<span class="flag {look}"><i></i><span class:vh={kind !== "apps"}>{flag}</span></span>{/if}
       {@render corner?.()}
@@ -92,7 +89,6 @@
     border-radius: var(--r-lg);
     background: var(--surface);
     cursor: pointer;
-    outline: 0;
     --vk: var(--vrest, 0%);
     --c2: color-mix(in oklch, var(--g1) 67%, var(--g2));
     --c3: color-mix(in oklch, var(--g1) 33%, var(--g2));
@@ -109,10 +105,18 @@
     background: color-mix(in oklch, var(--ink) 4%, var(--surface));
   }
   .cw:hover,
-  .cw:focus-visible {
+  .cw:has(.open:focus-visible) {
     --vk: var(--vhov, 0%);
   }
-  .cw:focus-visible {
+  .open {
+    border: 0;
+    padding: 0;
+    background: none;
+    font-family: inherit;
+    cursor: inherit;
+    outline: 0;
+  }
+  .cw:has(.open:focus-visible) {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
@@ -140,11 +144,11 @@
   :global(:root[data-lv]) .cw:hover::before {
     opacity: 1;
   }
-  :global(:root[data-lv]) .cw:hover:not(:focus-visible) {
+  :global(:root[data-lv]) .cw:hover:not(:has(.open:focus-visible)) {
     box-shadow: 0 22px 44px -30px color-mix(in oklch, var(--gps, var(--g2)) calc(var(--plw, 0%) * 1.5), transparent);
   }
   .cw.bad,
-  :global(:root[data-lv]) .cw.bad:hover:not(:focus-visible) {
+  :global(:root[data-lv]) .cw.bad:hover:not(:has(.open:focus-visible)) {
     box-shadow: inset 0 0 0 1.5px var(--bad), 0 20px 40px -28px color-mix(in oklch, var(--bad) 70%, transparent);
   }
   /* The agent works on it: its gradient is the frame, and turns slowly. */
@@ -239,7 +243,7 @@
     font-weight: 600;
     letter-spacing: var(--tr-d);
     line-height: 1.05;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .chero i {
     font-style: normal;

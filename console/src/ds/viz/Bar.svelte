@@ -6,7 +6,7 @@
   const full = $derived(Math.min(100, Math.max(0, pct)));
 </script>
 
-<div class="vb" class:bad class:warn role="img" aria-label={label}>
+<div class="vb" class:bad class:warn role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : "true"}>
   <i style:--f="{full}%" class:none={full <= 0}></i>
   {#if mark !== undefined}<em style:left="{Math.min(100, Math.max(0, mark))}%"></em>{/if}
 </div>

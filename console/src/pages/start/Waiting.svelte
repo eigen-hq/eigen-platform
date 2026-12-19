@@ -79,7 +79,7 @@
     {#each shown as c (c.name)}
       {@const s = said[c.name]}
       <div class="prow">
-        <span class="ld">{#if s}<Mascot mood={s.mood} size={28} />{:else if byAgent(c)}<Mascot mood="ask" size={28} />{:else}<span class="fa">{initials(c.requester.name)}</span>{/if}</span>
+        <span class="ld">{#if s}<Mascot mood={s.mood} size={28} />{:else if byAgent(c)}<Mascot mood="ask" size={28} />{:else}<span class="fa" data-i={initials(c.requester.name)}></span>{/if}</span>
         <a class="nm" href="/changes/{encodeURIComponent(c.name)}">{named(c, title(c.app))}<small>{#if s}{s.text}{:else}{(sentence(c.reason) || safety(c)).replace(/[.?!]$/, "")}. {who(c)}, {ago(c.createdAt)}.{/if}</small></a>
         <span class="tr">
           {#if s?.later}<button class="b" disabled={busy === c.name} onclick={() => back(c)}>Undo</button>
@@ -94,7 +94,7 @@
     {/each}
     {#each askers as r (r.id)}
       <div class="prow">
-        <span class="ld"><span class="fa">{initials(r.people[0]?.username ?? "?")}</span></span>
+        <span class="ld"><span class="fa" data-i={initials(r.people[0]?.username ?? "?")}></span></span>
         <a class="nm" href="/changes/requests/{encodeURIComponent(r.id)}">{r.title}<small>Asked by {names(r)}</small></a>
         <span class="tr"><a class="b" href="/changes/requests/{encodeURIComponent(r.id)}">Look</a></span>
       </div>

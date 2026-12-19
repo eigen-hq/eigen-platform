@@ -50,7 +50,7 @@
   {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
   <ol aria-label="How people sign in" class:off={!p.secondFactorRequired} bind:clientWidth={w}>
     <li class="who">
-      <span class="fs">{#each people.slice(0, 5) as u (u.username)}<i class="fa" title={nameOf(u)}>{initials(nameOf(u))}</i>{/each}{#if people.length > 5}<em>+{people.length - 5}</em>{/if}</span>
+      <span class="fs">{#each people.slice(0, 5) as u (u.username)}<i class="fa" title={nameOf(u)} data-i={initials(nameOf(u))}></i>{/each}{#if people.length > 5}<em>+{people.length - 5}</em>{/if}</span>
       <b>One account</b>
     </li>
     <li class="lock">
@@ -65,7 +65,7 @@
       <span class="ph"><Icon name="phone" size={22} /></span>
       <b>Second factor</b>{@render way(!p.secondFactorRequired)}
       <span class="set">{#if admin}<Switch on={p.secondFactorRequired} label="Require a second factor" disabled={busy} onflip={() => save({ secondFactorRequired: !p.secondFactorRequired })} />{/if}<small>{p.secondFactorRequired ? "Required" : "Recommended"}</small></span>
-      {#if without.length}<a class="miss" href="/team" title="{without.map(nameOf).join(', ')} have none yet">{#each without.slice(0, 4) as u (u.username)}<i class="fa">{initials(nameOf(u))}</i>{/each}<small>without</small></a>{/if}
+      {#if without.length}<a class="miss" href="/team" title="{without.map(nameOf).join(', ')} have none yet">{#each without.slice(0, 4) as u (u.username)}<i class="fa" data-i={initials(nameOf(u))}></i>{/each}<small>without</small></a>{/if}
     </li>
     <li class="in">
       <span class="ic">{#each apps.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={28} />{/each}</span>

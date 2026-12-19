@@ -71,6 +71,8 @@ export function derive(T: Knobs, dark: boolean): Look {
     "accent-ink": d ? [0.8, aC * 0.7, aH] : [cl(n("aL") - 0.09), aC, aH],
     ok: S(sb.ok),
     warn: S(sb.warn),
+    // As text: on light the yellow itself is too pale to read.
+    "warn-ink": d ? S(sb.warn) : S([0.52, 0.12, n("wH") - 8]),
     bad: S(sb.bad),
     logo: d ? [1, 0, 0] : [0, 0, 0],
   };

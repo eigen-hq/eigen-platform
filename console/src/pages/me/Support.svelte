@@ -99,7 +99,7 @@
   {#each support as a (a.username)}
     {#if form?.account === a.username}
       <form class="ed" onsubmit={save}>
-        <div class="who"><span class="fa on">{initials(form.name)}</span><b>Let {form.name} in</b></div>
+        <div class="who"><span class="fa on" data-i={initials(form.name)}></span><b>Let {form.name} in</b></div>
         {#if actFailed}<Failure error={actFailed} doing="letting {form.name} in" />{/if}
         <label>What should they look at?<textarea bind:value={form.reason} rows="2" required placeholder="The wiki is slow since Monday"></textarea></label>
         <div class="pick"><span class="cap2">What they may do</span><Seg label="What they may do" options={LEVELS} bind:value={form.level} /><small>{levelHint[form.level]}</small></div>

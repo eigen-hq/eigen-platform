@@ -202,10 +202,10 @@
     {#if deciding && plan}
       <Kit title={plan.title} logo={tile} address={plan.title} people={inside} who={gotIn} things={thingsOf(plan)} copied={plan.way !== "access" && plan.gets.some((g) => !g.wide)} />
     {:else if deciding}
-      <div class="what"><span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa">{initials(nameFor(u))}</i>{/each}</span><Thread state="rest" dashed /><span class="q"><Icon name={instead ? "search" : "apps"} size={26} /></span></div>
+      <div class="what"><span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa" data-i={initials(nameFor(u))}></i>{/each}</span><Thread state="rest" dashed /><span class="q"><Icon name={instead ? "search" : "apps"} size={26} /></span></div>
     {:else}
       <div class="what">
-        <span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa">{initials(nameFor(u))}</i>{/each}</span><Thread state={r.state === "ready" ? "works" : "rest"} dashed={r.state !== "ready"} />
+        <span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa" data-i={initials(nameFor(u))}></i>{/each}</span><Thread state={r.state === "ready" ? "works" : "rest"} dashed={r.state !== "ready"} />
         <AppIcon title={r.app?.title ?? r.plan?.title ?? r.title} mark={r.app ? appMark(r.app.name) : tile} size={76} state={r.state === "approved" || r.state === "setup" ? "new" : ""} />
       </div>
       <ol>{#each stops as s, i (s.title)}<li class:now={s.now} class:no={s.icon === "x" || s.icon === "undo"}>{#if i}<span class="wr"><Thread state={s.now ? "works" : "rest"} /></span>{/if}<i><Icon name={s.icon} size={18} /></i><b>{s.title}</b><small>{s.note}</small></li>{/each}</ol>
@@ -217,14 +217,14 @@
     <div class="talk">
       {#each r.people as p (p.request)}
         <div class="m">
-          <i class="fa">{initials(nameFor(p.username))}</i>
+          <i class="fa" data-i={initials(nameFor(p.username))}></i>
           <div><small>{firstOf(p.username)}, {forWhom(p)}{via(p.via)}, {ago(p.at)}</small>{#if p.what}<q>{p.what}</q>{/if}</div>
           {#if deciding && !saying}<button class="b sm" onclick={() => say("ask", p.request)}>Ask back</button>{/if}
         </div>
-        {#each p.messages as m, i (i)}<div class="m" class:ours={m.from === "admin"}><i class="fa">{initials(nameFor(m.name))}</i><div><small>{firstOf(m.name)}</small><q>{m.text}</q></div></div>{/each}
-        {#if p.state === "question"}<div class="m"><i class="fa">{initials(nameFor(p.username))}</i><div><q class="wt" aria-label="{firstOf(p.username)} has not answered yet"><i></i><i></i><i></i></q></div></div>{/if}
+        {#each p.messages as m, i (i)}<div class="m" class:ours={m.from === "admin"}><i class="fa" data-i={initials(nameFor(m.name))}></i><div><small>{firstOf(m.name)}</small><q>{m.text}</q></div></div>{/each}
+        {#if p.state === "question"}<div class="m"><i class="fa" data-i={initials(nameFor(p.username))}></i><div><q class="wt" aria-label="{firstOf(p.username)} has not answered yet"><i></i><i></i><i></i></q></div></div>{/if}
       {/each}
-      {#if r.decision?.why}<div class="m ours"><i class="fa">{initials(nameFor(r.decision.by))}</i><div><small>{firstOf(r.decision.by)}</small><q>{r.decision.why}</q></div></div>{/if}
+      {#if r.decision?.why}<div class="m ours"><i class="fa" data-i={initials(nameFor(r.decision.by))}></i><div><small>{firstOf(r.decision.by)}</small><q>{r.decision.why}</q></div></div>{/if}
       {#if deciding && r.found}
         <div class="m"><Mascot mood="happy" size={40} ring /><div><small>What Ops found</small><q>{r.found.summary}</q>{#each r.found.concerns as c (c)}<q class="but">{c}</q>{/each}</div>{#if r.found.task}<a class="b sm" href={itemPath("/agents", r.found.task)}>How</a>{/if}</div>
       {/if}
@@ -261,7 +261,7 @@
               {@const w = way(a)}
               {@const on = picked.includes(a.id)}
               <button type="button" class:on aria-pressed={on} onclick={() => (picked = pick(picked, a.id))}>
-                <span class="fs">{#each w.people.slice(0, 4) as n (n)}<i class="fa">{initials(n)}</i>{:else}<i class="fa"><Icon name={w.icon} size={14} /></i>{/each}{#if w.people.length > 4}<em>+{w.people.length - 4}</em>{/if}</span>{w.name}
+                <span class="fs">{#each w.people.slice(0, 4) as n (n)}<i class="fa" data-i={initials(n)}></i>{:else}<i class="fa"><Icon name={w.icon} size={14} /></i>{/each}{#if w.people.length > 4}<em>+{w.people.length - 4}</em>{/if}</span>{w.name}
               </button>
             {/each}
           </div>
@@ -598,7 +598,7 @@
   }
   .warn :global(svg) {
     flex: none;
-    color: var(--warn);
+    color: var(--warn-ink);
     translate: 0 2px;
   }
   .warn.bad :global(svg) {
@@ -634,6 +634,6 @@
   }
   .go b {
     font-weight: 600;
-    color: var(--warn);
+    color: var(--warn-ink);
   }
 </style>

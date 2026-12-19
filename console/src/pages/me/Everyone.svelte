@@ -118,7 +118,7 @@
     <div class="people">
       {#each all.people as p (p.app)}
         <Row title={p.name || p.person} note={`${LABEL[p.state]}${p.since ? `, since ${ago(p.since)}` : ""}${p.unpriced ? ". Its model has no price" : ""}`} off={p.state === "paused" || p.state === "stopped"}>
-          {#snippet lead()}<span class="fa">{initials(p.name || p.person)}</span>{/snippet}
+          {#snippet lead()}<span class="fa" data-i={initials(p.name || p.person)}></span>{/snippet}
           {#snippet trail()}
             <span class="spend">
               <Bar pct={p.limit ? (p.spent / p.limit) * 100 : 100} bad={p.reached} label="{fmt(p.spent)} of {fmt(p.limit)} this month" />

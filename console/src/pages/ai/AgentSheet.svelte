@@ -235,7 +235,7 @@
     white-space: nowrap;
   }
   time.warn {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .slip {
     display: grid;

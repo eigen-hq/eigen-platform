@@ -50,9 +50,9 @@
   {#if lost && keys === null}<Failure error={lost} doing="reading your app keys" onretry={load} />{/if}
   {#if keys}
     {#each keys as k (k.app)}
-      <button type="button" class="kr" onclick={() => (open = k.app ?? "")} aria-label="Your key for {title(k)}: open">
+      <button type="button" class="kr" onclick={() => (open = k.app ?? "")}>
         <span class="line"><Mascot mood="neutral" size={28} /><Thread state="rest" color={hue(0.5)} /><span class="ky"><Icon name="key" size={13} /></span><Thread state="rest" color={hue(0.5)} /><AppIcon title={title(k)} mark={mark([k.app ?? "", title(k)])} size={40} /></span>
-        <span class="nm">{title(k)}<small>since {ago(k.at)}</small></span>
+        <span class="nm">{title(k)}{" "}<small>since {ago(k.at)}</small></span>{" "}
         <span class="lk">Open ›</span>
       </button>
     {/each}

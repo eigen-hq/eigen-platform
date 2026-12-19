@@ -137,7 +137,7 @@
   }
   .f em {
     font-style: normal;
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   ul {
     display: flex;
@@ -220,7 +220,7 @@
   }
   .s .x {
     font-style: normal;
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .s.ask {
     box-shadow: inset 0 0 0 1.5px var(--bad);

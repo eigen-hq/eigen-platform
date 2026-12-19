@@ -363,7 +363,7 @@
   color: var(--ink);
 }
 .tk-find .affected .st {
-  color: var(--warn-ink, var(--warn));
+  color: var(--warn-ink);
 }
 .tk-find .cl {
   display: flex;

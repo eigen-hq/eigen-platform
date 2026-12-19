@@ -107,9 +107,16 @@
     translate: -50% 0;
     line-height: 0;
   }
+  /* On a phone the shells take the card's whole width, so each name has room for a finger. */
+  @container sec (max-width: 420px) {
+    .dome {
+      width: auto;
+      margin-inline: -18px;
+    }
+  }
   @container dome (max-width: 460px) {
     .tag {
-      height: 22px;
+      height: 24px;
       padding: 0 8px;
       gap: 5px;
       font-size: 10.5px;

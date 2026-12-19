@@ -231,7 +231,7 @@
     font-weight: 600;
   }
   time.warn {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .more {
     margin-top: var(--s3) !important;

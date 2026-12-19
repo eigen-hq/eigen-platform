@@ -90,6 +90,12 @@
     box-shadow: inset 0 0 0 1.5px var(--ink);
     flex: none;
   }
+  @container sec (max-width: 420px) {
+    .tide > :global(.w) {
+      width: auto;
+      margin-inline: -20px;
+    }
+  }
   @container sec (max-width: 700px) {
     .tide {
       grid-template-columns: minmax(0, 1fr);

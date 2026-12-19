@@ -195,7 +195,7 @@
     {/if}
     <section class="dsec wide" aria-label="This install">
       <div class="from">
-        <span class="fa">{initials(by)}</span>
+        <span class="fa" data-i={initials(by)}></span>
         <span class="ft"><b>{by}</b><small>{ago(d.createdAt)}</small></span>
         <span class="ln"><Thread state="rest" /></span>
         <span class="fs">{#if from}<Mark mark={from} size={18} />{:else}<Icon name="files" size={18} />{/if}<b>{source}</b></span>

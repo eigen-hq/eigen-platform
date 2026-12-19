@@ -45,7 +45,7 @@
 <div class="kit" role="img" aria-label="{who} may open {title}, {open ? 'without signing in' : 'with their account'}, at {address}.{things.length ? ` It gets: ${things.filter((k) => k.change !== '-').map((k) => [k.name, k.size].filter(Boolean).join(' ')).join(', ')}${copied ? ', copied every night' : ''}.` : ''}">
   <Wires wires={[{ from: "who", to: "door" }, { from: "door", to: "app" }, { from: "app", to: "things" }]} />
   <div class="side">
-    <span class="fs" data-at="who">{#each people.slice(0, 5) as u, i (i)}<span class="fa" style:--j={i}>{initials(u)}</span>{/each}{#if people.length > 5}<em>+{people.length - 5}</em>{/if}</span>
+    <span class="fs" data-at="who">{#each people.slice(0, 5) as u, i (i)}<span class="fa" style:--j={i} data-i={initials(u)}></span>{/each}{#if people.length > 5}<em>+{people.length - 5}</em>{/if}</span>
     <b>{who}</b>
   </div>
   <i class="door" class:open data-at="door"><Icon name={open ? "globe" : "lock"} size={14} /></i>

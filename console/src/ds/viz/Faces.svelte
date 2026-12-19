@@ -6,7 +6,7 @@
 
 <div class="vf">
   <span class="fs">
-    {#each people as p, i (i)}<span class="fa" style:z-index={people.length - i} style:--j={i} title={p.name}>{p.initials}</span>{/each}
+    {#each people as p, i (i)}<span class="fa" style:z-index={people.length - i} style:--j={i} title={p.name} data-i={p.initials}></span>{/each}
   </span>
   {#if agents.length}
     <span class="ags">{#each agents.slice(0, 3) as a, i (i)}<span title="Agent {a}"><Mascot mood="neutral" size={25} ring /></span>{/each}</span>

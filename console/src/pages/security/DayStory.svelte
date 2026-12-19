@@ -180,7 +180,7 @@
     font-size: var(--t-cap);
     font-style: normal;
     font-weight: 600;
-    color: var(--warn);
+    color: var(--warn-ink);
     white-space: nowrap;
   }
   .deed em.q {

@@ -38,7 +38,7 @@
   const until = $derived(app.owner && app.expiresAt ? new Date(app.expiresAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "");
 </script>
 
-{#snippet face(u: string, i: number, off: boolean)}<span class="p" class:off title="{s.names[u] ?? u}{known ? (off ? ', not here in 30 days' : ', here within 30 days') : ''}"><span class="fa" style:--j={i}>{initials(s.names[u] ?? u)}</span><small>{first(u)}</small></span>{/snippet}
+{#snippet face(u: string, i: number, off: boolean)}<span class="p" class:off title="{s.names[u] ?? u}{known ? (off ? ', not here in 30 days' : ', here within 30 days') : ''}"><span class="fa" style:--j={i} data-i={initials(s.names[u] ?? u)}></span><small>{first(u)}</small></span>{/snippet}
 
 <Section icon="team" title="People" {statement}>
   {#snippet link()}{#if s.admin && !app.owner}<button class="lk" onclick={() => s.show("access")}>Change access ›</button>{/if}{/snippet}

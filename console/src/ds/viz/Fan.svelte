@@ -10,9 +10,9 @@
 </script>
 
 <button type="button" class="fan" aria-label="{address}, {note}: open" onclick={onopen}>
-  <span class="a"><span class="mt neu"><Icon name="mail" /></span><span><b>{address}</b><small>{note}</small></span></span>
+  <span class="a"><span class="mt neu"><Icon name="mail" /></span><span><b>{address}</b>{" "}<small>{note}</small></span></span>
   <span class="ln"><Thread state={people.some((p) => p.on) ? "works" : "rest"} both={people.some((p) => p.on && p.sends)} /></span>
-  <span class="ps">{#each people.slice(0, 6) as p, i (i)}<span class="f" class:off={!p.on} class:sends={p.sends} style:--j={i} title="{p.name}{p.sends ? ', answers as it' : ', reads it'}">{initials(p.name)}</span>{:else}<span class="f none">?</span>{/each}{#if people.length > 6}<small>+{people.length - 6}</small>{/if}</span>
+  <span class="ps">{#each people.slice(0, 6) as p, i (i)}<span class="f" class:off={!p.on} class:sends={p.sends} style:--j={i} title="{p.name}{p.sends ? ', answers as it' : ', reads it'}" data-i={initials(p.name)}></span>{:else}<span class="f none">?</span>{/each}{#if people.length > 6}<small>+{people.length - 6}</small>{/if}</span>
 </button>
 
 <style>
@@ -76,7 +76,7 @@
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .f.off {
-    opacity: 0.4;
+    opacity: 0.6;
   }
   .f.none {
     background: color-mix(in oklab, var(--warn) 18%, var(--bg-page));

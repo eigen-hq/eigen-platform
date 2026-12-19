@@ -5,6 +5,7 @@
   // What is asked here stays here: the answer comes in the same sheet.
   import type { Snippet } from "svelte";
   import { ask } from "../../shell/ask.svelte";
+  import { dialog } from "../../ds/dialog";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Talk from "../../ds/talk/Talk.svelte";
@@ -38,7 +39,6 @@
   const say = (text: string) => talk?.put(text, true);
   let box = $state<HTMLElement>();
   let top = $state(64);
-  $effect(() => box?.focus({ preventScroll: true }));
   // Where the tile was, kept inside the window while the conversation grows.
   $effect(() => {
     const el = box;
@@ -56,7 +56,7 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="pkb" onclick={onclose}></div>
-<div class="peek" class:wide role="dialog" aria-label={title} tabindex="-1" bind:this={box} style:top="{top}px">
+<div class="peek" class:wide role="dialog" aria-label={title} tabindex="-1" bind:this={box} use:dialog style:top="{top}px">
   <header class="pkh">
     <span class="t"><Icon name={icon} size={18} /><span>{title}</span></span>
     <span class="r">
@@ -194,7 +194,7 @@
     color: var(--bad);
   }
   .pks :global(.wf .st.warn b) {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .pks :global(.wf > .lk) {
     margin-left: auto;

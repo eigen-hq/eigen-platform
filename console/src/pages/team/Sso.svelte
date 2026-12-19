@@ -82,7 +82,7 @@
 </script>
 
 {#snippet faces(us: User[], n = 3)}
-  <span class="fs">{#each us.slice(0, n) as u (u.username)}<i class="fa" title={nameOf(u)}>{initials(nameOf(u))}</i>{/each}{#if us.length > n}<em>+{us.length - n}</em>{/if}{#if !us.length}<i class="fa no"><Icon name="x" size={12} /></i>{/if}</span>
+  <span class="fs">{#each us.slice(0, n) as u (u.username)}<i class="fa" title={nameOf(u)} data-i={initials(nameOf(u))}></i>{/each}{#if us.length > n}<em data-i="+{us.length - n}"></em>{/if}{#if !us.length}<i class="fa no"><Icon name="x" size={12} /></i>{/if}</span>
 {/snippet}
 
 <Section icon="globe" title="Other services" statement={list.length ? `${list.length} more open with your accounts` : "Nothing else uses your accounts"}>
@@ -93,13 +93,13 @@
       {#each list as c (c.name)}
         <li>
           <button type="button" onclick={() => edit(c)} aria-label="{c.title}: {whom(c)}. {admin ? 'Change' : 'Look'}">
-            {@render faces(inOf(c))}<Thread state="rest" color={inOf(c).length ? hue(0.5) : undefined} /><AppIcon title={c.title} mark={mark([c.name])} size={40} /><span class="nm"><b>{c.title}</b><small>{whom(c)}</small></span>
+            {@render faces(inOf(c))}<Thread state="rest" color={inOf(c).length ? hue(0.5) : undefined} /><AppIcon title={c.title} mark={mark([c.name])} size={40} /><span class="nm"><b>{c.title}</b>{" "}<small>{whom(c)}</small></span>
           </button>
         </li>
       {/each}
       {#each scripts as u (u.username)}
         <li>
-          <a href={itemPath("/team", u.username)} aria-label="{nameOf(u)}: a script that signs in"><span class="fs"><i class="ic"><Icon name="tools" size={16} /></i></span><Thread state="rest" color={u.active ? hue(0.5) : undefined} /><i class="ic"><Icon name="key" size={18} /></i><span class="nm"><b>{nameOf(u)}</b><small>Script</small></span></a>
+          <a href={itemPath("/team", u.username)} aria-label="{nameOf(u)} Script that signs in"><span class="fs"><i class="ic"><Icon name="tools" size={16} /></i></span><Thread state="rest" color={u.active ? hue(0.5) : undefined} /><i class="ic"><Icon name="key" size={18} /></i><span class="nm"><b>{nameOf(u)}</b>{" "}<small>Script</small></span></a>
         </li>
       {/each}
     </ul>

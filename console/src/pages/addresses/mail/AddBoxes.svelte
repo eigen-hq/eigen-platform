@@ -24,7 +24,7 @@
     {#each added as a (a)}<Row icon="check" title={a} note="open it for a mail password">{#snippet trail()}<Ok text="added" />{/snippet}</Row>{/each}
     {#each people as u (u.username)}
       <Row title={u.name || u.username} note="{u.username}@{domain}">
-        {#snippet lead()}<span class="fa">{initials(u.name || u.username)}</span>{/snippet}
+        {#snippet lead()}<span class="fa" data-i={initials(u.name || u.username)}></span>{/snippet}
         {#snippet trail()}<button class="b p" disabled={doing.busy === u.username} onclick={() => add(u.username)}>Add one</button>{/snippet}
       </Row>
       {@const failed = doing.tried[u.username]}

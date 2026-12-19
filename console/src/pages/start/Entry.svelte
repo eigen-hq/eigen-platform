@@ -286,7 +286,7 @@
     color: var(--t2);
   }
   .due {
-    color: var(--warn);
+    color: var(--warn-ink);
     font-weight: 600;
   }
   .body,

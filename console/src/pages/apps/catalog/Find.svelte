@@ -93,7 +93,7 @@
     outline: 0;
   }
   input::placeholder {
-    color: color-mix(in oklch, var(--ink) 34%, transparent);
+    color: var(--mute);
   }
   .find:focus-within {
     box-shadow: inset 0 0 0 1.5px var(--ink);

@@ -62,7 +62,7 @@
   {#each requests as r, i (r.id)}
     <li style:--i={i}>
       <button type="button" class="pic" onclick={() => onlook(r)} aria-label="{who(r)}: {r.plan?.title ?? r.title}. Look at the request">
-        <span class="fs">{#each r.people.slice(0, 3) as p (p.request)}<i class="fa">{initials(nameFor(p.username))}</i>{/each}</span>
+        <span class="fs">{#each r.people.slice(0, 3) as p (p.request)}<i class="fa" data-i={initials(nameFor(p.username))}></i>{/each}</span>
         <span class="wr"><Thread state="rest" dashed /><i><Icon name={r.kind === "access" ? "key" : r.kind === "share" ? "team" : "plus"} size={14} /></i><Thread state="rest" dashed /></span>
         {#if r.plan}<AppIcon title={r.plan.title} mark={tile(r)} size={52} />{:else}<span class="q"><Icon name="search" size={20} /></span>{/if}
       </button>
@@ -188,7 +188,7 @@
   .hint {
     font-size: var(--t-cap);
     font-weight: 600;
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .acts {
     display: flex;

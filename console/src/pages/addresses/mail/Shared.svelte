@@ -68,7 +68,7 @@
   <div class="pcard">
     {#each sm.people as p (p.username)}
       <Row title={p.name || p.username} note={STATE[p.state] ?? p.state}>
-        {#snippet lead()}<span class="fa" class:on={p.sends}>{initials(p.name || p.username)}</span>{/snippet}
+        {#snippet lead()}<span class="fa" class:on={p.sends} data-i={initials(p.name || p.username)}></span>{/snippet}
         {#snippet trail()}
           <span class="an" aria-hidden="true">answers too</span>
           <Switch on={p.sends} label="{p.name || p.username} answers as {sm.address}" disabled={doing.busy === "p"} onflip={() => setPerson(p.username, !p.sends)} />

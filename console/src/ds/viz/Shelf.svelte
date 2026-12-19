@@ -112,7 +112,7 @@
     color: var(--bad);
   }
   small.agent {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .none {
     display: grid;

@@ -4,6 +4,7 @@
   import type { components } from "../../lib/api/schema";
   import { graphOf, layout } from "../../lib/kg3";
   import type { Mark } from "../../lib/logos";
+  import { plural } from "../../lib/text";
   import KnowledgeSpace from "./KnowledgeSpace.svelte";
 
   let { graph, markOf }: { graph: components["schemas"]["ContextGraph"]; markOf: (app: string) => Mark | undefined } = $props();
@@ -14,7 +15,7 @@
   const of = (g: string) => (g.startsWith("/") ? undefined : markOf(g));
 </script>
 
-<div class="mc" bind:this={box} aria-hidden="true">
+<div class="mc" bind:this={box} role="img" aria-label="{plural(model.nodes.length, "piece")} of knowledge and how they hang together">
   {#if area}
     <KnowledgeSpace mini {area} nodes={model.nodes} edges={model.edges} {pos} colorOf={(g) => { const m = of(g); return m && "hex" in m ? `#${m.hex}` : undefined; }} pathOf={(g) => { const m = of(g); return m && "path" in m ? m.path : undefined; }} imageOf={(g) => { const m = of(g); return m && "url" in m ? m.url : undefined; }} />
   {/if}

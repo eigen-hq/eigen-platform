@@ -37,6 +37,7 @@
   const size = (n: number) => (n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(n >= 10 * 1024 ** 3 ? 0 : 1)} GB` : `${Math.max(1, Math.round(n / 1024 ** 2))} MB`);
   const full = $derived(took && room ? Math.min(100, (took / Math.max(room, took)) * 100) : 0);
   const holds = $derived(room ? (took ? `${size(took)} of ${size(room)}` : size(room)) : "");
+  const first = $derived(homes[0] ?? (s.up ? "Your machines" : "No machine yet")), second = $derived(homes[1] ?? "A second machine"), copy = $derived(app.data?.secondCopy === "Copying" ? "being copied" : "the same again");
   function open(night = "") {
     s.night = night;
     s.show("backups");
@@ -64,10 +65,10 @@
   {/if}
   {#if kept && app.restoreTestHeld}<p class="small held">The next try waits: {localTimes(app.restoreTestHeld.message)}</p>{/if}
   {#if app.data || s.nodes.length > 1 || s.mine}
-    <button type="button" class="hm" class:two onclick={() => s.show("store")} aria-label="Where it lies: {homes.join(' and ') || 'no machine named'}{holds ? `, ${holds}` : ''}{two ? ', with a second copy' : ''}">
+    <button type="button" class="hm" class:two onclick={() => s.show("store")} aria-label="Where it lies: {first} {holds}{two ? `, ${second} ${copy}` : ''}">
       {#if two}<Wires wires={[{ from: "m1", to: "m2", both: true, state: app.data?.secondCopy === "Waiting" ? "rest" : "works" }]} />{/if}
-      <span class="m" data-at="m1"><span class="v"><Tank pct={full} height={100} label={holds} /></span><Icon name="server" size={16} /><b>{homes[0] ?? (s.up ? "Your machines" : "No machine yet")}</b><small>{holds}</small></span>
-      {#if two}<span class="m" data-at="m2"><span class="v"><Tank pct={app.data?.secondCopy === "Copying" || app.data?.secondCopy === "Waiting" ? 0 : full} height={100} label={holds} /></span><Icon name="copy" size={16} /><b>{homes[1] ?? "A second machine"}</b><small>{app.data?.secondCopy === "Copying" ? "being copied" : "the same again"}</small></span>{/if}
+      <span class="m" data-at="m1"><span class="v"><Tank pct={full} height={100} label={holds} /></span><Icon name="server" size={16} /><b>{first}</b>{" "}<small>{holds}</small></span>
+      {#if two}<span class="m" data-at="m2"><span class="v"><Tank pct={app.data?.secondCopy === "Copying" || app.data?.secondCopy === "Waiting" ? 0 : full} height={100} label={holds} /></span><Icon name="copy" size={16} /><b>{second}</b>{" "}<small>{copy}</small></span>{/if}
     </button>
   {/if}
   {#if s.growAsked}<p class="small held">More room is on its way.</p>{/if}
@@ -179,7 +180,12 @@
     color: var(--t2);
     font-variant-numeric: tabular-nums;
   }
+  /* A night stays wide enough for a finger; the one to come needs no tap. */
   @container sec (max-width: 420px) {
+    .n14 {
+      grid-template-columns: repeat(calc(var(--n) - 1), minmax(0, 1fr)) 14px;
+      margin-inline: -18px;
+    }
     .n14 :global(i) {
       width: 15px;
     }

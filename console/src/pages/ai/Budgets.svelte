@@ -293,7 +293,7 @@
     color: var(--bad);
   }
   small.warn {
-    color: var(--warn-ink, var(--warn));
+    color: var(--warn-ink);
   }
   .sh-said {
     margin-top: var(--s4);

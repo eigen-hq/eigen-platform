@@ -464,7 +464,7 @@
     width: 72px;
   }
   .mt.ew {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .none,
   .ef {

@@ -3,6 +3,7 @@
   // browser. Three choices first (light or dark, how lively, which look),
   // every knob of the look one click deeper. Each change shows at once on
   // the console behind the panel; there is nothing to save.
+  import { dialog } from "../ds/dialog";
   import Icon from "../ds/Icon.svelte";
   import type { IconName } from "../ds/icons";
   import { derive } from "../lib/theme/derive";
@@ -52,7 +53,7 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} />
 
-<div class="panel" role="dialog" aria-label="Appearance">
+<div class="panel" role="dialog" aria-label="Appearance" tabindex="-1" use:dialog>
   <header>
     <h2>Appearance</h2>
     <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
@@ -157,6 +158,7 @@
 
 <style>
   .panel {
+    outline: 0;
     position: fixed;
     z-index: 65;
     top: var(--s3);
@@ -361,7 +363,7 @@
     color: var(--ink);
   }
   .checks.bad :global(svg) {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .more {
     width: 100%;

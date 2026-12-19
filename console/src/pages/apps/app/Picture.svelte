@@ -95,7 +95,7 @@
   <span class="cap">Who goes in</span>
   {#if faces.length || agents.length}
     <span class="fr" aria-hidden="true">
-      <span class="fs">{#each faces as f, i (i)}<span class="fa" style:z-index={9 - i} style:--j={i} title={f}>{initials(f)}</span>{/each}{#if may.length > faces.length}<span class="fa plus">+{may.length - faces.length}</span>{/if}</span>
+      <span class="fs">{#each faces as f, i (i)}<span class="fa" style:z-index={9 - i} style:--j={i} title={f} data-i={initials(f)}></span>{/each}{#if may.length > faces.length}<span class="fa plus">+{may.length - faces.length}</span>{/if}</span>
       {#each agents.slice(0, 2) as a (a)}<span title="Agent {a}"><Mascot mood={s.working ? "think" : "neutral"} size={26} ring /></span>{/each}
     </span>
   {/if}

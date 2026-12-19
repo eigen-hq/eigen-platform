@@ -137,12 +137,12 @@
 
 <div class="w">
 <!-- svelte-ignore a11y_no_static_element_interactions (the days inside are its buttons, or it is one picture) -->
-<div class="pl" class:small role={onpick ? "group" : "img"} title={small && over >= 0 && seen ? `${seen.when}: ${seen.note}` : undefined} aria-label={label} style:height="{H}px" onpointermove={(e) => (over = Math.min(days.length - 1, Math.max(0, Math.floor(((e.clientX - cv!.getBoundingClientRect().left) / cv!.clientWidth) * days.length))))} onpointerleave={() => (over = -1)}>
+<div class="pl" class:small role={onpick ? "group" : label ? "img" : undefined} title={small && over >= 0 && seen ? `${seen.when}: ${seen.note}` : undefined} aria-label={label || undefined} style:height="{H}px" onpointermove={(e) => (over = Math.min(days.length - 1, Math.max(0, Math.floor(((e.clientX - cv!.getBoundingClientRect().left) / cv!.clientWidth) * days.length))))} onpointerleave={() => (over = -1)}>
   <canvas bind:this={cv} aria-hidden="true"></canvas>
   {#if under}<hr style:bottom="{LOW - 1}px" />{/if}
   {#if onpick}<div class="dy">{#each days as d, i (i)}<button type="button" aria-label="{d.when}: {d.note}" aria-pressed={i === (picked < 0 ? days.length - 1 : picked)} onfocus={() => (over = i)} onblur={() => (over = -1)} onclick={() => onpick(i)}></button>{/each}</div>{/if}
 </div>
-{#if small || onpick}<p class="ax" aria-hidden="true">{#each days as d, i (i)}<span title="{d.when}: {d.note}">{d.when[0]}</span>{/each}</p>
+{#if small || onpick}<p class="ax" aria-hidden="true">{#each days as d, i (i)}<span title="{d.when}: {d.note}" data-i={d.when[0]}></span>{/each}</p>
 {:else if !bare}<p class="lg">
   {#each legend as l, i (l)}<span><i class:f={i === 1}></i>{l}</span>{/each}
   <span class="r">{#if seen}<b>{seen.when}</b>{seen.note}{/if}</span>

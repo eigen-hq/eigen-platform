@@ -87,7 +87,7 @@
   }
   .warn .li {
     background: color-mix(in oklab, var(--warn) 14%, var(--surface));
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .slist b {
     font-weight: 400;
@@ -99,6 +99,6 @@
   }
   .slist .warn b {
     font-weight: 600;
-    color: var(--warn);
+    color: var(--warn-ink);
   }
 </style>

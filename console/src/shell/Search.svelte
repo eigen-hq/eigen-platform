@@ -2,6 +2,7 @@
   // Search (E-552): a place, an app, or, when nothing fits, a question for
   // the agent. Arrows move, Enter opens, Esc closes.
   import { onMount } from "svelte";
+  import { dialog } from "../ds/dialog";
   import Icon from "../ds/Icon.svelte";
   import type { IconName } from "../ds/icons";
   import { api } from "../lib/api/client";
@@ -15,7 +16,6 @@
   let q = $state("");
   let active = $state(0);
   let apps = $state<Hit[]>([]);
-  let field = $state<HTMLInputElement>();
 
   const areas = AREAS.filter((a): a is Area => typeof a !== "string" && visible(a, role));
   const guide: Place = { href: "/guide", label: "Guide", icon: "book", words: "help how to" };
@@ -24,7 +24,6 @@
     .map((p) => ({ label: p.label, note: "", words: p.words, icon: p.icon, href: p.href }));
 
   onMount(() => {
-    field?.focus();
     if (role === "none") return;
     api.GET("/v0/apps").then(
       (r) => (apps = (r.data ?? []).map((a) => ({ label: a.title || a.name, note: `App · ${a.name}`, icon: "apps" as IconName, href: itemPath("/apps", a.name) }))),
@@ -51,19 +50,20 @@
     } else ask.open(q.trim());
   }
   function keys(e: KeyboardEvent) {
-    if (e.key === "Escape") onclose();
-    else if (e.key === "ArrowDown") (e.preventDefault(), (active = Math.min(hits.length - 1, active + 1)));
+    if (e.key === "ArrowDown") (e.preventDefault(), (active = Math.min(hits.length - 1, active + 1)));
     else if (e.key === "ArrowUp") (e.preventDefault(), (active = Math.max(0, active - 1)));
     else if (e.key === "Enter" && hits[active]) (e.preventDefault(), go(hits[active]!));
   }
 </script>
 
+<svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} />
+
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="over" onclick={onclose}>
-  <div class="box" role="dialog" aria-label="Search" tabindex="-1" onclick={(e) => e.stopPropagation()}>
+  <div class="box" role="dialog" aria-label="Search" tabindex="-1" use:dialog onclick={(e) => e.stopPropagation()}>
     <label class="in">
       <Icon name="search" size={18} />
-      <input bind:this={field} bind:value={q} onkeydown={keys} type="text" placeholder="An app, a place or a question" autocomplete="off" spellcheck="false" aria-label="Search" aria-controls="hits" />
+      <input data-first bind:value={q} onkeydown={keys} type="text" placeholder="An app, a place or a question" autocomplete="off" spellcheck="false" aria-label="Search" aria-controls="hits" />
       <kbd class="kbd">Esc</kbd>
       <button type="button" class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </label>
@@ -95,6 +95,7 @@
     border-radius: var(--r-lg);
     background: var(--bg-page);
     box-shadow: var(--shadow-lg);
+    outline: 0;
     animation: popin 0.22s var(--ease) both;
   }
   .in {

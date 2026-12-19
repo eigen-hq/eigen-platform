@@ -45,7 +45,7 @@
     {/each}
   {/each}
   <span></span>
-  {#each cols as c, i (i)}<button type="button" class="d" class:on={col === i} aria-pressed={col === i} aria-label={c.long} onclick={() => onpick(who, col === i ? -1 : i)}>{(cols.length - 1 - i) % every === 0 ? c.short : ""}</button>{/each}
+  {#each cols as c, i (i)}<button type="button" class="d" class:on={col === i} aria-pressed={col === i} aria-label={c.long.startsWith(c.short) ? c.short + c.long.replace(/^\S+/, "") : c.long} onclick={() => onpick(who, col === i ? -1 : i)}>{(cols.length - 1 - i) % every === 0 ? c.short : ""}</button>{/each}
 </div>
 
 <style>

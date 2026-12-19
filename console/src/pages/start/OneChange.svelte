@@ -321,7 +321,7 @@
     color: var(--ok);
   }
   .st.wait {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .st.bad {
     color: var(--bad);

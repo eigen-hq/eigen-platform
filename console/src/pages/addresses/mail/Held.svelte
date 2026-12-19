@@ -41,7 +41,7 @@
     {#each held as h (h.address)}
       {@const k = `s/${h.address}`}
       <div class="hold">
-        <span class="fa">{initials(local(h.address))}</span>
+        <span class="fa" data-i={initials(local(h.address))}></span>
         <span class="ln"><Thread state="cut" /></span>
         <span class="pile" aria-hidden="true"><Icon name="mail" size={18} /></span>
         <span class="nm"><b>{local(h.address)}</b><small>{h.why ? `${h.why.replace(/\.$/, "")}, ` : ""}{ago(h.at)}</small></span>

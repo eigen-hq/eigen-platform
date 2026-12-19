@@ -55,7 +55,7 @@
         {#each z.nodes as n, i (n.name)}
           <div class="mb" class:away={down(n)} class:dark={failing === n.name} class:leaving={n.leaving} style:--i={i}>
             <div class="mb-h">
-              <button type="button" class="open" onclick={() => onopen(n.name)} aria-label="{machineName(n.name)}: open"><b>{machineName(n.name)}</b>{#if n.role === "server"}<small>the cell itself</small>{:else if n.calls.length}<small>and calls</small>{/if}</button>
+              <button type="button" class="open" onclick={() => onopen(n.name)}><b>{machineName(n.name)}</b>{" "}{#if n.role === "server"}<small>the cell itself</small>{:else if n.calls.length}<small>and calls</small>{/if}</button>
               {#if failing === n.name}<span class="cflag bad"><i></i>failed</span>
               {:else if n.gone}<span class="cflag bad"><i></i>gone</span>
               {:else if down(n)}<span class="cflag bad"><i></i>does not answer</span>

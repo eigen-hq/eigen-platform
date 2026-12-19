@@ -62,7 +62,7 @@
   }
   small {
     font-size: var(--t-cap);
-    color: var(--warn-ink, var(--warn));
+    color: var(--warn-ink);
     font-weight: 500;
   }
   small.bad {

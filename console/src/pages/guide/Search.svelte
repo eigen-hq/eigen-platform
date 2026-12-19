@@ -5,13 +5,13 @@
   // nothing typed, the start path and the concepts.
   import { search, startPath, type Guide, type Hit } from "../../lib/guide";
   import { ask } from "../../shell/ask.svelte";
+  import { dialog } from "../../ds/dialog";
   import Icon from "../../ds/Icon.svelte";
   import { icon } from "./icons";
 
   let { guide, admin, onclose, onpick }: { guide: Guide; admin: boolean; onclose: () => void; onpick: (href: string) => void } = $props();
   let q = $state("");
   let active = $state(0);
-  let field = $state<HTMLInputElement>();
   const hits = $derived<Hit[]>(
     q.trim()
       ? search(guide, q).slice(0, 12)
@@ -21,13 +21,9 @@
     void q;
     active = 0;
   });
-  $effect(() => field?.focus());
   const href = (h: Hit) => `/guide/${h.section.slug}${h.id ? `#${h.id}` : ""}`;
   function keys(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onclose();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       active = (active + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % Math.max(1, hits.length);
       document.getElementById(`ghit-${active}`)?.scrollIntoView({ block: "nearest" });
@@ -38,12 +34,14 @@
   }
 </script>
 
+<svelte:window onkeydown={(e) => e.key === "Escape" && onclose()} />
+
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="over" onclick={onclose}>
-  <div class="box" role="dialog" aria-label="Search the guide" tabindex="-1" onclick={(e) => e.stopPropagation()}>
+  <div class="box" role="dialog" aria-label="Search the guide" tabindex="-1" use:dialog onclick={(e) => e.stopPropagation()}>
     <label class="in">
       <Icon name="search" size={18} />
-      <input bind:this={field} bind:value={q} onkeydown={keys} type="text" placeholder="What do you want to do?" autocomplete="off" spellcheck="false" aria-label="Search the guide" aria-controls="ghits" aria-activedescendant={hits.length ? `ghit-${active}` : undefined} />
+      <input data-first bind:value={q} onkeydown={keys} type="text" placeholder="What do you want to do?" autocomplete="off" spellcheck="false" aria-label="Search the guide" aria-controls="ghits" aria-activedescendant={hits.length ? `ghit-${active}` : undefined} />
       <kbd class="kbd">Esc</kbd>
       <button type="button" class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </label>
@@ -82,6 +80,7 @@
     border-radius: var(--r-lg);
     background: var(--bg-page);
     box-shadow: var(--shadow-lg);
+    outline: 0;
     animation: popin 0.22s var(--ease) both;
   }
   .in {

@@ -23,14 +23,14 @@
 
 {#snippet lights(marks: Mark[], c?: string)}
   {#each clusters(marks, narrow ? 4 : undefined) as g, gi (gi)}
-    {#if apart(g.length) < 4}<b class="wk-n" class:off={!g.some((m) => m.hit)} style:top={top(g[0]!.hour)} style:--c={c}>{g.length}</b>{:else}{#each g as m, j (j)}<i class="wk-m" class:ag={m.agent && marks !== plan} class:hu={!m.agent && marks !== plan} class:pl={marks === plan} class:off={!m.hit} style:top={top(g[0]!.hour)} style:--x="{(j - (g.length - 1) / 2) * apart(g.length)}px" style:--c={c} title={m.text}></i>{/each}{/if}
+    {#if apart(g.length) < 4}<b class="wk-n" class:off={!g.some((m) => m.hit)} style:top={top(g[0]!.hour)} style:--c={c} data-i={g.length}></b>{:else}{#each g as m, j (j)}<i class="wk-m" class:ag={m.agent && marks !== plan} class:hu={!m.agent && marks !== plan} class:pl={marks === plan} class:off={!m.hit} style:top={top(g[0]!.hour)} style:--x="{(j - (g.length - 1) / 2) * apart(g.length)}px" style:--c={c} title={m.text}></i>{/each}{/if}
   {/each}
 {/snippet}
 
 <div class="wkp" bind:clientWidth={w} role="group" aria-label="The week by day and time of day" style:--n={days.length + (plan?.length ? 1 : 0)}>
   <div class="wk-ax" aria-hidden="true"><span data-h="0">Night</span><span data-h="6">Morning</span><span data-h="12">Afternoon</span><span data-h="18">Evening</span></div>
   {#each days as d, i (d.key)}
-    <button type="button" class="wk-c" class:now={d.today} class:on={picked === d.key} aria-pressed={picked === d.key} title="{d.title}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" aria-label="{d.title}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" onclick={() => onpick(picked === d.key ? "" : d.key)}>
+    <button type="button" class="wk-c" class:now={d.today} class:on={picked === d.key} aria-pressed={picked === d.key} title="{d.title}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" aria-label="{d.label}{d.label === d.title ? '' : d.title.replace(/^\S+/, '')}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" onclick={() => onpick(picked === d.key ? "" : d.key)}>
       <span class="wk-b" style:--nw={d.today ? `${nowAt}%` : undefined}>
         {@render lights(d.marks, theme.level ? theme.ramp((0.45 * i) / Math.max(1, days.length - 1)) : undefined)}
         {#if d.today}<i class="wk-now" style:top="{nowAt}%"></i>{/if}
@@ -40,7 +40,7 @@
   {/each}
   {#if plan?.length}
     {@const hits = plan.filter((m) => m.hit).length}
-    <button type="button" class="wk-c fut" class:on={picked === "plan"} aria-pressed={picked === "plan"} title="Planned: {hits} of {plan.length}" aria-label="Planned: {hits} of {plan.length}" onclick={() => onpick(picked === "plan" ? "" : "plan")}>
+    <button type="button" class="wk-c fut" class:on={picked === "plan"} aria-pressed={picked === "plan"} title="Planned: {hits} of {plan.length}" aria-label="{narrow ? 'Next' : 'Planned'}: {hits} of {plan.length} planned" onclick={() => onpick(picked === "plan" ? "" : "plan")}>
       <span class="wk-b">
         {@render lights(plan)}
       </span>

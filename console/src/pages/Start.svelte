@@ -33,6 +33,7 @@
   import Arcs from "../ds/viz/Arcs.svelte";
   import Tank from "../ds/viz/Tank.svelte";
   import Cylinders from "../ds/viz/Cylinders.svelte";
+  import { arrived } from "../ds/dialog";
   import MiniCloud from "../ds/viz/MiniCloud.svelte";
   import MiniMap from "../ds/viz/MiniMap.svelte";
   import Faces from "../ds/viz/Faces.svelte";
@@ -448,7 +449,7 @@
 {/snippet}
 
 {#snippet face(l: Row["lead"], who?: string)}
-  {#if "face" in l}<span class="fa" title={who}>{l.face}</span>{:else if "icon" in l}<span class="mt sm"><Icon name={l.icon} size={15} /></span>{:else}<Mascot mood="ask" size={28} ring />{/if}
+  {#if "face" in l}<span class="fa" title={who} data-i={l.face}></span>{:else if "icon" in l}<span class="mt sm"><Icon name={l.icon} size={15} /></span>{:else}<Mascot mood="ask" size={28} ring />{/if}
 {/snippet}
 
 {#if cards.length}
@@ -457,7 +458,7 @@
       {@const s = said[card.key]}
       {@const c = "i" in card ? changeOf(card.i) : undefined}
       {#if s}
-        <div class="todo done">
+        <div class="todo done" use:arrived>
           <div class="th"><span class="ct"><Icon name={s.word === "later" ? "log" : "check"} /><span>{s.word === "later" ? "Put off" : s.word === "no" ? "Declined" : "Done"}</span></span><span class="tm">just now</span></div>
           <div class="tq">
             <Mascot mood={s.word === "later" ? "neutral" : (s.mood ?? "happy")} size={28} />
@@ -959,7 +960,7 @@
     color: var(--ok);
   }
   .tr.warn {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .tr.bad {
     color: var(--bad);

@@ -39,7 +39,7 @@
       <p class="none">{b.subject} is no longer in the cell.</p>
     {:else}
       <Row title={nameOf(u)} note={secret ? "one-time password made" : invited(u) || (u.email ? `a link to a new password, to ${u.email}` : "a one-time password to hand over")}>
-        {#snippet lead()}<span class="fa">{initials(nameOf(u))}</span>{/snippet}
+        {#snippet lead()}<span class="fa" data-i={initials(nameOf(u))}></span>{/snippet}
         {#snippet trail()}
           {#if admin && u.active && !u.machine && u.username !== me()}<button type="button" class="b sm p" disabled={!!act.busy || sure} onclick={() => (weighty(u) ? (sure = true) : send(u))}>{u.invite && u.invite.state !== "accepted" ? "Send again" : "Send link"}</button>{/if}
         {/snippet}

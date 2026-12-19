@@ -292,7 +292,7 @@
   }
   .warn .ki {
     background: color-mix(in oklch, var(--warn) 16%, transparent);
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .ring b {
     font-size: var(--t-sm);
@@ -341,7 +341,8 @@
     background: var(--ink);
     color: var(--bg-page);
   }
-  button:disabled {
+  button:disabled,
+  .roles span.on {
     cursor: default;
   }
   .wall {
