@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test console console-mock console-browser release mail-image platform-image catalog-malware
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test console console-mock console-browser release mail-image platform-image catalog-malware a11y
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -80,6 +80,10 @@ test-pkg: ## One package with envtest: make test-pkg PKG=./internal/controller [
 CATALOG_ARCH ?= amd64
 catalog-malware: ## Check every image of the catalog for malicious packages, before a new app or version is merged (Docker, GBs of downloads; CATALOG_ARCH=arm64)
 	CATALOG_MALWARE=$(BIN)/malware CATALOG_ARCH=$(CATALOG_ARCH) go test -count=1 -v -timeout 3h -run TestCatalogBringsNoMalware ./cmd/source
+
+a11y: ## Accessibility of the console on made-up data, on purpose only (4 min; RUN=Team looks at one page; known problems in console/a11y/known.json, KNOWN=write takes today's; result in .a11y/report.json)
+	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
+	@cd console && KNOWN=$(KNOWN) RUN='$(RUN)' npm run --silent a11y -- $(if $(RUN),--no-deps -g '$(RUN)')
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...

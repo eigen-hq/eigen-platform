@@ -22,11 +22,18 @@ make cell-up     # local cell (k3d), login at https://auth.cell.localhost
 make status      # state of the base services
 make test        # unit, API and controller tests (envtest)
 make e2e         # end-to-end tests against the local cell, through the API
+make a11y        # accessibility of the console, without a cell (see below)
 make demo        # target demo step by step against the local cell, then try it yourself
 make dr-test     # restore into a freshly built cell (deletes the local cell)
 make vm-test     # acceptance on two fresh Ubuntu VMs (Lima, local), the second joins through the API
 make cell-down   # delete the local cell
 ```
+
+The accessibility tests run on purpose only, never in `make check` or `make test` (E-590). `make a11y` takes
+about 4 minutes and needs no cell; `make a11y RUN=Team` looks at one page. It fails only for problems that
+`console/a11y/known.json` does not name; after a fix, `make a11y KNOWN=write` takes them off that list. A CI
+calls the same target on a machine with Node and reads `.a11y/report.json`: `ok` says whether something is
+new (`new`) or could not be checked (`broken`).
 
 On your own server, for installation and update (requirements and steps in `docs/installation.md`):
 

@@ -1,0 +1,59 @@
+// What the accessibility tests look at (E-590): every page of the console,
+// taken from its own table of places, so a new page is checked without a
+// line here, and what opens over or inside them.
+import { readFileSync } from "node:fs";
+import type { Locator, Page } from "@playwright/test";
+import { AREAS, SETTINGS, START_TABS, type Place as Nav } from "../src/shell/nav";
+
+export type Place = {
+  name: string;
+  path: string;
+  /** What a person presses to open it; left out, the page itself is looked at. */
+  opener?: (page: Page) => Locator;
+  /** What is looked at once it is open. */
+  scope?: string;
+  /** Only where it exists. */
+  only?: "desktop" | "phone";
+  /** The page as a document of its own, not from the console. */
+  html?: string;
+};
+
+const nav: Nav[] = [...START_TABS, ...AREAS.flatMap((a) => (typeof a === "string" ? [] : a.tabs.length ? a.tabs : [a])), SETTINGS];
+const DIALOG = "[role=dialog]";
+const button = (name: RegExp) => (page: Page) => page.getByRole("button", { name }).first();
+
+/** What a visitor sees whom the ingress refuses (deploy/base/ingress-address.yaml). */
+const refused = () => {
+  const html = /^ {2}ban\.html: \|\n((?: {4}.*\n|\n)+)/m.exec(readFileSync(new URL("../../deploy/base/ingress-address.yaml", import.meta.url), "utf8"))?.[1];
+  if (!html) throw new Error("ban.html is no longer in deploy/base/ingress-address.yaml: tell a11y/places.ts where it is");
+  return html.replace(/^ {4}/gm, "");
+};
+
+export const PAGES: Place[] = [
+  ...nav.map((p) => ({ name: p.href === "/" ? "Start" : p.label, path: p.href })),
+  { name: "Jobs", path: "/jobs" },
+  { name: "Installs", path: "/deploys" },
+  { name: "Own apps", path: "/own" },
+  { name: "Assistant", path: "/assistant" },
+  { name: "Guide", path: "/guide" },
+  { name: "Guide, a page", path: "/guide/start" },
+  { name: "An app", path: "/apps/nextcloud" },
+  { name: "A change", path: "/changes/nextcloud-command-q8w2" },
+  { name: "A task", path: "/agents/ask-paperless-backups-r2kd" },
+  { name: "An install", path: "/deploys/tally-q8n2" },
+];
+
+export const OPENED: Place[] = [
+  { name: "Start, a tile opened", path: "/", opener: button(/^Backups: /), scope: DIALOG },
+  { name: "Start, all that waits", path: "/", opener: button(/in the list/), scope: DIALOG },
+  { name: "Search", path: "/", opener: button(/^Search$/), scope: DIALOG },
+  { name: "Talking to the agent", path: "/", opener: (p) => p.locator(".dock button[aria-expanded]"), scope: DIALOG },
+  { name: "Menu", path: "/", opener: button(/^Menu$/), scope: "nav[aria-label=Main]", only: "phone" },
+  { name: "Appearance", path: "/me", opener: button(/Adjust everything/), scope: DIALOG },
+  { name: "Team, a person", path: "/team", opener: button(/Anna Weber/), scope: DIALOG },
+  { name: "Team, an invitation", path: "/team", opener: button(/Invite/), scope: DIALOG },
+  { name: "Backups, all settings", path: "/backups", opener: button(/Every backup and setting/), scope: DIALOG },
+  { name: "Machines, adding one", path: "/machines", opener: button(/Add a machine/), scope: DIALOG },
+];
+
+export const PLACES: Place[] = [...PAGES, ...OPENED, { name: "Refused visitor", path: "/refused", html: refused() }];
