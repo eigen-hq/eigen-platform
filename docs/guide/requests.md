@@ -13,25 +13,25 @@ Before you start: only admins decide requests.
 
 ## Say yes
 
-1. Open Team. Under **Waits for you**, a request shows who asks, what for, and what a yes would do, such as "Install Vikunja?". Beside the app stand the ways in: tap the ones you want.
-2. For the whole picture press **Details** (on Changes: **Look**): who asks in their own words, what does this already, what the app gets, whether the cell has the room, and **Who gets in**. Only those who asked get in unless they asked for more.
+1. Open Team. Under **Waits for you**, a request shows who asks, the app they want and their words. The yes there lets in whom they asked for.
+2. For the whole picture press the faces and the app (on Changes: **Look**): what comes with the app, what they wrote, what does this already, how much of the free room it takes, and who gets in. Tap the ways in you want; the picture follows. Only those who asked get in unless they asked for more.
 3. Press the yes: **Install it**, **Let them in**, **Share it** or **Set it up**.
 
 Result: the platform installs or opens the app and lets them in. You are not asked again, unless the app turns out to want more than the request showed. They see each step where they asked, and the address once it is ready.
 
 ## Ask back, or say no
 
-- **Ask back**, beside the person in the request's details: write your question. The request waits until they answer, and you can still decide it.
-- **Decline** (on Team: **No**): write why. They read it as you wrote it.
+- **Ask back**, beside a person's words in the request: write your question. The request waits until they answer, and you can still decide it.
+- **No**: write why and press **Decline**. They read it as you wrote it.
 - **Point them to it**: shows when they can open an app that does this already. It writes the question for you.
 
 ## Give them something else
 
-In the request's details:
+In the request:
 
 - **Open this instead** opens an app that runs already to them.
-- Under the app it would be, other apps of the catalog for the same job stand side by side. Press one to see what it gets.
-- From outside the catalog: paste a link to a Git repository or an image into the field under them, and press **Take this**. The platform reads it after your yes. If it wants more than its own data and the internet, the install waits for you under Changes.
+- Beside the app it would be stand other apps of the catalog for the same job. Press one to see what comes with it.
+- From outside the catalog: press **Something else**, paste a link to a Git repository or an image, and press **Take this**. The platform reads it after your yes. If it wants more than its own data and the internet, the install waits for you under Changes.
 
 ## See what became of a request
 
@@ -40,7 +40,7 @@ In the request's details:
 ## If it does not work
 
 - "The last try did not work out": the install failed, and the request came back to you with the reason. Open the app from Apps, or ask Ops what is wrong, then decide again.
-- "Nothing picked yet": they named something the catalog does not have. Press one of the apps under it, paste where it comes from, or ask back what they need it for.
+- "Pick what does it": they named something the catalog does not have. Press one of the apps shown, paste where it comes from, or ask back what they need it for.
 - "request ... changed since you looked at it: look at it again": someone else joined, or the plan moved on. Read it again and decide.
 - "There is no room": add a machine, or remove an app nobody needs (Guide: Add a machine).
 - It stays **Being set up**: the install waits for something only you know, such as a key, or for your approval because it wants more. **How it was set up** on the request leads there, each step with its checks.

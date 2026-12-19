@@ -204,6 +204,7 @@
     white-space: nowrap;
   }
   .p:disabled {
+    color: var(--ink);
     cursor: default;
   }
   .fa {

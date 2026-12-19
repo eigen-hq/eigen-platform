@@ -14,14 +14,14 @@ Before you start: you need an admin role and one of these: the app's name, a lin
 ## Start the deploy
 
 1. Open Apps, `https://console.{{domain}}/apps`, or the catalog, and press **Your own app**.
-2. Give what you have and press **Read it** (for an app's name, **Find it**). For a repository, paste the link of the page you look at, such as a branch, a folder or a release. For a private repository, the cell asks for read access right there: a token, or a key it makes. The cell reads it and lists what it found, such as the port, the services and the settings. Nothing installs yet.
-3. Give the app a name, which is also its address, and choose **Who it is for**: the company, or just you (Guide: Run an app just for yourself).
+2. Give what you have and press **Read it** (for an app's name, **Find it**). For a repository, paste the link of the page you look at, such as a branch, a folder or a release. For a private repository, the cell asks for read access right there: a token, or a key it makes. The cell reads it and shows what it found as a picture: who opens it, its address and what it brings. Nothing installs yet.
+3. Give the app a name, which is also its address, and choose who it is for: everyone, some groups, or **Just me** (Guide: Run an app just for yourself). Below, switch on what it needs from the cell, such as a database. **Details** holds the sign-in, ports, folders, settings and keys.
 4. Press **Prepare it**. The cell builds the image if the app has none. When the rules cannot settle how to run the app, the cell's packer agent works it out. You follow its work on the deploy page and can answer its questions there.
 
 ## Check it and install
 
 1. If the page asks for values only you know, such as an API key or a mail password, enter them and press **Save it** (**Save them** for several). They go straight into the cell, and nobody reads them back.
-2. Look at what the app gets, the same list an approval slip shows: how people sign in, who may open it, its database, folders and keys, and what it reaches on the internet and in your network. What widens its reach comes first, in orange; open a line for its address and ports. Press **Adjust** to change it with switches. Nobody writes YAML.
+2. Look at what comes with the app: who may open it, its database, files and keys. What widens its reach is said in words under the picture. **All it gets** opens the whole list, the same an approval slip shows. Press **Adjust** to change it with switches. Nobody writes YAML.
 3. Press **Install** (**Update** for a new version of an app that runs). For a company app, this is the approval.
 
 Result: the cell installs the app and checks that it answers on its address.
@@ -32,13 +32,13 @@ Result: the cell installs the app and checks that it answers on its address.
 - When the company already has an app for the same job, the page says so. It is a hint; go on if you want both (Guide: See what your apps do).
 - An app whose Compose file brings a ClamAV uses the cell's malware scanner instead (Guide: Keep malware out of files and mail).
 - Before it builds or installs anything, the cell checks the app's packages against its list of malicious ones. A find stops the deploy, and the agent can replace the package (Guide: Deal with a malicious package).
-- On the deploy page, press a step to see what went in and what came out. You can cancel a deploy until it is ready.
+- The deploy page shows the install as a journey, with the app at the step it is in now. Press a step to see what went in and what came out. You can cancel a deploy until it is ready. All installs stand on one line at `https://console.{{domain}}/deploys`.
 - A copy of an open-source app with changes of your own keeps them over the project's new versions (Guide: Run your own version of an app).
 - To update the app, run the deploy again or press **Update from source** on the app's page (Guide: Keep apps up to date).
 
 ## If it does not work
 
-- The name is taken or invalid: the message says why. Pick another name.
+- The name is taken: the page says by what, and offers a free one to take with a tap. A name that breaks the rules says why.
 - No port found: say which port the app listens on. Its documentation names it, often 80, 3000 or 8080.
 - The deploy ends Failed: its page says which step failed, why, and what you can do, such as try again one of the ways the agent proposes, tell it what to change, or ask Ops.
 - The deploy says Stopped: it brings a package known to be malicious. See Guide: Deal with a malicious package.

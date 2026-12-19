@@ -198,7 +198,7 @@
           return { said: `Locked. ${firstName(away)}'s files and mail stay.`, undo: async () => (must(await api.POST("/v0/users/{name}/unlock", path(away))), await load()) };
         },
       },
-      !!d.policy && !d.policy.secondFactorRequired && bare.length > 0 && { key: `bare-${bare.length}`, say: `${bare.length === 1 ? firstName(bare[0]!) : plural(bare.length, "person", "people")} can get in with a password alone.`, why: "One stolen password would open every app.", yes: "Look at signing in", href: "/access" },
+      !!d.policy && !d.policy.secondFactorRequired && bare.length > 0 && { key: `bare-${bare.length}`, say: `${bare.length > 1 ? plural(bare.length, "person", "people") : bare[0]!.username === me.username ? "You" : firstName(bare[0]!)} can get in with a password alone.`, why: "One stolen password would open every app.", yes: "Look at signing in", href: "/access" },
     ];
   });
 </script>

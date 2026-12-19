@@ -161,6 +161,7 @@
   };
   const tile = $derived(plan?.app ? appMark(plan.app) : r ? mark([project(r.product ?? r.title)]) : undefined);
   const others = $derived(r ? r.choices.filter((c) => c.name !== r!.plan?.app && !r!.same.some((x) => x.app === c.name)) : []);
+  const via = (v?: string) => (v === "assistant" ? ", through their assistant" : v?.startsWith("app/") ? `, in ${v.slice(4)}` : "");
   const until = $derived(r?.people.map((p) => p.until).filter(Boolean).sort()[0]);
   const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "long" });
   const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -211,10 +212,11 @@
       {#each r.people as p (p.request)}
         <div class="m">
           <i class="fa">{initials(nameFor(p.username))}</i>
-          <div><small>{firstOf(p.username)}, {forWhom(p)}</small>{#if p.what}<q>{p.what}</q>{/if}</div>
+          <div><small>{firstOf(p.username)}, {forWhom(p)}{via(p.via)}, {ago(p.at)}</small>{#if p.what}<q>{p.what}</q>{/if}</div>
           {#if deciding && !saying}<button class="b sm" onclick={() => say("ask", p.request)}>Ask back</button>{/if}
         </div>
         {#each p.messages as m, i (i)}<div class="m" class:ours={m.from === "admin"}><i class="fa">{initials(nameFor(m.name))}</i><div><small>{firstOf(m.name)}</small><q>{m.text}</q></div></div>{/each}
+        {#if p.state === "question"}<div class="m"><i class="fa">{initials(nameFor(p.username))}</i><div><q class="wt" aria-label="{firstOf(p.username)} has not answered yet"><i></i><i></i><i></i></q></div></div>{/if}
       {/each}
       {#if r.decision?.why}<div class="m ours"><i class="fa">{initials(nameFor(r.decision.by))}</i><div><small>{firstOf(r.decision.by)}</small><q>{r.decision.why}</q></div></div>{/if}
       {#if deciding && r.found}
@@ -280,7 +282,7 @@
         <div class="go">
           {#if plan}<button class="b p" disabled={busy || !ready} onclick={() => decide("yes")}>{busy ? "…" : plan.reading ? "Still reading it" : yes(plan)}</button>{/if}
           <button class="b" disabled={busy} onclick={() => say("no")}>No</button>
-          <span>{plan ? (ready ? does : plan.reading ? "" : "Pick who gets in.") : instead ? "Looking at it …" : "Pick what does it."}{#if until}<b> Needed by {day(until)}.</b>{/if}</span>
+          <span>{plan ? (ready ? does : plan.reading ? "" : "Pick who gets in.") : instead ? "Looking at it …" : "Pick what does it."}{#if until}{" "}<b>Needed by {day(until)}.</b>{/if}</span>
         </div>
       {/if}
     {:else}
@@ -451,6 +453,18 @@
     white-space: pre-line;
     overflow-wrap: anywhere;
   }
+  /* The answer is still to come. */
+  .m .wt {
+    display: flex;
+    gap: 5px;
+    padding: 14px;
+  }
+  .wt i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--mute);
+  }
   .m .but {
     box-shadow: inset 0 0 0 1.5px var(--warn);
   }
@@ -557,7 +571,7 @@
     box-shadow: 0 0 0 2px var(--bg-page);
   }
   .ways .fa + .fa {
-    margin-left: -6px;
+    margin-left: -4px;
   }
   .ways .on,
   .to .on {

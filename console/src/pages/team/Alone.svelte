@@ -26,7 +26,7 @@
     return [
       kind("update", "up", "Update", "A new version, or a setting the app names safe. Backed up first."),
       kind("restart", "reset", "Restart", "When an app hangs, or after a repair."),
-      { key: "install", icon: "apps", name: "Catalog app", says: "Goes in as the catalog has it and widens nothing. Undo removes it.", alone: true },
+      { key: "install", icon: "apps", name: "New app", says: "Goes in as the catalog has it and widens nothing. Undo removes it.", alone: true },
       { key: "delete", icon: "x", name: "Delete", says: "Data or an app, or an older backup over today's. No undo brings that back.", alone: false },
       { key: "money", icon: "card", name: "Money", says: "A model provider or the budget.", alone: false },
       { key: "outside", icon: "globe", name: "Outside", says: "Mail and domains: what leaves the cell.", alone: false },

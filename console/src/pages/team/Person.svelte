@@ -225,9 +225,10 @@
     </div>
   {/if}
 
-  {#if admin && !self && !u.deleteAt}
+  <!-- A script is cut off by its groups and a new app password: the API locks and removes only people. -->
+  {#if admin && !self && !u.deleteAt && !u.machine}
     <div class="bye">
-      <button class="b" onclick={() => (leaving = true)}><Icon name="out" size={14} />{u.machine ? "Remove it" : `${first} is leaving`}</button>
+      <button class="b" onclick={() => (leaving = true)}><Icon name="out" size={14} />{first} is leaving</button>
       {#if u.active}<button class="b" disabled={!!busy} onclick={() => (confirm = "lock")}><Icon name="lock" size={14} />Lock</button>{/if}
     </div>
     {#if confirm === "lock"}{@render sure(`${first} gets in nowhere until you unlock. Files and mail stay.`, "Lock", lock)}{/if}
@@ -239,7 +240,7 @@
       <label>Mail address<input type="email" bind:value={edit.email} autocomplete="off" /></label>
       <span><button class="b p sm" disabled={!!busy}>Save</button><button type="button" class="b sm" onclick={() => (edit = null)}>Cancel</button></span>
     </form>
-  {:else if admin && !u.deleteAt}
+  {:else if admin && !u.deleteAt && !u.machine}
     <p class="more"><button class="lk" onclick={() => (edit = { name: u.name, email: u.email ?? "" })}>Change name or mail address</button></p>
   {/if}
 

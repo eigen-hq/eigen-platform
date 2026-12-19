@@ -149,7 +149,8 @@
       <b class="rn">Everyone</b>
       <span class="fs">{#each people.slice(0, 12) as u (u.username)}{@render face(u)}{/each}{#if people.length > 12}<em>+{people.length - 12}</em>{/if}</span>
     </div>
-    <div class="as">{#each hall as a (a.name)}{@render tile(a)}{/each}</div>
+    {#if apps.length}<div class="as">{#each hall as a (a.name)}{@render tile(a)}{/each}</div>
+    {:else if admin}<a class="b" href="/catalog"><Icon name="plus" size={14} />Find the first app</a>{/if}
     {@render door("", "Everyone")}
   </div>
 
@@ -231,6 +232,11 @@
     background: var(--bg-page);
     min-width: 0;
     transition: opacity var(--d2) var(--ease), border-color var(--d2) var(--ease);
+  }
+  .hall > .b {
+    justify-self: center;
+    margin: var(--s4) 0;
+    text-decoration: none;
   }
   /* The hall has no wall: whoever is in the company stands in it. */
   .hall {
@@ -470,7 +476,7 @@
   .bar .fa {
     width: 28px;
     height: 28px;
-    background: var(--bg-page);
+    background: color-mix(in oklch, var(--ink) 14%, var(--raised));
     box-shadow: 0 0 0 2px var(--raised);
   }
   .bar .fa.gone {

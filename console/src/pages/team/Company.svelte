@@ -119,6 +119,7 @@
     color: var(--mute);
   }
   .plate:disabled {
+    color: var(--ink);
     cursor: default;
   }
   .plate b {

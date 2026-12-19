@@ -15,8 +15,8 @@ Before you start: you need an admin role.
 
 ## Install from the catalog
 
-1. Open the catalog, `https://console.{{domain}}/catalog`, or press **New app** on Apps. It holds the apps we picked and tested. Each card says first what the app is for, then which product it is.
-2. Press a card to read what the cell gives the app, such as how people sign in, a database, room for files and apps for phones. When an app you have does the same job, it names it (Guide: See what your apps do). Not in there? Tell the agent at the end of the page what you need.
+1. Open the catalog, `https://console.{{domain}}/catalog`, or press **New app** on Apps. It holds the apps we picked and tested. Say at the top what you need, such as "plan our projects", and it finds the apps for it. Or look through the shelf: each app says what it is for and how much room it takes.
+2. Press an app to see what comes with it: who may open it, its address, its database and files with their sizes, and the copy every night. When an app you have does the same job, it names it (Guide: See what your apps do). Not in there? Ask the agent.
 3. Press **Install**. Your click is the approval: the install starts at once.
 
 Result: the card shows "Being set up", then **Open**. Within a few minutes the app is among Your apps with its address.

@@ -22,7 +22,7 @@ Result: one app per job. The page updates by itself.
 
 ## See what does a job, or what could
 
-Under **Every job**, press a job. You see each app that does it, how many people use it and who said so. A job without an app is under **No app yet**: press it to see what the catalog has for it, or press **Find us a good app**.
+Under **Every job**, press a job. You see each app that does it, how many people use it and who said so. A job without an app is an empty place: press it to see what the catalog has for it, or press **Find us a good app**. A place with an amber edge has more than one app.
 
 ## Correct what an app is for
 

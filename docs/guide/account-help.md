@@ -13,13 +13,13 @@ Before you start: you need an admin role. For your own account, another admin do
 
 ## Reset a forgotten password
 
-On their sheet, press **Send a link** next to **Password**.
+On their sheet, press **Send a link** under **Password**.
 
 They get an invite to choose a new password, by mail or as a one-time password you hand over (Guide: Add a person).
 
 ## Reset a lost second factor
 
-1. On their sheet, press **Lost it** next to **Second factor**.
+1. On their sheet, press **Lost it** under **Second factor**.
 2. Press **Remove it** to confirm.
 3. Make sure the new invite reaches them: by mail, or hand over the one-time password the sheet shows.
 
@@ -29,20 +29,20 @@ Note: this also ends their password, app passwords, sessions and mail passwords,
 
 ## Unlock an account
 
-On the sheet of someone marked "locked", press **Unlock** at the top.
+On the sheet of someone marked "locked", press **Unlock**.
 
 They sign in again with the password and second factor they had. App passwords and mail passwords the lock ended stay ended: send a link, and for mail make a new mail password.
 
 ## Good to know
 
-- An invite needs an email to go by mail. If the person has none, press **Change name or mail address** at the bottom of their sheet, add it, then send the link. The same form changes the name; the username stays.
+- An invite needs an email to go by mail. If the person has none, press **Change name or mail address** on their sheet, add it, then send the link. The same form changes the name; the username stays.
 - After ten wrong passwords in a row the sign-in blocks for a while. That is no lock: it lifts by itself.
 
 ## If it does not work
 
 - **Send a link** is missing: the person is locked. Unlock them first.
 - The invite is refused for a locked account: unlock them, then send the invite.
-- The link in the invite mail does not work: it ran out after 7 days, or a newer invite replaced it. The person's sheet shows **Invitation ran out** with when it was sent and by whom; press **Send again**. An invite that waits shows **Invitation waits** the same way, and the person is marked invited on Team until they sign in. To take an invite back, press **Withdraw** there: someone who never signed in has nothing to keep, so the account goes with it, and you can invite them again any time.
+- The link in the invite mail does not work: it ran out after 7 days, or a newer invite replaced it. The person's sheet shows **Invitation ran out** with the day; press **Send the link again**. Who sent it and when stands under **Show for technicians**. An invite that waits shows **Invitation waits** the same way, and the person is marked invited on Team until they sign in. To take an invite back, press **Withdraw** there: someone who never signed in has nothing to keep, so the account goes with it, and you can invite them again any time.
 - A right password is refused: ten wrong tries may have blocked the sign-in for a while. Wait.
 - The code from the authenticator app is refused: the phone's clock may be off. Or reset the second factor.
 - The new password is refused: it is shorter than the cell's password length, or equal to the username (Guide: Set the sign-in rules).
@@ -52,7 +52,7 @@ They sign in again with the password and second factor they had. App passwords a
 ## Details
 
 - You cannot unlock, sign out or reset the second factor of yourself, a machine account, an agent's account or a superuser: another admin does it.
-- A person with no authenticator device shows "missing" next to **Second factor**, with no **Lost it**: there is nothing to reset.
+- A person with no authenticator device shows "missing" under **Second factor**, or "at the next sign-in" when the cell requires one, with no **Lost it**: there is nothing to reset.
 - **Change name or mail address** saves only what you changed, so two admins editing one person do not undo each other. An empty email takes the address away: invites then show a one-time password, and apps know the person by an address the cell gives them, `firstname.lastname@{{domain}}`.
 - If the cell has no running mail server, mail passwords end once one answers, and the sheet says so.
 - Every one of these steps is in the audit log (Guide: Read the audit log). A reset of a second factor also mails the admins.

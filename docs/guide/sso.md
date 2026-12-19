@@ -14,12 +14,11 @@ Before you start: you need an admin role, and the service's single sign-on setti
 ## Add a service
 
 1. Open Access, `https://console.{{domain}}/access`, and under **Other services** press **Add one**.
-2. Enter a **Short name**, such as `crm`.
-3. Enter the **Name people know**: how the service shows in the list.
-4. Under **Where it sends people back**, enter the callback address the service names in its single sign-on settings. Several go one per line.
-5. Under **Who may sign in there**, tap **Everyone**, or tap the groups.
-6. Press **Add**.
-7. Copy **Issuer**, **Client ID** and **Client secret** into the service's single sign-on settings.
+2. Enter the **Name people know**, such as CRM: how the service shows in the list. Its **Short name** follows from it; press **Technical** to set your own.
+3. Under **Where it sends people back**, enter the callback address the service names in its single sign-on settings. Several go one per line.
+4. Under **Who may sign in there**, tap **Everyone**, or tap the groups.
+5. Press **Add**.
+6. Copy **Issuer**, **Client ID** and **Client secret** into the service's single sign-on settings.
 
 Result: the people you let in sign in to the service with their cell account.
 
@@ -27,7 +26,7 @@ Note: the console shows the secret only once. To get another, remove the service
 
 ## Change or remove a service
 
-- **Change** next to a service changes its name, the addresses and who may sign in. Client ID and secret stay. A change ends the tokens the service got before: anyone it shuts out stays out, and anyone it keeps signs in again quietly.
+- Press a service to change its name, its addresses and who may sign in. Client ID and secret stay. A change ends the tokens the service got before: anyone it shuts out stays out, and anyone it keeps signs in again quietly.
 - **Remove** in the same sheet asks once more with **Remove it for good**. After it, nobody signs in to the service with the cell.
 
 ## Good to know
@@ -41,7 +40,7 @@ Note: the console shows the secret only once. To get another, remove the service
 - **Add** stays grey with nothing picked: tap **Everyone** or at least one group, so no one is let in by mistake.
 - The name is refused: it is taken, or breaks the rules in Details.
 - A redirect address is refused: it must start with `https`, without wildcards.
-- The service says "nobody: its groups are gone": the groups it named no longer exist, so nobody may sign in. Press **Change** and tap others.
+- The service says "Nobody: its groups are gone": the groups it named no longer exist, so nobody may sign in. Press it and tap others.
 - A person in the right group is refused by the service: they must sign in to the service again. Check its groups under **Other services**.
 
 ## Details
