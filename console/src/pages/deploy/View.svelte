@@ -156,7 +156,7 @@
       {@const m = d.malware}
       <Stopped {d} title={s.title} logo={s.logo} check={m} busy={s.busy} onreplace={s.replace} onaccept={s.accept} onfile={d.source && inside ? (p) => inside?.showFile(p) : undefined} onwork={() => onnavigate(itemPath("/agents", m.replacement!.task))} oncancel={s.cancel} />
     {/if}
-    {#if d.stage === "Failed" && s.broke}
+    {#if d.stage === "Failed" && s.broke && !s.next}
       <Failed {d} phase={s.broke} task={s.packer} busy={s.busy} onagain={(note) => s.again(note ? { note } : {})} onask={s.askOps} onwork={d.task ? toWork : undefined} oncompany={outside(d) ? s.toCompany : undefined} />
     {/if}
     {#if s.asks}<Asks asks={d.asks!} title={s.title} busy={s.busy} when={at} ondecide={s.allow} />{/if}
@@ -198,7 +198,7 @@
         <i></i>
         <span class="fs">{#if from}<Mark mark={from} size={18} />{:else}<Icon name="files" size={18} />{/if}<b>{source}</b></span>
         <span class="fb">
-          {#if again(d) !== "none"}<button class="b" disabled={s.busy} onclick={() => (rerun = true)}><Icon name="reset" size={14} />Run again</button>{/if}
+          {#if s.next}<a class="b p" href={itemPath("/deploys", s.next.name)}>It ran again ›</a>{:else if again(d) !== "none"}<button class="b" disabled={s.busy} onclick={() => (rerun = true)}><Icon name="reset" size={14} />Run again</button>{/if}
           {#if d.stage === "WaitingForYou" && d.start && !s.bad}<button class="b" onclick={() => (writing = true)}>Write its manifest yourself</button>{/if}
           {#if !ended(d)}<button class="b" disabled={s.busy} onclick={s.cancel}>Cancel deploy</button>{/if}
         </span>

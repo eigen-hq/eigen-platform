@@ -90,7 +90,7 @@
     {#if doing.tried.limit}<Failure error={doing.tried.limit.error} onretry={doing.tried.limit.again} />{/if}
     {#if doing.said.limit}<p class="did" role="status"><Icon name="check" size={14} /><span>{doing.said.limit}</span></p>{#each advice as a (a)}<p class="tip">{a}</p>{/each}{/if}
   </div>
-  {#if address && ask.can}<div class="ap-a"><button type="button" class="b" onclick={() => (onclose(), ask.open(`What did ${address} send today, and is that usual for it?`, "Mail", true))}><Icon name="chat" size={14} />Is this normal?</button></div>{/if}
+  {#if address && ask.can}<div class="ap-a"><button type="button" class="b" onclick={() => ask.after(onclose, `What did ${address} send today, and is that usual for it?`, "Mail", true)}><Icon name="chat" size={14} />Is this normal?</button></div>{/if}
 </Sheet>
 
 <style>

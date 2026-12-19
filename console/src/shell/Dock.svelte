@@ -190,10 +190,16 @@
     font-size: var(--t-sm);
     line-height: 1.4;
   }
+  /* The hint beside the face is there unseen: what lies under it stays in reach. */
   .call {
     display: flex;
     align-items: flex-end;
     gap: 12px;
+    pointer-events: none;
+  }
+  .call .me,
+  .call .bub {
+    pointer-events: auto;
   }
   .me {
     width: 56px;
@@ -269,7 +275,7 @@
     transform: none;
   }
   /* A sheet has its own way to ask: the face steps aside while one is open. */
-  :global(body:has([role="dialog"].sheet)) .dock:not(.open) {
+  :global(body:has([role="dialog"]:is(.sheet, .peek))) .dock:not(.open) {
     display: none;
   }
   @media (max-width: 720px) {

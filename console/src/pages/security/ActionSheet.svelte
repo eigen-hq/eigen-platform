@@ -57,7 +57,7 @@
   {/if}
   <div class="ap-a">
     {#if admin && charted && !impact}<button class="b" onclick={() => (impact = { id: a.id, target: charted })}>What it did to {word(charted)}</button>{/if}
-    {#if ask.can && notDone(a)}<button class="b" onclick={() => (onclose(), ask.open(failureAsk([`An action in the audit log did not go through: "${said(a.action)}", by ${person}, ${full(a.startedAt)}. What it was on, and why it ended:`], [a.targets.join(", ") || "the cell", a.detail].filter(Boolean).join("\n"), "Why did it not go through, and what should we do?"), "Audit log", true))}><Icon name="chat" size={14} />Find out why</button>{/if}
+    {#if ask.can && notDone(a)}<button class="b" onclick={() => ask.after(onclose, failureAsk([`An action in the audit log did not go through: "${said(a.action)}", by ${person}, ${full(a.startedAt)}. What it was on, and why it ended:`], [a.targets.join(", ") || "the cell", a.detail].filter(Boolean).join("\n"), "Why did it not go through, and what should we do?"), "Audit log", true)}><Icon name="chat" size={14} />Find out why</button>{/if}
   </div>
   <Tech cells={[["Record", a.id], ["Operation", a.action], ["Actor", `${a.actorKind}: ${a.actor}`], ["On", a.targets.join(", ") || "cell"], ...(a.task ? [["Task", a.task] as [string, string]] : []), ["Started", a.startedAt]]} />
 </Sheet>

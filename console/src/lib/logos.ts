@@ -687,7 +687,7 @@ const lightness = (hex: string) => {
 };
 export function inkOf(hex: string): string {
   const l = lightness(hex);
-  return l < 0.12 || l > 0.8 ? "currentColor" : `#${hex}`;
+  return l < 0.2 || l > 0.8 ? "currentColor" : `#${hex}`;
 }
 
 /** A mark's color on the light logo tile: a white brand color (LiveKit's) turns dark there. */

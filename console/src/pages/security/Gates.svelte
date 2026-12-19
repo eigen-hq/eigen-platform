@@ -338,6 +338,7 @@
     left: calc(6cqw + var(--j) * 24cqw);
   }
   .band {
+    pointer-events: none;
     position: absolute;
     inset: 2px 0;
     width: 100%;
