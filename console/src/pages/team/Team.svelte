@@ -1,20 +1,20 @@
 <script lang="ts">
-  // Team (E-552): who is in the company and whether each one gets in. The
-  // org chart answers "who is here", what stands out says whom to help,
-  // and someone new or someone leaving is one sentence to the agent or one
-  // click. Every face opens that person. For admins and auditors; an
-  // auditor reads it all and changes nothing.
+  // Team (E-552, E-577): who is in the company and whether each one gets
+  // in. The org chart answers "who is here", what colleagues ask for waits
+  // on top, who needs a hand stands below with the help under their face,
+  // and someone new or someone leaving is one sentence or one tap. For
+  // admins and auditors; an auditor reads it all and changes nothing.
   import { api, must } from "../../lib/api/client";
-  import { said, who } from "../../lib/audit";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
-  import { names, standing, type Request } from "../../lib/request";
-  import { AGENTS, appsOf, chart, firstName, initials, isRoleGroup, marks, nameOf, peopleOf, reach, ROLES, type App, type Mark, type User } from "../../lib/team";
+  import { project, standing, type Request } from "../../lib/request";
+  import { AGENTS, appsOf, chart, firstName, initials, isRoleGroup, marks, nameOf, peopleOf, reach, type App, type Mark, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
+  import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
@@ -24,16 +24,15 @@
   import Head from "../../ds/page/Head.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
-  import Ok from "../../ds/page/Ok.svelte";
-  import Row from "../../ds/page/Row.svelte";
+  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import OrgChart, { type OrgBox, type OrgMember } from "../../ds/viz/OrgChart.svelte";
-  import WhoSees from "../../ds/viz/WhoSees.svelte";
   import type { PageProps } from "../page";
+  import AgentCard from "./AgentCard.svelte";
   import Asks from "./Asks.svelte";
   import Company from "./Company.svelte";
-  import { lostWords, readTeam, type TeamData } from "./data";
+  import { didOf, lastSaid, lostWords, readTeam, type TeamData } from "./data";
   import Invite from "./Invite.svelte";
   import Person from "./Person.svelte";
   import RequestView from "./Request.svelte";
@@ -83,36 +82,30 @@
     else if (d.groups.some((g) => g.name === open)) onnavigate(`/access/${encodeURIComponent(open)}`);
   });
 
-  const people = $derived(d ? peopleOf(d.users) : []);
+  const people = $derived(d ? peopleOf(d.users).filter((u) => !u.machine) : []);
+  const scripts = $derived((d?.users ?? []).filter((u) => u.machine && !u.groups.includes(AGENTS)));
   const here = $derived(people.filter((u) => !u.deleteAt));
   const agentUsers = $derived((d?.users ?? []).filter((u) => u.groups.includes(AGENTS)));
   // Admins read the agents themselves; an auditor sees their accounts.
   const agents = $derived(d?.agents ? d.agents.map((a) => ({ key: a.name, name: `Agent ${a.name}`, paused: !!a.paused })) : agentUsers.map((u) => ({ key: u.username.replace(/^agent-/, ""), name: nameOf(u), paused: false })));
   const admins = $derived(new Set(d?.security?.admins ?? d?.groups.find((g) => g.name === "cell-admins")?.members ?? []));
   const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security) })).filter((x) => x.m.length) : []);
-  const fresh = $derived(here.filter((u) => marks(u, d?.security)[0]?.kind === "new").length);
+  const outside = $derived(here.filter((u) => !u.active || !u.lastLogin));
   const waiting = $derived((d?.requests ?? []).filter((r) => r.waits));
   const asked = $derived((d?.requests ?? []).filter((r) => !r.waits).slice(0, 5));
-  const title = (app: string) => d?.apps.find((a) => a.name === app)?.title || app;
   const nameFor = (username: string) => d?.users.find((u) => u.username === username)?.name || username;
+
+  const firstOf = (username: string) => nameFor(username).split(/\s+/)[0]!;
 
   $effect(() => dots.set("/team", waiting.length ? "bad" : undefined));
 
   const head = $derived.by(() => {
     if (!d) return null;
-    const n = out.length;
-    if (waiting.length) {
-      const r = waiting[0]!;
-      return waiting.length === 1
-        ? { title: `${nameFor(r.people[0]?.username ?? "")} waits for you.`, sub: `${r.title}. ${n ? `Besides, ${plural(n, "thing stands", "things stand")} out.` : "Everyone else has their access."}`, dot: "bad" as const }
-        : { title: `${waiting.length} requests wait for you.`, sub: `From ${[...new Set(waiting.flatMap((x) => x.people.map((p) => nameFor(p.username))))].join(", ")}.`, dot: "bad" as const };
-    }
-    if (!here.length) return { title: "Nobody is here yet.", sub: "Invite the first person: I make the account and send the link.", dot: "" as const };
-    return {
-      title: "Everyone has their access.",
-      sub: `${plural(here.length, "person", "people")}${agents.length ? ` and ${plural(agents.length, "agent")}` : ""}. ${n ? `${n === 1 ? "One thing stands" : `${n} things stand`} out.` : "Nothing stands out."}`,
-      dot: (n ? "warn" : "") as "" | "warn",
-    };
+    if (waiting.length) return { title: waiting.length === 1 ? `${nameFor(waiting[0]!.people[0]?.username ?? "").split(/\s+/)[0]} waits for you.` : `${waiting.length} requests wait for you.`, dot: "bad" as const };
+    if (!here.length) return { title: "Nobody is here yet.", dot: "" as const };
+    const n = outside.length;
+    const names = outside.map(firstName);
+    return n ? { title: n > 3 ? `${n} of ${here.length} have not signed in yet.` : `Everyone is in but ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`, dot: "warn" as const } : { title: here.length === 1 ? "You are the first one here." : `All ${here.length} are in.`, dot: "" as const };
   });
 
   let view = $state<"org" | "cards">("org");
@@ -133,47 +126,22 @@
     return [
       ...c.columns.map((col) => ({ key: col.group.name, name: col.group.name, apps: groupApps(col.group.name), members: col.people.map(member), teams: col.teams.map((t) => ({ key: t.group.name, name: t.group.name, members: t.people.map(member) })) })),
       ...(c.nowhere.length ? [{ key: "", name: "In no group yet", apps: [], members: c.nowhere.map(member) }] : []),
+      ...(scripts.length ? [{ key: "", name: "Scripts", apps: [], members: scripts.map(member) }] : []),
       ...(agents.length ? [{ key: "agents", name: "Agents", apps: [], members: agents.map((a) => ({ key: `agents/${a.key}`, name: a.name, agent: true, note: a.paused ? "paused" : undefined, tone: a.paused ? ("sleep" as const) : undefined, off: a.paused })) }] : []),
     ];
   });
   const groupsLine = (u: User) => [u.groups.filter((g) => !isRoleGroup(g)).join(", ") || "no group yet", admins.has(u.username) ? "Admin" : ""].filter(Boolean).join(" · ");
   const pick = (key: string) => (sheet = key.startsWith("agents/") ? { agent: key.slice(7) } : { person: key });
 
-  // Who sees what after signing in: each role with its people, then everyone else.
-  const SEES: Record<string, { icon: "home" | "todo" | "eye"; sees: string; note: string }> = {
-    "cell-admins": { icon: "home", sees: "This console", note: "with every to-do, and every change" },
-    "cell-managers": { icon: "todo", sees: "Their departments' changes", note: "updates, restarts and restores to decide" },
-    "cell-auditors": { icon: "eye", sees: "This console, to read", note: "and the record of who did what" },
-    "cell-viewers": { icon: "eye", sees: "This console, to read", note: "the state of the apps" },
-  };
-  const sees = $derived.by(() => {
-    if (!d) return [];
-    const face = (u: User) => ({ initials: initials(nameOf(u)), name: nameOf(u) });
-    const roled = (u: User) => ROLES.some((r) => u.groups.includes(r.group));
-    const rows = ROLES.map((r) => ({ r, us: here.filter((u) => u.active && u.groups.includes(r.group) && !ROLES.slice(0, ROLES.indexOf(r)).some((x) => u.groups.includes(x.group))) }))
-      .filter((x) => x.us.length)
-      .map(({ r, us }) => ({ who: `${r.label}s`, faces: us.map(face), ...SEES[r.group]! }));
-    const rest = here.filter((u) => u.active && !u.machine && !roled(u));
-    return rest.length ? [...rows, { who: "Everyone else", faces: rest.map(face), icon: "apps" as const, sees: "Only their apps", note: "the ones their groups open, and their own" }] : rows;
-  });
-  const deciders = $derived(here.filter((u) => u.active && u.groups.includes("cell-admins")).length);
-
   // The latest thing done to people or groups, from the record.
-  const last = $derived(d?.actions?.find((a) => a.action !== "warnAdmins" && a.targets.some((t) => t.startsWith("user/") || t.startsWith("group/"))));
-  const targetName = (t: string) => {
-    const [k, n = ""] = t.split(/\/(.*)/s);
-    if (k === "user") return nameFor(n);
-    const role = ROLES.find((r) => r.group === n);
-    return role ? `the ${role.label.toLowerCase()}s` : n;
-  };
-  const lastText = $derived(last ? `Last here: ${said(last.action).toLowerCase().replace(/^./, (x) => x.toUpperCase())} for ${last.targets.map(targetName).join(", ")}, by ${who(last)}, ${ago(last.startedAt)}` : "");
+  const mine = $derived((d?.actions ?? []).filter((a) => a.action !== "warnAdmins" && a.targets.some((t) => t.startsWith("user/") || t.startsWith("group/"))));
 
   // One click on what stands out: unlock, restore, lock, a new link.
   let did = $state<Record<string, string>>({});
   let doing = $state("");
   let slipped = $state<{ who: string; error: unknown; again: () => void } | null>(null);
   let handed = $state<{ who: string; label: string; value: string; note: string } | null>(null);
-  const QUICK: Partial<Record<Mark["kind"], string>> = { removed: "Restore", locked: "Unlock", away: "Lock", new: "Send again" };
+  const QUICK: Partial<Record<Mark["kind"], string>> = { removed: "Restore", locked: "Unlock", away: "Lock", new: "Remind" };
   async function quick(u: User, kind: Mark["kind"]) {
     const path = { params: { path: { name: u.username } } };
     doing = u.username;
@@ -184,20 +152,55 @@
       else if (kind === "away") must(await api.POST("/v0/users/{name}/lock", path));
       else if (kind === "new") {
         const inv = must(await api.POST("/v0/users/{name}/invite", path));
-        if (!inv.mailed && inv.password) handed = { who: u.username, label: `One-time password for ${firstName(u)}`, value: inv.password, note: `Hand it over yourself, with the address ${inv.link}. It works once, and only ${firstName(u)} should get it.` };
-        did[u.username] = inv.mailed ? "link sent" : "hand it over";
+        if (!inv.mailed && inv.password) handed = { who: u.username, label: `One-time password for ${firstName(u)}`, value: inv.password, note: `Give it only to ${firstName(u)}, with ${inv.link}. It works once.` };
+        did[u.username] = inv.mailed ? "Link sent" : "Hand it over";
       }
+      moment.show("happy");
       await load();
     } catch (e) {
+      moment.show("sorry");
       slipped = { who: u.username, error: e, again: () => quick(u, kind) };
     } finally {
       doing = "";
     }
   }
 
-  // Quick help in the list of what stands out; the rest opens the person.
   const appsMap = $derived(new Map((d?.apps ?? []).map((a) => [a.name, a])));
   const agentOf = (name: string) => d?.agents?.find((a) => a.name === name);
+
+  // What a rule sees from here: who was left standing at the door, and who has not come back.
+  const path = (u: User) => ({ params: { path: { name: u.username } } });
+  const offers = $derived.by((): (Offer | false | undefined)[] => {
+    if (!d || !admin) return [];
+    const stale = here.filter((u) => u.active && u.email && u.invite?.state === "expired" && !u.lastLogin);
+    const away = here.find((u) => u.active && d!.security?.dormant.includes(u.username) && u.lastLogin && u.username !== me.username);
+    const bare = here.filter((u) => u.active && d!.security?.noSecondFactor.includes(u.username));
+    return [
+      stale.length > 0 && {
+        key: `stale-${stale.map((u) => u.username).join("-")}`,
+        say: stale.length === 1 ? `${firstName(stale[0]!)}'s invitation ran out.` : `${stale.length} invitations ran out.`,
+        why: `${stale.length === 1 ? "The link was" : "The links were"} never used.`,
+        yes: "Send a new link",
+        run: async () => {
+          for (const u of stale) must(await api.POST("/v0/users/{name}/invite", path(u)));
+          await load();
+          return { said: `On its way to ${stale.map(firstName).join(", ")}.` };
+        },
+      },
+      !!away && {
+        key: `away-${away.username}`,
+        say: `${firstName(away)} has been away since ${new Date(away.lastLogin!).toLocaleDateString("en", { month: "long", day: "numeric" })}.`,
+        why: "An account nobody uses is an open door.",
+        yes: "Lock it",
+        run: async () => {
+          must(await api.POST("/v0/users/{name}/lock", path(away)));
+          await load();
+          return { said: `Locked. ${firstName(away)}'s files and mail stay.`, undo: async () => (must(await api.POST("/v0/users/{name}/unlock", path(away))), await load()) };
+        },
+      },
+      !!d.policy && !d.policy.secondFactorRequired && bare.length > 0 && { key: `bare-${bare.length}`, say: `${bare.length === 1 ? firstName(bare[0]!) : plural(bare.length, "person", "people")} can get in with a password alone.`, why: "One stolen password would open every app.", yes: "Look at signing in", href: "/access" },
+    ];
+  });
 </script>
 
 {#if failed && !d}
@@ -206,30 +209,27 @@
 {:else if !d || !head}
   <Head title="Looking at your team …" />
 {:else}
-  <Head title={head.title} sub={head.sub} dot={head.dot} />
+  <Head title={head.title} dot={head.dot} />
   {#if failed}<div class="dwrap note"><Failure error={failed} onretry={load} /></div>{/if}
   {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={load}>Try again</button></p>{/if}
 
   {#if waiting.length}
     <Need>
-      <Asks requests={allAsks ? waiting : waiting.slice(0, 2)} apps={d.apps} {nameFor} onlook={(r) => (sheet = { request: r })} onchanged={load} />
-      {#if waiting.length > 2}<p class="more"><button class="lk" onclick={() => (allAsks = !allAsks)}>{allAsks ? "Show fewer" : `${plural(waiting.length - 2, "more waits", "more wait")} for you`}</button></p>{/if}
+      <Asks requests={allAsks ? waiting : waiting.slice(0, 3)} apps={d.apps} {nameFor} onlook={(r) => (sheet = { request: r })} onchanged={load} />
+      {#if waiting.length > 3}<p class="more"><button class="lk" onclick={() => (allAsks = !allAsks)}>{allAsks ? "Show fewer" : `${plural(waiting.length - 3, "more waits", "more wait")} for you`}</button></p>{/if}
     </Need>
   {/if}
 
   <div class="dh">
-    <span class="ct"><Icon name="team" /><span>{plural(here.length, "person", "people")}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}{fresh ? `, ${fresh} not signed in yet` : ""}</span></span>
+    <span class="ct"><Icon name="team" /><span>{plural(here.length, "person", "people")}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}</span></span>
     <Seg bind:value={view} options={[["org", "Org chart"], ["cards", "Cards"]]} label="View" />
   </div>
 
   {#if view === "org"}
     <div class="dwrap">
       <section class="dsec">
-        <OrgChart root={d.company?.name || "Your company"} sub={`${plural(here.length, "person", "people")}${boxes.length ? ` in ${plural(boxes.filter((b) => b.key && b.key !== "agents").length, "group")}` : ""}`} {boxes} onpick={pick} onbox={(k) => k && k !== "agents" && onnavigate(`/access/${encodeURIComponent(k)}`)} />
-        <div class="og-f">
-          {#if admin}<button type="button" class="og-add" onclick={() => (sheet = { invite: true })}><Icon name="plus" size={14} />Invite someone</button>{/if}
-          <span class="small">Tap a person or an agent. A group's head shows the apps it opens and leads to Access.</span>
-        </div>
+        <OrgChart root={d.company?.name || "Your company"} sub={plural(here.length, "person", "people")} {boxes} onpick={pick} onbox={(k) => k && k !== "agents" && onnavigate(`/access/${encodeURIComponent(k)}`)} />
+        {#if admin}<div class="og-f"><button type="button" class="og-add" onclick={() => (sheet = { invite: true })}><Icon name="plus" size={14} />Invite someone</button></div>{/if}
       </section>
     </div>
   {:else}
@@ -258,48 +258,50 @@
   {/if}
 
   <div class="dgrid">
-    <AskBand title="Is someone joining or leaving?" sub="Tell me who starts, leaves or cannot get in. I invite, lock and tidy up." placeholder="What is happening?" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Someone cannot sign in"]} />
+    <Offers about="Team" {offers} />
+    <AskBand title="Is someone joining or leaving?" sub="" placeholder="Jonas leaves on Friday" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Someone cannot sign in"]} />
 
-    <Section icon="sec" title="Stands out" statement={out.length ? `${["One thing stands", "Two things stand", "Three things stand"][out.length - 1] ?? `${out.length} things stand`} out` : "Nothing stands out"} caption={out.length ? "You decide, I do the rest: links, unlocking, locking, tidying up." : "Everyone signed in lately and has a second factor."}>
-      {#each out as { u, m } (u.username)}
-        {@const k = m[0]!.kind}
-        <div class="prow" class:off={!u.active}>
-          <span class="fa">{initials(nameOf(u))}</span>
-          <button type="button" class="nm" onclick={() => pick(u.username)}>{nameOf(u)}<small>{groupsLine(u)} · {m.map((x) => x.short).join(", ")}</small></button>
-          <span class="tr">
-            {#if did[u.username]}<Ok text={did[u.username]!} />
-            {:else if admin && QUICK[k]}<button class="b" disabled={!!doing} onclick={() => quick(u, k)}>{doing === u.username ? "…" : QUICK[k]}</button>
-            {:else if admin && k === "factor" && !d.policy?.secondFactorRequired}<a class="b" href="/access">Require it</a>
-            {:else}<button class="b" onclick={() => pick(u.username)}>Open</button>{/if}
-          </span>
-        </div>
-        {#if slipped?.who === u.username}<Failure error={slipped.error} onretry={slipped.again} />{/if}
-        {#if handed?.who === u.username}<Secret label={handed.label} value={handed.value} note={handed.note} />{/if}
-      {/each}
-    </Section>
-
-    {#if sees.length}
-      <Section icon="todo" title="Who sees what" statement={deciders ? `${deciders === 1 ? "One decides" : `${deciders} decide`}` : "Nobody runs the cell"} caption="The role decides what someone has in front of them after signing in.">
-        <WhoSees rows={sees} />
-        <p class="more"><a class="lk" href="/access">Roles and rights ›</a></p>
+    {#if out.length}
+      <Section icon="sec" title="Stands out" statement="{plural(out.length, 'person', 'people')} may need a hand" wide>
+        <ul class="hands">
+          {#each out as { u, m } (u.username)}
+            {@const k = m[0]!.kind}
+            <li>
+              <button type="button" class="hp" onclick={() => pick(u.username)} aria-label="{nameOf(u)}: {m.map((x) => x.text).join(', ')}">
+                <span class="fa hf {m[0]!.tone}" class:off={!u.active}>{initials(nameOf(u))}<i><Icon name={k === "factor" ? "phone" : k === "new" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : "lock"} size={13} /></i></span>
+                <b>{firstName(u)}</b><small>{m[0]!.short}</small>
+              </button>
+              {#if did[u.username]}<span class="ok" role="status"><Icon name="check" size={14} />{did[u.username]}</span>
+              {:else if admin && QUICK[k]}<button class="b sm" disabled={!!doing} onclick={() => quick(u, k)}>{doing === u.username ? "…" : QUICK[k]}</button>{/if}
+            </li>
+          {/each}
+        </ul>
+        {#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}
+        {#if handed}<Secret label={handed.label} value={handed.value} note={handed.note} />{/if}
       </Section>
     {/if}
 
     {#if asked.length}
-      <Section icon="chat" title="Asked by colleagues" statement={plural(asked.length, "request")} caption="What people asked for lately, and where each stands.">
-        {#each asked as r (r.id)}
-          <div class="prow">
-            <span class="fa">{initials(r.people[0]?.username ?? "?")}</span>
-            <button type="button" class="nm" onclick={() => (sheet = { request: r })}>{r.title}<small>{names(r)} · {standing(r).label}</small></button>
-            <span class="tr"><time>{ago(r.changedAt)}</time></span>
-          </div>
-        {/each}
+      <Section icon="chat" title="Asked by colleagues" statement={plural(asked.length, "earlier wish", "earlier wishes")}>
+        <ul class="asked">
+          {#each asked as r (r.id)}
+            {@const st = standing(r)}
+            {@const a = r.plan?.app ?? r.app?.name}
+            <li>
+              <button type="button" onclick={() => (sheet = { request: r })} aria-label="{nameFor(r.people[0]?.username ?? '')}: {r.title}, {st.label}">
+                <span class="fa">{initials(nameFor(r.people[0]?.username ?? "?"))}</span><span class="wr" class:cut={st.tone !== "ok"}></span>
+                <span class="th"><AppIcon title={r.app?.title || r.plan?.title || r.title} mark={mark(a && appsMap.has(a) ? logoKeys(appsMap.get(a)!) : [a ?? project(r.product ?? r.title)])} size={40} />{#if st.tone === "ok" || r.state === "declined"}<i class={st.tone}><Icon name={st.tone === "ok" ? "check" : "x"} size={11} /></i>{/if}</span>
+                <span class="nt"><b>{r.app?.title || r.plan?.title || r.title}</b><small>{r.state === "question" ? `Waits for ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}` : st.label}</small></span>
+              </button>
+            </li>
+          {/each}
+        </ul>
       </Section>
     {/if}
 
     <Company name={d.company?.name} zone={d.settings?.timeZone} {admin} onchanged={load} />
 
-    {#if lastText}<Last text={lastText} href="/audit" label="the team" />{/if}
+    {#if mine[0]}<Last text="Last here: {lastSaid(mine[0], d)}" href="/audit" label="the team" did={didOf(mine)} />{/if}
   </div>
 {/if}
 
@@ -317,21 +319,7 @@
     {@const a = agentOf(s.agent)}
     <Sheet title="Agent {s.agent}" icon="robot" mid onclose={() => (sheet = null)}>
       {#snippet lead()}<Mascot mood="neutral" size={32} ring />{/snippet}
-      {#if a}
-        <div class="blk">
-          <Row icon="tools" title="Takes" note={a.kinds.length ? `${a.kinds.join(", ")} tasks` : "no kind of task"} />
-          <Row icon="apps" title="For" note={a.apps.includes("*") ? "every app and the whole cell" : a.apps.map(title).join(", ")} />
-          <Row icon="todo" title="Asks you first" note={a.askFirst?.length ? `before ${a.askFirst.map((k) => (k === "update" ? "updates" : "restarts")).join(" and ")}` : "restarts and updates it does alone; the rest waits for you"}>
-            {#snippet trail()}<a class="lk" href="/access">Rules ›</a>{/snippet}
-          </Row>
-          <Row icon="key" title="Rights you gave it" note={a.rights?.length ? plural(a.rights.length, "right") + " for good" : "none past its tools"} />
-          <Row icon="log" title="Its work" note={a.paused ? "paused: its tasks wait for another agent" : "every task it took, with its receipts"}>
-            {#snippet trail()}<a class="lk" href="/agents">Agents ›</a>{/snippet}
-          </Row>
-        </div>
-      {:else}
-        <p class="says">An agent's account: it signs in with a password the platform keeps. What it may do is for admins to see.</p>
-      {/if}
+      <AgentCard {a} apps={d.apps} />
     </Sheet>
   {:else if "invite" in s}
     <Sheet title="Invite someone" icon="plus" onclose={() => (sheet = null)}>
@@ -341,7 +329,7 @@
     {@const r = s.request}
     <Sheet title={r.title} icon="chat" wide onclose={() => (sheet = null)}>
       {#snippet lead()}<span class="fa">{initials(nameFor(r.people[0]?.username ?? "?"))}</span>{/snippet}
-      {#key r.id}<RequestView id={r.id} apps={appsMap} seen={loads} {admin} {nameFor} onchange={load} />{/key}
+      {#key r.id}<RequestView id={r.id} apps={appsMap} seen={loads} {admin} users={d.users} onchange={load} />{/key}
     </Sheet>
   {/if}
 {/if}
@@ -381,10 +369,6 @@
   .og-add:hover,
   .og-add:focus-visible {
     box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-  .small {
-    font-size: var(--t-cap);
-    color: var(--mute);
   }
 
   /* People as cards. */
@@ -524,38 +508,163 @@
     font-weight: 600;
   }
 
-  /* Rows that open a person. */
-  .prow.off > .fa {
-    opacity: 0.4;
+  /* Who may need a hand: the help under their face. */
+  ul {
+    margin: var(--s4) 0 0;
+    padding: 0;
+    list-style: none;
   }
-  button.nm {
+  .hands {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    gap: var(--s3);
+  }
+  .hands li {
+    display: grid;
+    justify-items: center;
+    align-content: space-between;
+    gap: 10px;
+    padding: var(--s4) 8px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .hands .b {
+    background: var(--tint2);
+  }
+  .hp {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 0;
     border: 0;
     background: none;
-    padding: 0;
-    font: inherit;
-    font-weight: 600;
     color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .hp b {
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .hp small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .fa.hf {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    margin-bottom: 8px;
+    font-size: var(--t-lead);
+    background: color-mix(in oklch, var(--ink) 12%, var(--bg-page));
+    transition: transform var(--d1) var(--ease);
+  }
+  .hp:hover .hf,
+  .hp:focus-visible .hf {
+    transform: translateY(-3px);
+  }
+  .hf.off {
+    color: var(--mute);
+    background: color-mix(in oklch, var(--ink) 5%, var(--bg-page));
+  }
+  .hf i {
+    position: absolute;
+    right: -6px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--t2);
+    box-shadow: 0 0 0 3px var(--bg-page);
+  }
+  .hf.warn i {
+    background: var(--warn);
+    color: oklch(0.2 0 0);
+  }
+  .ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--t-sm);
+  }
+  .asked {
+    display: grid;
+    gap: 6px;
+  }
+  .asked button {
+    display: grid;
+    grid-template-columns: 32px minmax(16px, 1fr) 40px minmax(0, 2.2fr);
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    color: inherit;
+    font: inherit;
     text-align: left;
     cursor: pointer;
   }
-  button.nm:hover {
-    color: var(--link);
+  .asked button:hover,
+  .asked button:focus-visible {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+    outline: 0;
+  }
+  .asked .fa {
+    background: color-mix(in oklch, var(--ink) 12%, var(--bg-page));
+  }
+  .wr {
+    height: 2px;
+    background: var(--ink);
+  }
+  .wr.cut {
+    background: repeating-linear-gradient(90deg, var(--mute) 0 5px, transparent 5px 10px);
+  }
+  .th {
+    position: relative;
+  }
+  .th i {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--mute);
+    box-shadow: 0 0 0 2px var(--bg-page);
+  }
+  .th i.ok {
+    background: var(--ok);
+    color: var(--white);
+  }
+  .nt {
+    min-width: 0;
+  }
+  .nt b,
+  .nt small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nt b {
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .nt small {
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .more {
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);
-  }
-  .blk {
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    padding: 4px 16px;
-  }
-  .blk :global(.prow .mt.neu) {
-    background: var(--surface);
-  }
-  .says {
-    margin: 0 0 var(--s3);
-    color: var(--t2);
   }
 
   @container sheet (max-width: 1001px) {

@@ -1,23 +1,26 @@
 <script lang="ts">
-  // One request a colleague made (E-496), as a sheet or under Changes: who
-  // asks and in which words, and while an admin may decide it the yes, a
-  // question back or a no, with what else could do the job one row below.
-  // Once decided: its way from asked to ready, and where to look on.
+  // One request a colleague made (E-496, E-577), as a sheet or under
+  // Changes: the people, the thing they want and what comes with it as one
+  // picture that follows every pick, their words, and the yes, the no or a
+  // question back with what each does. Once decided: its way from asked to
+  // ready, and where to look on.
   import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
-  import { forWhom, open, pick, project, sourceOf, standing, wants, yes, type Request, type Source } from "../../lib/request";
+  import { forWhom, open, pick, project, sourceOf, standing, yes, type Request, type Source } from "../../lib/request";
   import { itemPath } from "../../lib/route";
-  import { initials } from "../../lib/team";
+  import { initials, nameOf, peopleOf, type User } from "../../lib/team";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "../../ds/icons";
   import Mascot from "../../ds/Mascot.svelte";
-  import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import UpdateFlow from "../../ds/viz/UpdateFlow.svelte";
+  import Kit from "../../ds/viz/Kit.svelte";
+  import { reaches, roomOf, thingsOf } from "./gets";
 
   type App = components["schemas"]["App"];
   type Instead = { catalog?: string; app?: string; source?: Source };
@@ -28,15 +31,12 @@
     apps,
     seen = 0,
     admin = true,
-    nameFor = (u: string) => u,
+    users,
     onchange,
-  }: { id: string; apps: Map<string, App>; seen?: number; admin?: boolean; /** A person's name for their username. */ nameFor?: (username: string) => string; onchange: () => void } = $props();
-  const who = (r: Request) => {
-    const n = [...new Set(r.people.map((p) => nameFor(p.username)))];
-    return n.length < 3 ? n.join(" and ") : `${n[0]} and ${n.length - 1} others`;
-  };
+  }: { id: string; apps: Map<string, App>; seen?: number; admin?: boolean; /** The accounts, where the page has them; read here otherwise. */ users?: User[]; onchange: () => void } = $props();
 
   let r = $state.raw<Request | null>(null);
+  let read = $state.raw<User[]>([]);
   let failed = $state<unknown>(null);
   let current = "";
   async function load() {
@@ -53,6 +53,15 @@
     current = id;
     untrack(load);
   });
+  // Without the accounts the usernames stand in for the names.
+  $effect(() => {
+    if (!users) api.GET("/v0/users").then((x) => (read = x.data ?? []), () => (read = []));
+  });
+  const all = $derived(users ?? read);
+  const nameFor = (username: string) => all.find((u) => u.username === username)?.name || username;
+  const firstOf = (username: string) => nameFor(username).split(/\s+/)[0]!;
+  const askers = $derived([...new Set(r?.people.map((p) => p.username) ?? [])]);
+  const who = $derived(askers.length < 3 ? askers.map(firstOf).join(" and ") : `${firstOf(askers[0]!)} and ${askers.length - 1} others`);
 
   // Something else than the plan, and what the API says a yes with it does.
   let instead = $state.raw<Instead | null>(null);
@@ -66,6 +75,21 @@
     return untrack(() => plan?.access.filter((a) => a.recommended).map((a) => a.id) ?? []);
   });
   const ready = $derived(!!plan && !plan.reading && (!plan.access.length || picked.length > 0));
+
+  // Whom each way in lets in, as faces; the word beside them says it short.
+  const staff = $derived(peopleOf(all).filter((u) => u.active && !u.machine));
+  function way(a: { id: string; says: string }): { name: string; icon: IconName; people: string[] } {
+    const [k, g = ""] = a.id.split(/:(.*)/s);
+    if (k === "everyone") return { name: "Everyone", icon: "team", people: staff.map(nameOf) };
+    if (k === "people") return { name: `Only ${who}`, icon: "user", people: askers.map(nameFor) };
+    if (k === "join") return { name: `${who} ${askers.length > 1 ? "join" : "joins"} ${g}`, icon: "user", people: askers.map(nameFor) };
+    if (k === "group") return { name: g, icon: "team", people: staff.filter((u) => u.groups.includes(g)).map(nameOf) };
+    return { name: a.says, icon: "user", people: [] };
+  }
+  const ways = $derived((plan?.access ?? []).filter((a) => picked.includes(a.id)));
+  const inside = $derived([...new Set(ways.flatMap((a) => way(a).people))]);
+  const also = $derived([...new Set(ways.flatMap((a) => a.opens ?? []))]);
+  const gotIn = $derived(ways.length === 1 ? way(ways[0]!).name : ways.length ? ways.filter((a) => a.id !== "people" || !ways.some((x) => x.id.startsWith("join:"))).map((a) => way(a).name.replace(/^Only /, "")).join(", ") : plan?.access.length ? "Nobody yet" : who);
 
   let busy = $state(false);
   let wrong = $state<{ error: unknown; again: () => void } | null>(null);
@@ -98,9 +122,9 @@
   let to = $state("");
   let box = $state<HTMLTextAreaElement>();
   const person = $derived(r?.people.find((p) => p.request === to) ?? r?.people[0]);
-  function say(what: "ask" | "no", who = "", words = "") {
+  function say(what: "ask" | "no", whom = "", words = "") {
     saying = what;
-    to = who;
+    to = whom;
     text = words;
     queueMicrotask(() => box?.focus());
   }
@@ -116,11 +140,13 @@
           body: outcome === "yes" ? { outcome, ...(revision ? { revision } : {}), ...(plan?.access.length ? { access: picked } : {}), ...(instead ? { instead } : {}) } : { outcome, text: text.trim() },
         }),
       );
+      if (outcome === "yes") moment.show("happy", `${plan?.title ?? r.title} is on its way`);
       saying = "";
       text = "";
       instead = null;
     } catch (e) {
       wrong = { error: e, again: () => decide(outcome) };
+      moment.show("sorry");
     } finally {
       // It may have changed either way: show what it is now.
       await load();
@@ -135,20 +161,27 @@
   };
   const tile = $derived(plan?.app ? appMark(plan.app) : r ? mark([project(r.product ?? r.title)]) : undefined);
   const others = $derived(r ? r.choices.filter((c) => c.name !== r!.plan?.app && !r!.same.some((x) => x.app === c.name)) : []);
-  const via = (v?: string) => (v === "assistant" ? " through their assistant" : v?.startsWith("app/") ? ` in ${v.slice(4)}` : "");
-  const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const until = $derived(r?.people.map((p) => p.until).filter(Boolean).sort()[0]);
+  const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "long" });
   const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  // What a yes does, in words at the button.
+  const does = $derived(
+    !plan ? ""
+    : plan.way === "access" ? `${inside.length > 1 ? "They open" : `${who} opens`} it from the next sign-in.`
+    : plan.way === "share" ? "I set up one for the company. Theirs stays as it is."
+    : `I set it up and tell ${who}. Undo removes it.`,
+  );
 
-  // The way of a request up to where it stands: the last step is where it is.
-  const steps = $derived.by(() => {
+  // The way of a request up to where it stands: the last stop is where it is.
+  const stops = $derived.by((): { icon: IconName; title: string; note: string; now?: boolean }[] => {
     if (!r) return [];
-    const asked = { icon: "chat" as const, title: "Asked", note: `${who(r)}, ${ago(r.createdAt)}` };
+    const asked = { icon: "chat" as const, title: "Asked", note: ago(r.createdAt) };
     const d = r.decision;
-    if (r.state === "declined") return [asked, { icon: "x" as const, title: "Declined", note: d ? `by ${d.by}, ${ago(d.at)}` : "" }];
-    if (r.state === "withdrawn") return [asked, { icon: "undo" as const, title: "Taken back", note: ago(r.changedAt) }];
-    const yesd = { icon: "check" as const, title: "Approved", note: d ? `by ${d.by}, ${ago(d.at)}` : "" };
-    if (r.state === "approved" || r.state === "setup") return [asked, yesd, { icon: "tools" as const, title: "Being set up", note: "the platform does it now" }];
-    return [asked, yesd, { icon: "tools" as const, title: "Set up", note: "by the platform" }, { icon: "apps" as const, title: "Ready", note: r.app?.title || r.app?.name || "open for them" }];
+    if (r.state === "declined") return [asked, { icon: "x", title: "Declined", note: d ? ago(d.at) : "" }];
+    if (r.state === "withdrawn") return [asked, { icon: "undo", title: "Taken back", note: ago(r.changedAt) }];
+    if (open(r)) return [asked, { icon: "todo", title: standing(r).label.replace(/ for .*/, " for an answer"), note: "", now: true }];
+    const going = r.state === "approved" || r.state === "setup";
+    return [asked, { icon: "check", title: "Approved", note: d ? ago(d.at) : "" }, { icon: "tools", title: going ? "Setting up" : "Set up", note: "", now: going }, ...(going ? [] : [{ icon: "apps" as const, title: "Ready", note: ago(r.changedAt) }])];
   });
 </script>
 
@@ -157,124 +190,109 @@
 {:else if !r}
   <p class="wait">Reading the request …</p>
 {:else}
-  {@const s = standing(r)}
   {@const deciding = open(r) && admin}
-  <div class="ap-h">
-    <div class="ap-s">
-      <span class="ap-n">{who(r)} {wants(r)}, {ago(r.createdAt)}</span>
-      <span class="ap-z"><span class="zs {s.tone}"><i></i>{s.label}</span>{#if r.decision && !deciding}<span>{r.decision.by} said {r.decision.outcome}</span>{/if}</span>
-    </div>
-    <span class="ap-a">
-      {#if deciding && !saying}
-        <button class="b" disabled={busy} onclick={() => say("no")}>Decline</button>
-        {#if plan}<button class="b p" disabled={busy || !ready} onclick={() => decide("yes")}>{yes(plan)}</button>{/if}
-      {:else if r.state === "ready" && r.app?.url}
-        <a class="b p" href={r.app.url} target="_blank" rel="noreferrer">Open<Icon name="go" size={14} /></a>
-      {/if}
-    </span>
-  </div>
-
-  {#if wrong}<Failure error={wrong.error} onretry={wrong.again} />{/if}
-  {#if r.failed}<p class="said bad"><Icon name="warn" size={14} />The last try did not work out: {r.failed}</p>{/if}
-
-  {#if saying}
-    <form class="say" onsubmit={(e) => (e.preventDefault(), decide(saying === "no" ? "no" : "ask"))}>
-      {#if saying === "ask" && r.people.length > 1}
-        <div class="chips" role="group" aria-label="Who should answer">
-          {#each r.people as p (p.request)}<button type="button" class:on={p === person} aria-pressed={p === person} onclick={() => (to = p.request)}>{nameFor(p.username)}</button>{/each}
-        </div>
-      {/if}
-      <textarea bind:this={box} bind:value={text} maxlength={saying === "no" ? 1000 : 2000} rows="2" disabled={busy} aria-label={saying === "no" ? "Why not" : "Your question"} placeholder={saying === "no" ? `Why not? ${who(r)} will read it.` : `What do you want to know from ${person ? nameFor(person.username) : ""}?`}></textarea>
-      <span class="acts"><button class="b p sm" disabled={busy || !text.trim()}>{saying === "no" ? "Decline" : "Send the question"}</button><button type="button" class="b sm" disabled={busy} onclick={() => (saying = "")}>Not now</button></span>
-    </form>
-  {/if}
-
-  {#if !deciding}<UpdateFlow {steps} />{/if}
-
-  <div class="blk two">
-    {#each r.people as p (p.request)}
-      <Row title={nameFor(p.username)} note="{forWhom(p)}{p.until ? `, needed by ${day(p.until)}` : ''}, {ago(p.at)}{via(p.via)}">
-        {#snippet lead()}<span class="fa">{initials(nameFor(p.username))}</span>{/snippet}
-        {#snippet trail()}{#if deciding && !saying}<button class="b sm" onclick={() => say("ask", p.request)}>Ask back</button>{/if}{/snippet}
-      </Row>
-      <div class="talk">
-        {#if p.what}<p class="q">“{p.what}”</p>{:else}<p class="none">No words of their own.</p>{/if}
-        {#each p.messages as m, i (i)}<p class:ours={m.from === "admin"}><b>{m.name}</b>{m.text}</p>{/each}
-        {#if p.state === "question"}<p class="none">The answer is still to come.</p>{/if}
+  <div class="rq">
+    {#if deciding && plan}
+      <Kit title={plan.title} logo={tile} address={plan.title} people={inside} who={gotIn} things={thingsOf(plan)} copied={plan.way !== "access" && plan.gets.some((g) => !g.wide)} />
+    {:else if deciding}
+      <div class="what"><span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa">{initials(nameFor(u))}</i>{/each}</span><span class="wr"></span><span class="q"><Icon name={instead ? "search" : "apps"} size={26} /></span></div>
+    {:else}
+      <div class="what">
+        <span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa">{initials(nameFor(u))}</i>{/each}</span><span class="wr" class:on={r.state === "ready"}></span>
+        <AppIcon title={r.app?.title ?? r.plan?.title ?? r.title} mark={r.app ? appMark(r.app.name) : tile} size={76} state={r.state === "approved" || r.state === "setup" ? "new" : ""} />
       </div>
-    {/each}
+      <ol>{#each stops as s (s.title)}<li class:now={s.now} class:no={s.icon === "x" || s.icon === "undo"}><i><Icon name={s.icon} size={18} /></i><b>{s.title}</b><small>{s.note}</small></li>{/each}</ol>
+    {/if}
+
+    {#if wrong}<Failure error={wrong.error} onretry={wrong.again} />{/if}
+    {#if r.failed}<p class="warn"><Icon name="warn" size={14} />The last try did not work out: {r.failed}</p>{/if}
+
+    <div class="talk">
+      {#each r.people as p (p.request)}
+        <div class="m">
+          <i class="fa">{initials(nameFor(p.username))}</i>
+          <div><small>{firstOf(p.username)}, {forWhom(p)}</small>{#if p.what}<q>{p.what}</q>{/if}</div>
+          {#if deciding && !saying}<button class="b sm" onclick={() => say("ask", p.request)}>Ask back</button>{/if}
+        </div>
+        {#each p.messages as m, i (i)}<div class="m" class:ours={m.from === "admin"}><i class="fa">{initials(nameFor(m.name))}</i><div><small>{firstOf(m.name)}</small><q>{m.text}</q></div></div>{/each}
+      {/each}
+      {#if r.decision?.why}<div class="m ours"><i class="fa">{initials(nameFor(r.decision.by))}</i><div><small>{firstOf(r.decision.by)}</small><q>{r.decision.why}</q></div></div>{/if}
+      {#if deciding && r.found}
+        <div class="m"><Mascot mood="happy" size={40} ring /><div><small>What Ops found</small><q>{r.found.summary}</q>{#each r.found.concerns as c (c)}<q class="but">{c}</q>{/each}</div>{#if r.found.task}<a class="b sm" href={itemPath("/agents", r.found.task)}>How</a>{/if}</div>
+      {/if}
+    </div>
 
     {#if deciding}
       {#each r.same as x (x.app)}
-        <Row title="{x.title} does this already" note={x.open ? "they can open it now" : "it is closed to them"}>
-          {#snippet lead()}<AppIcon title={x.title} mark={appMark(x.app)} size={32} />{/snippet}
-          {#snippet trail()}
-            {#if x.open}<button class="b sm" onclick={() => say("ask", "", `You can open ${x.title} already. Does it do what you need?`)}>Point them to it</button>
-            {:else if instead?.app === x.app}<button class="b sm" onclick={() => choose(null)}>Back to their wish</button>
-            {:else}<button class="b sm" onclick={() => choose({ app: x.app })}>Open this instead</button>{/if}
-          {/snippet}
-        </Row>
+        <div class="same">
+          <AppIcon title={x.title} mark={appMark(x.app)} size={40} /><b>{x.title} does this already</b>
+          {#if x.open}<button class="b sm" onclick={() => say("ask", "", `You can open ${x.title} already. Does it do what you need?`)}>Point them to it</button>
+          {:else if instead?.app === x.app}<button class="b sm" onclick={() => choose(null)}>Back to their wish</button>
+          {:else}<button class="b sm" onclick={() => choose({ app: x.app })}>Open this instead</button>{/if}
+        </div>
       {/each}
-      {#if r.found}
-        {@const f = r.found}
-        <Row title="What Ops found" note={f.summary}>
-          {#snippet lead()}<Mascot mood="neutral" size={32} ring />{/snippet}
-          {#snippet trail()}{#if f.task}<a class="lk" href={itemPath("/agents", f.task)}>How ›</a>{/if}{/snippet}
-        </Row>
-        {#each f.concerns as c (c)}<Row icon="warn" title="Ops says" note={c} />{/each}
-      {/if}
+
       {#if r.kind === "app"}
-        <Row title={plan ? plan.title : "Nothing picked yet"} note={plan?.reading ? "the platform still reads it" : plan?.description || (plan?.source ? (plan.source.kind === "git" ? "from a Git repository" : "from a container image") : instead ? "looking at it …" : "pick what does it, or name where it comes from")}>
-          {#snippet lead()}<AppIcon title={plan?.title ?? r!.title} mark={tile} size={32} />{/snippet}
-        </Row>
-        {#if others.length || !r.plan}
-          <div class="pline chips" role="group" aria-label="What to set up">
-            {#if r.plan}<button type="button" class:on={!instead} aria-pressed={!instead} onclick={() => choose(null)}>{r.plan.title}</button>{/if}
-            {#each others as c (c.name)}
-              <button type="button" class:on={instead?.catalog === c.name} aria-pressed={instead?.catalog === c.name} title={c.description} onclick={() => choose({ catalog: c.name })}><AppIcon title={c.title} mark={mark([c.name])} size={18} />{c.title}</button>
+        <div class="or" role="group" aria-label="What to set up">
+          {#if r.plan}<button type="button" class:on={!instead} aria-pressed={!instead} onclick={() => choose(null)}><AppIcon title={r.plan.title} mark={r.plan.app ? appMark(r.plan.app) : mark([project(r.product ?? r.title)])} size={40} /><span>{r.plan.title}</span></button>{/if}
+          {#each others as c (c.name)}<button type="button" class:on={instead?.catalog === c.name} aria-pressed={instead?.catalog === c.name} title={c.description} onclick={() => choose({ catalog: c.name })}><AppIcon title={c.title} mark={mark([c.name])} size={40} /><span>{c.title}</span></button>{/each}
+          <details open={!r.plan && !others.length ? true : undefined}>
+            <summary>Something else</summary>
+            <form onsubmit={(e) => (e.preventDefault(), take())}>
+              <input bind:value={other} placeholder="A Git link or an image" aria-label="A Git link or an image from outside the catalog" autocomplete="off" spellcheck="false" />
+              <button class="b sm" disabled={!sourceOf(other)}>Take this</button>
+            </form>
+          </details>
+        </div>
+      {/if}
+
+      {#if plan}
+        {#if plan.access.length}
+          <div class="ways" role="group" aria-label="Who gets in">
+            {#each plan.access as a (a.id)}
+              {@const w = way(a)}
+              {@const on = picked.includes(a.id)}
+              <button type="button" class:on aria-pressed={on} onclick={() => (picked = pick(picked, a.id))}>
+                <span class="fs">{#each w.people.slice(0, 4) as n (n)}<i class="fa">{initials(n)}</i>{:else}<i class="fa"><Icon name={w.icon} size={14} /></i>{/each}{#if w.people.length > 4}<em>+{w.people.length - 4}</em>{/if}</span>{w.name}
+              </button>
             {/each}
           </div>
         {/if}
-        <form class="pline from" onsubmit={(e) => (e.preventDefault(), take())}>
-          <input bind:value={other} placeholder="Or a Git link or an image from outside the catalog" aria-label="A Git link or an image from outside the catalog" autocomplete="off" spellcheck="false" />
-          <button class="b sm" disabled={!sourceOf(other)}>Take this</button>
-        </form>
+        {#if also.length}<p class="warn"><Icon name="info" size={14} />This also opens {also.join(", ")} to {who}.</p>{/if}
+        {#if plan.room}
+          {@const bars = roomOf(plan.room.says)}
+          {#if plan.room.fits && bars.length}
+            <div class="room">{#each bars as x (x.what)}<span role="img" aria-label="{x.takes} of {x.free} {x.what} free"><small>{x.what === "memory" ? "Memory" : "Disk"}</small><i><u style:width="{Math.max(3, x.share * 100)}%"></u></i><small>{x.takes} of {x.free}</small></span>{/each}</div>
+          {:else if !plan.room.fits}<p class="warn bad"><Icon name="server" size={14} />{plan.room.says}</p>{/if}
+        {/if}
+        {#each [...reaches(plan), ...plan.concerns.filter((c) => c !== plan.room?.says)] as c (c)}<p class="warn"><Icon name="info" size={14} />{c}</p>{/each}
       {/if}
-      {@const wide = (plan?.gets ?? []).filter((g) => g.wide)}
-      {@const inside = (plan?.gets ?? []).filter((g) => !g.wide)}
-      {#if wide.length}<Row icon="globe" title="Reaches out" note={wide.map((g) => g.says).join(" · ")} />{/if}
-      {#if inside.length}<Row icon="lock" title="Keeps to itself" note={inside.map((g) => g.says).join(" · ")} />{/if}
-      {#if plan?.room}<Row icon="server" title={plan.room.fits ? "There is room" : "There is no room"} note={plan.room.says} />{/if}
-      {#each (plan?.concerns ?? []).filter((c) => c !== plan?.room?.says) as c (c)}<Row icon="info" title="Good to know" note={c} />{/each}
-      {#if plan?.access.length}
-        {@const also = [...new Set(plan.access.filter((a) => picked.includes(a.id)).flatMap((a) => a.opens ?? []))]}
-        <Row icon="team" title="Who gets in" note={!picked.length ? "pick who may open it" : also.length ? `this also opens ${also.join(", ")} to them` : "tap to change"} />
-        <div class="pline chips" role="group" aria-label="Who gets in">
-          {#each plan.access as a (a.id)}
-            {@const on = picked.includes(a.id)}
-            <button type="button" class:on aria-pressed={on} title={a.opens?.length ? `This also opens ${a.opens.join(", ")}` : undefined} onclick={() => (picked = pick(picked, a.id))}>{#if on}<Icon name="check" size={12} />{/if}{a.says}</button>
-          {/each}
+
+      {#if saying}
+        <form class="say" onsubmit={(e) => (e.preventDefault(), decide(saying === "no" ? "no" : "ask"))}>
+          {#if saying === "ask" && r.people.length > 1}
+            <div class="to" role="group" aria-label="Who should answer">{#each r.people as p (p.request)}<button type="button" class:on={p === person} aria-pressed={p === person} onclick={() => (to = p.request)}>{firstOf(p.username)}</button>{/each}</div>
+          {/if}
+          <textarea bind:this={box} bind:value={text} maxlength={saying === "no" ? 1000 : 2000} rows="2" disabled={busy} aria-label={saying === "no" ? `Why not? ${who} will read it` : "Your question"} placeholder={saying === "no" ? `Why not? ${who} will read it.` : `What do you want to know, ${person ? firstOf(person.username) : ""}?`}></textarea>
+          <span class="acts"><button class="b p" disabled={busy || !text.trim()}>{saying === "no" ? "Decline" : "Send the question"}</button><button type="button" class="b" disabled={busy} onclick={() => (saying = "")}>Not now</button></span>
+        </form>
+      {:else}
+        <div class="go">
+          {#if plan}<button class="b p" disabled={busy || !ready} onclick={() => decide("yes")}>{busy ? "…" : plan.reading ? "Still reading it" : yes(plan)}</button>{/if}
+          <button class="b" disabled={busy} onclick={() => say("no")}>No</button>
+          <span>{plan ? (ready ? does : plan.reading ? "" : "Pick who gets in.") : instead ? "Looking at it …" : "Pick what does it."}{#if until}<b> Needed by {day(until)}.</b>{/if}</span>
         </div>
       {/if}
     {:else}
-      {#if r.decision?.why}<Row icon="chat" title={r.state === "declined" ? "Why not" : "Why"} note={r.decision.why} />{/if}
-      {#if r.decision}<Row icon="check" title="Decided by {r.decision.by}" note={full(r.decision.at)} />{/if}
-      {#if r.app && apps.has(r.app.name)}
-        {@const a = r.app}
-        <Row title={a.title || a.name} note="the app it became" href={itemPath("/apps", a.name)}>
-          {#snippet lead()}<AppIcon title={a.title || a.name} mark={appMark(a.name)} size={32} />{/snippet}
-          {#snippet trail()}<Icon name="go" size={14} />{/snippet}
-        </Row>
-      {/if}
-      {#if r.deploy}
-        <Row icon="tools" title="How it was set up" note="each step, with its checks" href={itemPath("/deploys", r.deploy)}>{#snippet trail()}<Icon name="go" size={14} />{/snippet}</Row>
-      {:else if r.change}
-        <Row icon="log" title="The change that carried it out" note="with its backup and checks" href={itemPath("/changes", r.change)}>{#snippet trail()}<Icon name="go" size={14} />{/snippet}</Row>
-      {/if}
+      <div class="go">
+        {#if r.state === "ready" && r.app?.url}<a class="b p" href={r.app.url} target="_blank" rel="noreferrer">Open<Icon name="go" size={14} /></a>{/if}
+        {#if r.app && apps.has(r.app.name)}<a class="b" href={itemPath("/apps", r.app.name)}>Its page</a>{/if}
+        {#if r.deploy}<a class="b" href={itemPath("/deploys", r.deploy)}>How it was set up</a>{:else if r.change}<a class="b" href={itemPath("/changes", r.change)}>The change</a>{/if}
+      </div>
     {/if}
-  </div>
 
-  <Tech cells={[["Reference", r.id], ["Kind", r.kind], ...(plan?.source ? [["Source", plan.source.url] as [string, string]] : []), ["Changed", full(r.changedAt)]]} />
+    <Tech cells={[["Reference", r.id], ["Kind", r.kind], ...(plan?.source ? [["Source", plan.source.url] as [string, string]] : []), ...(r.decision ? [["Decided", `${r.decision.outcome} by ${r.decision.by}, ${full(r.decision.at)}`] as [string, string]] : []), ["Changed", full(r.changedAt)]]} />
+  </div>
 {/if}
 
 <style>
@@ -283,185 +301,342 @@
     font-size: var(--t-sm);
     color: var(--mute);
   }
-  .ap-h {
+  .rq {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+  }
+  .fs {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    margin: 0 0 var(--s3);
   }
-  .ap-s {
+  .fs em {
+    margin-left: 4px;
+    font-style: normal;
+    font-size: var(--t-cap);
+    opacity: 0.7;
+  }
+  .fa {
     display: grid;
-    gap: 6px;
-    min-width: 0;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--ink) 12%, var(--bg-page));
+    color: var(--ink);
+    font-style: normal;
+    font-size: var(--t-cap);
+    font-weight: 600;
   }
-  .ap-n {
+  .what {
+    display: grid;
+    grid-template-columns: auto minmax(40px, 110px) auto;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: var(--s8) var(--s4);
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .what .fa {
+    width: 60px;
+    height: 60px;
+    font-size: var(--t-lead);
+    box-shadow: 0 0 0 3px var(--bg-page);
+  }
+  .what .fa + .fa {
+    margin-left: -16px;
+  }
+  .wr {
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--mute) 0 5px, transparent 5px 11px);
+  }
+  .wr.on {
+    background: var(--ink);
+  }
+  .q {
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    border-radius: 17px;
+    border: 2px dashed var(--line);
+    color: var(--mute);
+  }
+  ol {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0 var(--s4);
+    list-style: none;
+  }
+  ol li {
+    position: relative;
+    flex: 1;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    text-align: center;
+  }
+  ol li + li::before {
+    content: "";
+    position: absolute;
+    right: calc(50% + 28px);
+    width: calc(100% - 56px);
+    top: 20px;
+    height: 2px;
+    background: var(--ink);
+  }
+  ol i {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  ol .now i {
+    background: none;
+    color: var(--ink);
+    border: 2px dashed var(--ink);
+  }
+  ol .no i {
+    background: var(--bg-page);
+    color: var(--mute);
+  }
+  ol b {
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  ol small,
+  .m small,
+  .room small {
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .ap-z {
-    display: flex;
-    align-items: center;
-    gap: 6px 12px;
-    flex-wrap: wrap;
-    font-size: var(--t-sm);
+  .talk {
+    display: grid;
+    gap: var(--s3);
   }
-  .ap-a {
+  .m {
     display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    align-items: flex-end;
+    gap: 10px;
   }
-  .ap-a a.b {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+  .m > div {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+    min-width: 0;
+  }
+  .m small {
+    padding: 0 14px;
+  }
+  .m .b {
+    flex: none;
+    align-self: flex-end;
+    margin: 0 0 5px;
     text-decoration: none;
   }
-  .zs {
-    display: inline-flex;
+  .m q {
+    max-width: 56ch;
+    padding: 10px 14px;
+    border-radius: 18px 18px 18px 4px;
+    background: var(--bg-page);
+    font-size: var(--t-sm);
+    line-height: 1.45;
+    quotes: none;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .m .but {
+    box-shadow: inset 0 0 0 1.5px var(--warn);
+  }
+  .ours {
+    flex-direction: row-reverse;
+  }
+  .ours > div {
+    justify-items: end;
+  }
+  .ours q {
+    border-radius: 18px 18px 4px 18px;
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  .same {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    box-shadow: inset 0 0 0 1.5px var(--warn);
+    font-size: var(--t-sm);
+  }
+  .same b {
+    flex: 1 1 140px;
+    font-weight: 600;
+  }
+  .or,
+  .ways,
+  .to {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }
-  .zs i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--ok);
+  .or > button {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: 92px;
+    padding: 12px 4px 10px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    color: inherit;
+    font: inherit;
+    font-size: var(--t-cap);
+    font-weight: 600;
+    cursor: pointer;
   }
-  .zs.warn i {
-    background: var(--warn);
+  .or > button.on {
+    box-shadow: inset 0 0 0 2px var(--ink);
   }
-  .zs.neutral i {
-    background: color-mix(in oklch, var(--ink) 30%, transparent);
-  }
-  .zs.agent i {
-    background: var(--link);
-  }
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    margin: 0 0 var(--s3);
+  details {
+    flex: 1 1 180px;
     font-size: var(--t-sm);
   }
-  .said.bad :global(svg) {
-    color: var(--warn);
+  summary {
+    color: var(--mute);
+    cursor: pointer;
   }
-  .say {
-    display: grid;
-    gap: 8px;
-    margin: 0 0 var(--s3);
+  details form {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
   }
-  .say textarea {
-    resize: vertical;
-    padding: 10px 14px;
+  input,
+  textarea {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 14px;
     border-radius: var(--r-md);
     border: 1px solid var(--line);
     background: var(--bg-page);
     color: var(--ink);
     font: inherit;
     font-size: var(--t-sm);
+  }
+  .ways button,
+  .to button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 4px 16px 4px 6px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .to button {
+    min-height: 32px;
+    padding: 4px 14px;
+  }
+  .ways .fa {
+    width: 28px;
+    height: 28px;
+    font-size: var(--t-mark);
+    box-shadow: 0 0 0 2px var(--bg-page);
+  }
+  .ways .fa + .fa {
+    margin-left: -6px;
+  }
+  .ways .on,
+  .to .on {
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  .ways .on .fa {
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+  .room {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px var(--s5);
+  }
+  .room > span {
+    display: grid;
+    grid-template-columns: auto minmax(40px, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .room i {
+    height: 10px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    overflow: hidden;
+  }
+  .room u {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--viz);
+    transform-origin: 0 50%;
+    animation: growx 0.6s var(--ease) both;
+  }
+  .warn {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    margin: 0;
+    font-size: var(--t-sm);
+  }
+  .warn :global(svg) {
+    flex: none;
+    color: var(--warn);
+    translate: 0 2px;
+  }
+  .warn.bad :global(svg) {
+    color: var(--bad);
+  }
+  .say {
+    display: grid;
+    gap: 8px;
+  }
+  textarea {
+    resize: vertical;
   }
   .acts {
     display: flex;
     gap: 6px;
   }
-  .blk {
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    padding: 4px 16px;
-  }
-  .blk :global(.prow .mt.neu) {
-    background: var(--surface);
-  }
-  .fa {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: var(--surface);
-    color: var(--ink);
-    font-size: var(--t-mark);
-    font-weight: 600;
-  }
-  .talk {
-    display: grid;
-    gap: 6px;
-    padding: 0 0 12px 44px;
-    font-size: var(--t-sm);
-  }
-  .talk p {
-    margin: 0;
-    max-width: 60ch;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-    color: var(--t2);
-  }
-  .talk .q,
-  .talk .ours {
-    color: var(--ink);
-  }
-  .talk b {
-    margin-right: 8px;
-    font-weight: 600;
-    color: var(--mute);
-  }
-  .none {
-    color: var(--mute);
-  }
-  .chips {
-    gap: 6px;
-  }
-  .chips button {
-    display: inline-flex;
+  .go {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    min-height: 28px;
-    padding: 4px 12px;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--t-cap);
-    font-weight: 500;
-    text-align: left;
-    cursor: pointer;
+    gap: 8px;
   }
-  .chips .on {
-    background: var(--ink);
-    color: var(--bg-page);
+  .go .b {
+    height: 40px;
+    padding: 0 20px;
+    text-decoration: none;
   }
-  .from input {
-    flex: 1;
-    min-width: 0;
-    height: 30px;
-    padding: 0 12px;
-    border-radius: var(--r-pill);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--t-cap);
+  .go > span {
+    flex: 1 1 200px;
+    padding-left: 6px;
+    font-size: var(--t-sm);
+    color: var(--mute);
   }
-  @media (max-width: 520px) {
-    .ap-h {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .ap-a {
-      justify-content: flex-start;
-    }
-    .two :global(.prow) {
-      grid-template-columns: 32px minmax(0, 1fr);
-    }
-    .two :global(.prow .tr) {
-      grid-column: 2;
-      justify-self: start;
-    }
-    .talk {
-      padding-left: 0;
-    }
+  .go b {
+    font-weight: 600;
+    color: var(--warn);
   }
 </style>

@@ -238,7 +238,7 @@
   .add:hover .plus {
     color: var(--ink);
     border-color: var(--ink);
-    background: var(--tint);
+    background: var(--tint-ink);
   }
 
   .told {

@@ -49,7 +49,7 @@
     text-decoration: none;
   }
   a:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .two {
     position: relative;

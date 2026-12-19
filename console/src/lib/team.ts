@@ -128,3 +128,13 @@ export const withKind = (askFirst: string[] | undefined, kind: Kind, on: boolean
   const rest = (askFirst ?? []).filter((k): k is Kind => (k === "update" || k === "restart") && k !== kind);
   return on ? [...rest, kind] : rest;
 };
+
+/** Someone new from one line: "Jana Mueller", "jana.mueller@example.com" or both. */
+export function newPerson(text: string): { name: string; email: string; username: string } {
+  const email = text.match(/[^\s<>,;]+@[^\s<>,;]+/)?.[0] ?? "";
+  const rest = text.replace(email, "").replace(/[<>,;]/g, " ").replace(/\s+/g, " ").trim();
+  const from = email.split("@")[0]!.split(/[._+-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
+  const name = rest || from;
+  const username = (name.split(" ")[0] ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9._-]/g, "");
+  return { name, email, username };
+}

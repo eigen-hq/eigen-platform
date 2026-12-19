@@ -346,7 +346,7 @@
 {/snippet}
 
 {#if request}
-  <Head title="A request" sub="What someone in your company asked for, and what became of it.">{@render up()}</Head>
+  <Head title="A request">{@render up()}</Head>
   <div class="dwrap deep"><div class="dsec">{#key request}<RequestPage id={request} apps={byName} seen={loads} onchange={load} />{/key}</div></div>
 {:else if open}
   {#if current}
