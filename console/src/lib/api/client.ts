@@ -4,14 +4,14 @@
 // shown instead of logging in again and again).
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
-import { justSignedIn, LoginError, signIn, token } from "./auth.ts";
+import { fresh, justSignedIn, LoginError, signIn } from "./auth.ts";
 import { forget, read, remember } from "./memory.ts";
 
 export type Caller = components["schemas"]["Caller"];
 
 const auth: Middleware = {
   async onRequest({ request }) {
-    const t = token();
+    const t = await fresh();
     if (!t) return signIn();
     request.headers.set("Authorization", `Bearer ${t}`);
     return request;

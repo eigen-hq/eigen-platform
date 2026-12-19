@@ -16,7 +16,7 @@ Every cell reachable from the internet is scanned by bots within hours. The cell
 - Under attack: When a crawler storm or a flood hits one app, an agent, the cell itself or you (**The door** on the app's page) switch the app to a visitor check: every browser, and every crawler that poses as one, solves a small sum once, invisibly, before it gets in; most crawler storms stop there. You hear of it, and it ends by itself.
 - AI features: Each app may spend a set amount of model tokens a day; a script that abuses an app's AI feature stops there, and an agent looks at which page draws it.
 
-The cell never bans its own machines, your office's addresses, or an address someone signed in from in the last day. A whole office behind one address never meets any of this.
+The cell never bans its own machines, your office's addresses, or an address someone signed in from in the last day; a new address joins within a minute of the sign-in. Working in the console never counts as crawling, however fast someone goes through its pages. A whole office behind one address never meets any of this.
 
 ## Spam reputation lists
 
