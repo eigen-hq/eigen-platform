@@ -95,3 +95,65 @@ test("a sign-out the storage refuses is an error for the page, not a thrown clic
   assert.ok(out instanceof Promise);
   await assert.rejects(out, /SecurityError/);
 });
+
+test("an open page renews its token in place, once for everyone who asks", { timeout: 2000 }, async () => {
+  const page = { search: "?code=c&state=s", pathname: "/", assign: (u: URL) => went.push(String(u)) };
+  const asked: string[] = [];
+  let html = '<script type="module" src="/assets/index-a.js"></script>';
+  let token: () => Response = () => new Response(JSON.stringify({ access_token: "first", refresh_token: "r1", expires_in: 10 }));
+  Object.assign(globalThis, {
+    location: page,
+    history: { replaceState: () => {} },
+    document: { querySelector: () => ({ getAttribute: () => "/assets/index-a.js" }) },
+    fetch: async (url: string, init?: { body: URLSearchParams }) => {
+      if (url === "/") return new Response(html);
+      if (url === "/v0/login") return login();
+      asked.push(`${init!.body.get("grant_type")} ${init!.body.get("refresh_token") ?? ""}`);
+      return token();
+    },
+  });
+  went.length = 0;
+  store.clear();
+  store.set("cell.login", JSON.stringify({ verifier: "v", state: "s", back: "/team" }));
+  const { finishSignIn, fresh, signOut } = await import("../src/lib/api/auth.ts?renew");
+  assert.equal(await finishSignIn(), true);
+
+  // The first token ends within its 30 seconds of slack: it is renewed.
+  token = () => new Response(JSON.stringify({ access_token: "second", refresh_token: "r2", expires_in: 10 }));
+  assert.deepEqual(await Promise.all([fresh(), fresh(), fresh()]), ["second", "second", "second"]);
+  assert.deepEqual(asked, ["authorization_code ", "refresh_token r1"]);
+  assert.ok(![...store.values()].some((v) => v.includes("r2")), "what renews the token is never stored");
+
+  // The identity away is an error to try again, not a login it cannot answer.
+  token = () => new Response("down", { status: 503 });
+  await assert.rejects(fresh(), /HTTP 503/);
+
+  // A newer console on the cell: the login loads it, the renewal stays for later.
+  html = '<script type="module" src="/assets/index-b.js"></script>';
+  assert.equal(await fresh(), undefined);
+  html = html.replace("-b", "-a");
+
+  // Signed out while the identity answers: the answer is dropped.
+  token = () => {
+    void signOut();
+    return new Response(JSON.stringify({ access_token: "late", refresh_token: "r3" }));
+  };
+  assert.equal(await fresh(), undefined);
+  assert.equal(store.has("cell.tokens"), false);
+  assert.equal(asked.at(-1), "refresh_token r2");
+});
+
+test("a session that ended needs a login", { timeout: 2000 }, async () => {
+  store.set("cell.login", JSON.stringify({ verifier: "v", state: "s", back: "/" }));
+  const { finishSignIn, fresh } = await import("../src/lib/api/auth.ts?ended");
+  let n = 0;
+  const fetches = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (url === "/" || url === "/v0/login") return fetches(url, init);
+    return n++ ? new Response('{"error":"invalid_grant"}', { status: 400 }) : new Response(JSON.stringify({ access_token: "a", refresh_token: "r", expires_in: 10 }));
+  }) as typeof fetch;
+  await finishSignIn();
+  assert.equal(await fresh(), undefined);
+  assert.equal(await fresh(), undefined);
+  assert.equal(n, 2, "a refused renewal is not tried again");
+});

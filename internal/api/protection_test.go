@@ -3,6 +3,9 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +13,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -319,5 +323,50 @@ func TestMailDays(t *testing.T) {
 	}
 	if before.Sent != 36 || before.Received != nil || before.Spam != nil {
 		t.Errorf("yesterday %+v", before)
+	}
+}
+
+// Every pass, so each minute, lets in the address someone signed in from;
+// a failed try lets in nobody (E-588).
+func TestSignedInAddressPasses(t *testing.T) {
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ProtectionConfig}})
+	h.server.Metrics = "http://127.0.0.1:1"
+	bouncer := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "traefik.io/v1alpha1", "kind": "Middleware",
+		"metadata": map[string]any{"namespace": "kube-system", "name": "cell-crowdsec"}}}
+	if err := h.kube.Create(t.Context(), bouncer); err != nil {
+		t.Fatal(err)
+	}
+	g := &guard{}
+	_ = h.server.keepProtection(t.Context(), g, true) // the metrics are away: not this test's matter
+	now := h.server.now()
+	h.server.Identity.(*fakeIdentity).signIns = []keycloak.SignIn{{At: now, Client: keycloak.ConsoleClient, UserID: "u", Address: "198.51.100.7"},
+		{At: now, Client: keycloak.ConsoleClient, Failed: true, Address: "198.51.100.8"}}
+	_ = h.server.keepProtection(t.Context(), g, false)
+	if err := h.kube.Get(t.Context(), client.ObjectKeyFromObject(bouncer), bouncer); err != nil {
+		t.Fatal(err)
+	}
+	got, _, _ := unstructured.NestedStringSlice(bouncer.Object, "spec", "plugin", "bouncer", "clientTrustedIps")
+	if !slices.Contains(got, "198.51.100.7/32") || slices.Contains(got, "198.51.100.8/32") {
+		t.Errorf("addresses that pass: %v", got)
+	}
+}
+
+// The detection leaves out what the API answers to someone signed in
+// (E-588). What it answers to anyone stays watched, so its rule names every
+// such path; test/detection.sh proves the rule in the engine.
+func TestSignedInAnswers(t *testing.T) {
+	raw, err := os.ReadFile("../../deploy/base/crowdsec.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`!\(evt\.Meta\.http_path matches '([^']+)'\)`).FindSubmatch(raw)
+	if m == nil {
+		t.Fatal("deploy/base/crowdsec.yaml names no paths open to anyone")
+	}
+	open := regexp.MustCompile(string(m[1]))
+	for _, rt := range (&Server{}).routes() {
+		if rt.method == "GET" && strings.HasPrefix(rt.path, "/v0/") && open.MatchString(strings.NewReplacer("{", "", "}", "").Replace(rt.path)) != (rt.role == "") {
+			t.Errorf("GET %s (role %q): the detection's rule takes it for the other kind", rt.path, rt.role)
+		}
 	}
 }

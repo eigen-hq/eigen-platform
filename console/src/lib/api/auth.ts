@@ -1,7 +1,8 @@
 // The console's login: OpenID Connect authorization code with PKCE at the
 // cell's identity (GET /v0/login says where). Tokens live in sessionStorage,
-// so they end with the tab. An expired token means a new login, which the
-// identity answers without asking while its own session lasts.
+// so they end with the tab. While a page is open its token is renewed in
+// place (E-588); a page that cannot renew it logs in anew, which the identity
+// answers without asking while its own session lasts.
 import type { components } from "./schema";
 
 type Login = components["schemas"]["Login"];
@@ -68,6 +69,52 @@ export function token(): string | undefined {
   return t && t.expires > Date.now() + 30_000 ? t.access : undefined;
 }
 
+// What renews the token. Only in this page's memory, never in the storage: it
+// outlives the token, and a page loaded again gets its own with its next login.
+let renewal: string | undefined;
+let renewing: Promise<string | undefined> | null = null;
+
+/** The access token, renewed when it is about to end; undefined when a login is needed. */
+export async function fresh(): Promise<string | undefined> {
+  const t = token();
+  if (t || !renewal) return t;
+  return (renewing ??= renew(renewal).finally(() => (renewing = null)));
+}
+
+async function renew(mine: string): Promise<string | undefined> {
+  // A newer console runs on the cell: the login loads it.
+  if (await replaced()) return undefined;
+  const l = await login();
+  const res = await fetch(l.tokenEndpoint, {
+    method: "POST",
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: mine, client_id: l.clientId }),
+  });
+  const body = (await res.json().catch(() => ({}))) as Answer;
+  if (renewal !== mine) return undefined; // signed out meanwhile
+  if (res.status === 400 || res.status === 401) {
+    renewal = undefined; // the session ended: the identity decides whether to ask
+    return undefined;
+  }
+  if (!res.ok || !body.access_token) throw new LoginError(`The identity did not renew the login (HTTP ${res.status}).`);
+  return keep(body, mine);
+}
+
+/** Whether the cell serves another console than the one this page runs. */
+async function replaced(): Promise<boolean> {
+  const runs = document.querySelector('script[type="module"][src]')?.getAttribute("src");
+  const res = await fetch("/");
+  return !!runs && res.ok && !(await res.text()).includes(runs);
+}
+
+type Answer = { access_token?: string; id_token?: string; refresh_token?: string; expires_in?: number; error_description?: string };
+
+function keep(a: Answer, before?: string): string {
+  const tokens: Tokens = { access: a.access_token!, idToken: a.id_token ?? "", expires: Date.now() + (a.expires_in ?? 300) * 1000, obtained: Date.now() };
+  sessionStorage.setItem(TOKENS, JSON.stringify(tokens));
+  renewal = a.refresh_token ?? before;
+  return tokens.access;
+}
+
 /**
  * Whether the token came from a login in the last minute. If the API
  * refuses such a token, a new login would only bring the same answer.
@@ -115,10 +162,9 @@ export async function finishSignIn(): Promise<boolean> {
       grant_type: "authorization_code", code: code!, redirect_uri: l.redirectUri, client_id: l.clientId, code_verifier: pending.verifier,
     }),
   });
-  const body = (await res.json().catch(() => ({}))) as { access_token?: string; id_token?: string; expires_in?: number; error_description?: string };
+  const body = (await res.json().catch(() => ({}))) as Answer;
   if (!res.ok || !body.access_token) throw new LoginError(body.error_description || `The identity gave no token (HTTP ${res.status}).`);
-  const tokens: Tokens = { access: body.access_token, idToken: body.id_token ?? "", expires: Date.now() + (body.expires_in ?? 300) * 1000, obtained: Date.now() };
-  sessionStorage.setItem(TOKENS, JSON.stringify(tokens));
+  keep(body);
   return true;
 }
 
@@ -128,6 +174,7 @@ export async function finishSignIn(): Promise<boolean> {
  */
 export async function signOut(): Promise<never> {
   const idToken = load<Tokens>(TOKENS)?.idToken;
+  renewal = undefined;
   sessionStorage.removeItem(TOKENS);
   return depart(async () => {
     const url = new URL((await login()).endSessionEndpoint);

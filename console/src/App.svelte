@@ -133,7 +133,7 @@
     if (screen.kind !== "ready" || !runs) return;
     void path; // a move to another view counts again
     count();
-    const t = setInterval(count, 30000);
+    const t = setInterval(() => document.hidden || count(), 30000);
     return () => clearInterval(t);
   });
   const mood = $derived(inbox.items.length || standing.down ? "bad" : standing.working ? "warn" : "ok");
