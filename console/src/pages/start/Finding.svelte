@@ -14,6 +14,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
+  import Bar from "../../ds/viz/Bar.svelte";
   import "../../ds/page/sheet.css";
 
   type Search = components["schemas"]["KnowledgeSearch"];
@@ -81,7 +82,7 @@
       <p><b>It finds by meaning.</b> It has read everything, and reads what is new or changed within a minute.{#if now === "provider"}{" "}What it costs counts on <a class="lk" href="/ai">AI</a>.{/if}</p>
     {:else if search.state === "reading"}
       <p><b>It is reading: {search.read}%.</b> What it has not read yet is found by its words.</p>
-      <span class="track" aria-hidden="true"><span style:width="{Math.max(2, search.read)}%"></span></span>
+      <Bar pct={Math.max(1, search.read)} label="{search.read}% read" />
     {:else if search.state === "starting"}
       <p><b>{now === "cell" ? "Its model is on the way." : "It is getting ready."}</b> {now === "cell" ? (search.room ? `It waits for memory: ${search.room}.` : "The cell downloads it once, about 140 MB.") : ""} Until then the search finds words.</p>
     {:else if search.decide}
@@ -228,19 +229,6 @@
   }
   .state.bad b {
     color: var(--bad);
-  }
-  .track {
-    height: 5px;
-    border-radius: var(--r-pill);
-    background: var(--hl);
-    overflow: hidden;
-  }
-  .track span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--ok);
-    transition: width 0.4s var(--ease);
   }
   legend {
     font-weight: 600;

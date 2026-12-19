@@ -17,6 +17,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import Tank from "../../ds/viz/Tank.svelte";
   import Trend from "../../ds/viz/Trend.svelte";
   import { canDeclare, ifFails, pct } from "./machines";
 
@@ -99,7 +100,7 @@
 
   <div class="mts">
     {#each meters as x (x.label)}
-      <div class="mt1 hue" class:bad={(x.p ?? 0) >= 85}><span>{x.label}</span><b>{x.p === undefined ? "–" : `${x.p} %`}</b><span class="bar" role="img" aria-label="{x.label}: {x.text}"><i style:width="{x.p ?? 0}%"></i></span><small>{x.text}</small></div>
+      <div class="mt1"><Tank round height={84} pct={x.p ?? 0} bad={(x.p ?? 0) >= 85} label="{x.label}: {x.p === undefined ? '' : `${x.p} %, `}{x.text}"><b>{x.p === undefined ? "–" : `${x.p} %`}</b></Tank><span><b>{x.label}</b><small>{x.text}</small></span></div>
     {/each}
   </div>
 
@@ -200,47 +201,29 @@
   }
   .mts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 8px;
   }
   .mt1 {
-    display: grid;
-    gap: 4px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
     padding: 14px;
     border-radius: var(--r-md);
     background: var(--bg-page);
-    font-size: var(--t-cap);
-    color: var(--mute);
+    font-size: var(--t-lead);
   }
   .mt1 b {
-    font-size: var(--t-title);
     font-weight: 600;
-    letter-spacing: var(--tr-t);
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
+  }
+  .mt1 > span {
+    display: grid;
+    gap: 2px;
+    font-size: var(--t-sm);
   }
   .mt1 small {
-    font-size: var(--t-micro);
-  }
-  .bar {
-    --tick: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 7px);
-    height: 12px;
-    margin: 2px 0;
-    background: var(--tint2);
-    -webkit-mask: var(--tick);
-    mask: var(--tick);
-  }
-  .bar i {
-    display: block;
-    height: 100%;
-    background: var(--vizg);
-    transform-origin: 0 50%;
-  }
-  .bad b {
-    color: var(--bad);
-  }
-  .bad .bar i {
-    background: var(--bad);
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .tl {
     display: flex;
@@ -288,10 +271,5 @@
   }
   .tf {
     padding: 4px 0 8px;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .bar i {
-      animation: growx 0.8s 0.2s var(--ease) both;
-    }
   }
 </style>

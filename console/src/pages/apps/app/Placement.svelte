@@ -154,7 +154,7 @@
   }
   .zone.none {
     background: transparent;
-    border: 1.5px dashed var(--hl3, var(--line));
+    box-shadow: inset 0 0 0 1px var(--hl);
   }
   .zl {
     display: flex;
@@ -182,7 +182,7 @@
     height: 28px;
   }
   .m.here {
-    box-shadow: inset 0 0 0 1.5px var(--ok);
+    box-shadow: inset 0 0 0 1px var(--ok), 0 0 20px -6px var(--ok);
   }
   .m.out {
     opacity: 0.38;

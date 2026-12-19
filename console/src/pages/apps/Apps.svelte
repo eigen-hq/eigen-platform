@@ -207,9 +207,9 @@
       },
       twice && {
         key: `twice/${twice.keep}/${twice.others.map((o) => o.app).join("+")}`,
-        say: `You have ${twice.others.length === 1 ? "two" : twice.others.length + 1} apps for ${job ?? "the same job"}.`,
-        why: `${andList([twice.keep, ...twice.others.map((o) => o.app)].map(titleOf))}.`,
-        yes: "Compare them",
+        say: `I would keep ${titleOf(twice.keep)} for ${job ?? "this job"}.`,
+        why: `${andList(twice.others.map((o) => titleOf(o.app)))} ${twice.others.length === 1 ? "does" : "do"} the same.`,
+        yes: "See why",
         href: "/jobs",
       },
     ];
@@ -259,7 +259,7 @@
       {#if admin}{@render broken(all ? 99 : 3)}{/if}
       {#each waiting.slice(0, all ? 99 : Math.max(0, 3 - hurt)) as c (c.name)}
         {@const s = said[c.name]}
-        <Row icon="todo" title="{short(c)}?" note={first(c.reason || safety(c))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
+        <Row icon="todo" title={short(c)} note={first(c.reason || safety(c))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
           {#snippet trail()}
             {#if s?.word}<span class="okm"><Icon name="check" size={14} />{s.word}</span>
             {:else}

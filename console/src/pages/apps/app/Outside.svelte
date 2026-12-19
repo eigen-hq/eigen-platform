@@ -15,6 +15,7 @@
   import Row from "../../../ds/page/Row.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
+  import Wires from "../../../ds/viz/Wires.svelte";
 
   type App = components["schemas"]["App"];
   type Act = (what: () => Promise<{ text: string; task?: string }>) => Promise<void>;
@@ -111,26 +112,27 @@
 
 {#if app.copyOf}
   <div class="wires" role="img" aria-label="A copy reaches nothing outside the cell">
-    <span class="me"><AppIcon {title} mark={mark(logoKeys(app))} size={40} /></span>
-    <div class="ws"><div class="w off"><i></i><span class="to"><Icon name="globe" size={18} /><span><b>Nothing outside</b><small>so it never touches what {app.copyOf.app} uses</small></span></span></div></div>
+    <Wires wires={[{ from: "me", to: "none", state: "rest", dashed: true }]} />
+    <span class="me" data-at="me"><AppIcon {title} mark={mark(logoKeys(app))} size={40} /></span>
+    <div class="ws"><div class="w off" data-at="none"><span class="to"><Icon name="globe" size={18} /><span><b>Nothing outside</b><small>so it never touches what {app.copyOf.app} uses</small></span></span></div></div>
   </div>
 {:else}
   <div class="wires" role="group" aria-label="What {title} may reach outside the cell">
-    <span class="me"><AppIcon {title} mark={mark(logoKeys(app))} size={40} /></span>
+    <Wires wires={[{ from: "me", to: "net", state: online || internet ? "works" : "rest", both: true, dashed: true }, ...devices.map((r, i) => ({ from: "me", to: `d${i}`, state: r.problem ? ("rest" as const) : ("works" as const), both: true, dashed: !!r.problem, color: r.problem ? "var(--warn)" : undefined })), ...askedDevices.map((_, i) => ({ from: "me", to: `a${i}`, state: "rest" as const, dashed: true }))]} />
+    <span class="me" data-at="me"><AppIcon {title} mark={mark(logoKeys(app))} size={40} /></span>
     <div class="ws">
-      <div class="w" class:off={!online && !internet}>
-        <i></i>
+      <div class="w" class:off={!online && !internet} data-at="net">
         <span class="to"><Icon name="globe" size={18} /><span><b>The internet</b>{#if internet}<small>{net}</small>{/if}</span>
           {#if onlineAsked}<a class="lk" href={itemPath("/changes", onlineAsked.name)}>Changing ›</a>
           {:else if mine || admin}<Seg bind:value={() => (online ? "open" : "closed"), (v) => (v === "open") !== online && setOnline(v === "open")} options={[["closed", "Closed"], ["open", "Open"]]} label="Websites and services on the internet" />
           {:else}<small>{online || internet ? "Open" : "Closed"}</small>{/if}
         </span>
       </div>
-      {#each devices as r (r.name + r.line)}
-        <div class="w" class:lost={r.problem}><i></i><span class="to"><Icon name="lan" size={18} /><span><b>{r.name}</b><small>{r.problem || portsOf(r.line)}</small></span></span></div>
+      {#each devices as r, i (r.name + r.line)}
+        <div class="w" data-at="d{i}"><span class="to"><Icon name="lan" size={18} /><span><b>{r.name}</b><small>{r.problem || portsOf(r.line)}</small></span></span></div>
       {/each}
-      {#each askedDevices as r (r.name + r.line)}
-        <div class="w off"><i></i><span class="to"><Icon name="lan" size={18} /><span><b>{r.name}</b><small>{portsOf(r.line)}</small></span><a class="lk" href={itemPath("/changes", reachAsked!.name)}>Asked for ›</a></span></div>
+      {#each askedDevices as r, i (r.name + r.line)}
+        <div class="w off" data-at="a{i}"><span class="to"><Icon name="lan" size={18} /><span><b>{r.name}</b><small>{portsOf(r.line)}</small></span><a class="lk" href={itemPath("/changes", reachAsked!.name)}>Asked for ›</a></span></div>
       {/each}
     </div>
   </div>
@@ -190,11 +192,13 @@
   .gap {
     margin-top: var(--s3);
   }
-  /* The app, and a line to each thing it may reach: drawn, or cut. */
+  /* The app, and a line to each thing it may reach. */
   .wires {
+    position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
+    gap: clamp(40px, 14cqw, 72px);
     padding: var(--s4);
     border-radius: var(--r-md);
     background: var(--bg-page);
@@ -206,52 +210,6 @@
   .ws {
     display: grid;
     gap: 8px;
-    margin-left: 14px;
-    position: relative;
-  }
-  .ws::before {
-    content: "";
-    position: absolute;
-    left: -14px;
-    top: 50%;
-    width: 14px;
-    border-top: 2px solid var(--ink);
-  }
-  /* The stem, from the first line to the last. */
-  .w::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: -4px;
-    bottom: -4px;
-    border-left: 2px solid var(--ink);
-  }
-  .w:first-child::before {
-    top: 50%;
-  }
-  .w:last-child::before {
-    bottom: 50%;
-  }
-  .w {
-    display: grid;
-    grid-template-columns: 24px minmax(0, 1fr);
-    align-items: center;
-    position: relative;
-  }
-  .w > i {
-    border-top: 2px solid var(--ink);
-    transform-origin: 0 50%;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .w > i {
-      animation: growx 0.4s var(--ease) both;
-    }
-  }
-  .w.off > i {
-    border-top: 2px dashed var(--hl3);
-  }
-  .w.lost > i {
-    border-top: 2px dashed var(--warn);
   }
   .to {
     display: flex;
@@ -267,7 +225,7 @@
   }
   .w.off .to {
     background: none;
-    box-shadow: inset 0 0 0 1.5px var(--hl);
+    box-shadow: inset 0 0 0 1px var(--hl);
   }
   .w.off .to > :global(svg),
   .w.off .to b {

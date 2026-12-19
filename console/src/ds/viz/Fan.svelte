@@ -1,15 +1,17 @@
 <script lang="ts">
-  // One address that several people share: the address, a line that opens
-  // to everyone who reads it, and who answers as it.
+  // One address that several people share: the address, the living thread to
+  // everyone who reads it, and who answers as it. Where nobody reads it,
+  // nothing runs.
   import { initials } from "../../lib/mailview";
   import Icon from "../Icon.svelte";
+  import Thread from "./Thread.svelte";
 
   let { address, note, people, onopen }: { address: string; note: string; people: { name: string; on: boolean; sends: boolean }[]; onopen: () => void } = $props();
 </script>
 
 <button type="button" class="fan" aria-label="{address}, {note}: open" onclick={onopen}>
   <span class="a"><span class="mt neu"><Icon name="mail" /></span><span><b>{address}</b><small>{note}</small></span></span>
-  <i class="ln" aria-hidden="true"></i>
+  <span class="ln"><Thread state={people.some((p) => p.on) ? "works" : "rest"} both={people.some((p) => p.on && p.sends)} /></span>
   <span class="ps">{#each people.slice(0, 6) as p, i (i)}<span class="f" class:off={!p.on} class:sends={p.sends} style:--j={i} title="{p.name}{p.sends ? ', answers as it' : ', reads it'}">{initials(p.name)}</span>{:else}<span class="f none">?</span>{/each}{#if people.length > 6}<small>+{people.length - 6}</small>{/if}</span>
 </button>
 
@@ -52,10 +54,7 @@
     color: var(--mute);
   }
   .ln {
-    height: 1.5px;
-    background: var(--hl3);
-    transform-origin: left;
-    animation: growx 0.6s 0.2s var(--ease) both;
+    display: flex;
   }
   .ps {
     display: flex;
@@ -80,8 +79,8 @@
     opacity: 0.4;
   }
   .f.none {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--warn);
+    background: color-mix(in oklab, var(--warn) 18%, var(--bg-page));
+    box-shadow: 0 0 16px color-mix(in oklch, var(--warn) 30%, transparent);
   }
   @container sec (max-width: 400px) {
     .fan {

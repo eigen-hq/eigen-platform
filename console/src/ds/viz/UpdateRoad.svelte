@@ -1,12 +1,14 @@
 <script lang="ts">
-  // The apps on their way to a new version, along a line of time: what is
-  // updated already, what runs now, what comes in the next windows, and at
-  // the end what stands and waits for a person. Each app picks the detail
-  // the page shows under the line.
+  // The apps on their way to a new version, along a thread of time (E-587):
+  // light runs through what is updated already up to now; ahead it is still:
+  // what comes in the next windows, and at the end what stands and waits for
+  // a person. Each app picks the detail the page shows under the thread.
   import type { Mark } from "../../lib/logos";
   import type { Item } from "../../lib/updates";
   import AppIcon from "../AppIcon.svelte";
   import Icon from "../Icon.svelte";
+  import Strands from "./Strands.svelte";
+  import { hue } from "./Wires.svelte";
 
   let {
     past,
@@ -34,6 +36,18 @@
     /** The reader decides; else an admin does. */
     mine?: boolean;
   } = $props();
+  // Where the thread runs: along the apps, or down the side where it is narrow.
+  let w = $state(0), h = $state(0), host = $state<HTMLElement>(), today = $state<HTMLElement>(), last = $state<HTMLElement>();
+  const strands = $derived.by(() => {
+    if (!w || !h || !today) return [];
+    void [past, running, nights, waits, held];
+    const down = w < 660, Y = 85, at = (a: number, b: number) => (down ? `M7 ${a}L7 ${b}` : `M${a} ${Y}L${b} ${Y}`);
+    const now = down ? today.offsetTop + 17 : today.offsetLeft + today.offsetWidth / 2, end = down ? h - 4 : last ? last.offsetLeft + 12 : w;
+    return [
+      { id: "past", d: at(2, now), flow: 0.55, look: "lit" as const, color: hue(down ? 1 : 0) },
+      { id: "next", d: at(now, end), flow: 0, dashed: true },
+    ];
+  });
   const WORD = { done: "updated", failed: "did not work, back as it was", run: "running now", plan: "planned", wait: "waits for you" } as const;
 </script>
 
@@ -45,12 +59,12 @@
   </button>
 {/snippet}
 
-<div class="road" class:busy={running.length > 0} role="group" aria-label="Updates along the line of time">
+<div class="road" role="group" aria-label="Updates along the line of time" bind:this={host} bind:clientWidth={w} bind:clientHeight={h}>
   <div class="z past" style:--n={Math.max(1, past.length)}>
     <span class="l"><b>Up to date</b></span>
     <div class="r">{#each past as it, j (it.id)}{@render stop(it, it.kind === "failed" ? "went back" : when(it), j)}{:else}<span class="none">none</span>{/each}</div>
   </div>
-  <div class="z now" style:--n={Math.max(0.6, running.length)}>
+  <div class="z now" bind:this={today} style:--n={Math.max(0.6, running.length)}>
     <span class="l"><b>Now</b><small>{clock}</small></span>
     <div class="r">{#each running as it, j (it.id)}{@render stop(it, "updating", j)}{:else}<i class="dot" aria-hidden="true"></i>{/each}</div>
   </div>
@@ -62,16 +76,16 @@
     </div>
   {/each}
   {#if waits.length || held.length}
-    <div class="z end" style:--n={Math.max(1, waits.length + held.length)}>
+    <div class="z end" bind:this={last} style:--n={Math.max(1, waits.length + held.length)}>
       <span class="l"><b>Waits for {mine ? "you" : "an admin"}</b></span>
       <div class="r">{#each [...waits, ...held] as it, j (it.id)}{@render stop(it, it.change ? "Yes or no?" : `to ${it.version}`, j)}{/each}</div>
     </div>
   {/if}
+  {#if w}<span class="th"><Strands {strands} width={w} area={host} /></span>{/if}
 </div>
 
 <style>
   .road {
-    --y: 72px;
     position: relative;
     display: flex;
     align-items: stretch;
@@ -85,41 +99,15 @@
     padding: 12px 8px;
     border-radius: var(--r-lg);
   }
-  /* The line itself: solid where it was walked, dashed ahead. */
-  .z::before {
-    content: "";
+  /* Over the zones' ground, under the apps. */
+  .th {
     position: absolute;
+    inset: 0;
     z-index: 0;
-    left: -2px;
-    right: -2px;
-    top: calc(var(--y) + 12px);
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--hl3) 0 6px, transparent 6px 12px);
-  }
-  .past::before,
-  .now::before {
-    background: var(--ink);
-    transform-origin: left;
-    animation: growx 0.9s 0.1s var(--ease) both;
-  }
-  .now::before {
-    right: 50%;
-  }
-  .now::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    right: -2px;
-    top: calc(var(--y) + 12px);
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--hl3) 0 6px, transparent 6px 12px);
+    pointer-events: none;
   }
   .end {
-    box-shadow: inset 0 0 0 1.5px var(--hl3);
-  }
-  .end::before {
-    right: auto;
-    width: 10px;
+    background: var(--tint-ink);
   }
   .night {
     background: var(--bg-page);
@@ -187,7 +175,7 @@
     color: var(--mute);
   }
   .s :global(.tile) {
-    box-shadow: 0 0 0 4px var(--under, var(--surface));
+    box-shadow: 0 0 0 5px var(--under, var(--surface));
     transition: transform var(--d2) var(--ease);
   }
   .night .s {
@@ -218,12 +206,12 @@
     background: var(--bg-page);
   }
   .dot {
-    width: 14px;
-    height: 14px;
-    margin-top: 21px;
+    width: 12px;
+    height: 12px;
+    margin-top: 22px;
     border-radius: 50%;
     background: var(--ink);
-    box-shadow: 0 0 0 5px var(--surface), 0 0 0 6.5px var(--ink);
+    box-shadow: 0 0 0 4px color-mix(in oklch, var(--ink) 18%, transparent), 0 0 22px 5px color-mix(in oklch, var(--ink) 40%, transparent);
   }
   .sky i {
     position: absolute;
@@ -287,41 +275,6 @@
       padding: 10px 0 10px 22px;
       border-radius: 0 var(--r-lg) var(--r-lg) 0;
     }
-    .z::before,
-    .now::before {
-      left: 0;
-      right: auto;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      height: auto;
-      transform-origin: top;
-      animation-name: growy;
-      background: repeating-linear-gradient(180deg, var(--hl3) 0 6px, transparent 6px 12px);
-    }
-    .past::before {
-      background: var(--ink);
-    }
-    .now::before {
-      bottom: 50%;
-      background: var(--ink);
-    }
-    .now::after {
-      left: 0;
-      right: auto;
-      top: 50%;
-      bottom: 0;
-      width: 2px;
-      height: auto;
-      background: repeating-linear-gradient(180deg, var(--hl3) 0 6px, transparent 6px 12px);
-    }
-    .end {
-      box-shadow: none;
-    }
-    .end::before {
-      width: 2px;
-      bottom: 50%;
-    }
     .l {
       display: flex;
       align-items: baseline;
@@ -339,12 +292,11 @@
     }
     .now .dot {
       position: absolute;
-      left: -18px;
+      left: -20px;
       top: -14px;
       margin: 0;
       width: 10px;
       height: 10px;
-      box-shadow: 0 0 0 4px var(--surface), 0 0 0 5.5px var(--ink);
     }
     .none {
       margin: 4px 0 0 10px;

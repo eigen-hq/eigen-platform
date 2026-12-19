@@ -1,6 +1,6 @@
 <script lang="ts">
   // The audit log (E-552, E-577): who did what in the cell. The picture is
-  // who was busy on which day; a question, a face, a dot, an app or a kind
+  // who was busy on which day; a question, a face, a light, an app or a kind
   // narrows it, and below stands what each one did, day by day. Each action
   // opens its detail; the raw record and the export are one click deeper.
   import { tick } from "svelte";
@@ -163,7 +163,7 @@
       const mine = (rows ?? []).filter((a) => row(a) === key);
       const per = cols.map((c) => mine.filter((a) => Date.parse(a.startedAt) >= c.from && Date.parse(a.startedAt) < c.to));
       const k = mine[0]!.actorKind;
-      return { key, name: nameOf(key), kind: k === "person" ? "person" : k === "agent" ? "agent" : "other", icon: k === "operator" ? "set" : k === "machine" ? "server" : undefined, n: per.map((x) => x.length), bad: per.map((x) => x.some(notDone)) };
+      return { key, name: nameOf(key), kind: k === "person" ? "person" : k === "agent" ? "agent" : "other", icon: k === "operator" ? "set" : k === "machine" ? "server" : undefined, n: per.map((x) => x.length), bad: per.map((x) => x.filter(notDone).length) };
     }),
   );
   const pickDot = (w: string, c: number) => ((actor = w), (span = c >= 0 ? { from: cols[c]!.from, to: cols[c]!.to, label: cols[c]!.long } : null));
@@ -210,24 +210,16 @@
 
   const offers = $derived.by((): (Offer | false)[] => {
     const list = rows ?? [];
-    const sec = list.filter((a) => a.security);
     // One operation that failed again and again on one app that exists: any
     // other name in a target is what somebody typed, and no text for the agent.
     const stuck = grouped(list.filter((a) => notDone(a) && appOf(a)), (a) => `${a.action}|${appOf(a)!.name}`).find(([, l]) => l.length >= 3);
     const stuckSays = stuck && `"${said(stuck[1][0]!.action)}" on ${titles[appOf(stuck[1][0]!)!.name]} did not go through ${stuck[1].length} times.`;
     return [
-      sec.length > 0 && kind !== "security" && {
-        key: `sec:${sec[0]!.id}`,
-        say: `${sec.length === 1 ? "One action" : `${sec.length} actions`} changed who has power here.`,
-        why: "Do you know about each one?",
-        yes: "Show me",
-        open: () => (clear(), (kind = "security")),
-      },
       !!stuck && !!stuckSays && ask.can && {
         key: `stuck:${stuck[0]}`,
         say: stuckSays,
         why: "Trying once more will not help.",
-        yes: "Find out why",
+        yes: "Fix it with me",
         open: () => ask.open(`${stuckSays} What stands in its way?`, "Audit log", true),
       },
     ];

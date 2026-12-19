@@ -12,6 +12,8 @@
   import { zoneTime } from "../../lib/zone";
   import Sheet from "../../ds/Sheet.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import Bar from "../../ds/viz/Bar.svelte";
+  import Tank from "../../ds/viz/Tank.svelte";
   import "../../ds/page/sheet.css";
   import { moment } from "../../shell/moment.svelte";
   import Amount from "./Amount.svelte";
@@ -136,11 +138,10 @@
     return all.filter((g) => g.lines.length);
   });
   const people = $derived(budget ? Object.entries(budget.spent.people).sort((a, b) => b[1] - a[1]) : []);
-  const pct = (spent: number, cap: number | null | undefined) => (cap ? Math.min(100, (spent / cap) * 100) : 0);
 </script>
 
 {#snippet bar(spent: number, cap: number | null | undefined, tone?: string)}
-  <span class="bar {tone ?? ''}" class:none={!cap} aria-hidden="true"><i style:width="{pct(spent, cap).toFixed(0)}%"></i></span>
+  {#if cap}<span class="bar"><Bar pct={(spent / cap) * 100} bad={tone === "bad"} warn={tone === "warn"} label="{money(spent)} of {money(cap)}" /></span>{/if}
 {/snippet}
 
 <Sheet title="Who may spend how much" icon="sliders" wide {onclose}>
@@ -155,7 +156,7 @@
         <section class="top">
           <div><small>All agents, per month</small><b>{money(s.all)}{f.monthly ? ` of ${money(f.monthly)}` : " so far"}</b><span class:bad={s.reached}>{s.reached ? "Used up. They pause until next month." : s.nearly ? "Nearly used." : f.monthly ? "Then they pause. Your apps keep running." : "No limit yet."}</span></div>
           <Amount bind:value={f.monthly} label="All agents together" {sign} />
-          {@render bar(s.all, f.monthly, s.reached ? "bad" : s.nearly ? "warn" : "")}
+          {#if f.monthly}<div class="tank"><Tank pct={(s.all / f.monthly) * 100} bad={s.reached} height={72} label="{money(s.all)} of {money(f.monthly)}" /></div>{/if}
         </section>
 
         {#each groups as g (g.key)}
@@ -216,8 +217,9 @@
     padding: var(--s5);
     border-radius: var(--r-lg);
     background: var(--bg-page);
+    overflow: hidden;
   }
-  .top > div {
+  .top > div:first-child {
     display: grid;
     gap: 4px;
   }
@@ -232,9 +234,9 @@
     color: var(--mute);
     line-height: 1.35;
   }
-  .top .bar {
+  .tank {
     grid-column: 1 / -1;
-    height: 8px;
+    margin: 0 calc(-1 * var(--s5)) calc(-1 * var(--s5));
   }
   h3 {
     margin: var(--s6) 0 var(--s2);
@@ -284,32 +286,8 @@
     font-weight: 600;
   }
   .bar {
-    display: block;
-    height: 5px;
-    margin-top: 4px;
-    border-radius: var(--r-pill);
-    background: var(--hl);
-    overflow: hidden;
-  }
-  .bar.none {
-    height: 0;
-    margin: 2px 0 0;
-    border-top: 2px dotted var(--hl3);
-    border-radius: 0;
-    background: none;
-  }
-  .bar i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--viz);
-    transition: width var(--d2) var(--ease);
-  }
-  .bar.warn i {
-    background: var(--warn);
-  }
-  .bar.bad i {
-    background: var(--bad);
+    max-width: 280px;
+    margin-top: 2px;
   }
   .top > div > .bad,
   small.bad {
@@ -363,8 +341,8 @@
       grid-template-columns: minmax(0, 1fr);
       justify-items: start;
     }
-    .top .bar {
-      width: 100%;
+    .tank {
+      justify-self: stretch;
     }
     .r {
       grid-template-columns: 32px minmax(0, 1fr);

@@ -12,6 +12,7 @@
   import Icon from "../../../ds/Icon.svelte";
   import { ask } from "../../../shell/ask.svelte";
   import type { AppPage } from "./page.svelte";
+  import Wires from "../../../ds/viz/Wires.svelte";
   import Bars from "./Bars.svelte";
 
   let { s }: { s: AppPage } = $props();
@@ -41,10 +42,10 @@
 </script>
 
 {#if h}
-  <div class="rt" class:off={h.refused > 0}>
-    <span class="a"><AppIcon title={s.title} mark={s.mark} size={36} /><span><b>{s.title}</b><small>in your house</small></span></span>
-    <i></i>
-    <span class="b2">{#if logo}<AppIcon title={h.host} mark={logo} size={36} />{:else}<span class="mt neu"><Icon name="globe" /></span>{/if}<span><b>{h.host}</b><small>{h.refused ? "refused: it may not go there" : "outside your house"}</small></span></span>
+  <div class="rt">
+    <Wires wires={[{ from: "app", to: "there", state: h.refused ? "cut" : "works", dashed: true }]} />
+    <span class="a" data-at="app"><AppIcon title={s.title} mark={s.mark} size={36} /><span><b>{s.title}</b><small>in your house</small></span></span>
+    <span class="b2" data-at="there">{#if logo}<AppIcon title={h.host} mark={logo} size={36} />{:else}<span class="mt neu"><Icon name="globe" /></span>{/if}<span><b>{h.host}</b><small>{h.refused ? "refused: it may not go there" : "outside your house"}</small></span></span>
   </div>
   <section class="ax-pic">
     <div class="ds-b first"><b>{h.refused ? "It tried, and I did not let it" : h.new ? "This one is new" : h.expected ? "You said this is expected" : "A way it uses regularly"}</b><span title={lookupWords(h)}>{(h.lookups || h.refused).toLocaleString("en")} {(h.lookups || h.refused) === 1 ? "time" : "times"}, last {ago(h.last)}, first {ago(h.first)}</span></div>
@@ -81,9 +82,12 @@
     color: var(--mute);
   }
   .rt {
-    display: grid;
-    grid-template-columns: auto minmax(24px, 1fr) auto;
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
     align-items: center;
+    justify-content: space-between;
+    gap: 36px clamp(40px, 12cqw, 120px);
     margin: 0 0 12px;
   }
   .a,
@@ -96,10 +100,11 @@
     min-width: 0;
   }
   .a {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    flex: none;
+    background: var(--bg-page);
   }
   .b2 {
-    border: 1.5px dashed var(--hl3);
+    box-shadow: inset 0 0 0 1px var(--hl);
   }
   .rt span > span {
     display: grid;
@@ -114,19 +119,6 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .rt > i {
-    position: relative;
-    border-top: 1.5px dashed var(--hl3);
-  }
-  .rt.off > i::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: -9px;
-    height: 16px;
-    border-left: 2px solid var(--bad);
-    transform: rotate(20deg);
-  }
   .mt {
     width: 36px;
     height: 36px;
@@ -134,14 +126,8 @@
   }
   @container sheet (max-width: 480px) {
     .rt {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .rt > i {
-      width: 0;
-      height: 20px;
-      margin-left: 32px;
-      border-top: 0;
-      border-left: 1.5px dashed var(--hl3);
+      flex-direction: column;
+      align-items: stretch;
     }
   }
 </style>

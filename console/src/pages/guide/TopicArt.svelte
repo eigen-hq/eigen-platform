@@ -18,11 +18,12 @@
 </script>
 
 <script lang="ts">
-  // What a topic of the guide is about, as one small picture in black and
-  // white: the same on its card and on each of its pages.
+  // What a topic of the guide is about, as one small, still picture: the
+  // same on its card and on each of its pages.
   import { clients } from "../../lib/clients";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Bar from "../../ds/viz/Bar.svelte";
   import Mascot from "../../ds/Mascot.svelte";
 
   let { area, done }: { area: string; /** The steps of the start path this cell has done. */ done?: boolean[] } = $props();
@@ -53,7 +54,7 @@
   {:else if area === "Mail"}
     <div class="mail"><Icon name="mail" size={20} /><span>you@<b>{domain}</b></span></div>
   {:else if area === "Machines and health"}
-    <div class="rack">{#each [72, 44, 58] as w, i (i)}<span><i></i><u><s style:width="{w}%"></s></u></span>{/each}</div>
+    <div class="rack">{#each [72, 44, 58] as w, i (i)}<span><i></i><Bar pct={w} label="" /></span>{/each}</div>
   {:else}
     <div class="words"><b>Aa</b><span><i></i><i></i><i></i></span></div>
   {/if}
@@ -83,7 +84,7 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px var(--line);
+    background: var(--surface);
   }
   .track i + i {
     margin-left: 14px;
@@ -98,10 +99,12 @@
   .track .ok {
     background: var(--ink);
     color: var(--bg-page);
-    box-shadow: none;
   }
   .track .ok + .ok::before {
     border-color: var(--ink);
+  }
+  :global(:root[data-lv]) .track .ok + .ok::before {
+    border-color: var(--g1);
   }
   .house {
     display: grid;
@@ -109,7 +112,7 @@
     gap: 8px;
     padding: 14px;
     border-radius: var(--r-lg);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    background: color-mix(in oklch, var(--ink) 5%, transparent);
   }
   .house span {
     height: 34px;
@@ -166,7 +169,7 @@
     display: grid;
     place-items: center;
     border-radius: 9px;
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    background: var(--surface);
   }
   /* Copies, the newest in front and locked. */
   .copies {
@@ -184,12 +187,11 @@
     place-items: center;
     border-radius: var(--r-md);
     background: var(--surface);
-    box-shadow: 0 0 0 2px var(--bg-page), inset 0 0 0 1.5px var(--line);
+    box-shadow: 0 0 0 2px var(--bg-page);
   }
   .copies span:last-child {
     background: var(--ink);
     color: var(--bg-page);
-    box-shadow: 0 0 0 2px var(--bg-page);
   }
   .crew {
     gap: 22px;
@@ -234,19 +236,6 @@
     border-radius: 50%;
     background: var(--ok);
   }
-  .rack u {
-    height: 5px;
-    border-radius: 3px;
-    background: var(--hl);
-    overflow: hidden;
-  }
-  .rack s {
-    display: block;
-    height: 100%;
-    border-radius: 3px;
-    background: var(--ink);
-    transform-origin: left;
-  }
   .words {
     display: flex;
     align-items: center;
@@ -275,9 +264,6 @@
     :global(:root[data-lv]) .house span,
     :global(:root[data-lv]) .faces > * {
       animation: pop 0.4s var(--ease) 0.15s backwards;
-    }
-    :global(:root[data-lv]) .rack s {
-      animation: growx 0.6s var(--ease) 0.2s backwards;
     }
     :global(:root[data-lv]) .copies span {
       animation: rise 0.5s var(--ease) calc(0.45s - var(--i) * 0.1s) backwards;

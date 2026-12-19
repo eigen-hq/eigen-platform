@@ -228,7 +228,7 @@
     gap: var(--s3);
     padding: var(--s4);
     border-radius: var(--r-lg);
-    border: 2px solid var(--line);
+    border: 2px solid transparent;
     background: var(--bg-page);
     min-width: 0;
     transition: opacity var(--d2) var(--ease), border-color var(--d2) var(--ease);
@@ -240,7 +240,6 @@
   }
   /* The hall has no wall: whoever is in the company stands in it. */
   .hall {
-    border-color: transparent;
     background: var(--tint-ink);
   }
   .sub {
@@ -254,16 +253,14 @@
     gap: 8px;
   }
   .out {
-    border-style: dashed;
-    background: none;
+    background: color-mix(in oklch, var(--bg-page) 45%, transparent);
   }
   .new {
     place-content: center;
     justify-items: center;
     gap: 6px;
     min-height: 150px;
-    border-style: dashed;
-    background: none;
+    background: color-mix(in oklch, var(--ink) 3%, transparent);
     color: var(--mute);
     font: inherit;
     font-size: var(--t-sm);

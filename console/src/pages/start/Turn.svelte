@@ -1,8 +1,8 @@
 <script lang="ts">
   // What one change turns into what (E-577): the app before it, who turns
   // it, the app with it, and the steps in between as one connected path.
-  // What did not hold or was not wanted stands faded, and the side that is
-  // true now has the ring.
+  // Light runs to the new one, back when it goes back, and nowhere while it
+  // waits. What did not hold stands faded, the side that is true now is lit.
   import type { components } from "../../lib/api/schema";
   import { rollingBack, trail, type Change } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
@@ -11,6 +11,8 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
+  import { theme } from "../../lib/theme/theme.svelte";
   import type { Turn } from "./turn";
 
   let { change: c, turn, title, app }: { change: Change; turn: Turn; title: string; app?: components["schemas"]["App"] } = $props();
@@ -26,6 +28,7 @@
   const ICON = { done: "check", failed: "x", open: "dots", skipped: "dots" } as const;
 </script>
 
+{#snippet way()}<Thread state={held || runs ? "works" : "rest"} back={runs && back} dashed={!held && !runs} size={40} />{/snippet}
 {#snippet tile()}<AppIcon {title} mark={app ? mark(logoKeys(app)) : undefined} size={40} />{/snippet}
 
 <div class="tn" role="img" aria-label="Before: {turn.before.big}. With this change: {turn.after.big}, {note}.">
@@ -34,12 +37,12 @@
     <span class="nt">{held ? "before" : "now"}</span>
     <b>{turn.before.big}</b>
   </div>
-  <div class="ar" class:runs class:wait={!held && !runs && !off} class:back={back || off}>
-    <i></i>
+  <div class="ar">
+    {@render way()}
     <span class="who">{#if back || off}<Icon name={back ? "undo" : "x"} size={18} />{:else if agent}<Mascot mood={held ? "happy" : runs ? "think" : "ask"} size={34} ring={runs} />{:else}<b>{initials(c.requester.name)}</b>{/if}</span>
-    <i class="to"></i>
+    {@render way()}
   </div>
-  <div class="sd" class:now={held} class:none={turn.after.none} class:off class:soon={!held && !off}>
+  <div class="sd" class:now={held} class:none={turn.after.none} class:off>
     {@render tile()}
     <span class="nt">{note}</span>
     <b>{turn.after.big}</b>
@@ -50,7 +53,7 @@
 {/if}
 <ol class="pt">
   {#each steps as s, i (i)}
-    <li class={s.state} class:at={i === at} style:--i={i}>
+    <li class={s.state} class:at={i === at} style:--i={i} style:--c={theme.level ? theme.ramp((0.45 * i) / Math.max(1, steps.length - 1)) : undefined}>
       <span class="dt"><Icon name={ICON[s.state]} size={12} /></span>
       <span class="lb">{s.step}{#if s.state === "skipped"}<small>not needed</small>{/if}</span>
     </li>
@@ -75,11 +78,14 @@
     background: var(--bg-page);
   }
   .sd.now {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--ink) 35%, transparent),
+      0 0 26px color-mix(in oklch, var(--ink) 9%, transparent);
   }
-  .sd.soon,
-  .sd.off {
-    box-shadow: inset 0 0 0 1px var(--hl3);
+  :global(:root[data-lv]) .sd.now {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--g2) 60%, transparent),
+      0 0 26px color-mix(in oklch, var(--g2) 24%, transparent);
   }
   .sd.off > b {
     text-decoration: line-through;
@@ -104,40 +110,10 @@
     text-wrap: balance;
   }
   .ar {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 0 10px;
-  }
-  .ar i {
-    position: relative;
-    height: 2px;
-    background: var(--ink);
-    transform-origin: 0 50%;
-  }
-  .ar .to::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    top: -3px;
-    width: 8px;
-    height: 8px;
-    border-top: 2px solid var(--ink);
-    border-right: 2px solid var(--ink);
-    transform: rotate(45deg);
-  }
-  .ar.wait i,
-  .ar.back i {
-    background: repeating-linear-gradient(90deg, var(--hl3) 0 4px, transparent 4px 9px);
-  }
-  .ar.wait .to::after,
-  .ar.back .to::after {
-    border-color: var(--hl3);
-  }
-  .ar.runs i {
-    background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 12px);
-    background-size: 12px 100%;
+    gap: 6px;
+    padding: 0 8px;
   }
   .who {
     display: grid;
@@ -180,11 +156,13 @@
     right: 6px;
     top: 10px;
     height: 2px;
-    background: var(--hl3);
+    border-radius: 1px;
+    background: var(--tint2);
     transform-origin: 0 50%;
   }
   .pt li.done:not(:last-child)::before {
-    background: var(--ink);
+    background: var(--c, var(--ink));
+    box-shadow: 0 0 8px color-mix(in oklch, var(--c, transparent) 55%, transparent);
   }
   .dt {
     display: grid;
@@ -196,7 +174,8 @@
     color: var(--mute);
   }
   .done .dt {
-    background: var(--ink);
+    background: var(--c, var(--ink));
+    box-shadow: 0 0 10px color-mix(in oklch, var(--c, transparent) 45%, transparent);
     color: var(--bg-page);
   }
   .failed .dt {
@@ -221,23 +200,14 @@
     font-weight: 400;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .ar:not(.runs) i,
     .pt li::before {
       animation: growx 0.5s calc(0.15s + var(--i, 0) * 0.14s) var(--ease) backwards;
     }
     .dt {
       animation: pop 0.35s calc(0.1s + var(--i) * 0.14s) var(--ease) backwards;
     }
-    .ar.runs i {
-      animation: on 0.6s linear infinite;
-    }
-    .at .dt {
-      animation: breathe 2s ease-in-out infinite;
-    }
-  }
-  @keyframes on {
-    to {
-      background-position-x: 12px;
+    :global(:root[data-lv]) .at .dt {
+      animation: breathe 1.6s ease-in-out infinite alternate;
     }
   }
   @container sec (max-width: 560px) {
@@ -248,11 +218,9 @@
       min-height: 0;
     }
     .ar {
-      grid-template-columns: auto;
-      justify-content: start;
       padding: 6px 18px;
     }
-    .ar i {
+    .ar > :global(.th) {
       display: none;
     }
     .pt {

@@ -95,7 +95,7 @@
   .pw.two {
     grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
   }
-  /* What can be undone on solid ground, what cannot behind a dashed line. */
+  /* What can be undone on solid ground, what cannot on none. */
   .g {
     padding: 14px 10px 10px 16px;
     border-radius: var(--r-md);
@@ -103,7 +103,6 @@
   }
   .g.lock {
     background: none;
-    border: 1.5px dashed var(--line);
   }
   .r {
     display: grid;

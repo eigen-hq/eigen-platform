@@ -16,6 +16,7 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Mascot from "../../ds/Mascot.svelte";
+  import Wires from "../../ds/viz/Wires.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -110,6 +111,8 @@
   <div class="dgrid top">
     {#if moving.length}
       <section class="dsec wide" aria-label="Where each install is">
+        <div class="pic">
+        <Wires wires={line.map((st, i) => ({ from: st.key, to: line[i + 1]?.key ?? "end", state: line.slice(i + 1).some((x) => x.apps.length) ? "works" : "rest" }))} />
         <ol class="line">
           {#each line as st (st.key)}
             <li class:empty={!st.apps.length}>
@@ -120,11 +123,12 @@
                   </li>
                 {/each}
               </ul>
-              <span class="st" class:on={st.apps.length} class:live={st.apps.some((d) => !waits(d))}><Icon name={st.icon} size={18} /></span><em>{st.title}</em>
+              <span class="st" data-at={st.key} class:on={st.apps.length} class:live={st.apps.some((d) => !waits(d))}><Icon name={st.icon} size={18} /></span><em>{st.title}</em>
             </li>
           {/each}
-          <li class="end"><ul></ul><span class="st"><Icon name="globe" size={18} /></span><em>Running</em></li>
+          <li class="end"><ul></ul><span class="st" data-at="end"><Icon name="globe" size={18} /></span><em>Running</em></li>
         </ol>
+        </div>
       </section>
     {:else}
       <section class="dsec wide calm"><Mascot mood="happy" size={64} ring /><b>Shall I set something up?</b><a class="b p" href="/catalog">New app</a></section>
@@ -158,6 +162,9 @@
   .top {
     margin-top: var(--s5);
   }
+  .pic {
+    position: relative;
+  }
   .line {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -172,18 +179,6 @@
     justify-items: center;
     gap: 8px;
     min-width: 0;
-  }
-  .line > li + li::before {
-    content: "";
-    position: absolute;
-    bottom: calc(1.4em + 8px + 21px);
-    left: calc(-50% + 28px);
-    right: calc(50% + 28px);
-    height: 2px;
-    background: var(--ink);
-  }
-  .line > .end::before {
-    background: var(--line) !important;
   }
   ul {
     display: grid;
@@ -243,13 +238,12 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px var(--line);
+    background: var(--bg-page);
     color: var(--mute);
   }
   .st.on {
     background: var(--ink);
     color: var(--bg-page);
-    box-shadow: none;
   }
   .st.live {
     border: 2.5px solid transparent;
@@ -339,18 +333,6 @@
     }
     .line > .end {
       padding-bottom: 0;
-    }
-    .line > li + li::before {
-      content: none;
-    }
-    .line > li:not(.end)::after {
-      content: "";
-      position: absolute;
-      left: 20px;
-      top: 48px;
-      bottom: 6px;
-      width: 2px;
-      background: var(--ink);
     }
     .line > li > .st {
       grid-area: 1 / 1;

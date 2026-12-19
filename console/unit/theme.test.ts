@@ -1,6 +1,7 @@
 // The look engine against the design artifact (c56891c6): its own apply()
 // on the Eigen knobs gave these variables, dumped from the page per mode and
-// liveliness level. derive() must give the same.
+// liveliness level. derive() must give the same, but for the color of the
+// pictures at rest (--vrest, --vhov): it is on since E-587.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { derive } from "../src/lib/theme/derive.ts";
@@ -22,7 +23,7 @@ const dark1: Record<string, string> = {
   "--g1": "oklch(0.700 0.152 158.0)", "--g2": "oklch(0.700 0.137 259.6)", "--g3": "oklch(0.700 0.179 76.9)", "--g4": "oklch(0.700 0.201 22.1)",
   "--gspd": "7s", "--gplay": "running", "--tint": "9%", "--appsat": "0.9",
   "--a1": "oklch(0.700 0.167 158.0)", "--a2": "oklch(0.700 0.150 259.6)", "--a3": "oklch(0.700 0.196 76.9)", "--a4": "oklch(0.700 0.200 22.1)",
-  "--aur": "21.0%", "--aurn": "15.0%", "--glw": "18.0%", "--vrest": "0%", "--vhov": "72%", "--plw": "16.0%", "--icw": "46%",
+  "--aur": "21.0%", "--aurn": "15.0%", "--glw": "18.0%", "--vrest": "80%", "--vhov": "80%", "--plw": "16.0%", "--icw": "46%",
   "--gradsoft2": "linear-gradient(110deg in oklch,oklch(0.700 0.152 158.0 / 0.039),oklch(0.700 0.137 259.6 / 0.039),oklch(0.700 0.179 76.9 / 0.039),oklch(0.700 0.201 22.1 / 0.039),oklch(0.700 0.152 158.0 / 0.039))",
   "--shade": "oklch(0.958 0.002 265 / 0.0491)", "--shade-h": "oklch(0.958 0.002 265 / 0.0891)", "--shade-l": "oklch(0.958 0.002 265 / 0.0766)",
 };
@@ -37,15 +38,15 @@ const light1: Record<string, string> = {
   "--grad": "linear-gradient(90deg in oklch,oklch(0.560 0.150 150.9),oklch(0.560 0.161 249.6),oklch(0.560 0.147 78.8),oklch(0.560 0.227 22.5),oklch(0.560 0.150 150.9))",
   "--g1": "oklch(0.560 0.150 150.9)", "--g2": "oklch(0.560 0.161 249.6)", "--g3": "oklch(0.560 0.147 78.8)", "--g4": "oklch(0.560 0.227 22.5)",
   "--a1": "oklch(0.800 0.165 150.9)", "--a2": "oklch(0.800 0.177 249.6)", "--a3": "oklch(0.800 0.162 78.8)", "--a4": "oklch(0.800 0.200 22.5)",
-  "--aur": "22.0%", "--aurn": "15.0%", "--glw": "14.0%", "--vrest": "0%", "--vhov": "72%", "--plw": "20.0%", "--icw": "46%",
+  "--aur": "22.0%", "--aurn": "15.0%", "--glw": "14.0%", "--vrest": "80%", "--vhov": "80%", "--plw": "20.0%", "--icw": "46%",
   "--shade": "oklch(0.170 0.006 265 / 0.0449)", "--shade-h": "oklch(0.170 0.006 265 / 0.0849)", "--shade-l": "oklch(0.170 0.006 265 / 0.0348)",
 };
 // What the other levels change.
 const levels: Record<string, Record<string, string>> = {
   dark0: { "--aur": "0.0%", "--aurn": "0.0%", "--glw": "0.0%", "--vrest": "0%", "--vhov": "0%", "--plw": "0.0%", "--icw": "46%", "--shade-l": "oklch(0.958 0.002 265 / 0.0591)" },
-  dark2: { "--aur": "42.0%", "--aurn": "30.0%", "--glw": "36.0%", "--vrest": "50%", "--vhov": "72%", "--plw": "32.0%", "--icw": "64%", "--shade-l": "oklch(0.958 0.002 265 / 0.0941)" },
+  dark2: { "--aur": "42.0%", "--aurn": "30.0%", "--glw": "36.0%", "--vrest": "100%", "--vhov": "100%", "--plw": "32.0%", "--icw": "64%", "--shade-l": "oklch(0.958 0.002 265 / 0.0941)" },
   light0: { "--aur": "0.0%", "--aurn": "0.0%", "--glw": "0.0%", "--vrest": "0%", "--vhov": "0%", "--plw": "0.0%", "--icw": "46%", "--shade-l": "oklch(0.170 0.006 265 / 0.0449)" },
-  light2: { "--aur": "44.0%", "--aurn": "30.0%", "--glw": "28.0%", "--vrest": "50%", "--vhov": "72%", "--plw": "40.0%", "--icw": "64%", "--shade-l": "oklch(0.170 0.006 265 / 0.0247)" },
+  light2: { "--aur": "44.0%", "--aurn": "30.0%", "--glw": "28.0%", "--vrest": "100%", "--vhov": "100%", "--plw": "40.0%", "--icw": "64%", "--shade-l": "oklch(0.170 0.006 265 / 0.0247)" },
 };
 
 const eigen = () => applyPreset(DEFAULT_PRESET, {});

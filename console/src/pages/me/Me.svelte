@@ -125,7 +125,7 @@
       admin && !!d.users && !others.length && { key: "second-admin", say: "When you are away, nobody can decide.", why: "You are the only admin.", yes: "Give someone admin rights", href: "/team" },
       !!mine.warned && quietFrom === quietUntil && {
         key: "quiet",
-        say: "Shall I leave your evenings alone?",
+        say: "I would leave your evenings alone.",
         why: "From 18:00 until 08:00. Emergencies still ring.",
         yes: "Yes, quiet evenings",
         run: async () => {

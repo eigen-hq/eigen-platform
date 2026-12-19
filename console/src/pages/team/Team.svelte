@@ -17,6 +17,8 @@
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
+  import { hue } from "../../ds/viz/Wires.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -290,7 +292,7 @@
             {@const a = r.plan?.app ?? r.app?.name}
             <li>
               <button type="button" onclick={() => (sheet = { request: r })} aria-label="{nameFor(r.people[0]?.username ?? '')}: {r.title}, {st.label}">
-                <span class="fa">{initials(nameFor(r.people[0]?.username ?? "?"))}</span><span class="wr" class:cut={st.tone !== "ok"}></span>
+                <span class="fa">{initials(nameFor(r.people[0]?.username ?? "?"))}</span><Thread state="rest" color={st.tone === "ok" ? hue(0.2) : undefined} dashed={st.tone !== "ok"} />
                 <span class="th"><AppIcon title={r.app?.title || r.plan?.title || r.title} mark={mark(a && appsMap.has(a) ? logoKeys(appsMap.get(a)!) : [a ?? project(r.product ?? r.title)])} size={40} />{#if st.tone === "ok" || r.state === "declined"}<i class={st.tone}><Icon name={st.tone === "ok" ? "check" : "x"} size={11} /></i>{/if}</span>
                 <span class="nt"><b>{r.app?.title || r.plan?.title || r.title}</b><small>{r.state === "question" ? `Waits for ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}` : st.label}</small></span>
               </button>
@@ -617,13 +619,6 @@
   }
   .asked .fa {
     background: color-mix(in oklch, var(--ink) 12%, var(--bg-page));
-  }
-  .wr {
-    height: 2px;
-    background: var(--ink);
-  }
-  .wr.cut {
-    background: repeating-linear-gradient(90deg, var(--mute) 0 5px, transparent 5px 10px);
   }
   .th {
     position: relative;

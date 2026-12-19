@@ -1,6 +1,6 @@
 <script lang="ts">
   // One agent of the team (E-577): its face, its jobs as signs, its week as
-  // days, and what it is at right now or did last (the gradient only while
+  // hills with a point for each task (E-587), and what it is at right now or did last (the gradient only while
   // it works). It opens to its room.
   import type { Mark } from "../../lib/logos";
   import { sentence } from "../../lib/soul";
@@ -11,11 +11,12 @@
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import Num from "../../ds/Num.svelte";
+  import Piles from "../../ds/viz/Piles.svelte";
   import type { Mood } from "../../ds/mascot";
   import { failed, job, signOf, signs, type Agent, type Day } from "./team";
   import { cap } from "./words";
 
-  let { agent: a, tasks, now, asks, last, week, top, title, logo, onopen }: {
+  let { agent: a, tasks, now, asks, last, week, title, logo, onopen }: {
     agent: Agent;
     /** Every task, for one that waits for another agent. */
     tasks: Task[];
@@ -25,8 +26,6 @@
     asks: Task[];
     last?: Task;
     week: Day[];
-    /** The busiest day of the team, so the weeks compare. */
-    top: number;
     title: (app: string) => string;
     logo: (app: string) => Mark | undefined;
     onopen: () => void;
@@ -59,12 +58,7 @@
   </div>
   <ul>{#each signs(a) as k (k.word)}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
   <button type="button" class="bars" onclick={onopen} aria-label="{cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}">
-    {#each week as d, i (d.key)}
-      <span class="d" class:now={d.today} style:--i={i} title="{d.title}: {d.done} done{d.bad ? `, ${d.bad} not finished` : ''}">
-        <span class="col">{#if d.bad}<i class="b" style:height="{(d.bad / top) * 100}%"></i>{/if}{#if d.done}<i style:height="{(d.done / top) * 100}%"></i>{/if}{#if !d.done && !d.bad}<i class="z"></i>{/if}</span>
-        <small>{d.label}</small>
-      </span>
-    {/each}
+    <Piles small label="" days={week.map((x) => ({ when: x.title === "Today" ? x.label : x.title, note: `${x.done} done${x.bad ? `, ${x.bad} not finished` : ""}`, up: x.done + x.bad, warn: x.bad }))} />
   </button>
   <div class="ss">
     {#if a.paused}<span class="s rest"><span class="ic"><Icon name="moon" size={16} /></span><b>Paused</b>{#if now.length}<small>{now.length === 1 ? "One task waits" : `${now.length} tasks wait`}</small>{/if}</span>
@@ -167,48 +161,6 @@
   }
   .bars {
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .d {
-    display: grid;
-    gap: 5px;
-    justify-items: stretch;
-  }
-  .col {
-    height: 60px;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 2px;
-  }
-  .col i {
-    display: block;
-    min-height: 5px;
-    border-radius: 3px;
-    background: var(--hl3);
-    transform-origin: bottom;
-  }
-  .now .col i {
-    background: var(--ink);
-  }
-  .col i.z {
-    min-height: 2px;
-    height: 2px;
-    background: var(--hl);
-  }
-  .col i.b {
-    background: var(--warn);
-  }
-  .d small {
-    font-size: var(--t-micro);
-    color: var(--mute);
-    text-align: center;
-  }
-  .now small {
-    color: var(--ink);
-    font-weight: 600;
   }
   /* What it is at, or did last: the app it is for, and what it was. */
   .ss {
@@ -276,10 +228,5 @@
   .s.ask small {
     color: var(--bad);
     font-weight: 600;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .col i {
-      animation: growy 0.6s var(--ease) calc(0.15s + var(--i) * 45ms) backwards;
-    }
   }
 </style>

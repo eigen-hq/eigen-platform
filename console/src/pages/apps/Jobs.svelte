@@ -14,11 +14,14 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
   import { itemPath } from "../../lib/route";
-  import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Bar from "../../ds/viz/Bar.svelte";
+  import { theme } from "../../lib/theme/theme.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
+  import { hue } from "../../ds/viz/Wires.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
@@ -102,7 +105,7 @@
     const gap = map?.capabilities.find((c) => !doing(c.id).length && !c.cell && could(c.id).length);
     return [
       lost && { key: `unsaid/${lost.app}`, say: `What is ${lost.title} for?`, why: "It stands on no job yet.", yes: "Say what it is for", open: () => edit(lost.app) },
-      gap && { key: `gap/${gap.id}`, say: `${could(gap.id)[0]!.title} could do ${gap.title.toLowerCase()}.`, why: "No app does it yet, and it is on the shelf.", yes: "Show me", open: () => void (jobId = gap.id) },
+      gap && { key: `gap/${gap.id}`, say: `I would add ${could(gap.id)[0]!.title} for ${gap.title.toLowerCase()}.`, why: "No app does it yet.", yes: `Add ${could(gap.id)[0]!.title}`, href: `/catalog#${could(gap.id)[0]!.name}` },
     ];
   });
   const share = (a: Mapped) => (a.use.signedIn !== undefined && a.use.mayOpen ? Math.min(100, (a.use.signedIn / a.use.mayOpen) * 100) : 0);
@@ -143,7 +146,7 @@
 
 {#snippet tile(app: string, title: string, size = 32)}<AppIcon {title} mark={markOf(app)} {size} />{/snippet}
 {#snippet folk(a: Mapped)}
-  {#if a.use.signedIn !== undefined}<span class="fk" title={used(a.use)}><i><u style:width="{share(a)}%"></u></i><small>{a.use.signedIn}{a.use.mayOpen ? ` of ${a.use.mayOpen}` : ""}</small></span>{:else}<small class="fk">{a.use.open ? "open" : "not known"}</small>{/if}
+  {#if a.use.signedIn !== undefined}<span class="fk"><span><Bar pct={share(a)} label={used(a.use)} /></span><small>{a.use.signedIn}{a.use.mayOpen ? ` of ${a.use.mayOpen}` : ""}</small></span>{:else}<small class="fk">{a.use.open ? "open" : "not known"}</small>{/if}
 {/snippet}
 
 {#if failed && !map}
@@ -171,7 +174,7 @@
                     {@const key = `${o.capabilities.join()}/${x.app}`}
                     <div class="side">
                       <a href={itemPath("/apps", a.app)}>{@render tile(a.app, a.title, 52)}<span><b>{a.title}</b>{@render folk(a)}</span></a>
-                      <span class="wy {x.advice}"><i><Icon name={WAY[x.advice]} size={14} /></i><small>{advice[x.advice].label}</small></span>
+                      <span class="wy {x.advice}"><span class="ln"><Thread state="rest" color={x.advice === "remove" ? undefined : hue(0.5)} dashed={x.advice === "remove"} /></span><i><Icon name={WAY[x.advice]} size={14} /></i><small>{advice[x.advice].label}</small></span>
                     </div>
                     <button type="button" class="b" disabled={!!busy} onclick={() => askAbout(o, x)}>{busy === key ? "Asking" : x.advice === "agree" ? "Ask Ops which to use" : "Ask Ops how to move it"}</button>
                     {#if askFailed?.key === key}<Failure error={askFailed.error} doing="asking about {a.title}" onretry={() => askAbout(o, x)} />{/if}
@@ -188,7 +191,7 @@
 
     <section class="dsec wide" aria-label="Every job">
       <div class="ch"><span class="ct"><Icon name="todo" /><span>Every job</span></span><a class="lk" href="/guide/app-map">In the guide ›</a></div>
-      <div class="cov"><span class="num">{covered}</span><span class="bar" role="img" aria-label="{covered} of {map.capabilities.length} jobs have an app">{#each map.capabilities as c, i (c.id)}<i class:on={i < covered}></i>{/each}</span><small>of {map.capabilities.length}</small></div>
+      <div class="cov"><span class="num">{covered}</span><span class="bar" role="img" aria-label="{covered} of {map.capabilities.length} jobs have an app">{#each map.capabilities as c, i (c.id)}<i class:on={i < covered} style:--c={theme.ramp((i / map.capabilities.length) * 0.45)}></i>{/each}</span><small>of {map.capabilities.length}</small></div>
       <div class="board">
         {#each parts as p (p.g.id)}
           <div class="part" style:--n={p.jobs.length}>
@@ -242,7 +245,7 @@
     {/each}
     {#if job.cell}<Row icon="cloud" title={job.cell} />{/if}
     {#each more as e (e.name)}
-      <Row title={e.title} note={e.description} href="/catalog">{#snippet lead()}<AppIcon title={e.title} mark={mark(logoKeys(e))} size={44} />{/snippet}{#snippet trail()}<span class="lk">On the shelf ›</span>{/snippet}</Row>
+      <Row title={e.title} note={e.description} href="/catalog#{e.name}">{#snippet lead()}<AppIcon title={e.title} mark={mark(logoKeys(e))} size={44} />{/snippet}{#snippet trail()}<span class="lk">On the shelf ›</span>{/snippet}</Row>
     {/each}
     {#if ask.can && on.length !== 1}
       <p class="go"><button type="button" class="b p" onclick={() => askJob(job, on)}>{on.length ? "Which app should we use?" : "Find us a good app"}</button></p>
@@ -300,19 +303,12 @@
     align-items: center;
     gap: 8px;
   }
-  .fk i {
-    width: 56px;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--tint2);
-    overflow: hidden;
+  .fk span {
+    width: 63px;
   }
-  .fk u {
-    display: block;
-    height: 100%;
-    border-radius: 3px;
-    background: var(--ink);
-    transform-origin: 0 50%;
+  /* Many people is good news: none of the warm end of the light. */
+  :global(:root[data-lv]) .fk :global(.vb.vb) {
+    --ramp: linear-gradient(90deg, var(--g1), var(--g2));
   }
   /* Two apps on one job: the ones that can go on the left, the one to keep on the right. */
   .duels {
@@ -382,17 +378,12 @@
     padding-top: 2px;
     text-align: center;
   }
-  .wy::before {
-    content: "";
+  .wy .ln {
     position: absolute;
     top: 15px;
     left: 0;
     right: 0;
-    height: 2px;
-    background: var(--ink);
-  }
-  .wy.remove::before {
-    background: repeating-linear-gradient(90deg, var(--mute) 0 4px, transparent 4px 9px);
+    display: flex;
   }
   .wy i {
     position: relative;
@@ -449,16 +440,21 @@
   .cov .bar {
     flex: 1;
     display: flex;
-    gap: 3px;
+    justify-content: space-between;
   }
   .cov .bar i {
-    flex: 1;
-    height: 14px;
-    border-radius: 2px;
-    background: var(--tint2);
+    --p: var(--ink);
+    width: 9px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--ink) 14%, transparent);
   }
   .cov .bar .on {
-    background: var(--ink);
+    background: var(--p);
+  }
+  :global(:root[data-lv]) .cov .bar .on {
+    --p: var(--c);
+    box-shadow: 0 0 10px color-mix(in oklch, var(--p) 60%, transparent);
   }
   /* The board: the parts of a company, a place for each job. */
   .board {
@@ -521,11 +517,10 @@
     width: 64px;
     height: 64px;
     border-radius: 18px;
-    border: 1.5px dashed var(--line);
+    background: color-mix(in oklch, var(--ink) 4%, transparent);
     transition: translate var(--d1) var(--ease);
   }
   .on .pl {
-    border-color: transparent;
     background: var(--surface);
   }
   .many .pl {
@@ -534,7 +529,7 @@
     padding: 0 8px;
   }
   .twice .pl {
-    border: 2px solid var(--warn);
+    box-shadow: inset 0 0 0 1.5px var(--warn);
   }
   .many .pl > :global(* + *) {
     margin-left: -10px;
@@ -589,7 +584,7 @@
     font-size: var(--t-sm);
   }
   .who.keep {
-    box-shadow: inset 0 0 0 2px var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--hl3);
   }
   .who a {
     display: flex;
@@ -639,9 +634,6 @@
     cursor: default;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .fk u {
-      animation: growx 0.6s var(--ease) both;
-    }
     .on .pl > :global(*) {
       animation: pop 0.4s var(--ease) backwards;
     }
@@ -665,7 +657,13 @@
       align-self: end;
     }
     .cov .bar {
-      gap: 1px;
+      flex-wrap: wrap;
+      justify-content: start;
+      gap: 6px;
+    }
+    .cov small {
+      align-self: end;
+      white-space: nowrap;
     }
     .part ul {
       grid-template-columns: repeat(3, minmax(0, 1fr));

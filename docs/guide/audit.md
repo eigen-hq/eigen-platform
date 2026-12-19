@@ -14,9 +14,9 @@ Before you start: you need the admin or auditor role. Nobody else sees the log.
 ## Find what happened
 
 1. Open the Audit log, `https://console.{{domain}}/audit`. It is a tab of **Security and updates** in the sidebar, as **Audit log**.
-2. The sentence at the top counts the actions of the period, how many did not go through and how many touched security. Under **Who did what** each person and agent has a row and each day a column, today on the right: the bigger the dot, the more they did. An amber ring means that some of it did not go through.
+2. The sentence at the top counts the actions of the period, how many did not go through and how many touched security. Under **Who did what** each person and agent has a row and each day a column, today on the right: one light for each thing they did. An orange light did not go through.
 3. Type your question at the top, such as "What did Jonas change last week?", and press **Find it**. It understands names, apps, times (today, yesterday, last week, this month, a weekday, the last 10 days), what was done (restarted, updated, removed) and **Did not go through** or **Security**. The question stays in your browser.
-4. Or tap: a face shows one person or agent, a dot that day of theirs, a day everyone on it, and under **On** an app's logo what happened to it. **All**, **People**, **Agents**, **Operator**, **Machines**, **Did not go through** (failed and rolled back) and **Security** pick a kind. What you picked stands above the list; press one to take it away, or **Show everything**.
+4. Or tap: a face shows one person or agent, their lights of a day, a day everyone on it, and under **On** an app's logo what happened to it. **All**, **People**, **Agents**, **Operator**, **Machines**, **Did not go through** (failed and rolled back) and **Security** pick a kind. What you picked stands above the list; press one to take it away, or **Show everything**.
 5. Pick the period beside **Who did what**: 7, 30 or 90 days. To read further back in it, press **Show older**.
 
 Result: the actions by day, newest first, and on each day what each one did. The same thing done several times counts as one, with how often; press it to see each. One that did not go through, waits for an approval or touched security says so.

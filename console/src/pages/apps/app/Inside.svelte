@@ -11,6 +11,7 @@
   import Icon from "../../../ds/Icon.svelte";
   import type { IconName } from "../../../ds/icons";
   import Row from "../../../ds/page/Row.svelte";
+  import Bar from "../../../ds/viz/Bar.svelte";
   import { plain } from "./Events.svelte";
   import type { AppPage } from "./page.svelte";
   import Sure from "./Sure.svelte";
@@ -20,7 +21,6 @@
   let open = $state<boolean>();
   const shown = $derived(open ?? prefs.tech);
   const all = $derived((s.pods ?? []).flatMap((p) => p.containers.map((c) => ({ p, c }))));
-  const top = $derived(Math.max(1, ...all.map(({ c }) => c.memoryUsed ?? 0)));
   const total = $derived(all.reduce((n, { c }) => n + (c.memoryUsed ?? 0), 0));
   const pinned = $derived(s.runs === app.version ? app.digest : undefined);
   type Tile = { icon: IconName; title: string; note: string; go?: () => void; href?: string };
@@ -58,11 +58,11 @@
       <div class="ds-b"><b>{all.length ? `${plural(all.length, "container")}${total ? `, ${mb(total)} of memory` : ""}` : s.paused ? "Nothing runs while it is paused" : "Nothing runs right now"}</b></div>
       {#if all.length}
         <div class="cs">
-          {#each all as { p, c }, i (p.name + c.name)}
+          {#each all as { p, c } (p.name + c.name)}
             {@const st = status(c)}
             <button type="button" class="c" class:hot={tight(c) || st.tone === "warn"} onclick={() => ((s.inspect = { pod: p, c }), s.show("container"))}>
               <span><b>{c.name}</b><small>{plain(st.word)}{c.restarts ? `, restarted ${plural(c.restarts, "time")}` : ""}{c.cpuUsed !== undefined ? `, ${cores(c.cpuUsed)} cores` : ""}</small></span>
-              <i><u style:width="{((c.memoryUsed ?? 0) / top) * 100}%" style:--j={i}></u></i>
+              <i>{#if c.memoryUsed !== undefined && c.memoryLimit}<Bar pct={(c.memoryUsed / c.memoryLimit) * 100} bad={tight(c) || st.tone === "warn"} label="{mb(c.memoryUsed)} of the {mb(c.memoryLimit)} of memory it may use" />{/if}</i>
               <em>{c.memoryUsed !== undefined ? mb(c.memoryUsed) : ""}</em><span class="lk">Log ›</span>
             </button>
           {/each}
@@ -129,23 +129,6 @@
     font-size: var(--t-cap);
     color: var(--mute);
     line-height: 1.35;
-  }
-  .c > i {
-    height: 8px;
-    border-radius: var(--r-pill);
-    background: var(--tint2);
-    overflow: hidden;
-  }
-  .c u {
-    display: block;
-    height: 100%;
-    border-radius: var(--r-pill);
-    background: var(--ink);
-    transform-origin: 0 50%;
-    animation: growx 0.6s calc(0.2s + var(--j) * 60ms) var(--ease) both;
-  }
-  .hot u {
-    background: var(--bad);
   }
   .hot small {
     color: var(--bad);

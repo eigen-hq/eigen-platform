@@ -10,6 +10,8 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
+  import Thread from "../../ds/viz/Thread.svelte";
+  import { hue } from "../../ds/viz/Wires.svelte";
   import Switch from "./Switch.svelte";
   import Todo from "./Todo.svelte";
 
@@ -46,7 +48,7 @@
       {#each asks as a (a.key)}
         {@const on = yes.includes(a.key)}
         <li class:on>
-          <span class="wire"><Switch {on} disabled={shut(a.key)} label={a.text} onflip={() => (off = on ? [...off, a.key] : off.filter((k) => k !== a.key))} /></span>
+          <span class="wire"><span class="ln"><Thread state="rest" color={on ? hue(0.3) : undefined} dashed={!on} /></span><Switch {on} disabled={shut(a.key)} label={a.text} onflip={() => (off = on ? [...off, a.key] : off.filter((k) => k !== a.key))} /></span>
           <span class="ti"><Icon name={icon(a.key)} size={20} /></span>
           <span class="tx"><b>{cap(what(a))}</b>{#if why(a)}<small>"{why(a)}"</small>{/if}{#if a.key === "models" && note}<small>{note}</small>{/if}</span>
         </li>
@@ -74,7 +76,7 @@
     place-items: center;
     padding: 14px;
     border-radius: var(--r-md);
-    border: 1.5px dashed var(--mute);
+    background: var(--surface);
   }
   ul {
     display: grid;
@@ -95,15 +97,10 @@
     place-items: center;
     height: 44px;
   }
-  .wire::before {
-    content: "";
+  .ln {
     position: absolute;
     inset: 50% 0 auto;
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--line) 0 5px, transparent 5px 11px);
-  }
-  .on .wire::before {
-    background: var(--ink);
+    display: flex;
   }
   .wire :global(.sw) {
     position: relative;
@@ -115,13 +112,12 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px var(--line);
+    background: var(--surface);
     color: var(--mute);
   }
   .on .ti {
     background: var(--ink);
     color: var(--bg-page);
-    box-shadow: none;
   }
   .tx b {
     display: block;

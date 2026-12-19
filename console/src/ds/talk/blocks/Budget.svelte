@@ -51,7 +51,7 @@
         <b class="val">{now ? money(g, now) : "none"}</b>
       {/if}
     </div>
-    <div class="bsp"><Spark sofar={m.sofar} days={m.length} budget={v || undefined} label="Spend this month against the budget" /></div>
+    <div class="bsp"><Spark sofar={m.sofar} days={m.length} budget={v || undefined} end={m.end ?? null} height={72} label="Spend this month against the budget" /></div>
     {@const by = byModel(g)}
     {#if by.length}
       <div class="who">
@@ -78,10 +78,6 @@
   }
   .bsp {
     margin: 0 0 8px;
-  }
-  .bsp :global(svg) {
-    width: 100%;
-    height: 48px;
   }
   .who {
     display: flex;

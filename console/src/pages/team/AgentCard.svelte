@@ -60,9 +60,8 @@
     color: var(--bg-page);
   }
   .off i {
-    background: none;
+    background: var(--bg-page);
     color: var(--mute);
-    border: 2px dashed var(--line);
   }
   .ap {
     display: flex;

@@ -14,6 +14,7 @@
   import type { IconName } from "../../../ds/icons";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
+  import Wires, { type Wire } from "../../../ds/viz/Wires.svelte";
 
   type Wiring = components["schemas"]["Wiring"];
   type Link = components["schemas"]["WiringLink"];
@@ -59,6 +60,7 @@
     const n = l.used.count;
     return `${n.toLocaleString("en")} ${n === 1 ? one : many} ${l.used.peak ? `, up to ${l.used.peak} connections at once` : ""}`;
   }
+  const wires = $derived<Wire[]>([...users.slice(0, 4).map((_, i): Wire => ({ from: `by${i}`, to: "hub", both: true })), ...used.slice(0, 4).map((_, i): Wire => ({ from: "hub", to: `to${i}`, both: true }))]);
   const said = $derived(`${users.length ? `${users.length} use ${title}` : `Nothing uses ${title}`}; ${used.length ? `it uses ${used.length}` : "it uses nothing"}`);
 </script>
 
@@ -67,9 +69,10 @@
   {#if isApp(nid)}<AppIcon title={n?.title ?? nid} mark={mark(logoKeys({ name: nid.slice(4) }))} {size} />{:else}<span class="mt neu"><Icon name={icons[n?.kind ?? "other"]} /></span>{/if}
 {/snippet}
 
-{#snippet side(ids: string[], none: string)}
+{#snippet side(ids: string[], says: string, none: string, at: string)}
   <span class="sd">
-    {#each ids.slice(0, 4) as nid (nid)}<span class="nd">{@render face(nid, 22)}<span>{node(nid)?.title ?? nid}</span></span>{/each}
+    {#if ids.length}<small>{says}</small>{/if}
+    {#each ids.slice(0, 4) as nid, i (nid)}<span class="nd" data-at="{at}{i}">{@render face(nid, 22)}<span>{node(nid)?.title ?? nid}</span></span>{/each}
     {#if ids.length > 4}<small>and {ids.length - 4} more</small>{/if}
     {#if !ids.length}<small>{none}</small>{/if}
   </span>
@@ -91,11 +94,10 @@
 {:else}
   <div class="ax-pic">
     <div class="wp" role="img" aria-label={said}>
-      {@render side(users, "Nothing")}
-      <span class="l" class:none={!users.length}><small>use it</small></span>
-      <span class="hub"><AppIcon {title} mark={mark(logoKeys({ name: app }))} size={36} /><b>{title}</b></span>
-      <span class="l" class:none={!used.length}><small>it uses</small></span>
-      {@render side(used, "Nothing")}
+      <Wires {wires} />
+      {@render side(users, "Use it", "Nothing uses it", "by")}
+      <span class="hub" data-at="hub"><AppIcon {title} mark={mark(logoKeys({ name: app }))} size={36} /><b>{title}</b></span>
+      {@render side(used, "It uses", "It uses nothing", "to")}
     </div>
   </div>
   {#if usedBy.length}
@@ -118,19 +120,21 @@
 <style>
   /* The picture: what uses it, the app, what it uses, joined by lines. */
   .wp {
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(40px, 0.6fr) auto minmax(40px, 0.6fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    gap: 8px;
+    gap: 36px clamp(40px, 16cqw, 130px);
   }
   .sd {
     display: grid;
-    gap: 6px;
+    justify-items: end;
+    gap: 14px;
     min-width: 0;
     font-size: var(--t-sm);
   }
   .sd:last-child {
-    justify-items: end;
+    justify-items: start;
   }
   .sd small {
     color: var(--mute);
@@ -140,7 +144,9 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    max-width: 100%;
     min-width: 0;
+    padding-inline: 8px;
   }
   .nd > span:last-child {
     overflow: hidden;
@@ -162,32 +168,6 @@
     font-size: var(--t-sm);
     text-align: center;
   }
-  .l {
-    position: relative;
-    display: grid;
-    place-items: center;
-    height: 36px;
-  }
-  .l::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    border-top: 1.5px solid var(--viz);
-  }
-  .l.none::before {
-    border-top: 1.5px dashed var(--line);
-  }
-  .l small {
-    position: relative;
-    padding: 0 6px;
-    background: var(--bg-page);
-    color: var(--mute);
-    font-size: var(--t-cap);
-    transform: translateY(-12px);
-    white-space: nowrap;
-  }
   @container sheet (max-width: 520px) {
     .wp {
       grid-template-columns: minmax(0, 1fr);
@@ -196,25 +176,6 @@
     .sd,
     .sd:last-child {
       justify-items: center;
-    }
-    .l {
-      width: 100%;
-      height: 28px;
-    }
-    .l::before {
-      left: 50%;
-      right: auto;
-      top: 0;
-      bottom: 0;
-      border-top: 0;
-      border-left: 1.5px solid var(--viz);
-    }
-    .l.none::before {
-      border-top: 0;
-      border-left: 1.5px dashed var(--line);
-    }
-    .l small {
-      transform: translateX(44px);
     }
   }
 </style>

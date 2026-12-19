@@ -54,15 +54,18 @@
     border-radius: calc(var(--r-lg) - 4px);
     min-width: 0;
   }
+  /* The further in, the better lit: what only the company reaches lies in its own light. */
   .z0 {
-    border: 1.5px dashed var(--hl3);
+    background: var(--tint-ink);
   }
   .z1 {
     background: var(--bg-page);
   }
   .z2 {
     background: var(--surface);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  :global(:root[data-lv]) .z2 {
+    box-shadow: 0 0 34px color-mix(in oklch, var(--g2) 26%, transparent);
   }
   .zn-l {
     display: flex;
@@ -106,7 +109,7 @@
   .zn-a:hover,
   .zn-a:focus-visible {
     outline: 0;
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow: 0 0 0 4px var(--tint2);
   }
   .zn-a :global(.tile) {
     --ts: 36px;
@@ -159,9 +162,7 @@
   }
   .zn-a.gh,
   .z1 > .zn-p > .zn-a.gh {
-    background: transparent;
-    border: 1.5px dashed var(--line);
-    padding: 8.5px 12.5px 8.5px 8.5px;
+    background: var(--tint-ink);
   }
   .gh .mt.neu {
     background: var(--surface);

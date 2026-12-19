@@ -14,6 +14,7 @@
   import Mark from "../../lib/ui/Mark.svelte";
   import AppIcon from "../AppIcon.svelte";
   import Icon from "../Icon.svelte";
+  import Wires from "./Wires.svelte";
 
   let {
     title,
@@ -42,19 +43,19 @@
 </script>
 
 <div class="kit" role="img" aria-label="{who} may open {title}, {open ? 'without signing in' : 'with their account'}, at {address}.{things.length ? ` It gets: ${things.filter((k) => k.change !== '-').map((k) => [k.name, k.size].filter(Boolean).join(' ')).join(', ')}${copied ? ', copied every night' : ''}.` : ''}">
+  <Wires wires={[{ from: "who", to: "door" }, { from: "door", to: "app" }, { from: "app", to: "things" }]} />
   <div class="side">
-    <span class="fs">{#each people.slice(0, 5) as u, i (i)}<span class="fa" style:--j={i}>{initials(u)}</span>{/each}{#if people.length > 5}<em>+{people.length - 5}</em>{/if}</span>
+    <span class="fs" data-at="who">{#each people.slice(0, 5) as u, i (i)}<span class="fa" style:--j={i}>{initials(u)}</span>{/each}{#if people.length > 5}<em>+{people.length - 5}</em>{/if}</span>
     <b>{who}</b>
   </div>
-  <span class="ln"><i class:open><Icon name={open ? "globe" : "lock"} size={14} /></i></span>
+  <i class="door" class:open data-at="door"><Icon name={open ? "globe" : "lock"} size={14} /></i>
   <div class="mid">
-    <AppIcon {title} mark={logo} size={76} />
+    <span data-at="app"><AppIcon {title} mark={logo} size={76} /></span>
     <b class="ad">{address}</b>
     {#if devices.length}<span class="dv">{#if devices.includes("desktop")}<Icon name="desktop" size={15} />{/if}{#if devices.some((d) => d !== "desktop")}<Icon name="phone" size={15} />{/if}</span>{/if}
   </div>
   {#if things.length}
-    <span class="ln"></span>
-    <div class="keep" class:two={things.length > 4}>
+    <div class="keep" class:two={things.length > 4} data-at="things">
       {#each things as k, i (k.name + (k.size ?? "") + i)}<span class="k" class:add={k.change === "+"} class:gone={k.change === "-"} style:--j={i}>{#if k.mark}<Mark mark={k.mark} size={16} />{:else}<Icon name={k.icon} size={16} />{/if}<b>{k.name}</b>{#if k.size}<small>{k.size}</small>{/if}</span>{/each}
       {#if copied}<span class="nt"><Icon name="moon" size={13} />Copied every night</span>{/if}
     </div>
@@ -66,7 +67,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0;
+    gap: clamp(24px, 6%, 52px);
+    position: relative;
     padding: var(--s8) var(--s4);
     border-radius: var(--r-md);
     background: var(--bg-page);
@@ -77,6 +79,13 @@
     justify-items: center;
     gap: 10px;
     text-align: center;
+  }
+  /* Above the line where it runs down the picture. */
+  .side b,
+  .ad,
+  .dv {
+    position: relative;
+    background: var(--bg-page);
   }
   .side b,
   .k b {
@@ -103,36 +112,27 @@
     align-items: center;
   }
   .fs em {
-    margin-left: 6px;
+    margin: 0 8px 0 6px;
     font-style: normal;
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .ln {
+  /* At the height of the faces and the app, above their names. */
+  .door {
     position: relative;
-    flex: 1 0 52px;
-    max-width: 110px;
-    height: 1.5px;
-    margin: 0 10px 34px;
-    background: var(--ink);
-    transform-origin: 0 50%;
-  }
-  .ln i {
-    position: absolute;
-    left: 50%;
-    top: 50%;
     display: grid;
     place-items: center;
+    flex: none;
     width: 30px;
     height: 30px;
+    margin-bottom: 28px;
     border-radius: 50%;
     background: var(--ink);
     color: var(--bg-page);
-    transform: translate(-50%, -50%);
   }
-  .ln i.open {
+  .door.open {
     background: var(--warn);
-    color: var(--ink);
+    color: #111;
   }
   .ad {
     max-width: 100%;
@@ -147,6 +147,7 @@
     color: var(--mute);
   }
   .keep {
+    position: relative;
     display: grid;
     gap: 6px;
   }
@@ -194,9 +195,6 @@
     .k {
       animation: pop 0.4s calc(0.1s + var(--j) * 60ms) var(--ease) backwards;
     }
-    .ln {
-      animation: growx 0.5s 0.25s var(--ease) backwards;
-    }
   }
   @container sheet (max-width: 560px) {
     .keep.two {
@@ -204,12 +202,9 @@
     }
     .kit {
       flex-direction: column;
-      gap: 10px;
+      gap: 26px;
     }
-    .ln {
-      flex: none;
-      width: 1.5px;
-      height: 34px;
+    .door {
       margin: 0;
     }
   }
@@ -219,12 +214,9 @@
     }
     .kit {
       flex-direction: column;
-      gap: 10px;
+      gap: 26px;
     }
-    .ln {
-      flex: none;
-      width: 1.5px;
-      height: 34px;
+    .door {
       margin: 0;
     }
   }

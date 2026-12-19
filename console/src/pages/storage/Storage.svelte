@@ -1,6 +1,6 @@
 <script lang="ts">
   // Storage (E-552, E-564, E-577): the answer to "is there room?", the
-  // whole storage as one block of who takes what and how long the rest
+  // whole storage as one vessel of who takes what and how long the rest
   // lasts, how it grows, what can go, and the two ways to more room side
   // by side. Every role reads; removing a copy or what a removed app left
   // is the admins'.
@@ -35,7 +35,7 @@
   import type { PageProps } from "../page";
   import { decided, parts, waits } from "../backups/shared";
   import DiskMap from "./DiskMap.svelte";
-  import { copies, fillOf, head, lastsWith, partsOf, rooms, span, tight } from "./storage";
+  import { copies, fillOf, head, lastsWith, partsOf, rooms, SMALL, span, tight } from "./storage";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -99,7 +99,7 @@
   // One area of the block up close.
   let opened = $state("");
   const one = $derived(taking.find((u) => `app:${u.app}` === opened));
-  const small = $derived(fill ? taking.filter((u) => u.files + u.database < fill.used * 0.012) : []);
+  const small = $derived(fill ? taking.filter((u) => u.files + u.database < fill.used * SMALL) : []);
   function open(key: string) {
     if (key.startsWith("left:")) return clean(key);
     opened = key;
@@ -234,7 +234,6 @@
       <div class="ds-b"><b>Where the room goes</b></div>
       {#if fill}
         <DiskMap {fill} apps={d.apps} {taking} {left} {short} onopen={open} />
-        {#if taking.some((u) => u.files && u.database && !small.includes(u))}<div class="key"><span><i></i>files</span><span><i class="o"></i>database</span></div>{/if}
       {:else}<p class="small">The machines report no disk use yet.</p>{/if}
       <Tech
         cells={[
@@ -354,28 +353,6 @@
     font-size: var(--t-sm);
     font-variant-numeric: tabular-nums;
   }
-  .key {
-    display: flex;
-    gap: 16px;
-    margin-top: var(--s3);
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .key span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .key i {
-    width: 14px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--ink);
-  }
-  .key .o {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--ink);
-  }
   .ac {
     display: flex;
     flex-wrap: wrap;
@@ -392,8 +369,8 @@
     align-content: start;
     justify-items: start;
     padding: 14px;
-    border: 1.5px dashed var(--hl3);
     border-radius: var(--r-md);
+    background: var(--tint-ink);
     min-width: 0;
     animation: popin 0.4s var(--ease) both;
   }

@@ -18,6 +18,7 @@
   import Sheet from "../../../ds/Sheet.svelte";
   import Kit from "./Kit.svelte";
   import Way from "./Way.svelte";
+  import Bar from "../../../ds/viz/Bar.svelte";
 
   type S = components["schemas"];
   let {
@@ -63,7 +64,7 @@
   const app = $derived(apps.find((a) => a.name === e.name));
   const same = $derived(app ? [] : alreadyHere(apps, e.capabilities.map((j) => j.capability)));
   const way = $derived(st === "here" ? 2 : st === "coming" ? 1 : 0);
-  const pct = (n: number) => `${cap ? (100 * n) / cap.memory.size : 0}%`;
+  const pct = (n: number) => (cap ? (100 * n) / cap.memory.size : 0);
 </script>
 
 <Sheet title={purposeName(e.capabilities, e.usedFor) || e.title} icon="apps" wide {onclose}>
@@ -84,8 +85,8 @@
   {#if failed}<Failure error={failed} doing="reading what it needs" onretry={load} />{/if}
 
   {#if cap && needs && st === "free"}
-    <div class="rm" role="img" aria-label="It asks for {mb(needs)} of memory; {mb(free)} are free">
-      <span class="bar"><i style:width={pct(cap.memory.reserved)}></i><u class:no={!fits} style:width={pct(Math.max(needs, cap.memory.size * 0.012))}></u></span>
+    <div class="rm">
+      <Bar pct={pct(cap.memory.reserved + needs)} mark={pct(cap.memory.reserved)} bad={!fits} label="It asks for {mb(needs)} of memory; {mb(free)} are free" />
       <span class="lg"><b>{mb(needs)}</b> of {mb(free)} free{#if !fits}<em>Too little room</em>{/if}</span>
     </div>
   {/if}
@@ -125,23 +126,6 @@
     display: grid;
     gap: 8px;
     margin-top: var(--s4);
-  }
-  .bar {
-    display: flex;
-    gap: 2px;
-    height: 14px;
-    border-radius: 4px;
-    background: var(--tint2);
-    overflow: hidden;
-  }
-  .bar i {
-    background: color-mix(in oklch, var(--ink) 30%, transparent);
-  }
-  .bar u {
-    background: var(--ink);
-  }
-  .bar u.no {
-    background: var(--bad);
   }
   .lg {
     font-size: var(--t-cap);
@@ -203,10 +187,6 @@
   @media (prefers-reduced-motion: no-preference) {
     .yay {
       animation: popin 0.5s var(--ease) backwards;
-    }
-    .bar u {
-      animation: growx 0.6s 0.3s var(--ease) backwards;
-      transform-origin: 0 50%;
     }
   }
 </style>

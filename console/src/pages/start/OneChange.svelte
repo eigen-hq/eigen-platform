@@ -17,6 +17,8 @@
   import Need from "../../ds/page/Need.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import Bar from "../../ds/viz/Bar.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
   import { quoted } from "../backups/backups";
   import { named } from "../start";
   import Decide from "./Decide.svelte";
@@ -139,7 +141,8 @@
     {#if way}
       <div class="wy {way}" role="img" aria-label="{undoSays}{way === 'open' ? ', with a backup first' : ''}">
         <span class="wb"><AppIcon title={name} mark={app ? mark(logoKeys(app)) : undefined} size={32} /><small>before</small></span>
-        <span class="wl"><i><Icon name={way === "open" ? "backup" : "undo"} size={14} /></i>{#if way === "open"}<small>backed up first</small>{:else}<small>by itself</small>{/if}</span>
+        {#snippet line()}<Thread state={way === "taken" ? "works" : "rest"} back dashed={way === "self"} />{/snippet}
+        <span class="wl">{@render line()}<i><Icon name="undo" size={14} /></i>{@render line()}<small>{way === "open" ? "backed up first" : "by itself"}</small></span>
         <span class="wb"><AppIcon title={name} mark={app ? mark(logoKeys(app)) : undefined} size={32} /><small>{open(c) ? "with it" : "now"}</small></span>
       </div>
     {/if}
@@ -157,9 +160,9 @@
           {@const s = checkState(c, k)}
           {@const seen = share(k, k.observed)}
           {@const was = share(k, k.before)}
-          <li style:--i={i}>
+          <li>
             <span class="pl"><b>{checkLine(k)}</b><span class="st {s.tone}">{s.label}</span></span>
-            <span class="pb" class:none={seen === null}>{#if seen !== null}<i class:bad={s.tone === "bad"} style:width="{Math.max(1, seen)}%"></i>{/if}{#if was !== null}<em style:left="{was}%" title="before the change"></em>{/if}</span>
+            {#if k.max}<Bar pct={seen ?? 0} bad={s.tone === "bad"} mark={was ?? undefined} label="{checkLine(k)}: {reading(k) || s.label}" />{/if}
             {#if reading(k) || k.message}<small>{[reading(k), k.message].filter(Boolean).join(" · ")}</small>{/if}
           </li>
         {/each}
@@ -239,52 +242,35 @@
   }
   .taken .wb:first-child,
   .open .wb:last-child {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--ink) 35%, transparent),
+      0 0 18px color-mix(in oklch, var(--ink) 9%, transparent);
   }
   .taken .wb:last-child {
     opacity: 0.5;
   }
   .wl {
     position: relative;
-    display: grid;
-    justify-items: center;
+    display: flex;
+    align-items: center;
     gap: 2px;
-    height: 60px;
-    align-content: start;
-    padding-top: 16px;
-  }
-  .wl::before {
-    content: "";
-    position: absolute;
-    inset: 29px 8px auto;
-    border-top: 1.5px solid var(--ink);
-  }
-  .wl::after {
-    content: "";
-    position: absolute;
-    left: 8px;
-    top: 26px;
-    width: 7px;
-    height: 7px;
-    border: solid var(--ink);
-    border-width: 1.5px 0 0 1.5px;
-    rotate: -45deg;
+    padding: 0 6px;
   }
   .wl i {
-    position: relative;
     display: grid;
     place-items: center;
     width: 28px;
     height: 28px;
+    flex: none;
     border-radius: 50%;
     background: var(--bg-page);
-    box-shadow: 0 0 0 4px var(--surface);
   }
   .wl small {
-    position: relative;
-  }
-  .self .wl::before {
-    border-top: 1.5px dashed var(--hl3);
+    position: absolute;
+    top: calc(50% + 18px);
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
   }
   .raw summary {
     cursor: pointer;
@@ -321,34 +307,6 @@
   .pl b {
     font-weight: 600;
   }
-  .pb {
-    position: relative;
-    height: 10px;
-    border-radius: 5px;
-    background: var(--tint2);
-  }
-  .pb.none {
-    background: repeating-linear-gradient(90deg, var(--tint2) 0 5px, transparent 5px 9px);
-  }
-  .pb i {
-    position: absolute;
-    inset: 0 auto 0 0;
-    border-radius: 5px;
-    background: var(--ink);
-    transform-origin: 0 50%;
-  }
-  .pb i.bad {
-    background: var(--bad);
-  }
-  .pb em {
-    position: absolute;
-    top: -3px;
-    width: 2px;
-    height: 16px;
-    margin-left: -1px;
-    border-radius: 1px;
-    background: var(--mute);
-  }
   .pf small {
     font-size: var(--t-cap);
     color: var(--mute);
@@ -367,10 +325,5 @@
   }
   .st.bad {
     color: var(--bad);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .pb i {
-      animation: growx 0.7s calc(0.2s + var(--i) * 0.1s) var(--ease) backwards;
-    }
   }
 </style>

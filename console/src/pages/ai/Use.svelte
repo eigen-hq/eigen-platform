@@ -1,7 +1,8 @@
 <script lang="ts">
-  // Who uses the models: each with its face, its last two weeks as bars and
-  // what it cost. A day far over the usual one stands out.
+  // Who uses the models: each with its face, its last two weeks as points
+  // of light and what it cost. A day far over the usual one stands out.
   import type { components } from "../../lib/api/schema";
+  import Points from "../../ds/viz/Points.svelte";
   import { growth, UNUSUAL, type Asker } from "./askers";
   import Face from "./Face.svelte";
 
@@ -14,11 +15,10 @@
 
 <div class="us">
   {#each all as u (u.key)}
-    {@const top = Math.max(1, ...days(u))}
     <button type="button" onclick={() => onopen(u)}>
       <Face who={u.who} title={u.title} {apps} size={32} />
       <span class="n"><b title={u.note}>{u.title}</b>{#if word(u)}<small class:bad={u.flag === "stopped"}>{word(u)}</small>{/if}</span>
-      <span class="d" aria-hidden="true">{#each days(u) as v, i (i)}<i class:hot={i === DAYS - 1 && growth(u) >= UNUSUAL} style:height="{Math.max(6, (v / top) * 100).toFixed(0)}%"></i>{/each}</span>
+      <span class="d">{#if u.days.length}<Points of={days(u)} hot={growth(u) >= UNUSUAL} />{/if}</span>
       <b class="m">{money(u.spent)}</b>
     </button>
   {/each}
@@ -31,7 +31,7 @@
   }
   button {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) 84px 56px;
+    grid-template-columns: 32px minmax(0, 1fr) 140px 56px;
     gap: 12px;
     align-items: center;
     padding: 9px 12px;
@@ -68,42 +68,17 @@
   small.bad {
     color: var(--bad);
   }
-  .d {
-    display: flex;
-    align-items: flex-end;
-    gap: 2px;
-    height: 28px;
-  }
-  .d i {
-    flex: 1;
-    border-radius: 1.5px;
-    background: var(--viz);
-    opacity: 0.35;
-    transform-origin: bottom;
-  }
-  button:hover .d i,
-  .d i:last-child {
-    opacity: 1;
-  }
-  .d i.hot {
-    background: var(--warn);
-  }
   .m {
     font-size: var(--t-sm);
     font-weight: 600;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .d i {
-      animation: growy 0.5s var(--ease) 0.2s backwards;
-    }
-  }
   @container sec (max-width: 400px) {
     button {
-      grid-template-columns: 32px minmax(0, 1fr) 48px auto;
+      grid-template-columns: 32px minmax(0, 1fr) 64px auto;
     }
-    .d i:nth-child(-n + 7) {
+    .d :global(i:nth-child(-n + 7)) {
       display: none;
     }
   }

@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The machines as machines (E-552): each a box with its apps sitting in
-  // it and three rows of lights for how full it is, side by side at the
-  // site they stand in. "What if one fails" plays on the picture: the box
-  // goes dark and its apps show where they end up.
+  // The machines as machines (E-552, E-587): each a case with its apps
+  // sitting in it and three orbs for how full it is, side by side at the
+  // site they stand in. "What if one fails" plays on the picture: its orbs
+  // run out and its apps show where they end up.
   import type { Snippet } from "svelte";
   import type { components } from "../../lib/api/schema";
   import { plannedTag } from "../../lib/health";
@@ -11,6 +11,8 @@
   import { machineName } from "../../lib/text";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Tank from "../../ds/viz/Tank.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
   import { down, fates, ifFails, pct, siteOf, stands } from "./machines";
 
   type S = components["schemas"];
@@ -43,7 +45,7 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (failing = "")} />
 
-<div class="room" class:solo={nodes.length === 1}>
+<div class="room" class:plain={!named}>
   {#each sites as z (z.site)}
     <div class="site" class:named style:--n={z.nodes.length + (add && z === sites.at(-1) ? 1 : 0)}>
       {#if named}
@@ -51,7 +53,7 @@
       {/if}
       <div class="boxes">
         {#each z.nodes as n, i (n.name)}
-          <div class="mb hue" class:away={down(n)} class:dark={failing === n.name} class:leaving={n.leaving} style:--i={i}>
+          <div class="mb" class:away={down(n)} class:dark={failing === n.name} class:leaving={n.leaving} style:--i={i}>
             <div class="mb-h">
               <button type="button" class="open" onclick={() => onopen(n.name)} aria-label="{machineName(n.name)}: open"><b>{machineName(n.name)}</b>{#if n.role === "server"}<small>the cell itself</small>{:else if n.calls.length}<small>and calls</small>{/if}</button>
               {#if failing === n.name}<span class="cflag bad"><i></i>failed</span>
@@ -69,11 +71,11 @@
               {#if !n.apps.length}<span class="empty">{down(n) || n.gone ? "Its apps run on the others" : n.role === "server" ? "Only the cell itself" : "Free for new apps"}</span>{/if}
             </div>
             {#if n.leaving}
-              <div class="out"><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2H100" vector-effect="non-scaling-stroke" /></svg><span>{n.leaving.data ? `${big(n.leaving.data)} still to move to the others` : "Almost empty"}</span></div>
+              <div class="out"><span><Thread /></span><span>{n.leaving.data ? `${big(n.leaving.data)} still to move to the others` : "Almost empty"}</span></div>
             {:else}
-              <div class="lights">
+              <div class="orbs">
                 {#each lights(n) as l (l.label)}
-                  <span class="lt" class:bad={(l.p ?? 0) >= 85} title="{l.label}: {l.text}"><small>{l.label}</small><span class="row" role="img" aria-label="{l.label}: {l.text}"><i style:width="{l.p ?? 0}%"></i></span><em>{l.p === undefined ? "–" : `${l.p} %`}</em></span>
+                  <span title="{l.label}: {l.text}"><Tank round height={66} pct={failing === n.name ? 0 : (l.p ?? 0)} bad={(l.p ?? 0) >= 85} label="{l.label}: {l.p === undefined ? '' : `${l.p} %, `}{l.text}"><b>{#if l.p === undefined}–{:else}{l.p}<small>%</small>{/if}</b></Tank><small aria-hidden="true">{l.label}</small></span>
                 {/each}
               </div>
             {/if}
@@ -117,13 +119,15 @@
     gap: var(--s3);
   }
   .site {
-    flex: var(--n) 1 calc(var(--n) * 240px);
+    flex: var(--n) 1 calc(var(--n) * 272px);
     min-width: 0;
     display: grid;
     gap: var(--s3);
     align-content: start;
   }
   .site.named {
+    grid-template-rows: auto 1fr;
+    align-content: stretch;
     padding: var(--s3) var(--s4) var(--s4);
     border-radius: calc(var(--r-lg) - 4px);
     background: var(--bg-page);
@@ -145,10 +149,10 @@
   }
   .boxes {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 244px), 1fr));
     gap: var(--s3);
   }
-  /* A machine: a case with a lit front, a shelf of apps, and its lights. */
+  /* A machine: a case, its apps, and its orbs. */
   .mb {
     position: relative;
     display: grid;
@@ -159,8 +163,10 @@
     padding: var(--s4);
     border-radius: var(--r-lg);
     background: var(--surface);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-    transition: box-shadow var(--d2) var(--ease), background var(--d2) var(--ease), transform var(--d2) var(--ease), --vk 0.6s var(--ease);
+    transition: box-shadow var(--d2) var(--ease), background var(--d2) var(--ease), transform var(--d2) var(--ease);
+  }
+  .plain .mb {
+    background: var(--bg-page);
   }
   .mb:hover {
     transform: translateY(-2px);
@@ -230,8 +236,6 @@
     align-content: end;
     align-items: flex-end;
     gap: 8px;
-    padding-bottom: 10px;
-    border-bottom: 1.5px solid color-mix(in oklch, var(--ink) 22%, transparent);
   }
   .seat a,
   .more {
@@ -258,58 +262,33 @@
     color: var(--mute);
     line-height: 36px;
   }
-  .lights {
-    display: grid;
-    gap: 7px;
+  .orbs {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    max-width: 300px;
   }
-  .lt {
+  .orbs > span {
     display: grid;
-    grid-template-columns: 62px minmax(0, 1fr) 36px;
-    align-items: center;
-    gap: 8px;
+    justify-items: center;
+    gap: 6px;
+    transition: opacity var(--d2) var(--ease);
+  }
+  .orbs > span > small {
     font-size: var(--t-micro);
-  }
-  .lt small {
-    font-size: inherit;
     color: var(--mute);
   }
-  .lt em {
-    font-style: normal;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    color: var(--t2);
-  }
-  .row {
-    --tick: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 7px);
-    display: block;
-    height: 10px;
-    background: var(--tint2);
-    -webkit-mask: var(--tick);
-    mask: var(--tick);
-  }
-  .row i {
-    display: block;
-    height: 100%;
-    background: var(--vizg);
-    transform-origin: 0 50%;
-  }
-  .lt.bad i {
-    background: var(--bad);
-  }
-  .lt.bad em {
-    color: var(--bad);
+  .orbs b {
+    font-size: var(--t-lead);
     font-weight: 600;
+    letter-spacing: var(--tr-s);
+  }
+  .orbs b small {
+    margin-left: 1px;
+    font-size: var(--t-micro);
   }
   .away {
-    background: transparent;
-    box-shadow: none;
-    outline: 1.5px dashed var(--bad);
-    outline-offset: -1.5px;
-  }
-  .leaving {
-    box-shadow: none;
-    outline: 1.5px dashed var(--hl3);
-    outline-offset: -1.5px;
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--bad) 60%, transparent);
   }
   .out {
     display: grid;
@@ -317,19 +296,13 @@
     font-size: var(--t-cap);
     color: var(--t2);
   }
-  .out svg {
-    width: 100%;
-    height: 4px;
-  }
-  .out path {
-    stroke: var(--ink);
-    stroke-width: 2;
-    stroke-dasharray: 4 4;
-    fill: none;
+  .out > :first-child {
+    display: flex;
+    align-items: center;
+    height: 24px;
   }
   .dark {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--bad);
+    box-shadow: inset 0 0 0 1px var(--bad);
   }
   .dark .seat a {
     opacity: 0.18;
@@ -337,7 +310,7 @@
     transform: scale(0.86);
     transition-delay: calc(var(--k) * 40ms);
   }
-  .dark .lights,
+  .dark .orbs,
   .dark .open small {
     opacity: 0.3;
   }
@@ -405,11 +378,10 @@
     line-height: 1.35;
   }
   .fate.none {
-    box-shadow: inset 0 0 0 1.5px var(--bad);
+    box-shadow: inset 0 0 0 1px var(--bad);
   }
   .fate.stay {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--hl);
+    background: color-mix(in oklch, var(--bg-page) 45%, transparent);
   }
   .fate.stay b {
     color: var(--mute);
@@ -438,14 +410,8 @@
     margin: 0;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .row i {
-      animation: growx 0.8s calc(0.2s + var(--i, 0) * 80ms) var(--ease) both;
-    }
     .seat a {
       animation: pop 0.4s calc(0.1s + var(--i, 0) * 80ms + var(--k) * 45ms) var(--ease) backwards;
-    }
-    .out path {
-      animation: flow 1s linear infinite;
     }
     .fate {
       animation: popin 0.35s calc(var(--i) * 70ms) var(--ease) backwards;

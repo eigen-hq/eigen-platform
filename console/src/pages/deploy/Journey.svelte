@@ -11,6 +11,7 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Mascot from "../../ds/Mascot.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
 
   let {
     title,
@@ -36,6 +37,7 @@
 
   const ICON: Record<PhaseKey, IconName> = { read: "cloud", understand: "search", prepare: "tools", try: "copy", install: "lock", check: "eye", run: "globe" };
   const WORD: Record<Phase["state"], string> = { done: "", live: "now", you: "waits for you", failed: "failed", stopped: "cancelled", todo: "", skipped: "not needed" };
+  const WIRE: Record<Phase["state"], "works" | "rest" | "cut"> = { done: "works", live: "works", you: "works", failed: "cut", stopped: "cut", todo: "rest", skipped: "rest" };
   const note = (p: Phase) => WORD[p.state] || (p.state === "done" ? lasted(p.key) : "");
   // Where the app stands: the station that works, waits or broke, else the last that is done.
   const at = $derived.by(() => {
@@ -49,6 +51,7 @@
   <ol aria-label="The way of {title}">
     {#each phases as p, i (p.key)}
       <li class={p.state} class:agent={p.state === "live"} class:here={i === at} aria-current={i === at ? "step" : undefined}>
+        {#if i}<span class="ln"><Thread state={WIRE[p.state]} /></span>{/if}
         <button type="button" onclick={() => onopen(p.key)} aria-label="{p.title}: {note(p) || (p.state === 'done' ? 'done' : 'to come')}. Open what happens in it">
           <span class="st">
             {#if p.state === "failed" || p.state === "stopped"}<Icon name="x" size={20} />
@@ -99,25 +102,12 @@
     position: relative;
     min-width: 0;
   }
-  li + li::before {
-    content: "";
+  .ln {
     position: absolute;
     top: 25px;
-    left: calc(-50% + 34px);
-    right: calc(50% + 34px);
-    height: 2px;
-    background: var(--line);
-    transform-origin: 0 50%;
-  }
-  li + li:is(.done, .live, .you, .failed, .stopped)::before {
-    background: var(--ink);
-  }
-  li.failed::before,
-  li.stopped::before {
-    background: repeating-linear-gradient(90deg, var(--bad) 0 4px, transparent 4px 9px) !important;
-  }
-  li.agent::before {
-    background: linear-gradient(90deg in oklch, var(--ink), var(--g2), var(--g3)) !important;
+    left: calc(-50% + 30px);
+    right: calc(50% + 30px);
+    display: flex;
   }
   button {
     width: 100%;
@@ -143,7 +133,6 @@
     border-radius: 50%;
     border: 2px solid transparent;
     background: var(--bg-page);
-    box-shadow: inset 0 0 0 1.5px var(--line);
     transition: scale var(--d1) var(--ease);
   }
   button:hover .st,
@@ -156,17 +145,14 @@
   }
   .done .st {
     color: var(--ink);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .you .st {
     background: var(--ink);
     color: var(--bg-page);
-    box-shadow: none;
   }
   .failed .st {
     background: var(--bad);
     color: #fff;
-    box-shadow: none;
   }
   .stopped .st,
   .skipped .st {
@@ -174,7 +160,6 @@
   }
   .agent .st {
     color: var(--ink);
-    box-shadow: none;
     background:
       linear-gradient(var(--bg-page), var(--bg-page)) padding-box,
       conic-gradient(from var(--ang) in oklch, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1)) border-box;
@@ -240,9 +225,6 @@
     .agent .st {
       animation: ang 2.6s linear infinite;
     }
-    li + li:is(.done, .live, .you)::before {
-      animation: growx 0.45s var(--ease) both;
-    }
   }
   @media (prefers-reduced-motion: reduce) {
     .ride {
@@ -258,7 +240,7 @@
       width: 15px;
       height: 15px;
     }
-    li + li::before {
+    .ln {
       top: 17px;
       left: calc(-50% + 20px);
       right: calc(50% + 20px);

@@ -33,6 +33,8 @@
   import Jar from "../../ds/viz/Jar.svelte";
   import MailBars from "../../ds/viz/MailBars.svelte";
   import MailTide from "../../ds/viz/MailTide.svelte";
+  import Moon from "../../ds/viz/Moon.svelte";
+  import Piles from "../../ds/viz/Piles.svelte";
   import { Word } from "../ai/words";
   import type { PageProps } from "../page";
   import Protection from "../security/Protection.svelte";
@@ -258,8 +260,9 @@
           </Row>
         {/each}
         {#if in14}
-          <div class="sift" role="img" aria-label="{in14 - spam14} of {in14} mails went to the inboxes, {spam14} to Junk"><i style:flex={in14 - spam14}></i><i class="j" style:flex={spam14}></i></div>
-          <div class="sk"><span><i></i>{(in14 - spam14).toLocaleString("en")} to the inboxes</span><span><i class="j"></i>{spam14} into Junk</span></div>
+          <!-- A hill of mails that arrived, and beside it the hollow ones that were caught. -->
+          <Piles bare height={96} label="{in14 - spam14} of {in14} mails went to the inboxes, {spam14} to Junk" days={[{ when: "Inboxes", note: "", up: in14 - spam14 }, { when: "Junk", note: "", up: spam14, hollow: [spam14, 0] }]} />
+          <p class="sk" aria-hidden="true"><span><b>{(in14 - spam14).toLocaleString("en")}</b> to the inboxes</span><span><b>{spam14.toLocaleString("en")}</b> into Junk</span></p>
         {:else if senders.v}<p class="small">Counted from today on.</p>{/if}
         {#if ask.can}<div class="pline0 end"><button class="lk" onclick={() => ask.open("A mail went to Junk or did not arrive: ", "Mail")}>A mail is missing?</button></div>{/if}
       </Section>
@@ -306,7 +309,7 @@
       <Section icon="backup" title="Mail backup" statement={backup.v?.error ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={backup.v?.error ?? ""} need={!!backup.v?.error}>
         {#if backup.err}<Failure error={backup.err} onretry={() => load()} />{/if}
         {#if copies.length}
-          <div class="nights" role="group" aria-label="Nights kept">{#each [...copies].reverse() as c, i (c.name)}<button type="button" class:on={night === c.name} aria-pressed={night === c.name} title={day(c.taken)} aria-label="The night of {day(c.taken)}" style:--j={i} onclick={() => ((night = night === c.name ? undefined : c.name), delete doing.said.restore)}><i></i></button>{/each}</div>
+          <div class="nights" role="group" aria-label="Nights kept">{#each [...copies].reverse() as c, i (c.name)}<button type="button" class:on={night === c.name} aria-pressed={night === c.name} title={day(c.taken)} aria-label="The night of {day(c.taken)}" onclick={() => ((night = night === c.name ? undefined : c.name), delete doing.said.restore)}><Moon state="ok" size={20} p={i / Math.max(1, copies.length - 1)} /></button>{/each}</div>
           <div class="nk"><span>{day(copies.at(-1)!.taken)}</span><span>{day(copies[0]!.taken)}</span></div>
           {#if doing.said.restore}<p class="said">An admin has to say yes first. <a class="lk" href="/changes/{encodeURIComponent(doing.said.restore)}">See the change ›</a></p>
           {:else if copy}<div class="cfm"><span>Every mailbox goes back to <b>{day(copy.taken)}</b>; what came since is lost.</span><button class="b" disabled={doing.busy === "restore"} onclick={() => restore(copy.name)}>Bring back</button></div>{/if}
@@ -413,44 +416,19 @@
   .end .lk {
     font-size: var(--t-sm);
   }
-  .sift {
-    display: flex;
-    gap: 3px;
-    height: 14px;
-    margin-top: var(--s4);
-    transform-origin: left;
-    animation: growx 0.8s 0.15s var(--ease) both;
-  }
-  .sift i,
-  .sk i {
-    border-radius: 4px;
-    background: var(--viz);
-  }
-  .sift .j,
-  .sk .j {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--mute);
-  }
-  .sift .j {
-    min-width: 8px;
-  }
   .sk {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    margin-top: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 8px 0 var(--s3);
     font-size: var(--t-cap);
+    text-align: center;
     color: var(--mute);
   }
-  .sk span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .sk i {
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
+  .sk b {
+    font-size: var(--t-lead);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
   }
   .us {
     display: inline-flex;
@@ -474,31 +452,19 @@
     margin: var(--s4) -4px 0;
   }
   .nights button {
-    flex: 0 1 28px;
-    height: 32px;
+    flex: 0 1 34px;
+    height: 34px;
     padding: 0;
     display: grid;
     place-items: center;
     background: none;
-    border-radius: var(--r-sm);
-  }
-  .nights i {
-    width: 12px;
-    height: 12px;
     border-radius: 50%;
-    background: color-mix(in oklch, var(--viz) 34%, transparent);
-    animation: pop 0.35s calc(0.15s + var(--j) * 40ms) var(--ease) both;
-    transition: background var(--d1) var(--ease), scale var(--d2) var(--ease);
   }
-  .nights button:last-child i,
-  .nights button:hover i,
-  .nights .on i {
-    background: var(--viz);
-  }
-  .nights .on i {
-    scale: 1.5;
+  .nights .on {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .nk {
+    margin-top: 4px;
     display: flex;
     justify-content: space-between;
     font-size: var(--t-micro);
@@ -506,11 +472,5 @@
   }
   .cfm {
     margin-top: var(--s3);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .sift,
-    .nights i {
-      animation: none;
-    }
   }
 </style>

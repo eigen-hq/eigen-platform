@@ -6,7 +6,7 @@ The repo is kept name-neutral. The product name appears in exactly one place (`d
 
 ## Who it is for
 
-It is built first for small and young companies without an IT department of their own. Today they end up on Microsoft 365 or Google Workspace by default, because running open-source software themselves takes people they do not have. The platform is that IT department: it installs the apps the company picks, gives everyone one sign-in, backs everything up, keeps it up to date and repairs it, with AI agents doing the work no rule covers. The person who runs it does not need to be technical. It runs hosted for the company or on the company's own servers.
+It is built first for small and young companies without an IT department of their own. Today they end up on Microsoft 365 or Google Workspace by default, because running open-source software themselves takes people they do not have. The platform is that IT department: it installs the apps the company picks, gives everyone one sign-in, backs everything up, keeps it up to date and repairs it, with AI agents doing the work no rule covers. It works like a doctor, not like a waiter: it looks before you ask, does what can be undone by itself, and recommends the one thing that helps where it needs your yes. The person who runs it does not need to be technical. It runs hosted for the company or on the company's own servers.
 
 ## What it is not
 

@@ -110,8 +110,12 @@
   .t {
     left: 0;
     right: 0;
-    height: 2px;
-    background: var(--hl3);
+    height: 1.5px;
+    background: linear-gradient(90deg, var(--hl3), color-mix(in oklch, var(--ink) 70%, transparent));
+  }
+  .out .t {
+    right: 50%;
+    background: linear-gradient(90deg, transparent, var(--hl3));
   }
   .gate {
     left: 50%;

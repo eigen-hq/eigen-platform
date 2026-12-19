@@ -1,31 +1,33 @@
 <script lang="ts">
-  // Things as areas (E-552): each box one database or one app's data, its
-  // size its share of all; a box opens it. A small box shows its logo
-  // alone. A dashed box is what could go, a quiet one the rest.
+  // Databases as areas (E-552, E-587): each box one database, its size its
+  // share of all, in the same light as its discs; a box opens it. A small
+  // box shows its logo alone.
   import type { Snippet } from "svelte";
   import { treemap } from "../../lib/treemap";
 
-  type Item = { key: string; title: string; size: number; text: string; color?: string; tone?: "rest" | "spare"; /** Its parts side by side as a line at the foot, the first one solid. */ parts?: [number, number] };
-  let { items, onopen, lead, label, w: W = 100, h: H = 38, fill = false }: { items: Item[]; onopen: (key: string) => void; lead: Snippet<[string]>; label: string; /** The shape the boxes are laid out for. */ w?: number; h?: number; /** Takes the height of what it stands in. */ fill?: boolean } = $props();
+  type Item = { key: string; title: string; size: number; text: string };
+  let { items, onopen, lead, label }: { items: Item[]; onopen: (key: string) => void; lead: Snippet<[string]>; label: string } = $props();
+  // The shape the boxes are laid out for.
+  const W = 100, H = 38;
   const boxes = $derived(treemap(items.map((i) => ({ key: i.key, value: i.size })), W, H).map((b) => ({ ...b, item: items.find((i) => i.key === b.key)! })));
 </script>
 
-<div class="tm" class:fill role="group" aria-label={label}>
+<div class="tm" role="group" aria-label={label}>
   {#each boxes as b, i (b.key)}
     <button
       type="button"
-      class="tm-b {b.item.tone ?? ''}"
+      class="tm-b"
       style:left="{((b.x / W) * 100).toFixed(2)}%"
       style:top="{((b.y / H) * 100).toFixed(2)}%"
       style:width="{((b.w / W) * 100).toFixed(2)}%"
       style:height="{((b.h / H) * 100).toFixed(2)}%"
-      style:--c={b.item.color ?? "var(--accent)"}
+      style:--p={(i / Math.max(1, boxes.length - 1)).toFixed(3)}
       style:--j={i}
       title="{b.item.title}: {b.item.text}"
       aria-label="{b.item.title}, {b.item.text}: open"
       onclick={() => onopen(b.key)}
     >
-      <span><span class="ld">{@render lead(b.key)}</span><b>{b.item.title}</b><small>{b.item.text}</small>{#if b.item.parts}<i class="pts"><i style:flex={b.item.parts[0]}></i><i class="o" style:flex={b.item.parts[1]}></i></i>{/if}</span>
+      <span><span class="ld">{@render lead(b.key)}</span><b>{b.item.title}</b><small>{b.item.text}</small></span>
     </button>
   {/each}
 </div>
@@ -36,12 +38,8 @@
     aspect-ratio: 100 / 38;
     margin-bottom: var(--s3);
   }
-  .tm.fill {
-    aspect-ratio: auto;
-    height: 100%;
-    margin: 0;
-  }
   .tm-b {
+    --c: var(--ink);
     position: absolute;
     padding: 2px;
     border: 0;
@@ -65,37 +63,15 @@
     padding: 12px;
     border-radius: var(--r-md);
     overflow: hidden;
-    background: color-mix(in oklch, var(--c) 15%, var(--bg-page));
+    background: radial-gradient(130% 130% at 0 0, color-mix(in oklch, var(--c) 34%, transparent), color-mix(in oklch, var(--c) 9%, transparent) 75%), var(--bg-page);
     transition: box-shadow var(--d1) var(--ease);
   }
-  :global(:root[data-tone="night"]) .tm-b > span {
-    background: color-mix(in oklch, var(--c) 30%, color-mix(in oklch, var(--ink) 10%, var(--bg-page)));
-  }
-  .tm-b.rest > span {
-    background: repeating-linear-gradient(135deg, var(--tint2) 0 1px, transparent 1px 7px), var(--bg-page) !important;
-  }
-  .tm-b.spare > span {
-    background: transparent !important;
-    outline: 1.5px dashed var(--ink);
-    outline-offset: -1.5px;
-  }
-  .pts {
-    display: flex;
-    gap: 2px;
-    height: 4px;
-    margin-top: 6px;
-  }
-  .pts i {
-    border-radius: 2px;
-    background: var(--ink);
-  }
-  .pts .o {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--ink);
+  :global(:root[data-lv]) .tm-b {
+    --c: color-mix(in oklch, var(--g1) calc((1 - var(--p)) * 100%), var(--g2));
   }
   .tm-b:hover > span,
   .tm-b:focus-visible > span {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--c), 0 0 22px -4px var(--c);
   }
   .ld {
     position: absolute;
@@ -116,7 +92,7 @@
     white-space: nowrap;
   }
   @media (max-width: 720px) {
-    .tm:not(.fill) {
+    .tm {
       aspect-ratio: 100 / 64;
     }
   }
@@ -127,8 +103,7 @@
       justify-content: center;
     }
     .tm-b > span b,
-    .tm-b > span small,
-    .tm-b > span .pts {
+    .tm-b > span small {
       display: none;
     }
     .ld {
@@ -142,8 +117,7 @@
       justify-content: center;
     }
     .tm-b > span b,
-    .tm-b > span small,
-    .tm-b > span .pts {
+    .tm-b > span small {
       display: none;
     }
     .ld {

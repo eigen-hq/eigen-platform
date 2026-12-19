@@ -35,7 +35,7 @@ When an app looked up a place it never reached before, it waits for an admin und
 
 ## Who can see an app
 
-1. Under **Who opens your apps**, press the app. The ring around it fills with the share of people who may open it and did in the last 30 days. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
+1. Under **Who opens your apps**, press the app. Around it stands a light for each person who may open it, lit when they did in the last 30 days. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
 2. The line at the top of its sheet shows who comes in, through a sign-in or not, and how far the app goes out. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A greyed name has not signed in within 30 days.
 3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand below it; press **Show** to list them.
 4. To narrow it, press **Change** beside **Who can open it**, tap the groups and press **Change it**. It takes effect in a moment; **Undo** takes it back. Where your company wants a second person to decide, it waits under Changes first.
@@ -56,7 +56,7 @@ The cell never reads or keeps what was sent for this page: the kind of data come
 
 ## Where apps reach on the internet
 
-1. Under **The internet**, each place looked up in the last 7 days is a circle: the bigger, the more often, with an amber ring when it is new. Press **Every place, by app** to see them all, per app and per part of the platform, with a bar for each day.
+1. Under **The internet**, each place looked up in the last 7 days is a circle: the bigger, the more often, with a soft orange glow when it is new. Press **Every place, by app** to see them all, per app and per part of the platform, with a light for each day.
 2. Press a place to see each day's lookups, since when, and which apps go there. For each app:
    - **It's expected**: it belongs to the app. It is no longer shown as new.
    - **Ask why**: the agent looks at the app and tells you why it goes there.

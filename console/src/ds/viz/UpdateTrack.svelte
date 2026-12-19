@@ -1,10 +1,13 @@
 <script lang="ts">
-  // One app on its way to a new version: the version it runs, the backup,
-  // the update, the check, the new version, and the way back when the check
-  // fails. The app itself stands where it is now.
+  // One app on its way to a new version (E-587): the version it runs, the
+  // backup, the update, the check, the new version, and the way back when the
+  // check fails. Light runs as far as it got; the app stands where it is now.
   import type { Mark } from "../../lib/logos";
   import AppIcon from "../AppIcon.svelte";
   import Icon from "../Icon.svelte";
+  import Strands from "./Strands.svelte";
+  import type { Strand } from "./strings";
+  import { hue } from "./Wires.svelte";
 
   export type At = "before" | "backup" | "update" | "check" | "done" | "back";
   let { app, from, to, at }: { app: { title: string; mark?: Mark }; /** The version it runs, when known. */ from?: string; to: string; at: At } = $props();
@@ -14,13 +17,19 @@
   // How far the line is walked: a failed one got as far as the check.
   const far = $derived(at === "back" ? 3 : pos);
   const moving = $derived(at === "backup" || at === "update" || at === "check");
+  let w = $state(0), host = $state<HTMLElement>();
+  const x = (i: number) => (0.1 + i * 0.2) * w, R = [10, 20, 20, 20, 10], Y = 64;
+  // How much of a stop's side stays free: more where the app stands.
+  const side = (i: number) => (i === pos ? 28 : R[i]!);
+  const strands = $derived<Strand[]>([
+    ...[0, 1, 2, 3].map((i): Strand => ({ id: `${i}`, d: `M${x(i) + side(i)} ${Y}L${x(i + 1) - side(i + 1)} ${Y}`, dashed: i >= far, look: i < far && at !== "back" ? "lit" : undefined, flow: i < far && at !== "back" ? 0.5 : 0, color: hue(i / 4) })),
+    { id: "back", d: `M${x(3)} 42C${x(3)} 8 ${x(2.6)} 8 ${x(2.3)} 8L${x(0.7)} 8C${x(0.4)} 8 ${x(0)} 8 ${x(0)} ${at === "back" ? 34 : 46}`, dashed: at !== "back", look: at === "back" ? "lit" : undefined, color: "var(--warn)", flow: at === "back" ? 0.5 : 0 },
+  ]);
 </script>
 
-<div class="tr" class:back={at === "back"} style:--pos={pos} style:--far={far} role="img" aria-label="{app.title} on the way to {to}: it {SAID[at]}">
-  <svg class="arc" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M70 40C70 2 62 2 56 2H24C18 2 10 2 10 36" /></svg>
-  <i class="tip" aria-hidden="true"></i>
+<div class="tr" class:back={at === "back"} style:--pos={pos} bind:this={host} bind:clientWidth={w} role="img" aria-label="{app.title} on the way to {to}: it {SAID[at]}">
+  {#if w}<Strands {strands} width={w} area={host} />{/if}
   <span class="no">not healthy? back</span>
-  <i class="ln" aria-hidden="true"></i>
   <span class="st">{#if pos !== 0}<i class="end"></i>{/if}<b>{from || "before"}</b></span>
   <span class="st">{#if pos !== 1}<i class="nd" class:did={far > 1}><Icon name="backup" size={16} /></i>{/if}<b>Back up</b></span>
   <span class="st">{#if pos !== 2}<i class="nd" class:did={far > 2}><Icon name="up" size={16} /></i>{/if}<b>Update</b></span>
@@ -68,71 +77,34 @@
     height: 32px;
     border-radius: 50%;
     background: var(--under, var(--surface));
-    box-shadow: inset 0 0 0 1.5px var(--hl3);
     color: var(--mute);
   }
+  .nd::before {
+    content: "";
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--tint2);
+  }
   .nd.did {
-    background: var(--ink);
-    box-shadow: none;
-    color: var(--bg-page);
+    color: var(--ink);
   }
   .nd.bad {
     background: var(--warn);
-    box-shadow: none;
-    color: var(--bg-page);
+    box-shadow: 0 0 22px color-mix(in oklch, var(--warn) 45%, transparent);
+    color: #000;
   }
   .end {
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: var(--under, var(--surface));
-    box-shadow: inset 0 0 0 2px var(--hl3);
-  }
-  .ln {
-    position: absolute;
-    left: 10%;
-    right: 10%;
-    top: 63px;
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--hl3) 0 6px, transparent 6px 12px);
-  }
-  .ln::after {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: calc(var(--far) * 25%);
-    background: var(--ink);
-    transform-origin: left;
-    animation: growx 0.7s 0.1s var(--ease) both;
-  }
-  .arc {
-    position: absolute;
-    left: 0;
-    top: 6px;
-    width: 100%;
-    height: 36px;
-    overflow: visible;
-  }
-  .arc path {
-    fill: none;
-    stroke: var(--hl3);
-    stroke-width: 1.5;
-    stroke-dasharray: 4 5;
-    vector-effect: non-scaling-stroke;
-  }
-  .tip {
-    position: absolute;
-    left: 10%;
-    top: 35px;
-    border: 4px solid transparent;
-    border-top: 6px solid var(--hl3);
-    border-bottom: 0;
-    transform: translateX(-50%);
+    background: var(--mute);
   }
   .no {
     position: absolute;
     left: 40%;
-    top: -1px;
+    top: 0;
     padding: 0 10px;
     transform: translateX(-50%);
     background: var(--under, var(--surface));
@@ -140,22 +112,11 @@
     color: var(--mute);
     white-space: nowrap;
   }
-  .back .arc path {
-    stroke: var(--warn);
-    stroke-dasharray: none;
-    stroke-width: 2;
-  }
-  .back .tip {
-    border-top-color: var(--warn);
-  }
   .who {
     position: absolute;
     left: calc(10% + var(--pos) * 20%);
     top: 42px;
     transform: translateX(-50%);
-  }
-  .who :global(.tile) {
-    box-shadow: 0 0 0 4px var(--under, var(--surface));
   }
   @media (prefers-reduced-motion: no-preference) {
     /* The app walks to where it is; one that went back comes from the check. */

@@ -30,7 +30,7 @@
     {/if}
     {#each s.waiting as c (c.name)}
       {@const said = s.said[c.name]}
-      <Row icon="todo" title="{s.short(c)}?" note={first(c.reason || safety(c))} href={said?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
+      <Row icon="todo" title={s.short(c)} note={first(c.reason || safety(c))} href={said?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
         {#snippet trail()}
           {#if said?.word}<span class="okm"><Icon name="check" size={14} />{said.word}</span>
           {:else}

@@ -119,7 +119,7 @@
 
 <div class="prow">
   <span class="ld">{#if agent}<Mascot mood="ask" size={28} />{:else}<span class="fa">{initials(c.requester.name)}</span>{/if}</span>
-  <span class="nm">{who} {agent ? "proposes it" : "asks for it"}<small>{sentence(c.reason) || (c.mayDecide ? "No reason given." : "An admin decides.")}</small></span>
+  <span class="nm">{who} {agent ? "recommends it" : "asks for it"}<small>{sentence(c.reason) || (c.mayDecide ? "No reason given." : "An admin decides.")}</small></span>
   <span class="tr"><time datetime={c.createdAt}>{ago(c.createdAt)}</time></span>
 </div>
 {#if c.command?.argv?.length && !c.command.trusted}
@@ -192,7 +192,7 @@
     {:else}
       <button class="b p" disabled={busy || (draft !== null && !draftOk) || edited === null} onclick={() => decide("approve")}>{edited ? "Yes, as edited" : draft ? "Yes, with these checks" : "Yes"}</button>
       <button class="b" disabled={busy} onclick={() => (declining = true)}>No</button>
-      {#if !put}<button class="b" disabled={busy} onclick={() => later(tomorrow())}>Later</button>{/if}
+      {#if !put}<button class="b q" disabled={busy} onclick={() => later(tomorrow())}>Later</button>{/if}
       {#if editable && !draft}<button type="button" class="lk more" onclick={() => ((draft = []), (draftOk = true))}>{c.checks.length ? "Change the checks" : "Add checks"}</button>{/if}
       {#if patchable && edit === null}<button type="button" class="lk" class:more={!editable || !!draft} onclick={startEdit}>Edit the change</button>{/if}
     {/if}
@@ -282,7 +282,7 @@
   }
   .word.open {
     color: var(--warn);
-    border: 1px dashed var(--warn);
+    border-color: color-mix(in oklch, var(--warn) 55%, transparent);
   }
   .frm.opt textarea {
     height: auto;

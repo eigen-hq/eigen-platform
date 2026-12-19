@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The last nights as buttons (E-552): a bar per night, an outline where a
-  // backup failed first and was caught up, a red outline where none
+  // The last nights as buttons (E-552, E-587): a moon per night, a crescent
+  // where a backup failed first and was caught up, a red ring where none
   // completed. The picked night is what the restore below brings back.
+  import Moon from "./Moon.svelte";
   let { nights, pick = $bindable() }: { nights: { at: number; state: "ok" | "late" | "miss"; label: string }[]; pick: number } = $props();
   const wd = (t: number) => new Date(t).toLocaleDateString("en", { weekday: "narrow" });
   const dn = (t: number) => new Date(t).getDate();
@@ -10,8 +11,8 @@
 
 <div class="nst" role="group" aria-label="Pick a night">
   {#each nights as n, i (n.at)}
-    <button type="button" class="nc {n.state}" class:on={i === pick} aria-pressed={i === pick} title="{full(n.at)}: {n.label.replace(/^[^:]*: /, '')}" onclick={() => (pick = i)} style:--p={(i / Math.max(1, nights.length - 1)).toFixed(3)}>
-      <small>{wd(n.at)}</small><i></i><b>{dn(n.at)}</b>
+    <button type="button" class="nc {n.state}" class:on={i === pick} aria-pressed={i === pick} title="{full(n.at)}: {n.label.replace(/^[^:]*: /, '')}" onclick={() => (pick = i)}>
+      <small>{wd(n.at)}</small><Moon state={n.state} p={i / Math.max(1, nights.length - 1)} size={24} /><b>{dn(n.at)}</b>
     </button>
   {/each}
 </div>
@@ -42,22 +43,6 @@
     color: var(--mute);
     font-weight: 500;
   }
-  .nc i {
-    width: 6px;
-    height: 28px;
-    border-radius: var(--r-xs);
-    background: var(--viz);
-    transform-origin: 50% 100%;
-    animation: growy 0.6s calc(0.15s + var(--p, 0) * 0.35s) var(--ease) both;
-  }
-  .nc.late i {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--viz);
-  }
-  .nc.miss i {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--bad);
-  }
   .nc b {
     font-size: var(--t-sm);
     font-weight: 500;
@@ -86,9 +71,8 @@
     .nc b {
       font-size: var(--t-micro);
     }
-    .nc i {
-      width: 4px;
-      border-radius: var(--r-2);
+    .nc :global(i) {
+      width: 15px;
     }
   }
 </style>

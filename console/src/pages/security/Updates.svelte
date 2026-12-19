@@ -12,6 +12,7 @@
   import { behind, isVersion, runsIn, stuck, timeline, versionOf, whenOf, type Item } from "../../lib/updates";
   import { clockIn, span, zoneTime } from "../../lib/zone";
   import { visit } from "../../lib/visit";
+  import { theme } from "../../lib/theme/theme.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -198,7 +199,6 @@
   const offers = $derived.by((): (Offer | false)[] => {
     if (!admin) return [];
     const idle = holding.filter((b) => !b.tried);
-    const f = failedOnes[0];
     return [
       idle.length > 0 && {
         key: `auto:${idle.map((b) => b.app + b.to).join(",")}`,
@@ -210,13 +210,6 @@
           const w = await setAuto(names, true);
           return { said: w ? "Asked for. Someone says yes under Changes." : `${idle.length === 1 ? "It comes" : "They come"} ${when}.`, undo: () => setAuto(names, false) };
         },
-      },
-      !!f && {
-        key: `stuck:${f.name}`,
-        say: `${title(f.app)} could not take its last update.`,
-        why: "It runs as before.",
-        yes: "Find out why",
-        open: () => ask.open(`The last update of the app ${f.app} went back (change ${f.name}). Why, and what would make it work?`, "Updates", true),
       },
     ];
   });
@@ -241,7 +234,7 @@
 {#if mine.length}
   <Need>
     {#each mine as c (c.name)}
-      <Row title="{headline(c, title(c.app))}?" note="Asked by {c.requester.kind === 'Human' ? c.requester.name : 'an agent'}, {ago(c.createdAt)}" href="/changes/{encodeURIComponent(c.name)}">
+      <Row title={headline(c, title(c.app))} note="Asked by {c.requester.kind === 'Human' ? c.requester.name : 'an agent'}, {ago(c.createdAt)}" href="/changes/{encodeURIComponent(c.name)}">
         {#snippet lead()}<AppIcon title={title(c.app)} mark={logo(c.app).mark} state="need" size={32} />{/snippet}
       </Row>
       {#if done[c.name]}{@render said(c.name)}{:else}
@@ -294,7 +287,7 @@
 
     {#if lately.length}
       <Section icon="log" title="Lately" statement={back ? `${back === 1 ? "One update" : `${Word(back)} updates`} went back` : "Every update went well"} wide>
-        <div class="month" role="img" aria-label="{plural(lately.length, 'update')} in the last 30 days, {back} went back">{#each month as d, i (i)}<span title={d.length ? d.map((c) => `${title(c.app)} ${ended(c)}`).join("\n") : undefined}>{#each d.slice(0, 4) as c (c.name)}<i class:bk={c.phase !== "Succeeded"}></i>{/each}</span>{/each}</div>
+        <div class="month" role="img" aria-label="{plural(lately.length, 'update')} in the last 30 days, {back} went back">{#each month as d, i (i)}<span title={d.length ? d.map((c) => `${title(c.app)} ${ended(c)}`).join("\n") : undefined}>{#each d.slice(0, 4) as c (c.name)}<i class:bk={c.phase !== "Succeeded"} style:--c={theme.level ? theme.ramp((0.45 * i) / (month.length - 1)) : undefined}></i>{/each}</span>{/each}</div>
         <div class="ax" aria-hidden="true"><span>30 days ago</span><span>today</span></div>
         <Folk who={lately.slice(0, 8).map((c) => ({ key: c.name, name: title(c.app), note: c.phase === "Succeeded" ? `${versionOf(c)}, ${day(whenOf(c))}` : `went back, ${day(whenOf(c))}`, kind: "app" as const, mark: logo(c.app).mark, tone: c.phase === "Succeeded" ? undefined : ("warn" as const), href: `/changes/${encodeURIComponent(c.name)}` }))} />
         {#if lately.length > 8}<div class="pline0 end"><a class="lk" href="/changes">All {lately.length} in Changes ›</a></div>{/if}
@@ -448,7 +441,8 @@
     gap: 3px;
     height: 34px;
     margin: var(--s3) 0 var(--s4);
-    border-bottom: 1px solid var(--hl);
+    border-bottom: 1px solid;
+    border-image: linear-gradient(90deg, transparent, var(--hl3) 12%, var(--hl3)) 1;
   }
   .month span {
     flex: 1 1 0;
@@ -463,12 +457,13 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--viz);
+    background: var(--c, var(--ink));
+    box-shadow: 0 0 10px 2px color-mix(in oklch, var(--c, transparent) 55%, transparent);
     animation: pop 0.4s 0.3s var(--ease) both;
   }
   .month i.bk {
     background: transparent;
-    box-shadow: inset 0 0 0 2px var(--warn);
+    box-shadow: inset 0 0 0 2px var(--warn), 0 0 12px color-mix(in oklch, var(--warn) 45%, transparent);
   }
   .opts {
     display: flex;

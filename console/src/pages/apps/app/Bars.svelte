@@ -1,86 +1,51 @@
 <script lang="ts">
-  // Seven days as bars, today in ink on the right, each with its number. A
-  // day with an outage says in red how long nobody was answered.
+  // How busy each of seven days was, as hills (E-587), today on the right.
+  // A day with an outage says in red how long nobody was answered.
   import { took } from "../../../lib/apps";
+  import Piles from "../../../ds/viz/Piles.svelte";
 
-  let { days, label, tall = false, numbers = true, down = [] }: { days: number[]; label: string; tall?: boolean; numbers?: boolean; /** Seconds without answers, per day. */ down?: number[] } = $props();
-  const top = $derived(Math.max(1, ...days));
+  let { days, label, small = false, down = [] }: { days: number[]; label: string; /** On a card: lower, without the line that says a day's number. */ small?: boolean; /** Seconds without answers, per day. */ down?: number[] } = $props();
   const now = new Date();
-  const at = (i: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days.length - 1 - i));
-  const name = (i: number) => (i === days.length - 1 ? "Today" : at(i).toLocaleDateString("en", { weekday: "short" }));
-  const short = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n ? String(n) : "");
+  const name = (i: number) => (i === days.length - 1 ? "Today" : new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days.length - 1 - i)).toLocaleDateString("en", { weekday: "short" }));
   const off = (i: number) => (down[i] ? `, ${took(down[i])} without answers` : "");
+  const hills = $derived(days.map((n, i) => ({ when: name(i), note: `${n.toLocaleString("en")}${off(i)}`, up: n })));
 </script>
 
-<div class="wk" class:tall role="img" aria-label="{label}: {days.map((n, i) => `${name(i)} ${n}${off(i)}`).join(', ')}">
-  {#each days as n, i (i)}
-    <span class:now={i === days.length - 1} class:we={at(i).getDay() % 6 === 0} class:down={!!down[i]} title="{name(i)}: {n.toLocaleString('en')}{off(i)}">
-      <em>{down[i] ? `${took(down[i])} down` : numbers ? short(n) : ""}</em><i style:height="{n ? Math.max(5, (n / top) * 100) : 2}%" style:--j={i}></i><small>{name(i)}</small>
-    </span>
-  {/each}
+<div class="busy">
+  {#if down.some(Boolean)}<p aria-hidden="true">{#each days as _, i (i)}<span>{#if down[i]}<em>{took(down[i])} down</em>{/if}</span>{/each}</p>{/if}
+  <Piles days={hills} {small} height={96} label="{label}: {hills.map((d) => `${d.when} ${d.note}`).join(', ')}" />
 </div>
 
 <style>
-  .wk {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
-    height: 96px;
+  .busy {
+    margin-top: 4px;
   }
-  .tall {
-    height: 124px;
+  /* Over the hills, each in its own column. */
+  p {
+    display: flex;
+    height: 18px;
+    margin: 0;
+    padding: 0 10px;
   }
   span {
-    display: grid;
-    grid-template: 16px minmax(0, 1fr) 16px / minmax(0, 1fr);
-    gap: 4px;
-    justify-items: center;
+    display: flex;
+    justify-content: center;
+    flex: 1 1 0;
     min-width: 0;
   }
-  em,
-  small {
-    font-style: normal;
-    font-size: var(--t-micro);
-    line-height: 1.35;
-    color: var(--mute);
-    white-space: nowrap;
+  span:first-child {
+    justify-content: flex-start;
+  }
+  span:last-child {
+    justify-content: flex-end;
   }
   em {
+    flex: none;
+    font-style: normal;
     font-size: var(--t-cap);
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  i {
-    position: relative;
-    align-self: end;
-    width: 100%;
-    max-width: 44px;
-    border-radius: var(--r-xs);
-    background: var(--hl3);
-    transform-origin: 50% 100%;
-    animation: growy 0.6s calc(0.15s + var(--j) * 45ms) var(--ease) both;
-  }
-  .we i {
-    background: var(--line);
-  }
-  .now i {
-    background: var(--ink);
-  }
-  .now em,
-  .now small {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .down em {
-    margin: 0 -60px;
+    line-height: 1.35;
     color: var(--bad);
-  }
-  .down i::after {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 4px;
-    border-radius: var(--r-xs) var(--r-xs) 0 0;
-    background: var(--bad);
+    white-space: nowrap;
   }
 </style>

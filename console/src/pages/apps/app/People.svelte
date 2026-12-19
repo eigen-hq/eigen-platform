@@ -1,7 +1,6 @@
 <script lang="ts">
-  // Who uses an app and who may (E-578): the faces of those who may, inside
-  // the line that says who that is; filled for who came lately, hollow for
-  // who stayed away. Under them how busy each day was, and where it failed.
+  // Who uses an app and who may (E-578): the faces of those who may, under
+  // who that is; filled for who came lately, hollow for who stayed away. Under them how busy each day was, and where it failed.
   import { api, must } from "../../../lib/api/client";
   import { useLine } from "../../../lib/apps";
   import { made } from "../../../lib/deploy";
@@ -44,7 +43,7 @@
 <Section icon="team" title="People" {statement}>
   {#snippet link()}{#if s.admin && !app.owner}<button class="lk" onclick={() => s.show("access")}>Change access ›</button>{/if}{/snippet}
   {#if may.length || statement !== s.who}
-    <div class="ring" class:open={app.open}>
+    <div class="ring">
       <span class="by">{#each groups as g (g)}<a href="/team"><Icon name="team" size={13} />{g}</a>{:else}<span><Icon name={app.owner ? "user" : app.open ? "globe" : "team"} size={13} />{app.owner ? (s.mine ? "Your own app" : "A personal app") : s.who}</span>{/each}</span>
       {#if may.length}
         <div class="gr">
@@ -63,7 +62,7 @@
     </div>
   {/if}
   {#if s.week && app.url}
-    <div class="wk"><span class="ax-cap">How busy it was</span><Bars days={s.week.use} down={s.week.down} numbers={false} label="Requests to {s.title} through its address on each of the last seven days" /></div>
+    <div class="wk"><span class="ax-cap">How busy it was</span><Bars days={s.week.use} down={s.week.down} small label="Requests to {s.title} through its address on each of the last seven days" /></div>
   {/if}
   {#if until}<p class="small until">Goes after {until}, unless it is opened.</p>{/if}
   {#if s.actsFor || (app.owner && s.admin)}
@@ -78,27 +77,19 @@
 
 <style>
   .ring {
-    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 14px 22px;
-    margin-top: 28px;
-    padding: 28px 14px 14px;
+    margin-top: var(--s3);
+    padding: 14px;
     border-radius: var(--r-lg);
-    border: 1px solid var(--hl3);
-  }
-  .ring.open {
-    border-style: dashed;
+    background: color-mix(in oklch, var(--bg-page) 45%, transparent);
   }
   .by {
-    position: absolute;
-    top: -15px;
-    left: 12px;
+    flex-basis: 100%;
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
-    max-width: calc(100% - 24px);
-    padding: 0 4px;
-    background: var(--surface);
   }
   .by > * {
     display: inline-flex;
@@ -175,12 +166,12 @@
   .next .fa {
     background: none;
     color: var(--mute);
-    border: 1px dashed var(--hl3);
-    transition: color var(--d1) var(--ease), border-color var(--d1) var(--ease);
+    box-shadow: inset 0 0 0 1px var(--hl);
+    transition: color var(--d1) var(--ease), box-shadow var(--d1) var(--ease);
   }
   .next:hover .fa {
     color: var(--ink);
-    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
   .wk {
     display: grid;

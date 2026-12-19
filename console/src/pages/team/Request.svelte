@@ -17,6 +17,8 @@
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Bar from "../../ds/viz/Bar.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
   import type { IconName } from "../../ds/icons";
   import Mascot from "../../ds/Mascot.svelte";
   import Tech from "../../ds/page/Tech.svelte";
@@ -200,13 +202,13 @@
     {#if deciding && plan}
       <Kit title={plan.title} logo={tile} address={plan.title} people={inside} who={gotIn} things={thingsOf(plan)} copied={plan.way !== "access" && plan.gets.some((g) => !g.wide)} />
     {:else if deciding}
-      <div class="what"><span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa">{initials(nameFor(u))}</i>{/each}</span><span class="wr"></span><span class="q"><Icon name={instead ? "search" : "apps"} size={26} /></span></div>
+      <div class="what"><span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa">{initials(nameFor(u))}</i>{/each}</span><Thread state="rest" dashed /><span class="q"><Icon name={instead ? "search" : "apps"} size={26} /></span></div>
     {:else}
       <div class="what">
-        <span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa">{initials(nameFor(u))}</i>{/each}</span><span class="wr" class:on={r.state === "ready"}></span>
+        <span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa">{initials(nameFor(u))}</i>{/each}</span><Thread state={r.state === "ready" ? "works" : "rest"} dashed={r.state !== "ready"} />
         <AppIcon title={r.app?.title ?? r.plan?.title ?? r.title} mark={r.app ? appMark(r.app.name) : tile} size={76} state={r.state === "approved" || r.state === "setup" ? "new" : ""} />
       </div>
-      <ol>{#each stops as s (s.title)}<li class:now={s.now} class:no={s.icon === "x" || s.icon === "undo"}><i><Icon name={s.icon} size={18} /></i><b>{s.title}</b><small>{s.note}</small></li>{/each}</ol>
+      <ol>{#each stops as s, i (s.title)}<li class:now={s.now} class:no={s.icon === "x" || s.icon === "undo"}>{#if i}<span class="wr"><Thread state={s.now ? "works" : "rest"} /></span>{/if}<i><Icon name={s.icon} size={18} /></i><b>{s.title}</b><small>{s.note}</small></li>{/each}</ol>
     {/if}
 
     {#if wrong}<Failure error={wrong.error} onretry={wrong.again} />{/if}
@@ -268,7 +270,7 @@
         {#if plan.room}
           {@const bars = roomOf(plan.room.says)}
           {#if plan.room.fits && bars.length}
-            <div class="room">{#each bars as x (x.what)}<span role="img" aria-label="{x.takes} of {x.free} {x.what} free"><small>{x.what === "memory" ? "Memory" : "Disk"}</small><i><u style:width="{Math.max(3, x.share * 100)}%"></u></i><small>{x.takes} of {x.free}</small></span>{/each}</div>
+            <div class="room">{#each bars as x (x.what)}<span><small>{x.what === "memory" ? "Memory" : "Disk"}</small><Bar pct={x.share * 100} label="{x.takes} of {x.free} {x.what} free" /><small>{x.takes} of {x.free}</small></span>{/each}</div>
           {:else if !plan.room.fits}<p class="warn bad"><Icon name="server" size={14} />{plan.room.says}</p>{/if}
         {/if}
         {#each [...reaches(plan), ...plan.concerns.filter((c) => c !== plan.room?.says)] as c (c)}<p class="warn"><Icon name="info" size={14} />{c}</p>{/each}
@@ -354,12 +356,12 @@
   .what .fa + .fa {
     margin-left: -16px;
   }
-  .wr {
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--mute) 0 5px, transparent 5px 11px);
-  }
-  .wr.on {
-    background: var(--ink);
+  ol .wr {
+    position: absolute;
+    right: calc(50% + 28px);
+    width: calc(100% - 56px);
+    top: 21px;
+    display: flex;
   }
   .q {
     display: grid;
@@ -367,7 +369,7 @@
     width: 76px;
     height: 76px;
     border-radius: 17px;
-    border: 2px dashed var(--line);
+    background: var(--surface);
     color: var(--mute);
   }
   ol {
@@ -385,15 +387,6 @@
     gap: 4px;
     text-align: center;
   }
-  ol li + li::before {
-    content: "";
-    position: absolute;
-    right: calc(50% + 28px);
-    width: calc(100% - 56px);
-    top: 20px;
-    height: 2px;
-    background: var(--ink);
-  }
   ol i {
     display: grid;
     place-items: center;
@@ -404,9 +397,9 @@
     color: var(--bg-page);
   }
   ol .now i {
-    background: none;
+    background: var(--surface);
     color: var(--ink);
-    border: 2px dashed var(--ink);
+    box-shadow: 0 0 0 4px color-mix(in oklch, var(--g2) 30%, transparent);
   }
   ol .no i {
     background: var(--bg-page);
@@ -595,20 +588,6 @@
     grid-template-columns: auto minmax(40px, 1fr) auto;
     align-items: center;
     gap: 10px;
-  }
-  .room i {
-    height: 10px;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
-    overflow: hidden;
-  }
-  .room u {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--viz);
-    transform-origin: 0 50%;
-    animation: growx 0.6s var(--ease) both;
   }
   .warn {
     display: flex;

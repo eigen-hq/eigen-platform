@@ -35,7 +35,7 @@ Auditors see the same items without the buttons.
 ## Act on a layer
 
 - Under **Second factor**, when the second factor is not required yet, **Ask everyone for it** requires it from the next sign-in on (Guide: Set the sign-in rules).
-- **Kept out** shows what was caught, a bar for each of the last 14 days (the detection keeps 30 days, so a young cell shows fewer), and why. Open who is kept out now and press **Let in** beside an address that should get in. The detection only counts what it does from then on.
+- **Kept out** shows what was caught, as hills over the last 14 days (the detection keeps 30 days, so a young cell shows fewer), and why. Open who is kept out now and press **Let in** beside an address that should get in. The detection only counts what it does from then on.
 - **Gates** draws each protection as a gate in the wall of your house: what it stops stands in front of it, or walks through when it is open. One that should be closed is amber. An admin flips the switch in the gate and changes the numbers beside it (Guide: How the cell protects itself).
 
 Between the cards the agent proposes what it can close by itself: closing a gate that stands open, asking for a second factor, or locking an account nobody has used for a while. Press its button and it is done, with **Undo** beside it.

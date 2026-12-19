@@ -173,7 +173,7 @@
   }
   .jb.gap {
     background: none;
-    border: 1.5px dashed var(--hl3);
+    box-shadow: inset 0 0 0 1px var(--hl);
     color: var(--mute);
   }
   .ax-fl {

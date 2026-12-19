@@ -2,14 +2,22 @@
   import type { Mark } from "../../lib/logos";
   import type { IconName } from "../icons";
   /** Something to recognize by its logo or sign, with a name and a few words. */
-  export type Tile = { id: string; label: string; /** Its full name, where the label is short. */ full?: string; sub?: string; /** Without a sign it is an app: its logo, else its first letter. */ icon?: IconName; mark?: Mark; warn?: boolean; badge?: string; /** How much of it, 0 to 1, as a ring around it. */ share?: number };
+  export type Tile = { id: string; label: string; /** Its full name, where the label is short. */ full?: string; sub?: string; /** Without a sign it is an app: its logo, else its first letter. */ icon?: IconName; mark?: Mark; warn?: boolean; badge?: string; /** So many of so many people use it: a light for each around it. */ people?: [on: number, of: number] };
 </script>
 
 <script lang="ts">
   // Things as their logos with a name under each (E-577), instead of rows:
   // outside places, ways out, devices. Amber rings what wants a look.
+  import { theme } from "../../lib/theme/theme.svelte";
   import AppIcon from "../AppIcon.svelte";
   import Icon from "../Icon.svelte";
+
+  // Up to so many find room around a sign; with more, a light stands for several.
+  const ROOM = 24;
+  const around = ([on, of]: [number, number]) => {
+    const n = Math.min(ROOM, of);
+    return Array.from({ length: n }, (_, i) => ({ x: 28 + 28 * Math.sin((i / n) * 6.283), y: 28 - 28 * Math.cos((i / n) * 6.283), k: i / n, on: i < Math.ceil((on / of) * n) }));
+  };
 
   let { items, onpick, onpoint, lit = () => true, min = 88 }: { items: Tile[]; onpick: (id: string) => void; /** The pointer or the keyboard is on it, or left. */ onpoint?: (id: string) => void; lit?: (id: string) => boolean; min?: number } = $props();
 </script>
@@ -17,7 +25,7 @@
 <div class="tls" style:--min="{min}px">
   {#each items as t, i (t.id)}
     <button type="button" class:warn={t.warn} class:dim={!lit(t.id)} style:--j={i} title={t.full ?? t.label} onclick={() => onpick(t.id)} onpointerenter={() => onpoint?.(t.id)} onpointerleave={() => onpoint?.("")} onfocus={() => onpoint?.(t.id)} onblur={() => onpoint?.("")}>
-      <span class="o">{#if t.share !== undefined}<svg class="ring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" /><circle class="v" cx="28" cy="28" r="26" pathLength="1" stroke-dasharray="{t.share} 1" /></svg>{/if}{#if t.mark || !t.icon}<AppIcon title={t.label} mark={t.mark} size={30} />{:else}<Icon name={t.icon} size={19} />{/if}{#if t.badge}<em>{t.badge}</em>{/if}</span>
+      <span class="o">{#if t.people}<svg class="ring" viewBox="0 0 56 56" aria-hidden="true">{#each around(t.people) as p, k (k)}<circle class:v={p.on} cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r={p.on ? 2.6 : 1.9} style:fill={p.on && theme.level ? theme.ramp(p.k * 0.45) : undefined} />{/each}</svg>{/if}{#if t.mark || !t.icon}<AppIcon title={t.label} mark={t.mark} size={30} />{:else}<Icon name={t.icon} size={19} />{/if}{#if t.badge}<em>{t.badge}</em>{/if}</span>
       <b>{t.label.replace(/\./g, "\u200b.")}</b>{#if t.sub}<small>{t.sub}</small>{/if}
     </button>
   {/each}
@@ -63,22 +71,24 @@
     background: var(--bg-page);
   }
   .warn .o {
-    box-shadow: 0 0 0 2px var(--warn);
+    background: color-mix(in oklab, var(--warn) 18%, var(--bg-page));
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--warn) 60%, transparent), 0 0 20px color-mix(in oklch, var(--warn) 32%, transparent);
   }
   .ring {
     position: absolute;
     inset: -4px;
     width: 56px;
     height: 56px;
-    rotate: -90deg;
+    overflow: visible;
   }
   .ring circle {
-    fill: none;
-    stroke: var(--hl);
-    stroke-width: 3;
+    fill: color-mix(in oklch, var(--ink) 22%, transparent);
   }
   .ring .v {
-    stroke: var(--viz);
+    fill: var(--ink);
+  }
+  :global(:root[data-lv]) .ring .v {
+    filter: drop-shadow(0 0 2.5px color-mix(in oklch, var(--g2) 70%, transparent));
   }
   .warn .ring {
     display: none;

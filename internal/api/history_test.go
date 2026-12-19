@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -237,5 +238,46 @@ func TestSignIns(t *testing.T) {
 	decode(t, body, &v)
 	if v.Days[29].SignIns != 3 || v.Days[29].Failed != 0 || !slices.Equal(v.Today, []appSignIns{{"notes", 2}}) {
 		t.Errorf("an agent on notes reads %+v %+v", v.Days[29], v.Today)
+	}
+}
+
+// An app that uses the models far more than on its usual day gets an
+// agent's look without anyone asking, once a day (E-589).
+func TestAIUnusual(t *testing.T) {
+	h := newHarness(t)
+	mem := &store.Memory{}
+	h.server.Usage = mem
+	ctx := context.Background()
+	now := h.server.now()
+	use := func(app string, before, today int64) {
+		t.Helper()
+		if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{
+			{Account: cell.AppAccountPrefix + app, Model: "m1", Input: before, At: now.Add(-3 * 24 * time.Hour)},
+			{Account: cell.AppAccountPrefix + app, Model: "m1", Input: today, At: now.Add(-time.Hour)},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	use("jump", 700_000, 300_000) // three times its usual 100,000
+	use("steady", 700_000, 250_000)
+	use("small", 14_000, 100_000) // many times, and too little to look into
+	use("fresh", 0, 900_000)      // no usual day yet
+	for range 2 {
+		if err := h.server.aiCap(ctx, cell.Protection{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var tasks cellv1.TaskList
+	if err := h.server.Kube.List(ctx, &tasks); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, x := range tasks.Items {
+		if strings.Contains(x.Name, "-ai-cap-") {
+			got = append(got, x.Spec.App+": "+strings.SplitN(x.Spec.Input, "\n", 2)[0])
+		}
+	}
+	if len(got) != 1 || !strings.HasPrefix(got[0], "jump: Cause: the app spent 300000 tokens on models in the last 24 hours, 3 times its usual day of 100000") {
+		t.Errorf("tasks: %q", got)
 	}
 }

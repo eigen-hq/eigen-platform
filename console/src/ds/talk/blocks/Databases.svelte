@@ -4,6 +4,7 @@
   import { api, must } from "../../../lib/api/client";
   import { bytes } from "../../../lib/change";
   import { plural } from "../../../lib/text";
+  import Discs from "../../viz/Discs.svelte";
   import Frame from "./Frame.svelte";
   import { Reading, type Props } from "./read.svelte";
 
@@ -23,8 +24,8 @@
       <div class="dbl">
         {#each dbs.slice(0, MOST) as x, i (i)}
           <a href="/databases" class="dbr">
+            <Discs n={Math.max(1, Math.round(((x.size ?? 0) / top) * 6))} hollow={x.size == null} p={i / MOST} />
             <span class="nm">{x.title}<small>{x.engine}</small></span>
-            <span class="bar" aria-hidden="true"><i style:width="{Math.round(((x.size ?? 0) / top) * 100)}%"></i></span>
             <span class="sz">{x.size == null ? "not measured" : bytes(x.size)}{#if x.growth}<small>{x.growth > 0 ? "+" : "−"}{bytes(Math.abs(x.growth))} in 30 days</small>{/if}</span>
           </a>
         {/each}
@@ -47,7 +48,7 @@
   }
   .dbr {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
     gap: 12px;
     align-items: center;
     padding: 6px 0;
@@ -67,18 +68,6 @@
     display: block;
     font-weight: 400;
     color: var(--mute);
-  }
-  .bar {
-    height: 6px;
-    border-radius: var(--r-pill);
-    background: var(--raised);
-    overflow: hidden;
-  }
-  .bar i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--accent);
   }
   .sz {
     text-align: right;

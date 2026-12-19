@@ -6,7 +6,7 @@
   import { api, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { appsOf, firstName, initials, marks, nameOf, ROLES, roleOf, teamsOf, type User } from "../../lib/team";
+  import { appsOf, firstName, marks, nameOf, ROLES, roleOf, teamsOf, type User } from "../../lib/team";
   import { bytes } from "../../lib/change";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
@@ -16,6 +16,7 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Tech from "../../ds/page/Tech.svelte";
+  import Bar from "../../ds/viz/Bar.svelte";
   import type { TeamData } from "./data";
   import Goodbye from "./Goodbye.svelte";
   import Secret from "./Secret.svelte";
@@ -159,7 +160,7 @@
 
   {#if u.deleteAt}
     <div class="gone">
-      <div class="tl" role="img" aria-label="Removed. Deleted on {day(u.deleteAt)}, in {plural(left, 'day')}"><i style:width="{Math.min(100, ((DAYS - left) / DAYS) * 100)}%"></i></div>
+      <Bar pct={((DAYS - left) / DAYS) * 100} label="Removed. Deleted on {day(u.deleteAt)}, in {plural(left, 'day')}" />
       <div class="tlx"><span>Removed</span><b>{plural(left, "day")} to change your mind</b><span>{day(u.deleteAt)}</span></div>
       {#if admin}<div class="acts"><button class="b p" disabled={!!busy} onclick={unlock}>Restore</button><button class="b" disabled={!!busy} onclick={() => (confirm = "delete")}>Delete now</button></div>{/if}
       {#if confirm === "delete"}{@render sure(`Delete ${nameOf(u)} for good? This cannot be undone.`, "Delete now", deleteNow, true)}{/if}
@@ -286,14 +287,12 @@
     color: var(--bg-page);
   }
   .off .ki {
-    background: none;
+    background: var(--surface);
     color: var(--mute);
-    border: 2px dashed var(--line);
   }
   .warn .ki {
-    background: none;
+    background: color-mix(in oklch, var(--warn) 16%, transparent);
     color: var(--warn);
-    border: 2px dashed var(--warn);
   }
   .ring b {
     font-size: var(--t-sm);
@@ -426,21 +425,6 @@
   .gone {
     display: grid;
     gap: 10px;
-  }
-  .tl {
-    height: 12px;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
-    overflow: hidden;
-  }
-  .tl i {
-    display: block;
-    height: 100%;
-    min-width: 12px;
-    border-radius: var(--r-pill);
-    background: var(--mute);
-    transform-origin: 0 50%;
-    animation: growx 0.6s var(--ease) both;
   }
   .tlx {
     display: flex;

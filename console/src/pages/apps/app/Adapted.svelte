@@ -18,6 +18,7 @@
   import type { IconName } from "../../../ds/icons";
   import Seg from "../../../ds/page/Seg.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
+  import Wires from "../../../ds/viz/Wires.svelte";
 
   type App = components["schemas"]["App"];
   type Follow = (typeof FOLLOWS)[number][0];
@@ -186,17 +187,14 @@
 
     <div class="ax-pic">
       <div class="fp {j?.tone}" class:runs={runsOk} role="img" aria-label="{title}: the project and your copy, {j?.says}">
+        <Wires wires={[{ from: "project", to: "join", state: j?.tone === "ok" ? "works" : j?.tone === "warn" ? "cut" : "rest" }, { from: "copy", to: "join" }, { from: "join", to: "hub", state: runsOk ? "works" : "rest", dashed: !runsOk }]} />
         <div class="src">
-          <span class="nd"><AppIcon title={projectName} mark={mark([projectName, ...logoKeys(app)])} size={30} /><span><b>The project</b><small>{newest || `on ${hostName(project.host)}`}{#if a.behind > 1}, {a.behind} ahead{/if}</small></span></span>
-          <span class="nd"><AppIcon title={hostName(mine.host) || "Git"} mark={sourceMark("git", page(a.copy?.url))} size={30} /><span><b>Your copy</b><small>{yours}</small></span></span>
+          <span class="nd" data-at="project"><AppIcon title={projectName} mark={mark([projectName, ...logoKeys(app)])} size={30} /><span><b>The project</b><small>{newest || `on ${hostName(project.host)}`}{#if a.behind > 1}, {a.behind} ahead{/if}</small></span></span>
+          <span class="nd" data-at="copy"><AppIcon title={hostName(mine.host) || "Git"} mark={sourceMark("git", page(a.copy?.url))} size={30} /><span><b>Your copy</b><small>{yours}</small></span></span>
         </div>
-        <svg class="jn" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 25 C 60 25, 50 50, 100 50" vector-effect="non-scaling-stroke" class:far={j?.tone !== "ok"} />
-          <path d="M0 75 C 60 75, 50 50, 100 50" vector-effect="non-scaling-stroke" />
-        </svg>
-        <span class="dot">{#if j && ICON[j.icon]}<Icon name={ICON[j.icon]!} size={13} />{:else}<i></i>{/if}</span>
+        <span class="dot" data-at="join">{#if j && ICON[j.icon]}<Icon name={ICON[j.icon]!} size={13} />{:else}<i></i>{/if}</span>
         <span class="l"><small>{j?.says}</small></span>
-        <span class="hub"><AppIcon {title} mark={mark(logoKeys(app))} size={34} /><b>{title}</b><small>{a.on ? (misfits(a.state) ? `stays on ${a.on}` : a.on) : "the original"}</small></span>
+        <span class="hub" data-at="hub"><AppIcon {title} mark={mark(logoKeys(app))} size={34} /><b>{title}</b><small>{a.on ? (misfits(a.state) ? `stays on ${a.on}` : a.on) : "the original"}</small></span>
       </div>
       {#if fit && a.state !== "unrelated"}
         <ol class="run" aria-label="What the last run went through">
@@ -312,10 +310,11 @@
   /* The project and the copy, joined, and what runs of them. */
   .fp {
     --tone: var(--ok);
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, auto) minmax(40px, 1fr) auto minmax(60px, 1fr) auto;
+    grid-template-columns: minmax(0, auto) auto minmax(60px, 1fr) auto;
     align-items: center;
-    gap: 0 6px;
+    column-gap: clamp(32px, 9cqw, 110px);
   }
   .fp.warn {
     --tone: var(--bad);
@@ -333,6 +332,7 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
+    padding-right: 8px;
     font-size: var(--t-sm);
   }
   .nd > span:last-child,
@@ -347,19 +347,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .jn {
-    width: 100%;
-    height: 88px;
-    overflow: visible;
-  }
-  .jn path {
-    fill: none;
-    stroke: var(--tone);
-    stroke-width: 1.5;
-  }
-  .jn path.far {
-    stroke-dasharray: 4 4;
   }
   .dot {
     display: grid;
@@ -382,25 +369,12 @@
     place-items: center;
     height: 36px;
   }
-  .l::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    border-top: 1.5px dashed var(--line);
-  }
-  .runs .l::before {
-    border-top-style: solid;
-    border-top-color: var(--ok);
-  }
   .l small {
     position: relative;
     padding: 0 6px;
-    background: var(--bg-page);
     color: var(--mute);
     font-size: var(--t-cap);
-    transform: translateY(-12px);
+    transform: translateY(-16px);
     white-space: nowrap;
   }
   .warn .l small {
@@ -543,13 +517,15 @@
     .fp {
       grid-template-columns: minmax(0, 1fr);
       justify-items: center;
-      gap: 8px;
-    }
-    .jn {
-      display: none;
+      gap: 28px;
     }
     .l {
       width: 100%;
+      justify-items: start;
+      padding-left: calc(50% + 12px);
+    }
+    .l small {
+      transform: none;
     }
   }
 </style>

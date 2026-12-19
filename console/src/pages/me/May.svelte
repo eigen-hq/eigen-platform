@@ -1,10 +1,11 @@
 <script lang="ts">
   // What an assistant may do for the person and what stays with them
-  // (E-141, E-142): the same for every assistant, drawn as two sides of a
-  // line with a lock on it.
+  // (E-141, E-142): the same for every assistant, its way
+  // ends at a lock.
   import type { IconName } from "../../ds/icons";
   import Icon from "../../ds/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
 
   let { admin }: { admin: boolean } = $props();
   type Thing = readonly [icon: IconName, title: string];
@@ -25,7 +26,7 @@
 
 <Section icon="sec" title="What it may do" statement="As much as you, never more">
   <div class="may">{@render things(does)}</div>
-  <div class="cut"><span><Icon name="lock" size={14} /></span></div>
+  <div class="cut"><Thread down /><span><Icon name="lock" size={14} /></span></div>
   <div class="may st"><span class="cap2">Only you</span>{@render things(stays)}</div>
 </Section>
 
@@ -38,8 +39,8 @@
     background: var(--bg-page);
   }
   .may.st {
+    padding-top: 10px;
     background: none;
-    border: 1.5px dashed var(--hl3);
   }
   ul {
     display: flex;
@@ -67,28 +68,24 @@
     color: var(--bg-page);
   }
   .st .i {
-    background: none;
+    background: var(--bg-page);
     color: var(--ink);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   /* Its way ends at the lock. */
   .cut {
-    height: 44px;
+    height: 60px;
     display: grid;
+    grid-template-rows: 1fr auto;
     justify-items: center;
   }
-  .cut::before {
-    content: "";
-    height: 16px;
-    border-left: 1.5px solid var(--ink);
-  }
-  .cut span {
+  .cut > span:not(:global(.th)) {
     width: 28px;
     height: 28px;
     display: grid;
     place-items: center;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    background: var(--ink);
+    color: var(--surface);
   }
   @media (prefers-reduced-motion: no-preference) {
     :global(:root[data-lv]) .i {
