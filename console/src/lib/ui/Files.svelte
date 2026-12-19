@@ -152,7 +152,7 @@
     border-color: color-mix(in oklch, var(--warn) 50%, transparent);
   }
   .bad .meta {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .shot {
     display: block;

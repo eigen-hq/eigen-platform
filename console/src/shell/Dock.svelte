@@ -4,6 +4,7 @@
   // person moves through the console, so a question asked on one page goes
   // on on the next. What an agent noticed comes first, once (E-557).
   import { tick } from "svelte";
+  import { dialog } from "../ds/dialog";
   import Icon from "../ds/Icon.svelte";
   import Mascot from "../ds/Mascot.svelte";
   import type { Mood } from "../ds/mascot";
@@ -114,7 +115,7 @@
   {#if open}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="veil" onclick={toggle}></div>
-    <div class="panel" role="dialog" aria-label="Conversation with the agent" bind:this={log}>
+    <div class="panel" role="dialog" aria-label="Conversation with the agent" tabindex="-1" bind:this={log} use:dialog={true}>
       <header>
         <Mascot {mood} size={28} />
         {#if task}<button type="button" class="b sm" onclick={fresh}>New conversation</button>{/if}
@@ -175,6 +176,7 @@
     border-radius: var(--r-lg);
     background: var(--bg-page);
     box-shadow: var(--shadow-lg);
+    outline: 0;
     animation: popin 0.3s var(--ease) both;
     transform-origin: 100% 100%;
   }

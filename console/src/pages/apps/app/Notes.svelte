@@ -69,7 +69,7 @@
       {#each s.notes.slice(0, all ? undefined : 3) as x, i (x.id)}
         <div class="z" style:--j={i} transition:slide={{ duration: moves() ? 180 : 0 }}>
           <p>{x.text}</p>
-          <span class="by">{#if x.writerKind === "person"}<span class="fa" title="{s.names[x.writer] ?? x.writer} told me">{initials(s.names[x.writer] ?? x.writer)}</span>{:else}<span title="I learned it myself"><Mascot mood="neutral" size={22} /></span>{/if}<time datetime={x.createdAt}>{ago(x.createdAt)}</time></span>
+          <span class="by">{#if x.writerKind === "person"}<span class="fa" title="{s.names[x.writer] ?? x.writer} told me" data-i={initials(s.names[x.writer] ?? x.writer)}></span>{:else}<span title="I learned it myself"><Mascot mood="neutral" size={22} /></span>{/if}<time datetime={x.createdAt}>{ago(x.createdAt)}</time></span>
           <button class="x" disabled={busy} aria-label="Forget: {x.text}" title="Forget it" onclick={() => forget(x)}><Icon name="x" size={12} /></button>
         </div>
       {/each}
@@ -79,7 +79,7 @@
           <span class="by"><span class="clock"><Icon name="backup" size={16} /></span><time datetime={p.due}>{due(p.due)}</time></span>
         </a>
       {/each}
-      <button type="button" class="z name" style:--j={4} onclick={() => s.show("usedFor")} aria-label="Its short name: {app.usedFor || 'not named yet'}">
+      <button type="button" class="z name" style:--j={4} onclick={() => s.show("usedFor")}>
         {#if app.usedFor}<b>{app.usedFor}</b>{:else}<p class="q">{s.purpose || "No name yet"}</p>{/if}
         <span class="by"><span class="clock"><Icon name="team" size={16} /></span>{app.usedFor ? "People call it that" : "What do people call it?"}</span>
       </button>

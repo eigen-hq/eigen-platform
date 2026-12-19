@@ -35,7 +35,6 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
-    outline: 0;
     transition: background var(--d1) var(--ease);
   }
   .nc small {
@@ -64,6 +63,7 @@
   @container sec (max-width: 520px) {
     .nst {
       gap: 0;
+      margin-inline: -12px;
     }
     .nc {
       padding: 8px 0;

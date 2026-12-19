@@ -212,7 +212,7 @@
     color: var(--mute);
   }
   small.warn {
-    color: var(--warn-ink, var(--warn));
+    color: var(--warn-ink);
   }
   .st {
     display: grid;

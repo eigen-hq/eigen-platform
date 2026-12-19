@@ -47,7 +47,7 @@ function rect(r: Element, w: number, h: number, x: number | null, y: number | nu
 
 function draw(el: SVGSVGElement, s: State, t: number) {
   const red = still.matches, L = s.face, g = (n: string) => el.querySelector(`[data-p="${n}"]`)!;
-  const blink = t < s.blinkAt ? 1 : Math.min(1, Math.abs(t - s.blinkAt - 0.07) / 0.07);
+  const blink = red || t < s.blinkAt ? 1 : Math.min(1, Math.abs(t - s.blinkAt - 0.07) / 0.07);
   if (t > s.blinkAt + 0.14) s.blinkAt = t + 2.5 + Math.random() * 3;
   const idleX = red ? 0 : Math.sin(t * 0.7 + s.seed) * 0.25, idleY = red ? 0 : Math.cos(t * 0.5 + s.seed) * 0.15;
   const level = s.listen ? 0.35 + 0.35 * Math.sin(t * 9) + 0.2 * Math.sin(t * 23) : 0;

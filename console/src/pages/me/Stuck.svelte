@@ -27,7 +27,7 @@
       <li class="none"><a href="/team"><span class="fa"><Icon name="plus" size={20} /></span><b>A second admin ›</b></a></li>
     {:else}
       <li>
-        <span class="fs">{#each admins.slice(0, MAX) as u (u.username)}<span class="fa">{initials(name(u))}</span>{:else}<span class="fa"><Icon name="team" size={22} /></span>{/each}</span>
+        <span class="fs">{#each admins.slice(0, MAX) as u (u.username)}<span class="fa" data-i={initials(name(u))}></span>{:else}<span class="fa"><Icon name="team" size={22} /></span>{/each}</span>
         <b>{admins.length === 1 ? name(admins[0]!) : admins.length > 1 ? `${admins.length} admins` : "Your admins"}</b>
         {#if users && !reachable}<small>no mail address</small>{/if}
       </li>
@@ -64,7 +64,7 @@
   small {
     margin-top: -8px;
     font-size: var(--t-cap);
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .fs {
     display: flex;

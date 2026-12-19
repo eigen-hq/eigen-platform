@@ -86,7 +86,7 @@
         {@const everyone = reach(a, undefined) === "everyone"}
         {@const may = admin && !u.machine && u.username !== me()}
         <Row title={nameOf(u)} note={opens ? `opens ${title(a)}${everyone ? ", as everyone does" : mine.length ? ` through ${mine.join(", ")}` : ""}` : `does not open ${title(a)} yet`}>
-          {#snippet lead()}<span class="fa">{initials(nameOf(u))}</span>{/snippet}
+          {#snippet lead()}<span class="fa" data-i={initials(nameOf(u))}></span>{/snippet}
           {#snippet trail()}
             {#if may && opens && gave}
               {@const w = gave}

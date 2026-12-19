@@ -10,7 +10,7 @@
 <div class="brs" role="group" aria-label={label}>
   {#each rows as r (r.key)}
     <button type="button" class="br" onclick={() => onopen(r.key)} aria-label="{r.label}, {r.num}: open">
-      <span class="fa">{r.face}</span>
+      <span class="fa" data-i={r.face}></span>
       <span class="lb">{r.label}</span>
       <Bar pct={r.pct} mark={r.usual} label="" />
       <span class="num">{r.num}</span>

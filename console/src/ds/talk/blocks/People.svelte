@@ -28,7 +28,7 @@
       <p class="cap2">{b.subject} · {g.people.length ? plural(g.people.length, "person", "people") : "nobody yet"}</p>
       {#if g.people.length}
         <div class="pchips">
-          {#each g.people as u (u.username)}<a href={itemPath("/team", u.username)} title={nameOf(u)}><span class="fa">{initials(nameOf(u))}</span>{firstName(u)}</a>{/each}
+          {#each g.people as u (u.username)}<a href={itemPath("/team", u.username)} title={nameOf(u)}><span class="fa" data-i={initials(nameOf(u))}></span>{firstName(u)}</a>{/each}
         </div>
       {/if}
     {/if}

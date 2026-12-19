@@ -150,7 +150,7 @@
   {/if}
   {#if people.length && a.wayIn !== "none"}
     <div class="pline faces" aria-label="People who may open it">
-      {#each shown as p (p)}<span class:dim={!signed.has(p)} title="{nameOf(b, p)}, {signed.has(p) ? 'signed in within 30 days' : 'not signed in within 30 days'}"><span class="fa">{initials(nameOf(b, p))}</span>{nameOf(b, p)}</span>{/each}
+      {#each shown as p (p)}<span class:dim={!signed.has(p)} title="{nameOf(b, p)}, {signed.has(p) ? 'signed in within 30 days' : 'not signed in within 30 days'}"><span class="fa" data-i={initials(nameOf(b, p))}></span>{nameOf(b, p)}</span>{/each}
       {#if people.length > shown.length}<button class="lk" onclick={() => (allPeople = true)}>All {people.length}</button>{/if}
     </div>
   {/if}

@@ -344,7 +344,7 @@
   }
   .warning > :global(svg),
   .warning .ctitle {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .result {
     background: color-mix(in oklch, var(--ok) var(--tint), var(--surface));

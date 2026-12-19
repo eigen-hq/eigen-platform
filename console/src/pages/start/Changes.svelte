@@ -317,7 +317,7 @@
 
 {#snippet note(n: Note)}
   <div class="prow">
-    <span class="ld"><span class="fa">{initials(n.requester.name)}</span></span>
+    <span class="ld"><span class="fa" data-i={initials(n.requester.name)}></span></span>
     <span class="nm" title={n.note}>{n.title}</span>
     <span class="tr"><time datetime={n.createdAt} title={full(n.createdAt)}>{clock24(n.createdAt)}</time></span>
   </div>
@@ -410,7 +410,7 @@
         <Section wide icon="log" title="Put off" statement="{Word(put.length)} {put.length === 1 ? 'waits' : 'wait'} for later">
           {#each put as i (i.id)}
             <div class="prow">
-              <span class="ld">{#if i.by.kind === "agent"}<Mascot mood="neutral" size={28} />{:else}<span class="fa">{initials(i.by.name)}</span>{/if}</span>
+              <span class="ld">{#if i.by.kind === "agent"}<Mascot mood="neutral" size={28} />{:else}<span class="fa" data-i={initials(i.by.name)}></span>{/if}</span>
               <a class="nm" href={whole(i)}>{i.title}<small>Comes back {i.later ? when(i.later) : "soon"}</small></a>
               <span class="tr"><button class="b" disabled={busy === i.id} onclick={() => bring(i.id)}>Bring back</button></span>
             </div>
@@ -518,7 +518,7 @@
     color: var(--ok);
   }
   .st.warn {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .st.bad {
     color: var(--bad);

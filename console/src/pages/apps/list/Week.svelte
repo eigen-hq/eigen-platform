@@ -68,10 +68,12 @@
   }
   .many {
     display: grid;
-    grid-template-columns: repeat(3, 18px);
+    grid-template-columns: repeat(3, 24px);
     justify-content: center;
     align-items: center;
-    gap: 4px;
+  }
+  .many a {
+    padding: 3px;
   }
   small {
     font-size: var(--t-micro);

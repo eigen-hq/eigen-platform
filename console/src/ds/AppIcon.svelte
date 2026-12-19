@@ -20,11 +20,11 @@
   {:else if mark && "url" in mark}
     <img src={mark.url} alt="" />
   {:else}
-    <b aria-hidden="true">{initials}</b>
+    <b aria-hidden="true" data-i={initials}></b>
   {/if}
   {#if state === "work"}<span class="pk"><Mascot mood="think" size={18} /></span>{/if}
-  {#if state === "need"}<span class="bang" aria-hidden="true">!</span>{/if}
-  {#if state === "sleep"}<span class="zz" aria-hidden="true">zz</span>{/if}
+  {#if state === "need"}<span class="bang" aria-hidden="true" data-i="!"></span>{/if}
+  {#if state === "sleep"}<span class="zz" aria-hidden="true" data-i="zz"></span>{/if}
 </span>
 
 <style>

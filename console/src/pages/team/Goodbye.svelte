@@ -80,7 +80,7 @@
           {#if done}<small>{reader ? `${firstName(reader)} reads it on` : mail === "goes" ? "Goes too" : "Stays, nobody reads it"}</small>
           {:else}
             <span class="pk" role="group" aria-label="What happens to the mail">
-              {#each readers as r (r.username)}<button type="button" class:on={reader === r} aria-pressed={reader === r} disabled={!!busy} onclick={() => (mail = `to/${r.username}`)}><i class="fa">{initials(nameOf(r))}</i>{firstName(r)} reads it on</button>{/each}
+              {#each readers as r (r.username)}<button type="button" class:on={reader === r} aria-pressed={reader === r} disabled={!!busy} onclick={() => (mail = `to/${r.username}`)}><i class="fa" data-i={initials(nameOf(r))}></i>{firstName(r)} reads it on</button>{/each}
               <button type="button" class:on={mail === "stays"} aria-pressed={mail === "stays"} disabled={!!busy} onclick={() => (mail = "stays")}>Just keep it</button>
               <button type="button" class:on={mail === "goes"} class:bad={mail === "goes"} aria-pressed={mail === "goes"} disabled={!!busy} onclick={() => (mail = "goes")}>Goes too</button>
             </span>

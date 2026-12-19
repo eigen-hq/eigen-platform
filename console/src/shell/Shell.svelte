@@ -14,7 +14,7 @@
   import Aurora, { type Mood } from "./Aurora.svelte";
   import Dock from "./Dock.svelte";
   import { dots as marks } from "./dots.svelte";
-  import { areaOf, AREAS, at, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
+  import { areaOf, AREAS, at, placeOf, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
   import { newPage } from "../lib/gloss.svelte";
   import Search from "./Search.svelte";
 
@@ -64,6 +64,12 @@
     if (on && row) row.scrollLeft += Math.max(0, on.getBoundingClientRect().right - row.getBoundingClientRect().right + 12);
   });
 
+  // The browser's tab says where one is; an app's page says which app.
+  $effect(() => {
+    const app = decodeURIComponent(/^\/apps\/([^/]+)/.exec(path)?.[1] ?? "");
+    document.title = [app && app[0]!.toUpperCase() + app.slice(1), placeOf(path)?.label, "Console"].filter(Boolean).join(" · ");
+  });
+
   function keys(e: KeyboardEvent) {
     if (e.isComposing) return;
     const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
@@ -85,7 +91,7 @@
 <div class="shell" class:menu>
   <nav class="side" aria-label="Main">
     <div class="glow" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
-    <a class="brand" href="/" aria-label="Eigen Console, start"><Mark size={24} />Eigen<span class="sep">Console</span></a>
+    <a class="brand" href="/" aria-label="Eigen Console, start"><Mark size={24} />Eigen{" "}<span class="sep">Console</span></a>
     <a href="/" class:on={onStart} aria-current={onStart ? "page" : undefined}><Icon name="home" size={18} />Start</a>
     {#each shown as p (typeof p === "string" ? p : p.href)}
       {#if typeof p === "string"}
@@ -128,7 +134,7 @@
       {/if}
       <span class="sp"></span>
       <button class="srch" onclick={() => (search = true)} aria-label="Search" title="Search, also with {mac ? '⌘K' : 'Ctrl K'} or /">
-        <Icon name="search" size={15} /><span class="lbl">Search</span><kbd class="kbd">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <Icon name="search" size={15} /><span class="lbl">Search</span><kbd class="kbd" data-i={mac ? "⌘K" : "Ctrl K"}></kbd>
       </button>
       <a class="av" href={SETTINGS.href} aria-label="Settings of {username}" title="{username}, {roleLine}">{initials}</a>
     </header>
@@ -189,16 +195,15 @@
     font-weight: 600;
     letter-spacing: var(--tr-c);
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.36);
-    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.56);
     flex: none;
   }
   .side a {
     display: flex;
     align-items: center;
     gap: 12px;
-    height: 36px;
-    padding: 0 12px;
+    min-height: 36px;
+    padding: 4px 12px;
     flex: none;
     border: 0;
     border-radius: var(--r-pill);
@@ -206,8 +211,8 @@
     color: rgba(255, 255, 255, 0.6);
     font-size: var(--t-body);
     font-weight: 500;
+    line-height: 1.25;
     text-align: left;
-    white-space: nowrap;
     transition: background var(--d1) var(--ease), color var(--d1) var(--ease);
   }
   .side a:hover {
@@ -394,13 +399,15 @@
       background: var(--chrome);
       transform: translateX(-105%);
       opacity: 0;
-      transition: transform var(--d2) var(--ease), opacity var(--d2) var(--ease);
+      visibility: hidden;
+      transition: transform var(--d2) var(--ease), opacity var(--d2) var(--ease), visibility var(--d2);
       z-index: 50;
       padding-top: var(--s4);
     }
     .menu .side {
       transform: none;
       opacity: 1;
+      visibility: visible;
     }
     .side .brand {
       display: none;

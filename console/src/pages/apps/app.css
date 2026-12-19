@@ -197,10 +197,16 @@
   gap: 6px;
   align-items: center;
 }
+.ax-acts .b {
+  max-width: 100%;
+  line-height: 1.2;
+  white-space: normal;
+}
 .ax-acts .b,
 .ax-chips button {
-  height: 30px;
-  padding: 0 12px;
+  height: auto;
+  min-height: var(--h-b);
+  padding: 4px 12px;
   font-size: var(--t-sm);
   font-weight: 500;
   border-radius: var(--r-pill);

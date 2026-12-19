@@ -37,7 +37,7 @@
   --h-m: 32px;
   --h-l: 40px;
   --pad: var(--s8);
-  --t2: color-mix(in oklch, var(--ink) 64%, var(--bg-page));
+  --t2: color-mix(in oklch, var(--ink) 74%, var(--bg-page));
   --tint2: color-mix(in oklch, var(--ink) 10%, transparent);
   --tint-ink: color-mix(in oklch, var(--ink) 6%, transparent);
   --focus: var(--accent);
@@ -96,6 +96,10 @@ b,
 strong {
   font-weight: 600;
 }
+::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
 ::selection {
   background: color-mix(in oklch, var(--accent) 24%, transparent);
 }
@@ -106,6 +110,10 @@ strong {
 :is(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+/* Letters that are a picture, not words: initials, an app's letter, a key to press. */
+[data-i]::before {
+  content: attr(data-i);
 }
 .vh {
   position: absolute;

@@ -159,7 +159,7 @@
     font-weight: 600;
   }
   .behind .tg {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .sp.free {
     background: transparent;

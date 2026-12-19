@@ -57,7 +57,7 @@
   .nw {
     font-size: var(--t-cap);
     font-weight: 600;
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .qt {
     font-size: var(--t-cap);

@@ -74,8 +74,8 @@
     padding: 28px 0 20px;
     transition: opacity var(--d2) var(--ease);
   }
-  .web:not(.on) .out {
-    opacity: 0.35;
+  .web:not(.on) .out :is(.ln, .i) {
+    opacity: 0.4;
   }
   .out .i {
     background: var(--bg-page);

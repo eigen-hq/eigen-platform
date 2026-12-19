@@ -105,7 +105,7 @@
     text-overflow: ellipsis;
   }
   .nm small.del {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .ext {
     font-size: 9px;

@@ -97,7 +97,7 @@
     background: var(--tint2);
   }
   .lo.late {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .cpy {
     display: inline-flex;

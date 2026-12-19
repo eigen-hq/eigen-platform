@@ -23,7 +23,7 @@
 
 <Row title={headline(c, title)} note="{ended(c).label} · {day(at)}, {clock24(at)}{c.requester.kind === 'Human' ? ` · ${c.requester.name}` : ''}">
   {#snippet lead()}
-    {#if c.requester.kind === "Human"}<span class="fa">{initials(c.requester.name)}</span>{:else}<span class="ag"><Mascot mood={ended(c).tone === "bad" ? "sorry" : "happy"} size={28} /></span>{/if}
+    {#if c.requester.kind === "Human"}<span class="fa" data-i={initials(c.requester.name)}></span>{:else}<span class="ag"><Mascot mood={ended(c).tone === "bad" ? "sorry" : "happy"} size={28} /></span>{/if}
   {/snippet}
   {#snippet trail()}
     {#if admin && undoable(c)}

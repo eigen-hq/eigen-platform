@@ -20,6 +20,7 @@
     const t = setInterval(() => (now = Date.now()), 20000);
     return () => clearInterval(t);
   });
+  const place = $derived(zone && !isUTC(zone) ? city(zone) : "UTC");
   const at = $derived.by(() => {
     const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone || "UTC" }).formatToParts(now);
     const n = (t: string) => Number(parts.find((p) => p.type === t)!.value);
@@ -62,13 +63,13 @@
         {/if}
       {/if}
       {#if zone !== undefined}
-        <svelte:element this={admin ? "a" : "div"} class="zone" href={admin ? "/updates" : undefined} aria-label="Time zone {zone || 'UTC'}, {at.text}{admin ? '. Change it' : ''}" role={admin ? undefined : "img"}>
+        <svelte:element this={admin ? "a" : "div"} class="zone" href={admin ? "/updates" : undefined} aria-label="{at.text} {place}, the time zone{admin ? '. Change it' : ''}" role={admin ? undefined : "img"}>
           <svg viewBox="0 0 64 64" aria-hidden="true">
             <circle cx="32" cy="32" r="29" />
             {#each [0, 90, 180, 270] as r (r)}<path class="t" d="M32 7v5" transform="rotate({r} 32 32)" />{/each}
             <path d="M32 32V18" transform="rotate({(at.h % 12) * 30 + at.m / 2} 32 32)" /><path class="m" d="M32 32V11" transform="rotate({at.m * 6} 32 32)" />
           </svg>
-          <span><b>{at.text}</b><small>{zone && !isUTC(zone) ? city(zone) : "UTC"}</small></span>
+          <span><b>{at.text}</b>{" "}<small>{place}</small></span>
         </svelte:element>
       {/if}
     </div>

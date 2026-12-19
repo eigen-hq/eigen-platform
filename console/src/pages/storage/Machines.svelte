@@ -257,7 +257,7 @@
     color: var(--mute);
   }
   .shift.worse {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .rooms {
     display: grid;

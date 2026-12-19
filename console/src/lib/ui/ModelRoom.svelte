@@ -79,7 +79,7 @@
     color: var(--t2);
   }
   .sum.short {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   @media (max-width: 560px) {
     li {

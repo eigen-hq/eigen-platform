@@ -19,11 +19,11 @@
     <li>
       <a href="/apps/{encodeURIComponent(a.name)}#changes" aria-label="{a.title || a.name}: {standing(x)}. {x.line}" title={x.line}>
         <span class="two"><i></i><AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} state={off ? "need" : ""} size={40} /></span>
-        <span class="n"><b>{a.title || a.name}</b><small class:bad={off}>{standing(x)}</small></span>
+        <span class="n"><b>{a.title || a.name}</b>{" "}<small class:bad={off}>{standing(x)}</small></span>
         <span class="st" aria-hidden="true">
           <u class="me"></u>{#each { length: Math.min(6, x.behind) } as _, k (k)}<u></u>{/each}{#if !x.behind && !off}<Icon name="check" size={14} />{/if}
         </span>
-        <span class="fa" class:no={!x.keeper} title={x.keeper ? `${x.keeper} looks after it` : "Nobody looks after it yet"}>{x.keeper ? initials(x.keeper) : "?"}</span>
+        <span class="fa" class:no={!x.keeper} title={x.keeper ? `${x.keeper} looks after it` : "Nobody looks after it yet"} data-i={x.keeper ? initials(x.keeper) : "?"}></span>
       </a>
     </li>
   {/each}

@@ -85,7 +85,7 @@
     box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--bad) 70%, transparent), 0 0 16px color-mix(in oklch, var(--bad) 40%, transparent);
   }
   .fc.dim {
-    opacity: 0.45;
+    opacity: 0.6;
   }
   b {
     max-width: 100%;

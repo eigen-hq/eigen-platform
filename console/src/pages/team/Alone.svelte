@@ -72,9 +72,9 @@
 {#snippet stop(s: Stop)}
   {@const can = admin && !!s.kind}
   <li>
-    <button type="button" class:can class:pick={why === s.key} disabled={!!moving} aria-label={can ? `${s.name}: ${s.alone ? "ask me first from now on" : "let them do it alone"}` : `${s.name}: why`} title={s.says} onclick={() => (can ? flip(s) : (why = why === s.key ? "" : s.key))}>
+    <button type="button" class:can class:pick={why === s.key} disabled={!!moving} aria-label={can ? `${s.name}${s.some ? ` ${s.some}` : ""}: ${s.alone ? "ask me first from now on" : "let them do it alone"}` : `${s.name}${s.some ? ` ${s.some}` : ""}: why`} title={s.says} onclick={() => (can ? flip(s) : (why = why === s.key ? "" : s.key))}>
       <i><Icon name={s.icon} size={18} />{#if can}<em class="mv" class:up={!s.alone}><Icon name="arrow" size={11} /></em>{:else if !s.kind}<em><Icon name="lock" size={11} /></em>{/if}</i>
-      <span>{s.name}</span>
+      <span>{s.name}</span>{" "}
       {#if s.some}<small>{s.some}</small>{/if}
     </button>
   </li>
@@ -91,7 +91,7 @@
     <div class="ln">
       <Mascot mood="ask" size={44} ring />
       <div class="run"><span class="wire"><Thread state="rest" dashed /></span><ul aria-label="Ask you first">{#each held as s (s.key)}{@render stop(s)}{/each}</ul></div>
-      <span class="end fs">{#each deciders.slice(0, 2) as x, i (i)}<i class="fa">{x}</i>{/each}{#if deciders.length > 2}<i class="fa">+{deciders.length - 2}</i>{/if}</span>
+      <span class="end fs">{#each deciders.slice(0, 2) as x, i (i)}<i class="fa" data-i={x}></i>{/each}{#if deciders.length > 2}<i class="fa">+{deciders.length - 2}</i>{/if}</span>
     </div>
   </div>
   {#if told}<p class="why" role="status"><b>{told.name}.</b> {told.says}</p>{/if}

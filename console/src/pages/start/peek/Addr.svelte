@@ -163,7 +163,7 @@
     color: var(--ok);
   }
   .ce.wait {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .mbox {
     background: var(--bg-page);

@@ -32,7 +32,7 @@
   }
   .warn {
     background: color-mix(in oklab, var(--warn) 14%, var(--surface));
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .ok {
     background: color-mix(in oklch, var(--ok) var(--tint), var(--surface));

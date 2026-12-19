@@ -110,14 +110,14 @@
 <svelte:window onkeydown={onkey} />
 
 {#snippet face(u: User, small = false)}
-  <button type="button" class="fa" class:small class:lit={seen?.username === u.username} class:dim={seen && seen.username !== u.username} class:fresh={!u.lastLogin} title={nameOf(u)} aria-label="{nameOf(u)}: show what they open" aria-pressed={seen?.username === u.username} onclick={() => pickPerson(u)}>{initials(nameOf(u))}</button>
+  <button type="button" class="fa" class:small class:lit={seen?.username === u.username} class:dim={seen && seen.username !== u.username} class:fresh={!u.lastLogin} title={nameOf(u)} aria-label="{nameOf(u)}: show what they open" aria-pressed={seen?.username === u.username} onclick={() => pickPerson(u)} data-i={initials(nameOf(u))}></button>
 {/snippet}
 
 {#snippet tile(a: App, note = "")}
   {@const mine = held?.name === a.name}
-  <button type="button" class="ap" class:mine class:dim={(held && !mine) || (opensOf && !opensOf.has(a.name))} aria-pressed={mine} aria-label="{title(a)}: {admin ? 'change who may open it' : 'who may open it'}" onclick={() => pickApp(a)} in:scale={moves() && mine ? pop : { duration: 0 }}>
+  <button type="button" class="ap" class:mine class:dim={(held && !mine) || (opensOf && !opensOf.has(a.name))} aria-pressed={mine} aria-label="{title(a)}{note ? ` ${note}` : ''}: {admin ? 'change who may open it' : 'who may open it'}" onclick={() => pickApp(a)} in:scale={moves() && mine ? pop : { duration: 0 }}>
     <AppIcon title={title(a)} mark={mark(logoKeys(a))} size={44} />
-    <span>{title(a)}</span>
+    <span>{title(a)}</span>{" "}
     {#if note}<small>{note}</small>{/if}
   </button>
 {/snippet}
@@ -186,10 +186,10 @@
             <b>{done.waits ? "Asked for. Someone must say yes." : "Saved. From their next sign-in."}</b>
           {:else if held.open}<b>{title(held)} lets in whoever has the address.</b>
           {:else if same}<b>{held.firstSignIn.pending ? "Only admins, until it is set up" : admin ? `Who may open ${title(held)}?` : `${plural(openNow.length, "person", "people")} may open ${title(held)}`}</b>
-            <span class="fs">{#each openNow.slice(0, 8) as u (u.username)}<i class="fa">{initials(nameOf(u))}</i>{/each}{#if openNow.length > 8}<em>+{openNow.length - 8}</em>{/if}</span>
+            <span class="fs">{#each openNow.slice(0, 8) as u (u.username)}<i class="fa" data-i={initials(nameOf(u))}></i>{/each}{#if openNow.length > 8}<em>+{openNow.length - 8}</em>{/if}</span>
           {:else}
             {#each [[sway.more, "more get in", "plus"], [sway.less, sway.less.length === 1 ? "no longer gets in" : "no longer get in", "x"]] as const as [us, w, ic] (w)}
-              {#if us.length}<span class="sw-l"><span class="fs">{#each us.slice(0, 5) as u (u.username)}<i class="fa" class:gone={ic === "x"}>{initials(nameOf(u))}</i>{/each}</span><b>{us.length} {w}</b></span>{/if}
+              {#if us.length}<span class="sw-l"><span class="fs">{#each us.slice(0, 5) as u (u.username)}<i class="fa" class:gone={ic === "x"} data-i={initials(nameOf(u))}></i>{/each}</span><b>{us.length} {w}</b></span>{/if}
             {/each}
             {#if !sway.more.length && !sway.less.length}<b>Nobody gains or loses it.</b>{/if}
           {/if}
@@ -203,7 +203,7 @@
           <button class="b q" disabled={busy} onclick={drop} aria-label="Put it back"><Icon name="x" size={14} /></button>
         </span>
       {:else if seen}
-        <span class="fa big">{initials(nameOf(seen))}</span>
+        <span class="fa big" data-i={initials(nameOf(seen))}></span>
         <span class="bt"><b>{firstName(seen)} opens {plural(opensOf?.size ?? 0, "app")}</b></span>
         <span class="ba"><a class="b" href={itemPath("/team", seen.username)}>More on {firstName(seen)}</a><button class="b q" onclick={drop} aria-label="Show everything again"><Icon name="x" size={14} /></button></span>
       {/if}

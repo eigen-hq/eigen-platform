@@ -156,7 +156,7 @@
           <li class:here={st === "here"} style:--i={i}>
             <button type="button" class="t" onclick={() => (peek = e.name)} aria-label="{purpose(e) || e.title}: {e.title}. See what comes with it">
               <span class="ic" class:moving><AppIcon title={e.title} mark={markOf(e)} state={moving ? "new" : ""} size={84} />{#if st === "here"}<i><Icon name="check" size={13} /></i>{/if}</span>
-              <b>{e.usedFor || e.capabilities[0]?.title || e.title}</b><small>{(e.usedFor || e.capabilities[0]?.title || e.title) === e.title ? "" : e.title}</small>
+              <b>{e.usedFor || e.capabilities[0]?.title || e.title}</b>{" "}<small>{(e.usedFor || e.capabilities[0]?.title || e.title) === e.title ? "" : e.title}</small>
             </button>
             {#if st === "free"}<button type="button" class="b p" onclick={() => install(e)} aria-label="Install {e.title}">{asked[e.name]?.error ? "Try again" : "Install"}</button>
             {:else if st === "own"}<a class="b" href="/assistant">Switch on</a>

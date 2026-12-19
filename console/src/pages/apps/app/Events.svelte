@@ -85,7 +85,7 @@
 
 <style>
   .mt.ev-warn {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   /* The cluster's own text, on the card's tone; its sentence over the whole width. */
   .ax-open .ap-t {

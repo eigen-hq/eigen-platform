@@ -23,8 +23,8 @@
   <div class="st" style:--n={steps.length + 1}>
     {#snippet step(name: string, may: string, us: User[], i: number, key = "")}
       <svelte:element this={key ? "button" : "div"} type={key ? "button" : undefined} class="sp" role={key ? undefined : "group"} aria-label="{name}: {may}. {us.length ? us.map(nameOf).join(', ') : 'nobody'}" onclick={key ? () => onpick(key) : undefined} style:--i={i}>
-        <span class="fs">{#each us.slice(0, 3) as u (u.username)}<i class="fa" title={nameOf(u)}>{initials(nameOf(u))}</i>{/each}{#if us.length > 3}<em>+{us.length - 3}</em>{/if}{#if !us.length}<i class="fa no"><Icon name="plus" size={12} /></i>{/if}</span>
-        <span class="bl"><b>{name}</b><small>{may}</small></span>
+        <span class="fs">{#each us.slice(0, 3) as u (u.username)}<i class="fa" title={nameOf(u)} data-i={initials(nameOf(u))}></i>{/each}{#if us.length > 3}<em data-i="+{us.length - 3}"></em>{/if}{#if !us.length}<i class="fa no"><Icon name="plus" size={12} /></i>{/if}</span>
+        <span class="bl"><b>{name}</b>{" "}<small>{may}</small></span>
       </svelte:element>
     {/snippet}
     {@render step("Everyone", "Open their apps", rest, 0)}
@@ -117,7 +117,7 @@
   }
   small {
     font-size: var(--t-micro);
-    color: var(--mute);
+    color: var(--t2);
     line-height: 1.25;
   }
 </style>

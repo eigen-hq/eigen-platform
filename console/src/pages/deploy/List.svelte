@@ -119,7 +119,7 @@
               <ul>
                 {#each st.apps as d (d.name)}
                   <li class:go={!waits(d)}>
-                    <a href={itemPath("/deploys", d.name)} aria-label="{titled(nameOf(d))}: {says(d)}"><AppIcon title={titled(nameOf(d))} mark={logoOf(d)} state={tile(d)} size={52} /><span><b>{titled(nameOf(d))}</b><small class:need={waits(d)}>{says(d)}</small></span></a>
+                    <a href={itemPath("/deploys", d.name)} aria-label="{titled(nameOf(d))}: {says(d)}"><AppIcon title={titled(nameOf(d))} mark={logoOf(d)} state={tile(d)} size={52} /><span><b>{titled(nameOf(d))}</b>{" "}<small class:need={waits(d)}>{says(d)}</small></span></a>
                   </li>
                 {/each}
               </ul>

@@ -241,7 +241,7 @@
         {@const m = loudest(marks(u, d.security, undefined, d.revoking))}
         {@const apps = appsOf(u, d.apps, d.groups)}
         <button type="button" class="pa" class:off={!u.active} class:fresh={m?.kind === "new"} style:--i={i} onclick={() => pick(u.username)} aria-label="{nameOf(u)}: open">
-          <span class="pa-t"><span class="fa">{initials(nameOf(u))}</span><span class="pa-n"><b>{nameOf(u)}</b><small>{groupsLine(u)}</small></span></span>
+          <span class="pa-t"><span class="fa" data-i={initials(nameOf(u))}></span><span class="pa-n"><b>{nameOf(u)}</b><small>{groupsLine(u)}</small></span></span>
           <span class="pa-b">
             <span class="zs {m?.tone ?? ''}"><i></i><span>{m?.short ?? (u.lastLogin ? `in ${ago(u.lastLogin)}` : "all set")}</span></span>
             {#if u.active && apps.length}
@@ -270,9 +270,9 @@
           {#each out as { u, m } (u.username)}
             {@const k = m[0]!.kind}
             <li>
-              <button type="button" class="hp" onclick={() => pick(u.username)} aria-label="{nameOf(u)}: {m.map((x) => x.text).join(', ')}">
-                <span class="fa hf {loudest(m)!.tone}" class:off={!u.active}>{initials(nameOf(u))}<i><Icon name={k === "factor" ? "phone" : k === "new" || k === "mail" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : "lock"} size={13} /></i></span>
-                <b>{firstName(u)}</b><small>{loudest(m)!.short}</small>
+              <button type="button" class="hp" onclick={() => pick(u.username)} aria-label="{firstName(u)} {loudest(m)!.short}. {nameOf(u)}: {m.map((x) => x.text).join(', ')}">
+                <span class="fa hf {loudest(m)!.tone}" class:off={!u.active} data-i={initials(nameOf(u))}><i><Icon name={k === "factor" ? "phone" : k === "new" || k === "mail" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : "lock"} size={13} /></i></span>
+                <b>{firstName(u)}</b>{" "}<small>{loudest(m)!.short}</small>
               </button>
               {#if did[u.username]}<span class="ok" role="status"><Icon name="check" size={14} />{did[u.username]}</span>
               {:else if admin && QUICK[k]}<button class="b sm" disabled={!!doing} onclick={() => quick(u, k)}>{doing === u.username ? "…" : QUICK[k]}</button>{/if}
@@ -290,11 +290,13 @@
           {#each asked as r (r.id)}
             {@const st = standing(r)}
             {@const a = r.plan?.app ?? r.app?.name}
+            {@const what = r.app?.title || r.plan?.title || r.title}
+            {@const now = r.state === "question" ? `Waits for ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}` : st.label}
             <li>
-              <button type="button" onclick={() => (sheet = { request: r })} aria-label="{nameFor(r.people[0]?.username ?? '')}: {r.title}, {st.label}">
-                <span class="fa">{initials(nameFor(r.people[0]?.username ?? "?"))}</span><Thread state="rest" color={st.tone === "ok" ? hue(0.2) : undefined} dashed={st.tone !== "ok"} />
-                <span class="th"><AppIcon title={r.app?.title || r.plan?.title || r.title} mark={mark(a && appsMap.has(a) ? logoKeys(appsMap.get(a)!) : [a ?? project(r.product ?? r.title)])} size={40} />{#if st.tone === "ok" || r.state === "declined"}<i class={st.tone}><Icon name={st.tone === "ok" ? "check" : "x"} size={11} /></i>{/if}</span>
-                <span class="nt"><b>{r.app?.title || r.plan?.title || r.title}</b><small>{r.state === "question" ? `Waits for ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}` : st.label}</small></span>
+              <button type="button" onclick={() => (sheet = { request: r })} aria-label="{what} {now}. {nameFor(r.people[0]?.username ?? '')} asked for it">
+                <span class="fa" data-i={initials(nameFor(r.people[0]?.username ?? "?"))}></span><Thread state="rest" color={st.tone === "ok" ? hue(0.2) : undefined} dashed={st.tone !== "ok"} />
+                <span class="th"><AppIcon title={what} mark={mark(a && appsMap.has(a) ? logoKeys(appsMap.get(a)!) : [a ?? project(r.product ?? r.title)])} size={40} />{#if st.tone === "ok" || r.state === "declined"}<i class={st.tone}><Icon name={st.tone === "ok" ? "check" : "x"} size={11} /></i>{/if}</span>
+                <span class="nt"><b>{what}</b>{" "}<small>{now}</small></span>
               </button>
             </li>
           {/each}
@@ -314,7 +316,7 @@
     {@const u = d.users.find((x) => x.username === s.person)}
     {#if u}
       <Sheet title={nameOf(u)} icon="user" mid onclose={() => (sheet = null)}>
-        {#snippet lead()}<span class="fa">{initials(nameOf(u))}</span>{/snippet}
+        {#snippet lead()}<span class="fa" data-i={initials(nameOf(u))}></span>{/snippet}
         <Person {u} {d} {admin} me={me.username} onchanged={() => load()} {onnavigate} />
       </Sheet>
     {/if}
@@ -331,7 +333,7 @@
   {:else}
     {@const r = s.request}
     <Sheet title={r.title} icon="chat" wide onclose={() => (sheet = null)}>
-      {#snippet lead()}<span class="fa">{initials(nameFor(r.people[0]?.username ?? "?"))}</span>{/snippet}
+      {#snippet lead()}<span class="fa" data-i={initials(nameFor(r.people[0]?.username ?? "?"))}></span>{/snippet}
       {#key r.id}<RequestView id={r.id} apps={appsMap} seen={loads} {admin} users={d.users} onchange={() => load()} />{/key}
     </Sheet>
   {/if}

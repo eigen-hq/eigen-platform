@@ -83,7 +83,7 @@
   {#if children}<div class="air" style:top="{high}px" bind:clientWidth={air.w} bind:clientHeight={air.h}>{@render children()}</div>{/if}
   <div class="all" role={onopen ? "group" : undefined} aria-label={onopen ? label : undefined} aria-hidden={onopen ? undefined : "true"}>
     {#if rest}
-      <svelte:element this={onopen ? "button" : "div"} class="rest" role={onopen ? undefined : "presentation"} type={onopen ? "button" : undefined} aria-label={onopen ? `${rest.title}, ${rest.text}: open` : undefined} onclick={onopen && (() => onopen(rest.key))} bind:clientWidth={ground.w} bind:clientHeight={ground.h}>{@render lead(rest.key, 24)}<span><b>{rest.title}</b><small>{rest.text}</small></span></svelte:element>
+      <svelte:element this={onopen ? "button" : "div"} class="rest" role={onopen ? undefined : "presentation"} type={onopen ? "button" : undefined} aria-label={onopen ? `${rest.title}, ${rest.text}: open` : undefined} onclick={onopen && (() => onopen(rest.key))} bind:clientWidth={ground.w} bind:clientHeight={ground.h}>{@render lead(rest.key, 24)}<span><b>{rest.title}</b>{" "}<small>{rest.text}</small></span></svelte:element>
     {/if}
     {#each shown as p (p.key)}
       <svelte:element
@@ -101,8 +101,8 @@
         aria-label={onopen ? `${p.item.title}, ${p.item.text}${p.item.more ? `, ${p.item.more}` : ""}: open` : undefined}
         onclick={onopen && (() => onopen(p.key))}
       >
-        <span class="o">{@render lead(p.key, Math.round(Math.min(p.name === "in" ? 32 : 28, p.r * 1.05)))}{#if p.name === "in"}<b>{p.item.title}</b><small>{p.item.text}</small>{/if}</span>
-        {#if p.name === "under"}<b>{p.item.title}</b><small>{p.item.text}</small>{/if}
+        <span class="o">{@render lead(p.key, Math.round(Math.min(p.name === "in" ? 32 : 28, p.r * 1.05)))}{#if p.name === "in"}<b>{p.item.title}</b>{" "}<small>{p.item.text}</small>{/if}</span>
+        {#if p.name === "under"}<b>{p.item.title}</b>{" "}<small>{p.item.text}</small>{/if}
       </svelte:element>
     {/each}
   </div>

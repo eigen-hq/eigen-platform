@@ -118,7 +118,7 @@
 </script>
 
 <div class="prow">
-  <span class="ld">{#if agent}<Mascot mood="ask" size={28} />{:else}<span class="fa">{initials(c.requester.name)}</span>{/if}</span>
+  <span class="ld">{#if agent}<Mascot mood="ask" size={28} />{:else}<span class="fa" data-i={initials(c.requester.name)}></span>{/if}</span>
   <span class="nm">{who} {agent ? "recommends it" : "asks for it"}<small>{sentence(c.reason) || (c.mayDecide ? "No reason given." : "An admin decides.")}</small></span>
   <span class="tr"><time datetime={c.createdAt}>{ago(c.createdAt)}</time></span>
 </div>
@@ -223,11 +223,11 @@
     margin: 0 4px;
   }
   .prow.warn .nm {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .prow.warn .mt {
     background: color-mix(in oklch, var(--warn) 16%, transparent);
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   summary {
     display: flex;
@@ -281,7 +281,7 @@
     border-color: var(--ink);
   }
   .word.open {
-    color: var(--warn);
+    color: var(--warn-ink);
     border-color: color-mix(in oklch, var(--warn) 55%, transparent);
   }
   .frm.opt textarea {

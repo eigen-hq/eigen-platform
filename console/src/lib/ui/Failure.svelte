@@ -112,7 +112,7 @@
     border: 0;
     padding: 0;
     background: none;
-    color: var(--accent);
+    color: var(--accent-ink);
     font: inherit;
     font-weight: 500;
     cursor: pointer;
@@ -129,7 +129,7 @@
     border: 1px solid color-mix(in oklab, var(--warn) 50%, transparent);
     border-radius: var(--r-md);
     background: color-mix(in oklab, var(--warn) 14%, var(--surface));
-    color: var(--warn);
+    color: var(--warn-ink);
     min-width: 0;
   }
   p {
@@ -144,7 +144,7 @@
   .head :global(svg) {
     flex: none;
     align-self: center;
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .why,
   .next {
@@ -177,6 +177,7 @@
     font-size: 13px;
   }
   summary {
+    color: var(--t2);
     cursor: pointer;
     width: max-content;
   }
