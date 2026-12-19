@@ -18,7 +18,7 @@ Before you start: you need an admin role and, for a hosted provider, a key from 
 3. For another service, enter its **Address**, for example `https://api.openai.com/v1`. For Anthropic it can stay empty.
 4. Check the **Name**: it fills itself from the address, short and lowercase, such as `anthropic`. It is the start of its models' names: `anthropic/claude-opus-5-5`.
 5. Enter the **Key**. Anthropic needs one; a server on your own hardware may need none.
-6. Press **See its models**. The cell tries the key and shows two models from the provider's own list, with their prices: the **Usual** one, which thinks things through, and a **Fast** one for short, simple work, which costs much less.
+6. Press **See its models**. The cell tries the key and shows two models from the provider's own list, with their prices: the usual one, which does the **Thinking**, and a fast one for **Quick work**, which costs much less.
 7. Press **Use these models**, or pick others first. A provider with models of many makers, such as a router, gets no suggestion: choose the usual one, and a fast one of the same maker follows.
 
 Result: the provider shows in the list, with its logo and its place in the order. Within about a minute the agents can use it, and tasks that waited start by themselves.
@@ -27,7 +27,7 @@ Result: the provider shows in the list, with its logo and its place in the order
 
 Every provider can have two models. The usual one does the work of the agents: finding a cause, changing something, answering you. The fast one is for work that needs little thought, such as a title or sorting mail, at a fraction of the price.
 
-- A provider without a fast model shows the one the cell suggests, such as `claude-haiku-5-5`: on AI, press **Change ›** under **Which brain works for what**, then **Use it as the fast one**. When it would save money, AI offers it to you by itself. Without one, the usual model does the fast work too, so nothing breaks.
+- A provider without a fast model shows the one the cell suggests, such as `claude-haiku-5-5`: on AI, press **Change ›** under **Which brain works for what**, then **Use it**. When it would save money, AI offers it to you by itself. Without one, the usual model does the fast work too, so nothing breaks.
 - The agents stay on the usual model, because they diagnose and change things. You can give a single question the fast one in the ask box, an agent in its room on Agents (Guide: Control what the agents may do), and an app under **AI** on its page.
 - Whoever asks for the fast model asks for `fast`, not for a model's name. Change the provider, and every app and agent gets the new provider's fast model without a change.
 

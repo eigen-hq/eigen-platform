@@ -59,7 +59,7 @@
       must(await api.DELETE("/v0/models/keys/{name}", { params: { path: { name: n } } }));
       removing = "";
       if (made?.name === n) made = null;
-      return `The key ${n} is gone. Whoever uses it gets no answer within a minute.`;
+      return `The ${n} key is gone within a minute.`;
     });
 
   let copied = $state("");
@@ -77,13 +77,13 @@
 
 <Sheet title="Keys from outside" icon="key" wide {onclose}>
   <div {@attach keepEscape}>
-    <p class="sh-p">For a program beyond the cell, such as an editor on a laptop. With its key it asks the cell's models, {tokensPerHour ? `at most ${tokensPerHour.toLocaleString("en")} tokens an hour` : "without a limit per hour"}, and within its budget when it has one.</p>
+    {#if tokensPerHour}<p class="sh-p">At most {tokensPerHour.toLocaleString("en")} tokens an hour each.</p>{/if}
     {#if note && name === null}<p class="sh-said" class:bad={note.bad} role={note.bad ? "alert" : "status"}>{note.text}</p>{/if}
     {#if made}
       {@const k = made}
       <div class="made">
         <b>The key for {k.name}</b>
-        <p>I show it only now. Copy it into the program, with the address that program asks for.</p>
+        <p>I show it only now.</p>
         {#each [["Key", k.key], ["Address for Anthropic programs", k.anthropicUrl], ["Address for OpenAI-compatible programs", k.openaiUrl]] as [label, value] (label)}
           {#if value}<span class="lb">{label}</span><div class="secret"><code>{value}</code><button class="b" onclick={() => copy(label!, value)}><Icon name="copy" size={14} />{copied === label ? "Copied" : "Copy"}</button></div>{/if}
         {/each}
@@ -94,7 +94,7 @@
     {#if keys?.length}
       <div class="pcard">
         {#each keys as k (k.name)}
-          <Row icon="key" title={k.name} note="made by {k.by} on {day(k.created)}{k.stopped ? ', stopped at its budget until next month' : ''}">
+          <Row icon="key" title={k.name} note="{k.by}, {day(k.created)}{k.stopped ? ' · stopped at its limit' : ''}">
             {#snippet trail()}
               {#if removing === k.name}
                 <button class="b p rm" disabled={busy} onclick={() => remove(k.name)}>Remove</button><button class="b" onclick={() => (removing = "")}>Keep</button>
@@ -109,14 +109,14 @@
     {#if name !== null}
       <form class="frm" onsubmit={(e) => (e.preventDefault(), make())}>
         {#if note?.bad}<p class="sh-said bad" role="alert">{note.text}</p>{/if}
-        <label>What it is for<input bind:value={name} required pattern="[a-z]([a-z0-9\-]{'{0,38}'}[a-z0-9])?" maxlength="40" autocomplete="off" placeholder="laptop" /><small>small letters, digits and dashes; its use shows as the {name || "<name>"} key</small></label>
+        <label>What it is for<input bind:value={name} required pattern="[a-z]([a-z0-9\-]{'{0,38}'}[a-z0-9])?" maxlength="40" autocomplete="off" placeholder="laptop" /><small>small letters, digits and dashes</small></label>
         <div class="acts">
           <button class="b p" disabled={busy}>{busy ? "Making …" : "Make the key"}</button>
           <button type="button" class="b" onclick={() => (name = null)}>Cancel</button>
         </div>
       </form>
     {:else}
-      <Ghost title="Make a key" sub="One per program, so you can take back just that one" onclick={() => ((name = ""), (note = null))} />
+      <Ghost title="Make a key" sub="One per program, such as an editor" onclick={() => ((name = ""), (note = null))} />
     {/if}
   </div>
 </Sheet>

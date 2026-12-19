@@ -19,7 +19,7 @@ Result: the cell downloads the model and starts it. The first start takes a whil
 
 ## Run a model of your own
 
-On AI, press **Models in your cell ›** beside **What never leaves the house**; while the cell runs none, **Run one in your own cell ›** under **Which brain works for what** leads there too. Here you can run another model file, or several copies.
+On AI, press **Your models ›** beside **What never leaves the house**; while the cell runs none, **Run one at home ›** under **Which brain works for what** leads there too. Here you can run another model file, or several copies.
 
 1. Press **Add a model**.
 2. Enter a **Name**, for example `qwen`. Apps and agents ask for it as `cell-qwen`.

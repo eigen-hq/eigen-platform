@@ -85,7 +85,7 @@
     models = applied(answer);
     form = null;
     loadOffers();
-    note = { text: body.provider !== "cell" ? "Saved. The switch takes about a minute: agents wait for it, and an app's call may still go to the model before, or fail, until then." : "Your cell gets its own model now. It downloads once (2.5 GB), and the agents use it as soon as it runs." };
+    note = { text: body.provider !== "cell" ? "Saved. For about a minute, a call may still fail." : "Your cell gets its own model. It downloads 2.5 GB once." };
   }
   function fastFor(p: Provider) {
     const o = offers.find((x) => x.name === p.name);
@@ -95,7 +95,7 @@
   const takeFast = (p: Provider, fast: string) =>
     change(async () => {
       await save({ name: p.name, provider: p.provider, baseUrl: p.baseUrl, model: p.model, fast });
-      return `Saved. ${pretty(fast)} does the short, simple work in about a minute.`;
+      return `Saved. ${pretty(fast)} takes the quick work in a minute.`;
     });
   const remove = (p: Provider) =>
     change(async () => {
@@ -103,7 +103,7 @@
       if (answer === STALE) return undefined;
       models = must(answer);
       removing = "";
-      return `${host(p)} is out. ${models.model ? `${pretty(models.model)} answers first now.` : "The agents wait until a provider is set."}`;
+      return `${host(p)} is out. ${models.model ? `${pretty(models.model)} answers first now.` : "The agents wait for a new one."}`;
     });
 
   // How calls go: the order, the model for long conversations and the limit.
@@ -126,10 +126,10 @@
   const tokens = (n: number) => n.toLocaleString("en");
   const lead = $derived(
     models?.configured
-      ? `${pretty(models.model ?? "")} answers first, for every agent and app. ${models.providers.length > 1 ? "A provider that fails twice in a row rests a minute, and the next one answers." : "Add a second provider, and it steps in while the first one fails."}`
+      ? ""
       : models?.pending
-        ? `${pretty(models.model ?? "")} is starting. The agents wait until it runs, about a minute.`
-        : "No brain yet. The agents wait until you add one.",
+        ? `${pretty(models.model ?? "")} is ready in about a minute.`
+        : "No brain yet. The agents wait for one.",
   );
 </script>
 
@@ -146,26 +146,26 @@
       <form class="frm" onsubmit={(e) => (e.preventDefault(), route())}>
         <h3 class="sh-h">How calls go</h3>
         {#if note?.bad}<p class="sh-said bad" role="alert">{note.text}</p>{/if}
-        <label>Tokens per hour<input type="number" min="1" step="1" bind:value={f.tokensPerHour} placeholder="no limit" /><small>for each agent and app on its own</small></label>
-        <label>Model for long conversations<input bind:value={f.longModel} list="long-models" placeholder="none: the oldest tool outputs drop" autocomplete="off" /><small>provider/model; takes an agent's conversation past about 100,000 tokens</small></label>
+        <label>Tokens per hour<input type="number" min="1" step="1" bind:value={f.tokensPerHour} placeholder="no limit" /><small>for each agent and app</small></label>
+        <label>Model for long conversations<input bind:value={f.longModel} list="long-models" placeholder="provider/model" autocomplete="off" /><small>from 100,000 tokens on</small></label>
         <datalist id="long-models">{#each models?.providers ?? [] as p (p.name)}<option value={p.provider === "cell" ? p.model : `${p.name}/${p.model}`}></option>{/each}</datalist>
-        {#if f.longModel.trim()}<label>Tokens it takes<input type="number" min="1" step="1" bind:value={f.longTokens} required placeholder="1000000" /><small>its context window; the conversation is trimmed to it</small></label>{/if}
+        {#if f.longModel.trim()}<label>Tokens it takes<input type="number" min="1" step="1" bind:value={f.longTokens} required placeholder="1000000" /><small>its context window</small></label>{/if}
         <div class="acts">
           <button class="b p" disabled={saving}>{saving ? "Saving …" : "Save"}</button>
           <button type="button" class="b" onclick={() => ((routing = null), (note = null))}>Cancel</button>
         </div>
       </form>
     {:else}
-      {#if models}<p class="sh-p">{lead}</p>{:else if !failed}<p class="sh-p">Reading them …</p>{/if}
+      {#if models}{#if lead}<p class="sh-p">{lead}</p>{/if}{:else if !failed}<p class="sh-p">Reading them …</p>{/if}
       {#if note}<p class="sh-said" class:bad={note.bad} role={note.bad ? "alert" : "status"}>{note.text}</p>{/if}
       {#if failed}<Failure error={failed} doing="reading the model providers" onretry={load} />{/if}
       {#each models?.providers ?? [] as p, i (p.name)}
         {@const s = p.provider !== "cell" ? fastFor(p) : undefined}
-        {#if i}<div class="then"><i></i><span>and when it fails</span></div>{/if}
+        {#if i}<div class="then"><i></i><span>if it fails</span></div>{/if}
         <article class="pcard br">
           <div class="h">
             {#if p.provider === "cell"}<span class="home"><Icon name="home" size={22} /></span>{:else}<AppIcon title={host(p)} mark={mark(hostLogo(p))} size={44} />{/if}
-            <span class="n"><b>{host(p)}</b><small>{i === 0 ? "Answers first" : `Steps in for ${host(models!.providers[i - 1]!)}`}</small></span>
+            <span class="n"><b>{host(p)}</b>{#if i === 0 && models!.providers.length > 1}<small>Answers first</small>{/if}</span>
             <span class="a">
               {#if i > 0}<button class="b ic" disabled={saving} onclick={() => move(i, -1)} aria-label="Move {host(p)} up" title="Earlier in the order"><Icon name="up" size={14} /></button>{/if}
               {#if i < models!.providers.length - 1}<button class="b ic dn" disabled={saving} onclick={() => move(i, 1)} aria-label="Move {host(p)} down" title="Later in the order"><Icon name="up" size={14} /></button>{/if}
@@ -174,20 +174,20 @@
             </span>
           </div>
           <div class="js">
-            {@render brain("Thinks things through", p.model, pretty(p.model))}
-            {@render brain("Short, simple work", p.fast || p.model, p.fast ? pretty(p.fast) : "The same one")}
+            {@render brain("Thinking", p.model, pretty(p.model))}
+            {@render brain("Quick work", p.fast || p.model, p.fast ? pretty(p.fast) : "The same one")}
           </div>
-          {#if s}<div class="tip"><span>{pretty(s.name)} does short, simple work{s.less ? ` ${s.less}` : ""}.</span><button class="b" disabled={saving} onclick={() => takeFast(p, s.name)}>Use it as the fast one</button></div>{/if}
+          {#if s}<div class="tip"><span>{pretty(s.name)} does quick work{s.less ? ` ${s.less}` : ""}.</span><button class="b" disabled={saving} onclick={() => takeFast(p, s.name)}>Use it</button></div>{/if}
           {#if removing === p.name}
-            <div class="cfm"><span>{models!.providers.length > 1 ? `${host(models!.providers[i === 0 ? 1 : 0]!)} answers then.` : "Without a provider the agents wait, and apps get no answer."} {p.provider === "cell" ? "" : "Its key goes with it."}</span><button class="b p" disabled={saving} onclick={() => remove(p)}>Remove</button><button class="b" onclick={() => (removing = "")}>Keep</button></div>
+            <div class="cfm"><span>{models!.providers.length > 1 ? `${host(models!.providers[i === 0 ? 1 : 0]!)} answers then.` : "Then agents and apps get no answer."} {p.provider === "cell" ? "" : "Its key goes too."}</span><button class="b p" disabled={saving} onclick={() => remove(p)}>Remove</button><button class="b" onclick={() => (removing = "")}>Keep</button></div>
           {/if}
         </article>
       {/each}
       {#if models}
-        <div class="add"><Ghost title="Add a provider" sub="A provider's key, or an open model that runs in your cell" onclick={() => ((form = {}), (note = null))} /></div>
+        <div class="add"><Ghost title="Add a provider" sub="Or a model in your cell" onclick={() => ((form = {}), (note = null))} /></div>
         {#if models.providers.length}
           <div class="pcard">
-            <Row icon="sliders" title="How calls go" note="{models.tokensPerHour ? `at most ${tokens(models.tokensPerHour)} tokens an hour each` : 'no limit per hour'} · {models.longContext ? `long conversations go to ${pretty(models.longContext.model)}` : 'long conversations drop their oldest tool output'}">
+            <Row icon="sliders" title="How calls go" note={[models.tokensPerHour ? `${tokens(models.tokensPerHour)} tokens an hour each` : "No hourly limit", models.longContext ? `long talks: ${pretty(models.longContext.model)}` : ""].filter(Boolean).join(" · ")}>
               {#snippet trail()}<button class="b" onclick={() => ((routing = { tokensPerHour: models?.tokensPerHour ?? null, longModel: models?.longContext?.model ?? "", longTokens: models?.longContext?.tokens ?? null }), (note = null))}>Change</button>{/snippet}
             </Row>
           </div>

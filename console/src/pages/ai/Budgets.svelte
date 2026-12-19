@@ -99,7 +99,7 @@
     if (!form || saving) return;
     if (missing.length) {
       showPrices = true;
-      note = { text: `${missing.map(pretty).join(" and ")} ${missing.length === 1 ? "has" : "have"} no price yet. Without one I cannot tell when a limit is reached.`, bad: true };
+      note = { text: `${missing.map(pretty).join(" and ")} ${missing.length === 1 ? "has" : "have"} no price yet, so no limit can hold.`, bad: true };
       return;
     }
     saving = true;
@@ -110,7 +110,7 @@
       const prices = Object.fromEntries(Object.entries(f.prices).flatMap(([m, p]) => (p.input != null && p.output != null ? [[m, { input: p.input, output: p.output }]] : [])));
       must(await api.PUT("/v0/models/budget", { body: { currency: f.currency.trim().toUpperCase(), monthly: f.monthly || 0, agents: set(f.agents), keys: set(f.keys), apps: set(f.apps), ownApps: f.ownApps || 0, departments: set(f.departments), knowledge: f.knowledge || 0, prices } }));
       await load();
-      note = { text: "Saved. The agents keep to it from their next question, apps and keys within a minute." };
+      note = { text: "Saved. It holds within a minute." };
       moment.show("happy");
     } catch (err) {
       note = { text: err instanceof Error ? err.message : String(err), bad: true };
@@ -128,10 +128,10 @@
     if (!budget || !form) return [];
     const s = budget.spent;
     const all: Group[] = [
-      { key: "agents", title: "Each agent", note: "At its limit it ends its task, and new ones wait until next month.", lines: Object.keys(form.agents).map(line("agent", (n) => `${cap(n)} agent`, s.agents, s.agentsReached, s.agentsNearly, "waits until next month")) },
-      { key: "departments", title: "The agents' work for a department", note: "What agents spend on tasks for these people.", lines: Object.keys(form.departments).map(line("own", cap, s.departments, s.departmentsReached, s.departmentsNearly, "its tasks wait")) },
-      { key: "apps", title: "Apps that ask by themselves", note: "At its limit an app gets no answer; the app itself keeps running.", lines: Object.keys(form.apps).map(line("app", (n) => apps.find((a) => a.name === n)?.title || n, s.apps, s.appsReached, s.appsNearly, "stopped until next month")) },
-      { key: "keys", title: "Keys from outside", note: "At its limit a key gets no answer.", lines: Object.keys(form.keys).map(line("key", (n) => `${n} key`, s.keys, s.keysReached, s.keysNearly, "stopped until next month")) },
+      { key: "agents", title: "Each agent", note: "Pauses at its limit", lines: Object.keys(form.agents).map(line("agent", (n) => `${cap(n)} agent`, s.agents, s.agentsReached, s.agentsNearly, "waits until next month")) },
+      { key: "departments", title: "The agents' work for a department", note: "Its tasks wait at the limit", lines: Object.keys(form.departments).map(line("own", cap, s.departments, s.departmentsReached, s.departmentsNearly, "its tasks wait")) },
+      { key: "apps", title: "Apps that ask by themselves", note: "No answers at the limit; the app keeps running", lines: Object.keys(form.apps).map(line("app", (n) => apps.find((a) => a.name === n)?.title || n, s.apps, s.appsReached, s.appsNearly, "stopped until next month")) },
+      { key: "keys", title: "Keys from outside", note: "No answers at the limit", lines: Object.keys(form.keys).map(line("key", (n) => `${n} key`, s.keys, s.keysReached, s.keysNearly, "stopped until next month")) },
     ];
     return all.filter((g) => g.lines.length);
   });
@@ -151,9 +151,9 @@
       {@const f = form}
       {@const s = budget.spent}
       <form onsubmit={save}>
-        {#if missed.length}<p class="sh-said">I could not read {missed.join(", ")} just now, so some may be missing here. <button type="button" class="lk" onclick={load}>Try again</button></p>{/if}
+        {#if missed.length}<p class="sh-said">I could not read {missed.join(", ")} just now, so some may be missing. <button type="button" class="lk" onclick={load}>Try again</button></p>{/if}
         <section class="top">
-          <div><small>All agents together, per month</small><b>{money(s.all)}{f.monthly ? ` of ${money(f.monthly)}` : " so far"}</b><span class:bad={s.reached}>{s.reached ? "Used up: their tasks wait until next month." : s.nearly ? "Nearly used." : f.monthly ? "At this limit they pause until next month. Your apps keep running." : "Without a limit they spend what their work needs."}</span></div>
+          <div><small>All agents, per month</small><b>{money(s.all)}{f.monthly ? ` of ${money(f.monthly)}` : " so far"}</b><span class:bad={s.reached}>{s.reached ? "Used up. They pause until next month." : s.nearly ? "Nearly used." : f.monthly ? "Then they pause. Your apps keep running." : "No limit yet."}</span></div>
           <Amount bind:value={f.monthly} label="All agents together" {sign} />
           {@render bar(s.all, f.monthly, s.reached ? "bad" : s.nearly ? "warn" : "")}
         </section>
@@ -175,12 +175,12 @@
         <div class="rows">
           <div class="r">
             <Face who={{ kind: "own", name: "" }} title="Own apps" size={32} />
-            <span class="n"><b>Each person's own apps</b><small>{people.length ? people.slice(0, 3).map(([n, v]) => `${n} ${money(v)}${s.peopleReached.includes(n) ? ", stopped" : s.peopleNearly.includes(n) ? ", nearly" : ""}`).join(" · ") + (people.length > 3 ? ` · ${people.length - 3} more` : "") : "One limit that holds for each person. Without one, their apps may not ask the models."}</small></span>
+            <span class="n"><b>Each person's own apps</b><small>{people.length ? people.slice(0, 3).map(([n, v]) => `${n} ${money(v)}${s.peopleReached.includes(n) ? ", stopped" : s.peopleNearly.includes(n) ? ", nearly" : ""}`).join(" · ") + (people.length > 3 ? ` · ${people.length - 3} more` : "") : "Closed until you set a limit"}</small></span>
             <Amount bind:value={f.ownApps} label="Each person's own apps" {sign} none="Closed" />
           </div>
           <div class="r">
             <Face who={{ kind: "search", name: "" }} title="Knowledge search" size={32} />
-            <span class="n"><b>Knowledge search</b><small class:bad={s.knowledgeReached}>{s.knowledge > 0 && s.knowledge < 0.01 ? `under ${money(0.01)}` : money(s.knowledge)} so far. {s.knowledgeReached ? "Used up: it finds by words alone until next month." : "At its limit it finds by words alone."}</small>{@render bar(s.knowledge, f.knowledge, s.knowledgeReached ? "bad" : "")}</span>
+            <span class="n"><b>Knowledge search</b><small class:bad={s.knowledgeReached}>{s.knowledge > 0 && s.knowledge < 0.01 ? `under ${money(0.01)}` : money(s.knowledge)} so far. {s.knowledgeReached ? "Used up: it finds by words alone." : "Then it finds by words alone."}</small>{@render bar(s.knowledge, f.knowledge, s.knowledgeReached ? "bad" : "")}</span>
             <Amount bind:value={f.knowledge} label="Knowledge search" {sign} />
           </div>
         </div>

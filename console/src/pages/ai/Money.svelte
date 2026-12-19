@@ -9,19 +9,11 @@
   import Icon from "../../ds/Icon.svelte";
   import Num from "../../ds/Num.svelte";
   import Flow, { type FlowBand, type FlowNode } from "../../ds/viz/Flow.svelte";
-  import { bare, host, type AIData, type Asker } from "./askers";
+  import { bare, type AIData, type Asker } from "./askers";
   import Face from "./Face.svelte";
   import { pretty } from "./words";
 
   let { d, all, total, month, money, onasker, onmodel }: { d: AIData; all: Asker[]; /** All of the spend, not only the agents'. */ total: Month; month: string; money: (n: number) => string; onasker: (a?: Asker) => void; onmodel: () => void } = $props();
-
-  // Where a model answers: in the cell, or at the provider that has it.
-  function place(model: string): string {
-    if (model.startsWith("cell-")) return "in your cell";
-    const out = d.models.providers.filter((p) => p.provider !== "cell");
-    const p = out.find((x) => [x.model, x.fast].some((n) => n && (n === model || model.startsWith(`${n}-`) || n.endsWith(`/${model}`)))) ?? (out.length === 1 ? out[0] : undefined);
-    return p ? `at ${host(p)}` : "at a provider";
-  }
 
   // The four of each side that cost most, and the rest together. A model in
   // the cell or without a price stays as a node with nothing on it; while
@@ -48,12 +40,12 @@
     const num = (ids: string[], side: "from" | "to", id: string) => (byMoney ? money(lines.filter((l) => fold(ids, l[side]) === id).reduce((t, l) => t + l.spent, 0)) : undefined);
     const left: FlowNode[] = from.map((id) => {
       const u = all.find((x) => x.key === id);
-      return { id, title: id === "rest" ? "Others" : (u?.title ?? id), note: id === "rest" ? undefined : u?.note, num: num(from, "from", id) };
+      return { id, title: id === "rest" ? "Others" : (u?.title ?? id), num: num(from, "from", id) };
     });
     const right: FlowNode[] = to.map((id) => {
       if (id === "rest") return { id, title: "Other models", num: num(to, "to", id) };
       const unpriced = d.spend.unpriced.includes(id);
-      return { id, title: pretty(id), note: unpriced ? `${place(id)}, no price yet` : place(id), num: unpriced ? undefined : num(to, "to", id) };
+      return { id, title: pretty(id), note: unpriced ? "no price yet" : undefined, num: unpriced ? undefined : num(to, "to", id) };
     });
     return { left, right, bands: [...bands.values()] };
   });
@@ -71,15 +63,15 @@
 {/snippet}
 
 <div class="way">
-  <div><b><Num text={money(total.now)} /></b><span>so far in {month}</span></div>
+  <div><b><Num text={money(total.now)} /></b><span>all together so far</span></div>
   <div class="bar" role="img" aria-label={total.end ? `${money(total.now)} spent so far, about ${money(total.end)} by the end of ${month} at this pace` : `${money(total.now)} spent so far; too early to say where ${month} ends`}><i style:width="{(share * 100).toFixed(1)}%"></i></div>
-  <div class="end"><b>{total.end !== undefined ? `≈ ${money(total.end)}` : "?"}</b><span>{total.end !== undefined ? `at the end, at this pace` : "too early to say"}</span></div>
+  <div class="end"><b>{total.end !== undefined ? `≈ ${money(total.end)}` : "?"}</b><span>{total.end !== undefined ? `by the end of ${month}` : "too early to say"}</span></div>
 </div>
 {#if flow}
   <Flow left={flow.left} right={flow.right} bands={flow.bands} {lead} label="Who asks which model" onopen={(id, side) => (side === "to" ? onmodel() : onasker(all.find((x) => x.key === id)))} />
-  {#if !byMoney}<p class="small">Nothing cost money in {month} yet, so a band's width is how much was asked.</p>{/if}
+  {#if !byMoney}<p class="small">Free so far. The bands show how much was asked.</p>{/if}
 {:else}
-  <p class="small">Nobody has asked a model in {month} yet. Once someone does, you see here where it goes.</p>
+  <p class="small">Nobody asked a model in {month} yet.</p>
 {/if}
 
 <style>

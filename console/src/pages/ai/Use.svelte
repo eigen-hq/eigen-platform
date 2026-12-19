@@ -9,7 +9,7 @@
   const DAYS = 14;
   const days = (u: Asker) => u.days.slice(-DAYS);
   const times = (u: Asker) => Math.round(growth(u));
-  const word = (u: Asker) => (u.flag === "stopped" ? "stopped at its budget" : growth(u) >= UNUSUAL ? `${times(u)} times its usual day` : u.flag === "nearly" ? "nearly at its budget" : u.note);
+  const word = (u: Asker) => (u.flag === "stopped" ? "stopped at its budget" : growth(u) >= UNUSUAL ? `${times(u)} times its usual day` : u.flag === "nearly" ? "nearly at its budget" : "");
 </script>
 
 <div class="us">
@@ -17,7 +17,7 @@
     {@const top = Math.max(1, ...days(u))}
     <button type="button" onclick={() => onopen(u)}>
       <Face who={u.who} title={u.title} {apps} size={32} />
-      <span class="n"><b>{u.title}</b><small class:bad={u.flag === "stopped"} class:warn={u.flag !== "stopped" && (growth(u) >= UNUSUAL || u.flag === "nearly")}>{word(u)}</small></span>
+      <span class="n"><b title={u.note}>{u.title}</b>{#if word(u)}<small class:bad={u.flag === "stopped"}>{word(u)}</small>{/if}</span>
       <span class="d" aria-hidden="true">{#each days(u) as v, i (i)}<i class:hot={i === DAYS - 1 && growth(u) >= UNUSUAL} style:height="{Math.max(6, (v / top) * 100).toFixed(0)}%"></i>{/each}</span>
       <b class="m">{money(u.spent)}</b>
     </button>
@@ -62,15 +62,11 @@
   }
   small {
     font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  small.warn {
     color: var(--warn-ink, var(--warn));
     font-weight: 500;
   }
   small.bad {
     color: var(--bad);
-    font-weight: 500;
   }
   .d {
     display: flex;

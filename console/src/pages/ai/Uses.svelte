@@ -24,7 +24,6 @@
 
 <Sheet title="Who uses the models" icon="team" wide {onclose}>
   <div {@attach keepEscape}>
-    <p class="sh-p">What each asked in the last 30 days. Open one to see which model did what for it.</p>
     {#each all as u (u.key)}
       {@const top = Math.max(1, ...u.days)}
       {@const p = pick?.key === u.key ? pick.i : -1}
@@ -39,11 +38,11 @@
           <div class="d" onpointerleave={() => (pick = null)}>
             {#each u.days as v, i (i)}<i class:on={i === p} class:hot={i === u.days.length - 1 && growth(u) >= UNUSUAL} onpointerenter={() => (pick = { key: u.key, i })}><em style:height="{Math.max(4, (v / top) * 100).toFixed(0)}%"></em></i>{/each}
           </div>
-          <small class="s">{p >= 0 ? `${day(p, u.days.length)}: ${tokens(u.days[p]!)} tokens` : growth(u) >= UNUSUAL ? `${Math.round(growth(u))} times its usual day in the last 24 hours: ${tokens(u.last24h)} tokens, usually ${tokens(u.usualDay)}` : `${tokens(u.last24h)} tokens in the last 24 hours, usually ${tokens(u.usualDay)} a day`}</small>
+          <small class="s">{p >= 0 ? `${day(p, u.days.length)}: ${tokens(u.days[p]!)} tokens` : growth(u) >= UNUSUAL ? `${Math.round(growth(u))} times its usual day: ${tokens(u.last24h)} tokens` : `${tokens(u.last24h)} tokens in a day, usually ${tokens(u.usualDay)}`}</small>
         {/if}
         {#if open === u.key}
           <div class="w">
-            {#each did(u) as m (m.model + m.operation)}<div><b>{modelTitle(m) === m.model ? pretty(m.model) : modelTitle(m)}</b><small>{usageLine(m)}</small></div>{:else}<small>It asked no model since the gateway last started.</small>{/each}
+            {#each did(u) as m (m.model + m.operation)}<div><b>{modelTitle(m) === m.model ? pretty(m.model) : modelTitle(m)}</b><small>{usageLine(m)}</small></div>{:else}<small>Nothing since the last restart.</small>{/each}
             {#if u.href}<a class="lk" href={u.href} onclick={onclose}>{u.who.kind === "app" ? "Open the app" : u.who.kind === "agent" ? "Meet the agents" : u.who.kind === "search" ? "Open Knowledge" : "Everyone's assistants"} ›</a>{/if}
           </div>
         {/if}

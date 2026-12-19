@@ -98,7 +98,6 @@
   const lastName = $derived(dayOf(d?.spend.lastMonth[0]?.day, { month: "long" }));
   // The month after: the length of this one past its first day.
   const nextName = $derived(first && m ? dayOf(new Date(Date.parse(first) + (m.length + 0.5) * 864e5).toISOString(), { month: "long" }) : "next month");
-  const others = $derived(bounded && m && total ? total.now - m.now : 0);
 
   const reached = $derived(!!d?.budget.spent.reached);
   // Agents with a budget wait while a model they use has no price.
@@ -112,16 +111,12 @@
   const head = $derived.by(() => {
     if (!d || !m) return null;
     const unpriced = d.budget.spent.unpriced;
-    if (none) return { title: "No AI model is set up yet.", sub: "The agents wait until one is. Add a provider below; it takes a minute." };
-    if (d.models.pending) return { title: "A new model is starting.", sub: `I am switching to ${d.models.model}. The agents wait until it runs, about a minute.`, acting: true };
-    if (reached) return { title: "The agents' budget is used up.", sub: `They spent ${money(m.now)} of ${money(monthly)} and pause until ${nextName}. Your apps keep running.` };
-    if (stuck) return { title: "The agents wait for a price.", sub: `${unpriced.join(", ")} ${unpriced.length === 1 ? "has" : "have"} no price, so I cannot count what ${unpriced.length === 1 ? "it costs" : "they cost"}. Agents with a budget wait until then.` };
-    const besides = others >= 0.01 ? ` Apps and assistants spent ${money(others)} besides.` : "";
-    if (bounded) {
-      const pace = m.end !== undefined ? `At this pace it is about ${money(m.end)} at the end of ${name}. ${over ? "That is over the budget." : "That stays within the budget."}` : `Too early in ${name} to say where it ends.`;
-      return { title: `${money(m.now)} of ${money(monthly)} used.`, sub: `${pace}${besides}` };
-    }
-    return { title: `${money(m.now)} spent on AI in ${name}.`, sub: `${m.end !== undefined ? `At this pace about ${money(m.end)} by the end of the month. ` : ""}No budget bounds the agents yet.` };
+    if (none) return { title: "No AI model is set up yet.", sub: "The agents wait for one." };
+    if (d.models.pending) return { title: "A new model is starting.", sub: `${pretty(d.models.model ?? "It")} is ready in about a minute.`, acting: true };
+    if (reached) return { title: "The agents' budget is used up.", sub: `They pause until ${nextName}. Your apps keep running.` };
+    if (stuck) return { title: "The agents wait for a price.", sub: `${unpriced.map(pretty).join(", ")} ${unpriced.length === 1 ? "has" : "have"} none yet.` };
+    const pace = m.end !== undefined ? `About ${money(m.end)} by the end of ${name}.` : `Too early in ${name} to say where it ends.`;
+    return bounded ? { title: `The agents used ${money(m.now)} of ${money(monthly)}.`, sub: pace } : { title: `${money(m.now)} for AI in ${name}.`, sub: pace };
   });
 
   // The budget, a step at a time; nothing changes before Apply.
@@ -154,26 +149,8 @@
     }
   }
   const statement = $derived(
-    reached ? "The budget is used up" : !bounded ? "No budget yet" : over ? "The budget will not quite last" : nearly ? "The budget is nearly used" : m?.end !== undefined ? "The budget is enough" : "Within the budget so far",
+    reached ? "The budget is used up" : !bounded ? "Nothing holds the agents" : over ? "The budget will not quite last" : nearly ? "The budget is nearly used" : m?.end !== undefined ? "The budget is enough" : "Within the budget so far",
   );
-  const caption = $derived(
-    reached
-      ? `The agents pause until ${nextName}, or until you raise it. Your apps keep running.`
-      : bounded
-        ? `When it is reached, the agents pause until ${nextName}. Your apps keep running.`
-        : "Without one, the agents spend what their work needs. With one, they pause when it is reached.",
-  );
-  const foot = $derived.by(() => {
-    if (!d || !m) return [];
-    const lastTotal = d.spend.lastMonth.reduce((s, x) => s + (bounded ? x.agents : x.all), 0);
-    return [
-      ["So far", money(m.now)],
-      ["At this pace", m.end !== undefined ? `≈ ${money(m.end)}` : "too early"],
-      ...(d.spend.lastMonth.length ? [[lastName, money(lastTotal)]] : []),
-      ...(bounded && m.end !== undefined ? [[over ? "Short" : "Room left", money(Math.abs(monthly - m.end))]] : []),
-    ] as [string, string][];
-  });
-
   const outside = $derived((d?.models.providers ?? []).filter((p) => p.provider !== "cell"));
   // Anthropic's default address is https; another provider's says itself.
   const sealed = $derived(outside.every((p) => (p.baseUrl || "https://").startsWith("https://")));
@@ -211,25 +188,25 @@
     const less = fast && cheaper(fast, o?.models.find((x) => x.name === p?.model));
     const u = unusual[0];
     return [
-      none && { key: "provider", say: "I need a brain to work.", why: "Give me a provider's key, or let an open model run in your cell, where nothing leaves it.", yes: "Choose one", open: () => (deeper = "add") },
-      (over || reached) && { key: `raise/${enough}`, say: reached ? "Shall we go on working?" : `The budget ends around ${until || "the last days"}.`, why: `At this pace we need about ${money(m.end ?? m.now)} in ${name}. With ${money(enough)} we keep working to the end of it.`, yes: `Raise it to ${money(enough)}`, run: toBudget(enough, `Done. We may spend up to ${money(enough)} a month.`) },
-      !!u && { key: `unusual/${u.key}/${new Date().toISOString().slice(0, 10)}`, say: `${u.title} asks ${Math.round(growth(u))} times as much as on a usual day.`, ask: `the unusual use of models by the ${u.who.kind} ${u.who.name}`, why: u.cap ? `Its own limit of ${money(u.cap)} a month still holds. I can look at what it is doing.` : "It has no limit of its own. I can look at what it is doing.", yes: "Find out why", open: () => ask.open(`Why does ${u.who.kind === "search" ? "the knowledge search" : `the ${WHAT[u.who.kind]} ${u.who.name}`} use the AI models so much more than on a usual day?`, "AI", true) },
-      !none && !bounded && m.end !== undefined && m.now > 0 && { key: "budget", say: "Nothing holds us when we spend.", why: `At this pace ${name} ends near ${money(m.end)}. With a budget of ${money(enough)} we pause before it gets more. Your apps keep running.`, yes: `Set ${money(enough)} a month`, run: toBudget(enough, `Done. We pause at ${money(enough)} a month.`) },
+      none && { key: "provider", say: "I need a brain to work.", why: "A provider's key, or a model in your own cell.", yes: "Choose one", open: () => (deeper = "add") },
+      (over || reached) && { key: `raise/${enough}`, say: reached ? "Shall we go on working?" : `The budget ends around ${until || "the last days"}.`, why: `${name} needs about ${money(m.end ?? m.now)}.`, yes: `Raise it to ${money(enough)}`, run: toBudget(enough, `Done. We may spend up to ${money(enough)} a month.`) },
+      !!u && { key: `unusual/${u.key}/${new Date().toISOString().slice(0, 10)}`, say: `${u.title} is ${Math.round(growth(u))} times busier than usual.`, ask: `the unusual use of models by the ${u.who.kind} ${u.who.name}`, why: u.cap ? `It stops at ${money(u.cap)} a month.` : "It has no limit of its own.", yes: "Find out why", open: () => ask.open(`Why does ${u.who.kind === "search" ? "the knowledge search" : `the ${WHAT[u.who.kind]} ${u.who.name}`} use the AI models so much more than on a usual day?`, "AI", true) },
+      !none && !bounded && m.end !== undefined && m.now > 0 && { key: "budget", say: "Nothing holds us when we spend.", why: `With a budget we pause at ${money(enough)}. Your apps keep running.`, yes: `Set ${money(enough)} a month`, run: toBudget(enough, `Done. We pause at ${money(enough)} a month.`) },
       !!fast && !!less && !!p && {
         key: `fast/${p.name}/${fast.name}`,
-        say: `Short, simple work could be ${less}.`,
-        why: `By its price list, ${pretty(fast.name)} costs that much less. ${pretty(p.model)} keeps thinking the hard things through.`,
-        yes: `Use ${pretty(fast.name)} for it`,
+        say: `Quick work could be ${less}.`,
+        why: `${pretty(p.model)} keeps the hard things.`,
+        yes: `Use ${pretty(fast.name)}`,
         run: async () => {
           const set = async (f?: string) => {
             applied(await api.PUT("/v0/models", { body: { name: p.name, provider: p.provider, baseUrl: p.baseUrl, model: p.model, fast: f } }));
             await reload.run();
           };
           await set(fast.name);
-          return { said: `Done. ${pretty(fast.name)} takes over the simple work in about a minute.`, undo: () => set(undefined) };
+          return { said: `Done. ${pretty(fast.name)} takes over in a minute.`, undo: () => set(undefined) };
         },
       },
-      d.models.providers.length === 1 && d.models.configured && { key: "second", say: `If ${host(d.models.providers[0]!)} fails, nobody steps in.`, why: "With a second provider, or a model in your own cell, we go on working while the first one has a bad day.", yes: "Add a second one", open: () => (deeper = "add") },
+      d.models.providers.length === 1 && d.models.configured && { key: "second", say: `If ${host(d.models.providers[0]!)} fails, nobody steps in.`, why: "A second one keeps us working.", yes: "Add a second one", open: () => (deeper = "add") },
     ];
   });
   const WHAT: Record<Asker["who"]["kind"], string> = { agent: "agent", app: "app", key: "outside key", assistant: "assistant of", own: "own apps of", search: "search", other: "account" };
@@ -268,7 +245,7 @@
   <div class="dwrap">
     <section class="dsec">
       <Money {d} all={everyone} {total} month={name} {money} onasker={openUse} onmodel={() => (deeper = "brains")} />
-      {#if none}<Ghost title="Add a provider" sub="A provider's key, or an open model that runs in your cell" onclick={() => (deeper = "add")} />{/if}
+      {#if none}<Ghost title="Add a provider" sub="Or a model in your cell" onclick={() => (deeper = "add")} />{/if}
     </section>
   </div>
 
@@ -277,11 +254,11 @@
       <div class="ch"><span class="ct"><Icon name="sliders" /><span>How much may it cost</span></span><button class="lk" onclick={() => (deeper = "budgets")}>Each one's limit ›</button></div>
       <div class="cost">
         <div>
-          <div class="ds-b"><b>{statement}</b><span>{caption}</span></div>
+          <div class="ds-b"><b>{statement}</b></div>
           <div class="bud">
-            <span class="cap2">All agents together, per month</span>
             <span class="bst">
-              <Stepper value={shown ? money(shown) : "No limit"} label="Budget per month" down={() => (draft = step(shown, false))} {up} min={shown <= 0} />
+              <Stepper value={shown ? money(shown) : "No limit"} label="Budget of all agents per month" down={() => (draft = step(shown, false))} {up} min={shown <= 0} />
+              {#if shown}<span class="small">a month</span>{/if}
               {#if saved}<Ok text="Saved" />{/if}
             </span>
           </div>
@@ -292,9 +269,11 @@
             </div>
           {/if}
           {#if saveFailed}<div class="fl"><Failure error={saveFailed} doing="saving the budget" onretry={apply} /></div>{/if}
-          {#if d.spend.unpriced.length && !stuck}<p class="small up">{d.spend.unpriced.map(pretty).join(", ")} {d.spend.unpriced.length === 1 ? "has" : "have"} no price, so {d.spend.unpriced.length === 1 ? "its" : "their"} use is not counted. <button class="lk" onclick={() => (deeper = "prices")}>Set a price</button></p>{/if}
-          {#if stuck}<p class="small up bad">Give {d.budget.spent.unpriced.map(pretty).join(", ")} a price and the agents go on. <button class="lk" onclick={() => (deeper = "prices")}>Set a price</button></p>{/if}
-          {#if stopped.length}<p class="small up bad">{stopped.slice(0, 2).map((u) => u.title).join(" and ")}{stopped.length > 2 ? ` and ${stopped.length - 2} more` : ""} stopped at {stopped.length === 1 ? "its" : "their"} own limit. <button class="lk" onclick={() => (deeper = "budgets")}>Change it ›</button></p>{/if}
+          {#if stuck || d.spend.unpriced.length}
+            {@const u = (stuck ? d.budget.spent : d.spend).unpriced}
+            <p class="small up" class:bad={stuck}>{u.map(pretty).join(", ")}: {stuck ? "no price yet." : "not counted yet."} <button class="lk" onclick={() => (deeper = "prices")}>Set a price ›</button></p>
+          {/if}
+          {#if stopped.length}<p class="small up bad">{stopped.slice(0, 2).map((u) => u.title).join(" and ")}{stopped.length > 2 ? ` and ${stopped.length - 2} more` : ""} stopped at {stopped.length === 1 ? "its" : "their"} limit. <button class="lk" onclick={() => (deeper = "budgets")}>Raise it ›</button></p>{/if}
         </div>
         <div>
           <MonthChart
@@ -303,58 +282,57 @@
             length={m.length}
             end={m.end}
             budget={shown || undefined}
-            first={dayOf(first, { day: "numeric", month: "short" })}
+            first={`1 ${dayOf(first, { month: "short" })}`}
             final={`${m.length} ${dayOf(first, { month: "short" })}`}
             {money}
+            stop="The agents pause at"
+            {lastName}
             label={`${bounded ? "The agents' spend" : "Spend"} in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}.`}
           />
         </div>
       </div>
-      <div class="wf">{#each foot as [l, v] (l)}<div><span>{l}</span><b>{v}</b></div>{/each}</div>
     </section>
 
-    <Section icon="spark" title="Which brain works for what" statement={d.models.providers[0] ? `${pretty(d.models.providers[0].model)} does the thinking` : "No brain yet"} caption={outside.length > 1 || d.models.providers.length > 1 ? "When one fails, the next steps in by itself." : "One model answers everything. A second could step in when it fails."}>
+    <Section icon="spark" title="Which brain works for what" statement={d.models.providers[0] ? `${pretty(d.models.providers[0].model)} does the thinking` : "No brain yet"}>
       {#snippet link()}<button class="lk" onclick={() => (deeper = "brains")}>Change ›</button>{/snippet}
       <Jobs models={d.models} cell={cellModels} onbrains={() => (deeper = "brains")} oncell={() => (deeper = "cell")} />
-      {#if !cellModels.length}<button class="more" onclick={() => (deeper = "cell")}><Icon name="home" size={16} />Run one in your own cell ›</button>{/if}
+      {#if !cellModels.length}<button class="more" onclick={() => (deeper = "cell")}><Icon name="home" size={16} />Run one at home ›</button>{/if}
     </Section>
 
-    <Section icon="team" title="Who uses it" statement={unusual.length ? `${unusual[0]!.title} is busier than usual` : asking.length ? `${Word(asking.length)} ${asking.length === 1 ? "asks" : "ask"} the models` : "Nobody asks yet"} caption="The last two weeks, and what each cost this month.">
+    <Section icon="team" title="Who uses it" statement={unusual.length ? `${unusual[0]!.title} is busier than usual` : asking.length ? `${Word(asking.length)} ${asking.length === 1 ? "asks" : "ask"} the models` : "Nobody asks yet"}>
       {#snippet link()}{#if asking.length}<button class="lk" onclick={() => openUse()}>All of them ›</button>{/if}{/snippet}
       <Use all={[...unusual, ...asking.filter((u) => !unusual.includes(u))].slice(0, 5)} apps={d.apps ?? []} {money} onopen={openUse} />
-      <button class="more" onclick={() => (deeper = "keys")}><Icon name="key" size={16} />A key for a program outside ›</button>
+      <button class="more" onclick={() => (deeper = "keys")}><Icon name="key" size={16} />Give a program a key ›</button>
     </Section>
 
-    <AskBand title="Questions about AI?" sub="Ask what the money goes to or what happens with your data." placeholder="What would you like to know?" about="AI" suggest={["What does most of the money go to?", "Can I change the budget?", "What leaves the cell with AI?"]} />
+    <AskBand title="Questions about AI?" sub="" placeholder="Ask about AI" about="AI" suggest={["What does most of the money go to?", "Can I change the budget?", "What leaves the cell with AI?"]} />
 
     <Section
       icon="sec"
       title="What never leaves the house"
       wide
       statement={outside.length ? "Only what a question needs goes out" : "Nothing leaves your cell"}
-      caption={outside.length ? `Everything else stays with you.${cellModels.length ? " The models in your cell answer without anything leaving." : ""}` : "Every model that answers runs on your own machines."}
     >
-      {#snippet link()}<button class="lk" onclick={() => (deeper = "cell")}>{cellModels.length ? "Models in your cell ›" : "Run one at home ›"}</button>{/snippet}
+      {#snippet link()}<button class="lk" onclick={() => (deeper = "cell")}>{cellModels.length ? "Your models ›" : "Run one at home ›"}</button>{/snippet}
       <House
-        stays={[{ icon: "lock", title: "Passwords and keys" }, { icon: "mic", title: "Speech" }, ...cellModels.map((c) => ({ icon: "server" as const, title: pretty(c.name) }))]}
-        note={cellModels.length ? "What the models in your cell read stays here." : "Agents never read passwords or keys."}
-        arrow={{ title: "The question", note: `and what was read to answer it${sealed ? ", encrypted" : ""}` }}
-        out={outside.map((p) => ({ title: host(p), note: [p.model, p.fast ?? ""].filter(Boolean).map(pretty).join(", "), mark: mark(hostLogo(p)) }))}
+        stays={[{ icon: "lock", title: "Passwords and keys" }, { icon: "mic", title: "Speech" }, ...cellModels.filter((c) => c.ready > 0).map((c) => ({ icon: "server" as const, title: pretty(c.name) }))]}
+        arrow={{ title: "The question", note: "and what was read for it", sealed }}
+        out={outside.map((p) => ({ title: host(p), mark: mark(hostLogo(p)) }))}
       />
     </Section>
 
     {#if d.remote}
       {@const r = d.remote}
-      <Section icon="robot" title="Outside agents" statement={r.length ? `${Word(r.length)} outside ${r.length === 1 ? "agent works" : "agents work"} with yours` : "Your agents work alone"} caption={r.length ? `Your agents ask ${r.length === 1 ? "it" : "them"} when a task needs what ${r.length === 1 ? "it knows" : "they know"}.` : "Agents of other systems, such as a supplier's order desk, can work with yours."}>
+      <Section icon="robot" title="Outside agents" statement={r.length ? `${Word(r.length)} outside ${r.length === 1 ? "agent works" : "agents work"} with yours` : "Your agents work alone"}>
         {#snippet link()}<button class="lk" onclick={() => (deeper = "agents")}>{r.length ? "Open ›" : "Add ›"}</button>{/snippet}
-        <Lend icon="robot" label="The outside agents yours may ask" items={r.map((x) => ({ title: x.name, note: x.description }))} />
+        <Lend icon="robot" eg="say, a supplier's order desk" label="The outside agents yours may ask" items={r.map((x) => ({ title: x.name }))} />
       </Section>
     {/if}
     {#if d.mcp}
       {@const t = d.mcp}
-      <Section icon="tools" title="Outside tools" need={failing.length > 0} statement={failing.length ? `${failing[0]!.name} did not answer` : t.length ? `${Word(t.length)} ${t.length === 1 ? "system lends its" : "systems lend their"} tools` : "Your agents use the cell's own tools"} caption={failing.length ? "Its last call failed. Open it to check its address and token." : t.length ? "Your agents call only the tools you marked as reading." : "Tools of other systems, such as a wiki or a ticket desk, can be lent to your agents."}>
+      <Section icon="tools" title="Outside tools" need={failing.length > 0} statement={failing.length ? `${failing[0]!.name} did not answer` : t.length ? `${Word(t.length)} ${t.length === 1 ? "system lends its" : "systems lend their"} tools` : "Only the cell's own tools"}>
         {#snippet link()}<button class="lk" onclick={() => (deeper = "tools")}>{t.length ? "Open ›" : "Add ›"}</button>{/snippet}
-        <Lend icon="tools" label="The systems that lend their tools" items={t.map((x) => ({ title: x.name, note: x.lastCall && !x.lastCall.ok ? "did not answer" : x.readOnly.length ? plural(x.readOnly.length, "tool") : "no tool marked yet", bad: !!x.lastCall && !x.lastCall.ok }))} />
+        <Lend icon="tools" eg="say, your ticket desk" label="The systems that lend their tools" items={t.map((x) => ({ title: x.name, note: x.lastCall && !x.lastCall.ok ? "did not answer" : x.readOnly.length ? plural(x.readOnly.length, "tool") : "no tool yet", bad: !!x.lastCall && !x.lastCall.ok }))} />
       </Section>
     {/if}
 
@@ -419,27 +397,6 @@
   }
   .small.bad {
     color: var(--bad);
-  }
-  .wf {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px var(--s8);
-    margin-top: var(--s4);
-    padding-top: var(--s3);
-    border-top: 1px solid var(--hl);
-  }
-  .wf div {
-    display: grid;
-    gap: 2px;
-  }
-  .wf span {
-    font-size: var(--t-micro);
-    color: var(--mute);
-  }
-  .wf b {
-    font-size: var(--t-sm);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
   }
   .more {
     display: flex;

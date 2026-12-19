@@ -61,7 +61,7 @@
     // svelte-ignore state_referenced_locally
     ask(f.model).then(
       (o) => o && (offer = o),
-      (e) => (failed = `Its list of models is not there: ${msg(e)}. Type the names instead.`),
+      (e) => (failed = `Its list of models is not there: ${msg(e)}. Type the names.`),
     );
   }
   // Saving waits for the fast model that goes with another usual one.
@@ -87,9 +87,9 @@
   // Where the answers come from, by logo; any provider that speaks the same
   // API as OpenAI goes under the second.
   const KINDS: { v: Provider["provider"]; title: string; note: string; logos: string[] }[] = [
-    { v: "anthropic", title: "Anthropic", note: "Claude, with your key", logos: ["claude"] },
-    { v: "openai", title: "Another provider", note: "OpenAI, OpenRouter, Mistral and others, with your key", logos: ["openai", "openrouter", "mistralai"] },
-    { v: "cell", title: "Your own cell", note: "An open model on your machines; nothing leaves them", logos: [] },
+    { v: "anthropic", title: "Anthropic", note: "Claude", logos: ["claude"] },
+    { v: "openai", title: "Another provider", note: "Any with an OpenAI-style API", logos: ["openai", "openrouter", "mistralai"] },
+    { v: "cell", title: "Your own cell", note: "Nothing leaves it", logos: [] },
   ];
   // Its address names it, unless it has a name already.
   function nameIt() {
@@ -131,7 +131,7 @@
 {#snippet price(name: string, than = "")}
   {@const m = of(name)}
   {@const less = than && m ? cheaper(m, of(than)) : ""}
-  {#if m?.output != null}<small>{perMillion(m)}{less ? `, ${less} than the usual one` : ""}</small>{:else if name && offer}<small>No list says its price; set it under What a model costs if a budget bounds the agents.</small>{/if}
+  {#if m?.output != null}<small>{perMillion(m)}{less ? `, ${less}` : ""}</small>{:else if name && offer}<small>No known price. Set it under What a model costs.</small>{/if}
 {/snippet}
 
 <form class="frm" onsubmit={submit}>
@@ -150,13 +150,13 @@
     </div>
   </fieldset>
   <div class:two={f.provider === "openai"}>
-    {#if f.provider === "openai"}<label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} onchange={nameIt} disabled={!!busy} required placeholder="https://api.openai.com/v1" autocomplete="off" /><small>its OpenAI-compatible address, from its documentation</small></label>{/if}
-    <label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /><small>what you call it; agents and keys name its models as name/model</small></label>
+    {#if f.provider === "openai"}<label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} onchange={nameIt} disabled={!!busy} required placeholder="https://api.openai.com/v1" autocomplete="off" /></label>{/if}
+    <label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /></label>
   </div>
   {#if own}
-    <p class="sh-said">Runs an open model on the cell's own processors: no key, no provider, nothing leaves the cell. It answers slower than a provider, one task at a time, and its first start downloads 2.5 GB.</p>
+    <p class="sh-said">Slower than a provider, one task at a time. Downloads 2.5 GB once.</p>
   {:else}
-    <label>Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /><small>made in your account there; it stays in the cell, and no agent or app sees it</small></label>
+    <label>Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /><small>Stays in the cell. No agent or app sees it.</small></label>
     {#if f.provider === "anthropic"}
       <details open={!!f.baseUrl}><summary>Another address than Anthropic's own</summary><label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} disabled={!!busy} placeholder="https://api.anthropic.com" autocomplete="off" /></label></details>
     {/if}
@@ -164,10 +164,10 @@
   {#if choosing}
     <fieldset disabled={!!busy}>
       <legend>Its models</legend>
-      {#if offer && !f.model}<small>No clear pick here, so choose the usual one. A fast one of the same maker follows where there is one.</small>{/if}
+      {#if offer && !f.model}<small>Choose the one that thinks.</small>{/if}
       <div class="lvl">
         <AppIcon title={pretty(f.model || "model")} mark={mark(modelLogo(f.model))} size={32} />
-        <label><span><b>Usual</b>: thinks things through</span>
+        <label><span><b>Thinking</b></span>
           {#if list.length}
             <select bind:value={f.model} onchange={changeUsual} required>
               {#if !f.model}<option value="" disabled>Choose a model</option>{/if}
@@ -182,21 +182,21 @@
       </div>
       <div class="lvl">
         <AppIcon title={pretty(f.fast || f.model || "model")} mark={mark(modelLogo(f.fast || f.model))} size={32} />
-        <label><span><b>Fast</b>: short, simple work, cheaper</span>
+        <label><span><b>Quick work</b></span>
           {#if list.length}
             <select bind:value={f.fast} onchange={() => (picked = true)}>
-              <option value="">None, the usual one</option>
+              <option value="">The same one</option>
               {#if f.fast && !list.some((m) => m.name === f.fast)}<option value={f.fast}>{pretty(f.fast)}</option>{/if}
               {#each list.filter((m) => m.name !== f.model) as m (m.name)}<option value={m.name}>{pretty(m.name)}{m.name === suggested ? " (suggested)" : ""}</option>{/each}
             </select>
           {:else}
-            <input bind:value={f.fast} placeholder="none, the usual one" autocomplete="off" spellcheck="false" />
+            <input bind:value={f.fast} placeholder="the same one" autocomplete="off" spellcheck="false" />
           {/if}
           {@render price(f.fast, f.model)}
         </label>
       </div>
       {#if suggested && f.fast !== suggested}
-        <small>Suggested as the fast one: <button type="button" class="lk" onclick={() => ((f.fast = suggested), (picked = true))}>{pretty(suggested)}</button></small>
+        <small>Suggested for quick work: <button type="button" class="lk" onclick={() => ((f.fast = suggested), (picked = true))}>{pretty(suggested)}</button></small>
       {/if}
     </fieldset>
   {/if}

@@ -72,7 +72,7 @@
   const save = () =>
     change(async (f) => {
       const m = applied(await api.PUT("/v0/models/cell/{name}", { params: { path: { name: f.name.trim() } }, body: { file: f.file.trim(), memory: f.memory.trim(), replicas: f.replicas ?? undefined, storage: f.storage.trim() || undefined } }));
-      return `${f.known ? "Changed" : "Added"} ${pretty(m.model)}. Apps and agents ask for it as ${m.model}; its file downloads once.`;
+      return `${f.known ? "Changed" : "Added"}. Ask for it as ${m.model}.`;
     });
   const remove = () =>
     change(async (f) => {
@@ -117,11 +117,11 @@
         <small class:warn={m.open && m.copies === 0}>{!m.open ? "takes no new copies" : m.copies === undefined ? `${bytes(m.free)} free` : m.copies ? `fits ${m.copies === 1 ? "one copy" : `${m.copies} copies`}` : "no room"}</small>
       </div>
     {:else}
-      <small>The machines' memory shows once I have read it.</small>
+      <small>Not read yet.</small>
     {/each}
   </div>
   {#if asked !== undefined && r.copies !== undefined && r.machines.length}
-    <small class:bad={r.copies < asked}>{r.copies === 0 ? "No machine has room for a copy now: every copy waits until one has." : r.copies < asked ? `${r.copies} of ${asked} copies fit now; the others wait until a machine has room.` : `${asked === 1 ? "The copy fits" : `All ${asked} copies fit`} now.`}</small>
+    <small class:bad={r.copies < asked}>{r.copies === 0 ? "No machine has room now. It waits." : r.copies < asked ? `${r.copies} of ${asked} fit now. The rest wait.` : `${asked === 1 ? "It fits" : `All ${asked} fit`} now.`}</small>
   {/if}
 {/snippet}
 
@@ -131,16 +131,15 @@
       {@const f = form}
       <form class="frm" onsubmit={(e) => (e.preventDefault(), save())}>
         <h3 class="sh-h">{f.known ? pretty(f.name) : "Add a model"}</h3>
-        <p class="sh-p">The cell downloads the file and serves it. A copy no machine has room for waits, and says why.</p>
         {#if note?.bad}<p class="sh-said bad" role="alert">{note.text}</p>{/if}
-        {#if !f.known}<label>Name<input bind:value={f.name} required pattern="[a-z]([a-z0-9\-]{'{0,38}'}[a-z0-9])?" maxlength="40" autocomplete="off" placeholder="qwen" /><small>apps and agents ask for cell-{f.name || "<name>"}</small></label>{/if}
+        {#if !f.known}<label>Name<input bind:value={f.name} required pattern="[a-z]([a-z0-9\-]{'{0,38}'}[a-z0-9])?" maxlength="40" autocomplete="off" placeholder="qwen" /><small>asked for as cell-{f.name || "<name>"}</small></label>{/if}
         <label>GGUF file<input type="url" bind:value={f.file} required autocomplete="off" placeholder="https://huggingface.co/<repo>/resolve/<commit>/<file>.gguf" /><small>pinned to a commit</small></label>
         <div class="two">
-          <label>Memory per copy<input bind:value={f.memory} required autocomplete="off" placeholder="8 GB" /><small>for the file and its context</small></label>
-          <label>Copies<input type="number" min="0" step="1" bind:value={f.replicas} placeholder="1" /><small>each answers one request at a time; 0 stops it</small></label>
+          <label>Memory per copy<input bind:value={f.memory} required autocomplete="off" placeholder="8 GB" /></label>
+          <label>Copies<input type="number" min="0" step="1" bind:value={f.replicas} placeholder="1" /><small>0 stops it</small></label>
         </div>
         {#if fits && (f.replicas ?? 1) > 0}<div class="fl"><span>Where a copy fits now</span>{@render machines(fits, f.replicas ?? 1)}</div>{/if}
-        {#if !f.known}<label>Storage<input bind:value={f.storage} autocomplete="off" placeholder="8 GB" /><small>room for the file; stays as made</small></label>{/if}
+        {#if !f.known}<label>Storage<input bind:value={f.storage} autocomplete="off" placeholder="8 GB" /><small>cannot change later</small></label>{/if}
         <div class="acts">
           <button class="b p" disabled={busy}>{busy ? "Saving …" : f.known ? "Save" : "Add"}</button>
           <button type="button" class="b" onclick={() => (form = null)}>Cancel</button>
@@ -148,10 +147,9 @@
         </div>
       </form>
       {#if f.known && confirm}
-        <div class="cfm"><span>{users.length ? `${users.join(", ")} ${users.length === 1 ? "asks" : "ask"} for it, and ${users.length === 1 ? "its" : "their"} calls fail until they name another model.` : "No app or agent asks for it."} The downloaded file goes with it.</span><button class="b p" disabled={busy} onclick={remove}>Remove</button><button class="b" onclick={() => (confirm = false)}>Keep</button></div>
+        <div class="cfm"><span>{users.length ? `${users.join(", ")} ${users.length === 1 ? "gets" : "get"} no answer then.` : "Nobody asks for it."} Its file goes too.</span><button class="b p" disabled={busy} onclick={remove}>Remove</button><button class="b" onclick={() => (confirm = false)}>Keep</button></div>
       {/if}
     {:else}
-      <p class="sh-p">Open models on your own machines, for the apps and agents that ask for them. What they read never leaves the cell, and they cost nothing per question.</p>
       {#if note}<p class="sh-said" role="status">{note.text}</p>{/if}
       {#if failed}<Failure error={failed} doing="reading the models in your cell" onretry={load} />{/if}
       {#if !list && !failed}<p class="sh-p">Reading them …</p>{/if}
@@ -159,13 +157,13 @@
         {@const [word, tone] = how(m)}
         <article class="pcard md">
           <span class="home"><Icon name="home" size={22} /></span>
-          <span class="n"><b>{pretty(m.name)}</b><small>{m.search ? "Finds things in your documents" : usedBy(m).length ? `For ${usedBy(m).join(", ")}` : "Nobody asks for it yet"} · {quantity(m.memory)} {m.replicas === 1 ? "" : "each"}</small></span>
+          <span class="n"><b>{pretty(m.name)}</b><small>{m.search ? "Finds your documents" : usedBy(m).length ? `For ${usedBy(m).join(", ")}` : "Nobody asks for it yet"} · {quantity(m.memory)} {m.replicas === 1 ? "" : "each"}</small></span>
           <span class="st">{#if m.replicas > 1}<span class="cp" role="img" aria-label="{m.ready} of {m.replicas} copies answer">{#each Array.from({ length: Math.min(m.replicas, 8) }) as _, i (i)}<i class:on={i < m.ready}></i>{/each}</span>{/if}<span class="zs {tone}"><i></i>{word}</span></span>
           {#if m.search}<a class="b" href="/knowledge">Knowledge ›</a>{:else}<button class="b" onclick={() => edit(m)}>Change</button>{/if}
           {#if m.room || m.waiting}<p>{cap(m.room ?? "No machine has room for it right now.")}</p>{/if}
         </article>
       {/each}
-      <Ghost title="Add a model" sub="An open model by its file; apps ask for it by name" onclick={() => edit()} />
+      <Ghost title="Add a model" sub="Free per question, and nothing leaves" onclick={() => edit()} />
       {#if room?.machines.length}
         <h3 class="sh-h">Memory for more</h3>
         <div class="pcard pd">{@render machines(room)}</div>

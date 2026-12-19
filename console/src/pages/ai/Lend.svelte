@@ -5,16 +5,16 @@
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
 
-  let { items, icon, label }: { items: { title: string; note: string; bad?: boolean }[]; icon: IconName; label: string } = $props();
+  let { items, icon, label, eg }: { /** An example while there is none. */ eg: string; items: { title: string; note?: string; bad?: boolean }[]; icon: IconName; label: string } = $props();
 </script>
 
 <div class="ln" role="img" aria-label={label}>
   <Mascot mood="neutral" size={36} />
   <div>
     {#each items.slice(0, 3) as x (x.title)}
-      <span class="r" class:bad={x.bad}><i></i><span class="c"><Icon name={icon} size={15} /><b>{x.title}</b><small>{x.note}</small></span></span>
+      <span class="r" class:bad={x.bad}><i></i><span class="c"><Icon name={icon} size={15} /><b>{x.title}</b>{#if x.note}<small>{x.note}</small>{/if}</span></span>
     {:else}
-      <span class="r none"><i></i><span class="c"><Icon name={icon} size={15} /><small>Nobody yet</small></span></span>
+      <span class="r none"><i></i><span class="c"><Icon name={icon} size={15} /><small>{eg}</small></span></span>
     {/each}
     {#if items.length > 3}<small class="more">and {items.length - 3} more</small>{/if}
   </div>

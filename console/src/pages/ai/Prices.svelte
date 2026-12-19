@@ -56,14 +56,14 @@
         <fieldset class:need={missing.includes(m)}>
           <legend class="vh">{pretty(m)}</legend>
           <AppIcon title={pretty(m)} mark={mark(modelLogo(bare(m)))} size={32} />
-          <span class="n"><b>{pretty(m)}</b><small>{filled.includes(m) ? "from this release's price list; check it against your provider" : m === first ? "answers first" : m}</small></span>
+          <span class="n"><b>{pretty(m)}</b><small>{filled.includes(m) ? "from the price list, please check" : m === first ? "answers first" : m}</small></span>
           <label>What it reads<input type="number" min="0" step="0.001" bind:value={p.input} required={p.output != null} placeholder="?" /></label>
           <label>What it writes<input type="number" min="0" step="0.001" bind:value={p.output} required={p.input != null} placeholder="?" /></label>
         </fieldset>
       {/each}
       <div class="two end">
-        <label>Another model<span class="add"><input bind:value={another} placeholder="as the provider names it" autocomplete="off" onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} /><button type="button" class="b" onclick={add} disabled={!another.trim()}>Add</button></span><small>price it before the cell switches to it</small></label>
-        <label>Currency<input bind:value={currency} required minlength="3" maxlength="3" autocomplete="off" /><small>of every amount and price here</small></label>
+        <label>Another model<span class="add"><input bind:value={another} placeholder="as the provider names it" autocomplete="off" onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} /><button type="button" class="b" onclick={add} disabled={!another.trim()}>Add</button></span></label>
+        <label>Currency<input bind:value={currency} required minlength="3" maxlength="3" autocomplete="off" /></label>
       </div>
     </div>
   {/if}
