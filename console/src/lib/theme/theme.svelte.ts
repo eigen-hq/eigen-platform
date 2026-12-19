@@ -39,6 +39,9 @@ function paint() {
   root.toggleAttribute("data-lv", look.flags.live !== "0");
   root.style.colorScheme = dark() ? "dark" : "light";
   loadFont(String(knobs.font));
+  // The sign-in pages next door (auth.<domain>) come in the same tone.
+  const up = location.hostname.split(".").slice(1).join(".");
+  document.cookie = `cell_tone=${mode}; path=/; max-age=31536000; samesite=lax${up.includes(".") ? `; domain=${up}; secure` : ""}`;
 }
 
 function save() {

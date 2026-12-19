@@ -623,6 +623,8 @@ spec:
             items:
               - {key: login.theme.properties, path: login/theme.properties}
               - {key: login.template.ftl, path: login/template.ftl}
+              - {key: login.totp.ftl, path: login/login-config-totp.ftl}
+              - {key: login.light.js, path: login/resources/js/light.js}
               - {key: login.messages_en.properties, path: login/messages/messages_en.properties}
               - {key: cell.css, path: login/resources/css/cell.css}
               - {key: jakarta.woff2, path: login/resources/fonts/jakarta.woff2}

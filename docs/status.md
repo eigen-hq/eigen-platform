@@ -372,7 +372,7 @@ Status 2026-11-20: agentgateway as MCP gateway (E-36), field `mcp`, Memos first.
 
 ### Console
 
-Status 2026-12-19: Svelte console served by `cell-api` (E-39), PKCE login (E-40, E-46). New look and Start (E-552, replaces the look of E-41 and E-93); every area page built from the design (E-559) and finished front to back as pictures that act (E-577 to E-583); Settings with the soul (E-554 to E-558); sign-in pages in the same look. On the local cell (2026-11-27) `TestConsoleLogin` with all Playwright specs passed, the viewer spec included; not yet run on the test cell.
+Status 2026-12-19: Svelte console served by `cell-api` (E-39), PKCE login (E-40, E-46). New look and Start (E-552, replaces the look of E-41 and E-93); every area page built from the design (E-559) and finished front to back as pictures that act (E-577 to E-583); Settings with the soul (E-554 to E-558); sign-in, sign-out and second factor pages with the face that follows along (E-586), walked against a local Keycloak with the cell's realm. On the local cell (2026-11-27) `TestConsoleLogin` with all Playwright specs passed, the viewer spec included; not yet run on the test cell.
 
 | Check | How | Result |
 |---|---|---|

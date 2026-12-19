@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"html/template"
 	"io"
 	"net"
 	"net/http"
@@ -222,21 +221,6 @@ func publicOnly(_, address string, _ syscall.RawConn) error {
 	return nil
 }
 
-var signInPage = template.Must(template.New("page").Parse(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>This assistant cannot sign in</title>
-<style>
-body{font:16px/1.5 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:Canvas;color:CanvasText}
-main{max-width:34rem;padding:2rem}h1{font-size:1.4rem;margin:0 0 1rem}code{font-size:.9em;word-break:break-all}
-p{margin:.75rem 0}.why{padding:.75rem 1rem;border-left:3px solid #d97706;background:color-mix(in srgb,CanvasText 6%,Canvas)}
-</style></head><body><main>
-<h1>This assistant cannot sign in to the cell</h1>
-{{if .Address}}<p>It names itself by the description at <code>{{.Address}}</code>, and the cell could not use it.</p>{{end}}
-<p class="why">{{.Why}}</p>
-{{if .Again}}<p>This is most likely brief. Go back to the assistant and connect again in a minute.</p>
-{{else}}<p>Connect the assistant again; if it keeps failing, tell the people who run your cell which assistant you use. In the console, Your assistant shows the steps for each assistant.</p>{{end}}
-</main></body></html>`))
-
 // signInPage tells the person in the browser why their assistant's sign-in
 // stopped, and what to do.
 func (s *Server) signInPage(w http.ResponseWriter, status int, address string, err error, again bool) {
@@ -247,7 +231,14 @@ func (s *Server) signInPage(w http.ResponseWriter, status int, address string, e
 	why = strings.ToUpper(why[:1]) + why[1:] + "."
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
-	if err := signInPage.Execute(w, map[string]any{"Address": address, "Why": why, "Again": again}); err != nil {
+	text := []string{"Connect the assistant again; if it keeps failing, tell the people who run your cell which assistant you use. In the console, Your assistant shows the steps for each assistant."}
+	if again {
+		text[0] = "This is most likely brief. Go back to the assistant and connect again in a minute."
+	}
+	if address != "" {
+		text = append(text, "It names itself by the description at "+address+", and the cell could not use it.")
+	}
+	if err := (stopped{Title: "This assistant cannot sign in to the cell", Why: why, Text: text}).write(w); err != nil {
 		s.log().Error("writing the sign-in page", "error", err)
 	}
 }

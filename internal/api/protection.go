@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"html/template"
 	"maps"
 	"net/http"
 	"net/netip"
@@ -755,17 +754,6 @@ var refusedPages = map[int]struct{ title, text string }{
 	http.StatusRequestEntityTooLarge: {"Too large", "What you sent is larger than this page takes. Send a smaller file or a shorter recording."},
 }
 
-var refusedPage = template.Must(template.New("refused").Parse(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}}</title>
-<style>
-:root{color-scheme:light dark;--bg:#f7f7f5;--fg:#1c1c1a;--muted:#5d5d58}
-@media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#ececea;--muted:#a3a39e}}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
-main{max-width:32rem;padding:2rem}h1{font-size:1.5rem;margin:0 0 .5rem}p{margin:0;color:var(--muted)}
-</style></head><body><main><h1>{{.Title}}</h1><p>{{.Text}}</p></main></body></html>
-`))
-
 // getRefused is the page the ingress shows a visitor a route limit turned
 // away (429, 413), in plain words; a program that asks for JSON gets the
 // usual failure.
@@ -784,7 +772,7 @@ func (s *Server) getRefused(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	return refusedPage.Execute(w, map[string]string{"Title": page.title, "Text": page.text})
+	return stopped{Title: page.title, Text: []string{page.text}}.write(w)
 }
 
 // KeepProtection keeps the edge as the settings say, every minute: whom
