@@ -46,7 +46,7 @@
 
 <Sheet title="One more machine" icon="server" mid {onclose}>
   <ol class="steps">
-    <Step n={1} title="Take a server" note="Rented or your own, with Ubuntu LTS, and able to reach the machines you have.{needs ? ` It should bring at least ${needs}.` : ''}" state={join || joined ? "done" : "now"}>
+    <Step n={1} title="Take a server" note="Rented or your own: Ubuntu LTS, in reach of the others.{needs ? ` At least ${needs}.` : ''}" state={join || joined ? "done" : "now"}>
       {#if !join && !joined}
         <div class="acts">
           <button class="b p" disabled={busy} onclick={begin}>I have one</button>
@@ -61,7 +61,7 @@
         <div class="code"><code>{join.key}</code><button class="b" onclick={() => copy(join!.key, "key")}><Icon name={copied === "key" ? "check" : "copy"} />{word("key", "Copy key")}</button></div>
       {/if}
     </Step>
-    <Step n={3} title={joined ? `${machineName(joined.name)} is here` : "It joins by itself"} note={joined ? "Apps may run on it from now on." : join ? "" : "A few minutes later it stands beside the others, and apps may run on it."} state={joined || join ? "now" : "later"}>
+    <Step n={3} title={joined ? `${machineName(joined.name)} is here` : "It joins by itself"} note={joined ? "Apps may run on it from now on." : join ? "" : ""} state={joined || join ? "now" : "later"}>
       {#if joined}
         <div class="wait"><Mascot mood="happy" size={36} /><button class="b p" onclick={() => onshow(joined!.name)}>Show me</button><button class="b" onclick={onclose}>Done</button></div>
       {:else if join}

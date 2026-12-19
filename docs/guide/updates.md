@@ -48,15 +48,15 @@ An app installed from the catalog takes each newer catalog version, one update a
 
 For an app that must not change at a bad time, such as accounting before the year's close.
 
-1. On the app's page, under **Version**, press **Hold this one** next to **New versions**.
+1. On the app's page, under **Version**, press **Hold this one** under **New versions**.
 
-Result: the page says whether the switch runs now or waits for an approval. Then it says "It stays at this version until you say otherwise." To let it update again, press **By themselves**.
+Result: the page says when the switch still waits for an approval. After that the lock stays on **Hold this one**, and the app keeps its version. To let it update again, press **By themselves**.
 
 The line above shows the versions the app had and the one that is out. An app from your own repository has a third choice, **Ask me first**: each new version then waits for your yes.
 
 ## Update by hand
 
-1. On the app's page, under **Version**, press **Update to** with the version that is out. For another one, press **Versions**.
+1. On the app's page, under **Version**, press **Update now** under the version that is out; when it needs a yes, it waits under Changes. For another one, press **Versions**.
 2. Type **The version it should run**, or press the one from the catalog.
 3. Press **Ask for the update**. It runs once someone approves it in Changes.
 

@@ -74,7 +74,7 @@ Result: the entry opens beside its place in the space, linked with what it names
 
 The pages of BookStack arrive here by themselves; there is nothing to set up. The first ones take a few minutes after the install, thousands of them up to an hour. Each person finds only what BookStack shows them: close a page there, and it is gone from their search here at once.
 
-An admin sees how it goes on the app's page: under **My notes**, press **Open** next to "In Knowledge" for how many entries, since when, and when it last looked.
+An admin sees how it goes on the app's page: under **My notes**, press **In Knowledge** for how many entries, since when, and when it last looked.
 
 1. To leave an app out, open it under Apps and press **Keep it out of Knowledge**, then **Yes, keep it out**. Its entries leave for everyone. In the app nothing changes.
 2. To let it in again, press **Bring it into Knowledge**.

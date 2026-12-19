@@ -23,18 +23,18 @@
   import Head from "../../ds/page/Head.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
-  import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Sheet from "../../ds/Sheet.svelte";
+  import Forecast from "../../ds/viz/Forecast.svelte";
   import Trend from "../../ds/viz/Trend.svelte";
   import type { PageProps } from "../page";
   import { decided, parts, waits } from "../backups/shared";
   import DiskMap from "./DiskMap.svelte";
-  import { copies, fillOf, goes, head, lastsWith, partsOf, rooms, span, tight } from "./storage";
+  import { copies, fillOf, head, lastsWith, partsOf, rooms, span, tight } from "./storage";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -110,8 +110,8 @@
     if (!d || !admin) return [];
     const l = left[0], c = spare[0];
     return [
-      !!l && { key: `left/${left.map((x) => x.app).join()}`, say: left.length === 1 ? `${l.app} left ${big(l.size)} behind when it was removed.` : `${left.length} removed apps left ${big(leftRoom)} behind.`, why: left.every((x) => x.backup) ? "Nobody uses it any more, and a backup holds it, so it could still come back." : "Nobody uses it any more. Not all of it is in a backup: look before it goes.", yes: "Clean it up", open: () => clean(left.length === 1 ? `left:${l.app}` : "") },
-      !!c && { key: `copy/${c.name}`, say: `${c.title || c.name} from a backup is still here.`, why: `It takes ${takes(c) ? big(takes(c)) : "room"} and was opened to look something up. Found what you needed? Then it can go.`, yes: "Remove it", open: () => clean(c.name) },
+      !!l && { key: `left/${left.map((x) => x.app).join()}`, say: left.length === 1 ? `${l.app} left ${big(l.size)} behind when it was removed.` : `${left.length} removed apps left ${big(leftRoom)} behind.`, why: left.every((x) => x.backup) ? "A backup still holds it." : "Not all of it is in a backup.", yes: "Clean it up", open: () => clean(left.length === 1 ? `left:${l.app}` : "") },
+      !!c && { key: `copy/${c.name}`, say: `${c.title || c.name} from a backup is still here.`, why: `It takes ${takes(c) ? big(takes(c)) : "room"}. Found what you needed?`, yes: "Remove it", open: () => clean(c.name) },
     ];
   });
 
@@ -179,7 +179,7 @@
         cost: "Costs nothing",
         days: cleanDays,
         longest,
-        note: canGo ? `Frees ${big(canGo)}: ${what}.` : "Nothing waits to be cleaned up. I can look for what nobody needs any more and ask before anything goes.",
+        note: canGo ? `Frees ${big(canGo)}: ${what}.` : "I look for what nobody needs, and ask before anything goes.",
         go: canGo ? { label: "Show them", run: () => ((opened = ""), clean()) } : ask.can ? { label: "Look for me", run: () => ask.open("Storage is getting tight. What could we clean up?", "Storage", true) } : undefined,
       },
     ];
@@ -218,7 +218,7 @@
 
   {#if short && fill}
     <Need title={admin ? undefined : "Waits for an admin"}>
-      <div class="ds-b first"><b>Two ways to more room</b><span>{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} After that nothing more can be saved, and backups fail.</span></div>
+      <div class="ds-b first"><b>Two ways to more room</b><span>{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail.</span></div>
       {@render options()}
     </Need>
   {/if}
@@ -228,10 +228,7 @@
 
     <section class="dsec wide">
       <div class="ch"><span class="ct"><Icon name="cloud" /><span>{fill ? `${big(fill.size)} of storage` : "Storage"}</span></span>{#if fill}<span class="pc">{fill.pct} % used</span>{/if}</div>
-      <div class="ds-b">
-        <b>Where the room goes</b>
-        <span>{fills.length ? goes(fills) : room.length ? "Each app has room set aside for its files; one with a second copy on another machine takes it twice." : "No app has room of its own for files yet."}</span>
-      </div>
+      <div class="ds-b"><b>Where the room goes</b></div>
       {#if fill}
         <DiskMap {fill} apps={d.apps} {taking} {left} {short} onopen={open} />
         {#if taking.some((u) => u.files && u.database && !small.includes(u))}<div class="key"><span><i></i>files</span><span><i class="o"></i>database</span></div>{/if}
@@ -246,41 +243,46 @@
       />
     </section>
 
-    <AskBand title="Getting tight?" sub="Ask what takes room, or what more room would mean." placeholder="What would you like to know?" about="Storage" suggest={["What takes the most room?", "Can something be cleaned up?", "When do we need more room?"]} />
+    <AskBand title="Getting tight?" placeholder="What would you like to know?" about="Storage" suggest={["What takes the most room?", "Can something be cleaned up?", "When do we need more room?"]} />
 
     <section class="dsec" id="clean">
       <div class="ch"><span class="ct"><Icon name="files" /><span>Clean up</span></span></div>
-      <div class="ds-b"><b>{canGo ? `${big(canGo)} can go right away` : "Nothing to clean up"}</b><span>{canGo ? "Nobody misses it at work. Old program images the machines clear by themselves." : "Copies from backups and what removed apps left show here once there are some."}</span></div>
+      <div class="ds-b"><b>{canGo ? `${big(canGo)} can go right away` : "Nothing to clean up"}</b></div>
+      <div class="gone">
       {#each spare as a (a.name)}
-        <Row title={a.title || a.name} note={`a copy from a backup${takes(a) ? ` · ${big(takes(a))}` : ""}`}>
-          {#snippet lead()}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{/snippet}
-          {#snippet trail()}{#if did[a.name]}<Ok text="asked for" />{:else if admin && asking !== a.name}<button class="b" onclick={() => (asking = a.name)}>Remove</button>{/if}{/snippet}
-        </Row>
-        {#if asking === a.name}
-          <div class="pline0 ask"><span class="cap2">The copy and what was changed in it go. The backup it came from stays.</span><button class="b p" disabled={doing === a.name} onclick={() => remove(a)}>Remove the copy</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div>
-        {/if}
-        {#if tried[a.name]}<div class="tf"><Failure error={tried[a.name]!.error} onretry={tried[a.name]!.again} /></div>{/if}
-        {#if did[a.name]}<p class="did">{did[a.name]}</p>{/if}
+        <div class="gt" class:ask={asking === a.name}>
+          <span class="gi"><AppIcon title={a.title || a.name} mark={logo(a)} size={32} /><Icon name="copy" size={14} /></span>
+          <b>{takes(a) ? big(takes(a)) : "A copy"}</b><small>{a.title || a.name}, a copy from a backup</small>
+          {#if asking === a.name}
+            <p>The copy and what was changed in it go. The backup stays.</p>
+            <span class="ac"><button class="b p" disabled={doing === a.name} onclick={() => remove(a)}>Remove the copy</button><button class="b" onclick={() => (asking = "")}>Cancel</button></span>
+          {:else if did[a.name]}<p role="status">{did[a.name]}</p>
+          {:else if admin}<button class="b" onclick={() => (asking = a.name)}>Remove</button>{/if}
+          {#if tried[a.name]}<Failure error={tried[a.name]!.error} onretry={tried[a.name]!.again} />{/if}
+        </div>
       {/each}
       {#each left as l, i (i)}
         {@const key = `left:${l.app}`}
-        <Row title={l.app} note={`left by a removed app · ${big(l.size)} · ${l.backup ? "its backup stays" : "in no backup"}`}>
-          {#snippet lead()}<span class="mt neu"><Icon name="files" /></span>{/snippet}
-          {#snippet trail()}{#if did[key]}<Ok text="asked for" />{:else if admin && asking !== key}<button class="b" onclick={() => (asking = key)}>Delete</button>{/if}{/snippet}
-        </Row>
-        {#if asking === key}
-          <div class="pline0 ask"><span class="cap2">{l.backup ? `Its files and database go. The backup from ${ago(l.backup)} stays, so it can come back from there.` : "No backup holds it: once it goes, it is gone for good."}</span><button class="b p" disabled={doing === key} onclick={() => dropLeft(l.app)}>Delete the data</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div>
-        {/if}
-        {#if tried[key]}<div class="tf"><Failure error={tried[key]!.error} onretry={tried[key]!.again} /></div>{/if}
-        {#if did[key]}<p class="did">{did[key]}</p>{/if}
+        <div class="gt" class:ask={asking === key} title="Left by an app that was removed">
+          <span class="gi"><AppIcon title={l.app} mark={mark([l.app])} size={32} state="sleep" />{#if l.backup}<Icon name="backup" size={14} />{/if}</span>
+          <b>{big(l.size)}</b><small>{l.app}, removed</small><small class:warn={!l.backup}>{l.backup ? "in a backup" : "in no backup"}</small>
+          {#if asking === key}
+            <p>{l.backup ? `Its files and database go. The backup from ${ago(l.backup)} stays.` : "No backup holds it: once it goes, it is gone for good."}</p>
+            <span class="ac"><button class="b p" disabled={doing === key} onclick={() => dropLeft(l.app)}>Delete the data</button><button class="b" onclick={() => (asking = "")}>Cancel</button></span>
+          {:else if did[key]}<p role="status">{did[key]}</p>
+          {:else if admin}<button class="b" onclick={() => (asking = key)}>Delete</button>{/if}
+          {#if tried[key]}<Failure error={tried[key]!.error} onretry={tried[key]!.again} />{/if}
+        </div>
       {/each}
+      </div>
     </section>
 
-    <Section icon="up" title="How it grows" statement={!fill ? "Not measured yet" : fill.growth > 0 ? `${big(fill.growth)} more each day` : "It does not grow"} caption={fill && Number.isFinite(fill.days) ? (fill.days >= 730 ? "At this pace there is room for years." : `At this pace the storage is full in ${lasts(fill.days)}.`) : "How full the disks were over the last week."}>
-      {#if d.history.length > 1 && fill}
-        <Trend label="Used over the last week" points={d.history.map((p) => ({ at: new Date(p.at).toISOString(), v: p.used }))} step={Math.max(60, (d.history.at(-1)!.at - d.history[0]!.at) / 1000 / (d.history.length - 1))} end={d.history.at(-1)!.at} span={7 * 864e5} max={fill.size} limit={fill.size} format={big} />
-      {:else}<p class="small">The line shows once the machines have reported a day.</p>{/if}
-      {#if !short && admin}<div class="more"><button class="b" onclick={() => (opened = "more")}>More room</button></div>{/if}
+    <Section icon="up" title="How it grows" statement={!fill ? "Not measured yet" : fill.growth > 0 ? `${big(fill.growth)} more each day` : "It does not grow"}>
+      {#if fill}<Forecast pct={fill.pct} until={Number.isFinite(fill.days) && fill.growth > 0 ? (fill.days >= 730 ? "in years" : `in ${lasts(fill.days)}`) : ""} tight={short} label="{fill.pct} % used today{Number.isFinite(fill.days) && fill.growth > 0 ? `, full ${fill.days >= 730 ? 'in years' : `in ${lasts(fill.days)}`} at this pace` : ', and not growing'}" />{/if}
+      <div class="ac">
+        {#if d.history.length > 1 && fill}<button class="b" onclick={() => (opened = "week")}>The last week</button>{/if}
+        {#if !short && admin}<button class="b" onclick={() => (opened = "more")}>More room</button>{/if}
+      </div>
     </Section>
 
     <Last text={newest ? `${machineName(newest.name)} joined ${ago(newest.joined)}.` : "No machine yet."} label="storage" did={d.changes.filter((c) => areas(c).includes("store"))} />
@@ -305,14 +307,18 @@
   </Sheet>
 {:else if opened === "small"}
   <Sheet title="The small ones" icon="apps" onclose={() => (opened = "")}>{#each small as u (u.app)}{@render line(u)}{/each}</Sheet>
+{:else if opened === "week" && d && fill}
+  <Sheet title="The last week" icon="up" onclose={() => (opened = "")}>
+    <Trend label="Used over the last week" points={d.history.map((p) => ({ at: new Date(p.at).toISOString(), v: p.used }))} step={Math.max(60, (d.history.at(-1)!.at - d.history[0]!.at) / 1000 / (d.history.length - 1))} end={d.history.at(-1)!.at} span={7 * 864e5} max={fill.size} limit={fill.size} format={big} />
+  </Sheet>
 {:else if opened === "more"}
   <Sheet title="More room" icon="plus" onclose={() => (opened = "")}>
-    <div class="ds-b first"><b>No hurry</b><span>When it gets tight, I ask you in time. You can also choose now.</span></div>
+    <div class="ds-b first"><b>No hurry</b><span>When it gets tight, I ask you in time.</span></div>
     {@render options()}
   </Sheet>
 {:else if opened === "rest"}
   <Sheet title="System and programs" icon="server" onclose={() => (opened = "")}>
-    <div class="ds-b first"><b>{big(fills.find((p) => p.rest)?.bytes ?? 0)}</b><span>The machines' own system, the programs of your apps and what the cell keeps about itself. Old program versions the machines clear by themselves.</span></div>
+    <div class="ds-b first"><b>{big(fills.find((p) => p.rest)?.bytes ?? 0)}</b><span>Old program versions the machines clear by themselves.</span></div>
     {#each machines as n (n.name)}<Row icon="server" title={machineName(n.name)} note={`${big(n.diskUsed!)} of ${big(n.disk)} used, ${growth(n)}`} href="/machines" />{/each}
   </Sheet>
 {/if}
@@ -367,8 +373,64 @@
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--ink);
   }
-  .more {
-    margin-top: var(--s3);
+  .ac {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  /* What nobody uses any more: a ghost of it, as large as it says. */
+  .gone {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .gt {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    padding: 14px;
+    border: 1.5px dashed var(--hl3);
+    border-radius: var(--r-md);
+    min-width: 0;
+    animation: popin 0.4s var(--ease) both;
+  }
+  .gt.ask {
+    grid-column: 1 / -1;
+  }
+  .gi {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--mute);
+  }
+  .gt > b {
+    font-size: var(--t-title);
+    font-weight: 600;
+    letter-spacing: var(--tr-t);
+    line-height: 1.2;
+  }
+  .gt small {
+    font-size: var(--t-cap);
+    line-height: 1.4;
+    color: var(--mute);
+    overflow-wrap: anywhere;
+  }
+  .gt small.warn {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .gt p {
+    margin: 10px 0 0;
+    font-size: var(--t-sm);
+    line-height: 1.4;
+  }
+  .gt > .b,
+  .gt > .ac {
+    margin-top: 12px;
+  }
+  .gt .b:not(.p) {
+    background: var(--bg-page);
   }
   .opc {
     display: grid;
@@ -429,21 +491,6 @@
   :global(.need) .opc-o .b:not(.p) {
     background: var(--bg-page);
   }
-  .pline0.ask {
-    padding: 4px 0 12px 44px;
-  }
-  .pline0.ask .cap2 {
-    flex: 1 1 240px;
-  }
-  .tf,
-  .did {
-    padding: 0 0 8px 44px;
-  }
-  .did {
-    margin: 0;
-    font-size: var(--t-sm);
-    color: var(--t2);
-  }
   @container sec (max-width: 520px) {
     .opc {
       grid-template-columns: minmax(0, 1fr);
@@ -452,11 +499,6 @@
   @media (max-width: 720px) {
     .head {
       padding: var(--s6) var(--s4) 0;
-    }
-    .pline0.ask,
-    .tf,
-    .did {
-      padding-left: 0;
     }
   }
 </style>

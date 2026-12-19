@@ -13,10 +13,10 @@ Before you start: you need an admin role, and machines with their **Site** and *
 
 ## Choose where it runs
 
-1. Open the app's page, press **Show for technicians** at its end, then **Where it runs**: your sites as lanes, each machine as a tile, and a sentence that says why the app runs where it does.
+1. Open the app's page, press **Show for technicians** at its end, then **Where it runs**: your sites as lanes, each machine as a tile, and, when a rule holds it there, why.
 2. Press **Change** at the top of it.
 3. Under **Runs in**, keep **Any site** or pick one of your sites. The app then runs and keeps its data only there.
-4. If the app holds sensitive data, tick "Sensitive data: only on trusted machines, never beside personal apps".
+4. If the app holds sensitive data, pick **Sensitive: trusted machines only** under **Its data**: it then runs only on trusted machines, never beside personal apps.
 5. Read the line under it: whether the app stays or moves, and how much data is copied.
 6. Press **Ask to move it**.
 
@@ -28,7 +28,7 @@ Tip: both together say, for example, "the HR app stays in Germany and on trusted
 
 An app's data has one copy, on the machine it runs on, and backups cover the loss of that machine. With a second copy on another machine, the app starts there without losing data if one machine dies.
 
-1. On the app's page, under **Backup and data**, press **Room and copies** next to **Where it lies**.
+1. On the app's page, under **Backup and data**, press the machine its data lies on.
 2. Press **Keep a second copy**, then "Yes, keep a second copy".
 3. Approve the change under Changes, like a move.
 
@@ -51,7 +51,7 @@ Result: the state shows Copying, then On. The data takes twice the disk, and wri
 
 ## Details
 
-- On **Where it runs** a filled tile is a machine the app runs on now, a dashed, faded tile one its rules rule out, a shield a trusted machine, and a database mark a machine that holds a copy of its data. A machine without a site belongs to "No site".
+- On **Where it runs** a filled tile is a machine the app runs on now, a dashed, faded tile one its rules rule out, a lock a trusted machine, and "its data" a machine that holds a copy of its data. A machine without a site stands under "No site named".
 - "A copy of its data is still on machine-3, where it may no longer be: the cell moves it": data follows the app as far as it can, and the cell deletes that copy once a healthy one exists on an allowed machine.
 - The cell copies data over the network between the machines, once. The cell prefers machines you joined over the server for apps. A copy of an app made from a backup keeps its original's rules and cannot change them.
 - Before you set a site on an app, make sure a machine there is ready. Before you remove a machine, read its plan (Guide: Remove a machine): it names the apps that must move.

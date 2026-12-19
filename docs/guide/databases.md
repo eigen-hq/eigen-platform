@@ -31,7 +31,7 @@ Note: a client that connects from the internet makes the database reachable by a
 
 ## Remove a client
 
-1. On Databases, under **Tools outside the cell**, press **Remove** on the tool's row, then **Close it**. Its login is gone at once, and the database closes again with its last client.
+1. On Databases, under **Tools outside the cell**, press **Remove** beside the tool, then **Close it**. Its login is gone at once, and the database closes again with its last client.
 
 ## Share one database between apps
 

@@ -26,7 +26,7 @@ Under **Every job**, press a job. You see each app that does it, how many people
 
 ## Correct what an app is for
 
-1. On the app's page, **What it is for**, at the top of **My notes**, names its jobs and where that comes from. On What they do, press **Not right?** under the app instead.
+1. On the app's page, press **What it is for** at the top of **My notes**: it shows the app's jobs and where that comes from. On What they do, press **Not right?** under the app instead.
 2. Press **Change**, pick what people open the app for, and press **Save**.
 
 Result: your word counts from now on, also after the app is updated. **Back to what was read** takes it back.

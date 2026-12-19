@@ -11,6 +11,7 @@
   import { ago, clock24 } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
+  import Icon from "../../ds/Icon.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -79,7 +80,7 @@
       moment.show("happy", "Its apps start on the other machines now.");
     });
 
-  const standing = $derived(m.gone ? "Declared gone: its apps run on the other machines." : m.leaving ? "It is being emptied." : m.planned ? plannedLine(m.planned) : !m.ready ? `It stopped answering ${ago(m.since)}.` : `It has run without a break since ${ago(m.since)}.`);
+  const standing = $derived(m.gone ? "Declared gone." : m.leaving ? "It is being emptied." : m.planned ? plannedLine(m.planned) : !m.ready ? `It stopped answering ${ago(m.since)}.` : `Running since ${ago(m.since)}, without a break.`);
   const meters = $derived([
     { label: "Processor", p: pct(m.cpuUsed, m.cpu), text: m.cpuUsed === undefined ? "not measured" : `${+m.cpuUsed.toFixed(1)} of ${m.cpu} cores` },
     { label: "Memory", p: pct(m.memoryUsed, m.memory), text: m.memoryUsed === undefined ? "not measured" : `${big(m.memoryUsed)} of ${big(m.memory)}` },
@@ -93,7 +94,7 @@
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key]!.error} onretry={tried[key]!.again} /></div>{/if}{/snippet}
 
 <Sheet title={machineName(m.name)} icon="server" wide {onclose}>
-  <p class="says">{standing} {m.role === "server" ? "It runs the cell itself, and apps too." : ""}</p>
+  <p class="says">{standing}</p>
   {#each onMachine(health, m.name) as f (f.id)}<Row icon="warn" title={f.confirmed ? "A check failed" : "A warning"} note={f.detail ?? f.id} />{/each}
 
   <div class="mts">
@@ -115,10 +116,10 @@
   {#if admin}
     <h3 class="sh">Planned work</h3>
     {#if m.planned?.kind === "window"}
-      <Row icon="wrench" title="Until {clock24(m.planned.until!)}" note="The cell leaves it alone and sends no alarm meanwhile." />
+      <Row icon="wrench" title="Until {clock24(m.planned.until!)}" note="No alarm meanwhile." />
       <div class="pact"><button class="b" disabled={doing === "plan"} onclick={() => plannedFor(later())}>One hour more</button><button class="b" disabled={doing === "plan"} onclick={endPlanned}>End now</button></div>
     {:else}
-      <div class="pline0"><span class="cap2">For an update, a disk swap or the hoster's maintenance: no alarm while it lasts.</span><Seg bind:value={hours} options={[["1", "1 h"], ["2", "2 h"], ["4", "4 h"], ["8", "8 h"]]} label="How long" /><button class="b" disabled={doing === "plan"} onclick={() => plannedFor(new Date(Date.now() + Number(hours) * 3600_000))}>Start</button></div>
+      <div class="pline0"><span class="cap2">No alarm meanwhile.</span><Seg bind:value={hours} options={[["1", "1 h"], ["2", "2 h"], ["4", "4 h"], ["8", "8 h"]]} label="How long" /><button class="b" disabled={doing === "plan"} onclick={() => plannedFor(new Date(Date.now() + Number(hours) * 3600_000))}>Start</button></div>
     {/if}
     {@render failure("plan")}
 
@@ -131,7 +132,7 @@
         <button class="b p" disabled={doing === "describe"}>Save</button><button type="button" class="b" onclick={() => (editing = false)}>Cancel</button>
       </form>
     {:else}
-      <Row icon="map" title={m.site || "No site named"} note="{m.site ? 'An app whose data must stay here runs only on the machines of this site. ' : ''}{m.trusted ? 'Trusted with sensitive data; personal apps never run here.' : 'Not trusted with sensitive data.'}">
+      <Row icon="map" title={m.site || "No site named"} note={m.trusted ? "Trusted with sensitive data" : "Not for sensitive data"}>
         {#snippet trail()}<button class="b" onclick={edit}>Change</button>{/snippet}
       </Row>
     {/if}
@@ -156,9 +157,7 @@
             <div class="pact"><button class="b p" disabled={doing === "remove"} onclick={remove}>Empty it and let it go</button><button class="b" onclick={() => (removal = null)}>Cancel</button></div>
           {/if}
         {:else}
-          <Row icon="out" title="Remove this machine" note="To replace it or to cut costs: I move everything off it first and say up front what that means.">
-            {#snippet trail()}<button class="b" disabled={doing === "remove"} onclick={planRemoval}>See what happens</button>{/snippet}
-          </Row>
+          <div class="pact"><button class="b" disabled={doing === "remove"} onclick={planRemoval}><Icon name="out" size={14} />See what happens</button></div>
         {/if}
       {:else if canDeclare(m) || m.gone}
         {#if declaring}

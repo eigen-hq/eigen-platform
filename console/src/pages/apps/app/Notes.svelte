@@ -1,19 +1,20 @@
 <script lang="ts">
-  // What the agent knows about an app (E-557, E-558): the notes it keeps,
-  // what it promised to look after, what people here call the app and what
-  // it is for. A note is told in a line and forgotten with one tap.
+  // What the agent knows about an app (E-557, E-558), as the notes
+  // themselves: what a person told it or it learned, what it promised to
+  // look after and when, and what people here call the app. A free note
+  // takes the next one; each is forgotten with one tap.
   import { slide } from "svelte/transition";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { basis } from "../../../lib/capabilities";
-  import { Word, word } from "../../../lib/soul";
+  import { word } from "../../../lib/soul";
+  import { initials } from "../../../lib/team";
   import { plural } from "../../../lib/text";
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { moves } from "../../../ds/alive";
   import Icon from "../../../ds/Icon.svelte";
   import Mascot from "../../../ds/Mascot.svelte";
-  import Row from "../../../ds/page/Row.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import type { AppPage } from "./page.svelte";
 
@@ -62,78 +63,138 @@
 </script>
 
 {#if s.admin}
-  <Section icon="know" title="My notes" statement={n ? `${Word(n)} ${n === 1 ? "thing stands" : "things stand"} here` : `Nothing noted yet`} caption="What you told me about {s.title}, what I learned, and what I promised.">
+  <Section icon="know" title="My notes" statement={n ? `I remember ${word(n)} ${n === 1 ? "thing" : "things"}` : `Nothing noted yet`}>
     {#snippet link()}{#if app.purpose}<button class="lk" onclick={() => s.show("purpose")}>What it is for ›</button>{/if}{/snippet}
     <div class="mz">
-      {#each s.notes.slice(0, all ? undefined : 3) as x (x.id)}
-        <div class="z" transition:slide={{ duration: moves() ? 180 : 0 }}>
-          <span><b>{x.text}</b><small>{x.writerKind === "person" ? `told by ${s.names[x.writer] ?? x.writer}` : "learned by myself"}, {ago(x.createdAt)}</small></span>
+      {#each s.notes.slice(0, all ? undefined : 3) as x, i (x.id)}
+        <div class="z" style:--j={i} transition:slide={{ duration: moves() ? 180 : 0 }}>
+          <p>{x.text}</p>
+          <span class="by">{#if x.writerKind === "person"}<span class="fa" title="{s.names[x.writer] ?? x.writer} told me">{initials(s.names[x.writer] ?? x.writer)}</span>{:else}<span title="I learned it myself"><Mascot mood="neutral" size={22} /></span>{/if}<time datetime={x.createdAt}>{ago(x.createdAt)}</time></span>
           <button class="x" disabled={busy} aria-label="Forget: {x.text}" title="Forget it" onclick={() => forget(x)}><Icon name="x" size={12} /></button>
         </div>
-      {:else}
-        {#if !kept.length}<div class="e"><Mascot mood="neutral" size={28} ring /><span>Tell me what I should know about {s.title}: what you call it, who looks after it, when it must not stand still.</span></div>{/if}
       {/each}
-      {#if s.notes.length > 3 && !all}<button class="lk more" onclick={() => (all = true)}>{plural(s.notes.length - 3, "more note")} ›</button>{/if}
+      {#each kept as p, i (p.id)}
+        <a class="z will" style:--j={s.notes.length + i} href="/agents/{encodeURIComponent(p.task)}">
+          <p>{p.what || "Something I promised one person"}</p>
+          <span class="by"><span class="clock"><Icon name="backup" size={16} /></span><time datetime={p.due}>{due(p.due)}</time></span>
+        </a>
+      {/each}
+      <button type="button" class="z name" style:--j={4} onclick={() => s.show("usedFor")} aria-label="Its short name: {app.usedFor || 'not named yet'}">
+        {#if app.usedFor}<b>{app.usedFor}</b>{:else}<p class="q">{s.purpose || "No name yet"}</p>{/if}
+        <span class="by"><span class="clock"><Icon name="team" size={16} /></span>{app.usedFor ? "People call it that" : "What do people call it?"}</span>
+      </button>
+      <form class="z free" onsubmit={(e) => (e.preventDefault(), text.trim() && tell())}>
+        <textarea bind:value={text} maxlength="500" rows="2" placeholder="Tell me something about {s.title} …" aria-label="Tell the agent something about {s.title}" autocomplete="off" onkeydown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), text.trim() && tell())}></textarea>
+        <button class="b" class:p={!!text.trim()} disabled={busy || !text.trim()}>Note it</button>
+      </form>
     </div>
+    {#if s.notes.length > 3 && !all}<button class="lk more" onclick={() => (all = true)}>{plural(s.notes.length - 3, "more note")} ›</button>{/if}
     {#if gone}<p class="ax-note" role="status">Forgotten. <button class="lk" onclick={back}>Take it back</button></p>{/if}
-    <form onsubmit={(e) => (e.preventDefault(), text.trim() && tell())}>
-      <input bind:value={text} maxlength="500" placeholder="Tell me something about {s.title} …" aria-label="Tell the agent something about {s.title}" autocomplete="off" />
-      <button class="b p" disabled={busy || !text.trim()}>Note it</button>
-    </form>
     {#if failed}<Failure error={failed} doing="keeping your note" />{/if}
-    {#each kept as p (p.id)}
-      <Row title={p.what || "Something I promised one person"} note="promised, so I do it by myself" href="/agents/{encodeURIComponent(p.task)}">
-        {#snippet lead()}<span class="pr"></span>{/snippet}
-        {#snippet trail()}<time datetime={p.due}>{due(p.due)}</time>{/snippet}
-      </Row>
-    {/each}
-    <Row icon="tools" title="Its short name" note={app.usedFor ? `People see it as "${app.usedFor}"` : s.purpose ? `Not named: people see "${s.purpose}"` : "Not named yet"}>{#snippet trail()}<button class="lk" onclick={() => s.show("usedFor")}>{app.usedFor ? "Change" : "Name it"} ›</button>{/snippet}</Row>
-    {#if !app.cutOff && app.knowledge}<Row icon="book" title="In Knowledge" note={app.knowledge.off ? "Its content stays out of Knowledge" : "What people write in it is found in Knowledge"}>{#snippet trail()}<button class="lk" onclick={() => s.show("knowledge")}>Open ›</button>{/snippet}</Row>{/if}
+    {#if !app.cutOff && app.knowledge}<div class="ax-pills"><button class="ax-pill" onclick={() => s.show("knowledge")}><Icon name="book" size={15} />In Knowledge{app.knowledge.off ? ": stays out" : ""}</button></div>{/if}
   </Section>
 {:else if app.purpose}
-  <Section icon="know" title="What it is for" statement={s.purpose || "Nobody said yet"} caption={basis(app.purpose)}>
+  <Section icon="know" title="What it is for" statement={s.purpose || "Nobody said yet"}>
+    {#snippet link()}<button class="lk" title={basis(app.purpose!)} onclick={() => s.show("purpose")}>How I know ›</button>{/snippet}
     {#if app.purpose.capabilities.length}
       <ul class="jobs">{#each app.purpose.capabilities as j (j.capability)}<li><Icon name="check" size={12} />{j.title}</li>{/each}</ul>
-      <p class="small">It does {word(app.purpose.capabilities.length)} {app.purpose.capabilities.length === 1 ? "job" : "jobs"}. <button class="lk" onclick={() => s.show("purpose")}>How I know ›</button></p>
     {/if}
   </Section>
 {/if}
 
 <style>
+  /* Notes lie side by side, a corner turned up. */
   .mz {
     display: grid;
-    gap: 6px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+    gap: 8px;
   }
   .z {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 14px 12px 14px 16px;
+    --fold: 16px;
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 14px;
+    min-width: 0;
+    min-height: 124px;
+    padding: 14px 14px 12px;
     border-radius: var(--r-md);
     background: var(--bg-page);
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--fold)), calc(100% - var(--fold)) 100%, 0 100%);
+    animation: popin 0.4s calc(0.15s + var(--j, 0) * 60ms) var(--ease) both;
+    transition: background var(--d1) var(--ease);
   }
-  .z span {
-    display: grid;
-    gap: 4px;
-    min-width: 0;
+  .z:not(.free)::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--fold);
+    height: var(--fold);
+    border-radius: 5px 0 0;
+    background: var(--hl3);
   }
-  .z b {
-    font-size: var(--t-body);
-    font-weight: 500;
+  .z:is(a, button):hover {
+    background: var(--tint2);
+  }
+  p {
+    margin: 0;
+    font-size: var(--t-sm);
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
-  .z small {
-    font-size: var(--t-cap);
+  .z:has(.x) > p {
+    padding-right: 20px;
+  }
+  .z > b {
+    font-size: var(--t-title);
+    font-weight: 600;
+    letter-spacing: var(--tr-t);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .q {
+    font-size: var(--t-lead);
     color: var(--mute);
   }
+  .by {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    padding-right: 12px;
+    font-size: var(--t-cap);
+    line-height: 1.3;
+    color: var(--mute);
+  }
+  .by > span {
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .fa {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+    font-size: var(--t-mark);
+    font-weight: 600;
+  }
+  .will .clock {
+    color: var(--ink);
+  }
   .x {
+    position: absolute;
+    top: 6px;
+    right: 6px;
     display: grid;
     place-items: center;
     width: 26px;
     height: 26px;
-    flex: none;
     padding: 0;
     border-radius: 50%;
     background: none;
@@ -143,46 +204,31 @@
     background: var(--tint2);
     color: var(--ink);
   }
-  .e {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    padding: 16px;
-    border-radius: var(--r-md);
+  .free {
+    clip-path: none;
+    background: none;
     border: 1px dashed var(--hl3);
-    font-size: var(--t-sm);
-    line-height: 1.4;
-    color: var(--mute);
+    justify-items: start;
   }
-  .more {
-    justify-self: start;
-    font-size: var(--t-sm);
+  .free:focus-within {
+    border: 1px solid var(--ink);
   }
-  form {
-    display: flex;
-    gap: 6px;
-    margin: 10px 0 8px;
-    padding: 4px 4px 4px 14px;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
-  }
-  form:focus-within {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-  input {
-    flex: 1;
+  textarea {
+    width: 100%;
     min-width: 0;
+    padding: 0;
     border: 0;
     outline: 0;
+    resize: none;
     background: none;
+    color: var(--ink);
+    font: inherit;
     font-size: var(--t-sm);
+    line-height: 1.4;
   }
-  .pr {
-    justify-self: center;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: 2px solid var(--ink);
+  .more {
+    margin-top: 10px;
+    font-size: var(--t-sm);
   }
   .jobs {
     display: flex;
@@ -205,8 +251,5 @@
   }
   .jobs :global(svg) {
     color: var(--ok);
-  }
-  .small {
-    margin-top: 12px;
   }
 </style>

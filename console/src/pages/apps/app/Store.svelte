@@ -49,38 +49,42 @@
     <span class="mc" class:on={s.copyOn}><Icon name="copy" size={20} /><b>{s.copyOn ? (home[1] ?? "A second machine") : "No second copy"}</b><small>{s.copyOn ? (copying ? "being copied now" : app.data.secondCopy === "Waiting" ? "waits for a machine" : "the same data, kept in step") : "the nightly backup is there"}</small></span>
   {/if}
 </div>
-
-<div class="ax-card gap">
-  {#if s.admin && app.data && app.data.volumes > 0 && !app.owner}
-    <Row icon="copy" title={s.copyOn ? "Second copy on" : "Second copy off"} note={s.copyAsked ? "A change of the second copy is on its way" : s.copyOn ? `Costs ${quantity(app.data.size)} more disk` : `Would cost ${quantity(app.data.size)} more disk; most apps do not need it`}>
-      {#snippet trail()}{#if !s.copyAsked}<Sure {s} key="copy" label={s.copyOn ? "Drop the second copy" : "Keep a second copy"} run={() => s.setCopy(!s.copyOn)} />{/if}{/snippet}
-    </Row>
-  {/if}
-  {#if s.nodes.length > 1}<Row icon="server" title="Where it runs" note={s.machines.join(", ") || "No machine yet"}>{#snippet trail()}<button class="lk" onclick={() => s.show("placement")}>Change ›</button>{/snippet}</Row>{/if}
-  {#if s.mine}<Row icon="files" title="Data from another app" note="Copy data in from an app you may use">{#snippet trail()}<button class="lk" onclick={() => s.show("datacopy")}>Open ›</button>{/snippet}</Row>{/if}
-  {#if s.mine && s.needs.database}<Row icon="db" title="Its database" note="Connect a client of your own">{#snippet trail()}<button class="lk" onclick={() => s.show("database")}>Open ›</button>{/snippet}</Row>{/if}
-  <Row icon="server" title="All the storage" note="Who takes how much, and how long it lasts" href="/storage" />
-</div>
+{#if s.admin && app.data && app.data.volumes > 0 && !app.owner}
+  <div class="ax-acts end">{#if s.copyAsked}<small>A change of the second copy is on its way</small>{:else}<Sure {s} key="copy" label={s.copyOn ? "Drop the second copy" : "Keep a second copy"} means={s.copyOn ? `Frees ${quantity(app.data.size)} of disk.` : `Takes ${quantity(app.data.size)} more disk. Most apps do not need it.`} run={() => s.setCopy(!s.copyOn)} />{/if}</div>
+{/if}
 
 {#if s.growable && s.admin}
   <h3 class="ax-h">Give it more room</h3>
   {#if s.growAsked}<p class="ax-note">More room is on its way.</p>{:else}
     <div class="ax-card">
       {#each Object.keys(room) as k (k)}
-        <Row icon="db" title={k === "db" ? "Its database" : `Its files, ${k.slice(2)}`} note="Has {was(k)} GB now">
+        <Row icon="db" title={k === "db" ? "Its database" : `Its files, ${k.slice(2)}`} note="{was(k)} GB now">
           {#snippet trail()}<Stepper value="{room[k]} GB" label="Room in GB" down={() => (room[k] = Math.max(Math.ceil(was(k)), (room[k] ?? 0) - 1))} up={() => (room[k] = Math.min(10000, (room[k] ?? 0) + 1))} min={(room[k] ?? 0) <= Math.ceil(was(k))} />{/snippet}
         </Row>
       {/each}
     </div>
-    <p class="ax-note">Room only grows: no rollback makes it smaller again.{#if grows.length}{" "}Takes {grows.reduce((n, [k, v]) => n + v - was(k), 0)} GB more of the cell's disk{s.copyOn ? ", twice with the second copy" : ""}.{/if}</p>
     {#if failed}<Failure error={failed} doing="giving {s.title} more room" />{/if}
-    <div class="ax-acts gap"><button class="b p" disabled={!may || !grows.length || s.asking} onclick={save}>{s.mine ? "Grow it now" : "Propose"}</button></div>
+    <div class="ax-acts gap"><button class="b p" disabled={!may || !grows.length || s.asking} onclick={save}>{s.mine ? "Grow it now" : "Propose"}</button>{#if grows.length}<small>Takes {grows.reduce((n, [k, v]) => n + v - was(k), 0)} GB{s.copyOn ? ", twice with the second copy" : ""}. Room never shrinks again.</small>{/if}</div>
   {/if}
 {/if}
+<div class="ax-pills">
+  {#if s.nodes.length > 1}<button class="ax-pill" onclick={() => s.show("placement")}><Icon name="server" size={14} />Where it runs</button>{/if}
+  {#if s.mine}<button class="ax-pill" onclick={() => s.show("datacopy")}><Icon name="files" size={14} />Data from another app</button>{/if}
+  {#if s.mine && s.needs.database}<button class="ax-pill" onclick={() => s.show("database")}><Icon name="db" size={14} />Its database</button>{/if}
+  <a class="ax-pill" href="/storage"><Icon name="server" size={14} />All the storage</a>
+</div>
 
 <style>
   .gap {
     margin-top: var(--s3);
+  }
+  .end {
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+  .ax-acts small {
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .lie {
     display: grid;

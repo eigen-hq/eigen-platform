@@ -89,7 +89,7 @@ export function nightLine(n: Night, apps: App[]): string {
   const failed = k.filter((x) => x.failed && !x.ok).length;
   const caught = k.filter((x) => x.failed && x.ok).length;
   return [
-    `backed up at ${clock(first)}`,
+    clock(first),
     got === k.length ? `all ${plural(got, "app")}` : `${got} of ${plural(k.length, "app")}`,
     minutes > 0 && plural(minutes, "minute"),
     failed && `${failed} failed`,
@@ -129,13 +129,13 @@ export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; actin
 export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?: Gap[]; changes?: Change[] }, now = Date.now()): Head {
   const t = (app: string) => d.apps.find((a) => a.name === app)?.title || app;
   const names = (xs: { app: string }[]) => (xs.length === 1 ? t(xs[0]!.app) : plural(xs.length, "app"));
-  if (d.target && !d.target.configured) return { title: "Nothing is backed up yet.", sub: "Backups need a place outside the cell. Until there is one, no app is copied.", dot: "bad", acting: false };
+  if (d.target && !d.target.configured) return { title: "Nothing is backed up yet.", sub: "They need a place outside the cell first.", dot: "bad", acting: false };
   const re = d.target?.recheck;
   if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: `${d.target ? kindTitle(d.target) : "The target"} did not answer the last check. New backups wait until it answers.`, dot: "bad", acting: false };
   const restoring = (d.changes ?? []).filter((c) => c.action === "restore" && c.phase === "Running" && !c.path);
-  if (restoring.length) return { title: `${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.`, sub: `I am bringing ${restoring.length === 1 ? "it" : "them"} back now and check that ${restoring.length === 1 ? "it starts" : "they start"}. You need not do anything.`, dot: "warn", acting: true };
+  if (restoring.length) return { title: `${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.`, sub: `I am bringing ${restoring.length === 1 ? "it" : "them"} back now and check that ${restoring.length === 1 ? "it starts" : "they start"}. `, dot: "warn", acting: true };
   const busy = d.backups.filter(running);
-  if (busy.length) return { title: busy.length === 1 ? `${t(busy[0]!.app)} is being backed up.` : `${busy.length} apps are being backed up.`, sub: "The apps keep running meanwhile. You need not do anything.", dot: "warn", acting: true };
+  if (busy.length) return { title: busy.length === 1 ? `${t(busy[0]!.app)} is being backed up.` : `${busy.length} apps are being backed up.`, sub: "The apps keep running meanwhile.", dot: "warn", acting: true };
   const gaps = d.gaps ?? [];
   const bad = gaps.filter((g) => (g.state === "failed" || g.state === "none") && !g.running);
   if (bad.length) return { title: `${names(bad)} ${bad.length === 1 ? "is" : "are"} not backed up.`, sub: bad.length === 1 ? gapLine(bad[0]!, now) : "Each one says why below.", dot: "bad", acting: false };
@@ -144,10 +144,8 @@ export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?
   const soft = gaps.filter((g) => g.state === "late" || g.state === "incomplete");
   const last = lastBackup(d.backups);
   if (!last) return { title: "No backup yet.", sub: "The first one runs tonight.", dot: "", acting: false };
-  const n = d.target?.configured ? 1 + (d.target.places?.length ?? 0) : 0;
-  const where = n ? `, in ${n === 1 ? "one place" : `${n} places`} outside the cell` : "";
   if (soft.length) return { title: "Almost everything is backed up.", sub: `${names(soft)}: ${soft.length === 1 ? gapLine(soft[0]!, now) : "a copy is late or lacks its keys."}`, dot: "warn", acting: false };
-  return { title: "Everything is backed up.", sub: `Last backup ${when(last.at, now)}${last.ok ? ", complete" : ""}${where}.`, dot: last.ok ? "" : "warn", acting: false };
+  return { title: "Everything is backed up.", sub: `Last backup ${when(last.at, now)}.`, dot: last.ok ? "" : "warn", acting: false };
 }
 
 /** The restore tests (E-275): each app's last one, and those that could not run. */
@@ -213,22 +211,15 @@ const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} an
 
 /** What the section of copies says: where the backups are, and what needs a look. */
 export function copiesLine(t?: Target): { statement: string; caption: string; need: boolean } {
-  if (!t?.configured) return { statement: "Only in the cell", caption: "Without a place outside, a lost cell takes the data with it.", need: true };
+  if (!t?.configured) return { statement: "Only in the cell", caption: "", need: true };
   const places = t.places ?? [];
   const failing = t.recheck?.state === "failed" && t.recheck.target === t.where;
   if (failing) return { statement: "The copy outside does not answer", caption: `${kindTitle(t)} did not answer the last check. ${places.length ? `The copies in ${and(places.map(placeTitle))} stay as they were.` : "New backups wait until it answers."}`, need: true };
-  if (!places.length) return { statement: "A copy outside the cell", caption: "Each backup leaves the cell, encrypted. A lost cell loses nothing that was backed up.", need: false };
+  if (!places.length) return { statement: "A copy outside the cell", caption: "", need: false };
   const n = places.length + 1;
   const failed = places.filter((p) => p.copy?.state === "failed");
-  const local = places.filter((p) => p.local).map(placeTitle);
-  const base = `${n === 2 ? "Two" : n === 3 ? "Three" : n} copies outside the cell, encrypted with your key.${local.length ? ` ${and(local)} ${local.length === 1 ? "stands" : "stand"} with you.` : ""}`;
-  if (failed.length) return { statement: failed.length === 1 ? `The copy to ${placeTitle(failed[0]!)} failed` : `${failed.length} copies failed`, caption: `${base} The backups are safe in the others; I try again within the hour.`, need: true };
-  const behind = places.filter((p) => placeTag(p).behind);
-  return {
-    statement: `In ${n} places outside the cell`,
-    caption: `${base} If one place fails, ${n - 1} remain.${behind.length ? ` ${and(behind.map(placeTitle))} ${behind.length === 1 ? "catches" : "catch"} up after the newest backup.` : ""}`,
-    need: false,
-  };
+  if (failed.length) return { statement: failed.length === 1 ? `The copy to ${placeTitle(failed[0]!)} failed` : `${failed.length} copies failed`, caption: "", need: true };
+  return { statement: `In ${n} places outside the cell`, caption: "", need: false };
 }
 
 /** A place's name for the API from what people call it: "Office NAS" is office-nas. */

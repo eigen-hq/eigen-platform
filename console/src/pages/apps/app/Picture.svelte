@@ -7,7 +7,7 @@
   import { appState } from "../../../lib/home";
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
-  import { word } from "../../../lib/soul";
+  import { Word } from "../../../lib/soul";
   import { initials } from "../../../lib/team";
   import { plural, quantity } from "../../../lib/text";
   import { ago } from "../../../lib/time";
@@ -27,7 +27,7 @@
   const signed = $derived(new Set(s.bound?.signedIn ?? []));
   const faces = $derived([...may].sort((x, y) => Number(signed.has(y)) - Number(signed.has(x))).slice(0, 6).map((u) => s.names[u] ?? u));
   const people = $derived(app.cutOff ? "Nobody, while it is cut off" : app.owner || app.open || s.block || app.firstSignIn.pending ? s.who : s.bound ? `${!app.groups.length && may.length > 2 ? "All " : ""}${plural(may.length, "person", "people")}${agents.length ? ` and ${agents.length === 1 ? "an agent" : `${agents.length} agents`}` : ""}` : s.who);
-  const which = $derived(app.cutOff || app.owner || app.open || s.block || app.firstSignIn.pending || !s.bound ? "" : app.groups.length ? s.who : "everyone with an account");
+  const which = $derived(app.cutOff || app.owner || app.open || s.block || app.firstSignIn.pending || !s.bound || !app.groups.length ? "" : s.who);
 
   // In the house. Order by what people know first.
   type Part = { key: string; icon: IconName; title: string; note: string; open?: () => void; href?: string; tone?: "bad" | "wait"; live?: boolean };
@@ -42,7 +42,7 @@
     ...(s.wantsCalls || s.needs.turn === true ? [{ key: "calls", icon: "phone" as const, title: "Calls", note: s.wantsCalls ? (app.sfu?.ready ? "its own call server" : "call server starts") : "relayed here", tone: s.wantsCalls && !app.sfu?.ready ? ("wait" as const) : undefined, open: () => s.show("calls") }] : []),
     ...(app.credentials.length ? [{ key: "keys", icon: "key" as const, title: "Keys", note: s.missing.length ? `${plural(s.missing.length, "is", "are")} missing` : `${app.credentials.filter((c) => c.set).length} of ${app.credentials.length} set`, tone: s.missing.length ? ("bad" as const) : undefined, open: () => s.show("keys") }] : []),
     ...(app.owner || app.copyOf ? [] : [{ key: "backup", icon: "backup" as const, title: "Backup", note: s.backups?.some((b) => b.phase === "Running") ? "running now" : s.lastOk ? ago(doneAt(s.lastOk)) : "not yet", live: s.backups?.some((b) => b.phase === "Running"), open: () => s.show("backups") }]),
-    ...(app.knowledge && !app.knowledge.off ? [{ key: "know", icon: "know" as const, title: "Knowledge", note: "people find it there", ...(s.admin ? { open: () => s.show("knowledge") } : {}) }] : []),
+    ...(app.knowledge && !app.knowledge.off ? [{ key: "know", icon: "know" as const, title: "Knowledge", note: "finds its content", ...(s.admin ? { open: () => s.show("knowledge") } : {}) }] : []),
   ]);
 
   // The apps it works with: through its tools, a database they share, or calls the cell counted.
@@ -64,21 +64,16 @@
   const away = $derived<Out[]>(app.copyOf ? [] : [
     ...(s.bound?.hosts ?? [])
       .toSorted((a, b) => Number(b.new) - Number(a.new) || b.lookups + b.refused - a.lookups - a.refused)
-      .map((h): Out => ({ key: h.host, icon: "globe", logo: mark(hostLogo(h.host)), title: h.host, note: h.refused ? "it tried, and may not" : `${h.new ? "new, " : ""}${h.lookups.toLocaleString("en")} times this week`, off: h.refused > 0, live: !h.refused && recent(h.last), open: () => ((s.way = h.host), s.show("way")) })),
+      .map((h): Out => ({ key: h.host, icon: "globe", logo: mark(hostLogo(h.host)), title: h.host, note: h.refused ? "it tried, and may not" : `${h.new ? "new, " : ""}${h.lookups.toLocaleString("en")} times`, off: h.refused > 0, live: !h.refused && recent(h.last), open: () => ((s.way = h.host), s.show("way")) })),
     ...(app.mail?.relay ? [{ key: "relay", icon: "mail" as const, title: app.mail.relay, note: "carries its mail", open: () => s.show("mail") }] : []),
     ...list(s.needs.outbound).map(obj).map((o, i): Out => ({ key: `o${i}`, icon: o.address ? "lan" : "net", title: String(o.purpose || o.address || `Port ${o.port || "any"}`), note: o.address ? "in your network" : o.port ? `port ${o.port}` : "every port", open: () => s.show("outside") })),
   ]);
   const shown = $derived(away.slice(0, away.length === 5 ? 5 : 4));
   const free = $derived(!app.copyOf && s.online && !away.some((a) => a.icon === "globe"));
 
-  const ways = $derived(away.filter((a) => !a.off).length + (free ? 1 : 0));
-  const things = $derived(house.filter((h) => h.key !== "backup" && h.key !== "know").length);
+  const ways = $derived(away.filter((a) => !a.off).length);
   const says = $derived(
-    app.cutOff
-      ? "It is kept apart: nobody goes in, nothing goes out."
-      : s.paused
-        ? "It sleeps. What belongs to it stays where it is."
-        : `${app.owner ? `${s.who} ${s.mine ? "go" : "goes"} in` : s.block ? "Only other apps go in" : app.open ? "Anyone may go in" : app.firstSignIn.pending ? "Only admins go in for now" : app.groups.length ? `People in ${s.who} may go in` : "Everyone may go in"}. ${things ? `In your house it needs ${word(things)} ${things === 1 ? "thing" : "things"}` : "It needs nothing else in your house"}, ${ways ? `${word(ways)} ${ways === 1 ? "way leads" : "ways lead"} outside` : "and nothing leads outside"}.`,
+    app.cutOff ? "Nobody goes in, nothing goes out" : s.paused ? "It sleeps, and all of it stays" : ways ? `${Word(ways)} ${ways === 1 ? "way leads" : "ways lead"} outside` : app.copyOf || !s.online ? "Nothing leaves your house" : "Everything it needs is in your house",
   );
   const busy = $derived(s.up && !!s.week?.busy);
   const st = $derived(appState(app));
@@ -103,8 +98,8 @@
 {/snippet}
 
 <section class="dsec">
-  <div class="ch"><span class="ct"><Icon name="map" /><span>{s.title} and what belongs to it</span></span>{#if s.sees}<button class="lk" onclick={() => s.show("wiring")}>Everything it works with ›</button>{/if}</div>
-  <div class="ds-b"><b>{says}</b><span>Solid is what stays in your house. Dashed is what leaves it. Tap any part.</span></div>
+  <div class="ch"><span class="ct"><Icon name="map" /><span>What belongs to it</span></span>{#if s.sees}<button class="lk" onclick={() => s.show("wiring")}>Everything it works with ›</button>{/if}</div>
+  <div class="ds-b"><b>{says}</b></div>
 
   <div class="pic" class:asleep={s.paused || app.cutOff}>
     {#if s.admin && !app.owner && !s.block}<button type="button" class="who kb" onclick={() => s.show("access")}>{@render goes()}</button>{:else}<div class="who">{@render goes()}</div>{/if}
@@ -125,7 +120,7 @@
     <div class="inn" class:busy={house.some((h) => h.live)}>
       <span class="cap">In your house</span>
       {#if house.length}<div class="ns">{#each house as p, i (p.key)}{@render node(p, i)}{/each}</div>
-      {:else}<p class="none">It needs nothing but itself.</p>{/if}
+      {:else}<p class="none">Nothing but itself.</p>{/if}
       {#if friends.length || app.copyOf}
         <div class="with">
           <small>{app.copyOf ? "A copy of" : "Works with"}</small>
@@ -137,7 +132,7 @@
     </div>
 
     <div class="out" class:busy={!app.cutOff && away.some((a) => a.live)}>
-      <span class="cap">Outside</span>
+      <span class="cap">{s.bound?.hosts.length && !app.cutOff ? "Outside, this week" : "Outside"}</span>
       {#if app.cutOff}<p class="none">Closed, while it is cut off.</p>
       {:else if shown.length || free}
         <div class="os">
@@ -146,11 +141,11 @@
               {#if a.logo}<AppIcon title={a.title} mark={a.logo} size={22} />{:else}<Icon name={a.icon} />{/if}<span><b>{#each a.title.split(/(?<=\.)/) as part}{part}<wbr />{/each}</b><small>{a.note}</small></span>
             </button>
           {/each}
-          {#if free}{@render node({ key: "net", icon: "globe", title: "The internet", note: s.bound ? "open, and it asked for nothing this week" : "websites and services", open: () => s.show("outside") }, 0)}{/if}
+          {#if free}{@render node({ key: "net", icon: "globe", title: "The internet", note: s.bound ? "open, not used" : "open", open: () => s.show("outside") }, 0)}{/if}
           {#if away.length > shown.length}<button class="lk" onclick={() => s.show("outside")}>{away.length - shown.length} more ›</button>{/if}
         </div>
       {:else}
-        <p class="none">Nothing. It works without the internet.{#if !app.copyOf}{" "}<button class="lk" onclick={() => s.show("outside")}>What it may reach ›</button>{/if}</p>
+        <p class="none">Nothing.{#if !app.copyOf}{" "}<button class="lk" onclick={() => s.show("outside")}>What it may reach ›</button>{/if}</p>
       {/if}
     </div>
   </div>
@@ -161,11 +156,11 @@
     --g: 28px;
     display: grid;
     grid-template-columns: fit-content(172px) auto minmax(0, 1fr);
-    grid-template-areas: "who me inn" ". . out";
+    grid-template-areas: "who me inn" "who me out";
     column-gap: var(--g);
-    row-gap: 20px;
+    row-gap: 12px;
     align-items: center;
-    margin-top: var(--s5);
+    margin-top: var(--s4);
   }
   .cap {
     font-size: var(--t-micro);
@@ -182,6 +177,9 @@
     justify-items: start;
     text-align: left;
     min-width: 0;
+  }
+  div.who {
+    padding-right: 12px;
   }
   button.who {
     margin: -10px -12px;
@@ -234,29 +232,27 @@
   /* The app, and the lines that belong to it. */
   .me {
     grid-area: me;
+    align-self: stretch;
     position: relative;
   }
   .me::before,
-  .me::after {
+  .inn::before,
+  .out::before {
     content: "";
     position: absolute;
+    right: 100%;
     top: calc(50% - 0.75px);
     width: var(--g);
     height: 1.5px;
     background: var(--ink);
-    animation: growx 0.4s 0.35s var(--ease) both;
-  }
-  .me::before {
-    right: 100%;
-    transform-origin: 100% 50%;
-  }
-  .me::after {
-    left: 100%;
     transform-origin: 0 50%;
+    animation: growx 0.4s 0.35s var(--ease) both;
   }
   .app {
     display: grid;
+    align-content: center;
     justify-items: center;
+    height: 100%;
     gap: 4px;
     min-width: 156px;
     padding: 22px 20px;
@@ -313,19 +309,32 @@
     min-width: 0;
   }
   .out::before {
-    content: "";
-    position: absolute;
-    left: 32px;
-    bottom: 100%;
-    width: 1.5px;
-    height: 21px;
-    background: repeating-linear-gradient(180deg, var(--hl3) 0 4px, transparent 4px 8px);
-    background-size: 100% 8px;
+    margin-right: 1px;
+    background: repeating-linear-gradient(90deg, var(--ink) 0 4px, transparent 4px 8px);
+    background-size: 8px 100%;
   }
   .ns {
+    flex: 1;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    grid-auto-rows: minmax(96px, 1fr);
     gap: 6px;
+  }
+  .ns .n {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 12px;
+  }
+  .ns .n > :global(svg) {
+    width: 20px;
+    height: 20px;
+    color: var(--ink);
+  }
+  .ns .n.live::after {
+    position: absolute;
+    top: 14px;
+    right: 14px;
   }
   .os {
     display: flex;
@@ -346,6 +355,9 @@
     text-decoration: none;
     transition: box-shadow var(--d1) var(--ease);
     animation: popin 0.4s calc(0.2s + var(--j, 0) * 45ms) var(--ease) both;
+  }
+  .ns .n {
+    position: relative;
   }
   .n.kb:hover {
     box-shadow: inset 0 0 0 1px var(--hl3);
@@ -427,7 +439,7 @@
     line-height: 1.35;
   }
   .asleep .me::before,
-  .asleep .me::after {
+  .asleep .inn::before {
     background: var(--hl3);
   }
   .asleep .app,
@@ -436,8 +448,6 @@
   }
 
   /* Something goes along this line right now. */
-  .busy.me::before,
-  .inn.busy::before,
   .n.live::after {
     content: "";
   }
@@ -458,7 +468,7 @@
       animation: growx 0.4s 0.35s var(--ease) both, along 0.9s linear infinite;
     }
     :global(:root[data-lv]) .out.busy::before {
-      animation: down 0.9s linear infinite;
+      animation: growx 0.4s 0.35s var(--ease) both, past 0.9s linear infinite;
     }
     :global(:root[data-lv]) .n.live::after {
       animation: pulse var(--pulse, 2s) ease-in-out infinite;
@@ -469,9 +479,9 @@
       background-position: 16px 0;
     }
   }
-  @keyframes down {
+  @keyframes past {
     to {
-      background-position: 0 8px;
+      background-position: 8px 0;
     }
   }
 
@@ -506,28 +516,29 @@
     .fr {
       margin: 0;
     }
-    .me::before {
+    .me::before,
+    .inn::before,
+    .out::before {
       right: auto;
       left: 32px;
       top: auto;
       bottom: 100%;
       width: 1.5px;
       height: 18px;
+      margin: 0;
+      transform-origin: 50% 0;
       animation-name: growy;
+    }
+    .out::before {
+      background: repeating-linear-gradient(180deg, var(--ink) 0 4px, transparent 4px 8px);
+      height: 19px;
     }
     .busy.me::before {
       background: repeating-linear-gradient(180deg, var(--ink) 0 8px, color-mix(in oklch, var(--ink) 24%, transparent) 8px 16px);
       background-size: 100% 16px;
     }
-    .me::after {
-      left: 32px;
-      top: 100%;
-      width: 1.5px;
-      height: 18px;
-      animation-name: growy;
-    }
-    .out::before {
-      height: 19px;
+    .ns {
+      grid-auto-rows: auto;
     }
     .app {
       grid-template-columns: auto minmax(0, 1fr) auto;

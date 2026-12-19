@@ -93,8 +93,7 @@
 
 <div class="ap-h">
   <div class="ap-s">
-    <span class="ap-n">Its {e.name} database, for a program on your laptop such as DBeaver or Excel.</span>
-    <span class="ap-z"><span class="zs {clients?.length ? 'ok' : 'none'}"><i></i>{clients?.length ? `Open to ${plural(clients.length, "program")}` : `Only ${title} reaches it`}</span><span>never from the internet</span></span>
+    <span class="ap-z"><span class="zs {clients?.length ? 'ok' : 'none'}"><i></i>{clients?.length ? `Open to ${plural(clients.length, "program")}` : `Only ${title} reaches it`}</span><span>{e.name}, never from the internet</span></span>
   </div>
   {#if !form}<span class="ap-a"><button class="b" onclick={() => ((form = { name: "", write: false }), (said = ""), (refused = null))}><Icon name="plus" size={13} />Open to a program</button></span>{/if}
 </div>
@@ -104,7 +103,6 @@
   <form class="ax-form ax-pic" onsubmit={add}>
     <label class="ax-fl">Which program
       <input bind:value={form.name} required pattern={"[a-z][a-z0-9\\-]{0,29}"} maxlength={e.key === "mysql" ? 24 : 30} placeholder="dbeaver" autocomplete="off" />
-      <small>Such as dbeaver, excel or a script, in small letters.</small>
     </label>
     <span class="ax-chips">
       <button type="button" class:on={!form.write} onclick={() => (form!.write = false)}>Only reads</button>
@@ -130,10 +128,8 @@
       {/each}
     </div>
     <Tech cells={distinct(clients.map((c) => [c.name, `${c.user} at ${c.outside?.port ? `${c.outside.mesh || "cell.mesh.internal"}:${c.outside.port}` : "no address yet"}`] as [string, string]))} />
-  {:else if !form && !made}
-    <p class="ax-note">It gets a login of its own and connects through the cell's network, where only your devices reach it.</p>
   {/if}
-  <p class="ax-note">Your laptop joins the cell's network with the Tailscale app, signed in at mesh.{domain} with your cell account.</p>
+  <p class="ax-note">Your laptop needs the Tailscale app, signed in at mesh.{domain}.</p>
 {/if}
 {#if failed && !refused}<Failure error={failed} doing="reading who reaches the database of {title}" onretry={load} />{/if}
 

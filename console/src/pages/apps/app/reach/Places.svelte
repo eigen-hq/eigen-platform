@@ -51,18 +51,17 @@
 {#snippet form()}
   <form class="ax-form pf" onsubmit={(e) => (e.preventDefault(), save())}>
     {#if !edit!.old}<label class="ax-fl">Its name<input bind:value={edit!.name} maxlength="63" required placeholder="Office Berlin" /></label>{/if}
-    <label class="ax-fl">Its addresses on the internet<textarea bind:value={edit!.addresses} rows="3" required spellcheck="false" placeholder="203.0.113.7"></textarea><small>One per line, or a range such as 203.0.113.0/28. The office's internet provider names it, or open a page such as "what is my IP" from there.</small></label>
+    <label class="ax-fl">Its addresses on the internet<textarea bind:value={edit!.addresses} rows="3" required spellcheck="false" placeholder="203.0.113.7"></textarea><small>One per line. Your internet provider names it, or a page such as "what is my IP" opened there.</small></label>
     <label class="ax-fl">What it is, if the name does not say it<input bind:value={edit!.why} maxlength="200" /></label>
     <div class="ax-acts"><button class="b p" disabled={busy || !edit!.name.trim() || !edit!.addresses.trim()}>Save</button><button type="button" class="b" onclick={() => (edit = null)}>Cancel</button></div>
   </form>
 {/snippet}
 
-<p class="ax-says">Offices, partners and homes the cell knows by name. A rule names the place; when its address changes, you change it once here.</p>
 {#if failed}<Failure error={failed} doing="changing the cell's places" onretry={places ? undefined : read} />{/if}
 {#if places}
   <div class="ax-card">
     {#each places as p (p.name)}
-      <Row icon="home" title={p.name!} note={[p.why, p.addresses?.join(", "), p.usedBy?.length ? `named by ${p.usedBy.map(title).join(", ")}` : "no rule names it yet"].filter(Boolean).join("; ")}>
+      <Row icon="home" title={p.name!} note={[p.why, p.addresses?.join(", "), p.usedBy?.length ? `used by ${p.usedBy.map(title).join(", ")}` : ""].filter(Boolean).join(" · ")}>
         {#snippet trail()}
           {#if admin}
             {#if sure === p.name}<button class="b p" disabled={busy} onclick={() => drop(p.name!)}>Yes, take it away</button><button class="b" onclick={() => (sure = "")}>Cancel</button>
@@ -71,7 +70,7 @@
         {/snippet}
       </Row>
       {#if edit?.old && edit.name === p.name}<div class="ax-open">{@render form()}</div>{/if}
-    {:else}<p class="ax-note none">No place yet. Name your office, and an app can open only from there.</p>{/each}
+    {:else}<p class="ax-note none">No place yet</p>{/each}
   </div>
   {#if admin}
     {#if edit && !edit.old}<div class="ax-card new">{@render form()}</div>{:else}<div class="ax-acts add"><button class="b" onclick={() => open()}>Add a place</button><small>{places.length ? plural(places.length, "place") : ""}</small></div>{/if}

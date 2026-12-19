@@ -24,14 +24,14 @@ For an app you do not run yet, use **Your own app** with the copy's link (Guide:
 
 ## When the project brings out a new version
 
-The app's page shows it under **Your changes**, with one sentence:
+The app's page shows it under **Your changes**: the project's new version and your copy run together into one, then past three stops, **Put together**, **Built** and **Tried**. The line above says how it went:
 
 - **They fit**: the cell put them together, built the result and tried it. It waits for your yes, or updates by itself, as you set it for new builds (Guide: Keep apps up to date).
-- **They do not fit**, **Does not build** or **Does not run**: nothing changed, the app keeps running as it is. Whoever looks after the changes gets a mail.
+- **They do not fit**, or they do not build or run with the new version: nothing changed, the app keeps running as it is. Whoever looks after the changes gets a mail.
 
 ## Solve what does not fit
 
-1. On the app's page, under **Your changes**, press **Copy the task** and give it to your coding tool. It says what collides, in which files and lines, what your changes are for, and when it is done. Or ask your own assistant to solve it: it reads the same task (Guide: Connect your own assistant).
+1. On the app's page, under **Your changes**, press **Copy the task** and give it to your coding tool. The task says what collides, in which files and lines, what your changes are for, and when it is done. Or ask your own assistant to solve it: it reads the same task (Guide: Connect your own assistant).
 2. Push the solution to your copy.
 
 Result: within a few minutes the cell notices, builds it, tries it and goes on with the update. You press nothing.
@@ -43,7 +43,7 @@ Under **Your changes**, press **Back to the original**, then **Yes, go back**. T
 ## Good to know
 
 - **With your changes** on Apps lists every changed app: whether it is up to date, and who looks after it. **Change** beside the name hands it to someone else.
-- **Looks at** decides what the app takes: **New versions** of the project, **Also my commits** to your copy, or **Hold** for neither.
+- **Takes by itself** decides what the app takes: **New versions** of the project, **Also my commits** to your copy, or **Hold** for neither.
 - The fewer places you change, the more often your changes fit. Offer a change that others could use to the project: once it is in there, you no longer look after it.
 - Some licences, such as the AGPL, ask you to publish your changes: read the project's licence.
 

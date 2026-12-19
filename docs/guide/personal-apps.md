@@ -68,7 +68,7 @@ A personal app you have not opened for 14 days is removed with its data. On day 
 
 To try your app on real data, give it a copy of a company database. Your app works on the copy; the company's data stays as it is.
 
-1. On the app's page, under **Backup and data**, press **Open** next to **Where it lies**, then **Open** next to **Data from another app**.
+1. On the app's page, under **Backup and data**, press the machine its data lies on, then **Data from another app**.
 2. Find the database, such as the shop's or the CRM's. Each shows its size and the time of the backup the copy comes from.
 3. Press **Ask an admin** on its row.
 

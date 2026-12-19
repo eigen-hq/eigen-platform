@@ -164,7 +164,7 @@
     <header>
       <span class="from">{@render mark(entry.app, entry.kind, 22)}{from}</span>
       {#key entry.id}<h2 tabindex="-1" use:land>{clean(entry.title)}</h2>{/key}
-      <p class="small">{guide ? "Comes with this release; nobody changes it." : `${who(entry)}, ${ago(entry.updatedAt)}`}{#if entry.reviewBy}; <span class:due>{due ? "review due since" : "review by"} {entry.reviewBy}</span>{/if}</p>
+      {#if !guide}<p class="small">{who(entry)}, {ago(entry.updatedAt)}{#if entry.reviewBy}; <span class:due>{due ? "review due since" : "review by"} {entry.reviewBy}</span>{/if}</p>{/if}
       <!-- Who found it here goes on in its app: the way there comes before its text. -->
       {#if entry.externalId && !guide && opens(entry.ref)}<a class="b p" href={opens(entry.ref)} target="_blank" rel="noreferrer"><Icon name="go" size={14} />Open in {title(entry.app ?? "")}</a>{/if}
     </header>
@@ -217,7 +217,7 @@
     </section>
     {#if offers.length}
       <section aria-labelledby="h-offers">
-        <div class="bh"><b id="h-offers">May belong to this</b><span class="small">About the same, not linked yet</span></div>
+        <div class="bh"><b id="h-offers">May belong to this</b></div>
         {#each offers as l (l.id)}
           <div class="prow ln">
             <button type="button" class="pick" onclick={() => onopen(l.id)}>{@render mark(l.app, l.kind, 28)}<span class="nm">{clean(l.title)}<small>{l.app ? title(l.app) : l.kind === "guide" ? "Platform guide" : "Shared by people"}, {ago(l.updatedAt)}</small></span></button>
@@ -241,7 +241,7 @@
             placeholder="Ask about this entry …"
             about="entry {entry.id} of the context index{entry.app && appAsks(entry.app) ? `, about the app ${entry.app}` : ''}: read it and the entries linked with it. If it is not there for you, say that you may not read it"
           />
-          {#if !entry.mine && !guide}<p class="small">Ops reads this entry only if you or an admin wrote it. If not, say here what matters.</p>{/if}
+          {#if !entry.mine && !guide}<p class="small">I read it only if you or an admin wrote it.</p>{/if}
         </div>
       {/key}
     {/if}

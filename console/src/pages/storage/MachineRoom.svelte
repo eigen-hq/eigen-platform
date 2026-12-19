@@ -53,7 +53,7 @@
         {#each z.nodes as n, i (n.name)}
           <div class="mb hue" class:away={down(n)} class:dark={failing === n.name} class:leaving={n.leaving} style:--i={i}>
             <div class="mb-h">
-              <button type="button" class="open" onclick={() => onopen(n.name)} aria-label="{machineName(n.name)}: open"><b>{machineName(n.name)}</b><small>{n.role === "server" ? "runs the cell itself" : n.calls.length ? "runs apps and calls" : "runs apps"}</small></button>
+              <button type="button" class="open" onclick={() => onopen(n.name)} aria-label="{machineName(n.name)}: open"><b>{machineName(n.name)}</b>{#if n.role === "server"}<small>the cell itself</small>{:else if n.calls.length}<small>and calls</small>{/if}</button>
               {#if failing === n.name}<span class="cflag bad"><i></i>failed</span>
               {:else if n.gone}<span class="cflag bad"><i></i>gone</span>
               {:else if down(n)}<span class="cflag bad"><i></i>does not answer</span>
@@ -88,9 +88,9 @@
 {#if nodes.some((n) => n.ready)}
   <div class="what" aria-live="polite">
     <div class="wh">
-      <span class="wt"><b>What if one fails?</b>{#if !lost}<span>{stands(nodes, apps, cap) || "Press one to see what becomes of its apps."}</span>{/if}</span>
+      <span class="wt"><b>What if one fails?</b>{#if !lost}<span>{stands(nodes, apps, cap)}</span>{/if}</span>
       <span class="wb" role="group" aria-label="Let a machine fail, to see what happens">
-        {#each nodes.filter((n) => n.ready && !n.gone) as n (n.name)}<button type="button" class="b" class:on={failing === n.name} aria-pressed={failing === n.name} onclick={() => (failing = failing === n.name ? "" : n.name)}>{machineName(n.name)}</button>{/each}
+        {#each nodes.filter((n) => n.ready && !n.gone) as n (n.name)}<button type="button" class="b" class:on={failing === n.name} aria-pressed={failing === n.name} onclick={() => (failing = failing === n.name ? "" : n.name)}>{#if cap && failing !== n.name}<Icon name={cap.spare?.machine === n.name ? "warn" : "check"} size={13} />{/if}{machineName(n.name)}</button>{/each}
       </span>
     </div>
     {#if lost}
@@ -104,7 +104,7 @@
           {/each}
           {#if !gone.length}<p class="none">{ifFails(lost, nodes, apps, cap)}</p>{/if}
         </div>
-        <p class="end">{lost.role === "server" && nodes.length > 1 ? "It runs the cell itself: nothing new starts while it is away. " : ""}{nodes.length > 1 ? "Even if all of them were lost, every app comes back from the backups. " : ""}<a class="lk" href="/backups">Backups ›</a></p>
+        <p class="end">{lost.role === "server" && nodes.length > 1 ? "Nothing new starts while it is away. " : ""}<a class="lk" href="/backups">Backups ›</a></p>
       {/key}
     {/if}
   </div>
@@ -377,6 +377,7 @@
     gap: 6px;
   }
   .wb .b {
+    gap: 6px;
     background: var(--bg-page);
   }
   .wb .b.on {

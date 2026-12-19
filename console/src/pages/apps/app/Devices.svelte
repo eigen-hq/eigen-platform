@@ -8,25 +8,25 @@
   let { s }: { s: AppPage } = $props();
   const app = $derived(s.app!);
   const FOR = { desktop: "Windows, macOS and Linux", ios: "iPhone and iPad", android: "Android" } as const;
-  const signs = $derived(app.open ? "It asks for no account of the cell." : s.authMode === "oidc" || app.reach !== "anyone" ? "The same account as here, as on the web." : `With ${s.title}'s own account.`);
+  const signs = $derived(app.open ? "No account needed" : s.authMode === "oidc" || app.reach !== "anyone" ? "The same account as here" : `With ${s.title}'s own account`);
 </script>
 
 <div class="lay">
   <ol>
     {#if app.downloads.length}
-      <li><em>1</em><span><b>Get the app</b><small>It comes from its maker, not from the cell.</small>
+      <li><em>1</em><span><b>Get the app</b>
         <span class="ax-acts get">{#each app.downloads as d (d.url)}<a class="b" href={d.url} target="_blank" rel="noopener noreferrer" title="From {new URL(d.url).host.replace(/^www\./, '')}">{d.name} for {FOR[d.platform]}<Icon name="go" size={11} /></a>{/each}</span></span></li>
-      <li><em>2</em><span><b>Give it the address</b><small>When it asks for a server, this is it. <button class="lk" onclick={() => s.copy(app.url!)}>{s.copied === app.url ? "Copied" : `Copy ${s.host}`}</button></small></span></li>
+      <li><em>2</em><span><b>Give it the address</b><span class="ax-acts get"><button class="b" onclick={() => s.copy(app.url!)}><Icon name={s.copied === app.url ? "check" : "copy"} size={13} />{s.copied === app.url ? "Copied" : s.host}</button></span></span></li>
     {:else}
-      <li><em>1</em><span><b>Open it with the camera</b><small>Hold the phone's camera on the code, then tap the link. On a computer, <button class="lk" onclick={() => s.copy(app.url!)}>{s.copied === app.url ? "copied" : "copy the address"}</button>.</small></span></li>
-      <li><em>2</em><span><b>Keep it on the home screen</b><small>In the browser's menu, "Add to home screen". It opens like any other app from then on.</small></span></li>
+      <li><em>1</em><span><b>Point its camera at the code</b><span class="ax-acts get"><button class="b" onclick={() => s.copy(app.url!)}><Icon name={s.copied === app.url ? "check" : "copy"} size={13} />{s.copied === app.url ? "Copied" : "Or copy the address"}</button></span></span></li>
+      <li><em>2</em><span><b>Keep it on the home screen</b><small>Browser menu › Add to home screen</small></span></li>
     {/if}
     <li><em>3</em><span><b>Sign in</b><small>{signs}</small></span></li>
   </ol>
   {#if app.url}<figure><Code text={app.url} size={168} /><figcaption>{s.host}</figcaption></figure>{/if}
 </div>
-{#if s.ruled && app.reach === "network"}<p class="ax-note">{s.title} opens only from your company's network. On the road, the device has to be in the cell's private network first. <a class="lk" href="/addresses">How that works ›</a></p>{/if}
-<p class="ax-note">A lost phone? Sign it out under Team, and nothing on it opens {s.title} any more.</p>
+{#if s.ruled && app.reach === "network"}<p class="ax-note">Opens only from your company's network. <a class="lk" href="/addresses">On the road ›</a></p>{/if}
+<p class="ax-note"><a class="lk" href="/team">Lost a phone? Sign it out ›</a></p>
 
 <style>
   .lay {

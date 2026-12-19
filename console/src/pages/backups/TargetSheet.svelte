@@ -8,8 +8,7 @@
   import { checking, emptyForm, hetznerEndpoint, hetznerRegions, kindTitle, plainHttp, protocols, requestOf, shown, storageBoxHost } from "../../lib/backup";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Ok from "../../ds/page/Ok.svelte";
+  import CopyTo from "./CopyTo.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
@@ -68,12 +67,10 @@
 </script>
 
 {#if !t.configured && !editing}
-  <p class="lead">Backups have nowhere to go yet, so no app is copied out of the cell. A bucket, a Storage Box, a WebDAV folder or a share in your office will do.</p>
+  <CopyTo title="No place yet" state="none" note="a bucket, a server or a share in the office" />
 {:else if t.configured}
-  <p class="lead">Every backup goes here first, encrypted with your key. {failing ? "The last check failed: new backups wait until it answers again." : "Every hour I write a small file there, read it back and delete it."}</p>
-  <Row icon="cloud" title={kindTitle(t)} note={failing ? `check failed ${recheck ? ago(recheck.at) : ""}` : recheck ? `checked ${ago(recheck.at)}` : "in use"}>
-    {#snippet trail()}{#if failing}<span class="bad"><Icon name="warn" size={14} />check failed</span>{:else}<Ok text="in use" />{/if}{/snippet}
-  </Row>
+  <CopyTo title={kindTitle(t)} state={failing ? "failed" : "ok"} note={failing ? `check failed ${recheck ? ago(recheck.at) : ""}` : recheck ? `checked ${ago(recheck.at)}` : "in use"} />
+  {#if failing}<p class="lead">New backups wait until it answers again.</p>{/if}
   {#if failing && recheck?.message}
     <div class="why"><Failure error={quoted("The last check failed.", recheck.message)} doing="checking the backup target" /><p class="hint">{sentenceOf(plainOf(recheck.message))}</p></div>
   {/if}
@@ -184,13 +181,6 @@
   .hint {
     margin: 0;
     color: var(--mute);
-  }
-  .bad {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--t-sm);
-    color: var(--bad);
   }
   form {
     display: grid;

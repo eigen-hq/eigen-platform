@@ -168,9 +168,9 @@
 
 {#if pending}
   <div class="ch"><span class="ct"><Icon name="lock" /><span>Setup</span></span></div>
-  <div class="ds-b"><b>Finish setting up {title}</b><span>Until then only the cell's admins can open it.</span></div>
+  <div class="ds-b"><b>Finish setting up {title}</b></div>
   <div class="ax-card">
-    <Row title="Open {title}" note="You are signed in with your cell account.">
+    <Row title="Open {title}" >
       {#snippet lead()}{@render num(1)}{/snippet}
       {#snippet trail()}{#if app.url}<a class="b" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={11} /></a>{/if}{/snippet}
     </Row>
@@ -179,7 +179,7 @@
     </Row>
     {#if values.length}<div class="vals">{#each values as v (v.value)}{@render value(v)}{/each}</div>{/if}
     {@render trouble()}
-    <Row title="Open it to your team" note="Then {after} can open it.">
+    <Row title="Open it to your team" note="Then {after} can open it; until then only admins">
       {#snippet lead()}{@render num(3)}{/snippet}
       {#snippet trail()}<button class="b p" disabled={finishing} onclick={finish}><Icon name="check" size={13} />{finishing ? "Opening it" : "Setup done"}</button>{/snippet}
     </Row>

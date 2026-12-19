@@ -8,13 +8,14 @@
 
   let {
     title,
-    sub,
+    sub = "",
     placeholder,
     about,
     suggest = [],
   }: {
     title: string;
-    sub: string;
+    /** Only what the title and the placeholder do not say. */
+    sub?: string;
     placeholder: string;
     /** What the questions here are about, for the agent. */
     about: string;
@@ -27,7 +28,7 @@
 
 {#if ask.can}
   <section class="dsec dask" class:open={!!task}>
-    <div class="da-h"><b>{title}</b><small>{sub}</small></div>
+    <div class="da-h"><b>{title}</b>{#if sub}<small>{sub}</small>{/if}</div>
     <Talk bind:task at="band" admin face {placeholder} {suggest} about={`the console page ${about}`} />
   </section>
 {/if}

@@ -45,11 +45,11 @@
   <div class="t">
     {#if on}
       <b>Every browser is checked until {clock(on.until)}</b>
-      <small>Since {ago(on.since)}{on.by ? `, switched on by ${s.names[on.by] ?? on.by}` : ""}{on.paths?.length ? `, only ${either(on.paths)}` : ""}. People notice nothing but a short wait on their first page; it ends by itself.</small>
+      <small>Since {ago(on.since)}{on.by ? `, switched on by ${s.names[on.by] ?? on.by}` : ""}{on.paths?.length ? `, only ${either(on.paths)}` : ""}</small>
       <span class="bar" role="img" aria-label="{Math.round(left * 100)} percent of the time is left"><i style:width="{left * 100}%"></i></span>
     {:else}
       <b>Under attack?</b>
-      <small>When far too many visitors or crawlers come at once, every browser solves a small sum first. People hardly notice; most of the flood stops there.</small>
+      <small>Every browser proves itself first. People hardly notice, floods stop.</small>
       {#if s.admin}<span class="long"><Seg bind:value={long} options={[["60", "An hour"], ["360", "6 hours"], ["1440", "A day"], ["10080", "A week"]]} label="For how long" /></span>{/if}
     {/if}
   </div>

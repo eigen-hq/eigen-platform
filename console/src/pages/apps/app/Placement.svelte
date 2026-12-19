@@ -86,7 +86,7 @@
 
 <div class="ap-h">
   <div class="ap-s">
-    <span class="ap-n">{why}</span>
+    {#if placement.site || placement.sensitive || app.owner || archs.length === 1}<span class="ap-n">{why}</span>{/if}
     <span class="ap-z"><span class="zs {runs.length ? 'ok' : 'none'}"><i></i>{runs.length ? `Runs on ${runs.map(machineName).join(", ")}` : "On no machine right now"}</span>{#if data.length}<span>its data on {data.map(machineName).join(" and ")}</span>{/if}</span>
   </div>
   {#if admin && !app.copyOf && !asked && !editing}<span class="ap-a"><button class="b" onclick={edit}>Change</button></span>{/if}

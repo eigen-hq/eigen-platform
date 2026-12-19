@@ -13,6 +13,9 @@
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "../../ds/icons";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -89,40 +92,52 @@
   let sel = $state("");
   const VIA: Record<S["WiringLink"]["via"], string> = { sharedDatabase: "shares its database with", model: "asks the model", platformApi: "asks the platform for its people", agent: "is worked on by", calls: "calls", tools: "uses the tools of" };
 
-  // What the panel says about what is picked, in words.
-  const info = $derived.by(() => {
+  // What is picked and what it is wired to: each end as its logo or sign, with what ran between them.
+  type End = { app?: string; icon?: IconName; text: string; amount?: string; bad?: boolean };
+  const ICON: Record<string, IconName> = { db: "db", files: "files", mail: "mail", ai: "ai", know: "know", tools: "tools", net: "globe", lan: "lan", prov: "prov", mx: "mx", bk: "bk", login: "login" };
+  const span = $derived(wiring ? { "1h": "in the last hour", "24h": "in 24 hours", "7d": "in 7 days", "30d": "in 30 days" }[wiring.range] : "");
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const ran = (app: string, key: string) => {
+    const u = m?.measured.get(`${app}|${key}`);
+    return u ? amount(u) : undefined;
+  };
+  const info = $derived.by((): { title: string; app?: string; icon?: IconName; sub: string; ends: End[] } | null => {
     if (!m) return null;
     const a = m.apps.find((x) => x.name === sel);
-    if (a) {
-      const talks = m.links.filter((l) => l.from === a.name || l.to === a.name).map((l) => (l.from === a.name ? `${VIA[l.via][0]!.toUpperCase()}${VIA[l.via].slice(1)} ${title(l.to)}` : `${title(l.from)} ${VIA[l.via]} it`) + (l.used ? `: ${amount(l.used)}` : ""));
+    if (a)
       return {
         title: a.title,
-        lines: [
-          !a.web ? "Has no web page" : a.signIn ? "People sign in through the cell" : "Open without the cell's sign-in",
-          ...a.uses.map((k) => {
-            const s = m.services.find((x) => x.key === k)!;
-            const u = m.measured.get(`${a.name}|${k}`);
-            return `${s.title}${u ? `: ${amount(u)} ${span}` : ""}`;
-          }),
-          ...talks,
-          ...a.out.map((k) => `Reaches ${m.world.find((w) => w.key === k)?.title.toLowerCase() ?? k}`),
-        ],
         app: a.name,
+        sub: span ? `what ran ${span}` : "",
+        ends: [
+          a.signIn && a.web ? { icon: "login", text: "Sign-in" } : a.web ? { icon: "warn", text: "Open without the sign-in", bad: true } : { icon: "server", text: "No web page" },
+          ...a.uses.map((k): End => ({ icon: ICON[k], text: m.services.find((x) => x.key === k)!.title, amount: ran(a.name, k) })),
+          ...m.links
+            .filter((l) => l.from === a.name || l.to === a.name)
+            .map((l): End => ({ app: l.from === a.name ? l.to : l.from, text: l.from === a.name ? `${cap(VIA[l.via])} ${title(l.to)}` : `${title(l.from)} ${VIA[l.via]} it`, amount: l.used && amount(l.used) })),
+          ...a.out.map((k): End => ({ icon: ICON[k], text: m.world.find((w) => w.key === k)?.title ?? k })),
+        ],
       };
-    }
     const s = m.services.find((x) => x.key === sel);
-    if (s) return { title: s.title, lines: [`${s.metric}.`, s.users.length ? `Used by ${s.users.map(title).join(", ")}.` : "No app uses it yet."] };
+    if (s) return { title: s.title, icon: ICON[s.key], sub: s.users.length ? s.metric : "No app uses it yet", ends: s.users.map((u) => ({ app: u, text: title(u), amount: ran(u, s.key) })) };
     const w = m.world.find((x) => x.key === sel);
-    if (w) return { title: w.title, lines: [`${w.sub[0]!.toUpperCase()}${w.sub.slice(1)}.`, ...(w.apps.length ? [`Connected: ${w.apps.map(title).join(", ")}.`] : [])] };
+    if (w) return { title: w.title, icon: ICON[w.key], sub: w.sub, ends: w.apps.map((u) => ({ app: u, text: title(u) })) };
     if (sel === "login")
-      return { title: "Sign-in", lines: [`One account for ${m.gate.web - m.gate.open} of ${plural(m.gate.web, "app")} with a web page.`, ...(m.gate.open ? [`Open without it: ${m.apps.filter((x) => x.web && !x.signIn).map((x) => x.title).join(", ")}.`] : []), ...(m.gate.people ? [`${plural(m.gate.people, "person", "people")} with an account.`] : [])] };
+      return {
+        title: "Sign-in",
+        icon: "login",
+        sub: [`one account for ${m.gate.web - m.gate.open} of ${plural(m.gate.web, "app")}`, m.gate.people && plural(m.gate.people, "person", "people")].filter(Boolean).join(", "),
+        ends: m.apps.filter((x) => x.web && !x.signIn).map((x) => ({ app: x.name, text: `${x.title} is open without it`, bad: true })),
+      };
     return null;
   });
-  const span = $derived(wiring ? { "1h": "in the last hour", "24h": "in 24 hours", "7d": "in 7 days", "30d": "in 30 days" }[wiring.range] : "");
-  const busiest = $derived.by(() => {
+  const busiest = $derived.by((): { from: string; to: End }[] => {
     if (!m) return [];
-    const all = [...[...m.measured].map(([k, u]) => ({ text: `${title(k.split("|")[0]!)} to ${m.services.find((s) => s.key === k.split("|")[1])?.title ?? ""}`, u })), ...m.links.flatMap((l) => (l.used ? [{ text: `${title(l.from)} to ${title(l.to)}`, u: l.used }] : []))];
-    return all.sort((a, b) => b.u.count - a.u.count).slice(0, 3);
+    const all = [
+      ...[...m.measured].map(([k, u]) => ({ from: k.split("|")[0]!, u, to: { icon: ICON[k.split("|")[1]!], text: m.services.find((s) => s.key === k.split("|")[1])?.title ?? "" } as End })),
+      ...m.links.flatMap((l) => (l.used ? [{ from: l.from, u: l.used, to: { app: l.to, text: title(l.to) } as End }] : [])),
+    ];
+    return all.sort((x, y) => y.u.count - x.u.count).slice(0, 3).map(({ from, u, to }) => ({ from, to: { ...to, amount: amount(u) } }));
   });
   // Where each part of the map is run.
   const PLACE: Record<string, [string, string]> = {
@@ -159,11 +174,13 @@
     const n = m.apps.length, open = m.gate.open;
     return {
       title: !n ? "No app runs yet." : down.length === 1 ? `${down[0]!.title} needs a look.` : down.length ? `${Word(down.length)} apps need a look.` : "Everything is connected.",
-      sub: n ? [down.length ? "Faded on the map, with a red line to what they use." : `${plural(n, "app")}, one sign-in, the services they share, and what they reach outside.`, open && `${plural(open, "app")} ${open === 1 ? "opens" : "open"} without the sign-in.`].filter(Boolean).join(" ") : "Once an app runs, the map shows what it uses and what it reaches.",
+      sub: n ? [`${plural(n, "app")}, one sign-in.`, open && `${plural(open, "app")} ${open === 1 ? "opens" : "open"} without the sign-in.`].filter(Boolean).join(" ") : "",
       dot: down.length ? ("bad" as const) : open ? ("warn" as const) : ("" as const),
     };
   });
 </script>
+
+{#snippet end(e: { app?: string; icon?: IconName })}{#if e.app}<AppIcon title={title(e.app)} mark={markOf(e.app)} size={22} />{:else if e.icon}<span class="mt neu"><Icon name={e.icon} size={13} /></span>{/if}{/snippet}
 
 <Head title={head.title} sub={head.sub} dot={head.dot} about="Map" />
 
@@ -183,21 +200,21 @@
     </div>
     <div class="mapwrap">
       <div class="scroll"><CellMap {m} {sel} flow={mode === "flow"} {markOf} {stateOf} onpick={(k) => (sel = k)} onopen={(k) => place(k) && onnavigate(place(k)![0])} /></div>
-      <div class="info" aria-live="polite">
+      <div aria-live="polite">
         {#if info}
-          <b>{info.title}</b>
-          <ul>{#each info.lines as l, i (i)}<li>{l}</li>{/each}</ul>
-          <div class="ia">
-            {#if place(sel)}<a class="b p" href={place(sel)![0]}>Open {place(sel)![1]}</a>{/if}
-            {#if ask.can}<button type="button" class="b" onclick={() => ask.open(`What breaks if ${info.title} is gone, and what does it depend on?`, "Map")}>Ask about it</button>{/if}
+          <div class="info">
+            <span class="it">{@render end(info)}<b>{info.title}</b>{#if info.sub}<small>{info.sub}</small>{/if}</span>
+            {#if info.ends.length}<ul>{#each info.ends as e, i (i)}<li class:bad={e.bad} style:--i={i}>{@render end(e)}{e.text}{#if e.amount}<small>{e.amount}</small>{/if}</li>{/each}</ul>{/if}
+            <div class="ia">
+              {#if place(sel)}<a class="b p" href={place(sel)![0]}>Open {place(sel)![1]}</a>{/if}
+              {#if ask.can}<button type="button" class="b" onclick={() => ask.open(`What breaks if ${info.title} is gone, and what does it depend on?`, "Map")}>Ask about it</button>{/if}
+            </div>
           </div>
         {:else if mode === "flow"}
-          <b>Data flow {span}</b>
-          <div>Thick lines and fast dots carry much; each kind of number is compared only with its own kind.</div>
-          {#if busiest.length}<ul>{#each busiest as x, i (i)}<li>{x.text}: {amount(x.u)}</li>{/each}</ul>{:else}<div>Nothing was measured {span}.</div>{/if}
-        {:else}
-          <b>Your cell</b>
-          <div>On top the world, below it the sign-in everyone comes through. In the middle your apps, at the bottom the services they share. Tap something to see what belongs together; a dot is something that really ran {span}.</div>
+          <div class="info">
+            <span class="it"><b>{busiest.length ? "Busiest" : "Nothing was measured"}</b><small>{span}</small></span>
+            {#if busiest.length}<ul>{#each busiest as x, i (i)}<li style:--i={i}>{@render end({ app: x.from })}{title(x.from)}<i class="to" aria-label="to"></i>{@render end(x.to)}{x.to.text}<small>{x.to.amount}</small></li>{/each}</ul>{/if}
+          </div>
         {/if}
       </div>
     </div>
@@ -206,7 +223,7 @@
     {/if}
   </div>
   <div class="dgrid">
-    <AskBand title="Questions about how it fits?" sub="Ask what breaks if something goes, or what talks to what." placeholder="What do you want to know?" about="/map" suggest={["What breaks if I remove the shared database?", "Which app talks to the internet?"]} />
+    <AskBand title="Questions about how it fits?" placeholder="What do you want to know?" about="/map" suggest={["What breaks if I remove the shared database?", "Which app talks to the internet?"]} />
   </div>
 {:else if apps}
   <div class="dwrap dtop"><button type="button" class="lk" onclick={() => onnavigate("/catalog")}>Find an app in the catalog ›</button></div>
@@ -268,22 +285,59 @@
     overflow: hidden;
   }
   .info {
-    margin: 0 var(--s3) var(--s3);
-    background: color-mix(in oklch, var(--surface) 80%, transparent);
-    backdrop-filter: blur(var(--blur, 12px));
-    border-radius: var(--r-md);
-    padding: var(--s3);
-    font-size: var(--t-cap);
-    box-shadow: var(--shadow-sm);
-    max-width: 520px;
+    display: grid;
+    gap: var(--s3);
+    padding: 0 var(--s5) var(--s5);
+    font-size: var(--t-sm);
   }
-  .info b {
-    font-size: var(--t-body);
-    display: block;
+  .it {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .it b {
+    font-size: var(--t-lead);
+    font-weight: 600;
+    letter-spacing: var(--tr-s);
+  }
+  .info small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .info .mt {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
   }
   .info ul {
-    margin: 6px 0 0;
-    padding-left: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .info li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 4px 12px 4px 5px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+  }
+  .info li.bad {
+    box-shadow: inset 0 0 0 1.5px var(--warn);
+  }
+  .to {
+    width: 22px;
+    border-top: 1.5px solid var(--ink);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .info li {
+      animation: pop 0.25s calc(var(--i) * 30ms) var(--ease) backwards;
+    }
   }
   .ia {
     display: flex;
