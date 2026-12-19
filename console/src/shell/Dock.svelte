@@ -24,6 +24,7 @@
   let open = $state(false);
   let task = $state("");
   let about = $state<string>();
+  let hello = $state<string>();
   let talkMood = $state<Mood>("hello");
   let talk = $state<Talk>();
   const mood = $derived<Mood>(open ? talkMood : (moment.now?.mood ?? "logo"));
@@ -48,6 +49,7 @@
     if (!r || r.n === seen) return;
     seen = r.n;
     about = r.about;
+    hello = r.hello;
     // A question about something else starts a new conversation.
     if (r.about && task) task = "";
     open = true;
@@ -77,7 +79,7 @@
   }
   function fresh() {
     task = "";
-    about = undefined;
+    about = hello = undefined;
     idea = null;
     void tick().then(() => talk?.focus());
   }
@@ -125,7 +127,7 @@
         at="dock"
         {admin}
         about={about ?? context ?? ""}
-        first={`Hello${name ? ` ${name}` : ""}. Ask me anything about your IT, or give me a task. It does not have to be exact.`}
+        first={hello ?? `Hello${name ? ` ${name}` : ""}. Ask me anything about your IT, or give me a task. It does not have to be exact.`}
         suggest={about ? [] : SUGGEST}
         before={first}
       />

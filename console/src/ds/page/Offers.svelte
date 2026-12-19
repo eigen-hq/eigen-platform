@@ -112,7 +112,7 @@
               <div class="of-b">
                 {#if o.href}<a class="b p" href={o.href}>{o.yes}</a>{:else}<button class="b p" onclick={() => yes(o)}>{o.yes}</button>{/if}
                 <button class="b" onclick={() => notNow(o)}>Not now</button>
-                <button class="b q back" onclick={() => ask.open("", `${about}, your proposal "${o.ask ?? o.say}"`)}><Icon name="chat" size={14} /><span>Ask back</span></button>
+                <button class="b q back" onclick={() => ask.open("", `${about}, your proposal "${o.ask ?? o.say}"`, false, `${o.say} What do you want to know about it?`)}><Icon name="chat" size={14} /><span>Ask back</span></button>
               </div>
             {/if}
           {/if}

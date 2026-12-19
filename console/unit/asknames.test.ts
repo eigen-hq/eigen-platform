@@ -9,6 +9,7 @@ const pages = [
   "backups/Backups.svelte",
   "start/Changes.svelte",
   "security/Updates.svelte",
+  "security/Security.svelte",
   "security/Place.svelte",
   "security/AppEdge.svelte",
   "security/NewPlaces.svelte",
@@ -22,7 +23,7 @@ test("a hand-off to an agent names the app, never its title", () => {
     const src = readFileSync(new URL(`../src/pages/${p}`, import.meta.url), "utf8");
     // Each call that starts an agent's task, with what it says up to the end of the line,
     // and flopAsk, the text one of them hands over.
-    const calls = src.split("\n").flatMap((l) => [...l.matchAll(/(?:ask\.(?:open|after)|handOver\.open|failureAsk|const flopAsk = )\(.*$/g)].map((m) => m[0]));
+    const calls = src.split("\n").flatMap((l) => [...l.matchAll(/(?:ask\.(?:open|after)|handOver\.open|failureAsk|render asking|const flopAsk = )\(.*$/g)].map((m) => m[0]));
     const multi = [...src.matchAll(/handOver\.open\([\s\S]*?\n\s*\);/g)].map((m) => m[0]);
     for (const c of [...calls, ...multi]) {
       assert.doesNotMatch(c, /\$\{[^}]*(?:\.title\b|\btitle\()/, `${p}: ${c.slice(0, 120)}`);

@@ -676,6 +676,8 @@
     inset: 0;
     border-radius: 50%;
     background: inherit;
+  }
+  :global(:root[data-lv]) .sdot::after {
     animation: ping 2.8s var(--ease, ease) infinite;
   }
   .sdot.bad {

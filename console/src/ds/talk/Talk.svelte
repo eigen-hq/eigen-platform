@@ -111,7 +111,7 @@
   });
 
   // A brief from a person is their question; any other is what started the task.
-  const asked = (text: string) => text.replace(/\n\n\((Asked about|Asked on the console page|Asked from) [^)]*\)\s*$/, "").trim();
+  const asked = (text: string) => text.replace(/\n\n\((Asked about|Asked on the console page|Asked from) [^\n]*\)\s*$/, "").trim();
   const byPerson = $derived(!!t && t.kind === "ask" && t.requester.kind === "Human");
 
   // The box: words, how thoroughly, which model, files, voice.
