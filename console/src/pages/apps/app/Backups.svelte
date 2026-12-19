@@ -51,7 +51,7 @@
 {/if}
 {#if nights.length > 1 && night}<div class="ax-pills"><button class="ax-pill" aria-expanded={all} onclick={() => (all = !all)}><Icon name="backup" size={14} />Every backup<small>{list.length}</small></button></div>{/if}
 {#if all || !(nights.length > 1 && night)}
-<div class="ax-card gap">
+<div class="ax-card gap flat">
   {#each list as b (b.name)}
     <Row icon="backup" title={ago(doneAt(b))} note={b.phase === "Failed" && b.message ? b.message.split(" Details: ")[0]! : b.reason === "scheduled" ? "" : b.reason || b.message || b.name}>
       {#snippet trail()}
@@ -66,6 +66,10 @@
 {/if}
 
 <style>
+  /* Many nights: their two buttons stay beside the date on a phone too. */
+  .flat {
+    container-type: normal;
+  }
   .it {
     display: flex;
     align-items: center;

@@ -406,6 +406,7 @@
 
 <style>
   .blk {
+    container: sec/inline-size;
     padding: 12px 16px;
     border-radius: var(--r-md);
     background: var(--bg-page);

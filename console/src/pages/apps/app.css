@@ -85,6 +85,7 @@
 
 /* Rows on a card of the page's tone, inside a section or a sheet (the design's blk pcard). */
 .ax-card {
+  container: sec/inline-size;
   border-radius: var(--r-md);
   background: var(--bg-page);
   padding: 4px 16px;

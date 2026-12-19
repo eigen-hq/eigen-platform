@@ -241,7 +241,11 @@
   .w > i {
     border-top: 2px solid var(--ink);
     transform-origin: 0 50%;
-    animation: growx 0.4s var(--ease) both;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .w > i {
+      animation: growx 0.4s var(--ease) both;
+    }
   }
   .w.off > i {
     border-top: 2px dashed var(--hl3);
@@ -251,8 +255,9 @@
   }
   .to {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 6px 10px;
     min-width: 0;
     min-height: 48px;
     padding: 8px 12px;
@@ -270,7 +275,7 @@
   }
   .to > span {
     display: grid;
-    flex: 1;
+    flex: 1 1 96px;
     min-width: 0;
     overflow-wrap: anywhere;
   }
