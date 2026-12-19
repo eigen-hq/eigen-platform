@@ -4234,7 +4234,7 @@ paths:
     get:
       operationId: listTasks
       x-assistant: true
-      description: "The agents' tasks, newest first; app narrows them to one app's. Tasks that came back from a lost cell's backup are among them, readOnly (E-537)."
+      description: "The agents' tasks, newest first; app narrows them to one app's. An ended task is listed with how its input, result and answer's summary begin and its answer's receipt; getTask shows them whole. Tasks that came back from a lost cell's backup are among them, readOnly (E-537)."
       parameters:
         - {name: app, in: query, schema: {type: string}}
         - {name: phase, in: query, schema: {type: string, enum: [Pending, Running, WaitingForInput, Succeeded, Failed]}}
@@ -5134,7 +5134,7 @@ paths:
       operationId: listChanges
       x-assistant: true
       x-agent: true
-      description: "The change log, newest first: proposed and finished changes with risk and outcome. An agent in an app's task sees only that app's changes."
+      description: "The change log, newest first: proposed and finished changes with risk and outcome. An ended change is listed without what only getChange shows: of the manifest an install or update wrote whole (patch, replace) only version and digests, and no output of a command or direct access and no rollback. An agent in an app's task sees only that app's changes."
       parameters:
         - {name: app, in: query, schema: {type: string}}
       responses:

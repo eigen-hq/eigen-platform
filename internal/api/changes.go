@@ -7,6 +7,7 @@ import (
 	"sort"
 	"time"
 
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -268,6 +269,42 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 	return v
 }
 
+// inLog is an ended change as the change log lists it (E-585): without what
+// only its own page shows, most of the log's bytes. Of a manifest it
+// installed or wrote whole the version stays, with the images it is fixed
+// to; what a command or a direct access read goes.
+func inLog(cr *cellv1.ChangeRequest) *cellv1.ChangeRequest {
+	short := *cr
+	if cr.Spec.Action == "install" {
+		short.Spec.Patch = versionIn(cr.Spec.Patch)
+	}
+	short.Spec.Replace = versionIn(cr.Spec.Replace)
+	if cr.Spec.Action == "command" || cr.Spec.Action == "direct" {
+		short.Status.Output = ""
+	}
+	return &short
+}
+
+// versionIn is a manifest with only its version and the images it is fixed
+// to.
+func versionIn(manifest *apiextensionsv1.JSON) *apiextensionsv1.JSON {
+	if manifest == nil {
+		return nil
+	}
+	var m struct {
+		Version string            `json:"version,omitempty"`
+		Digests map[string]string `json:"digests,omitempty"`
+	}
+	if json.Unmarshal(manifest.Raw, &m) != nil {
+		return manifest
+	}
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return manifest
+	}
+	return &apiextensionsv1.JSON{Raw: raw}
+}
+
 func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var list cellv1.ChangeRequestList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
@@ -296,6 +333,12 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 			continue
 		}
 		a := apps[cr.Spec.App]
+		if cr.Status.Phase.Ended() {
+			v := viewChangeFor(c, inLog(cr), nil, mine(cr, a), nil)
+			v.Rollback = nil // a question before the change
+			out = append(out, v)
+			continue
+		}
 		out = append(out, viewChangeFor(c, cr, a, mine(cr, a), list.Items))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
