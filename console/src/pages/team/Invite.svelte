@@ -1,41 +1,43 @@
 <script lang="ts">
-  // Someone new (E-552): their name, their mail address and their groups;
-  // the platform makes the account and sends the link to set a password.
-  // What the groups open shows before anything is sent.
+  // Someone new (E-552, E-577): one line, a name or a mail address, and
+  // their badge fills in while one types; a tap on a group and the apps it
+  // opens hang on it. One tap more and the link is on its way. A script's
+  // account is the same badge with a key instead of a link.
   import { api, must } from "../../lib/api/client";
   import { logoKeys, mark } from "../../lib/logos";
-  import { prefs } from "../../lib/prefs.svelte";
-  import { appsOf, ordered, type User } from "../../lib/team";
-  import { plural } from "../../lib/text";
+  import { itemPath } from "../../lib/route";
+  import { appsOf, initials, newPerson, ordered, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import { moment } from "../../shell/moment.svelte";
   import type { TeamData } from "./data";
   import Secret from "./Secret.svelte";
 
-  let { d, onchanged }: { d: TeamData; onchanged: () => Promise<void> } = $props();
+  let { d, script = false, onchanged }: { d: TeamData; /** An account a script signs in with. */ script?: boolean; onchanged: () => Promise<void> } = $props();
 
-  let name = $state("");
-  let email = $state("");
-  let login = $state<string>();
+  let line = $state("");
+  let own = $state<{ name?: string; email?: string; login?: string }>({});
   let picked = $state<string[]>([]);
-  let machine = $state(false);
   let busy = $state(false);
   let failed = $state<unknown>(null);
-  let done = $state<{ said: string; secret?: { label: string; value: string; note: string } } | null>(null);
+  let done = $state<{ username: string; mailed: boolean; until: string; secret?: { label: string; value: string; note: string } } | null>(null);
 
-  // The sign-in name follows the first name until someone types their own.
-  const suggested = $derived(
-    (name.trim().split(/\s+/)[0] ?? "")
-      .toLowerCase()
-      .normalize("NFKD")
-      .replace(/[^a-z0-9._-]/g, ""),
-  );
-  const username = $derived(login ?? suggested);
+  const read = $derived(newPerson(line));
+  const name = $derived((own.name ?? read.name).trim());
+  const email = $derived((own.email ?? read.email).trim());
+  const username = $derived(own.login ?? read.username);
   const taken = $derived(d.users.some((u) => u.username === username));
+  const free = $derived.by(() => {
+    if (!taken) return "";
+    const last = name.split(/\s+/).at(-1)!.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
+    return [`${username}.${last}`, ...Array.from({ length: 9 }, (_, i) => `${username}${i + 2}`)].find((x) => !x.endsWith(".") && !d.users.some((u) => u.username === x)) ?? "";
+  });
+  // Until someone types their own, a taken sign-in name gives way to a free one.
+  const login = $derived(taken && own.login === undefined ? free : username);
   const groups = $derived(ordered(d.groups));
   const gets = $derived(appsOf({ username, name, groups: picked, active: true } as User, d.apps, d.groups));
-  const first = $derived(name.trim().split(/\s+/)[0] || "They");
+  const first = $derived(name.split(/\s+/)[0] ?? "");
   const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en", { month: "long", day: "numeric" }) : "");
 
   async function send(e: SubmitEvent) {
@@ -44,118 +46,213 @@
     busy = true;
     failed = null;
     try {
-      const u = must(await api.POST("/v0/users", { body: { username, name: name.trim(), email: machine ? undefined : email.trim() || undefined, groups: picked, machine: machine || undefined } }));
-      if (machine) {
-        const t = must(await api.POST("/v0/users/{name}/tokens", { params: { path: { name: u.username } } }));
-        done = { said: `${u.name} is there.`, secret: { label: `App password for ${u.name}`, value: t.token, note: "Shown only now. The script signs in to the API with it." } };
+      const u = must(await api.POST("/v0/users", { body: { username: login, name, email: script ? undefined : email || undefined, groups: picked, machine: script || undefined } }));
+      const path = { params: { path: { name: u.username } } };
+      if (script) {
+        const t = must(await api.POST("/v0/users/{name}/tokens", path));
+        done = { username: u.username, mailed: false, until: "", secret: { label: `App password for ${u.name}`, value: t.token, note: "Shown only now." } };
       } else {
-        const inv = must(await api.POST("/v0/users/{name}/invite", { params: { path: { name: u.username } } }));
-        done = inv.mailed
-          ? { said: `${first} is invited. The mail is on its way to ${u.email}; the link works until ${day(inv.expires)}. ${first} sets a password${d.policy?.secondFactorRequired ? " and a second factor" : ""} with it.` }
-          : {
-              said: `${first} is there. No mail went out${u.email ? "" : ", as there is no address"}: hand over the one-time password below.`,
-              secret: { label: `One-time password for ${first}`, value: inv.password ?? "", note: `With the address ${inv.link ?? ""}. ${first} sets their own password with it, once.` },
-            };
+        const inv = must(await api.POST("/v0/users/{name}/invite", path));
+        done = { username: u.username, mailed: inv.mailed, until: day(inv.expires), ...(inv.mailed ? {} : { secret: { label: `One-time password for ${first}`, value: inv.password ?? "", note: `Give it only to ${first}, with ${inv.link ?? "the cell's address"}. It works once.` } }) };
       }
+      moment.show("happy", `${first} is in`, itemPath("/team", u.username));
       await onchanged();
     } catch (err) {
       failed = err;
+      moment.show("sorry");
     } finally {
       busy = false;
     }
   }
   function again() {
     done = null;
-    name = email = "";
-    login = undefined;
+    line = "";
+    own = {};
     picked = [];
-    machine = false;
   }
 </script>
 
+<div class="badge" class:done={!!done} class:blank={!name}>
+  <span class="clip" aria-hidden="true"></span>
+  <span class="fa">{#if script}<Icon name="tools" size={26} />{:else if name}{initials(name)}{:else}<Icon name="user" size={26} />{/if}{#if done}<i><Icon name="check" size={14} /></i>{/if}</span>
+  <b>{name || (script ? "A script" : "Someone new")}</b>
+  <small>{name ? login : " "}</small>
+  <span class="as">{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
+</div>
+
 {#if done}
-  <p class="said" role="status"><Icon name="check" size={14} />{done.said}</p>
-  {#if done.secret}<Secret {...done.secret} />{/if}
-  <p class="more"><button class="lk" onclick={again}>Invite someone else</button></p>
+  {#if done.mailed}
+    <div class="way" role="status"><Icon name="mail" size={20} /><span class="wr"></span><b>{email}</b><small>The link works until {done.until}.</small></div>
+  {:else if done.secret}<Secret {...done.secret} />{/if}
+  <div class="acts"><button type="button" class="b p" onclick={again}>{script ? "Another one" : "Invite someone else"}</button><a class="b" href={itemPath("/team", done.username)}>Look at {first}</a></div>
 {:else}
   <form onsubmit={send}>
     {#if failed}<Failure error={failed} />{/if}
-    <label>Name<input bind:value={name} required autocomplete="off" placeholder="First and last name" /></label>
-    {#if !machine}<label>Mail address<input type="email" bind:value={email} autocomplete="off" placeholder="where the link goes; empty: you hand it over" /></label>{/if}
-    <label>Sign-in name<input bind:value={() => username, (v) => (login = v)} required pattern={"[a-z0-9][a-z0-9._\\-]{1,62}"} autocomplete="off" spellcheck="false" />{#if taken}<small class="bad">Someone has this one already: pick another.</small>{/if}</label>
+    <!-- svelte-ignore a11y_autofocus -->
+    <input class="big" bind:value={line} aria-label={script ? "What it is called" : "Name or mail address"} placeholder={script ? "Nightly report" : "Name or mail address"} autocomplete="off" autofocus />
     {#if groups.length}
-      <fieldset>
-        <legend>Groups</legend>
-        <div class="chips">
-          {#each groups as g (g.name)}
-            {@const on = picked.includes(g.name)}
-            <button type="button" class:on aria-pressed={on} onclick={() => (picked = on ? picked.filter((x) => x !== g.name) : [...picked, g.name])}>{#if on}<Icon name="check" size={12} />{/if}{g.name}</button>
-          {/each}
-        </div>
-      </fieldset>
+      <div class="chips" role="group" aria-label="Groups">
+        {#each groups as g (g.name)}
+          {@const on = picked.includes(g.name)}
+          <button type="button" class:on aria-pressed={on} onclick={() => (picked = on ? picked.filter((x) => x !== g.name) : [...picked, g.name])}>{#if on}<Icon name="check" size={12} />{/if}{g.name}</button>
+        {/each}
+      </div>
     {/if}
-    {#if prefs.tech}<label class="pick"><input type="checkbox" bind:checked={machine} />A script's account: it signs in to the API with an app password</label>{/if}
-    <span class="cap2">{machine ? "Gets" : `${first} gets`} {plural(gets.length, "app")}</span>
-    <div class="pchips">{#each gets as a (a.name)}<span><AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={24} />{a.title || a.name}</span>{:else}<span class="none">none yet: pick a group</span>{/each}</div>
-    <div class="acts"><button class="b p" disabled={busy || !name.trim() || !username || taken}>{busy ? "Inviting …" : machine ? "Make the account" : "Invite"}</button></div>
+    {#if name}
+      <details open={(!!own.login && taken) || undefined}>
+        <summary>{script ? login : email || "No mail address: you hand over a password"}</summary>
+        <div class="more">
+          <label>Name<input bind:value={() => name, (v) => (own.name = v)} required autocomplete="off" /></label>
+          {#if !script}<label>Mail address<input type="email" bind:value={() => email, (v) => (own.email = v)} autocomplete="off" /></label>{/if}
+          <label>Sign-in name<input bind:value={() => login, (v) => (own.login = v)} required pattern={"[a-z0-9][a-z0-9._\\-]{1,62}"} autocomplete="off" spellcheck="false" />{#if taken && own.login !== undefined}<small class="bad">Someone has this one. {free} is free.</small>{/if}</label>
+        </div>
+      </details>
+    {/if}
+    <div class="acts"><button class="b p" disabled={busy || !name || login.length < 2 || (taken && own.login !== undefined)}>{busy ? "Inviting …" : script ? "Make the account" : first ? `Invite ${first}` : "Invite"}</button></div>
   </form>
 {/if}
 
 <style>
-  form {
+  .badge {
+    position: relative;
     display: grid;
-    gap: 12px;
-    font-size: var(--t-sm);
+    justify-items: center;
+    gap: 2px;
+    width: min(100%, 260px);
+    margin: var(--s4) auto var(--s5);
+    padding: 34px var(--s4) var(--s4);
+    border-radius: var(--r-lg);
+    background: var(--bg-page);
+    border: 2px solid var(--ink);
+    transition: border-color var(--d2) var(--ease);
   }
-  label,
-  fieldset {
+  .badge.blank {
+    border: 2px dashed var(--line);
+  }
+  /* The slot the badge hangs from. */
+  .clip {
+    position: absolute;
+    top: 12px;
+    width: 44px;
+    height: 8px;
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--line);
+  }
+  .fa {
+    position: relative;
     display: grid;
-    gap: 4px;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    margin-bottom: 8px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: var(--tr-s);
+  }
+  .blank .fa {
+    background: none;
+    border: 2px dashed var(--line);
     color: var(--mute);
   }
-  fieldset {
-    border: 0;
-    padding: 0;
-    margin: 0;
+  .fa i {
+    position: absolute;
+    right: -4px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--ok);
+    color: var(--white);
+    box-shadow: 0 0 0 3px var(--bg-page);
+    animation: pop 0.5s var(--ease) both;
   }
-  legend {
-    padding: 0 0 4px;
+  .badge b {
+    font-size: var(--t-lead);
+    font-weight: 600;
+    letter-spacing: var(--tr-s);
+    text-align: center;
+    overflow-wrap: anywhere;
   }
-  input:not([type="checkbox"]) {
-    height: 36px;
-    padding: 0 12px;
+  .badge small {
+    min-height: 1.4em;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .as {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 10px;
+  }
+  .as em {
+    font-style: normal;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .way {
+    display: grid;
+    grid-template-columns: auto 60px auto;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 12px;
+    font-size: var(--t-sm);
+  }
+  .way small {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .wr {
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 11px);
+  }
+  form {
+    display: grid;
+    gap: var(--s3);
+  }
+  input {
+    height: 40px;
+    padding: 0 14px;
     border-radius: var(--r-md);
     border: 1px solid var(--line);
     background: var(--bg-page);
     color: var(--ink);
     font: inherit;
+    min-width: 0;
   }
-  .bad {
-    color: var(--bad);
-  }
-  .pick {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--ink);
+  .big {
+    height: 52px;
+    padding: 0 18px;
+    font-size: var(--t-lead);
+    text-align: center;
   }
   .chips {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 6px;
   }
   .chips button {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 28px;
-    padding: 0 12px;
+    height: 34px;
+    padding: 0 14px;
     border: 0;
     border-radius: var(--r-pill);
     background: var(--bg-page);
     color: var(--ink);
     font: inherit;
-    font-size: var(--t-cap);
+    font-size: var(--t-sm);
     font-weight: 500;
     cursor: pointer;
   }
@@ -163,40 +260,35 @@
     background: var(--ink);
     color: var(--bg-page);
   }
-  .pchips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .pchips span {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 32px;
-    padding: 0 12px 0 4px;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
-    font-weight: 500;
-    color: var(--ink);
-  }
-  .pchips .none {
-    padding: 0;
-    background: none;
-    color: var(--mute);
-    font-weight: 400;
-  }
-  .acts {
-    margin-top: 4px;
-  }
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    margin: 0 0 var(--s3);
+  summary {
     font-size: var(--t-sm);
+    color: var(--mute);
+    text-align: center;
+    cursor: pointer;
   }
   .more {
-    margin: var(--s3) 0 0;
+    display: grid;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  label {
+    display: grid;
+    gap: 4px;
     font-size: var(--t-sm);
+    color: var(--mute);
+  }
+  .bad {
+    color: var(--bad);
+  }
+  .acts {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: var(--s3);
+  }
+  .acts .b {
+    height: 40px;
+    padding: 0 20px;
+    text-decoration: none;
   }
 </style>

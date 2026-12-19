@@ -1,0 +1,282 @@
+<script lang="ts">
+  // What agents do alone (E-95, E-205, E-237), as two lines: what stands on
+  // the upper one runs through, what stands on the lower one stops at an
+  // admin. A tap moves what may be moved; what the platform fixes carries a
+  // lock and says why.
+  import { api, must } from "../../lib/api/client";
+  import { rightDoes } from "../../lib/rights";
+  import { asking, withKind, type Kind } from "../../lib/team";
+  import Failure from "../../lib/ui/Failure.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "../../ds/icons";
+  import Mascot from "../../ds/Mascot.svelte";
+  import Row from "../../ds/page/Row.svelte";
+  import Section from "../../ds/page/Section.svelte";
+  import type { TeamData } from "./data";
+
+  let { d, admin, deciders, title, onchanged }: { d: TeamData; admin: boolean; /** The admins' initials: where the lower line ends. */ deciders: string[]; title: (app: string) => string; onchanged: () => Promise<void> } = $props();
+  const agents = $derived(d.agents ?? []);
+
+  type Stop = { key: string; icon: IconName; name: string; says: string; alone: boolean; kind?: Kind; some?: string };
+  const stops = $derived.by((): Stop[] => {
+    const kind = (key: Kind, icon: IconName, name: string, says: string): Stop => {
+      const s = asking(agents, key);
+      return { key, icon, name, says, alone: s.alone, kind: key, some: !s.alone && s.ask.length < agents.length ? `only ${s.ask.join(", ")}` : undefined };
+    };
+    return [
+      kind("update", "up", "Update", "A new version, or a setting the app names safe. Backed up first."),
+      kind("restart", "reset", "Restart", "When an app hangs, or after a repair."),
+      { key: "install", icon: "apps", name: "New app", says: "Goes in as the catalog has it and widens nothing. Undo removes it.", alone: true },
+      { key: "delete", icon: "x", name: "Delete", says: "Data or an app, or an older backup over today's. No undo brings that back.", alone: false },
+      { key: "money", icon: "card", name: "Money", says: "A model provider or the budget.", alone: false },
+      { key: "outside", icon: "globe", name: "Outside", says: "Mail and domains: what leaves the cell.", alone: false },
+      { key: "rights", icon: "key", name: "Rights", says: "Who opens an app, and what an agent may use.", alone: false },
+      { key: "settings", icon: "set", name: "Settings", says: "The ones an app does not name safe.", alone: false },
+    ];
+  });
+  const through = $derived(stops.filter((s) => s.alone));
+  const held = $derived(stops.filter((s) => !s.alone));
+
+  let moving = $state("");
+  let why = $state("");
+  let failed = $state<{ error: unknown; again: () => void } | null>(null);
+  const told = $derived(stops.find((s) => s.key === why));
+  async function act(key: string, run: () => Promise<void>) {
+    moving = key;
+    failed = null;
+    try {
+      await run();
+    } catch (e) {
+      failed = { error: e, again: () => act(key, run) };
+    } finally {
+      await onchanged();
+      moving = "";
+    }
+  }
+  const flip = (s: Stop) =>
+    act(s.key, async () => {
+      for (const a of agents) {
+        const next = withKind(a.askFirst, s.kind!, s.alone);
+        if (next.length !== (a.askFirst ?? []).length) must(await api.PATCH("/v0/agents/{name}", { params: { path: { name: a.name } }, body: { askFirst: next } }));
+      }
+    });
+
+  const given = $derived(agents.flatMap((a) => (a.rights ?? []).map((r) => ({ agent: a.name, r }))));
+  const takeBack = (agent: string, tool: string, app: string) =>
+    act(`${agent}/${tool}/${app}`, async () => {
+      must(await api.DELETE("/v0/agents/{name}/rights/{tool}", { params: { path: { name: agent, tool }, query: app ? { app } : {} } }));
+    });
+</script>
+
+{#snippet stop(s: Stop)}
+  {@const can = admin && !!s.kind}
+  <li>
+    <button type="button" class:can class:pick={why === s.key} disabled={!!moving} aria-label={can ? `${s.name}: ${s.alone ? "ask me first from now on" : "let them do it alone"}` : `${s.name}: why`} title={s.says} onclick={() => (can ? flip(s) : (why = why === s.key ? "" : s.key))}>
+      <i><Icon name={s.icon} size={18} />{#if can}<em class="mv" class:up={!s.alone}><Icon name="arrow" size={11} /></em>{:else if !s.kind}<em><Icon name="lock" size={11} /></em>{/if}</i>
+      <span>{s.name}</span>
+      {#if s.some}<small>{s.some}</small>{/if}
+    </button>
+  </li>
+{/snippet}
+
+<Section icon="robot" title="What agents do alone" statement="{through.length} alone, {held.length} only with you" wide>
+  {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
+  <div class="two">
+    <div class="ln go">
+      <Mascot mood="happy" size={44} ring />
+      <ul aria-label="On their own">{#each through as s (s.key)}{@render stop(s)}{/each}</ul>
+      <span class="end"><Icon name="check" size={18} /></span>
+    </div>
+    <div class="ln">
+      <Mascot mood="ask" size={44} ring />
+      <ul aria-label="Ask you first">{#each held as s (s.key)}{@render stop(s)}{/each}</ul>
+      <span class="end fs">{#each deciders.slice(0, 2) as x, i (i)}<i class="fa">{x}</i>{/each}{#if deciders.length > 2}<i class="fa">+{deciders.length - 2}</i>{/if}</span>
+    </div>
+  </div>
+  {#if told}<p class="why" role="status"><b>{told.name}.</b> {told.says}</p>{/if}
+  {#each given as { agent, r } (`${agent}/${r.tool}/${r.app}`)}
+    <Row icon="key" title={rightDoes({ tool: r.tool, app: r.app }, title)} note="Agent {agent}, for good">
+      {#snippet trail()}{#if admin}<button class="b sm" disabled={!!moving} onclick={() => takeBack(agent, r.tool, r.app)}>Take back</button>{/if}{/snippet}
+    </Row>
+  {/each}
+</Section>
+
+<style>
+  .two {
+    display: grid;
+    gap: var(--s3);
+    margin: var(--s4) 0 var(--s3);
+  }
+  .ln {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--s4);
+    padding: var(--s4) var(--s5);
+    border-radius: var(--r-lg);
+    background: var(--bg-page);
+  }
+  ul {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3) 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The line: it runs through above, and stops at the person below. */
+  ul::before {
+    content: "";
+    position: absolute;
+    left: calc(-1 * var(--s4));
+    right: calc(-1 * var(--s4));
+    top: 21px;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--line) 0 5px, transparent 5px 11px);
+  }
+  .go ul::before {
+    background: var(--ink);
+  }
+  li {
+    position: relative;
+    flex: 1 0 84px;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+  }
+  li button {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--t-cap);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  li i {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--line), 0 0 0 6px var(--bg-page);
+    transition: transform var(--d2) var(--ease), background var(--d2) var(--ease);
+  }
+  .go li i {
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  li button:hover i,
+  li button:focus-visible i,
+  li .pick i {
+    box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 6px var(--bg-page);
+  }
+  li button:focus-visible {
+    outline: 0;
+  }
+  li .can:hover i {
+    transform: translateY(6px);
+  }
+  .ln:not(.go) li .can:hover i {
+    transform: translateY(-6px);
+  }
+  li em {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--mute);
+    box-shadow: 0 0 0 2px var(--bg-page);
+  }
+  li .mv {
+    background: var(--link);
+    color: var(--white);
+  }
+  li .mv :global(svg) {
+    rotate: 90deg;
+  }
+  li .mv.up :global(svg) {
+    rotate: -90deg;
+  }
+  li small {
+    margin-top: -6px;
+    font-size: var(--t-micro);
+    font-weight: 500;
+    color: var(--mute);
+  }
+  .end {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    height: 44px;
+  }
+  .go .end {
+    border-radius: 50%;
+    background: var(--ok);
+    color: var(--white);
+  }
+  .fs {
+    display: flex;
+  }
+  .fa {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--ink) 12%, var(--bg-page));
+    font-style: normal;
+    font-size: var(--t-cap);
+    font-weight: 600;
+    box-shadow: 0 0 0 2px var(--bg-page);
+  }
+  .fa + .fa {
+    margin-left: -10px;
+  }
+  .why {
+    margin: 0 0 var(--s3);
+    font-size: var(--t-sm);
+    color: var(--t2);
+  }
+  .why b {
+    color: var(--ink);
+  }
+  @container sec (max-width: 560px) {
+    .ln {
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      gap: 10px;
+      padding: var(--s4) var(--s3);
+    }
+    ul::before {
+      left: -10px;
+      right: -10px;
+    }
+    li {
+      flex: 0 0 33.3%;
+    }
+    li span {
+      width: 0;
+      display: flex;
+      justify-content: center;
+      overflow: visible;
+      white-space: nowrap;
+    }
+    .fa + .fa {
+      display: none;
+    }
+  }
+</style>

@@ -1,34 +1,34 @@
 <script lang="ts">
-  // The catalog (E-552): apps we picked and tested, exactly as the API
-  // lists them. Each says first what it is for, then which product it is;
-  // a click shows what the cell gives it, and Install sets it up. An
-  // admin's own install is approved by the click (E-49, E-221).
+  // The catalog (E-552, E-577): say what you need and the fitting apps
+  // stand there; below, the shelf of apps we picked and tested, what brings
+  // something new first. Each opens what comes with it; Install sets it up
+  // and the sheet shows the way to the happy end. An admin's own install is
+  // approved by the click (E-49, E-221). Your own app is the second way.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { purposeName } from "../../lib/apps";
-  import { alreadyHere } from "../../lib/capabilities";
+  import { brings, shelf } from "../../lib/catalog";
   import { ended, headline, type Change } from "../../lib/change";
-  import { andList } from "../../lib/deploy";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
-  import { plural, quantity } from "../../lib/text";
+  import { names } from "../../lib/request";
+  import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
+  import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
-  import Sheet from "../../ds/Sheet.svelte";
-  import AskBand from "../../ds/page/AskBand.svelte";
-  import Ghost from "../../ds/page/Ghost.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Last from "../../ds/page/Last.svelte";
-  import Row from "../../ds/page/Row.svelte";
+  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
-  import Hub from "../../ds/viz/Hub.svelte";
   import type { PageProps } from "../page";
   import AddOwn from "./AddOwn.svelte";
+  import Bring from "./catalog/Bring.svelte";
+  import EntrySheet from "./catalog/Entry.svelte";
+  import Find from "./catalog/Find.svelte";
 
   type S = components["schemas"];
   type Entry = S["CatalogEntry"];
@@ -37,11 +37,13 @@
   let catalog = $state<Entry[] | null>(null);
   let apps = $state<S["App"][]>([]);
   let changes = $state<Change[]>([]);
+  let requests = $state<S["Request"][]>([]);
   let failed = $state<unknown>(null);
 
   async function load() {
     try {
-      const [c, a, ch] = await Promise.all([api.GET("/v0/catalog").then(must), api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must)]);
+      const [c, a, ch, rq] = await Promise.all([api.GET("/v0/catalog").then(must), api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must), api.GET("/v0/requests").then(must)]);
+      requests = rq;
       catalog = c;
       apps = a;
       changes = ch.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
@@ -68,7 +70,11 @@
 
   // An install on its way (asked) or refused (the failure), by catalog name.
   let asked = $state<Record<string, { text: string; error?: unknown }>>({});
+  // What was installed from here: its end is said where it began.
+  let mine = $state<string[]>([]);
   async function install(e: Entry) {
+    mine = [...mine, e.name];
+    peek = e.name;
     asked[e.name] = { text: "Asking" };
     try {
       const ch = must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "installed from the catalog" } }));
@@ -96,270 +102,175 @@
 
   const head = $derived.by(() => {
     if (!catalog) return null;
-    if (coming.length)
-      return {
-        title: coming.length === 1 ? `${purpose(coming[0]!) || coming[0]!.title} is on the way.` : `${coming.length} apps are on the way.`,
-        sub: `I am setting ${coming.length === 1 ? coming[0]!.title : "them"} up. Once ${coming.length === 1 ? "it runs, it is" : "they run, they are"} under Your apps. You need to do nothing.`,
-        acting: true,
-      };
-    if (!catalog.length) return { title: "The catalog is empty.", sub: "Bring your own app instead, from a link or its files.", acting: false };
-    return {
-      title: free.length ? `${plural(free.length, "app is", "apps are")} ready for you.` : "Everything in the catalog is here.",
-      sub: "Each comes with its own address, the cell's sign-in, nightly backups of its data and updates that roll back when they fail.",
-      acting: false,
-    };
+    if (coming.length) return { title: coming.length === 1 ? `${coming[0]!.title} is on the way.` : `${coming.length} apps are on the way.`, sub: "I am setting up. You can go on.", acting: true };
+    if (!catalog.length) return { title: "The shelf is empty.", sub: "Bring your own app instead.", acting: false };
+    return { title: free.length ? `${plural(free.length, "app is", "apps are")} ready for you.` : "You have the whole shelf.", sub: "", acting: false };
   });
   $effect(() => dots.set("/catalog", coming.length ? "warn" : undefined));
+  // Says it in the corner when one came up that was asked for here.
+  let told: string[] = [];
+  $effect(() => {
+    for (const n of mine) {
+      const a = installed.get(n);
+      if (a?.phase !== "Ready" || told.includes(n)) continue;
+      told.push(n);
+      moment.show("happy", `${a.title || n} is ready.`, `/apps/${encodeURIComponent(n)}`);
+    }
+  });
 
-  // What the cell gives an app, in words a person who never ran a server reads.
-  function gets(e: Entry): [IconName, string, string][] {
-    if (e.perPerson) return [["user", "One for each person", "Each switches their own on, in their name"], ["mail", "Mail", "It writes from its own address"], ["backup", "Backups", "Its memory, every night"]];
-    const out: [IconName, string, string][] = [];
-    out.push(e.auth === "oidc" ? ["login", "Sign-in", "With each person's cell account"] : e.auth === "proxy" ? ["lock", "Sign-in", "The cell's sign-in stands in front"] : ["globe", "Open", "Anyone with the link opens it"]);
-    if (e.database) out.push(["db", "Database", `A ${e.database === "postgres" ? "PostgreSQL" : e.database === "mariadb" ? "MariaDB" : "MySQL"} database of its own`]);
-    if (e.storage) out.push(["files", "Room for files", quantity(e.storage)]);
-    if (e.bucket) out.push(["cloud", "Room for uploads", "Grows with use"]);
-    if (e.knowledge) out.push(["know", "Knowledge", "What people write in it is found in Knowledge"]);
-    if (e.downloads.length) out.push(["phone", "Apps for devices", andList([...new Set(e.downloads.map((d) => ({ desktop: "computers", ios: "iPhone", android: "Android" })[d.platform]))])]);
-    if (e.database || e.storage || e.bucket || e.source === "helm") out.push(["backup", "Backups", "Every night"]);
-    out.push(["globe", "Address", `${e.subdomain}.${cell}`]);
-    return out;
-  }
+  const isHere = (e: Entry) => stateOf(e) === "here";
+  const lies = $derived(shelf(catalog ?? [], apps, isHere));
+  const ideas = $derived([...new Set(free.flatMap((e) => brings(e, apps).map((j) => j.title)))]);
+  // What somebody asked for and the catalog has.
+  const offers = $derived.by((): (Offer | false | undefined)[] => {
+    const r = requests.find((x) => x.waits && x.plan?.way === "catalog");
+    return [r && { key: `asked/${r.id}/${r.people.length}`, say: `${names(r)} asked for ${r.plan!.title}.`, why: "It is on the shelf.", yes: "Decide", href: `/changes/requests/${encodeURIComponent(r.id)}` }];
+  });
 
-  let peek = $state<Entry | null>(null);
-  let adding = $state(false);
-  const newest = $derived(changes.find((c) => c.action === "install"));
+  let peek = $state("");
+  const open = $derived(catalog?.find((e) => e.name === peek));
+  let adding = $state<"" | "link" | "archive" | "file">("");
+  const installs = $derived(changes.filter((c) => c.action === "install"));
   const titleOf = (app: string) => apps.find((a) => a.name === app)?.title || catalog?.find((e) => e.name === app)?.title || app;
 </script>
-
-{#snippet action(e: Entry)}
-  {@const st = stateOf(e)}
-  {#if st === "own"}<a class="b" href="/assistant">Switch on</a>
-  {:else if st === "here"}<a class="b" href="/apps/{encodeURIComponent(e.name)}">Open</a>
-  {:else if st === "coming" || st === "asked"}<span class="cflag warn"><i></i><span>{asked[e.name]?.text || underway.get(e.name) || "Being set up"}</span></span>
-  {:else}<button class="b p" onclick={() => install(e)}>{asked[e.name]?.error ? "Try again" : "Install"}</button>{/if}
-{/snippet}
 
 {#if failed && !catalog}
   <Head title="Catalog" />
   <div class="dwrap dtop"><Failure error={failed} doing="reading the catalog" onretry={load} /></div>
 {:else if !catalog || !head}
-  <Head title="Looking at the catalog …" />
+  <Head title="Looking at the shelf …" />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} about="Catalog" />
 
-  <div class="dh">
-    <span class="ct"><Icon name="apps" /><span>Picked and tested</span></span>
-    <span class="dh-n">{plural(catalog.length, "app")}</span>
-  </div>
-  <div class="pgrid">
-    {#each catalog as e, i (e.name)}
-      {@const p = purpose(e)}
-      {@const st = stateOf(e)}
-      <div class="cw pa" class:warn={st === "coming" || st === "asked"} style:--i={i}>
-        <div class="pa-t">
-          <AppIcon title={e.title} mark={markOf(e)} state={st === "coming" || st === "asked" ? "new" : ""} size={44} />
-          <span class="pa-n"><button class="ov" onclick={() => (peek = e)}><b>{p || e.title}</b></button><small>{p ? e.title : e.category}</small></span>
-        </div>
-        <div class="pa-w">{e.description}</div>
-        {#if asked[e.name]?.error}<div class="act"><Failure error={asked[e.name]!.error} doing="installing {e.title}" onretry={() => install(e)} /></div>{/if}
-        <div class="pa-b">
-          <span class="pz">{st === "here" ? "Already here" : e.perPerson ? "One for each person" : e.category}</span>
-          <span class="act">{@render action(e)}</span>
-        </div>
-      </div>
-    {/each}
-    <Ghost title="Your own app" sub="Not in here? From a link, an image or its files" onclick={() => (adding = true)} />
-  </div>
+  <div class="dgrid top">
+    <Find {ideas} onpick={(n) => (peek = n)} />
+    <Offers {offers} about="Catalog" />
 
-  <div class="dgrid">
-    <AskBand title="Not in there?" sub="Tell me what you need. I find the right app and set it up." placeholder="What do you need?" about="Catalog" suggest={["We need a tool for invoices", "What is there for time tracking?", "We want to run an app of our own"]} />
-    <Section icon="sec" title="What every app gets" statement="It belongs from the first minute" caption="You set nothing up. A new app joins the same services as your other apps.">
-      <Hub
-        center="New app"
-        nodes={[
-          { icon: "login", title: "Sign-in", note: "one account for everything" },
-          { icon: "backup", title: "Backups", note: "every night, when it keeps data" },
-          { icon: "up", title: "Updates", note: "backed up first, rolled back if they fail" },
-          { icon: "globe", title: "Address", note: `its own, under ${cell}, with a certificate` },
-        ]}
-      />
-    </Section>
-    <Section icon="tools" title="Something of your own" statement="Your own apps run here too" caption="What runs as a container I can take in: from a repository, an image, its files or a Compose file.">
-      <Row icon="tools" title="Your own app" note="From a link, an image or its files">{#snippet trail()}<button class="b p" onclick={() => (adding = true)}>Start</button>{/snippet}</Row>
-      <Row icon="x" title="Remove it again" note="Any time; you choose whether its data stays" />
-    </Section>
-    {#if newest}<Last text="Last here: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}" label="your apps" />{/if}
+    <section class="dsec wide">
+      <div class="ch"><span class="ct"><Icon name="apps" /><span>Picked and tested</span></span></div>
+      <ul class="shelf">
+        {#each lies as e, i (e.name)}
+          {@const st = stateOf(e)}
+          {@const moving = st === "coming" || st === "asked"}
+          <li class:here={st === "here"} style:--i={i}>
+            <button type="button" class="t" onclick={() => (peek = e.name)} aria-label="{purpose(e) || e.title}: {e.title}. See what comes with it">
+              <span class="ic" class:moving><AppIcon title={e.title} mark={markOf(e)} state={moving ? "new" : ""} size={84} />{#if st === "here"}<i><Icon name="check" size={13} /></i>{/if}</span>
+              <b>{e.usedFor || e.capabilities[0]?.title || e.title}</b><small>{(e.usedFor || e.capabilities[0]?.title || e.title) === e.title ? "" : e.title}</small>
+            </button>
+            {#if st === "free"}<button type="button" class="b p" onclick={() => install(e)} aria-label="Install {e.title}">{asked[e.name]?.error ? "Try again" : "Install"}</button>
+            {:else if st === "own"}<a class="b" href="/assistant">Switch on</a>
+            {:else if st === "here"}<a class="b" href="/apps/{encodeURIComponent(e.name)}">Open</a>
+            {:else}<span class="mv">{underway.get(e.name) ?? asked[e.name]?.text ?? "Being set up"}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+    </section>
+
+    <Section icon="tools" title="New app" statement="Or bring your own" wide><Bring onpick={(w) => (adding = w)} /></Section>
+    {#if installs[0]}<Last text="Last here: {headline(installs[0], titleOf(installs[0].app))}, {ended(installs[0]).label.toLowerCase()}, {ago(installs[0].createdAt)}" label="your apps" did={installs} />{/if}
   </div>
 {/if}
 
-{#if peek}
-  {@const e = peek}
-  {@const same = installed.has(e.name) ? [] : alreadyHere(apps, e.capabilities.map((j) => j.capability))}
-  <Sheet title={purpose(e) || e.title} icon="apps" onclose={() => (peek = null)}>
-    <div class="ph">
-      <AppIcon title={e.title} mark={markOf(e)} size={44} />
-      <span class="pn"><b>{e.title} {e.version}</b><small>{e.description}</small></span>
-    </div>
-    {#each gets(e) as [icon, t, n] (t)}<Row {icon} title={t} note={n} />{/each}
-    {#if same.length}
-      <p class="same">{andList(same.slice(0, 3).map((x) => x.app.title || x.app.name))} {same.length === 1 ? "is" : "are"} already here for {andList([...new Set(same.flatMap((x) => x.jobs.map((j) => j.title.toLowerCase())))])}.</p>
-    {/if}
-    {#if asked[e.name]?.error}<Failure error={asked[e.name]!.error} doing="installing {e.title}" onretry={() => install(e)} />{/if}
-    <div class="pact">{@render action(e)}</div>
-  </Sheet>
+{#if open}
+  {#key open.name}<EntrySheet e={open} {apps} {cell} state={stateOf(open)} asked={mine.includes(open.name)} error={asked[open.name]?.error} oninstall={() => install(open)} onclose={() => (peek = "")} />{/key}
 {/if}
-{#if adding}<AddOwn {onnavigate} onclose={() => (adding = false)} />{/if}
+{#if adding}<AddOwn what={adding} {onnavigate} onclose={() => (adding = "")} />{/if}
 
 <style>
-  .pgrid {
+  .top {
+    margin-top: var(--s8);
+  }
+  .shelf {
+    list-style: none;
+    margin: 0;
+    padding: var(--s5) 0 var(--s2);
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s3);
-    padding: 0 var(--pad);
-    margin-top: var(--s3);
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--s8) var(--s3);
   }
-  .cw {
-    background: var(--surface);
-    border-radius: var(--r-lg);
-    padding: var(--s4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--s4);
-    position: relative;
-    animation: rise 0.3s calc(var(--i, 0) * 24ms) var(--ease) both;
-    transition: background var(--d2) var(--ease);
-  }
-  .cw:hover,
-  .cw:focus-within {
-    background: color-mix(in oklch, var(--ink) 4%, var(--surface));
-  }
-  .cw.warn {
-    border: 1.5px solid transparent;
-    padding: calc(var(--s4) - 1.5px);
-    background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--grad) border-box;
-  }
-  .pa-t {
-    display: flex;
-    align-items: center;
+  li {
+    display: grid;
+    justify-items: center;
+    align-content: start;
     gap: 12px;
-    min-width: 0;
   }
-  .pa-n {
-    min-width: 0;
-    flex: 1;
+  .t {
     display: grid;
-    gap: 1px;
+    justify-items: center;
+    gap: 2px;
+    max-width: 100%;
+    background: none;
+    text-align: center;
   }
-  .pa-n b {
-    display: block;
-    font-size: var(--t-lead);
+  .t b {
+    margin-top: 14px;
+    font-size: var(--t-body);
     font-weight: 600;
     letter-spacing: var(--tr-s);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.25;
+    text-wrap: balance;
   }
-  .pa-n small {
+  .t small,
+  .mv {
     font-size: var(--t-cap);
     color: var(--mute);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
-  /* The name opens the peek; it covers the whole card. */
-  .ov {
-    border: 0;
-    background: none;
-    padding: 0;
-    font: inherit;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-    outline: 0;
-    min-width: 0;
+  .t small {
+    min-height: 1.4em;
   }
-  .ov::after {
+  .mv {
+    line-height: 30px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .ic {
+    position: relative;
+    display: inline-grid;
+    transition: transform var(--d2) var(--ease);
+  }
+  .t:hover .ic,
+  .t:focus-visible .ic {
+    transform: translateY(-5px) scale(1.04);
+  }
+  .ic i {
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--surface);
+    box-shadow: 0 0 0 3px var(--surface);
+  }
+  .moving::before {
     content: "";
     position: absolute;
-    inset: 0;
-    border-radius: var(--r-lg);
+    inset: -8px;
+    border-radius: 27px;
+    padding: 2.5px;
+    background: conic-gradient(from var(--ang) in oklch, transparent 0 35%, var(--g1), var(--g2), var(--g3), var(--g4));
+    -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }
-  .ov:focus-visible::after {
-    box-shadow: 0 0 0 2px var(--ink);
-  }
-  .pa-w {
-    font-size: var(--t-sm);
-    line-height: 1.35;
-    color: var(--t2);
-    margin-top: calc(var(--s2) * -1);
-  }
-  .pa-b {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: auto;
-    min-height: 30px;
-  }
-  .pz {
-    font-size: var(--t-cap);
-    color: var(--mute);
-    line-height: 1.35;
-    min-width: 0;
-  }
-  .act {
-    position: relative;
-    z-index: 1;
-    flex: none;
-  }
-  .act .b {
-    height: 30px;
-    padding: 0 14px;
-    font-size: var(--t-sm);
+  li .b {
     text-decoration: none;
   }
-
-  .ph {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    margin-bottom: var(--s3);
-  }
-  .pn {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-  }
-  .pn small {
-    color: var(--t2);
-    font-size: var(--t-sm);
-  }
-  .same {
-    margin: var(--s3) 0 0;
-    font-size: var(--t-sm);
-    color: var(--t2);
-  }
-  .pact {
-    margin-top: var(--s4);
-  }
-
-  @container sheet (max-width: 1001px) {
-    .pgrid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  @media (prefers-reduced-motion: no-preference) {
+    li {
+      animation: pop 0.45s calc(var(--i) * 45ms) var(--ease) backwards;
     }
-  }
-  @container sheet (max-width: 611px) {
-    .pgrid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .pa-w {
-      display: none;
+    .moving::before {
+      animation: ang 2.6s linear infinite;
+      animation-play-state: var(--gplay, running);
     }
   }
   @media (max-width: 720px) {
-    .pgrid {
-      padding: 0 var(--s4);
+    .shelf {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s5) var(--s2);
     }
   }
 </style>

@@ -1,0 +1,532 @@
+<script lang="ts">
+  // Who may open what, as the company's floor (E-577): a hall where every
+  // app stands that everyone opens, a room per group with its people at the
+  // door and the apps only they open inside, and apart what is closed or
+  // has no sign-in. Tap an app and the rooms become doors to open or close;
+  // tap a face and what that person opens stays lit.
+  import { scale } from "svelte/transition";
+  import { api, must } from "../../lib/api/client";
+  import { logoKeys, mark } from "../../lib/logos";
+  import { itemPath } from "../../lib/route";
+  import { appsOf, firstName, initials, isRoleGroup, nameOf, ordered, peopleOf, companyApps, type App, type Group, type User } from "../../lib/team";
+  import { plural } from "../../lib/text";
+  import Failure from "../../lib/ui/Failure.svelte";
+  import { moment } from "../../shell/moment.svelte";
+  import { moves } from "../../ds/alive";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import type { TeamData } from "./data";
+
+  let { d, admin, start, ongroup, onnew, onchanged }: { d: TeamData; admin: boolean; /** An app to start with in hand. */ start?: string; ongroup: (name: string) => void; onnew: () => void; onchanged: () => Promise<void> } = $props();
+
+  const people = $derived(peopleOf(d.users).filter((u) => !u.deleteAt && !u.machine));
+  const groups = $derived(ordered(d.groups));
+  const rooms = $derived(groups.filter((g) => g.kind !== "team" || !groups.some((p) => p.name === g.parent)));
+  const teams = (g: Group) => groups.filter((t) => t.kind === "team" && t.parent === g.name);
+  const apps = $derived(companyApps(d.apps));
+  const exists = (g: string) => d.groups.some((x) => x.name === g);
+
+  // What the person holds: an app whose doors they set, or someone to look at.
+  type Hand = { app: string; picks: string[] } | { person: string } | null;
+  // svelte-ignore state_referenced_locally
+  let hand = $state<Hand>(start ? lift(start) : null);
+  function lift(name: string): Hand {
+    const a = companyApps(d.apps).find((x) => x.name === name);
+    // A group that is gone lets nobody in: it drops out with the next change.
+    return a ? { app: name, picks: a.groups.filter(exists) } : null;
+  }
+  const held = $derived(hand && "app" in hand ? apps.find((a) => a.name === (hand as { app: string }).app) : undefined);
+  const seen = $derived(hand && "person" in hand ? people.find((u) => u.username === (hand as { person: string }).person) : undefined);
+  const opensOf = $derived(seen ? new Set(appsOf(seen, d.apps, d.groups).map((a) => a.name)) : null);
+  const movable = $derived(!!held && admin && !held.open);
+
+  let busy = $state(false);
+  let failed = $state<unknown>(null);
+  let done = $state<{ app: string; title: string; waits: boolean; change: string; before: string[] } | null>(null);
+
+  // An app stands where its doors are; the one in hand already where it would go.
+  const doors = (a: App) => (hand && "app" in hand && hand.app === a.name ? hand.picks : a.groups);
+  const shut = (a: App) => a.firstSignIn.pending || (doors(a).length > 0 && !doors(a).some((g) => exists(g) && !isRoleGroup(g)));
+  const hall = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && !doors(a).length));
+  const closed = $derived(apps.filter((a) => !a.open && shut(a)));
+  const bare = $derived(apps.filter((a) => a.open));
+  const inside = (g: Group) => apps.filter((a) => !a.open && !a.firstSignIn.pending && doors(a).includes(g.name));
+  const members = (g: Group) => people.filter((u) => u.groups.includes(g.name));
+  const title = (a: App) => a.title || a.name;
+
+  const toggle = (g: string) => {
+    if (!hand || !("app" in hand)) return;
+    done = null;
+    hand = { ...hand, picks: !g ? [] : hand.picks.includes(g) ? hand.picks.filter((x) => x !== g) : [...hand.picks, g] };
+  };
+  const pickApp = (a: App) => {
+    failed = null;
+    done = null;
+    hand = hand && "app" in hand && hand.app === a.name ? null : lift(a.name);
+  };
+  const pickPerson = (u: User) => ((done = null), (failed = null), (hand = seen?.username === u.username ? null : { person: u.username }));
+  const drop = () => ((hand = null), (failed = null), (done = null));
+
+  // Who gets in and who no longer does, once this is saved.
+  const same = $derived(!held || !hand || !("app" in hand) || ([...hand.picks].sort().join() === [...held.groups].sort().join()));
+  const sway = $derived.by(() => {
+    if (!held || !hand || !("app" in hand) || same) return { more: [] as User[], less: [] as User[] };
+    const next = { ...held, groups: hand.picks };
+    const may = (a: App, u: User) => appsOf(u, [a], d.groups).length > 0;
+    return { more: people.filter((u) => may(next, u) && !may(held!, u)), less: people.filter((u) => !may(next, u) && may(held!, u)) };
+  });
+  const openNow = $derived(held ? people.filter((u) => appsOf(u, [held!], d.groups).length) : []);
+
+  async function put(app: string, to: string[], name: string) {
+    let c = must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: app } }, body: { groups: to, reason: `Who may open ${name}, set on Access in the console` } }));
+    if (c.phase === "WaitingForApproval" && c.mayDecide) c = must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
+    return c;
+  }
+  async function save(to?: string[]) {
+    if (!held || !hand || !("app" in hand)) return;
+    const a = held;
+    const before = [...a.groups];
+    const picks = to ?? hand.picks;
+    busy = true;
+    failed = null;
+    try {
+      const c = await put(a.name, picks, title(a));
+      await onchanged();
+      hand = lift(a.name);
+      done = { app: a.name, title: title(a), waits: c.phase === "WaitingForApproval", change: c.name, before: to ? [] : before };
+      if (to) drop();
+      else moment.show(done.waits ? "ask" : "happy");
+    } catch (e) {
+      failed = e;
+      moment.show("sorry");
+    } finally {
+      busy = false;
+    }
+  }
+  const pop = { duration: 240, start: 0.5 };
+  const onkey = (e: KeyboardEvent) => e.key === "Escape" && hand && !busy && drop();
+</script>
+
+<svelte:window onkeydown={onkey} />
+
+{#snippet face(u: User, small = false)}
+  <button type="button" class="fa" class:small class:lit={seen?.username === u.username} class:dim={seen && seen.username !== u.username} class:fresh={!u.lastLogin} title={nameOf(u)} aria-label="{nameOf(u)}: show what they open" aria-pressed={seen?.username === u.username} onclick={() => pickPerson(u)}>{initials(nameOf(u))}</button>
+{/snippet}
+
+{#snippet tile(a: App, note = "")}
+  {@const mine = held?.name === a.name}
+  <button type="button" class="ap" class:mine class:dim={(held && !mine) || (opensOf && !opensOf.has(a.name))} aria-pressed={mine} aria-label="{title(a)}: {admin ? 'change who may open it' : 'who may open it'}" onclick={() => pickApp(a)} in:scale={moves() && mine ? pop : { duration: 0 }}>
+    <AppIcon title={title(a)} mark={mark(logoKeys(a))} size={44} />
+    <span>{title(a)}</span>
+    {#if note}<small>{note}</small>{/if}
+  </button>
+{/snippet}
+
+{#snippet door(key: string, name: string)}
+  {#if movable && hand && "app" in hand}
+    {@const on = key ? hand.picks.includes(key) : !hand.picks.length}
+    <button type="button" class="hit" class:on aria-pressed={on} aria-label="{name}: {on ? 'may open it' : 'may not open it'}" disabled={busy} onclick={() => toggle(key)}><i><Icon name={on ? "check" : "plus"} size={16} /></i></button>
+  {/if}
+{/snippet}
+
+{#snippet room(g: Group, sub = false)}
+  {@const us = members(g)}
+  {@const on = !!hand && "app" in hand && hand.picks.includes(g.name)}
+  <div class="room" class:sub class:go={movable} class:on={movable && on} class:dim={seen && !seen.groups.includes(g.name)}>
+    <div class="rh">
+      <button type="button" class="rn" onclick={() => ongroup(g.name)} aria-label="{g.name}: people and kind">{g.name}</button>
+      <span class="fs">{#each us.slice(0, 6) as u (u.username)}{@render face(u)}{/each}{#if us.length > 6}<em>+{us.length - 6}</em>{/if}{#if !us.length}<em>empty</em>{/if}</span>
+    </div>
+    <div class="as">{#each inside(g) as a (a.name)}{@render tile(a)}{/each}</div>
+    {#if !sub && teams(g).length}<div class="subs">{#each teams(g) as t (t.name)}{@render room(t, true)}{/each}</div>{/if}
+    {@render door(g.name, g.name)}
+  </div>
+{/snippet}
+
+<div class="board" role="group" aria-label="Who can use which app">
+  <div class="room hall" class:go={movable} class:on={movable && hand && "app" in hand && !hand.picks.length}>
+    <div class="rh">
+      <b class="rn">Everyone</b>
+      <span class="fs">{#each people.slice(0, 12) as u (u.username)}{@render face(u)}{/each}{#if people.length > 12}<em>+{people.length - 12}</em>{/if}</span>
+    </div>
+    {#if apps.length}<div class="as">{#each hall as a (a.name)}{@render tile(a)}{/each}</div>
+    {:else if admin}<a class="b" href="/catalog"><Icon name="plus" size={14} />Find the first app</a>{/if}
+    {@render door("", "Everyone")}
+  </div>
+
+  <div class="rooms">
+    {#each rooms as g (g.name)}{@render room(g)}{/each}
+    {#if admin}<button type="button" class="room new" onclick={onnew} disabled={movable}><Icon name="plus" size={20} /><span>New group</span></button>{/if}
+  </div>
+
+  {#if closed.length || bare.length}
+    <div class="rooms low">
+      {#if closed.length}
+        <div class="room out">
+          <div class="rh"><b class="rn"><Icon name="lock" size={14} />Closed</b></div>
+          <div class="as">{#each closed as a (a.name)}{@render tile(a, a.firstSignIn.pending ? "until set up" : "its group is gone")}{/each}</div>
+        </div>
+      {/if}
+      {#if bare.length}
+        <div class="room out">
+          <div class="rh"><b class="rn"><Icon name="globe" size={14} />No sign-in</b></div>
+          <div class="as">{#each bare as a (a.name)}{@render tile(a)}{/each}</div>
+        </div>
+      {/if}
+    </div>
+  {/if}
+
+  {#if hand && (held || seen)}
+    <div class="bar" role="status">
+      {#if held}
+        <AppIcon title={title(held)} mark={mark(logoKeys(held))} size={40} />
+        <span class="bt">
+          {#if failed}<Failure error={failed} doing="changing who may open it" onretry={() => save()} />
+          {:else if done && same}
+            <b>{done.waits ? "Asked for. Someone must say yes." : "Saved. From their next sign-in."}</b>
+          {:else if held.open}<b>{title(held)} lets in whoever has the address.</b>
+          {:else if same}<b>{held.firstSignIn.pending ? "Only admins, until it is set up" : admin ? `Who may open ${title(held)}?` : `${plural(openNow.length, "person", "people")} may open ${title(held)}`}</b>
+            <span class="fs">{#each openNow.slice(0, 8) as u (u.username)}<i class="fa">{initials(nameOf(u))}</i>{/each}{#if openNow.length > 8}<em>+{openNow.length - 8}</em>{/if}</span>
+          {:else}
+            {#each [[sway.more, "more get in", "plus"], [sway.less, sway.less.length === 1 ? "no longer gets in" : "no longer get in", "x"]] as const as [us, w, ic] (w)}
+              {#if us.length}<span class="sw-l"><span class="fs">{#each us.slice(0, 5) as u (u.username)}<i class="fa" class:gone={ic === "x"}>{initials(nameOf(u))}</i>{/each}</span><b>{us.length} {w}</b></span>{/if}
+            {/each}
+            {#if !sway.more.length && !sway.less.length}<b>Nobody gains or loses it.</b>{/if}
+          {/if}
+        </span>
+        <span class="ba">
+          {#if done && same}
+            <a class="b" href={itemPath("/changes", done.change)}>The change</a>
+            {#if !done.waits}<button class="b" disabled={busy} onclick={() => save(done!.before)}><Icon name="undo" size={14} />Undo</button>{/if}
+          {:else if !same}<button class="b p" disabled={busy} onclick={() => save()}>{busy ? "Saving …" : sway.more.length && !sway.less.length ? "Let them in" : sway.less.length && !sway.more.length ? "Take it away" : "Save"}</button>
+          {:else}<a class="b" href={itemPath("/apps", held.name)}>Its page</a>{/if}
+          <button class="b q" disabled={busy} onclick={drop} aria-label="Put it back"><Icon name="x" size={14} /></button>
+        </span>
+      {:else if seen}
+        <span class="fa big">{initials(nameOf(seen))}</span>
+        <span class="bt"><b>{firstName(seen)} opens {plural(opensOf?.size ?? 0, "app")}</b></span>
+        <span class="ba"><a class="b" href={itemPath("/team", seen.username)}>More on {firstName(seen)}</a><button class="b q" onclick={drop} aria-label="Show everything again"><Icon name="x" size={14} /></button></span>
+      {/if}
+    </div>
+  {/if}
+</div>
+
+<style>
+  .board {
+    display: grid;
+    gap: var(--s3);
+  }
+  .rooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+    gap: var(--s3);
+  }
+  .room {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--s3);
+    padding: var(--s4);
+    border-radius: var(--r-lg);
+    border: 2px solid var(--line);
+    background: var(--bg-page);
+    min-width: 0;
+    transition: opacity var(--d2) var(--ease), border-color var(--d2) var(--ease);
+  }
+  .hall > .b {
+    justify-self: center;
+    margin: var(--s4) 0;
+    text-decoration: none;
+  }
+  /* The hall has no wall: whoever is in the company stands in it. */
+  .hall {
+    border-color: transparent;
+    background: var(--tint-ink);
+  }
+  .sub {
+    padding: var(--s3);
+    border-width: 1.5px;
+    border-radius: var(--r-md);
+    background: none;
+  }
+  .subs {
+    display: grid;
+    gap: 8px;
+  }
+  .out {
+    border-style: dashed;
+    background: none;
+  }
+  .new {
+    place-content: center;
+    justify-items: center;
+    gap: 6px;
+    min-height: 150px;
+    border-style: dashed;
+    background: none;
+    color: var(--mute);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .new:hover:not(:disabled),
+  .new:focus-visible {
+    border-color: var(--ink);
+    color: var(--ink);
+    outline: 0;
+  }
+  .new:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .rh {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 34px;
+  }
+  .rn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--t-body);
+    font-weight: 600;
+    letter-spacing: var(--tr-s);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  button.rn {
+    cursor: pointer;
+  }
+  button.rn:hover {
+    color: var(--link);
+  }
+  .fs {
+    display: inline-flex;
+    align-items: center;
+  }
+  .fs em {
+    margin-left: 6px;
+    font-style: normal;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .fa {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: color-mix(in oklch, var(--ink) 12%, var(--bg-page));
+    color: var(--ink);
+    font: inherit;
+    font-style: normal;
+    font-size: var(--t-mark);
+    font-weight: 600;
+    box-shadow: 0 0 0 2px var(--bg-page);
+    transition: opacity var(--d2) var(--ease), transform var(--d2) var(--ease);
+  }
+  button.fa {
+    cursor: pointer;
+  }
+  button.fa:hover,
+  button.fa:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 2px var(--ink);
+    z-index: 1;
+    outline: 0;
+  }
+  .fa + .fa {
+    margin-left: -5px;
+  }
+  .fa.fresh {
+    background: var(--bg-page);
+    box-shadow: inset 0 0 0 1.5px var(--line), 0 0 0 2px var(--bg-page);
+    color: var(--mute);
+  }
+  .fa.lit {
+    background: var(--ink);
+    color: var(--bg-page);
+    z-index: 1;
+  }
+  .as {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: var(--s3) 4px;
+  }
+  .ap {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 6px;
+    padding: 6px 2px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    min-width: 0;
+    transition: opacity var(--d2) var(--ease), background var(--d1) var(--ease);
+  }
+  .ap:hover,
+  .ap:focus-visible {
+    background: var(--tint-ink);
+    outline: 0;
+  }
+  .ap span:last-of-type {
+    max-width: 100%;
+    font-size: var(--t-micro);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ap small {
+    font-size: var(--t-micro);
+    color: var(--mute);
+    line-height: 1.2;
+  }
+  .ap.mine {
+    background: var(--tint2);
+  }
+  .dim {
+    opacity: 0.22;
+  }
+  /* With an app in hand every room is one door to tap. */
+  .go {
+    border-color: var(--line);
+    border-style: dashed;
+  }
+  .go.on {
+    border-color: var(--ink);
+    border-style: solid;
+  }
+  .hit {
+    position: absolute;
+    inset: -2px;
+    z-index: 2;
+    display: block;
+    border: 0;
+    border-radius: var(--r-lg);
+    background: none;
+    cursor: pointer;
+  }
+  .hit:hover,
+  .hit:focus-visible {
+    background: var(--tint-ink);
+    outline: 0;
+  }
+  .hit i {
+    position: absolute;
+    right: -8px;
+    top: -8px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--mute);
+    box-shadow: inset 0 0 0 1.5px var(--line), 0 0 0 4px var(--surface);
+  }
+  .hit.on i {
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  .sub .hit {
+    z-index: 3;
+  }
+  .bar {
+    position: sticky;
+    bottom: var(--s4);
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+    min-height: 64px;
+    padding: 10px 10px 10px 14px;
+    border-radius: var(--r-lg);
+    background: var(--raised);
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    animation: rise 0.3s var(--ease) both;
+  }
+  .bt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    flex: 1;
+    min-width: 0;
+  }
+  .bt b {
+    font-size: var(--t-body);
+    font-weight: 600;
+  }
+  .bar .fa {
+    width: 28px;
+    height: 28px;
+    background: color-mix(in oklch, var(--ink) 14%, var(--raised));
+    box-shadow: 0 0 0 2px var(--raised);
+  }
+  .bar .fa.gone {
+    opacity: 0.5;
+    text-decoration: line-through;
+  }
+  .bar .fa.big {
+    width: 40px;
+    height: 40px;
+  }
+  .sw-l {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ba {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+  }
+  .ba a {
+    text-decoration: none;
+  }
+  @container sheet (max-width: 620px) {
+    .bar {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .bt {
+      flex: 1 1 60%;
+    }
+    .ba {
+      width: 100%;
+    }
+    .ba :last-child {
+      margin-left: auto;
+    }
+    .room {
+      padding: var(--s3);
+    }
+    .new {
+      min-height: 84px;
+    }
+    /* Clear of the agent's face in the corner. */
+    .board .bar {
+      bottom: 92px;
+    }
+    .as {
+      grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+    }
+  }
+</style>

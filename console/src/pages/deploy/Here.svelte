@@ -10,7 +10,6 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Row from "../../ds/page/Row.svelte";
 
   type App = components["schemas"]["App"];
   let { ids = [], text = "", except = "" }: { ids?: string[]; text?: string; except?: string } = $props();
@@ -46,12 +45,9 @@
 <div aria-live="polite">
   {#if found.length}
     <div class="here">
-      <p><b>You already have {found.length === 1 ? "an app" : `${found.length} apps`} for {part ? "part of this" : "that"}.</b> Adding another works too; it is one more place to look.</p>
+      <b>You have {part ? "part of this" : "this"} already</b>
       {#each found.slice(0, 3) as { app, jobs } (app.name)}
-        <Row title={app.title || app.name} note={andList(jobs.map((j) => j.title))} href={itemPath("/apps", app.name)}>
-          {#snippet lead()}<AppIcon title={app.title || app.name} mark={mark(logoKeys(app))} size={32} />{/snippet}
-          {#snippet trail()}<span class="lk">Open ›</span>{/snippet}
-        </Row>
+        <a href={itemPath("/apps", app.name)}><AppIcon title={app.title || app.name} mark={mark(logoKeys(app))} size={36} /><span><b>{app.title || app.name}</b><small>{andList(jobs.map((j) => j.title))}</small></span></a>
       {/each}
     </div>
   {/if}
@@ -59,17 +55,38 @@
 
 <style>
   .here {
-    padding: var(--s3) var(--s4) var(--s2);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 12px 16px;
     border-radius: var(--r-md);
     background: var(--bg-page);
   }
-  .here p {
-    margin: 0 0 4px;
+  .here > b {
     font-size: var(--t-sm);
-    color: var(--t2);
-    line-height: 1.4;
+    font-weight: 600;
   }
-  .here :global(.prow.sr) {
-    margin: 0 -12px;
+  a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 12px 4px 4px;
+    border-radius: var(--r-md);
+    color: inherit;
+    text-decoration: none;
+  }
+  a:hover {
+    background: var(--tint2);
+  }
+  a b {
+    display: block;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  a small {
+    display: block;
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
 </style>

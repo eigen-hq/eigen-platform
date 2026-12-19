@@ -35,10 +35,10 @@ Sees only Knowledge, where people share how-tos, policies and links, and the gui
 ## Give someone a role
 
 1. Open Team, `https://console.{{domain}}/team`, and click the person.
-2. Under **Console**, tap the role: Admin, Manager, Auditor, Viewer, or None to take it away.
+2. Next to **Console**, tap the role: Admin, Manager, Auditor, Viewer, or None to take it away.
 3. Ask them to sign in again.
 
-Access shows the same under **Console roles**: each role with who has it, and a click opens its group to tap people in or out.
+Access shows the same under **Console roles** as stairs: the higher the step, the more someone may do, with the people who have the role on it. Press a step to tap people in or out.
 
 Result: the role works within about 30 seconds; the console's tabs follow at its next load. Each change to the admins is mailed to the other admins (Guide: Read the audit log).
 

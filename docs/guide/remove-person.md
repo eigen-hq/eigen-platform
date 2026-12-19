@@ -14,18 +14,18 @@ Before you start: you need an admin role. You cannot remove or lock yourself: an
 ## Remove a person
 
 1. Open Team, `https://console.{{domain}}/team`, and click the person in the org chart or among the cards.
-2. On their sheet, press **Show** next to "More for" them, then **Remove**.
-3. If they have a mailbox, tick or untick "Their mailbox and its mail go too". Ticked, the mailbox and its mail are deleted with the account. Unticked, it stays under Mail until you remove it.
-4. Look at the list in the question: the apps they made for themselves and their assistant go with them, each with its data. To keep one of those apps for the company, press **Keep it for the company** next to it before you go on (see below).
-5. Press **Remove** in the question to confirm, or **Keep** to stop.
+2. On their sheet, press the button that says they are leaving, such as "Jonas is leaving". The sheet shows what hangs on them: their apps, their mailbox and the apps they made for themselves.
+3. If they have a mailbox, say what happens to it. Tap a colleague who **reads it on**: it becomes a shared mailbox of the same address, and new mail keeps arriving. **Just keep it** leaves it under Mail, and nobody reads it. **Goes too** deletes the mailbox and its mail with the account.
+4. The apps they made for themselves and their assistant go with them, each with its data. To keep one of those apps for the company, press **Keep it for the company** next to it before you go on (see below).
+5. Press **Remove** to confirm, or **Not yet** to stop.
 
-Result: they cannot sign in any more, and their sheet says "removed, deleted on <date>". On that date the platform deletes the account by itself. Their own apps are being removed already: Changes shows one removal for each, decided by you.
+Result: they cannot sign in any more, and their sheet shows how many days are left to change your mind. On that date the platform deletes the account by itself. Their own apps are being removed already: Changes shows one removal for each, decided by you.
 
 ## Keep one of their own apps
 
 An app someone made for themselves can only be opened by them. Once they are removed, nobody can, so it goes with them.
 
-1. In the list in the question, press **Keep it for the company** next to the app.
+1. On the sheet that says goodbye, press **Keep it for the company** next to the app.
 2. The console opens a new deploy of the app as it runs now. Start it as a company app, and approve the install when it asks.
 3. Come back to Team and remove the person.
 
@@ -33,23 +33,23 @@ The company app starts empty: the data of their own app is not carried over. The
 
 ## Bring them back
 
-1. Before the date, press **Restore** at the top of their sheet.
+1. Before the date, press **Restore** on their sheet, or under their face on Team. Right after the goodbye, the sheet offers to bring them back too.
 2. Send them a link with **Send a link** (Guide: Add a person).
 
-They are back in their groups. Their old app passwords and mail passwords stay ended. Their own apps and their assistant do not come back: they went with the removal.
+They are back in their groups. Their old app passwords and mail passwords stay ended. A mailbox a colleague reads on stays shared. Their own apps and their assistant do not come back: they went with the removal.
 
 ## Delete them now
 
 1. Before the date, press **Delete now** on the removed person's sheet.
 2. Press **Delete now** in the question to confirm.
 
-Warning: this cannot be undone. With "Their mailbox and its mail go too" ticked, the mailbox and its mail go too.
+Warning: this cannot be undone. When you chose **Goes too** for their mailbox, it goes now as well.
 
 ## Lock someone out without removing them
 
 For someone who should not get in for now, or cannot be trusted:
 
-1. On their sheet, press **Show** next to "More for" them, then **Lock** next to "Leaves, or is not to be trusted". Someone away for long shows under **Stands out** on Team with **Lock** right there.
+1. On their sheet, press **Lock**. Someone away for long shows under **Stands out** on Team with **Lock** right there.
 2. Press **Lock** in the question to confirm.
 
 They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open invite, app passwords and mail passwords end. Their mail stays. **Unlock** lets them in again (Guide: Help someone who cannot sign in).

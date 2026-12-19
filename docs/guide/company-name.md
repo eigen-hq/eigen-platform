@@ -12,7 +12,7 @@ Apps that name something after the company, such as a shared space for everyone,
 Before you start: you need an admin role. Auditors read the name too.
 
 1. Open Team, `https://console.{{domain}}/team`.
-2. Under **Your company**, press **Set it** (or **Change**) next to the name.
+2. Under **Your company**, press the plate with the name.
 3. Type the name as people know it, such as `Mueller Bau GmbH`, and press **Save**.
 
 Apps that show the name get it within a minute; an app whose settings change restarts once. Empty the field to clear it.

@@ -1,0 +1,263 @@
+<script lang="ts">
+  // Someone leaves (E-552, E-577): everything that hangs on them as lines,
+  // and for what could get lost one question each, who reads their mail on
+  // and which of their own apps the company keeps. Then one tap: out at
+  // once, gone after 20 days, and until then one tap brings them back.
+  import { api, must } from "../../lib/api/client";
+  import type { components } from "../../lib/api/schema";
+  import { made } from "../../lib/deploy";
+  import { imageKey, logoKeys, mark } from "../../lib/logos";
+  import { itemPath } from "../../lib/route";
+  import { bytes } from "../../lib/change";
+  import { appsOf, firstName, initials, nameOf, peopleOf, type User } from "../../lib/team";
+  import Failure from "../../lib/ui/Failure.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import { moment } from "../../shell/moment.svelte";
+  import type { TeamData } from "./data";
+
+  let { u, d, box, onback, onchanged, onnavigate }: { u: User; d: TeamData; box?: components["schemas"]["Mailbox"]; onback: () => void; onchanged: () => Promise<void>; onnavigate: (href: string) => void } = $props();
+  const first = $derived(firstName(u));
+  const opens = $derived(appsOf(u, d.apps, d.groups));
+  const own = $derived((u.ownApps ?? []).filter((a) => !a.assistant));
+  // People read a shared mailbox with the login of their own.
+  const readers = $derived(peopleOf(d.users).filter((x) => x.username !== u.username && x.active && d.boxes?.mailboxes.some((m) => m.name === x.username)));
+
+  let mail = $state<"stays" | "goes" | string>("stays");
+  const reader = $derived(readers.find((x) => `to/${x.username}` === mail));
+  let busy = $state("");
+  let failed = $state<{ error: unknown; again: () => void } | null>(null);
+  let done = $state(false);
+
+  async function run(key: string, work: () => Promise<void>) {
+    busy = key;
+    failed = null;
+    try {
+      await work();
+    } catch (e) {
+      failed = { error: e, again: () => run(key, work) };
+      moment.show("sorry");
+    } finally {
+      busy = "";
+    }
+  }
+  const path = () => ({ params: { path: { name: u.username } } });
+  const leave = () =>
+    run("leave", async () => {
+      if (box && reader) {
+        // A try after a failure finds the mailbox shared already.
+        if (d.boxes?.mailboxes.some((m) => m.name === u.username)) must(await api.POST("/v0/users/{name}/mailbox/share", { ...path(), body: { description: nameOf(u) } }));
+        must(await api.PUT("/v0/shared-mailboxes/{name}/people/{username}", { params: { path: { name: u.username, username: reader.username } }, body: { sends: false } }));
+      }
+      must(await api.DELETE("/v0/users/{name}", { params: { path: { name: u.username }, query: box && mail === "goes" ? { mailbox: true } : {} } }));
+      done = true;
+      moment.show("happy");
+      await onchanged();
+    });
+  const back = () =>
+    run("back", async () => {
+      must(await api.POST("/v0/users/{name}/unlock", path()));
+      await onchanged();
+      onback();
+    });
+  // Their own app stays the company's only once it is set up for the company (E-193).
+  const keep = (app: string) => run(`keep/${app}`, async () => onnavigate(itemPath("/deploys", made(must(await api.POST("/v0/deploys", { body: { kind: "app", app } }))).name)));
+</script>
+
+{#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
+<div class="bye" class:done>
+  <span class="face"><i>{initials(nameOf(u))}</i><b>{done ? `${first} is out` : `${first} is leaving`}</b></span>
+  <ul>
+    <li>
+      <span class="wr cut"></span>
+      <span class="it"><span class="ap">{#each opens.slice(0, 7) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if opens.length > 7}<em>+{opens.length - 7}</em>{/if}</span><small>Closed at once</small></span>
+    </li>
+    {#if box}
+      <li>
+        <span class="wr" class:cut={mail === "goes"}></span>
+        <span class="it">
+          <b><Icon name="mail" size={16} />{box.used ? bytes(box.used) : "Empty mailbox"}</b>
+          {#if done}<small>{reader ? `${firstName(reader)} reads it on` : mail === "goes" ? "Goes too" : "Stays, nobody reads it"}</small>
+          {:else}
+            <span class="pk" role="group" aria-label="What happens to the mail">
+              {#each readers as r (r.username)}<button type="button" class:on={reader === r} aria-pressed={reader === r} disabled={!!busy} onclick={() => (mail = `to/${r.username}`)}><i class="fa">{initials(nameOf(r))}</i>{firstName(r)} reads it on</button>{/each}
+              <button type="button" class:on={mail === "stays"} aria-pressed={mail === "stays"} disabled={!!busy} onclick={() => (mail = "stays")}>Just keep it</button>
+              <button type="button" class:on={mail === "goes"} class:bad={mail === "goes"} aria-pressed={mail === "goes"} disabled={!!busy} onclick={() => (mail = "goes")}>Goes too</button>
+            </span>
+          {/if}
+        </span>
+      </li>
+    {/if}
+    {#each done ? [] : own as a (a.name)}
+      <li>
+        <span class="wr cut"></span>
+        <span class="it own"><AppIcon title={a.title} mark={mark([a.image ? imageKey(a.image) : "", a.name].filter(Boolean))} size={32} /><span><b>{a.title}</b><small>Goes too, with its data</small></span><button class="b sm" disabled={!!busy} onclick={() => keep(a.name)}>Keep it for the company</button></span>
+      </li>
+    {/each}
+  </ul>
+</div>
+{#if done}
+  <div class="acts"><button class="b" disabled={!!busy} onclick={back}><Icon name="undo" size={14} />Bring {first} back</button><small>20 days to change your mind.</small></div>
+{:else}
+  <div class="acts"><button class="b p" disabled={!!busy} onclick={leave}>{busy === "leave" ? "Saying goodbye …" : `Remove ${first}`}</button><button class="b" disabled={!!busy} onclick={onback}>Not yet</button><small>Out at once, gone after 20 days.{own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} now, for good.` : ""}</small></div>
+{/if}
+
+<style>
+  .bye {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 var(--s3);
+    padding: var(--s5) var(--s4);
+    border-radius: var(--r-lg);
+    background: var(--bg-page);
+  }
+  .face {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    width: 96px;
+    text-align: center;
+  }
+  .face i {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+    font-style: normal;
+    font-size: 24px;
+    font-weight: 600;
+    transition: opacity var(--d3) var(--ease), background var(--d3) var(--ease);
+  }
+  .done .face i {
+    background: none;
+    border: 2px dashed var(--line);
+    color: var(--mute);
+  }
+  .face b {
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  ul {
+    display: grid;
+    gap: var(--s4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+  .wr {
+    height: 2px;
+    background: var(--ink);
+  }
+  .wr.cut {
+    background: linear-gradient(90deg, var(--mute) 0 34%, transparent 34% 66%, var(--mute) 66%);
+  }
+  .it {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+  .it b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .own {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .ap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .ap em {
+    font-style: normal;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .pk {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pk button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .pk button:has(.fa) {
+    padding-left: 4px;
+  }
+  .pk .on {
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  .pk .bad {
+    background: var(--bad);
+    color: var(--white);
+  }
+  .fa {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: color-mix(in oklch, currentColor 14%, transparent);
+    font-style: normal;
+    font-size: var(--t-mark);
+    font-weight: 600;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: var(--s4);
+  }
+  @container sheet (max-width: 520px) {
+    .bye {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      gap: var(--s4);
+    }
+    ul {
+      width: 100%;
+    }
+    li {
+      grid-template-columns: 20px minmax(0, 1fr);
+    }
+    .own {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .own .b {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

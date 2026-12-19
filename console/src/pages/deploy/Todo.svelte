@@ -1,7 +1,6 @@
 <script lang="ts">
-  // A to-do as the design draws it on Start: what it is about and when,
-  // the agent's face (or what it is about), the question in one bold line,
-  // a line under it, what one needs to answer it, and the answers.
+  // A question for the person: the agent's face (or what it is about), the
+  // question in one bold line, the picture that answers it, the answers.
   import type { Snippet } from "svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
@@ -9,7 +8,7 @@
   import type { Mood } from "../../ds/mascot";
 
   let {
-    label = "To-do",
+    label = "",
     when = "",
     icon,
     mood = "ask",
@@ -20,6 +19,7 @@
     children,
     buttons,
   }: {
+    /** What happened, over the question: Stopped, Cleaned. */
     label?: string;
     when?: string;
     /** In place of the agent's face: what the question is about. */
@@ -36,11 +36,11 @@
   } = $props();
 </script>
 
-<section class="todo" class:bad class:done aria-label={question}>
-  <div class="th"><span class="ct"><Icon name={done ? "check" : "todo"} /><span>{label}</span></span>{#if when}<span class="tm">{when}</span>{/if}</div>
+<section class="dsec todo" class:bad class:done aria-label={question}>
   <div class="tq">
-    {#if icon}<span class="mt neu"><Icon name={icon} /></span>{:else}<Mascot {mood} size={28} ring={!done} />{/if}
-    <div><b>{question}</b>{#if sub}<small>{sub}</small>{/if}</div>
+    {#if icon}<span class="fc"><Icon name={icon} size={20} /></span>{:else}<Mascot {mood} size={44} ring={!done} />{/if}
+    <div>{#if label}<em>{label}</em>{/if}<b>{question}</b>{#if sub}<small>{sub}</small>{/if}</div>
+    {#if when}<span class="tm">{when}</span>{/if}
   </div>
   {#if children}<div class="tb">{@render children()}</div>{/if}
   {#if buttons}<div class="btns">{@render buttons()}</div>{/if}
@@ -48,27 +48,18 @@
 
 <style>
   .todo {
+    container: sec / inline-size;
     background: var(--surface);
     border-radius: var(--r-lg);
     padding: var(--s5);
     display: flex;
     flex-direction: column;
-    gap: var(--s4);
+    gap: var(--s5);
     min-width: 0;
     animation: rise 0.3s var(--ease) both;
   }
-  :global(:root[data-lv]) .todo {
-    background: var(--shade);
-  }
   .todo.bad {
     box-shadow: inset 0 0 0 1.5px var(--bad);
-  }
-  .th {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    height: 20px;
   }
   .tm {
     font-size: var(--t-cap);
@@ -77,51 +68,65 @@
   }
   .tq {
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr) auto;
     gap: var(--s3);
-    align-items: start;
+    align-items: center;
   }
-  .tq .mt {
-    width: 28px;
-    height: 28px;
+  .fc {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  .bad .fc {
+    background: var(--bad);
+    color: #fff;
+  }
+  .tq em {
+    display: block;
+    font-style: normal;
+    font-size: var(--t-cap);
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .bad .tq em {
+    color: var(--bad);
   }
   .tq b {
     display: block;
-    font-size: var(--t-lead);
+    font-size: var(--t-title);
     font-weight: 600;
     letter-spacing: var(--tr-s);
-    line-height: 1.35;
+    line-height: 1.25;
     text-wrap: balance;
     overflow-wrap: anywhere;
-  }
-  .done .tq b {
-    font-weight: 500;
-    font-size: var(--t-body);
-    letter-spacing: 0;
   }
   .tq small {
     display: block;
     color: var(--mute);
     font-size: var(--t-sm);
     line-height: 1.4;
-    margin-top: 4px;
+    margin-top: 2px;
     text-wrap: pretty;
   }
   .tb {
-    padding-left: calc(28px + var(--s3));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
     min-width: 0;
   }
   .btns {
     display: flex;
     flex-wrap: wrap;
-    margin: auto 0 0;
-    padding-left: calc(28px + var(--s3));
     gap: 6px;
     align-items: center;
   }
   .btns :global(.b) {
-    height: 32px;
-    padding: 0 16px;
+    height: 36px;
+    padding: 0 18px;
     font-size: var(--t-sm);
     font-weight: 500;
     gap: 6px;
@@ -137,10 +142,12 @@
     opacity: 0.5;
     cursor: default;
   }
-  @media (max-width: 720px) {
-    .tb,
-    .btns {
-      padding-left: 0;
+  @container sec (max-width: 480px) {
+    .tq {
+      grid-template-columns: 44px minmax(0, 1fr);
+    }
+    .tm {
+      grid-column: 2;
     }
   }
 </style>

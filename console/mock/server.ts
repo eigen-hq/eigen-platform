@@ -15,6 +15,7 @@ import { roomOf } from "../src/lib/room.ts";
 import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
+import { shelf } from "./people.ts";
 import { boundary } from "./boundary.ts";
 import { wiring } from "./wiring.ts";
 import { guide } from "./guide.ts";
@@ -103,6 +104,15 @@ export class Refused extends Error {
     this.status = status;
     this.parts = parts;
   }
+}
+
+// nameFree refuses a name an app has, or another install is setting up (internal/api/deploys.go, nameTaken and nameInUse).
+function nameFree(c: Cell, name: string, self: string) {
+  if (c.apps.some((a) => a.name === name))
+    throw new Refused(409, `App "${name}" is already installed`, { code: "name-taken", detail: "The name is the app's address, so each app needs its own.", next: [{ text: `Give this one another name, such as ${name}-2.` }], evidence: `/v0/apps/${name}` });
+  const other = c.deploys.find((x) => x.name !== self && x.start?.name === name && !["Ready", "Failed", "Cancelled"].includes(x.stage));
+  if (other)
+    throw new Refused(409, `Another install is setting up ${name} right now`, { code: "name-taken", detail: "The name is the app's address, so two apps cannot share it.", next: [{ text: "Look at the other install and wait until it ends, or stop it." }, { text: "Or give this one another name." }], evidence: `/v0/deploys/${other.name}` });
 }
 
 // The code of a failure without one of its own, as the API gives it.
@@ -710,6 +720,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   if (own) return own.answer;
   const door = doors(c, me, method, a!, b, d, e, body); // who gets in to an app, and how much
   if (door) return door.answer;
+  const shown = shelf(c, method, a!, b, query);
+  if (shown) return shown.answer;
   const waits = inbox(c, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
   if (waits) return waits.answer;
   const kept = edge(c, role, me.username, mailGuard, (status, text, parts) => new Refused(status, text, parts), method, [a, b, d, e], body);
@@ -2042,7 +2054,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const mode = body.mode === "personal" ? "personal" : "company";
       const appName = String(body.name);
       if (d === "adjust" && appName === old.start?.name && mode === old.start.mode && !body.setup && !body.note) return old;
-      if (c.apps.some((a) => a.name === appName)) throw new Refused(409, `app "${appName}" is already installed`);
+      nameFree(c, appName, b!);
       const setup = body.setup as S["DeploySetup"] | undefined;
       const deploy = d === "start" ? old : { ...old, name: `${appName}-${Math.random().toString(36).slice(2, 6)}`, createdAt: now, history: [{ stage: "Reading", at: now }] };
       if (d === "adjust") {

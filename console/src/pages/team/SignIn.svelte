@@ -1,0 +1,225 @@
+<script lang="ts">
+  // Signing in (E-552, E-577) as the way to the apps: the people, the two
+  // locks a door asks for, the apps behind it. The first lock shows how
+  // long a password has to be, the second is the switch for the second
+  // factor; whoever has none yet stands before it.
+  import { api, must } from "../../lib/api/client";
+  import { logoKeys, mark } from "../../lib/logos";
+  import { firstName, initials, nameOf, type App, type User } from "../../lib/team";
+  import Failure from "../../lib/ui/Failure.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import Section from "../../ds/page/Section.svelte";
+  import Stepper from "../../ds/page/Stepper.svelte";
+  import Switch from "../deploy/Switch.svelte";
+  import type { TeamData } from "./data";
+
+  let { d, admin, people, apps }: { d: TeamData; admin: boolean; people: User[]; apps: App[] } = $props();
+  const p = $derived(d.policy!);
+  const without = $derived(people.filter((u) => d.security?.noSecondFactor.includes(u.username)));
+
+  let len = $state<number>();
+  let busy = $state(false);
+  let failed = $state<{ error: unknown; again: () => void } | null>(null);
+  let said = $state("");
+  const minLen = $derived(len ?? p.passwordMinLength);
+  async function save(change: { secondFactorRequired?: boolean; passwordMinLength?: number }) {
+    if (busy) return;
+    busy = true;
+    failed = null;
+    try {
+      const before = p;
+      const now = must(await api.PUT("/v0/login-policy", { body: { ...before, ...change } }));
+      d.policy = now;
+      len = undefined;
+      said = change.passwordMinLength ? `From the next password on: ${now.passwordMinLength} characters.` : now.secondFactorRequired ? (without.length ? `${without.map(firstName).join(", ")} set one up at the next sign-in.` : "Everyone has one already.") : "Up to each person now. Who has one keeps it.";
+    } catch (e) {
+      failed = { error: e, again: () => save(change) };
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<Section icon="login" title="Signing in" statement={p.secondFactorRequired ? "Two locks, then every app is open" : "One lock, then every app is open"} wide>
+  {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
+  <ol aria-label="How people sign in" class:off={!p.secondFactorRequired}>
+    <li class="who">
+      <span class="fs">{#each people.slice(0, 5) as u (u.username)}<i class="fa" title={nameOf(u)}>{initials(nameOf(u))}</i>{/each}{#if people.length > 5}<em>+{people.length - 5}</em>{/if}</span>
+      <b>One account</b>
+    </li>
+    <li class="lock">
+      <span class="pw" role="img" aria-label="A password of at least {minLen} characters">{#each { length: Math.min(minLen, 24) } as _, i (i)}<i class:new={i >= p.passwordMinLength}></i>{/each}</span>
+      <b>Password</b>
+      {#if admin}
+        <span class="set"><Stepper value="{minLen} characters" label="New passwords" down={() => (len = Math.max(8, minLen - 1))} up={() => (len = Math.min(128, minLen + 1))} min={minLen <= 8} max={minLen >= 128} />
+          {#if len !== undefined && len !== p.passwordMinLength}<button class="b p sm" disabled={busy} onclick={() => save({ passwordMinLength: len })}>Save</button>{/if}</span>
+      {:else}<small>{minLen} characters</small>{/if}
+    </li>
+    <li class="lock two">
+      <span class="ph"><Icon name="phone" size={22} /></span>
+      <b>Second factor</b>
+      <span class="set">{#if admin}<Switch on={p.secondFactorRequired} label="Require a second factor" disabled={busy} onflip={() => save({ secondFactorRequired: !p.secondFactorRequired })} />{/if}<small>{p.secondFactorRequired ? "Required" : "Recommended"}</small></span>
+      {#if without.length}<a class="miss" href="/team" title="{without.map(nameOf).join(', ')} have none yet">{#each without.slice(0, 4) as u (u.username)}<i class="fa">{initials(nameOf(u))}</i>{/each}<small>without</small></a>{/if}
+    </li>
+    <li class="in">
+      <span class="ic">{#each apps.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={28} />{/each}</span>
+      <b>{apps.length} apps</b>
+    </li>
+  </ol>
+  {#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
+</Section>
+
+<style>
+  ol {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 1.1fr);
+    gap: 44px;
+    margin: var(--s5) 0 var(--s3);
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 8px;
+    min-width: 0;
+    text-align: center;
+  }
+  /* The way from step to step; through an open second lock it is only dashed. */
+  li + li::before {
+    content: "";
+    position: absolute;
+    right: calc(100% + 6px);
+    top: 35px;
+    width: 32px;
+    height: 2px;
+    background: var(--ink);
+  }
+  .off .two::before,
+  .off .in::before {
+    background: repeating-linear-gradient(90deg, var(--mute) 0 5px, transparent 5px 10px);
+  }
+  li > :first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 72px;
+  }
+  li > b {
+    font-size: var(--t-body);
+    font-weight: 600;
+    letter-spacing: var(--tr-s);
+  }
+  small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .fs em {
+    margin-left: 6px;
+    font-style: normal;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .fa {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-page);
+    font-style: normal;
+    font-size: var(--t-mark);
+    font-weight: 600;
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .fa + .fa {
+    margin-left: -6px;
+  }
+  .pw {
+    gap: 5px;
+    padding: 0 14px;
+    border-radius: var(--r-lg);
+    border: 2px solid var(--ink);
+    background: var(--bg-page);
+  }
+  .pw i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  .pw i.new {
+    background: var(--link);
+    animation: pop 0.25s var(--ease) both;
+  }
+  .ph {
+    border-radius: var(--r-lg);
+    border: 2px solid var(--ink);
+    background: var(--bg-page);
+  }
+  .off .ph {
+    border: 2px dashed var(--line);
+    color: var(--mute);
+  }
+  .set {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 30px;
+  }
+  .miss {
+    display: inline-flex;
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+  }
+  .miss .fa {
+    width: 26px;
+    height: 26px;
+    box-shadow: inset 0 0 0 1.5px var(--warn), 0 0 0 2px var(--surface);
+  }
+  .miss small {
+    margin-left: 6px;
+  }
+  .ic {
+    gap: 5px;
+  }
+  .said {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: var(--t-sm);
+  }
+  @container sec (max-width: 720px) {
+    ol {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 34px;
+    }
+    li + li::before {
+      right: auto;
+      left: calc(50% - 1px);
+      top: -28px;
+      width: 2px;
+      height: 22px;
+    }
+    .off .two::before,
+    .off .in::before {
+      background: repeating-linear-gradient(0deg, var(--mute) 0 5px, transparent 5px 10px);
+    }
+    li > :first-child {
+      min-height: 56px;
+    }
+    .who > :first-child,
+    .in > :first-child {
+      min-height: 0;
+    }
+  }
+</style>

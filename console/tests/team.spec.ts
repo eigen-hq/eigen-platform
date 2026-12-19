@@ -16,15 +16,17 @@ test("the admin sees the team, invites someone and opens a group", async ({ page
 
   await page.getByRole("button", { name: /^Invite someone/ }).first().click();
   const sheet = page.getByRole("dialog", { name: "Invite someone" });
-  await expect(sheet.getByLabel("Name", { exact: true })).toBeVisible();
-  await expect(sheet.getByLabel("Sign-in name")).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Invite", exact: true })).toBeDisabled();
+  await sheet.getByLabel("Name or mail address").fill("jana.mueller@example.com");
+  await expect(sheet.getByRole("button", { name: "Invite Jana" })).toBeEnabled();
+  await sheet.getByText("jana.mueller@example.com").click();
+  await expect(sheet.getByLabel("Sign-in name")).toHaveValue("jana");
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(sheet).toHaveCount(0);
 
   // A group opens from its address; nothing is saved by looking.
   await page.goto("/access/cell-admins");
-  const group = page.getByRole("dialog", { name: "cell-admins" });
+  const group = page.getByRole("dialog", { name: "Admins" });
   await expect(group.getByRole("group", { name: "Who is in cell-admins" })).toBeVisible();
   await group.getByRole("button", { name: "Close" }).click();
   await expect(group).toHaveCount(0);

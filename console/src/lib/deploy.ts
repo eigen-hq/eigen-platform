@@ -151,6 +151,16 @@ export const made = (x: Deploy | components["schemas"]["TaskProposal"]): Deploy 
   throw new Error(`The platform kept a proposal of ${x.operation} instead of making the deploy.`);
 };
 
+/** A name that is free: the wanted one, or it with the next number; a name holds 40 characters. */
+export function freeName(want: string, taken: string[]): string {
+  if (!taken.includes(want)) return want;
+  const stem = want.replace(/-\d+$/, "");
+  for (let i = 2; ; i++) {
+    const next = `${stem.slice(0, 39 - String(i).length).replace(/-+$/, "")}-${i}`;
+    if (!taken.includes(next)) return next;
+  }
+}
+
 /** What a person typed: a repository's link (also git@host:team/app), an image, or an app's name (E-355), which has no slash, colon, dot or @. */
 export const linkKind = (s: string): "git" | "image" | "name" => (/^(https?|ssh):\/\/|^[\w.-]+@[\w.-]+:[^/\s]+\//i.test(s.trim()) ? "git" : /[/:.@]/.test(s.trim()) ? "image" : "name");
 

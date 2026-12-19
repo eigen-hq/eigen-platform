@@ -39,3 +39,9 @@ export function imageName(ref = ""): string {
   if (parts.length > 1 && /[.:]|^localhost$/.test(parts[0]!)) parts.shift();
   return parts.join("/").replace(/:[^/]*$/, "") || "an image";
 }
+
+/** Where an install stands, in a word. */
+export const WORDS: Record<string, string> = { Queued: "Queued", Reading: "Fetching", Understood: "Understood", Build: "Preparing", WaitingForYou: "Waits for you", WaitingForApproval: "Ready to install", Start: "Installing", Try: "Trying it on a copy", Check: "Checking", Ready: "Running", Failed: "Failed", Cancelled: "Cancelled" };
+
+/** An app's short name as people read it: campaign-board is Campaign board. */
+export const titled = (name: string) => name.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());

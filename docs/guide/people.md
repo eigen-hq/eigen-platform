@@ -15,8 +15,8 @@ Before you start: you need an admin role. For an invite by mail, the cell must s
 
 1. Open Team, `https://console.{{domain}}/team`, in the bar on the left.
 2. Press **Invite someone**, in the org chart or among the cards.
-3. Fill in **Name** and **Mail address**. The **Sign-in name** fills itself from the first name; change it if you like. It cannot change later.
-4. Tap the groups of their team or department. Below, the sheet shows the apps they get (Guide: Sort people into groups).
+3. Type their name, their mail address or both in the one field, such as "Jana Mueller jana@example.com". Their badge fills in: the rest is read from what you typed. To change a part, press the line under the groups: **Name**, **Mail address** and **Sign-in name**. The sign-in name cannot change later.
+4. Tap the groups of their team or department. The apps they get show on the badge (Guide: Sort people into groups).
 5. Press **Invite**.
 
 Result: the sheet says how the invite went, and the person shows in the org chart with "not in yet" until their first sign-in.
@@ -25,7 +25,7 @@ Without a mail address, apps know them by an address the cell gives them, `first
 
 Or tell the ask band on Team who starts, such as "Lea starts in sales on Monday": an agent prepares her account, the invite and her groups as one plan, and you approve it once.
 
-Tip: to give someone a role in the cell, open them after the invite, press **Show** next to "More for" them and tap the role under **Console**. Most people need no role: they only use apps. See Guide: Who may do what.
+Tip: to give someone a role in the cell, open them after the invite and tap the role next to **Console**. Most people need no role: they only use apps. See Guide: Who may do what.
 
 ## Send the invite
 
@@ -34,7 +34,7 @@ The invite lets the person choose their own password, and set up a second factor
 - By mail: when the cell sends mail and the person has an email, they get a link that works for 7 days. The mail names their username and where they sign in. The sheet says where the mail went and until when the link works.
 - As a one-time password: without mail or an email, the sheet shows it once. Press **Copy** and hand it to the person with the address it names. At their first sign-in they choose a password of their own.
 
-To send an invite again, open the person and press **Send the link again**, or **Send a link** next to **Password**. A new invite replaces the open one.
+To send an invite again, open the person and press **Send the link again**, or **Send a link** under **Password**. On Team, **Remind** under their face does the same. A new invite replaces the open one.
 
 ## Set up a new employee, in order
 
@@ -61,8 +61,8 @@ To send an invite again, open the person and press **Send the link again**, or *
 - A username has 2 to 63 characters: lowercase letters, digits, dot, underscore and hyphen, starting with a letter or digit.
 - Scripts may give a first password with `createUser`, so the person signs in at once without an invite. It needs at least the cell's password length, 12 characters unless you changed it (Guide: Set the sign-in rules).
 - Until a mailed link is used, the old password keeps working. A one-time password replaces the current password at once and signs in as that person, so give it only to them. Removed people, machine accounts and superusers (managed in the identity itself) get no invite.
-- What a card or **Stands out** says of a person: "locked", "removed", "not in yet" (no sign-in so far), "no second factor" and how many days they have been away (no sign-in for 90 days). Agent accounts (`agent-...`) belong to the platform's agents and have a column of their own in the org chart, **Agents**.
-- Accounts for scripts (machine accounts) call the platform's API. They have no password, email or second factor of their own. Make one with `createUser` and `machine` set, then `createUserToken` for its app password; with technical detail turned on in your settings, **Invite someone** offers the same as "A script's account", and **Make the account** shows the app password once, with **Copy**. Give it the least groups the script needs: its role is the highest of its groups (a `cell-viewers` script only reads). Keep the app password in the script's own secret store.
+- What a card or **Stands out** says of a person: "locked", "removed", "not in yet" or "invited" (no sign-in so far), "no second factor" and how many days they have been away (no sign-in for 90 days). Agent accounts (`agent-...`) belong to the platform's agents and have a column of their own in the org chart, **Agents**.
+- Accounts for scripts (machine accounts) call the platform's API. They have no password, email or second factor of their own. Make one with `createUser` and `machine` set, then `createUserToken` for its app password; with technical detail turned on in your settings, **New account for a script** under **Other services** on Access does the same, and **Make the account** shows the app password once, with **Copy**. Give it the least groups the script needs: its role is the highest of its groups (a `cell-viewers` script only reads). Keep the app password in the script's own secret store.
 - The script exchanges the app password for an access token: a POST to `https://auth.{{domain}}/realms/cell/protocol/openid-connect/token` with `grant_type=password`, `client_id=cell-api`, `scope=openid`, the username and the app password. The token works as a bearer token on `https://api.{{domain}}`; the API's description is at `https://api.{{domain}}/openapi.yaml`.
 - **New app password** on a machine account's sheet makes a new one and ends the old one at once. People and agents get none.
 - The API refuses lock, remove, invite, reset and edit on a machine account ("only people's accounts"). To cut a script off, take it out of its groups and make a new app password nobody keeps. Its calls are in the audit log under its username.

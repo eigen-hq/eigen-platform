@@ -15,28 +15,28 @@ A group is a list of people. Groups decide who may open which app, and a few of 
 
 Apps flow downwards only. Example: a department `sales` with the teams `sales-north` and `sales-south`. An app open to `sales` opens for everyone in either team. An app open only to `sales-north` opens for that team alone.
 
-Before you start: you need an admin role. Groups are on Access, `https://console.{{domain}}/access`: each row of **Who can use what** is a group, each column an app.
+Before you start: you need an admin role. Groups are on Access, `https://console.{{domain}}/access`: **Who can use what** draws each group as a room, with its people at the door and the apps only they open inside. What everyone opens stands in the hall above.
 
 ## Make a group
 
 1. Press **New group**.
-2. Enter the **Name**, such as `sales`.
-3. Pick the kind: **Department**, **Team** or **Group**. For a team, also pick its **Department**.
+2. Enter the **Name**, such as `sales`. Capitals and spaces are changed for you: the form shows what it becomes.
+3. Pick the kind: **Department**, **Team** or **Group**. For a team, also tap its department.
 4. Press **Make the group**.
 
-Result: the group is a new row. Departments come first, each followed by its teams, then the other groups.
+Result: the group is a new room. A team stands inside the room of its department.
 
 ## Put people in it
 
-1. Click the group's name in its row.
-2. Under People, tap who belongs. A tap adds or takes out at once.
+1. Press the group's name in its room.
+2. Tap who belongs. Who is in stands inside the room, who could join below it, and a tap moves one person at once.
 
 Result: it applies at once, without an approval. People get the group's apps the next time they sign in to the app. A person's own sheet on Team shows their groups too, and a tap there does the same.
 
 ## Change a group's kind
 
 1. Open the group.
-2. Under Kind, pick the new kind, and for a team its department.
+2. Under **What it is**, pick the new kind, and for a team its department.
 3. Press the button below, such as **Make it a** team.
 
 A team moved to another department, or made a plain group, loses the old department's apps at its members' next sign-in. A team that becomes a department or a plain group keeps its members and its own apps.
@@ -44,7 +44,7 @@ A team moved to another department, or made a plain group, loses the old departm
 ## Good to know
 
 - Ops does this for you too: ask it for the whole job, such as "set up Sales, Support and Finance as departments", and approve its plan once (Guide: Ask the agents).
-- Which groups may open an app is set on the app's page (Guide: Choose who can open an app). On Access, the dots in a group's row show the apps it opens, its own, through its department, or because the app is open to everyone; the legend under the table tells them apart. Tap a dot to change who may open that app. **Export as a list** downloads the table.
+- Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Or do it on Access: press the app, then each room that may open it, or the hall for everyone. The bar below says who gets in and who no longer does; press **Let them in**, **Take it away** or **Save**. Press a face there to see what that person opens. Apart stand the apps that are still **Closed**, until their setup is done, and those with **No sign-in**. **Export as a list** downloads all of it as a table.
 - For a department head who should decide on updates, restarts and restores of the department's apps: put them in the department group, not only a team of it, and in `cell-managers`.
 - You can also tap groups when you invite a person (Guide: Add a person).
 - A group cannot be deleted or renamed today. To retire one, remove its members and take it off the apps.
@@ -52,7 +52,7 @@ A team moved to another department, or made a plain group, loses the old departm
 ## If it does not work
 
 - A person does not see an app after joining a group: they must sign in to it again. Check the app's groups on its page.
-- "No department yet" when you make a team: make the department first.
+- "Make a department first" when you make a team: a team belongs to one.
 - A team or department move is refused: a team belongs to one department, a department to none, and a department with teams stays one. Move or change its teams first.
 - "the name is reserved for the platform": the name starts with `cell-`. Pick another.
 - "a group named ... exists": names are unique across all kinds. Pick another.

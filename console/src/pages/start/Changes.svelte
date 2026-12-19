@@ -343,7 +343,7 @@
 
 {#if request}
   <Head title="A request">{@render up()}</Head>
-  <div class="dwrap deep"><div class="dsec">{#key request}<RequestPage id={request} apps={byName} seen={loads} onchange={load} />{/key}</div></div>
+  <div class="dwrap deep"><div class="dsec">{#key request}<RequestPage id={request} apps={byName} seen={loads} {admin} onchange={load} />{/key}</div></div>
 {:else if open}
   {#if current}
     {@const c = current}

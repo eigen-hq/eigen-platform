@@ -9,7 +9,7 @@ page: /malware
 
 The cell checks files and mail for malware before anyone gets them: what people put into an app that has its files checked, such as Nextcloud, and every mail that reaches or leaves the cell's mailboxes. You set nothing up. The scanner starts by itself with the first mailbox or the first such app.
 
-**Malware protection** shows all of it on one page: four lenses for what is watched (files, mail, what apps bring along and what they do), and under them a shelf with a jar for each thing that was stopped. Press a lens to see what is behind it, a jar to read its story. A jar without a lid still runs. What was stopped lately also waits for you on the overview.
+**Malware protection** shows all of it on one page: four lenses for what is watched (files, mail, what apps bring along and what they do), and under them a shelf with a jar for each thing that was stopped. Press a lens to see what is behind it, a jar to read its story. A jar without a lid still runs. A card on Apps leads there, and what was stopped lately also waits for you on the overview.
 
 ## A file or a mail was stopped
 

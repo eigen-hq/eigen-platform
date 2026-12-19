@@ -3,7 +3,9 @@
 // person's rights hide it; any other failure is named.
 import { api, ApiError, must } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
-import type { Agent, App, Group, User } from "../../lib/team";
+import { said, who } from "../../lib/audit";
+import { ROLES, type Agent, type App, type Group, type User } from "../../lib/team";
+import { ago } from "../../lib/time";
 
 type S = components["schemas"];
 export type TeamData = {
@@ -55,3 +57,19 @@ export async function readTeam(admin: boolean, also: (keyof TeamData)[]): Promis
 const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who lacks a second factor", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", settings: "the time zone", boxes: "the mailboxes", sso: "the other services" };
 /** The parts that failed, in words. */
 export const lostWords = (lost: string[]) => lost.map((k) => WORDS[k as keyof TeamData] ?? k).join(", ");
+
+/** The record's actions as the page's last line counts them: which were the agents' own. */
+export const didOf = (actions: S["Action"][]) => actions.map((a) => ({ createdAt: a.startedAt, requester: { kind: a.actorKind === "person" ? "Human" : "Agent" } }));
+
+/** The latest of them in a line, in names people know: a person's, a role's, an app's. */
+export function lastSaid(a: S["Action"] | undefined, d: TeamData): string {
+  if (!a) return "";
+  const named = (t: string) => {
+    const [k, n = ""] = t.split(/\/(.*)/s);
+    if (k === "user") return d.users.find((u) => u.username === n)?.name || n;
+    if (k === "app") return d.apps.find((x) => x.name === n)?.title || n;
+    const role = ROLES.find((r) => r.group === n);
+    return role ? `the ${role.label.toLowerCase()}s` : n;
+  };
+  return `${said(a.action)}${a.targets.length ? ` for ${a.targets.map(named).join(", ")}` : ""}, by ${who(a)}, ${ago(a.startedAt)}`;
+}

@@ -1,41 +1,56 @@
 <script lang="ts">
-  // The start of a deploy as a setup (E-255): the app's name and who it is
-  // for, the building blocks as switches, how people get in, storage,
-  // settings and secrets. Beside it the app's receipt writes itself: what
-  // it gets, what the person adds (+) and takes away (-). Only what differs
-  // from what the platform found goes to the API. Adjusting a prepared app
-  // (E-355) starts from its start; with nothing changed it stays as it is.
+  // The start of an install (E-255): the app as a picture that changes while
+  // the person decides its name, who it is for and what the cell runs for
+  // it. Ports, folders, settings and secrets sit in Details. Only what
+  // differs from what the platform found goes to the API. Adjusting a
+  // prepared app (E-355) starts from its start; with nothing changed it
+  // stays as it is.
   import { api } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { BLOCKS, ENGINES, LOGINS, draftOf, draftProblems, has, money, parseEnv, receipt, secretName, setupFrom, type Deploy, type Draft } from "../../lib/deploy";
-  import { mark } from "../../lib/logos";
+  import { BLOCKS, draftOf, draftProblems, has, money, setupFrom, type Deploy, type Draft } from "../../lib/deploy";
+  import type { Mark as M } from "../../lib/logos";
   import { NAME } from "../../lib/package";
+  import { initials, ordered } from "../../lib/team";
   import Mark from "../../lib/ui/Mark.svelte";
   import Icon from "../../ds/Icon.svelte";
-  import Seg from "../../ds/page/Seg.svelte";
-  import Switch from "./Switch.svelte";
-  import { ic } from "./words";
+  import Kit from "../../ds/viz/Kit.svelte";
+  import Details from "./Details.svelte";
+  import type { Taken } from "./install.svelte";
+  import { blockMark, draftThings, SHORT } from "./kit";
+  import { ic, titled } from "./words";
 
   type Start = components["schemas"]["DeployStartRequest"];
   let {
     d,
+    me,
+    logo,
+    users,
+    groups,
+    cell,
     busy,
+    taken,
     onstart,
-    verb,
     current,
     oncancel,
   }: {
     d: Pick<Deploy, "found" | "proposedName" | "detected">;
+    me: string;
+    logo?: M;
+    users: components["schemas"]["User"][];
+    groups: components["schemas"]["Group"][];
+    cell: string;
     busy: boolean;
+    /** The name the API refused, and a free one. */
+    taken?: Taken | null;
     onstart: (body: Start) => void;
-    verb?: string;
-    current?: Pick<Start, "name" | "mode" | "port">;
+    current?: Pick<Start, "name" | "mode" | "port" | "groups">;
     oncancel?: () => void;
   } = $props();
 
   let appName = $state("");
   let touched = false;
   let mode = $state<"company" | "personal">("company");
+  let into = $state<string[]>([]);
   let port = $state("");
   let draft = $state<Draft>(draftOf());
   let seeded = false;
@@ -48,6 +63,7 @@
       if (current) {
         mode = current.mode;
         port = current.port ? String(current.port) : "";
+        into = current.groups ?? [];
       }
       seeded = true;
     }
@@ -72,533 +88,271 @@
   $effect(() => {
     if (!chose) draft.blocks.internet.use = has(d.found, "internet", personal);
   });
-  const nameProblem = $derived(appName && !NAME.test(appName) ? "A name starts with a letter and has lowercase letters, digits and dashes, up to 40." : "");
+  const nameProblem = $derived(appName && !NAME.test(appName) ? "Lowercase letters, digits and dashes, up to 40." : "");
+  const isTaken = $derived(!!taken && taken.name === appName);
   const problems = $derived(draftProblems(draft, personal));
-  const lines = $derived(receipt(d.found, draft, personal));
   const changed = $derived(setupFrom(d.found, draft, personal));
-  const same = $derived(!!current && appName === current.name && mode === current.mode && Number(port || 0) === (current.port ?? 0) && !changed);
-  const domain = location.hostname.startsWith("console.") ? location.hostname.slice("console.".length) : "";
-  const brings = $derived(
-    d.detected?.kind === "compose" && d.detected.services?.length
-      ? `It brings ${d.detected.services.length} services of its own. A database, cache or storage among them becomes the cell's.`
-      : d.found
-        ? "What I found is on. Switch on what it still needs."
-        : "Switch on what it needs. What its files ask for comes anyway.",
-  );
+  const same = $derived(!!current && appName === current.name && mode === current.mode && Number(port || 0) === (current.port ?? 0) && (personal || [...into].sort().join() === [...(current.groups ?? [])].sort().join()) && !changed);
+  const things = $derived(draftThings(d.found, draft, personal));
+  const people = $derived(users.filter((u) => u.active && !u.machine));
+  const who = $derived(personal ? people.filter((u) => u.username === me) : into.length ? people.filter((u) => u.groups.some((g) => into.includes(g))) : people);
+  const flip = (g: string) => ((mode = "company"), (into = into.includes(g) ? into.filter((x) => x !== g) : [...into, g]));
+  let details = $state(false);
 
   function submit(e: SubmitEvent) {
     e.preventDefault();
     if (same && oncancel) return oncancel();
-    if (!appName || nameProblem || problems.length) return;
-    const setup = setupFrom(d.found, draft, personal);
-    onstart({ name: appName, mode, ...(port ? { port: Number(port) } : {}), ...(setup ? { setup } : {}) });
+    if (!appName || nameProblem || isTaken || problems.length) return;
+    onstart({ name: appName, mode, ...(port ? { port: Number(port) } : {}), ...(!personal && (into.length || current?.groups?.length) ? { groups: $state.snapshot(into) } : {}), ...(changed ? { setup: changed } : {}) });
   }
-
-  // A pasted .env file in a setting's name becomes one row per line; its
-  // secrets become secrets, without their values.
-  let moved = $state<string[]>([]);
-  function paste(e: ClipboardEvent, i: number) {
-    const text = e.clipboardData?.getData("text") ?? "";
-    const rows = parseEnv(text);
-    if (rows.length < 1 || !text.includes("=")) return;
-    e.preventDefault();
-    const plain = rows.filter((r) => !secretName(r.name));
-    const hidden = rows.filter((r) => secretName(r.name)).map((r) => r.name);
-    draft.settings = [...draft.settings.filter((s, j) => j !== i && !rows.some((r) => r.name === s.name)), ...plain];
-    draft.secrets = [...draft.secrets.filter((s) => !hidden.includes(s.name)), ...hidden.map((name) => ({ name, description: "" }))];
-    moved = hidden;
-  }
-  function makeSecret(i: number) {
-    const [s] = draft.settings.splice(i, 1);
-    if (s && !draft.secrets.some((x) => x.name === s.name)) draft.secrets.push({ name: s.name, description: "" });
-  }
-  // A section's content in a few words: what the row shows closed.
-  const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
-  const extra = $derived(draft.ports.length + draft.hosts.length);
-  const waysSummary = $derived(extra ? `its web address, ${many(extra, "more way in", "more ways in")}` : "its web address");
-  const storageSummary = $derived(draft.storage.length ? `${many(draft.storage.length, "folder", "folders")}, ${draft.storage.reduce((n, x) => n + (Number(x.size) || 0), 0)} GiB, kept across restarts` : "nothing: it starts fresh after a restart");
-  const settingsSummary = $derived(draft.settings.length ? "Values it starts with; each can change later" : "none");
-  const secretsSummary = $derived(draft.secrets.length ? `${many(draft.secrets.length, "value", "values")} you enter once it runs` : "none");
-  const blockMark = (k: string) => (k === "database" ? mark([draft.engine === "postgres" ? "postgresql" : draft.engine]) : k === "cache" ? mark(["redis"]) : k === "turn" ? mark(["webrtc"]) : undefined);
-  // Each block in a person's words; the variables sit behind Change.
-  const SAYS: Record<string, string> = {
-    internet: "Websites and services outside the cell",
-    database: "A database of its own, backed up with it",
-    cache: "A fast cache of its own",
-    bucket: "Room for uploads, backed up with it",
-    turn: "Audio and video through firewalls",
-    malwareScan: "Checks each file people give it",
-    models: "The cell's AI models, with a key of its own",
-    certificate: "A certificate for its own encrypted connections",
-  };
-  // What it uses shows; what it could also get waits one click deeper.
-  let all = $state(false);
-  const uses = (b: (typeof BLOCKS)[number]) => !shut(b) && (has(d.found, b.key, personal) || draft.blocks[b.key].use);
-  const shownBlocks = $derived(all ? BLOCKS : BLOCKS.filter(uses));
-  const more = $derived(BLOCKS.length - BLOCKS.filter(uses).length);
-  // The variable editor of a block, and the one detail row open.
-  let wiring = $state("");
-  let row = $state("");
-  const toggle = (k: string) => (row = row === k ? "" : k);
 </script>
 
-<section class="dsec setup" aria-labelledby="h-setup">
-  <div class="ch"><span class="ct"><Icon name="tools" /><span>{current ? "Adjust it" : "Set it up"}</span></span>{#if oncancel}<button type="button" class="lk" onclick={oncancel}>Close</button>{/if}</div>
-  <div class="ds-b"><b id="h-setup">{current ? "Change what I prepared" : "Name it, and say who it is for"}</b><span>{current ? "I prepare it again with your changes. Nothing is installed before you say so." : "What I found is set. Each row opens its details."}</span></div>
+<section class="dsec" aria-label={current ? "Change what I prepared" : "Set it up"}>
+  <form onsubmit={submit}>
+    <Kit title={titled(appName) || "?"} {logo} address="{appName || '…'}.{cell}" people={who.map((u) => u.name || u.username)} who={personal ? "Only you" : into.join(", ") || "Everyone"} open={!personal && draft.login === "none"} {things} copied={things.length > 0 && !personal} />
 
-  <form class="sg" onsubmit={submit}>
-    <div class="sl">
-      <div class="nm2">
-        <label class="lb" for="setup-name">Name, also its address</label>
-        <span class="addr"><input id="setup-name" class="fi tt" bind:value={appName} oninput={() => (touched = true)} autocomplete="off" spellcheck="false" aria-invalid={!!nameProblem} />{#if domain}<span class="tt dom">.{domain}</span>{/if}</span>
-        {#if nameProblem}<p class="bad">{nameProblem}</p>{/if}
+    <div class="q">
+      <label for="setup-name">Its name</label>
+      <span class="addr" class:bad={isTaken || !!nameProblem}><input id="setup-name" bind:value={appName} oninput={() => (touched = true)} autocomplete="off" spellcheck="false" aria-invalid={isTaken || !!nameProblem} aria-describedby="setup-name-said" /><span>.{cell}</span></span>
+      <div id="setup-name-said" class="said" aria-live="polite">
+        {#if isTaken}
+          <span><a href={taken!.href}>{taken!.name}</a> {taken!.by === "install" ? "is being set up right now." : "has this name already."}</span>
+          <button type="button" class="b p" onclick={() => ((appName = taken!.free), (touched = true))}>Use {taken!.free}</button>
+        {:else if nameProblem}<span>{nameProblem}</span>{/if}
       </div>
-      <div class="who">
-        <span class="lb">Who it is for</span>
-        <Seg bind:value={mode} label="Who it is for" options={[["company", "The company"], ["personal", "Just me"]]} />
-        <p class="hint">{personal ? "Only you open it, nobody approves it, and it goes away when you stop opening it. It runs in a sandbox and reaches nothing outside until you allow it." : "Everyone you let in can open it. You see what it gets before it installs."}</p>
-      </div>
-
-      <h4>What the cell runs for it</h4>
-      <p class="hint">{brings}</p>
-      {#each shownBlocks as b (b.key)}
-        {@const x = draft.blocks[b.key]}
-        {@const why = shut(b)}
-        {@const off = !!why}
-        {@const m = blockMark(b.key)}
-        <div class="prow br" class:on={x.use && !off}>
-          <span class="mt neu">{#if m}<Mark mark={m} size={16} />{:else}<Icon name={ic(b.icon)} />{/if}</span>
-          <span class="nm">{b.title}{#if b.key === "database" && x.use && !off}<span class="dim"> · {ENGINES.find(([k]) => k === draft.engine)?.[1]}</span>{/if}<small>{why ? why : x.use && b.key === "models" && mine?.limit ? `Counts toward your AI limit: ${money(mine.spent, mine.currency)} of ${money(mine.limit, mine.currency)} this month.` : SAYS[b.key]}</small></span>
-          <span class="tr">
-            {#if x.use && !off && b.env}<button type="button" class="lk" aria-expanded={wiring === b.key} onclick={() => (wiring = wiring === b.key ? "" : b.key)}>{wiring === b.key ? "Done" : "Change"}</button>{/if}
-            <Switch on={x.use && !off} label={b.title} disabled={off} onflip={() => ((x.use = !x.use), b.key === "internet" && (chose = true))} />
-          </span>
-        </div>
-        {#if wiring === b.key && x.use && !off}
-          <div class="wire">
-            {#if b.key === "database"}
-              <label><span>Engine</span><select class="fi" bind:value={draft.engine} aria-label="Database engine">{#each ENGINES as [k, t] (k)}<option value={k}>{t}</option>{/each}</select></label>
-            {/if}
-            <label><span>The app reads it from</span><input class="fi tt" bind:value={x.env} spellcheck="false" autocomplete="off" aria-label="{b.title}: variable" /></label>
-            {#if b.keyEnv}<label><span>{b.key === "malwareScan" ? "and its port from" : "and its key from"}</span><input class="fi tt" bind:value={x.keyEnv} spellcheck="false" autocomplete="off" aria-label="{b.title}: {b.key === 'malwareScan' ? 'port' : 'key'} variable" /></label>{/if}
-          </div>
-        {/if}
-      {/each}
-
-      {#if more || all}<button type="button" class="lk more" onclick={() => (all = !all)}>{all ? "Show only what it uses" : `${more} more it could get ›`}</button>{/if}
-      {#if !shownBlocks.length && !all}<p class="hint">It needs nothing of the cell yet.</p>{/if}
-
-      <h4>How people get in</h4>
-      <div class="prow">
-        <span class="mt neu"><Icon name="lock" /></span>
-        <span class="nm">Sign-in<small>{personal ? "Only you, through the cell's login." : LOGINS.find(([k]) => k === draft.login)?.[1]}</small></span>
-        {#if !personal}<span class="tr"><Seg bind:value={draft.login} label="How people sign in" options={[["proxy", "Cell's login"], ["oidc", "Accounts"], ["none", "Open"]]} /></span>{/if}
-      </div>
-      <button type="button" class="prow sr xr" aria-expanded={row === "ways"} onclick={() => toggle("ways")}>
-        <span class="mt neu"><Icon name="globe" /></span>
-        <span class="nm">Ways in<small>{personal ? "A personal app opens no ports and no other names." : waysSummary}</small></span>
-        <span class="tr"><i class="chev" class:up={row === "ways"}></i></span>
-      </button>
-      {#if row === "ways"}
-        <div class="xb">
-          <label class="ln"><span>Port it listens on</span><input class="fi tt" type="number" min="1" max="65535" bind:value={port} placeholder={d.detected?.port ? String(d.detected.port) : "found by the platform"} /></label>
-          {#if !personal}
-            <p class="hint">Ports on the cell's address for clients other than a browser (calls, games, mail), and further names. An admin opens each.</p>
-            {#each draft.ports as p, i (i)}
-              <div class="ed">
-                <input class="fi tt" type="number" min="1" max="65535" bind:value={p.port} placeholder="7882" aria-label="Port" />
-                <Seg bind:value={p.protocol} label="Protocol" options={[["TCP", "TCP"], ["UDP", "UDP"]]} />
-                <input class="fi" bind:value={p.description} placeholder="What it is for" aria-label="What the port is for" />
-                <button type="button" class="dr" aria-label="Remove port {p.port}" onclick={() => draft.ports.splice(i, 1)}><Icon name="x" size={14} /></button>
-              </div>
-            {/each}
-            {#each draft.hosts as h, i (i)}
-              <div class="ed">
-                <span class="addr"><input class="fi tt" bind:value={h.subdomain} placeholder="turn" spellcheck="false" autocomplete="off" aria-label="Name" />{#if domain}<span class="tt dom">.{domain}</span>{/if}</span>
-                <Seg bind:value={h.kind} label="Kind" options={[["http", "Web"], ["tcp", "TLS stream"]]} />
-                <input class="fi tt" type="number" min="1" max="65535" bind:value={h.port} placeholder="port" aria-label="Port of the name" />
-                <button type="button" class="dr" aria-label="Remove name {h.subdomain}" onclick={() => draft.hosts.splice(i, 1)}><Icon name="x" size={14} /></button>
-              </div>
-            {/each}
-            <div class="adds">
-              <button type="button" class="b sm" disabled={draft.ports.length >= 16} onclick={() => draft.ports.push({ port: "", protocol: "UDP", description: "" })}><Icon name="plus" />Port</button>
-              <button type="button" class="b sm" disabled={draft.hosts.length >= 4} onclick={() => draft.hosts.push({ subdomain: "", kind: "http", port: "" })}><Icon name="plus" />Name</button>
-            </div>
-          {/if}
-        </div>
-      {/if}
-
-      <h4>What it keeps and reads</h4>
-      <button type="button" class="prow sr xr" aria-expanded={row === "storage"} onclick={() => toggle("storage")}>
-        <span class="mt neu"><Icon name="server" /></span>
-        <span class="nm">Storage<small>{storageSummary}</small></span>
-        <span class="tr"><i class="chev" class:up={row === "storage"}></i></span>
-      </button>
-      {#if row === "storage"}
-        <div class="xb">
-          <p class="hint">Folders the app keeps across restarts and updates. Everything else starts fresh.</p>
-          {#each draft.storage as x, i (i)}
-            <div class="ed">
-              <input class="fi tt" bind:value={x.path} placeholder="/data" spellcheck="false" autocomplete="off" aria-label="Folder" />
-              <span class="gb"><input class="fi tt" type="number" min="0.1" step="any" bind:value={x.size} aria-label="Size in GiB" /><span>GiB</span></span>
-              <button type="button" class="dr" aria-label="Remove folder {x.path}" onclick={() => draft.storage.splice(i, 1)}><Icon name="x" size={14} /></button>
-            </div>
-          {/each}
-          <div class="adds"><button type="button" class="b sm" disabled={draft.storage.length >= 16} onclick={() => draft.storage.push({ path: "", size: "1" })}><Icon name="plus" />Folder</button></div>
-        </div>
-      {/if}
-      <button type="button" class="prow sr xr" aria-expanded={row === "settings"} onclick={() => toggle("settings")}>
-        <span class="mt neu"><Icon name="sliders" /></span>
-        <span class="nm">Settings{draft.settings.length ? ` · ${draft.settings.length}` : ""}<small>{settingsSummary}</small></span>
-        <span class="tr"><i class="chev" class:up={row === "settings"}></i></span>
-      </button>
-      {#if row === "settings"}
-        <div class="xb">
-          <p class="hint">Values the app reads from its environment. Paste an .env file into a name to add all of it.</p>
-          {#each draft.settings as x, i (i)}
-            <div class="ed">
-              <input class="fi tt" bind:value={x.name} onpaste={(e) => paste(e, i)} placeholder="TZ" spellcheck="false" autocomplete="off" aria-label="Setting name" />
-              {#if secretName(x.name)}
-                <button type="button" class="b sm" onclick={() => makeSecret(i)}><Icon name="lock" />Make it a secret</button>
-              {:else}
-                <input class="fi tt" bind:value={x.value} placeholder="Europe/Berlin" spellcheck="false" autocomplete="off" aria-label="Value of {x.name || 'the setting'}" />
-              {/if}
-              <button type="button" class="dr" aria-label="Remove setting {x.name}" onclick={() => draft.settings.splice(i, 1)}><Icon name="x" size={14} /></button>
-            </div>
-          {/each}
-          {#if moved.length}<p class="hint">{moved.join(", ")} went to the secrets: you enter {moved.length === 1 ? "its value" : "their values"} after the start.</p>{/if}
-          <div class="adds"><button type="button" class="b sm" disabled={draft.settings.length >= 64} onclick={() => draft.settings.push({ name: "", value: "" })}><Icon name="plus" />Setting</button></div>
-        </div>
-      {/if}
-      <button type="button" class="prow sr xr" aria-expanded={row === "secrets"} onclick={() => toggle("secrets")}>
-        <span class="mt neu"><Icon name="key" /></span>
-        <span class="nm">Secrets you enter{draft.secrets.length ? ` · ${draft.secrets.length}` : ""}<small>{secretsSummary}</small></span>
-        <span class="tr"><i class="chev" class:up={row === "secrets"}></i></span>
-      </button>
-      {#if row === "secrets"}
-        <div class="xb">
-          <p class="hint">Passwords and keys only a person knows. Name them here; you enter their values after the start, and nobody reads them back.</p>
-          {#each draft.secrets as x, i (i)}
-            <div class="ed">
-              <input class="fi tt" bind:value={x.name} placeholder="SMTP_PASSWORD" spellcheck="false" autocomplete="off" aria-label="Secret name" />
-              <input class="fi" bind:value={x.description} placeholder="What it is, for the person who enters it" aria-label="What {x.name || 'the secret'} is" />
-              <button type="button" class="dr" aria-label="Remove secret {x.name}" onclick={() => draft.secrets.splice(i, 1)}><Icon name="x" size={14} /></button>
-            </div>
-          {/each}
-          <div class="adds"><button type="button" class="b sm" disabled={draft.secrets.length >= 16} onclick={() => draft.secrets.push({ name: "", description: "" })}><Icon name="plus" />Secret</button></div>
-        </div>
-      {/if}
     </div>
 
-    <aside class="rc" aria-labelledby="h-receipt">
-      <p class="rt" id="h-receipt"><b class="tt">{appName || "the app"}</b>{#if domain}<span class="tt">.{domain}</span>{/if}</p>
-      <ul>
-        {#each lines as l, i (i)}
-          <li class:gone={l.mark === "-"} class:add={l.mark === "+"}>
-            <span class="mk" aria-label={l.mark === "+" ? "added" : l.mark === "-" ? "removed" : undefined}>{l.mark}</span>
-            <Icon name={ic(l.icon)} size={14} />
-            <span>{l.text}</span>
-          </li>
+    <fieldset class="q">
+      <legend>Who it is for</legend>
+      <div class="who">
+        <button type="button" class:on={!personal && !into.length} aria-pressed={!personal && !into.length} onclick={() => ((mode = "company"), (into = []))}>
+          <span class="fs">{#each people.slice(0, 3) as u (u.username)}<i>{initials(u.name || u.username)}</i>{/each}</span><b>Everyone</b>
+        </button>
+        {#each ordered(groups).filter((g) => people.some((u) => u.groups.includes(g.name))) as g (g.name)}
+          {@const on = !personal && into.includes(g.name)}
+          <button type="button" class:on aria-pressed={on} onclick={() => flip(g.name)}>
+            <span class="fs">{#each people.filter((u) => u.groups.includes(g.name)).slice(0, 3) as u (u.username)}<i>{initials(u.name || u.username)}</i>{/each}</span><b>{g.name}</b>
+          </button>
         {/each}
-      </ul>
-      {#if problems.length}<ul class="pr">{#each problems as p (p)}<li>{p}</li>{/each}</ul>{/if}
-      <p class="hint">{personal ? "Installs at once, only for you." : "I prepare it; you see what it gets, then install it."}</p>
-      <div class="go2">
-        <button type="submit" class="b p" disabled={busy || (!same && (!appName || !!nameProblem || problems.length > 0))}>{same && oncancel ? "Keep it as it is" : (verb ?? (personal ? "Install it for me" : "Prepare it"))}</button>
-        {#if oncancel && !same}<button type="button" class="b" onclick={oncancel}>Cancel</button>{/if}
+        <button type="button" class:on={personal} aria-pressed={personal} onclick={() => (mode = "personal")}><span class="fs"><i>{initials(people.find((u) => u.username === me)?.name || me)}</i></span><b>Just me</b></button>
       </div>
-    </aside>
+    </fieldset>
+
+    <fieldset class="q">
+      <legend>What it uses</legend>
+      <div class="bl">
+        {#each BLOCKS as b (b.key)}
+          {@const x = draft.blocks[b.key]}
+          {@const why = shut(b)}
+          {@const on = x.use && !why}
+          {@const m = blockMark(b.key, draft.engine)}
+          <button type="button" role="switch" aria-checked={on} aria-label="{b.title}: {why || b.text}" title={why || b.text} class:on disabled={!!why} onclick={() => ((x.use = !x.use), b.key === "internet" && (chose = true))}>
+            <span>{#if m && on}<Mark mark={m} size={22} />{:else}<Icon name={ic(b.icon)} size={22} />{/if}</span><b>{SHORT[b.key]}</b>
+          </button>
+        {/each}
+      </div>
+      {#if personal && draft.blocks.models.use && mine?.limit}<p class="note">{money(mine.spent, mine.currency)} of your {money(mine.limit, mine.currency)} for AI used this month</p>{/if}
+    </fieldset>
+
+    {#if problems.length}<ul class="pr">{#each problems as p (p)}<li>{p}</li>{/each}</ul>{/if}
+    <div class="go">
+      <button type="submit" class="b p" disabled={busy || (!same && (!appName || !!nameProblem || isTaken || problems.length > 0))}>{same && oncancel ? "Keep it as it is" : current ? "Prepare it again" : personal ? "Install it for me" : "Prepare it"}</button>
+      {#if oncancel && !same}<button type="button" class="b" onclick={oncancel}>Cancel</button>{/if}
+      <button type="button" class="b" onclick={() => (details = true)}><Icon name="sliders" size={14} />Details</button>
+      <span>{personal ? "Runs at once, only you open it" : "You look at it before it runs"}</span>
+    </div>
   </form>
 </section>
 
+{#if details}<Details bind:draft bind:port {personal} {cell} found={d.detected?.port} onclose={() => (details = false)} />{/if}
+
 <style>
-  .tt {
-    font-family: "Geist Mono Variable", ui-monospace, monospace;
-  }
-  .setup .ch button.lk {
-    border: 0;
-    background: none;
-    padding: 0;
-    font: inherit;
-    font-size: var(--t-sm);
-    cursor: pointer;
-  }
-  .sg {
+  form {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    gap: var(--s5) var(--s8);
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
   }
-  .sl {
+  .q {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
     min-width: 0;
   }
-  .nm2,
-  .who {
-    display: grid;
-    gap: 6px;
-    justify-items: start;
-    margin-bottom: var(--s4);
+  label,
+  legend {
+    padding: 0;
+    font-size: var(--t-sm);
+    font-weight: 600;
   }
-  .lb,
-  .ln span,
-  .wire span {
-    font-size: var(--t-cap);
-    color: var(--mute);
+  legend {
+    margin-bottom: 10px;
   }
   .addr {
     display: flex;
     align-items: center;
-    width: 100%;
-    min-width: 0;
-    border-radius: var(--r-sm);
+    height: 52px;
+    max-width: 560px;
+    padding: 0 18px;
+    border-radius: var(--r-md);
     background: var(--bg-page);
-    box-shadow: inset 0 0 0 1px var(--hl);
+    font-size: var(--t-title);
+    letter-spacing: var(--tr-s);
   }
   .addr:focus-within {
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  .addr .fi {
-    flex: 1;
-    box-shadow: none !important;
-    background: transparent;
+  .addr.bad {
+    box-shadow: inset 0 0 0 1.5px var(--bad);
   }
-  .dom {
-    padding-right: 12px;
-    font-size: var(--t-sm);
-    color: var(--mute);
-    white-space: nowrap;
-  }
-  .fi {
-    height: 36px;
-    min-width: 0;
-    width: 100%;
-    padding: 0 12px;
+  .addr input {
+    field-sizing: content;
+    min-width: 3ch;
+    max-width: 100%;
     border: 0;
-    border-radius: var(--r-sm);
-    background: var(--bg-page);
+    padding: 0;
+    background: none;
     color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--hl);
-    font-size: var(--t-sm);
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: inherit;
     outline: 0;
   }
-  .fi:focus-visible {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-  .hint {
-    margin: 0 0 var(--s2);
-    font-size: var(--t-cap);
+  .addr span {
     color: var(--mute);
-    line-height: 1.4;
-    text-wrap: pretty;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .bad {
-    margin: 0;
-    font-size: var(--t-cap);
-    color: var(--bad);
-  }
-  h4 {
-    margin: var(--s5) 0 var(--s1);
-    font-size: var(--t-micro);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: var(--tr-c);
-    color: var(--mute);
-  }
-  .br .nm {
-    color: var(--mute);
-  }
-  .br.on .nm {
-    color: var(--ink);
-  }
-  .dim {
-    font-weight: 400;
-    color: var(--mute);
-  }
-  .more {
-    margin: var(--s2) 0 0 44px;
-    border: 0;
-    background: none;
-    padding: 0;
-    font: inherit;
+  .said {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
     font-size: var(--t-sm);
-    cursor: pointer;
   }
-  .tr button.lk {
-    border: 0;
-    background: none;
-    padding: 0;
-    font: inherit;
-    font-size: var(--t-cap);
-    cursor: pointer;
+  .said:not(:has(*)) {
+    display: none;
   }
-  button.prow {
-    width: calc(100% + 24px);
-    margin: 0 -12px;
-    border: 0;
-    background: none;
-    font: inherit;
+  .said a {
     color: inherit;
-    text-align: left;
+    font-weight: 600;
   }
-  .chev {
-    width: 8px;
-    height: 8px;
-    border-right: 1.5px solid var(--mute);
-    border-bottom: 1.5px solid var(--mute);
-    transform: rotate(45deg) translateY(-2px);
-    transition: transform var(--d1) var(--ease);
+  .said .b {
+    height: 30px;
+    padding: 0 14px;
   }
-  .chev.up {
-    transform: rotate(-135deg) translateY(-2px);
-  }
-  .wire,
-  .xb {
-    display: grid;
+  .who,
+  .bl {
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    margin: 0 0 var(--s2) 44px;
-    padding: var(--s3);
+  }
+  .who button,
+  .bl button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    min-width: 92px;
+    padding: 14px 12px 12px;
+    border: 0;
     border-radius: var(--r-md);
     background: var(--bg-page);
-  }
-  .wire .fi,
-  .xb .fi,
-  .xb .addr {
-    background: var(--surface);
-  }
-  .wire label,
-  .ln {
-    display: grid;
-    gap: 4px;
-  }
-  .ed {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 28px;
-    gap: 6px;
-    align-items: center;
-  }
-  .ed:has(> :nth-child(3):last-child) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
-  }
-  .gb {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--t-cap);
     color: var(--mute);
+    font: inherit;
+    font-size: var(--t-cap);
+    cursor: pointer;
+    transition: background var(--d1) var(--ease);
   }
-  .dr {
-    width: 28px;
-    height: 28px;
-    border: 0;
-    border-radius: 50%;
+  .who b,
+  .bl b {
+    font-weight: 600;
+  }
+  .who button:hover,
+  .bl button:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 1.5px var(--mute);
+  }
+  .who .on,
+  .bl .on {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--ink) !important;
+  }
+  .who button:focus-visible,
+  .bl button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .bl button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .bl span {
     display: grid;
     place-items: center;
-    background: none;
-    color: var(--mute);
-    cursor: pointer;
+    height: 26px;
   }
-  .dr:hover {
-    background: var(--tint2);
-    color: var(--ink);
-  }
-  .adds {
+  .fs {
     display: flex;
-    gap: 6px;
+    height: 26px;
   }
-  .rc {
-    position: sticky;
-    top: var(--s5);
-    padding: var(--s4);
-    border-radius: var(--r-md);
-    background: var(--bg-page);
+  .fs i {
     display: grid;
-    gap: var(--s3);
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin-left: -6px;
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--ink) 14%, var(--bg-page));
+    box-shadow: 0 0 0 2px var(--bg-page);
+    font-style: normal;
+    font-size: 9px;
+    font-weight: 600;
   }
-  .rt {
+  .fs i:first-child {
+    margin-left: 0;
+  }
+  .note {
     margin: 0;
-    font-size: var(--t-sm);
-    overflow-wrap: anywhere;
-  }
-  .rt span {
+    font-size: var(--t-cap);
     color: var(--mute);
   }
-  .rc ul {
-    list-style: none;
+  .pr {
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: 6px;
-  }
-  .rc li {
-    display: grid;
-    grid-template-columns: 10px 16px minmax(0, 1fr);
-    gap: 6px;
-    align-items: center;
+    list-style: none;
     font-size: var(--t-sm);
-  }
-  .mk {
-    font-weight: 600;
-    color: var(--mute);
-  }
-  .rc li.add .mk {
-    color: var(--ok);
-  }
-  .rc li.gone {
-    color: var(--mute);
-    text-decoration: line-through;
-  }
-  .rc li.gone .mk {
     color: var(--bad);
   }
-  .rc ul.pr li {
-    display: block;
-    color: var(--bad);
-    font-size: var(--t-cap);
-  }
-  .go2 {
+  .go {
     display: flex;
-    gap: 6px;
     flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
-  .go2 .b {
-    height: 36px;
-    padding: 0 18px;
+  .go .b {
+    height: 40px;
+    padding: 0 20px;
+    gap: 6px;
+  }
+  .go span {
+    margin-left: 6px;
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .b:disabled {
     opacity: 0.5;
     cursor: default;
   }
-  @container sec (max-width: 760px) {
-    .sg {
-      grid-template-columns: minmax(0, 1fr);
+  @container sec (max-width: 480px) {
+    .who button,
+    .bl button {
+      min-width: 0;
+      flex: 1 1 28%;
     }
-    .rc {
-      position: static;
-    }
-    .wire,
-    .xb {
-      margin-left: 0;
-    }
-    .ed {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .ed:has(> :nth-child(3):last-child) {
-      grid-template-columns: minmax(0, 1fr) 28px;
-    }
-    .ed:has(> :nth-child(3):last-child) > :first-child {
-      grid-column: 1 / -1;
-    }
-  }
-  /* A switch or a chevron stays on its row when the section is narrow. */
-  @container sec (max-width: 400px) {
-    .br,
-    .xr {
-      grid-template-columns: 32px minmax(0, 1fr) auto;
-    }
-    .br .tr,
-    .xr .tr {
-      grid-column: auto;
-      justify-self: end;
+    .addr {
+      font-size: var(--t-body);
     }
   }
 </style>

@@ -14,7 +14,7 @@ Before you start: only admins start personal apps until an admin lets everyone, 
 ## Start a personal app
 
 1. Start a deploy as in Guide: Bring your own app.
-2. Under **Who it is for**, choose **Just me**.
+2. When it asks who it is for, choose **Just me**.
 3. Press **Install it for me**.
 
 Result: it installs at once. Its page says "Personal app of" with your name and the date it goes away, and only you can open it.
@@ -32,7 +32,7 @@ What it may reach is yours to decide, signed in yourself, never your assistant's
 
 Result: it installs within a few minutes and shows under Running for you, with what it reaches and **Open**.
 
-**Your own apps** also shows each start on its way under Running for you, with **Cancel start**. One that needs a value only you know, such as another service's API key, asks for it there: enter it and press **Save**; nobody sees it again. A start that failed in the last week stays at the top with what failed, why and what to do, and **Start it again** when it can run again from its source.
+**Your own apps** also shows each start on its way under Running for you, with **Cancel start**. One that needs a value only you know, such as another service's API key, asks for it there: enter it and press **Save it**; nobody reads it back. A start that failed in the last week stays at the top with what failed, why and what to do, and **Start it again** when it can run again from its source.
 
 ## It runs in a sandbox
 
@@ -62,7 +62,7 @@ Press **Show for technicians** at the end of the app's page, then **Its setup**.
 
 ## Keep it, or let it go
 
-A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **Remove it and its data** under **When you no longer need it** on its page, or on **Your own apps** press **Remove** on its row and confirm. It goes at once, with its data.
+A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **Remove it and its data** under **When you no longer need it** on its page, or on **Your own apps** press **Remove** under it and confirm. It goes at once, with its data.
 
 ## Work on a copy of company data
 

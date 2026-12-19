@@ -2,6 +2,7 @@
   // Anything an app comes as becomes a deploy (E-186): a link to a
   // repository or an image, an archive of its files, or a Compose file or
   // manifest. I read it, say what I found and go on on the deploy's page.
+  import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import { repo, type GitAccess } from "../../lib/adapted";
   import { fileKind, linkKind, made, uploadProblem, type Deploy } from "../../lib/deploy";
@@ -17,8 +18,8 @@
   import Access from "./Access.svelte";
   import Here from "./Here.svelte";
 
-  let { onnavigate }: { onnavigate: (href: string) => void } = $props();
-  let what = $state<"link" | "archive" | "file">("link");
+  let { start = "link", onnavigate }: { /** What is picked first. */ start?: "link" | "archive" | "file"; onnavigate: (href: string) => void } = $props();
+  let what = $state<"link" | "archive" | "file">(untrack(() => start));
   let link = $state("");
   let ref = $state("");
   let folder = $state("");

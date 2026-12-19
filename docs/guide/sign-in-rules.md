@@ -14,14 +14,14 @@ Before you start: you need an admin role. Auditors can read the rules and the li
 ## Change the rules
 
 1. Open Access, `https://console.{{domain}}/access`, and go to **Signing in**.
-2. Next to **Second factor**, pick **Required** or **Recommended**. It is required from the start. The choice applies at once.
-3. Next to **New passwords**, set the length with the minus and plus buttons, from 8 to 128 characters. It is 12 from the start. Press **Save**.
+2. Under **Second factor**, switch between **Required** and **Recommended**. It is required from the start. The choice applies at once.
+3. Under **Password**, where a dot stands for each character, set the length of new ones with the minus and plus buttons, from 8 to 128 characters. It is 12 from the start. Press **Save**.
 
 Result: the section confirms what changed.
 
 ## What the rules do
 
-- **Required**: whoever has no second factor sets one up at their next sign-in, before they get in. Until then, whoever has their password could set it up instead of them, so ask them to sign in soon. The row names who has none yet.
+- **Required**: whoever has no second factor sets one up at their next sign-in, before they get in. Until then, whoever has their password could set it up instead of them, so ask them to sign in soon. Who has none yet stands there as a face.
 - **Recommended**: a second factor is up to each person. Whoever has one still uses it, and **Stands out** on Team marks those who sign in with a password alone.
 - The password length counts for every new password: invites, first passwords and changes. Passwords already set stay. A password may not equal the username.
 
@@ -33,7 +33,7 @@ On Team, `https://console.{{domain}}/team`, **Stands out** shows, from the cell'
 - accounts nobody signed in as for 90 days. Lock or remove the ones nobody needs (Guide: Remove a person, or bring them back).
 - who has not signed in yet, and who is locked.
 
-Each line opens the person. How many accounts can change everything, the admins, is under **Console roles** on Access. Keep it short.
+Each face opens the person, and the help for most of it is right under it. How many accounts can change everything, the admins, is the top step of **Console roles** on Access. Keep it short.
 
 ## Good to know
 
