@@ -14,22 +14,21 @@ Before you start: you need an admin role. Agents cannot set budgets; they read w
 ## Set the budget of all agents
 
 1. Open AI, `https://console.{{domain}}/ai`.
-2. Under **Budget per month**, press + or − until it shows the amount. Below the lowest step it shows **No limit**.
+2. Under **How much may it cost**, press + or − until it shows the amount. Below the lowest step it shows **No limit**.
 3. Press **Apply**, or **Discard** to leave it as it was.
 
 Result: the line in the picture moves to the new amount, and the page says whether the month fits in it.
 
 ## Set the other budgets
 
-1. Open AI, `https://console.{{domain}}/ai`, press **Models and budgets ›**, and under **Budgets** press **Set up** (or **Change**).
-2. Enter the **Currency**: three capital letters, such as `EUR` or `USD`.
-3. Enter a monthly amount for **All agents together**, or leave it empty for no bound.
-4. Enter an amount under **Each person's own apps** to let the apps people make for themselves use the AI models: one amount for everyone, counted per person over all their own apps. Empty, the models stay closed to these apps.
-5. Enter an amount on the line of each agent, department, app or key from outside that needs a budget of its own, and on **Knowledge search** if a provider reads the texts for it. Leave the others empty.
-6. Check the prices: **Input** and **Output** per million tokens for each model. The console fills in known models from the release's price list; compare them with what your provider charges.
-7. Press **Save**.
+1. Open AI, `https://console.{{domain}}/ai`, and under **How much may it cost** press **Each one's limit ›**.
+2. Set an amount for **All agents together**, or leave it empty for no bound.
+3. Set an amount for **Each person's own apps** to let the apps people make for themselves use the AI models: one amount for everyone, counted per person over all their own apps. Empty, the models stay closed to these apps.
+4. Set an amount on the line of each agent, department, app or key from outside that needs a budget of its own, and on **Knowledge search** if a provider reads the texts for it. Type it, or press + and −. Leave the others empty.
+5. Open **What a model costs** and check the prices: what each model takes for a million tokens it reads and for a million it writes, and the **Currency**, such as `EUR` or `USD`. The console fills in known models from the release's price list; compare them with what your provider charges.
+6. Press **Save**.
 
-Result: **Budgets** shows what each one spent this month, with a bar, next to its amount.
+Result: **Who may spend how much** shows what each one spent this month, with a bar, next to its amount.
 
 ## What happens at the budget
 
@@ -43,9 +42,9 @@ Result: **Budgets** shows what each one spent this month, with a bar, next to it
 
 ## See spend per day
 
-AI draws this month day by day: the agents' spend against their budget when there is one, else everything, last month faint behind it, and where the month ends at the pace of its full days so far (from the fourth day on). **Where the money goes** draws where this month's money went: who asked on the left, the model that answered on the right, each with what it cost, and a band as wide as the money between them. A model in your cell costs nothing and has no band; a model without a price says so. For assistants and scripts, and for the agents:
+AI draws this month day by day: the agents' spend against their budget when there is one, else everything, last month faint behind it with its name and amount, the amount at which the agents pause as a dashed line, and where the month ends at the pace of its full days so far (from the fourth day on). The picture at the top draws where this month's money went: who asked on the left, the model that answered on the right, each with what it cost, and a band as wide as the money between them. A model in your cell costs nothing and has no band; a model without a price says so. Under **Who uses it** AI names one that used far more than on its usual day, and offers to find out why. For assistants and scripts, and for the agents:
 
-- `getModelsSpend` gives for each day of this month and of all of last month what the cell spent on AI: `all` for everything (agents, apps, keys from outside, people's own apps and assistants, the knowledge search) and `agents` for the part the budget of **All agents together** bounds, with that budget as `monthly`. Days are the cell's days in its time zone, as the budget month is; today counts up to now. This month's `agents` add up to what **Budgets** shows the agents spent.
+- `getModelsSpend` gives for each day of this month and of all of last month what the cell spent on AI: `all` for everything (agents, apps, keys from outside, people's own apps and assistants, the knowledge search) and `agents` for the part the budget of **All agents together** bounds, with that budget as `monthly`. Days are the cell's days in its time zone, as the budget month is; today counts up to now. This month's `agents` add up to what **Who may spend how much** shows the agents spent.
 - `getModelsSpend` also gives `models`: this month per account and model, what it cost and its tokens, for "which model costs the most?". An agent working on one app reads only that app's there.
 - `getModelsTokens` gives the tokens of each agent, app and key per day over the last 30 days, and its last 24 hours against its usual day: `growth` 3 means three times as much as usual. A usual day under 1000 tokens is too little to compare with and has no `growth`. What grew most comes first, so "which app suddenly uses more AI?" is the first line. Ask Ops "what grew?" and it answers from these numbers.
 
@@ -53,7 +52,7 @@ The spend is what the tokens cost at the prices set now, like the budget. The AP
 
 ## Good to know
 
-- A month runs from midnight on the first to the end of the last day in the cell's time zone; Guide: Keep apps up to date says where the zone comes from and how to change it. **Budgets** names the zone one click deeper, such as "December 1, Berlin time". A budget saved in mid month counts what was already spent.
+- A month runs from midnight on the first to the end of the last day in the cell's time zone; Guide: Keep apps up to date says where the zone comes from and how to change it. The months and days of AI run in that zone. A budget saved in mid month counts what was already spent.
 - The agents' own amounts together may not be more than the amount for all agents.
 - A department's budget counts the tasks of its people and of its teams. A person in two departments counts toward both.
 - An app's or a key's budget is apart from the agents' budget, and so is that of the knowledge search. It costs something only while a provider reads the texts (see Guide: Share knowledge with people and agents).
@@ -61,7 +60,7 @@ The spend is what the tokens cost at the prices set now, like the budget. The AP
 
 ## If it does not work
 
-- **No price for** a model: its tokens are not counted. While something is bounded, agents with a budget wait and apps or keys with a budget stop until it has one. Under **Budgets** press **Change**, type its name under **Another model** and press **Add a price**.
+- A model without a price: its tokens are not counted, and AI says so. While something is bounded, agents with a budget wait and apps or keys with a budget stop until it has one. Press **Set a price** on AI, or type its name beside **Another model** under **What a model costs**.
 - "Model ... has no price": while a budget bounds agents, every model that may answer them needs a price, so the save, a new provider or a task's model is refused. A budget in US dollars takes the price of each provider's models from the release's price list when you leave it empty; enter the prices the list does not know, and all of them in another currency.
 - **The budget is used up**: the budget of all agents is spent, and agent tasks wait until next month or a higher budget. Raise it, or wait for the next month.
 - No warning mail came: the cell has no mail server or the admin has no address (see Guide: Set up the cell's mail). The console is then the only sign.
@@ -72,8 +71,8 @@ The spend is what the tokens cost at the prices set now, like the budget. The AP
 - What can have a budget: all agents together; one agent, such as Ops; a department, meaning the members of the group of kind department and of its teams; an app whose manifest has `needs.models`, for its own calls; the own apps of each person together; a key from outside (see Guide: Let outside tools use the cell's models); the knowledge search. Each amount is more than 0, and only departments, apps and keys that exist can have one.
 - A task may overshoot by one model call. An app or key at its budget gets `401` until next month or a higher budget.
 - The prices the console asks for are those of every model that may answer agents: each agent's own model, each provider's usual model (its fast one for an agent that uses that) and the model for long conversations.
-- A model named with its version date, such as `gpt-5-2025-08-07`, takes the price of the name without the date (`gpt-5`) unless it has its own. Price a model before the cell uses it with **Another model** and **Add a price**.
+- A model named with its version date, such as `gpt-5-2025-08-07`, takes the price of the name without the date (`gpt-5`) unless it has its own. Price a model before the cell uses it with **Another model** under **What a model costs**.
 - Agents report their tokens after each call; apps and keys are counted from the gateway once a minute. A budget can be passed by about one call or one minute of use.
 - Not counted: the tokens of a call that fails, of a task that ends without another report, and of apps and keys while the API was down.
 - The warning mail goes once per budget and month to every admin with an address, through the cell's mail server, and names each budget that is close with what it spent. A new month starts the warnings again.
-- The **Tokens per hour** limit under **Routing** counts tokens, not money (see Guide: Choose the AI models).
+- The **Tokens per hour** limit under **How calls go** counts tokens, not money (see Guide: Choose the AI models).

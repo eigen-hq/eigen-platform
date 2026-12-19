@@ -5,32 +5,31 @@
   // staff asked for under /changes/requests/<id>.
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { checkLine, checkState, ended, headline, onFail, people, pinOf, reading, rollbackLine, safety, trail, type Change } from "../../lib/change";
+  import { ended, headline, type Change } from "../../lib/change";
   import { csv, download } from "../../lib/csv";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
   import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
-  import { ago, byDay, clock24 } from "../../lib/time";
+  import { byDay, clock24 } from "../../lib/time";
   import { isNote, marks, notesOf, planned, type Note, type Plan } from "../../lib/planned";
   import { word, Word } from "../../lib/soul";
-  import { AREAS, areas, atNight, byAgent, oops, sentence, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
+  import { AREAS, areas, atNight, byAgent, oops, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
   import { inbox, whole } from "../../shell/inbox.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "../../ds/icons";
   import Mascot from "../../ds/Mascot.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
-  import Need from "../../ds/page/Need.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
-  import Tech from "../../ds/page/Tech.svelte";
   import WeekClock from "../../ds/viz/WeekClock.svelte";
   import RequestPage from "../team/Request.svelte";
   import type { PageProps } from "../page";
@@ -133,16 +132,15 @@
   const notes = $derived(notesOf(actions));
   const entries = $derived<Entry[]>([...weekly, ...notes].sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
   const plans = $derived(planned({ apps, catalog, changes: changes ?? [], window: win, nodes }));
-  const agents = $derived(weekly.filter(byAgent).length);
   const wrong = $derived(weekly.filter((c) => c.phase === "Failed" || c.phase === "RolledBack").length);
   const back = $derived(admin ? weekly.filter(undoable).length : 0);
   const off = $derived(new Set(inbox.later.map((i) => i.id)));
   const asks = $derived(mine.filter((c) => !off.has(`change:${c.name}`)).length + wanted.filter((r) => !off.has(`request:${r.id}`)).length);
   const head = $derived.by(() => {
     if (!changes) return { title: "Reading the changes …", sub: "" };
-    const n = weekly.length, pp = n - agents;
-    const did = n ? `${plural(n, "change")} this week: ${agents} by me${pp ? `, ${pp} by people` : ""}${wrong ? `. ${Word(wrong)} did not work out` : ""}.` : "Nothing new since a week ago.";
-    const more = [back && `${back === 1 ? "One" : back} can be taken back.`, theirs && `${theirs === 1 ? "One waits" : `${theirs} wait`} for an admin.`];
+    const n = weekly.length;
+    const did = n ? `${[`${plural(n, "change")} this week`, wrong && `${word(wrong)} did not work out`, back && `${back} can be taken back`].filter(Boolean).join(", ")}.` : "";
+    const more = [theirs && `${theirs === 1 ? "One waits" : `${theirs} wait`} for an admin.`];
     return {
       title: asks ? `${Word(asks)} ${asks === 1 ? "thing waits" : "things wait"} for your yes.` : !n ? "Nothing changed this week." : wrong ? "Most of it went well." : "Every change went well.",
       sub: [did, ...more].filter(Boolean).join(" "),
@@ -193,6 +191,7 @@
   const shownPlans = $derived(plans.filter(planHit));
   /** Planned work shows its next few; the rest opens with a click. */
   const PLANS = 3;
+  const PLAN_ICON: Record<Plan["kind"], IconName> = { update: "up", backup: "backup", test: "shield", machine: "server" };
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
   const days = $derived(week(entries, hit, (c) => `${clock24(c.createdAt)} · ${isNote(c) ? c.title : named(c, title(c.app))}`));
   const planMarks = $derived(marks(plans, planHit, (p) => `${when(p.at)} · ${p.title}`));
@@ -214,13 +213,6 @@
     if (whoView === "all" && night.all && night.night * 2 > night.all) return "The agents work at night, you by day";
     return what;
   });
-  const capline = $derived(
-    filtering
-      ? "The picture keeps the rest of the week, faded."
-      : night.all
-        ? `${night.night} of the agents' ${plural(night.all, "change")} ran before 6 in the morning.`
-        : "Each change shows who made it and how it ended.",
-  );
   // A day with many changes shows a few, then opens to all.
   const SHOWN = 4;
 
@@ -284,11 +276,15 @@
 
 {#snippet up()}<a class="lk up" href="/changes"><Icon name="back" size={14} />All changes</a>{/snippet}
 
+<!-- What it touched, and who did it on its corner; a mistake is the agent speaking. -->
 {#snippet lead(c: Change, sorry: boolean)}
-  <span class="ld">
-    {#if byAgent(c)}<Mascot mood={sorry ? "sorry" : c.phase === "Succeeded" ? "happy" : "neutral"} size={28} />
-    {:else}<span class="fa">{initials(c.requester.name)}</span>{/if}
-  </span>
+  {#if sorry}<span class="ld"><Mascot mood="sorry" size={28} /></span>
+  {:else}
+    <span class="ld app">
+      {#if c.app === "cell-mail"}<span class="mt neu"><Icon name="mail" /></span>{:else}<AppIcon title={title(c.app)} mark={mark(logoKeys(byName.get(c.app) ?? { name: c.app }))} size={32} />{/if}
+      <span class="by" role="img" aria-label={who(c)} title={who(c)}>{#if byAgent(c)}<Mascot mood="neutral" size={16} />{:else}{initials(c.requester.name)}{/if}</span>
+    </span>
+  {/if}
 {/snippet}
 
 {#snippet failure(key: string, inset: boolean)}
@@ -304,7 +300,7 @@
     {@render lead(c, !!o)}
     <a class="nm" href="/changes/{encodeURIComponent(c.name)}">
       {o ? o.says : named(c, title(c.app))}
-      <small>{o ? o.note : [who(c), sentence(c.reason)].filter(Boolean).join(": ")}</small>
+      {#if o}<small>{o.note}</small>{:else if !byAgent(c)}<small>{who(c)}</small>{/if}
     </a>
     <span class="tr">
       {#if s}<Ok text={s.text} />
@@ -321,7 +317,7 @@
 {#snippet note(n: Note)}
   <div class="prow">
     <span class="ld"><span class="fa">{initials(n.requester.name)}</span></span>
-    <span class="nm">{n.title}<small>{n.note}</small></span>
+    <span class="nm" title={n.note}>{n.title}</span>
     <span class="tr"><time datetime={n.createdAt} title={full(n.createdAt)}>{clock24(n.createdAt)}</time></span>
   </div>
 {/snippet}
@@ -329,8 +325,8 @@
 {#snippet plan_(p: Plan)}
   {@const a = p.app ? byName.get(p.app) : undefined}
   <div class="prow plan">
-    <span class="ld">{#if a}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={28} />{:else}<span class="pring"></span>{/if}</span>
-    <a class="nm" href={p.href}>{p.title}<small>{p.note}</small></a>
+    <span class="ld app">{#if a}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={32} />{:else}<span class="mt neu"><Icon name={PLAN_ICON[p.kind]} /></span>{/if}</span>
+    <a class="nm" href={p.href} title={p.note}>{p.title}</a>
     <span class="tr"><time datetime={p.at} title={full(p.at)}>{when(p.at)}</time></span>
   </div>
 {/snippet}
@@ -355,7 +351,7 @@
   {:else if failed}
     <div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>
   {:else if changes}
-    <Head title="I cannot find this change." sub="No change is called {open}. It may be older than the log keeps.">{@render up()}</Head>
+    <Head title="I cannot find this change." sub="It may be older than the log keeps.">{@render up()}</Head>
   {:else}
     <Head title="Reading the change …" />
   {/if}
@@ -377,8 +373,8 @@
     </div>
     <div class="dwrap">
       <div class="dsec">
-        <div class="ds-b first"><b>{lede}</b><span>{capline}</span></div>
-        <WeekClock {days} {picked} onpick={(k) => (picked = k)} plan={planMarks} />
+        <div class="ds-b first"><b>{lede}</b></div>
+        <WeekClock {days} {picked} onpick={(k) => (picked = k)} plan={planMarks} counts={{ agents: weekly.filter((c) => hit(c) && byAgent(c)).length, people: weekly.filter((c) => hit(c) && !byAgent(c)).length }} />
         {#if present.length > 2}
           <div class="fchips" role="group" aria-label="Area">
             {#each present as [k, t] (k)}<button type="button" class:on={area === k} aria-pressed={area === k} onclick={() => (area = k)}>{t}</button>{/each}
@@ -392,7 +388,7 @@
             {#if few.length < shownPlans.length}<div class="pline0 more"><button class="lk" onclick={() => (picked = "plan")}>{shownPlans.length - few.length} more planned</button></div>{/if}
           {/if}
           {#each groups as g (g.key)}{@render day_(g)}{/each}
-          {#if !groups.length && !(showPlan && shownPlans.length)}<p class="small lg-m">{entries.length ? "Nothing here matches. The picture still shows the whole week." : "Nothing changed in the last seven days."}</p>{/if}
+          {#if !groups.length && !(showPlan && shownPlans.length)}<p class="small lg-m">{entries.length ? "Nothing here matches." : "Nothing changed in the last seven days."}</p>{/if}
           {#if older}
             {#each old as g (g.key)}{@render day_(g)}{/each}
           {/if}
@@ -406,7 +402,7 @@
     </div>
     <div class="dgrid">
       {#if put.length}
-        <Section wide icon="log" title="Put off" statement="{Word(put.length)} {put.length === 1 ? 'waits' : 'wait'} for later" caption="They come back by themselves. Until then nothing runs.">
+        <Section wide icon="log" title="Put off" statement="{Word(put.length)} {put.length === 1 ? 'waits' : 'wait'} for later">
           {#each put as i (i.id)}
             <div class="prow">
               <span class="ld">{#if i.by.kind === "agent"}<Mascot mood="neutral" size={28} />{:else}<span class="fa">{initials(i.by.name)}</span>{/if}</span>
@@ -417,7 +413,7 @@
           {/each}
         </Section>
       {/if}
-      <AskBand title="Want something taken back?" sub="Say what should go back. I show you first what that changes." placeholder="What should go back?" about="/changes" suggest={["What did you change last night?", "Take back the last change", "What went wrong this week?"]} />
+      <AskBand title="Want something taken back?" placeholder="What should go back?" about="/changes" suggest={["What did you change last night?", "Take back the last change", "What went wrong this week?"]} />
     </div>
   {/if}
 {/if}
@@ -470,14 +466,24 @@
   .rail .ld {
     box-shadow: 0 0 0 4px var(--surface);
   }
-  .pring {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 1.5px dashed var(--t2);
+  .ld.app {
+    position: relative;
+    border-radius: 9px;
   }
-  .plan .nm small {
-    color: var(--mute);
+  .by {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bg-page);
+    box-shadow: 0 0 0 2px var(--surface);
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--ink);
   }
   .rail .nm small {
     white-space: nowrap;
@@ -494,21 +500,6 @@
     place-items: center;
     font-size: var(--t-mark);
     font-weight: 600;
-  }
-  .step {
-    width: 24px;
-    height: 24px;
-    margin: 4px;
-    background: var(--bg-page);
-    color: var(--mute);
-  }
-  .step.done {
-    background: var(--ok);
-    color: var(--surface);
-  }
-  .step.failed {
-    background: var(--bad);
-    color: var(--surface);
   }
   .sorry .nm {
     color: var(--ink);
@@ -538,9 +529,6 @@
   }
   .more {
     padding: 6px 0 4px 44px;
-  }
-  .hint {
-    margin-top: var(--s3);
   }
   .fchips {
     display: flex;
@@ -575,7 +563,8 @@
       flex-wrap: wrap;
       justify-content: flex-end;
     }
-    .prow .tr time {
+    .prow .tr time,
+    .prow .tr:not(:has(:not(time))) {
       display: none;
     }
   }

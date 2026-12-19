@@ -7,7 +7,6 @@
   import { api, must } from "../../../lib/api/client";
   import { basis, type CapabilityMap, type Purpose } from "../../../lib/capabilities";
   import { andList } from "../../../lib/deploy";
-  import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
@@ -99,26 +98,21 @@
 
 {#if !editing}
   <div class="ap-h">
-    <div class="ap-s">
-      <span class="ap-n">{basis(purpose)}</span>
-      <span class="ap-z"><span class="zs {jobs ? 'ok' : 'none'}"><i></i>{jobs ? plural(jobs, "job") : "No job said yet"}</span>{#if purpose.gaps.length}<span>{plural(purpose.gaps.length, "thing")} no job covers</span>{/if}</span>
-    </div>
+    <span class="ap-n">{jobs || purpose.gaps.length ? basis(purpose) : `Nobody said yet what people open ${title} for`}</span>
     {#if onsaved}<span class="ap-a">{#if !start}<a class="b" href="/jobs">Compare all apps</a>{/if}<button class="b p" onclick={edit}>{jobs ? "Change" : "Say what it is for"}</button></span>{/if}
   </div>
   {#if jobs || purpose.gaps.length}
-    <div class="ax-card">
-      {#each purpose.capabilities as j (j.capability)}<Row icon="spark" title={j.title} />{/each}
-      {#each purpose.gaps as g (g.what)}<Row icon="info" title={g.what} note="No job of the list covers this" />{/each}
+    <div class="jobs">
+      {#each purpose.capabilities as j, i (j.capability)}<span class="jb" style:--j={i}><Icon name="check" size={14} />{j.title}</span>{/each}
+      {#each purpose.gaps as g, i (g.what)}<span class="jb gap" style:--j={jobs + i} title="No job of the list covers this">{g.what}</span>{/each}
     </div>
-  {:else}
-    <p class="ax-note">Nobody said yet what people open {title} for.</p>
   {/if}
   {#if files.length}<Tech cells={distinct(files)} />{/if}
 {:else}
   <div class="ap-h">
     <div class="ap-s">
-      <span class="ap-n">Pick what people open {title} for, not each thing it can also do. Most apps do one or two jobs.</span>
-      <span class="ap-z"><span class="zs {changed ? 'wait' : 'ok'}"><i></i>{picked.length ? andList(picked.map(titleOf)) : "None of these jobs"}</span><span>{changed ? "Not saved yet" : basis(purpose)}</span></span>
+      <span class="ap-n">What do people open {title} for? Most apps do one or two jobs.</span>
+      <span class="ap-z"><span class="zs wrap {changed ? 'wait' : 'ok'}"><i></i>{picked.length ? andList(picked.map(titleOf)) : "None of these jobs"}</span>{#if changed}<span>Not saved yet</span>{/if}</span>
     </div>
   </div>
   <label class="ax-fl">Find a job<input type="search" bind:value={q} placeholder="tasks, invoices" autocomplete="off" /></label>
@@ -137,7 +131,7 @@
         {/each}
       </div>
     {:else}
-      <p class="ax-note">No job matches. The list is the same in every cell, so apps can be compared.</p>
+      <p class="ax-note">No job matches.</p>
     {/each}
   {:else}
     <p class="ax-note">Reading the list …</p>
@@ -153,6 +147,35 @@
 {/if}
 
 <style>
+  .wrap {
+    white-space: normal;
+  }
+  .jobs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .jb {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    font-size: var(--t-lead);
+    font-weight: 600;
+    letter-spacing: var(--tr-s);
+    animation: popin 0.4s calc(var(--j) * 60ms) var(--ease) both;
+  }
+  .jb > :global(svg) {
+    color: var(--ok);
+    flex: none;
+  }
+  .jb.gap {
+    background: none;
+    border: 1.5px dashed var(--hl3);
+    color: var(--mute);
+  }
   .ax-fl {
     margin-bottom: var(--s2);
   }

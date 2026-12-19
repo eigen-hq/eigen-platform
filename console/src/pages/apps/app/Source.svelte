@@ -48,11 +48,11 @@
 {:else}
   <div class="ax-card gap">
     {#if a.access}
-      <Row icon="key" title={a.way === "key" ? "A key of the cell's own" : "A token"} note="Read only, for this one repository. Without it, updates from the source stop; {s.title} keeps running.">
-        {#snippet trail()}<button class="b" onclick={() => (giving = true)}>Give a new one</button><Sure {s} key="git" label="Forget it" run={forget} />{/snippet}
+      <Row icon="key" title={a.way === "key" ? "A key of the cell's own" : "A token"} note="Reads this one repository, nothing else">
+        {#snippet trail()}<button class="b" onclick={() => (giving = true)}>Give a new one</button><Sure {s} key="git" label="Forget it" means="Updates from the source stop. {s.title} keeps running." run={forget} />{/snippet}
       </Row>
     {:else if a.read === "yes"}
-      <Row icon="globe" title="No key needed" note="The repository is public.">{#snippet trail()}<button class="lk" onclick={() => (giving = true)}>Give it one anyway ›</button>{/snippet}</Row>
+      <Row icon="globe" title="No key needed" >{#snippet trail()}<button class="lk" onclick={() => (giving = true)}>Give it one anyway ›</button>{/snippet}</Row>
     {:else}
       <Row icon="warn" title={says} note={a.why || "I try again with the next update."}>{#snippet trail()}<button class="b" onclick={read}>Try again</button>{/snippet}</Row>
     {/if}

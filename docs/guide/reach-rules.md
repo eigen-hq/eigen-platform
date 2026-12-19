@@ -23,7 +23,7 @@ Result: every app's rules can name it. Each place shows which apps do; one a rul
 ## See and change the door
 
 1. Open the app's page and under **How you get there** press **The door**. The picture shows where visitors come from, each place, country and the rest of the world, and at the wall whether they get in, sign in first or stay out. An app with ports or rules for a part of it has a picture for each.
-2. Under **Ask the door**, pick a person and a place: "Would Lea get in from France?" The cell answers with the rule that decides. Nothing is sent to the app.
+2. Under **Ask the door**, pick a person and a place: "Would Lea get in from France?" The cell answers yes or no, and **Why?** shows the rule that decides. Nothing is sent to the app.
 3. Pick what to change, such as "Only from some countries", "Only for some people", "Only from an office" or **Keep someone out**, and press **Put it at the door**. For where the app itself connects, pick **Only to some servers** or **Never to somewhere**.
 4. The picture now shows how it would be, as a draft. Ask it again, then press **Propose**, or **Never mind**.
 

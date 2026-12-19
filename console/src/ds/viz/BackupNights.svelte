@@ -66,7 +66,7 @@
   }
   .nc:hover,
   .nc:focus-visible {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .nc.on,
   .nc.on:hover {

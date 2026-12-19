@@ -17,7 +17,7 @@ Before you start: you need an admin role, and the other system's address and tok
 2. Enter a **Name** such as `supplier-desk`. It cannot change later.
 3. Enter **Its address**, the https A2A address the other system gave you.
 4. Under **What it does**, write one line. Agents read it to decide when to ask.
-5. Under **Which of your agents may ask it**, enter names separated by commas, or `*` for all.
+5. Under **They may ask it without your yes**, press the agents that may, or **Every agent**.
 6. Enter the **Token**, if the other system gave you one.
 7. Press **Add**.
 
@@ -29,7 +29,7 @@ Note: what an agent sends leaves the cell. Check what you allow it to ask about.
 
 1. On AI, under **Outside tools**, press **Open ›** (**Add ›** while there is none), then **Add a system**.
 2. Enter a **Name** such as `wiki`, **Its address** (its https MCP address) and **What it does**.
-3. Under **Which of your agents may call it**, enter names, or `*` for all. Add a **Token** if the server needs one.
+3. Under **They may call the tools you mark**, press the agents that may, or **Every agent**. Add a **Token** if the server needs one.
 4. Press **Add**.
 5. Press **Tools** on the system. The cell asks it for its tools.
 6. Tick the tools that only read, and press **Save the marks**.

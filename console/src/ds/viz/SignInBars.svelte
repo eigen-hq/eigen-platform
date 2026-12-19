@@ -14,7 +14,7 @@
     <span class:on={i === days.length - 1} title="{day(d.day)}: {d.signIns} sign-ins by {d.people} {d.people === 1 ? 'person' : 'people'}, {d.failed} failed"><i style:height={h(d.signIns)}></i><i class="f" style:height={h(d.failed)}></i></span>
   {/each}
 </div>
-<div class="lg"><span><i></i>signed in</span><span><i class="f"></i>failed</span><span class="r">The last {days.length} days, today on the right</span></div>
+<div class="lg"><span><i></i>signed in</span><span><i class="f"></i>failed</span><span class="r">today</span></div>
 
 <style>
   .sib {

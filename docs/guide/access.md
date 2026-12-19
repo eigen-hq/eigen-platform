@@ -15,7 +15,7 @@ Before you start: you need an admin role, and the groups you want (Guide: Sort p
 
 1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and find the card **People**.
 2. Press **Change access**.
-3. Under **Which groups**, pick the groups. A group can be a plain group, a department or a team.
+3. Under **Who**, pick the groups, or **Everyone with an account**; the faces below show who may then go in. A group can be a plain group, a department or a team.
 4. Press **Propose**.
 5. Approve it under Changes, `https://console.{{domain}}/changes`, or under **Waits for you** on the app's page.
 
@@ -27,7 +27,7 @@ To open the app to everyone again, take every group out and propose that.
 
 Each app opens from one of three places. Use it to keep the payroll app inside the office, to make a wiki public, or to put the cell's sign-in in front of an app that has none.
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`. Under **How you get there**, the line below the address says from where it opens now.
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`. The line at the top of **How you get there** says from where it opens now.
 2. Under **People**, press **Change access**.
 3. Under **From where it opens**, pick one:
    - **Anyone**: everyone who reaches the cell's address, on the internet too. The app's own sign-in, if it has one, still asks. An app without one is then open to anyone with the link.

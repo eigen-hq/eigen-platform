@@ -23,10 +23,10 @@ test("a running backup or restore is the agent at work", () => {
   assert.equal(head({ apps: [wiki], backups: [done], target, changes: [restore] }, now).title, "Wiki comes back from a backup.");
 });
 
-test("all well says so, with how many places hold the copies", () => {
+test("all well says so, with when", () => {
   const h = head({ apps: [wiki], backups: [done], target, gaps: [] }, now);
   assert.equal(h.title, "Everything is backed up.");
-  assert.match(h.sub, /in one place outside the cell\.$/);
+  assert.match(h.sub, /^Last backup .* at .*\.$/);
 });
 
 test("tonight's backup that has not run yet is no missed night", () => {
@@ -47,9 +47,7 @@ test("the copies say where the backups are and which place needs a look (E-565)"
   const hel = { name: "hel", title: "Helsinki", where: "https://hel1/c", root: "c", added: "", copy: ok };
   const two = copiesLine({ ...(target as object), places: [office, hel] } as never);
   assert.equal(two.statement, "In 3 places outside the cell");
-  assert.match(two.caption, /^Three copies outside the cell, encrypted/);
-  assert.match(two.caption, /Office NAS stands with you/);
-  assert.match(two.caption, /If one place fails, 2 remain\./);
+  assert.equal(two.caption, "");
   const broken = copiesLine({ ...(target as object), places: [office, { ...hel, copy: { ...ok, state: "failed" } }] } as never);
   assert.equal(broken.statement, "The copy to Helsinki failed");
   assert.equal(broken.need, true);

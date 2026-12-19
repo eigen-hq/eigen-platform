@@ -6,14 +6,17 @@
   import { clusters, type Day, type Mark } from "../../lib/weeklog";
 
   // plan: what is planned for the next days, one more column at the right, its marks dashed rings.
-  let { days, picked = "", onpick, plan }: { days: Day[]; picked?: string; onpick: (key: string) => void; plan?: Mark[] } = $props();
+  // unit: what a mark is; a week of tasks is the agent's alone, so it needs no key.
+  let { days, picked = "", onpick, plan, unit = "change", counts }: { days: Day[]; picked?: string; onpick: (key: string) => void; plan?: Mark[]; unit?: "change" | "task"; /** How many changes each made, for the key. */ counts?: { agents: number; people: number } } = $props();
   const now = new Date();
   const nowAt = ((now.getHours() + now.getMinutes() / 60) / 24) * 100;
-  // A cluster shows at most this many marks; the rest is a count.
-  const MAX = 4;
   // Where a day is too narrow for marks side by side, a crowd is its number.
   let w = $state(0);
   const narrow = $derived(w > 0 && w < 440);
+  // A number is taller than a mark, so it gathers more of the day.
+  const near = $derived(narrow ? 4 : undefined);
+  // A cluster shows as many marks as its day has room for; the rest is a count beside them.
+  const MAX = $derived(Math.max(2, Math.min(4, Math.floor((w / (days.length + 2) - 44) / 12))));
   // A mark at midnight or late in the evening stays whole inside its day.
   const top = (h: number) => `clamp(6px, ${((h / 24) * 100).toFixed(1)}%, calc(100% - 8px))`;
 </script>
@@ -21,9 +24,9 @@
 <div class="wkp" bind:clientWidth={w} role="group" aria-label="The week by day and time of day" style:--n={days.length + (plan?.length ? 1 : 0)}>
   <div class="wk-ax" aria-hidden="true"><span data-h="0">Night</span><span data-h="6">Morning</span><span data-h="12">Afternoon</span><span data-h="18">Evening</span></div>
   {#each days as d (d.key)}
-    <button type="button" class="wk-c" class:now={d.today} class:on={picked === d.key} aria-pressed={picked === d.key} title="{d.title}: {d.hits} {d.hits === 1 ? 'change' : 'changes'}" aria-label="{d.title}: {d.hits} {d.hits === 1 ? 'change' : 'changes'}" onclick={() => onpick(picked === d.key ? "" : d.key)}>
+    <button type="button" class="wk-c" class:now={d.today} class:on={picked === d.key} aria-pressed={picked === d.key} title="{d.title}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" aria-label="{d.title}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" onclick={() => onpick(picked === d.key ? "" : d.key)}>
       <span class="wk-b" style:--nw={d.today ? `${nowAt}%` : undefined}>
-        {#each clusters(d.marks) as g, gi (gi)}
+        {#each clusters(d.marks, near) as g, gi (gi)}
           {@const shown = narrow && g.length > 2 ? [] : g.slice(0, MAX)}
           {#each shown as m, j (j)}
             <i class="wk-m {m.agent ? 'ag' : 'hu'}" class:off={!m.hit} style:top={top(g[0]!.hour)} style:--o={j - (shown.length - 1) / 2} title={m.text}></i>
@@ -39,7 +42,7 @@
     {@const hits = plan.filter((m) => m.hit).length}
     <button type="button" class="wk-c fut" class:on={picked === "plan"} aria-pressed={picked === "plan"} title="Planned: {hits} of {plan.length}" aria-label="Planned: {hits} of {plan.length}" onclick={() => onpick(picked === "plan" ? "" : "plan")}>
       <span class="wk-b">
-        {#each clusters(plan) as g, gi (gi)}
+        {#each clusters(plan, near) as g, gi (gi)}
           {@const shown = narrow && g.length > 2 ? [] : g.slice(0, MAX)}
           {#each shown as m, j (j)}
             <i class="wk-m pl" class:off={!m.hit} style:top={top(g[0]!.hour)} style:--o={j - (shown.length - 1) / 2} title={m.text}></i>
@@ -51,7 +54,9 @@
     </button>
   {/if}
 </div>
-<div class="wk-k"><span><i class="wk-m ag"></i>Agent</span><span><i class="wk-m hu"></i>Person</span>{#if plan?.length}<span><i class="wk-m pl"></i>Planned</span>{/if}<span class="wk-h">Tap a day to read only it.</span></div>
+{#if unit === "change"}
+  <div class="wk-k"><span><i class="wk-m ag"></i>Agents {#if counts}<b>{counts.agents}</b>{/if}</span><span><i class="wk-m hu"></i>People {#if counts}<b>{counts.people}</b>{/if}</span>{#if plan?.length}<span><i class="wk-m pl"></i>Planned <b>{plan.filter((m) => m.hit).length}</b></span>{/if}</div>
+{/if}
 
 <style>
   .wkp {
@@ -91,7 +96,7 @@
     position: relative;
     border-radius: var(--r-sm);
     overflow: hidden;
-    background: linear-gradient(to bottom, var(--tint2) 0 25%, var(--tint) 25%);
+    background: linear-gradient(to bottom, var(--tint2) 0 25%, var(--tint-ink) 25%);
     transition: box-shadow var(--d1) var(--ease);
   }
   .wk-c:hover .wk-b,
@@ -160,12 +165,19 @@
   }
   .wk-n {
     position: absolute;
-    right: 3px;
-    margin-top: 6px;
+    right: 4px;
+    margin-top: -5px;
+    line-height: 12px;
     font-size: var(--t-micro);
     font-weight: 600;
     color: var(--t2);
     z-index: 2;
+  }
+  /* The line of now runs behind a count, not through it. */
+  .wk-c.now .wk-n:not(.all) {
+    padding: 0 2px;
+    border-radius: 4px;
+    background: var(--bg-page);
   }
   .wk-n.all {
     right: auto;
@@ -201,9 +213,10 @@
     position: static;
     margin: 0;
   }
-  .wk-k .wk-h {
-    color: var(--mute);
-    margin-left: auto;
+  .wk-k b {
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
   }
   @container sec (max-width: 520px) {
     .wk-ax {
@@ -223,10 +236,6 @@
       left: calc(50% - 4px + var(--o, 0) * 9px);
       width: 8px;
       height: 8px;
-    }
-    .wk-k .wk-h {
-      margin-left: 0;
-      flex-basis: 100%;
     }
   }
 </style>

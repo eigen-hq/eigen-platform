@@ -214,7 +214,6 @@
 {#if !block}
   <div class="ap-h">
     <div class="ap-s">
-      <span class="ap-n">Where people open {title}</span>
       <span class="ap-z">{@render state(waits ? "wait" : "ok", waits ? `${plural(waits, "name waits", "names wait")} for you` : "Every name works")}<span>{names.length ? `${plural(names.length + 1, "name")}, ${count("live") + 1} live` : "Your own domain is one step away"}</span></span>
     </div>
     <span class="ap-a">
@@ -242,7 +241,7 @@
             </ol>
           {/if}
           {#if k === "dns"}
-            <p class="ax-note">Set {records.length > 1 ? "these records" : "this record"} at your domain provider. The cell checks every half minute and goes on by itself.</p>
+            <p class="ax-note">Set {records.length > 1 ? "these records" : "this record"} at your domain provider. I go on by myself.</p>
             <div class="recs">
               {#each records as r (r.type)}
                 <span class="rt">{r.type}</span>
@@ -280,7 +279,7 @@
         </div>
       {/if}
     {/each}
-    <Row icon="cloud" title={cellHost} note={!main ? "Main address" : addr === cellHost ? `Main address until ${main} is live` : "Always works, also when your domain's DNS breaks"}>
+    <Row icon="cloud" title={cellHost} note={!main ? "Main address" : addr === cellHost ? `Main address until ${main} is live` : "Always works, whatever happens to your domain"}>
       {#snippet trail()}{#if editable && !pending && main}<button class="lk" onclick={backToCell}>Make it the main address ›</button>{:else}{@render state("ok", "Live")}{/if}{/snippet}
     </Row>
     {#each app.hosts as h (h.name)}
@@ -326,12 +325,11 @@
       </Row>
     {/each}
     {#each app.clients as c (c.name)}
-      <Row icon="phone" title={c.name} note="Signs in with the cell's accounts">
+      <Row icon="phone" title={c.name} >
         {#snippet trail()}<button class="lk" onclick={() => copy(c.clientId)}>{copied === c.clientId ? "Copied" : "Copy its ID"}</button>{/snippet}
       </Row>
     {/each}
   </div>
-  <p class="ax-note">Asked for the server's address, people type {addr}. They sign in with their cell account, as on the web.</p>
   {#if app.clients[0]?.issuer}<Tech cells={distinct([["Sign-in address", app.clients[0].issuer], ...app.clients.map((c) => [`${c.name}, client ID`, c.clientId] as [string, string])])} />{/if}
 {/if}
 
@@ -352,7 +350,7 @@
     {#if rows.some((r) => r.state === "Open")}<p class="ax-note">A firewall your provider runs in front of the machine must let open ports through too.</p>{/if}
     {#if rows.some((r) => r.address)}<Tech cells={distinct(rows.filter((r) => r.address).map((r) => [r.description || r.name, `${r.address}:${r.port}/${r.protocol.toLowerCase()} (${r.name})`] as [string, string]))} />{/if}
   {:else}
-    <p class="ax-note">{wantsCalls ? `Besides its call server, people reach ${title} on its web address only.` : `People reach ${title} on its web address only. Calls, games, mail or devices that speak past the web need a port of their own.`}</p>
+    <p class="ax-note">{wantsCalls ? "Only its call server" : "None open"}</p>
   {/if}
   {#if admin && !app.owner}
     {#if askedP}<p class="ax-note">A change of its ports is on its way.</p>

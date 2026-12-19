@@ -18,6 +18,7 @@
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import Along from "./Along.svelte";
   import { plainOf, quoted, sentenceOf } from "./backups";
 
   type S = components["schemas"];
@@ -206,7 +207,6 @@
 {#if list}
   <section class="blk">
     <h3 class="cap2">Take everything out</h3>
-    <p class="hint">Every app with its data, the mail, the people, the knowledge and the settings, in formats that open without us.</p>
     {#if !list.target.configured}
       <Row icon="warn" title="Set a backup target first" note="An export is written into the backup target, beside the backups." />
     {:else if latest}
@@ -258,7 +258,7 @@
         </details>
       {/if}
     {:else}
-      <Row icon="out" title="No export yet" note="One click writes everything beside the backups. The apps keep running." />
+      <Along apps={apps.map((a) => ({ title: a.title || a.name, mark: logo(a.name) }))} says="In open formats" note="" ready={false} />
     {/if}
     {#if list.target.configured}
       <div class="pline0 end">
@@ -266,7 +266,7 @@
         <Seg bind:value={() => (list?.every ?? "") as Every, schedule} options={[["", "By hand"], ["month", "Monthly"], ["quarter", "Quarterly"]]} label="How often an export starts" />
         <button class="b p" disabled={doing === "export" || writing} onclick={exportAll}>{writing ? "Writing …" : "Export everything"}</button>
       </div>
-      <p class="hint"><Icon name="lock" size={13} /> {list.every ? "The newest 4 stay; older ones go. " : ""}The export is not encrypted: whoever reads the backup target reads it. A README in the folder says what is where.</p>
+      <p class="hint"><Icon name="lock" size={13} /> {list.every ? "The newest 4 stay. " : ""}Not encrypted: whoever reads the backup target reads it.</p>
     {/if}
     {@render failure("export", "starting the export")}{@render failure("every", "setting how often an export starts")}
     {#each older as x, i (i)}
@@ -295,7 +295,6 @@
 
   <section class="blk">
     <h3 class="cap2">Bring a cell here</h3>
-    <p class="hint">Another cell's export in this backup target, or the backups of a lost cell's apps, come in with one click.</p>
     {#if move?.run}
       {@const run = move.run}
       <Row icon="out" title={moving ? `Bringing ${runName(run)} here` : run.phase === "Failed" || gapsIn ? `${upper(runName(run))} came in, with gaps` : `${upper(runName(run))} ${run.folder === BACKUPS ? "are" : "is"} here`} note={`Started ${ago(run.started)} by ${run.by}${run.folder === BACKUPS ? ", each app from its newest backup with its keys" : ""}`}>
@@ -343,7 +342,7 @@
       </Row>
     {/each}
     {#if found?.apps.length}
-      <Row icon="backup" title={`Backups of ${plural(found.apps.length, "app")} that do not run here`} note={`${found.newest ? `Newest ${ago(found.newest)}, ` : ""}${bytes(found.bytes)}. The apps alone; people, mail and settings come only with an export.`}>
+      <Row icon="backup" title={`Backups of ${plural(found.apps.length, "app")} that do not run here`} note={`${found.newest ? `Newest ${ago(found.newest)}, ` : ""}${bytes(found.bytes)}, the apps alone`}>
         {#snippet trail()}<button class="b" disabled={!!doing || moving} onclick={() => look(BACKUPS)}>{doing === `look:${BACKUPS}` ? "Reading …" : "Look inside"}</button>{/snippet}
       </Row>
       <details>
@@ -365,7 +364,7 @@
     {#if list.target.configured && found}
       <p class="hint">
         {#if found.looking}Looking into the backup target for apps that do not run here …
-        {:else}{found.checked ? `I looked for a lost cell's apps ${ago(found.checked)}.` : "I have not looked for a lost cell's apps yet."} <button class="lk" onclick={lookAgain}>Look again</button>{/if}
+        {:else}{found.checked ? `Looked ${ago(found.checked)}.` : "Not looked yet."} <button class="lk" onclick={lookAgain}>Look again</button>{/if}
       </p>
       {#if found.error}<Failure error={quoted("I could not look for a lost cell's backups.", found.error)} doing="looking for a lost cell's backups" onretry={lookAgain} />{/if}
     {/if}
@@ -407,6 +406,7 @@
 
 <style>
   .blk {
+    container: sec/inline-size;
     padding: 12px 16px;
     border-radius: var(--r-md);
     background: var(--bg-page);

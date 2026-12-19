@@ -178,7 +178,7 @@ export function doors(c: Cell, me: Me, method: string, a: string, b: string | un
   if (d === "rules" && e === "check" && method === "POST") {
     may(reads);
     const from = body.from as From | undefined;
-    if (!from?.address && !from?.mesh) throw new Refused(400, "Say who asks, or where the app connects", { code: "check-what", detail: "from (an address, a person, or the mesh) with a path or a port, or to (an address or the cell's apps, with a port)." });
+    if (!from?.address && !from?.mesh && !from?.country) throw new Refused(400, "Say who asks, or where the app connects", { code: "check-what", detail: "from (an address, a country, or the mesh, and the person if it matters) with a path or a port, or to (an address or the cell's apps, with a port)." });
     if (from.person && !c.users.some((u) => u.username === from.person)) throw new Refused(404, `Nobody in the cell is called "${from.person}"`, { code: "check-person", detail: "Name them by their username." });
     if (body.rules) fit(app, body.rules as Rule[]);
     const path = String(body.path || "/");

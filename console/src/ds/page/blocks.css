@@ -95,7 +95,7 @@
 .dwrap.col{display:grid;gap:var(--s3)}
 .pline0.end{padding:var(--s3) 0 0}
 .prow.sr{padding:8px 12px;border-radius:var(--r-md);cursor:pointer;outline:0;border-top:0!important}
-.prow.sr:hover,.prow.sr:focus-visible{background:var(--tint)}
+.prow.sr:hover,.prow.sr:focus-visible{background: var(--tint-ink)}
 .tnav .ptabs span,.top>.ptabs span{white-space:nowrap}
 .dsec.og{--g:var(--s3)}
 .dh.gp{margin-top:var(--s5);min-height:20px}.dh+.dh.gp{margin-top:var(--s3)}

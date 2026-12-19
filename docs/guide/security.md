@@ -11,16 +11,16 @@ Security answers one question: are we protected? Open it at `https://console.{{d
 
 ## Read the answer
 
-The headline counts the layers of protection that are complete, such as "Four of five layers of protection are complete", and names what is open. Each layer comes from what the cell measures, never from a setting alone:
+The headline counts the layers of protection that are complete, such as "Four of six layers of protection are complete", and names what is open. The picture under it draws them as shells around your house, the outermost first. A shell with a gap is not complete. Each layer comes from what the cell measures, never from a setting alone:
 
 - **Second factor**: how many people with an account sign in with a second factor, and who signs in with a password alone.
-- **Attacks**: whether every protection at the edge is on, and what it caught in the last day, with a bar for each of the last 14 days (the detection keeps 30 days, so a young cell shows fewer) (Guide: How the cell protects itself).
-- **Apps while they run**: whether the sensor watches every machine, and whether an alert waits for you (Guide: An app did something no app should).
-- **Malware in files and mail**: whether the scanner checks uploads and mail, and what it holds.
-- **Known malicious packages**: whether a package known as malicious was found in an app.
+- **Attacks**: whether every protection is on, and what was caught in the last day (Guide: How the cell protects itself).
+- **Running apps**: whether the sensor watches every machine, and whether an alert waits for you (Guide: An app did something no app should).
+- **Files and mail**: whether the scanner checks uploads and mail, and what it holds.
+- **Packages**: whether a package known as malicious was found in an app.
 - **Updates**: whether an app runs an older version than the catalog has (Guide: Keep apps up to date).
 
-Press a layer to open it: the people, addresses, alerts or apps behind it, each leading to its page. A layer the cell could not read just now says so, and the headline then never claims you are protected.
+Press a layer to see what stands behind it: the people, addresses, alerts or apps, each leading to its page. A layer the cell could not read just now says so, and the headline then never claims you are protected.
 
 ## Decide what waits for you
 
@@ -34,18 +34,20 @@ Auditors see the same items without the buttons.
 
 ## Act on a layer
 
-- Under **Second factor**, when the second factor is not required yet, **Ask everyone for it at their next sign-in** requires it (Guide: Set the sign-in rules).
-- Under **Attacks**, **Let in** lifts the ban of an address that should get in. The detection only counts what it does from then on.
-- A protection that is switched off shows what that leaves open; **Ask** hands it to an agent, which proposes turning it on again.
+- Under **Second factor**, when the second factor is not required yet, **Ask everyone for it** requires it from the next sign-in on (Guide: Set the sign-in rules).
+- **Kept out** shows what was caught, a bar for each of the last 14 days (the detection keeps 30 days, so a young cell shows fewer), and why. Open who is kept out now and press **Let in** beside an address that should get in. The detection only counts what it does from then on.
+- **Gates** draws each protection as a gate in the wall of your house: what it stops stands in front of it, or walks through when it is open. One that should be closed is amber. An admin flips the switch in the gate and changes the numbers beside it (Guide: How the cell protects itself).
+
+Between the cards the agent proposes what it can close by itself: closing a gate that stands open, asking for a second factor, or locking an account nobody has used for a while. Press its button and it is done, with **Undo** beside it.
 
 ## Sign-ins and accounts
 
-**Sign-ins** draws the last 30 days: the sign-ins to the console and the apps, and beside them the tries that failed. It says "Nothing unusual" unless far more tries failed today than on a usual day. Below it, how many people signed in to each app today. It counts sign-ins, not use: a person who stays signed in makes no new one.
+**Sign-ins** draws the last 30 days: the sign-ins to the console and the apps, and beside them the tries that failed. It says "Nothing unusual" unless far more tries failed today than on a usual day. Below it stand the apps people signed in to today. It counts sign-ins, not use: a person who stays signed in makes no new one.
 
-**Accounts** lists who can change everything, the admins, and the accounts nobody used for a while. Each opens the person on Team, where you lock an account nobody needs.
+**Accounts** shows who can change everything, the admins, and the accounts nobody used for a while. Each opens the person on Team, where you lock an account nobody needs.
 
 ## Good to know
 
 - The page reads the cell again every 30 seconds.
-- **Latest here** at the bottom names the last action that touched security; the link beside it opens the audit log (Guide: Read the audit log).
+- The last line of the page names the last action that touched security; the link beside it opens the audit log (Guide: Read the audit log).
 - Not shown yet: whether data and connections are encrypted, and known security holes in the apps' own code. The package check only knows packages someone reported as malicious.

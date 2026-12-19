@@ -118,18 +118,18 @@
     const spare = d.cap?.spare;
     const names = (spare?.apps ?? []).map((a) => d!.apps.find((x) => x.name === a)?.title || a).join(" and ");
     return [
-      away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, say so: I start what it ran on the other machines, and bring data that lived only there back from the backups.", yes: "Look at it", open: () => (opened = away.name) },
-      full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is ${pct(full.diskUsed, full.disk)} % full.`, why: "When it is full, nothing on it can save any more. I can show you what nobody needs.", yes: "See what can go", href: "/storage#clean" },
-      !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with at least ${big(d.cap.add.memory)}` : ""} closes the gap.`, yes: "Add a machine", ...(plan ? { href: plan.url } : { open: add }) },
+      away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I start its apps on the others, and bring data that lived only there back from the backups.", yes: "Look at it", open: () => (opened = away.name) },
+      full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is ${pct(full.diskUsed, full.disk)} % full.`, why: "When it is full, nothing on it can save any more.", yes: "See what can go", href: "/storage#clean" },
+      !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.`, yes: "Add a machine", ...(plan ? { href: plan.url } : { open: add }) },
     ];
   });
 </script>
 
 {#snippet one()}
   {#if plan}
-    <a class="slot" href={plan.url}><span class="mt neu"><Icon name="plus" /></span><b>Add a machine</b><small>{plan.machine ? `${plan.name} provides one more for ${money(plan.machine.price, plan.machine.currency)} a month, with ${big(plan.machine.disk)} of disk` : `${plan.name} provides more machines for your plan`}</small></a>
+    <a class="slot" href={plan.url}><span class="mt neu"><Icon name="plus" /></span><b>Add a machine</b><small>{plan.machine ? `${money(plan.machine.price, plan.machine.currency)} a month, ${big(plan.machine.disk)} of disk` : `from ${plan.name}`}</small></a>
   {:else}
-    <button type="button" class="slot" class:wait={join} onclick={add}><span class="mt neu"><Icon name={join ? "server" : "plus"} /></span><b>{join ? "Waiting for the new one" : "Add a machine"}</b><small>{join ? "It stands here once it joined" : "Any server you rent or own; it joins in a few minutes"}</small></button>
+    <button type="button" class="slot" class:wait={join} onclick={add}><span class="mt neu"><Icon name={join ? "server" : "plus"} /></span><b>{join ? "Waiting for the new one" : "Add a machine"}</b><small>{join ? "It stands here once it joined" : "any server, in a few minutes"}</small></button>
   {/if}
 {/snippet}
 
@@ -148,11 +148,11 @@
       <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} onopen={(n) => (opened = n)} add={admin ? one : undefined} />
     </section>
 
-    <AskBand title="Something slow?" sub="Ask what keeps the machines busy, or whether they have room for more." placeholder="What would you like to know?" about="Machines" suggest={["Why was everything slow yesterday afternoon?", "Is there room for more apps?", "Which machine can go?"]} />
+    <AskBand title="Something slow?" placeholder="What would you like to know?" about="Machines" suggest={["Why was everything slow yesterday afternoon?", "Is there room for more apps?", "Which machine can go?"]} />
 
-    <Section icon="server" title="How busy" statement={busy(shares) || "No load measured yet"} caption={series.length ? "All processors together over the last 24 hours." : "The line shows once the machines report their load."}>
+    <Section icon="server" title="How busy" statement={series.length ? `${Math.round(100 * (shares.at(-1) ?? 0))} % now` : "No load measured yet"}>
       {#if series.length}
-        <Trend label="Processor now {Math.round(100 * (shares.at(-1) ?? 0))} %" points={series.map((p) => ({ at: new Date(p.at).toISOString(), v: p.share }))} {step} end={series.at(-1)!.at} span={864e5} max={Math.max(0.5, ...shares)} format={(v) => `${Math.round(v * 100)} %`} {marks} />
+        <Trend label="The last 24 hours" points={series.map((p) => ({ at: new Date(p.at).toISOString(), v: p.share }))} {step} end={series.at(-1)!.at} span={864e5} max={Math.max(0.5, ...shares)} format={(v) => `${Math.round(v * 100)} %`} {marks} />
       {/if}
       {#each shifts as s (s.target + s.figure)}
         <p class="shift" class:worse={s.worse}><Icon name={s.worse ? "up" : "check"} size={13} />{machineName(s.target.slice(5))}: {figure(s)} against the day before</p>
@@ -160,13 +160,13 @@
     </Section>
 
     {#if d.cap}
-      <Section icon="apps" title="Room for more" statement={d.cap.enough ? "There is room for more" : d.cap.add ? "One more machine would help" : "It gets tight"} caption="What your apps may ask for, against what the machines have. The line marks the busiest moment of the week.">
+      <Section icon="apps" title="Room for more" statement={d.cap.enough ? "There is room for more" : d.cap.add ? "One more machine would help" : "It gets tight"}>
         <div class="rooms">
           {#each rooms as r (r.label)}
             <div class="rm hue">
-              <span><b><Num text="{r.held} %" /></b> of the {r.label.toLowerCase()} is promised to apps</span>
-              <div class="rb" role="img" aria-label="{r.label}: {r.say(r.r.reserved)} of {r.say(r.r.size)} promised{r.peak === undefined ? '' : `, at most ${r.peak} % in use at once`}"><i style:width="{r.held}%"></i>{#if r.peak !== undefined}<em style:left="{Math.min(100, r.peak)}%"></em>{/if}</div>
-              <small>{r.say(r.r.size - r.r.reserved)} of {r.say(r.r.size)} still free{r.peak === undefined ? "" : `, at most ${r.peak} % in use at once`}</small>
+              <span class="rh"><b>{r.label}</b><em>{r.say(r.r.size - r.r.reserved)} free of {r.say(r.r.size)}</em></span>
+              <div class="rb" role="img" aria-label="{r.label}: {r.say(r.r.reserved)} of {r.say(r.r.size)} promised{r.peak === undefined ? '' : `, at most ${r.peak} % in use at once`}"><i style:width="{r.held}%"><span><Num text="{r.held} %" /></span></i>{#if r.peak !== undefined}<em style:left="{Math.min(100, r.peak)}%"></em>{/if}</div>
+              <span class="rk" aria-hidden="true">{#if r.peak !== undefined}<small class="pk" style:left="{Math.max(14, Math.min(86, r.peak))}%">busiest {r.peak} %</small>{/if}</span>
             </div>
           {/each}
         </div>
@@ -227,7 +227,7 @@
     transition: background var(--d1) var(--ease), border-color var(--d1) var(--ease);
   }
   .slot:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
     border-color: var(--ink) !important;
   }
   .slot .mt {
@@ -267,12 +267,30 @@
     font-size: var(--t-sm);
     color: var(--t2);
   }
-  .rm b {
-    font-size: var(--t-title);
+  .rh {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .rh b {
     font-weight: 600;
-    letter-spacing: var(--tr-t);
     color: var(--ink);
+  }
+  .rh em {
+    font-style: normal;
     font-variant-numeric: tabular-nums;
+  }
+  .rk {
+    position: relative;
+    display: block;
+    min-height: 16px;
+  }
+  .rk .pk {
+    position: absolute;
+    top: 0;
+    translate: -50% 0;
+    white-space: nowrap;
   }
   .rm small {
     font-size: var(--t-cap);
@@ -280,14 +298,23 @@
   }
   .rb {
     position: relative;
-    height: 12px;
-    border-radius: var(--r-xs);
+    height: 30px;
+    border-radius: var(--r-sm);
     background: var(--tint2);
   }
+  .rb i span {
+    padding: 0 10px;
+    font-style: normal;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    color: var(--bg-page);
+  }
   .rb i {
-    display: block;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
     height: 100%;
-    border-radius: var(--r-xs);
+    border-radius: var(--r-sm);
     background: var(--vizg);
     transform-origin: 0 50%;
   }

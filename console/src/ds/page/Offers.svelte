@@ -7,6 +7,8 @@
     key: string;
     /** In the agent's voice, about the person's goal: "Two people have no second factor." */
     say: string;
+    /** What "Ask back" names to the agent instead, where say holds a title or a name somebody else chose: that is data, not words of ours. */
+    ask?: string;
     /** Why it matters, and what Yes does: one or two sentences. */
     why: string;
     /** The button, as a verb: "Remind them". */
@@ -110,7 +112,7 @@
               <div class="of-b">
                 {#if o.href}<a class="b p" href={o.href}>{o.yes}</a>{:else}<button class="b p" onclick={() => yes(o)}>{o.yes}</button>{/if}
                 <button class="b" onclick={() => notNow(o)}>Not now</button>
-                <button class="b q" onclick={() => ask.open("", `${about}, your proposal "${o.say}"`)}><Icon name="chat" size={14} />Ask back</button>
+                <button class="b q" onclick={() => ask.open("", `${about}, your proposal "${o.ask ?? o.say}"`)}><Icon name="chat" size={14} />Ask back</button>
               </div>
             {/if}
           {/if}

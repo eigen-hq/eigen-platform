@@ -16,14 +16,14 @@ Everyone who can read the cell sees Storage; removing a copy or deleting what a 
 1. Open Storage, `https://console.{{domain}}/storage`. The headline says how long the room lasts at the current growth, or that it runs short.
 2. **Where the room goes** draws the whole storage as one block: an area for each app, for what removed apps left (dashed) and for the system and programs, and the free part beside it with how long it lasts. Press an area to see its files and its database and to open its app. Backups lie outside the cell and take no room here.
 3. **Show for technicians** lists each machine's disk and how fast it fills; the **Machines** tab shows their health, and the **Databases** tab the databases.
-4. **How it grows** shows how the disks filled over the last week and how much more it is each day.
+4. **How it grows** shows how full the disks are today, how much more it is each day and when they are full at that pace. **The last week** shows how they filled.
 
 ## Clean up
 
-When something can go, an offer at the top says so; **Clean it up** leads to the list. **Clean up** shows what nobody uses any more, with how much it frees:
+When something can go, an offer at the top says so; **Clean it up** leads to the list. **Clean up** shows what nobody uses any more as dashed tiles, each with how much it frees:
 
 - Copies opened from backups: **Remove** and then **Remove the copy** delete a copy and its data at once; the original app stays as it is.
-- Data a removed app left: an app removed while keeping its data leaves its files and database in the cell for a reinstall. Each row says whether its backup stays. **Delete** and then **Delete the data** delete it for good; its backups stay, so it can come back from the newest.
+- Data a removed app left: an app removed while keeping its data leaves its files and database in the cell for a reinstall. Each tile says whether it is in a backup. **Delete** and then **Delete the data** delete it for good; its backups stay, so it can come back from the newest.
 
 The machines clear program images and finished jobs by themselves.
 

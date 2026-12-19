@@ -53,14 +53,13 @@
 
 <div class="ap-h">
   <div class="ap-s">
-    <span class="ap-n">A copy, never the live data. What {title} writes stays in the copy and goes when {title} goes.</span>
     <span class="ap-z"><span class="zs {dataCopy ? 'ok' : dataAsked ? 'wait' : 'none'}"><i></i>{dataCopy ? `Works on a copy of ${dataCopy.app}` : dataAsked ? "A copy waits for an admin" : "Its own empty data"}</span></span>
   </div>
   {#if dataAsked}<span class="ap-a"><a class="lk" href={itemPath("/changes", dataAsked.name)}>See the request ›</a></span>{/if}
 </div>
 
 {#if !dataCopy && !dataAsked}
-  <p class="ax-says">Try {title} on real data: a copy of a company database from its last backup. An admin reads whose app gets which data and says yes; the copy then replaces what {title}'s database holds now.</p>
+  <p class="ax-says">A copy from the last backup, never the live data. It replaces what {title} holds now, once an admin says yes.</p>
   {#if sources}
     <div class="ax-card">
       {#each sources as s (s.app)}
@@ -68,7 +67,7 @@
           {#snippet lead()}<AppIcon title={s.title} mark={mark(logoKeys({ name: s.app }))} size={32} />{/snippet}
           {#snippet trail()}<button class="b" disabled={busy || !s.fits} onclick={() => askCopy(s.app)}>Ask an admin</button>{/snippet}
         </Row>
-      {:else}<p class="ax-note">No company database has a backup yet. Once an app with a database was backed up, it shows here.</p>{/each}
+      {:else}<p class="ax-note">No company database has a backup yet.</p>{/each}
     </div>
   {:else if !failed}<p class="ax-note">Reading the company's databases …</p>{/if}
 {/if}

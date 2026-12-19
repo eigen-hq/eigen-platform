@@ -28,7 +28,7 @@
     width: 100%;
   }
   .gh:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .mt {
     width: 32px;

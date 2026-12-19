@@ -17,10 +17,10 @@ test("quiet hours wrap past midnight, and the same hour twice is none", () => {
 test("an offer asks in words and says what each answer sets", () => {
   const base = { agent: "ops", count: 5, changes: [], from: "", to: "", text: "" };
   const alone = offerWords({ ...base, kind: "restart", offer: "alone" });
-  assert.equal(alone.question, "Shall Ops restart apps alone from now on, where the platform can undo it?");
+  assert.equal(alone.question, "May Ops restart apps alone?");
   assert.deepEqual([alone.take, alone.keep], [false, true]);
   const first = offerWords({ ...base, kind: "update", offer: "askFirst" });
-  assert.equal(first.question, "Shall Ops ask you first before it updates an app?");
+  assert.equal(first.question, "Shall Ops ask before it updates an app?");
   assert.deepEqual([first.take, first.keep], [true, false]);
 });
 

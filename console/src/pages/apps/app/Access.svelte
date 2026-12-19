@@ -5,10 +5,11 @@
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { andList } from "../../../lib/deploy";
+  import { initials } from "../../../lib/team";
   import { reachLabel, reaches, type Reach } from "../../../lib/phase";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "../../../ds/Icon.svelte";
-  import Row from "../../../ds/page/Row.svelte";
+  import AppIcon from "../../../ds/AppIcon.svelte";
   import type { AppPage } from "./page.svelte";
 
   let { s }: { s: AppPage } = $props();
@@ -27,6 +28,8 @@
     }
   }
   read();
+  // Everyone whom the picked groups let in; nobody picked lets in every account.
+  const may = $derived(picked.length ? [...new Set((groups ?? []).filter((g) => picked.includes(g.name)).flatMap((g) => g.members))] : Object.keys(s.names));
   const tick = (g: string) => (picked = picked.includes(g) ? picked.filter((x) => x !== g) : [...picked, g]);
   const same = $derived(picked.length === new Set(app.groups).size && picked.every((g) => app.groups.includes(g)));
   async function save(what: () => Promise<components["schemas"]["ChangeRequest"]>) {
@@ -42,39 +45,73 @@
   const saveReach = (r: Reach) => save(async () => must(await api.PUT("/v0/apps/{name}/reach", { ...at, body: { reach: r, reason: `${s.title}: ${reachLabel(r).toLowerCase()}, from the console` } })));
 </script>
 
-<div class="ap-h">
-  <div class="ap-s">
-    <span class="ap-n">A new choice is a change: it applies once someone approves it.</span>
-    <span class="ap-z"><span class="zs ok"><i></i>{s.who}</span></span>
-  </div>
-</div>
 {#if failed}<Failure error={failed} doing="changing who can use {s.title}" onretry={groups ? undefined : read} />{/if}
 {#if !app.open}
-  <h3 class="ax-h">Which groups</h3>
+  <h3 class="ax-h">Who</h3>
   {#if groups}
-    {#if groups.length}
-      <span class="ax-chips">{#each groups as g (g.name)}{@const on = picked.includes(g.name)}<button type="button" class:on aria-pressed={on} onclick={() => tick(g.name)}>{#if on}<Icon name="check" size={12} />{/if}{g.name}<small>{g.members.length}</small></button>{/each}</span>
-    {:else}<p class="ax-note">There is no group yet: everyone with an account can open it.</p>{/if}
-    <p class="ax-note">{picked.length ? `Only members of ${andList(picked)}.` : "No group picked: everyone with an account of the cell."}</p>
-    <div class="ax-acts gap"><button class="b p" disabled={s.asking || same} onclick={saveGroups}>Propose</button></div>
+    <div class="ax-pic"><span class="ax-chips"><button type="button" class:on={!picked.length} aria-pressed={!picked.length} onclick={() => (picked = [])}>{#if !picked.length}<Icon name="check" size={12} />{/if}Everyone with an account</button>{#each groups as g (g.name)}{@const on = picked.includes(g.name)}<button type="button" class:on aria-pressed={on} onclick={() => tick(g.name)}>{#if on}<Icon name="check" size={12} />{/if}{g.name}<small>{g.members.length}</small></button>{/each}</span>
+      <div class="who" role="img" aria-label="{picked.length ? `Only members of ${andList(picked)}` : 'Everyone with an account of the cell'}: {may.length}">{#each may.slice(0, 16) as m (m)}<span class="fa" title={s.names[m] ?? m}>{initials(s.names[m] ?? m)}</span>{/each}{#if may.length > 16}<small>+{may.length - 16}</small>{/if}{#if !may.length}<small>Nobody is in there yet</small>{/if}</div></div>
+    {#if !same}<div class="ax-acts gap"><button class="b p" disabled={s.asking} onclick={saveGroups}>Propose</button></div>{/if}
   {:else if !failed}<p class="ax-note">Reading the groups …</p>{/if}
-{:else}<p class="ax-note">It has no sign-in of the cell, so it cannot be limited to groups.</p>{/if}
+{:else}<p class="ax-says">It has no sign-in of the cell: everyone who reaches it may open it.</p>{/if}
 {#if app.reach}
   <h3 class="ax-h">From where it opens</h3>
-  <div class="ax-card">
-    {#each reaches as r (r.reach)}
-      <Row icon={r.reach === "anyone" ? "globe" : r.reach === "network" ? "lan" : "lock"} title={r.label} note={r.hint}>
-        {#snippet trail()}{#if reach === r.reach}<span class="okm"><Icon name="check" size={13} />{r.reach === app.reach ? "Now" : "Picked"}</span>{:else}<button class="lk" onclick={() => (reach = r.reach)}>Pick ›</button>{/if}{/snippet}
-      </Row>
+  <div class="ax-lys" role="group" aria-label="From where it opens">
+    {#each reaches as r, i (r.reach)}
+      <button type="button" class="ax-ly" class:on={reach === r.reach} aria-pressed={reach === r.reach} title={r.hint} style:--j={i} onclick={() => (reach = r.reach)}>
+        <i class="way" aria-hidden="true"><Icon name={r.reach === "network" ? "home" : "globe"} size={18} /><em class:shut={r.reach !== "anyone"}>{#if r.reach !== "anyone"}<Icon name={r.reach === "network" ? "lan" : "lock"} size={12} />{/if}</em><AppIcon title={s.title} mark={s.mark} size={22} /></i>
+        <b>{r.label}</b>
+      </button>
     {/each}
   </div>
+  {#if reach}<p class="ax-note">{reaches.find((r) => r.reach === reach)?.hint}</p>{/if}
   <div class="ax-acts gap">
-    <button class="b p" disabled={s.asking || !reach || reach === app.reach} onclick={() => reach && saveReach(reach)}>Propose</button>
+    {#if reach && reach !== app.reach}<button class="b p" disabled={s.asking} onclick={() => reach && saveReach(reach)}>Propose</button>{/if}
     {#if s.sees && s.ruled && app.url}<button class="lk" onclick={() => s.show("door")}>Finer: countries, places, parts of it ›</button>{/if}
   </div>
 {/if}
 
 <style>
+  /* The faces of whoever may go in with what is picked. */
+  .who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    margin-top: var(--s3);
+  }
+  .fa {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+    font-size: 10px;
+    font-weight: 600;
+    animation: pop 0.3s var(--ease) both;
+  }
+  .who small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .way em {
+    flex: 1;
+    max-width: 56px;
+    display: grid;
+    place-items: center;
+    height: 16px;
+    background: linear-gradient(var(--ink), var(--ink)) center / 100% 1.5px no-repeat;
+  }
+  .way em :global(svg) {
+    box-sizing: content-box;
+    padding: 3px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+  }
   .gap {
     margin-top: var(--s3);
   }

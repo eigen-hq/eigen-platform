@@ -57,6 +57,11 @@ export function outToday(today: SenderDay[]): { sent: number; bounced: number } 
   return today.reduce((t, x) => ({ sent: t.sent + x.sent, bounced: t.bounced + x.bounced }), { sent: 0, bounced: 0 });
 }
 
+/** The senders with a limit of their own (E-541); 0 is no limit. */
+export function ownLimits(s: S["MailSenders"] | undefined): { address: string; hour: number; day: number }[] {
+  return (s?.own ?? []).flatMap((o) => (typeof o.address === "string" ? [{ address: o.address, hour: Number(o.hour) || 0, day: Number(o.day) || 0 }] : []));
+}
+
 /** A person's initials, for a face. */
 export const initials = (n: string) =>
   n

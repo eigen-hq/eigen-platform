@@ -10,7 +10,7 @@
   import type { IconName } from "../../ds/icons";
 
   export type Spot = { key: string; icon: IconName; title: string; note: string; tag: string; state: "ok" | "copying" | "behind" | "failed"; local?: boolean; onpick?: () => void };
-  let { apps, note, places, onadd, onapp }: { apps: { name: string; title: string; mark?: Mark; need?: boolean }[]; note: string; places: Spot[]; /** For an admin: one more place. */ onadd?: () => void; onapp: (name: string) => void } = $props();
+  let { apps, places, onadd, onapp }: { apps: { name: string; title: string; mark?: Mark; need?: boolean; /** Its data lies on two machines. */ twice?: boolean }[]; places: Spot[]; /** For an admin: one more place. */ onadd?: () => void; onapp: (name: string) => void } = $props();
 
   // Rows of equal height, the free place included, so each line meets its place in the middle.
   const rows = $derived(places.length + (onadd || !places.length ? 1 : 0));
@@ -19,9 +19,9 @@
 
 <div class="cp" style:--rows={rows}>
   <div class="cell">
-    <span class="ct1"><b>Your cell</b><small>{note}</small></span>
+    <span class="ct1"><b>Your cell</b></span>
     <div class="logos">
-      {#each apps.slice(0, 20) as a, i (a.name)}<button type="button" style:--k={i} onclick={() => onapp(a.name)} aria-label="{a.title}{a.need ? ': not backed up' : ''}"><AppIcon title={a.title} mark={a.mark} size={32} state={a.need ? "need" : ""} /></button>{/each}
+      {#each apps.slice(0, 20) as a, i (a.name)}<button type="button" style:--k={i} onclick={() => onapp(a.name)} class:twice={a.twice} title={a.twice ? `${a.title}, kept twice, on two machines` : a.title} aria-label="{a.title}{a.need ? ': not backed up' : ''}{a.twice ? ', kept twice, on two machines' : ''}"><AppIcon title={a.title} mark={a.mark} size={32} state={a.need ? "need" : ""} /></button>{/each}
       {#if apps.length > 20}<em>+{apps.length - 20}</em>{/if}
     </div>
   </div>
@@ -31,16 +31,16 @@
   </svg>
   <div class="spots">
     {#each places as p, i (p.key)}
-      <button type="button" class="sp {p.state}" class:local={p.local} style:--i={i} onclick={p.onpick} aria-label="{p.title}: {p.tag}">
+      <button type="button" class="sp {p.state}" class:local={p.local} style:--i={i} onclick={p.onpick} aria-label="{p.title}: {p.tag}. {p.note}" title={p.note}>
         <span class="mt neu"><Icon name={p.icon} /></span>
-        <span class="nm"><b>{p.title}</b><small>{p.note}</small></span>
-        <span class="tg"><Icon name={p.state === "ok" ? "check" : p.state === "copying" ? "up" : "warn"} size={14} />{p.tag}</span>
+        <span class="nm"><b>{p.title}</b></span>
+        <span class="tg">{#if p.state === "ok"}<Icon name="lock" size={12} />{/if}<Icon name={p.state === "ok" ? "check" : p.state === "copying" ? "up" : "warn"} size={14} />{p.tag}</span>
       </button>
     {/each}
     {#if onadd}
-      <button type="button" class="sp free" onclick={onadd}><span class="mt neu"><Icon name="plus" /></span><span class="nm"><b>{places.length ? "Add a place" : "Choose a place"}</b><small>{places.length ? "another provider, or a machine in your office" : "so a lost machine does not take the data with it"}</small></span></button>
+      <button type="button" class="sp free" onclick={onadd}><span class="mt neu"><Icon name="plus" /></span><span class="nm"><b>{places.length ? "Add a place" : "Choose a place"}</b>{#if !places.length}<small>so a lost machine does not take the data with it</small>{/if}</span></button>
     {:else if !places.length}
-      <div class="sp free"><span class="nm"><b>No place yet</b><small>Every copy stays in the cell. An admin chooses a place.</small></span></div>
+      <div class="sp free"><span class="nm"><b>No place yet</b><small>An admin chooses one</small></span></div>
     {/if}
   </div>
 </div>
@@ -66,10 +66,6 @@
     font-weight: 600;
     letter-spacing: var(--tr-s);
   }
-  .ct1 small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
   .logos {
     display: flex;
     flex-wrap: wrap;
@@ -84,6 +80,10 @@
     background: none;
     cursor: pointer;
     transition: transform var(--d2) var(--ease);
+  }
+  /* Kept twice: a second edge behind the logo. */
+  .logos .twice {
+    box-shadow: 4px -4px 0 -1px var(--surface), 4px -4px 0 0.5px var(--ink);
   }
   .logos button:hover {
     transform: translateY(-3px);
@@ -152,7 +152,7 @@
     cursor: pointer;
   }
   button.sp:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
     border-color: var(--ink) !important;
   }
   .sp .mt {

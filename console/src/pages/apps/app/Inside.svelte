@@ -50,12 +50,12 @@
 </script>
 
 {#if !shown}
-  <div class="dlast"><span>What runs in it, with use and log, is hidden.</span><button class="lk" aria-expanded="false" onclick={() => (open = true)}>Show for technicians</button></div>
+  <div class="dlast"><span>What runs in it</span><button class="lk" aria-expanded="false" onclick={() => (open = true)}>Show for technicians</button></div>
 {:else}
   <section class="dsec wide" aria-label="For technicians">
     <div class="ch"><span class="ct"><Icon name="server" /><span>For technicians</span></span><button class="lk" aria-expanded="true" onclick={() => (open = false)}>Hide technical detail</button></div>
     {#if s.admin}
-      <div class="ds-b"><b>{all.length ? `${plural(all.length, "container")}${total ? `, ${mb(total)} of memory` : ""}` : s.paused ? "Nothing runs while it is paused" : "Nothing runs right now"}</b><span>Each with its live log; the bars show who uses the memory.</span></div>
+      <div class="ds-b"><b>{all.length ? `${plural(all.length, "container")}${total ? `, ${mb(total)} of memory` : ""}` : s.paused ? "Nothing runs while it is paused" : "Nothing runs right now"}</b></div>
       {#if all.length}
         <div class="cs">
           {#each all as { p, c }, i (p.name + c.name)}
@@ -71,7 +71,7 @@
       {#if s.events.length}
         <div class="lg">{#each s.events.slice(0, 4) as e (e.object + e.reason + e.last)}<span class:w={e.type === "Warning"}><time datetime={e.last}>{clock24(e.last)}</time>{e.message}</span>{/each}</div>
       {/if}
-    {:else}<div class="ds-b"><b>What the cell knows of it</b><span>Its containers, log and settings are for admins.</span></div>{/if}
+    {:else}<div class="ds-b"><b>What the cell knows of it</b></div>{/if}
     <div class="ts">
       {#each tiles as t (t.title)}
         {#snippet inner()}<Icon name={t.icon} /><span><b>{t.title}</b><small>{t.note}</small></span>{/snippet}
@@ -79,13 +79,13 @@
       {/each}
     </div>
     {#if s.admin && !s.paused && !s.block && app.phase !== "Removing"}
-      <Row icon="reset" title="Restart" note={s.restarting ? "A restart is on its way" : "New containers; its data and settings stay"}>
-        {#snippet trail()}{#if !s.restarting && !s.asking}<Sure {s} key="restart" label="Restart" run={s.restart} />{/if}{/snippet}
+      <Row icon="reset" title="Restart" note={s.restarting ? "A restart is on its way" : ""}>
+        {#snippet trail()}{#if !s.restarting && !s.asking}<Sure {s} key="restart" label="Restart" means="It is away for a moment. Its data and settings stay." run={s.restart} />{/if}{/snippet}
       </Row>
     {/if}
     {#if app.commandRules.length}
       <p class="lg-d">Commands that run by themselves</p>
-      <p class="small after">An admin let these run when approving one like it. Anything else Ops runs in it waits for you.</p>
+      
       {#each app.commandRules as r, i (i)}
         <Row icon="tools" title={EFFECT[r.effect]} note="{r.like}{r.user ? `, as ${r.user}` : ''}{r.effect === 'change' || r.effect === 'delete' ? '. Backed up first' : ''}">
           {#snippet trail()}{#if s.admin}<button class="b" onclick={() => s.takeBack(i + 1)}>Take back</button>{/if}{/snippet}
@@ -113,7 +113,7 @@
     text-align: left;
   }
   .c:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .c > span:first-child {
     display: grid;
@@ -220,9 +220,6 @@
     color: var(--mute);
     line-height: 1.35;
     overflow-wrap: anywhere;
-  }
-  .after {
-    margin: 8px 0;
   }
   .ap-t b {
     overflow-wrap: anywhere;

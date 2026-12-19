@@ -7,16 +7,18 @@
 
   // check is undefined while there was none. line: the summary in place of
   // the check's own, such as beside its finds.
-  let { check, line = "" }: { check?: Check; line?: string } = $props();
+  // bare: only the way to what it cannot see, under a picture of the check.
+  let { check, line = "", bare = false }: { check?: Check; line?: string; bare?: boolean } = $props();
   const said = $derived(check ? clean(check) : { text: "Not checked for malicious packages yet", tone: "" });
   let open = $state(false);
 </script>
 
-<Row icon="shield" title={line || said.text} note={check ? `Compared ${ago(check.at)}` : "Within minutes after it starts"}>
+{#if bare}<button class="lk bare" aria-expanded={open} onclick={() => (open = !open)}>{open ? "Less" : "What it cannot see"} ›</button>
+{:else}<Row icon="shield" title={line || said.text} note={check ? `Compared ${ago(check.at)}` : "Within minutes after it starts"}>
   {#snippet trail()}<button class="lk" aria-expanded={open} onclick={() => (open = !open)}>{open ? "Less" : "What it cannot see"}</button>{/snippet}
-</Row>
+</Row>{/if}
 {#if open}
-  <div class="ax-open lim">
+  <div class="ax-open lim" class:bare>
     {#if !check}
       <p class="ax-note">{UNCHECKED}</p>
     {:else if check.index}
@@ -36,6 +38,13 @@
 <style>
   .lim {
     padding-bottom: var(--s3);
+  }
+  .lim.bare {
+    padding-left: 0;
+  }
+  button.bare {
+    margin-top: 12px;
+    font-size: var(--t-sm);
   }
   .lim ul {
     margin: var(--s2) 0 0;

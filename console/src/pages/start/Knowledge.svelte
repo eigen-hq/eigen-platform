@@ -225,8 +225,8 @@
     !graph
       ? { title: "Reading what your company knows …", sub: "" }
       : own
-        ? { title: "What one knows, everyone finds.", sub: `${plural(own, "thing")} from ${[fromApps && plural(fromApps, "app"), groups.some((g) => g.key === "/people") && "your people"].filter(Boolean).join(" and ")}${graph.more ? "; the newest 2,000 are here" : ""}. Each person sees only what they may read.` }
-        : { title: "Nothing shared yet.", sub: "So far only the platform's guide is here. Share a how-to, a policy or a link, and the people you pick, their assistants and the agents find it." },
+        ? { title: "What one knows, everyone finds.", sub: `${plural(own, "thing")} from ${[fromApps && plural(fromApps, "app"), groups.some((g) => g.key === "/people") && "your people"].filter(Boolean).join(" and ")}${graph.more ? "; the newest 2,000 are here" : ""}.` }
+        : { title: "Nothing shared yet.", sub: "So far only the platform's guide is here." },
   );
 </script>
 
@@ -240,7 +240,7 @@
 <div class="dwrap dtop kq">
   <label class="find">
     <Icon name="search" size={16} />
-    <input type="search" bind:value={q} placeholder="What are you looking for? Your own words will do" aria-label="Search the knowledge" onkeydown={(e) => e.key === "Enter" && hits?.[0] && go(hits[0].id)} />
+    <input type="search" bind:value={q} placeholder="What are you looking for?" aria-label="Search the knowledge" onkeydown={(e) => e.key === "Enter" && hits?.[0] && go(hits[0].id)} />
   </label>
   <button type="button" class="b p share" onclick={() => (form = {})}><Icon name="plus" size={14} />Share something</button>
   {#if how}<button type="button" class="lk how" class:bad={!!search?.problem} onclick={() => (choosing = true)}>{how}</button>{/if}
@@ -256,11 +256,11 @@
     <div class="kgrid" class:open={!!open || !!hits}>
       <div class="kgwrap">
         <KnowledgeSpace nodes={model.nodes} edges={model.edges} {pos} {selected} {lit} {colorOf} {pathOf} {imageOf} onpick={pick} />
-        <div class="info" aria-live="polite">
+        <div class="info" class:quiet={!connecting && (!info || open === info.n.id)} aria-live="polite">
           {#if connecting}
             <b>What belongs to {connecting.title}?</b>
-            <div>Tap its point in the space, or find it by name beside it.</div>
-          {:else if info}
+            <div>Tap its point, or find it by name.</div>
+          {:else if info && open !== info.n.id}
             {@const i = info}
             <b>{i.n.label}</b>
             <div>{i.n.kind === "hub" ? plural(i.count, "entry", "entries") : `${KIND[i.n.kind]}${i.app ? ` from ${title(i.app)}` : ""}`}</div>
@@ -274,10 +274,7 @@
               {#if i.n.kind !== "hub" && open !== i.n.id}<button type="button" class="b p" onclick={() => go(i.n.id)}>Open</button>{/if}
               {#if i.n.kind === "hub" && i.app && byApp.has(i.app)}<a class="lk" href="/apps/{encodeURIComponent(i.app)}">Open {title(i.app)} ›</a>{/if}
             </div>
-          {:else}
-            <b>Your knowledge</b>
-            <div>What is in your apps and what people share, as a space. Drag to turn it, scroll or pinch to fly in, tap a point to bring it forward.{graph && graph.entries.length > CAP ? ` The newest ${CAP} are drawn; the search finds all.` : ""}</div>
-          {/if}
+          {:else if graph && !open && graph.entries.length > CAP}The newest {CAP} are drawn. The search finds all.{/if}
         </div>
       </div>
       {#if open}
@@ -314,14 +311,14 @@
       {:else if hits}
         <aside class="dsec entry" aria-label="Found">
           <div class="ch"><span class="ct"><Icon name="search" /><span>Found</span></span><button type="button" class="lk" aria-label="Clear the search" onclick={() => (q = "")}><Icon name="x" size={14} /></button></div>
-          <div class="ds-b first" role="status"><b>{told}</b>{#if close && close < hits.length}<span>What has your words comes first, then what means something similar.</span>{/if}</div>
+          <div class="ds-b first" role="status"><b>{told}</b></div>
           {#each hits as e, i (e.id)}
             {#if e.similar && i > 0 && !hits[i - 1]?.similar}<div class="lg-d">Means something similar</div>{/if}
             <Row title={e.title.replace(/^Guide: /, "")} note={e.snippet || title(groupOf(e))} href="/knowledge/{e.id}">
               {#snippet lead()}{@render mark(e.app, e.kind, 32)}{/snippet}
             </Row>
           {/each}
-          {#if !hits.length}<p class="small">Fewer or other words may help. If nobody wrote it down yet, you can.</p><div class="pact"><button type="button" class="b" onclick={() => (form = {})}>Share something</button></div>{/if}
+          {#if !hits.length}<p class="small">Try other words, or write it down yourself.</p><div class="pact"><button type="button" class="b" onclick={() => (form = {})}>Share something</button></div>{/if}
         </aside>
       {/if}
     </div>
@@ -337,7 +334,7 @@
 
 {#if graph}
   <div class="dgrid">
-    <Section wide icon="team" title="Newest" statement={newestRows[0] ? `Last shared ${ago(newestRows[0].updatedAt)}` : "Nothing shared yet"} caption="What people and apps added or changed last.">
+    <Section wide icon="team" title="Newest" statement={newestRows[0] ? `Last shared ${ago(newestRows[0].updatedAt)}` : "Nothing shared yet"}>
       <div class="papers">
         {#each newestRows as e, i (e.id)}
           <a class="paper" href="/knowledge/{e.id}" style:--i={i}>
@@ -346,10 +343,10 @@
             <small>{ago(e.updatedAt)}{e.mine ? ", yours" : ""}</small>
           </a>
         {/each}
-        <button type="button" class="paper new" onclick={() => (form = {})}><Icon name="plus" size={18} /><b>Share something</b><small>A how-to, a policy, a decision or a link. You pick who reads it.</small></button>
+        <button type="button" class="paper new" onclick={() => (form = {})}><Icon name="plus" size={18} /><b>Share something</b></button>
       </div>
     </Section>
-    <AskBand title="Questions about what is shared?" sub="Ask what is here, who can read it, or how the search finds things. I do not read what apps wrote for you." placeholder="What do you want to know?" about="/knowledge" suggest={["How does the search find things?", "Who can read what I share?"]} />
+    <AskBand title="Questions about what is shared?" placeholder="What do you want to know?" about="/knowledge" suggest={["How does the search find things?", "Who can read what I share?"]} />
   </div>
 {/if}
 
@@ -454,6 +451,12 @@
     padding: var(--s3);
     font-size: var(--t-cap);
     box-shadow: var(--shadow-sm);
+  }
+  .info.quiet {
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    color: var(--mute);
   }
   .info b {
     font-size: var(--t-body);
@@ -573,7 +576,7 @@
   .paper {
     display: flex;
     flex-direction: column;
-    min-height: 148px;
+    min-height: 124px;
     padding: 16px;
     border: 0;
     /* A sheet with one corner turned. */
@@ -609,9 +612,6 @@
     border-radius: var(--r-md);
     background: none;
     box-shadow: inset 0 0 0 1px var(--hl3);
-  }
-  .paper.new small {
-    padding-left: 0;
   }
   .pf {
     display: flex;

@@ -1,17 +1,16 @@
 <script lang="ts">
-  // What protects an app (E-578), as layers side by side: the packages in
-  // it, the internet, its keys, and who watches it while it runs. A layer
-  // that needs a look says so; each opens what is behind it.
-  import { took } from "../../../lib/apps";
-  import { clean, MALWARE, openFinds } from "../../../lib/malware";
+  // What protects an app (E-578): every package in it as a dot the nightly
+  // check went over, and the layers around it: the way out, its keys, who
+  // watches it. A part that needs a look says so; each opens what is behind.
+  import { clean, MALWARE, openFinds, UNCHECKED } from "../../../lib/malware";
   import { needsYou } from "../../../lib/sensor";
   import { word } from "../../../lib/soul";
   import { plural } from "../../../lib/text";
   import { ago } from "../../../lib/time";
+  import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
-  import type { IconName } from "../../../ds/icons";
   import Section from "../../../ds/page/Section.svelte";
-  import Outages from "../../../ds/viz/Outages.svelte";
+  import Dots from "../../../ds/viz/Dots.svelte";
   import Limits from "./Limits.svelte";
   import type { AppPage } from "./page.svelte";
   import Scan from "./Scan.svelte";
@@ -20,120 +19,148 @@
   const app = $derived(s.app!);
   const check = $derived(app.malware);
   const finds = $derived(openFinds(check).length);
+  const found = $derived(check ? clean(check) : undefined);
   const fresh = $derived(s.bound?.hosts.filter((h) => h.new).length ?? 0);
   const tried = $derived(s.bound?.hosts.filter((h) => h.refused).length ?? 0);
   const alerts = $derived(s.sensor?.alerts.filter(needsYou).length ?? 0);
-  type Layer = { icon: IconName; title: string; note: string; ok: string; bad?: boolean; warn?: boolean; open?: () => void; href?: string };
-  const layers = $derived<Layer[]>([
-    check
-      ? { icon: "shield", title: "Packages", note: `${check.packages.toLocaleString("en")} checked, ${ago(check.at)}`, ok: finds ? `${plural(finds, "is", "are")} malicious` : clean(check).tone === "ok" ? "none is malicious" : "not all could be read", bad: finds > 0, warn: clean(check).tone !== "ok", href: s.admin ? MALWARE : undefined }
-      : { icon: "shield", title: "Packages", note: "not checked yet", ok: "I check them once it runs", warn: true },
-    ...(app.copyOf ? [] : [{ icon: "globe" as const, title: "Internet", note: app.cutOff ? "cut off" : s.online ? "open" : "closed", ok: fresh ? `${plural(fresh, "new place", "new places")} this week` : tried ? `it tried ${plural(tried, "place")}` : s.online ? "nothing unusual" : "as you set it", warn: fresh > 0, open: () => s.show("outside") }]),
-    ...(app.credentials.length ? [{ icon: "key" as const, title: "Keys", note: `${app.credentials.filter((c) => c.set).length} of ${app.credentials.length} set`, ok: s.missing.length ? `${plural(s.missing.length, "is", "are")} missing` : "locked away in the cell", bad: s.missing.length > 0, open: () => s.show("keys") }] : []),
-    ...(app.owner
-      ? [{ icon: "lock" as const, title: "Sandbox", note: "apart from the company's apps", ok: "it reaches none of them" }]
-      : s.sensor
-        ? [{ icon: "eye" as const, title: "Watched", note: s.sensor.watched < s.sensor.machines ? `on ${s.sensor.watched} of ${s.sensor.machines} machines` : "while it runs, day and night", ok: alerts ? `${plural(alerts, "thing")} to look at` : "does only its work", bad: alerts > 0, href: "/malware" }]
-        : []),
-  ]);
-  const off = $derived(layers.filter((l) => l.bad));
-  const down = $derived(s.week ? s.week.down.reduce((n, x) => n + x, 0) : 0);
-  const statement = $derived(app.cutOff ? "Cut off, until it is clean" : off.length ? `${off.length === 1 ? `${off[0]!.title}: ${off[0]!.ok}` : `${off.length} layers need a look`}` : fresh ? `It goes to ${word(fresh)} new ${fresh === 1 ? "place" : "places"}` : check ? "Nothing suspicious" : "Not checked yet");
+  const out = $derived(!app.cutOff && s.online);
+  const part = $derived(!!s.sensor && s.sensor.watched < s.sensor.machines);
+  const looks = $derived([finds ? `${plural(finds, "package is", "packages are")} malicious` : "", s.missing.length ? `${plural(s.missing.length, "key is", "keys are")} missing` : "", alerts && !app.owner ? `${plural(alerts, "thing")} to look at` : ""].filter(Boolean));
+  const statement = $derived(app.cutOff ? "Cut off, until it is clean" : looks.length > 1 ? `${looks.length} layers need a look` : looks[0] ? looks[0]![0]!.toUpperCase() + looks[0]!.slice(1) : fresh ? `It goes to ${word(fresh)} new ${fresh === 1 ? "place" : "places"}` : check ? "Nothing suspicious" : "Not checked yet");
 </script>
 
-<Section icon="shield" title="Protection" {wide} {statement} caption="Each night I compare its packages with a list of known malicious ones. By day I watch what it does.">
+<Section icon="shield" title="Protection" {wide} {statement}>
   {#snippet link()}{#if s.sees}<a class="lk" href="/security">Security ›</a>{/if}{/snippet}
-  <div class="lys" style:--n={layers.length === 4 && !wide ? 2 : layers.length}>
-    {#each layers as l, i (l.title)}
-      {#snippet inside()}<Icon name={l.icon} /><b>{l.title}</b><small>{l.note}</small><span class="okm" class:bad={l.bad} class:warn={l.warn && !l.bad}>{#if l.bad || l.warn}<i></i>{:else}<Icon name="check" size={13} />{/if}{l.ok}</span>{/snippet}
-      {#if l.open}<button type="button" class="ly kb" style:--j={i} onclick={l.open}>{@render inside()}</button>
-      {:else if l.href}<a class="ly kb" style:--j={i} href={l.href}>{@render inside()}</a>
-      {:else}<span class="ly" style:--j={i}>{@render inside()}</span>{/if}
-    {/each}
+  {#if check}
+    <svelte:element this={s.admin ? "a" : "div"} class="pk" href={s.admin ? MALWARE : undefined}>
+      {#if check.packages}<Dots n={check.packages} bad={finds} label="{check.packages.toLocaleString('en')} packages, {finds ? `${finds} malicious` : 'none known as malicious'}" />{/if}
+      <span class="pl"><b>{check.packages ? plural(check.packages, "package") : found!.text}</b><span class="okm" class:bad={finds > 0} class:warn={!finds && found!.tone !== "ok"}>{#if finds}{finds} malicious{:else if found!.tone === "ok"}<Icon name="check" size={13} />checked {ago(check.at)}{:else if check.packages}{check.index ? "not all could be read" : "not compared yet"}{/if}</span></span>
+    </svelte:element>
+  {:else}<div class="pk none" title={UNCHECKED}><Icon name="shield" size={18} />My next check looks at it</div>{/if}
+  <div class="ax-lys">
+    {#if !app.copyOf}
+      <button type="button" class="ax-ly" class:warn={fresh > 0} onclick={() => s.show("outside")}>
+        <i><AppIcon title={s.title} mark={s.mark} size={20} /><u class:cut={!out} class:go={out && s.up && !!s.week?.busy}></u><Icon name="globe" size={18} /></i><b>Internet</b><small>{app.cutOff ? "cut off" : fresh ? plural(fresh, "new place") : tried ? `${plural(tried, "place")} refused` : out ? "open" : "closed"}</small>
+      </button>
+    {/if}
+    {#if app.credentials.length}
+      <button type="button" class="ax-ly" class:bad={s.missing.length > 0} style:--j={1} onclick={() => s.show("keys")}><i>{#each app.credentials.slice(0, 5) as k (k.name)}<span class:no={!k.set}><Icon name="key" size={18} /></span>{/each}</i><b>Keys</b><small>{s.missing.length ? `${s.missing.length} missing` : `${app.credentials.filter((c) => c.set).length} of ${app.credentials.length} set`}</small></button>
+    {/if}
+    {#if app.owner}<span class="ax-ly" style:--j={2}><i><span class="box"><AppIcon title={s.title} mark={s.mark} size={18} /></span></i><b>On its own</b><small>reaches no other app</small></span>
+    {:else if s.sensor}
+      <a class="ax-ly" class:bad={alerts > 0} class:warn={!alerts && part} style:--j={2} href="/malware"><i><span class="eye" class:on={s.up}><Icon name="eye" size={20} /></span></i><b>Watched</b><small>{alerts ? `${alerts} to look at` : part ? `on ${s.sensor.watched} of ${s.sensor.machines} machines` : "day and night"}</small></a>
+    {/if}
+    {#if s.admin && s.needs.malwareScan === true}<Scan app={app.name} />{/if}
   </div>
-  {#if s.week && app.url}
-    <div class="wk">
-      <Outages days={s.week.down.map((n, i) => ({ bad: n > 0, title: `${i === 6 ? "Today" : i === 5 ? "Yesterday" : `${6 - i} days ago`}: ${n > 0 ? `${took(n)} without answers` : "answered"}` }))} label="The last seven days, today on the right: a hollow stroke is a day with an outage" />
-      <p class="small">{down ? `${took(down).replace(/^./, (x) => x.toUpperCase())} without answers in seven days.` : "It answered all week."}</p>
-    </div>
-  {/if}
-  {#if !app.cutOff}<Limits {check} line="What the nightly check looks at" />{/if}
-  {#if s.admin && s.needs.malwareScan === true}<Scan app={app.name} />{/if}
+  {#if !app.cutOff}<Limits {check} bare />{/if}
 </Section>
 
 <style>
-  .lys {
-    display: grid;
-    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-    gap: 8px;
+  .pk {
+    display: block;
     margin-bottom: 8px;
-  }
-  .ly {
-    display: grid;
-    align-content: start;
-    justify-items: start;
-    gap: 2px;
-    min-width: 0;
-    padding: 16px;
+    padding: 14px;
     border-radius: var(--r-md);
     background: var(--bg-page);
     color: inherit;
-    text-align: left;
     text-decoration: none;
     transition: box-shadow var(--d1) var(--ease);
-    animation: popin 0.4s calc(0.15s + var(--j) * 60ms) var(--ease) both;
   }
-  .ly.kb:hover {
+  a.pk:hover {
     box-shadow: inset 0 0 0 1px var(--hl3);
   }
-  .ly > :global(svg) {
-    margin-bottom: 8px;
+  .pk.none {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: none;
+    border: 1px dashed var(--hl3);
+    font-size: var(--t-sm);
     color: var(--mute);
   }
-  .ly b {
+  .pl {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 12px;
+  }
+  .pl:not(:first-child) {
+    margin-top: 12px;
+  }
+  .pl b {
     font-size: var(--t-sm);
     line-height: 1.35;
   }
-  .ly small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-    line-height: 1.35;
-  }
-  .okm {
-    margin-top: 8px;
-    white-space: normal;
-  }
   .okm :global(svg) {
     color: var(--ok);
-    flex: none;
-  }
-  .okm i {
-    width: 7px;
-    height: 7px;
-    margin-right: 4px;
-    border-radius: 50%;
-    background: var(--warn);
-    flex: none;
   }
   .okm.bad {
     color: var(--bad);
     font-weight: 500;
   }
-  .okm.bad i {
-    background: var(--bad);
+  .okm.warn {
+    color: var(--ink);
   }
-  .lys ~ :global(.prow.sr) {
-    margin: 0 -12px;
+  u {
+    position: relative;
+    flex: 1;
+    max-width: 44px;
+    height: 2px;
+    background: var(--hl3);
   }
-  .wk {
-    margin-top: 16px;
+  u.go {
+    background: repeating-linear-gradient(90deg, var(--ink) 0 6px, var(--hl3) 6px 10px) 0 0 / 10px 100%;
   }
-  @container sec (max-width: 380px) {
-    .lys {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  u.cut {
+    background: linear-gradient(90deg, var(--hl3) 0 30%, transparent 30% 70%, var(--hl3) 70%);
+  }
+  u.cut::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -7px;
+    height: 16px;
+    border-left: 2px solid var(--ink);
+    transform: rotate(20deg);
+  }
+  .no {
+    color: var(--bad);
+    opacity: 0.7;
+  }
+  .box {
+    display: grid;
+    padding: 3px;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .eye {
+    display: grid;
+  }
+  .ax-ly :global(.tile) {
+    box-shadow: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-lv]) u.go {
+      animation: way 0.9s linear infinite;
     }
-    .ly {
-      padding: 12px;
+    :global(:root[data-lv]) .eye.on {
+      animation: blink 5s 2s ease-in-out infinite;
+    }
+  }
+  @keyframes way {
+    to {
+      background-position: 10px 0;
+    }
+  }
+  @keyframes blink {
+    0%,
+    94%,
+    100% {
+      transform: none;
+    }
+    97% {
+      transform: scaleY(0.1);
     }
   }
 </style>

@@ -10,6 +10,7 @@
   import Ok from "../../ds/page/Ok.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import CopyTo from "./CopyTo.svelte";
   import { checkFailed, placeName, placeTag, placeTitle, plainOf, quoted, sentenceOf, when } from "./backups";
 
   type S = components["schemas"];
@@ -96,15 +97,19 @@
     <p class="said" role="status"><Ok text="Done" /><span>{placeTitle(place)} is removed: no copy goes there any more. What it holds stays at {place.where}; delete it there once you no longer need it.</span></p>
     <p class="more"><button class="lk" onclick={onclose}>Close</button></p>
   {:else}
-    <p class="lead">
-      {#if !c}It passed its check. The first copy starts once no backup runs.
-      {:else if c.state === "failed"}The last copy to it failed{c.ended ? ` ${when(c.ended)}` : ""}. The backups themselves are safe in {target.where}; I try again within the hour.
-      {:else if c.state === "copying"}I am copying {c.copied ? "the newest backups" : "every backup"} there now{c.copied ? `; it holds everything up to ${when(c.holds ?? c.copied)}` : ". The first copy takes a while for large backups"}.
-      {:else if c.current}It holds every backup, up to {when(c.holds ?? c.copied ?? c.started)}{c.bytes ? `, ${bytes(c.bytes)} in all` : ""}.
-      {:else}It holds the backups up to {when(c.holds ?? c.started)}; the newest follows once no backup runs.{/if}
-      {#if place.local}It is on your own network.{/if}
-      The copies are encrypted with your backup key, as in {target.where}.
-    </p>
+    <CopyTo
+      title={placeTitle(place)}
+      icon={place.local ? "lan" : "cloud"}
+      state={!c ? "none" : c.state === "failed" ? "failed" : c.state === "copying" || !c.current ? "copying" : "ok"}
+      note={!c
+        ? "first copy soon"
+        : c.state === "failed"
+          ? `failed${c.ended ? ` ${when(c.ended)}` : ""}`
+          : c.state === "copying" && !c.copied
+            ? "first copy on its way"
+            : [c.bytes && bytes(c.bytes), `up to ${when(c.holds ?? c.copied ?? c.started)}`].filter(Boolean).join(", ")}
+    />
+    {#if c?.state === "failed"}<p class="lead">The backups themselves are safe in {target.where}. I try again within the hour.</p>{/if}
     {#if c?.state === "failed" && c.message}
       <div class="why"><Failure error={quoted(`The last copy to ${placeTitle(place)} failed.`, c.message)} doing={`the copy of the backups to ${placeTitle(place)}`} /><p>{sentenceOf(plainOf(c.message))}</p></div>
     {/if}
@@ -132,13 +137,13 @@
     {/if}
   {/if}
 {:else if added}
-  <p class="said" role="status"><Ok text="Done" /><span>{placeTitle(added)} passed its check and is added. The first copy of every backup starts now; for large backups it takes a while, and this page shows how far it got.</span></p>
+  <p class="said" role="status"><Ok text="Done" /><span>{placeTitle(added)} passed its check and is added. The first copy starts now.</span></p>
   <p class="more"><button class="lk" onclick={onclose}>Close</button></p>
 {:else if check?.state === "checking"}
-  <p class="said" role="status"><span class="dot"></span><span>Checking {check.target}: I write a small file there, read it back and delete it. This takes a few seconds, at most two minutes.</span></p>
+  <p class="said" role="status"><span class="dot"></span><span>Checking {check.target} with a small file. At most two minutes.</span></p>
 {:else}
   <form onsubmit={add}>
-    <p class="lead">A second place keeps a copy of every backup, so a lost provider or a lost machine leaves another copy. Best is another provider, another location, or a machine in your office that speaks S3.</p>
+    <CopyTo title={title.trim() || "The new place"} state="none" note="another provider or city is best" />
     {#if check?.state === "failed"}<div class="why"><Failure error={checkFailed(check.target, check.message)} doing="adding a place for the backups" /><p>{sentenceOf(plainOf(check.message))}</p></div>{/if}
     {#if failed}<Failure error={failed} />{/if}
     <label>What do you call it?<input bind:value={title} required maxlength="60" autocomplete="off" placeholder="Office NAS, Second provider" /></label>

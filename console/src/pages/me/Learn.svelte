@@ -1,12 +1,14 @@
 <script lang="ts">
   // One thing an agent learned from the admins' decisions (E-557): its
-  // evidence as dots, the question, and the answer. The agent never changes
+  // evidence as the marks of their answers, the question, and the answer. The agent never changes
   // what it may do; a taken offer can be taken back. Settings and the dock
   // show it.
   import { prefs } from "../../lib/prefs.svelte";
-  import { offerWords, sentence } from "../../lib/soul";
+  import { offerWords } from "../../lib/soul";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import Mascot from "../../ds/Mascot.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import { learning, type Offer, type Said } from "./learning.svelte";
@@ -33,14 +35,12 @@
 
 <div class="lrn" class:quiet>
   {#if !quiet}
-    <div class="lrn-h">
-      <b>{w.title}</b>
-      <span class="lrn-d" role="img" aria-label={offer.text}>{#each Array.from({ length: Math.min(offer.count, 12) }) as _, i (i)}<i class:n={offer.offer === "askFirst"}></i>{/each}</span>
+    <div class="lrn-h" role="img" aria-label={offer.text}>
+      <Mascot mood="ask" size={32} /><span class="lrn-d">{#each Array.from({ length: Math.min(offer.count, 12) }) as _, i (i)}<i class:n={offer.offer === "askFirst"}><Icon name={offer.offer === "askFirst" ? "undo" : "check"} size={12} /></i>{/each}</span>
     </div>
-    <small>{sentence(offer.text)}</small>
   {/if}
   {#if said}
-    <p class="said">{said === "yes" ? w.taken : said === "no" ? "All right, it stays as it is." : "Taken back. It is as it was before."}</p>
+    <p class="said">{said === "yes" ? w.taken : said === "no" ? "It stays as it is." : "Taken back."}</p>
     <div class="lrn-r">
       <Ok text={said === "yes" ? "Applies from now on" : "Stays as it is"} />
       {#if said === "yes"}<a class="lk" href="/agents">Agents ›</a><button type="button" class="b" disabled={busy} onclick={() => decide(w.keep, "back")}>Take back</button>{/if}
@@ -71,37 +71,31 @@
   .lrn-h {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .lrn-h b {
-    font-size: var(--t-body);
-    font-weight: 600;
+    gap: 14px;
   }
   .lrn-d {
     display: inline-flex;
-    gap: 4px;
-    flex: none;
+    flex-wrap: wrap;
+    gap: 5px;
   }
   .lrn-d i {
-    width: 8px;
-    height: 8px;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
     border-radius: 50%;
     background: var(--ink);
+    color: var(--bg-page);
   }
   .lrn-d i.n {
     background: none;
+    color: var(--ink);
     box-shadow: inset 0 0 0 1.5px var(--hl3);
-  }
-  small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-    line-height: 1.35;
   }
   p {
     margin: 8px 0 0;
-    font-size: var(--t-sm);
-    font-weight: 500;
+    font-size: var(--t-body);
+    font-weight: 600;
     line-height: 1.35;
     text-wrap: pretty;
   }

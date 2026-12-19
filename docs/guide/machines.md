@@ -13,8 +13,8 @@ The cell runs on one machine or several: servers of yours, rented at a hoster, i
 
 1. Open Machines, `https://console.{{domain}}/machines`.
 2. Look at the picture: each machine is a box at the site it stands in, with its apps inside and three rows of lights for how full its processor, memory and disk are. Tap a box for its last 24 hours and its details.
-3. Under **What if one fails?** press a machine: you see which of its apps start again on the others, which come back from a backup, and which would find no place.
-4. **How busy** shows the load of all processors over the last 24 hours, **Room for more** how much is promised to apps and how much is free. When the room is short, the agent says so on top and offers **Add a machine**.
+3. **What if one fails?** marks each machine the others could stand in for with a check, and one they could not with a warning. Press one: you see which of its apps start again on the others, which come back from a backup, and which would find no place.
+4. **How busy** shows the load of all processors over the last 24 hours, **Room for more** how much is promised to apps, how much is free, and how busy it got at most. When the room is short, the agent says so on top and offers **Add a machine**.
 
 Nothing moves by itself because of it: you add a machine, or ask an agent to move an app to one with room.
 

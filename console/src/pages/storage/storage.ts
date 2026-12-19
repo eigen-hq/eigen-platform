@@ -23,12 +23,12 @@ export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; actin
 
 export function head(f: Fill | null, apps: App[]): Head {
   const copying = apps.filter((a) => a.data?.secondCopy === "Copying");
-  if (copying.length) return { title: copying.length === 1 ? `${copying[0]!.title || copying[0]!.name} gets a second copy.` : `${plural(copying.length, "app")} get a second copy.`, sub: "I am copying the data to another machine, so a broken disk loses nothing. You need not do anything.", dot: "warn", acting: true };
+  if (copying.length) return { title: copying.length === 1 ? `${copying[0]!.title || copying[0]!.name} gets a second copy.` : `${plural(copying.length, "app")} get a second copy.`, sub: "I am copying the data to another machine, so a broken disk loses nothing.", dot: "warn", acting: true };
   if (!f) return { title: "Storage is not measured here.", sub: "The machines report no disk use yet.", dot: "", acting: false };
   const pace = Number.isFinite(f.days) ? `, full in ${lasts(f.days)} at this pace` : "";
-  if (tight(f)) return { title: "Storage is running short.", sub: `${f.pct} % used${pace}. Two ways to more room are below.`, dot: "bad", acting: false };
-  if (f.pct >= 65) return { title: "Storage is getting fuller.", sub: `${f.pct} % used${pace}. Nothing is urgent; the ways to more room are below.`, dot: "warn", acting: false };
-  if (Number.isFinite(f.days)) return { title: f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % are used. If it gets tight, I ask you in time.`, dot: "", acting: false };
+  if (tight(f)) return { title: "Storage is running short.", sub: `${f.pct} % used${pace}.`, dot: "bad", acting: false };
+  if (f.pct >= 65) return { title: "Storage is getting fuller.", sub: `${f.pct} % used${pace}.`, dot: "warn", acting: false };
+  if (Number.isFinite(f.days)) return { title: f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used.`, dot: "", acting: false };
   return { title: "There is plenty of room.", sub: `${f.pct} % used, and it is not growing.`, dot: "", acting: false };
 }
 
@@ -61,18 +61,6 @@ export function partsOf(use: S["Storage"] | undefined, f: Fill | null): Part[] {
   ].filter((p) => p.bytes > 0);
   const rest = Math.max(0, f.used - files - db - left);
   return rest > 0 ? [...out, { key: "rest", name: "System and programs", bytes: rest, text: big(rest), rest: true }] : out;
-}
-
-const PHRASE: Record<string, string> = { files: "the apps' files", db: "databases", left: "data removed apps left", rest: "the system and programs" };
-
-/** The sentence under "Where the room goes": the largest part and the rest, from the parts. */
-export function goes(parts: Part[]): string {
-  const used = sum(parts, (p) => p.bytes);
-  if (!used) return "";
-  const [first, ...others] = [...parts].sort((x, y) => y.bytes - x.bytes);
-  const rest = others.map((p) => PHRASE[p.key]!);
-  const tail = rest.length ? ` The rest is ${rest.length > 1 ? `${rest.slice(0, -1).join(", ")} and ${rest.at(-1)}` : rest[0]}.` : "";
-  return `${Math.round((100 * first!.bytes) / used)} % of what is used is ${PHRASE[first!.key]}.${tail}`;
 }
 
 /** Days the room lasts with `more` bytes more free, at the pace measured; NaN without them. */

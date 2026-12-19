@@ -10,7 +10,7 @@ picture: roles
 
 A role says what a person may do in the console and the API. Which apps they open comes from their groups instead (Guide: Sort people into groups). Most of your staff need no role. Give one to the few who run, oversee or read the cell, and give the least that does the job.
 
-Each role is a group: `cell-admins` (admin), `cell-managers` (manager), `cell-auditors` (auditor) and `cell-viewers` (viewer). A person in none has no role; in several, the one that may do most. Your own role shows under your name in the account menu.
+Each role is a group: `cell-admins` (admin), `cell-managers` (manager), `cell-auditors` (auditor) and `cell-viewers` (viewer). A person in none has no role; in several, the one that may do most. Your own role stands under your name at the end of Settings.
 
 ## Admin
 
@@ -30,7 +30,7 @@ Reads the state of the cell: Overview, Apps and their pages, Machines and their 
 
 ## No role
 
-Sees only Knowledge, where people share how-tos, policies and links, and the guide. Uses Your assistant from the account menu and the apps their groups give them. No Overview, Apps, Team or Access.
+Sees only Knowledge, where people share how-tos, policies and links, and the guide. Uses Your assistant, from Settings, and the apps their groups give them. No Overview, Apps, Team or Access.
 
 ## Give someone a role
 

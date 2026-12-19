@@ -63,18 +63,20 @@
     color: var(--ok);
   }
   .box {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 2px 12px;
-    padding: 10px 8px 10px 14px;
+    gap: 4px 12px;
+    padding: 12px 10px 12px 16px;
     border-radius: var(--r-md);
     background: var(--bg-page);
   }
   .box .cap2 {
-    grid-column: 1 / -1;
+    flex: 1 0 100%;
   }
   .box code {
+    flex: 1 1 180px;
+    min-width: 0;
     font-size: var(--t-sm);
     color: var(--ink);
   }

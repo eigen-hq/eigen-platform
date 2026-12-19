@@ -127,11 +127,11 @@ export function week<T extends { createdAt: string; requester: { kind: string } 
 /** Marks closer than this many hours sit side by side. */
 const NEAR = 2.2;
 /** Groups of marks close in time, each at its first mark's hour. */
-export function clusters(marks: Mark[]): Mark[][] {
+export function clusters(marks: Mark[], near = NEAR): Mark[][] {
   const out: Mark[][] = [];
   for (const m of [...marks].sort((a, b) => a.hour - b.hour)) {
     const g = out[out.length - 1];
-    if (g && m.hour - g[0]!.hour < NEAR) g.push(m);
+    if (g && m.hour - g[0]!.hour < near) g.push(m);
     else out.push([m]);
   }
   return out;

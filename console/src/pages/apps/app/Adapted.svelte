@@ -4,7 +4,7 @@
   // a picture, what the last run went through, the next step (take the new
   // version, or hand the task to the coding tool of whoever looks after the
   // changes). Collisions, commits, files, security holes and the log open
-  // under their row; links and commits are for technicians.
+  // from their pill; links, commits and the run's sentence are for technicians.
   import { tick } from "svelte";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
@@ -16,7 +16,6 @@
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import type { IconName } from "../../../ds/icons";
-  import Row from "../../../ds/page/Row.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
 
@@ -124,21 +123,21 @@
 
   const fit = $derived(a?.fit);
   const going = $derived(a?.state === "checking" || a?.state === "waits" || a?.state === "asks" || a?.state === "back");
-  const WORD: Record<Adaptation["state"], [string, "ok" | "wait" | "bad" | "none"]> = {
-    none: ["Original", "none"],
-    current: ["Up to date", "ok"],
-    new: ["New version", "none"],
-    pushed: ["New commits", "none"],
-    checking: ["Looking", "wait"],
-    waits: ["They fit", "ok"],
-    asks: ["Asks you", "wait"],
-    collides: ["They do not fit", "bad"],
-    unrelated: ["No shared history", "bad"],
-    build: ["Does not build", "bad"],
-    copy: ["Does not run", "bad"],
-    failed: ["Ended early", "bad"],
-    stopped: ["Stopped", "none"],
-    back: ["Going back", "wait"],
+  const SAYS: Record<Adaptation["state"], string> = {
+    none: "The original",
+    current: "Your changes fit",
+    new: "A new version is out",
+    pushed: "You pushed new commits",
+    checking: "Looking whether they fit",
+    waits: "They fit",
+    asks: "Needs an answer from you",
+    collides: "They do not fit",
+    unrelated: "No shared history with the project",
+    build: "They do not build with",
+    copy: "They do not run with",
+    failed: "The last run ended early",
+    stopped: "Stopped",
+    back: "Going back to the original",
   };
   // A project that names no versions is followed by a branch.
   const noVersions = $derived(!!a && a.state === "current" && !a.newest && !a.branch);
@@ -157,22 +156,18 @@
 </script>
 
 {#if a && a.state !== "none"}
-  {@const [word, tone] = WORD[a.state]}
-  <section class="dsec wide" class:need={misfits(a.state)} id="changes">
+  <section class="dsec wide" class:need={misfits(a.state)} id="changes" aria-label="Your changes. {a.line}">
     <div class="ch">
       <span class="ct"><Icon name="wrench" /><span>Your changes</span></span>
-      {#if admin && a.deploy}<a class="lk" href={itemPath("/deploys", a.deploy)}>The last run ›</a>{/if}
+      {#if admin && a.deploy}<a class="lk" href={itemPath("/deploys", a.deploy)}>{a.state === "checking" ? "Follow it ›" : a.state === "asks" || a.state === "failed" ? "See why ›" : "The last run ›"}</a>{/if}
     </div>
-    <div class="ds-b" role={misfits(a.state) ? "alert" : undefined}><b>{a.line}</b><span>{title} runs from a changed copy of its project.</span></div>
-
-    <div class="ap-h">
-      <div class="ap-s">
-        <span class="ap-z"><span class="zs {tone}"><i></i>{word}</span>{#if a.behind > 1}<span>{a.behind} versions behind</span>{/if}</span>
-      </div>
+    <div class="ds-b hd" role={misfits(a.state) ? "alert" : undefined}>
+      <b>{SAYS[a.state]}{#if newest && (misfits(a.state) || a.state === "waits") && a.state !== "unrelated"}&nbsp;{newest}{/if}</b>
       {#if admin && a.deploy}
-        <span class="ap-a">
-          {#if a.state === "waits"}<a class="b p" href={itemPath("/deploys", a.deploy)}>See what it brings</a>
-          {:else if a.state === "checking" || a.state === "asks" || a.state === "failed"}<a class="b" href={itemPath("/deploys", a.deploy)}>{a.state === "checking" ? "Follow it" : "See why"}</a>{/if}
+        <span class="ax-acts">
+          {#if a.task}<button class="b p" onclick={copy}><Icon name={copied ? "check" : "copy"} size={13} />{copied ? "Copied" : "Copy the task"}</button>
+            <button class="b" aria-expanded={open === "task"} onclick={() => flip("task")}>{open === "task" ? "Less" : "Read it"}</button>{/if}
+          {#if a.state === "waits"}<a class="b p" href={itemPath("/deploys", a.deploy)}>See what it brings</a>{/if}
           {#if a.state === "new"}<button class="b p" disabled={busy} onclick={look}>Look now whether they fit</button>
           {:else if a.state === "pushed"}<button class="b p" disabled={busy} onclick={look}>Take my new commits</button>
           {:else if !going && a.state !== "unrelated"}<button class="b" class:p={a.state === "failed" || a.state === "stopped"} disabled={busy} onclick={look}>Look again</button>{/if}
@@ -180,10 +175,19 @@
       {/if}
     </div>
 
+    {#if open === "task" && a.task}
+      <div class="ax-pic pn">
+        <b>{a.task.title}</b>
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <pre class="ax-mono" tabindex="0">{a.task.text}</pre>
+        <a class="lk" href="/assistant">Or let your own assistant solve it ›</a>
+      </div>
+    {/if}
+
     <div class="ax-pic">
       <div class="fp {j?.tone}" class:runs={runsOk} role="img" aria-label="{title}: the project and your copy, {j?.says}">
         <div class="src">
-          <span class="nd"><AppIcon title={projectName} mark={mark([projectName, ...logoKeys(app)])} size={30} /><span><b>The project</b><small>{newest ? `newest ${newest}` : `on ${hostName(project.host)}`}</small></span></span>
+          <span class="nd"><AppIcon title={projectName} mark={mark([projectName, ...logoKeys(app)])} size={30} /><span><b>The project</b><small>{newest || `on ${hostName(project.host)}`}{#if a.behind > 1}, {a.behind} ahead{/if}</small></span></span>
           <span class="nd"><AppIcon title={hostName(mine.host) || "Git"} mark={sourceMark("git", page(a.copy?.url))} size={30} /><span><b>Your copy</b><small>{yours}</small></span></span>
         </div>
         <svg class="jn" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -192,12 +196,12 @@
         </svg>
         <span class="dot">{#if j && ICON[j.icon]}<Icon name={ICON[j.icon]!} size={13} />{:else}<i></i>{/if}</span>
         <span class="l"><small>{j?.says}</small></span>
-        <span class="hub"><AppIcon {title} mark={mark(logoKeys(app))} size={34} /><b>{title}</b><small>{a.on ? "with your changes" : "the original"}</small></span>
+        <span class="hub"><AppIcon {title} mark={mark(logoKeys(app))} size={34} /><b>{title}</b><small>{a.on ? (misfits(a.state) ? `stays on ${a.on}` : a.on) : "the original"}</small></span>
       </div>
       {#if fit && a.state !== "unrelated"}
         <ol class="run" aria-label="What the last run went through">
           {#each steps(fit, a.state) as s (s.key)}
-            <li class={s.state}><i></i><span><b>{s.title}</b><small>{s.says}</small></span></li>
+            <li class={s.state} title="{s.title} {s.says}"><i></i><b>{s.title}</b>{#if s.state === "failed" || s.state === "skipped"}<small>{s.says}</small>{:else}<span class="vh">{s.says}</span>{/if}</li>
           {/each}
         </ol>
       {/if}
@@ -217,102 +221,67 @@
       </form>
     {/if}
 
-    <div class="ax-card gap">
-      {#if a.task}
-        <Row icon="robot" title="Hand it to your coding tool" note="Once the solution is in your copy, the cell goes on by itself within a few minutes">
-          {#snippet trail()}<span class="ax-acts"><button class="b p" onclick={copy}><Icon name={copied ? "check" : "copy"} size={13} />{copied ? "Copied" : "Copy the task"}</button><button class="lk" aria-expanded={open === "task"} onclick={() => flip("task")}>{open === "task" ? "Less" : "Read it"}</button></span>{/snippet}
-        </Row>
-        {#if open === "task"}
-          <div class="ax-open">
-            <p class="ax-says"><b>{a.task.title}</b></p>
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-            <pre class="ax-mono" tabindex="0">{a.task.text}</pre>
-            <p class="ax-note">Your own assistant reads the same task: ask it "Solve what does not fit in our changes to {title}". <a class="lk" href="/assistant">Connect an assistant ›</a></p>
-          </div>
-        {/if}
-      {/if}
-      {#if fit?.collisionCount}
-        <Row icon="warn" title={plural(fit.collisionCount, "file collides", "files collide")} note="You and the project changed the same place">
-          {#snippet trail()}<button class="lk" aria-expanded={open === "collisions"} onclick={() => flip("collisions")}>{open === "collisions" ? "Less" : "More"}</button>{/snippet}
-        </Row>
-        {#if open === "collisions"}
-          <ul class="ax-open ls">
-            {#each fit.collisions ?? [] as c (c.path)}
-              <li>
-                <span class="ax-mono">{c.path}</span>
-                <small>{collision(c.kind)}{c.lines?.length ? `, lines ${c.lines.join(", ")}` : ""}</small>
-                {#each [["You", c.ours], ["The project", c.theirs]] as const as [who, commits] (who)}
-                  {#if commits?.length}<small class="sd"><b>{who}</b>{commits.map((x) => x.subject).join("; ")}</small>{/if}
-                {/each}
-              </li>
-            {/each}
-            {#if fit.collisionCount > (fit.collisions?.length ?? 0)}<li><small>And {fit.collisionCount - (fit.collisions?.length ?? 0)} more.</small></li>{/if}
-          </ul>
-        {/if}
-      {/if}
-      {#if fit?.evidence}
-        <Row icon="log" title="What it says" note={fit.trial?.message ?? "The end of its log"}>
-          {#snippet trail()}<button class="lk" aria-expanded={open === "log"} onclick={() => flip("log")}>{open === "log" ? "Less" : "Show"}</button>{/snippet}
-        </Row>
-        {#if open === "log"}
-          <div class="ax-open">
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-            <pre class="ax-mono" tabindex="0">{fit.evidence}</pre>
-          </div>
-        {/if}
-      {/if}
-      {#if fit?.security?.length}
-        <Row icon="shield" title="{a.state === 'current' ? 'Closed' : 'Closes'} {plural(fit.security.length, 'security hole')}" note="As the project names them in its changes">
-          {#snippet trail()}<button class="lk" aria-expanded={open === "security"} onclick={() => flip("security")}>{open === "security" ? "Less" : "Which"}</button>{/snippet}
-        </Row>
-        {#if open === "security"}
-          <div class="ax-open ax-acts">{#each fit.security as id (id)}<a class="lk ax-mono" href={advisory(id)} target="_blank" rel="noopener noreferrer">{id} ↗</a>{/each}</div>
-        {/if}
-      {/if}
-      {#if fit?.commitCount || fit?.fileCount}
-        <Row icon="files" title="What you changed" note={yours}>
-          {#snippet trail()}<button class="lk" aria-expanded={open === "changes"} onclick={() => flip("changes")}>{open === "changes" ? "Less" : "More"}</button>{/snippet}
-        </Row>
-        {#if open === "changes"}
-          <div class="ax-open">
-            <h3 class="ax-h">{plural(fit.commitCount ?? 0, "commit")}</h3>
-            <ul class="ls">{#each fit.commits ?? [] as x (x.id)}<li>{x.subject}</li>{:else}<li><small>No commit of your own.</small></li>{/each}</ul>
-            <h3 class="ax-h">{plural(fit.fileCount ?? 0, "file")}</h3>
-            <ul class="ls">{#each fit.files ?? [] as f (f)}<li class="ax-mono">{f}</li>{/each}</ul>
-            {#if (fit.fileCount ?? 0) > (fit.files?.length ?? 0)}<p class="ax-note">And {(fit.fileCount ?? 0) - (fit.files?.length ?? 0)} more.</p>{/if}
-            {#if page(a.copy?.url)}<p class="ax-note"><a class="lk" href={page(a.copy?.url)} target="_blank" rel="noopener noreferrer">Open your copy ↗</a></p>{/if}
-          </div>
-        {/if}
-      {/if}
-
-      <Row icon="user" title={people ? "Who looks after the changes" : a.keeper ? `Looked after by ${a.keeper}` : "Nobody looks after them yet"} note="Hears by mail when the changes do not fit">
-        {#snippet trail()}{#if admin && !people}<button class="lk" onclick={pickKeeper}>Change ›</button>{/if}{/snippet}
-      </Row>
-      {#if people}
-        <form class="ax-open ax-form" onsubmit={(e) => (e.preventDefault(), saveKeeper())}>
-          <label class="ax-fl">Who looks after the changes<select bind:value={keeper}>{#each people as p (p.username)}<option value={p.username}>{p.name || p.username}</option>{/each}</select></label>
-          <div class="ax-acts"><button class="b p" type="submit" disabled={busy}>Save</button><button class="b" type="button" onclick={() => (people = null)}>Cancel</button></div>
-        </form>
-      {/if}
-
-      {#if admin && a.deploy}
-        <Row icon="reset" title="Looks at" note={a.updates?.follow === "commits" ? "Each version of the project, and each commit you push to your copy" : a.updates ? "Each version of the project; your commits when you say so" : "Nothing by itself"}>
-          {#snippet trail()}<Seg bind:value={() => follow, (f) => f !== follow && setFollow(f)} options={FOLLOWS.map(([k, t]) => [k, t] as [Follow, string])} label="What of the project the app takes" />{/snippet}
-        </Row>
-        <Row icon="undo" title="The original" note={a.state === "back" ? "On its way back" : confirming ? `${title} runs its project's own version again, without your changes. Data and settings stay; your copy stays where it is.` : "Data and settings stay"}>
-          {#snippet trail()}
-            {#if a!.state !== "back"}
-              {#if confirming}<span class="ax-acts"><button class="b p" disabled={busy} onclick={back}>Yes, go back</button><button class="b" onclick={() => (confirming = false)}>Cancel</button></span>
-              {:else}<button class="lk" disabled={a!.state === "checking"} onclick={() => (confirming = true)}>Back to the original ›</button>{/if}
-            {/if}
-          {/snippet}
-        </Row>
-      {/if}
+    <div class="ax-pills">
+      {#if fit?.collisionCount}<button class="ax-pill bad" aria-expanded={open === "collisions"} onclick={() => flip("collisions")}><Icon name="warn" size={14} />{plural(fit.collisionCount, "file collides", "files collide")}</button>{/if}
+      {#if fit?.evidence}<button class="ax-pill" aria-expanded={open === "log"} onclick={() => flip("log")}><Icon name="log" size={14} />What it says</button>{/if}
+      {#if fit?.security?.length}<button class="ax-pill" aria-expanded={open === "security"} onclick={() => flip("security")}><Icon name="shield" size={14} />{a.state === "current" ? "Closed" : "Closes"} {plural(fit.security.length, "security hole")}</button>{/if}
+      {#if fit?.commitCount || fit?.fileCount}<button class="ax-pill" aria-expanded={open === "changes"} onclick={() => flip("changes")}><Icon name="files" size={14} />What you changed</button>{/if}
+      {#if admin}<button class="ax-pill" aria-expanded={!!people} title="Hears by mail when the changes do not fit" onclick={() => (people ? (people = null) : pickKeeper())}><Icon name="user" size={14} />{a.keeper ? `Looked after by ${a.keeper}` : "Nobody looks after them yet"}</button>
+      {:else if a.keeper}<span class="ax-pill"><Icon name="user" size={14} />Looked after by {a.keeper}</span>{/if}
+      {#if admin && a.deploy}<button class="ax-pill" disabled={a.state === "checking" || a.state === "back"} aria-expanded={confirming} onclick={() => (confirming = !confirming)}><Icon name="undo" size={14} />{a.state === "back" ? "On its way back" : "Back to the original"}</button>{/if}
     </div>
+
+    {#if open === "collisions" && fit?.collisionCount}
+      <ul class="ax-pic pn ls">
+        {#each fit.collisions ?? [] as c (c.path)}
+          <li>
+            <span class="ax-mono">{c.path}</span>
+            <small>{collision(c.kind)}{c.lines?.length ? `, lines ${c.lines.join(", ")}` : ""}</small>
+            {#each [["You", c.ours], ["The project", c.theirs]] as const as [who, commits] (who)}
+              {#if commits?.length}<small class="sd"><b>{who}</b>{commits.map((x) => x.subject).join("; ")}</small>{/if}
+            {/each}
+          </li>
+        {/each}
+        {#if fit.collisionCount > (fit.collisions?.length ?? 0)}<li><small>And {fit.collisionCount - (fit.collisions?.length ?? 0)} more.</small></li>{/if}
+      </ul>
+    {:else if open === "log" && fit?.evidence}
+      <div class="ax-pic pn">
+        {#if fit.trial?.message}<b>{fit.trial.message}</b>{/if}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <pre class="ax-mono" tabindex="0">{fit.evidence}</pre>
+      </div>
+    {:else if open === "security" && fit?.security?.length}
+      <div class="ax-pic pn ax-acts">{#each fit.security as id (id)}<a class="lk ax-mono" href={advisory(id)} target="_blank" rel="noopener noreferrer">{id} ↗</a>{/each}</div>
+    {:else if open === "changes" && fit}
+      <div class="ax-pic pn">
+        <h3 class="ax-h">{plural(fit.commitCount ?? 0, "commit")}</h3>
+        <ul class="ls">{#each fit.commits ?? [] as x (x.id)}<li>{x.subject}</li>{:else}<li><small>No commit of your own.</small></li>{/each}</ul>
+        <h3 class="ax-h">{plural(fit.fileCount ?? 0, "file")}</h3>
+        <ul class="ls">{#each fit.files ?? [] as f (f)}<li class="ax-mono">{f}</li>{/each}</ul>
+        {#if (fit.fileCount ?? 0) > (fit.files?.length ?? 0)}<p class="ax-note">And {(fit.fileCount ?? 0) - (fit.files?.length ?? 0)} more.</p>{/if}
+        {#if page(a.copy?.url)}<a class="lk" href={page(a.copy?.url)} target="_blank" rel="noopener noreferrer">Open your copy ↗</a>{/if}
+      </div>
+    {/if}
+    {#if people}
+      <form class="ax-pic pn ax-form" onsubmit={(e) => (e.preventDefault(), saveKeeper())}>
+        <label class="ax-fl">Who looks after the changes, and hears by mail when they do not fit<select bind:value={keeper}>{#each people as p (p.username)}<option value={p.username}>{p.name || p.username}</option>{/each}</select></label>
+        <div class="ax-acts"><button class="b p" type="submit" disabled={busy}>Save</button><button class="b" type="button" onclick={() => (people = null)}>Cancel</button></div>
+      </form>
+    {/if}
+    {#if confirming}
+      <div class="ax-pic pn">
+        <b>{title} without your changes. Data, settings and your copy stay.</b>
+        <span class="ax-acts"><button class="b p" disabled={busy} onclick={back}>Yes, go back</button><button class="b" onclick={() => (confirming = false)}>Cancel</button></span>
+      </div>
+    {/if}
+    {#if admin && a.deploy}
+      <div class="fw"><span class="ax-cap">Takes by itself</span><Seg bind:value={() => follow, (f) => f !== follow && setFollow(f)} options={FOLLOWS.map(([k, t]) => [k, t] as [Follow, string])} label="What of the project the app takes by itself" /></div>
+    {/if}
     <span class="vh" role="status">{copied ? "The task is copied." : ""}</span>
     {#if failed}<Failure error={failed} doing="changing how {title} takes your changes" />{/if}
     <Tech
       cells={[
+        ["How it stands", a.line] as [string, string],
         ...(a.project ? [["The project", a.project] as [string, string]] : []),
         ...(a.copy?.url ? [["Your copy", `${a.copy.url}${a.copy.ref ? ` @ ${a.copy.ref}` : ""}${a.copy.path ? `, ${a.copy.path}` : ""}`] as [string, string]] : []),
         ...(a.branch ? [["Follows the branch", a.branch]] as [string, string][] : []),
@@ -446,11 +415,38 @@
     font-size: var(--t-sm);
     text-align: center;
   }
-  /* What the last run went through. */
-  .run {
+  .hd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .pn {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    justify-items: start;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: var(--t-sm);
+  }
+  .pn > :is(pre, ul, label) {
+    width: 100%;
+  }
+  .hd + .pn {
+    margin: 0 0 8px;
+  }
+  .fw {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: var(--s4);
+  }
+  /* What the last run went through: three stops on a line. */
+  .run {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 0;
     margin: var(--s4) 0 0;
     padding: var(--s3) 0 0;
     border-top: 1px solid var(--line);
@@ -459,13 +455,19 @@
   }
   .run li {
     display: flex;
+    align-items: center;
     gap: 8px;
     min-width: 0;
     color: var(--mute);
   }
-  .run li > span {
-    display: grid;
-    min-width: 0;
+  .run li + li::before {
+    content: "";
+    width: 28px;
+    margin-left: 10px;
+    border-top: 1.5px solid var(--line);
+  }
+  .run b {
+    font-weight: 500;
   }
   .run small {
     font-size: var(--t-cap);
@@ -474,7 +476,6 @@
     flex: none;
     width: 8px;
     height: 8px;
-    margin-top: 5px;
     border-radius: 50%;
     box-shadow: inset 0 0 0 1.5px var(--mute);
   }
@@ -503,7 +504,7 @@
     list-style: none;
     font-size: var(--t-sm);
   }
-  ul.ls:not(.ax-open) {
+  ul.ls:not(.pn) {
     padding: 0;
   }
   .ls li {
@@ -531,9 +532,6 @@
     line-height: 1.55;
     white-space: pre-wrap;
   }
-  .ax-says b {
-    color: var(--ink);
-  }
   .vh {
     position: absolute;
     width: 1px;
@@ -552,9 +550,6 @@
     }
     .l {
       width: 100%;
-    }
-    .run {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

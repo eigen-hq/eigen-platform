@@ -788,7 +788,7 @@ export function cell(now: number, domain: string): Cell {
     input: "",
     requester: { kind: "Human", name: "anna" },
     phase,
-    assignee: kind === "package" ? "packer" : "ops",
+    assignee: `cell-agent-${kind === "package" ? "packer" : "ops"}.mock`,
     createdAt: at(ago),
     startedAt: at(ago - 5_000),
     finishedAt: phase === "Running" || phase === "Pending" ? null : at(ago - 3 * MIN),
@@ -809,7 +809,7 @@ export function cell(now: number, domain: string): Cell {
     "Habits is a habit tracker built from your own code, and nothing in it or in its last deploy starts a command line. A second before, its log shows a request to /api/import with a long encoded body, from an address outside the company. The connection went to 203.0.113.77, which no setting of the app names. I checked whether the import feature runs programs (it does not) and whether an update was under way (none). Someone most likely used a hole in the import to take over the app. Habits keeps no backups: deploy it again with the package that reads imports updated, or remove it.";
   const huddleSorted =
     "Huddle's image does not contain /tmp/.cache/kworkerd: the app wrote it a minute before it ran, and the name imitates one of the system's own. Its logs show a plugin download at that time, which may be the reason, but I found no setting that names this plugin. I cannot tell from here whether it belongs to the app.";
-  const sorted = { requester: { kind: "Operator" as const, name: "sensor" }, assignee: "ops" };
+  const sorted = { requester: { kind: "Operator" as const, name: "sensor" }, assignee: "cell-agent-ops.mock" };
   const tasks = [
     task("habits-reverse-shell-6b0d2f1a-1797041520", "alert", "habits", "Succeeded", 46 * MIN, {
       ...sorted,
@@ -856,7 +856,7 @@ export function cell(now: number, domain: string): Cell {
     task("ask-paperless-backups-r2kd", "ask", "paperless", "WaitingForInput", MIN, {
       input: "Which Paperless backups can go to free disk on m3?",
       requester: { kind: "Human", name: "anna" },
-      assignee: "backups",
+      assignee: "cell-agent-backups.mock",
       agent: "backups",
       parent: "ask-m3-disk-p9wn",
       result: "Keep the last 7 nights or the last 14?",
@@ -1275,6 +1275,33 @@ export function cell(now: number, domain: string): Cell {
       },
       steps: [{ at: at(90 * MIN - 10_000), call: "GET /v0/changes" }],
     }),
+    // The week before: what each agent did, so a week reads as one.
+    ...(
+      [
+        ["ask", "nextcloud", "How much room do our photos take?", "214 GiB, 1.4 GiB more each day.", 26, "ops"],
+        ["package", "umami", "compose.yaml of the Umami project", "Umami is ready to install.", 28, "packer"],
+        ["ask", "", "Did every backup run last night?", "Yes, all of them, and the copy at the second place holds them too.", 31, "backups"],
+        ["diagnose", "paperless", "Paperless-ngx answers slowly.", "It indexed 400 new documents. It is fast again since 10:20.", 50, "ops"],
+        ["ask", "", "Try a restore of the wiki, please.", "It came up healthy from last night's backup in 4 minutes.", 53, "backups"],
+        ["ask", "forgejo", "Who can open Forgejo?", "Engineering, seven people.", 57, "ops"],
+        ["ask", "", "Which apps got slower this week?", "None. Outline takes 80 ms longer, which nobody notices.", 74, "ops"],
+        ["package", "etherpad", "compose.yaml of the Etherpad project", "Etherpad is ready to install.", 77, "packer"],
+        ["diagnose", "forgejo", "Forgejo restarted twice.", "The machine took its updates. Nothing to do.", 98, "ops"],
+        ["ask", "memos", "Can we export all memos?", "Yes: under Settings, Export, as Markdown.", 101, "ops"],
+        ["ask", "", "How old is the oldest backup?", "14 days. Older ones are gone, as your settings say.", 104, "backups"],
+        ["request", "", "Design asks for a whiteboard.", "Excalidraw from the catalog fits and costs nothing.", 122, "ops"],
+        ["diagnose", "nextcloud", "Uploads fail on the phone.", "Files over 512 MB were refused. I raised the limit; they go through.", 126, "ops"],
+        ["ask", "", "What does our AI cost?", "42 EUR this month, most of it my own work.", 146, "ops"],
+      ] as [S["Task"]["kind"], string, string, string, number, string][]
+    ).map(([kind, app, input, result, hours, agent], i) =>
+      task(`week-${i}`, kind, app, i === 8 ? "Failed" : "Succeeded", hours * HOUR, {
+        input,
+        result: i === 8 ? "The logs of that night are gone, so I cannot say why." : result,
+        assignee: `cell-agent-${agent}.mock`,
+        ...(kind === "diagnose" ? { requester: { kind: "Operator" as const, name: "cell-operator" } } : {}),
+        answer: i === 8 ? null : { summary: result },
+      }),
+    ),
     // An agent sets up mail on the company's own domain (E-343).
     task("ask-mail-domain-7hq2", "ask", "", "Succeeded", 3 * HOUR, {
       input: "Our mail should come from newco.example, not the cell's address.",
@@ -2060,6 +2087,10 @@ export function cell(now: number, domain: string): Cell {
       { id: "7", actorKind: "machine", actor: "m3", action: "join", targets: ["node/m3"], outcome: "succeeded", startedAt: at(5 * HOUR), endedAt: at(5 * HOUR) },
       { id: "30", actorKind: "person", actor: "anna", action: "lockUser", targets: ["user/tom"], outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
       { id: "31", actorKind: "person", actor: "jonas", action: "unlockUser", targets: ["user/lea"], outcome: "succeeded", startedAt: at(4 * DAY + 3 * HOUR), endedAt: at(4 * DAY + 3 * HOUR) },
+      // What her own assistant did in her name (E-141): the record marks it.
+      { id: "43", actorKind: "person", actor: "anna", action: "createTask", targets: ["app/paperless"], detail: "via assistant", outcome: "succeeded", startedAt: at(2 * HOUR), endedAt: at(2 * HOUR) },
+      { id: "42", actorKind: "person", actor: "anna", action: "approveChange", targets: ["change/paperless-egress-9c1d", "app/paperless"], detail: "via assistant: not open to an assistant", outcome: "failed", startedAt: at(2 * HOUR - MIN), endedAt: at(2 * HOUR - MIN) },
+      { id: "41", actorKind: "person", actor: "anna", action: "createDeploy", targets: ["deploy/campaign-board"], detail: "via assistant", outcome: "succeeded", startedAt: at(4 * DAY), endedAt: at(4 * DAY) },
       { id: "4", actorKind: "person", actor: "anna", action: "approveChange", targets: ["change/nextcloud-update-3f8a", "app/nextcloud"], outcome: "succeeded", startedAt: at(3 * HOUR), endedAt: at(3 * HOUR) },
       { id: "3", actorKind: "operator", actor: "cell-operator", action: "backup", targets: ["app/nextcloud"], outcome: "succeeded", startedAt: at(9 * HOUR), endedAt: at(9 * HOUR - 4 * MIN) },
       { id: "2", actorKind: "agent", actor: "ops", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },

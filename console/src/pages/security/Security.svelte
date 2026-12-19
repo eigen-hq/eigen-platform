@@ -1,15 +1,15 @@
 <script lang="ts">
-  // Security (E-552): the one answer to "are we protected?", counted from
-  // the layers the API describes, each layer one tap deeper with what
-  // stands behind it; what only a person decides comes first. Admins act,
-  // auditors read everything and change nothing.
-  import { api, ApiError, must } from "../../lib/api/client";
+  // Security (E-552, E-577): the one answer to "are we protected?", counted
+  // from the layers the API describes and drawn as shells around the house;
+  // what only a person decides comes first, and what the agent can close
+  // itself it offers. Admins act, auditors read and change nothing.
+  import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { said as actionSaid, who } from "../../lib/audit";
-  import { edgeToday, first, head, layers, signInsSaid, Word, type Key, type Layer } from "../../lib/layers";
+  import { edgeToday, first, head, layers, names, signInsSaid, Word, type Key } from "../../lib/layers";
   import { logoKeys, mark } from "../../lib/logos";
-  import { initials } from "../../lib/mailview";
-  import { badPackages, MALWARE, scannerSaid } from "../../lib/malware";
+  import { MALWARE } from "../../lib/malware";
+  import { gaps, settingsOf, was } from "../../lib/protections";
   import { headline as alertLine, needsYou, verdictLine, type Alert } from "../../lib/sensor";
   import { plural } from "../../lib/text";
   import { ago, clock24, day } from "../../lib/time";
@@ -24,14 +24,18 @@
   import Head from "../../ds/page/Head.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
+  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import Arcs from "../../ds/viz/Arcs.svelte";
   import CaughtBars from "../../ds/viz/CaughtBars.svelte";
+  import Dome from "../../ds/viz/Dome.svelte";
+  import Folk from "../../ds/viz/Folk.svelte";
   import SignInBars from "../../ds/viz/SignInBars.svelte";
   import type { PageProps } from "../page";
+  import LayerMore from "./LayerMore.svelte";
+  import Protection from "./Protection.svelte";
 
   let { admin }: PageProps = $props();
   type S = components["schemas"];
@@ -98,7 +102,7 @@
   const unknown = $derived((Object.keys(FROM) as Key[]).filter((k) => FROM[k].some((p) => lost[p])));
   const hd = $derived(head(ls, unknown.length, admin));
   const sorting = $derived((sensor?.alerts ?? []).filter((a) => a.state === "sorting"));
-  const acting = $derived(hd.dot !== "bad" && sorting.length > 0);
+  const acting = $derived.by(() => hd.dot !== "bad" && sorting.length > 0 && !waiting.length && !infected.length);
   $effect(() => dots.set("/security", hd.dot === "bad" ? "bad" : acting ? "warn" : undefined));
 
   const title = (app: string) => apps?.find((a) => a.name === app)?.title || app;
@@ -107,10 +111,14 @@
     return mark(a ? logoKeys(a) : [app]);
   };
   const fullName = (u: string) => users?.find((x) => x.username === u)?.name || u;
+  const page = (u: string) => `/team/${encodeURIComponent(u)}`;
 
-  // The layer that is open: the first one not complete, until the person picks.
-  let picked = $state<Key | "" | undefined>();
-  const shown = $derived(picked ?? ls.find((l) => !l.done)?.key ?? "");
+  // The picture: what stands in an attacker's way, from the outside in.
+  const ORDER: Key[] = ["edge", "second", "files", "packages", "updates", "sensor"];
+  const LABEL: Record<Key, string> = { second: "Second factor", edge: "Attacks", sensor: "Running apps", files: "Files and mail", packages: "Packages", updates: "Updates" };
+  const shells = $derived(ORDER.flatMap((k) => ls.filter((l) => l.key === k)).map((l) => ({ key: l.key, icon: l.icon, label: l.label, value: l.value, done: l.done, tone: l.tone })));
+  let picked = $state<string>();
+  const shown = $derived(ls.find((l) => l.key === picked) ?? ls.find((l) => l.tone === "bad") ?? ls.find((l) => !l.done) ?? ls.find((l) => l.key === "edge") ?? ls[0]);
 
   // What waits for a person: the sensor's alerts and packages known as malicious.
   const waiting = $derived((sensor?.alerts ?? []).filter(needsYou));
@@ -121,8 +129,10 @@
   let done = $state<Record<string, string>>({});
   let tried = $state<Record<string, { error: unknown; again: () => void }>>({});
   let sure = $state("");
-  // The alert whose story is open in the sheet.
+  // The alert whose story is open, and the other sheets of the page.
   let seen = $state<Alert | null>(null);
+  let sheet = $state<"" | "kept">("");
+  const toGates = () => document.getElementById("gates")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   async function act(key: string, run: () => Promise<string>) {
     busy = key;
     delete tried[key];
@@ -146,34 +156,87 @@
       must(await api.DELETE("/v0/protection/bans/{address}", { params: { path: { address } } }));
       return `${address} gets in again. The detection only counts what it does from now on.`;
     });
-  const requireSecond = () =>
-    act("second", async () => {
-      must(await api.PUT("/v0/login-policy", { body: { secondFactorRequired: true, passwordMinLength: policy?.passwordMinLength ?? 12 } }));
-      return "Done. Whoever has no second factor sets one up at their next sign-in.";
+  const setPolicy = async (secondFactorRequired: boolean) => {
+    policy = must(await api.PUT("/v0/login-policy", { body: { secondFactorRequired, passwordMinLength: policy?.passwordMinLength ?? 12 } }));
+    load();
+  };
+  const requireSecond = () => act("second", async () => (await setPolicy(true), "Done. Whoever has no second factor sets one up at their next sign-in."));
+  const letAll = (app: string, name: string) =>
+    act(`check/${app}`, async () => {
+      must(await api.PUT("/v0/apps/{name}/under-attack", { params: { path: { name: app } }, body: { on: false, reason: "ended in the console" } }));
+      return `${name} lets every visitor in again without a check.`;
     });
 
-  // The sign-ins of the month.
+  // The edge: what is on, what it caught, whom it keeps out.
+  const edge = $derived(protection ? edgeToday(protection) : undefined);
+  const guards = $derived(protection ? settingsOf(protection) : undefined);
+  const open = $derived(guards ? gaps(guards) : []);
+  const attacked = $derived((protection?.underAttack ?? []).map((u) => ({ app: String(u.app ?? ""), title: String(u.title ?? u.app ?? "An app"), why: typeof u.why === "string" && u.why ? u.why : "it was flooded with requests", until: typeof u.until === "string" ? u.until : "" })));
+  const most = $derived(Math.max(1, ...(edge?.reasons ?? []).map((r) => r.count)));
+
+  // The sign-ins of the month, and who can change everything.
   const si = $derived(signIns ? signInsSaid(signIns) : undefined);
-  // People who can change everything, and accounts nobody uses.
   const admins = $derived(security?.admins ?? []);
   const dormant = $derived(security?.dormant ?? []);
   const lastLogin = (u: string) => users?.find((x) => x.username === u)?.lastLogin;
+  const missing = $derived((security?.noSecondFactor ?? []).filter((n) => users?.some((u) => u.username === n && u.active && !u.machine)));
+
+  // What the agent offers: the protection that is off first, then the weakest way in.
+  const offers = $derived.by((): (Offer | false)[] => {
+    if (!admin) return [];
+    const g = open[0];
+    const before = g && guards ? was(guards, g) : {};
+    const asleep = dormant.find((u) => !admins.includes(u) && users?.some((x) => x.username === u && x.active));
+    return [
+      !!g && {
+        key: `guard:${g.key}`,
+        say: g.gap,
+        why: g.risk,
+        yes: "Close the gate",
+        run: async () => {
+          protection = applied(await api.PUT("/v0/protection", { body: g.on }));
+          return { said: "The gate is closed.", undo: async () => (protection = applied(await api.PUT("/v0/protection", { body: before }))) };
+        },
+      },
+      missing.length > 0 && policy?.secondFactorRequired === false && {
+        key: `second:${missing.join(",")}`,
+        say: `${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.`,
+        why: "A stolen password is enough to get in.",
+        yes: "Ask for a second factor",
+        run: async () => {
+          await setPolicy(true);
+          return { said: "Done. They set it up at their next sign-in.", undo: () => setPolicy(false) };
+        },
+      },
+      !!asleep && {
+        key: `dormant:${asleep}`,
+        say: `${first(users, asleep)}'s account sleeps.`,
+        why: "Locked, it keeps its mail and files.",
+        yes: "Lock it",
+        run: async () => {
+          must(await api.POST("/v0/users/{name}/lock", { params: { path: { name: asleep } } }));
+          load();
+          return { said: `${first(users, asleep)}'s account is locked. Nothing of it is lost.`, undo: async () => (must(await api.POST("/v0/users/{name}/unlock", { params: { path: { name: asleep } } })), load()) };
+        },
+      },
+    ];
+  });
 
   // The latest thing that touched security, from the record.
   const SEC = /^(setProtection|liftBan|decideAlert|setLoginPolicy|setMalwareScanner|releaseFind|deleteFind|lockUser|unlockUser|resetAuthenticators|holdMailSender|releaseMailSender|lockMailSender|warnAdmins)$/;
-  const latest = $derived((actions ?? []).find((a) => a.security || SEC.test(a.action)));
-
-  const ARC: Record<Key, string> = { second: "Second factor", edge: "Attacks", sensor: "Apps while they run", files: "Malware in files and mail", packages: "Known malicious packages", updates: "Updates" };
+  const secured = $derived((actions ?? []).filter((a) => a.security || SEC.test(a.action)));
+  const latest = $derived(secured[0]);
+  // What the platform and its agents did here by themselves, as Last counts it.
+  const did = $derived(secured.map((a) => ({ createdAt: a.startedAt, requester: { kind: a.actorKind === "person" ? "Human" : "Agent" } })));
 </script>
 
-{#snippet face(name: string)}<span class="fa">{initials(name)}</span>{/snippet}
 {#snippet failure(key: string)}{#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
 {#snippet asking(text: string, about: string)}{#if ask.can}<button type="button" class="b q" onclick={() => ask.open(text, about)}><Icon name="chat" size={14} />Ask</button>{/if}{/snippet}
 
 {#if !loaded}
   <Head title="Looking at your protection …" />
 {:else}
-  <Head title={hd.title} sub={acting ? `Ops is looking at what ${sorting[0]!.title} did. You need not do anything yet.` : hd.sub} dot={hd.dot} {acting} about="Security" />
+  <Head title={hd.title} sub={acting ? `Ops is looking at ${sorting[0]!.title}.` : hd.sub} dot={hd.dot} {acting} about="Security" />
 {/if}
 
 {#if loaded && (waiting.length || infected.length)}
@@ -202,57 +265,87 @@
             <a class="b p" href="{MALWARE}/{encodeURIComponent(a.name)}">Decide how it comes back</a>
           {/if}
           <button type="button" class="b" onclick={() => (seen = a)}>What it did</button>
-          {@render asking(`About "${alertLine(a)}": `, "Security")}
+          {@render asking(`About the alert ${a.name} of ${a.title}: `, "Security")}
         </div>
       {/if}
     {/each}
     {#each infected as a (a.app)}
-      <Row title="{a.title} runs {badPackages(a.malware?.open ?? 0)}" note={a.cutOff ? "It is cut off from the network until someone decides." : "It still runs. Replace the package, or let it through if it is a false alarm."}>
+      <Row title="{a.title} brought malware along" note={a.cutOff ? "cut off" : "still runs"}>
         {#snippet lead()}<AppIcon title={a.title} mark={logo(a.app)} state="need" size={32} />{/snippet}
-        {#snippet trail()}<a class="lk" href="/apps/{encodeURIComponent(a.app)}">Decide ›</a>{/snippet}
+        {#snippet trail()}<a class="lk" href="/apps/{encodeURIComponent(a.app)}">{#if admin}Decide ›{:else}Look ›{/if}</a>{/snippet}
       </Row>
     {/each}
   </Need>
 {/if}
 
 {#if loaded}
-  <div class="dh"><span class="ct"><Icon name="sec" /><span>{Word(ls.length)} layers of protection</span></span></div>
-  <div class="dwrap">
-    <section class="dsec sc-top">
-      <div class="sc-l">
-        {#if ls.length}<div class="arcs"><Arcs layers={ls.map((l) => ({ label: ARC[l.key], done: l.done, note: l.value }))} /></div>{/if}
-        <div class="ds-b"><b>Each layer protects on its own</b><span>If one fails, the others hold. Open a layer to see what stands behind it.</span></div>
-      </div>
-      <div class="sc-r">
-        {#each ls as l (l.key)}
-          <div class="xr" class:open={shown === l.key}>
-            <button type="button" class="prow xh" aria-expanded={shown === l.key} onclick={() => (picked = shown === l.key ? "" : l.key)}>
-              <span class="mt neu"><Icon name={l.icon} /></span>
-              <span class="nm">{l.label}<small>{l.note}</small></span>
-              <span class="tr">{#if l.done}<Ok text={l.value} />{:else}<span class="zs {l.tone}"><i></i>{l.value}</span>{/if}<i class="chev"></i></span>
-            </button>
-            {#if shown === l.key}<div class="xb">{@render more(l)}</div>{/if}
-          </div>
-        {/each}
-        {#each unknown as k (k)}
-          {#each FROM[k].filter((p) => lost[p]) as p (p)}<div class="xr"><Failure error={lost[p]} doing="reading {ARC[k].toLowerCase()}" onretry={load} /></div>{/each}
-        {/each}
-      </div>
+  <div class="dwrap top">
+    <section class="dsec pic">
+      <div class="ch"><span class="ct"><Icon name="sec" /><span>{Word(ls.length)} layers of protection</span></span></div>
+      {#if shells.length}
+        <div class="two">
+          <Dome layers={shells} caught={edge?.caught ?? 0} selected={shown?.key} onpick={(k) => (picked = k)} />
+          {#if shown}
+            <div class="side">
+              {#key shown.key}
+                <div class="in">
+                  <div class="ds-b first"><b>{shown.label}</b><span class="val {shown.done ? '' : shown.tone}"><i></i>{shown.value}</span></div>
+                  <LayerMore
+                    layer={shown}
+                    {admin}
+                    {users}
+                    {security}
+                    {policy}
+                    {protection}
+                    {sensor}
+                    {quarantine}
+                    {malware}
+                    {lagging}
+                    {logo}
+                    second={{ busy: busy === "second", done: done.second, failed: tried.second, run: requireSecond }}
+                    onguards={toGates}
+                    onkept={() => (sheet = "kept")}
+                    onalert={(a) => (seen = a)}
+                  />
+                </div>
+              {/key}
+            </div>
+          {/if}
+        </div>
+      {/if}
+      {#each unknown as k (k)}
+        {#each FROM[k].filter((p) => lost[p]) as p (p)}<div class="tfail"><Failure error={lost[p]} doing="reading {LABEL[k].toLowerCase()}" onretry={load} /></div>{/each}
+      {/each}
     </section>
   </div>
 
   <div class="dgrid">
-    <AskBand title="Unsure about something?" sub="Say what happened, or ask what a warning means." placeholder="What happened?" about="Security" suggest={["Someone clicked a bad link", "What was kept out today?", "Are we safe from ransomware?"]} />
+    <Offers {offers} about="Security" />
+
+    {#if protection}
+      <section class="dsec wide" id="gates">
+        <div class="ch"><span class="ct"><Icon name="shield" /><span>Gates</span></span></div>
+        <div class="ds-b"><b>{open.length ? `${Word(open.length)} ${open.length === 1 ? "gate" : "gates"} should be closed` : "Every gate holds"}</b></div>
+        <Protection {protection} {admin} onchanged={(p) => ((protection = p), void load())} />
+      </section>
+    {/if}
+
+    {#if edge}
+      <Section icon="net" title="Kept out" statement={edge.caught ? `${plural(edge.caught, "attacker")} today` : "Nobody tried today"} >
+        {#if edge.days.length}<CaughtBars days={edge.days} />{/if}
+        <div class="why">
+          {#each edge.reasons as r (r.reason)}<div><span>{r.reason}</span><i style:width="{(r.count / most) * 100}%"></i><b>{r.count}</b></div>{/each}
+        </div>
+        {#if bans?.bans?.length || attacked.length}<div class="pline0 end"><button type="button" class="lk" onclick={() => (sheet = "kept")}>{bans?.bans?.length ? `${plural(bans.bans.length, "address", "addresses")} kept out now ›` : "Apps that check their visitors ›"}</button></div>{/if}
+      </Section>
+    {/if}
 
     {#if signIns && si}
-      <Section icon="login" title="Sign-ins" statement={si.statement} caption="Sign-ins of the last 30 days, to the console and the apps. Staying signed in counts once.">
+      <Section icon="login" title="Sign-ins" statement={si.statement}>
         <SignInBars days={signIns.days} />
-        {#each signIns.today as t (t.app)}
-          <Row title={title(t.app)} note="{plural(t.people, 'person', 'people')} signed in today" href="/apps/{encodeURIComponent(t.app)}">
-            {#snippet lead()}<AppIcon title={title(t.app)} mark={logo(t.app)} size={32} />{/snippet}
-          </Row>
-        {/each}
-        {#if !signIns.today.length}<p class="small">Nobody signed in to an app today yet.</p>{/if}
+        {#if signIns.today.length}
+          <Folk who={signIns.today.map((t) => ({ key: t.app, name: title(t.app), note: plural(t.people, "person", "people"), kind: "app" as const, mark: logo(t.app), href: `/apps/${encodeURIComponent(t.app)}` }))} />
+        {:else}<p class="small">Nobody signed in to an app today yet.</p>{/if}
         <Tech
           cells={[
             ["Sign-ins in 30 days", String(signIns.days.reduce((n, d) => n + d.signIns, 0))],
@@ -267,105 +360,56 @@
     {/if}
 
     {#if security}
-      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`} can change everything" caption="Admins reach every app and every setting. Keep the list short.">
-        {#each admins as u (u)}
-          <Row title={fullName(u)} note={lastLogin(u) ? `admin · signed in ${ago(lastLogin(u))}` : "admin · never signed in"} href="/team/{encodeURIComponent(u)}">
-            {#snippet lead()}{@render face(fullName(u))}{/snippet}
-          </Row>
-        {/each}
-        {#each dormant as u (u)}
-          <Row title={fullName(u)} note="not used for over {security.dormantAfterDays} days{lastLogin(u) ? `, last sign-in ${ago(lastLogin(u))}` : ''}" href="/team/{encodeURIComponent(u)}">
-            {#snippet lead()}{@render face(fullName(u))}{/snippet}
-            {#snippet trail()}<span class="zs warn"><i></i>unused</span>{/snippet}
-          </Row>
-        {/each}
+      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`} can change everything" wide>
+        <div class="acc">
+          <Folk who={admins.map((u) => ({ key: u, name: fullName(u), href: page(u) }))} />
+          {#if dormant.length}
+            <div>
+              <p class="lbl"><Icon name="moon" size={14} />Asleep</p>
+              <Folk who={dormant.map((u) => ({ key: u, name: fullName(u), note: lastLogin(u) ? `since ${ago(lastLogin(u))}` : "never here", tone: "warn" as const, href: page(u) }))} />
+            </div>
+          {/if}
+        </div>
       </Section>
     {:else if lost.security}
       <Section icon="team" title="Accounts" statement="I could not read the accounts"><Failure error={lost.security} onretry={load} /></Section>
     {/if}
 
-    {#if latest}<Last text="Last here: {latest.security ?? `${actionSaid(latest.action)} by ${who(latest)}`}, {ago(latest.startedAt)}" href="/audit" label="security" />{/if}
+    <AskBand title="Unsure about something?" sub="" placeholder="What happened?" about="Security" suggest={["Someone clicked a bad link", "What was kept out today?", "Are we safe from ransomware?"]} />
+
+    {#if latest}<Last text="Last here: {latest.security ?? `${actionSaid(latest.action)} by ${who(latest)}`}, {ago(latest.startedAt)}" href="/audit" label="security" {did} />{/if}
   </div>
 {/if}
 
-{#snippet more(l: Layer)}
-  {#if l.key === "second" && security}
-    {#each security.noSecondFactor.filter((u) => users?.some((x) => x.username === u && x.active && !x.machine)) as u (u)}
-      <Row title={fullName(u)} note="signs in with a password alone" href="/team/{encodeURIComponent(u)}">
-        {#snippet lead()}{@render face(fullName(u))}{/snippet}
-      </Row>
-    {/each}
-    <p>With a second factor, a stolen password alone gets nobody in.</p>
-    {#if policy?.secondFactorRequired}
-      <Ok text="Required for everyone: who has none sets it up at their next sign-in" />
-    {:else if admin && policy}
-      {#if done.second}<p class="said"><Icon name="check" size={14} />{done.second}</p>{:else}
-        {@render failure("second")}
-        <div class="pact"><button type="button" class="b p" disabled={busy === "second"} onclick={requireSecond}>Ask everyone for it at their next sign-in</button></div>
-      {/if}
-    {/if}
-  {:else if l.key === "edge" && protection}
-    {@const t = edgeToday(protection)}
-    {#if protection.says}<p>{protection.says}</p>{/if}
-    {#if t.days.length}<CaughtBars days={t.days} />{/if}
-    {#each t.reasons as r (r.reason)}
-      <Row icon="net" title={r.reason} note="caught in the last day">{#snippet trail()}<b class="num">{r.count}</b>{/snippet}</Row>
-    {/each}
-    {#each protection.off ?? [] as o (o)}
-      <Row icon="warn" title="Switched off" note={o}>{#snippet trail()}{@render asking(`${o} Should it be on again?`, "Security")}{/snippet}</Row>
-    {/each}
+{#if sheet === "kept"}
+  <Sheet title="Who is kept out" icon="lock" mid onclose={() => (sheet = "")}>
     {#each bans?.bans ?? [] as b (b.address)}
       <Row icon="lock" title={b.address ?? "An address"} note="{b.reason ?? 'caught by the detection'} · kept out until {b.until ? clock24(b.until) : 'later'}">
         {#snippet trail()}
-          {#if done[`ban/${b.address}`]}<Ok text="let in" />{:else if admin}<button type="button" class="b" disabled={busy === `ban/${b.address}`} onclick={() => liftBan(b.address ?? "")}>Let in</button>{/if}
+          {#if admin}<button type="button" class="b" disabled={busy === `ban/${b.address}`} onclick={() => liftBan(b.address ?? "")}>Let in</button>{/if}
         {/snippet}
       </Row>
       {@render failure(`ban/${b.address}`)}
+    {:else}
+      {#if !lost.bans}<p class="says">Nobody is kept out right now. An address that attacks is refused for 4 hours and then forgotten.</p>{/if}
     {/each}
-    {#each protection.underAttack ?? [] as u, i (i)}
-      <Row icon="shield" title="{String(u.title ?? u.app)} checks its visitors" note={typeof u.why === "string" ? u.why : "it was flooded with requests"} />
+    {#each Object.entries(done).filter(([k]) => k.startsWith("ban/") || k.startsWith("check/")) as [k, text] (k)}<p class="said"><Icon name="check" size={14} />{text}</p>{/each}
+    {#each attacked as u (u.app)}
+      <Row title="{u.title} checks its visitors" note="{u.why}{u.until ? ` · until ${clock24(u.until)}` : ''}" >
+        {#snippet lead()}<AppIcon title={u.title} mark={logo(u.app)} size={32} />{/snippet}
+        {#snippet trail()}{#if admin}<button type="button" class="b" disabled={busy === `check/${u.app}`} onclick={() => letAll(u.app, u.title)}>Stop checking</button>{/if}{/snippet}
+      </Row>
+      {@render failure(`check/${u.app}`)}
     {/each}
-    {#each t.unknown as w (w)}<p>{w}</p>{/each}
     {#if lost.bans}<Failure error={lost.bans} doing="reading who is kept out" onretry={load} />{/if}
-    <a class="lk" href="/in-and-out">Who gets in and what leaves ›</a>
-  {:else if l.key === "sensor" && sensor}
-    <p>The sensor watches what each app starts and opens while it runs. When an app does what only an attacker does, it is cut off at once and Ops looks at it.</p>
-    {#each sensor.alerts.filter((a) => a.state === "sorting" || needsYou(a)) as a (a.name)}
-      <Row title={alertLine(a)} note={verdictLine(a)}>
-        {#snippet lead()}<AppIcon title={a.title} mark={logo(a.app)} state={needsYou(a) ? "need" : "work"} size={32} />{/snippet}
-        {#snippet trail()}<button type="button" class="b" onclick={() => (seen = a)}>What it did</button>{/snippet}
-      </Row>
-    {/each}
-    {#if admin}<a class="lk" href={MALWARE}>All alerts ›</a>{/if}
-  {:else if l.key === "files" && quarantine}
-    {@const s = scannerSaid(quarantine.scanner, (iso) => ago(iso))}
-    <p><b>{s.title}.</b> {s.text}</p>
-    {#each quarantine.finds.filter((f) => f.state === "held").slice(0, 3) as f (f.id)}
-      <Row icon={f.kind === "mail" ? "mail" : "files"} title={f.kind === "mail" ? (f.subject ?? "A mail") : (f.path ?? f.files[0]?.name ?? "A file")} note="{f.files[0]?.threat ?? 'malware'} · {f.title ?? f.app ?? (f.kind === 'mail' ? 'mail' : 'a file')} · held {ago(f.at)}" href={admin ? MALWARE : undefined} />
-    {/each}
-    {#if admin}<a class="lk" href={MALWARE}>Held files and mail ›</a>{/if}
-  {:else if l.key === "packages" && malware}
-    {#each infected as a (a.app)}
-      <Row title={a.title} note={badPackages(a.malware?.open ?? 0)} href="/apps/{encodeURIComponent(a.app)}">
-        {#snippet lead()}<AppIcon title={a.title} mark={logo(a.app)} state="need" size={32} />{/snippet}
-      </Row>
-    {/each}
-    <p>Every app's packages are compared with the list of packages known as malicious{malware.index.refreshed ? `, last refreshed ${ago(malware.index.refreshed)}` : ""}. Only packages someone reported are on it.</p>
-    {#if admin}<a class="lk" href={MALWARE}>Malware protection ›</a>{/if}
-  {:else if l.key === "updates" && lagging}
-    {#each lagging as b (b.app)}
-      <Row title={b.title} note="{b.from} → {b.to} · {b.tried ? 'went back once, waits for a person' : b.auto ? 'takes it in the next update window' : 'holds its version'}" href="/apps/{encodeURIComponent(b.app)}">
-        {#snippet lead()}<AppIcon title={b.title} mark={logo(b.app)} size={32} />{/snippet}
-      </Row>
-    {/each}
-    <p>Updates run in the update window, with a backup right before. If an app is not healthy afterwards, it goes back by itself.</p>
-    <a class="lk" href="/updates">Updates ›</a>
-  {/if}
-{/snippet}
+    {#if admin}<p class="says foot">Somebody of yours is on the list? <button type="button" class="lk" onclick={() => ((sheet = ""), toGates())}>Never refuse your office ›</button></p>{/if}
+  </Sheet>
+{/if}
 
 {#if seen}
   {@const a = seen}
-  <Sheet title={alertLine(a)} icon="eye" onclose={() => (seen = null)}>
+  <Sheet title="What stood out in {a.title}" icon="eye" onclose={() => (seen = null)}>
+    <p class="says lead">{alertLine(a)}</p>
     <p class="says"><b>What it did.</b> {a.text.did}</p>
     <p class="says"><b>Why it matters.</b> {a.text.why}</p>
     <p class="says"><b>{verdictLine(a)}.</b>{a.reason ? ` ${a.reason}` : ""}</p>
@@ -375,140 +419,111 @@
 {/if}
 
 <style>
-  .sc-top {
+  .top {
+    margin-top: var(--s8);
+  }
+  .two {
     display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
     gap: var(--s5) var(--s8);
     align-items: center;
   }
-  .arcs :global(.va) {
-    width: 208px;
-    height: 104px;
+  .in {
+    animation: rise 0.35s var(--ease) both;
   }
-  .sc-l .ds-b {
-    margin-bottom: 0;
+  .val {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
-  .xr + .xr {
-    border-top: 1px solid var(--hl);
-  }
-  .xh {
-    width: calc(100% + 16px);
-    margin: 0 -8px;
-    padding: 8px;
-    border: 0;
-    border-radius: var(--r-md);
-    background: none;
-    font: inherit;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background var(--d1) var(--ease);
-  }
-  .xh:hover,
-  .xh:focus-visible {
-    background: var(--tint);
-  }
-  .chev {
+  .val i {
     width: 7px;
     height: 7px;
-    border-right: 1.5px solid var(--mute);
-    border-bottom: 1.5px solid var(--mute);
-    transform: rotate(45deg);
-    margin: 0 4px 4px 6px;
-    transition: transform var(--d2) var(--ease);
-    flex: none;
+    border-radius: 50%;
+    background: var(--ok);
   }
-  .open .chev {
-    transform: rotate(225deg);
-    margin-bottom: -4px;
+  .val.warn i {
+    background: var(--warn);
   }
-  .xb {
-    padding: 2px 0 16px 44px;
+  .val.bad i {
+    background: var(--bad);
+  }
+  .why {
     display: grid;
-    gap: 4px;
-  }
-  .xb p,
-  .said {
-    margin: 4px 0;
+    gap: 8px;
+    margin-top: var(--s4);
     font-size: var(--t-sm);
-    line-height: var(--lh);
+  }
+  .why div {
+    display: grid;
+    grid-template-columns: minmax(0, 11em) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+  }
+  .why i {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--viz);
+    transform-origin: left;
+    animation: growx 0.7s 0.3s var(--ease) both;
+  }
+  .why b {
+    font-variant-numeric: tabular-nums;
+  }
+  #gates {
+    scroll-margin-top: 76px;
+  }
+  .acc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--s4) var(--s8);
+  }
+  .lbl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 var(--s2);
+    font-size: var(--t-cap);
     color: var(--mute);
-    max-width: 56ch;
-  }
-  .xb .lk {
-    font-size: var(--t-sm);
-    font-weight: 500;
-    justify-self: start;
   }
   .said {
     display: flex;
     gap: 6px;
     align-items: flex-start;
-    color: var(--t2);
-  }
-  .zs {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+    margin: 4px 0;
     font-size: var(--t-sm);
-    white-space: nowrap;
-    color: var(--ink);
-  }
-  .zs i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--warn);
-    flex: none;
-  }
-  .zs.bad i {
-    background: var(--bad);
-  }
-  .fa {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--bg-page);
-    color: var(--ink);
-    display: grid;
-    place-items: center;
-    font-size: var(--t-mark);
-    font-weight: 600;
+    line-height: var(--lh);
+    color: var(--t2);
+    max-width: 56ch;
   }
   .says {
     margin: 0 0 var(--s3);
     color: var(--t2);
   }
-  .num {
-    font-variant-numeric: tabular-nums;
+  .foot {
+    margin-top: var(--s4);
     font-size: var(--t-sm);
   }
   .tfail {
-    margin: 4px 0;
+    margin: 8px 0;
   }
   .b.q {
     background: transparent;
     color: var(--link);
-    gap: 6px;
   }
-  a.b {
-    text-decoration: none;
+  a.b:not(.p) {
     color: inherit;
-  }
-  a.b.p {
-    color: var(--on-primary);
   }
   .pact {
     flex-wrap: wrap;
     margin: 4px 0 12px 44px;
   }
-  @container sheet (max-width: 750px) {
-    .sc-top {
+  @container sheet (max-width: 860px) {
+    .two {
       grid-template-columns: minmax(0, 1fr);
     }
-    .xb,
     .pact {
-      padding-left: 0;
       margin-left: 0;
     }
   }

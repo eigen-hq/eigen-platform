@@ -9,7 +9,7 @@ page: /malware
 
 An app can be taken over while it runs: through a hole in its code, a stolen password, or a bad update. A sensor on every machine watches what the apps do and acts on what no app does for its work. Ops, the cell's agent, looks at every case first, so you only hear about what needs you. You set nothing up.
 
-**Malware protection** shows it under **While your apps run**: on how many machines the sensor runs, what is open, and what Ops sorted out. An alert that waits for you also stands at the top of Security, under **Waits for you**, with **Cut it off** and **It's harmless** right there (Guide: See whether you are protected).
+**Malware protection** shows it behind the lens **What apps do**: on how many machines the sensor runs, what is open, what cuts an app off at once and what Ops looks at first. An alert that waits for you also stands at the top of Security, under **Waits for you**, with **Cut it off** and **It's harmless** right there (Guide: See whether you are protected).
 
 ## An app was cut off
 
@@ -23,14 +23,14 @@ Result: people open the app again at its address. Who decided and when stays in 
 
 ## Ops could not judge it
 
-Starting a command line or running a program it downloaded is part of the work of many apps, and of someone who took one over. The cell does not cut such an app off; Ops looks at its logs and recent changes first. What it finds harmless stays under **sorted out or decided** with its reason, and nobody is bothered. When it cannot tell, you get a mail and a row on the overview.
+Starting a command line or running a program it downloaded is part of the work of many apps, and of someone who took one over. The cell does not cut such an app off; Ops looks at its logs and recent changes first. What it finds harmless stays under **Sorted out** with its reason, and nobody is bothered. When it cannot tell, you get a mail and a row on the overview.
 
 1. Open the alert and read what Ops checked. **Answer Ops, or see what it checked** opens its conversation.
 2. Press **Cut it off** if you do not trust it, **It is harmless** if you know why the app does it, or **Allow it for good** when it does this for its work.
 
 ## Allow something for good
 
-**Allow it for good** lets one app do one kind of thing from now on, such as Forgejo starting a command line for every push. The sensor keeps no alert of it for that app, and other apps are watched as before. The apps you allowed something are listed under Malware protection; **Take it back** watches them again. An app you install again starts watched.
+**Allow it for good** lets one app do one kind of thing from now on, such as Forgejo starting a command line for every push. The sensor keeps no alert of it for that app, and other apps are watched as before. The apps you allowed something are listed under **Allowed for good** on the same page; **Take it back** watches them again. An app you install again starts watched.
 
 ## Good to know
 

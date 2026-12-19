@@ -48,7 +48,7 @@
 {:else if !guide}
   <Head title="Opening the guide …" />
 {:else if open && section}
-  {#key section.slug}<Page {guide} {section} />{/key}
+  {#key section.slug}<Page {guide} {section} onsearch={() => (searching = true)} />{/key}
 {:else if open}
   <Head title="This page is not in the guide." sub="It may have moved. The front page lists every page, and the search finds them by their words." />
   <div class="dwrap fl"><a class="b p" href="/guide">To the guide's front page</a></div>

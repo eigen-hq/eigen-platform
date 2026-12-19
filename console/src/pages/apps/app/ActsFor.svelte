@@ -102,7 +102,6 @@
 
 <div class="ap-h">
   <div class="ap-s">
-    <span class="ap-n">What {title} does for a person, with only that person's rights.</span>
     <span class="ap-z">
       {#if pending || pendingTools}<span class="zs wait"><i></i>A change waits for a decision</span>
       {:else}<span class="zs {ways.length || usedBy.length ? 'ok' : 'none'}"><i></i>{ways.length || usedBy.length ? "Only as the person" : "Acts for nobody yet"}</span>{/if}
@@ -116,19 +115,17 @@
   <Stations
     label="How a person's assistant reaches {title}"
     steps={[
-      { icon: "user", title: "A person", note: "signed in to their assistant" },
-      { icon: "ai", title: "Their assistant", note: "Claude, ChatGPT and others" },
-      { icon: "shield", title: "The gateway", note: "hands over a token of the person", key: true },
-      { icon: "apps", title, note: "checks who it is itself" },
+      { icon: "user", title: "A person", note: "signed in" },
+      { icon: "ai", title: "Their assistant", note: "such as Claude" },
+      { icon: "shield", title: "The gateway", note: "hands over the person's token", key: true },
+      { icon: "apps", title, note: "checks who it is" },
     ]}
   />
-  <p class="ax-note">The cell's agents cannot use these tools: they hold no token of a person.</p>
   <Tech cells={distinct([["Token audience (aud)", `${app.name}, the app's own client, alone`], ["Gateway (azp)", `cell-mcp, the gateway's client; ${title} pins it`], ["Person (sub)", "the person's account ID, as at their sign-in"], ["Type (typ)", "Bearer, lasting five minutes"]])} />
 {/if}
 
 {#if ops.length}
   <h3 class="ax-h">On the platform</h3>
-  <p class="ax-says">{title} asks the platform for the person signed in to it, for {ops.length === 1 ? "this one thing" : `these ${ops.length} things`} only. The platform refuses it everything else.</p>
   <div class="ax-card">
     {#each ops as o (o.operation)}
       <Row icon="server" title={o.says || o.operation} note={o.path ? "" : "The platform has no such operation"}>
@@ -158,7 +155,6 @@
         <Row icon="apps" title="{u.title} uses it" note="For {forWhom(u.groups)}; taken away on {u.title}'s page" href={itemPath("/apps", u.app)} />
       {/each}
     </div>
-    <p class="ax-note">Each app decides what the person sees in it; for anyone else the other app gets nothing.</p>
   {/if}
   {#if pendingTools}<p class="ax-note">A change of the apps {title} uses waits for a decision.</p>
   {:else if canGrant && !picking}<div class="ax-acts gap"><button class="b" onclick={startGrant}><Icon name="plus" size={13} />Let it use another app</button></div>{/if}
@@ -174,14 +170,14 @@
             {/each}
           </span>
         </span>
-        <p class="ax-note">{pickGroups.length ? `Only for ${pickGroups.join(", ")} and their teams` : "No group picked: for everyone who may open both apps"}. {title} then acts in that app as the person, with that person's rights there. An admin approves it like any change.</p>
+        <p class="ax-note">{pickGroups.length ? `Only for ${pickGroups.join(", ")} and their teams` : "For everyone who may open both apps"}, always with that person's rights.</p>
         <div class="ax-acts">
           <button class="b p" type="submit" disabled={!pickApp || !!busy}>{busy === "grant" ? "Asking" : "Propose"}</button>
           <button class="b" type="button" onclick={() => (picking = null)}>Cancel</button>
         </div>
       </form>
     {:else}
-      <p class="ax-note">No other app of the cell offers tools (MCP) yet, so there is nothing {title} could use.</p>
+      <p class="ax-note">No other app offers tools (MCP) yet.</p>
       <div class="ax-acts gap"><button class="b" onclick={() => (picking = null)}>Close</button></div>
     {/if}
   {/if}
@@ -190,7 +186,7 @@
 {#if hears}
   <h3 class="ax-h">News from the platform</h3>
   <div class="ax-card">
-    <Row icon="bell" title="It hears when people's requests change" note="Only that it changed and whose it is; it reads the rest as that person" />
+    <Row icon="bell" title="It hears when people's requests change" />
   </div>
 {/if}
 

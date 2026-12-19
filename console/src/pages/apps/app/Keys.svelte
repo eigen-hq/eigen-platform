@@ -61,7 +61,6 @@
 
 <div class="ap-h">
   <div class="ap-s">
-    <span class="ap-n">They go straight into the cell; no page and no agent reads them back.</span>
     <span class="ap-z"><span class="zs {missing ? 'bad' : setCount === app.credentials.length ? 'ok' : 'none'}"><i></i>{setCount} of {plural(app.credentials.length, "key")} set</span>{#if missing}<span>{title} waits for {missing === 1 ? "one" : missing}</span>{/if}</span>
   </div>
 </div>
@@ -77,7 +76,7 @@
       <form class="ax-open ax-form" onsubmit={(e) => (e.preventDefault(), value.trim() && send(k, value.trim()))}>
         <label class="ax-fl">The new value
           <!-- svelte-ignore a11y_autofocus -->
-          <textarea class="ax-secret" rows="1" autocomplete="off" spellcheck="false" autofocus bind:value></textarea>
+          <textarea class="ax-secret" rows="1" title="Goes straight into the cell; nobody reads it back" autocomplete="off" spellcheck="false" autofocus bind:value></textarea>
         </label>
         {#if failed}<Failure error={failed} doing="saving the key of {title}" />{/if}
         <div class="ax-acts">

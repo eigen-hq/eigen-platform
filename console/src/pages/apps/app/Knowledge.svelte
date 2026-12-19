@@ -80,7 +80,6 @@
 {#if k}
   <div class="ap-h">
     <div class="ap-s">
-      <span class="ap-n">{k.off ? `What people write in ${title} stays in ${title}` : `Found in Knowledge by those who may read it in ${title}`}</span>
       <span class="ap-z"><span class="zs {word[1]}"><i></i>{word[0]}</span>{#if trouble && up && k.problemSince}<span>{ago(k.problemSince)}</span>{:else if k.at && !k.off}<span>{k.connector ? "looked at" : "last heard"} {ago(k.at)}</span>{/if}</span>
     </div>
     {#if !k.off && k.entries}<span class="ap-a"><a class="b" href="/knowledge#{app.name}">See its entries</a></span>{/if}
@@ -98,7 +97,7 @@
 
   <div class="ax-card" role={trouble && up ? "alert" : undefined}>
     {#if k.off}
-      <Row icon="eye" title="Kept out of Knowledge" note="{k.entries ? 'Its entries leave within a minute. ' : ''}Nobody finds its content there or through their assistant. In {title} itself nothing changed.">
+      <Row icon="eye" title="Kept out of Knowledge" note={k.entries ? "Its entries leave within a minute" : ""}>
         {#snippet trail()}{#if k!.connector && !asked}<button class="b p" disabled={busy} onclick={() => run(() => onswitch(true))}>Bring it into Knowledge</button>{/if}{/snippet}
       </Row>
     {:else if trouble}
@@ -122,14 +121,14 @@
     {:else if !k.at}
       <Row icon="spark" title={up ? "The first entries arrive in a few minutes" : `Starts once ${title} runs`} />
     {:else if reading}
-      <Row icon="know" title="{n(k.entries)} of {n(k.total ?? 0)} are there" note="The newest first. It reads slowly on purpose, so {title} stays quick for people; after this, only what changed." />
+      <Row icon="know" title="{n(k.entries)} of {n(k.total ?? 0)} are there" note="The newest first, slowly, so {title} stays quick" />
       <span class="track" role="progressbar" aria-label="Read so far" aria-valuemin="0" aria-valuemax={k.total} aria-valuenow={k.entries}><span style:width="{Math.max(2, (100 * k.entries) / (k.total ?? 1))}%"></span></span>
     {:else}
-      <Row icon="know" title={k.entries ? `${plural(k.entries, "entry", "entries")} in Knowledge` : `Nothing written in ${title} yet`} note={[k.since ? `Here since ${ago(k.since)}` : "", k.connector ? `${title} decides at each search who finds what` : ""].filter(Boolean).join("; ")} />
+      <Row icon="know" title={k.entries ? `${plural(k.entries, "entry", "entries")} in Knowledge` : `Nothing written in ${title} yet`} note={k.since ? `Since ${ago(k.since)}` : ""} />
     {/if}
 
     {#if k.connector && !k.off}
-      <Row icon="eye" title="Its content in Knowledge" note={asked ? "This is being changed." : confirming === "off" ? `Its ${plural(k.entries, "entry leaves", "entries leave")} Knowledge, for everyone. In ${title} nothing changes.` : "An admin can keep it out; in the app nothing changes"}>
+      <Row icon="eye" title="Its content in Knowledge" note={asked ? "This is being changed." : confirming === "off" ? `Its ${plural(k.entries, "entry leaves", "entries leave")} Knowledge, for everyone. In ${title} nothing changes.` : ""}>
         {#snippet trail()}
           {#if !asked}
             {#if confirming === "off"}

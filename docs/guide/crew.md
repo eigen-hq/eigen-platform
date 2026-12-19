@@ -9,7 +9,7 @@ page: /agents
 
 The crew is the cell's set of agents. Each agent has an account of its own with only the rights you give it, and the platform checks every call it makes. Pause an agent, make it ask before it changes anything, or narrow what it may do.
 
-Before you start: you need an admin role. Everything is on Agents, `https://console.{{domain}}/agents`: a card for each agent with how it stands now. A card opens to the agent's settings.
+Before you start: you need an admin role. Everything is on Agents, `https://console.{{domain}}/agents`: a card for each agent with its jobs, its week day by day and what it does right now or did last. Press its face to open its room.
 
 Two agents come with the cell. **Ops** finds out why an app needs attention and answers what admins ask. **Packer** packages a Compose file or a repository into an app and proposes its install; it cannot restart, restore, remove or update an app.
 
@@ -17,25 +17,26 @@ Two agents come with the cell. **Ops** finds out why an app needs attention and 
 
 Do this when an agent misbehaves, when you want to stop spending, or while you fix its settings.
 
-1. Open the agent's card, then press **Pause**.
+1. Open the agent's room and press **Pause**.
 
 Result: its card says **Paused**. It takes no new task, and its running tasks wait. Nothing is lost. Press **Resume** to let it work again.
 
-## Make an agent ask first
+## Give a right, or take it
 
-1. Open the agent's card and press **Change**.
-2. Under **Ask first**, tick **Updates**, **Restarts** or both.
-3. Press **Save**.
+Under **What they may do**, each line is something an agent can do, such as "Restart an app", with a mark for each agent: a tick means by itself, a question mark that it asks you first, a dash not at all. On the left is what an undo brings back, on the right what never happens without your yes. **What I may do** in an agent's room says the same with a switch for each.
 
-Result: that agent's updates or restarts wait for a person, even where they would apply by themselves (Guide: How changes happen).
+1. Tap the mark.
+2. Pick **By itself**, **Asks you** or **Not at all**.
+
+Result: it counts from the agent's next call, also in running tasks. **Undo** puts it back. What an undo cannot bring back always waits for you, whatever you pick, and the platform refuses what you took away, so an agent cannot get around it (Guide: How changes happen).
 
 ## Change its model, instructions or tools
 
-1. Open the agent's card and press **Change**.
+1. Open the agent's room, and under **How I work** press **Change**.
 2. Change the fields you need (below).
 3. Press **Save**.
 
-Result: the card says "Saved" and when each part counts. A tool or model counts from the agent's next call, also in running tasks.
+Result: the room says "Saved". A tool or model counts from the agent's next call, also in running tasks.
 
 - **Model**: **Usual**, the cell's model that thinks things through; **Fast**, for short, simple work at a lower price; or **Another model**, such as `anthropic/claude-sonnet-5-5`. Leave an agent that finds causes or changes things on the usual one.
 - **Instructions**: what the agent is told in every task, for example "Answer in German; restarts only after 18:00". Use this for rules that must hold.
@@ -47,7 +48,7 @@ Result: the card says "Saved" and when each part counts. A tool or model counts 
 
 An agent that lacks a right asks for it (Guide: Ask the agents). What you answered with **Always** it keeps until you take it back.
 
-1. Open the agent's card.
+1. Open the agent's room.
 2. Under **Given when it asked**, press **Take back** next to the right.
 
 Result: the agent's next call is refused, also in a running task.
@@ -67,10 +68,10 @@ Result: the agent's next call is refused, also in a running task.
 
 ## Details
 
-- Each card shows what the agent does and how it stands: the tasks it did this week, at work, asking you, or paused. Opened, it shows its model, what it asks first, what it takes, its tools, its instructions and how many tasks it runs at once.
-- **Another model** takes `provider/model` of a provider set under **Models and budgets**, or a model the cell runs (`cell-` and its name). While a budget bounds agents, the model needs a price (Guide: Set budgets for AI). A provider cannot be changed or removed while an agent uses one of its models.
+- Each card shows what the agent does in its own words: what it works on now, asking you, or paused; its tasks per day this week, with the ones it could not finish; and what it learned from your decisions, when there is something to confirm. Its room adds each day's tasks, its model, what it takes, its tools, its instructions and how many tasks it runs at once.
+- **Another model** takes `provider/model` of a provider on AI, or a model the cell runs (`cell-` and its name). While a budget bounds agents, the model needs a price (Guide: Set budgets for AI). A provider cannot be changed or removed while an agent uses one of its models.
 - **Instructions** take up to 8192 characters and count from the next task. **Tasks at once** is 1 to 20, default 3.
-- Access, storage, a new version of an app with data, removals and restores always wait for a person, whatever **Ask first** says.
+- Access, storage, a new version of an app with data, removals and restores always wait for a person, whatever its mark says.
 - An unticked kind under **Takes**: a task addressed to the agent is refused; others go to another agent that takes them, or wait. **Tools** shows "N of M on". A release keeps what you switched off; a tool a newer release dropped shows no switch but stays off.
 - A right under **Given when it asked** is one tool for one app, past the switches under **Tools**: the agent keeps it for that app also when you switch the tool off. Take both away to stop it.
 - Ops has every tool agents may use. Packer reads the catalog, installs, reads the deploy's files and manifest, logs, events and notes, and the web.
