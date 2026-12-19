@@ -1,4 +1,4 @@
-// What counts as a problem of the accessibility tests (E-590): what was
+// What counts as a problem of the accessibility tests (E-591): what was
 // found, held against the list of known ones.
 
 export type Serious = "critical" | "serious" | "moderate" | "minor";

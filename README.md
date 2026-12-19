@@ -6,7 +6,7 @@ The repo is kept name-neutral. The product name appears in exactly one place (`d
 
 ## Who it is for
 
-It is built first for small and young companies without an IT department of their own. Today they end up on Microsoft 365 or Google Workspace by default, because running open-source software themselves takes people they do not have. The platform is that IT department: it installs the apps the company picks, gives everyone one sign-in, backs everything up, keeps it up to date and repairs it, with AI agents doing the work no rule covers. The person who runs it does not need to be technical. It runs hosted for the company or on the company's own servers.
+It is built first for small and young companies without an IT department of their own. Today they end up on Microsoft 365 or Google Workspace by default, because running open-source software themselves takes people they do not have. The platform is that IT department: it installs the apps the company picks, gives everyone one sign-in, backs everything up, keeps it up to date and repairs it, with AI agents doing the work no rule covers. It works like a doctor, not like a waiter: it looks before you ask, does what can be undone by itself, and recommends the one thing that helps where it needs your yes. The person who runs it does not need to be technical. It runs hosted for the company or on the company's own servers.
 
 ## What it is not
 
@@ -21,6 +21,7 @@ make cell-up     # local cell (k3d), login at https://auth.cell.localhost
                  # with CELL_LLM_API_KEY=<Anthropic key> the ops agent works
 make status      # state of the base services
 make test        # unit, API and controller tests (envtest)
+make perf        # performance tests: the API and the console on a cell's amount of data, no cell needed
 make e2e         # end-to-end tests against the local cell, through the API
 make a11y        # accessibility of the console, without a cell (see below)
 make demo        # target demo step by step against the local cell, then try it yourself
@@ -29,11 +30,14 @@ make vm-test     # acceptance on two fresh Ubuntu VMs (Lima, local), the second 
 make cell-down   # delete the local cell
 ```
 
-The accessibility tests run on purpose only, never in `make check` or `make test` (E-590). `make a11y` takes
-about 4 minutes and needs no cell; `make a11y RUN=Team` looks at one page. It fails only for problems that
-`console/a11y/known.json` does not name; after a fix, `make a11y KNOWN=write` takes them off that list. A CI
-calls the same target on a machine with Node and reads `.a11y/report.json`: `ok` says whether something is
-new (`new`) or could not be checked (`broken`).
+`make perf` runs only on purpose, never as part of `make check` or `make test`, and takes about two minutes; run nothing else heavy beside it. It ends with a table of what was measured and what is allowed, and fails (a non-zero exit code) with the route, by how much and where to look. The limits and their reasons are in `test/perf/limits.json`: who makes something slower on purpose raises the limit in the same commit. A CI calls `make perf` on a machine with Go and Node (Playwright's browser also needs its system packages: `npx playwright install-deps chromium`), reads the exit code and keeps `.perf/report.json`. The same routes on a running cell, with GET alone; address and token are written nowhere:
+
+```
+read -rs CELL_PERF_TOKEN && export CELL_PERF_TOKEN   # an admin's access token
+CELL_PERF_URL=https://api.<domain> make perf-live
+```
+
+`make a11y` also runs only on purpose (E-591), takes about four minutes and needs no cell; `make a11y RUN=Team` looks at one page. It ends with a table of the problems and fails (a non-zero exit code) for those that `console/a11y/known.json` does not name, and when a page could not be checked. After a fix, `make a11y KNOWN=write` takes it off that list. A CI calls the same target on a machine with Node and reads `.a11y/report.json`: `ok`, what is new (`new`), what could not be checked (`broken`) and what is fixed (`gone`). The list was written on macOS: text close to the limit of contrast may be judged differently where fonts are drawn differently, so the first run elsewhere may need one `KNOWN=write`.
 
 On your own server, for installation and update (requirements and steps in `docs/installation.md`):
 

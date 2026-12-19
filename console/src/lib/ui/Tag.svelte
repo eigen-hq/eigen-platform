@@ -31,7 +31,7 @@
     color: var(--link);
   }
   .warn {
-    background: color-mix(in oklch, var(--warn) 14%, var(--surface));
+    background: color-mix(in oklab, var(--warn) 14%, var(--surface));
     color: var(--warn);
   }
   .ok {

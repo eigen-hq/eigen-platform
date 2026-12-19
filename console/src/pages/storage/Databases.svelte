@@ -1,12 +1,12 @@
 <script lang="ts">
-  // Databases (E-552, E-577, admins): every app's database as a cylinder by
-  // its size, one back to a minute on a line of time (E-534), how they
+  // Databases (E-552, E-577, admins): every app's database as a stack of
+  // discs by its size, one back to a minute on a line of time (E-534), how they
   // grow, and the tools outside the cell with a login of their own (E-370,
   // E-418). One opens as a sheet (DbSheet.svelte).
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import type { Change } from "../../lib/change";
-  import { ENGINES, engineOf } from "../../lib/dbconnect";
+  import { ENGINES } from "../../lib/dbconnect";
   import { logoKeys, mark } from "../../lib/logos";
     import { sizeOf as big } from "../../lib/room";
   import { plural } from "../../lib/text";
@@ -26,6 +26,7 @@
   import Tech from "../../ds/page/Tech.svelte";
   import DbAreas from "../../ds/viz/DbAreas.svelte";
   import DbShelf from "../../ds/viz/DbShelf.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
   import RoomBars from "../../ds/viz/RoomBars.svelte";
   import type { PageProps } from "../page";
   import { parts } from "../backups/shared";
@@ -65,13 +66,6 @@
   const logo = (name: string) => {
     const a = app(name);
     return a ? mark(logoKeys(a)) : undefined;
-  };
-  // The tint: the brand's color where it has one; a white or black tile tints nothing.
-  const color = (name: string) => {
-    const m = logo(name);
-    if (!m || !("hex" in m)) return undefined;
-    const [r, g, b] = [0, 2, 4].map((i) => parseInt(m.hex.slice(i, i + 2), 16));
-    return Math.max(r!, g!, b!) - Math.min(r!, g!, b!) > 40 ? `#${m.hex}` : undefined;
   };
   const dbs = $derived(d?.dbs ?? []);
   const total = $derived(dbs.reduce((s, x) => s + (x.size ?? 0), 0));
@@ -136,24 +130,13 @@
   const lastBack = $derived((d?.changes ?? []).filter((c) => c.action === "restore" && c.at).sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]);
 
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
-    const none = whole.filter((x) => x.engine === "postgres" && !x.owner && app(x.app) && !app(x.app)!.copyOf);
     const wide = clients.find((c) => c.write && c.public);
     return [
-      !!none.length && {
-        key: `line/${none.map((x) => x.app).join()}`,
-        say: none.length === 1 ? `${named(none[0]!)}'s database goes back to no minute yet.` : `${plural(none.length, "database")} go back to no minute yet.`,
-        why: "It starts with a backup. The app runs on meanwhile.",
-        yes: "Back it up now",
-        run: async () => {
-          must(await api.POST("/v0/backups", { body: { apps: none.map((x) => x.app) } }));
-          return { said: "The backup runs. From then on every change is written down.", href: "/backups", label: "See it run" };
-        },
-      },
       !!wide && {
         key: `wide/${wide.app}/${wide.name}`,
         say: `A tool may change ${named(wide)}'s data from the whole internet.`,
         why: "Whoever has its password can do the same.",
-        yes: "Look at it",
+        yes: "Close it",
         open: () => {
           dropping = `${wide.app}/${wide.name}`;
           document.getElementById("tools")?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -183,9 +166,8 @@
         <div class="ds-b"><b>{total ? `${big(total)} together` : "No size is read yet"}</b></div>
         {#if view === "shelf"}
           <DbShelf items={shelf} onopen={(k) => (k === "rest" ? (all = true) : open(k))} {lead} label="Databases by size" />
-          {#if growing.length}<p class="small wh grew"><i aria-hidden="true"></i>grown{since ? ` since ${day(since)}` : ""}</p>{/if}
         {:else if sized.length}
-          <DbAreas items={sized.map((x) => ({ key: x.app, title: named(x), size: x.size!, text: big(x.size!), color: color(x.app) }))} onopen={open} {lead} label="Databases by size" />
+          <DbAreas items={sized.map((x) => ({ key: x.app, title: named(x), size: x.size!, text: big(x.size!) }))} onopen={open} {lead} label="Databases by size" />
           {#if sized.length < dbs.length}<p class="small">Not measured: {#each dbs.filter((x) => !x.size) as x, i (x.app)}{i ? ", " : ""}<button class="lk" onclick={() => open(x.app)}>{named(x)}</button>{/each}.</p>{/if}
         {/if}
       </section>
@@ -225,7 +207,7 @@
           {@const k = `${c.app}/${c.name}`}
           <div class="wire" class:risk={c.write && c.public}>
             <span class="end" title={c.public ? "From the internet" : "From the cell's network"}><Icon name={c.public ? "globe" : "lan"} size={16} /><b>{c.name}</b></span>
-            <span class="ln" role="img" aria-label={reach(c)}><small>{c.write ? "reads and changes" : "reads"}</small></span>
+            <span class="ln" role="img" aria-label={reach(c)}><small>{c.write ? "reads and changes" : "reads"}</small><span><Thread back both={c.write} dashed={c.public} color={c.write && c.public ? "var(--bad)" : undefined} /></span></span>
             <span class="end"><AppIcon title={named(c)} mark={logo(c.app)} size={24} /><b>{named(c)}</b></span>
             {#if dropping !== k}<button class="b" onclick={() => (dropping = k)}>Remove</button>{/if}
           </div>
@@ -268,23 +250,8 @@
     font: inherit;
     cursor: pointer;
   }
-  .wh {
-    margin-top: var(--s4);
-  }
-  .grew {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .grew i {
-    width: 14px;
-    height: 8px;
-    border-radius: 2px;
-    background: color-mix(in oklch, var(--viz) 55%, transparent);
-  }
   .pick .whole {
     background: none;
-    border: 1.5px dashed var(--hl3);
     color: var(--mute);
     text-decoration: none;
   }
@@ -311,23 +278,15 @@
   .ln {
     position: relative;
     display: grid;
-    justify-items: center;
-    padding-bottom: 5px;
-    border-bottom: 1.5px solid var(--ink);
-    margin-bottom: 16px;
   }
-  .ln::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: -4.5px;
-    width: 6px;
-    height: 6px;
-    border: solid var(--ink);
-    border-width: 1.5px 0 0 1.5px;
-    rotate: -45deg;
+  .ln > span {
+    display: flex;
+    align-items: center;
+    height: 24px;
   }
   .ln small {
+    position: absolute;
+    inset: -9px 0 auto;
     font-size: var(--t-micro);
     color: var(--mute);
     text-align: center;
@@ -340,10 +299,6 @@
       grid-column: 1 / -1;
       justify-self: start;
     }
-  }
-  .risk .ln,
-  .risk .ln::after {
-    border-color: var(--bad);
   }
   .risk .ln small,
   .risk .end:first-child {

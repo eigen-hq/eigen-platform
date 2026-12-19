@@ -1,6 +1,6 @@
 <script lang="ts">
   // What colleagues ask for and only an admin decides (E-496, E-577): the
-  // person, a line, the thing they want, and the yes right there. A tap on
+  // person, a thread, the thing they want, and the yes right there. A tap on
   // the picture opens the whole request; a no needs words the person reads.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -11,6 +11,7 @@
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
 
   let {
     requests,
@@ -62,7 +63,7 @@
     <li style:--i={i}>
       <button type="button" class="pic" onclick={() => onlook(r)} aria-label="{who(r)}: {r.plan?.title ?? r.title}. Look at the request">
         <span class="fs">{#each r.people.slice(0, 3) as p (p.request)}<i class="fa">{initials(nameFor(p.username))}</i>{/each}</span>
-        <span class="wr"><i><Icon name={r.kind === "access" ? "key" : r.kind === "share" ? "team" : "plus"} size={14} /></i></span>
+        <span class="wr"><Thread state="rest" dashed /><i><Icon name={r.kind === "access" ? "key" : r.kind === "share" ? "team" : "plus"} size={14} /></i><Thread state="rest" dashed /></span>
         {#if r.plan}<AppIcon title={r.plan.title} mark={tile(r)} size={52} />{:else}<span class="q"><Icon name="search" size={20} /></span>{/if}
       </button>
       <b>{who(r)} {r.kind === "access" ? "into" : r.kind === "share" ? "shares" : r.people.length > 1 ? "want" : "wants"} {r.plan?.title ?? r.title}</b>
@@ -109,7 +110,7 @@
   }
   .pic {
     display: grid;
-    grid-template-columns: auto 64px auto;
+    grid-template-columns: auto 92px auto;
     align-items: center;
     gap: 8px;
     margin-bottom: 8px;
@@ -144,19 +145,11 @@
   .fa + .fa {
     margin-left: -18px;
   }
-  /* Wanted, not there yet: the line waits for the yes. */
+  /* Wanted, not there yet: the thread waits for the yes. */
   .wr {
-    position: relative;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
     height: 28px;
-  }
-  .wr::before {
-    content: "";
-    position: absolute;
-    inset: 13px 0 auto;
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--mute) 0 5px, transparent 5px 10px);
   }
   .wr i {
     position: relative;
@@ -166,7 +159,6 @@
     height: 28px;
     border-radius: 50%;
     background: var(--surface);
-    box-shadow: 0 0 0 4px var(--bg-page);
   }
   .q {
     display: grid;
@@ -174,7 +166,7 @@
     width: 52px;
     height: 52px;
     border-radius: 12px;
-    border: 2px dashed var(--line);
+    background: var(--surface);
     color: var(--mute);
   }
   li > b {

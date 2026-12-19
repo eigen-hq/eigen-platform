@@ -223,12 +223,12 @@
   .plus {
     width: 68px;
     height: 68px;
-    border: 1.5px dashed var(--hl3);
     border-radius: 16px;
+    background: var(--bg-page);
     display: grid;
     place-items: center;
     color: var(--mute);
-    transition: color var(--d1) var(--ease), border-color var(--d1) var(--ease), background var(--d1) var(--ease);
+    transition: color var(--d1) var(--ease), box-shadow var(--d1) var(--ease);
   }
   .num {
     font-size: var(--t-title);
@@ -237,8 +237,7 @@
   }
   .add:hover .plus {
     color: var(--ink);
-    border-color: var(--ink);
-    background: var(--tint-ink);
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
 
   .told {

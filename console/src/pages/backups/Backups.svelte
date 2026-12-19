@@ -13,7 +13,6 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
   import { planned } from "../../lib/planned";
-  import { word } from "../../lib/soul";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -34,6 +33,7 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import BackupNights from "../../ds/viz/BackupNights.svelte";
+  import MoonMonth from "../../ds/viz/MoonMonth.svelte";
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
   import type { PageProps } from "../page";
   import Along from "./Along.svelte";
@@ -167,17 +167,17 @@
   // What an app or an outside server answered never goes into a question: the agent reads it itself.
   const flopAsk = (a: App) => `The last restore test of the app ${a.name} failed. Look up why, and say what we do.`;
 
-  // The copies there are, a bar per day of the retention.
+  // The copies there are, for each day of the retention.
   const stock = $derived.by(() => {
     const n = Math.min(60, d?.settings?.retentionDays ?? 30);
     const today = new Date().setHours(0, 0, 0, 0);
-    const bars = Array.from({ length: n }, () => 0);
+    const days = Array.from({ length: n }, () => ({ n: 0, kept: false }));
     for (const b of d?.backups ?? []) {
       if (b.phase !== "Completed") continue;
-      const back = Math.round((today - new Date(b.completedAt ?? b.createdAt).setHours(0, 0, 0, 0)) / 864e5);
-      if (back >= 0 && back < n) bars[n - 1 - back]!++;
+      const x = days[n - 1 - Math.round((today - new Date(b.completedAt ?? b.createdAt).setHours(0, 0, 0, 0)) / 864e5)];
+      if (x) (x.n++, (x.kept ||= !!b.keep));
     }
-    return { bars, max: Math.max(1, ...bars), n };
+    return days;
   });
   const pinned = $derived((d?.backups ?? []).filter((b) => b.keep).length);
 
@@ -232,30 +232,18 @@
       ...(target.places ?? []).map((p): Spot => {
         const t = placeTag(p);
         const c = p.copy;
-        return { key: p.name, icon: p.local ? "lan" : "cloud", title: placeTitle(p), note: p.local ? "one more, in your own network" : "one more, in another place", tag: t.bad ? "copy failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : stamp(c?.copied ?? c?.ended ?? p.added), state: t.bad ? "failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : "ok", local: !!p.local, onpick: () => openPlace(p.name) };
+        return { key: p.name, icon: p.local ? "lan" : "cloud", title: placeTitle(p), note: p.local ? "one more, in your own network" : "one more, in another place", tag: t.bad ? "copy failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : stamp(c?.copied ?? c?.ended ?? p.added), state: t.bad ? "failed" : c?.state === "copying" ? "copying" : t.behind ? "behind" : "ok", onpick: () => openPlace(p.name) };
       }),
     ];
   });
 
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
     if (!d || !admin || !target) return [];
-    const g = gaps[0], p = late[0], t = flops[0];
-    const names = gaps.map((x) => title(x.app));
+    const p = late[0];
     return [
       !target.configured && { key: "target", say: "Nothing leaves the cell yet.", why: "Until then a lost machine takes the data with it.", yes: "Choose a place", open: () => (sheet = "target") },
       failing && { key: `target/${target.recheck?.at.slice(0, 10)}`, say: `${kindTitle(target)} does not answer.`, why: `${sentenceOf(plainOf(target.recheck?.message))} New backups wait until it does.`, yes: "Open the target", open: () => (sheet = "target") },
-      !!g && target.configured && !failing && {
-        key: `gap/${gaps.map((x) => x.app + (x.failedAt ?? "")).join()}`,
-        say: gaps.length === 1 ? `${title(g.app)} was not backed up.` : `${word(gaps.length).replace(/^./, (x) => x.toUpperCase())} apps were not backed up.`,
-        why: gaps.length === 1 ? (g.message ? sentenceOf(plainOf(g.message).split(/(?<=[.!?]) /)[0]) : gapLine(g)) : `${names.slice(0, 4).join(", ")}${names.length > 4 ? " and more" : ""}: I can try all of them again now.`,
-        yes: "Try again",
-        run: async () => {
-          await backUp(gaps.map((x) => x.app));
-          return { said: `${gaps.length === 1 ? title(g.app) : "They"} ${gaps.length === 1 ? "is" : "are"} being backed up again.` };
-        },
-      },
       !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${lateLine(p).split(/(?<=\.) /).at(-1)}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
-      !!t && { key: `flop/${t.app.name}/${t.at}`, say: `${t.app.title || t.app.name} did not come up from its backup.`, why: `I tried it ${ago(t.at)}: ${plainOf(t.message) || "the copy did not start"}.`, yes: "Find out why", open: () => ask.open(flopAsk(t.app), `the app ${t.app.name}`, true) },
       target.configured && !failing && !(target.places ?? []).length && { key: "second", say: "All copies lie in one place.", why: "If that provider fails or locks you out, every copy is gone.", yes: "Add a place", open: () => openPlace("") },
     ];
   });
@@ -298,7 +286,7 @@
       {:else if placeCheck}<div class="pchk"><Failure error={checkFailed(placeCheck.target, admin ? placeCheck.message : undefined)} doing="adding a place for the backups" />{#if admin && placeCheck.message}<p class="small why">{sentenceOf(plainOf(placeCheck.message))}</p>{/if}</div>{/if}
 
       {#if nights.length}
-        <div class="nh"><b>{lines.title}</b>{#if nights.some((n) => n.state !== "ok")}<span class="nleg">{#if nights.some((n) => n.state === "late")}<span><i class="re"></i>caught up</span>{/if}{#if nights.some((n) => n.state === "miss")}<span><i class="ms"></i>none</span>{/if}</span>{/if}</div>
+        <div class="nh"><b>{lines.title}</b></div>
         <BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />
         {#if night}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{nightLine(night, d.apps)}</span>{#if night.state !== "miss" && out.length}<span class="out" role="img" aria-label="Not backed up that night: {out.map((a) => a.title || a.name).join(', ')}">{#each out.slice(0, 6) as a (a.name)}<span title="{a.title || a.name}: not backed up that night"><AppIcon title={a.title || a.name} mark={logo(a)} size={20} /></span>{/each}</span>{/if}</div>{/if}
       {:else}<p class="small pchk">The first backup runs tonight.</p>{/if}
@@ -330,10 +318,8 @@
 
     <Section icon="backup" title="How long they stay" statement={d.settings ? `Back up to ${plural(d.settings.retentionDays, "day")}` : "Every night one more"} caption={d.settings ? "" : "I could not read how long they stay just now."}>
       {#snippet link()}<button class="lk" onclick={() => (sheet = "all")}>{admin ? "Change" : "See all"} ›</button>{/snippet}
-      <div class="stock hue" role="img" aria-label="The copies of each day, over {stock.n} days">
-        {#each stock.bars as v, i (i)}<i class:zero={!v} style:height="{v ? Math.max(8, (100 * v) / stock.max) : 3}%" style:--p={i / stock.n} title="{i === stock.n - 1 ? 'today' : plural(stock.n - 1 - i, 'day') + ' ago'}: {plural(v, 'copy', 'copies')}"></i>{/each}
-      </div>
-      <div class="ends"><span>{stock.n} days ago</span>{#if pinned}<button class="lk" onclick={() => (sheet = "all")}><Icon name="lock" size={11} />{pinned} kept for good</button>{/if}<span>today</span></div>
+      <MoonMonth days={stock} label="{stock.filter((x) => x.n).length} of the last {stock.length} days have copies{pinned ? `, ${pinned} kept for good` : ''}" />
+      {#if pinned}<div class="ends"><button class="lk" onclick={() => (sheet = "all")}><Icon name="lock" size={11} />{pinned} kept for good</button></div>{/if}
       <Tech
         cells={[
           ["Backups go to", target?.configured ? `${kindTitle(target)}: ${target.where ?? ""}` : "nowhere yet"],
@@ -433,11 +419,6 @@
     margin-top: 8px;
   }
   .nh {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 16px;
     margin-top: var(--s6);
     padding-top: var(--s4);
     border-top: 1px solid var(--hl);
@@ -446,31 +427,6 @@
     font-size: var(--t-lead);
     font-weight: 600;
     letter-spacing: var(--tr-s);
-  }
-  .nleg {
-    display: flex;
-    gap: 16px;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .nleg span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .nleg i {
-    width: 5px;
-    height: 12px;
-    border-radius: var(--r-xs);
-    background: var(--viz);
-  }
-  .nleg i.re {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--viz);
-  }
-  .nleg i.ms {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--bad);
   }
   .nsi {
     display: flex;
@@ -500,30 +456,9 @@
     font-size: inherit;
     color: var(--t2);
   }
-  .stock {
-    display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    height: 150px;
-    margin-top: var(--s5);
-    border-bottom: 1.5px solid color-mix(in oklch, var(--ink) 35%, transparent);
-  }
-  .stock i {
-    flex: 1;
-    min-width: 1px;
-    border-radius: 2px 2px 0 0;
-    background: var(--vizg);
-    transform-origin: 50% 100%;
-  }
-  .stock i.zero {
-    background: var(--tint2);
-  }
   .ends {
-    display: flex;
-    justify-content: space-between;
-    margin: 6px 0 var(--s3);
+    margin: 0 0 var(--s3);
     font-size: var(--t-micro);
-    color: var(--mute);
   }
   .says {
     margin: 0 0 var(--s3);
@@ -544,11 +479,6 @@
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);
     color: var(--t2);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .stock i {
-      animation: growy 0.5s calc(0.1s + var(--p) * 0.5s) var(--ease) both;
-    }
   }
   @media (max-width: 720px) {
     .head {

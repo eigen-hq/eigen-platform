@@ -1,4 +1,4 @@
-// What the accessibility tests look at (E-590): every page of the console,
+// What the accessibility tests look at (E-591): every page of the console,
 // taken from its own table of places, so a new page is checked without a
 // line here, and what opens over or inside them.
 import { readFileSync } from "node:fs";

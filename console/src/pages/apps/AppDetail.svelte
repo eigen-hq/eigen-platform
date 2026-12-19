@@ -64,24 +64,6 @@
     !app || !s.admin || app.cutOff || app.owner || app.copyOf || app.firstSignIn.pending || s.paused || !s.up || s.updating
       ? []
       : [
-          s.backups !== null && !s.backups.length && {
-            key: `app/${s.name}/backup`,
-            say: `${t} has no backup yet.`,
-            why: "Until then, a mistake in it cannot be taken back.",
-            yes: "Back it up now",
-            run: async () => {
-              await s.startBackup();
-              await s.reload.run();
-              return { said: `I am backing up ${t}. You can go on working in it.` };
-            },
-          },
-          !!s.week?.limit && s.week.peak > 0.9 * s.week.limit && {
-            key: `app/${s.name}/memory/${s.runs}`,
-            say: `${t} is close to its memory limit.`,
-            why: `${mb(s.week.peak)} of ${mb(s.week.limit)} this week. Past it, it stops and starts again.`,
-            yes: "Look into it",
-            run: async () => ({ said: "Ops is looking into it.", href: itemPath("/agents", (await s.diagnosis()).name), label: "Follow Ops" }),
-          },
           s.use?.signedIn === 0 && s.pausable && !s.pauseAsked && Date.now() - Date.parse(s.use.installedAt ?? "") > 30 * 864e5 && {
             key: `app/${s.name}/unused`,
             say: `Nobody used ${t} in 30 days.`,

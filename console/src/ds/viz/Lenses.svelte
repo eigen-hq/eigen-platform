@@ -15,14 +15,27 @@
 </script>
 
 <script lang="ts">
-  // What is being watched, through one lens each (E-577): the files, the
-  // mail, the packages and the apps that run. A closed ring watches all of
-  // it, an open one leaves a gap; amber turns while the agent looks.
+  // What is being watched, through one lens each (E-577, E-587): the files,
+  // the mail, the packages and the apps that run. Light runs around a lens
+  // that watches; one that leaves a gap is open there, and one that watches
+  // nothing is still.
+  import { theme } from "../../lib/theme/theme.svelte";
   import AppIcon from "../AppIcon.svelte";
+  import Strands from "./Strands.svelte";
+  import type { Strand } from "./strings";
+  import { hue } from "./Wires.svelte";
 
   let { items, onpick, onpoint }: { items: Lens[]; onpick: (key: string) => void; /** The pointer or the keyboard is on it, or left. */ onpoint?: (key: string) => void } = $props();
 
   const DOTS = Array.from({ length: 121 }, (_, i) => ({ x: 20 + (i % 11) * 16, y: 20 + Math.floor(i / 11) * 16 })).filter((d) => Math.hypot(d.x - 100, d.y - 100) < 82);
+  // The rim, in units of its canvas: that is a little larger than the lens, so it has room to swing.
+  const SIZE = 248, C = SIZE / 2, R = 94;
+  const rim = (l: Lens, i: number): Strand[] => {
+    const open = l.tone === "warn" || l.tone === "agent", from = open ? 0.12 : 0, to = open ? 0.88 : 0.9999;
+    const p = (k: number) => `${(C + R * Math.sin(k * 2 * Math.PI)).toFixed(2)} ${(C - R * Math.cos(k * 2 * Math.PI)).toFixed(2)}`;
+    const color = l.tone === "bad" ? "var(--bad)" : open ? "var(--warn)" : hue(i / Math.max(1, items.length - 1));
+    return [{ id: "rim", d: `M${p(from)}A${R} ${R} 0 0 1 ${p(0.5)}A${R} ${R} 0 0 1 ${p(to)}`, color, dashed: l.tone === "idle", look: l.tone === "idle" ? undefined : "lit", flow: l.tone === "idle" ? 0 : l.tone === "agent" ? 1 : 0.5 }];
+  };
   // The bad ones sit apart from each other, always at the same places.
   const isBad = (i: number, n: number) => n > 0 && Array.from({ length: Math.min(n, 8) }, (_, k) => (38 + k * 23) % DOTS.length).includes(i);
 </script>
@@ -40,11 +53,11 @@
           {:else if l.draw === "mail"}
             {#each [-9, 8, 0] as deg (deg)}<g class="sheet" transform="rotate({deg} 100 180)"><rect x="52" y="66" width="96" height="68" rx="8" /><path class="ln" d="M56 72l44 34 44-34" /></g>{/each}
           {:else if l.draw === "dots"}
-            {#each DOTS as d, k (k)}<circle class="dot" class:b={isBad(k, l.bad ?? 0)} cx={d.x} cy={d.y} r={isBad(k, l.bad ?? 0) ? 6.5 : 3} style:--k={Math.round(Math.hypot(d.x - 30, d.y - 30) / 12)} />{/each}
+            {#each DOTS as d, k (k)}<circle class="dot" class:b={isBad(k, l.bad ?? 0)} cx={d.x} cy={d.y} r={isBad(k, l.bad ?? 0) ? 6.5 : 3} style:--f={theme.level ? theme.ramp((d.x - 20) / 355) : undefined} style:--k={Math.round(Math.hypot(d.x - 30, d.y - 30) / 12)} />{/each}
           {/if}
           <path class="beam" d="M6 100H194" />
-          <circle class="ring" cx="100" cy="100" r="94" pathLength="100" />
         </svg>
+        <span class="rim"><Strands strands={rim(l, i)} width={SIZE} reach={90} /></span>
         {#if l.draw === "files" && l.apps?.length}<span class="mid">{#each l.apps.slice(0, 1) as a (a.name)}<AppIcon title={a.title} mark={a.mark} size={34} />{/each}</span>
         {:else if l.draw === "apps"}<span class="many">{#each (l.apps ?? []).slice(0, 9) as a (a.name)}<span class={a.tone}><AppIcon title={a.title} mark={a.mark} size={26} /></span>{/each}</span>{/if}
       </span>
@@ -84,6 +97,9 @@
   .idle {
     --c: var(--hl3);
   }
+  .agent {
+    --c: var(--warn);
+  }
   .eye {
     position: relative;
     display: grid;
@@ -110,34 +126,28 @@
   .bg {
     fill: var(--bg-page);
   }
-  .ring {
-    stroke: var(--c);
-    stroke-width: 5;
-    transform: rotate(-90deg);
-    transform-origin: 100px 100px;
-  }
-  .warn .ring {
-    stroke-dasharray: 78 22;
-    transform: rotate(-34deg);
-  }
-  .idle .ring {
-    stroke-width: 3;
-    stroke-dasharray: 1 3;
+  .rim {
+    position: absolute;
+    inset: -12%;
+    border-radius: 50%;
+    pointer-events: none;
   }
   .sheet {
-    fill: var(--surface);
-    stroke: var(--mute);
-    stroke-width: 2.5;
+    fill: color-mix(in oklch, var(--ink) 20%, var(--bg-page));
+    stroke: var(--bg-page);
+    stroke-width: 3;
   }
   .ln {
     fill: none;
-    stroke: var(--hl3);
+    stroke: color-mix(in oklch, var(--ink) 55%, transparent);
+    stroke-width: 2.5;
   }
   .dot {
-    fill: color-mix(in oklch, var(--ink) 55%, transparent);
+    fill: color-mix(in oklch, var(--f, var(--ink)) 75%, transparent);
   }
   .dot.b {
     fill: var(--bad);
+    filter: drop-shadow(0 0 8px var(--bad));
   }
   .beam {
     stroke: var(--c);
@@ -161,10 +171,10 @@
     border-radius: 8px;
   }
   .many > .bad {
-    box-shadow: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--bad);
+    box-shadow: 0 0 0 2px var(--bg-page), 0 0 0 3.5px var(--bad), 0 0 14px var(--bad);
   }
   .many > .agent {
-    box-shadow: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--warn);
+    box-shadow: 0 0 0 2px var(--bg-page), 0 0 0 3.5px var(--warn), 0 0 14px var(--warn);
   }
   b {
     font-size: var(--t-body);
@@ -187,25 +197,9 @@
   .ok small i {
     background: var(--ok);
   }
-  .agent .ring {
-    stroke: var(--warn);
-  }
-  .agent small i {
-    background: var(--warn);
-  }
   @media (prefers-reduced-motion: no-preference) {
     button {
       animation: pop 0.5s calc(var(--j) * 90ms) var(--ease) backwards;
-    }
-    .ok .ring,
-    .bad .ring {
-      stroke-dasharray: 100;
-      animation: round 0.9s calc(0.15s + var(--j) * 90ms) var(--ease) backwards;
-    }
-    @keyframes round {
-      from {
-        stroke-dashoffset: 100;
-      }
     }
     .dot {
       animation: fadein 0.5s calc(0.2s + var(--k) * 60ms) var(--ease) backwards;
@@ -244,15 +238,6 @@
       100% {
         opacity: 0;
         transform: translateY(70px) scaleX(0.7);
-      }
-    }
-    .agent .ring {
-      stroke-dasharray: 78 22;
-      animation: turn 3.2s linear infinite;
-    }
-    @keyframes turn {
-      to {
-        transform: rotate(270deg);
       }
     }
   }

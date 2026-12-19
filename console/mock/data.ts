@@ -576,7 +576,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     change("nextcloud-memory-7k2p", "nextcloud", "update", "WaitingForApproval", 18 * MIN, {
       requester: { kind: "Agent", name: "ops" },
-      reason: "Nextcloud was ended four times in 24 hours for using more than its 512 MiB (OOMKilled, step 4). The preview generator peaks near 700 MiB. This raises the limit to 1 GiB; m2 has 9 GiB free.",
+      reason: "It ran out of memory four times since yesterday, each time while making previews. Without more it keeps stopping while people work. m2 has 9 GB free.",
       patch: { source: { helm: { values: { resources: { limits: { memory: "1Gi" }, requests: { memory: "640Mi" } } } } } },
       approval: { required: true, at: null },
       task: "diagnose-nextcloud-x4mq",
@@ -602,7 +602,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     change("paperless-room-6tq1", "paperless", "update", "WaitingForApproval", 12 * MIN, {
       requester: { kind: "Agent", name: "ops" },
-      reason: "The volume media of Paperless-ngx is 91% full and grew 2 GB in the last week: at that pace it is full in 4 days. This grows it from 10 GB to 20 GB; m2 has 140 GB free for volumes.",
+      reason: "Its documents fill 91 % of their room, and at this pace it is full in four days. Then no new scan is saved. m2 has 140 GB free.",
       patch: { needs: { volumes: [{ name: "media", size: "20Gi", mountPath: "/usr/src/paperless/media" }] } },
       approval: { required: true, at: null },
       rollback: { kind: "restore", loses: ["database", "volume:media"], keeps: ["volume media from 10Gi to 20Gi"] },
@@ -610,7 +610,7 @@ export function cell(now: number, domain: string): Cell {
     // Ops found the NAS the scanner app cannot reach (E-419).
     change("paperless-nas-7h3c", "paperless", "update", "WaitingForApproval", 3 * MIN, {
       requester: { kind: "Agent", name: "ops" },
-      reason: "Paperless-ngx files the scans it reads on the office NAS, but its log shows every connection to 192.168.1.20 on port 445 (SMB) timing out: no app reaches a device in the company's network until an admin lets it. This lets Paperless-ngx reach that address on port 445 only.",
+      reason: "It reads your scans from there, and no app reaches a device in your network until you agree. Without it, new scans keep waiting on the file server. It reaches only this address, on port 445.",
       patch: { needs: { outbound: [{ address: "192.168.1.20", port: 445, purpose: "Office file server" }] } },
       approval: { required: true, at: null },
       task: "ask-scans-nas-7h3c",

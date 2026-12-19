@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Senders the cell stopped (E-541): who, the line that ends and the mail
-  // that waits. Let them send, or lock the person whose mailbox spammed. A
+  // Senders the cell stopped (E-541): who, the thread that is cut and the
+  // mail that waits behind it. Let them send, or lock the person whose mailbox spammed. A
   // decided sender stays with what was done, until closed.
   import { api, must } from "../../../lib/api/client";
   import { Doing } from "../../../lib/doing.svelte";
@@ -12,6 +12,7 @@
   import Need from "../../../ds/page/Need.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
+  import Thread from "../../../ds/viz/Thread.svelte";
 
   type Held = { address: string; at?: string; why: string; by?: string; evidence?: string[] };
   let { held, onchanged, onlimit }: { held: Held[]; onchanged: () => unknown; /** Give a sender a limit of its own. */ onlimit: (address: string) => void } = $props();
@@ -41,7 +42,7 @@
       {@const k = `s/${h.address}`}
       <div class="hold">
         <span class="fa">{initials(local(h.address))}</span>
-        <span class="ln" aria-hidden="true"></span>
+        <span class="ln"><Thread state="cut" /></span>
         <span class="pile" aria-hidden="true"><Icon name="mail" size={18} /></span>
         <span class="nm"><b>{local(h.address)}</b><small>{h.why ? `${h.why.replace(/\.$/, "")}, ` : ""}{ago(h.at)}</small></span>
         <span class="acts">
@@ -88,8 +89,7 @@
     font-weight: 600;
   }
   .ln {
-    height: 2px;
-    background: var(--bad);
+    display: flex;
   }
   .pile {
     display: grid;
@@ -98,7 +98,8 @@
     height: 30px;
     border-radius: 6px;
     color: var(--bad);
-    box-shadow: inset 0 0 0 2px var(--bad), 4px -4px 0 -1px var(--surface), 4px -4px 0 0 var(--bad);
+    background: color-mix(in oklab, var(--bad) 20%, var(--surface));
+    box-shadow: 0 0 0 2px var(--surface), 5px -5px 0 0 color-mix(in oklab, var(--bad) 11%, var(--surface)), 0 0 22px color-mix(in oklch, var(--bad) 24%, transparent);
   }
   .nm {
     display: grid;

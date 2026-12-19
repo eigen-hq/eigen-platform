@@ -798,10 +798,8 @@ func (s *Server) keepProtection(ctx context.Context, g *guard, slow bool) error 
 		return err
 	}
 	var errs []error
-	if slow {
-		if err := s.keepEdge(ctx, p, g); err != nil {
-			errs = append(errs, fmt.Errorf("the ingress's trusted addresses: %w", err))
-		}
+	if err := s.keepEdge(ctx, p, g); err != nil {
+		errs = append(errs, fmt.Errorf("the ingress's trusted addresses: %w", err))
 	}
 	if err := s.endAttacks(ctx); err != nil {
 		errs = append(errs, fmt.Errorf("ending visitor checks: %w", err))
@@ -1042,37 +1040,65 @@ func protectionDone(_ context.Context, _ *Server, answer []byte) (string, error)
 // models is looked at.
 const aiCapNear = 0.9
 
+// An app that used aiUnusual times its usual day is looked at too, from
+// aiUnusualMin tokens on: below, looking costs more than the use (E-589).
+const (
+	aiUnusual    = 3
+	aiUnusualMin = 200_000
+)
+
 // aiCap opens an agent's task, once a day per app, for each app that
 // spent most of its day's tokens on models (E-541): the gateway answers 429
 // at the cap, and the agent finds which route draws it and proposes a
-// tighter limit for it.
+// tighter limit for it. So it does for an app that uses far more than on
+// its usual day (E-589), before anyone has to notice.
 func (s *Server) aiCap(ctx context.Context, p cell.Protection) error {
-	if p.AIDay == 0 || s.Usage == nil {
+	if s.Usage == nil {
 		return nil
 	}
 	now := s.now().UTC()
-	rows, err := s.Usage.GatewaySpent(ctx, now.Add(-24*time.Hour))
+	spent, err := s.appTokens(ctx, now.Add(-24*time.Hour))
 	if err != nil {
 		return err
 	}
-	spent := map[string]int64{}
-	for _, u := range rows {
-		if app, ok := strings.CutPrefix(u.Account, cell.AppAccountPrefix); ok {
-			spent[app] += u.Input + u.Output
-		}
+	week, err := s.appTokens(ctx, now.Add(-8*24*time.Hour))
+	if err != nil {
+		return err
 	}
 	for _, app := range slices.Sorted(maps.Keys(spent)) {
-		if float64(spent[app]) < aiCapNear*float64(p.AIDay) {
+		usual := float64(week[app]-spent[app]) / 7
+		var cause string
+		switch {
+		case p.AIDay > 0 && float64(spent[app]) >= aiCapNear*float64(p.AIDay):
+			cause = fmt.Sprintf("the app spent %d of its %d tokens a day on models (E-541); at the cap the model gateway answers 429 and its AI features stop until the day is over.", spent[app], p.AIDay)
+		case usual >= minUsualDay && spent[app] >= aiUnusualMin && float64(spent[app]) >= aiUnusual*usual:
+			cause = fmt.Sprintf("the app spent %d tokens on models in the last 24 hours, %.0f times its usual day of %.0f (E-589).", spent[app], float64(spent[app])/usual, usual)
+		default:
 			continue
 		}
 		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: fmt.Sprintf("%s-ai-cap-%s", app, now.Format("20060102"))},
 			Spec: cellv1.TaskSpec{Kind: "diagnose", App: app, Requester: cellv1.Requester{Kind: "Operator", Name: "cell-api"},
-				Input: fmt.Sprintf("Cause: the app spent %d of its %d tokens a day on models (E-541); at the cap the model gateway answers 429 and its AI features stop until the day is over.\n\n"+
-					"Find what draws it: the app's routes and their requests in appUsage and the ingress's callers, its log. If one route serves visitors who call it far more than people would (a script, a crawler), propose a tighter limit for that route with setRouteLimits (per visitor a minute and a day, and the largest upload). If the use is real and the cap too low, say so: an admin raises aiDay with setProtection.", spent[app], p.AIDay)}}
+				Input: "Cause: " + cause + "\n\n" +
+					"Find what draws it: the app's routes and their requests in appUsage and the ingress's callers, its log. If one route serves visitors who call it far more than people would (a script, a crawler), propose a tighter limit for that route with setRouteLimits (per visitor a minute and a day, and the largest upload). If the use is real and the cap too low, say so: an admin raises aiDay with setProtection."}}
 		metav1.SetMetaDataAnnotation(&task.ObjectMeta, cellv1.AnnotationAssistant, "false")
 		if err := s.Kube.Create(ctx, task); client.IgnoreAlreadyExists(err) != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// appTokens is the tokens each app used of the models since a time.
+func (s *Server) appTokens(ctx context.Context, since time.Time) (map[string]int64, error) {
+	rows, err := s.Usage.GatewaySpent(ctx, since)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]int64{}
+	for _, u := range rows {
+		if app, ok := strings.CutPrefix(u.Account, cell.AppAccountPrefix); ok {
+			out[app] += u.Input + u.Output
+		}
+	}
+	return out, nil
 }

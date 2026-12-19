@@ -54,13 +54,12 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    border: 1.5px dashed var(--mute);
+    background: var(--surface);
     color: var(--mute);
     transition: background var(--d1) var(--ease);
   }
   .set .lo,
   .typed .lo {
-    border: 1.5px solid var(--ink);
     background: var(--ink);
     color: var(--bg-page);
   }

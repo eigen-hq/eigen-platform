@@ -13,8 +13,8 @@
 </script>
 
 <script lang="ts">
-  // Every value the app reads, by who fills it in, as one bar and the list
-  // under it (E-410).
+  // Every value the app reads, a point each by who fills it in, and the
+  // list under them (E-410, E-587).
   import { plural } from "../../lib/text";
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
@@ -34,7 +34,7 @@
 
 <Sheet title={plural(vars.length, "setting")} icon="sliders" wide {onclose}>
   <div class="bar" role="group" aria-label="Who fills them in">
-    {#each groups as x (x.key)}<button type="button" class="s-{x.key}" class:off={!!only && only !== x.key} aria-pressed={only === x.key} style:flex-grow={x.vars.length} onclick={() => (only = only === x.key ? "" : x.key)}><i></i><b>{x.vars.length}</b><span>{x.title}</span></button>{/each}
+    {#each groups as x (x.key)}<button type="button" class="s-{x.key}" class:off={!!only && only !== x.key} aria-pressed={only === x.key} style:flex-grow={x.vars.length} onclick={() => (only = only === x.key ? "" : x.key)}><em>{#each x.vars as v (v.name)}<i></i>{/each}</em><b>{x.vars.length}</b><span>{x.title}</span></button>{/each}
   </div>
   <label class="find"><Icon name="search" size={14} /><input bind:value={find} placeholder="Find a name" aria-label="Find a value" autocomplete="off" spellcheck="false" /></label>
   {#each listed as x (x.key)}
@@ -54,13 +54,14 @@
 <style>
   .bar {
     display: flex;
-    gap: 4px;
+    gap: var(--s4);
     margin-bottom: var(--s4);
   }
   .bar button {
     flex: 1 1 0;
     min-width: 74px;
     display: grid;
+    align-content: end;
     justify-items: start;
     padding: 0;
     border: 0;
@@ -73,11 +74,16 @@
   .bar .off {
     opacity: 0.35;
   }
+  .bar em {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
   .bar i {
-    width: 100%;
-    height: 14px;
-    margin-bottom: 6px;
-    border-radius: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
     background: var(--c);
   }
   .bar b {
@@ -93,7 +99,7 @@
     width: 10px;
     height: 10px;
     margin-right: 8px;
-    border-radius: 2px;
+    border-radius: 50%;
     background: var(--c);
   }
   .s-enter {
@@ -107,6 +113,12 @@
   }
   .s-set {
     --c: color-mix(in oklch, var(--ink) 18%, transparent);
+  }
+  :global(:root[data-lv]) .s-made {
+    --c: var(--g2);
+  }
+  :global(:root[data-lv]) .s-wired {
+    --c: var(--g1);
   }
   .find {
     display: flex;

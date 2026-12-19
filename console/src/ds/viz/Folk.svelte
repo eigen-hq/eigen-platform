@@ -79,10 +79,10 @@
     font-weight: 600;
   }
   .fc.warn :is(i, :global(.tile)) {
-    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--warn);
+    box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--warn) 70%, transparent), 0 0 16px color-mix(in oklch, var(--warn) 40%, transparent);
   }
   .fc.bad :is(i, :global(.tile)) {
-    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--bad);
+    box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--bad) 70%, transparent), 0 0 16px color-mix(in oklch, var(--bad) 40%, transparent);
   }
   .fc.dim {
     opacity: 0.45;

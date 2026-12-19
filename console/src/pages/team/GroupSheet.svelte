@@ -152,7 +152,6 @@
     gap: 12px 8px;
     min-height: 100px;
     padding: var(--s4) var(--s4) var(--s5);
-    border: 2px solid var(--ink);
     border-radius: var(--r-lg);
     background: var(--bg-page);
   }
@@ -220,8 +219,7 @@
     transition: transform var(--d1) var(--ease);
   }
   .outs .fa {
-    background: none;
-    border: 1.5px dashed var(--line);
+    background: color-mix(in oklch, var(--ink) 5%, transparent);
     color: var(--mute);
   }
   .fa i {
@@ -292,7 +290,7 @@
     height: 40px;
     margin-bottom: 6px;
     border-radius: 9px;
-    border: 2px solid var(--ink);
+    border: 1.5px solid var(--mute);
   }
   .kp i {
     width: 18px;
@@ -301,7 +299,7 @@
     border: 1.5px solid var(--mute);
   }
   .kp.team {
-    border: 2px dashed var(--mute);
+    border-color: var(--hl3);
   }
   .kp.team i:first-child {
     border: 0;

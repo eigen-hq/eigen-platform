@@ -4,6 +4,7 @@
   import Icon from "../../../ds/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
+  import Thread from "../../../ds/viz/Thread.svelte";
   import type { AppPage } from "./page.svelte";
 
   let { s }: { s: AppPage } = $props();
@@ -14,7 +15,7 @@
   {@const mail = app.mail}
   <div class="env" class:off={!mail.sends}>
     <AppIcon title={s.title} mark={s.mark} size={40} />
-    <i class="ln" aria-hidden="true"></i>
+    <Thread size={24} state={mail.sends ? "works" : "rest"} dashed={!mail.sends} />
     <span class="let"><Icon name="mail" size={20} /><span>{#if mail.sends}<b>{mail.address}</b><small>{mail.relay ? `through ${mail.relay}` : "replies are refused: nobody reads them"}</small>{:else}<b>Sends no mail</b><small>{app.owner ? "a personal app never writes as the company" : "a copy never writes to anybody"}</small>{/if}</span></span>
     {#if mail.sends}<button class="lk" onclick={() => s.copy(mail.address)}>{s.copied === mail.address ? "Copied" : "Copy"}</button>{/if}
   </div>
@@ -42,15 +43,8 @@
     background: var(--bg-page);
     font-size: var(--t-sm);
   }
-  .ln {
-    flex: 1 1 24px;
-    min-width: 16px;
-    border-top: 2px solid var(--ink);
-    transform-origin: 0 50%;
-    animation: growx 0.4s var(--ease) both;
-  }
-  .off .ln {
-    border-top: 2px dashed var(--hl3);
+  .env > :global(.th) {
+    min-width: 44px;
   }
   .let {
     display: flex;

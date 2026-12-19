@@ -52,7 +52,7 @@ export const GROUPS: readonly Group[] = [
     name: "Liveliness",
     knobs: [
       { key: "lAur", label: "Light behind the headline", min: 0, max: 1, step: 0.05 },
-      { key: "lViz", label: "Color in charts at rest", min: 0, max: 1, step: 0.05 },
+      { key: "lViz", label: "Color in pictures at rest", min: 0, max: 1, step: 0.05 },
       { key: "lGlow", label: "Glow around the agent", min: 0, max: 1, step: 0.05 },
       { key: "lPtr", label: "Light under the pointer", min: 0, max: 1, step: 0.05 },
     ],
@@ -109,8 +109,8 @@ export const GROUPS: readonly Group[] = [
 /** The liveliness levels: each sets the four liveliness knobs. */
 export const LEVELS = [
   { level: 0, name: "Calm", says: "Still. Only the agent's work moves.", knobs: { lAur: 0, lViz: 0, lGlow: 0, lPtr: 0 } },
-  { level: 1, name: "Lively", says: "Soft light behind the headline, a glow around the agent, light under the pointer.", knobs: { lAur: 0.5, lViz: 0, lGlow: 0.5, lPtr: 0.5 } },
-  { level: 2, name: "Vivid", says: "Light under the whole page and color in the charts.", knobs: { lAur: 1, lViz: 0.5, lGlow: 1, lPtr: 1 } },
+  { level: 1, name: "Lively", says: "Soft light behind the headline, color in the pictures, light under the pointer.", knobs: { lAur: 0.5, lViz: 0.8, lGlow: 0.5, lPtr: 0.5 } },
+  { level: 2, name: "Vivid", says: "Light under the whole page, and all of it stronger.", knobs: { lAur: 1, lViz: 1, lGlow: 1, lPtr: 1 } },
 ] as const;
 const LIVELY = ["live", "lAur", "lViz", "lGlow", "lPtr"] as const;
 
@@ -129,7 +129,7 @@ export const PRESETS: Record<string, { says: string; knobs: Knobs }> = {
   Eigen: {
     says: "Black and white carry everything; color is a signal.",
     knobs: {
-      ...brand, live: 1, lAur: 0.5, lViz: 0, lGlow: 0.5, lPtr: 0.5, aH: 252, aC: 0.165, aL: 0.52, acc: "signal", nH: 265, nC: 0.004, surfK: 0.035,
+      ...brand, live: 1, lAur: 0.5, lViz: 0.8, lGlow: 0.5, lPtr: 0.5, aH: 252, aC: 0.165, aL: 0.52, acc: "signal", nH: 265, nC: 0.004, surfK: 0.035,
       inkL: 0.17, muteL: 0.47, lineL: 0.89, sLk: -0.03, wH: 72, tint: 9, gEq: 1, gIp: "oklch", gCk: 1.05, gSpd: 7, gFill: 0.07, gRing: 1, agent: "all",
       appSat: 0.9, dBg: 0.165, dSurf: 0.05,
     },

@@ -14,7 +14,11 @@ test("headline says what the change does", () => {
   assert.equal(headline({ ...base, action: "update", patch: { rules: [] } }, "Files"), "Change who gets in to Files");
   assert.equal(headline({ ...base, action: "update", patch: { access: { limits: [] } } }, "Files"), "Change what one visitor may do in Files");
   assert.equal(headline({ ...base, action: "update", patch: { needs: { bandwidth: 20 } } }, "Files"), "Change how fast Files sends");
-  assert.equal(headline({ ...base, action: "update", patch: { source: { image: { resources: { limits: { memory: "1Gi" } } } } } }, "Files"), "Change how much memory Files may use");
+  assert.equal(headline({ ...base, action: "update", patch: { source: { image: { resources: { limits: { memory: "1Gi" } } } } } }, "Files"), "Give Files 1 GB of memory");
+  assert.equal(headline({ ...base, action: "update", patch: { source: { helm: { values: { a: { resources: { limits: { memory: "1Gi" } } }, b: { resources: { limits: { memory: "2Gi" } } } } } } } }, "Files"), "Change how much memory Files may use");
+  assert.equal(headline({ ...base, action: "update", patch: { needs: { outbound: [{ address: "192.168.1.20", port: 445 }] } } }, "Scans"), "Let Scans reach 192.168.1.20");
+  assert.equal(headline({ ...base, action: "update", patch: { needs: { outbound: [{ address: "192.168.1.20", port: 445, purpose: "Office file server" }] } } }, "Scans"), "Let Scans reach Office file server (192.168.1.20)");
+  assert.equal(headline({ ...base, action: "update", patch: { needs: { outbound: [] } } }, "Scans"), "Change what Scans reaches outside the cell");
   assert.equal(headline({ ...base, action: "update", patch: { source: { image: { tag: "2", resources: { limits: { memory: "1Gi" } } } } } }, "Files"), "Change the settings of Files");
   assert.equal(headline({ ...base, action: "update", patch: { paused: false } }, "Survey"), "Start Survey");
   assert.equal(headline({ ...base, action: "remove", patch: null, deleteData: true }, "Code"), "Remove Code and delete its data");

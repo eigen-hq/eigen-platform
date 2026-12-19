@@ -112,7 +112,7 @@ export function strings(el: HTMLCanvasElement, o: { /** The picture's width in i
       const ease = live ? 1 - Math.exp(-dt * 9) : 1;
       s.a += ((s.look === "away" ? 0 : s.look === "dim" ? 0.16 : 1) - s.a) * ease;
       s.glow += ((s.look === "lit" ? 1 : 0) - s.glow) * ease;
-      if (live) for (let i = 0; i < 2; i++) swing(s, dt / 2, t);
+      if (live) for (let i = 0; i < 3; i++) swing(s, dt / 3, t); // steps under 0.025 s, or a slow frame shakes it apart
       let close = 1e9;
       for (let i = 0; i < s.n; i++) {
         s.px[i] = s.x[i]! + s.nx[i]! * s.o[i]!;

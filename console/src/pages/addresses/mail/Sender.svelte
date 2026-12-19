@@ -10,6 +10,7 @@
   import { ask } from "../../../shell/ask.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
+  import Bar from "../../../ds/viz/Bar.svelte";
   import "../../../ds/page/sheet.css";
 
   type S = components["schemas"];
@@ -25,7 +26,6 @@
   const usual = $derived(today?.usual ?? 0);
   // The limit ends the scale; a day past it, or far under it, still shows.
   const most = $derived(Math.max(day, sent, usual, 1));
-  const at = (v: number) => `${Math.min(100, (v / most) * 100)}%`;
 
   const doing = new Doing(() => onchanged());
   let stopping = $state(false);
@@ -60,7 +60,7 @@
   {:else}
     <div class="pcard g">
       <div class="big"><b>{sent.toLocaleString("en")}</b><span>{sent === 1 ? "mail" : "mails"} today, usually {usual.toLocaleString("en")}{today?.bounced ? `, ${today.bounced} came back` : ""}</span></div>
-      <div class="bar" role="img" aria-label="{sent} today, {usual} on a usual day, {day ? `at most ${day}` : 'no limit'} a day"><i style:width={at(sent)}></i>{#if usual}<em style:left={at(usual)}></em>{/if}</div>
+      <div class="bar"><Bar pct={(sent / most) * 100} mark={usual ? (usual / most) * 100 : undefined} label="{sent} today, {usual} on a usual day, {day ? `at most ${day}` : 'no limit'} a day" /></div>
       <div class="k">{#if usual}<span><em></em>a usual day</span>{/if}<span class="r">{day ? `at most ${day.toLocaleString("en")} a day${own ? ", its own limit" : ""}` : "no limit"}</span></div>
     </div>
   {/if}
@@ -118,28 +118,7 @@
     color: var(--mute);
   }
   .bar {
-    position: relative;
-    height: 12px;
     margin: 14px 0 8px;
-    border-radius: 6px;
-    background: var(--tint2);
-  }
-  .bar i {
-    display: block;
-    height: 100%;
-    min-width: 4px;
-    border-radius: 6px;
-    background: var(--viz);
-    transform-origin: left;
-    animation: growx 0.7s 0.1s var(--ease) both;
-  }
-  .bar em {
-    position: absolute;
-    top: -4px;
-    bottom: -4px;
-    width: 2px;
-    border-radius: 1px;
-    background: var(--mute);
   }
   .k {
     display: flex;
@@ -153,7 +132,7 @@
   .k em {
     width: 2px;
     height: 10px;
-    background: var(--mute);
+    background: var(--ink);
   }
   .k .r {
     margin-left: auto;

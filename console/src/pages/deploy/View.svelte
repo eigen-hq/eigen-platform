@@ -17,6 +17,7 @@
   import { moment } from "../../shell/moment.svelte";
   import type { AppState } from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -38,7 +39,7 @@
   import Station from "./Station.svelte";
   import Stopped from "./Stopped.svelte";
   import Todo from "./Todo.svelte";
-  import { bare, imageName, WORDS } from "./words";
+  import { imageName, WORDS } from "./words";
 
   let { name, me = "", onnavigate }: { name: string; me?: string; onnavigate: (href: string) => void } = $props();
   const s = untrack(() => new Install(name, me, onnavigate));
@@ -196,7 +197,7 @@
       <div class="from">
         <span class="fa">{initials(by)}</span>
         <span class="ft"><b>{by}</b><small>{ago(d.createdAt)}</small></span>
-        <i></i>
+        <span class="ln"><Thread state="rest" /></span>
         <span class="fs">{#if from}<Mark mark={from} size={18} />{:else}<Icon name="files" size={18} />{/if}<b>{source}</b></span>
         <span class="fb">
           {#if s.next}<a class="b p" href={itemPath("/deploys", s.next.name)}>It ran again ›</a>{:else if again(d) !== "none"}<button class="b" disabled={s.busy} onclick={() => (rerun = true)}><Icon name="reset" size={14} />Run again</button>{/if}
@@ -347,10 +348,14 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-  .from > i {
+  .ln {
+    display: flex;
     flex: 0 1 48px;
-    height: 2px;
-    background: var(--ink);
+  }
+  @container sec (max-width: 560px) {
+    .ln {
+      display: none;
+    }
   }
   .fs {
     display: inline-flex;

@@ -1,4 +1,4 @@
-// What the accessibility tests look for on a page (E-590). An automatic
+// What the accessibility tests look for on a page (E-591). An automatic
 // checker (axe) does the bulk; what it cannot see is checked here by looking
 // at the page as a person meets it: its pixels, its width, the Tab key.
 import AxeBuilder from "@axe-core/playwright";
@@ -265,13 +265,17 @@ export async function parts(page: Page, found: Found, scope: string | undefined,
       const root = document.querySelector(scope ?? "body")!, out: { rule: "mouse-only" | "hover-only" | "picture-words"; at: At }[] = [];
       const say = (rule: (typeof out)[number]["rule"], el: Element) => out.push({ rule, at: { name: name(el), example: example(el), frame: inFrame(el) } });
       const pointer = (e: Element | null) => !!e && getComputedStyle(e).cursor === "pointer";
-      const NAMED = "[aria-label], [aria-labelledby]";
+      // Named by itself or by what it belongs to; the name of the sheet or the section around it says nothing of the picture.
+      const NAMED = [":is([role=img], [role=group], [role=button], a, button, figure, canvas)"].flatMap((of) => [`${of}[aria-label]:not([aria-label=""])`, `${of}[aria-labelledby]`]).join();
       for (const el of root.querySelectorAll("*")) {
         if (pointer(el) && !pointer(el.parentElement) && seen(el) && !el.closest(`${FOCUS}, label, [disabled]`) && !el.querySelector(FOCUS)) say("mouse-only", el);
         if (touch && el.matches("a[href], button") && !inFrame(el) && !el.closest("[inert], [aria-hidden=true]") && el.getBoundingClientRect().width > 1 && el.checkVisibility({ visibilityProperty: true }) && !el.checkVisibility({ opacityProperty: true })) say("hover-only", el);
         if (el instanceof HTMLCanvasElement && seen(el) && !el.matches(NAMED)) {
-          const box = el.parentElement!, named = box.closest(NAMED);
-          if (!(named && root.contains(named)) && !box.querySelector(NAMED) && !box.innerText?.trim()) say("picture-words", el);
+          const box = el.parentElement!;
+          // A line between two things (ds/viz/Wires, Thread) says that they belong together: its words are theirs.
+          const line = box.closest(".wi, .th")?.parentElement;
+          const beside = [box, box.closest<HTMLElement>("a, button, [role=button]"), line, line?.parentElement];
+          if (!box.closest(NAMED) && !beside.some((e) => e && (e.innerText?.trim() || e.querySelector(NAMED)))) say("picture-words", el);
         }
       }
       return out;

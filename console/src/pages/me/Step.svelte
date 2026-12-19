@@ -37,6 +37,9 @@
     border-left: 1.5px solid var(--line);
     transform-origin: top;
   }
+  li.ok:not(:last-child)::before {
+    border-image: linear-gradient(var(--g1), var(--g2)) 1;
+  }
   .n {
     width: 32px;
     height: 32px;

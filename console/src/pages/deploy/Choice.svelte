@@ -71,9 +71,9 @@
     font-weight: 600;
   }
   .rk i {
-    width: 14px;
-    height: 5px;
-    border-radius: 2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
     background: currentColor;
     opacity: 0.2;
   }

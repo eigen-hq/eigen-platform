@@ -11,7 +11,7 @@ A reporting tool such as Metabase, Power BI or Excel, a database program on a la
 
 ## See how big each database is
 
-Admins open Databases, `https://console.{{domain}}/databases`: each database is a cylinder as tall as it is large, the lighter part on top what it grew by, and **Growth** shows the ones growing most. **Areas** shows the same as shares of one block. Press one for its engine, size and growth. Or ask Ops in the ask box, for example "which database grows fastest?": it answers with the same numbers, from the cell's own measurements.
+Admins open Databases, `https://console.{{domain}}/databases`: each database is a stack of discs as tall as it is large, the bright disc on top says that it grew lately, and **Growth** shows the ones growing most. **Areas** shows the same as shares of one block. Press one for its engine, size and growth. Or ask Ops in the ask box, for example "which database grows fastest?": it answers with the same numbers, from the cell's own measurements.
 
 Note: the cell reads a PostgreSQL database's size once an hour; growth shows once two days hold a reading. MariaDB and MySQL show their room but no size yet. Agents and scripts use `listDatabases`.
 

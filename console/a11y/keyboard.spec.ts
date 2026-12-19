@@ -1,4 +1,4 @@
-// What a person does without a mouse (E-590): the main tasks, and what opens
+// What a person does without a mouse (E-591): the main tasks, and what opens
 // over a page takes the keyboard, keeps it, and gives it back.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { calm, Found, moving, visit } from "./checks";

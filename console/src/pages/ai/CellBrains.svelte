@@ -12,6 +12,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import Bar from "../../ds/viz/Bar.svelte";
   import "../../ds/page/sheet.css";
   import { cap, keepEscape, pretty } from "./words";
 
@@ -113,7 +114,7 @@
     {#each r.machines as m (m.name)}
       <div class:off={!m.open}>
         <Icon name="server" size={16} /><b>{m.name}</b>
-        <span class="bar" role="img" aria-label="{bytes(m.free)} free of {bytes(m.memory)}"><i style:width="{((1 - m.free / m.memory) * 100).toFixed(0)}%"></i></span>
+        <Bar pct={(1 - m.free / m.memory) * 100} label="{bytes(m.free)} free of {bytes(m.memory)}" />
         <small class:warn={m.open && m.copies === 0}>{!m.open ? "takes no new copies" : m.copies === undefined ? `${bytes(m.free)} free` : m.copies ? `fits ${m.copies === 1 ? "one copy" : `${m.copies} copies`}` : "no room"}</small>
       </div>
     {:else}
@@ -218,7 +219,7 @@
     justify-items: end;
     gap: 5px;
   }
-  /* One dot per copy: full once it answers. */
+  /* One point per copy: lit once it answers. */
   .cp {
     display: flex;
     gap: 4px;
@@ -226,12 +227,16 @@
   .cp i {
     width: 10px;
     height: 10px;
-    border-radius: 3px;
+    border-radius: 50%;
     box-shadow: inset 0 0 0 1.5px var(--hl3);
   }
   .cp i.on {
     background: var(--ink);
     box-shadow: none;
+  }
+  :global(:root[data-lv]) .cp i.on {
+    background: var(--g2);
+    box-shadow: 0 0 7px color-mix(in oklch, var(--g2) 60%, transparent);
   }
   .rm {
     display: grid;
@@ -263,18 +268,6 @@
   }
   .rm small {
     text-align: right;
-  }
-  .bar {
-    height: 8px;
-    border-radius: var(--r-pill);
-    background: var(--hl);
-    overflow: hidden;
-  }
-  .bar i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--viz);
   }
   @media (max-width: 720px) {
     .md {

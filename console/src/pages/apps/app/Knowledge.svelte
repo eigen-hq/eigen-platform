@@ -12,6 +12,8 @@
   import Icon from "../../../ds/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
+  import Bar from "../../../ds/viz/Bar.svelte";
+  import Wires from "../../../ds/viz/Wires.svelte";
 
   type App = components["schemas"]["App"];
   let {
@@ -87,11 +89,12 @@
 
   <div class="ax-pic">
     <div class="kw" class:off={k.off} role="img" aria-label="How it gets to Knowledge: {k.off ? 'nothing goes' : trouble ? 'stopped' : 'flowing'}">
-      <span class="n"><AppIcon {title} mark={mark(logoKeys(app))} size={32} /><b>{title}</b><small>{k.total ? `${n(k.total)} to find` : "where people write"}</small></span>
-      <span class="l" class:cut={!!trouble || k.off}><small>{k.off ? "nothing goes" : k.connector ? "every 5 minutes" : `sent by ${title}`}</small></span>
-      <span class="n hub"><span class="mt neu"><Icon name="know" /></span><b>Knowledge</b><small>{plural(k.entries, "entry", "entries")}</small></span>
-      <span class="l" class:cut={k.off}><small>{k.off ? "nothing found" : "each by their rights"}</small></span>
-      <span class="n"><span class="mt neu"><Icon name="team" /></span><b>People</b><small>and their assistants</small></span>
+      <Wires wires={[{ from: "app", to: "know", state: k.off ? "rest" : trouble ? "cut" : "works" }, { from: "know", to: "team", state: k.off ? "rest" : "works", both: true }]} />
+      <span class="n" data-at="app"><AppIcon {title} mark={mark(logoKeys(app))} size={32} /><b>{title}</b><small>{k.total ? `${n(k.total)} to find` : "where people write"}</small></span>
+      <span class="l"><small>{k.off ? "nothing goes" : k.connector ? "every 5 minutes" : `sent by ${title}`}</small></span>
+      <span class="n hub" data-at="know"><span class="mt neu"><Icon name="know" /></span><b>Knowledge</b><small>{plural(k.entries, "entry", "entries")}</small></span>
+      <span class="l"><small>{k.off ? "nothing found" : "each by their rights"}</small></span>
+      <span class="n" data-at="team"><span class="mt neu"><Icon name="team" /></span><b>People</b><small>and their assistants</small></span>
     </div>
   </div>
 
@@ -122,7 +125,7 @@
       <Row icon="spark" title={up ? "The first entries arrive in a few minutes" : `Starts once ${title} runs`} />
     {:else if reading}
       <Row icon="know" title="{n(k.entries)} of {n(k.total ?? 0)} are there" note="The newest first, slowly, so {title} stays quick" />
-      <span class="track" role="progressbar" aria-label="Read so far" aria-valuemin="0" aria-valuemax={k.total} aria-valuenow={k.entries}><span style:width="{Math.max(2, (100 * k.entries) / (k.total ?? 1))}%"></span></span>
+      <div class="track"><Bar pct={(100 * k.entries) / (k.total ?? 1)} label="{n(k.entries)} of {n(k.total ?? 0)} read so far" /></div>
     {:else}
       <Row icon="know" title={k.entries ? `${plural(k.entries, "entry", "entries")} in Knowledge` : `Nothing written in ${title} yet`} note={k.since ? `Since ${ago(k.since)}` : ""} />
     {/if}
@@ -157,8 +160,9 @@
 {/if}
 
 <style>
-  /* The way: the app, Knowledge, the people; a dashed line where it stops. */
+  /* The way: the app, Knowledge, the people. */
   .kw {
+    position: relative;
     display: grid;
     grid-template-columns: auto minmax(40px, 1fr) auto minmax(40px, 1fr) auto;
     align-items: center;
@@ -197,67 +201,27 @@
     height: 36px;
     text-align: center;
   }
-  .l::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    border-top: 1.5px solid var(--viz);
-  }
-  .l.cut::before {
-    border-top: 1.5px dashed var(--warn);
-  }
-  .off .l.cut::before {
-    border-top-color: var(--line);
-  }
   .l small {
     position: relative;
     padding: 0 6px;
-    background: var(--bg-page);
-    transform: translateY(-12px);
+    transform: translateY(-16px);
   }
   @container sheet (max-width: 520px) {
     .kw {
       grid-template-columns: minmax(0, 1fr);
     }
     .l {
-      height: 28px;
-    }
-    .l::before {
-      left: 50%;
-      right: auto;
-      top: 0;
-      bottom: 0;
-      border-top: 0;
-      border-left: 1.5px solid var(--viz);
-    }
-    .l.cut::before,
-    .off .l.cut::before {
-      border-top: 0;
-      border-left: 1.5px dashed var(--warn);
-    }
-    .off .l.cut::before {
-      border-left-color: var(--line);
+      justify-items: start;
+      padding-left: calc(50% + 10px);
     }
     .l small {
-      transform: translateX(60px);
+      transform: none;
     }
   }
   /* How much is read so far. */
   .track {
-    display: block;
-    height: 6px;
     margin: 0 0 12px 44px;
-    border-radius: 3px;
-    background: var(--surface);
-    overflow: hidden;
-  }
-  .track span {
-    display: block;
-    height: 100%;
-    border-radius: 3px;
-    background: var(--ok);
+    max-width: 320px;
   }
   .ax-acts .ax-note {
     margin: 0;

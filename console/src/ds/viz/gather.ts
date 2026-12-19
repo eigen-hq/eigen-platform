@@ -19,7 +19,7 @@ function places(sign: Sign): [number, number][] {
 }
 
 export function gather(el: HTMLCanvasElement, sign: Sign) {
-  const ctx = el.getContext("2d")!, look = palette(el), at = hand(el), R = dice(11);
+  const ctx = el.getContext("2d")!, look = palette(el, true), at = hand(el), R = dice(11);
   const spots = places(sign), n = el.clientWidth < 600 ? 620 : 1150;
   const ps: P[] = [];
   let sparks: HTMLCanvasElement[] = [], of: unknown, gone = 0, age = 0;

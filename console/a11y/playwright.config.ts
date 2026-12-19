@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-// The console's accessibility tests (make a11y, E-590). A port of their own:
+// The console's accessibility tests (make a11y, E-591). A port of their own:
 // make console-mock may be running. A mock of their own too, since it keeps
 // in memory what a test answers.
 const port = 5221;

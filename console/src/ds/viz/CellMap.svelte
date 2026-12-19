@@ -341,14 +341,10 @@
     fill: var(--accent-ink);
   }
   .out rect:first-child {
-    fill: var(--surface);
-    stroke: var(--wire2);
-    stroke-dasharray: 4 4;
-    stroke-width: 1.2;
+    fill: var(--bg-page);
   }
   .out.hi rect:first-child {
     stroke: var(--accent);
-    stroke-dasharray: none;
     stroke-width: 2;
   }
   .out .ib {

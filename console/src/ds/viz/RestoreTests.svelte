@@ -1,6 +1,7 @@
 <script lang="ts">
-  // The restore tests as proof (E-275): each app's logo stands on the day
-  // its copy came up, red where it did not; today, and then the next test.
+  // The restore tests as proof (E-275, E-587): a quiet trail of light up to
+  // today, each app's logo on the day its copy came up, red where it did
+  // not; then the next test as a faint ring.
   import type { Mark } from "../../lib/logos";
   import AppIcon from "../AppIcon.svelte";
 
@@ -47,14 +48,22 @@
     position: absolute;
     left: 0;
     bottom: 26px;
-    height: 1.5px;
-    background: color-mix(in oklch, var(--ink) 35%, transparent);
+    height: 2px;
+    border-radius: 2px;
+    --c1: var(--ink);
+    --c2: var(--ink);
+    background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--c1) 60%, transparent) 40%, var(--c2));
+    filter: drop-shadow(0 0 5px color-mix(in oklch, var(--c2) 70%, transparent));
     transform-origin: 0 50%;
+  }
+  :global(:root[data-lv]) .ax {
+    --c1: var(--g1);
+    --c2: var(--g2);
   }
   .ax.nx {
     right: 0;
-    background: none;
-    border-top: 1.5px dashed var(--hl3);
+    filter: none;
+    background: linear-gradient(90deg, var(--hl3), transparent);
   }
   .col {
     position: absolute;
@@ -93,19 +102,25 @@
   }
   .today {
     position: absolute;
-    bottom: 20px;
-    width: 1.5px;
-    height: 13px;
+    bottom: 22px;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 50%;
     background: var(--ink);
+    box-shadow: 0 0 12px 1px color-mix(in oklch, var(--g2) 80%, transparent);
+  }
+  :global(:root:not([data-lv])) .today {
+    box-shadow: none;
   }
   .nxt {
     position: absolute;
-    bottom: 20px;
+    bottom: 21px;
     width: 12px;
     height: 12px;
     margin-left: -6px;
     border-radius: 50%;
-    border: 1.5px dashed var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--hl3);
     background: var(--surface);
   }
   @media (prefers-reduced-motion: no-preference) {

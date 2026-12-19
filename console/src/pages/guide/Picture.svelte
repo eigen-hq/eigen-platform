@@ -1,10 +1,11 @@
 <script lang="ts">
   // The pictures of the guide's concepts (E-427), drawn with the design's
-  // tiles and lines, still: "cell", "change", "backup" and "roles". Each
+  // tiles and threads of light (E-587): "cell", "change", "backup" and "roles". Each
   // page says the same in words for agents and assistants.
   import { api, must } from "../../lib/api/client";
   import type { IconName } from "../../ds/icons";
   import Icon from "../../ds/Icon.svelte";
+  import Wires from "../../ds/viz/Wires.svelte";
   import Mascot from "../../ds/Mascot.svelte";
 
   let { name }: { name: string } = $props();
@@ -19,6 +20,8 @@
     );
   });
 
+  const chain = (...at: string[]) => at.slice(1).map((to, i) => ({ from: at[i]!, to }));
+
   const roles = ["Admin", "Manager", "Auditor", "Viewer", "No role"];
   const can: { what: string; who: number[] }[] = [
     { what: "Knowledge, the guide and their own assistant", who: [0, 1, 2, 3, 4] },
@@ -31,7 +34,7 @@
 
 {#snippet node(icon: IconName, title: string, sub: string, done = false)}
   <div class="node" class:done>
-    <span class="mt neu"><Icon name={icon} /></span>
+    <span class="mt neu" data-at={title}><Icon name={icon} /></span>
     <span class="nm">{title}<small>{sub}</small></span>
   </div>
 {/snippet}
@@ -39,24 +42,21 @@
 <figure class="pic {name}">
   {#if name === "backup"}
     <div class="chain" role="img" aria-label="Your apps' data is copied on a schedule, locked with the cell's key and kept at a backup target outside the cell; you bring an earlier copy back when you need it.">
+      <Wires wires={chain("Your apps", "Locked", "Backup target")} />
       {@render node("apps", "Your apps", "files, databases, buckets")}
-      <span class="arrow"><em>on a schedule</em></span>
+      <em>on a schedule</em>
       {@render node("lock", "Locked", "with the cell's own key")}
-      <span class="arrow"></span>
       {@render node("backup", "Backup target", "outside the cell")}
     </div>
     <div class="back" aria-hidden="true"><Icon name="undo" size={14} /><span>Bring back an earlier copy when you need it</span></div>
     <figcaption>{#if kept}In this cell every copy stays {kept.retentionDays} days, and the newest {kept.keepCopies} of each app stay however old they are.{:else}Copies stay as long as the cell's retention says, and each app's newest stay however old they are.{/if}</figcaption>
   {:else if name === "change"}
     <div class="chain steps" role="img" aria-label="A change is proposed, the cell backs up the app's data, makes the change and checks the app's health; when the check fails it puts the app back as it was.">
+      <Wires wires={chain("Proposed", "Backup", "Change", "Health check", "Done")} />
       {@render node("todo", "Proposed", "by an agent or a person")}
-      <span class="arrow"></span>
       {@render node("db", "Backup", "of its data, first")}
-      <span class="arrow"></span>
       {@render node("wrench", "Change", "applied")}
-      <span class="arrow"></span>
       {@render node("info", "Health check", "does it still work?")}
-      <span class="arrow"></span>
       {@render node("check", "Done", "in the change log", true)}
     </div>
     <div class="back" aria-hidden="true"><Icon name="undo" size={14} /><span>Check failed: put back as it was, by itself</span></div>
@@ -72,9 +72,9 @@
     </div>
   {:else if name === "cell"}
     <div class="cellmap" role="img" aria-label="You run the cell from the console. Inside the cell: people, apps, agents and backups, on your machines. Backups go to a target outside the cell.">
+      <Wires wires={chain("You", "cell", "Backup target")} />
       <div class="side">{@render node("desktop", "You", "in the console")}</div>
-      <span class="arrow"></span>
-      <div class="box">
+      <div class="box" data-at="cell">
         <p class="name"><span class="dot"></span>Your cell<small>{domain}</small></p>
         <div class="grid">
           {@render node("team", "People", "one account each")}
@@ -84,7 +84,6 @@
         </div>
         <p class="ground"><Icon name="server" size={14} />Runs on your machines</p>
       </div>
-      <span class="arrow"></span>
       <div class="side">{@render node("globe", "Backup target", "outside the cell")}</div>
     </div>
   {:else if name === "roles"}
@@ -152,44 +151,40 @@
     color: var(--mute);
   }
   .chain {
+    position: relative;
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 36px;
+  }
+  .steps {
     gap: 10px;
+  }
+  /* Words stand on the thread where it passes them. */
+  .chain .nm,
+  .cellmap .side .nm,
+  .chain em {
+    position: relative;
+    margin-left: -10px;
+    padding: 0 8px 0 10px;
+    background: var(--bg-page);
+  }
+  .steps .nm {
+    margin: 0;
+    padding: 0;
+  }
+  .chain em {
+    margin: 0;
+    padding: 2px 8px;
+    font-style: normal;
+    font-size: var(--t-cap);
+    white-space: nowrap;
+    color: var(--mute);
   }
   .steps .node {
     flex: 1 1 0;
     flex-direction: column;
     text-align: center;
-  }
-  /* A line with a head, and a word on it. */
-  .arrow {
-    position: relative;
-    flex: 1 0 28px;
-    height: 1.5px;
-    background: var(--hl3);
-  }
-  .steps .arrow {
-    flex: 0 0 22px;
-    margin-bottom: 34px;
-  }
-  .arrow::after {
-    content: "";
-    position: absolute;
-    right: -1px;
-    top: -3px;
-    border: 3.5px solid transparent;
-    border-left: 5px solid var(--hl3);
-    border-right: 0;
-  }
-  .arrow em {
-    position: absolute;
-    left: 50%;
-    bottom: 6px;
-    transform: translateX(-50%);
-    font-style: normal;
-    font-size: var(--t-micro);
-    white-space: nowrap;
-    color: var(--mute);
   }
   .back {
     justify-self: center;
@@ -198,7 +193,7 @@
     gap: 8px;
     padding: 6px 12px;
     border-radius: var(--r-pill);
-    border: 1.5px dashed var(--hl3);
+    background: var(--surface);
     font-size: var(--t-cap);
     color: var(--t2);
   }
@@ -232,17 +227,16 @@
   }
   /* The cell: a box with what is inside, you on one side, the copies on the other. */
   .cellmap {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 36px;
   }
   .cellmap .side {
     flex: none;
   }
-  .cellmap .arrow {
-    flex: 0 1 36px;
-  }
   .box {
+    position: relative;
     flex: 1 1 auto;
     display: grid;
     gap: 14px;
@@ -277,7 +271,7 @@
     gap: 8px;
     margin: 0;
     padding-top: 10px;
-    border-top: 1.5px dashed var(--hl3);
+    border-top: 1px solid var(--hl);
     font-size: var(--t-cap);
     color: var(--mute);
   }
@@ -330,33 +324,16 @@
     .cellmap {
       flex-direction: column;
       align-items: stretch;
+      gap: 24px;
+    }
+    .chain em {
+      position: absolute;
+      top: 34px;
+      left: 34px;
     }
     .steps .node {
       flex-direction: row;
       text-align: left;
-    }
-    .arrow,
-    .steps .arrow,
-    .cellmap .arrow {
-      flex: none;
-      width: 1.5px;
-      height: 18px;
-      margin: 0 0 0 15px;
-    }
-    .arrow::after {
-      right: auto;
-      top: auto;
-      bottom: -1px;
-      left: -3px;
-      border: 3.5px solid transparent;
-      border-top: 5px solid var(--hl3);
-      border-bottom: 0;
-    }
-    .arrow em {
-      left: 14px;
-      bottom: auto;
-      top: 2px;
-      transform: none;
     }
     .split {
       grid-template-columns: 1fr;

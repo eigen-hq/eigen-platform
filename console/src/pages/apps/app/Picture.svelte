@@ -1,7 +1,8 @@
 <script lang="ts">
-  // An app and what belongs to it (E-578), as one picture: who goes in, the
-  // app, what it uses in the house, and dashed what leaves the house. Each
-  // part leads to its sheet; a line that carries something right now flows.
+  // An app and what belongs to it (E-578, E-587), as one picture: who goes
+  // in, the app, what it uses in the house, and dashed what leaves the
+  // house. Each part leads to its sheet. Light runs along the lines while
+  // the app works; where people cannot get in, the line is red and still.
   import { obj } from "../../../lib/change";
   import { hostLogo } from "../../../lib/boundary";
   import { appState } from "../../../lib/home";
@@ -15,6 +16,7 @@
   import Icon from "../../../ds/Icon.svelte";
   import type { IconName } from "../../../ds/icons";
   import Mascot from "../../../ds/Mascot.svelte";
+  import Wires, { type Wire } from "../../../ds/viz/Wires.svelte";
   import { doneAt, type AppPage } from "./page.svelte";
 
   let { s }: { s: AppPage } = $props();
@@ -75,8 +77,12 @@
   const says = $derived(
     app.cutOff ? "Nobody goes in, nothing goes out" : s.paused ? "It sleeps, and all of it stays" : ways ? `${Word(ways)} ${ways === 1 ? "way leads" : "ways lead"} outside` : app.copyOf || !s.online ? "Nothing leaves your house" : "Everything it needs is in your house",
   );
-  const busy = $derived(s.up && !!s.week?.busy);
   const st = $derived(appState(app));
+  const wires = $derived<Wire[]>([
+    { from: "who", to: "me", state: s.paused ? "rest" : s.up ? "works" : app.cutOff || st.tone === "bad" ? "cut" : "rest" },
+    { from: "me", to: "inn", state: s.up ? "works" : "rest", both: true },
+    { from: "me", to: "out", state: app.cutOff ? "cut" : s.up && ways ? "works" : "rest", both: true, dashed: true },
+  ]);
 </script>
 
 {#snippet body(p: Part)}<Icon name={p.icon} /><span><b>{p.title}</b><small>{p.note}</small></span>{/snippet}
@@ -101,11 +107,12 @@
   <div class="ch"><span class="ct"><Icon name="map" /><span>What belongs to it</span></span>{#if s.sees}<button class="lk" onclick={() => s.show("wiring")}>Everything it works with ›</button>{/if}</div>
   <div class="ds-b"><b>{says}</b></div>
 
-  <div class="pic" class:asleep={s.paused || app.cutOff}>
-    {#if s.admin && !app.owner && !s.block}<button type="button" class="who kb" onclick={() => s.show("access")}>{@render goes()}</button>{:else}<div class="who">{@render goes()}</div>{/if}
+  <div class="pic">
+    <Wires {wires} />
+    {#if s.admin && !app.owner && !s.block}<button type="button" class="who kb" data-at="who" onclick={() => s.show("access")}>{@render goes()}</button>{:else}<div class="who" data-at="who">{@render goes()}</div>{/if}
 
-    <div class="me" class:busy>
-      <div class="app" class:upd={s.badge === "upd" || s.badge === "work"}>
+    <div class="me" data-at="me">
+      <div class="app" class:bad={st.tone === "bad"} class:upd={s.badge === "upd" || s.badge === "work"}>
         <span data-hero class="tl"><AppIcon title={s.title} mark={s.mark} state={s.badge} size={64} /></span>
         <b>{s.purpose || s.title}</b>
         <small>{[s.purpose && s.purpose !== s.title ? s.title : "", s.runs].filter(Boolean).join(" ")}</small>
@@ -117,7 +124,7 @@
       </div>
     </div>
 
-    <div class="inn" class:busy={house.some((h) => h.live)}>
+    <div class="inn" data-at="inn">
       <span class="cap">In your house</span>
       {#if house.length}<div class="ns">{#each house as p, i (p.key)}{@render node(p, i)}{/each}</div>
       {:else}<p class="none">Nothing but itself.</p>{/if}
@@ -131,7 +138,7 @@
       {/if}
     </div>
 
-    <div class="out" class:busy={!app.cutOff && away.some((a) => a.live)}>
+    <div class="out" data-at="out">
       <span class="cap">{s.bound?.hosts.length && !app.cutOff ? "Outside, this week" : "Outside"}</span>
       {#if app.cutOff}<p class="none">Closed, while it is cut off.</p>
       {:else if shown.length || free}
@@ -153,7 +160,8 @@
 
 <style>
   .pic {
-    --g: 28px;
+    --g: 44px;
+    position: relative;
     display: grid;
     grid-template-columns: fit-content(172px) auto minmax(0, 1fr);
     grid-template-areas: "who me inn" "who me out";
@@ -229,24 +237,9 @@
     color: var(--mute);
   }
 
-  /* The app, and the lines that belong to it. */
   .me {
     grid-area: me;
     align-self: stretch;
-    position: relative;
-  }
-  .me::before,
-  .inn::before,
-  .out::before {
-    content: "";
-    position: absolute;
-    right: 100%;
-    top: calc(50% - 0.75px);
-    width: var(--g);
-    height: 1.5px;
-    background: var(--ink);
-    transform-origin: 0 50%;
-    animation: growx 0.4s 0.35s var(--ease) both;
   }
   .app {
     display: grid;
@@ -258,11 +251,15 @@
     padding: 22px 20px;
     border-radius: var(--r-lg);
     background: var(--bg-page);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
     text-align: center;
   }
+  :global(:root[data-lv]) .app {
+    box-shadow: 0 0 48px -12px color-mix(in oklch, var(--g2) 40%, transparent);
+  }
+  :global(:root[data-lv]) .app.bad {
+    box-shadow: 0 0 48px -12px color-mix(in oklch, var(--bad) 55%, transparent);
+  }
   .app.upd {
-    box-shadow: none;
     border: 1.5px solid transparent;
     background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;
   }
@@ -288,30 +285,24 @@
   .inn {
     grid-area: inn;
     align-self: stretch;
-    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 8px;
     padding: 16px;
     border-radius: var(--r-lg);
-    box-shadow: inset 0 0 0 1px var(--ink);
+    position: relative;
+    background: color-mix(in oklch, var(--bg-page) 45%, var(--surface));
     min-width: 0;
   }
   .out {
     grid-area: out;
-    position: relative;
     display: grid;
     gap: 8px;
     padding: 16px;
     border-radius: var(--r-lg);
-    border: 1px dashed var(--hl3);
+    box-shadow: inset 0 0 0 1px var(--hl);
     min-width: 0;
-  }
-  .out::before {
-    margin-right: 1px;
-    background: repeating-linear-gradient(90deg, var(--ink) 0 4px, transparent 4px 8px);
-    background-size: 8px 100%;
   }
   .ns {
     flex: 1;
@@ -438,24 +429,10 @@
     color: var(--mute);
     line-height: 1.35;
   }
-  .asleep .me::before,
-  .asleep .inn::before {
-    background: var(--hl3);
-  }
-  .asleep .app,
-  .asleep .inn {
-    box-shadow: inset 0 0 0 1px var(--hl3);
-  }
 
-  /* Something goes along this line right now. */
+  /* Something happens here right now. */
   .n.live::after {
     content: "";
-  }
-  .busy.me::before {
-    background: repeating-linear-gradient(90deg, var(--ink) 0 10px, color-mix(in oklch, var(--ink) 24%, transparent) 10px 16px);
-    background-size: 16px 100%;
-  }
-  .n.live::after {
     width: 6px;
     height: 6px;
     margin-left: auto;
@@ -464,30 +441,13 @@
     flex: none;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .busy.me::before {
-      animation: growx 0.4s 0.35s var(--ease) both, along 0.9s linear infinite;
-    }
-    :global(:root[data-lv]) .out.busy::before {
-      animation: growx 0.4s 0.35s var(--ease) both, past 0.9s linear infinite;
-    }
     :global(:root[data-lv]) .n.live::after {
       animation: pulse var(--pulse, 2s) ease-in-out infinite;
     }
   }
-  @keyframes along {
-    to {
-      background-position: 16px 0;
-    }
-  }
-  @keyframes past {
-    to {
-      background-position: 8px 0;
-    }
-  }
-
   @container sec (min-width: 860px) {
     .pic {
-      --g: 36px;
+      --g: 64px;
       grid-template-columns: fit-content(190px) auto minmax(0, 1fr);
     }
     .app {
@@ -498,10 +458,9 @@
   /* Narrow: the people as a line on top, the app and the house below. */
   @container sec (max-width: 640px) {
     .pic {
-      --g: 20px;
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: "who" "me" "inn" "out";
-      row-gap: 18px;
+      row-gap: 28px;
       align-items: start;
     }
     .who {
@@ -515,27 +474,6 @@
     }
     .fr {
       margin: 0;
-    }
-    .me::before,
-    .inn::before,
-    .out::before {
-      right: auto;
-      left: 32px;
-      top: auto;
-      bottom: 100%;
-      width: 1.5px;
-      height: 18px;
-      margin: 0;
-      transform-origin: 50% 0;
-      animation-name: growy;
-    }
-    .out::before {
-      background: repeating-linear-gradient(180deg, var(--ink) 0 4px, transparent 4px 8px);
-      height: 19px;
-    }
-    .busy.me::before {
-      background: repeating-linear-gradient(180deg, var(--ink) 0 8px, color-mix(in oklch, var(--ink) 24%, transparent) 8px 16px);
-      background-size: 100% 16px;
     }
     .ns {
       grid-auto-rows: auto;

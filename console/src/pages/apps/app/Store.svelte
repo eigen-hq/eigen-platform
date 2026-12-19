@@ -8,6 +8,7 @@
   import Icon from "../../../ds/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Stepper from "../../../ds/page/Stepper.svelte";
+  import Wires from "../../../ds/viz/Wires.svelte";
   import { gib, type AppPage } from "./page.svelte";
   import Sure from "./Sure.svelte";
 
@@ -43,10 +44,10 @@
 </script>
 
 <div class="lie" role="img" aria-label="Its data lies on {home.join(' and ') || 'no machine yet'}{s.copyOn ? ', with a second copy' : ''}">
-  <span class="mc on"><Icon name="server" size={20} /><b>{home[0] ?? "No machine yet"}</b><small>{app.data ? `${quantity(app.data.size)} for its data` : "keeps no data"}</small></span>
+  {#if app.data}<Wires wires={[{ from: "one", to: "two", state: s.copyOn && app.data.secondCopy !== "Waiting" ? "works" : "rest", both: !copying, dashed: !s.copyOn }]} />{/if}
+  <span class="mc on" data-at="one"><Icon name="server" size={20} /><b>{home[0] ?? "No machine yet"}</b><small>{app.data ? `${quantity(app.data.size)} for its data` : "keeps no data"}</small></span>
   {#if app.data}
-    <span class="ln" class:go={copying} class:off={!s.copyOn}></span>
-    <span class="mc" class:on={s.copyOn}><Icon name="copy" size={20} /><b>{s.copyOn ? (home[1] ?? "A second machine") : "No second copy"}</b><small>{s.copyOn ? (copying ? "being copied now" : app.data.secondCopy === "Waiting" ? "waits for a machine" : "the same data, kept in step") : "the nightly backup is there"}</small></span>
+    <span class="mc" class:on={s.copyOn} data-at="two"><Icon name="copy" size={20} /><b>{s.copyOn ? (home[1] ?? "A second machine") : "No second copy"}</b><small>{s.copyOn ? (copying ? "being copied now" : app.data.secondCopy === "Waiting" ? "waits for a machine" : "the same data, kept in step") : "the nightly backup is there"}</small></span>
   {/if}
 </div>
 {#if s.admin && app.data && app.data.volumes > 0 && !app.owner}
@@ -87,26 +88,25 @@
     color: var(--mute);
   }
   .lie {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(24px, 64px) minmax(0, 1fr);
+    position: relative;
+    display: flex;
     align-items: center;
-  }
-  .lie:has(> :only-child) {
-    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(36px, 14cqw, 88px);
   }
   .mc {
+    flex: 1 1 0;
     display: grid;
     justify-items: center;
     gap: 2px;
     padding: var(--s4) var(--s3);
     border-radius: var(--r-md);
-    border: 1.5px dashed var(--hl3);
+    box-shadow: inset 0 0 0 1px var(--hl);
     text-align: center;
     color: var(--mute);
     min-width: 0;
   }
   .mc.on {
-    border: 1.5px solid var(--ink);
+    box-shadow: none;
     background: var(--bg-page);
     color: var(--ink);
   }
@@ -118,27 +118,5 @@
   .mc small {
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  .ln {
-    height: 1.5px;
-    background: var(--ink);
-  }
-  .ln.off {
-    background: none;
-    border-top: 1.5px dashed var(--hl3);
-  }
-  .ln.go {
-    background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 16px);
-    background-size: 16px 100%;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .ln.go {
-      animation: run 0.8s linear infinite;
-    }
-  }
-  @keyframes run {
-    to {
-      background-position: 16px 0;
-    }
   }
 </style>

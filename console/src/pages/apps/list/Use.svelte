@@ -131,7 +131,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* Everyone who may open it, the ones who did filled in. */
+  /* Everyone who may open it, the ones who did lit. */
   .ppl {
     display: flex;
     flex-wrap: wrap;
@@ -139,13 +139,17 @@
     gap: 3px;
   }
   .ppl i {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: var(--tint2);
+    background: color-mix(in oklch, var(--ink) 15%, transparent);
   }
   .ppl i.in {
     background: var(--ink);
+  }
+  :global(:root[data-lv]) .ppl i.in {
+    background: var(--g1);
+    box-shadow: 0 0 7px color-mix(in oklch, var(--g1) 70%, transparent);
   }
   .on {
     padding: var(--s3);

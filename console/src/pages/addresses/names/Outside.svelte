@@ -9,6 +9,7 @@
   import Icon from "../../../ds/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
+  import Thread from "../../../ds/viz/Thread.svelte";
   import { cap } from "../../ai/words";
 
   let { ports, doing, oncheck }: { ports?: components["schemas"]["OutsidePorts"]; doing: Doing; oncheck: () => void } = $props();
@@ -22,7 +23,8 @@
       {#each ports.ports as p, i (p.port)}<li class:bad={p.state !== "open"} style:--j={i}><i aria-hidden="true">{#if p.state === "open"}<Icon name="check" size={14} />{:else}!{/if}</i><b>{cap(p.for)}</b><small>{p.state === "open" ? "gets through" : "closed"}</small></li>{/each}
     </ul>
   {:else if !ports}
-    <div class="unk" class:go={doing.busy === "ports"} aria-hidden="true"><span><Icon name="globe" /></span><i></i><b>?</b><i></i><span><Icon name="home" /></span></div>
+    {@const state = doing.busy === "ports" ? "works" : "rest"}
+    <div class="unk" aria-hidden="true"><span><Icon name="globe" /></span><Thread {state} dashed /><b>?</b><Thread {state} dashed /><span><Icon name="home" /></span></div>
   {/if}
   {#if doing.tried.ports}<div class="tfail"><Failure error={doing.tried.ports.error} onretry={doing.tried.ports.again} /></div>{/if}
   <div class="pline0 end">
@@ -64,8 +66,8 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: var(--viz);
-    color: var(--surface);
+    background: var(--tint2);
+    color: var(--ink);
     font-style: normal;
     font-weight: 700;
     animation: pop 0.4s calc(0.15s + var(--j) * 60ms) var(--ease) both;
@@ -95,27 +97,12 @@
     place-items: center;
     background: var(--bg-page);
   }
-  .unk i {
-    flex: 1;
-    height: 2px;
-    background: repeating-linear-gradient(90deg, var(--hl3) 0 6px, transparent 6px 12px);
-  }
   .unk b {
     color: var(--mute);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .unk.go i {
-      animation: walk 0.5s linear infinite;
-    }
   }
   @media (prefers-reduced-motion: reduce) {
     .prt i {
       animation: none;
-    }
-  }
-  @keyframes walk {
-    to {
-      background-position: 12px 0;
     }
   }
 </style>

@@ -18,6 +18,7 @@
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import Piles from "../../ds/viz/Piles.svelte";
   import { decided, waits } from "../backups/shared";
   import "../../ds/page/sheet.css";
 
@@ -25,7 +26,6 @@
 
   const doing = new Doing(() => onchanged());
   let closing = $state("");
-  const most = $derived(Math.max(1, ...p.days));
   const weekday = (i: number) => new Date(Date.parse(b.lookups.from) + i * 864e5).toLocaleDateString("en", { weekday: "short" });
   const logo = $derived(mark(hostLogo(p.host)));
   const total = $derived(p.lookups + p.refused);
@@ -49,9 +49,7 @@
     <span class="o">{#if logo}<AppIcon title={p.host} mark={logo} size={40} />{:else}<Icon name="globe" size={26} />{/if}</span>
     <div><p class="host">{p.host}</p><p class="q">{p.fresh ? "new, " : ""}since {day(p.first)}, last {ago(p.last)}</p></div>
   </div>
-  <div class="wk" role="img" aria-label="{total.toLocaleString('en')} lookups in 7 days">
-    {#each p.days as d, i (i)}<span title="{weekday(i)}: {d}"><i class:none={!d} style:--h="{d ? Math.max(8, (d / most) * 100) : 3}%" style:--j={i}></i><small>{weekday(i)}</small></span>{/each}
-  </div>
+  <Piles height={104} label="{total.toLocaleString('en')} lookups in 7 days" days={p.days.map((d, i) => ({ when: weekday(i), note: `${d.toLocaleString("en")} times`, up: d }))} />
   <p class="sh-p">{total.toLocaleString("en")} {total === 1 ? "time" : "times"}{p.refused ? `, ${p.refused.toLocaleString("en")} refused` : ""}</p>
 
   <h3 class="sh-h">Who goes there</h3>
@@ -113,32 +111,6 @@
     font-size: var(--t-sm);
     color: var(--mute);
   }
-  .wk {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 8px;
-    margin: var(--s5) 0 var(--s3);
-  }
-  .wk span {
-    display: grid;
-    grid-template-rows: 72px auto;
-    align-items: end;
-    gap: 6px;
-    text-align: center;
-  }
-  .wk i {
-    height: var(--h);
-    border-radius: 4px;
-    background: var(--viz);
-    transform-origin: bottom;
-  }
-  .wk .none {
-    background: var(--hl3);
-  }
-  .wk small {
-    font-size: var(--t-micro);
-    color: var(--mute);
-  }
   .do {
     display: flex;
     flex-wrap: wrap;
@@ -160,10 +132,5 @@
     margin: 0;
     padding: 0 0 12px 44px;
     font-size: var(--t-sm);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .wk i {
-      animation: growy 0.5s calc(var(--j) * 50ms) var(--ease) both;
-    }
   }
 </style>

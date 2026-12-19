@@ -6,11 +6,15 @@
 </script>
 
 <script lang="ts">
-  // The house (E-511, E-577): the apps live inside, who gets in stands on
-  // the left, the places outside on the right. Point at anything and what
-  // it is connected to stays lit; an app stays lit once it is pressed.
+  // The house (E-511, E-587): the apps live inside, who gets in stands on
+  // the left, the places outside on the right, and living threads lead
+  // through its walls. Point at anything and what it is connected to stays
+  // lit; an app stays lit once it is pressed.
   import AppIcon from "../AppIcon.svelte";
   import Icon from "../Icon.svelte";
+  import Strands from "./Strands.svelte";
+  import type { Strand } from "./strings";
+  import { hue } from "./Wires.svelte";
   import Tiles from "./Tiles.svelte";
 
   let { inn, apps, out, picked = "", label, sub, onapp, onopen }: { inn: Tile[]; apps: Inside[]; out: Tile[]; picked?: string; label: string; sub: string; onapp: (id: string) => void; onopen: (id: string) => void } = $props();
@@ -24,13 +28,32 @@
     const x = apps.find((y) => y.id === id);
     return !!x && (x.from.includes(at) || x.to.includes(at));
   };
-  // Lines from each one on the left to the door, and from the house to each row on the right.
-  const COLS = 3;
+  // Threads from each name on the left to the house, and from it to each row on the right.
+  const COLS = 3, id = $props.id();
   const rows = $derived(Array.from({ length: Math.ceil(out.length / COLS) }, (_, i) => out.slice(i * COLS, (i + 1) * COLS)));
-  const y = (i: number, n: number) => ((i + 0.5) / n) * 100;
+  let host = $state<HTMLElement>(), w = $state(0), h = $state(0);
+  let ways = $state.raw<{ inn: string[]; out: string[] }>({ inn: [], out: [] });
+  $effect(() => {
+    void [inn, out, h];
+    if (!host || w < 680) return void (ways = { inn: [], out: [] });
+    const o = host.getBoundingClientRect(), box = (e: Element) => e.getBoundingClientRect();
+    const b = box(host.querySelector(".house")!), y = b.top - o.top + b.height * 0.6;
+    // They turn close to the house, so they cross no name.
+    const way = (x0: number, y0: number, x1: number, y1: number, a: number, z: number) => `M${x0} ${y0}C${x0 + (x1 - x0) * a} ${y0} ${x0 + (x1 - x0) * z} ${y1} ${x1} ${y1}`;
+    ways = {
+      inn: [...host.querySelectorAll(".inn .nm")].map(box).map((r) => way(r.right - o.left + 12, r.top - o.top + r.height / 2, b.left - o.left + b.width * 0.01, y, 0.9, 0.7)),
+      out: [...host.querySelectorAll(".out .o")].filter((_, i) => i % COLS === 0).map(box).map((r) => way(b.right - o.left - b.width * 0.01, y, r.left - o.left - 8, r.top - o.top + r.height / 2, 0.3, 0.1)),
+    };
+  });
+  const look = (here: boolean) => (!here ? "dim" : at ? "lit" : undefined);
+  const strands = $derived<Strand[]>([
+    ...ways.inn.flatMap((d, i) => (inn[i] ? [{ id: `in${i}`, d, both: true, flow: 0.4, color: inn[i].warn ? "var(--warn)" : hue(i / inn.length), look: look(lit(inn[i].id)) } as Strand] : [])),
+    ...ways.out.flatMap((d, i) => (rows[i] ? [{ id: `out${i}`, d, dashed: true, flow: 0.4, color: rows[i].some((x) => x.warn) ? "var(--warn)" : hue(i / rows.length), look: look(rows[i].some((x) => lit(x.id))) } as Strand] : [])),
+  ]);
 </script>
 
-<div class="cr">
+<div class="cr" bind:this={host} bind:clientWidth={w} bind:clientHeight={h}>
+  {#if strands.length}<Strands {strands} width={w} area={host} />{/if}
   <span class="cap2 h1">Comes in</span>
   <div class="inn">
     {#each inn as x (x.id)}
@@ -40,11 +63,8 @@
       </button>
     {:else}<span class="none">Nobody yet</span>{/each}
   </div>
-  <svg class="l1" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    {#each inn as x, i (x.id)}<path pathLength="1" class:warn={x.warn} class:on={at && lit(x.id)} class:dim={!lit(x.id)} style:--j={i} d="M0 {y(i, inn.length)}C60 {y(i, inn.length)} 40 60 100 60" vector-effect="non-scaling-stroke" />{/each}
-  </svg>
   <div class="house" role="group" aria-label={label}>
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 99V24L50 1.5L99 24V99Z" vector-effect="non-scaling-stroke" /></svg>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient {id}>{#each [1, 2, 3, 4] as g (g)}<stop offset={(g - 1) / 3} stop-color="var(--w{g})" />{/each}</linearGradient></defs><path d="M1 99V24L50 1.5L99 24V99Z" stroke="url(#{id})" vector-effect="non-scaling-stroke" /></svg>
     <div class="in">
       <span class="hl"><b>{label}</b><small>{sub}</small></span>
       <div class="apps">
@@ -54,15 +74,13 @@
       </div>
     </div>
   </div>
-  <svg class="l2" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    {#each rows as r, i (i)}{@const here = r.some((x) => lit(x.id))}<path pathLength="1" class:warn={r.some((x) => x.warn)} class:on={at && here} class:dim={!here} style:--j={i + 3} d="M0 60C60 60 40 {y(i, rows.length)} 100 {y(i, rows.length)}" vector-effect="non-scaling-stroke" />{/each}
-  </svg>
   <span class="cap2 h3">Goes out</span>
   <div class="out">{#if out.length}<Tiles items={out} onpick={onopen} onpoint={(id) => (over = id)} {lit} min={84} />{:else}<span class="none">Nothing leaves</span>{/if}</div>
 </div>
 
 <style>
   .cr {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 0.8fr) 48px minmax(0, 1fr) 48px minmax(0, 1.15fr);
     grid-template-rows: auto 1fr;
@@ -74,9 +92,7 @@
   }
   .inn,
   .house,
-  .out,
-  .l1,
-  .l2 {
+  .out {
     grid-row: 2;
   }
   .inn {
@@ -113,7 +129,8 @@
     background: var(--bg-page);
   }
   .warn .o {
-    box-shadow: 0 0 0 2px var(--warn);
+    background: color-mix(in oklab, var(--warn) 18%, var(--bg-page));
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--warn) 60%, transparent), 0 0 20px color-mix(in oklch, var(--warn) 32%, transparent);
   }
   .nm {
     display: grid;
@@ -141,36 +158,11 @@
   .dim {
     opacity: 0.22;
   }
-  .l1,
-  .l2 {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-  }
-  .l1 {
-    grid-column: 2;
-  }
-  .l2 {
-    grid-column: 4;
-  }
-  path {
-    fill: none;
-    stroke: var(--hl3);
-    stroke-width: 2;
-    transition:
-      opacity var(--d2) var(--ease),
-      stroke var(--d2) var(--ease);
-  }
-  path.warn {
-    stroke: var(--warn);
-  }
-  path.on {
-    stroke: var(--viz);
-  }
-  path.on.warn {
-    stroke: var(--warn);
-  }
   .house {
+    --w1: var(--hl3);
+    --w2: var(--hl3);
+    --w3: var(--hl3);
+    --w4: var(--hl3);
     position: relative;
     grid-column: 3;
     display: grid;
@@ -184,8 +176,17 @@
   }
   .house path {
     fill: var(--bg-page);
-    stroke: var(--viz);
+    stroke-width: 1.5;
     stroke-linejoin: round;
+  }
+  :global(:root[data-lv]) .house {
+    --w1: var(--g1);
+    --w2: var(--g2);
+    --w3: color-mix(in oklch, var(--g2), var(--g3));
+    --w4: var(--g2);
+  }
+  :global(:root[data-lv]) .house svg {
+    filter: drop-shadow(0 0 14px color-mix(in oklch, var(--g2) 34%, transparent));
   }
   .in {
     position: relative;
@@ -248,11 +249,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   @media (prefers-reduced-motion: no-preference) {
-    .l1 path,
-    .l2 path {
-      stroke-dasharray: 1;
-      animation: draw 0.7s calc(0.2s + var(--j) * 90ms) var(--ease) both;
-    }
     .apps button {
       animation: pop 0.4s calc(0.1s + var(--j) * 30ms) var(--ease) both;
     }
@@ -266,10 +262,6 @@
     .cr > * {
       grid-column: 1;
       grid-row: auto;
-    }
-    .l1,
-    .l2 {
-      display: none;
     }
     .h3,
     .house {

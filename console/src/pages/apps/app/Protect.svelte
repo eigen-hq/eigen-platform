@@ -11,6 +11,8 @@
   import Icon from "../../../ds/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Dots from "../../../ds/viz/Dots.svelte";
+  import Thread from "../../../ds/viz/Thread.svelte";
+  import { hue } from "../../../ds/viz/Wires.svelte";
   import Limits from "./Limits.svelte";
   import type { AppPage } from "./page.svelte";
   import Scan from "./Scan.svelte";
@@ -40,7 +42,7 @@
   <div class="ax-lys">
     {#if !app.copyOf}
       <button type="button" class="ax-ly" class:warn={fresh > 0} onclick={() => s.show("outside")}>
-        <i><AppIcon title={s.title} mark={s.mark} size={20} /><u class:cut={!out} class:go={out && s.up && !!s.week?.busy}></u><Icon name="globe" size={18} /></i><b>Internet</b><small>{app.cutOff ? "cut off" : fresh ? plural(fresh, "new place") : tried ? `${plural(tried, "place")} refused` : out ? "open" : "closed"}</small>
+        <i><AppIcon title={s.title} mark={s.mark} size={20} /><u><Thread state={app.cutOff ? "cut" : "rest"} color={out && s.up ? hue(0.3) : undefined} dashed size={24} /></u><Icon name="globe" size={18} /></i><b>Internet</b><small>{app.cutOff ? "cut off" : fresh ? plural(fresh, "new place") : tried ? `${plural(tried, "place")} refused` : out ? "open" : "closed"}</small>
       </button>
     {/if}
     {#if app.credentials.length}
@@ -73,8 +75,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    background: none;
-    border: 1px dashed var(--hl3);
+    background: color-mix(in oklch, var(--bg-page) 45%, transparent);
     font-size: var(--t-sm);
     color: var(--mute);
   }
@@ -103,26 +104,9 @@
     color: var(--ink);
   }
   u {
-    position: relative;
+    display: flex;
     flex: 1;
-    max-width: 44px;
-    height: 2px;
-    background: var(--hl3);
-  }
-  u.go {
-    background: repeating-linear-gradient(90deg, var(--ink) 0 6px, var(--hl3) 6px 10px) 0 0 / 10px 100%;
-  }
-  u.cut {
-    background: linear-gradient(90deg, var(--hl3) 0 30%, transparent 30% 70%, var(--hl3) 70%);
-  }
-  u.cut::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: -7px;
-    height: 16px;
-    border-left: 2px solid var(--ink);
-    transform: rotate(20deg);
+    max-width: 56px;
   }
   .no {
     color: var(--bad);
@@ -141,16 +125,8 @@
     box-shadow: none;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) u.go {
-      animation: way 0.9s linear infinite;
-    }
     :global(:root[data-lv]) .eye.on {
       animation: blink 5s 2s ease-in-out infinite;
-    }
-  }
-  @keyframes way {
-    to {
-      background-position: 10px 0;
     }
   }
   @keyframes blink {

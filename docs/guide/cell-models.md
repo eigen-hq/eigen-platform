@@ -26,7 +26,7 @@ On AI, press **Your models ›** beside **What never leaves the house**; while t
 3. Enter the **GGUF file**: the https address of the model file, pinned to a commit so the cell always downloads the same bytes.
 4. Set **Memory per copy**, for example 8 GB: the size of the file plus a few GB.
 5. Set **Copies**. Each copy answers one request at a time, so more copies answer more at once.
-6. Look at **Where a copy fits now**: a bar for each machine, with how many copies fit.
+6. Look at **Where a copy fits now**: a row of lights for each machine, with how many copies fit.
 7. Press **Add**.
 
 Result: the model's row shows, for example, "1 of 2 copies answering", and who uses it, such as "for app wiki, ops agent".
@@ -53,7 +53,7 @@ Tip: ask the agents "run an open model in the cell". The agent proposes it with 
 
 - The ready-made model is `cell-qwen3-4b-instruct-2507` (Qwen3 4B Instruct, a 2.5 GB file at a reduced precision), run with llama.cpp on the processors. It needs about 5 GB of memory on a machine and takes a context of about 32,000 tokens. One task at a time, others queue, and a long agent conversation can take minutes to read. Its provider name is `open` unless you give another, and it may be in the provider list once. Agents can run on it with no other provider. Its file stays on a volume of its own, so a later switch back starts at once.
 - **Name**: lowercase letters, digits and dashes, starting with a letter, at most 40 characters. **GGUF file**: up to 2048 characters, such as `https://huggingface.co/<repo>/resolve/<commit>/<file>.gguf`. **Copies**: 1 by default. **Storage** (new models only): room for the file, 8 GB by default. Sizes read as you write them (8 GB, 512 MB) or as Kubernetes writes them (8Gi); a GB here is a GiB. Name and storage are fixed after the first save.
-- **Memory for more** shows each machine as a bar: what the software on it asks for against what it offers, and "takes no new copies" on a machine that is not ready or paused. What counts is what a machine offers minus what the software on it asks for, not the memory in use; the cell reads it about every 30 seconds.
+- **Memory for more** shows each machine as a row of lights: what the software on it asks for against what it offers, and "takes no new copies" on a machine that is not ready or paused. What counts is what a machine offers minus what the software on it asks for, not the memory in use; the cell reads it about every 30 seconds.
 - Before **Remove the model** deletes, the form names who asks for the model. **Remove** confirms, **Keep** cancels.
 - An app asks for a model in its manifest under `needs.models` as `cell-<name>`, with a gateway key of its own; its calls count under its name. A hosted provider's model may not take a `cell-` name.
 - Agents check `listCellModels` and `getModelRoom`, then propose `setCellModel`. Removing a model is yours, in the console.

@@ -212,6 +212,9 @@
     border-left: 1.5px solid var(--line);
     transform-origin: top;
   }
+  li.done:not(:last-child)::before {
+    border-image: linear-gradient(var(--g1), var(--g2)) 1;
+  }
   .pt {
     width: 22px;
     height: 22px;

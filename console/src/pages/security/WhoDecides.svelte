@@ -81,10 +81,6 @@
     border-radius: var(--r-md);
     background: var(--bg-page);
   }
-  .side + .side {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--hl3);
-  }
   .h {
     display: flex;
     flex-wrap: wrap;

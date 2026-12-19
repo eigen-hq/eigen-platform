@@ -1,7 +1,8 @@
 <script lang="ts">
-  // An app's versions as a line (E-578): the app itself stands at the one
-  // it runs, the ones before lie behind it, the next one ahead, with a
-  // backup on the way. What happens with new ones is the same line, small.
+  // An app's versions as a road (E-578, E-587): the app itself stands at the
+  // one it runs, the ones before lie behind it, the next one ahead, with a
+  // backup on the way. Light runs to the next one while the update does.
+  // What happens with new ones is the same road, small.
   import { runsIn, isVersion, versionOf, whenOf } from "../../../lib/updates";
   import { ago } from "../../../lib/time";
   import { ended } from "../../../lib/change";
@@ -10,6 +11,7 @@
   import Icon from "../../../ds/Icon.svelte";
   import type { IconName } from "../../../ds/icons";
   import Section from "../../../ds/page/Section.svelte";
+  import Wires, { type Wire } from "../../../ds/viz/Wires.svelte";
   import type { AppPage } from "./page.svelte";
 
   let { s }: { s: AppPage } = $props();
@@ -34,6 +36,12 @@
     ];
   });
 
+  // The way behind is done; the one ahead waits until the update runs.
+  const road = $derived<Wire[]>([
+    ...stops.slice(1).map((x, i): Wire => ({ from: stops[i]!.v, to: x.at === "old" || x.at === "on" ? x.v : "bk", state: x.at === "run" ? "works" : "rest", dashed: x.at === "next" })),
+    ...(stops.length === 1 ? [{ from: stops[0]!.v, to: "ahead", state: "rest", dashed: true } as const] : stops.at(-1)!.at === "on" ? [] : [{ from: "bk", to: stops.at(-1)!.v, state: running ? "works" : "rest", dashed: !running } as const]),
+  ]);
+
   // A catalog app takes new versions or holds; one from a repository may also ask before each.
   type Policy = "self" | "ask" | "hold";
   const catalog = $derived(s.admin && !!s.offered && !app.owner && !app.copyOf && !app.adapted);
@@ -49,11 +57,11 @@
 
 <Section icon="up" title="Version" {statement}>
   {#snippet link()}{#if s.admin}<button class="lk" onclick={() => s.show("update")}>Versions ›</button>{/if}{/snippet}
-  <ol class="vl" aria-label="Its versions, oldest first">
+  <div class="road"><Wires wires={road} /><ol class="vl" aria-label="Its versions, oldest first">
     {#each stops as x, i (x.v)}
       <li class={x.at} style:--j={i}>
-        {#if x.at === "next" || x.at === "run"}<span class="bk" title="Backed up before" aria-hidden="true"><Icon name="backup" size={13} /></span>{/if}
-        <span class="st" aria-hidden="true">{#if x.at === "on"}<AppIcon title={s.title} mark={s.mark} state={running ? "upd" : s.paused ? "sleep" : ""} size={44} />{:else}<i></i>{/if}</span>
+        {#if x.at === "next" || x.at === "run"}<span class="bk" data-at="bk" title="Backed up before" aria-hidden="true"><Icon name="backup" size={13} /></span>{/if}
+        <span class="st" data-at={x.v} aria-hidden="true">{#if x.at === "on"}<AppIcon title={s.title} mark={s.mark} state={running ? "upd" : s.paused ? "sleep" : ""} size={44} />{:else}<i></i>{/if}</span>
         <b title={x.v}>{x.v}</b><small>{x.note}</small>
         {#if x.at === "next" && s.admin && s.newer && !s.updating && !s.paused}<button class="b p" onclick={() => s.change({ version: s.newer }, `version ${s.newer} from the catalog, from the console`)}>Update now</button>
         {:else if x.at === "on" && last?.phase === "Succeeded" && versionOf(last) === x.v}
@@ -61,8 +69,8 @@
         {/if}
       </li>
     {/each}
-    {#if stops.length === 1}<li class="next" aria-hidden="true"><span class="st"><i></i></span><small>the next</small></li>{/if}
-  </ol>
+    {#if stops.length === 1}<li class="next" aria-hidden="true"><span class="st" data-at="ahead"><i></i></span><small>the next</small></li>{/if}
+  </ol></div>
   {#if last && last.phase !== "Succeeded"}<a class="went" href="/changes/{encodeURIComponent(last.name)}"><Icon name="undo" size={15} /><span><b>{versionOf(last)} did not work</b> It runs as before. {ended(last).label}, {ago(whenOf(last))} ›</span></a>{/if}
   {#if catalog || (s.admin && s.gitSource)}
     <div class="pol">
@@ -83,6 +91,9 @@
 </Section>
 
 <style>
+  .road {
+    position: relative;
+  }
   .vl {
     display: flex;
     margin: 12px 0 0;
@@ -102,24 +113,6 @@
   li.on {
     flex-grow: 1.5;
   }
-  /* The line runs from each stop to the one after it. */
-  li::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 21px;
-    border-top: 2px solid var(--hl3);
-    transform-origin: 0 50%;
-    animation: growx 0.5s calc(0.25s + var(--j) * 90ms) var(--ease) both;
-  }
-  li.on::before {
-    border-top-style: dashed;
-  }
-  li.next::before,
-  li.run::before {
-    content: none;
-  }
   .st {
     position: relative;
     display: grid;
@@ -131,19 +124,25 @@
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 2px var(--hl3);
+    background: var(--hl3);
   }
   .next .st i {
     width: 20px;
     height: 20px;
-    box-shadow: none;
-    border: 2px dashed var(--ink);
+    background: radial-gradient(circle, var(--ink) 0 3px, transparent 4px);
+    box-shadow: inset 0 0 0 1px var(--hl3), 0 0 18px color-mix(in oklch, var(--g2) 60%, transparent);
+  }
+  .next:last-child:not(:has(b)) .st i,
+  :global(:root:not([data-lv])) .next .st i {
+    box-shadow: inset 0 0 0 1px var(--hl3);
+  }
+  .next:last-child:not(:has(b)) .st i {
+    background: none;
   }
   .run .st i {
     width: 20px;
     height: 20px;
-    box-shadow: none;
+    background: none;
     border: 2px solid var(--ink);
     border-right-color: transparent;
     animation: spin 1s linear infinite;
@@ -159,7 +158,6 @@
     border-radius: 50%;
     background: var(--bg-page);
     color: var(--mute);
-    box-shadow: 0 0 0 4px var(--surface);
   }
   b {
     max-width: 100%;
@@ -257,8 +255,8 @@
     opacity: 1;
   }
   .w u {
-    height: 2px;
-    background: var(--ink);
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, var(--ink));
   }
   .w em {
     display: grid;
@@ -268,10 +266,13 @@
     border-radius: 50%;
   }
   .w i {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
-    border: 2px solid var(--ink);
+    background: var(--ink);
+  }
+  :global(:root[data-lv]) .self.pick .w i {
+    box-shadow: 0 0 14px 1px color-mix(in oklch, var(--g2) 80%, transparent);
   }
   /* Asked: it stops at the person. Held: it goes nowhere. */
   .ask em,
@@ -281,19 +282,15 @@
   }
   .ask em + u,
   .hold em + u {
-    background: none;
-    border-top: 2px dashed var(--hl3);
-    height: 0;
+    background: linear-gradient(90deg, var(--hl3), transparent);
   }
   .ask i,
   .hold i {
-    border-color: var(--hl3);
+    background: var(--hl3);
   }
-  .hold u:first-of-type {
-    background: none;
-  }
+  .hold u:first-of-type,
   .hold em + u {
-    border: 0;
+    background: none;
   }
   @media (prefers-reduced-motion: no-preference) {
     :global(:root[data-lv]) .self.pick:hover .w > :global(.tile) {

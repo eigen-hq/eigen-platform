@@ -9,7 +9,7 @@
   import { money } from "../../lib/deploy";
   import { healthOf, onMachine } from "../../lib/health";
     import { sizeOf as big } from "../../lib/room";
-  import { machineName, plural } from "../../lib/text";
+  import { machineName } from "../../lib/text";
   import { ago } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -25,13 +25,14 @@
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import Tank from "../../ds/viz/Tank.svelte";
   import Trend from "../../ds/viz/Trend.svelte";
   import type { PageProps } from "../page";
   import { parts } from "../backups/shared";
   import AddMachine from "./AddMachine.svelte";
   import MachineRoom from "./MachineRoom.svelte";
   import MachineSheet from "./MachineSheet.svelte";
-  import { busy, canDeclare, down, head, load as loadOf, pct } from "./machines";
+  import { busy, canDeclare, head, load as loadOf, pct } from "./machines";
 
   type S = components["schemas"];
   type Node = S["Node"];
@@ -122,7 +123,7 @@
     const spare = d.cap?.spare;
     const names = (spare?.apps ?? []).map((a) => d!.apps.find((x) => x.name === a)?.title || a).join(" and ");
     return [
-      away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I start its apps on the others, and bring data that lived only there back from the backups.", yes: "Look at it", open: () => (opened = away.name) },
+      away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I start its apps on the others, and bring data that lived only there back from the backups.", yes: "Go on without it", open: () => (opened = away.name) },
       full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is ${pct(full.diskUsed, full.disk)} % full.`, why: "When it is full, nothing on it can save any more.", yes: "See what can go", href: "/storage#clean" },
       !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.`, yes: "Add a machine", ...(plan ? { href: plan.url } : { open: add }) },
     ];
@@ -167,10 +168,9 @@
       <Section icon="apps" title="Room for more" statement={d.cap.enough ? "There is room for more" : d.cap.add ? "One more machine would help" : "It gets tight"}>
         <div class="rooms">
           {#each rooms as r (r.label)}
-            <div class="rm hue">
-              <span class="rh"><b>{r.label}</b><em>{r.say(r.r.size - r.r.reserved)} free of {r.say(r.r.size)}</em></span>
-              <div class="rb" role="img" aria-label="{r.label}: {r.say(r.r.reserved)} of {r.say(r.r.size)} promised{r.peak === undefined ? '' : `, at most ${r.peak} % in use at once`}"><i style:width="{r.held}%"><span><Num text="{r.held} %" /></span></i>{#if r.peak !== undefined}<em style:left="{Math.min(100, r.peak)}%"></em>{/if}</div>
-              <span class="rk" aria-hidden="true">{#if r.peak !== undefined}<small class="pk" style:left="{Math.max(14, Math.min(86, r.peak))}%">busiest {r.peak} %</small>{/if}</span>
+            <div class="rm">
+              <Tank height={132} pct={r.held} mark={r.peak} said={r.peak === undefined ? undefined : `busiest ${r.peak} %`} label="{r.label}: {r.say(r.r.reserved)} of {r.say(r.r.size)} promised{r.peak === undefined ? '' : `, at most ${r.peak} % in use at once`}"><b><Num text="{r.held} %" /></b></Tank>
+              <b>{r.label}</b><small>{r.say(r.r.size - r.r.reserved)} free of {r.say(r.r.size)}</small>
             </div>
           {/each}
         </div>
@@ -220,19 +220,18 @@
     gap: 4px;
     min-height: 120px;
     padding: var(--s4);
-    border: 1.5px dashed var(--hl3) !important;
+    border: 0;
     border-radius: var(--r-lg);
-    background: transparent;
+    background: color-mix(in oklch, var(--ink) 3%, transparent);
     color: inherit;
     font: inherit;
     text-align: left;
     text-decoration: none;
     cursor: pointer;
-    transition: background var(--d1) var(--ease), border-color var(--d1) var(--ease);
+    transition: background var(--d1) var(--ease);
   }
   .slot:hover {
     background: var(--tint-ink);
-    border-color: var(--ink) !important;
   }
   .slot .mt {
     width: 32px;
@@ -262,80 +261,33 @@
   }
   .rooms {
     display: grid;
-    gap: var(--s5);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: var(--s4);
     margin-top: var(--s4);
   }
   .rm {
     display: grid;
-    gap: 8px;
     font-size: var(--t-sm);
-    color: var(--t2);
   }
-  .rh {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .rh b {
+  .rm > b {
+    margin-top: 10px;
     font-weight: 600;
-    color: var(--ink);
   }
-  .rh em {
-    font-style: normal;
-    font-variant-numeric: tabular-nums;
-  }
-  .rk {
-    position: relative;
-    display: block;
-    min-height: 16px;
-  }
-  .rk .pk {
-    position: absolute;
-    top: 0;
-    translate: -50% 0;
-    white-space: nowrap;
-  }
-  .rm small {
+  .rm > small {
     font-size: var(--t-cap);
     color: var(--mute);
+    font-variant-numeric: tabular-nums;
   }
-  .rb {
-    position: relative;
-    height: 30px;
-    border-radius: var(--r-sm);
-    background: var(--tint2);
+  .rm :global(.tk > span) {
+    place-content: end start;
+    padding: 0 0 8px 14px;
   }
-  .rb i span {
-    padding: 0 10px;
-    font-style: normal;
-    font-size: var(--t-sm);
+  .rm :global(.tk b) {
+    font-size: var(--t-num);
     font-weight: 600;
-    color: var(--bg-page);
-  }
-  .rb i {
-    display: flex;
-    align-items: center;
-    overflow: hidden;
-    height: 100%;
-    border-radius: var(--r-sm);
-    background: var(--vizg);
-    transform-origin: 0 50%;
-  }
-  .rb em {
-    position: absolute;
-    top: -4px;
-    bottom: -4px;
-    width: 2px;
-    margin-left: -1px;
-    border-radius: 1px;
-    background: var(--ink);
-    box-shadow: 0 0 0 2px var(--surface);
+    letter-spacing: var(--tr-d);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .rb i {
-      animation: growx 0.8s 0.2s var(--ease) both;
-    }
     .slot.wait .mt {
       animation: breathe 1.4s ease-in-out infinite alternate;
     }

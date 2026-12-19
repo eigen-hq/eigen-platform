@@ -3,6 +3,7 @@
   // used and how long the rest lasts at the growth of the last days. What
   // takes the room by kind follows once the API tells it.
   import { api, must } from "../../../lib/api/client";
+  import Tank from "../../viz/Tank.svelte";
   import Frame from "./Frame.svelte";
   import { Reading, type Props } from "./read.svelte";
 
@@ -36,25 +37,6 @@
       <span class="cap2">{pct} % of {size(d.size)} used</span>
       <span class="cap2" class:badc={soon}>{lasts(free, d.growth)}</span>
     </div>
-    <div class="sbar" role="img" aria-label="{pct} percent used"><i class:bad={soon} style:width="{pct}%"></i></div>
+    <Tank {pct} bad={soon} label="{pct} percent used" />
   {/snippet}
 </Frame>
-
-<style>
-  .sbar {
-    height: 8px;
-    margin: 0 0 4px;
-    border-radius: var(--r-pill);
-    background: var(--raised);
-    overflow: hidden;
-  }
-  .sbar i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--accent);
-  }
-  .sbar i.bad {
-    background: var(--bad);
-  }
-</style>

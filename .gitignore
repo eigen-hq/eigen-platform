@@ -24,6 +24,9 @@ secrets/
 .a11y/
 tmp/
 
+# Performance tests (make perf)
+.perf/
+
 # Editor und Betriebssystem
 .DS_Store
 .idea/

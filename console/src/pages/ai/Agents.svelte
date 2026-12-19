@@ -121,7 +121,6 @@
       return { a, now, asks, last: ended[0], week: days(ended), st };
     }),
   );
-  const top = $derived(Math.max(1, ...team.flatMap((t) => t.week.map((x) => x.done + x.bad))));
   const paused = $derived(team.filter((t) => t.a.paused));
 
   const head = $derived.by(() => {
@@ -191,9 +190,9 @@
     })),
     !!d?.web && !d.web.enabled && {
       key: "web",
-      say: "May we look things up on the web?",
-      why: "Through your own search engine, without an account anywhere.",
-      yes: "Yes, look things up",
+      say: "With the web we would know more.",
+      why: "New versions and known errors, through your own search engine.",
+      yes: "Let us look things up",
       run: async () => {
         await web(true);
         return { said: "Thank you. From now on we look things up.", undo: () => web(false) };
@@ -247,7 +246,7 @@
   <div class="dh"><span class="ct"><Icon name="robot" /><span>Your team</span></span></div>
   <div class="dwrap tm" class:two={team.length === 2 || team.length === 4} class:one={team.length === 1}>
     {#each team as c (c.a.name)}
-      <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} {top} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
+      <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} {title} logo={appMark} onopen={() => (editing = c.a.name)} />
     {/each}
   </div>
 

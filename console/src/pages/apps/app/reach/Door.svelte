@@ -6,12 +6,14 @@
 </script>
 
 <script lang="ts">
-  // The app's door (E-578): where visitors come from on the left, the wall
-  // with a way through for each, the app behind it. A way that a draft would
-  // change says what it was.
+  // The app's door (E-578, E-587): where visitors come from on the left, the
+  // wall with a way through for each, the app behind it. Light goes through
+  // where they get in, and ends at the wall where they stay out. A way that
+  // a draft would change says what it was.
   import AppIcon from "../../../../ds/AppIcon.svelte";
   import Icon from "../../../../ds/Icon.svelte";
   import type { IconName } from "../../../../ds/icons";
+  import Wires, { type Wire } from "../../../../ds/viz/Wires.svelte";
   import type { Mark } from "../../../../lib/logos";
   import { either } from "./rules";
 
@@ -24,26 +26,33 @@
     const who = [...(a.groups ?? []), ...(a.people ?? []).map((p) => names[p] ?? p)];
     return who.length ? `only ${either(who)}, signed in` : "signs in first";
   };
+  const wires = $derived(
+    arrivals.flatMap((o, i): Wire[] => {
+      if (!o.answer) return [];
+      const out = !o.answer.allow;
+      return [{ from: `o${i}`, to: `g${i}`, state: out ? "rest" : "works", dashed: out }, ...(out ? [] : [{ from: `g${i}`, to: "app" }])];
+    }),
+  );
 </script>
 
 <div class="door" role="group" aria-label="Who gets in to {app.title}">
+  <Wires {wires} />
   <div class="ways">
     {#each arrivals as o, i (o.key)}
       {@const p = o.answer ? passes(o.answer) : ""}
       {@const turned = o.answer && o.was && says(o.was) !== says(o.answer)}
       <button type="button" class="w {p}" class:on={picked === o.key} class:turned style:--j={i} aria-pressed={picked === o.key} onclick={() => onpick(o)}>
-        <span class="o"><Icon name={icons[o.kind]} size={18} /><span><b>{o.title}</b><small>{o.answer ? says(o.answer) : "asking …"}{#if turned}<s>{says(o.was!)}</s>{/if}</small></span></span>
-        <i class="l" aria-hidden="true"></i>
-        <span class="g" aria-hidden="true">{#if p === "in"}<Icon name="arrow" size={13} />{:else if p === "sign"}<Icon name="lock" size={13} />{:else if p === "out"}<Icon name="x" size={12} />{/if}</span>
-        <i class="l in" aria-hidden="true"></i>
+        <span class="o" data-at="o{i}"><Icon name={icons[o.kind]} size={18} /><span><b>{o.title}</b><small>{o.answer ? says(o.answer) : "asking …"}{#if turned}<s>{says(o.was!)}</s>{/if}</small></span></span>
+        <span class="g" data-at="g{i}" aria-hidden="true">{#if p === "in"}<Icon name="arrow" size={13} />{:else if p === "sign"}<Icon name="lock" size={13} />{:else if p === "out"}<Icon name="x" size={12} />{/if}</span>
       </button>
     {/each}
   </div>
-  <div class="app"><AppIcon title={app.title} mark={app.mark} size={56} /><b>{app.title}</b>{#if part}<small>{part}</small>{/if}</div>
+  <div class="app" data-at="app"><AppIcon title={app.title} mark={app.mark} size={56} /><b>{app.title}</b>{#if part}<small>{part}</small>{/if}</div>
 </div>
 
 <style>
   .door {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 112px;
     border-radius: var(--r-md);
@@ -58,22 +67,21 @@
   .ways::before {
     content: "";
     position: absolute;
-    right: 51px;
+    right: 53px;
     top: 0;
     bottom: 0;
-    width: 6px;
-    border-radius: var(--r-pill);
-    background: var(--hl3);
+    width: 2px;
+    background: linear-gradient(transparent, var(--hl3) 12%, var(--hl3) 88%, transparent);
     transform-origin: 50% 0;
     animation: growy 0.5s var(--ease) both;
   }
   .w {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 260px) minmax(16px, 1fr) 28px 40px;
+    grid-template-columns: minmax(0, 1fr) 28px;
     align-items: center;
     min-height: 52px;
-    padding: 0;
+    padding: 0 40px 0 0;
     border: 0;
     background: none;
     color: inherit;
@@ -87,6 +95,8 @@
     gap: 12px;
     min-width: 0;
     padding: 6px 12px;
+    justify-self: start;
+    max-width: calc(100% - 24px);
     border-radius: var(--r-md);
     transition: background var(--d1) var(--ease);
   }
@@ -95,7 +105,7 @@
     background: var(--surface);
   }
   .w.on .o {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
   .o > span {
     display: grid;
@@ -122,23 +132,6 @@
     color: var(--ink);
     font-weight: 500;
   }
-  .l {
-    height: 2px;
-    border-radius: 2px;
-    background: var(--ink);
-    transform-origin: 0 50%;
-    animation: growx 0.5s calc(0.15s + var(--j) * 60ms) var(--ease) both;
-  }
-  .l.in {
-    animation-delay: calc(0.6s + var(--j) * 60ms);
-  }
-  .out .l {
-    background: repeating-linear-gradient(90deg, var(--hl3) 0 5px, transparent 5px 10px);
-  }
-  .out .l.in,
-  .w:not(.in, .sign, .out) .l {
-    visibility: hidden;
-  }
   .out b {
     color: var(--mute);
   }
@@ -158,7 +151,7 @@
   .sign .g {
     background: var(--bg-page);
     color: var(--ink);
-    box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px var(--bg-page);
+    box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 4px var(--bg-page);
   }
   .out .g,
   .w:not(.in, .sign, .out) .g {
@@ -193,10 +186,10 @@
       padding: 8px;
     }
     .ways::before {
-      right: 25px;
+      right: 35px;
     }
     .w {
-      grid-template-columns: minmax(0, 1fr) 8px 28px 14px;
+      padding-right: 22px;
     }
     .o {
       padding: 6px 8px;

@@ -28,7 +28,7 @@ Result: the line in the picture moves to the new amount, and the page says wheth
 5. Open **What a model costs** and check the prices: what each model takes for a million tokens it reads and for a million it writes, and the **Currency**, such as `EUR` or `USD`. The console fills in known models from the release's price list; compare them with what your provider charges.
 6. Press **Save**.
 
-Result: **Who may spend how much** shows what each one spent this month, with a bar, next to its amount.
+Result: **Who may spend how much** shows what each one spent this month next to its amount, as a row of lights.
 
 ## What happens at the budget
 
@@ -42,13 +42,13 @@ Result: **Who may spend how much** shows what each one spent this month, with a 
 
 ## See spend per day
 
-AI draws this month day by day: the agents' spend against their budget when there is one, else everything, last month faint behind it with its name and amount, the amount at which the agents pause as a dashed line, and where the month ends at the pace of its full days so far (from the fourth day on). The picture at the top draws where this month's money went: who asked on the left, the model that answered on the right, each with what it cost, and a band as wide as the money between them. A model in your cell costs nothing and has no band; a model without a price says so. Under **Who uses it** AI names one that used far more than on its usual day, and offers to find out why. For assistants and scripts, and for the agents:
+AI draws this month day by day: the agents' spend against their budget when there is one, else everything, last month faint behind it with its name and amount, the amount at which the agents pause as a line across, and where the month ends at the pace of its full days so far (from the fourth day on). The picture at the top draws where this month's money went: who asked on the left, the model that answered on the right, each with what it cost, and a stream of lights as wide as the money between them. A model in your cell costs nothing and has no stream; a model without a price says so. Under **Who uses it** AI names one that used far more than on its usual day, and offers to find out why. For assistants and scripts, and for the agents:
 
 - `getModelsSpend` gives for each day of this month and of all of last month what the cell spent on AI: `all` for everything (agents, apps, keys from outside, people's own apps and assistants, the knowledge search) and `agents` for the part the budget of **All agents together** bounds, with that budget as `monthly`. Days are the cell's days in its time zone, as the budget month is; today counts up to now. This month's `agents` add up to what **Who may spend how much** shows the agents spent.
 - `getModelsSpend` also gives `models`: this month per account and model, what it cost and its tokens, for "which model costs the most?". An agent working on one app reads only that app's there.
 - `getModelsTokens` gives the tokens of each agent, app and key per day over the last 30 days, and its last 24 hours against its usual day: `growth` 3 means three times as much as usual. A usual day under 1000 tokens is too little to compare with and has no `growth`. What grew most comes first, so "which app suddenly uses more AI?" is the first line. Ask Ops "what grew?" and it answers from these numbers.
 
-The spend is what the tokens cost at the prices set now, like the budget. The API projects nothing: only what was used. The dotted line to the month's end on AI is the console's, from the pace of the full days so far.
+The spend is what the tokens cost at the prices set now, like the budget. The API projects nothing: only what was used. The sparks to the month's end on AI is the console's, from the pace of the full days so far.
 
 ## Good to know
 

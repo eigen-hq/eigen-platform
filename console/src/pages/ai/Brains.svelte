@@ -13,6 +13,7 @@
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";
+  import Thread from "../../ds/viz/Thread.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import "../../ds/page/sheet.css";
@@ -161,7 +162,7 @@
       {#if failed}<Failure error={failed} doing="reading the model providers" onretry={load} />{/if}
       {#each models?.providers ?? [] as p, i (p.name)}
         {@const s = p.provider !== "cell" ? fastFor(p) : undefined}
-        {#if i}<div class="then"><i></i><span>if it fails</span></div>{/if}
+        {#if i}<div class="then"><Thread down state="rest" /><span>if it fails</span></div>{/if}
         <article class="pcard br">
           <div class="h">
             {#if p.provider === "cell"}<span class="home"><Icon name="home" size={22} /></span>{:else}<AppIcon title={host(p)} mark={mark(hostLogo(p))} size={44} />{/if}
@@ -288,14 +289,11 @@
   .then {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding-left: 37px;
+    gap: 26px;
+    height: 32px;
+    padding-left: 38px;
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  .then i {
-    height: 28px;
-    border-left: 1.5px dashed var(--hl3);
   }
   .add {
     margin: var(--s3) 0;

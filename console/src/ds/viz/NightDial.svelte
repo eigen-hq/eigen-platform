@@ -1,65 +1,99 @@
 <script lang="ts">
-  // A day as a ring, midnight on top: the hours the window is open, and
-  // where the day stands now.
+  // A day as a ring of lights, midnight on top where the moon stands, noon
+  // below at the sun (E-587): the hours the window is open are lit, and the
+  // bright one is now. A slow light goes round the lit ones.
+  import { theme } from "../../lib/theme/theme.svelte";
+  import { CALM } from "../motion";
+  import Icon from "../Icon.svelte";
+
   let { start, hours, now, label }: { start: number; hours: number; /** The hour now, in the same zone. */ now: number; label: string } = $props();
-  const at = (h: number, r: number) => {
-    const a = ((h / 24) * 360 - 90) * (Math.PI / 180);
-    return `${(60 + r * Math.cos(a)).toFixed(2)} ${(60 + r * Math.sin(a)).toFixed(2)}`;
-  };
-  const arc = $derived(hours >= 24 ? "M60 12A48 48 0 1 1 59.9 12" : `M${at(start, 48)}A48 48 0 ${hours > 12 ? 1 : 0} 1 ${at(start + hours, 48)}`);
+  // A light every twenty minutes.
+  const N = 72, R = 51;
+  const ring = $derived(
+    Array.from({ length: N }, (_, i) => {
+      const h = (i / N) * 24, a = (i / N) * 2 * Math.PI, into = (h - start + 24) % 24, on = into < hours || hours >= 24;
+      return { x: 60 + R * Math.sin(a), y: 60 - R * Math.cos(a), on, k: into / hours };
+    }),
+  );
+  const at = $derived({ x: 60 + R * Math.sin((now / 24) * 2 * Math.PI), y: 60 - R * Math.cos((now / 24) * 2 * Math.PI) });
 </script>
 
-<svg class="nd" viewBox="0 0 120 120" role="img" aria-label={label}>
-  <circle cx="60" cy="60" r="48" />
-  {#each Array(24) as _, h (h)}<path class="tk" class:big={h % 6 === 0} d="M{at(h, 39)}L{at(h, h % 6 === 0 ? 34 : 37)}" />{/each}
-  <path class="w" d={arc} pathLength="1" />
-  <g class="n"><path d="M{at(now, 43)}L{at(now, 53)}" /></g>
-  <text x="60" y="58">{String(start).padStart(2, "0")}:00</text>
-  <text class="s" x="60" y="72">for {hours} {hours === 1 ? "hour" : "hours"}</text>
-</svg>
+<div class="nd" role="img" aria-label={label}>
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    {#each ring as p, i (i)}<circle class:on={p.on} cx={p.x.toFixed(2)} cy={p.y.toFixed(2)} r={p.on ? 2 : 1.2} style:fill={p.on && theme.level ? theme.ramp(p.k * CALM) : undefined} style:--k={p.on ? p.k.toFixed(2) : undefined} />{/each}
+    <circle class="now" cx={at.x} cy={at.y} r="3.4" />
+  </svg>
+  <span class="s"><Icon name="moon" size={13} /></span>
+  <span class="t"><b>{String(start).padStart(2, "0")}:00</b>for {hours} {hours === 1 ? "hour" : "hours"}</span>
+  <span class="s"><Icon name="sun" size={13} /></span>
+</div>
 
 <style>
   .nd {
-    width: 148px;
-    height: 148px;
+    position: relative;
+    display: grid;
+    align-content: space-between;
+    justify-items: center;
+    width: 168px;
+    height: 168px;
+    padding: 24px 0;
     flex: none;
-    display: block;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
   }
   circle {
-    fill: none;
-    stroke: var(--hl);
-    stroke-width: 10;
+    fill: color-mix(in oklch, var(--ink) 24%, transparent);
   }
-  .tk {
-    stroke: var(--hl3);
-    stroke-width: 1;
+  .on {
+    filter: drop-shadow(0 0 2.5px color-mix(in oklch, var(--g2) 80%, transparent));
   }
-  .tk.big {
-    stroke: var(--mute);
-  }
-  .w {
-    fill: none;
-    stroke: var(--viz);
-    stroke-width: 10;
-    stroke-linecap: round;
-    animation: draw 0.9s 0.2s var(--ease) both;
-  }
-  .n path {
-    stroke: var(--ink);
-    stroke-width: 3;
-    stroke-linecap: round;
-  }
-  text {
+  :global(:root:not([data-lv])) .on {
     fill: var(--ink);
-    font-size: 17px;
-    font-weight: 600;
-    text-anchor: middle;
-    letter-spacing: -0.02em;
+    filter: none;
+  }
+  .now {
+    fill: var(--ink);
+    stroke: color-mix(in oklch, var(--ink) 22%, transparent);
+    stroke-width: 4;
   }
   .s {
-    fill: var(--mute);
-    font-size: 8.5px;
-    font-weight: 400;
-    letter-spacing: 0;
+    position: relative;
+    line-height: 0;
+    color: var(--mute);
+  }
+  .t {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .t b {
+    font-size: var(--t-title);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-lv]) .on {
+      animation: round 3.8s calc(var(--k) * 1.6s) ease-in-out infinite;
+    }
+  }
+  @keyframes round {
+    0%,
+    45%,
+    100% {
+      opacity: 1;
+    }
+    22% {
+      opacity: 0.4;
+    }
   }
 </style>

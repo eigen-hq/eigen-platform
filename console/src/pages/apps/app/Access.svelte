@@ -103,7 +103,7 @@
     display: grid;
     place-items: center;
     height: 16px;
-    background: linear-gradient(var(--ink), var(--ink)) center / 100% 1.5px no-repeat;
+    background: linear-gradient(90deg, transparent, var(--ink), transparent) center / 100% 1.5px no-repeat;
   }
   .way em :global(svg) {
     box-sizing: content-box;

@@ -6,14 +6,24 @@
 </script>
 
 <script lang="ts">
-  // The company as a tree (E-552): its name on top, the departments under
-  // it with their teams and people, then who sits nowhere yet and the
+  // The company as a tree (E-552): its name on top, threads of light down to
+  // the departments (E-587) with their teams and people, then who sits nowhere yet and the
   // agents. A department's head shows the apps it opens; every face opens
   // that person.
   import Mascot from "../Mascot.svelte";
   import AppIcon from "../AppIcon.svelte";
+  import Strands from "./Strands.svelte";
+  import { hue } from "./Wires.svelte";
 
   let { root, sub, boxes, onpick, onbox }: { root: string; sub: string; boxes: OrgBox[]; onpick: (key: string) => void; onbox?: (key: string) => void } = $props();
+  let w = $state(0), tree = $state<HTMLElement>();
+  const GAP = 12, H = 56;
+  const branches = $derived(
+    boxes.map((b, i) => {
+      const x = ((i + 0.5) * (w + GAP)) / boxes.length - GAP / 2;
+      return { id: b.key, d: `M${w / 2} 0C${w / 2} ${H * 0.6} ${x} ${H * 0.4} ${x} ${H}`, color: hue((i + 0.5) / boxes.length), flow: 0.25, look: "lit" as const };
+    }),
+  );
 </script>
 
 {#snippet member(m: OrgMember)}
@@ -50,6 +60,7 @@
   {#if boxes.length}
     <div class="og-scroll">
       <div class="og-deps">
+        <span class="og-tree" bind:this={tree} bind:clientWidth={w} style:height="{H}px">{#if w}<Strands strands={branches} width={w} area={tree} />{/if}</span>
         {#each boxes as b (b.key)}
           <div class="og-d">
             {@render head(b)}
@@ -69,21 +80,11 @@
 
 <style>
   .og {
-    --g: var(--s3);
+    --g: 12px;
   }
   .og-top {
     display: flex;
     justify-content: center;
-    position: relative;
-    padding-bottom: var(--s5);
-  }
-  .og-top::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    height: var(--s5);
-    border-left: 1.5px solid var(--line);
   }
   .og-root {
     display: grid;
@@ -111,21 +112,14 @@
     padding: 0 var(--s5);
   }
   .og-deps {
-    position: relative;
     display: grid;
     grid-template-columns: repeat(var(--n), minmax(200px, 1fr));
-    gap: var(--g);
-    padding-top: var(--s5);
+    gap: 0 var(--g);
     align-items: start;
   }
-  /* The bar from the first column's middle to the last one's. */
-  .og-deps::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: calc((100% - (var(--n) - 1) * var(--g)) / (2 * var(--n)));
-    right: calc((100% - (var(--n) - 1) * var(--g)) / (2 * var(--n)));
-    border-top: 1.5px solid var(--line);
+  .og-tree {
+    position: relative;
+    grid-column: 1 / -1;
   }
   .og-d {
     position: relative;
@@ -135,14 +129,6 @@
     border-radius: var(--r-md);
     background: var(--bg-page);
     min-width: 0;
-  }
-  .og-d::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: calc(-1 * var(--s5));
-    height: var(--s5);
-    border-left: 1.5px solid var(--line);
   }
   .og-h {
     display: flex;
@@ -231,8 +217,10 @@
     opacity: 0.5;
   }
   .og-m.fresh {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--line);
+    background: color-mix(in oklch, var(--surface) 45%, transparent);
+  }
+  .og-m.fresh:is(:hover, :focus-visible) {
+    background: var(--surface);
   }
   .og-m.fresh .fa {
     background: transparent;
@@ -307,13 +295,10 @@
     color: var(--mute);
   }
 
-  /* Narrow: the tree runs down the left edge, each box beside it. */
+  /* Narrow: the boxes stand under the name, one after the other. */
   @container sec (max-width: 700px) {
     .og-top {
       justify-content: flex-start;
-    }
-    .og-top::after {
-      left: 22px;
     }
     .og-root {
       justify-items: start;
@@ -328,33 +313,10 @@
     }
     .og-deps {
       grid-template-columns: minmax(0, 1fr);
-      padding: 0 0 0 calc(22px + var(--s5));
+      gap: var(--g);
     }
-    .og-deps::before {
+    .og-tree {
       display: none;
-    }
-    .og-d::before {
-      left: calc(-1 * var(--s5));
-      top: 24px;
-      width: var(--s5);
-      height: 0;
-      border-left: 0;
-      border-top: 1.5px solid var(--line);
-    }
-    .og-d::after {
-      content: "";
-      position: absolute;
-      left: calc(-1 * var(--s5));
-      top: calc(-1 * var(--g));
-      bottom: 0;
-      border-left: 1.5px solid var(--line);
-    }
-    .og-d:first-child::after {
-      top: calc(-1 * var(--s5));
-    }
-    .og-d:last-child::after {
-      bottom: auto;
-      height: calc(var(--g) + 24px);
     }
   }
 </style>

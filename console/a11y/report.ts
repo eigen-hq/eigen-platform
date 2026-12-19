@@ -1,4 +1,4 @@
-// The report of the accessibility tests (E-590): a table to read, the same
+// The report of the accessibility tests (E-591): a table to read, the same
 // as JSON for a CI, and a failure only for what known.json does not name.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

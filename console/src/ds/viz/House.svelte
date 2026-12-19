@@ -1,10 +1,11 @@
 <script lang="ts">
   // What stays in the cell and what leaves it: the house with what lives
-  // inside, the arrow with what goes out, and where it goes.
+  // inside, a thread of light with what goes out, and where it goes.
   import type { Mark } from "../../lib/logos";
   import AppIcon from "../AppIcon.svelte";
   import type { IconName } from "../icons";
   import Icon from "../Icon.svelte";
+  import Thread from "./Thread.svelte";
 
   let {
     stays,
@@ -12,20 +13,21 @@
     out,
   }: {
     stays: { icon: IconName; title: string }[];
-    /** What goes out; sealed when the way there is encrypted. */
+    /** What goes out and is answered; sealed when the way there is encrypted. */
     arrow?: { title: string; note: string; sealed: boolean };
     /** Where it goes, each by its logo. */
     out: { title: string; mark?: Mark }[];
   } = $props();
+  let w = $state(0);
 </script>
 
-<div class="hs" class:alone={!out.length}>
+<div class="hs" class:alone={!out.length} bind:clientWidth={w}>
   <div class="hs-in">
     <span class="cap2">Stays with you</span>
     <div class="hs-c">{#each stays as s, i (i)}<span><span class="mt neu"><Icon name={s.icon} /></span>{s.title}</span>{/each}</div>
   </div>
   {#if out.length && arrow}
-    <div class="hs-x"><b>{arrow.title}</b><i class="fl-a" aria-hidden="true">{#if arrow.sealed}<span><Icon name="lock" size={14} /></span>{/if}</i><small>{arrow.note}{#if arrow.sealed}<span class="vh">, encrypted</span>{/if}</small></div>
+    <div class="hs-x"><b>{arrow.title}</b><i class="way" aria-hidden="true">{#if w}<Thread down={w < 640} both dashed size={32} />{/if}{#if arrow.sealed}<span><Icon name="lock" size={14} /></span>{/if}</i><small>{arrow.note}{#if arrow.sealed}<span class="vh">, encrypted</span>{/if}</small></div>
     <div class="hs-out">
       {#each out as o, i (i)}<div><AppIcon title={o.title} mark={o.mark} size={36} /><b>{o.title}</b></div>{/each}
     </div>
@@ -45,9 +47,9 @@
   .hs-in {
     display: grid;
     gap: 12px;
-    padding: var(--s4);
+    padding: var(--s5);
     border-radius: var(--r-lg);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    background: var(--bg-page);
   }
   .hs-c {
     display: flex;
@@ -61,7 +63,7 @@
     height: 36px;
     padding: 0 16px 0 4px;
     border-radius: var(--r-pill);
-    background: var(--bg-page);
+    background: var(--surface);
     font-size: var(--t-sm);
     font-weight: 500;
   }
@@ -69,7 +71,7 @@
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: var(--surface);
+    background: var(--bg-page);
   }
   small {
     font-size: var(--t-cap);
@@ -88,42 +90,30 @@
     font-size: var(--t-sm);
     font-weight: 600;
   }
-  .fl-a {
-    display: block;
-    width: 100%;
-    height: 1.5px;
-    background: var(--ink);
+  .way {
     position: relative;
+    display: flex;
+    width: 100%;
+    height: 8px;
   }
-  .fl-a::after {
-    content: "";
-    position: absolute;
-    right: -1px;
-    top: -4px;
-    border: 5px solid transparent;
-    border-left: 7px solid var(--ink);
-    border-right: 0;
-  }
-  /* The lock sits on the line: nobody on the way reads along. */
-  .fl-a span {
+  /* The lock sits on the thread: nobody on the way reads along. */
+  .way > span {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    background: var(--ink);
+    color: var(--surface);
     transform: translate(-50%, -50%);
   }
   .hs-out {
     display: grid;
     gap: 14px;
-    padding: var(--s4);
-    border-radius: var(--r-lg);
-    border: 1.5px dashed var(--hl3);
+    padding: var(--s3);
   }
   .hs-out div {
     display: flex;
@@ -144,17 +134,9 @@
     .hs-x {
       width: auto;
     }
-    .fl-a {
-      width: 1.5px;
-      height: 56px;
-    }
-    .fl-a::after {
-      right: -4px;
-      top: auto;
-      bottom: -1px;
-      border: 5px solid transparent;
-      border-top: 7px solid var(--ink);
-      border-bottom: 0;
+    .way {
+      justify-content: center;
+      height: 88px;
     }
   }
 </style>

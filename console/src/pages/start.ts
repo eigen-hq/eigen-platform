@@ -7,11 +7,12 @@ import type { IconName } from "../ds/icons";
 import { ended, headline, type Change } from "../lib/change.ts";
 import { initials } from "../lib/team.ts";
 import { what, type Finding } from "../lib/finding.ts";
-import { isDown, isUp, lastBackup, looked } from "../lib/home.ts";
+import { isDown, isUp, lastBackup } from "../lib/home.ts";
 import { misfits } from "../lib/adapted.ts";
 import type { Layer } from "../lib/layers.ts";
 import { heldFrom, heldLately, heldName, MALWARE, scans, turning } from "../lib/malware.ts";
 import type { Mark } from "../lib/logos.ts";
+import { sizeOf } from "../lib/room.ts";
 import { plural } from "../lib/text.ts";
 import { ago } from "../lib/time.ts";
 import { word, Word } from "../lib/soul.ts";
@@ -76,7 +77,6 @@ export type TileModel = {
 
 
 const title = (d: Data) => (name: string) => d.apps.find((a) => a.name === name)?.title || name;
-const gb = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(b >= 1e10 ? 0 : 1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
 const DAY = 864e5;
 const known = (f: Finding) => !f.since.startsWith("0001-");
 // Names of days and months are in the console's language; numbers and times in the reader's.
@@ -244,11 +244,11 @@ function databases(d: Data): TileModel | null {
   const known = d.databases.filter((x) => x.size !== null);
   const total = known.reduce((q, x) => q + (x.size ?? 0), 0);
   const sorted = [...d.databases].sort((x, y) => (y.size ?? 0) - (x.size ?? 0));
-  const [big, unit] = gb(total).split(" ");
+  const [big, unit] = sizeOf(total).split(" ");
   return {
     key: "db", title: "Databases", icon: "db", page: "/databases",
     hero: big!, unit, caption: `in ${plural(d.databases.length, "database")}`,
-    visual: { kind: "cyl", items: sorted.slice(0, 10).map((x) => ({ name: x.title || x.app, size: x.size ?? 0, note: x.size === null ? "size unknown" : gb(x.size) })), label: `${plural(d.databases.length, "database")} by size` },
+    visual: { kind: "cyl", items: sorted.slice(0, 10).map((x) => ({ name: x.title || x.app, size: x.size ?? 0, note: x.size === null ? "size unknown" : sizeOf(x.size) })), label: `${plural(d.databases.length, "database")} by size` },
     peek: { wide: true, suggest: [`Bring ${sorted[0]?.title || sorted[0]?.app || "a database"} back to yesterday 5 pm`, "What grows fastest?"] },
   };
 }

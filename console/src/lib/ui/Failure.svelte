@@ -126,9 +126,9 @@
     gap: 8px;
     margin: 12px 0;
     padding: 12px 14px;
-    border: 1px solid color-mix(in oklch, var(--warn) 50%, transparent);
+    border: 1px solid color-mix(in oklab, var(--warn) 50%, transparent);
     border-radius: var(--r-md);
-    background: color-mix(in oklch, var(--warn) 14%, var(--surface));
+    background: color-mix(in oklab, var(--warn) 14%, var(--surface));
     color: var(--warn);
     min-width: 0;
   }

@@ -1,4 +1,4 @@
-// What the accessibility tests call new and what fixed (E-590).
+// What the accessibility tests call new and what fixed (E-591).
 import { deepEqual, equal } from "node:assert/strict";
 import { test } from "node:test";
 import { gather, judge, list, type Finding } from "../a11y/judge.ts";
