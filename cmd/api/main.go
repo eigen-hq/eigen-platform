@@ -73,7 +73,7 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	kube, err := client.NewWithWatch(cfg, client.Options{Scheme: scheme})
+	kube, err := cellapi.Keep(ctx, log, cfg, scheme)
 	if err != nil {
 		return err
 	}

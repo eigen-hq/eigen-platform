@@ -75,11 +75,20 @@ export function follow<E = CellEvent>(
 ): () => void {
   const ctrl = new AbortController();
   (async () => {
+    let was = false;
     for (let tries = 0; !ctrl.signal.aborted; tries++) {
       try {
         const r = await open(ctrl.signal);
         if (!r.response.ok || !r.data) throw new Error(`The event stream answered HTTP ${r.response.status}.`);
         onState(true);
+        // A stream tells what moves from now on and what moved seconds
+        // before (E-585), not what it missed while it was away: the page
+        // reads again. A task's own stream passes over the event.
+        if (was) {
+          changed();
+          onEvent({ type: "MODIFIED", kind: "ChangeRequest", name: "" } as E);
+        }
+        was = true;
         tries = 0;
         const reader = r.data.getReader();
         const text = new TextDecoder();

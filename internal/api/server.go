@@ -945,6 +945,11 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			s.fail(w, r, err)
 			return
 		}
+		if rt.method == http.MethodGet {
+			// From here on lists come from memory (kept); who may read was
+			// decided on the cluster itself.
+			r = r.WithContext(context.WithValue(r.Context(), answersGet{}, true))
+		}
 		run := rt
 		if sp, ok := proposable[rt.method+" "+rt.path]; ok && sp.check != nil && c != nil && c.Role == RoleAgent {
 			run.handle = s.propose(sp)

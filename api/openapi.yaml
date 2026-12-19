@@ -5252,8 +5252,10 @@ paths:
         task moved (its phase, a step, its transcript), never what it
         holds: read that with `GET /v0/tasks/{name}`. Viewers get no task
         events and no messages; an agent gets only events of the tasks it
-        may see, and no others. The stream ends when a watch ends;
-        reconnect and read the current state again.
+        may see, and no others. It starts with what moved in the last
+        seconds, not with everything there is: read the current state
+        when you connect, and again when the stream ended and you
+        reconnect.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
