@@ -84,8 +84,13 @@
 }
 
 /* Rows on a card of the page's tone, inside a section or a sheet (the design's blk pcard). */
+/* On a phone what one can do drops under a row's words, as in a section. */
+@media (max-width: 720px) {
+  .ax-card {
+    container: sec/inline-size;
+  }
+}
 .ax-card {
-  container: sec/inline-size;
   border-radius: var(--r-md);
   background: var(--bg-page);
   padding: 4px 16px;

@@ -374,7 +374,7 @@
     <div class="dwrap">
       <div class="dsec">
         <div class="ds-b first"><b>{lede}</b></div>
-        <WeekClock {days} {picked} onpick={(k) => (picked = k)} plan={planMarks} />
+        <WeekClock {days} {picked} onpick={(k) => (picked = k)} plan={planMarks} counts={{ agents: weekly.filter((c) => hit(c) && byAgent(c)).length, people: weekly.filter((c) => hit(c) && !byAgent(c)).length }} />
         {#if present.length > 2}
           <div class="fchips" role="group" aria-label="Area">
             {#each present as [k, t] (k)}<button type="button" class:on={area === k} aria-pressed={area === k} onclick={() => (area = k)}>{t}</button>{/each}

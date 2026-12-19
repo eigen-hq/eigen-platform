@@ -100,7 +100,7 @@
     <CopyTo
       title={placeTitle(place)}
       icon={place.local ? "lan" : "cloud"}
-      state={!c ? "none" : c.state === "failed" ? "failed" : c.state === "copying" ? "copying" : "ok"}
+      state={!c ? "none" : c.state === "failed" ? "failed" : c.state === "copying" || !c.current ? "copying" : "ok"}
       note={!c
         ? "first copy soon"
         : c.state === "failed"

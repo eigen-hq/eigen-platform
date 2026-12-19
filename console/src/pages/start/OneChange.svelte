@@ -60,10 +60,10 @@
 
   const canUndo = $derived(admin && undoable(c));
   const undoSays = $derived(
-    c.phase === "RolledBack"
-      ? "It went back by itself"
-      : c.action === "install" && c.phase !== "Rejected"
+    c.action === "install" && c.phase !== "Rejected"
       ? "You can remove it again"
+      : c.phase === "RolledBack"
+      ? "It went back by itself"
       : undoable(c)
         ? admin
           ? "One press takes it back"
@@ -82,7 +82,7 @@
     undoable(c) ? "" : rule && c.rollback && c.rollback.kind !== "none" ? (c.rollback.kind === "spec" ? "Nothing written is lost." : "What people write until then is lost.") : open(c) || c.phase === "Succeeded" ? `${safety(c)}.` : "",
   );
   // The way back as a picture: open to take, taken, or taken by itself if it fails.
-  const way = $derived(undoable(c) ? "open" : c.phase === "RolledBack" ? "taken" : open(c) && rollbackLine(c) ? "self" : "");
+  const way = $derived(c.action === "install" ? "" : undoable(c) ? "open" : c.phase === "RolledBack" ? "taken" : open(c) && rollbackLine(c) ? "self" : "");
 </script>
 
 <Head title={named(c, name)} sub="{people(c).replace(/^./, (x) => x.toUpperCase())}, {ago(c.createdAt)}." dot={e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : ""} acting={c.phase === "Running"}>{@render up()}</Head>

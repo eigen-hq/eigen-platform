@@ -7,7 +7,7 @@
 
   // plan: what is planned for the next days, one more column at the right, its marks dashed rings.
   // unit: what a mark is; a week of tasks is the agent's alone, so it needs no key.
-  let { days, picked = "", onpick, plan, unit = "change" }: { days: Day[]; picked?: string; onpick: (key: string) => void; plan?: Mark[]; unit?: "change" | "task" } = $props();
+  let { days, picked = "", onpick, plan, unit = "change", counts }: { days: Day[]; picked?: string; onpick: (key: string) => void; plan?: Mark[]; unit?: "change" | "task"; /** How many changes each made, for the key. */ counts?: { agents: number; people: number } } = $props();
   const now = new Date();
   const nowAt = ((now.getHours() + now.getMinutes() / 60) / 24) * 100;
   // Where a day is too narrow for marks side by side, a crowd is its number.
@@ -17,7 +17,6 @@
   const near = $derived(narrow ? 4 : undefined);
   // A cluster shows as many marks as its day has room for; the rest is a count beside them.
   const MAX = $derived(Math.max(2, Math.min(4, Math.floor((w / (days.length + 2) - 44) / 12))));
-  const all = $derived(days.flatMap((d) => d.marks).filter((m) => m.hit));
   // A mark at midnight or late in the evening stays whole inside its day.
   const top = (h: number) => `clamp(6px, ${((h / 24) * 100).toFixed(1)}%, calc(100% - 8px))`;
 </script>
@@ -56,7 +55,7 @@
   {/if}
 </div>
 {#if unit === "change"}
-  <div class="wk-k"><span><i class="wk-m ag"></i>Agents <b>{all.filter((m) => m.agent).length}</b></span><span><i class="wk-m hu"></i>People <b>{all.filter((m) => !m.agent).length}</b></span>{#if plan?.length}<span><i class="wk-m pl"></i>Planned <b>{plan.filter((m) => m.hit).length}</b></span>{/if}</div>
+  <div class="wk-k"><span><i class="wk-m ag"></i>Agents {#if counts}<b>{counts.agents}</b>{/if}</span><span><i class="wk-m hu"></i>People {#if counts}<b>{counts.people}</b>{/if}</span>{#if plan?.length}<span><i class="wk-m pl"></i>Planned <b>{plan.filter((m) => m.hit).length}</b></span>{/if}</div>
 {/if}
 
 <style>
