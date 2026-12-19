@@ -138,6 +138,9 @@
   .zs.bad i {
     background: var(--bad);
   }
+  .zs.none {
+    color: var(--mute);
+  }
   .zs.none i {
     background: var(--mute);
   }

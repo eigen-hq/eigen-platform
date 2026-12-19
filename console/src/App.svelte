@@ -171,9 +171,10 @@
   let click = 0;
   // The page's code first, so the old page gives way to the new one and not
   // to a wait; after a moment it goes ahead and shows that it waits.
+  const soon = (to: string) => Promise.race([bring(to), new Promise((r) => setTimeout(r, 300))]);
   async function go(to: string, show: () => void, from?: Element) {
     const mine = ++click;
-    await Promise.race([bring(to), new Promise((r) => setTimeout(r, 300))]);
+    await soon(to);
     if (mine === click) turn(show, from);
   }
   function navigate(href: string, from?: Element) {
@@ -208,7 +209,7 @@
         await finishSignIn();
         path = location.pathname; // the login came back to the page it left
         if (!token()) await signIn();
-        const [who] = await Promise.all([api.GET("/v0/whoami"), bring(path)]);
+        const [who] = await Promise.all([api.GET("/v0/whoami"), soon(path)]);
         const me = must(who);
         setCaller(me);
         screen = { kind: "ready", me };
