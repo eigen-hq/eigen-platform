@@ -4218,6 +4218,7 @@ paths:
       description: What all containers of the app used over a span, from the cell's metrics store (E-87), and how well it was reached, from its probes and the ingress (E-310).
       parameters:
         - {name: range, in: query, schema: {type: string, enum: [1h, 24h, 7d], default: 24h}}
+        - {name: figures, in: query, description: "Only these figures of each point, by their names there, separated by commas, such as requests,available; default all there are. Each one costs a question to the metrics store.", schema: {type: string}}
         - {name: end, in: query, description: "The end of the span; default now. Not in the future: an answer shows a reading as it was when the agent made it.", schema: {type: string, format: date-time}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -5533,6 +5534,7 @@ paths:
       description: What the machine used over a span, from the cell's metrics store (E-87).
       parameters:
         - {name: range, in: query, schema: {type: string, enum: [1h, 24h, 7d], default: 24h}}
+        - {name: figures, in: query, description: "Only these figures of each point, by their names there, separated by commas, such as requests,available; default all there are. Each one costs a question to the metrics store.", schema: {type: string}}
         - {name: end, in: query, description: "The end of the span; default now. Not in the future: an answer shows a reading as it was when the agent made it.", schema: {type: string, format: date-time}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}

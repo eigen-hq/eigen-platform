@@ -83,6 +83,10 @@ type figure struct {
 	whole       bool // bytes: a whole number
 }
 
+// figureNames are the figures a history can be asked for; a target without
+// one of them answers points without it.
+var figureNames = []string{"cpu", "memory", "disk", "diskSize", "available", "availableInside", "responseTime", "responseTimeInside", "requests", "errors", "requestTime"}
+
 // usage is the processor and memory of the series sel of the metrics
 // <prefix>_cpu_usage_seconds_total and <prefix>_memory_working_set_bytes,
 // combined by agg. Each point averages its step over what ran at the same
@@ -319,6 +323,15 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request, c *Caller, targ
 			"end": {strconv.FormatInt(end.Unix(), 10)}, "step": {strconv.Itoa(int(step.Seconds()))}}
 	}
 	figs := figures(step)
+	if v := r.URL.Query().Get("figures"); v != "" {
+		want := strings.Split(v, ",")
+		for _, f := range want {
+			if !slices.Contains(figureNames, f) {
+				return errorf(http.StatusBadRequest, "figures must be of %s", strings.Join(figureNames, ", "))
+			}
+		}
+		figs = slices.DeleteFunc(figs, func(f figure) bool { return !slices.Contains(want, f.name) })
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	results := make([][]cell.Series, len(figs))
