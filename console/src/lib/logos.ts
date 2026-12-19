@@ -687,7 +687,9 @@ const lightness = (hex: string) => {
 };
 export function inkOf(hex: string): string {
   const l = lightness(hex);
-  return l < 0.2 || l > 0.8 ? "currentColor" : `#${hex}`;
+  // A dark navy or green is lost on dark; a pure red as dark by this measure still glows.
+  const dull = l < 0.2 && Math.max(...[0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))) < 0x80;
+  return l < 0.12 || dull || l > 0.8 ? "currentColor" : `#${hex}`;
 }
 
 /** A mark's color on the light logo tile: a white brand color (LiveKit's) turns dark there. */

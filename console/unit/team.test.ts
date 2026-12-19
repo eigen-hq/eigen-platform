@@ -1,7 +1,7 @@
 // Unit checks of Team and access (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appsOf, asking, chart, marks, reach, withKind } from "../src/lib/team.ts";
+import { appsOf, asking, chart, loudest, marks, reach, withKind } from "../src/lib/team.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const user = (username: string, groups: string[], more = {}) => ({ username, name: username, groups, active: true, lastLogin: "2026-12-14T08:00:00Z", ...more }) as never;
@@ -15,6 +15,10 @@ test("what stands out: removed and locked alone, else never in, no second factor
   assert.deepEqual(marks(user("paul", [], { lastLogin: undefined }), sec, now).map((m) => m.kind), ["new", "factor"]);
   assert.equal(marks(user("tom", [], { lastLogin: "2026-11-04T12:00:00Z" }), sec, now)[0]?.text, "has not signed in for 40 days");
   assert.deepEqual(marks(user("mira", []), sec, now), []);
+  // Shut out while the mail server was away: the open mailbox is what one reads first.
+  const open = marks(user("x", [], { active: false }), sec, now, ["x"]);
+  assert.deepEqual(open.map((m) => m.kind), ["locked", "mail"]);
+  assert.equal(loudest(open)?.short, "mail still open");
   // A script's account never signs in at the console: that is no news.
   assert.deepEqual(marks(user("ci", [], { lastLogin: undefined, machine: true }), sec, now), []);
 });

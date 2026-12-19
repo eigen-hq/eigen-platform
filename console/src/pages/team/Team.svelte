@@ -9,7 +9,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { coalesce } from "../../lib/newest";
   import { project, standing, type Request } from "../../lib/request";
-  import { AGENTS, appsOf, chart, firstName, initials, isRoleGroup, marks, nameOf, peopleOf, reach, type App, type Mark, type User } from "../../lib/team";
+  import { AGENTS, appsOf, chart, firstName, initials, isRoleGroup, loudest, marks, nameOf, peopleOf, reach, type App, type Mark, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -48,7 +48,7 @@
   async function load() {
     loads++;
     try {
-      const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "settings", "boxes"]);
+      const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "settings", "boxes", "revoking"]);
       d = r.d;
       lost = r.lost;
       failed = null;
@@ -89,7 +89,7 @@
   // Admins read the agents themselves; an auditor sees their accounts.
   const agents = $derived(d?.agents ? d.agents.map((a) => ({ key: a.name, name: `Agent ${a.name}`, paused: !!a.paused })) : agentUsers.map((u) => ({ key: u.username.replace(/^agent-/, ""), name: nameOf(u), paused: false })));
   const admins = $derived(new Set(d?.security?.admins ?? d?.groups.find((g) => g.name === "cell-admins")?.members ?? []));
-  const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security) })).filter((x) => x.m.length) : []);
+  const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security, undefined, d!.revoking) })).filter((x) => x.m.length) : []);
   const outside = $derived(here.filter((u) => !u.active || !u.lastLogin));
   const waiting = $derived((d?.requests ?? []).filter((r) => r.waits));
   const asked = $derived((d?.requests ?? []).filter((r) => !r.waits).slice(0, 5));
@@ -112,7 +112,7 @@
   let allAsks = $state(false);
   const appMark = (a: App) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) });
   const member = (u: User): OrgMember => {
-    const m = marks(u, d?.security)[0];
+    const m = loudest(marks(u, d?.security, undefined, d?.revoking));
     return { key: u.username, name: nameOf(u), initials: initials(nameOf(u)), admin: admins.has(u.username), note: m?.short, tone: m?.tone, off: !u.active, fresh: m?.kind === "new" };
   };
   // The apps a group opens itself or through its department; what everyone opens shows under Access.
@@ -235,7 +235,7 @@
   {:else}
     <div class="cgrid">
       {#each people as u, i (u.username)}
-        {@const m = marks(u, d.security)[0]}
+        {@const m = loudest(marks(u, d.security, undefined, d.revoking))}
         {@const apps = appsOf(u, d.apps, d.groups)}
         <button type="button" class="pa" class:off={!u.active} class:fresh={m?.kind === "new"} style:--i={i} onclick={() => pick(u.username)} aria-label="{nameOf(u)}: open">
           <span class="pa-t"><span class="fa">{initials(nameOf(u))}</span><span class="pa-n"><b>{nameOf(u)}</b><small>{groupsLine(u)}</small></span></span>
@@ -268,8 +268,8 @@
             {@const k = m[0]!.kind}
             <li>
               <button type="button" class="hp" onclick={() => pick(u.username)} aria-label="{nameOf(u)}: {m.map((x) => x.text).join(', ')}">
-                <span class="fa hf {m[0]!.tone}" class:off={!u.active}>{initials(nameOf(u))}<i><Icon name={k === "factor" ? "phone" : k === "new" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : "lock"} size={13} /></i></span>
-                <b>{firstName(u)}</b><small>{m[0]!.short}</small>
+                <span class="fa hf {loudest(m)!.tone}" class:off={!u.active}>{initials(nameOf(u))}<i><Icon name={k === "factor" ? "phone" : k === "new" || k === "mail" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : "lock"} size={13} /></i></span>
+                <b>{firstName(u)}</b><small>{loudest(m)!.short}</small>
               </button>
               {#if did[u.username]}<span class="ok" role="status"><Icon name="check" size={14} />{did[u.username]}</span>
               {:else if admin && QUICK[k]}<button class="b sm" disabled={!!doing} onclick={() => quick(u, k)}>{doing === u.username ? "…" : QUICK[k]}</button>{/if}

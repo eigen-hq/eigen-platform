@@ -113,6 +113,7 @@ export function shaped(c: Cell, s: MockState): Cell {
 /** What answers add beyond the cell's data, as each state reads it: an
  * app's own changes fit (adapted.ts keeps them), the machines have room. */
 export function after<T>(path: string, out: T): T {
+  if (path === "/v0/mail/revoking") return { ...out, revoking: [] };
   // In and out: no new outside place waits, and support staff left again.
   if (path === "/v0/boundary") {
     const b = out as S["Boundary"];
