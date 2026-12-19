@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test console console-mock console-browser perf perf-live detection release mail-image platform-image catalog-malware
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test console console-mock console-browser perf perf-live a11y detection release mail-image platform-image catalog-malware
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -96,6 +96,10 @@ perf: ## Performance tests without a cell, on purpose only: the API on a cell's 
 
 perf-live: ## The same routes on a running cell, read only: CELL_PERF_URL (the API's address) and CELL_PERF_TOKEN in the environment
 	@go run ./test/perf/run live $(PERF)
+
+a11y: ## Accessibility of the console on made-up data, on purpose only (4 min; RUN=Team looks at one page; known problems in console/a11y/known.json, KNOWN=write takes today's; result in .a11y/report.json)
+	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
+	@cd console && KNOWN=$(KNOWN) RUN='$(RUN)' npm run --silent a11y -- $(if $(RUN),--no-deps -g '$(RUN)')
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...
