@@ -4,7 +4,6 @@ import type { components } from "../../lib/api/schema";
 import { obj } from "../../lib/change.ts";
 import { sizeOf as big } from "../../lib/room.ts";
 import { machineName, plural } from "../../lib/text.ts";
-import { ago } from "../../lib/time.ts";
 
 type S = components["schemas"];
 type Node = S["Node"];
@@ -39,7 +38,7 @@ export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: N
   const leaving = nodes.find((n) => n.leaving);
   if (leaving) return { title: `${machineName(leaving.name)} is being emptied.`, sub: `I move its apps and their data to the other machines${leaving.leaving!.data ? ` (${big(leaving.leaving!.data)} left)` : ""}, then let it go.`, dot: "warn", acting: true };
   const away = nodes.filter(down);
-  if (away.length) return { title: away.length === 1 ? `${machineName(away[0]!.name)} does not answer.` : `${plural(away.length, "machine")} do not answer.`, sub: `It stopped answering ${ago(away[0]!.since)}. ${away[0]!.role === "server" ? "It runs the cell itself, so nothing new starts until it is back." : "Its apps start on the other machines while it is away."}`, dot: "bad", acting: false };
+  if (away.length) return { title: away.length === 1 ? `${machineName(away[0]!.name)} does not answer.` : `${plural(away.length, "machine")} do not answer.`, sub: away[0]!.role === "server" ? "It runs the cell itself, so nothing new starts until it is back." : "Its apps start on the other machines.", dot: "bad", acting: false };
   const sick = nodes.find((n) => found(n).some((f) => f.confirmed));
   if (sick) return { title: `${machineName(sick.name)} needs a look.`, sub: found(sick).find((f) => f.confirmed)!.detail ?? "A check under the apps failed.", dot: "bad", acting: false };
   const full = nodes.find((n) => (pct(n.diskUsed, n.disk) ?? 0) >= 85);

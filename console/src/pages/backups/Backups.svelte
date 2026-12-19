@@ -244,7 +244,7 @@
       !!g && target.configured && !failing && {
         key: `gap/${gaps.map((x) => x.app + (x.failedAt ?? "")).join()}`,
         say: gaps.length === 1 ? `${title(g.app)} was not backed up.` : `${word(gaps.length).replace(/^./, (x) => x.toUpperCase())} apps were not backed up.`,
-        why: gaps.length === 1 ? `${gapLine(g)}${g.message ? ` ${plainOf(g.message).split(/(?<=[.!?]) /)[0]}` : ""}` : `${names.slice(0, 4).join(", ")}${names.length > 4 ? " and more" : ""}: I can try all of them again now.`,
+        why: gaps.length === 1 ? (g.message ? sentenceOf(plainOf(g.message).split(/(?<=[.!?]) /)[0]) : gapLine(g)) : `${names.slice(0, 4).join(", ")}${names.length > 4 ? " and more" : ""}: I can try all of them again now.`,
         yes: "Try again",
         run: async () => {
           await backUp(gaps.map((x) => x.app));

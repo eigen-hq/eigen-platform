@@ -218,7 +218,7 @@ export function copiesLine(t?: Target): { statement: string; caption: string; ne
   if (!places.length) return { statement: "A copy outside the cell", caption: "", need: false };
   const n = places.length + 1;
   const failed = places.filter((p) => p.copy?.state === "failed");
-  if (failed.length) return { statement: failed.length === 1 ? `The copy to ${placeTitle(failed[0]!)} failed` : `${failed.length} copies failed`, caption: "The backups are safe in the others; I try again within the hour.", need: true };
+  if (failed.length) return { statement: failed.length === 1 ? `The copy to ${placeTitle(failed[0]!)} failed` : `${failed.length} copies failed`, caption: "", need: true };
   return { statement: `In ${n} places outside the cell`, caption: "", need: false };
 }
 

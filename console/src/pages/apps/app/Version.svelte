@@ -49,7 +49,7 @@
 
 <Section icon="up" title="Version" {statement}>
   {#snippet link()}{#if s.admin}<button class="lk" onclick={() => s.show("update")}>Versions ›</button>{/if}{/snippet}
-  <ol class="vl" class:alone={stops.length === 1} aria-label="Its versions, oldest first">
+  <ol class="vl" aria-label="Its versions, oldest first">
     {#each stops as x, i (x.v)}
       <li class={x.at} style:--j={i}>
         {#if x.at === "next" || x.at === "run"}<span class="bk" title="Backed up before" aria-hidden="true"><Icon name="backup" size={13} /></span>{/if}
@@ -61,6 +61,7 @@
         {/if}
       </li>
     {/each}
+    {#if stops.length === 1}<li class="next" aria-hidden="true"><span class="st"><i></i></span><small>the next</small></li>{/if}
   </ol>
   {#if last && last.phase !== "Succeeded"}<a class="went" href="/changes/{encodeURIComponent(last.name)}"><Icon name="undo" size={15} /><span><b>{versionOf(last)} did not work</b> It runs as before. {ended(last).label}, {ago(whenOf(last))} ›</span></a>{/if}
   {#if catalog || (s.admin && s.gitSource)}
@@ -100,10 +101,6 @@
   }
   li.on {
     flex-grow: 1.5;
-  }
-  .alone li {
-    flex: none;
-    width: 60%;
   }
   /* The line runs from each stop to the one after it. */
   li::before {

@@ -14,8 +14,8 @@ Before you start: you need an admin role.
 ## See what belongs together
 
 1. Open the Map. Each line is a fact the platform knows: what an app's manifest asks for, what the cell measured, how people get in.
-2. Point at an app, a service or something of the world, or press it (in the picture, or a service in the row above it). What it is wired to lights up, the rest steps back, and a pressed one gets a note that says it in words: which services it uses, which apps it calls, what it reaches outside.
-3. From the note, open its page (the app, or the page of the service: Databases, Storage, AI), or press **Ask about it** to ask an agent what depends on it. A double click in the picture opens the page at once.
+2. Point at an app, a service or something of the world, or press it (in the picture, or a service in the row above it). What it is wired to lights up, the rest steps back, and under the picture a pressed one shows what it is wired to, each with its logo and what ran there: the services it uses, the apps it calls, what it reaches outside.
+3. From there, open its page (the app, or the page of the service: Databases, Storage, AI), or press **Ask about it** to ask an agent what depends on it. A double click in the picture opens the page at once.
 4. Press **Everything** to see all of it again.
 
 Dots run along the busiest lines, so you see where your cell works right now. An app that is down stands faded, with red lines to what it uses.
@@ -24,7 +24,7 @@ To keep the picture calm, the lines to the world outside and the arcs between ap
 
 ## See how much goes where
 
-Press **Data flow**. Each line is as thick as what the cell measured on it in the last 24 hours, and the note lists the busiest. Calls, tool calls, tokens and busy minutes of a database are compared only with their own kind. **Connections** shows the lines again without numbers.
+Press **Data flow**. Each line is as thick as what the cell measured on it in the last 24 hours, and under the picture stand the busiest. Calls, tool calls, tokens and busy minutes of a database are compared only with their own kind. **Connections** shows the lines again without numbers.
 
 ## Good to know
 

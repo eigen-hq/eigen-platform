@@ -63,18 +63,6 @@ export function partsOf(use: S["Storage"] | undefined, f: Fill | null): Part[] {
   return rest > 0 ? [...out, { key: "rest", name: "System and programs", bytes: rest, text: big(rest), rest: true }] : out;
 }
 
-const PHRASE: Record<string, string> = { files: "the apps' files", db: "databases", left: "data removed apps left", rest: "the system and programs" };
-
-/** The sentence under "Where the room goes": the largest part and the rest, from the parts. */
-export function goes(parts: Part[]): string {
-  const used = sum(parts, (p) => p.bytes);
-  if (!used) return "";
-  const [first, ...others] = [...parts].sort((x, y) => y.bytes - x.bytes);
-  const rest = others.map((p) => PHRASE[p.key]!);
-  const tail = rest.length ? ` The rest is ${rest.length > 1 ? `${rest.slice(0, -1).join(", ")} and ${rest.at(-1)}` : rest[0]}.` : "";
-  return `${Math.round((100 * first!.bytes) / used)} % of what is used is ${PHRASE[first!.key]}.${tail}`;
-}
-
 /** Days the room lasts with `more` bytes more free, at the pace measured; NaN without them. */
 export const lastsWith = (f: Fill, more: number | undefined) => (more ? daysLeft(f.size + more, f.used, f.growth) : NaN);
 

@@ -13,7 +13,7 @@ Most apps open in the browser. Some also have apps for phones and computers, suc
 
 1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and find **How you get there**.
 2. **On the phone** shows a code. Press it to see it large, with three steps. An app without apps for devices opens right there: hold the phone's camera on the code and tap the link, then keep it on the home screen.
-3. When the vendor has apps for devices, the first step lists them by name with the devices they are for. **On a computer** shows the ones for Windows, macOS and Linux: press **Set up**.
+3. When the vendor has apps for devices, the first step lists them by name with the devices they are for. **On a computer** does the same for Windows, macOS and Linux.
 4. Copy the address under **Give it the address**. It is the app's address in the cell, `<name>.{{domain}}`, or its own domain if you gave it one.
 
 Result: you know which app each person installs and what they type into it.

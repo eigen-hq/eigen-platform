@@ -49,8 +49,8 @@ Managers, auditors and viewers see the same page with what their role may read, 
 Apps and catalog cards show what an app is for above the product's name, such as "Passwords" above Vaultwarden. The catalog gives each app a short word. For your own app, or to use your company's word:
 
 1. Open the app's page and find **My notes**.
-2. Press **Name it**, or **Change**, next to **Its short name**. Admins only.
-3. Type one or two words and press **Save**. Leave it empty and press **Take the name back** to return to what its jobs say.
+2. Press the note with its short name, or the one that asks "What do people call it?". Admins only.
+3. Under **What people call it**, type one or two words and press **Save**. Leave it empty and press **Take the name back** to return to what its jobs say.
 
 Result: the apps page shows your word above the product's name. It is a label: the app is not touched.
 
