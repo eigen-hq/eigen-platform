@@ -30,7 +30,7 @@
     <p class="says"><b>{version}</b>, in the project's own words</p>
     <ul class="rn">{#each notes.lines as l, n (n)}<li class:li={l.startsWith("- ")}>{l.replace(/^- /, "")}</li>{/each}</ul>
     <div class="pact">
-      {#if ask.can}<button type="button" class="b" onclick={() => (onclose(), ask.open(`What does the newer version of ${title} change for us, in plain words?`, "Updates", true))}><Icon name="chat" size={14} />Say it in plain words</button>{/if}
+      {#if ask.can}<button type="button" class="b" onclick={() => ask.after(onclose, `What does the newer version of ${title} change for us, in plain words?`, "Updates", true)}><Icon name="chat" size={14} />Say it in plain words</button>{/if}
       {#if notes.url}<a class="b q" href={notes.url} target="_blank" rel="noreferrer">All of it at the project ›</a>{/if}
     </div>
   {/if}

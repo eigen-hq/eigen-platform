@@ -72,7 +72,7 @@
   }
   .r:hover,
   .r:focus-within {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   /* The name is the row's link; it covers the whole row. */
   .ov {

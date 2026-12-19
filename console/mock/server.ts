@@ -722,7 +722,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   if (door) return door.answer;
   const shown = shelf(c, method, a!, b, query);
   if (shown) return shown.answer;
-  const waits = inbox(c, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
+  const waits = inbox({ ...c, changes: c.changes.map((x) => decides(c, x)) }, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
   if (waits) return waits.answer;
   const kept = edge(c, role, me.username, mailGuard, (status, text, parts) => new Refused(status, text, parts), method, [a, b, d, e], body);
   if (kept) return kept.answer;

@@ -20,4 +20,9 @@ export const ask = {
   open(text = "", about?: string, send = false) {
     request = { text, about, send, n: ++n };
   },
+  /** Closes a sheet, then opens the dock. The words are read before the sheet's item is gone. */
+  after(close: () => void, ...args: [text?: string, about?: string, send?: boolean]) {
+    close();
+    this.open(...args);
+  },
 };

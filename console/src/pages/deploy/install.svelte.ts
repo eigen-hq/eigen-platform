@@ -33,6 +33,8 @@ export class Install {
   taken = $state<Taken | null>(null);
   prepareProblem = $state<unknown>(null);
   adjusting = $state(false);
+  /** The install that ran this one again: from then on only that one goes on. */
+  next = $state<Deploy | null>(null);
   approving = $state<Change | null>(null);
   packer = $state<Task | null>(null);
   tree = $state<{ key: string; files: Entry[]; truncated: boolean } | null>(null);
@@ -64,7 +66,7 @@ export class Install {
   /** How a left-out service comes back (E-414): before the install the packer prepares it again with a note, after it the deploy runs again with one. */
   adds = $derived.by(() => {
     const d = this.d;
-    if (!d?.start || d.cancelled) return "";
+    if (!d?.start || d.cancelled || this.next) return "";
     if (d.stage === "WaitingForApproval" && !d.start.follows && !d.start.appUID) return "adjust";
     const kind = again(d);
     return kind === "read" || kind === "text" ? "again" : "";
@@ -81,6 +83,13 @@ export class Install {
       void this.load();
       const t = setInterval(() => void this.load(), this.live ? 3000 : 15000);
       return () => clearInterval(t);
+    });
+
+    // An install runs again once; what ran it again takes its place.
+    const over = $derived(!!this.d?.start && ended(this.d));
+    $effect(() => {
+      if (!over) return;
+      return this.once(api.GET("/v0/deploys"), (all) => (this.next = all.find((x) => x.start?.follows === this.name) ?? null), (e) => console.error("whether it ran again did not load", e));
     });
 
     let preparing = false;

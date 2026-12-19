@@ -73,7 +73,7 @@
   <div class="body">{@render children()}</div>
   {#if ask.can && asks}<form class="ask" onsubmit={(e) => (e.preventDefault(), send())}>
     <Mascot mood={q ? "listen" : "neutral"} size={28} ring />
-    <input bind:value={q} type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask about {title.replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase())} …" aria-label="Ask the agent about {title}" />
+    <input bind:value={q} type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask about this …" aria-label="Ask the agent about {title}" />
     <button class="send" aria-label="Send" disabled={!q.trim()}><Icon name="up" /></button>
   </form>{/if}
 </div>
