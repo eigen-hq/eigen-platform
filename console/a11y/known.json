@@ -115,6 +115,14 @@
     ]
   },
   {
+    "page": "An install",
+    "rule": "focus-unseen",
+    "problem": "One does not see that the keyboard is here",
+    "elements": [
+      "div.dlast > a.lk"
+    ]
+  },
+  {
     "page": "Appearance",
     "rule": "focus-lost",
     "problem": "The keyboard is thrown back to the top of the page",
