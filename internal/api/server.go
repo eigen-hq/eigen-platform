@@ -795,7 +795,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		writeError(w, errorf(http.StatusNotFound, "no such endpoint: %s %s", r.Method, r.URL.Path))
 	})
-	return mux
+	return compress(mux)
 }
 
 func (s *Server) wrap(rt route) http.HandlerFunc {
