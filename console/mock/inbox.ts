@@ -4,6 +4,7 @@
 // answering a right or a to-do are played in memory.
 import type { components } from "../src/lib/api/schema";
 import { headline } from "../src/lib/change.ts";
+import { agentName, type Task } from "../src/lib/task.ts";
 import type { Cell } from "./data.ts";
 import { requests } from "./requests.ts";
 
@@ -42,7 +43,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][]): Item[] {
     });
   }
   for (const t of c.tasks) {
-    const name = { name: t.name }, open = { operation: "getTask", params: name }, by = { kind: "agent" as const, name: t.assignee || "An agent" }, app = t.app || undefined;
+    const name = { name: t.name }, open = { operation: "getTask", params: name }, by = { kind: "agent" as const, name: agentName(t) ?? "An agent" }, app = t.app || undefined;
     const says = (t.answer?.summary || t.result || "").split("\n")[0]!.slice(0, 200);
     const ended = t.phase === "Succeeded" || t.phase === "Failed" || t.phase === "WaitingForInput";
     if (t.proposal && !t.proposal.sent && ended) {

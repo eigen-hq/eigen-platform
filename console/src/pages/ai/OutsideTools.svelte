@@ -11,6 +11,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import "../../ds/page/sheet.css";
+  import AgentPick from "./AgentPick.svelte";
   import { cap, keepEscape } from "./words";
 
   type Server = components["schemas"]["MCPServer"];
@@ -25,7 +26,7 @@
   // as the form read it: a save names that version and keeps those marks.
   let editing = $state<string | null>(null);
   let read: Server | undefined;
-  let form = $state({ name: "", url: "", description: "", agents: "", token: "", dropToken: false });
+  let form = $state({ name: "", url: "", description: "", agents: [] as string[], token: "", dropToken: false });
   const saved = $derived(servers?.find((r) => r.name === editing));
   const credential = $derived(saved?.credential ?? false);
   // The saved token stays only while the address does (the API drops it with a new one).
@@ -53,7 +54,7 @@
     note = "";
     editing = r?.name ?? "";
     read = r;
-    form = { name: r?.name ?? "", url: r?.url ?? "", description: r?.description ?? "", agents: (r?.agents ?? ["ops"]).join(", "), token: "", dropToken: false };
+    form = { name: r?.name ?? "", url: r?.url ?? "", description: r?.description ?? "", agents: [...(r?.agents ?? ["ops"])], token: "", dropToken: false };
   }
 
   // No token keeps the saved one while the URL stays; an empty one drops it.
@@ -66,13 +67,12 @@
     busy = true;
     try {
       if (editing === "" && servers?.some((r) => r.name === form.name.trim())) throw new Error(`A server named ${form.name.trim()} exists: change it instead.`);
-      const agents = form.agents.split(",").map((a) => a.trim()).filter(Boolean);
       // A new endpoint may name other tools alike: its marks start empty.
       const old = read;
       const url = form.url.trim();
       const readOnly = old && old.url === url ? old.readOnly : [];
       const name = form.name.trim();
-      const res = await put(name, { url, description: form.description.trim(), agents, readOnly, token: form.dropToken ? "" : form.token || undefined, version: old?.version ?? "" });
+      const res = await put(name, { url, description: form.description.trim(), agents: form.agents, readOnly, token: form.dropToken ? "" : form.token || undefined, version: old?.version ?? "" });
       // Changed meanwhile: the form shows what it says now, so a retry does not undo that.
       if (res.response.status === 409) {
         await load();
@@ -118,7 +118,7 @@
       if (open !== name) return;
       // A mark of a tool the server no longer offers stays visible, so it can be dropped.
       const gone = r.readOnly.filter((n) => !all.some((t) => t.name === n));
-      tools = [...all, ...gone.map((name) => ({ name, description: "The server does not offer it now." }))];
+      tools = [...all, ...gone.map((name) => ({ name, description: "No longer offered." }))];
     } catch (e) {
       if (open !== name) return;
       open = "";
@@ -151,12 +151,11 @@
     }
   }
 
-  const callers = (r: Server) => (r.agents.includes("*") ? "every agent calls it" : r.agents.length ? `${r.agents.map(cap).join(" and ")} ${r.agents.length === 1 ? "calls" : "call"} it` : "no agent calls it");
+  const callers = (r: Server) => (r.agents.includes("*") ? "every agent calls it" : r.agents.length ? `${r.agents.map(cap).join(", ")} ${r.agents.length === 1 ? "calls" : "call"} it` : "no agent calls it");
 </script>
 
 <Sheet title="Outside tools" icon="tools" wide onclose={onclose}>
   <div {@attach keepEscape}>
-    <p class="sh-p">Tools of other systems, such as a wiki or a ticket desk, lent to your agents. They call only the tools you marked as reading.</p>
     {#if note}<p class="sh-said" role="status">{note}</p>{/if}
     {#if servers === null && !note}<p class="sh-p">Reading them …</p>{/if}
     {#if editing !== null}
@@ -166,9 +165,9 @@
           <label>Name<input bind:value={form.name} disabled={editing !== ""} required placeholder="wiki" /></label>
           <label>What it does<input bind:value={form.description} placeholder="Search and read the company wiki" /></label>
         </div>
-        <label>Its address<input inputmode="url" bind:value={form.url} required placeholder="https://..." /><small>Its MCP address (streamable HTTP), https. It stays in a Secret, so it may carry a key. A new one drops the token and the tool marks.</small></label>
-        <label>Which of your agents may call it<input bind:value={form.agents} placeholder="ops" /><small>Names, separated by commas; * for all, empty for none. They call only the tools you mark.</small></label>
-        <label>Token<input type="password" autocomplete="off" bind:value={form.token} disabled={form.dropToken} placeholder={tokenHint} /><small>Goes with each call, only to this address.</small></label>
+        <label>Its address<input inputmode="url" bind:value={form.url} required placeholder="https://..." /><small>its MCP address{editing ? "; a new one drops the token and the marks" : ""}</small></label>
+        <AgentPick bind:value={form.agents} label="They may call the tools you mark" />
+        <label>Token<input type="password" autocomplete="off" bind:value={form.token} disabled={form.dropToken} placeholder={tokenHint} /><small>goes only to this address</small></label>
         {#if credential}<label class="tick"><input type="checkbox" bind:checked={form.dropToken} />Drop the saved token</label>{/if}
         <div class="acts">
           <button class="b p" disabled={busy || !form.name.trim() || !form.url.trim()}>{editing ? "Save the change" : "Add"}</button>
@@ -190,13 +189,13 @@
               {/if}
             {/snippet}
           </Row>
-          <div class="st"><span class="zs {bad ? 'bad' : r.lastCall ? '' : 'off'}"><i></i>{r.lastCall ? (r.lastCall.ok ? `answered ${ago(r.lastCall.at)}` : `did not answer ${ago(r.lastCall.at)}`) : "not called since its last save"}</span>{#if bad}<span class="why">Check its address and token.</span>{/if}</div>
+          <div class="st"><span class="zs {bad ? 'bad' : r.lastCall ? '' : 'off'}"><i></i>{r.lastCall ? (r.lastCall.ok ? `answered ${ago(r.lastCall.at)}` : `did not answer ${ago(r.lastCall.at)}`) : "not called yet"}</span>{#if bad}<span class="why">Check its address and token.</span>{/if}</div>
           {#if open === r.name}
             <div class="tl">
               {#if tools === null}
                 <p class="sh-p">Asking {r.name} for its tools …</p>
               {:else}
-                <p class="sh-p">Your agents call only the tools marked here. Any other tool, only a person calls.</p>
+                <p class="sh-p">Your agents call only what you mark.</p>
                 {#each tools as t (t.name)}
                   <label class="tk">
                     <input type="checkbox" checked={marks.includes(t.name)} onchange={(e) => toggle(t.name, e.currentTarget.checked)} />
@@ -212,7 +211,7 @@
         </div>
       {/each}
       {#if servers?.length}<Tech cells={servers.flatMap((r): [string, string][] => [[r.name, r.url], ...(r.lastCall?.error ? [[`${r.name}: last error`, r.lastCall.error] as [string, string]] : [])])} />{/if}
-      <div class="gh"><Ghost title="Add a system" sub="By its MCP address" onclick={() => edit()} /></div>
+      <div class="gh"><Ghost title="Add a system" sub="Such as a wiki or a ticket desk" onclick={() => edit()} /></div>
     {/if}
   </div>
 </Sheet>

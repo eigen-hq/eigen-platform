@@ -6,14 +6,20 @@
   // with a copy button, a console address as the page it opens. Parsed to
   // tokens and drawn as nodes, never as HTML.
   import { consolePath, copyable, pageName, parts, problem, refs, type Callout, type GuideBlock, type Section } from "../../lib/guide";
-  import { readGuide, readState } from "../../lib/guidestate";
+  import { readGuide } from "../../lib/guidestate";
   import type { Inline } from "../../lib/prose";
   import type { IconName } from "../../ds/icons";
   import Icon from "../../ds/Icon.svelte";
   import Copy from "./Copy.svelte";
+  import Stops, { type Stop } from "./Stops.svelte";
 
   let { body, compact = false }: { body: string; compact?: boolean } = $props();
   const chunks = $derived(parts(body));
+  // A long page opens with its first part; the others wait under their
+  // heading, so one sees what there is and opens the one that fits.
+  const chapters = $derived(compact ? [] : chunks.filter((c) => c.kind === "part"));
+  const folded = $derived(chapters.length > 2);
+  const stepsOf = (list: GuideBlock[]) => list.reduce((n, b) => n + (b.t === "ol" ? b.items.length : 0), 0);
   // Other pages the text names open in the guide.
   let others = $state<Section[]>([]);
   $effect(() => {
@@ -30,9 +36,7 @@
     return code.length === 1 && copyable(code[0]!.v) && !consolePath(code[0]!.v) && code[0]!.v.length > 24 ? code[0]!.v : null;
   };
 
-  // A numbered list whose every step opens another page is a path: each
-  // step shows that page, ticked when this cell has done it.
-  type Stop = { slug: string; title: string; rest: Inline[] };
+  // A numbered list whose every step opens another page is a path.
   function stops(items: Inline[][]): Stop[] | null {
     if (!others.length) return null;
     const out: Stop[] = [];
@@ -46,12 +50,6 @@
     }
     return out;
   }
-  let ticks = $state<Record<string, boolean | undefined>>({});
-  $effect(() => {
-    const slugs = chunks.flatMap((c) => c.blocks).flatMap((b) => (b.t === "ol" ? (stops(b.items) ?? []) : [])).map((s) => s.slug);
-    for (const slug of slugs) readState(slug).then((s) => (ticks[slug] = s?.ok));
-  });
-
   const calls: Record<Callout, { icon: IconName; label: string }> = {
     note: { icon: "info", label: "Note" },
     tip: { icon: "spark", label: "Tip" },
@@ -84,17 +82,7 @@
     {:else}
       {@const path = stops(b.items)}
       {#if path}
-        <ol class="path">
-          {#each path as s, k (k)}
-            <li class:done={ticks[s.slug]}>
-              <a href="/guide/{s.slug}">
-                <span class="n" aria-hidden="true">{#if ticks[s.slug]}<Icon name="check" size={14} />{:else}{(b.start ?? 1) + k}{/if}</span>
-                <span class="pt"><b>{s.title}</b>{#if ticks[s.slug]}<em>Done in this cell</em>{/if}{#if s.rest.length}<small>{@render line(s.rest)}</small>{/if}</span>
-                <Icon name="caret" size={14} />
-              </a>
-            </li>
-          {/each}
-        </ol>
+        <Stops stops={path} start={b.start ?? 1} {line} />
       {:else}
         <ol class="steps" start={b.start}>
           {#each b.items as it, k (k)}<li><span class="n" aria-hidden="true">{(b.start ?? 1) + k}</span><span class="step">{@render line(it, only(it))}</span></li>{/each}
@@ -136,6 +124,12 @@
           {/if}
         {/each}
       </section>
+    {:else if folded && c.kind === "part"}
+      {@const n = stepsOf(c.blocks)}
+      <details class="chap" id={c.id} open={c === chapters[0]}>
+        <summary><h2>{c.heading}</h2>{#if n}<small>{n} {n === 1 ? "step" : "steps"}</small>{/if}<Icon name="caret" size={16} /></summary>
+        <div class="part">{@render blocks(c.blocks)}</div>
+      </details>
     {:else}
       <section class="part">
         {#if c.heading}<svelte:element this={compact ? "h3" : "h2"} id={compact ? undefined : c.id}>{c.heading}</svelte:element>{/if}
@@ -166,8 +160,44 @@
   }
   h2,
   h3,
+  .chap,
   .depth {
     scroll-margin-top: 96px;
+  }
+  /* A long page's parts, one open. */
+  .chap {
+    border-top: 1px solid var(--hl);
+  }
+  .chap + .chap {
+    margin-top: calc(-1 * var(--s6, 28px));
+  }
+  .chap summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  .chap summary::-webkit-details-marker {
+    display: none;
+  }
+  .chap summary h2 {
+    flex: 1;
+  }
+  .chap summary small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .chap summary > :global(svg) {
+    color: var(--mute);
+    transition: rotate var(--d1) var(--ease);
+  }
+  .chap[open] summary > :global(svg) {
+    rotate: 180deg;
+  }
+  .chap .part {
+    padding-bottom: var(--s6, 28px);
   }
   h2,
   h3 {
@@ -203,8 +233,7 @@
     color: var(--hl3);
   }
   /* Steps as one path: a numbered stop per step, joined by a line. */
-  .steps,
-  .path {
+  .steps {
     display: grid;
     padding: 0;
     list-style: none;
@@ -212,25 +241,28 @@
   .steps li {
     position: relative;
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 16px;
+    padding-bottom: 20px;
+  }
+  .compact .steps li {
     gap: 12px;
     padding-bottom: 14px;
   }
   .steps li:last-child {
     padding-bottom: 0;
   }
-  .steps li:not(:last-child)::before,
-  .path li:not(:last-child)::before {
+  .steps li:not(:last-child)::before {
     content: "";
     position: absolute;
-    left: 13.25px;
-    top: 30px;
-    bottom: 2px;
+    left: 15.25px;
+    top: 36px;
+    bottom: 4px;
     border-left: 1.5px solid var(--line);
   }
   .n {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     display: grid;
     place-items: center;
@@ -242,64 +274,29 @@
   }
   .step {
     min-width: 0;
-    padding-top: 2px;
+    padding-top: 4px;
     color: var(--ink);
+  }
+  /* A page a step works on: the button that goes there. */
+  .steps .page {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    margin: -2px 2px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    background: var(--ink);
+    color: var(--bg-page);
+    font-size: var(--t-sm);
+    vertical-align: baseline;
+  }
+  .steps .page:is(:hover, :focus-visible) {
+    text-decoration: none;
+    opacity: 0.85;
   }
   .boxed {
     display: block;
     margin-top: 8px;
-  }
-  /* The start path: each step a page to open, ticked when done. */
-  .path li {
-    position: relative;
-  }
-  .path li:not(:last-child)::before {
-    top: 40px;
-    bottom: -6px;
-    left: 25.25px;
-  }
-  .path a {
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) 14px;
-    gap: 12px;
-    align-items: start;
-    padding: 6px 12px;
-    border-radius: var(--r-md);
-    color: inherit;
-    text-decoration: none;
-    transition: background var(--d1) var(--ease);
-  }
-  .path a:hover,
-  .path a:focus-visible {
-    background: var(--tint);
-  }
-  .path .done .n {
-    background: var(--ink);
-    color: var(--bg-page);
-  }
-  .path a > :global(svg) {
-    margin-top: 7px;
-    rotate: -90deg;
-    color: var(--mute);
-  }
-  .pt {
-    display: grid;
-    padding-top: 3px;
-    min-width: 0;
-  }
-  .pt b {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .pt em {
-    font-style: normal;
-    font-size: var(--t-cap);
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .pt small {
-    font-size: var(--t-cap);
-    color: var(--mute);
   }
   /* Callouts: quiet boxes; only a warning carries a color. */
   .callout {
@@ -328,6 +325,16 @@
   .callout b {
     color: var(--ink);
     font-weight: 600;
+  }
+  /* A note or a tip stays beside the text; what to have, to mind and to get is a box. */
+  .note,
+  .tip {
+    padding: 2px 0 2px 4px;
+    background: none;
+  }
+  .note .ci,
+  .tip .ci {
+    background: var(--bg-page);
   }
   .warning {
     box-shadow: inset 0 0 0 1.5px var(--bad);

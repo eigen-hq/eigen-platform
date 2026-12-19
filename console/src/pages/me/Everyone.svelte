@@ -5,13 +5,16 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
-  import { Word } from "../../lib/soul";
+  import { hh, Word } from "../../lib/soul";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Icon from "../../ds/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
+  import Amount from "../ai/Amount.svelte";
+  import Day from "./Day.svelte";
 
   type All = components["schemas"]["AssistantsOverview"];
   type Settings = components["schemas"]["AssistantSettings"];
@@ -45,7 +48,7 @@
       all = must(await api.PUT("/v0/assistants/settings", { body: s }));
       form = null;
       confirmOff = false;
-      said = s.off ? "Assistants are off. Each stops within a minute; its memory stays." : "Saved. It applies to every assistant within a minute.";
+      said = s.off ? "Off within a minute. Their memory stays." : "Saved. It holds within a minute.";
     } catch (e) {
       failed = e;
     } finally {
@@ -59,6 +62,8 @@
     else save(form);
   }
 
+  const hour = (t: string) => +t.split(":")[0]! + +(t.split(":")[1] ?? 0) / 60;
+  const sign = $derived(/^[A-Za-z]{3}$/.test(all?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: all!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
   const fmt = (n: number) => money(n, all?.currency || "USD");
   const LABEL: Record<All["people"][number]["state"], string> = {
     starting: "Starting",
@@ -73,21 +78,20 @@
   const statement = $derived(!all ? "" : all.settings.off ? "Assistants are off" : all.people.length ? `${Word(all.people.length)} ${all.people.length === 1 ? "assistant" : "assistants"}, ${fmt(spent)} this month` : "Nobody has one yet");
 </script>
 
-<Section icon="team" title="Everyone's assistants" wide statement={all ? statement : lost ? "Everyone's assistants did not load" : "Reading …"} caption="You never see what one holds: its mail, its memory and its conversations stay with its person.">
-  {#snippet link()}{#if all && !form}<button class="lk" onclick={() => ((form = { ...all!.settings }), (said = ""), (failed = null))}>Change</button>{/if}{/snippet}
+<Section icon="team" title="Everyone's assistants" wide statement={all ? statement : lost ? "Everyone's assistants did not load" : "Reading …"}>
+  {#snippet link()}{#if all && !form}<button class="lk" onclick={() => ((form = { ...all!.settings }), (said = ""), (failed = null))}>Change ›</button>{/if}{/snippet}
   {#if lost && !all}<Failure error={lost} doing="reading everyone's assistants" onretry={load} />{/if}
   {#if all}
     {#if form}
       <form class="ed" onsubmit={submit}>
-        <div class="pick"><span class="cap2">Assistants in this cell</span><Seg label="Assistants in this cell" options={[["on", "On for everyone"], ["off", "Off"]]} bind:value={() => (form!.off ? "off" : "on"), (v) => (form!.off = v === "off")} /></div>
-        <label>Each may spend at most a month<span class="money"><input type="number" min="0" step="0.5" bind:value={form.limit} required />{all.currency}</span></label>
-        <label>Quiet from<input type="time" bind:value={form.quietFrom} required /></label>
-        <label>Until<input type="time" bind:value={form.quietTo} required /></label>
+        <div class="pick"><Seg label="Assistants in this cell" options={[["on", "On for everyone"], ["off", "Off"]]} bind:value={() => (form!.off ? "off" : "on"), (v) => (form!.off = v === "off")} /></div>
+        <div class="pick"><span class="cap2">Each, at most a month</span><Amount bind:value={() => form!.limit, (v) => (form!.limit = v ?? 0)} label="Each may spend at most a month" {sign} none="0" by={1} /></div>
+        <div class="pick day"><span class="cap2">{form.quietFrom === form.quietTo ? "No quiet hours" : `Quiet from ${form.quietFrom} until ${form.quietTo}`}, unless they choose</span><Day small step={0.5} bind:from={() => hour(form!.quietFrom), (v) => (form!.quietFrom = hh(v))} bind:until={() => hour(form!.quietTo), (v) => (form!.quietTo = hh(v))} />{#if form.quietFrom === form.quietTo}<button type="button" class="lk nights" onclick={() => ((form!.quietFrom = "20:00"), (form!.quietTo = "07:00"))}>Quiet from 20:00 until 07:00 ›</button>{/if}</div>
         {#if failed}<div class="full"><Failure error={failed} doing="saving the assistants' settings" /></div>{/if}
         {#if confirmOff}
           <div class="full warn" role="alertdialog" aria-labelledby="h-off">
             <b id="h-off">Stop {running === 1 ? "one assistant" : `${Word(running).toLowerCase()} assistants`}?</b>
-            <p class="small">Each stops within a minute and answers no mail until you switch them on again. Their memory stays.</p>
+            <p class="small">They answer no mail until you switch them on again. Their memory stays.</p>
             <div class="pact">
               <button type="button" class="b bad" disabled={busy} onclick={() => save(form!)}>Yes, switch them off</button>
               <button type="button" class="b" onclick={() => (confirmOff = false)}>Cancel</button>
@@ -102,9 +106,10 @@
       </form>
     {:else}
       <div class="chips">
-        <span class:off={all.settings.off}>{all.settings.off ? "Off: nobody can switch one on" : "On for everyone"}</span>
-        <span>Up to {fmt(all.settings.limit)} a month each</span>
-        <span>Quiet {all.settings.quietFrom} to {all.settings.quietTo}, {all.timeZone}</span>
+        <span class:off={all.settings.off}><Icon name="spark" size={14} />{all.settings.off ? "Off" : "On for everyone"}</span>
+        <span><Icon name="card" size={14} />Up to {fmt(all.settings.limit)} a month</span>
+        <span><Icon name="moon" size={14} />{all.settings.quietFrom} to {all.settings.quietTo}</span>
+        <span><Icon name="lock" size={14} />Their mail stays theirs</span>
       </div>
       {#if all.unavailable && !all.settings.off}<p class="small bad">{all.unavailable}</p>{/if}
       {#if said}<p class="small" role="status">{said}</p>{/if}
@@ -112,7 +117,7 @@
 
     <div class="people">
       {#each all.people as p (p.app)}
-        <Row title={p.name || p.person} note={`${LABEL[p.state]}${p.since ? `, on since ${ago(p.since)}` : ""}${p.unpriced ? ". Its model has no price, so the limit stops it" : ""}`} off={p.state === "paused" || p.state === "stopped"}>
+        <Row title={p.name || p.person} note={`${LABEL[p.state]}${p.since ? `, since ${ago(p.since)}` : ""}${p.unpriced ? ". Its model has no price" : ""}`} off={p.state === "paused" || p.state === "stopped"}>
           {#snippet lead()}<span class="fa">{initials(p.name || p.person)}</span>{/snippet}
           {#snippet trail()}
             <span class="spend">
@@ -121,8 +126,6 @@
             </span>
           {/snippet}
         </Row>
-      {:else}
-        <p class="small">Nobody has switched theirs on yet. Each person does that on this page.</p>
       {/each}
     </div>
   {/if}
@@ -146,6 +149,7 @@
   .chips span {
     display: inline-flex;
     align-items: center;
+    gap: 8px;
     height: 30px;
     padding: 0 12px;
     border-radius: var(--r-pill);
@@ -197,10 +201,9 @@
   }
   .ed {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, auto));
-    justify-content: start;
+    grid-template-columns: auto auto minmax(0, 1fr);
     align-items: start;
-    gap: 12px 20px;
+    gap: 16px 28px;
     padding: var(--s4);
     border-radius: var(--r-md);
     background: var(--bg-page);
@@ -212,33 +215,25 @@
   .ed .pact {
     margin-top: 0;
   }
-  .ed label,
   .pick {
     display: grid;
-    gap: 4px;
-    color: var(--mute);
+    gap: 6px;
+    align-content: start;
     justify-items: start;
+  }
+  .pick .cap2 {
+    font-size: var(--t-cap);
+  }
+  .day {
+    justify-items: stretch;
+  }
+  .nights {
+    justify-self: start;
+    padding: 0;
+    font-size: var(--t-sm);
   }
   .ed :global(.seg2) {
     background: var(--surface);
-  }
-  .ed input {
-    height: 36px;
-    padding: 0 10px;
-    border-radius: var(--r-md);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-  }
-  .money {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--ink);
-  }
-  .money input {
-    width: 90px;
   }
   @container sec (max-width: 620px) {
     .ed {

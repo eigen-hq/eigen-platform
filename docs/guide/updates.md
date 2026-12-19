@@ -14,18 +14,18 @@ Apps from the catalog update by themselves at night, in a window you choose. Eve
 Open Updates, `https://console.{{domain}}/updates`. Admins and auditors see it.
 
 - The headline says what matters now: an update that runs, one that waits for your OK, one that did not work, or that everything is up to date.
-- **This week** draws the days as a line: the updates of the last days, today, the next window, and **Waits for you**. A dashed tile comes in the window by itself; a tile with a mark waits for a person.
-- A tile says when the update starts: "tonight at 01:00", or "Sat night at 01:00" for one an admin moved. The platform works this out from the window and the app's state.
-- Press a tile to see the update below the line. For an app that takes updates by itself, **Not now** moves it past the next windows and **Hold this version** keeps it where it is. For one that holds its version, **Update to** asks for the catalog's version. For a finished one, **Take it back** undoes it.
+- **This week** draws the apps along a line of time: the ones updated in the last days, what runs now, what comes in the next window, and at the end **Waits for you**: what needs your OK or holds its version.
+- Press an app to see its update below the line: the app stands where it is on its way from one version to the next, through the backup, the update and the check, with the way back when the check fails. Beside its name stands when it starts: "tonight at 01:00", or "Sat night at 01:00" for one an admin moved. The platform works this out from the window and the app's state.
+- For an app that takes updates by itself, **Not now** moves it past the next windows and **Hold this version** keeps it where it is. For one that holds its version, **Update to** starts the update to the catalog's version. For a finished one, **Take it back** undoes it.
 - An update that waits for an approval stands at the top under **Waits for you**: press **Yes** or **No**.
 
 ## Move an update, and see what it brings
 
-Press **What changes?** under an update, in the line or in the list at the top. The cell reads the project's own release notes only then, from the project's releases feed (the address in the catalog plus `/releases.atom`, which GitHub, Forgejo and Gitea serve), and shows them as written. It never makes up what changes: if the project has no notes for that version, or the catalog does not say where the project publishes, the page says so.
+Press **What changes?** under an update. The cell reads the project's own release notes only then, from the project's releases feed (the address in the catalog plus `/releases.atom`, which GitHub, Forgejo and Gitea serve), and shows them as written. It never makes up what changes: if the project has no notes for that version, or the catalog does not say where the project publishes, the page says so. Press **Say it in plain words** and the agent explains what it means for you.
 
 To keep an update away from a bad week, such as the month-end close:
 
-1. Press the update's tile, then **Not now**. Admins only.
+1. Press the app on the line, then **Not now**. Admins only.
 2. Choose **Skip tonight**, **Three windows** or **A week**, and write why if you like.
 3. Press **Move it**.
 
@@ -33,16 +33,16 @@ Result: the update stands in its new night, with who moved it and why. To undo t
 
 ## Set the update window
 
-1. Open Updates, `https://console.{{domain}}/updates`, and find **How it runs**.
-2. On **Update window**, press − and + for the hour it starts and for how many hours it stays open. Choose hours when nobody needs the apps: an app is away for a minute or two while it updates.
+1. Open Updates, `https://console.{{domain}}/updates`, and press **Change** on **Update window**.
+2. Press − and + for the hour it starts and for how many hours it stays open. Choose hours when nobody needs the apps: an app is away for a minute or two while it updates.
 3. Press **Save**.
 4. If the hours are counted in the wrong place, press **Change** on **Where your company is**, type a city, such as "New York", and pick the row.
 
-Result: **Update window** shows the window in your company's time, such as "01:00 to 05:00 Berlin time", and your own time beside it when yours differs.
+Result: **Update window** draws the hours on a clock, with the place they count in, such as "Berlin time", and your own time beside it when yours differs.
 
 ## Which apps update by themselves
 
-An app installed from the catalog takes each newer catalog version, one update a night. New versions arrive with new releases of the platform. Apps you brought yourself, personal apps and copies do not. A version that rolled back is not tried again: you decide. Once a day the admins get a mail of what applied itself.
+An app installed from the catalog takes each newer catalog version, one update a night. New versions arrive with new releases of the platform. Apps you brought yourself, personal apps and copies do not. A version that rolled back is not tried again: you decide. Under **Who decides** an admin taps an app to move it between **By itself** and **Ask me first**, or sets all at once with **All by themselves** or **Ask me for all**. Once a day the admins get a mail of what applied itself.
 
 ## Hold an app at its version
 
@@ -66,7 +66,7 @@ An app you deployed from a repository keeps its version until you take what is n
 
 - **Update from source**, under **Versions** on its page, reads the repository again and prepares the update.
 - **Updates from its repository** follows the repository: **Each new release** or **Every new commit** instead of **Hold this version**.
-- **New builds of your own apps** on Updates decides for every such app whether its new build then waits: **Wait for an admin** (the default) or **Apply by themselves**. An app's own choice on its page wins.
+- **New builds of your own apps** on Updates, behind **Change** on **Update window**, decides for every such app whether its new build then waits: **Wait for an admin** (the default) or **Apply by themselves**. An app's own choice on its page wins.
 
 An app you changed in a copy of its source takes the project's new versions with your changes on them (Guide: Run your own version of an app).
 
@@ -75,7 +75,7 @@ An app you changed in a copy of its source takes the project's new versions with
 1. Open Changes, `https://console.{{domain}}/changes`, and open the finished update.
 2. Press **Undo this change**. Only admins can.
 
-Or on the app's page, under **Version**, press **Undo** next to its last update. Or on Updates, press the update's tile in the line and press **Take it back**.
+Or on the app's page, under **Version**, press **Undo** next to its last update. Or on Updates, press the app on the line and press **Take it back**.
 
 Result: a new update puts back the settings the update replaced, with a backup first. It does not put back data: if the new version changed data, see Guide: Restore data from a backup.
 

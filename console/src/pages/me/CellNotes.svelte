@@ -1,25 +1,23 @@
 <script lang="ts">
   // Every note of the cell (E-105), one click deeper from Settings: the
-  // whole cell's first, then each app's, as the same notepad as the
-  // person's own. An admin adds, corrects and forgets notes; a forgotten
-  // or replaced note stays 30 days to be restored, and deleting it then
-  // deletes it for good.
+  // whole cell's first, then each app's, as the same slips as the person's
+  // own. A forgotten or replaced note stays 30 days to be brought back, or
+  // is deleted for good.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
   import { newest, STALE } from "../../lib/newest";
   import { itemPath } from "../../lib/route";
-  import { agentFor, task as line, type Task } from "../../lib/task";
-  import { ago } from "../../lib/time";
+  import type { Task } from "../../lib/task";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import { correct, forget, purge, restore, type Note } from "./notes";
+  import Slip from "./Slip.svelte";
 
-  type Note = components["schemas"]["Note"];
   type App = components["schemas"]["App"];
 
-  let { tasks, apps, title }: { tasks: Task[]; apps: App[]; title: (app: string) => string } = $props();
-  const MAX = 500;
+  let { tasks, apps, title, username }: { username: string; tasks: Task[]; apps: App[]; title: (app: string) => string } = $props();
 
   let notes = $state<Note[] | null>(null);
   let failed = $state<unknown>(null);
@@ -43,7 +41,7 @@
   // One group per scope, in the API's order (cell first, then by app).
   // What is kept about the admin themselves shows with their own notes.
   const groups = $derived.by(() => {
-    const out: { key: string; app: string; live: Note[]; old: Note[] }[] = [];
+    const out: { key: string; app: string; live: Note[]; old: Note[] }[] = notes ? [{ key: "cell/", app: "", live: [], old: [] }] : [];
     for (const n of notes ?? []) {
       if (n.scope.kind === "person") continue;
       const key = `${n.scope.kind}/${n.scope.name}`;
@@ -53,300 +51,69 @@
     }
     return out;
   });
-  const live = $derived(groups.reduce((s, g) => s + g.live.length, 0));
   const byTask = $derived(new Map(tasks.map((t) => [t.name, t])));
   const byApp = $derived(new Map(apps.map((a) => [a.name, a])));
 
-  // One request at a time; the list is read again after it, so what shows
-  // is what the API holds.
-  let busy = $state("");
-  let actFailed = $state<{ id: string; error: unknown; again: () => void } | null>(null);
-  async function act(id: string, run: () => Promise<unknown>) {
-    busy = id;
-    actFailed = null;
-    try {
-      await run();
-      await load();
-      return true;
-    } catch (e) {
-      actFailed = { id, error: e, again: () => act(id, run) };
-      return false;
-    } finally {
-      busy = "";
-    }
-  }
-  const path = (id: string) => ({ params: { path: { id } } });
-  const forget = (n: Note) => act(n.id, async () => must(await api.DELETE("/v0/notes/{id}", path(n.id))));
-  const restore = (n: Note) => act(n.id, async () => must(await api.POST("/v0/notes/{id}/restore", path(n.id))));
-  // Deleting a retired note is for good, so it asks once more, and it is
-  // its own operation: a Forget on a stale row never deletes (409).
-  let confirming = $state("");
-  const purge = (n: Note) => {
-    confirming = "";
-    act(n.id, async () => must(await api.POST("/v0/notes/{id}/purge", path(n.id))));
-  };
+  // The list is read again after each step, so what shows is what the API holds.
+  const then = async (step: Promise<unknown>) => (await step, await load());
+  const keep = async (app: string, text: string) => must(await api.POST("/v0/notes", { body: app ? { text, app } : { text } }));
 
-  // A new note (about the cell or an app) or a correction, right here.
-  let form = $state<{ id: string; app: string; text: string } | null>(null);
-  async function save(e: SubmitEvent) {
-    e.preventDefault();
-    if (!form || busy) return;
-    const { id, app, text } = form;
-    const ok = await act(id || "new", async () =>
-      must(id ? await api.PUT("/v0/notes/{id}", { ...path(id), body: { text } }) : await api.POST("/v0/notes", { body: app ? { text, app } : { text } })),
-    );
-    if (ok) form = null;
-  }
-  const open = (f: { id: string; app: string; text: string }) => {
-    actFailed = null;
-    form = f;
-  };
+  // An app without a note yet, picked for its first one.
+  let fresh = $state("");
+  const shown = $derived([...groups, ...(fresh && !groups.some((g) => g.app === fresh) ? [{ key: `app/${fresh}`, app: fresh, live: [], old: [] }] : [])]);
+  const rest = $derived(apps.filter((a) => !shown.some((g) => g.app === a.name)));
 </script>
 
-{#snippet by(n: Note)}
-  {@const t = n.task ? byTask.get(n.task) : undefined}
-  {#if n.writerKind === "person"}{n.writer}{:else if t}{agentFor(t).name} in <a class="lk" href={itemPath("/agents", t.name)}>{line(t, title(t.app ?? ""))}</a>{:else}An agent{/if}, {ago(n.createdAt)}
-{/snippet}
-
-{#snippet editor(f: { id: string; app: string; text: string })}
-  <form class="ed" onsubmit={save}>
-    {#if actFailed && actFailed.id === (f.id || "new")}<Failure error={actFailed.error} doing={f.id ? "correcting the note" : "keeping the note"} />{/if}
-    {#if !f.id}
-      <label>About
-        <select bind:value={f.app}>
-          <option value="">The whole cell</option>
-          {#each apps as a (a.name)}<option value={a.name}>{title(a.name)}</option>{/each}
-        </select>
-      </label>
-    {/if}
-    <label>Note
-      <textarea bind:value={f.text} required maxlength={MAX} rows="3" placeholder="One fact, with its evidence: backups go to the office NAS; restarts only after 18:00."></textarea>
-      <small>{f.text.trim().length} of {MAX}. A note is a hint agents check, never an instruction.</small>
-    </label>
-    <div class="pact">
-      <button class="b p" disabled={!!busy || !f.text.trim()}>{f.id ? "Save the correction" : "Keep the note"}</button>
-      <button type="button" class="b" disabled={!!busy} onclick={() => (form = null)}>Cancel</button>
-    </div>
-  </form>
-{/snippet}
-
-<div class="top">
-  <p class="says">{notes ? (live === 1 ? "One note every task starts with." : `${live || "No"} notes every task starts with.`) : "Reading the notes …"}</p>
-  {#if !form || form.id}<button class="b" disabled={!!busy} onclick={() => open({ id: "", app: "", text: "" })}><Icon name="plus" size={14} />Add a note</button>{/if}
-</div>
-{#if form && !form.id}{@render editor(form)}{/if}
 {#if failed}<Failure error={failed} doing="reading the notes" onretry={load} />{/if}
 
-{#each groups as g (g.key)}
-  <div class="grp">
-    {#if g.app}<AppIcon title={title(g.app)} mark={mark(logoKeys(byApp.get(g.app) ?? { name: g.app }))} size={32} />{:else}<span class="mt neu"><Icon name="server" /></span>{/if}
-    <span class="nm">{g.app ? title(g.app) : "The whole cell"}<small>{g.app ? "Tasks about this app read these" : "Every task reads these"}</small></span>
-  </div>
-  <div class="mzs">
-    {#each g.live as n (n.id)}
-      {#if form?.id === n.id}
-        <div class="mz edit">{@render editor(form)}</div>
-      {:else}
-        <div class="mz">
-          <p class="mz-t">{n.text}</p>
-          <button type="button" class="mz-x" aria-label="Forget: {n.text}" title="Forget" disabled={!!busy} onclick={() => forget(n)}><Icon name="x" size={12} /></button>
-          <div class="mz-f">
-            <small><span class="tag" class:ag={n.writerKind === "agent"}>{n.writerKind === "agent" ? "Agent" : "Person"}</span> {@render by(n)}</small>
-            <button type="button" class="b" disabled={!!busy} onclick={() => open({ id: n.id, app: g.app, text: n.text })}>Correct</button>
-          </div>
-          {#if actFailed?.id === n.id}<Failure error={actFailed.error} doing="changing the note" onretry={actFailed.again} />{/if}
-        </div>
-      {/if}
-    {:else}
-      <p class="small">No live note here.</p>
-    {/each}
-  </div>
-  {#if g.old.length}
-    <details class="old">
-      <summary><Icon name="caret" size={12} />{g.old.length} forgotten or replaced, kept 30 days</summary>
-      <div class="mzs">
-        {#each g.old as n (n.id)}
-          <div class="mz gone">
-            <p class="mz-t">{n.text}</p>
-            <div class="mz-f">
-              <small>{n.retiredBy ? `By ${n.retiredBy}` : "Retired"}, {ago(n.retiredAt)}</small>
-              <span class="acts">
-                {#if confirming === n.id}
-                  <button type="button" class="b bad" disabled={!!busy} onclick={() => purge(n)}>Yes, delete for good</button>
-                  <button type="button" class="b" onclick={() => (confirming = "")}>Cancel</button>
-                {:else}
-                  <button type="button" class="b" disabled={!!busy} onclick={() => restore(n)}>Restore</button>
-                  <button type="button" class="b" disabled={!!busy} onclick={() => (confirming = n.id)}>Delete for good</button>
-                {/if}
-              </span>
-            </div>
-            {#if actFailed?.id === n.id}<Failure error={actFailed.error} doing="changing the note" onretry={actFailed.again} />{/if}
-          </div>
-        {/each}
-      </div>
-    </details>
-  {/if}
-{:else}
-  {#if notes}<p class="small">No note yet. Agents keep what they learn here, and every later task about the same app starts with it.</p>{/if}
+{#each shown as g (g.key)}
+  <section>
+    <h3>{#if g.app}<AppIcon title={title(g.app)} mark={mark(logoKeys(byApp.get(g.app) ?? { name: g.app }))} size={32} />{:else}<span class="ic"><Icon name="home" size={18} /></span>{/if}{g.app ? title(g.app) : "Every task"}</h3>
+    <div class="mzs">
+      {#each g.live as n (n.id)}
+        <Slip {n} me={username} href={n.task && byTask.has(n.task) ? itemPath("/agents", n.task) : undefined} onsave={(t) => then(correct(n, t))} onforget={() => then(forget(n))} />
+      {/each}
+      <Slip label={g.app ? `About ${title(g.app)}` : "For every task"} hint="One fact, such as: backups go to the office NAS." onsave={(t) => then(keep(g.app, t))} />
+    </div>
+    {#if g.old.length}
+      <details class="old">
+        <summary><Icon name="caret" size={12} />{g.old.length} forgotten, kept 30 days</summary>
+        <div class="mzs">{#each g.old as n (n.id)}<Slip {n} me={username} onrestore={() => then(restore(n))} onpurge={() => then(purge(n))} />{/each}</div>
+      </details>
+    {/if}
+  </section>
 {/each}
+{#if notes && rest.length}
+  <div class="add"><span>Another app</span>{#each rest as a (a.name)}<button type="button" title={title(a.name)} aria-label="A note about {title(a.name)}" onclick={() => (fresh = a.name)}><AppIcon title={title(a.name)} mark={mark(logoKeys(a))} size={32} /></button>{/each}</div>
+{/if}
 
 <style>
-  .top {
+  section {
+    padding-bottom: var(--s5);
+  }
+  h3 {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
-    margin-bottom: var(--s3);
-  }
-  .says {
-    margin: 0;
-    color: var(--t2);
-    font-size: var(--t-sm);
-  }
-  .b {
-    gap: 6px;
-  }
-  .b.bad {
-    background: var(--bad);
-    color: var(--white);
-  }
-  .small {
-    margin: 0;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .grp {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 12px;
-    align-items: center;
-    margin: var(--s5) 0 var(--s3);
-    font-size: var(--t-sm);
-  }
-  .grp .nm {
+    margin: 0 0 var(--s3);
+    font-size: var(--t-body);
     font-weight: 600;
   }
-  .grp small {
-    display: block;
-    font-weight: 400;
-    color: var(--mute);
-    font-size: var(--t-cap);
-  }
-  .grp .mt {
+  .ic {
     width: 32px;
     height: 32px;
-  }
-  .grp .mt :global(svg) {
-    width: 17px;
-    height: 17px;
-  }
-  /* The same notepad as the person's own in Settings. */
-  .mzs {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 8px;
-  }
-  .mz {
-    position: relative;
-    display: grid;
-    gap: 8px;
-    align-content: start;
-    padding: 12px 44px 12px 16px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-  }
-  .mz.edit {
-    grid-column: 1 / -1;
-    padding-right: 16px;
-  }
-  .mz-t {
-    margin: 0;
-    font-size: var(--t-body);
-    font-weight: 500;
-    line-height: 1.35;
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-  }
-  .mz-f {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .mz-f small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-    line-height: 1.35;
-  }
-  .mz-f .lk {
-    font-size: inherit;
-  }
-  .mz .b {
-    height: var(--h-s);
-  }
-  .mz .b:not(.p):not(.bad) {
-    background: var(--surface);
-  }
-  .mz-x {
-    position: absolute;
-    right: 8px;
-    top: 8px;
-    width: var(--h-s);
-    height: var(--h-s);
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
     display: grid;
     place-items: center;
-    background: none;
-    color: var(--mute);
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity var(--d1) var(--ease), background var(--d1) var(--ease), color var(--d1) var(--ease);
+    border-radius: 7px;
+    background: var(--bg-page);
   }
-  .mz:hover .mz-x,
-  .mz-x:focus-visible {
-    opacity: 1;
-  }
-  .mz-x:hover {
-    background: var(--tint2);
-    color: var(--ink);
-  }
-  @media (hover: none) {
-    .mz-x {
-      opacity: 1;
-    }
-  }
-  .mz.gone {
-    padding-right: 16px;
-  }
-  .mz.gone .mz-t {
-    color: var(--mute);
-    text-decoration: line-through;
-    text-decoration-color: var(--hl3);
-  }
-  .tag {
-    display: inline-block;
-    margin-right: 4px;
-    padding: 0 6px;
-    border-radius: var(--r-pill);
-    background: var(--tint2);
-    color: var(--t2);
-    font-size: var(--t-micro);
-    font-weight: 600;
-  }
-  .tag.ag {
-    background: var(--accent-soft);
-    color: var(--accent-ink);
-  }
-  .acts {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
+  .mzs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
   }
   .old {
-    margin-top: 8px;
+    margin-top: var(--s3);
   }
   .old summary {
     display: inline-flex;
@@ -371,44 +138,28 @@
   .old .mzs {
     margin-top: 8px;
   }
-  .ed {
-    display: grid;
-    gap: 12px;
-    margin-bottom: var(--s3);
+  /* The apps without a note yet. */
+  .add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     font-size: var(--t-sm);
-  }
-  .mz .ed {
-    margin: 0;
-  }
-  .ed label {
-    display: grid;
-    gap: 4px;
     color: var(--mute);
   }
-  .ed small {
-    font-size: var(--t-cap);
+  .add span {
+    margin-right: 8px;
   }
-  .ed select,
-  .ed textarea {
-    padding: 8px 12px;
-    border-radius: var(--r-md);
-    border: 1px solid var(--line);
-    background: var(--bg-page);
-    color: var(--ink);
-    font: inherit;
+  .add button {
+    border: 0;
+    padding: 0;
+    background: none;
+    border-radius: 8px;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity var(--d1) var(--ease);
   }
-  .mz .ed :is(select, textarea) {
-    background: var(--surface);
-  }
-  .ed select {
-    height: 36px;
-    padding: 0 12px;
-  }
-  .ed textarea {
-    resize: vertical;
-    line-height: 1.4;
-  }
-  .ed .pact {
-    margin-top: 0;
+  .add button:is(:hover, :focus-visible) {
+    opacity: 1;
   }
 </style>

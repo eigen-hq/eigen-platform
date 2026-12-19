@@ -23,9 +23,11 @@ import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import { moves } from "./moveout.ts";
 import { soul } from "./soul.ts";
+import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { joins, machines } from "./care.ts";
 import { inbox } from "./inbox.ts";
+import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
 
@@ -616,7 +618,7 @@ function dnsView(c: Cell): S["DNS"] {
   const host = c.mail.ownServer?.host ?? "mail.example.com";
   const domain = c.mail.ownServer?.domain ?? "example.com";
   const v: S["DNS"] = {
-    zones: [{ zone: domain, server: "ns1.example.net:53", keyName: "cell-update", algorithm: "hmac-sha256", connected: msAgo(30 * 86_400_000) }],
+    zones: zonesOf(domain),
     records: [
       { type: "A", name: `*.${domain}`, value: "203.0.113.7", for: "every app's address on the cell", zone: domain, state: "set", managed: true },
       { type: "A", name: host, value: "203.0.113.11", for: "the mail server's name", zone: domain, state: "set", managed: true },
@@ -632,6 +634,9 @@ function dnsView(c: Cell): S["DNS"] {
     ],
     lastRun: { at: msAgo(4 * 60_000), waiting: dnsDecided ? 0 : 1 },
   };
+  v.records.push(...ownNames(c, v.zones.map((z) => z.zone)).filter((r) => !v.records.some((x) => x.name === r.name)));
+  // Without the zone's key every record is set by hand.
+  if (!v.zones.length) v.records = v.records.map((r) => (r.state === "set" ? { ...r, managed: undefined, zone: undefined } : { ...r, state: "hand", zone: undefined }));
   // The design's states: every record in place.
   return c.quiet ? { ...v, records: v.records.filter((r) => r.state !== "add" && r.state !== "hand").map((r) => ({ ...r, state: "set", managed: true, now: undefined })), lastRun: { at: v.lastRun!.at, waiting: 0 } } : v;
 }
@@ -701,10 +706,15 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   // Preferences, promises, notes, learning and handovers (E-554 to E-558).
   const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body);
   if (manner) return manner.answer;
+  const own = ai(c, role, method, a, b, d, body);
+  if (own) return own.answer;
   const door = doors(c, me, method, a!, b, d, e, body); // who gets in to an app, and how much
   if (door) return door.answer;
   const waits = inbox(c, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
   if (waits) return waits.answer;
+  const kept = edge(c, role, me.username, mailGuard, (status, text, parts) => new Refused(status, text, parts), method, [a, b, d, e], body);
+  if (kept) return kept.answer;
+  if (method === "PUT" && a === "dns") return dnsView(c);
   // Taking back a command rule (E-531) is a change of the app, as an update is.
   if (method === "DELETE" && a === "apps" && d === "command-rules") return answer(c, "PATCH", `/v0/apps/${b}`, query, { patch: { commandRules: { takeBack: Number(e) } }, reason: "took back a command that ran by itself" });
   // Their own apps and starts (E-500): the API checks the owner; the mock's are all theirs.
@@ -1560,7 +1570,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "POST dns/:name": {
       if (b !== "records") throw new Refused(404, `No route ${method} ${path}.`);
       if (role !== "admin") throw new Refused(403, "only admins set records");
-      dnsDecided = true;
+      const wanted = ((body.records ?? []) as { name: string }[]).map((r) => r.name);
+      if (wanted.some((n) => dnsView(c).records.some((r) => r.name === n && r.state === "change"))) dnsDecided = true;
+      leads(c, wanted);
       return dnsView(c);
     }
     // The cell's public ports, checked from outside (E-538).
@@ -1842,16 +1854,6 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         .sort((x, y) => y.spent - x.spent || y.tokens - x.tokens);
       return { currency: c.modelsBudget.currency, timeZone: "Europe/Berlin", monthly: c.modelsBudget.monthly ?? 0, thisMonth, lastMonth: days(now.getUTCMonth() - 1, 30), unpriced: [], models } satisfies S["ModelsSpend"];
     }
-    case "GET models/tokens": {
-      // Made-up days: each account's tokens spread over 30 days, less at weekends.
-      const start = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() - 29);
-      const accounts = [...c.modelsUsage.accounts.map((a) => ({ account: a.account, sum: a.inputTokens + a.outputTokens })), { account: "assistant-jonas", sum: 90_000 }, { account: "assistant-lea", sum: 140_000 }].map(({ account, sum }, k) => {
-        const days = Array.from({ length: 30 }, (_, i) => ({ day: new Date(start + i * 864e5).toISOString(), tokens: Math.round((sum / 30) * ([0, 6].includes(new Date(start + i * 864e5).getUTCDay()) ? 0.2 : 0.6 + ((i * 7 + k * 3) % 5) * 0.2)) }));
-        const last24h = days[29]!.tokens, usualDay = Math.round(days.slice(22, 29).reduce((s, x) => s + x.tokens, 0) / 7);
-        return { account, days, last24h, usualDay, ...(usualDay >= 1000 ? { growth: Math.round((last24h / usualDay) * 10) / 10 } : {}) };
-      });
-      return { since: new Date(start).toISOString(), accounts } satisfies S["ModelsTokens"];
-    }
     case "GET databases":
       // Made-up sizes: every third app keeps no database of its own.
       return c.apps
@@ -1924,16 +1926,12 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
     case "GET security":
       return c.security;
-    // The edge (E-541): every protection on, what the detection caught today.
+    // The edge (E-541): what is on, what the detection caught today.
     case "GET protection":
+    case "PUT protection":
       return {
-        says: `Every protection is on. In the last day the detection caught 14 addresses, mostly password guessing; ${edgeBans.length} are kept out now.`,
-        settings: { bans: true, appSec: true, communityBlocklist: false, office: [], mailHour: 100, mailDay: 500, mailHold: true, bandwidth: 50, fanOut: 200, aiDay: 2000000, senders: {} },
-        off: [],
-        today: { banned: edgeBans.length, caught: 14, reasons: [{ reason: "Guessed passwords", count: 9 }, { reason: "Looked for weak spots", count: 5 }], refused: 312, days: [12, 30, 18, 22, 41, 9, 16, 25, 33, 14, 20, 28, 19, 14] },
+        ...protection(c, mailGuard, edgeBans.length),
         underAttack: underAttack(),
-        held: [],
-        apps: [],
       } satisfies S["Protection"];
     case "GET protection/:name":
       if (b !== "bans") throw new Refused(404, `No route ${method} ${path}.`);
@@ -2494,6 +2492,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       change.phase = approved ? "Succeeded" : "Rejected";
       change.startedAt = approved ? now : null;
       change.finishedAt = now;
+      if (approved) took(c, change);
       // A pause or a start (E-569) takes effect at once in the mock.
       const pausing = c.apps.find((a) => a.name === change.app);
       const pause = (change.patch as { paused?: boolean | null } | null)?.paused;
@@ -2566,7 +2565,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         input: typeof body.input === "string" ? body.input : "",
         requester: { kind: "Human", name: me.username },
         phase: "Running",
-        assignee: kind === "package" ? "packer" : "ops",
+        assignee: `cell-agent-${kind === "package" ? "packer" : "ops"}.mock`,
         createdAt: now,
         startedAt: now,
         finishedAt: null,

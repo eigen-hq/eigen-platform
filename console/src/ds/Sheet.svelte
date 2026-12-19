@@ -16,6 +16,7 @@
     wide = false,
     mid = false,
     asks = true,
+    about,
     onclose,
     children,
   }: {
@@ -29,6 +30,8 @@
     mid?: boolean;
     /** Its own ask box; a sheet that is a conversation has one already. */
     asks?: boolean;
+    /** What a question here is about, when the title does not name it for the agent. */
+    about?: string;
     onclose: () => void;
     children: Snippet;
   } = $props();
@@ -50,7 +53,7 @@
 
   function send() {
     if (!q.trim()) return;
-    ask.open(q.trim(), title, true);
+    ask.open(q.trim(), about ?? title, true);
     onclose();
   }
 </script>
@@ -70,7 +73,7 @@
   <div class="body">{@render children()}</div>
   {#if ask.can && asks}<form class="ask" onsubmit={(e) => (e.preventDefault(), send())}>
     <Mascot mood={q ? "listen" : "neutral"} size={28} ring />
-    <input bind:value={q} type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask about {title.toLowerCase()} …" aria-label="Ask the agent about {title}" />
+    <input bind:value={q} type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask about {title.replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase())} …" aria-label="Ask the agent about {title}" />
     <button class="send" aria-label="Send" disabled={!q.trim()}><Icon name="up" /></button>
   </form>{/if}
 </div>

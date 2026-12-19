@@ -91,9 +91,21 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
       Object.assign(n, { retiredAt: iso(now), retiredBy: me.username });
       return { answer: undefined }; // 204, as the API answers
     }
+    if (method === "PUT" && !d) {
+      if (n.retiredAt) throw new Refused(409, `note ${b} is forgotten`);
+      Object.assign(n, { retiredAt: iso(now), retiredBy: me.username });
+      const next: S["Note"] = { ...n, id: `n-${c.notes.length + 1}`, text: String((body as S["NoteText"]).text).trim(), writerKind: "person", writer: me.username, task: undefined, createdAt: iso(now), retiredAt: undefined, retiredBy: undefined, replaces: n.id };
+      c.notes.push(next);
+      return { answer: next };
+    }
     if (method === "POST" && d === "restore") {
       if (!n.retiredAt) throw new Refused(409, `note ${b} is live`);
       return { answer: Object.assign(n, { retiredAt: undefined, retiredBy: undefined }) };
+    }
+    if (method === "POST" && d === "purge") {
+      if (!n.retiredAt) throw new Refused(409, `note ${b} is live: forget it first`);
+      c.notes.splice(c.notes.indexOf(n), 1);
+      return { answer: undefined };
     }
     return undefined;
   }
