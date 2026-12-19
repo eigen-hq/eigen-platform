@@ -399,7 +399,7 @@
     opacity: 0.45;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .st.need {
+    :global(:root[data-lv]) .st.need {
       transform-box: fill-box;
       transform-origin: center;
       animation: breathe 1.6s ease-in-out infinite alternate;

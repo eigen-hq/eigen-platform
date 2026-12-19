@@ -66,9 +66,10 @@
       const cp = from.GET("/v0/changes").then(must), ap = from.GET("/v0/apps").then(must);
       // Receipts and what staff asked for are for admins (server.go).
       const held = inbox.load().then(() => true, () => false);
+      const asking = admin ? from.GET("/v0/requests") : undefined;
       const parts: Part[] = [
         ["tasks", admin, () => from.GET("/v0/tasks")],
-        ["requests", admin, () => from.GET("/v0/requests")],
+        ["requests", admin, () => asking!],
         ["catalog", true, () => from.GET("/v0/catalog")],
         // What is planned (E-567): the update window, the machines, and who was locked out (admins and auditors read the action record).
         ["window", true, () => from.GET("/v0/update-settings")],
@@ -76,7 +77,9 @@
         ["actions", admin || role === "auditor", () => from.GET("/v0/actions", { params: { query: { since: new Date(Date.now() - 7 * 864e5).toISOString(), limit: 1000 } } })],
       ];
       const asked = Promise.allSettled(parts.map(([, on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
-      const [c, a] = await Promise.all([cp, ap]);
+      // The head counts what staff asked for too, and not what is put off: it waits for both rather than say a number it takes back.
+      const [c, a, r] = await Promise.all([cp, ap, asking?.catch(() => undefined), inbox.read ? undefined : held]);
+      requests = r?.data ?? requests;
       // cell-mail is the own mail server, whose store a restore brings back (E-276).
       titles = new Map([["cell-mail", "Mailboxes"], ...a.map((x) => [x.name, x.title || x.name] as const)]);
       changes = [...c].sort((x, y) => y.createdAt.localeCompare(x.createdAt));

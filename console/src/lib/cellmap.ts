@@ -84,7 +84,7 @@ export function cellMap(apps: App[], wiring: S["Wiring"] | undefined, boundary: 
     if (ba?.devices?.length) out.push("lan");
     // Without the boundary, an app that asks nobody to sign in says so itself.
     const signIn = ba ? ba.wayIn !== "none" : !a.open;
-    return { name: a.name, title: a.title || a.name, app: a, x, y: AY + r * ROW, uses, signIn, out, web: !ba?.kind };
+    return { name: a.name, title: a.title || a.name, app: a, x, y: AY + r * ROW, uses, signIn, out, web: boundary ? !ba?.kind : !!a.url }; // until it is known who gets in, an app without an address is not "open"
   });
 
   const lastRow = AY + (rows - 1) * ROW;

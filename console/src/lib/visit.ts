@@ -30,6 +30,7 @@ export const ready = (path: string) => needs(path).forEach(ask);
 /** While nothing else happens, reads what the pages this person uses will need. */
 export function warm() {
   for (const p of pages()) queue = queue.then(async () => {
-    for (const url of needs(p)) await ask(url);
+    // DNS asks name servers outside the cell: only when someone points at its page.
+    for (const url of needs(p)) if (!url.endsWith("/v0/dns")) await ask(url);
   });
 }

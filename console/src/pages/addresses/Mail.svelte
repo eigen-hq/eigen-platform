@@ -75,21 +75,25 @@
   async function load(from = api) {
     // What does not wait for the mail server's answer starts with it.
     const early = [part(true, () => from.GET("/v0/users")), part(true, () => from.GET("/v0/quarantine")), part(true, () => from.GET("/v0/changes", { params: { query: { app: "cell-mail" } } }))] as const;
+    let m: S["Mail"];
     try {
-      mail = must(await from.GET("/v0/mail"));
+      m = must(await from.GET("/v0/mail"));
       failed = null;
     } catch (e) {
       failed = e;
       return;
     }
-    const own = !!mail.ownServer;
-    [boxes, senders, backup, protection, users, quarantine, changes] = await Promise.all([
+    const own = !!m.ownServer;
+    const limits = part(own, () => from.GET("/v0/protection"));
+    [boxes, senders, backup, users, quarantine, changes] = await Promise.all([
       part(own, () => from.GET("/v0/mailboxes")),
       part(own, () => from.GET("/v0/mail/senders")),
       part(own, () => from.GET("/v0/mail/backup")),
-      part(own, () => from.GET("/v0/protection")),
       ...early,
     ]);
+    // The head says what matters most of all of it, so it comes with the rest; only the limits, the slowest, join later.
+    mail = m;
+    protection = await limits;
   }
 
   $effect(() => {
