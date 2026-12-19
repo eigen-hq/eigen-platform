@@ -2,6 +2,7 @@
   // Whom the agents bring in when they are stuck (E-556), as a chain: the
   // agent, the cell's other admins, who get a mail, then the host's support.
   import type { components } from "../../lib/api/schema";
+  import { initials } from "../../lib/team";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -12,7 +13,6 @@
   const admins = $derived((users ?? []).filter((u) => u.active && !u.machine && u.groups.includes("cell-admins") && u.username !== username));
   const reachable = $derived(admins.some((u) => u.email));
   const name = (u: S["User"]) => u.name || u.username;
-  const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
   const MAX = 3;
 </script>
 

@@ -3,6 +3,7 @@
   // second factor, then what stands out, each with what to do about it.
   import { api, ApiError, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
+  import { initials } from "../../../lib/team";
   import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "../../../ds/Icon.svelte";
@@ -31,7 +32,7 @@
   const away = $derived(people.filter((u) => u.active && (d.security?.dormant ?? []).includes(u.username)));
   const invited = $derived(people.filter((u) => u.invite?.state === "pending").length);
   const first = (u: { name: string; username: string }) => (u.name.trim() || u.username).split(/\s+/)[0]!;
-  const initials = (u: { name: string; username: string }) => (u.name || u.username).split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
+  const face = (u: { name: string; username: string }) => initials(u.name || u.username);
   const names = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : (xs[0] ?? ""));
   const without = $derived(people.filter((u) => no2.has(u.username)).map(first));
   const days = (u: components["schemas"]["User"]) => (u.lastLogin ? Math.floor((Date.now() - Date.parse(u.lastLogin)) / DAY) : 0);
@@ -40,7 +41,7 @@
 <div class="ppl">
   <span class="faces">
     {#each people.slice(0, 12) as u (u.username)}
-      <span class="face" title="{u.name || u.username}{no2.has(u.username) ? ' · no second factor' : ''}">{initials(u)}<span class="sh" class:no={no2.has(u.username)}></span></span>
+      <span class="face" title="{u.name || u.username}{no2.has(u.username) ? ' · no second factor' : ''}">{face(u)}<span class="sh" class:no={no2.has(u.username)}></span></span>
     {/each}
     {#if people.length > 12}<span class="face more">+{people.length - 12}</span>{/if}
   </span>

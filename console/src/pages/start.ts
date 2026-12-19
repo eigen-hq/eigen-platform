@@ -5,6 +5,7 @@ import type { components } from "../lib/api/schema";
 import type { AppState } from "../ds/AppIcon.svelte";
 import type { IconName } from "../ds/icons";
 import { ended, headline, type Change } from "../lib/change.ts";
+import { initials } from "../lib/team.ts";
 import { what, type Finding } from "../lib/finding.ts";
 import { isDown, isUp, lastBackup, looked } from "../lib/home.ts";
 import { misfits } from "../lib/adapted.ts";
@@ -75,7 +76,6 @@ export type TileModel = {
 
 
 const title = (d: Data) => (name: string) => d.apps.find((a) => a.name === name)?.title || name;
-const initials = (name: string) => name.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
 const gb = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(b >= 1e10 ? 0 : 1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
 const DAY = 864e5;
 const known = (f: Finding) => !f.since.startsWith("0001-");

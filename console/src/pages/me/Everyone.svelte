@@ -3,6 +3,7 @@
   // what it cost this month; the cell's switch, the limit of each and the
   // default quiet hours. Never what an assistant holds (E-63).
   import { api, must } from "../../lib/api/client";
+  import { initials } from "../../lib/team";
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
   import { hh, Word } from "../../lib/soul";
@@ -74,7 +75,6 @@
     removing: "Being removed",
   };
   const spent = $derived(all?.people.reduce((s, p) => s + p.spent, 0) ?? 0);
-  const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
   const statement = $derived(!all ? "" : all.settings.off ? "Assistants are off" : all.people.length ? `${Word(all.people.length)} ${all.people.length === 1 ? "assistant" : "assistants"}, ${fmt(spent)} this month` : "Nobody has one yet");
 </script>
 

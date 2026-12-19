@@ -3,6 +3,7 @@
   // accounts stay locked until an admin lets one in, at a level and for a
   // while; every call they make, reads too, is in the action record.
   import { api, must } from "../../lib/api/client";
+  import { initials } from "../../lib/team";
   import type { components } from "../../lib/api/schema";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -33,7 +34,6 @@
   let form = $state<{ account: string; name: string; reason: string; level: Level; minutes: number } | null>(null);
   let busy = $state(false);
   const until = (iso?: string) => (iso ? new Date(iso).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "");
-  const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?";
 
   async function load() {
     try {
