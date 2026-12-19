@@ -8,11 +8,10 @@
   import { ENGINES, engineOf, type Engine } from "../../lib/dbconnect";
   import { mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { plural, quantity } from "../../lib/text";
+  import { quantity } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
@@ -58,14 +57,6 @@
   const users = (b: App) => apps.filter((a) => spec(a).needs?.sharedDatabase === b.name).map((a) => a.title || a.name);
   const title = (name: string) => apps.find((a) => a.name === name)?.title || name;
 
-  type Way = { icon: IconName; name: string; use: string; count: number | null; unit: string; href: string };
-  const ways = $derived<Way[]>([
-    { icon: "login", name: "Sign-in", use: "outside services sign people in with their cell account", count: sso, unit: "service", href: "/access" },
-    { icon: "spark", name: "Models", use: "an editor or a tool on a laptop asks the cell's models", count: keys, unit: "key", href: "/ai" },
-    { icon: "mail", name: "Mail", use: "mail programs on laptops and phones read and send", count: boxes ? boxes.mailboxes.length : null, unit: "mailbox", href: "/mail" },
-    { icon: "db", name: "Databases", use: "a BI tool, a laptop or a server reads an app's data", count: clients ? clients.length : null, unit: "login", href: "/databases" },
-  ]);
-
   let busy = $state(false);
   let adding = $state<{ name: string; size: string; engine: Engine } | null>(null);
   let note = $state("");
@@ -81,7 +72,7 @@
       const en = engineOf(adding.engine);
       must(await api.POST("/v0/apps", { body: { name, database: { engine: en.key, size: adding.size } } }));
       adding = null;
-      note = `The ${en.name} database ${name} is on its way: it shows here once it runs, and apps name it to share it.`;
+      note = `The ${en.name} database ${name} is on its way.`;
       load();
     } catch (err) {
       slip = { error: err, again: () => addDatabase(e) };
@@ -110,15 +101,6 @@
 {#if slip}<Failure error={slip.error} onretry={slip.again} />{/if}
 {#if failed}<Failure error={failed} doing="reading what connects from outside" onretry={load} />{/if}
 
-<span class="cap2 apc">Each closed until you open it for one</span>
-<div class="blk">
-  {#each ways as w (w.name)}
-    <Row icon={w.icon} title={w.name} note={w.use} href={w.href}>
-      {#snippet trail()}{#if w.count === null}<span class="qt">not read</span>{:else if w.count}<Ok text="open · {plural(w.count, w.unit, w.unit === 'mailbox' ? 'mailboxes' : undefined)}" />{:else}<span class="qt">closed</span>{/if}{/snippet}
-    </Row>
-  {/each}
-</div>
-
 <span class="cap2 apc">The cell's own databases</span>
 <div class="blk two">
   {#each blocks as b (b.name)}
@@ -128,7 +110,7 @@
       {#snippet trail()}{#if b.phase === "Ready"}<Ok text="runs" />{:else}<span class="qt">{b.phase || "starting"}</span>{/if}{/snippet}
     </Row>
   {:else}
-    <Row icon="db" title="None yet" note="one database that several apps share, such as a shop and its reports" />
+    <Row icon="db" title="None yet" note="shared by several apps" />
   {/each}
   {#if admin}
     {#if adding}
@@ -165,7 +147,7 @@
       {/snippet}
     </Row>
   {:else}
-    <Row icon="db" title="No tool has a login" note="a tool gets one of its own, read only unless it may change data" />
+    <Row icon="db" title="No tool has a login" note="each tool gets its own" />
   {/each}
   {#if admin}<div class="pline"><a class="lk" href="/databases">Give a tool a login under Databases ›</a></div>{/if}
 </div>

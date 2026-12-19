@@ -1,12 +1,15 @@
 <script lang="ts">
-  // In and out (E-511, E-552): one sentence on what gets into the cell and
-  // what leaves it, the edge as a picture, then a section per way across
-  // it. Each item opens its detail; an admin answers a new outside place
-  // right at the top. Auditors read everything and change nothing.
-  import { api, ApiError, must } from "../../lib/api/client";
+  // In and out (E-511, E-552, E-577): one sentence on what gets into the
+  // cell and what leaves it, the house as the picture, then a card per way
+  // across its walls. Each thing opens its detail; an admin answers a new
+  // outside place right at the top. Auditors read everything and change
+  // nothing.
+  import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { audience, counted, exitKinds, hostLogo, lookupWords, money, nameOf, picture, places, providerLogo, providerPlace, providerTitle, summary, tokens, useKind, wayIn, appOfUse, type BApp, type BExit, type BHost, type BProvider } from "../../lib/boundary";
-  import { doors, headOf, iconOf, open as openToAll, skipped } from "../../lib/inout";
+  import { appOfUse, audience, counted, exitKinds, hostLogo, money, nameOf, picture, places, providerLogo, providerPlace, providerTitle, summary, wayIn, type BApp, type BExit } from "../../lib/boundary";
+  import { headline, obj } from "../../lib/change";
+  import { doors, headOf, iconOf, idleOut, open as openToAll, outside, shortHost, skipped } from "../../lib/inout";
+  import { Word } from "../../lib/layers";
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
@@ -19,35 +22,40 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
+  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Ok from "../../ds/page/Ok.svelte";
+  import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
-  import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import Gate, { type GateNode } from "../../ds/viz/Gate.svelte";
+  import Crossing, { type Inside } from "../../ds/viz/Crossing.svelte";
+  import Tiles, { type Tile } from "../../ds/viz/Tiles.svelte";
+  import { decided, waits } from "../backups/shared";
   import AppEdge from "./AppEdge.svelte";
+  import Doors from "./Doors.svelte";
   import Hosts from "./Hosts.svelte";
+  import NewPlaces from "./NewPlaces.svelte";
   import Outside from "./Outside.svelte";
+  import PlaceSheet from "./Place.svelte";
+  import Provider from "./Provider.svelte";
   import type { PageProps } from "../page";
 
-  let { admin, onnavigate }: PageProps = $props();
+  let { admin }: PageProps = $props();
 
-  type Boundary = components["schemas"]["Boundary"];
-  let b = $state<Boundary | null>(null);
-  let apps = $state<components["schemas"]["App"][]>([]);
+  type S = components["schemas"];
+  let b = $state<S["Boundary"] | null>(null);
+  let apps = $state<S["App"][]>([]);
+  let changes = $state<S["ChangeRequest"][]>([]);
   let failed = $state<unknown>(null);
-  // Web access for agents: admins only; an auditor's read is refused and the row stays away.
-  let web = $state<boolean | null>(null);
-  let webFailed = $state<unknown>(null);
 
   async function load() {
-    const [rb, ra, rw] = await Promise.allSettled([api.GET("/v0/boundary").then(must), api.GET("/v0/apps").then(must), admin ? api.GET("/v0/web-access").then(must) : Promise.resolve(null)]);
+    const [rb, ra, rc] = await Promise.allSettled([api.GET("/v0/boundary").then(must), api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must)]);
     if (rb.status === "fulfilled") (b = rb.value), (failed = null);
     else failed = rb.reason;
-    // The apps only give the logos; without them the tiles show initials.
+    // The apps only give the logos, the changes only the last line; the page stands without them.
     if (ra.status === "fulfilled") apps = ra.value;
-    if (rw.status === "fulfilled") (web = rw.value?.enabled ?? null), (webFailed = null);
-    else if (!(rw.reason instanceof ApiError && rw.reason.problem.code === "forbidden")) webFailed = rw.reason;
+    if (rc.status === "fulfilled") changes = rc.value;
   }
   $effect(() => {
     load();
@@ -60,64 +68,62 @@
     const a = apps.find((x) => x.name === name);
     return mark(a ? logoKeys(a) : [name]);
   };
-  const pic = $derived(b ? picture(b) : { items: [], lines: [] });
-  const node = (i: (typeof pic.items)[number]): GateNode => ({ id: i.id, label: i.label, sub: i.sub, icon: iconOf(i.icon), mark: i.logo?.length ? mark(i.logo) : undefined, warn: i.tone === "warn" });
-  const inn = $derived(pic.items.filter((i) => i.side === "in").map(node));
-  const out = $derived(pic.items.filter((i) => i.side === "out").map(node));
   const said = $derived(b ? summary(b) : []);
   const net = $derived(b ? places(b) : null);
-  const reachWords = { internet: "Reached from the internet", network: "Reached from your network only", none: "Reached from nowhere outside" } as const;
-
-  // The rows of each section.
-  const SHOWN = 6;
-  const sortedApps = $derived(b ? doors(b) : []);
+  const all = $derived(b ? outside(b) : []);
+  const pic = $derived(b ? picture(b) : { items: [], lines: [] });
   const providers = $derived((b?.models.providers ?? []).filter((p) => p.inside || counted(p).length));
-  const hosts = $derived(
-    (net?.apps ?? [])
-      .flatMap((a) => a.hosts.map((h) => ({ a, h })))
-      .sort((x, y) => Number(y.h.new) - Number(x.h.new) || y.h.lookups + y.h.refused - (x.h.lookups + x.h.refused)),
-  );
   const ways = $derived(exitKinds.map((k) => ({ ...k, es: (b?.exits ?? []).filter((e) => e.kind === k.kind) })).filter((k) => k.es.length));
   const assistants = $derived((b?.exits ?? []).filter((e) => e.kind === "assistant"));
   const support = $derived((b?.exits ?? []).filter((e) => e.kind === "support"));
   const ported = $derived((b?.apps ?? []).filter(skipped));
+  const unused = $derived((b?.apps ?? []).filter((a) => !a.kind && a.wayIn !== "none" && a.signedIn && !a.signedIn.length).length);
+  const sortedApps = $derived(b ? doors(b) : []);
+  const times = (n: number) => `${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en")}x`;
+  const waySub = (k: { label: string; es: BExit[] }) => (k.es.every((e) => e.encrypted) ? "encrypted" : k.es.length > 1 ? plural(k.es.length, "way") : k.es[0]!.name === k.label ? "" : k.es[0]!.name);
+  const exitMark = (e: BExit) => mark([e.service ?? "", ...(e.host ? hostLogo(e.host) : []), e.name].filter(Boolean));
 
-  // What a new outside place waits for: an admin says it is expected.
-  let marked = $state<Record<string, boolean>>({});
-  let tried = $state<Record<string, unknown>>({});
-  let busy = $state("");
-  async function expect(a: BApp, h: BHost) {
-    const key = `${a.name}/${h.host}`;
-    busy = key;
-    delete tried[key];
-    try {
-      must(await api.PUT("/v0/apps/{name}/expected-hosts", { params: { path: { name: a.name } }, body: { hosts: [...a.expected, h.host] } }));
-      marked[key] = true;
-      load();
-    } catch (e) {
-      tried[key] = e;
-    } finally {
-      busy = "";
-    }
-  }
-  const fresh = $derived((net?.fresh ?? []).filter((f) => !marked[`${f.app.name}/${f.host.host}`]));
-  const answered = $derived((net?.apps ?? []).flatMap((a) => a.hosts.filter((h) => marked[`${a.name}/${h.host}`]).map((h) => ({ app: a, host: h }))));
+  // The house: who gets in, the apps, and what lies outside, up to fifteen things.
+  const inn = $derived<Tile[]>(pic.items.filter((i) => i.side === "in").map((i) => ({ id: i.id, label: i.label, sub: i.sub, icon: iconOf(i.icon), mark: i.logo?.length ? mark(i.logo) : undefined, warn: i.tone === "warn" })));
+  const seen = $derived.by(() => {
+    const room = Math.max(4, 14 - providers.filter((p) => !p.inside).length - ways.length);
+    return all.length > room + 1 ? all.slice(0, room) : all;
+  });
+  const out = $derived<Tile[]>([
+    ...seen.map((p) => ({ id: `out:host:${p.host}`, label: shortHost(p.host), full: p.host, sub: times(p.lookups + p.refused), icon: "globe" as const, mark: mark(hostLogo(p.host)), warn: p.fresh, badge: p.fresh ? "New" : undefined })),
+    ...(all.length > seen.length ? [{ id: "out:internet", label: `${all.length - seen.length} more`, sub: "places", icon: "net" as const }] : []),
+    ...providers.filter((p) => !p.inside).map((p) => ({ id: `out:provider:${p.name}`, label: providerTitle(p), sub: "AI models", icon: "spark" as const, mark: mark(providerLogo(p)) })),
+    ...ways.map((k) => ({ id: `out:${k.kind}`, label: k.label, sub: waySub(k), icon: iconOf(k.icon), mark: exitMark(k.es[0]!) })),
+  ]);
+  const inside = $derived<Inside[]>(
+    (b?.apps ?? []).map((a) => ({
+      id: `app:${a.name}`,
+      title: a.title,
+      mark: appMark(a.name),
+      warn: openToAll(a) || a.hosts.some((h) => h.new),
+      from: pic.lines.filter((l) => l.to === `app:${a.name}`).map((l) => l.from),
+      to: [
+        ...new Set([
+          ...a.hosts.map((h) => (seen.some((p) => p.host === h.host) ? `out:host:${h.host}` : "out:internet")),
+          ...(b?.models.providers ?? []).filter((p) => p.users.some((u) => appOfUse(u) === a.name)).map((p) => `out:provider:${p.name}`),
+          ...ways.filter((k) => k.es.some((e) => e.who?.some((w) => w === a.title || w === a.name))).map((k) => `out:${k.kind}`),
+        ]),
+      ],
+    })),
+  );
+  const reachWords = { internet: "Reached from the internet", network: "Reached from your network only", none: "Reached from nowhere outside" } as const;
 
-  async function setWeb(on: boolean) {
-    webFailed = null;
-    try {
-      web = must(await api.PUT("/v0/web-access", { body: { enabled: on } })).enabled;
-    } catch (e) {
-      webFailed = e;
-    }
-  }
+  // The app pressed in the house: it stays lit, and a line says what it does.
+  let picked = $state("");
+  const lit = $derived(b?.apps.find((a) => `app:${a.name}` === picked));
 
-  // The detail one click deeper: an item of the picture or a row's id.
+  // The detail one click deeper: a thing of the picture or a card's id.
   let shown = $state("");
   const app = $derived(b && shown.startsWith("app:") ? b.apps.find((a) => `app:${a.name}` === shown) : undefined);
+  const place = $derived(shown.startsWith("out:host:") ? all.find((p) => `out:host:${p.host}` === shown) : undefined);
   const provider = $derived(b && shown.startsWith("out:provider:") ? b.models.providers.find((p) => `out:provider:${p.name}` === shown) : undefined);
   const kind = $derived(exitKinds.find((k) => shown === `out:${k.kind}`)?.kind ?? (shown === "in:assistants" ? "assistant" : shown === "in:support" ? "support" : undefined));
-  const reached = $derived(b && shown.startsWith("in:") ? pic.lines.filter((l) => l.from === shown && l.to.startsWith("app:")).map((l) => b!.apps.find((a) => `app:${a.name}` === l.to)).filter((a) => !!a) : []);
+  const reached = $derived(b && shown.startsWith("in:") ? pic.lines.filter((l) => l.from === shown && l.to.startsWith("app:")).flatMap((l) => b!.apps.find((a) => `app:${a.name}` === l.to) ?? []) : []);
   const item = $derived(pic.items.find((i) => i.id === shown));
   const close = () => (shown = "");
 
@@ -132,27 +138,53 @@
     "cell-search": "Web search",
     cell: "Other parts of the cell",
   };
-  const exitMark = (e: BExit) => mark([e.service ?? "", ...(e.host ? hostLogo(e.host) : []), e.name].filter(Boolean));
-  const useTitle = (u: BProvider["users"][number]) => (u.kind === "app" || u.kind === "own" ? (b?.apps.find((a) => a.name === appOfUse(u))?.title ?? u.name) : u.kind === "person" && b ? nameOf(b, u.name) : u.name);
-  // What skips the sign-in, counted: the ports and names themselves are one click deeper.
-  const skipWords = (a: BApp) => {
-    const n = a.ports.length + a.names.length;
-    return `${[a.ports.length && plural(a.ports.length, "port"), a.names.length && plural(a.names.length, "extra name")].filter(Boolean).join(" and ")} ${n === 1 ? "skips" : "skip"} the sign-in`;
-  };
   const exitNote = (e: BExit) =>
     [e.data, e.region && `region ${e.region}`, e.who?.length && (e.kind === "assistant" ? `of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}` : e.kind === "support" ? `let in by ${e.who.join(", ")}` : `used by ${e.who.join(", ")}`), e.until && `until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`].filter(Boolean).join(" · ");
+  const opened = (a: BApp) => (openToAll(a) ? "no sign-in" : a.kind ? "no web page" : !a.mayOpen.length ? "nobody yet" : a.signedIn ? `${a.signedIn.length} of ${a.mayOpen.length}` : a.owner && b ? `${nameOf(b, a.owner).split(" ")[0]}'s own` : plural(a.mayOpen.length, "person", "people"));
+  const toks = $derived(Math.max(1, ...providers.map((p) => p.input + p.output)));
+
+  // The changes of this place: who may open an app, from where, and what it reaches.
+  const did = $derived(changes.filter((c) => ["isolate", "reconnect"].includes(c.action) || (c.action === "update" && (["reach", "groups", "ports"].some((k) => k in obj(obj(c.patch).access)) || ["internet", "outbound", "models"].some((k) => k in obj(obj(c.patch).needs))))));
+  const latest = $derived([...did].sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]);
+
+  const setReach = async (a: BApp, reach: "anyone" | "signedIn" | "network") => {
+    const c = await decided(must(await api.PUT("/v0/apps/{name}/reach", { params: { path: { name: a.name } }, body: { reach, reason: `${a.title}: ${reach === "signedIn" ? "the cell's sign-in first" : "as it was before"}, on In and out` } })));
+    await load();
+    return waits(c);
+  };
+  const setNet = async (list: BApp[], on: boolean) => {
+    let waiting = 0;
+    for (const a of list) if (waits(await decided(must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} looked up nothing on the internet for a week` } }))))) waiting++;
+    await load();
+    return waiting > 0;
+  };
+  const offers = $derived.by((): (Offer | false)[] => {
+    if (!b || !admin) return [];
+    const wide = b.apps.find((a) => openToAll(a) && a.reach === "anyone" && !a.owner && !a.copyOf);
+    const idle = idleOut(b);
+    const one = idle.length === 1;
+    return [
+      !!wide && {
+        key: `open:${wide.name}`,
+        say: `${wide.title} opens without a sign-in.`,
+        why: "Anyone with the link gets in.",
+        yes: "Ask for the sign-in",
+        run: async () => ((await setReach(wide, "signedIn")) ? { said: "Asked for. Someone says yes under Changes.", href: "/changes", label: "Changes" } : { said: `${wide.title} asks for the sign-in now.`, undo: async () => void (await setReach(wide, "anyone")) }),
+      },
+      idle.length > 0 && {
+        key: `idle:${idle.map((a) => a.name).join(",")}`,
+        say: one ? `${idle[0]!.title} never uses its way to the internet.` : `${idle.length} apps never use their way to the internet.`,
+        why: "Closed, nobody can misuse it.",
+        yes: one ? "Close it" : "Close them",
+        run: async () => ((await setNet(idle, false)) ? { said: "Asked for. Someone says yes under Changes.", href: "/changes", label: "Changes" } : { said: one ? "Its way out is closed." : "Their ways out are closed.", undo: async () => void (await setNet(idle, true)) }),
+      },
+    ];
+  });
 </script>
 
-{#snippet lead(name: string, title: string)}<AppIcon {title} mark={appMark(name)} size={32} />{/snippet}
+{#snippet logo(name: string, title: string)}<AppIcon {title} mark={appMark(name)} size={32} />{/snippet}
 {#snippet icon(n: IconName)}<span class="mt neu"><Icon name={n} size={17} /></span>{/snippet}
-
-{#snippet appRow(a: BApp)}
-  <button type="button" class="prow sr" onclick={() => (shown = `app:${a.name}`)}>
-    {@render lead(a.name, a.title)}
-    <span class="nm">{a.title}<small>{b ? audience(b, a) : ""} · {b ? wayIn(a, b.reach) : ""}</small></span>
-    <span class="tr">{#if openToAll(a)}<span class="nw">No sign-in</span>{:else if skipped(a)}<span class="qt">Ports</span>{/if}<Icon name={openToAll(a) ? "globe" : a.wayIn === "oidc" ? "key" : "lock"} size={14} /></span>
-  </button>
-{/snippet}
+{#snippet appTiles(list: BApp[])}<Tiles items={list.map((a) => ({ id: `app:${a.name}`, label: a.title, sub: opened(a), mark: appMark(a.name), warn: openToAll(a), share: a.signedIn && a.mayOpen.length ? a.signedIn.length / a.mayOpen.length : 0 }))} onpick={(id) => (shown = id)} />{/snippet}
 
 {#snippet exitRow(e: BExit)}
   {@const m = exitMark(e)}
@@ -169,50 +201,40 @@
 {:else if !b || !head}
   <Head title="In and out" sub="Reading who gets in and what leaves …" />
 {:else}
-  <Head title={head.title} sub={said.join(" ")} dot={head.dot} />
+  <Head title={head.title} sub={said[0]} dot={head.dot} about="In and out" />
   {#if b.problems.length}<p class="miss">Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button class="lk" onclick={load}>Try again</button></p>{/if}
 
-  {#if admin && (fresh.length || answered.length)}
-    <Need>
-      <p class="np">{fresh.length ? `Your apps looked up ${fresh.length === 1 ? "a place" : "places"} on the internet they never reached before. Say whether each is expected; I keep watching the rest.` : "Thanks. I will not ask about these again."}</p>
-      {#each [...fresh, ...answered] as f (`${f.app.name}/${f.host.host}`)}
-        {@const key = `${f.app.name}/${f.host.host}`}
-        <div class="prow">
-          {@render lead(f.app.name, f.app.title)}
-          <span class="nm">{f.host.host}<small>{f.app.title} · first {ago(f.host.first)} · {lookupWords(f.host)}</small></span>
-          <span class="tr">
-            {#if marked[key]}<Ok text="expected" />
-            {:else}
-              <button class="b p" disabled={busy === key} onclick={() => expect(f.app, f.host)}>It's expected</button>
-              {#if ask.can}<button class="b" onclick={() => ask.open(`Why does ${f.app.title} reach ${f.host.host}? Is that expected for it?`, `${f.app.title}, In and out`, true)}>Ask</button>{/if}
-            {/if}
-          </span>
-        </div>
-        {#if tried[key]}<Failure error={tried[key]} doing="marking {f.host.host} expected for {f.app.title}" onretry={() => expect(f.app, f.host)} />{/if}
-      {/each}
-    </Need>
-  {/if}
+  {#if admin}<NewPlaces {b} {appMark} onchanged={load} onlook={(id) => (shown = id)} />{/if}
 
-  <div class="dh"><span class="ct"><Icon name="globe" /><span>Your cell's edge</span></span></div>
-  <div class="dwrap">
+  <div class="dwrap top">
     <section class="dsec">
-      <div class="ds-b first"><b>{reachWords[b.reach]}.</b><span>On the left who gets in, on the right what leaves. Press one to see who and what exactly.</span></div>
-      <Gate {inn} {out} cell={{ label: "Your cell", sub: plural(b.apps.length, "app") }} apps={b.apps.map((a) => ({ title: a.title, mark: appMark(a.name) }))} onpick={(id) => (shown = id)} />
+      <div class="ch"><span class="ct"><Icon name="home" /><span>Your cell's edge</span></span><span class="cap2">{reachWords[b.reach]}</span></div>
+      <Crossing {inn} apps={inside} {out} {picked} label="Your cell" sub={plural(b.apps.length, "app")} onapp={(id) => (picked = id)} onopen={(id) => (shown = id)} />
+      {#if lit}
+        <div class="strip">
+          {@render logo(lit.name, lit.title)}
+          <p><b>{lit.title}</b><small>{openToAll(lit) ? "anyone with the link" : opened(lit)} · {lit.internet ? plural(lit.hosts.length, "place") : "cut off from the internet"}</small></p>
+          <button class="b" onclick={() => (shown = picked)}>Details</button>
+        </div>
+      {/if}
     </section>
   </div>
 
   <div class="dgrid">
-    <Section icon="team" title="Who opens your apps" statement={said[0] ?? ""} caption="Each app says who may open it and who did in the last 30 days.">
-      {#each sortedApps.slice(0, SHOWN) as a (a.name)}{@render appRow(a)}{/each}
-      {#if sortedApps.length > SHOWN}<div class="pline0 end"><button class="lk" onclick={() => (shown = "all-apps")}>All {sortedApps.length} apps ›</button></div>{/if}
+    <Offers {offers} about="In and out" />
+
+    <Section icon="team" title="Who opens your apps" statement={unused ? `${unused === 1 ? "One app" : `${Word(unused)} apps`} nobody opened` : "Every app is in use"}>
+      {#snippet link()}<span class="cap2">in 30 days</span>{/snippet}
+      {@render appTiles(sortedApps.slice(0, 8))}
+      {#if sortedApps.length > 8}<div class="pline0 end"><button class="lk" onclick={() => (shown = "all-apps")}>All {sortedApps.length} apps ›</button></div>{/if}
     </Section>
 
-    <Section icon="ai" title="AI providers" statement={said[1] ?? ""} caption="Counted by the cell's model gateway this month. What was sent is never kept for this page.">
-      {#each providers as p (p.name)}
+    <Section icon="ai" title="AI providers" statement={providers.some((p) => !p.inside) ? `${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month` : "Nothing went outside"}>
+      {#each providers as p, i (p.name)}
         {@const m = p.inside ? undefined : mark(providerLogo(p))}
         <button type="button" class="prow sr" onclick={() => (shown = `out:provider:${p.name}`)}>
           {#if m}<AppIcon title={providerTitle(p)} mark={m} size={32} />{:else}{@render icon(p.inside ? "server" : "spark")}{/if}
-          <span class="nm">{providerTitle(p)}<small>{providerPlace(p)} · {plural(counted(p).length, "user")}</small></span>
+          <span class="nm">{providerTitle(p)}<small>{p.inside ? "in your cell" : p.country ? providerPlace(p).replace("Based in ", "") : ""}</small><span class="bar"><i class:in={p.inside} style:--w="{Math.max(1, ((p.input + p.output) / toks) * 100)}%" style:--j={i}></i></span></span>
           <span class="tr">{#if !p.inside && !p.country && p.name}<span class="nw">Country?</span>{/if}<time>{p.inside ? "free" : money(p.cost, b.models.currency)}</time></span>
         </button>
       {:else}
@@ -220,119 +242,75 @@
       {/each}
     </Section>
 
-    <Section icon="net" title="The internet" statement={said[2] ?? ""} caption="The names apps look up before they connect. A lookup is not a connection, and an app that connects by address alone is not seen.">
-      {#each hosts.slice(0, 5) as { a, h } (`${a.name}/${h.host}`)}
-        <button type="button" class="prow sr" onclick={() => (shown = `app:${a.name}`)}>
-          {@render lead(a.name, a.title)}
-          <span class="nm">{h.host}<small>{a.title} · {lookupWords(h)}</small></span>
-          <span class="tr">{#if h.new}<span class="nw">New</span>{:else if h.refused}<span class="qt">Refused</span>{:else if h.expected}<Ok text="expected" />{/if}</span>
-        </button>
-      {/each}
-      {#if hosts.length || b.platform.some((p) => p.hosts.length)}<div class="pline0 end"><button class="lk" onclick={() => (shown = "out:internet")}>Every place, by app ›</button></div>{/if}
-    </Section>
-
-    <Section icon="out" title="Other ways out" statement={ways.length ? `${plural(ways.reduce((n, k) => n + k.es.length, 0), "other way", "other ways")} out, each named here.` : "Nothing else leaves the cell."} caption="Backups, mail, warning channels, outside agents and tools, and the services that sign in with your accounts.">
-      {#each ways as k (k.kind)}
-        {@const m = exitMark(k.es[0]!)}
-        <button type="button" class="prow sr" onclick={() => (shown = `out:${k.kind}`)}>
-          {#if m}<AppIcon title={k.label} mark={m} size={32} />{:else}{@render icon(iconOf(k.icon))}{/if}
-          <span class="nm">{k.label}<small>{k.es.map((e) => e.name).join(", ")}</small></span>
-          <span class="tr">{#if k.es.every((e) => e.encrypted)}<Ok text="encrypted" />{/if}</span>
-        </button>
-      {/each}
-      {#if web !== null}
-        <div class="prow">
-          {@render icon("search")}
-          <span class="nm">Agents read the web<small>{web ? "They search and read pages through the cell's own search engine, without an account anywhere." : "Off: agents work with what the cell knows."}</small></span>
-          <span class="tr"><Seg label="Web access for agents" options={[["off", "Off"], ["on", "On"]]} bind:value={() => (web ? "on" : "off"), (v) => setWeb(v === "on")} /></span>
+    <Section icon="net" title="The internet" statement={net?.count ? `${plural(net.count, "place")}${net.fresh.length ? `, ${net.fresh.length} new` : ""}` : b.lookups.since ? "Nothing went out" : "Recorded from now on"} wide>
+      {#snippet link()}<span class="cap2">in 7 days</span>{/snippet}
+      {#if all.length}
+        {@const most = Math.max(...all.map((p) => p.lookups + p.refused), 1)}
+        <div class="bub">
+          {#each all.slice(0, 28) as p, i (p.host)}
+            {@const m = mark(hostLogo(p.host))}
+            {@const size = 34 + Math.sqrt((p.lookups + p.refused) / most) * 50}
+            <button type="button" class:new={p.fresh} title="{p.host}, {times(p.lookups + p.refused)}" aria-label="{p.host}, {times(p.lookups + p.refused)}{p.fresh ? ', new' : ''}" style:--s="{size}px" style:--j={i} onclick={() => (shown = `out:host:${p.host}`)}>{#if m}<AppIcon title={p.host} mark={m} size={Math.round(size * 0.56)} />{:else}<b>{p.host.replace(/^www\./, "").slice(0, 1).toUpperCase()}</b>{/if}</button>
+          {/each}
         </div>
       {/if}
-      {#if webFailed}<Failure error={webFailed} doing="reading or changing web access for agents" onretry={load} />{/if}
+      {#if all.length}<div class="pline0 end"><button class="lk" onclick={() => (shown = "out:internet")}>Every place, by app ›</button></div>{/if}
     </Section>
 
-    <Section icon="login" title="Also let in" statement={[assistants.length && plural(assistants.length, "person's assistant", "people's assistants"), support.length && plural(support.length, "person from support", "people from support"), ported.length && plural(ported.length, "app with open ports", "apps with open ports")].filter(Boolean).join(", ") || "Nobody else gets in."} caption="Assistants work with their person's rights. Ports and extra names skip the sign-in for devices and programs.">
-      {#each assistants as e, i (i)}{@render exitRow(e)}{/each}
-      {#each support as e, i (i)}{@render exitRow(e)}{/each}
-      {#each ported as a (a.name)}
-        <button type="button" class="prow sr" onclick={() => (shown = `app:${a.name}`)}>
-          {@render lead(a.name, a.title)}
-          <span class="nm">{a.title}<small>{skipWords(a)}</small></span>
-          <span class="tr"><Icon name="go" size={14} /></span>
-        </button>
-      {/each}
-      {#if admin}
-        <button type="button" class="prow sr" onclick={() => (shown = "outside")}>
-          {@render icon("desktop")}
-          <span class="nm">Laptops, servers and tools<small>What may connect from outside, each closed until you open it for one</small></span>
-        </button>
-      {/if}
-    </Section>
+    {#if admin || ported.length}
+      <Section icon="login" title="Doors for devices and tools" statement={ported.length ? `${ported.length === 1 ? "One app lets" : `${Word(ported.length)} apps let`} devices in without a sign-in` : "Nobody gets in without a sign-in"} wide>
+        {#snippet link()}{#if admin}<button class="lk" onclick={() => (shown = "outside")}>Databases and logins ›</button>{/if}{/snippet}
+        <Doors {admin} ported={ported.map((a) => ({ name: a.name, title: a.title, mark: appMark(a.name), doors: a.ports.length + a.names.length }))} onapp={(n) => (shown = `app:${n}`)} />
+      </Section>
+    {/if}
 
-    <AskBand title="Worried about what leaves?" sub="Ask who gets in, what goes out, or why an app reached a place." placeholder="What do you want to know?" about="In and out" suggest={["Who can open our apps from outside?", "What do we send to AI providers?", "Which apps reach the internet?"]} />
+    <AskBand title="Worried about what leaves?" sub="" placeholder="What do you want to know?" about="In and out" suggest={["Who can open our apps from outside?", "What do we send to AI providers?", "Which apps reach the internet?"]} />
+
+    {#if latest}<Last text="Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}" label="who gets in and what leaves" {did} />{/if}
   </div>
 
   {#if app}
     <Sheet title={app.title} icon="apps" wide onclose={close}>
       {#snippet lead()}<AppIcon title={app.title} mark={appMark(app.name)} size={32} />{/snippet}
-      {#key app.name}<AppEdge {b} a={app} {admin} onchanged={load} {onnavigate} />{/key}
+      {#key app.name}<AppEdge {b} a={app} {admin} mark={appMark(app.name)} onchanged={load} />{/key}
     </Sheet>
+  {:else if place}
+    {#key place.host}<PlaceSheet p={place} {b} {admin} {appMark} part={(n) => PART[n] ?? n} onchanged={load} onapp={(n) => (shown = `app:${n}`)} onclose={close} />{/key}
   {:else if provider}
-    {@const groups = Object.entries(useKind).map(([k, label]) => ({ label, users: provider.users.filter((u) => u.kind === k) })).filter((g) => g.users.length)}
-    <Sheet title={providerTitle(provider)} icon="ai" wide onclose={close}>
-      <p class="says">{providerPlace(provider)}. {tokens(provider.input)} tokens in, {tokens(provider.output)} out this month, {provider.inside ? "free: the cell runs these models itself" : `${money(provider.cost, b.models.currency)} at your cell's prices${provider.unpriced.length ? `, without ${provider.unpriced.join(", ")}, which has no price` : ""}`}.</p>
-      {#if !provider.inside && !provider.country && provider.name}<p class="says wn">The cell does not know where {provider.name} processes data. Ask the provider, and read its data processing terms.</p>{/if}
-      {#each groups as g (g.label)}
-        <div class="lg-d">{g.label}</div>
-        {#each g.users as u (u.kind + u.name)}
-          {@const an = appOfUse(u)}
-          {#if an}
-            <button type="button" class="prow sr" onclick={() => (shown = `app:${an}`)}>
-              {@render lead(an, useTitle(u))}
-              <span class="nm">{useTitle(u)}<small>{u.data} · {u.models.join(", ")}</small></span>
-              <span class="tr"><time>{tokens(u.input + u.output)} tokens · {provider.inside ? "free" : money(u.cost, b.models.currency)}</time></span>
-            </button>
-          {:else}
-            <div class="prow">
-              {@render icon(u.kind === "agent" ? "robot" : u.kind === "person" ? "user" : u.kind === "key" ? "key" : "know")}
-              <span class="nm">{useTitle(u)}<small>{u.data} · {u.models.join(", ")}</small></span>
-              <span class="tr"><time>{tokens(u.input + u.output)} tokens · {provider.inside ? "free" : money(u.cost, b.models.currency)}</time></span>
-            </div>
-          {/if}
-        {/each}
-      {:else}
-        <p class="says">Nobody used it this month.</p>
-      {/each}
-      <p class="small">To move an app to another model, open the app.</p>
-      <Tech cells={[["Provider", provider.name || "none named"], ["Kind", provider.kind], ["Address", provider.host ?? "–"], ["Models", provider.models.join(", ") || "–"]]} />
-    </Sheet>
+    <Provider {b} {provider} {appMark} onapp={(n) => (shown = `app:${n}`)} onclose={close} />
   {:else if shown === "out:internet" && net}
     <Sheet title="The internet" icon="net" wide onclose={close}>
-      <p class="says">The places apps and the platform looked up in the last 7 days. Open an app to mark a place expected, cut its internet or ask about it.</p>
       {#each net.apps as a (a.name)}
-        <div class="lg-d"><button class="lk" onclick={() => (shown = `app:${a.name}`)}>{a.title}</button> · {a.internet ? "may reach the internet" : "reaches nothing outside"}</div>
+        <div class="lg-d"><button class="lk" onclick={() => (shown = `app:${a.name}`)}>{a.title}</button>{a.internet ? "" : " · cut off"}</div>
         <Hosts hosts={a.hosts} from={b.lookups.from} />
       {/each}
       {#each b.platform.filter((p) => p.hosts.length) as part (part.part)}
         <div class="lg-d">{PART[part.part] ?? part.part} · the platform itself</div>
         <Hosts hosts={part.hosts} from={b.lookups.from} />
       {/each}
+      <p class="small">An app that connects by address alone is not seen.</p>
     </Sheet>
   {:else if kind}
     {@const label = kind === "assistant" ? "People's assistants" : kind === "support" ? "Support" : (exitKinds.find((k) => k.kind === kind)?.label ?? "")}
     <Sheet title={label} icon={kind === "assistant" || kind === "support" ? "login" : "out"} onclose={close}>
       {#each b.exits.filter((e) => e.kind === kind) as e, i (i)}{@render exitRow(e)}{/each}
-      {#if kind === "support"}<p class="small">Support staff reach the console until their access ends.</p>{:else if kind === "assistant"}<p class="small">An assistant works in the cell with its person's rights. Each person signs theirs out on their own page.</p>{/if}
       {@const at = b.exits.filter((e) => e.kind === kind && e.host).map((e) => [e.name, e.host!] as [string, string])}
       {#if at.length}<Tech cells={at} />{/if}
     </Sheet>
   {:else if shown === "all-apps" || (item && item.side === "in")}
     {@const list = shown === "all-apps" ? sortedApps : reached}
     <Sheet title={shown === "all-apps" ? "Your apps" : (item?.label ?? "")} icon="team" wide onclose={close}>
-      {#if shown === "in:anyone"}<p class="says wn">These apps have no sign-in: anyone who has the link opens them {b.reach === "internet" ? "from anywhere on the internet" : "from your network"}. Anything private needs the cell's sign-in or the app's own.</p>{/if}
-      {#each list as a (a.name)}{@render appRow(a)}{/each}
+      {#if shown === "in:anyone"}<p class="says wn">No sign-in: anyone with the link gets in.</p>{/if}
+      {#each list as a (a.name)}
+        <button type="button" class="prow sr" onclick={() => (shown = `app:${a.name}`)}>
+          {@render logo(a.name, a.title)}
+          <span class="nm">{a.title}<small>{audience(b, a)}</small></span>
+          <span class="tr">{#if openToAll(a)}<span class="nw">No sign-in</span>{:else if skipped(a)}<span class="qt">Ports</span>{/if}<Icon name={openToAll(a) ? "globe" : a.wayIn === "oidc" ? "key" : "lock"} size={14} /></span>
+        </button>
+      {/each}
     </Sheet>
   {:else if shown === "outside" && admin}
-    <Sheet title="Laptops, servers and tools" icon="desktop" wide onclose={close}>
+    <Sheet title="Databases and logins" icon="db" wide onclose={close}>
       <Outside {admin} />
     </Sheet>
   {/if}
@@ -340,17 +318,80 @@
 
 <style>
   .top {
-    margin-top: var(--s5);
+    margin-top: var(--s8);
   }
   .miss {
     margin: var(--s3) var(--pad) 0;
     font-size: var(--t-sm);
     color: var(--mute);
   }
-  .np {
-    margin: 0 0 var(--s2);
+  .strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: var(--s5);
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .strip p {
+    flex: 1 1 220px;
+    margin: 0;
     font-size: var(--t-sm);
-    color: var(--t2);
+  }
+  .strip small {
+    display: block;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .bar {
+    display: block;
+    height: 4px;
+    margin-top: 8px;
+    border-radius: 2px;
+    background: var(--tint2);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    border-radius: 2px;
+    background: var(--viz);
+    transform-origin: left;
+  }
+  .bar .in {
+    opacity: 0.45;
+  }
+  .bub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: var(--s4);
+  }
+  .bub button {
+    width: var(--s);
+    height: var(--s);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-size: calc(var(--s) * 0.36);
+    transition: scale var(--d1) var(--ease);
+  }
+  .bub button:hover {
+    scale: 1.08;
+  }
+  .bub .new {
+    box-shadow: 0 0 0 2px var(--warn);
+  }
+  .bub b {
+    font-weight: 600;
   }
   button.prow {
     width: 100%;
@@ -395,5 +436,13 @@
     margin: var(--s3) 0 0;
     font-size: var(--t-cap);
     color: var(--mute);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bar i {
+      animation: growx 0.7s calc(0.2s + var(--j) * 90ms) var(--ease) both;
+    }
+    .bub button {
+      animation: pop 0.45s calc(0.1s + var(--j) * 25ms) var(--ease) both;
+    }
   }
 </style>

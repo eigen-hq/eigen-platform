@@ -1,10 +1,14 @@
 // The sensor that watches the apps while they run (E-515 to E-518): what it
 // saw, what the platform and Ops did about it, and what waits for an admin.
+import type { IconName } from "../ds/icons";
 import type { components } from "./api/schema";
 
 export type Sensor = components["schemas"]["Sensor"];
 export type Alert = components["schemas"]["Alert"];
 export type Rule = components["schemas"]["SensorRule"];
+
+/** The rules in the console's icons. */
+export const RULE: Record<Rule, IconName> = { miner: "server", "reverse-shell": "out", secrets: "key", shell: "tools", "new-program": "apps" };
 
 /** An alert an admin decides: the app is cut off for it, or Ops could not judge it. */
 export const needsYou = (a: Alert) => a.state === "cut" || a.state === "unsure";
@@ -28,6 +32,9 @@ export const STATE: Record<Alert["state"], { label: string; tone: "neutral" | "a
   back: { label: "Put back", tone: "neutral" },
   allowed: { label: "Allowed for good", tone: "neutral" },
 };
+
+/** The state's dot: red needs a person, amber is the agent at work. */
+export const dotOf = (a: Alert) => ({ neutral: "off", agent: "warn", warn: "bad", ok: "" })[STATE[a.state].tone];
 
 /** The alert in one line: what the app did. */
 export const headline = (a: Alert) => `${a.title} ${a.text.short}`;

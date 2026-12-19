@@ -3,7 +3,7 @@
   // its logo where one is known, how often over the 7 days as small bars,
   // and whether it is new, refused or expected. For an app, a new name
   // offers Expected and Ask why.
-  import { hostLogo, lookupWords, type BHost } from "../../lib/boundary";
+  import { hostLogo, type BHost } from "../../lib/boundary";
   import { mark } from "../../lib/logos";
   import { ago } from "../../lib/time";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -26,7 +26,7 @@
   {@const m = mark(hostLogo(h.host))}
   <div class="prow" class:fresh={h.new}>
     {#if m}<AppIcon title={h.host} mark={m} size={32} />{:else}<span class="mt neu"><Icon name="globe" /></span>{/if}
-    <span class="nm">{h.host}<small>{lookupWords(h)}, last {ago(h.last)}{h.new ? `, first ${ago(h.first)}` : ""}</small></span>
+    <span class="nm">{h.host}<small>{(h.lookups + h.refused).toLocaleString("en")} times, last {ago(h.last)}</small></span>
     <span class="tr">
       <span class="days" role="img" aria-label="Looked up on {h.days.filter((d) => d > 0).length} of 7 days">
         {#each h.days as d, i (i)}<i class:none={!d} style:--h="{d ? Math.max(30, (d / most) * 100) : 12}%" title="{day(i)}: {d}"></i>{/each}
