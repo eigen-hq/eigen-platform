@@ -58,6 +58,12 @@ test("the Eigen look gives the artifact's variables, dark and light", () => {
   }
 });
 
+test("the agent's words are read on light too: the gradient as text is deeper there (E-591)", () => {
+  const [night, paper] = [derive(eigen(), true).vars, derive(eigen(), false).vars];
+  assert.equal(night["--grad-ink"], night["--grad"]);
+  assert.match(paper["--grad-ink"]!, /^linear-gradient\(90deg in oklch,oklch\(0\.490 0\.150 150\.9\)/);
+});
+
 test("each liveliness level gives the artifact's light and glow", () => {
   for (const [name, want] of Object.entries(levels)) {
     const { vars, flags } = derive(applyLevel(Number(name.at(-1)), eigen()), name.startsWith("dark"));

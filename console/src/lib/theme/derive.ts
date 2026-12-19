@@ -123,6 +123,8 @@ export function derive(T: Knobs, dark: boolean): Look {
   const ring = (al = 1) => [...gs, gs[0]!].map((x) => grad(x, al)).join(",");
   const at = (i: number) => gs[i % gs.length]!;
   v["--grad"] = `linear-gradient(90deg${ip},${ring()})`;
+  // As text: on light the gradient itself is too pale to read.
+  v["--grad-ink"] = d ? v["--grad"]! : `linear-gradient(90deg${ip},${[...gs, gs[0]!].map((x) => grad([Math.min(x[0], 0.49), x[1], x[2]])).join(",")})`;
   v["--gradsoft"] = `linear-gradient(110deg${ip},${ring(n("gFill"))})`;
   v["--gradsoft2"] = `linear-gradient(110deg${ip},${ring(+(n("gFill") * 0.55).toFixed(3))})`;
   for (let i = 0; i < 4; i++) {
