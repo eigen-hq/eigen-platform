@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test console console-mock console-browser detection release mail-image platform-image catalog-malware
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test console console-mock console-browser perf perf-live detection release mail-image platform-image catalog-malware
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -83,6 +83,19 @@ test-pkg: ## One package with envtest: make test-pkg PKG=./internal/controller [
 CATALOG_ARCH ?= amd64
 catalog-malware: ## Check every image of the catalog for malicious packages, before a new app or version is merged (Docker, GBs of downloads; CATALOG_ARCH=arm64)
 	CATALOG_MALWARE=$(BIN)/malware CATALOG_ARCH=$(CATALOG_ARCH) go test -count=1 -v -timeout 3h -run TestCatalogBringsNoMalware ./cmd/source
+
+# Measured one after the other, with nothing else running; the report comes last and fails on a broken limit.
+PERF := $(CURDIR)/.perf
+
+perf: ## Performance tests without a cell, on purpose only: the API on a cell's amount of data, the console's pages (2 min; limits in test/perf/limits.json, result in .perf/report.json)
+	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
+	@rm -rf $(PERF) && mkdir -p $(PERF)
+	$(ENVTEST_ASSETS) CELL_PERF=$(PERF) go test -count=1 -timeout 10m -run '^TestPerformance$$' ./internal/api
+	cd console && CELL_PERF=$(PERF) npx playwright test --config perf/playwright.config.ts
+	@go run ./test/perf/run report $(PERF)
+
+perf-live: ## The same routes on a running cell, read only: CELL_PERF_URL (the API's address) and CELL_PERF_TOKEN in the environment
+	@go run ./test/perf/run live $(PERF)
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...

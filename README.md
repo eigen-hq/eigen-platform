@@ -21,11 +21,19 @@ make cell-up     # local cell (k3d), login at https://auth.cell.localhost
                  # with CELL_LLM_API_KEY=<Anthropic key> the ops agent works
 make status      # state of the base services
 make test        # unit, API and controller tests (envtest)
+make perf        # performance tests: the API and the console on a cell's amount of data, no cell needed
 make e2e         # end-to-end tests against the local cell, through the API
 make demo        # target demo step by step against the local cell, then try it yourself
 make dr-test     # restore into a freshly built cell (deletes the local cell)
 make vm-test     # acceptance on two fresh Ubuntu VMs (Lima, local), the second joins through the API
 make cell-down   # delete the local cell
+```
+
+`make perf` runs only on purpose, never as part of `make check` or `make test`, and takes about two minutes; run nothing else heavy beside it. It ends with a table of what was measured and what is allowed, and fails (a non-zero exit code) with the route, by how much and where to look. The limits and their reasons are in `test/perf/limits.json`: who makes something slower on purpose raises the limit in the same commit. A CI calls `make perf` on a machine with Go and Node (Playwright's browser also needs its system packages: `npx playwright install-deps chromium`), reads the exit code and keeps `.perf/report.json`. The same routes on a running cell, with GET alone; address and token are written nowhere:
+
+```
+read -rs CELL_PERF_TOKEN && export CELL_PERF_TOKEN   # an admin's access token
+CELL_PERF_URL=https://api.<domain> make perf-live
 ```
 
 On your own server, for installation and update (requirements and steps in `docs/installation.md`):
