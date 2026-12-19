@@ -36,7 +36,7 @@
   function tell(lead: string, close: string) {
     const host = s.way;
     s.close();
-    ask.open(failureAsk([lead], host, close), s.title, true);
+    ask.open(failureAsk([lead], host, close), `the app ${s.name}`, true);
   }
 </script>
 
@@ -55,8 +55,8 @@
     {#if s.admin}
       <button class="b" class:p={h.new} disabled={busy} onclick={() => expect(!h.expected)}>{h.expected ? "No longer expected" : "That is expected"}</button>
       {#if ask.can}
-        <button class="b" onclick={() => tell(`${s.title} connects to the outside place named below.`, "Why does it go there, and is that fine?")}>Why does it go there?</button>
-        {#if !h.refused}<button class="b" onclick={() => tell(`${s.title} connects to the outside place named below.`, "Stop it from reaching this place, and keep its other ways open. Check first what stops working.")}>Close only this way</button>{/if}
+        <button class="b" onclick={() => tell(`The app ${s.name} connects to the outside place named below.`, "Why does it go there, and is that fine?")}>Why does it go there?</button>
+        {#if !h.refused}<button class="b" onclick={() => tell(`The app ${s.name} connects to the outside place named below.`, "Stop it from reaching this place, and keep its other ways open. Check first what stops working.")}>Close only this way</button>{/if}
       {/if}
     {/if}
     <button class="lk" onclick={() => s.show("outside")}>All it may reach ›</button>

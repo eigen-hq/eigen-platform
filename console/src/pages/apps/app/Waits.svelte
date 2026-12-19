@@ -46,7 +46,7 @@
       <Row icon="warn" title={wrongTitle(c)} note={first(localTimes(c.message ?? ""))}>
         {#snippet trail()}
           <button class="b" onclick={s.diagnose}>Let Ops diagnose it</button>
-          {#if ask.can}<button class="b" onclick={() => ask.open(asks, s.title, true)}>Ask</button>{/if}
+          {#if ask.can}<button class="b" onclick={() => ask.open(asks, `the app ${s.name}`, true)}>Ask</button>{/if}
         {/snippet}
       </Row>
     {/each}

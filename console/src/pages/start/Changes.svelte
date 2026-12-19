@@ -173,7 +173,7 @@
         say: `${title(l.app)}: a change did not work out on ${new Date(l.createdAt).toLocaleDateString("en-GB", { weekday: "long" })}, and nobody looked into it.`,
         why: l.phase === "RolledBack" ? "The app is as it was before, so nothing is broken. I can find out why it did not hold." : "I can find out why and say what to do.",
         yes: "Look into it",
-        open: () => ask.open(`The change ${l.name} of ${title(l.app)} did not work out. Look up why, and say what we do.`, "Changes", true),
+        open: () => ask.open(`The change ${l.name} of the app ${l.app} did not work out. Look up why, and say what we do.`, "Changes", true),
       },
     ];
   });

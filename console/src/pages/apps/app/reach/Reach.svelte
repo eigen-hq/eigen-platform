@@ -116,7 +116,7 @@
   // with the same check before it proposes them.
   function say() {
     if (!words.trim()) return;
-    ask.open(`Set who gets in to ${s.title}, with its reach rules: ${words.trim()}`, `who gets in to ${s.title}`, true);
+    ask.open(`Set who gets in to the app ${s.name}, with its reach rules: ${words.trim()}`, `who gets in to the app ${s.name}`, true);
     s.close();
   }
   const unread = $derived(failed && !(failed instanceof ApiError && failed.problem.code === "forbidden") ? failed : null);
