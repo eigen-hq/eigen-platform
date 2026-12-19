@@ -1,12 +1,13 @@
 <script lang="ts">
   // The protections as gates in the wall of the house (E-541, E-577): what
-  // comes to each, and whether it gets through. A closed gate stops it, an
-  // open one lets it walk in or out, a narrow one lets only so much through.
-  // The switch sits in the gate; a number changes how wide it is.
-  import type { Snippet } from "svelte";
+  // comes to each, and whether it gets through, drawn as it happens (E-587,
+  // ds/viz/gates.ts). A closed gate stops it, an open one lets it walk in or
+  // out, a narrow one lets only so much through. The switch sits in the
+  // gate; a number changes how wide it is.
+  import { onMount, type Snippet } from "svelte";
   import { GUARDS, isOn, type Field, type Guard, type Settings } from "../../lib/protections";
   import Icon from "../../ds/Icon.svelte";
-  import { critter } from "../../ds/viz/critter";
+  import { gates, type Gate } from "../../ds/viz/gates";
   import Switch from "../deploy/Switch.svelte";
 
   let {
@@ -48,17 +49,15 @@
     const f = g.fields.at(-1)!.key, usual = Number(g.on[f]) || 1;
     return Math.min(34, Math.max(3, 4 + 8 * Math.log10(1 + (9 * Number(value(f))) / usual)));
   }
-  const thick = (a: number, b: number) => `M0 ${22 - a / 2}C30 ${22 - a / 2} 30 ${22 - b / 2} 60 ${22 - b / 2}H100V${22 + b / 2}H60C30 ${22 + b / 2} 30 ${22 + a / 2} 0 ${22 + a / 2}Z`;
+  const now = $derived<Gate[]>(guards.map((g) => ({ key: g.key, side: g.side, way: g.way, on: isOn(s, g.key), gap: !isOn(s, g.key) && !g.extra, hollow: g.key === "communityBlocklist", n: crowd(g), wide: g.way === "narrow" ? wide(g) : 0, icon: g.key === "mailHold" ? "mail" : "search" })));
+  let host = $state<HTMLElement>(), cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof gates> | undefined;
+  $effect(() => (void now, drawn?.kick()));
+  onMount(() => ((drawn = gates(cv!, host!, () => now)), () => drawn?.stop()));
   let told = $state("");
 </script>
 
-{#snippet who(g: Guard, i: number)}
-  {#if g.side === "in"}<svg class="cr" class:hollow={g.key === "communityBlocklist"} viewBox="0 0 24 24" aria-hidden="true"><path d={critter(`${g.key}${i}`, 12, 12, 9)} /><path class="e" d="M9.5 10.5v3M14.5 10.5v3" /></svg>
-  {:else}<span class="ob" aria-hidden="true"><Icon name={g.key === "mailHold" ? "mail" : "search"} size={13} /></span>{/if}
-{/snippet}
-
 {#snippet label(g: Guard, on: boolean)}
-  <div class="lb">
+  <div class="lb" data-label>
     <button type="button" class="nm" aria-expanded={told === g.key} onclick={() => (told = told === g.key ? "" : g.key)}>{g.what}{#if g.key === "bans" && caught}<em>{caught}</em>{/if}</button>
     {#if on && g.fields.length}
       <div class="nums">
@@ -70,37 +69,25 @@
 
 <!-- What comes to the gate, up against the wall. -->
 {#snippet near(g: Guard, on: boolean)}
-  <div class="half near">
-    {@render label(g, on)}
-    <div class="lane">
-      {#if g.way === "narrow"}<svg class="band" viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true"><path d={thick(on ? wide(g) : 34, 34)} /></svg>
-      {:else}<div class="crowd">{#each Array.from({ length: crowd(g) }) as _, i (i)}<i style:--j={i}>{@render who(g, i)}</i>{/each}</div>{/if}
-    </div>
-  </div>
+  <div class="half near">{@render label(g, on)}<div class="lane" data-lane="near"></div></div>
 {/snippet}
 
 <!-- What gets through it. -->
-{#snippet far(g: Guard, on: boolean)}
-  <div class="half far">
-    <div class="lane">
-      {#if g.way === "narrow"}<svg class="band" viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true"><path d={thick(on ? wide(g) : 34, on ? wide(g) : 34)} /></svg>
-      {:else if !on}<div class="walk">{#each [0, 1, 2, 3] as i (i)}<i style:--j={i}>{@render who(g, i)}</i>{/each}</div>{/if}
-    </div>
-  </div>
-{/snippet}
+{#snippet far()}<div class="half far"><div class="lane" data-lane="far"></div></div>{/snippet}
 
-<div class="gates">
+<div class="gates" bind:this={host}>
+  <canvas bind:this={cv} aria-hidden="true"></canvas>
   {#each sides as { side, list } (side)}
     <div class="side {side}">
       <div class="ends"><span><Icon name="globe" size={16} />Outside</span><span><Icon name="home" size={16} />Your house</span></div>
       {#each list as g, i (g.key)}
         {@const on = isOn(s, g.key)}
-        <div class="g {g.side} {g.way}" class:on class:gap={!on && !g.extra} class:extra={g.extra} style:--i={i} role="group" aria-label="{g.label}: {on ? 'on' : 'off'}">
-          {#if g.side === "in"}{@render near(g, on)}{:else}{@render far(g, on)}{/if}
-          <div class="wall">
+        <div class="g {g.side} {g.way}" class:on class:gap={!on && !g.extra} class:extra={g.extra} style:--i={i} data-gate={g.key} role="group" aria-label="{g.label}: {on ? 'on' : 'off'}">
+          {#if g.side === "in"}{@render near(g, on)}{:else}{@render far()}{/if}
+          <div class="wall" data-wall>
             <span class="sw1">{#if admin}<Switch {on} label={g.label} disabled={busy === g.key || (on && held(g))} onflip={() => onflip(g)} />{:else}<i class="st"><Icon name={on ? "lock" : "out"} size={14} /></i>{/if}</span>
           </div>
-          {#if g.side === "in"}{@render far(g, on)}{:else}{@render near(g, on)}{/if}
+          {#if g.side === "in"}{@render far()}{:else}{@render near(g, on)}{/if}
           <div class="af">
             {#if told === g.key}<p class="told">{on || g.extra ? g.does : g.risk}{#if held(g)} Whoever hosts your cell keeps it on.{/if}</p>{/if}
             {@render after(g)}
@@ -113,9 +100,17 @@
 
 <style>
   .gates {
+    position: relative;
     display: grid;
     gap: var(--s5);
     container: gates / inline-size;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
   }
   .ends {
     display: grid;
@@ -133,7 +128,6 @@
     justify-self: end;
   }
   .g {
-    --c: var(--ink);
     display: grid;
     grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
     align-items: center;
@@ -146,31 +140,16 @@
   .g:last-child {
     border-radius: 0 0 var(--r-lg) 0;
   }
-  .gap {
-    --c: var(--warn);
-  }
   .wall {
     position: relative;
     display: grid;
     place-items: center;
     align-self: stretch;
-    min-height: 64px;
-  }
-  /* The wall: whole where a gate is closed, with a hole where it is open. */
-  .wall::before {
-    content: "";
-    position: absolute;
-    inset: 0 calc(50% - 4px);
-    background: var(--ink);
-  }
-  .g:not(.on) .wall::before {
-    background: linear-gradient(var(--ink) 0 8px, transparent 8px calc(100% - 8px), var(--ink) calc(100% - 8px));
-  }
-  .g:not(.on).gap .wall::before {
-    background: linear-gradient(var(--ink) 0 8px, transparent 8px calc(100% - 8px), var(--ink) calc(100% - 8px));
+    min-height: 72px;
   }
   .sw1 {
     position: relative;
+    z-index: 1;
     display: grid;
     padding: 4px;
     border-radius: var(--r-pill);
@@ -207,9 +186,9 @@
     flex: 1 1 0;
     min-width: 0;
     height: 48px;
-    container-type: inline-size;
   }
   .lb {
+    position: relative;
     flex: 0 1 auto;
     display: grid;
     gap: 4px;
@@ -277,98 +256,12 @@
     font-size: var(--t-sm);
     color: var(--ink);
   }
-  .crowd {
-    position: absolute;
-    inset: 0 4px;
-    display: flex;
-    flex-wrap: wrap;
-    align-content: center;
-    gap: 2px;
-  }
-  .in .crowd {
-    justify-content: flex-end;
-    padding-left: 40%;
-    right: -14px;
-  }
-  .out .crowd {
-    justify-content: flex-start;
-    padding-right: 40%;
-    left: -14px;
-  }
-  .crowd i,
-  .walk i {
-    display: block;
-    width: 22px;
-    height: 22px;
-  }
-  .cr {
-    display: block;
-    width: 22px;
-    height: 22px;
-    stroke-linejoin: round;
-  }
-  .cr path {
-    fill: var(--c);
-    stroke: var(--c);
-    stroke-width: 2.4;
-  }
-  .cr.hollow path:first-child {
-    fill: none;
-  }
-  .cr .e {
-    stroke: var(--surface);
-    stroke-width: 2.2;
-    stroke-linecap: round;
-  }
-  .cr.hollow .e {
-    stroke: var(--c);
-  }
-  .ob {
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--c);
-    color: var(--bg-page);
-  }
-  .walk i {
-    position: absolute;
-    top: 13px;
-    left: calc(6cqw + var(--j) * 24cqw);
-  }
-  .band {
-    pointer-events: none;
-    position: absolute;
-    inset: 2px 0;
-    width: 100%;
-    height: 44px;
-  }
-  .out .near .band {
-    left: -32px;
-    width: calc(100% + 32px);
-  }
-  .out .far .band {
-    right: -32px;
-    width: calc(100% + 32px);
-    transform: scaleX(-1);
-  }
-  .band path {
-    fill: color-mix(in oklch, var(--viz) 26%, transparent);
-    transition: d var(--d2) var(--ease);
-  }
-  .far .band path {
-    fill: color-mix(in oklch, var(--viz) 60%, transparent);
-  }
-  .gap .far .band path,
-  .gap .near .band path {
-    fill: color-mix(in oklch, var(--warn) 70%, transparent);
-  }
   .af {
     grid-column: 1 / -1;
     padding: 0 16px;
   }
   .af:not(:empty) {
+    position: relative;
     background: var(--surface);
   }
   .told {
@@ -376,57 +269,18 @@
     font-size: var(--t-sm);
     color: var(--t2);
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .in .crowd i {
-      animation: queue 0.6s calc(0.2s + var(--i) * 80ms + var(--j) * 30ms) var(--ease) backwards;
-    }
-    .out .crowd i {
-      animation: queue2 0.6s calc(0.2s + var(--i) * 80ms + var(--j) * 30ms) var(--ease) backwards;
-    }
-    @keyframes queue {
-      from {
-        opacity: 0;
-        transform: translateX(-60px);
-      }
-      70% {
-        transform: translateX(4px);
-      }
-    }
-    @keyframes queue2 {
-      from {
-        opacity: 0;
-        transform: translateX(60px);
-      }
-      70% {
-        transform: translateX(-4px);
-      }
-    }
-    /* An open gate really lets them through. */
-    .in .walk i {
-      animation: march 3.2s linear infinite;
-    }
-    .out .walk i {
-      animation: march2 3.2s linear infinite;
-    }
-    @keyframes march {
-      from {
-        transform: translateX(-24cqw);
-      }
-    }
-    @keyframes march2 {
-      from {
-        transform: translateX(24cqw);
-      }
-    }
-    .walk {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-    }
-  }
+  /* Narrow: the name above, its lane with the switch below. */
   @container gates (max-width: 620px) {
     .g {
       grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+    }
+    .wall {
+      align-items: end;
+      padding-bottom: 16px;
+    }
+    .far {
+      align-self: end;
+      padding-bottom: 8px;
     }
     .near {
       flex-direction: column;
@@ -440,16 +294,6 @@
     }
     .near .lane {
       flex: none;
-    }
-    .in .crowd,
-    .out .crowd {
-      padding: 0;
-    }
-    .near .lane:has(.crowd) {
-      height: auto;
-    }
-    .crowd {
-      position: relative;
     }
     .lb {
       grid-template-columns: minmax(0, 1fr);

@@ -11,7 +11,7 @@
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
-  import People from "../../../ds/viz/People.svelte";
+  import Swarm from "../../../ds/viz/Swarm.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -60,7 +60,7 @@
 
 {#if used.length}
   <Section icon="team" title="People in 30 days" statement={says}>
-    <People label="People who signed in within 30 days, by app" apps={used.map((x) => ({ title: title(x.a), mark: mark(logoKeys(x.a)), n: x.n, low: hardlyUsed(x.u), href: `/apps/${encodeURIComponent(x.a.name)}`, note: useLine(x.u) }))} />
+    <Swarm label="People who signed in within 30 days, by app" apps={used.map((x) => ({ title: title(x.a), mark: mark(logoKeys(x.a)), n: x.n, low: hardlyUsed(x.u), href: `/apps/${encodeURIComponent(x.a.name)}`, note: useLine(x.u) }))} />
     {#if few.length + paused.length}
       <ul class="idle">
         {#each few.slice(0, all ? 99 : SHOW) as x (x.a.name)}
@@ -69,8 +69,7 @@
             <a href="/apps/{encodeURIComponent(x.a.name)}" aria-label="{t}: {x.u.mayOpen ? `${x.n} of ${plural(x.u.mayOpen, 'person', 'people')} opened it` : useLine(x.u)}">
               <AppIcon title={t} mark={mark(logoKeys(x.a))} size={32} />
               <span class="n"><b>{t}</b>
-                {#if x.u.mayOpen && x.u.mayOpen <= 14}<span class="ppl" aria-hidden="true">{#each { length: x.u.mayOpen } as _, k (k)}<i class:in={k < x.n}></i>{/each}</span>
-                {:else if x.u.mayOpen}<span class="rt" aria-hidden="true"><i style:width="{(x.n / x.u.mayOpen) * 100}%"></i></span>{/if}
+                {#if x.u.mayOpen}<span class="ppl" aria-hidden="true">{#each { length: Math.min(40, x.u.mayOpen) } as _, k (k)}<i class:in={k < x.n}></i>{/each}{#if x.u.mayOpen > 40}<small>{x.n} of {x.u.mayOpen}</small>{/if}</span>{/if}
               </span>
             </a>
             {#if changing(x.a)}<span class="okm">Pausing</span>
@@ -135,6 +134,8 @@
   /* Everyone who may open it, the ones who did filled in. */
   .ppl {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 3px;
   }
   .ppl i {
@@ -144,19 +145,6 @@
     background: var(--tint2);
   }
   .ppl i.in {
-    background: var(--ink);
-  }
-  .rt {
-    width: 110px;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--tint2);
-    overflow: hidden;
-  }
-  .rt i {
-    display: block;
-    height: 100%;
-    min-width: 2px;
     background: var(--ink);
   }
   .on {

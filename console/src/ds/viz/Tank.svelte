@@ -1,0 +1,94 @@
+<script lang="ts">
+  // How full something is, as a liquid of light (E-587): its level is the
+  // amount, and it sloshes when the pointer goes through it.
+  import { onMount } from "svelte";
+  import { theme } from "../../lib/theme/theme.svelte";
+  import { along, dice, fit, hand, lights, lit, loop, palette, spark, type RGB } from "../motion";
+
+  let { pct, bad = false, label, height = 56 }: { pct: number; bad?: boolean; label: string; height?: number } = $props();
+
+  let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
+  onMount(() => {
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el), glow = lights(), R = dice(9), N = 64;
+    const y = new Float32Array(N), v = new Float32Array(N);
+    const bits = Array.from({ length: 70 }, () => ({ x: R(), k: R(), s: 2 + R() * R() * 5, seed: R() * 40 }));
+    let level = 0, red: HTMLCanvasElement | undefined, of: unknown;
+    drawn = loop(el, (dt, t, live) => {
+      const { w, h, dpr } = fit(el), c = look();
+      if (!w) return;
+      if (of !== c) (of = c), (red = spark(c.bad));
+      at.ease(dt);
+      const full = Math.min(100, Math.max(0, pct)) / 100, to = full * (h - 8);
+      level += (to - level) * (live ? 1 - Math.exp(-dt * 2.4) : 1);
+      const all = glow(c), col = (k: number): RGB => (bad ? c.bad : theme.level ? along(c.ramp, k) : c.ink);
+      if (live) {
+        // The surface is a row of springs that pull at their neighbors.
+        const hit = Math.round((at.x / w) * (N - 1)), top = h - level;
+        if (at.on > 0.1 && at.y > top - 12) for (let i = Math.max(0, hit - 3); i <= Math.min(N - 1, hit + 3); i++) v[i]! += (Math.max(-500, Math.min(500, at.vy + Math.abs(at.vx) * 0.5)) * dt * 5 * at.on) / (1 + Math.abs(i - hit));
+        for (let s = 0; s < 3; s++) {
+          for (let i = 0; i < N; i++) v[i]! += (((y[i - 1] ?? y[i]!) + (y[i + 1] ?? y[i]!) - 2 * y[i]!) * 0.24 - y[i]! * 0.012) * 60 * dt;
+          for (let i = 0; i < N; i++) (v[i]! *= Math.exp(-dt * 0.7)), (y[i]! += v[i]! * dt * 12);
+        }
+      }
+      const surface = (k: number) => {
+        const i = k * (N - 1), a = Math.floor(i), b = Math.min(N - 1, a + 1);
+        return h - level + Math.max(-12, Math.min(12, y[a]! + (y[b]! - y[a]!) * (i - a))) + Math.sin(k * 11 + t * 1.5) * 1.5 + Math.sin(k * 5 - t * 1.1) * 1.8;
+      };
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const body = (al: number) => {
+        const g = ctx.createLinearGradient(0, 0, w, 0);
+        for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `rgba(${col(0.06 + (i / 6) * 0.88).map(Math.round).join()},${al})`);
+        return g;
+      };
+      const line = () => {
+        for (let x = 0; x <= w; x += 4) ctx.lineTo(x, surface(x / w));
+        ctx.lineTo(w, surface(1));
+      };
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      line();
+      ctx.lineTo(w, h);
+      ctx.fillStyle = body(c.dark ? 0.26 : 0.2);
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.globalCompositeOperation = c.dark ? "lighter" : "source-over";
+      for (const b of bits) {
+        // Small lights rise through it and go out at the surface.
+        const f = (b.k + (live ? t * (0.05 + b.s * 0.012) : 0)) % 1, x = (b.x + Math.sin(t * 0.5 + b.seed) * 0.012) * w, yy = h - f * level, z = b.s * 2;
+        ctx.globalAlpha = Math.min(1, f * 5, (1 - f) * 4 + 0.15) * 0.9;
+        ctx.drawImage(bad ? red! : lit(all, b.x), x - z / 2, yy - z / 2, z, z);
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      line();
+      for (const [wide, al] of [[7, 0.16], [2, 1]] as const) {
+        ctx.lineWidth = wide;
+        ctx.strokeStyle = body(al);
+        ctx.stroke();
+      }
+    });
+    return () => (drawn?.stop(), at.stop());
+  });
+  $effect(() => (void pct, void bad, drawn?.kick()));
+</script>
+
+<div class="tk" role="img" aria-label={label} style:height="{height}px"><canvas bind:this={cv} aria-hidden="true"></canvas></div>
+
+<style>
+  .tk {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 0 0 var(--r-md) var(--r-md);
+    background: linear-gradient(transparent, color-mix(in oklch, var(--ink) 5%, transparent));
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+</style>
