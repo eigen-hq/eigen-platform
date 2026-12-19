@@ -163,6 +163,9 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
+  .by time {
+    white-space: nowrap;
+  }
   .by .w {
     display: grid;
   }

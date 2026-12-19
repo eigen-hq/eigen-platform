@@ -30,7 +30,9 @@
     lastName?: string;
   } = $props();
 
-  const W = 320, H = 132;
+  // Drawn as wide as its place, so the words stay the same size everywhere.
+  let width = $state(0);
+  const W = $derived(width ? Math.max(240, width / 1.3) : 320), H = 132;
   const g = $derived.by(() => {
     const n = sofar.length, now = sofar.at(-1) ?? 0;
     const top = Math.max(budget ?? 0, end ?? 0, now, last.at(-1) ?? 0, 1) * 1.12;
@@ -42,7 +44,7 @@
     const a = Y(last.at(-1) ?? 0), e = Y(end ?? now), under = a >= e, close = !!lastName && last.length > 0 && !under && e - a < 18;
     const endY = e + (close ? 15 : by !== null && e >= by && e - by < 14 ? 26 : -8);
     // Under its line, the name clears the line where the name begins.
-    const begins = Y(last[Math.floor(last.length * 0.75)] ?? 0);
+    const begins = Y(last[Math.max(0, Math.floor(last.length * (1 - 84 / W)))] ?? 0);
     return {
       X, Y, n, now, endY,
       lastY: under ? Math.min(begins + 12, Y(0) - 3) : a - 6,
@@ -53,6 +55,7 @@
   });
 </script>
 
+<div bind:clientWidth={width}>
 <svg class="trend" viewBox="0 0 {W} {H}" role="img" aria-label={label}>
   <line class="gl" x1="4" x2={W - 4} y1={g.Y(0)} y2={g.Y(0)} />
   {#if g.by !== null}
@@ -76,6 +79,7 @@
   {#if g.n > 2 && g.n < length - 2}<text class="em" x={g.X(g.n)} y={H - 3} text-anchor="middle">today</text>{/if}
   <text x={W - 4} y={H - 3} text-anchor="end">{final}</text>
 </svg>
+</div>
 {#if !lastName}
   <div class="lgl" aria-hidden="true">
     <span><i></i>This month</span>
