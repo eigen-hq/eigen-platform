@@ -2,30 +2,28 @@
   // Values only the person knows (E-199): each goes through its own slot
   // into the cell and stays shut in there. Only the filled fields go, and
   // the fields empty after.
-  import { missing } from "../../lib/deploy";
   import { moment } from "../../shell/moment.svelte";
   import Icon from "../../ds/Icon.svelte";
-  import type { Install } from "./install.svelte";
   import Todo from "./Todo.svelte";
 
-  let { s, when }: { s: Install; when: string } = $props();
-  const d = $derived(s.d!);
-  const open = $derived(missing(d));
+  type Key = { name: string; description?: string; set?: boolean; optional?: boolean };
+  let { keys, question = "", busy, when, onenter, oncancel }: { keys: Key[]; question?: string; busy: boolean; when: string; /** Whether the cell took them. */ onenter: (values: Record<string, string>) => Promise<boolean>; /** Ends the start instead. */ oncancel?: () => void } = $props();
+  const id = $props.id();
+  const open = $derived(keys.filter((c) => !c.set && !c.optional));
   let values = $state<Record<string, string>>({});
   const filled = $derived(Object.fromEntries(Object.entries(values).filter(([, v]) => v)));
   async function enter(e: SubmitEvent) {
     e.preventDefault();
     if (!Object.keys(filled).length) return;
-    await s.enter(filled);
-    if (!s.saved) return;
+    if (!(await onenter(filled))) return;
     values = {};
     moment.show("happy", "Locked away in the cell.");
   }
 </script>
 
-<Todo {when} icon="key" question={open.length ? `${open.length === 1 ? "One value" : `${open.length} values`} only you know` : "Its keys are in the cell"} sub={open.length ? "Once inside, nobody reads them back." : ""}>
-  <form id="creds" onsubmit={enter}>
-    {#each d.credentials as c (c.name)}
+<Todo {when} icon="key" question={question ? question : open.length ? `${open.length === 1 ? "One value" : `${open.length} values`} only you know` : "Its keys are in the cell"} sub={open.length ? `Once inside, nobody reads ${open.length === 1 ? "it" : "them"} back.` : ""}>
+  <form {id} onsubmit={enter}>
+    {#each keys as c (c.name)}
       <label class:set={c.set} class:typed={!!values[c.name]}>
         <span class="lo"><Icon name={c.set ? "lock" : "key"} size={18} /></span>
         <span class="cn"><b>{c.description || c.name}</b><small>{[c.description ? c.name : "", c.optional && !c.set ? "optional" : ""].filter(Boolean).join(" · ")}</small></span>
@@ -33,7 +31,7 @@
       </label>
     {/each}
   </form>
-  {#snippet buttons()}<button class="b p" type="submit" form="creds" disabled={s.busy || !Object.keys(filled).length}>{d.credentials.length === 1 ? "Save it" : "Save them"}</button>{/snippet}
+  {#snippet buttons()}<button class="b p" type="submit" form={id} disabled={busy || !Object.keys(filled).length}>{keys.length === 1 ? "Save it" : "Save them"}</button>{#if oncancel}<button class="b" disabled={busy} onclick={oncancel}>Cancel start</button>{/if}{/snippet}
 </Todo>
 
 <style>

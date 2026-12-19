@@ -163,7 +163,7 @@
     {#if s.question}
       <Todo when={at} question={d.question!}>{#snippet buttons()}<button class="b p" onclick={toWork}>Answer it</button>{/snippet}</Todo>
     {/if}
-    {#if s.creds}<Creds {s} when={at} />{/if}
+    {#if s.creds}<Creds keys={d.credentials} busy={s.busy} when={at} onenter={s.enter} />{/if}
     {#if s.approval}<Approve {s} when={at} {cell} onservices={() => inside?.openServices()} />{/if}
     {#if startable(d) && !s.bad && !s.prepares}
       <Setup {d} {me} logo={s.logo} users={s.users} groups={s.groups} {cell} busy={s.busy} taken={s.taken} onstart={s.start} />

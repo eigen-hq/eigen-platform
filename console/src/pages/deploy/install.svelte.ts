@@ -31,7 +31,6 @@ export class Install {
   busy = $state(false);
   error = $state<unknown>(null);
   taken = $state<Taken | null>(null);
-  saved = $state(false);
   prepareProblem = $state<unknown>(null);
   adjusting = $state(false);
   approving = $state<Change | null>(null);
@@ -203,7 +202,7 @@ export class Install {
       if (next.name === this.d?.name) this.adjusting = false;
       else this.go(itemPath("/deploys", next.name));
     }, body.name);
-  enter = async (values: Record<string, string>) => (this.saved = await this.act(async () => must(await api.PUT("/v0/deploys/{name}/credentials", { ...this.path(), body: { values } }))));
+  enter = (values: Record<string, string>) => this.act(async () => must(await api.PUT("/v0/deploys/{name}/credentials", { ...this.path(), body: { values } })));
   allow = (allow: string[], refuse: string[]) => this.act(async () => must(await api.POST("/v0/deploys/{name}/allow", { ...this.path(), body: { allow, refuse } })));
   manifest = (manifestYaml: string) => this.act(async () => must(await api.PUT("/v0/deploys/{name}/manifest", { ...this.path(), body: { manifestYaml, reason: "manifest written in the console" } })));
   replace = () => this.act(async () => must(await api.POST("/v0/deploys/{name}/malware/replace", this.path())));
