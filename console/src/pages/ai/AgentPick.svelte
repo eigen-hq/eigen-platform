@@ -23,7 +23,8 @@
   // One that is chosen but gone stays, so it can be taken out.
   const all = $derived([...new Set([...names, ...value.filter((n) => n !== "*")])]);
   const every = $derived(value.includes("*"));
-  const flip = (n: string) => (value = every ? [n] : value.includes(n) ? value.filter((x) => x !== n) : [...value, n]);
+  // With every agent in, a tap on one takes out just that one.
+  const flip = (n: string) => (value = every ? all.filter((x) => x !== n) : value.includes(n) ? value.filter((x) => x !== n) : [...value, n]);
 </script>
 
 <div class="fl">

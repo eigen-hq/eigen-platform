@@ -149,7 +149,7 @@
     }
   }
   const statement = $derived(
-    reached ? "The budget is used up" : !bounded ? "Nothing holds the agents" : over ? "The budget will not quite last" : nearly ? "The budget is nearly used" : m?.end !== undefined ? "The budget is enough" : "Within the budget so far",
+    reached ? "The budget is used up" : stuck ? "The budget waits for a price" : !bounded ? "Nothing holds the agents" : over ? "The budget will not quite last" : nearly ? "The budget is nearly used" : m?.end !== undefined ? "The budget is enough" : "Within the budget so far",
   );
   const outside = $derived((d?.models.providers ?? []).filter((p) => p.provider !== "cell"));
   // Anthropic's default address is https; another provider's says itself.
