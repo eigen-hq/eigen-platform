@@ -8,6 +8,7 @@
   import { readGuide } from "../../lib/guidestate";
   import Failure from "../../lib/ui/Failure.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Home from "./Home.svelte";
   import Page from "./Page.svelte";
   import Search from "./Search.svelte";
@@ -44,9 +45,9 @@
 
 {#if failed}
   <Head title="The guide did not load." />
-  <div class="dwrap fl"><Failure error={failed} doing="reading the guide" onretry={load} /></div>
+  <div class="dwrap fl"><Failure error={failed} doing="reading the guide" onretry={() => load()} /></div>
 {:else if !guide}
-  <Head title="Opening the guide …" />
+  <Waiting title="Opening the guide" />
 {:else if open && section}
   {#key section.slug}<Page {guide} {section} onsearch={() => (searching = true)} />{/key}
 {:else if open}

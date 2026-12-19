@@ -3,10 +3,11 @@
   // where they run, and each app standing at the station it is at. What
   // waits for a person carries the red mark. Under it what did not work,
   // each with its way on, and what arrived lately.
+  import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import { ended, failure, focus, made, outside, phases, startable, type Deploy, type PhaseKey } from "../../lib/deploy";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
-  import { newest, STALE } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { itemPath } from "../../lib/route";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
@@ -17,6 +18,7 @@
   import Mascot from "../../ds/Mascot.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -25,12 +27,9 @@
   let { onnavigate }: { onnavigate: (href: string) => void } = $props();
   let all = $state<Deploy[] | null>(null);
   let failed = $state<unknown>(null);
-  const guard = newest();
-  async function load() {
+  async function load(from = api) {
     try {
-      const r = await guard(api.GET("/v0/deploys"));
-      if (r === STALE) return;
-      all = must(r);
+      all = must(await from.GET("/v0/deploys"));
       failed = null;
     } catch (e) {
       failed = e;
@@ -38,9 +37,13 @@
   }
   const moving = $derived((all ?? []).filter((d) => !ended(d)));
   const quick = $derived(!all || moving.length > 0);
+  const reload = visit(load);
   $effect(() => {
-    void load();
-    const t = setInterval(() => void load(), quick ? 4000 : 20_000);
+    untrack(reload.run);
+    return reload.stop;
+  });
+  $effect(() => {
+    const t = setInterval(reload.run, quick ? 4000 : 20_000);
     return () => clearInterval(t);
   });
 
@@ -99,9 +102,9 @@
 
 {#if failed && !all}
   <Head title="Installs" />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading the installs" onretry={load} /></div>
+  <div class="dwrap dtop"><Failure error={failed} doing="reading the installs" onretry={() => load()} /></div>
 {:else if !all}
-  <Head title="Looking at the installs …" />
+  <Waiting title="Looking at the installs" />
 {:else}
   <Head title={head} />
   <div class="dgrid top">

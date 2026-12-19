@@ -21,6 +21,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Talk from "../../ds/talk/Talk.svelte";
@@ -123,7 +124,7 @@
   <Head title="This deploy did not open." />
   <div class="dwrap dtop"><Failure error={s.failed} doing="reading the deploy {name}" onretry={() => s.load()} /></div>
 {:else if !d}
-  <Head title="Opening the deploy …" />
+  <Waiting title="Opening the install" />
 {:else}
   <Head title={head} />
 

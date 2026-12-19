@@ -59,6 +59,14 @@ async function landing(): Promise<HTMLElement | null> {
   }
 }
 
+// A page that knows itself from before is there in a moment: the old one
+// stays until then, so nothing blinks in between.
+async function there() {
+  const until = performance.now() + 140;
+  while (document.querySelector("main [data-waiting]") && performance.now() < until) await new Promise((r) => setTimeout(r, 8));
+  await tick();
+}
+
 /** Shows another page: the old one gives way, and the icon of the app that was pressed travels along. */
 export function turn(show: () => void, from?: Element | null) {
   const icon = from?.querySelector<HTMLElement>("[data-icon]") ?? null;
@@ -71,6 +79,7 @@ export function turn(show: () => void, from?: Element | null) {
     if (icon) icon.style.viewTransitionName = "";
     show();
     await tick();
+    await there();
     if (icon && (hero = await landing())) hero.style.viewTransitionName = "app";
   });
   const over = () => {

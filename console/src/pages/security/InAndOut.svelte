@@ -5,6 +5,7 @@
   // outside place right at the top. Auditors read everything and change
   // nothing.
   import { api, must } from "../../lib/api/client";
+  import { visit } from "../../lib/visit";
   import type { components } from "../../lib/api/schema";
   import { appOfUse, audience, counted, exitKinds, hostLogo, money, nameOf, picture, places, providerLogo, providerPlace, providerTitle, summary, wayIn, type BApp, type BExit } from "../../lib/boundary";
   import { headline, obj } from "../../lib/change";
@@ -22,6 +23,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -49,16 +51,24 @@
   let changes = $state<S["ChangeRequest"][]>([]);
   let failed = $state<unknown>(null);
 
-  async function load() {
-    const [rb, ra, rc] = await Promise.allSettled([api.GET("/v0/boundary").then(must), api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must)]);
-    if (rb.status === "fulfilled") (b = rb.value), (failed = null);
-    else failed = rb.reason;
-    // The apps only give the logos, the changes only the last line; the page stands without them.
-    if (ra.status === "fulfilled") apps = ra.value;
-    if (rc.status === "fulfilled") changes = rc.value;
+  async function load(from = api) {
+    // The apps only give the logos, the changes only the last line; the page stands without them and they join when they come.
+    const rest = [
+      from.GET("/v0/apps").then(must).then((v) => void (apps = v), () => {}),
+      from.GET("/v0/changes").then(must).then((v) => void (changes = v), () => {}),
+    ];
+    try {
+      b = await from.GET("/v0/boundary").then(must);
+      failed = null;
+    } catch (e) {
+      failed = e;
+    }
+    await Promise.all(rest);
   }
   $effect(() => {
-    load();
+    const reload = visit(load);
+    reload.run();
+    return () => reload.stop();
   });
 
   const head = $derived(b ? headOf(b) : null);
@@ -197,14 +207,14 @@
 
 {#if failed && !b}
   <Head title="In and out" sub="I could not read who gets in and what leaves." dot="bad" />
-  <div class="dwrap top"><Failure error={failed} doing="reading who gets in and what leaves" onretry={load} /></div>
+  <div class="dwrap top"><Failure error={failed} doing="reading who gets in and what leaves" onretry={() => load()} /></div>
 {:else if !b || !head}
-  <Head title="In and out" sub="Reading who gets in and what leaves …" />
+  <Waiting title="Looking at who comes and goes" />
 {:else}
   <Head title={head.title} sub={said[0]} dot={head.dot} about="In and out" />
-  {#if b.problems.length}<p class="miss">Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button class="lk" onclick={load}>Try again</button></p>{/if}
+  {#if b.problems.length}<p class="miss">Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
-  {#if admin}<NewPlaces {b} {appMark} onchanged={load} onlook={(id) => (shown = id)} />{/if}
+  {#if admin}<NewPlaces {b} {appMark} onchanged={() => load()} onlook={(id) => (shown = id)} />{/if}
 
   <div class="dwrap top">
     <section class="dsec">
@@ -272,10 +282,10 @@
   {#if app}
     <Sheet title={app.title} icon="apps" wide onclose={close}>
       {#snippet lead()}<AppIcon title={app.title} mark={appMark(app.name)} size={32} />{/snippet}
-      {#key app.name}<AppEdge {b} a={app} {admin} mark={appMark(app.name)} onchanged={load} />{/key}
+      {#key app.name}<AppEdge {b} a={app} {admin} mark={appMark(app.name)} onchanged={() => load()} />{/key}
     </Sheet>
   {:else if place}
-    {#key place.host}<PlaceSheet p={place} {b} {admin} {appMark} part={(n) => PART[n] ?? n} onchanged={load} onapp={(n) => (shown = `app:${n}`)} onclose={close} />{/key}
+    {#key place.host}<PlaceSheet p={place} {b} {admin} {appMark} part={(n) => PART[n] ?? n} onchanged={() => load()} onapp={(n) => (shown = `app:${n}`)} onclose={close} />{/key}
   {:else if provider}
     <Provider {b} {provider} {appMark} onapp={(n) => (shown = `app:${n}`)} onclose={close} />
   {:else if shown === "out:internet" && net}

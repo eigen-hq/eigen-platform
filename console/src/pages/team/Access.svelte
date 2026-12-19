@@ -7,7 +7,7 @@
   import { api, must } from "../../lib/api/client";
   import { csv, download } from "../../lib/csv";
   import { prefs } from "../../lib/prefs.svelte";
-  import { coalesce } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { companyApps, firstName, initials, nameOf, ordered, peopleOf, reach, ROLES } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -16,6 +16,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import type { PageProps } from "../page";
@@ -33,9 +34,9 @@
   let d = $state<TeamData | null>(null);
   let failed = $state<unknown>(null);
   let lost = $state<string[]>([]);
-  async function load() {
+  async function load(from = api) {
     try {
-      const r = await readTeam(admin, ["security", "policy", "agents", "actions", "sso"]);
+      const r = await readTeam(admin, ["security", "policy", "agents", "actions", "sso"], from);
       d = r.d;
       lost = r.lost;
       failed = null;
@@ -43,7 +44,7 @@
       failed = e;
     }
   }
-  const reload = coalesce(load);
+  const reload = visit(load);
   $effect(() => {
     reload.run();
     const t = setInterval(reload.run, 30000);
@@ -108,13 +109,13 @@
 
 {#if failed && !d}
   <Head title="Who may do what" />
-  <div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>
+  <div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>
 {:else if !d}
-  <Head title="Looking at who may do what …" />
+  <Waiting title="Looking at who may do what" />
 {:else}
   <Head title={some ? `${plural(all, "app")} for everyone, ${some} for some.` : apps.length ? "Everyone may open every app." : "No app to open yet."} />
-  {#if failed}<div class="dwrap note"><Failure error={failed} onretry={load} /></div>{/if}
-  {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={load}>Try again</button></p>{/if}
+  {#if failed}<div class="dwrap note"><Failure error={failed} onretry={() => load()} /></div>{/if}
+  {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
   <div class="dh">
     <span class="ct"><Icon name="team" /><span>Who can use what</span></span>
@@ -122,32 +123,32 @@
   </div>
   <div class="dwrap">
     <section class="dsec">
-      {#key lifted?.n}<Board {d} {admin} start={lifted?.app} ongroup={(name) => (sheet = { group: name })} onnew={() => (sheet = "new")} onchanged={load} />{/key}
+      {#key lifted?.n}<Board {d} {admin} start={lifted?.app} ongroup={(name) => (sheet = { group: name })} onnew={() => (sheet = "new")} onchanged={() => load()} />{/key}
     </section>
   </div>
 
   <div class="dgrid">
     <Offers about="Access" {offers} />
     <AskBand title="Should someone be allowed more?" sub="" placeholder="Sales may use the CRM too" about="Access" suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), "Someone needs another app", ...(d.agents ? ["What may the agents do alone?"] : [])]} />
-    {#if d.agents?.length}<Alone {d} {admin} {title} deciders={people.filter((u) => u.active && u.groups.includes("cell-admins")).map((u) => initials(nameOf(u)))} onchanged={load} />{/if}
+    {#if d.agents?.length}<Alone {d} {admin} {title} deciders={people.filter((u) => u.active && u.groups.includes("cell-admins")).map((u) => initials(nameOf(u)))} onchanged={() => load()} />{/if}
     {#if d.policy}<SignIn {d} {admin} people={people.filter((u) => u.active)} apps={apps.filter((a) => !a.open)} />{/if}
     {#if d.groups.some((g) => ROLES.some((r) => r.group === g.name))}<Roles groups={d.groups} {people} onpick={(g) => (sheet = { group: g })} />{/if}
-    {#if d.sso}<Sso {d} {admin} {people} onscript={admin && (prefs.tech || d.users.some((u) => u.machine)) ? () => (sheet = "script") : undefined} onchanged={load} />{/if}
+    {#if d.sso}<Sso {d} {admin} {people} onscript={admin && (prefs.tech || d.users.some((u) => u.machine)) ? () => (sheet = "script") : undefined} onchanged={() => load()} />{/if}
     {#if mine[0]}<Last text="Last here: {lastSaid(mine[0], d)}" href="/audit" label="access" did={didOf(mine)} />{/if}
   </div>
 {/if}
 
 {#if d && sheet === "new"}
   <Sheet title="New group" icon="plus" onclose={() => (sheet = null)}>
-    <GroupSheet {d} {admin} onchanged={load} oncreated={(name) => (sheet = { group: name })} />
+    <GroupSheet {d} {admin} onchanged={() => load()} oncreated={(name) => (sheet = { group: name })} />
   </Sheet>
 {:else if d && sheet === "script"}
-  <Sheet title="New account for a script" icon="tools" onclose={() => (sheet = null)}><Invite {d} script onchanged={load} /></Sheet>
+  <Sheet title="New account for a script" icon="tools" onclose={() => (sheet = null)}><Invite {d} script onchanged={() => load()} /></Sheet>
 {:else if d && sheet && typeof sheet === "object"}
   {@const g = d.groups.find((x) => x.name === (sheet as { group: string }).group)}
   {#if g}
     <Sheet title={ROLES.find((r) => r.group === g.name)?.label.concat("s") ?? g.name} icon="team" onclose={() => (sheet = null)}>
-      <GroupSheet {g} {d} {admin} me={me.username} onchanged={load} />
+      <GroupSheet {g} {d} {admin} me={me.username} onchanged={() => load()} />
     </Sheet>
   {/if}
 {/if}

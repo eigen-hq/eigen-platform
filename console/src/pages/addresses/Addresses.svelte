@@ -14,6 +14,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
+  import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -23,6 +24,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -64,8 +66,8 @@
     }
   }
 
-  async function load() {
-    const [a, m, d, c, t] = await Promise.all([part(() => api.GET("/v0/apps")), part(() => api.GET("/v0/mail")), part(() => api.GET("/v0/dns")), part(() => api.GET("/v0/changes")), part(() => api.GET("/v0/certificates"))]);
+  async function load(from = api) {
+    const [a, m, d, c, t] = await Promise.all([part(() => from.GET("/v0/apps")), part(() => from.GET("/v0/mail")), part(() => from.GET("/v0/dns")), part(() => from.GET("/v0/changes")), part(() => from.GET("/v0/certificates"))]);
     if (a.err) failed = a.err;
     else {
       apps = a.v ?? [];
@@ -75,9 +77,10 @@
   }
 
   $effect(() => {
-    load();
-    const t = setInterval(load, 60000);
-    return () => clearInterval(t);
+    const reload = visit(load);
+    reload.run();
+    const t = setInterval(reload.run, 60000);
+    return () => (clearInterval(t), reload.stop());
   });
 
   const server = $derived(mail.v?.ownServer);
@@ -220,9 +223,9 @@
 
 {#if failed && !apps}
   <Head title="I could not read your addresses." sub="" />
-  <div class="dwrap dtop"><Failure error={failed} onretry={load} /></div>
+  <div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>
 {:else if !head}
-  <Head title="Looking at your addresses …" sub="" />
+  <Waiting title="Looking at your addresses" />
 {:else}
   <Head title={head.title} sub={head.sub} dot={head.dot} about="Addresses" />
 
@@ -306,7 +309,7 @@
       need={decide.length > 0}
     >
       {#snippet link()}{#if dns.v?.records.length}<button class="lk" onclick={() => (sheet = "records")}>All records ›</button>{/if}{/snippet}
-      {#if dns.err}<Failure error={dns.err} onretry={load} />{/if}
+      {#if dns.err}<Failure error={dns.err} onretry={() => load()} />{/if}
       {#if dns.v?.records.length}
         <ul class="recs">
           {#each dns.v.records as r, i (r.type + r.name)}<li class={r.state} style:--j={i}><button type="button" onclick={() => (sheet = "records")} title="{r.type} {r.name}"><i aria-hidden="true">{#if r.state === "set"}<Icon name="check" size={12} />{:else if r.state === "add"}<Icon name="plus" size={12} />{:else}!{/if}</i><span>{recordWord(r)}</span>{#if r.state !== "set"}<em>{STATE[r.state]}</em>{/if}</button></li>{/each}
@@ -342,7 +345,7 @@
       {/if}
     </Section>
 
-    {#if certs.err}<Section icon="lock" title="Certificates" statement="I could not read the certificates"><Failure error={certs.err} onretry={load} /></Section>
+    {#if certs.err}<Section icon="lock" title="Certificates" statement="I could not read the certificates"><Failure error={certs.err} onretry={() => load()} /></Section>
     {:else if ofAddresses.length}
       {@const first = ofAddresses[0]!}
       {@const behind = ofAddresses.filter((c) => c.late).length}
@@ -354,7 +357,7 @@
 
     <Outside {ports} {doing} oncheck={checkPorts} />
 
-    {#if mail.err}<Section icon="mail" title="Mail" statement="I could not read the mail server"><Failure error={mail.err} onretry={load} /></Section>{/if}
+    {#if mail.err}<Section icon="mail" title="Mail" statement="I could not read the mail server"><Failure error={mail.err} onretry={() => load()} /></Section>{/if}
 
     <AskBand
       title="Something does not open?"
@@ -387,7 +390,7 @@
 {:else if sheet === "key"}
   <Key {cell} ondone={(v, said) => ((dns = { v }), (doing.said.zone = said), (sheet = ""))} onclose={() => (sheet = "")} />
 {:else if sheet === "name" && apps}
-  <OwnName {apps} dns={dns.v} {cell} onchanged={load} onclose={() => (sheet = "")} />
+  <OwnName {apps} dns={dns.v} {cell} onchanged={() => load()} onclose={() => (sheet = "")} />
 {/if}
 
 <style>

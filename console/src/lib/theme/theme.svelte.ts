@@ -72,6 +72,13 @@ export const theme = {
   get checks() {
     return look.checks;
   },
+  /** A color along the whole gradient (0 to 1), around the color wheel, so no two stops meet in grey. */
+  ramp(t: number) {
+    const s = look.stops, x = Math.max(0, Math.min(0.9999, t)) * (s.length - 1), i = Math.floor(x), [a, b = a] = [s[i], s[i + 1]];
+    if (!a) return "transparent";
+    const k = x - i, dh = ((b![2] - a[2] + 540) % 360) - 180;
+    return `oklch(${(a[0] + (b![0] - a[0]) * k).toFixed(3)} ${(a[1] + (b![1] - a[1]) * k).toFixed(3)} ${(a[2] + dh * k).toFixed(1)})`;
+  },
   /** The color of the light under the pointer at a place across the page (0 left, 1 right). */
   cool(t: number) {
     const [a, b = a] = look.stops;

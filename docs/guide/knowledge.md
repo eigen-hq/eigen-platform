@@ -13,9 +13,9 @@ Everyone with an account can open Knowledge, `https://console.{{domain}}/knowled
 
 ## Look around
 
-Knowledge opens as a space: every point is an entry, and what is near each other belongs together. The big tiles are the apps the entries come from, what people shared, and this guide. It turns towards you once as it opens, then stands still until you move it.
+Knowledge opens as a living cloud, like a memory: every bright point is an entry, and what is near each other belongs together. The big tiles are the apps the entries come from, what people shared, and this guide. It turns slowly, light runs along its threads from entry to entry, and what your pointer passes wakes up.
 
-1. Drag to turn it. Scroll or pinch to go closer: titles appear as you do. **Everything** shows all of it again; **Turn** lets it turn slowly by itself.
+1. Drag to turn it. Scroll or pinch to go closer: titles appear as you do. **Everything** shows all of it again; **Turn** stops its slow turning, or starts it again.
 2. Press a tile in the space, or its name under **Where it comes from** below it, to see one app's part of it.
 3. Press a point. The space flies there and lights up what belongs to it, and a note beside it names its links. Press **Open**, and the entry opens beside the space: its text, the way to its source, and its links with the reason for each.
 4. Press a link, or a lit point, to go on from there. The way back is at the top of the entry, and your browser's back button does the same.
@@ -95,7 +95,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 
 - Only you change or delete your entry: **Change**, then **Save the change**; or **Delete**, then **Yes, delete for good**. Not even an admin reads an entry past its readers.
 - The platform's guide is here too, for this release and with this cell's addresses. Press **Platform guide** under **Where it comes from** to see how its pages belong together.
-- With the keyboard: the arrow keys turn the space, plus and minus go closer and back, Escape lets go of the point. The lists below the space open every entry. If your system asks for less motion, the space jumps instead of flying and does not turn by itself.
+- With the keyboard: the arrow keys turn the space, plus and minus go closer and back, Escape lets go of the point. The lists below the space open every entry. If your system asks for less motion, the space stands still and jumps instead of flying.
 - Agents and assistants write nothing here.
 
 ## If it does not work

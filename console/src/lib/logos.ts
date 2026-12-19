@@ -197,6 +197,15 @@ import {
   siWikipedia,
   siZoho,
   siBrevo,
+  siMailbox,
+  siMailtrap,
+  siGmx,
+  siNetcup,
+  siContabo,
+  siInfomaniak,
+  siExoscale,
+  siTuta,
+  siVultr,
 } from "simple-icons";
 
 const files = import.meta.glob("./logos/*.svg", {
@@ -415,6 +424,15 @@ const brands = new Map(
     siWikipedia,
     siZoho,
     siBrevo,
+    siMailbox,
+    siMailtrap,
+    siGmx,
+    siNetcup,
+    siContabo,
+    siInfomaniak,
+    siExoscale,
+    siTuta,
+    siVultr,
   ].map((i) => [i.slug, { path: i.path, hex: i.hex, title: i.title }]),
 );
 

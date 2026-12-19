@@ -3,6 +3,7 @@
 // token, which EventSource cannot send, so it is read with fetch. It ends
 // whenever a watch on the server ends: reconnect, with a growing pause
 // while the API is away.
+import { changed } from "./api/memory.ts";
 import type { components } from "./api/schema";
 
 export type CellEvent = components["schemas"]["Event"];
@@ -88,6 +89,7 @@ export function follow<E = CellEvent>(
           if (done) break;
           const p = parseSSE(buffer + text.decode(value, { stream: true }));
           buffer = p.rest;
+          if (p.data.length) changed();
           for (const d of p.data) {
             const e = JSON.parse(d) as E;
             if (tasks || (e as { kind?: string }).kind !== "Task") onEvent(e);

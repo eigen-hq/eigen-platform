@@ -9,10 +9,10 @@
   import { areas } from "../../lib/weeklog";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
-  import { lasts, sizeOf as big, together } from "../../lib/room";
+    import { lasts, sizeOf as big, together } from "../../lib/room";
   import { machineName, plural } from "../../lib/text";
   import { ago } from "../../lib/time";
+  import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -21,6 +21,7 @@
   import type { IconName } from "../../ds/icons";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -46,16 +47,18 @@
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
 
-  async function load() {
+  async function load(from = api) {
     try {
-      const [apps, nodes] = await Promise.all([api.GET("/v0/apps").then(must), api.GET("/v0/nodes").then(must)]);
-      const p = await parts({
-        cap: api.GET("/v0/capacity").then(must),
-        use: api.GET("/v0/storage").then(must),
-        changes: api.GET("/v0/changes").then(must),
+      const asking = from.GET("/v0/nodes").then(must);
+      const asked = parts({
+        cap: from.GET("/v0/capacity").then(must),
+        use: from.GET("/v0/storage").then(must),
+        changes: from.GET("/v0/changes").then(must),
         // The week of each machine's disk, for the line of how full it was.
-        usage: Promise.all(nodes.filter((n) => n.ready).map((n) => api.GET("/v0/nodes/{name}/usage", { params: { path: { name: n.name }, query: { range: "7d" } } }).then(must))),
+        usage: asking.then((nodes) => Promise.all(nodes.filter((n) => n.ready).map((n) => from.GET("/v0/nodes/{name}/usage", { params: { path: { name: n.name }, query: { range: "7d" } } }).then(must)))),
       });
+      const [apps, nodes] = await Promise.all([from.GET("/v0/apps").then(must), asking]);
+      const p = await asked;
       d = { apps, nodes, cap: p.got.cap, use: p.got.use, changes: p.got.changes ?? [], history: together((p.got.usage ?? []).map((u) => u.points)) };
       missed = p.missed;
       failed = null;
@@ -64,7 +67,7 @@
     }
   }
   $effect(() => {
-    const reload = coalesce(load);
+    const reload = visit(load);
     reload.run();
     const t = setInterval(reload.run, 60000);
     return () => (clearInterval(t), reload.stop());
@@ -208,12 +211,12 @@
 {/snippet}
 
 {#if failed}
-  <div class="head"><Failure error={failed} doing="reading the storage" onretry={load} /></div>
+  <div class="head"><Failure error={failed} doing="reading the storage" onretry={() => load()} /></div>
 {:else if !d || !h}
-  <Head title="Looking at the storage …" />
+  <Waiting title="Looking at your storage" />
 {:else}
   <Head title={h.title} sub={h.sub} dot={h.dot} acting={h.acting} about="Storage">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={load}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
 
   {#if short && fill}

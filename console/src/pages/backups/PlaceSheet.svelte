@@ -148,7 +148,7 @@
     {#if failed}<Failure error={failed} />{/if}
     <label>What do you call it?<input bind:value={title} required maxlength="60" autocomplete="off" placeholder="Office NAS, Second provider" /></label>
     <span class="cap2">Where</span>
-    <Seg bind:value={provider} options={[["hetzner", "Hetzner Object Storage"], ["other", "Another S3 service"]]} label="Where" />
+    <Seg bind:value={provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another S3 service"]]} label="Where" />
     {#if provider === "hetzner"}
       <span class="cap2">Location</span>
       <Seg bind:value={region} options={hetznerRegions.map((r) => [r.id, r.city] as [string, string])} label="Location" />

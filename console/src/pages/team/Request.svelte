@@ -8,6 +8,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
+  import { visit } from "../../lib/visit";
   import { forWhom, open, pick, project, sourceOf, standing, yes, type Request, type Source } from "../../lib/request";
   import { itemPath } from "../../lib/route";
   import { initials, nameOf, peopleOf, type User } from "../../lib/team";
@@ -39,19 +40,22 @@
   let read = $state.raw<User[]>([]);
   let failed = $state<unknown>(null);
   let current = "";
-  async function load() {
+  async function load(from = api) {
     const want = id;
     try {
-      const got = must(await api.GET("/v0/requests/{id}", { params: { path: { id: want } } }));
+      const got = must(await from.GET("/v0/requests/{id}", { params: { path: { id: want } } }));
       if (want === current) (r = got), (failed = null);
     } catch (e) {
       if (want === current) failed = e;
     }
   }
+  // The page makes one per request ({#key}), so the first read is this request's first.
+  const reload = visit(load);
+  $effect(() => reload.stop);
   $effect(() => {
     void seen;
     current = id;
-    untrack(load);
+    untrack(reload.run);
   });
   // Without the accounts the usernames stand in for the names.
   $effect(() => {
@@ -187,7 +191,7 @@
 </script>
 
 {#if failed && !r}
-  <Failure error={failed} doing="reading the request" onretry={load} />
+  <Failure error={failed} doing="reading the request" onretry={() => load()} />
 {:else if !r}
   <p class="wait">Reading the request …</p>
 {:else}

@@ -53,8 +53,8 @@ export type Visual =
   | { kind: "addr"; first: string; more: number }
   | { kind: "cyl"; items: { name: string; size: number; note: string }[]; label: string }
   | { kind: "week"; days: { label: string; title: string; agents: number; people: number }[]; label: string }
-  | { kind: "map"; apps: string[]; services: IconName[]; links: [number, number][] }
-  | { kind: "graph"; nodes: { x: number; y: number; big: boolean }[]; edges: [number, number][] };
+  | { kind: "map"; apps: { title: string; mark?: Mark; down: boolean }[]; services: IconName[]; links: [number, number][] }
+  | { kind: "graph"; graph: S["ContextGraph"] };
 export type TileModel = {
   key: string;
   title: string;
@@ -293,25 +293,34 @@ function map(d: Data, markOf: MarkOf): TileModel {
   return {
     key: "map", title: "Map", icon: "map", kind: "door", page: "/map", sentence: true,
     hero: "How it all fits together", caption: `${plural(d.apps.length, "app")}, ${SERVICES.length} services`,
-    visual: { kind: "map", apps: apps.map((a) => { const m = markOf(a); return m && "hex" in m ? `#${m.hex}` : ""; }), services: SERVICES, links },
+    visual: { kind: "map", apps: apps.map((a) => ({ title: a.title || a.name, mark: markOf(a), down: !!a.cutOff || isDown(a) })), services: SERVICES, links },
   };
 }
 
 function knowledge(d: Data): TileModel | null {
   const g = d.graph;
   if (!g) return null;
-  const shown = g.entries.slice(0, 40);
-  const at = new Map(shown.map((e, i) => [e.id, i]));
-  // A sunflower spiral: even spacing for any count, no layout pass.
-  const ga = (137.508 * Math.PI) / 180;
-  const nodes = shown.map((e, i) => ({ x: 500 + Math.sqrt(i + 1.5) * 52 * Math.cos((i + 1.5) * ga), y: 310 + Math.sqrt(i + 1.5) * 38 * Math.sin((i + 1.5) * ga), big: !e.app }));
-  const edges = g.links.flatMap((l) => (at.has(l.from) && at.has(l.to) ? [[at.get(l.from)!, at.get(l.to)!] as [number, number]] : []));
   return {
     key: "know", title: "Knowledge", icon: "know", kind: "door", page: "/knowledge", sentence: true,
     hero: "What your apps know", caption: `${plural(g.entries.length, "entry", "entries")}${g.more ? "+" : ""}, ${plural(g.links.length, "link")}`,
-    visual: { kind: "graph", nodes, edges },
+    visual: { kind: "graph", graph: g },
   };
 }
+
+/** The overview before it is read: each tile's name, and the reads it waits for. */
+export const OUTLINE: { key: string; title: string; icon: IconName; kind?: "apps" | "door"; admin?: boolean; needs: string[] }[] = [
+  { key: "apps", title: "Apps", icon: "apps", kind: "apps", needs: [] },
+  { key: "backup", title: "Backups", icon: "backup", needs: ["backups"] },
+  { key: "sec", title: "Security", icon: "sec", needs: ["security", "protection", "alerts", "malware", "policy", "catalog"] },
+  { key: "team", title: "Team", icon: "team", needs: ["users"] },
+  { key: "store", title: "Storage", icon: "server", needs: ["capacity"] },
+  { key: "ai", title: "AI", icon: "ai", admin: true, needs: ["spend"] },
+  { key: "addr", title: "Addresses and mail", icon: "mail", admin: true, needs: ["mail"] },
+  { key: "db", title: "Databases", icon: "db", admin: true, needs: ["databases"] },
+  { key: "log", title: "Changes", icon: "log", needs: [] },
+  { key: "map", title: "Map", icon: "map", kind: "door", admin: true, needs: [] },
+  { key: "know", title: "Knowledge", icon: "know", kind: "door", needs: ["graph"] },
+];
 
 /** The tiles, in the order of the overview; a tile whose data the person may not read is left out. */
 export function tiles(d: Data, admin: boolean, markOf: MarkOf): TileModel[] {

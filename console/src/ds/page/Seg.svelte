@@ -1,16 +1,21 @@
 <script lang="ts" generics="T extends string">
-  // A small switch between a few views or values (E-552).
-  let { value = $bindable(), options, label }: { value: T; options: [T, string][]; label: string } = $props();
+  // A small switch between a few views or values (E-552). One that stands for a provider wears its logo.
+  import { mark } from "../../lib/logos";
+  import AppIcon from "../AppIcon.svelte";
+  let { value = $bindable(), options, label }: { value: T; options: [T, string, logo?: string][]; label: string } = $props();
 </script>
 
 <span class="seg2" role="group" aria-label={label}>
-  {#each options as [v, t] (v)}
-    <button type="button" class:on={value === v} aria-pressed={value === v} onclick={() => (value = v)}>{t}</button>
+  {#each options as [v, t, logo] (v)}
+    <button type="button" class:on={value === v} aria-pressed={value === v} onclick={() => (value = v)}>{#if logo}<AppIcon title={t} mark={mark([logo])} size={18} />{/if}{t}</button>
   {/each}
 </span>
 
 <style>
   button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     border: 0;
     background: none;
     font: inherit;

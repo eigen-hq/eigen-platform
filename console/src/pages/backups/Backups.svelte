@@ -11,7 +11,7 @@
   import { lastBackup } from "../../lib/home";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { planned } from "../../lib/planned";
   import { word } from "../../lib/soul";
   import { plural } from "../../lib/text";
@@ -25,6 +25,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Ok from "../../ds/page/Ok.svelte";
@@ -56,16 +57,18 @@
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
 
-  async function load() {
+  async function load(from = api) {
     try {
-      const [apps, backups] = await Promise.all([api.GET("/v0/apps").then(must), api.GET("/v0/backups").then(must)]);
-      const p = await parts({
-        target: api.GET("/v0/backup-target").then(must),
-        settings: api.GET("/v0/backup-settings").then(must),
-        gaps: api.GET("/v0/backup-gaps").then(must),
-        changes: api.GET("/v0/changes").then(must),
-        exports: admin ? api.GET("/v0/exports").then(must) : undefined,
+      // All reads start at once; the statement needs the gaps and the target too.
+      const asked = parts({
+        target: from.GET("/v0/backup-target").then(must),
+        settings: from.GET("/v0/backup-settings").then(must),
+        gaps: from.GET("/v0/backup-gaps").then(must),
+        changes: from.GET("/v0/changes").then(must),
+        exports: admin ? from.GET("/v0/exports").then(must) : undefined,
       });
+      const [apps, backups] = await Promise.all([from.GET("/v0/apps").then(must), from.GET("/v0/backups").then(must)]);
+      const p = await asked;
       d = { apps, backups: backups.sort((x, y) => y.createdAt.localeCompare(x.createdAt)), ...p.got };
       missed = p.missed;
       failed = null;
@@ -84,7 +87,7 @@
   );
   // One loader for events and the timer, so an older answer never lands
   // after a newer one.
-  const reload = coalesce(load);
+  const reload = visit(load);
   $effect(() => {
     reload.run();
     let soon: ReturnType<typeof setTimeout> | undefined;
@@ -271,12 +274,12 @@
 {#snippet done(key: string)}{#if did[key]}<p class="did" role="status"><Ok text="Done" /><span>{did[key]}</span></p>{/if}{/snippet}
 
 {#if failed}
-  <div class="head"><Failure error={failed} doing="reading the backups" onretry={load} /></div>
+  <div class="head"><Failure error={failed} doing="reading the backups" onretry={() => load()} /></div>
 {:else if !d || !h}
-  <Head title="Looking at your backups …" />
+  <Waiting title="Looking at your backups" />
 {:else}
   <Head title={h.title} sub={h.sub} dot={h.dot} acting={h.acting} about="Backups">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={load}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
 
   <div class="dgrid top">
@@ -304,7 +307,7 @@
     <AskBand title="Lost something?" placeholder="What should come back?" about="Backups" suggest={["Someone deleted something yesterday", "An app shows old data since today", "What happens if the cell is lost?"]} />
 
     {#if admin}
-      <BringBack apps={d.apps} backups={d.backups} changes={d.changes} day={picked < 0 ? undefined : night?.at} configured={!!target?.configured} bind:kind bind:chosen onload={load} onmove={() => (sheet = "move")} />
+      <BringBack apps={d.apps} backups={d.backups} changes={d.changes} day={picked < 0 ? undefined : night?.at} configured={!!target?.configured} bind:kind bind:chosen onload={() => load()} onmove={() => (sheet = "move")} />
     {:else}
       <Section icon="undo" title="Bring something back" statement="An admin does it for you" wide />
     {/if}
@@ -389,18 +392,18 @@
 
 {#if sheet === "all" && d}
   <Sheet title="Every backup and setting" icon="backup" page="/guide/backups" wide onclose={() => (sheet = "")}>
-    <AllSheet apps={d.apps} backups={d.backups} gaps={d.gaps} settings={d.settings} configured={!!target?.configured} {admin} onchanged={load} />
+    <AllSheet apps={d.apps} backups={d.backups} gaps={d.gaps} settings={d.settings} configured={!!target?.configured} {admin} onchanged={() => load()} />
   </Sheet>
 {:else if sheet === "move"}
   <Sheet title="Take it along, or bring a cell here" icon="out" page="/guide/move-out" wide onclose={() => ((sheet = ""), load())}><MoveSheet apps={d?.apps} /></Sheet>
 {:else if sheet === "target" && target}
   <Sheet title={target.configured ? kindTitle(target) : "Where the backups go"} icon="cloud" page="/guide/backups" onclose={() => (sheet = "")}>
-    <TargetSheet {target} {admin} onchanged={load} />
+    <TargetSheet {target} {admin} onchanged={() => load()} />
   </Sheet>
 {:else if sheet === "place" && target}
   {@const p = (target.places ?? []).find((x) => x.name === placeOpen)}
   <Sheet title={p ? placeTitle(p) : "Add a place for a copy"} icon={p?.local ? "lan" : "cloud"} page="/guide/backups" onclose={() => (sheet = "")}>
-    <PlaceSheet place={p} {target} {admin} onchanged={load} onclose={() => (sheet = "")} />
+    <PlaceSheet place={p} {target} {admin} onchanged={() => load()} onclose={() => (sheet = "")} />
   </Sheet>
 {/if}
 

@@ -11,7 +11,7 @@
   import { ended, headline, type Change } from "../../lib/change";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -20,6 +20,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -39,9 +40,9 @@
   let requests = $state<S["Request"][]>([]);
   let failed = $state<unknown>(null);
 
-  async function load() {
+  async function load(from = api) {
     try {
-      const [c, a, ch, rq] = await Promise.all([api.GET("/v0/catalog").then(must), api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must), api.GET("/v0/requests").then(must)]);
+      const [c, a, ch, rq] = await Promise.all([from.GET("/v0/catalog").then(must), from.GET("/v0/apps").then(must), from.GET("/v0/changes").then(must), from.GET("/v0/requests").then(must)]);
       requests = rq;
       catalog = c;
       apps = a;
@@ -52,7 +53,7 @@
     }
   }
   $effect(() => {
-    const reload = coalesce(load);
+    const reload = visit(load);
     reload.run();
     const t = setInterval(reload.run, 15000);
     let soon: ReturnType<typeof setTimeout> | undefined;
@@ -135,9 +136,9 @@
 
 {#if failed && !catalog}
   <Head title="Catalog" />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading the catalog" onretry={load} /></div>
+  <div class="dwrap dtop"><Failure error={failed} doing="reading the catalog" onretry={() => load()} /></div>
 {:else if !catalog || !head}
-  <Head title="Looking at the shelf …" />
+  <Waiting title="Looking at the shelf" />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} about="Catalog" />
 

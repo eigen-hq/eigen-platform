@@ -6,15 +6,16 @@
   // may decide takes effect at once, with the way back. An auditor reads.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { appOfUse, audience, money, nameOf, providerTitle, tokens, wayIn, type BApp, type BHost, type Boundary } from "../../lib/boundary";
+  import { appOfUse, audience, money, nameOf, providerLogo, providerTitle, tokens, wayIn, type BApp, type BHost, type Boundary } from "../../lib/boundary";
   import type { Change } from "../../lib/change";
-  import type { Mark } from "../../lib/logos";
+  import { mark as logoMark, type Mark } from "../../lib/logos";
   import { reachLabel, reaches, type Reach } from "../../lib/phase";
   import { itemPath } from "../../lib/route";
   import { failureAsk } from "../../lib/task";
   import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Row from "../../ds/page/Row.svelte";
@@ -209,7 +210,13 @@
 <span class="cap2 apc">AI models</span>
 <div class="blk two">
   {#each uses as { p, u } (p.name + u.name)}
-    <Row icon="spark" title={providerTitle(p)} note="{u.data} · {tokens(u.input + u.output)} tokens · {p.inside ? 'in your cell' : money(u.cost, b.models.currency)}" />
+    {@const m = p.inside ? undefined : logoMark(providerLogo(p))}
+    {@const note = `${u.data} · ${tokens(u.input + u.output)} tokens · ${p.inside ? "in your cell" : money(u.cost, b.models.currency)}`}
+    {#if m}
+      <Row title={providerTitle(p)} {note}>{#snippet lead()}<AppIcon title={providerTitle(p)} mark={m} size={32} />{/snippet}</Row>
+    {:else}
+      <Row icon="spark" title={providerTitle(p)} {note} />
+    {/if}
   {:else}
     <Row icon="spark" title={a.models.length ? "No model used this month" : "Asks no AI model"} />
   {/each}

@@ -10,7 +10,7 @@
   import { hero, isDown } from "../lib/home";
   import { follow } from "../lib/live";
   import { logoKeys, mark } from "../lib/logos";
-  import { coalesce } from "../lib/newest";
+  import { visit } from "../lib/visit";
   import { task } from "../lib/task";
   import { layers, type Parts } from "../lib/layers";
   import { behind } from "../lib/updates";
@@ -27,17 +27,20 @@
   import Sheet from "../ds/Sheet.svelte";
   import Talk from "../ds/talk/Talk.svelte";
   import Tile from "../ds/Tile.svelte";
+  import TileWait from "../ds/TileWait.svelte";
+  import Waiting from "../ds/page/Waiting.svelte";
   import Address from "../ds/viz/Address.svelte";
   import Arcs from "../ds/viz/Arcs.svelte";
   import Bar from "../ds/viz/Bar.svelte";
   import Cylinders from "../ds/viz/Cylinders.svelte";
-  import Door from "../ds/viz/Door.svelte";
+  import MiniCloud from "../ds/viz/MiniCloud.svelte";
+  import MiniMap from "../ds/viz/MiniMap.svelte";
   import Faces from "../ds/viz/Faces.svelte";
   import Nights from "../ds/viz/Nights.svelte";
   import Spark from "../ds/viz/Spark.svelte";
   import Week from "../ds/viz/Week.svelte";
   import { word, Word } from "../lib/soul";
-  import { named, since, tiles, waits, type Data, type Row, type TileModel, type Wait } from "./start";
+  import { named, OUTLINE, since, tiles, waits, type Data, type Row, type TileModel, type Wait } from "./start";
   import Peek from "./start/Peek.svelte";
   import PeekApps from "./start/peek/Apps.svelte";
   import PeekAddr from "./start/peek/Addr.svelte";
@@ -78,55 +81,80 @@
     sessionStorage.setItem(SEEN, last);
   }
 
+  // What was read, part by part: the page shows each as it comes, and asks for all at once (E-584).
   type Part = [string, boolean, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
-  async function load() {
-    try {
-      const [apps, changes, h] = await Promise.all([api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must), healthOf(), inbox.load()]);
-      // Each part only for who may read it (the API's routes in server.go).
-      const parts: Part[] = [
-        ["backups", true, () => api.GET("/v0/backups")],
-        ["users", oversees, () => api.GET("/v0/users")],
-        ["agents", admin, () => api.GET("/v0/agents")],
-        ["databases", admin, () => api.GET("/v0/databases")],
-        ["capacity", true, () => api.GET("/v0/capacity")],
-        ["spend", admin, () => api.GET("/v0/models/spend")],
-        ["budget", admin, () => api.GET("/v0/models/budget")],
-        ["security", oversees, () => api.GET("/v0/security")],
-        ["mail", admin, () => api.GET("/v0/mail")],
-        ["graph", true, () => api.GET("/v0/context/graph")],
-        ["tasks", admin, () => api.GET("/v0/tasks")],
-        ["todos", admin, () => api.GET("/v0/todos")],
-        ["nodes", true, () => api.GET("/v0/nodes")],
-        ["quarantine", oversees, () => api.GET("/v0/quarantine")],
-        ["protection", oversees, () => api.GET("/v0/protection")],
-        ["alerts", oversees, () => api.GET("/v0/alerts")],
-        ["malware", oversees, () => api.GET("/v0/malware")],
-        ["policy", oversees, () => api.GET("/v0/login-policy")],
-        ["catalog", oversees, () => api.GET("/v0/catalog")],
-      ];
-      const got = await Promise.allSettled(parts.map(([, on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
-      const next: Record<string, unknown> = { apps, changes };
-      const lost: string[] = [];
-      got.forEach((r, i) => {
-        if (r.status === "fulfilled") next[parts[i]![0]] = r.value;
-        // A part the person may not read is left out; any other failure is said.
-        else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(parts[i]![0]);
-      });
-      health = h;
-      const tasks = (next.tasks as Data["tasks"]) ?? [];
-      const nodes = (next.nodes as components["schemas"]["Node"][] | undefined) ?? [];
-      next.findings = {
+  const raw: Record<string, unknown> = {};
+  let due = $state<string[]>([]);
+  let drawn: ReturnType<typeof setTimeout> | undefined;
+  function draw() {
+    clearTimeout(drawn);
+    drawn = undefined;
+    if (!raw.apps || !raw.changes) return;
+    const h = health, tasks = (raw.tasks as Data["tasks"]) ?? [], nodes = (raw.nodes as components["schemas"]["Node"][] | undefined) ?? [];
+    const next = {
+      ...raw,
+      findings: {
         problems: h?.findings.filter((f) => f.confirmed) ?? [],
         // One an agent has shows in its task instead (E-460).
         warnings: h?.findings.filter((f) => !f.confirmed && isDefaultWarning(f) && !tasks.some((t) => t.name === f.task)) ?? [],
         all: h?.findings ?? [],
-      };
+      },
       // Planned work an admin set, or any that holds a failure (E-421).
-      next.planned = nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(h, n.name).length)).map((n) => ({ machine: machineName(n.name), line: plannedLine(n.planned!), apps: n.apps }));
-      // The layers of protection by the same rule as the Security page.
-      const p = next as Parts & Data & { alerts?: components["schemas"]["Sensor"]; catalog?: components["schemas"]["CatalogEntry"][] };
-      next.layers = p.security && layers({ ...p, sensor: p.alerts, behind: p.catalog && behind(apps, p.catalog, changes), admin });
-      d = next as Data;
+      planned: nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(h, n.name).length)).map((n) => ({ machine: machineName(n.name), line: plannedLine(n.planned!), apps: n.apps })),
+    } as Parts & Data & { alerts?: components["schemas"]["Sensor"]; catalog?: components["schemas"]["CatalogEntry"][] };
+    // The layers of protection by the same rule as the Security page, once all of them are known.
+    if (!due.some((k) => LAYERS.includes(k))) layered = next.security && layers({ ...next, sensor: next.alerts, behind: next.catalog && behind(next.apps, next.catalog, next.changes), admin });
+    next.layers = layered;
+    d = next;
+  }
+  const LAYERS = ["security", "protection", "alerts", "malware", "policy", "catalog"];
+  let layered: Data["layers"];
+  async function load(from = api) {
+    try {
+      const first = (key: string, p: Promise<unknown>) => p.then((v) => void (raw[key] = v));
+      // Each part only for who may read it (the API's routes in server.go).
+      const parts: Part[] = [
+        ["backups", true, () => from.GET("/v0/backups")],
+        ["users", oversees, () => from.GET("/v0/users")],
+        ["agents", admin, () => from.GET("/v0/agents")],
+        ["databases", admin, () => from.GET("/v0/databases")],
+        ["capacity", true, () => from.GET("/v0/capacity")],
+        ["spend", admin, () => from.GET("/v0/models/spend")],
+        ["budget", admin, () => from.GET("/v0/models/budget")],
+        ["security", oversees, () => from.GET("/v0/security")],
+        ["mail", admin, () => from.GET("/v0/mail")],
+        ["graph", true, () => from.GET("/v0/context/graph")],
+        ["tasks", admin, () => from.GET("/v0/tasks")],
+        ["todos", admin, () => from.GET("/v0/todos")],
+        ["nodes", true, () => from.GET("/v0/nodes")],
+        ["quarantine", oversees, () => from.GET("/v0/quarantine")],
+        ["protection", oversees, () => from.GET("/v0/protection")],
+        ["alerts", oversees, () => from.GET("/v0/alerts")],
+        ["malware", oversees, () => from.GET("/v0/malware")],
+        ["policy", oversees, () => from.GET("/v0/login-policy")],
+        ["catalog", oversees, () => from.GET("/v0/catalog")],
+      ];
+      const on = parts.filter(([, may]) => may), lost: string[] = [];
+      due = on.map(([k]) => k);
+      const rest = on.map(([key, , p]) =>
+        p()
+          .then(must)
+          .then(
+            (v) => void (raw[key] = v),
+            // A part the person may not read is left out; any other failure is said.
+            (e: unknown) => void (e instanceof ApiError && e.problem.code === "forbidden" ? delete raw[key] : lost.push(key)),
+          )
+          .then(() => {
+            due = due.filter((k) => k !== key);
+            drawn ??= setTimeout(draw, 30);
+          }),
+      );
+      const waiting = inbox.load();
+      waiting.catch(() => {}); // said below, with the rest
+      await Promise.all([first("apps", from.GET("/v0/apps").then(must)), first("changes", from.GET("/v0/changes").then(must)), healthOf().then((h) => void (health = h))]);
+      draw();
+      await Promise.all([waiting, ...rest]);
+      draw();
       localStorage.setItem(SEEN, new Date().toISOString());
       missed = lost;
       failed = null;
@@ -134,9 +162,10 @@
       failed = e;
     }
   }
+  $effect(() => () => clearTimeout(drawn));
 
   $effect(() => {
-    const reload = coalesce(load);
+    const reload = visit(load);
     reload.run();
     const t = setInterval(reload.run, 30000);
     let soon: ReturnType<typeof setTimeout> | undefined;
@@ -157,6 +186,12 @@
   const title = (app: string) => d?.apps.find((a) => a.name === app)?.title || app || "the cell";
   const markOf = (a: components["schemas"]["App"]) => mark(logoKeys(a));
   const model = $derived(d ? tiles(d, admin, markOf) : []);
+  // The overview as it will be: a tile still read shows its name and a light at work.
+  const grid = $derived.by(() => {
+    const at = new Map(model.map((t) => [t.key, t]));
+    const all = OUTLINE.filter((o) => at.has(o.key) || (due.some((k) => o.needs.includes(k)) && (admin || !o.admin)));
+    return all.map((o) => ({ o, t: at.get(o.key) }));
+  });
   const peekOf = (key: string) => {
     const t = model.find((x) => x.key === key);
     if (t?.peek) open = { t, at: tileTop };
@@ -166,7 +201,7 @@
   const others = $derived(d ? waits(d, admin) : []);
   const planned = $derived(d?.planned ?? []);
   const told = $derived(
-    d ? hero(d.apps, d.changes, title, d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, inbox.items.filter((i) => i.kind !== "change").length + others.filter((w) => !w.key.startsWith("cut/")).length) : null,
+    d && inbox.read ? hero(d.apps, d.changes, title, d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, inbox.items.filter((i) => i.kind !== "change").length + others.filter((w) => !w.key.startsWith("cut/")).length) : null,
   );
   const answer = $derived(told?.lines ?? null);
   // In a calm cell, what happened since the last visit comes first.
@@ -352,15 +387,16 @@
   {:else if v.kind === "addr"}<Address first={v.first} more={v.more} />
   {:else if v.kind === "cyl"}<Cylinders items={v.items} label={v.label} />
   {:else if v.kind === "week"}<Week days={v.days} label={v.label} />
-  {:else if v.kind === "map"}<Door map={v} />
-  {:else if v.kind === "graph"}<Door graph={v} />{/if}
+  {:else if v.kind === "map"}<MiniMap apps={v.apps} services={v.services} links={v.links} />
+  {:else if v.kind === "graph"}<MiniCloud graph={v.graph} markOf={(g) => { const a = d?.apps.find((x) => x.name === g); return a ? markOf(a) : mark([g]); }} />{/if}
 {/snippet}
 
 <div class="head">
   {#if failed}
-    <Failure error={failed} onretry={load} />
+    <Failure error={failed} onretry={() => load()} />
   {:else if !lines}
-    <h1 class="h1 wait" aria-busy="true">Looking at your cell …</h1>
+    <p class="hey">{hey}</p>
+    <h1 class="h1 agentv" aria-busy="true">Looking at your cell</h1>
   {:else}
     <p class="hey">{hey}</p>
     <h1 class="h1">{fixing && answer ? answer[0] : lines[0]}</h1>
@@ -387,7 +423,7 @@
         </div>
       {/if}
     {/if}
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}); the tiles for it come back on their own. <button class="lk" onclick={load}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}); the tiles for it come back on their own. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   {/if}
 </div>
 
@@ -486,10 +522,12 @@
   </div>
 {/if}
 
+{#if !d && !failed}<Waiting height={440} />{/if}
 {#if d}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="cgrid" onclickcapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)} onkeydowncapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)}>
-    {#each model as t, i (t.key)}
+    {#each grid as { o, t }, i (o.key)}
+      {#if t}
       <Tile
         title={t.title}
         icon={t.icon}
@@ -507,6 +545,9 @@
         {#snippet visual()}{@render picture(t)}{/snippet}
         {#snippet corner()}{#if t.key === "apps" && admin}<a class="cadd" href="/catalog" aria-label="Add an app" title="Add an app" onclick={(e) => e.stopPropagation()}><Icon name="plus" size={14} /></a>{/if}{/snippet}
       </Tile>
+      {:else}
+        <TileWait title={o.title} icon={o.icon} kind={o.kind} index={i} />
+      {/if}
     {/each}
   </div>
 {/if}
@@ -586,8 +627,10 @@
     text-wrap: balance;
     margin: 0;
   }
-  .h1.wait {
-    color: var(--mute);
+  .h1.agentv {
+    display: inline-block;
+    font-weight: 700;
+    padding-bottom: 0.12em;
   }
   .hey {
     margin: 0 0 8px;

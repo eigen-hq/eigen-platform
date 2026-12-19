@@ -12,7 +12,7 @@
   import { follow } from "../../lib/live";
   import { mb } from "../../lib/container";
   import { logoKeys, mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { itemPath } from "../../lib/route";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -22,6 +22,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -39,9 +40,9 @@
   let apps = $state<S["App"][]>([]);
   let failed = $state<unknown>(null);
 
-  async function load() {
+  async function load(from = api) {
     try {
-      const [m, c, a] = await Promise.all([api.GET("/v0/capabilities").then(must), api.GET("/v0/catalog").then(must), api.GET("/v0/apps").then(must)]);
+      const [m, c, a] = await Promise.all([from.GET("/v0/capabilities").then(must), from.GET("/v0/catalog").then(must), from.GET("/v0/apps").then(must)]);
       map = m;
       catalog = c;
       apps = a;
@@ -51,7 +52,7 @@
     }
   }
   $effect(() => {
-    const reload = coalesce(load);
+    const reload = visit(load);
     reload.run();
     let soon: ReturnType<typeof setTimeout> | undefined;
     const stop = follow(
@@ -147,12 +148,12 @@
 
 {#if failed && !map}
   <Head title="What your apps do" />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading what your apps do" onretry={load} /></div>
+  <div class="dwrap dtop"><Failure error={failed} doing="reading what your apps do" onretry={() => load()} /></div>
 {:else if !map || !head}
-  <Head title="Reading what your apps do …" />
+  <Waiting title="Reading what your apps do" />
 {:else}
   <Head title={head} />
-  {#if failed}<div class="dwrap dtop"><Failure error={failed} doing="reading what your apps do" onretry={load} /></div>{/if}
+  {#if failed}<div class="dwrap dtop"><Failure error={failed} doing="reading what your apps do" onretry={() => load()} /></div>{/if}
 
   <div class="dgrid top">
     {#if map.overlaps.length}

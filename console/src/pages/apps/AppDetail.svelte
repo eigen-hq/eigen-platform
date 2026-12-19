@@ -16,6 +16,7 @@
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -97,9 +98,9 @@
   <div class="dwrap dtop"><a class="lk" href="/apps">All your apps ›</a></div>
 {:else if s.failed && !app}
   <Head title="I could not read {s.name}." />
-  <div class="dwrap dtop"><Failure error={s.failed} doing="reading the app {s.name}" onretry={s.load} /></div>
+  <div class="dwrap dtop"><Failure error={s.failed} doing="reading the app {s.name}" onretry={() => s.load()} /></div>
 {:else if !app}
-  <Head title="Looking at {s.name} …" />
+  <Waiting title="Looking at {s.name}" />
 {:else}
   <Head title={s.sentence} sub={s.sub} acting={s.acting} dot={s.dot} about={t} />
   {#if s.missed.length || s.missedSlow.length}<p class="missed">I could not read everything just now ({[...s.missed, ...s.missedSlow].join(", ")}). <button class="lk" onclick={() => (s.reload.run(), s.slow())}>Try again</button></p>{/if}

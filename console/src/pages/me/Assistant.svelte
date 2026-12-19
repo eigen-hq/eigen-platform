@@ -6,6 +6,7 @@
   // signed in with their account (each signs out on its own, E-430), and
   // for admins everyone's. For everyone, a person without a role too.
   import { api, must, signedIn } from "../../lib/api/client";
+  import { visit } from "../../lib/visit";
   import type { components } from "../../lib/api/schema";
   import { clientById, clientNamed, clients, names, unsupported } from "../../lib/clients";
   import { money } from "../../lib/deploy";
@@ -17,6 +18,7 @@
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -51,18 +53,19 @@
   type Signed = components["schemas"]["Assistant"];
   let assistants = $state<Signed[] | null>(null);
   let lost = $state<unknown>(null);
-  async function load() {
+  async function load(from = api) {
     try {
-      assistants = must(await api.GET("/v0/me/assistants"));
+      assistants = must(await from.GET("/v0/me/assistants"));
       lost = null;
     } catch (e) {
       lost = e;
     }
   }
   $effect(() => {
-    load();
-    const t = setInterval(load, 4000);
-    return () => clearInterval(t);
+    const reload = visit(load);
+    reload.run();
+    const t = setInterval(reload.run, 4000);
+    return () => (clearInterval(t), reload.stop());
   });
   const n = $derived(assistants?.length ?? 0);
   // Which known clients signed in, for the mark on their tile.
@@ -162,81 +165,85 @@
   });
 </script>
 
-<Head title={head} />
-<div class="dwrap of"><Offers {offers} about="Your assistant" /></div>
+{#if assistants || lost}
+  <Head title={head} />
+  <div class="dwrap of"><Offers {offers} about="Your assistant" /></div>
 
-<div class="dwrap top">
-  <section class="dsec">
-    <Bridge
-      {friends}
-      {ghosts}
-      {apps}
-      own={ownOn ? { title: "Your own", mark: mark(["hermes"]), state: own!.state === "running" ? "" : own!.state === "paused" || own!.state === "stopped" ? "sleep" : own!.state === "failed" || own!.state === "signedOut" ? "need" : "work" } : undefined}
-      face={(me?.username ?? "?").split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2)}
-      onfriend={() => go("signed-in")}
-      onconnect={() => go("connect")}
-      onown={() => go("own")}
-    />
-    {#if appsLost && !apps}<Failure error={appsLost} doing="reading your apps" onretry={loadApps} />{/if}
-  </section>
-</div>
-
-<div class="dh" id="connect"><span class="ct"><Icon name="chat" /><span>{n ? "Connect another one" : "Connect the one you use"}</span></span></div>
-<div class="dwrap">
-  <section class="dsec path" class:one={n > 0 && !pick}>
-    <div>
-      <ol class="steps"><Step n={1} title="Pick yours." done={!!pick && !cannot}><Picks {pick} {on} onpick={choose} /></Step></ol>
-    </div>
-    {#if !n || pick}<div>
-      <Connect client={current} {cannot} {url} signed={assistants} />
-      {#if cannot}<div class="addr"><span class="cap2">The cell's address for assistants</span><Copy value={url} /></div>{/if}
-    </div>{/if}
-  </section>
-</div>
-
-<div class="dh"><span class="ct"><Icon name="mail" /><span>One of your own, in the cell</span></span></div>
-<div class="dwrap"><OwnAssistant {admin} bind:mine={own} /></div>
-
-<div class="dh"><span class="ct"><Icon name="sec" /><span>In your hands</span></span></div>
-<div class="dgrid">
-  <May {admin} />
-
-  {#if signedCard}<div class="cardslot" id="signed-in">
-    <Section icon="login" title="Signed in with your account" statement={n ? `${Word(n)} ${n === 1 ? "assistant" : "assistants"} signed in` : said ? "None signed in now" : "Your sign-ins did not load"}>
-      {#if lost && assistants === null}<Failure error={lost} doing="reading your sign-ins" onretry={load} />{/if}
-      {#each assistants ?? [] as a (a.id)}
-        {@const known = clientNamed(a.name)}
-        <Row title={a.name} note={`agreed ${ago(a.since)}${a.lastUsed ? ` · active ${ago(a.lastUsed)}` : ""}`}>
-          {#snippet lead()}<AppIcon title={a.name} mark={known ? mark([known.logo]) : undefined} size={32} />{/snippet}
-          {#snippet trail()}<button class="b" disabled={!!busy} onclick={() => signOut(a)}>{busy === a.id ? "Signing out …" : "Sign out"}</button>{/snippet}
-        </Row>
-      {/each}
-      {#if n > 1}
-        <div class="pact">
-          {#if confirming}
-            <button class="b bad" disabled={!!busy} onclick={() => signOut()}>Yes, sign out {Word(n).toLowerCase()} assistants</button>
-            <button class="b" onclick={() => (confirming = false)}>Cancel</button>
-          {:else}
-            <button class="b" disabled={!!busy} onclick={() => (confirming = true)}>Sign out all</button>
-          {/if}
-        </div>
-      {/if}
-      {#if failed}<div class="fl"><Failure error={failed.error} doing="signing out" onretry={failed.again} /></div>{/if}
-      {#if said}<p class="small" role="status">{said}</p>{/if}
-    </Section>
-  </div>{/if}
-
-  {#if reads}<Did username={me?.username ?? ""} {apps} />{/if}
-  <AppKeys wide={reads !== signedCard} />
-  {#if admin}<Everyone />{/if}
-
-  <AskBand title="Shall I help you connect it?" sub="" placeholder="Ask about your assistant" about="Your assistant" suggest={["Which assistants can connect?", "What can it do in our apps?", "Who uses one here?"]} />
-
-  <div class="dlast">
-    <span>Every assistant, step by step.</span>
-    <a class="lk" href="/guide/assistant">In the guide ›</a>
+  <div class="dwrap top">
+    <section class="dsec">
+      <Bridge
+        {friends}
+        {ghosts}
+        {apps}
+        own={ownOn ? { title: "Your own", mark: mark(["hermes"]), state: own!.state === "running" ? "" : own!.state === "paused" || own!.state === "stopped" ? "sleep" : own!.state === "failed" || own!.state === "signedOut" ? "need" : "work" } : undefined}
+        face={(me?.username ?? "?").split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2)}
+        onfriend={() => go("signed-in")}
+        onconnect={() => go("connect")}
+        onown={() => go("own")}
+      />
+      {#if appsLost && !apps}<Failure error={appsLost} doing="reading your apps" onretry={loadApps} />{/if}
+    </section>
   </div>
-</div>
+
+  <div class="dh" id="connect"><span class="ct"><Icon name="chat" /><span>{n ? "Connect another one" : "Connect the one you use"}</span></span></div>
+  <div class="dwrap">
+    <section class="dsec path" class:one={n > 0 && !pick}>
+      <div>
+        <ol class="steps"><Step n={1} title="Pick yours." done={!!pick && !cannot}><Picks {pick} {on} onpick={choose} /></Step></ol>
+      </div>
+      {#if !n || pick}<div>
+        <Connect client={current} {cannot} {url} signed={assistants} />
+        {#if cannot}<div class="addr"><span class="cap2">The cell's address for assistants</span><Copy value={url} /></div>{/if}
+      </div>{/if}
+    </section>
+  </div>
+
+  <div class="dh"><span class="ct"><Icon name="mail" /><span>One of your own, in the cell</span></span></div>
+  <div class="dwrap"><OwnAssistant {admin} bind:mine={own} /></div>
+
+  <div class="dh"><span class="ct"><Icon name="sec" /><span>In your hands</span></span></div>
+  <div class="dgrid">
+    <May {admin} />
+
+    {#if signedCard}<div class="cardslot" id="signed-in">
+      <Section icon="login" title="Signed in with your account" statement={n ? `${Word(n)} ${n === 1 ? "assistant" : "assistants"} signed in` : said ? "None signed in now" : "Your sign-ins did not load"}>
+        {#if lost && assistants === null}<Failure error={lost} doing="reading your sign-ins" onretry={() => load()} />{/if}
+        {#each assistants ?? [] as a (a.id)}
+          {@const known = clientNamed(a.name)}
+          <Row title={a.name} note={`agreed ${ago(a.since)}${a.lastUsed ? ` · active ${ago(a.lastUsed)}` : ""}`}>
+            {#snippet lead()}<AppIcon title={a.name} mark={known ? mark([known.logo]) : undefined} size={32} />{/snippet}
+            {#snippet trail()}<button class="b" disabled={!!busy} onclick={() => signOut(a)}>{busy === a.id ? "Signing out …" : "Sign out"}</button>{/snippet}
+          </Row>
+        {/each}
+        {#if n > 1}
+          <div class="pact">
+            {#if confirming}
+              <button class="b bad" disabled={!!busy} onclick={() => signOut()}>Yes, sign out {Word(n).toLowerCase()} assistants</button>
+              <button class="b" onclick={() => (confirming = false)}>Cancel</button>
+            {:else}
+              <button class="b" disabled={!!busy} onclick={() => (confirming = true)}>Sign out all</button>
+            {/if}
+          </div>
+        {/if}
+        {#if failed}<div class="fl"><Failure error={failed.error} doing="signing out" onretry={failed.again} /></div>{/if}
+        {#if said}<p class="small" role="status">{said}</p>{/if}
+      </Section>
+    </div>{/if}
+
+    {#if reads}<Did username={me?.username ?? ""} {apps} />{/if}
+    <AppKeys wide={reads !== signedCard} />
+    {#if admin}<Everyone />{/if}
+
+    <AskBand title="Shall I help you connect it?" sub="" placeholder="Ask about your assistant" about="Your assistant" suggest={["Which assistants can connect?", "What can it do in our apps?", "Who uses one here?"]} />
+
+    <div class="dlast">
+      <span>Every assistant, step by step.</span>
+      <a class="lk" href="/guide/assistant">In the guide ›</a>
+    </div>
+  </div>
+{:else}
+  <Waiting title="Looking at your assistants" />
+{/if}
 
 <style>
   .of,

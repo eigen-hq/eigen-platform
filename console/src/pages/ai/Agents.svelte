@@ -2,12 +2,12 @@
   // Agents (E-552, E-577): meeting the team. Each agent with its face, what
   // it is at right now and its week; what each may do by itself; what they
   // did, by what it was for. A task opens as a page of its own.
-  import { api, ApiError, must } from "../../lib/api/client";
+  import { api, ApiError, must, type Api } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import type { Change } from "../../lib/change";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { coalesce } from "../../lib/newest";
+  import { visit } from "../../lib/visit";
   import { plain } from "../../lib/prose";
   import { itemPath } from "../../lib/route";
   import { needsYou } from "../../lib/rights";
@@ -22,6 +22,7 @@
   import Mascot from "../../ds/Mascot.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -50,25 +51,28 @@
   let missed = $state<string[]>([]);
 
   type Part = [keyof Data, string, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
-  const parts: Part[] = [
-    ["apps", "the apps", () => api.GET("/v0/apps")],
-    ["changes", "their changes", () => api.GET("/v0/changes")],
-    ["notes", "their notes", () => api.GET("/v0/notes")],
-    ["web", "their web access", () => api.GET("/v0/web-access")],
-    ["actions", "the latest change", () => api.GET("/v0/actions", { params: { query: { limit: 200 } } })],
+  const parts = (from: Api): Part[] => [
+    ["apps", "the apps", () => from.GET("/v0/apps")],
+    ["changes", "their changes", () => from.GET("/v0/changes")],
+    ["notes", "their notes", () => from.GET("/v0/notes")],
+    ["web", "their web access", () => from.GET("/v0/web-access")],
+    ["actions", "the latest change", () => from.GET("/v0/actions", { params: { query: { limit: 200 } } })],
   ];
-  async function load() {
+  async function load(from = api) {
     try {
-      const [tasks, agents] = await Promise.all([api.GET("/v0/tasks").then(must), api.GET("/v0/agents").then(must)]);
-      const got = await Promise.allSettled(parts.map(([, , p]) => p().then(must)));
+      const list = parts(from);
+      const asked = Promise.allSettled(list.map(([, , p]) => p().then(must)));
+      // What they learned shows as a proposal; without it the page is whole.
+      const learned = learning.load().then(() => true, () => false);
+      const [tasks, agents] = await Promise.all([from.GET("/v0/tasks").then(must), from.GET("/v0/agents").then(must)]);
+      const got = await asked;
       const next: Record<string, unknown> = { tasks, agents };
       const lost: string[] = [];
       got.forEach((r, i) => {
-        if (r.status === "fulfilled") next[parts[i]![0]] = r.value;
-        else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(parts[i]![1]);
+        if (r.status === "fulfilled") next[list[i]![0]] = r.value;
+        else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(list[i]![1]);
       });
-      // What they learned shows as a proposal; without it the page is whole.
-      await learning.load().catch(() => lost.push("what they learned"));
+      if (!(await learned)) lost.push("what they learned");
       d = next as Data;
       missed = lost;
       failed = null;
@@ -76,7 +80,7 @@
       failed = e;
     }
   }
-  const reload = coalesce(load);
+  const reload = visit(load);
   // The page follows the cell's events: a task or an agent that moved reloads it.
   $effect(() => {
     reload.run();
@@ -219,7 +223,7 @@
 {#if failed && !d}
   <div class="pad"><Failure error={failed} doing="reading what the agents do" onretry={reload.run} /></div>
 {:else if !d || !head}
-  <Head title={open ? "Opening the conversation …" : "Looking at your team …"} />
+  <Waiting title={open ? "Opening the conversation" : "Looking at your team"} />
 {:else if open}
   <TaskPage name={open} {tasks} apps={d.apps ?? []} changes={d.changes ?? []} {admin} {title} onagent={(n) => (editing = n)} />
 {:else}

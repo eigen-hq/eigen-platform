@@ -4,7 +4,7 @@
   // narrows it, and below stands what each one did, day by day. Each action
   // opens its detail; the raw record and the export are one click deeper.
   import { tick } from "svelte";
-  import { api, must, signedIn } from "../../lib/api/client";
+  import { api, must, signedIn, type Api } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { needs, readAsk, type Span } from "../../lib/auditask";
   import { auditCsv, failed as notDone, fits, said, who, type Filter } from "../../lib/audit";
@@ -14,12 +14,14 @@
   import { newest, STALE } from "../../lib/newest";
   import { ROLES } from "../../lib/team";
   import { plural } from "../../lib/text";
+  import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import PunchCard, { type Puncher } from "../../ds/viz/PunchCard.svelte";
@@ -44,16 +46,15 @@
   const titles = $derived(Object.fromEntries(apps.map((x) => [x.name, x.title || x.name])));
 
   const since = (d: Days) => new Date(Date.now() - Number(d) * 86400_000).toISOString();
-  const page = (from: string, limit: number, before?: string) => api.GET("/v0/actions", { params: { query: { since: from, limit, before } } });
+  const page = (from: string, limit: number, before?: string, via: Api = api) => via.GET("/v0/actions", { params: { query: { since: from, limit, before } } });
   const guard = newest();
   let from = "";
-  async function load() {
+  // Only the first read, unfiltered, goes through visit; a changed period asks anew.
+  async function load(via = api) {
     from = since(days);
-    rows = null;
-    next = undefined;
     failed = null;
     try {
-      const answer = await guard(page(from, 200));
+      const answer = await guard(page(from, 200, undefined, via));
       if (answer === STALE) return;
       const p = must(answer);
       rows = p.actions;
@@ -78,9 +79,19 @@
       more = false;
     }
   }
+  const reload = visit(load);
+  let opened = false;
+  $effect(() => () => reload.stop());
   $effect(() => {
     void days;
-    load();
+    if (opened) {
+      rows = null;
+      next = undefined;
+      load();
+    } else {
+      opened = true;
+      reload.run();
+    }
   });
   $effect(() => {
     Promise.allSettled([api.GET("/v0/users").then(must), api.GET("/v0/apps").then(must)]).then(([u, a]) => {
@@ -225,9 +236,9 @@
 
 {#if failed && !rows}
   <Head title="Audit log" sub="I could not read the record." dot="bad" />
-  <div class="dwrap top"><Failure error={failed} doing="reading the audit log" onretry={load} /></div>
+  <div class="dwrap top"><Failure error={failed} doing="reading the audit log" onretry={() => load()} /></div>
 {:else if !head}
-  <Head title="Audit log" sub="Reading who did what …" />
+  <Waiting title="Reading the record" />
 {:else}
   <Head title={head.title} sub={head.sub} />
 {/if}

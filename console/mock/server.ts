@@ -2725,6 +2725,13 @@ export async function json(req: IncomingMessage): Promise<Record<string, unknown
   return (v ?? {}) as Record<string, unknown>;
 }
 
+// What each read took on the test cell in December 2026, the median in milliseconds.
+const SLOW: Record<string, number> = {
+  protection: 1935, boundary: 1044, inbox: 769, security: 592, "sign-ins": 587, users: 584, updates: 549, alerts: 534, learning: 469, capabilities: 452, changes: 436, context: 413, tasks: 222,
+  assistants: 380, apps: 358, certificates: 336, nodes: 333, storage: 310, capacity: 309, malware: 303, "knowledge-search": 283, todos: 255, deploys: 178, databases: 166, mail: 150, dns: 134, backups: 120, health: 9, whoami: 3,
+};
+const slowness = (path: string) => SLOW[path.split("/")[2] ?? ""] ?? 40;
+
 // The path as sent: URL parsing would resolve %2e segments the API refuses.
 export const rawPath = (url = "/") => url.split(/[?#]/)[0];
 
@@ -2899,6 +2906,9 @@ export function mock(): Plugin {
           if (upload) await new Promise((done) => req.on("end", done).resume());
           // The design's states (mock/state.ts) shape what is read.
           const look = method === "GET" ? mockState(req.headers.cookie) : undefined;
+          // The cookie mock-slow=1 answers as slowly as the test cell does, 5 five times slower.
+          const slow = Number(/(?:^|; )mock-slow=([\d.]+)/.exec(req.headers.cookie ?? "")?.[1] ?? 0);
+          if (method === "GET" && slow) await new Promise((done) => setTimeout(done, slowness(path) * slow));
           const read = answer(look ? shaped(state, look) : state, method, path, url.searchParams, method === "GET" || upload ? {} : await json(req));
           const out = look ? after(path, read) : read;
           if (out === undefined) {

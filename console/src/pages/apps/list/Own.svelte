@@ -6,7 +6,7 @@
   import type { components } from "../../../lib/api/schema";
   import { money } from "../../../lib/deploy";
   import { logoKeys, mark } from "../../../lib/logos";
-  import { newest, STALE } from "../../../lib/newest";
+  import { visit } from "../../../lib/visit";
   import { itemPath } from "../../../lib/route";
   import { plural } from "../../../lib/text";
   import { ago } from "../../../lib/time";
@@ -27,12 +27,9 @@
   let ended = $state<string[]>([]);
   let busy = $state(false);
 
-  const guard = newest();
-  async function load() {
+  async function load(from = api) {
     try {
-      const v = await guard(api.GET("/v0/own-apps"));
-      if (v === STALE) return;
-      view = must(v);
+      view = must(await from.GET("/v0/own-apps"));
       failed = "";
     } catch (e) {
       failedDoing = "reading people's own apps";
@@ -40,9 +37,10 @@
     }
   }
   $effect(() => {
-    load();
-    const t = setInterval(load, 15000);
-    return () => clearInterval(t);
+    const reload = visit(load);
+    reload.run();
+    const t = setInterval(reload.run, 15000);
+    return () => (clearInterval(t), reload.stop());
   });
 
   // Each person with their apps, the one with the most first.
@@ -82,7 +80,7 @@
 
 {#if view}
   <p class="says">{view.apps.length ? `${plural(view.apps.length, "app")} of ${plural(people.length, "person", "people")}, ` : "None yet, "}at most {view.perPerson} each. Each runs in its own sandbox and opens only for its owner.</p>
-  {#if failed}<Failure error={failed} doing={failedDoing} onretry={load} />{/if}
+  {#if failed}<Failure error={failed} doing={failedDoing} onretry={() => load()} />{/if}
 
   <div class="card">
     {#if view.policy.who === "admins" && view.policy.missing.length}
@@ -128,7 +126,7 @@
     </div>
   {/each}
 {:else if failed}
-  <Failure error={failed} doing={failedDoing} onretry={load} />
+  <Failure error={failed} doing={failedDoing} onretry={() => load()} />
 {:else}
   <p class="says">Reading people's own apps …</p>
 {/if}

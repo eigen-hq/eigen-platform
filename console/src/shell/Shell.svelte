@@ -38,6 +38,7 @@
 
   let menu = $state(false);
   let search = $state(false);
+  let bar = $state<HTMLElement>();
 
   const side = $derived(AREAS.filter((p) => typeof p === "string" || visible(p, role)));
   // A group label with nothing visible under it goes too.
@@ -53,6 +54,13 @@
   $effect(() => {
     newPage(path);
     menu = false;
+  });
+
+  // Where the tabs are wider than their room, the open one is in view.
+  $effect(() => {
+    void path;
+    const on = bar?.querySelector("[aria-current=page]"), row = on?.closest(".tnav, .tabs");
+    if (on && row) row.scrollLeft += Math.max(0, on.getBoundingClientRect().right - row.getBoundingClientRect().right + 12);
   });
 
   function keys(e: KeyboardEvent) {
@@ -95,7 +103,7 @@
 
   <div class="sheet">
     <Aurora {mood} />
-    <header class="top">
+    <header class="top" bind:this={bar}>
       <button class="burger" aria-label="Menu" aria-expanded={menu} onclick={() => (menu = !menu)}><i></i></button>
       <a class="who" href="/"><Mark size={22} />Eigen</a>
       {#if area}
@@ -345,6 +353,22 @@
   }
   main {
     min-width: 0;
+  }
+
+  /* Beside the sidebar on a tablet the tabs need the room: search is its sign, the area is named in the sidebar. */
+  @media (max-width: 1000px) {
+    .srch {
+      min-width: 0;
+      width: 40px;
+      padding: 0;
+      justify-content: center;
+      flex: none;
+    }
+    .srch .lbl,
+    .srch .kbd,
+    .tnav .crumb b {
+      display: none;
+    }
   }
 
   /* A phone: the sheet takes the width, the sidebar becomes a menu. */
