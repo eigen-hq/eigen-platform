@@ -20,7 +20,6 @@
   import Head from "../../ds/page/Head.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
-  import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
@@ -80,11 +79,10 @@
   const back = $derived((d?.changes ?? []).find((c) => c.action === "restore" && !!c.at && c.phase === "Running"));
   const head = $derived.by(() => {
     if (!d) return null;
-    if (back) return { title: `${named(back)}'s database comes back.`, sub: `I am bringing it back to ${when(back.at!)} and check that the app starts. You need not do anything.`, acting: true, dot: undefined };
+    if (back) return { title: `${named(back)}'s database comes back.`, sub: `I am bringing it back to ${when(back.at!)} and check that the app starts.`, acting: true, dot: undefined };
     if (!dbs.length) return { title: "No app keeps a database yet.", sub: "When one does, it shows here.", acting: false, dot: undefined };
-    const rest = whole.length ? ` ${whole.length === 1 ? `${named(whole[0]!)} comes` : `${plural(whole.length, "other")} come`} back as of the last backup.` : "";
     return timed.length
-      ? { title: "Your data goes back to any minute.", sub: `I write down every change in ${timed.length === dbs.length ? (dbs.length === 1 ? "the database" : `all ${dbs.length} databases`) : plural(timed.length, "database")}.${rest}`, acting: false, dot: "" as const }
+      ? { title: "Your data goes back to any minute.", sub: `${timed.length === dbs.length ? (dbs.length === 1 ? "The one database" : `All ${dbs.length} databases`) : `${timed.length} of ${dbs.length} databases`}${earliest ? `, every minute since ${day(earliest).replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase())}` : ""}.`, acting: false, dot: "" as const }
       : { title: "Your data comes back with its backup.", sub: `${plural(dbs.length, "database")}, each in its app's backup every night.`, acting: false, dot: "" as const };
   });
   $effect(() => dots.set("/databases", back ? "warn" : undefined));
@@ -142,7 +140,7 @@
       !!none.length && {
         key: `line/${none.map((x) => x.app).join()}`,
         say: none.length === 1 ? `${named(none[0]!)}'s database goes back to no minute yet.` : `${plural(none.length, "database")} go back to no minute yet.`,
-        why: "The record of changes starts with a backup. I can make one now; the app runs on meanwhile.",
+        why: "It starts with a backup. The app runs on meanwhile.",
         yes: "Back it up now",
         run: async () => {
           must(await api.POST("/v0/backups", { body: { apps: none.map((x) => x.app) } }));
@@ -152,7 +150,7 @@
       !!wide && {
         key: `wide/${wide.app}/${wide.name}`,
         say: `A tool may change ${named(wide)}'s data from the whole internet.`,
-        why: "Whoever has its password can do the same. Close it if nobody needs it any more; the app itself is not touched.",
+        why: "Whoever has its password can do the same.",
         yes: "Look at it",
         open: () => {
           dropping = `${wide.app}/${wide.name}`;
@@ -180,10 +178,10 @@
     {#if dbs.length}
       <section class="dsec wide">
         <div class="ch"><span class="ct"><Icon name="db" /><span>{plural(dbs.length, "database")}, by size</span></span><Seg bind:value={view} options={[["shelf", "Side by side"], ["map", "Areas"]]} label="Show as" /></div>
-        <div class="ds-b"><b>{total ? `${big(total)} together` : "No size is read yet"}</b><span>Every app keeps its own. Press one to bring it back, or to give a tool access.</span></div>
+        <div class="ds-b"><b>{total ? `${big(total)} together` : "No size is read yet"}</b></div>
         {#if view === "shelf"}
           <DbShelf items={shelf} onopen={(k) => (k === "rest" ? (all = true) : open(k))} {lead} label="Databases by size" />
-          {#if growing.length}<p class="small wh">The lighter part on top is what it grew by{since ? ` since ${day(since)}` : ""}.</p>{/if}
+          {#if growing.length}<p class="small wh grew"><i aria-hidden="true"></i>grown{since ? ` since ${day(since)}` : ""}</p>{/if}
         {:else if sized.length}
           <DbAreas items={sized.map((x) => ({ key: x.app, title: named(x), size: x.size!, text: big(x.size!), color: color(x.app) }))} onopen={open} {lead} label="Databases by size" />
           {#if sized.length < dbs.length}<p class="small">Not measured: {#each dbs.filter((x) => !x.size) as x, i (x.app)}{i ? ", " : ""}<button class="lk" onclick={() => open(x.app)}>{named(x)}</button>{/each}.</p>{/if}
@@ -191,25 +189,25 @@
       </section>
     {/if}
 
-    <AskBand title="Something broken?" sub="Say what happened and when. I bring the database back to the minute before." placeholder="What happened?" about="Databases" suggest={[...(chosen ? [`Bring ${named(chosen)} back to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
+    <AskBand title="Something broken?" placeholder="What happened?" about="Databases" suggest={[...(chosen ? [`Bring ${named(chosen)} back to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
 
     {#if timed.length && chosen}
       <section class="dsec wide" id="back">
-        <div class="ch"><span class="ct"><Icon name="backup" /><span>Bring back</span></span>{#if earliest}<span class="pc">every minute since {day(earliest)}</span>{/if}</div>
-        <div class="ds-b"><b>To the minute before it broke</b><span>Pick the database, then drag the line. Only its data goes back; what it holds now stays as a copy.</span></div>
+        <div class="ch"><span class="ct"><Icon name="backup" /><span>Bring back</span></span></div>
+        <div class="ds-b"><b>To the minute before it broke</b></div>
         <div class="pick" role="group" aria-label="The database">
           {#each timed as x (x.app)}<button type="button" class="b" class:on={x === chosen} aria-pressed={x === chosen} onclick={() => (picked = x.app)}>{@render lead(x.app)}{named(x)}</button>{/each}
+          {#each whole as x (x.app)}<a class="b whole" href="/backups#back" title="{named(x)} comes back with its app's backup" aria-label="{named(x)} comes back with its app's backup: open Backups">{@render lead(x.app)}{named(x)}<Icon name="backup" size={13} /></a>{/each}
         </div>
         {#key chosen.app}<BackTo db={chosen} title={named(chosen)} changes={d.changes ?? []} ondone={load} />{/key}
-        {#if whole.length}<p class="small wh">{new Intl.ListFormat("en").format(whole.map(named))} {whole.length === 1 ? "comes" : "come"} back with the app's backup. <a class="lk" href="/backups">Backups ›</a></p>{/if}
         <Tech cells={[...ENGINES.filter((e) => dbs.some((x) => x.engine === e.key)).map((e): [string, string] => [e.name, plural(dbs.filter((x) => x.engine === e.key).length, "database")]), ["Together", big(total)], ["Earliest minute", earliest ? when(earliest) : "none"]]} />
       </section>
     {:else if whole.length}
-      <Section icon="backup" title="Bring back" statement="Only whole backups" caption="A database comes back with its app's backup, as it was that night.">{#snippet link()}<a class="lk" href="/backups">Backups ›</a>{/snippet}</Section>
+      <Section icon="backup" title="Bring back" statement="With its app's backup, night by night">{#snippet link()}<a class="lk" href="/backups">Backups ›</a>{/snippet}</Section>
     {/if}
 
     {#if dbs.length}
-      <Section icon="up" title="Growth" statement={grown ? `${big(grown)} more ${since ? `since ${day(since)}` : "lately"}` : "Hardly growing"} caption={growing.length ? "The ones growing most." : "No database grew noticeably in the last weeks."}>
+      <Section icon="up" title="Growth" statement={grown ? `${big(grown)} more ${since ? `since ${day(since)}` : "lately"}` : "Hardly growing"}>
         {#snippet link()}<a class="lk" href="/storage">Storage ›</a>{/snippet}
         {#if growing.length}
           <RoomBars items={growing.slice(0, 4).map((x) => ({ key: x.app, name: named(x), value: x.growth!, text: `+${big(x.growth!)}` }))}>
@@ -220,15 +218,17 @@
 
       <section class="dsec" id="tools">
         <div class="ch"><span class="ct"><Icon name="key" /><span>Tools outside the cell</span></span></div>
-        <div class="ds-b"><b>{clients.length ? `${plural(clients.length, "tool")} with a login of ${clients.length === 1 ? "its" : "their"} own` : "No outside tool has a login"}</b><span>A BI tool or a spreadsheet reads with a login of its own, always encrypted.</span></div>
+        <div class="ds-b"><b>{clients.length ? `${plural(clients.length, "tool")} with a login of ${clients.length === 1 ? "its" : "their"} own` : "No outside tool has a login"}</b></div>
         {#each clients as c (`${c.app}/${c.name}`)}
           {@const k = `${c.app}/${c.name}`}
-          <Row title={`${c.name} in ${named(c)}`} note={reach(c)}>
-            {#snippet lead()}<AppIcon title={named(c)} mark={logo(c.app)} size={32} />{/snippet}
-            {#snippet trail()}{#if dropping !== k}<button class="b" onclick={() => (dropping = k)}>Remove</button>{/if}{/snippet}
-          </Row>
+          <div class="wire" class:risk={c.write && c.public}>
+            <span class="end" title={c.public ? "From the internet" : "From the cell's network"}><Icon name={c.public ? "globe" : "lan"} size={16} /><b>{c.name}</b></span>
+            <span class="ln" role="img" aria-label={reach(c)}><small>{c.write ? "reads and changes" : "reads"}</small></span>
+            <span class="end"><AppIcon title={named(c)} mark={logo(c.app)} size={24} /><b>{named(c)}</b></span>
+            {#if dropping !== k}<button class="b" onclick={() => (dropping = k)}>Remove</button>{/if}
+          </div>
           {#if dropping === k}
-            <div class="pline0 ask"><span class="cap2">Its login stops working at once; the tool can no longer reach the database.</span><button class="b p" disabled={doing === k} onclick={() => drop(c)}>Close it</button><button class="b" onclick={() => (dropping = "")}>Cancel</button></div>
+            <div class="pline0 ask"><span class="cap2">Its login stops working at once.</span><button class="b p" disabled={doing === k} onclick={() => drop(c)}>Close it</button><button class="b" onclick={() => (dropping = "")}>Cancel</button></div>
           {/if}
           {#if tried[k]}<div class="tf"><Failure error={tried[k]!.error} onretry={tried[k]!.again} /></div>{/if}
         {/each}
@@ -266,12 +266,86 @@
     font: inherit;
     cursor: pointer;
   }
-  .pc {
-    font-size: var(--t-sm);
-    color: var(--mute);
-  }
   .wh {
     margin-top: var(--s4);
+  }
+  .grew {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .grew i {
+    width: 14px;
+    height: 8px;
+    border-radius: 2px;
+    background: color-mix(in oklch, var(--viz) 55%, transparent);
+  }
+  .pick .whole {
+    background: none;
+    border: 1.5px dashed var(--hl3);
+    color: var(--mute);
+    text-decoration: none;
+  }
+  /* A tool, what it may do, and the database it reaches. */
+  .wire {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(56px, 1fr) minmax(0, auto) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: var(--t-sm);
+  }
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .end b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ln {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    padding-bottom: 5px;
+    border-bottom: 1.5px solid var(--ink);
+    margin-bottom: 16px;
+  }
+  .ln::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -4.5px;
+    width: 6px;
+    height: 6px;
+    border: solid var(--ink);
+    border-width: 1.5px 0 0 1.5px;
+    rotate: -45deg;
+  }
+  .ln small {
+    font-size: var(--t-micro);
+    color: var(--mute);
+    text-align: center;
+  }
+  @container sec (max-width: 420px) {
+    .wire {
+      grid-template-columns: minmax(0, auto) minmax(48px, 1fr) minmax(0, auto);
+    }
+    .wire > .b {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+  .risk .ln,
+  .risk .ln::after {
+    border-color: var(--bad);
+  }
+  .risk .ln small,
+  .risk .end:first-child {
+    color: var(--bad);
   }
   .pick {
     display: flex;

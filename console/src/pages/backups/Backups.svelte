@@ -34,10 +34,10 @@
   import Tech from "../../ds/page/Tech.svelte";
   import BackupNights from "../../ds/viz/BackupNights.svelte";
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
-  import Stations from "../../ds/viz/Stations.svelte";
   import type { PageProps } from "../page";
+  import Along from "./Along.svelte";
   import AllSheet from "./AllSheet.svelte";
-  import { backedUp, checkFailed, copiesLine, gapLine, head, lateLine, lateOf, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
+  import { backedUp, checkFailed, copiesLine, gapLine, head, keptOn, lateLine, lateOf, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
   import BringBack from "./BringBack.svelte";
   import CopiesPicture, { type Spot } from "./CopiesPicture.svelte";
   import MoveSheet from "./MoveSheet.svelte";
@@ -114,6 +114,7 @@
   const pick = $derived(picked >= 0 && picked < nights.length ? picked : nights.length - 1);
   const night = $derived(nights[pick]);
   const lines = $derived(stripLines(nights));
+  const out = $derived(night && d ? keptOn(night, d.apps).filter((k) => !k.ok).map((k) => k.app) : []);
   const full = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
   // What waits: no target, a target that fails, apps not backed up, places behind (E-570).
@@ -202,7 +203,7 @@
   const startExport = () =>
     act("export", async () => {
       must(await api.POST("/v0/exports"));
-      return "The export is being written. It takes a while for large files; this page shows how far it got.";
+      return "The export is being written.";
     });
   type Every = "" | "month" | "quarter";
   const setEvery = (every: Every) =>
@@ -238,7 +239,7 @@
     const g = gaps[0], p = late[0], t = flops[0];
     const names = gaps.map((x) => title(x.app));
     return [
-      !target.configured && { key: "target", say: "Nothing leaves the cell yet.", why: "Choose a place outside: a bucket, a Storage Box or a share in your office. Until then a lost machine takes the data with it.", yes: "Choose a place", open: () => (sheet = "target") },
+      !target.configured && { key: "target", say: "Nothing leaves the cell yet.", why: "Until then a lost machine takes the data with it.", yes: "Choose a place", open: () => (sheet = "target") },
       failing && { key: `target/${target.recheck?.at.slice(0, 10)}`, say: `${kindTitle(target)} does not answer.`, why: `${sentenceOf(plainOf(target.recheck?.message))} New backups wait until it does.`, yes: "Open the target", open: () => (sheet = "target") },
       !!g && target.configured && !failing && {
         key: `gap/${gaps.map((x) => x.app + (x.failedAt ?? "")).join()}`,
@@ -252,7 +253,7 @@
       },
       !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${lateLine(p).split(/(?<=\.) /).at(-1)}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
       !!t && { key: `flop/${t.app.name}/${t.at}`, say: `${t.app.title || t.app.name} did not come up from its backup.`, why: `I tried it ${ago(t.at)}: ${plainOf(t.message) || "the copy did not start"}.`, yes: "Find out why", open: () => ask.open(flopAsk(t.app), t.app.title || t.app.name, true) },
-      target.configured && !failing && !(target.places ?? []).length && { key: "second", say: "All copies lie in one place.", why: "If that provider fails or locks you out, every copy is gone with it. A second place closes that gap: another provider, or a machine in your office.", yes: "Add a place", open: () => openPlace("") },
+      target.configured && !failing && !(target.places ?? []).length && { key: "second", say: "All copies lie in one place.", why: "If that provider fails or locks you out, every copy is gone.", yes: "Add a place", open: () => openPlace("") },
     ];
   });
 
@@ -283,10 +284,9 @@
 
     <section class="dsec wide">
       <div class="ch"><span class="ct"><Icon name="server" /><span>Copies</span></span><button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button></div>
-      <div class="ds-b"><b>{cop.statement}</b><span>{cop.caption}</span></div>
+      <div class="ds-b"><b>{cop.statement}</b>{#if cop.caption}<span>{cop.caption}</span>{/if}</div>
       <CopiesPicture
-        apps={d.apps.filter(backedUp).map((a) => ({ name: a.name, title: a.title || a.name, mark: logo(a), need: gaps.some((g) => g.app === a.name) })).sort((x, y) => Number(y.need) - Number(x.need))}
-        note={d.apps.some((a) => a.data?.secondCopy === "On") ? `the original; ${plural(d.apps.filter((a) => a.data?.secondCopy === "On").length, "app")} kept twice, on two machines` : "the original"}
+        apps={d.apps.filter(backedUp).map((a) => ({ name: a.name, title: a.title || a.name, mark: logo(a), need: gaps.some((g) => g.app === a.name), twice: a.data?.secondCopy === "On" })).sort((x, y) => Number(y.need) - Number(x.need))}
         places={spots}
         onadd={admin ? () => (target?.configured ? openPlace("") : (sheet = "target")) : undefined}
         onapp={(n) => (one = n)}
@@ -295,21 +295,21 @@
       {:else if placeCheck}<div class="pchk"><Failure error={checkFailed(placeCheck.target, admin ? placeCheck.message : undefined)} doing="adding a place for the backups" />{#if admin && placeCheck.message}<p class="small why">{sentenceOf(plainOf(placeCheck.message))}</p>{/if}</div>{/if}
 
       {#if nights.length}
-        <div class="nh"><b>{lines.title}</b><span class="nleg"><span><i></i>backed up</span><span><i class="re"></i>caught up</span><span><i class="ms"></i>none</span></span></div>
+        <div class="nh"><b>{lines.title}</b>{#if nights.some((n) => n.state !== "ok")}<span class="nleg">{#if nights.some((n) => n.state === "late")}<span><i class="re"></i>caught up</span>{/if}{#if nights.some((n) => n.state === "miss")}<span><i class="ms"></i>none</span>{/if}</span>{/if}</div>
         <BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />
-        {#if night}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{nightLine(night, d.apps)}</span></div>{/if}
-      {:else}<p class="small pchk">The first backup runs tonight; then a night appears here each day.</p>{/if}
+        {#if night}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{nightLine(night, d.apps)}</span>{#if night.state !== "miss" && out.length}<span class="out" role="img" aria-label="Not backed up that night: {out.map((a) => a.title || a.name).join(', ')}">{#each out.slice(0, 6) as a (a.name)}<span title="{a.title || a.name}: not backed up that night"><AppIcon title={a.title || a.name} mark={logo(a)} size={20} /></span>{/each}</span>{/if}</div>{/if}
+      {:else}<p class="small pchk">The first backup runs tonight.</p>{/if}
     </section>
 
-    <AskBand title="Lost something?" sub="Say what is missing or broken. I find the backup from before and bring it back." placeholder="What should come back?" about="Backups" suggest={["Someone deleted something yesterday", "An app shows old data since today", "What happens if the cell is lost?"]} />
+    <AskBand title="Lost something?" placeholder="What should come back?" about="Backups" suggest={["Someone deleted something yesterday", "An app shows old data since today", "What happens if the cell is lost?"]} />
 
     {#if admin}
       <BringBack apps={d.apps} backups={d.backups} changes={d.changes} day={picked < 0 ? undefined : night?.at} configured={!!target?.configured} bind:kind bind:chosen onload={load} onmove={() => (sheet = "move")} />
     {:else}
-      <Section icon="undo" title="Bring something back" statement="An admin does it for you" caption="A file, an app or everything, as it was on any of these nights. Tell one of your admins what is missing and since when." wide />
+      <Section icon="undo" title="Bring something back" statement="An admin does it for you" wide />
     {/if}
 
-    <Section icon="sec" title="Restore test" statement={!tested.length ? "Not tried yet" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Bringing back works"} caption={proof && !flops.length ? `I brought back a copy of ${proof.app.title || proof.app.name} ${onDay(proof.at)}, and it came up. I try every app once a week and remove the copy again.` : "Once a week I bring each app's newest backup back as a hidden copy, check that it starts, and remove it."} need={flops.length > 0}>
+    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next).replace(/^on /, "on ")}` : "Not tried yet" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Bringing back works"} need={flops.length > 0}>
       {#if tested.length}<RestoreTests tests={tested.map((t) => ({ title: t.app.title || t.app.name, at: t.at, passed: t.passed, mark: logo(t.app) }))} {next} />{/if}
       {#each flops.slice(0, 3) as t (t.app.name)}
         <Row title={t.app.title || t.app.name} note={plainOf(t.message) || "The copy did not come up."}>
@@ -325,12 +325,12 @@
       {/each}
     </Section>
 
-    <Section icon="backup" title="How long they stay" statement={d.settings ? `Back up to ${plural(d.settings.retentionDays, "day")}` : "Every night one more"} caption={d.settings ? `Older copies go by themselves, except each app's newest ${word(d.settings.keepCopies)}${pinned ? ` and the ${word(pinned)} you keep for good` : ""}.` : "I could not read how long they stay just now."}>
+    <Section icon="backup" title="How long they stay" statement={d.settings ? `Back up to ${plural(d.settings.retentionDays, "day")}` : "Every night one more"} caption={d.settings ? "" : "I could not read how long they stay just now."}>
       {#snippet link()}<button class="lk" onclick={() => (sheet = "all")}>{admin ? "Change" : "See all"} ›</button>{/snippet}
       <div class="stock hue" role="img" aria-label="The copies of each day, over {stock.n} days">
         {#each stock.bars as v, i (i)}<i class:zero={!v} style:height="{v ? Math.max(8, (100 * v) / stock.max) : 3}%" style:--p={i / stock.n} title="{i === stock.n - 1 ? 'today' : plural(stock.n - 1 - i, 'day') + ' ago'}: {plural(v, 'copy', 'copies')}"></i>{/each}
       </div>
-      <div class="ends"><span>{stock.n} days ago</span><span>today</span></div>
+      <div class="ends"><span>{stock.n} days ago</span>{#if pinned}<button class="lk" onclick={() => (sheet = "all")}><Icon name="lock" size={11} />{pinned} kept for good</button>{/if}<span>today</span></div>
       <Tech
         cells={[
           ["Backups go to", target?.configured ? `${kindTitle(target)}: ${target.where ?? ""}` : "nowhere yet"],
@@ -344,13 +344,12 @@
     {#if exp}
       <Section icon="out" title="Take it along" statement={writing ? "I am writing an export" : ready ? `Everything you have, ${big(ready.bytes)}, ready to take` : "You can leave at any time"} wide>
         {#snippet link()}<button class="lk" onclick={() => (sheet = "move")}>Details ›</button>{/snippet}
-        <Stations
-          label="What an export is"
-          steps={[
-            { icon: "apps", title: "All that is yours", note: "every app's data, the people and the settings" },
-            { icon: "files", title: writing ? `Writing: ${writing.apps.filter((a) => a.phase === "Completed").length} of ${plural(writing.apps.length, "app")}` : "In open formats", note: ready ? `from ${day(ready.completed ?? ready.started ?? "").replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase())}, ${plural(ready.apps.length, "app")}${ready.left.length ? `; ${plural(ready.left.length, "thing")} cannot move, see Details` : ""}` : "in the place your backups go to", key: !!ready || !!writing },
-            { icon: "out", title: "Wherever you like", note: "another cell takes it in, and so can any other tool" },
-          ]}
+        <Along
+          apps={d.apps.filter(backedUp).map((a) => ({ title: a.title || a.name, mark: logo(a) }))}
+          done={writing ? writing.apps.filter((a) => a.phase === "Completed").length / Math.max(1, writing.apps.length) : undefined}
+          says={writing ? `${writing.apps.filter((a) => a.phase === "Completed").length} of ${plural(writing.apps.length, "app")}` : "In open formats"}
+          note={ready ? `from ${day(ready.completed ?? ready.started ?? "").replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase())}${ready.left.length ? `; ${plural(ready.left.length, "thing")} cannot move` : ""}` : ""}
+          ready={!!ready}
         />
         {#if exp.exports[0]?.phase === "Failed"}<div class="pchk"><Failure error={quoted("The last export is not complete.", exp.exports[0].message)} doing="the export" onretry={startExport} /><p class="small why">{sentenceOf(plainOf(exp.exports[0].message))}</p></div>{/if}
         <div class="pline0 end">
@@ -376,7 +375,7 @@
     {#snippet lead()}{@render appLead(oneApp)}{/snippet}
     {#if own.some(running)}<p class="says">It is being backed up right now.</p>
     {:else if g && g.state !== "incomplete"}<div class="pchk"><Failure error={quoted(gapLine(g), g.message)} doing={`the backup of ${oneApp.title || oneApp.name}`} />{#if g.message}<p class="small why">{sentenceOf(plainOf(g.message))}</p>{/if}</div>
-    {:else}<p class="says">{newest ? `Last backed up ${when(newest.completedAt ?? newest.createdAt)}. You can go back to any of ${plural(own.filter(restorable).length, "backup")}.` : "No backup yet. The first one runs tonight."}{g ? ` ${gapLine(g)}` : ""}</p>{/if}
+    {:else}<p class="says">{newest ? `Last backed up ${when(newest.completedAt ?? newest.createdAt)}, ${plural(own.filter(restorable).length, "backup")} to go back to.` : "The first backup runs tonight."}{g ? ` ${gapLine(g)}` : ""}</p>{/if}
     {#if rt}<Row icon={rt.passed ? "check" : "warn"} title={rt.passed ? "A copy of it came up" : "Its copy did not come up"} note={`I tried it ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}`} />{/if}
     {#if admin}
       <div class="pact wrap">
@@ -484,6 +483,19 @@
   }
   .nsi b {
     color: var(--ink);
+  }
+  .out {
+    display: inline-flex;
+    gap: 4px;
+    opacity: 0.45;
+    align-self: center;
+  }
+  .ends .lk {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: inherit;
+    color: var(--t2);
   }
   .stock {
     display: flex;

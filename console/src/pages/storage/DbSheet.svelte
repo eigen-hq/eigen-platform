@@ -92,7 +92,6 @@
     </form>
     {#if failed}<Failure error={failed} onretry={add} />{/if}
   {:else}
-    {#if !clients.length}<p class="cap2">A BI tool or a spreadsheet gets a login of its own: it reads this database, always encrypted.</p>{/if}
     <div class="pact"><button class="b" onclick={() => (adding = true)}><Icon name="plus" size={14} />Give a tool access</button></div>
   {/if}
 

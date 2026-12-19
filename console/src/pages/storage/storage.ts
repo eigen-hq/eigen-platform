@@ -23,12 +23,12 @@ export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; actin
 
 export function head(f: Fill | null, apps: App[]): Head {
   const copying = apps.filter((a) => a.data?.secondCopy === "Copying");
-  if (copying.length) return { title: copying.length === 1 ? `${copying[0]!.title || copying[0]!.name} gets a second copy.` : `${plural(copying.length, "app")} get a second copy.`, sub: "I am copying the data to another machine, so a broken disk loses nothing. You need not do anything.", dot: "warn", acting: true };
+  if (copying.length) return { title: copying.length === 1 ? `${copying[0]!.title || copying[0]!.name} gets a second copy.` : `${plural(copying.length, "app")} get a second copy.`, sub: "I am copying the data to another machine, so a broken disk loses nothing.", dot: "warn", acting: true };
   if (!f) return { title: "Storage is not measured here.", sub: "The machines report no disk use yet.", dot: "", acting: false };
   const pace = Number.isFinite(f.days) ? `, full in ${lasts(f.days)} at this pace` : "";
-  if (tight(f)) return { title: "Storage is running short.", sub: `${f.pct} % used${pace}. Two ways to more room are below.`, dot: "bad", acting: false };
-  if (f.pct >= 65) return { title: "Storage is getting fuller.", sub: `${f.pct} % used${pace}. Nothing is urgent; the ways to more room are below.`, dot: "warn", acting: false };
-  if (Number.isFinite(f.days)) return { title: f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % are used. If it gets tight, I ask you in time.`, dot: "", acting: false };
+  if (tight(f)) return { title: "Storage is running short.", sub: `${f.pct} % used${pace}.`, dot: "bad", acting: false };
+  if (f.pct >= 65) return { title: "Storage is getting fuller.", sub: `${f.pct} % used${pace}.`, dot: "warn", acting: false };
+  if (Number.isFinite(f.days)) return { title: f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used.`, dot: "", acting: false };
   return { title: "There is plenty of room.", sub: `${f.pct} % used, and it is not growing.`, dot: "", acting: false };
 }
 

@@ -37,7 +37,7 @@ export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: N
   const one = nodes.length === 1;
   if (!nodes.length) return { title: "No machine reports yet.", sub: "Once the first one runs, it shows here.", dot: "", acting: false };
   const leaving = nodes.find((n) => n.leaving);
-  if (leaving) return { title: `${machineName(leaving.name)} is being emptied.`, sub: `I move its apps and their data to the other machines${leaving.leaving!.data ? ` (${big(leaving.leaving!.data)} left)` : ""}, then let it go. You need not do anything.`, dot: "warn", acting: true };
+  if (leaving) return { title: `${machineName(leaving.name)} is being emptied.`, sub: `I move its apps and their data to the other machines${leaving.leaving!.data ? ` (${big(leaving.leaving!.data)} left)` : ""}, then let it go.`, dot: "warn", acting: true };
   const away = nodes.filter(down);
   if (away.length) return { title: away.length === 1 ? `${machineName(away[0]!.name)} does not answer.` : `${plural(away.length, "machine")} do not answer.`, sub: `It stopped answering ${ago(away[0]!.since)}. ${away[0]!.role === "server" ? "It runs the cell itself, so nothing new starts until it is back." : "Its apps start on the other machines while it is away."}`, dot: "bad", acting: false };
   const sick = nodes.find((n) => found(n).some((f) => f.confirmed));
@@ -47,9 +47,7 @@ export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: N
   const planned = nodes.find((n) => n.planned);
   if (planned) return { title: `Planned work on ${machineName(planned.name)}.`, sub: "The cell leaves it alone meanwhile and raises no alarm.", dot: "warn", acting: false };
   if (cap && !cap.enough) return { title: one ? "The machine is getting tight." : "The machines are getting tight.", sub: cap.summary, dot: "warn", acting: false };
-  const sites = [...new Set(nodes.map((n) => n.site).filter(Boolean))];
-  const where = sites.length ? ` ${one ? "It stands" : "They stand"} in ${sites.join(" and ")}.` : "";
-  return { title: one ? "The machine runs calmly." : `All ${nodes.length} machines run calmly.`, sub: `${busy(shares) || "Ready"}.${where}`, dot: "", acting: false };
+  return { title: one ? "The machine runs calmly." : `All ${nodes.length} machines run calmly.`, sub: `${busy(shares) || "Ready"}.`, dot: "", acting: false };
 }
 
 /** What happens if a machine fails, in one sentence from the platform's facts. */
@@ -89,9 +87,9 @@ export function fates(n: Node, nodes: Node[], apps: App[], cap?: S["Capacity"]):
 
 /** Whether the cell stands a loss, in one sentence; "" while nobody counted it. */
 export function stands(nodes: Node[], apps: App[], cap?: S["Capacity"]): string {
-  if (nodes.length === 1) return "One machine carries everything. If it is lost, every app comes back from the backups on a new one.";
+  if (nodes.length === 1) return "Every app comes back from the backups, on a new one.";
   if (!cap) return "";
-  if (!cap.spare) return cap.enough ? "Any one of them may fail: every app finds a place on the others." : "";
+  if (!cap.spare) return cap.enough ? "Any one may: every app finds a place on the others." : "";
   const t = cap.spare.apps.map((a) => apps.find((x) => x.name === a)?.title || a);
   return `If ${machineName(cap.spare.machine)} failed, ${t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t.at(-1)}` : t[0]} would find no place.`;
 }

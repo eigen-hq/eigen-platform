@@ -5,9 +5,11 @@
   import type { Snippet } from "svelte";
   import type { components } from "../../lib/api/schema";
   import { checkLine, checkState, ended, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, safety, tally, type Change } from "../../lib/change";
+  import { logoKeys, mark } from "../../lib/logos";
   import { ago } from "../../lib/time";
   import { oops, sentence, undoable } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -58,10 +60,10 @@
 
   const canUndo = $derived(admin && undoable(c));
   const undoSays = $derived(
-    c.action === "install" && c.phase !== "Rejected"
-      ? "You can remove it again"
-      : c.phase === "RolledBack"
+    c.phase === "RolledBack"
       ? "It went back by itself"
+      : c.action === "install" && c.phase !== "Rejected"
+      ? "You can remove it again"
       : undoable(c)
         ? admin
           ? "One press takes it back"
@@ -74,7 +76,13 @@
               ? "It goes back by itself if it fails"
               : "It leaves nothing to take back",
   );
-  const undoCap = $derived(undoable(c) ? "I put back what it replaced, with a backup first." : open(c) ? `${[rollbackLine(c), onFail(c)].filter(Boolean).join(". ") || safety(c)}.` : c.phase === "RolledBack" ? "What it replaced is in place again." : c.phase === "Succeeded" ? `${safety(c)}.` : "");
+  // What going back costs, short where it is decided; the whole rule one click deeper.
+  const rule = $derived(open(c) ? [rollbackLine(c), onFail(c)].filter(Boolean).join(". ") : "");
+  const undoCap = $derived(
+    undoable(c) ? "" : rule && c.rollback && c.rollback.kind !== "none" ? (c.rollback.kind === "spec" ? "Nothing written is lost." : "What people write until then is lost.") : open(c) || c.phase === "Succeeded" ? `${safety(c)}.` : "",
+  );
+  // The way back as a picture: open to take, taken, or taken by itself if it fails.
+  const way = $derived(undoable(c) ? "open" : c.phase === "RolledBack" ? "taken" : open(c) && rollbackLine(c) ? "self" : "");
 </script>
 
 <Head title={named(c, name)} sub="{people(c).replace(/^./, (x) => x.toUpperCase())}, {ago(c.createdAt)}." dot={e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : ""} acting={c.phase === "Running"}>{@render up()}</Head>
@@ -104,9 +112,9 @@
     {/if}
   </section>
 
-  <AskBand title="Questions about this change?" sub="Ask why it ran, what it touched, or whether to take it back." placeholder="What do you want to know?" about="/changes/{c.name}, a change of {name}" suggest={["Why did this change run?", "What happens if I take it back?"]} />
+  <AskBand title="Questions about this change?" placeholder="What do you want to know?" about="/changes/{c.name}, a change of {name}" suggest={["Why did this change run?", "What happens if I take it back?"]} />
 
-  <Section icon="info" title="Why" statement={c.reason ? sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) : "No reason given"} caption={c.approval.reason ? `Declined because: ${c.approval.reason}` : c.message && !mistake && !bad ? sentence(c.message) : ""}>
+  <Section icon="info" title="Why" statement={c.phase === "WaitingForApproval" ? "How it came about" : c.reason ? sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) : "No reason given"} caption={c.approval.reason ? `Declined because: ${c.approval.reason}` : c.message && !mistake && !bad ? sentence(c.message) : ""}>
     {#if c.task && admin}<p class="small"><a class="lk" href="/agents/{encodeURIComponent(c.task)}">How the agent got there ›</a></p>{/if}
     <Tech
       cells={[
@@ -128,14 +136,22 @@
   </Section>
 
   <Section icon="undo" title="If it goes wrong" statement={undoSays} caption={undoCap}>
+    {#if way}
+      <div class="wy {way}" role="img" aria-label="{undoSays}{way === 'open' ? ', with a backup first' : ''}">
+        <span class="wb"><AppIcon title={name} mark={app ? mark(logoKeys(app)) : undefined} size={32} /><small>before</small></span>
+        <span class="wl"><i><Icon name={way === "open" ? "backup" : "undo"} size={14} /></i>{#if way === "open"}<small>backed up first</small>{:else}<small>by itself</small>{/if}</span>
+        <span class="wb"><AppIcon title={name} mark={app ? mark(logoKeys(app)) : undefined} size={32} /><small>{open(c) ? "with it" : "now"}</small></span>
+      </div>
+    {/if}
     {#if canUndo}
       <div class="pact"><button class="b p" disabled={busy} onclick={onundo}><Icon name="undo" size={14} />Undo this change</button></div>
     {/if}
     {#if tried}<Failure error={tried.error} onretry={tried.again} />{/if}
+    {#if rule}<details class="raw"><summary>How it goes back</summary><p>{rule}.</p></details>{/if}
   </Section>
 
   {#if c.checks.length}
-    <Section wide icon="check" title="The proof" statement={proof} caption={onFail(c) && open(c) ? `${onFail(c)}.` : "What I watched after it, each against its limit."}>
+    <Section wide icon="check" title="The proof" statement={proof}>
       <ul class="pf">
         {#each c.checks as k, i (i)}
           {@const s = checkState(c, k)}
@@ -194,6 +210,81 @@
   .raw {
     margin-top: var(--s3);
     font-size: var(--t-sm);
+  }
+  .raw p {
+    margin: var(--s2) 0 0;
+    color: var(--t2);
+    line-height: 1.45;
+  }
+  /* The way back: from how it is to how it was. */
+  .wy {
+    display: grid;
+    grid-template-columns: auto minmax(60px, 1fr) auto;
+    align-items: center;
+    margin: var(--s4) 0;
+    max-width: 360px;
+  }
+  .wb {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    min-width: 72px;
+    padding: 14px 10px 10px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .wy small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .taken .wb:first-child,
+  .open .wb:last-child {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .taken .wb:last-child {
+    opacity: 0.5;
+  }
+  .wl {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    height: 60px;
+    align-content: start;
+    padding-top: 16px;
+  }
+  .wl::before {
+    content: "";
+    position: absolute;
+    inset: 29px 8px auto;
+    border-top: 1.5px solid var(--ink);
+  }
+  .wl::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    top: 26px;
+    width: 7px;
+    height: 7px;
+    border: solid var(--ink);
+    border-width: 1.5px 0 0 1.5px;
+    rotate: -45deg;
+  }
+  .wl i {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--bg-page);
+    box-shadow: 0 0 0 4px var(--surface);
+  }
+  .wl small {
+    position: relative;
+  }
+  .self .wl::before {
+    border-top: 1.5px dashed var(--hl3);
   }
   .raw summary {
     cursor: pointer;

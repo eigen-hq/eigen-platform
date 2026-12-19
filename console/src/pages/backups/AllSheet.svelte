@@ -184,7 +184,7 @@
 {#if admin && configured && backable.length}
   <section class="blk">
     <h3 class="cap2">Back up now</h3>
-    <Row icon="backup" title={choosing ? `${plural(chosen.length, "app")} picked` : "Every app, at once"} note="The apps keep running. Mail and the platform keep their own schedule.">
+    <Row icon="backup" title={choosing ? `${plural(chosen.length, "app")} picked` : "Every app, at once"} note={choosing ? "The apps keep running." : undefined}>
       {#snippet trail()}{#if !choosing}<button class="b" onclick={() => ((chosen = backable.map((a) => a.name)), (choosing = true))}>Back up now</button>{/if}{/snippet}
     </Row>
     {#if choosing}

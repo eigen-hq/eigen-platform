@@ -210,7 +210,7 @@
     <Step n={1} state={kind && (kind === "all" || app) ? "done" : "now"} title={kind === "all" ? "Everything" : app ? `${kind === "file" ? "A file from" : "The app"} ${called(app)}` : "What is missing?"}>
       {#if !kind || (kind !== "all" && !app)}
         <div class="kinds" role="group" aria-label="What is missing">
-          {#each KINDS as k, i (k.id)}<button type="button" class="kind" class:on={kind === k.id} aria-pressed={kind === k.id} style:--i={i} onclick={() => start(k.id)}><Icon name={k.icon} size={22} /><b>{k.title}</b><small>{k.note}</small></button>{/each}
+          {#each KINDS as k, i (k.id)}<button type="button" class="kind" class:on={kind === k.id} aria-pressed={kind === k.id} title={k.note} style:--i={i} onclick={() => start(k.id)}><i aria-hidden="true"><em><Icon name={k.icon} size={20} /></em><Icon name="arrow" size={15} /><em class="back"><Icon name={k.icon} size={20} /></em></i><b>{k.title}</b></button>{/each}
         </div>
       {/if}
       {#if (kind === "file" || kind === "app") && !app}
@@ -224,20 +224,20 @@
     </Step>
 
     {#if kind === "all"}
-      <Step n={2} state="now" title="A new cell" note="Installed on any machine, with your backup key. The guide leads through it.">
+      <Step n={2} state="now" title="A new cell" note="On any machine, with your backup key">
         <div class="pact"><a class="b" href="/guide/restore"><Icon name="book" />The guide, step by step</a></div>
       </Step>
-      <Step n={3} state="now" title="Everything comes back" note={`${configured ? `From the copies outside, every app with its data; people sign in as before. You lose at most what changed since ${last?.ok ? when(last.at) : "the last backup"}.` : "From the copies outside, once there are some."}`}>
+      <Step n={3} state="now" title="Everything comes back" note={`${configured ? `You lose at most what changed since ${last?.ok ? when(last.at) : "the last backup"}` : "Once there are copies outside"}`}>
         <div class="pact"><button class="b p" onclick={onmove}>Move or bring a cell here</button></div>
       </Step>
     {:else}
-      <Step n={2} state={app && b ? "done" : "later"} title={app && b ? `As it was ${then}` : "From which moment?"} note={app && b ? "Each dot is a backup. Drag to the last one before it went wrong." : ""}>
+      <Step n={2} state={app && b ? "done" : "later"} title={app && b ? `As it was ${then}` : "From which moment?"} note={app && b ? "Drag to before it went wrong" : ""}>
         {#if app && b}
           <TimeLine bind:value={() => at(b), (v) => ((picked = v), (asking = ""))} {from} to={Date.now()} points={list.map((x) => ({ at: at(x), label: when(x.completedAt ?? x.createdAt), tone: incomplete(x) ? "dim" : "plain" }))} format={(t) => when(new Date(t).toISOString()).replace(/^./, (x) => x.toUpperCase())} label="The moment to go back to" />
         {/if}
       </Step>
 
-      <Step n={3} state={app && b ? "now" : "later"} title={!app || !b ? "What comes back" : kind === "file" ? "Pick the file" : `${called(app)} goes back`} note={!app || !b ? "" : kind === "file" ? `What was deleted or changed in ${called(app)} since then. It comes back as a copy next to the original; nothing is overwritten.` : `It stops for a few minutes and comes back as it was ${then}. What changed since stays in a safety backup, so you can undo it.`}>
+      <Step n={3} state={app && b ? "now" : "later"} title={!app || !b ? "What comes back" : kind === "file" ? "Pick the file" : `${called(app)} goes back`} note={!app || !b ? "" : kind === "file" ? "It comes back next to the original; nothing is overwritten" : ""}>
         {#if app && b && kind === "file"}
           {@const v = fc[b.name]}
           {#if fcFailed[b.name]}
@@ -245,7 +245,7 @@
           {:else if !v || v.state === "looking" || v.state === "none"}
             <div class="res" role="status"><Mascot mood="think" size={32} ring /><span><b class="agentv">I compare the files of {called(app)} …</b></span></div>
           {:else if v.state === "newest"}
-            <p class="q">This is the newest backup, so there is nothing after it to compare. Back {called(app)} up now, then I show what changed.</p>
+            <p class="q">This is the newest backup. Back {called(app)} up now, then I show what changed.</p>
             <div class="pact"><button class="b p" disabled={doing === `again:${app.name}`} onclick={() => backUp(app)}>Back up now</button></div>
             {@render failure(`again:${app.name}`)}
           {:else if v.state === "failed"}
@@ -276,7 +276,7 @@
             {#if incomplete(b)}<Row icon="warn" title="This backup lacks the app's keys" note="On this cell that does not matter; on a new one the app may not open its data." />{/if}
             {#if b.formerTarget}<Row icon="warn" title="It lies in the former place" note="It can only come back once that place is in use again." />{/if}
             <div class="pact">
-              {#if asking === key}<button class="b p" disabled={doing === key} onclick={() => restore(app, b)}>Yes, bring it back</button><button class="b" onclick={() => (asking = "")}>Cancel</button>
+              {#if asking === key}<span class="sure">Away for a few minutes. What changed since {then} stays in a safety backup, so you can undo it.</span><button class="b p" disabled={doing === key} onclick={() => restore(app, b)}>Yes, bring it back</button><button class="b" onclick={() => (asking = "")}>Cancel</button>
               {:else}<button class="b p" onclick={() => (asking = key)}>Bring {called(app)} back</button>{/if}
               {#if hasDb && asking !== key}<a class="b" href="/databases">To the exact minute</a>{/if}
             </div>
@@ -288,9 +288,9 @@
           {@const r = runOf(key)}
           {#if r}{@render result(r)}
           {:else if asking === key}
-            <div class="or"><span>A copy as it was {then} opens at its own address. It costs a little room while it lives.</span><button class="b p" disabled={doing === key} onclick={() => copy(app, b)}>Open the copy</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div>
+            <div class="or"><span>A copy as it was {then} opens at its own address and takes a little room.</span><button class="b p" disabled={doing === key} onclick={() => copy(app, b)}>Open the copy</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div>
           {:else}
-            <div class="or"><span>{kind === "file" ? "Not in the list, or not sure?" : "Not sure it is the right moment?"} Look at {called(app)} as it was then, beside the one you have.</span><button class="b" onclick={() => (asking = key)}>Open a copy</button></div>
+            <div class="or"><span>{kind === "file" ? "Not in the list?" : "Not sure?"}</span><button class="b" onclick={() => (asking = key)}>Open a copy</button></div>
           {/if}
           {@render failure(key)}
         {/if}
@@ -326,16 +326,35 @@
   .kind.on {
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
+  /* What is gone, and the same thing back. */
+  .kind i {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    color: var(--mute);
+  }
+  .kind em {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1.5px dashed var(--hl3);
+    border-radius: var(--r-md);
+  }
+  .kind em.back {
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+  }
+  .sure {
+    flex-basis: 100%;
+    font-size: var(--t-sm);
+    line-height: 1.4;
+  }
   .kind b {
-    margin-top: 12px;
     font-size: var(--t-lead);
     font-weight: 600;
     letter-spacing: var(--tr-s);
-  }
-  .kind small {
-    font-size: var(--t-cap);
-    line-height: 1.35;
-    color: var(--mute);
   }
   .q {
     margin: var(--s4) 0 var(--s3);
@@ -447,13 +466,10 @@
   @media (max-width: 720px) {
     .kind {
       grid-template-columns: auto minmax(0, 1fr);
-      column-gap: 14px;
+      align-items: center;
+      column-gap: 16px;
     }
-    .kind :global(svg) {
-      grid-row: 1 / span 2;
-      align-self: center;
-    }
-    .kind b {
+    .kind i {
       margin: 0;
     }
   }
