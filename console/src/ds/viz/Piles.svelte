@@ -47,6 +47,9 @@
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   const seen = $derived(days[over] ?? days.at(-1));
   const under = $derived(days.some((d) => d.down));
+  // Where the line below says one day's numbers, the arrow keys go through the days too, and a tap picks one.
+  const walk = $derived(!small && !onpick && !bare && days.length > 1);
+  const point = (e: PointerEvent) => (over = Math.min(days.length - 1, Math.max(0, Math.floor(((e.clientX - cv!.getBoundingClientRect().left) / cv!.clientWidth) * days.length))));
   const H = $derived(small ? 46 : height), most = $derived(Math.max(1, ...days.map((d) => d.up))), low = $derived(Math.max(0, ...days.map((d) => d.down ?? 0)));
   // Where both sides are to be compared, the ground lies so that one piece is as large on both.
   const LOW = $derived.by(() => {
@@ -137,9 +140,10 @@
 
 <div class="w">
 <!-- svelte-ignore a11y_no_static_element_interactions (the days inside are its buttons, or it is one picture) -->
-<div class="pl" class:small role={onpick ? "group" : label ? "img" : undefined} title={small && over >= 0 && seen ? `${seen.when}: ${seen.note}` : undefined} aria-label={label || undefined} style:height="{H}px" onpointermove={(e) => (over = Math.min(days.length - 1, Math.max(0, Math.floor(((e.clientX - cv!.getBoundingClientRect().left) / cv!.clientWidth) * days.length))))} onpointerleave={() => (over = -1)}>
+<div class="pl" class:small role={onpick ? "group" : label && !walk ? "img" : undefined} title={small && over >= 0 && seen ? `${seen.when}: ${seen.note}` : undefined} aria-label={walk ? undefined : label || undefined} style:height="{H}px" onpointerdown={walk ? point : undefined} onpointermove={point} onpointerleave={(e) => (walk && e.pointerType === "touch") || (over = -1)}>
   <canvas bind:this={cv} aria-hidden="true"></canvas>
   {#if under}<hr style:bottom="{LOW - 1}px" />{/if}
+  {#if walk}<input type="range" min="0" max={days.length - 1} value={over < 0 ? days.length - 1 : over} aria-label={label} aria-valuetext="{seen?.when}: {seen?.note}" oninput={(e) => (over = +e.currentTarget.value)} onblur={() => (over = -1)} />{/if}
   {#if onpick}<div class="dy">{#each days as d, i (i)}<button type="button" aria-label="{d.when}: {d.note}" aria-pressed={i === (picked < 0 ? days.length - 1 : picked)} onfocus={() => (over = i)} onblur={() => (over = -1)} onclick={() => onpick(i)}></button>{/each}</div>{/if}
 </div>
 {#if small || onpick}<p class="ax" aria-hidden="true">{#each days as d, i (i)}<span title="{d.when}: {d.note}" data-i={d.when[0]}></span>{/each}</p>
@@ -159,6 +163,20 @@
   }
   .pl.small {
     margin: 0;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pl:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--r-sm);
   }
   .dy {
     position: absolute;

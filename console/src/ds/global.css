@@ -245,7 +245,7 @@ strong {
 
 /* The agent's words: the gradient runs through the letters while it acts. */
 .agentv {
-  background: var(--grad);
+  background: var(--grad-ink);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;

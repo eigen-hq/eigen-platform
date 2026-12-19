@@ -227,7 +227,7 @@
     background: var(--grad);
   }
   .flag.warn span {
-    background: var(--grad);
+    background: var(--grad-ink);
     background-size: 200% 100%;
     -webkit-background-clip: text;
     background-clip: text;

@@ -228,7 +228,7 @@
   }
   .go small {
     font-weight: 600;
-    background: var(--grad);
+    background: var(--grad-ink);
     background-clip: text;
     color: transparent;
   }

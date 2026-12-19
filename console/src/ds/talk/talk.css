@@ -117,7 +117,7 @@
 }
 /* Live agent work is the one thing that moves: the words in the gradient. */
 :root[data-lv] .tk-live .doing {
-  background: var(--grad);
+  background: var(--grad-ink);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
