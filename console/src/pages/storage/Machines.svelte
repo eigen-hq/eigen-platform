@@ -227,7 +227,7 @@
     transition: background var(--d1) var(--ease), border-color var(--d1) var(--ease);
   }
   .slot:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
     border-color: var(--ink) !important;
   }
   .slot .mt {

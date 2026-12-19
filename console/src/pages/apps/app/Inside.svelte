@@ -113,7 +113,7 @@
     text-align: left;
   }
   .c:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .c > span:first-child {
     display: grid;

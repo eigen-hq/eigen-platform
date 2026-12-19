@@ -206,7 +206,7 @@
     padding-right: 14px;
   }
   .cl-ln:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .cl-ln time {
     padding-left: 14px;

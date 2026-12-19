@@ -188,7 +188,7 @@
     background: none;
   }
   button.who:hover {
-    background: var(--tint);
+    background: var(--tint-ink);
   }
   .who b {
     font-size: var(--t-body);
