@@ -178,7 +178,9 @@ const where = (page: Page, selector: string) =>
     return el ? { name: window.a11y.name(el), example: window.a11y.example(el), frame: window.a11y.inFrame(el) } : { name: s.replace(/\.svelte-\w+/g, ""), example: "", frame: false };
   }, selector);
 
-const INK = "*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important } svg text, svg tspan { fill: transparent !important; stroke: none !important }";
+const INK = "*, *::before, *::after, *::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important } svg text, svg tspan { fill: transparent !important; stroke: none !important } [data-painted] { background: none !important }";
+/** The ink of words painted with a gradient, as a box where the words are. */
+const PAINT = "[data-painted] { background-clip: border-box !important; -webkit-background-clip: border-box !important }";
 /** Pictures of the page without its words. */
 async function wordless<T>(page: Page, then: () => Promise<T>) {
   const style = await page.addStyleTag({ content: INK });
@@ -219,39 +221,50 @@ async function contrast(page: Page, found: Found, tone: string, selectors: strin
       let opacity = 1;
       for (let e: Element | null = el; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
       const painted = getComputedStyle(el).backgroundClip === "text"; // its ink is a gradient
-      return [{ ink: el instanceof SVGElement ? cs.fill : cs.webkitTextFillColor, opacity, needs: size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5, rects: painted ? [] : rects(el), at: { name: window.a11y.name(el), example: window.a11y.example(el), frame: window.a11y.inFrame(el) } }];
+      el.toggleAttribute("data-painted", painted);
+      return [{ painted, ink: el instanceof SVGElement ? cs.fill : cs.webkitTextFillColor, opacity, needs: size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5, rects: rects(el), at: { name: window.a11y.name(el), example: window.a11y.example(el), frame: window.a11y.inFrame(el) } }];
     });
   }, { selectors, LOGO });
   for (const t of texts) if (!t.rects.length) found.lost(t.at);
   const seen = texts.filter((t) => t.rects.length);
   if (!seen.length) return;
-  const png = (await wordless(page, () => page.screenshot({ scale: "css" }))).toString("base64");
+  const shoot = async () => (await page.screenshot({ scale: "css" })).toString("base64");
+  const png = await wordless(page, shoot);
+  let paint = "";
+  if (seen.some((t) => t.painted)) {
+    const style = await page.addStyleTag({ content: PAINT });
+    paint = await shoot();
+    await style.evaluate((e) => (e as Element).remove());
+  }
+  await page.evaluate(() => document.querySelectorAll("[data-painted]").forEach((e) => e.removeAttribute("data-painted")));
   const ratios = await page.evaluate(
-    async ({ png, seen }) => {
-      const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
-      const img = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    async ({ png, paint, seen }) => {
+      const open = (b: string) => createImageBitmap(new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], { type: "image/png" }));
+      const img = await open(png);
       const draw = (w: number, h: number) => new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true })!;
-      const shot = draw(img.width, img.height), drop = draw(1, 1);
+      const shot = draw(img.width, img.height), inks = draw(img.width, img.height), drop = draw(1, 1);
       shot.drawImage(img, 0, 0);
+      if (paint) inks.drawImage(await open(paint), 0, 0);
       const part = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
       const light = (c: number[]) => 0.2126 * part(c[0]!) + 0.7152 * part(c[1]!) + 0.0722 * part(c[2]!);
       return seen.map((t) => {
         drop.clearRect(0, 0, 1, 1);
         drop.fillStyle = t.ink;
         drop.fillRect(0, 0, 1, 1);
-        const ink = [...drop.getImageData(0, 0, 1, 1).data], alpha = (ink[3]! / 255) * t.opacity;
+        const ink = [...drop.getImageData(0, 0, 1, 1).data], alpha = t.painted ? 1 : (ink[3]! / 255) * t.opacity;
         const all = t.rects.flatMap(([x, y, w, h]) => {
-          const d = shot.getImageData(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))).data;
+          const cut = (of: typeof shot) => of.getImageData(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))).data;
+          const d = cut(shot), p = t.painted ? cut(inks) : undefined;
           return Array.from({ length: Math.ceil(d.length / 28) }, (_, i) => {
             const under = [d[i * 28]!, d[i * 28 + 1]!, d[i * 28 + 2]!];
-            const a = light(under), b = light(under.map((u, j) => ink[j]! * alpha + u * (1 - alpha)));
+            const a = light(under), b = light(under.map((u, j) => (p ? p[i * 28 + j]! : ink[j]!) * alpha + u * (1 - alpha)));
             return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
           });
         });
         return all.sort((a, b) => a - b)[all.length >> 1]!;
       });
     },
-    { png, seen },
+    { png, paint, seen },
   );
   // A pixel has 256 steps: what is this close to enough is enough.
   for (const [i, t] of seen.entries()) if (ratios[i]! < t.needs - 0.1) found.add("color-contrast", { ...t.at, name: `${tone}: ${t.at.name}` }, { serious: "serious", problem: AXE["color-contrast"]!, fix: pale(Number(ratios[i]!.toFixed(1)), t.needs) });
@@ -396,10 +409,11 @@ export async function walk(page: Page, found: Found) {
       w.on = on;
       w.look = look(on);
       const r = on.getBoundingClientRect();
-      // An input one does not see is drawn by something else, which the comparison above looks at.
+      // An input one does not see is drawn by something else beside it, which the comparison above looks at.
       if ((!seen(on) && !(on instanceof HTMLInputElement)) || r.right <= 0 || r.left >= innerWidth) return { hidden: say(on) };
       const hits = [[0.5, 0.5], [0.1, 0.2], [0.9, 0.2], [0.1, 0.8], [0.9, 0.8]].map(([x, y]) => document.elementFromPoint(r.left + r.width * x!, r.top + r.height * y!)).filter((h) => h !== null);
-      if (hits.length && hits.every((h) => !on.contains(h) && !h.contains(on))) return { covered: say(on), box: { x: Math.max(0, r.left), y: Math.max(0, r.top), width: r.width, height: r.height } };
+      const drawn = seen(on) ? on : on.parentElement!;
+      if (hits.length && hits.every((h) => !drawn.contains(h) && !h.contains(on))) return { covered: say(on), box: { x: Math.max(0, r.left), y: Math.max(0, r.top), width: r.width, height: r.height } };
       return {};
     });
     if (stop.trapped) found.add("trapped", stop.trapped);

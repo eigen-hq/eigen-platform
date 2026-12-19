@@ -86,6 +86,18 @@ for (const place of OPENED.filter((p) => p.only !== "phone"))
     await found.save(info);
   });
 
+test("The numbers of one day", async ({ page }, info) => {
+  const found = new Found("Security");
+  await visit(page, { name: "Security", path: "/security" });
+  const days = page.getByRole("slider", { name: /^Sign-ins of the last/ }), line = page.locator(".lg .r", { hasText: "signed in" });
+  if (await tabTo(page, days)) {
+    const today = await line.innerText();
+    await page.keyboard.press("ArrowLeft");
+    if ((await line.innerText()) === today) found.say("not-by-keyboard", "the sign-ins of the day before");
+  } else found.say("not-by-keyboard", "the days of the sign-ins");
+  await found.save(info);
+});
+
 test("The agent's face", async ({ page }, info) => {
   const found = new Found("Start");
   // Opened without visit(), which shuts the eyes for the sake of the pictures.

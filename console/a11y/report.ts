@@ -50,7 +50,7 @@ export default class Report implements Reporter {
 
     table(problems, fresh);
     console.log(`\n${many(problems.length, "problem")} in ${many(count(problems), "place")}, ${count(fresh)} of them new.`);
-    if (this.unsure.size) console.log(`The contrast of ${many(this.unsure.size, "text")} could not be measured, such as words painted with a gradient: look at those yourself (unsure in the JSON).`);
+    if (this.unsure.size) console.log(`The contrast of ${many(this.unsure.size, "text")} could not be measured, such as words with a picture over them: look at those yourself (unsure in the JSON).`);
     for (const p of fresh) {
       console.log(`\nNEW  ${p.page}: ${p.problem} (${p.rule}, ${p.serious})`);
       for (const e of p.elements.slice(0, 8)) console.log(`     at ${e}`);
