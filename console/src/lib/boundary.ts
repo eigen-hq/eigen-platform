@@ -473,11 +473,6 @@ export function picture(b: Boundary): { items: Item[]; lines: Line[] } {
   return { items, lines };
 }
 
-/** The lines of an item: all of it, and what it joins to. */
-export function linesOf(lines: Line[], id: string): Line[] {
-  return lines.filter((l) => l.from === id || l.to === id);
-}
-
 /** One sentence per question, for the page's head. */
 export function summary(b: Boundary): string[] {
   const web = b.apps.filter((a) => !a.kind);
