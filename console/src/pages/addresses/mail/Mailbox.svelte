@@ -78,8 +78,8 @@
       <span class="ap-z"><span class="zs {box.person === 'active' ? '' : 'off'}"><i></i>{box.person === "active" ? "In use" : box.person === "locked" ? "Locked" : "Person gone"}</span><span>{bytes(box.used)} of mail, since {day(box.created)}</span></span>
     </div>
   </div>
-  {#if box.person !== "active"}<p class="sh-p">{box.person === "locked" ? "The person is locked: no mail password until an admin unlocks them." : "The person is gone; their mail stays until you remove the mailbox."}</p>{/if}
-  {#if box.apps.length}<div class="pcard"><Row icon="apps" title="Apps that open it" note="{box.apps.map((a) => a.title).join(', ')}, as the person, with no mail password" /></div>{/if}
+  {#if box.person !== "active"}<p class="sh-p">{box.person === "locked" ? "No mail password until an admin unlocks them." : "Their mail stays until you remove the mailbox."}</p>{/if}
+  {#if box.apps.length}<div class="pcard"><Row icon="apps" title="Apps that open it" note={box.apps.map((a) => a.title).join(", ")} /></div>{/if}
   <h3 class="sh-h">Mail passwords</h3>
   <div class="pcard">
     {#each box.passwords as p (p.id)}
@@ -87,13 +87,13 @@
         {#snippet trail()}<button class="b" disabled={doing.busy === "pw"} onclick={() => removePassword(p.id)}>End it</button>{/snippet}
       </Row>
     {:else}
-      <Row icon="key" title="None yet" note="A phone or a mail program needs one to sign in." />
+      <Row icon="key" title="None yet" note="a phone needs one to sign in" />
     {/each}
   </div>
   {#if secret}
     {@const s = secret}
     <div class="secret"><code>{s.value}</code><button class="b" onclick={() => copy(s.value)}><Icon name="copy" size={14} />{copied ? "Copied" : "Copy"}</button></div>
-    <p class="sh-p">Shown only now. Enter it in the mail app with {box.address} as the user.</p>
+    <p class="sh-p">Shown only now. The user is {box.address}.</p>
   {/if}
   {#if box.person === "active"}
     <form class="frm line" onsubmit={(e) => (e.preventDefault(), passwordFor.trim() && addPassword())}>
@@ -104,9 +104,8 @@
   {@render failure("pw")}{@render failure("copy")}
   <h3 class="sh-h">Share</h3>
   {#if asking === "share"}
-    <div class="cfm"><span>Its {bytes(box.used)} of mail and every folder stay, and mail to {box.address} keeps arriving. Nobody signs in as {box.name} any more: its mail passwords end. Then you choose who reads it.</span><button class="b p" disabled={doing.busy === "box"} onclick={share}>Turn it into a shared mailbox</button><button class="b" onclick={() => (asking = "")}>Keep it</button></div>
+    <div class="cfm"><span>Its mail stays. Nobody signs in as {box.name} any more.</span><button class="b p" disabled={doing.busy === "box"} onclick={share}>Turn it into a shared mailbox</button><button class="b" onclick={() => (asking = "")}>Keep it</button></div>
   {:else}
-    <p class="sh-p">For an address several people answer, such as contact@, or the mail of someone who left.</p>
     <div class="ap-a"><button class="b" onclick={() => (asking = "share")}>Turn into a shared mailbox</button></div>
   {/if}
   <h3 class="sh-h">Remove</h3>

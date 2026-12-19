@@ -19,12 +19,12 @@
     });
     if (!ok) return;
     onchanged();
-    ondone("The server took the login. Invites and warnings go out through it now.");
+    ondone("Mail goes out through it now.");
   }
 </script>
 
 <Sheet title="Send through another server" icon="out" {onclose}>
-  <p class="sh-p">The login of a mail server, such as your mail provider's. The cell checks it first: it connects, signs in and has the sender accepted, without sending a mail. Only then does anything change.</p>
+  <p class="sh-p">I try the login first. Only then does anything change.</p>
   <form class="frm" onsubmit={(e) => (e.preventDefault(), save())}>
     <div class="two">
       <label>Server<input bind:value={f.host} required placeholder="smtp.example.com" autocomplete="off" /></label>
@@ -39,5 +39,5 @@
     <div class="acts"><button class="b p" disabled={doing.busy === "relay" || !f.host.trim() || !f.from.trim()}>{doing.busy === "relay" ? "Checking …" : "Check and save"}</button></div>
   </form>
   {#if doing.tried.relay}<Failure error={doing.tried.relay.error} onretry={save} />{/if}
-  {#if mail.ownServer}<p class="sh-p">A server of yours replaces the cell's own one for invites and warnings. The mailboxes stay.</p>{/if}
+  {#if mail.ownServer}<p class="sh-p">The mailboxes stay as they are.</p>{/if}
 </Sheet>

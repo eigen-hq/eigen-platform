@@ -21,9 +21,8 @@
 </script>
 
 <Sheet title="New mailboxes" icon="team" {onclose}>
-  <p class="sh-p">Mail to the person's address lands in their mailbox from then on. They read it in the mail app of their choice, with a mail password you make for them.</p>
   <div class="pcard">
-    {#each added as a (a)}<Row icon="check" title={a} note="ready: open it for a mail password">{#snippet trail()}<Ok text="added" />{/snippet}</Row>{/each}
+    {#each added as a (a)}<Row icon="check" title={a} note="open it for a mail password">{#snippet trail()}<Ok text="added" />{/snippet}</Row>{/each}
     {#each people as u (u.username)}
       <Row title={u.name || u.username} note="{u.username}@{domain}">
         {#snippet lead()}<span class="fa">{initials(u.name || u.username)}</span>{/snippet}
@@ -32,7 +31,7 @@
       {@const failed = doing.tried[u.username]}
       {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
     {:else}
-      <Row icon="check" title="Everyone has one" note="Close this, or open a mailbox for its passwords." />
+      <Row icon="check" title="Everyone has one" />
     {/each}
   </div>
 </Sheet>

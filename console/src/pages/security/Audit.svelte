@@ -215,8 +215,10 @@
   const offers = $derived.by((): (Offer | false)[] => {
     const list = rows ?? [];
     const sec = list.filter((a) => a.security);
-    // One operation that failed again and again on one app.
-    const stuck = grouped(list.filter((a) => notDone(a) && a.targets.some((t) => t.startsWith("app/"))), (a) => `${a.action}|${a.targets.find((t) => t.startsWith("app/"))}`).find(([, l]) => l.length >= 3);
+    // One operation that failed again and again on one app that exists: any
+    // other name in a target is what somebody typed, and no text for the agent.
+    const stuck = grouped(list.filter((a) => notDone(a) && appOf(a)), (a) => `${a.action}|${appOf(a)!.name}`).find(([, l]) => l.length >= 3);
+    const stuckSays = stuck && `"${said(stuck[1][0]!.action)}" on ${titles[appOf(stuck[1][0]!)!.name]} did not go through ${stuck[1].length} times.`;
     return [
       sec.length > 0 && kind !== "security" && {
         key: `sec:${sec[0]!.id}`,
@@ -225,12 +227,12 @@
         yes: "Show me",
         open: () => (clear(), (kind = "security")),
       },
-      !!stuck && ask.can && {
+      !!stuck && !!stuckSays && ask.can && {
         key: `stuck:${stuck[0]}`,
-        say: `"${said(stuck[1][0]!.action)}" on ${inWords(stuck[0].split("|")[1]!)} did not go through ${stuck[1].length} times.`,
+        say: stuckSays,
         why: "Trying once more will not help.",
         yes: "Find out why",
-        open: () => ask.open(`"${said(stuck[1][0]!.action)}" on ${inWords(stuck[0].split("|")[1]!)} did not go through ${stuck[1].length} times. What stands in its way?`, "Audit log", true),
+        open: () => ask.open(`${stuckSays} What stands in its way?`, "Audit log", true),
       },
     ];
   });

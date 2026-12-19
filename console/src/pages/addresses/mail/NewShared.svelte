@@ -21,7 +21,7 @@
 </script>
 
 <Sheet title="New shared mailbox" icon="mail" {onclose}>
-  <p class="sh-p">An address several people read and answer, each with their own login. To share the mailbox of an account that exists, such as contact, open its mailbox instead: its mail moves along.</p>
+  <p class="sh-p">To share a mailbox that exists, open it instead.</p>
   <form class="frm" onsubmit={(e) => (e.preventDefault(), make())}>
     <div class="two">
       <label>Address<input bind:value={name} required placeholder="contact" autocomplete="off" maxlength="64" /><small>@{domain}</small></label>

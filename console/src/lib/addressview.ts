@@ -101,3 +101,14 @@ export function wayOf(a: Address, cert?: Cert, now = Date.now()): { host: string
     ],
   };
 }
+
+/** What a record is for in a word or two; the API says it in a sentence. */
+export function recordWord(r: { type: string; name: string; for: string }): string {
+  if (/SPF/.test(r.for)) return "Who may send mail";
+  if (/DKIM/.test(r.for)) return "Mail signature";
+  if (/DMARC/.test(r.for)) return "Forged mail";
+  if (r.type === "PTR") return "Mail server, way back";
+  if (r.type === "MX") return "Incoming mail";
+  if (r.name.startsWith("*.")) return "Every app";
+  return r.for.replace(/^mail: /, "").replace(/^the /, "").replace(/^./, (c) => c.toUpperCase());
+}

@@ -50,7 +50,7 @@
   const setIt = () =>
     doing.act("record", async () => {
       applied(await api.POST("/v0/dns/records", { body: { records: [{ type: step!.type, name: step!.name }] } }));
-      return "Set. It takes a few minutes until the internet knows it.";
+      return "Set. The internet knows it in a few minutes.";
     });
   let copied = $state("");
   const copy = (v: string) =>
@@ -82,7 +82,7 @@
   <div class="apps" role="radiogroup" aria-label="Which app">
     {#each asked ? list.filter((x) => x.key === chosen) : list as x (x.key)}
       <button type="button" role="radio" aria-checked={chosen === x.key} class:on={chosen === x.key} disabled={!!asked} onclick={() => (chosen = x.key)}><AppIcon title={x.what} mark={mark(logoKeys(x.app!))} size={36} /><span>{x.what}</span></button>
-    {:else}<p class="sh-p">No app with an address yet. Add one from the catalog first.</p>{/each}
+    {:else}<p class="sh-p">No app has an address yet.</p>{/each}
   </div>
 
   {#if chosen && a}
@@ -90,7 +90,7 @@
     {#if asked}<p class="big">{asked}</p>
     {:else}
       <form class="frm" onsubmit={(e) => (e.preventDefault(), name && !wrong && ask())}>
-        <label>People type it into the browser<input bind:value={text} placeholder="{a.key}.example.com" autocomplete="off" spellcheck="false" />{#if wrong}<small class="bad" role="alert">{wrong}</small>{:else}<small>A part of a domain that belongs to you. {a.own || a.aliases.length ? `It forwards to ${a.host}.` : `It becomes the address of ${a.what}, which restarts once for it; ${a.host} keeps working.`}</small>{/if}</label>
+        <label>People type it into the browser<input bind:value={text} placeholder="{a.key}.example.com" autocomplete="off" spellcheck="false" />{#if wrong}<small class="bad" role="alert">{wrong}</small>{:else}<small>{a.own || a.aliases.length ? `It forwards to ${a.host}.` : `${a.what} restarts once for it. ${a.host} keeps working.`}</small>{/if}</label>
         <div class="acts"><button class="b p" disabled={!name || !!wrong || doing.busy === "name"}>Lead it to {a.what}</button></div>
       </form>
     {/if}
@@ -100,24 +100,22 @@
   {#if asked && a}
     <h3 class="sh-h"><i class="n">3</i>{st?.state === "Live" ? "It is live" : st?.state === "Issuing" ? "Nearly there" : "Its record"}</h3>
     {#if change}
-      <p class="sh-p">Asked for. It goes on once someone says yes. <a class="lk" href="/changes/{encodeURIComponent(change)}">See the change ›</a></p>
+      <p class="sh-p">Someone has to say yes first. <a class="lk" href="/changes/{encodeURIComponent(change)}">See the change ›</a></p>
     {:else if !st}
-      <p class="sh-p">I am setting it up. This takes a moment.</p>
+      <p class="sh-p">Setting it up …</p>
     {:else}
       {#if st.state === "Waiting" && step}
-        <div class="pcard x"><p>I have the key for {zone}, so you need not go to your provider.</p><button type="button" class="b p" disabled={doing.busy === "record"} onclick={setIt}>Set the record</button></div>
+        <div class="pcard x"><p>I have the key for {zone}.</p><button type="button" class="b p" disabled={doing.busy === "record"} onclick={setIt}>Set the record</button></div>
       {:else if st.state === "Waiting" && zone && !doing.said.record}
-        <p class="sh-p">I have the key for {zone}. In a moment I show you the record here, and you say yes once.</p>
+        <p class="sh-p">I have the key for {zone}. One moment …</p>
       {:else if st.state === "Waiting" && st.record}
         <div class="pcard x">
-          <p>Sign in where you bought the domain, open its DNS settings and add this. Leave it there for good.</p>
+          <p>Add this in the DNS settings where you bought the domain.</p>
           {#each [st.record, ...(st.record6 ? [st.record6] : [])] as r (r.type)}<div class="rec">{@render field("Type", r.type)}{@render field("Name", r.name)}{@render field("Value", r.value)}</div>{/each}
-          <p class="q">Not your thing? Copy it and send it to whoever looks after your domain. I keep looking, and go on by myself once it is there.</p>
+          <p class="q">Or send it to whoever looks after your domain. I go on once it is there.</p>
         </div>
-      {:else if st.state === "Issuing"}
-        <p class="sh-p">The record is there. I am getting the certificate, so the way is encrypted.</p>
       {:else if st.state === "Live"}
-        <p class="sh-p">People reach {a.what} at <b>{asked}</b> now. <a class="lk" href="https://{asked}" target="_blank" rel="noreferrer">Open it ›</a></p>
+        <p class="sh-p"><a class="lk" href="https://{asked}" target="_blank" rel="noreferrer">Open it ›</a></p>
       {/if}
       {#if doing.said.record}<p class="did" role="status"><Icon name="check" size={14} /><span>{doing.said.record}</span></p>{/if}
       {#if st.message && st.state !== "Live"}<p class="q">{st.message}</p>{/if}

@@ -34,7 +34,7 @@
 </script>
 
 <Sheet title="Mail domain" icon="globe" {onclose} wide>
-  <p class="sh-p">Mailboxes and the cell's sender are on @{server.domain}. The server keeps its name {server.host}.</p>
+  <p class="sh-p">Now @{server.domain}</p>
   <form class="frm line" onsubmit={(e) => (e.preventDefault(), name.trim() && check())}>
     <input bind:value={name} placeholder="Your domain, such as example.com" aria-label="Domain" autocomplete="off" />
     <button class="b p" disabled={!name.trim() || doing.busy === "domain"}>Check</button>
@@ -45,15 +45,15 @@
     {@const p = preview}
     <h3 class="sh-h">{p.domain}</h3>
     <div class="pcard">
-      <Row icon={p.proven ? "check" : "key"} title={p.proven ? "Proven yours" : "Not proven yet"} note={p.proven ? "DNS answers with its DKIM key, so receivers trust mail from it" : "add its DKIM record below first: it proves the domain is yours"} />
-      <Row icon={missing ? "warn" : "check"} title={missing ? `${missing} of ${p.records.length} records missing` : "Every record answers"} note={missing ? "If it has an SPF record already, add the address to it instead of a second one. Set MX last: until then mail still goes to its current provider." : "mail from and to the domain runs through the cell"} />
-      {#if p.taken?.length}<Row icon="warn" title="Mail would land in the wrong mailbox" note="for {p.taken.join(', ')}: give them another address or their own mailbox first" />{/if}
-      {#if p.missing?.length}<Row icon="team" title="No mailbox here yet" note="for {p.missing.join(', ')}: once the cell takes the domain, the mail it sends them bounces" />{/if}
+      <Row icon={p.proven ? "check" : "key"} title={p.proven ? "Proven yours" : "Not proven yet"} note={p.proven ? "" : "add its DKIM record first"} />
+      <Row icon={missing ? "warn" : "check"} title={missing ? `${missing} of ${p.records.length} records missing` : "Every record answers"} note={missing ? "Add to an SPF record that exists. Set MX last." : ""} />
+      {#if p.taken?.length}<Row icon="warn" title="Mail would land in the wrong mailbox" note="{p.taken.join(', ')}: give them another address first" />{/if}
+      {#if p.missing?.length}<Row icon="team" title="No mailbox here yet" note="{p.missing.join(', ')}: mail to them would bounce" />{/if}
     </div>
     <h3 class="sh-h">Its records</h3>
     <Records records={p.records} />
     {#if p.domain !== server.domain}
-      <p class="sh-p">Switching moves every mailbox and the cell's sender to @{p.domain}. Mail apps then sign in with the new address, and mail to @{server.domain} is no longer taken.</p>
+      <p class="sh-p">Every mailbox moves to @{p.domain}. Mail to @{server.domain} is no longer taken.</p>
       <div class="ap-a"><button class="b p" disabled={doing.busy === "domain" || !p.proven || !!p.taken?.length} onclick={() => switchTo(p.domain)}>Switch to {p.domain}</button></div>
     {/if}
   {/if}

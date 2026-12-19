@@ -35,7 +35,7 @@
       const a = who;
       must(await api.POST("/v0/mail/senders/{address}/hold", { params: { path: { address: a } }, body: { why: why.trim() || "Stopped by an admin in the console." } }));
       stopping = false;
-      return `${a} is stopped. Its mail waits, nothing is lost, and mail to it still arrives.`;
+      return `${a} is stopped. Its mail waits.`;
     });
   const go = () =>
     doing.act("hold", async () => must(await api.POST("/v0/mail/senders/{address}/release", { params: { path: { address: who } } })).says ?? `${who} sends again. What waited goes out now.`);
@@ -68,13 +68,12 @@
   <h3 class="sh-h">Stop it</h3>
   <div class="pcard x">
     {#if held}
-      <p><b>It is stopped.</b> Its mail waits until you let it go. Mail to it still arrives.</p>
+      <p><b>It is stopped.</b> Its mail waits.</p>
       <button type="button" class="b p" disabled={doing.busy === "hold"} onclick={go}>Let it send</button>
     {:else if stopping}
-      <p>Its mail waits from now on, and nothing is lost or sent back. You can let it go any time.</p>
-      <form class="frm" onsubmit={(e) => (e.preventDefault(), stop())}><label>Why? <input bind:value={why} maxlength="200" placeholder="For example: it sent the wrong offer (optional)" autocomplete="off" /></label><div class="acts"><button class="b p" disabled={!valid || doing.busy === "hold"}>Stop it now</button><button type="button" class="b" onclick={() => (stopping = false)}>Never mind</button></div></form>
+      <p>Its mail waits until you let it go. Nothing is lost.</p>
+      <form class="frm" onsubmit={(e) => (e.preventDefault(), stop())}><label>Why? <input bind:value={why} maxlength="200" placeholder="It sent the wrong offer, for example" autocomplete="off" /></label><div class="acts"><button class="b p" disabled={!valid || doing.busy === "hold"}>Stop it now</button><button type="button" class="b" onclick={() => (stopping = false)}>Never mind</button></div></form>
     {:else}
-      <p>Wrong newsletter, or somebody took the mailbox over? Hold everything it sends until you say so.</p>
       <button type="button" class="b" disabled={!valid} onclick={() => (stopping = true)}>Stop this sender</button>
     {/if}
     {#if doing.tried.hold}<Failure error={doing.tried.hold.error} onretry={doing.tried.hold.again} />{/if}
@@ -83,9 +82,9 @@
 
   <h3 class="sh-h">A limit of its own</h3>
   <div class="pcard x">
-    <p>{own ? `It may send ${hour ? `${hour.toLocaleString("en")} an hour` : "as fast as it likes"}${day ? `, ${day.toLocaleString("en")} a day` : ""}.` : `Everyone sends at most ${(senders.hour ?? 0).toLocaleString("en")} an hour and ${(senders.day ?? 0).toLocaleString("en")} a day.`} A newsletter needs more. Past the limit, the rest waits and goes out later.</p>
+    <p>{own ? `${hour ? `${hour.toLocaleString("en")} an hour` : "As fast as it likes"}${day ? `, ${day.toLocaleString("en")} a day` : ""}` : `Like everyone: ${(senders.hour ?? 0).toLocaleString("en")} an hour, ${(senders.day ?? 0).toLocaleString("en")} a day`}</p>
     <form class="frm" onsubmit={(e) => (e.preventDefault(), n && limit(Math.max(100, Math.ceil(n / 4)), n))}>
-      <label>How many people get its mail?<input bind:value={count} inputmode="numeric" placeholder="3,000" autocomplete="off" />{#if n}<small>It may then send {n.toLocaleString("en")} a day, spread over about four hours so other mail servers do not take it for spam.</small>{/if}</label>
+      <label>How many people get its mail?<input bind:value={count} inputmode="numeric" placeholder="3,000" autocomplete="off" />{#if n}<small>{n.toLocaleString("en")} a day, spread over about four hours</small>{/if}</label>
       <div class="acts"><button class="b p" disabled={!n || !valid || doing.busy === "limit"}>Set its limit</button>{#if own}<button type="button" class="b" disabled={doing.busy === "limit"} onclick={() => limit(0, 0)}>Same as everyone</button>{/if}</div>
     </form>
     {#if doing.tried.limit}<Failure error={doing.tried.limit.error} onretry={doing.tried.limit.again} />{/if}

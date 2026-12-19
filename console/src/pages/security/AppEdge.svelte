@@ -45,7 +45,6 @@
   const signed = $derived(new Set(a.signedIn ?? []));
   const people = $derived([...a.mayOpen].sort((x, y) => Number(signed.has(y)) - Number(signed.has(x)) || nameOf(b, x).localeCompare(nameOf(b, y))));
   const shown = $derived(allPeople ? people : people.slice(0, 24));
-  const fresh = $derived(a.hosts.filter((h) => h.new));
   const uses = $derived(b.models.providers.flatMap((p) => p.users.filter((u) => appOfUse(u) === a.name).map((u) => ({ p, u }))));
   const targets = $derived(b.models.targets.filter((t) => !a.models.every((m) => m.model === t.model)));
   const doorIcon: IconName = $derived(a.kind === "block" ? "db" : a.kind === "noWeb" ? "server" : a.wayIn === "none" ? "globe" : a.wayIn === "oidc" ? "key" : "lock");

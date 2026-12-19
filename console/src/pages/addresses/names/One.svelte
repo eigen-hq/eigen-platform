@@ -3,11 +3,9 @@
   // certificate and its other names.
   import { waiting, type Address, type Cert } from "../../../lib/addressview";
   import { Doing } from "../../../lib/doing.svelte";
-  import { logoKeys, mark } from "../../../lib/logos";
   import { day } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { ask } from "../../../shell/ask.svelte";
-  import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import type { IconName } from "../../../ds/icons";
   import Sheet from "../../../ds/Sheet.svelte";
@@ -50,23 +48,19 @@
     <Row icon={zone.icon} title="Reached" note="{zone.word}, encrypted">
       {#snippet trail()}{#if a.app}<a class="lk" href="/apps/{encodeURIComponent(a.app.name)}">Change ›</a>{/if}{/snippet}
     </Row>
-    <Row icon={cert?.late ? "warn" : "lock"} title="Certificate" note={cert?.late ? `should have renewed${ends ? `, ends ${day(ends)}` : ""}` : ends ? `valid until ${day(ends)}, renews itself` : a.app ? "renews itself" : "mail apps connect encrypted"}>
+    <Row icon={cert?.late ? "warn" : "lock"} title="Certificate" note={cert?.late ? `should have renewed${ends ? `, ends ${day(ends)}` : ""}` : ends ? `until ${day(ends)}, renews itself` : a.app ? "renews itself" : "mail apps connect encrypted"}>
       {#snippet trail()}{#if cert?.late && ask.can}<button class="lk" onclick={() => ask.open(`The certificate of ${a.host} did not renew: `, "Addresses")}>Fix with me</button>{:else if ends && !cert?.late}<Ok text="valid" />{/if}{/snippet}
     </Row>
     {#each all as d (d.name)}
       {@const r = d.record}
-      <Row icon="globe" title={d.name} note={d.state === "Live" ? (d === a.own ? "your own name, leads here" : "forwards to the address above") : d.state === "Issuing" ? "its certificate is on its way" : "waits for its DNS record"}>
+      <Row icon="globe" title={d.name} note={d.state === "Live" ? (d === a.own ? "your own name" : "forwards here") : d.state === "Issuing" ? "its certificate is on its way" : "its record is missing"}>
         {#snippet trail()}{#if d.state === "Live"}<Ok text="live" />{:else if r}<button class="b" onclick={() => copy(`${r.type} ${r.name} ${r.value}`)}><Icon name="copy" size={14} />{copied ? "Copied" : "Copy the record"}</button>{/if}{/snippet}
       </Row>
     {/each}
     {#if a.app}
-      {#if onname}<Row icon="plus" title="Another name" note="one of your own domain, that leads here too">{#snippet trail()}<button class="b" onclick={onname}>Add</button>{/snippet}</Row>{/if}
-      <Row title="Points to" note={a.what}>
-        {#snippet lead()}<AppIcon title={a.what} mark={mark(logoKeys(a.app!))} size={32} />{/snippet}
-        {#snippet trail()}<a class="lk" href="/apps/{encodeURIComponent(a.app!.name)}">App ›</a>{/snippet}
-      </Row>
+      {#if onname}<Row icon="plus" title="Another name">{#snippet trail()}<button class="b" onclick={onname}>Add</button>{/snippet}</Row>{/if}
     {:else}
-      <Row icon="mail" title="Mailboxes" note="mail apps send and read here">
+      <Row icon="mail" title="Mailboxes">
         {#snippet trail()}<a class="lk" href="/mail">Mail ›</a>{/snippet}
       </Row>
     {/if}

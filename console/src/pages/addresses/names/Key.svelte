@@ -16,13 +16,13 @@
       const zone = f.zone.trim();
       const dns = applied(await api.PUT("/v0/dns/zones/{zone}", { params: { path: { zone } }, body: { server: f.server.trim(), keyName: f.keyName.trim(), algorithm: f.algorithm, secret: f.secret } }));
       f.secret = "";
-      ondone(dns, `Connected. I set the records of ${zone} myself from now on.`);
+      ondone(dns, `Connected. I set the records of ${zone} now.`);
       return "";
     });
 </script>
 
 <Sheet title="Let me set the records" icon="key" {onclose}>
-  <p class="sh-p">Your DNS provider gives a key for updates. I first add a record of my own and remove it again; only if both work do I keep the key. It stays in the cell.</p>
+  <p class="sh-p">Your DNS provider gives you this key. I try it once before I keep it.</p>
   <form class="frm" onsubmit={(e) => (e.preventDefault(), connect())}>
     <label>Domain<input bind:value={f.zone} required placeholder={cell} autocomplete="off" /></label>
     <label>Its DNS server<input bind:value={f.server} required placeholder="ns1.example.net" autocomplete="off" /></label>
@@ -30,7 +30,7 @@
       <label>Key name<input bind:value={f.keyName} required autocomplete="off" /></label>
       <label>Algorithm<select bind:value={f.algorithm}>{#each ["hmac-sha256", "hmac-sha512", "hmac-sha384", "hmac-sha224", "hmac-sha1"] as const as o (o)}<option value={o}>{o}</option>{/each}</select></label>
     </div>
-    <label>Secret<input type="password" bind:value={f.secret} required autocomplete="off" /><small>RFC 2136 with TSIG, which most providers offer.</small></label>
+    <label>Secret<input type="password" bind:value={f.secret} required autocomplete="off" /><small>RFC 2136 with TSIG</small></label>
     <div class="acts"><button class="b p" disabled={doing.busy === "zone"}>{doing.busy === "zone" ? "Trying it …" : "Connect"}</button></div>
   </form>
   {#if doing.tried.zone}<Failure error={doing.tried.zone.error} onretry={connect} />{/if}
