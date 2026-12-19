@@ -22,6 +22,9 @@ secrets/
 .cell/
 tmp/
 
+# Performance tests (make perf)
+.perf/
+
 # Editor und Betriebssystem
 .DS_Store
 .idea/
