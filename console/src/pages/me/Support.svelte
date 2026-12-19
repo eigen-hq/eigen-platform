@@ -91,7 +91,6 @@
   }
 </script>
 
-<p class="says">People who help you from outside get in only when you let them, and only for a while. Everything they do is in the audit log.</p>
 {#if said}<p class="said" class:bad={said.bad} role="status"><Icon name={said.bad ? "warn" : "check"} size={14} />{said.text}</p>{/if}
 {#if failed}<Failure error={failed} doing="reading the support accounts" onretry={load} />{/if}
 {#if actFailed && !form}<Failure error={actFailed} doing="changing support's access" />{/if}
@@ -104,14 +103,14 @@
         {#if actFailed}<Failure error={actFailed} doing="letting {form.name} in" />{/if}
         <label>What should they look at?<textarea bind:value={form.reason} rows="2" required placeholder="The wiki is slow since Monday"></textarea></label>
         <div class="pick"><span class="cap2">What they may do</span><Seg label="What they may do" options={LEVELS} bind:value={form.level} /><small>{levelHint[form.level]}</small></div>
-        <label>For how long<select bind:value={form.minutes}>{#each FOR as [m, text] (m)}<option value={m}>{text}</option>{/each}</select><small>Then they are locked again by themselves.</small></label>
+        <label>For how long<select bind:value={form.minutes}>{#each FOR as [m, text] (m)}<option value={m}>{text}</option>{/each}</select><small>Then they are locked again.</small></label>
         <div class="pact">
           <button class="b p" disabled={busy || !form.reason.trim()}>Let in</button>
           <button type="button" class="b" disabled={busy} onclick={() => ((form = null), (actFailed = null))}>Cancel</button>
         </div>
       </form>
     {:else}
-      <Row title={a.name || a.username} note={a.open ? `${a.level === "fix" ? "Looks and fixes" : "Looks"} until ${until(a.until)}: ${a.reason}, let in by ${a.by}` : "Locked: signs in nowhere"}>
+      <Row title={a.name || a.username} note={a.open ? `${a.level === "fix" ? "Looks and fixes" : "Looks"} until ${until(a.until)}: ${a.reason}, let in by ${a.by}` : "Locked"}>
         {#snippet lead()}<span class="fa" class:on={a.open}>{#if a.open}<Icon name="key" size={14} />{:else}<Icon name="lock" size={14} />{/if}</span>{/snippet}
         {#snippet trail()}
           {#if admin}
@@ -122,16 +121,11 @@
       </Row>
     {/if}
   {:else}
-    <p class="none">No one supports you from outside yet. Add the person under Team and put them in the group cell-support: they stay locked until you let them in here.</p>
+    <p class="none">Nobody yet. Add them under Team, in the group cell-support.</p>
   {/each}
 {/if}
 
 <style>
-  .says {
-    margin: 0 0 var(--s3);
-    color: var(--t2);
-    font-size: var(--t-sm);
-  }
   .said {
     display: flex;
     gap: 8px;

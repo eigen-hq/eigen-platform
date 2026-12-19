@@ -59,14 +59,14 @@
       <span class="cap2">{[size.steps ? `${size.steps} ${size.steps === 1 ? "step" : "steps"}` : "", `${size.minutes} min read`].filter(Boolean).join(", ")}</span>
       <State slug={section.slug} {page} live stacked />
       {#if ask.can && size.steps}
-        <button type="button" class="with" onclick={() => ask.open(`Let us do this together: ${section.title}. First ask me what you need to know, such as which app or which person. Then do what you may do yourself, and tell me what stays with me.`, `the guide's page "${section.title}"`, true)}><Mascot mood="happy" size={28} /><span><b>Do it with me</b><small>I do what I may, you decide the rest</small></span></button>
+        <button type="button" class="with" onclick={() => ask.open(`Let us do this together: ${section.title}. First ask me what you need to know, such as which app or which person. Then do what you may do yourself, and tell me what stays with me.`, `the guide's page "${section.title}"`, true)}><Mascot mood="happy" size={28} /><span><b>Do it with me</b><small>You decide, I do</small></span></button>
       {/if}
     </aside>{/if}
   </div>
 </div>
 
 <div class="dgrid">
-  <AskBand title="Still stuck?" sub="Ask me in your own words. I read this page and your cell, and answer with your values." placeholder="What is unclear?" about={`the guide's page "${section.title}"`} />
+  <AskBand title="Still stuck?" sub="" placeholder="What is unclear?" about={`the guide's page "${section.title}"`} />
   {#if near.prev}
     <a class="dsec pn" href="/guide/{near.prev.slug}"><span class="cap2"><Icon name="back" size={12} />Previous</span><b>{near.prev.title}</b></a>
   {:else}<span></span>{/if}

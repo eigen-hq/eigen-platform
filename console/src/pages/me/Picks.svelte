@@ -1,16 +1,19 @@
 <script lang="ts">
-  // The assistants people use, as apps on a phone, by kind; a tick on the
-  // ones signed in, a lock on the ones that cannot connect yet.
-  import { clients, kinds, unsupported } from "../../lib/clients";
+  // The assistants people use, as apps on a phone: the chat apps at once,
+  // editors and terminals with one tap; a tick on the ones signed in, a
+  // lock on the ones that cannot connect yet, which name one that can.
+  import { clientById, clients, kinds, unsupported } from "../../lib/clients";
   import { mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
 
   let { pick, on, onpick }: { pick: string; /** The ones signed in. */ on: Set<string | undefined>; onpick: (id: string) => void } = $props();
+  // svelte-ignore state_referenced_locally
+  let all = $state(!!pick && clientById(pick)?.kind !== "chat");
 </script>
 
 <div class="kinds">
-  {#each kinds as k (k.id)}
+  {#each kinds.filter((x) => all || x.id === "chat") as k (k.id)}
     <div class="kind">
       <span class="cap2">{k.name}</span>
       <div class="picks">
@@ -27,13 +30,14 @@
     <span class="cap2">Cannot connect yet</span>
     <div class="picks">
       {#each unsupported as u (u.id)}
-        <button type="button" class="no" class:on={pick === u.id} aria-pressed={pick === u.id} onclick={() => onpick(u.id)}>
+        <button type="button" class="no" class:on={pick === u.id} aria-pressed={pick === u.id} onclick={() => (onpick(u.id), (all = true))}>
           <span class="ic"><AppIcon title={u.name} mark={mark([u.logo])} size={44} /><i class="lock"><Icon name="lock" size={10} /></i></span>
           <span class="nm">{u.name}</span>
         </button>
       {/each}
     </div>
   </div>
+  {#if !all}<button type="button" class="lk" onclick={() => (all = true)}>Editors and terminals ›</button>{/if}
 </div>
 
 <style>
@@ -52,12 +56,17 @@
     padding-left: 6px;
     font-size: var(--t-cap);
   }
+  .lk {
+    align-self: end;
+    padding: 6px;
+    font-size: var(--t-sm);
+  }
   .picks {
     display: flex;
     flex-wrap: wrap;
     gap: 0;
   }
-  button {
+  .picks button {
     width: 78px;
     display: grid;
     justify-items: center;
@@ -72,10 +81,10 @@
     text-align: center;
     transition: background var(--d1) var(--ease), box-shadow var(--d1) var(--ease);
   }
-  button:hover {
+  .picks button:hover {
     background: var(--tint-ink);
   }
-  button.on {
+  .picks button.on {
     background: var(--bg-page);
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
@@ -118,7 +127,7 @@
     color: var(--mute);
   }
   @container sec (max-width: 400px) {
-    button {
+    .picks button {
       width: 64px;
       padding-inline: 0;
     }

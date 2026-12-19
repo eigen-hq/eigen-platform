@@ -39,11 +39,11 @@
   const mac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 </script>
 
-<Head title="What do you want to do?" sub={admin ? "Ask me, or open a page: one short page for each task, with this cell's own addresses and values." : "One short page for each task, with this cell's own addresses and values."} />
+<Head title="What do you want to do?" />
 
 {#if admin}
   <div class="dwrap top">
-    <AskBand title="Just ask me" sub="I know the guide and your cell, and I can do most of it for you." placeholder="What do you want to do?" about="the guide" suggest={["How do I restore a file?", "How do I add a person?", "What happens at night?"]} />
+    <AskBand title="Just ask me" sub="" placeholder="What do you want to do?" about="the guide" suggest={["How do I restore a file?", "How do I add a person?", "What happens at night?"]} />
   </div>
 {:else}
   <div class="dwrap top">
@@ -59,15 +59,15 @@
     <section class="dsec">
       <div class="ds-b first">
         <b>{count ? `${Word(count)} of ${Word(path.length).toLowerCase()} steps done` : `${Word(path.length)} steps, once, in this order`}</b>
-        <span>Each step is ticked as soon as this cell has done it.</span>
       </div>
       <ol class="track">
         {#each path as p, i (p.section.slug)}
           {@const ok = done[p.section.slug]}
-          <li class:ok class:next={!ok && path.slice(0, i).every((x) => done[x.section.slug])}>
+          {@const next = !ok && path.slice(0, i).every((x) => done[x.section.slug])}
+          <li class:ok class:next>
             <a href="/guide/{p.section.slug}">
               <span class="n">{#if ok}<Icon name="check" size={14} />{:else}{i + 1}{/if}</span>
-              <span class="nm">{p.section.title}<small>{ok ? "Done" : p.why}</small></span>
+              <span class="nm">{p.section.title}{#if next}<small>{p.why}</small>{/if}</span>
             </a>
           </li>
         {/each}

@@ -91,12 +91,12 @@
     });
 </script>
 
-<p class="says">{channels?.length ? "Warnings go by mail, and to these too." : "Warnings go by mail only. Add a chat, a push service or an incident tool to have them there too."}</p>
 {#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
 {#if failed}<Failure error={failed} doing="reading the channels" onretry={load} />{/if}
 
 {#if channels}
   <div class="rows">
+    <Row icon="mail" title="Mail" note="always" />
     {#each channels as c (c.name)}
       <Row title={c.name} note={serviceName(c.service)}>
         {#snippet lead()}<AppIcon title={serviceName(c.service)} mark={mark([c.service])} size={32} />{/snippet}
@@ -122,7 +122,7 @@
     <form class="ed" onsubmit={save}>
       {#if actFailed?.id === "form"}<Failure error={actFailed.error} doing="saving the channel" />{/if}
       <label>Name<input bind:value={form.name} required pattern={"[a-z]([a-z0-9-]{0,38}[a-z0-9])?"} placeholder="ops-chat" autocomplete="off" spellcheck="false" /></label>
-      <label>Webhook or service URL<input bind:value={form.url} required placeholder="https://hooks.slack.com/services/…" autocomplete="off" spellcheck="false" /><small>It holds the service's token: the cell keeps it as a secret and never shows it again.</small></label>
+      <label>Webhook or service URL<input bind:value={form.url} required placeholder="https://hooks.slack.com/services/…" autocomplete="off" spellcheck="false" /><small>Kept as a secret, never shown again.</small></label>
       <details class="hints">
         <summary><Icon name="caret" size={12} />Where the address comes from</summary>
         <dl>{#each hints as [who, how] (who)}<dt>{who}</dt><dd class:mono={how.includes("://")}>{how}</dd>{/each}</dl>
@@ -140,11 +140,6 @@
 {/if}
 
 <style>
-  .says {
-    margin: 0 0 var(--s3);
-    color: var(--t2);
-    font-size: var(--t-sm);
-  }
   .said {
     display: flex;
     gap: 8px;

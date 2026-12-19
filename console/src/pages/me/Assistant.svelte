@@ -93,7 +93,7 @@
   const friends = $derived<Friend[]>(
     (assistants ?? []).map((a) => {
       const known = clientNamed(a.name);
-      return { id: a.id, title: title(a), note: live(a) ? "Active just now" : a.lastUsed ? `Last active ${ago(a.lastUsed)}` : `Agreed ${ago(a.since)}`, mark: known && mark([known.logo]), live: live(a) };
+      return { id: a.id, title: title(a), note: live(a) ? "Active now" : `Active ${ago(a.lastUsed ?? a.since)}`, mark: known && mark([known.logo]), live: live(a) };
     }),
   );
   const ghosts = clients.filter((c) => c.kind === "chat").slice(0, 4).map((c) => ({ title: c.name, mark: mark([c.logo]) }));
@@ -113,10 +113,10 @@
     try {
       if (a) {
         await one(a);
-        said = `${a.name} is signed out. It asks you to agree again next time; what it holds works for a few minutes more.`;
+        said = `${title(a)} is signed out, for good within a few minutes.`;
       } else {
         const k = must(await api.DELETE("/v0/me/assistants")).signedOut;
-        said = k ? "Signed out. Each assistant asks you to agree again; what one holds works for a few minutes more." : "No assistant was signed in.";
+        said = k ? "All are signed out, for good within a few minutes." : "No assistant was signed in.";
       }
       confirming = false;
       await load();
@@ -127,6 +127,9 @@
     }
   }
 
+  // The card of the sign-ins shows once there is one, or word of one.
+  const signedCard = $derived(n > 0 || !!said || (!!lost && !assistants));
+
   // What I would do here: a sign-in nobody uses, and one's own that ran out of money.
   const QUIET = 60;
   const offers = $derived.by<(Offer | false)[]>(() => {
@@ -134,9 +137,9 @@
     return [
       !!own?.reached && own.limit < own.maxLimit && {
         key: `own-limit-${own.limit}`,
-        say: "Your assistant used up its money for this month.",
-        why: `It answers no mail until the month ends. I can raise its limit from ${money(own.limit, own.currency)} to ${money(own.maxLimit, own.currency)}, as much as an admin allows.`,
-        yes: "Raise it",
+        say: "Your assistant's money is used up.",
+        why: "It answers no mail until next month.",
+        yes: `Raise it to ${money(own.maxLimit, own.currency)}`,
         run: async () => {
           const was = own!.limit;
           own = must(await api.PATCH("/v0/me/assistant", { body: { limit: own!.maxLimit } }));
@@ -145,9 +148,9 @@
       },
       !!old && {
         key: `unused-${old.id}`,
-        say: `${title(old)} still holds a sign-in you no longer use.`,
+        say: `You no longer use ${title(old)}.`,
         ask: "an assistant's sign-in I no longer use",
-        why: `It was last active ${ago(old.lastUsed ?? old.since)}. A sign-in nobody uses is one more way in; it asks you to agree again when you want it back.`,
+        why: `It can still come in. Last active ${ago(old.lastUsed ?? old.since)}.`,
         yes: "Sign it out",
         run: async () => {
           await one(old);
@@ -159,7 +162,7 @@
   });
 </script>
 
-<Head title={head} sub="With your rights, never more. The one you already use connects in a minute; one of your own can live in the cell and answer your mail." />
+<Head title={head} />
 <div class="dwrap of"><Offers {offers} about="Your assistant" /></div>
 
 <div class="dwrap top">
@@ -178,37 +181,35 @@
   </section>
 </div>
 
-<div class="dh" id="connect"><span class="ct"><Icon name="chat" /><span>{n ? "Connect another one" : "Connect the one you already use"}</span></span></div>
+<div class="dh" id="connect"><span class="ct"><Icon name="chat" /><span>{n ? "Connect another one" : "Connect the one you use"}</span></span></div>
 <div class="dwrap">
-  <section class="dsec path">
+  <section class="dsec path" class:one={n > 0 && !pick}>
     <div>
-      <ol class="steps"><Step n={1} title="Pick yours." done={!!pick && !cannot}><p>In a chat app, your code editor or a terminal. No password or key to copy: it signs in with your cell account.</p><Picks {pick} {on} onpick={choose} /></Step></ol>
+      <ol class="steps"><Step n={1} title="Pick yours." done={!!pick && !cannot}><Picks {pick} {on} onpick={choose} /></Step></ol>
     </div>
-    <div>
+    {#if !n || pick}<div>
       <Connect client={current} {cannot} {url} signed={assistants} />
       {#if cannot}<div class="addr"><span class="cap2">The cell's address for assistants</span><Copy value={url} /></div>{/if}
-    </div>
+    </div>{/if}
   </section>
 </div>
 
 <div class="dh"><span class="ct"><Icon name="mail" /><span>One of your own, in the cell</span></span></div>
 <div class="dwrap"><OwnAssistant {admin} bind:mine={own} /></div>
 
-<div class="dh"><span class="ct"><Icon name="sec" /><span>What it may do, and what it did</span></span></div>
+<div class="dh"><span class="ct"><Icon name="sec" /><span>In your hands</span></span></div>
 <div class="dgrid">
   <May {admin} />
 
-  <div class="cardslot" id="signed-in">
-    <Section icon="login" title="Signed in with your account" statement={assistants === null ? (lost ? "Your sign-ins did not load" : "Reading …") : n ? `${Word(n)} ${n === 1 ? "assistant" : "assistants"} signed in` : "None signed in yet"} caption="Signing one out takes its access back; what it holds works a few minutes more.">
+  {#if signedCard}<div class="cardslot" id="signed-in">
+    <Section icon="login" title="Signed in with your account" statement={n ? `${Word(n)} ${n === 1 ? "assistant" : "assistants"} signed in` : said ? "None signed in now" : "Your sign-ins did not load"}>
       {#if lost && assistants === null}<Failure error={lost} doing="reading your sign-ins" onretry={load} />{/if}
       {#each assistants ?? [] as a (a.id)}
         {@const known = clientNamed(a.name)}
-        <Row title={a.name} note={`Agreed ${ago(a.since)}${a.lastUsed ? `, last active ${ago(a.lastUsed)}` : ""}`}>
+        <Row title={a.name} note={`agreed ${ago(a.since)}${a.lastUsed ? ` · active ${ago(a.lastUsed)}` : ""}`}>
           {#snippet lead()}<AppIcon title={a.name} mark={known ? mark([known.logo]) : undefined} size={32} />{/snippet}
           {#snippet trail()}<button class="b" disabled={!!busy} onclick={() => signOut(a)}>{busy === a.id ? "Signing out …" : "Sign out"}</button>{/snippet}
         </Row>
-      {:else}
-        {#if assistants}<p class="small">An assistant shows here once you sign in from it and agree.</p>{/if}
       {/each}
       {#if n > 1}
         <div class="pact">
@@ -223,16 +224,16 @@
       {#if failed}<div class="fl"><Failure error={failed.error} doing="signing out" onretry={failed.again} /></div>{/if}
       {#if said}<p class="small" role="status">{said}</p>{/if}
     </Section>
-  </div>
+  </div>{/if}
 
   {#if reads}<Did username={me?.username ?? ""} {apps} />{/if}
-  <AppKeys wide={reads} />
+  <AppKeys wide={reads !== signedCard} />
   {#if admin}<Everyone />{/if}
 
-  <AskBand title="Shall I help you connect it?" sub="Ask how it goes with yours, or what it may do." placeholder="What would you like to know?" about="Your assistant" suggest={["Which assistants can connect?", "What can my assistant do in our apps?", "Who in the company uses an assistant?"]} />
+  <AskBand title="Shall I help you connect it?" sub="" placeholder="Ask about your assistant" about="Your assistant" suggest={["Which assistants can connect?", "What can it do in our apps?", "Who uses one here?"]} />
 
   <div class="dlast">
-    <span>Every assistant's steps, and what to do when one does not connect, are in the guide.</span>
+    <span>Every assistant, step by step.</span>
     <a class="lk" href="/guide/assistant">In the guide ›</a>
   </div>
 </div>
@@ -250,6 +251,9 @@
     grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
     gap: var(--s5) var(--s6);
     align-items: start;
+  }
+  .path.one {
+    grid-template-columns: minmax(0, 1fr);
   }
   .path > div {
     min-width: 0;

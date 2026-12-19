@@ -54,7 +54,7 @@
           <span class="nm">{h.section.title}<small class="where">{h.section.area}{#if h.heading} › {h.heading}{/if}</small><small>{h.snippet}</small></span>
         </button>
       {:else}
-        <p class="none">Nothing in the guide holds all of "{q.trim()}". Try fewer or other words{#if admin}, or <button type="button" class="lk" onclick={() => (onclose(), ask.open(q.trim(), "the guide", true))}>ask me ›</button>{:else}.{/if}</p>
+        <p class="none">Nothing found for "{q.trim()}".{#if admin}{" "}<button type="button" class="lk" onclick={() => (onclose(), ask.open(q.trim(), "the guide", true))}>Ask me ›</button>{/if}</p>
       {/each}
     </div>
   </div>

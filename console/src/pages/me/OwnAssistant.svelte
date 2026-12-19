@@ -16,7 +16,6 @@
   import Amount from "../ai/Amount.svelte";
   import Copy from "../guide/Copy.svelte";
   import Day from "./Day.svelte";
-  import Step from "./Step.svelte";
 
   type Mine = components["schemas"]["MyAssistant"];
   let { admin, mine = $bindable() }: { admin: boolean; /** What the API says of it, for the page's picture too. */ mine: Mine | null } = $props();
@@ -42,7 +41,7 @@
     if (!code && !error) return;
     history.replaceState(null, "", location.pathname);
     if (error) {
-      said = error === "access_denied" ? "You did not agree on the sign-in page, so your assistant stays as it was. Switch it on again when you want it." : `The sign-in did not finish (${q.get("error_description") || error}). Try again.`;
+      said = error === "access_denied" ? "You did not agree, so nothing changed." : `The sign-in did not finish (${q.get("error_description") || error}). Try again.`;
       return;
     }
     await act("signin", "signing in your assistant", async () => {
@@ -136,25 +135,24 @@
   const mailto = (subject: string, body: string) => `mailto:${mine?.address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 </script>
 
-<section class="dsec own" id="own">
+<section class="dsec own" class:offer={mine?.state === "off"} id="own">
   {#if !mine}
     {#if lost}<Failure error={lost} doing="reading your assistant" onretry={load} />{:else}<div class="ds-b first"><b>Looking at your assistant …</b></div>{/if}
   {:else}
     <div class="l">
       <div class="ds-b first">
         <b class:agentv={live}>{LABEL[mine.state]}</b>
-        <span>{mine.state === "off" ? "It lives in the cell, remembers, does what comes back each month, and asks you first for what cannot be undone." : mine.why || (mine.since ? `On since ${ago(mine.since)}. Write it a mail; it asks you first for anything that cannot be undone.` : "Write it a mail; it asks you first for anything that cannot be undone.")}</span>
+        {#if mine.state !== "off" && mine.why}<span>{mine.why}</span>{/if}
       </div>
 
       {#if mine.state === "off"}
-        <ol class="steps how">
-          <Step n={1} title="Agree once"><p>The sign-in page asks you to let it work in your name.</p></Step>
-          <Step n={2} title="It writes you"><p>Minutes later, from its own address in the cell.</p></Step>
-          <Step n={3} title="Mail it what you need"><p>It works in your apps, keeps schedules and sends a morning brief.</p></Step>
-        </ol>
+        <div class="facts">
+          <span><Icon name="card" size={14} />Up to {fmt(mine.maxLimit)} a month</span>
+          <span><Icon name="moon" size={14} />{mine.quietFrom} to {mine.quietTo}</span>
+          <span><Icon name="server" size={14} />{mine.memory} of memory</span>
+        </div>
         {#if mine.unavailable}<p class="small bad"><Icon name="lock" size={14} />{mine.unavailable}{#if admin}{" "}<a class="lk" href="/guide/own-assistant#everyone-s-assistants">What an admin changes ›</a>{/if}</p>{/if}
         <div class="pact"><button class="b p" disabled={!!mine.unavailable || !!busy} onclick={switchOn}><Icon name="spark" size={14} />{busy === "on" ? "Opening the sign-in …" : "Switch on my assistant"}</button></div>
-        <p class="small">Up to {fmt(mine.maxLimit)} a month, quiet {mine.quietFrom} to {mine.quietTo}. While on it takes {mine.memory} of the cell's memory.</p>
       {:else}
         {#if mine.state === "signedOut" || mine.state === "failed"}
           <div class="pact">
@@ -165,8 +163,7 @@
         {#if mine.address && mine.state !== "removing"}
           <div class="addr"><Copy value={mine.address} box label="Its address" /></div>
           {#if mine.state === "running"}
-            <span class="cap2 st">Mails to start from</span>
-            <div class="asks">{#each asks as [subject, body] (subject)}<a href={mailto(subject, body)}><Icon name="mail" size={14} /><span><b>{subject}</b><small>{body}</small></span></a>{/each}</div>
+            <div class="asks">{#each asks as [subject, body] (subject)}<a href={mailto(subject, body)}><Icon name="mail" size={14} />{subject}</a>{/each}</div>
             <div class="pact"><a class="b p" href="mailto:{mine.address}"><Icon name="mail" size={14} />Write to it</a></div>
           {/if}
         {/if}
@@ -178,27 +175,27 @@
     {#if mine.state === "off"}
       <div class="pic" aria-label="An example">
         <span class="cap2">An example</span>
-        <div class="mail you"><p>Remind me every month, a week before the VAT deadline, and prepare the numbers.</p><span class="fa">You</span></div>
-        <div class="mail it"><AppIcon title="Your assistant" mark={mark(["hermes"])} size={32} /><p>Done. On the 3rd of each month you get the numbers from your accounting app, ready to check.</p></div>
-        <div class="mail it later"><AppIcon title="Your assistant" mark={mark(["hermes"])} size={32} /><p><small>On the 3rd, 08:00</small>Here are the numbers for November. Two receipts are missing; shall I ask for them?</p></div>
+        <div class="mail you"><p>Remind me of the VAT every month.</p><span class="fa">You</span></div>
+        <div class="mail it"><AppIcon title="Your assistant" mark={mark(["hermes"])} size={32} /><p>Done, always on the 3rd.</p></div>
+        <div class="mail it later"><AppIcon title="Your assistant" mark={mark(["hermes"])} size={32} /><p><small>On the 3rd, 08:00</small>Two receipts are missing. Shall I ask?</p></div>
       </div>
     {:else}
       <div class="pic">
-        <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={mood} size={48} /><span class="nm">{mine.software || "Your assistant"}<small>It takes orders only from your mail, never from what it reads.</small></span></div>
+        <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={mood} size={48} /><span class="nm">{mine.software || "Your assistant"}<small>Listens only to your mail{mine.since ? ` · since ${ago(mine.since)}` : ""}</small></span></div>
         {#if mine.state !== "removing"}
           <div class="m">
             <div class="h"><b class:bad={mine.reached}>{fmt(mine.spent)}<small>{" "}of {fmt(mine.limit)} this month</small></b></div>
             <Bar pct={mine.limit ? (mine.spent / mine.limit) * 100 : 100} bad={mine.reached} label="{fmt(mine.spent)} of {fmt(mine.limit)} spent this month" />
             <div class="h lim">
-              <span>At most a month<small>An admin allows up to {fmt(mine.maxLimit)}</small></span>
+              <span>At most a month{#if mine.maxLimit > mine.limit}<small>up to {fmt(mine.maxLimit)}</small>{/if}</span>
               <Amount bind:value={() => (touched ? limit : mine!.limit), (v) => ((limit = v), (touched = true))} label="Spend at most a month" {sign} none="0" by={1} />
               {#if touched && (limit ?? 0) !== mine.limit}<button class="b p" disabled={!!busy || (limit ?? 0) > mine.maxLimit} onclick={saveLimit}>{busy === "limit" ? "Saving …" : "Save"}</button>{/if}
             </div>
           </div>
           <div class="m">
-            <div class="h"><span>{from === until ? "No quiet hours" : `Quiet from ${hh(from)} until ${hh(until)}`}<small>Its morning brief comes at {hh(until)}, Monday to Friday</small></span></div>
+            <div class="h"><span>{from === until ? "No quiet hours" : `Quiet from ${hh(from)} until ${hh(until)}`}<small>Morning brief at {hh(until)}, Monday to Friday</small></span></div>
             <Day small step={0.5} bind:from={() => from, (v) => (moving = { from: v, until })} bind:until={() => until, (v) => (moving = { from, until: v })} now={hourIn(mine.timeZone)} ondone={saveQuiet} />
-            {#if from === until}<button type="button" class="lk nights" onclick={() => ((moving = { from: 20, until: 7 }), saveQuiet())}>Quiet nights, 20:00 until 07:00 ›</button>{/if}
+            {#if from === until}<button type="button" class="lk nights" onclick={() => ((moving = { from: 20, until: 7 }), saveQuiet())}>Quiet from 20:00 until 07:00 ›</button>{/if}
           </div>
         {/if}
       </div>
@@ -207,7 +204,7 @@
           {#if removing}
             <div class="cfm" role="alertdialog" aria-labelledby="h-remove">
               <b id="h-remove">Remove your assistant and its memory?</b>
-              <p class="small">What it learned about you, its schedules, its mailbox and every mail in it go for good. You can switch on a new one later, which starts from nothing.</p>
+              <p class="small">What it learned, its schedules and every mail in it go for good.</p>
               <div class="pact">
                 <button class="b bad" disabled={!!busy} onclick={remove}>{busy === "remove" ? "Removing …" : "Yes, remove it and its memory"}</button>
                 <button class="b" onclick={() => (removing = false)}>Keep it</button>
@@ -229,6 +226,9 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--s5) var(--s8);
     align-items: start;
+  }
+  .own.offer {
+    align-items: center;
   }
   .small {
     display: flex;
@@ -255,52 +255,45 @@
     color: var(--white);
     box-shadow: none;
   }
-  .how {
-    margin-top: var(--s5);
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: var(--s4);
   }
-  .how :global(li) {
-    padding-bottom: var(--s4);
-  }
-  .how :global(li:last-child) {
-    padding-bottom: 0;
-  }
-  .how :global(.st) {
-    gap: 0;
-  }
-  .st {
-    margin: var(--s4) 0 6px;
+  .facts span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 14px 0 12px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+    font-size: var(--t-cap);
+    font-weight: 500;
   }
   .asks {
-    display: grid;
-    gap: 4px;
-    margin: 0 -10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: var(--s4);
   }
   .asks a {
-    display: grid;
-    grid-template-columns: 16px minmax(0, 1fr);
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: var(--r-md);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 14px 0 12px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
     color: inherit;
-    text-decoration: none;
-    transition: background var(--d1) var(--ease);
-  }
-  .asks a :global(svg) {
-    margin-top: 3px;
-  }
-  .asks a:hover {
-    background: var(--tint-ink);
-  }
-  .asks b {
-    display: block;
     font-size: var(--t-sm);
-    font-weight: 600;
+    font-weight: 500;
+    text-decoration: none;
   }
-  .asks small {
-    display: block;
-    font-size: var(--t-cap);
-    line-height: 1.35;
-    color: var(--mute);
+  .asks a:is(:hover, :focus-visible) {
+    outline: 0;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .pic {
     display: grid;

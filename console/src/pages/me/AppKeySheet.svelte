@@ -45,8 +45,8 @@
   // How the app takes it, in the words its settings use; the API's names stay underneath.
   type Scheme = "Bearer" | "Basic" | "token" | "Token";
   const HOW: [Scheme, string, string][] = [
-    ["Bearer", "An API key or access token", "Most apps take it this way."],
-    ["Basic", "An app password, with my login there", "The app made a password for other programs."],
+    ["Bearer", "An API key or access token", "The usual way."],
+    ["Basic", "An app password, with my login there", ""],
     ["token", 'A token after the word "token"', 'Its docs show "Authorization: token …".'],
     ["Token", 'A token after the word "Token"', 'Its docs show "Authorization: Token …", with a capital T.'],
   ];
@@ -101,7 +101,7 @@
     {#if lost}<Failure error={lost} doing="reading your apps" onretry={load} />
     {:else if !apps}<p class="sh-p">Looking for your apps …</p>
     {:else}
-      <p class="sh-p">Only an app with a sign-in of its own needs a key. If yours needs none, I say so.</p>
+      
       {#if apps.length > 8}<div class="frm sr"><input bind:value={q} type="search" placeholder="Search your apps" aria-label="Search your apps" /></div>{/if}
       <div class="apps">
         {#each found as a (a.name)}
@@ -109,22 +109,22 @@
             <span class="ic"><AppIcon title={a.title} mark={mark([a.name, a.title])} size={48} />{#if keys?.some((k) => k.app === a.name)}<i><Icon name="key" size={10} /></i>{/if}</span>
             <span>{a.title}</span>
           </button>
-        {:else}<p class="sh-p">{apps.length ? `No app called "${q.trim()}".` : "You can open no app yet. An admin gives you one."}</p>{/each}
+        {:else}<p class="sh-p">{apps.length ? `No app called "${q.trim()}".` : "No app is open to you yet."}</p>{/each}
       </div>
     {/if}
   {:else}
     {#if has && !kept}
       <div class="have">
-        <span><b>I work there as you, since {ago(has.at)}.</b> The key stays in the cell and shows nowhere.</span>
+        <span><b>I work there as you since {ago(has.at)}.</b></span>
         {#if taking}
-          <span class="cf"><span>I then work there only with my own rights. The key itself stays valid in {title} until you delete it there.</span><button type="button" class="b" disabled={busy} onclick={take}>{busy ? "Taking it back …" : "Yes, take it back"}</button><button type="button" class="b" disabled={busy} onclick={() => (taking = false)}>Keep it</button></span>
+          <span class="cf"><span>Delete it in {title} too: there it stays valid.</span><button type="button" class="b" disabled={busy} onclick={take}>{busy ? "Taking it back …" : "Yes, take it back"}</button><button type="button" class="b" disabled={busy} onclick={() => (taking = false)}>Keep it</button></span>
         {:else}<button type="button" class="b" onclick={() => (taking = true)}>Take it back</button>{/if}
       </div>
       <h3 class="sh-h">Replace it with a new one</h3>
     {/if}
     <ol class="steps">
       <Step n={1} title="Make a key in {title}" done={kept || !!key}>
-        <p>Open your own settings there and look for API tokens, access tokens or app passwords. Name it so you know it again, such as "agents".</p>
+        <p>In your settings there: API tokens, access tokens or app passwords.</p>
         <span class="acts">
           {#if it?.url}<a class="b" href={it.url} target="_blank" rel="noopener"><Icon name="go" size={14} />Open {title}</a>{/if}
           {#if ask.can}<button type="button" class="b" onclick={help}><Icon name="chat" size={14} />Show me how</button>{/if}
@@ -132,7 +132,7 @@
       </Step>
       <Step n={2} title="Paste it here" done={kept}>
         {#if kept}
-          <p>Kept. I do not show it again.</p>
+          <p>Kept.</p>
         {:else}
           <form class="frm" onsubmit={(e) => (e.preventDefault(), keep())}>
             <label>What {title} gave you<select bind:value={scheme} disabled={busy}>{#each HOW as [v, label] (v)}<option value={v}>{label}</option>{/each}</select><small>{HOW.find(([v]) => v === scheme)![2]}</small></label>
@@ -144,7 +144,7 @@
         {/if}
       </Step>
       <Step n={3} title="I work in {title} as you" done={kept}>
-        <p>{kept ? "From now on" : "From then on"} your agents and your own assistant see and do there what you may, when you ask for it. The key goes to {title} only, never to an AI model.</p>
+        <p>The key goes to {title} only, never to an AI model.</p>
         {#if kept}<button type="button" class="b p" onclick={onclose}>Done</button>{/if}
       </Step>
     </ol>

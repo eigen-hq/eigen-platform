@@ -79,8 +79,9 @@
   }
   .c {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 6px 12px;
     min-height: 52px;
     padding: 8px 14px;
     border-radius: var(--r-md);
@@ -105,6 +106,8 @@
     margin-left: auto;
   }
   b {
+    flex: 1 1 140px;
+    min-width: 0;
     font-size: var(--t-sm);
     font-weight: 600;
     overflow-wrap: anywhere;

@@ -2,8 +2,8 @@
   // One assistant's steps for this cell (E-140, E-423), drawn as the window
   // it opens in: what to do there, with the cell's values to copy, an
   // install link where it has one, its config file to paste, and the last
-  // step lighting up as soon as it signs in. What to do when it fails is
-  // one click further.
+  // step lighting up as soon as it signs in. Where it does not offer this is one
+  // click further, what can go wrong with any of them is in the guide.
   import type { components } from "../../lib/api/schema";
   import { clientNamed, type Client, type File, type Unsupported } from "../../lib/clients";
   import { mark } from "../../lib/logos";
@@ -22,10 +22,10 @@
     name: "Any assistant",
     kind: "other",
     logo: "",
-    where: "Pick yours to see where to click",
+    where: "Pick yours for its steps",
     steps: (url) => [
-      { title: "Give it this address.", text: "In its settings, under connectors, plugins or MCP servers:", copy: { value: url, label: "address" } },
-      { title: "Sign in.", text: "It opens the cell's sign-in page. Sign in with your cell account and agree once." },
+      { title: "Give it this address.", text: "Under connectors, plugins or MCP servers:", copy: { value: url, label: "address" } },
+      { title: "Sign in.", text: "With your cell account. Agree once." },
     ],
   };
   const c = $derived(client ?? ANY);
@@ -80,15 +80,15 @@
     </ol>
   </div>
 
-  <details class="more trouble">
-    <summary><Icon name="caret" size={12} />When it does not connect</summary>
-    <ul>
-      {#if c.trouble}<li>{@render text(inline(c.trouble, []))}</li>{/if}
-      <li>{@render text(inline("The sign-in page names an address you do not recognize: do not agree. A web assistant is named by the address it signs in at, such as `claude.ai` or `app.langdock.com`, never by the name it claims.", []))}</li>
-      <li>{@render text(inline(`It finds no sign-in or says the server is unreachable: check that the address is exactly \`${url}\`.`, []))}</li>
-      <li>It is connected but finds nothing: it has your rights. A person without a role sees only who they are and what is shared in Knowledge.</li>
-    </ul>
-  </details>
+  <div class="trouble">
+    {#if c.trouble}
+      <details class="more">
+        <summary><Icon name="caret" size={12} />{c.name} does not offer it?</summary>
+        <p>{@render text(inline(c.trouble, []))}</p>
+      </details>
+    {/if}
+    <a class="lk" href="/guide/assistant#if-it-does-not-work">It does not connect? ›</a>
+  </div>
 {/if}
 
 <style>
@@ -196,14 +196,17 @@
     margin-bottom: 8px;
   }
   .trouble {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
     margin-top: var(--s3);
     padding: 0 20px;
   }
-  .trouble ul {
+  .trouble .lk {
+    font-size: var(--t-cap);
+  }
+  .trouble p {
     margin: 0;
-    padding-left: 18px;
-    display: grid;
-    gap: 6px;
     font-size: var(--t-sm);
     line-height: 1.45;
     color: var(--t2);

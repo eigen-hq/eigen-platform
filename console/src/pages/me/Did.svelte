@@ -47,7 +47,7 @@
   const what = (a: Action) => a.targets.map((t) => targetWord(t, (kind, name) => (kind === "app" ? apps?.find((x) => x.name === name)?.title : undefined))).join(", ");
 </script>
 
-<Section icon="log" title="What it did for you" statement={!list ? (lost ? "The record did not load" : "Reading …") : list.length ? `${more ? `At least ${word(list.length)}` : Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days` : "Nothing changed through it yet"} caption={list && !list.length ? "Once it changes something for you, each step stands here." : "Every change it made in your name. What it only read is not in it."}>
+<Section icon="log" title="What it did for you" statement={!list ? (lost ? "The record did not load" : "Reading …") : list.length ? `${more ? `At least ${word(list.length)}` : Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days` : "Nothing changed through it yet"}>
   {#snippet link()}{#if list?.length}<a class="lk" href="/audit">Audit log ›</a>{/if}{/snippet}
   {#if lost && !list}<Failure error={lost} doing="reading what it did" onretry={load} />{/if}
   {#if list?.length}

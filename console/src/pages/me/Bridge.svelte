@@ -69,7 +69,7 @@
       {#each shown as f (f.id)}
         <button type="button" class="f" onclick={onfriend}><AppIcon title={f.title} mark={f.mark} size={44} /><span><b>{f.title}</b><small>{f.note}</small></span></button>
       {:else}
-        <button type="button" class="f none" onclick={onconnect}><span class="gs">{#each ghosts as g (g.title)}<AppIcon title={g.title} mark={g.mark} size={36} />{/each}</span><span><b>Connect yours</b><small>A few steps, about a minute</small></span></button>
+        <button type="button" class="f none" onclick={onconnect}><span class="gs">{#each ghosts as g (g.title)}<AppIcon title={g.title} mark={g.mark} size={36} />{/each}</span><span><b>Connect yours ›</b></span></button>
       {/each}
       {#if friends.length > shown.length}<button type="button" class="f rest" onclick={onfriend}><span><b>{friends.length - shown.length} more ›</b></span></button>{/if}
     </div>
@@ -81,7 +81,7 @@
     <span class="me">{face}</span>
     <b>In your name</b>
     <small>Your rights, never more</small>
-    {#if own}<button type="button" class="own" onclick={onown}><AppIcon title={own.title} mark={own.mark} state={own.state} size={32} /><span>{own.title}<small>lives in here</small></span></button>{/if}
+    {#if own}<button type="button" class="own" onclick={onown}><AppIcon title={own.title} mark={own.mark} state={own.state} size={32} /><span>{own.title}</span></button>{/if}
   </div>
 
   <div class="half r">
@@ -94,7 +94,7 @@
         {#if over}<span class="ov" style:--i={FIT}><b>+{over}</b><span class="t">more</span></span>{/if}
       </div>
     {:else}
-      <p class="no">{apps ? "No app is open to you yet. An admin gives you one, or you ask for it." : "Looking at your apps …"}</p>
+      <p class="no">{apps ? "No app is open to you yet." : "Looking at your apps …"}</p>
     {/if}
   </div>
 </div>
@@ -220,8 +220,7 @@
     font-size: var(--t-body);
     font-weight: 600;
   }
-  .cell > small,
-  .own small {
+  .cell > small {
     font-size: var(--t-cap);
     color: var(--mute);
   }
@@ -242,10 +241,6 @@
   .own:is(:hover, :focus-visible) {
     box-shadow: inset 0 0 0 1.5px var(--ink);
     outline: 0;
-  }
-  .own small {
-    display: block;
-    font-weight: 400;
   }
   .ap {
     display: grid;
