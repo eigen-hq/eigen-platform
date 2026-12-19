@@ -1,24 +1,45 @@
 <script lang="ts">
   // How full something is, as a liquid of light (E-587): its level is the
-  // amount, and it sloshes when the pointer goes through it.
-  import { onMount } from "svelte";
+  // amount, and it sloshes when the pointer goes through it. Round it is an
+  // orb for one of several; a mark says how high it stood at most.
+  import { onMount, type Snippet } from "svelte";
   import { theme } from "../../lib/theme/theme.svelte";
   import { along, dice, fit, hand, lights, lit, loop, palette, spark, type RGB } from "../motion";
 
-  let { pct, bad = false, label, height = 56 }: { pct: number; bad?: boolean; label: string; height?: number } = $props();
+  let {
+    pct,
+    bad = false,
+    label,
+    height = 56,
+    round = false,
+    mark,
+    children,
+  }: {
+    pct: number;
+    bad?: boolean;
+    label: string;
+    height?: number;
+    /** As an orb, as wide as it is high. */
+    round?: boolean;
+    /** How high it stood at most, 0 to 100. */
+    mark?: number;
+    /** What stands in front of it, such as its number. */
+    children?: Snippet;
+  } = $props();
 
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   onMount(() => {
     const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el), glow = lights(), R = dice(9), N = 64;
     const y = new Float32Array(N), v = new Float32Array(N);
-    const bits = Array.from({ length: 70 }, () => ({ x: R(), k: R(), s: 2 + R() * R() * 5, seed: R() * 40 }));
+    const bits = Array.from({ length: round ? 14 : 70 }, () => ({ x: R(), k: R(), s: 2 + R() * R() * 5, seed: R() * 40 }));
     let level = 0, red: HTMLCanvasElement | undefined, of: unknown;
     drawn = loop(el, (dt, t, live) => {
       const { w, h, dpr } = fit(el), c = look();
       if (!w) return;
+      if (pct <= 0) return void ctx.clearRect(0, 0, el.width, el.height);
       if (of !== c) (of = c), (red = spark(c.bad));
       at.ease(dt);
-      const full = Math.min(100, Math.max(0, pct)) / 100, to = full * (h - 8);
+      const full = Math.min(100, Math.max(0, pct)) / 100, to = full * (h - (round ? 4 : 8));
       level += (to - level) * (live ? 1 - Math.exp(-dt * 2.4) : 1);
       const all = glow(c), col = (k: number): RGB => (bad ? c.bad : theme.level ? along(c.ramp, k) : c.ink);
       if (live) {
@@ -32,13 +53,13 @@
       }
       const surface = (k: number) => {
         const i = k * (N - 1), a = Math.floor(i), b = Math.min(N - 1, a + 1);
-        return h - level + Math.max(-12, Math.min(12, y[a]! + (y[b]! - y[a]!) * (i - a))) + Math.sin(k * 11 + t * 1.5) * 1.5 + Math.sin(k * 5 - t * 1.1) * 1.8;
+        return h - level + Math.max(-12, Math.min(12, y[a]! + (y[b]! - y[a]!) * (i - a))) + Math.sin(k * (round ? 4 : 11) + t * 1.5) * 1.5 + Math.sin(k * (round ? 2.5 : 5) - t * 1.1) * 1.8;
       };
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       const body = (al: number) => {
         const g = ctx.createLinearGradient(0, 0, w, 0);
-        for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `rgba(${col(0.06 + (i / 6) * 0.88).map(Math.round).join()},${al})`);
+        for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `rgba(${col(0.06 + (i / 6) * (round ? 0.5 : 0.88)).map(Math.round).join()},${al})`);
         return g;
       };
       const line = () => {
@@ -58,7 +79,7 @@
         // Small lights rise through it and go out at the surface.
         const f = (b.k + (live ? t * (0.05 + b.s * 0.012) : 0)) % 1, x = (b.x + Math.sin(t * 0.5 + b.seed) * 0.012) * w, yy = h - f * level, z = b.s * 2;
         ctx.globalAlpha = Math.min(1, f * 5, (1 - f) * 4 + 0.15) * 0.9;
-        ctx.drawImage(bad ? red! : lit(all, b.x), x - z / 2, yy - z / 2, z, z);
+        ctx.drawImage(bad ? red! : lit(all, b.x * (round ? 0.55 : 1)), x - z / 2, yy - z / 2, z, z);
       }
       ctx.restore();
       ctx.globalAlpha = 1;
@@ -75,7 +96,11 @@
   $effect(() => (void pct, void bad, drawn?.kick()));
 </script>
 
-<div class="tk" role="img" aria-label={label} style:height="{height}px"><canvas bind:this={cv} aria-hidden="true"></canvas></div>
+<div class="tk" class:round class:bad role="img" aria-label={label} style:height="{height}px" style:width={round ? `${height}px` : undefined}>
+  <canvas bind:this={cv} aria-hidden="true"></canvas>
+  {#if mark !== undefined}<i style:bottom="{Math.min(100, Math.max(0, mark))}%"></i>{/if}
+  {#if children}<span>{@render children()}</span>{/if}
+</div>
 
 <style>
   .tk {
@@ -84,6 +109,29 @@
     overflow: hidden;
     border-radius: 0 0 var(--r-md) var(--r-md);
     background: linear-gradient(transparent, color-mix(in oklch, var(--ink) 5%, transparent));
+  }
+  .round {
+    flex: none;
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--ink) 4%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--ink) 18%, transparent);
+  }
+  .round.bad {
+    box-shadow: inset 0 0 0 1.5px var(--bad);
+  }
+  i {
+    position: absolute;
+    inset-inline: 0;
+    border-top: 1.5px dashed color-mix(in oklch, var(--ink) 55%, transparent);
+  }
+  span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 3px var(--surface), 0 0 6px var(--surface), 0 0 9px var(--surface);
   }
   canvas {
     position: absolute;

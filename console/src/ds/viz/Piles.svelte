@@ -18,6 +18,7 @@
     foes = false,
     legend = [],
     small = false,
+    height = 128,
   }: {
     days: Day[];
     label: string;
@@ -27,12 +28,14 @@
     legend?: string[];
     /** On a tile: lower, the days named under it instead of the line. */
     small?: boolean;
+    /** As a card's main picture it stands higher. */
+    height?: number;
   } = $props();
 
   let over = $state(-1), cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   const seen = $derived(days[over] ?? days.at(-1));
   const under = $derived(days.some((d) => d.down));
-  const H = $derived(small ? 46 : 128), LOW = 34;
+  const H = $derived(small ? 46 : height), LOW = $derived(height > 160 ? height * 0.3 : 34);
 
   type Piece = { d: number; up: boolean; plain: boolean; tx: number; ty: number; x: number; y: number; vx: number; vy: number; wait: number; seed: number; path?: Path2D };
   onMount(() => {

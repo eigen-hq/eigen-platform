@@ -5,13 +5,12 @@
   import { onMount } from "svelte";
   import { dice, fit, hand, lights, lit, loop, palette } from "../motion";
 
-  let { sofar, days, budget, label }: { sofar: number[]; days: number; budget?: number; label: string } = $props();
-  const H = 60;
+  let { sofar, days, budget, label, height: H = 60 }: { sofar: number[]; days: number; budget?: number; label: string; /** As a card's main picture it stands higher. */ height?: number } = $props();
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
 
   onMount(() => {
     const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el), glow = lights(), R = dice(3);
-    const ps = Array.from({ length: 320 }, () => ({ k: R(), v: (R() + R() + R() - 1.5) / 1.5, s: 1.6 + R() * R() * 4, seed: R() * 40 }));
+    const ps = Array.from({ length: H > 90 ? 900 : 320 }, () => ({ k: R(), v: (R() + R() + R() - 1.5) / 1.5, s: 1.6 + R() * R() * 4, seed: R() * 40 }));
     let grown = 0;
     drawn = loop(el, (dt, t, live) => {
       const { w, h, dpr } = fit(el), c = look(), all = glow(c);

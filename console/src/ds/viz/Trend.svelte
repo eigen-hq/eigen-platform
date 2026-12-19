@@ -129,7 +129,7 @@
           <text x={w} y={Y(limit) - 4} text-anchor="end">limit</text>
         {/if}
         <g class="in">
-          {#each runs as r, i (i)}<polygon points="{r[0]!.x.toFixed(1)},{BASE} {line(r)} {r.at(-1)!.x.toFixed(1)},{BASE}" class="ar" />{/each}
+          {#each runs as r, i (i)}<polygon points="{r[0]!.x.toFixed(1)},{BASE} {line(r)} {r.at(-1)!.x.toFixed(1)},{BASE}" class="ar" fill="url(#{id})" />{/each}
           {#each second as r, i (i)}<polyline points={line(r)} class="also" class:warn={also?.warn} />{/each}
           {#each runs as r, i (i)}<polyline points={line(r)} class="cur" /><polyline points={line(r)} class="hue" stroke="url(#{id})" />{/each}
         </g>
@@ -212,10 +212,12 @@
     stroke-dasharray: 3 4;
   }
   .ar {
-    fill: var(--ink);
-    opacity: 0.06;
+    opacity: 0.08;
   }
-  /* Black and white at rest; the color comes with the pointer. */
+  :global(:root:not([data-lv])) .ar {
+    fill: var(--ink);
+  }
+  /* A trail of light (E-587); in plain ink where the look is calm. */
   .cur,
   .hue,
   .also {
@@ -229,10 +231,17 @@
   }
   .hue {
     opacity: 0;
-    transition: opacity var(--d2) var(--ease);
   }
-  :global(:root[data-lv]) .plot:is(:hover, :focus-visible) .hue {
+  :global(:root[data-lv]) .hue {
     opacity: 1;
+    stroke-width: 2.25;
+    filter: drop-shadow(0 0 5px color-mix(in oklch, var(--g2) 70%, transparent));
+  }
+  :global(:root[data-lv]) .cur {
+    opacity: 0;
+  }
+  :global(:root[data-lv]) .ar {
+    opacity: 0.16;
   }
   .also {
     stroke: var(--mute);
@@ -250,6 +259,7 @@
     fill: var(--ink);
     stroke: var(--surface);
     stroke-width: 2;
+    filter: drop-shadow(0 0 6px color-mix(in oklch, var(--g4) 80%, transparent));
   }
   .mk {
     fill: var(--accent);
