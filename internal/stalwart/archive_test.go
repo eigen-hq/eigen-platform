@@ -2,8 +2,13 @@ package stalwart
 
 import (
 	"bytes"
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -39,5 +44,32 @@ func TestMboxRoundTrip(t *testing.T) {
 	}
 	if !kept[0].Received.Equal(at) || !slices.Equal(kept[0].Keywords, []string{"$seen", "$answered"}) || len(kept[1].Keywords) != 0 {
 		t.Errorf("state %+v", kept)
+	}
+}
+
+// A move-in imports each message on its own: the session's paths are asked
+// once, not for each message.
+func TestImportAsksTheSessionOnce(t *testing.T) {
+	var sessions atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/jmap/session":
+			sessions.Add(1)
+			_, _ = io.WriteString(w, `{"downloadUrl":"https://mail.example/jmap/download/{accountId}/{blobId}/{name}","uploadUrl":"https://mail.example/jmap/upload/{accountId}/"}`)
+		case "/jmap/upload/a/":
+			_, _ = io.WriteString(w, `{"blobId":"b"}`)
+		default:
+			_, _ = io.WriteString(w, `{"methodResponses":[["Email/import",{"created":{"m":{"id":"e"}}},"0"]]}`)
+		}
+	}))
+	defer srv.Close()
+	c := &Client{URL: srv.URL, HTTP: srv.Client()}
+	for range 3 {
+		if err := c.Import(context.Background(), "a", "f", Message{}, []byte("Subject: hi\r\n\r\nhi\r\n")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := sessions.Load(); n != 1 {
+		t.Fatalf("asked the session %d times for 3 messages, want 1", n)
 	}
 }
