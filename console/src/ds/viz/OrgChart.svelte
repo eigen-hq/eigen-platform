@@ -16,12 +16,19 @@
   import { hue } from "./Wires.svelte";
 
   let { root, sub, boxes, onpick, onbox }: { root: string; sub: string; boxes: OrgBox[]; onpick: (key: string) => void; onbox?: (key: string) => void } = $props();
-  let w = $state(0), tree = $state<HTMLElement>();
+  let w = $state(0), h = $state(0), tree = $state<HTMLElement>(), deps = $state<HTMLElement>();
+  // What does not fit beside the others goes on in the next row; the threads reach the first one.
+  let cols = $state(0);
+  $effect(() => {
+    void [w, h, boxes];
+    const all = [...(deps?.children ?? [])] as HTMLElement[];
+    cols = all.filter((x) => x.offsetTop === all[0]!.offsetTop).length;
+  });
   const GAP = 12, H = 56;
   const branches = $derived(
-    boxes.map((b, i) => {
-      const x = ((i + 0.5) * (w + GAP)) / boxes.length - GAP / 2;
-      return { id: b.key, d: `M${w / 2} 0C${w / 2} ${H * 0.6} ${x} ${H * 0.4} ${x} ${H}`, color: hue((i + 0.5) / boxes.length), flow: 0.25, look: "lit" as const };
+    boxes.slice(0, cols).map((b, i) => {
+      const x = ((i + 0.5) * (w + GAP)) / cols - GAP / 2;
+      return { id: b.key, d: `M${w / 2} 0C${w / 2} ${H * 0.6} ${x} ${H * 0.4} ${x} ${H}`, color: hue((i + 0.5) / cols), flow: 0.25, look: "lit" as const };
     }),
   );
 </script>
@@ -30,7 +37,7 @@
   <button type="button" class="og-m" class:off={m.off} class:ag={m.agent} class:fresh={m.fresh} onclick={() => onpick(m.key)}>
     {#if m.agent}<Mascot mood="neutral" size={32} />{:else}<span class="fa" aria-hidden="true" data-i={m.initials}></span>{/if}
     <span class="og-n">
-      <b>{m.name}{#if m.admin}{" "}<em>Admin</em>{/if}</b>{" "}
+      <span class="og-w"><b>{m.name}</b>{#if m.admin}{" "}<em>Admin</em>{/if}</span>{" "}
       {#if m.note}<small>{#if m.tone}<i class={m.tone}></i>{/if}<span>{m.note}</span></small>{/if}
     </span>
   </button>
@@ -55,25 +62,23 @@
   {/if}
 {/snippet}
 
-<div class="og" role="group" aria-label="Org chart" style:--n={Math.max(1, boxes.length)}>
+<div class="og" role="group" aria-label="Org chart">
   <div class="og-top"><div class="og-root"><b>{root}</b><small>{sub}</small></div></div>
   {#if boxes.length}
-    <div class="og-scroll">
-      <div class="og-deps">
-        <span class="og-tree" bind:this={tree} bind:clientWidth={w} style:height="{H}px">{#if w}<Strands strands={branches} width={w} area={tree} />{/if}</span>
-        {#each boxes as b (b.key)}
-          <div class="og-d">
-            {@render head(b)}
-            {#each b.members as m (m.key)}{@render member(m)}{/each}
-            {#each b.teams ?? [] as t (t.key)}
-              {@render head({ ...t, apps: [] }, true)}
-              {#each t.members as m (m.key)}{@render member(m)}{/each}
-              {#if !t.members.length}<span class="og-0">nobody yet</span>{/if}
-            {/each}
-            {#if !b.members.length && !b.teams?.some((t) => t.members.length)}<span class="og-0">nobody yet</span>{/if}
-          </div>
-        {/each}
-      </div>
+    <div class="og-tree" bind:this={tree} bind:clientWidth={w} style:height="{H}px">{#if w && cols}<Strands strands={branches} width={w} area={tree} />{/if}</div>
+    <div class="og-deps" bind:this={deps} bind:clientHeight={h}>
+      {#each boxes as b (b.key)}
+        <div class="og-d">
+          {@render head(b)}
+          {#each b.members as m (m.key)}{@render member(m)}{/each}
+          {#each b.teams ?? [] as t (t.key)}
+            {@render head({ ...t, apps: [] }, true)}
+            {#each t.members as m (m.key)}{@render member(m)}{/each}
+            {#if !t.members.length}<span class="og-0">nobody yet</span>{/if}
+          {/each}
+          {#if !b.members.length && !b.teams?.some((t) => t.members.length)}<span class="og-0">nobody yet</span>{/if}
+        </div>
+      {/each}
     </div>
   {/if}
 </div>
@@ -106,20 +111,14 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .og-scroll {
-    overflow-x: auto;
-    margin: 0 calc(-1 * var(--s5));
-    padding: 0 var(--s5);
-  }
   .og-deps {
     display: grid;
-    grid-template-columns: repeat(var(--n), minmax(200px, 1fr));
-    gap: 0 var(--g);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(200px * var(--k))), 1fr));
+    gap: var(--g);
     align-items: start;
   }
   .og-tree {
     position: relative;
-    grid-column: 1 / -1;
   }
   .og-d {
     position: relative;
@@ -255,17 +254,23 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .og-n b em {
+  .og-w {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1px 6px;
+    min-width: 0;
+  }
+  .og-w em {
+    flex: none;
     font-style: normal;
     font-size: var(--t-micro);
     font-weight: 600;
     letter-spacing: 0;
-    margin-left: 6px;
     padding: 1px 6px;
     border-radius: var(--r-pill);
     background: var(--ink);
     color: var(--bg-page);
-    vertical-align: 1px;
   }
   .og-n small {
     font-size: var(--t-cap);
@@ -309,14 +314,8 @@
       min-width: 0;
       flex: 1;
     }
-    .og-scroll {
-      overflow: visible;
-      margin: 0;
-      padding: 0;
-    }
     .og-deps {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--g);
     }
     .og-tree {
       display: none;

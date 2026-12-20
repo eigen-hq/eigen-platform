@@ -585,6 +585,9 @@ spec:
             # One instance: no cluster cache to discover.
             - name: KC_CACHE
               value: local
+            # Part of the address of the theme's files (login.theme.properties).
+            - name: cell_theme
+              value: "${IDENTITY_THEME_SUM}"
             - name: cell_platform_token
               valueFrom: {secretKeyRef: {name: identity-platform, key: token}}
             - name: cell_admin_password
