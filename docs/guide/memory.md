@@ -41,6 +41,7 @@ Result: the old note stays 30 days under "forgotten, kept 30 days". **Bring back
 
 ## Good to know
 
+- Work inside an app, such as running its commands, ends in a note of that app, also when the task was about the whole cell: the agent notes what it learned in the apps it worked in, and in no other. Tasks about that app start with the note.
 - A note an agent wrote may be corrected or forgotten by agents. A note a person wrote sticks: only an admin changes it.
 - Never put a password or a key in a note.
 

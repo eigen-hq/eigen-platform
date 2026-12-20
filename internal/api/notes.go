@@ -121,13 +121,20 @@ func noteError(err error) error {
 }
 
 // agentMay is what an agent may change: live notes of agents in the scope
-// its task writes, or about its task's person. A person's note stays as
-// the person wrote it.
-func agentMay(task taskRef) func(store.Note) error {
+// its task writes, about an app a task about the cell worked in (E-602), or
+// about its task's person. A person's note stays as the person wrote it.
+func (s *Server) agentMay(ctx context.Context, task taskRef) func(store.Note) error {
 	_, write := noteScopes(task.App)
 	return func(n store.Note) error {
+		own := n.Scope == write
+		if !own && task.App == "" && n.Scope.Kind == store.ScopeApp {
+			var err error
+			if own, err = s.actedIn(ctx, task, n.Scope.Name); err != nil {
+				return err
+			}
+		}
 		// About the person only in a task about the cell, as createNote keeps it.
-		if n.Scope != write && (task.App != "" || task.Requester.Kind != "Human" || n.Scope != store.PersonScope(task.Requester.ID)) {
+		if !own && (task.App != "" || task.Requester.Kind != "Human" || n.Scope != store.PersonScope(task.Requester.ID)) {
 			return errorf(http.StatusForbidden, "note %d is not about what task %s is about", n.ID, task.Name)
 		}
 		if n.WriterKind != store.ByAgent {
@@ -146,6 +153,31 @@ func notOthers(c *Caller) func(store.Note) error {
 		}
 		return nil
 	}
+}
+
+// inAppCalls are the parts of an app's path a call works in the app by:
+// its commands, finding them out, its tools and its API (E-531, E-535).
+var inAppCalls = []string{"commands", "help", "tools", "api"}
+
+// actedIn tells whether the task worked in the app: a call of it inside
+// the app went through. A call that was refused, or only read the app's
+// page, does not count (E-602).
+func (s *Server) actedIn(ctx context.Context, task taskRef, app string) (bool, error) {
+	ts, err := s.transcripts()
+	if err != nil {
+		return false, err
+	}
+	steps, err := ts.Steps(ctx, task.UID, false)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(steps, func(st store.Step) bool {
+		_, uri, _ := strings.Cut(st.Call, " ")
+		path, _, _ := strings.Cut(uri, "?")
+		rest, in := strings.CutPrefix(path, "/v0/apps/"+app+"/")
+		part, _, _ := strings.Cut(rest, "/")
+		return in && st.Code >= 200 && st.Code < 300 && slices.Contains(inAppCalls, part)
+	}), nil
 }
 
 // mayTouch checks a note before an operation the store does not check.
@@ -202,7 +234,18 @@ func (s *Server) createNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 		task := taskOf(r.Context())
 		_, n.Scope = noteScopes(task.App)
 		if req.App != "" && req.App != task.App {
-			return errorf(http.StatusForbidden, "task %s is about %s: a note in it is too", task.Name, about(task.App))
+			// A task about the cell keeps what it learned in an app as a note
+			// of that app, for the apps it worked in, no other (E-602).
+			acted := false
+			if task.App == "" && appName.MatchString(req.App) {
+				if acted, err = s.actedIn(r.Context(), task, req.App); err != nil {
+					return err
+				}
+			}
+			if !acted {
+				return errorf(http.StatusForbidden, "task %s is about %s: a note in it is too, or about an app it worked in", task.Name, about(task.App))
+			}
+			n.Scope = store.AppScope(req.App)
 		}
 		if req.Person {
 			if task.Requester.Kind != "Human" || task.Requester.ID == "" {
@@ -262,7 +305,7 @@ func (s *Server) updateNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 	may := notOthers(c)
 	if agentOf(r.Context()) != nil {
 		task := taskOf(r.Context())
-		n.WriterKind, n.Task, may = store.ByAgent, task.Name, agentMay(task)
+		n.WriterKind, n.Task, may = store.ByAgent, task.Name, s.agentMay(r.Context(), task)
 	}
 	out, err := ns.ReplaceNote(r.Context(), id, n, may)
 	if err != nil {
@@ -287,7 +330,7 @@ func (s *Server) deleteNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 	may := notOthers(c)
 	if agentOf(r.Context()) != nil {
 		t := taskOf(r.Context())
-		task, may = t.Name, agentMay(t)
+		task, may = t.Name, s.agentMay(r.Context(), t)
 	}
 	if _, err := ns.RetireNote(r.Context(), id, c.Username, task, may); err != nil {
 		return noteError(err)

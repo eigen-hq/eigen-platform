@@ -70,9 +70,11 @@ func pathApp(call string) bool {
 // cellWide tells whether a task about the whole cell makes call, which is
 // about one app: an app's declared commands, each run a change of its own
 // (E-531), and work inside an app as the person the task is for, who sees
-// there only what they may (E-535).
+// there only what they may (E-535), and the app's own page: its setup and
+// state, which the list of apps shows a task about the cell for every app
+// (E-602). Its logs, files and the rest stay with a task about it.
 func (t taskRef) cellWide(call string) bool {
-	return t.App == "" && slices.Contains([]string{"POST /v0/apps/{name}/commands", "POST /v0/apps/{name}/help",
+	return t.App == "" && slices.Contains([]string{"GET /v0/apps/{name}", "POST /v0/apps/{name}/commands", "POST /v0/apps/{name}/help",
 		"GET /v0/apps/{name}/tools", "POST /v0/apps/{name}/tools/{tool}", "GET /v0/apps/{name}/api", "POST /v0/apps/{name}/api"}, call)
 }
 
