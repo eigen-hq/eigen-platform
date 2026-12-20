@@ -50,9 +50,11 @@ func TestFor(t *testing.T) {
 		"To-do list for the team":                  "projects",
 		"https://github.com/mattermost/focalboard": "",
 		"https://codeberg.org/team/wiki":           "wiki", "ghcr.io/team/wiki:2.1": "wiki", "ci/cd": "builds",
-		"Mattermost":  "chat",
-		"formula one": "",
-		"":            "",
+		"Mattermost": "chat",
+		"something like Google Analytics, without cookies": "analytics",
+		"charts and reports from our numbers":              "dashboards",
+		"formula one":                                      "",
+		"":                                                 "",
 	} {
 		if got := strings.Join(For(text), " "); got != want {
 			t.Errorf("For(%q) = %q, want %q", text, got, want)

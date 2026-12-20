@@ -83,6 +83,8 @@ var List = []Capability{
 		words: []string{"newsletters", "mailing", "mailing list", "campaign", "campaigns", "email marketing", "mailchimp", "brevo", "listmonk", "mautic"}},
 	{ID: "website", Group: "customers", Title: "Website", Says: "The company's pages on the internet, or a blog.",
 		words: []string{"web site", "homepage", "blog", "cms", "landing page", "wordpress", "ghost", "squarespace", "wix", "webflow", "typo3", "joomla", "drupal"}},
+	{ID: "analytics", Group: "customers", Title: "Visitor analytics", Says: "See who visits a website or uses a product, and what they do there.",
+		words: []string{"analytics", "web analytics", "product analytics", "visitors", "page views", "pageviews", "website statistics", "google analytics", "umami", "plausible", "matomo", "posthog", "fathom"}},
 	{ID: "shop", Group: "customers", Title: "Online shop", Says: "Sell goods or services on the internet.",
 		words: []string{"shop", "store", "e-commerce", "ecommerce", "webshop", "shopify", "woocommerce", "shopware", "medusa"}},
 	{ID: "booking", Group: "customers", Title: "Booking", Says: "Let others book an appointment, a room or a seat.",
@@ -107,7 +109,7 @@ var List = []Capability{
 		words: []string{"course", "courses", "e-learning", "elearning", "lms", "onboarding", "lessons", "moodle", "classroom"}},
 
 	{ID: "dashboards", Group: "data", Title: "Dashboards and reports", Says: "Turn numbers from other systems into charts and reports.",
-		words: []string{"dashboard", "reports", "reporting", "charts", "analytics", "statistics", "bi", "business intelligence", "power bi", "tableau", "metabase", "grafana", "superset", "matomo", "plausible"}},
+		words: []string{"dashboard", "reports", "reporting", "charts", "statistics", "bi", "business intelligence", "power bi", "tableau", "metabase", "grafana", "superset"}},
 	{ID: "tables", Group: "data", Title: "Tables and small databases", Says: "Build lists and simple tools on a database without code.",
 		words: []string{"database", "databases", "low-code", "no-code", "airtable", "nocodb", "baserow", "appsmith", "budibase", "tooljet"}},
 	{ID: "automation", Group: "data", Title: "Automation", Says: "Let one system start work in another by itself.",
