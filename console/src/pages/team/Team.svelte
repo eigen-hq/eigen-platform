@@ -48,10 +48,12 @@
   let lost = $state<string[]>([]);
   // Counts the reloads: an open request reads itself anew with each.
   let loads = $state(0);
+  // loads changes only after the await: run inside the effect below, a change
+  // before it would run the effect again and stop the reloads for good.
   async function load(from = api) {
-    loads++;
     try {
       const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "settings", "boxes", "revoking"], from);
+      loads++;
       d = r.d;
       lost = r.lost;
       failed = null;
