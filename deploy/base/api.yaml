@@ -920,11 +920,11 @@ metadata:
   name: cell-api
   namespace: cell-system
   annotations:
-    cert-manager.io/cluster-issuer: cell
+    ${CELL_SERVICE_ISSUER}
 spec:
   ingressClassName: traefik
   tls:
-    - secretName: api-tls
+    - secretName: ${CELL_SERVICE_TLS:-api-tls}
       hosts: [api.${CELL_DOMAIN}]
   rules:
     - host: api.${CELL_DOMAIN}
@@ -945,11 +945,11 @@ metadata:
   name: cell-console
   namespace: cell-system
   annotations:
-    cert-manager.io/cluster-issuer: cell
+    ${CELL_SERVICE_ISSUER}
 spec:
   ingressClassName: traefik
   tls:
-    - secretName: console-tls
+    - secretName: ${CELL_SERVICE_TLS:-console-tls}
       hosts: [console.${CELL_DOMAIN}]
   rules:
     - host: console.${CELL_DOMAIN}

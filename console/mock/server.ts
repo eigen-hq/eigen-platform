@@ -606,7 +606,8 @@ function mailDays(): NonNullable<S["MailSenders"]["days"]> {
 }
 
 // The cell's certificates (E-566): 90 days each, renewed with 30 left; an
-// own name still issuing has none yet.
+// own name still issuing has none yet. The wildcard serves every address of
+// the cell, its services' too (E-604).
 function certificatesOf(c: Cell): S["Certificates"] {
   const domain = c.mail.ownServer?.domain ?? "example.com";
   const cert = (name: string, names: string[], age: number): S["Certificates"]["certificates"][number] => {
@@ -616,7 +617,6 @@ function certificatesOf(c: Cell): S["Certificates"] {
   const own = c.apps.flatMap((a) => [...(a.domain ? [a.domain] : []), ...(a.aliases ?? [])].map((d) => ({ app: a.name, d })));
   const list = [
     cert("cell-wildcard", [`*.${domain}`], 52),
-    ...(c.mail.ownServer ? [cert("mail-tls", [c.mail.ownServer.host], 31)] : []),
     ...own.map(({ app, d }, i) => (d.state === "Live" ? cert(`${app}-${i}`, [d.name], 12 + i) : { name: `${app}-${i}`, names: [d.name], ready: false, late: false })),
   ];
   return { certificates: list.sort((x, y) => (x.notAfter ?? "9").localeCompare(y.notAfter ?? "9")) };

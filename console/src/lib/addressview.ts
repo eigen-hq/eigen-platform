@@ -58,6 +58,12 @@ export function certOf(host: string, certs: Cert[]): Cert | undefined {
   return certs.find((c) => c.names.includes(host)) ?? certs.find((c) => c.names.includes(`*.${parent}`));
 }
 
+/** The cell's wildcard: one certificate every address of the cell shares, its services' too (E-604). */
+export const shared = (c: Cert) => c.names.some((n) => n.startsWith("*."));
+
+/** What a certificate is for, in people's words. */
+export const certFor = (c: Cert) => (shared(c) ? "all your cell's addresses" : (c.names[0] ?? c.name));
+
 /** How much of a certificate's life is over, 0 to 100; 0 before it is issued. */
 export function lifeOver(c: Cert, now = Date.now()): number {
   if (!c.notBefore || !c.notAfter) return 0;

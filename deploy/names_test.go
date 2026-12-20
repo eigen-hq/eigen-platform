@@ -11,71 +11,144 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-// On a cell with an address from the naming service, a platform host gets
-// its certificate only with an ACME-DNS account, which bootstrap.sh
-// registers: every host of an Ingress or Certificate in base/ needs one.
-// names.yaml runs only in the cell that serves the naming service, which
-// cannot get its own certificate through itself.
-func TestNamesAccountsCoverPlatformHosts(t *testing.T) {
-	line := regexp.MustCompile(`(?m)^\s*accounts=\$\(names_accounts_manifest ([a-z0-9 "-]+)\)`).FindStringSubmatch(read(t, "bootstrap.sh"))
-	if line == nil {
-		t.Fatal("bootstrap.sh: no names_accounts_manifest line")
+// certDoc is what the tests read of a manifest's document.
+type certDoc struct {
+	Kind     string
+	Metadata struct {
+		Name        string
+		Annotations map[string]string
 	}
-	accounts := strings.Fields(line[1])
+	Spec struct {
+		DNSNames []string `json:"dnsNames"`
+		// An Ingress's entries, or an IngressRouteTCP's one.
+		TLS any `json:"tls"`
+	}
+}
+
+// block is a variable alone on its line, which bootstrap.sh fills with a
+// mapping or the items of a list.
+var block = regexp.MustCompile(`(?m)^\s*\$\{([A-Z][A-Z0-9_]*)\}\s*$`)
+
+// renderBase renders deploy/base/<f> as bootstrap.sh's render does, with
+// env for the variables it names and "x" for every other, or nothing for
+// another alone on its line.
+func renderBase(t *testing.T, f string, env map[string]string) []certDoc {
+	t.Helper()
+	raw := block.ReplaceAllStringFunc(read(t, f), func(l string) string {
+		if _, ok := env[block.FindStringSubmatch(l)[1]]; ok {
+			return l
+		}
+		return ""
+	})
+	rendered := os.Expand(raw, func(k string) string {
+		k, word, dflt := strings.Cut(k, ":-")
+		v, ok := env[k]
+		if !ok {
+			v = "x"
+		}
+		if v == "" && dflt {
+			return word
+		}
+		return v
+	})
+	var out []certDoc
+	for d := range strings.SplitSeq(rendered, "\n---\n") {
+		var o certDoc
+		if err := yaml.Unmarshal([]byte(d), &o); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		out = append(out, o)
+	}
+	return out
+}
+
+// secretsOf are the Secrets a document's TLS names.
+func secretsOf(o certDoc) []string {
+	var out []string
+	switch tls := o.Spec.TLS.(type) {
+	case []any:
+		for _, e := range tls {
+			m, _ := e.(map[string]any)
+			s, _ := m["secretName"].(string)
+			out = append(out, s)
+		}
+	case map[string]any:
+		s, _ := tls["secretName"].(string)
+		out = append(out, s)
+	}
+	return out
+}
+
+// On a cell with a name from the naming service the platform's services
+// serve the wildcard, so the cell asks Let's Encrypt for one certificate
+// (E-604). Rendered as bootstrap.sh renders it there, no Ingress of base/
+// asks cert-manager for a certificate, every TLS names the wildcard's
+// Secret, and the wildcard is the only Certificate: its challenge is the
+// cell domain's own ACME-DNS account, the one bootstrap.sh registers.
+// tls-service.yaml (own_cert) is applied only where the wildcard does not
+// serve, names.yaml only in the cell that serves the naming service, which
+// cannot get its certificate through itself. Elsewhere every service asks
+// for its own: each Ingress names the issuer and a Secret of its own.
+func TestOneCertificateOnNamedCells(t *testing.T) {
+	line := regexp.MustCompile(`(?m)^\s*accounts=\$\(names_accounts_manifest ([a-z0-9 "-]+)\)`).FindStringSubmatch(read(t, "bootstrap.sh"))
+	if line == nil || strings.TrimSpace(line[1]) != `""` {
+		t.Fatalf("bootstrap.sh: names_accounts_manifest should register the cell domain's own account alone, got %q", line)
+	}
 	const domain = "cell.example"
-	host := regexp.MustCompile(`^([a-z0-9-]+)\.` + regexp.QuoteMeta(domain) + `$`)
 	files, err := filepath.Glob("base/*.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := 0
+	named := map[string]string{"CELL_DOMAIN": domain, "CELL_SERVICE_TLS": "cell-wildcard", "CELL_SERVICE_ISSUER": ""}
+	own := map[string]string{"CELL_DOMAIN": domain, "CELL_SERVICE_TLS": "", "CELL_SERVICE_ISSUER": "cert-manager.io/cluster-issuer: cell"}
+	ingresses, wildcards := 0, 0
 	for _, f := range files {
-		if f == filepath.Join("base", "names.yaml") {
-			continue
-		}
-		rendered := os.Expand(read(t, f), func(k string) string {
-			if k == "CELL_DOMAIN" {
-				return domain
-			}
-			return "x"
-		})
-		for d := range strings.SplitSeq(rendered, "\n---\n") {
-			var o struct {
-				Kind string
-				Spec struct {
-					DNSNames []string `json:"dnsNames"`
-					TLS      []struct{ Hosts []string }
+		// The CA of a self-signed cell is not a cell with a name either.
+		skip := f == filepath.Join("base", "names.yaml") || f == filepath.Join("base", "tls-service.yaml") || f == filepath.Join("base", "issuer-selfsigned.yaml")
+		if !skip {
+			for _, o := range renderBase(t, f, named) {
+				switch o.Kind {
+				case "Certificate":
+					if o.Metadata.Name != "cell-wildcard" || !slices.Equal(o.Spec.DNSNames, []string{"*." + domain}) {
+						t.Errorf("%s: Certificate %s %v on a cell with the wildcard", f, o.Metadata.Name, o.Spec.DNSNames)
+					}
+					wildcards++
+				case "Ingress", "IngressRouteTCP":
+					if _, ok := o.Metadata.Annotations["cert-manager.io/cluster-issuer"]; ok {
+						t.Errorf("%s: %s %s asks cert-manager for a certificate of its own", f, o.Kind, o.Metadata.Name)
+					}
+					for _, s := range secretsOf(o) {
+						if s != "cell-wildcard" {
+							t.Errorf("%s: %s %s serves Secret %q, not the wildcard", f, o.Kind, o.Metadata.Name, s)
+						}
+					}
 				}
 			}
-			if err := yaml.Unmarshal([]byte(d), &o); err != nil {
+			if regexp.MustCompile(`secretName: [a-z]+-tls\b`).MatchString(os.Expand(read(t, f), func(k string) string {
+				if k, _, _ := strings.Cut(k, ":-"); k == "CELL_SERVICE_TLS" {
+					return "cell-wildcard"
+				}
+				return "x"
+			})) {
+				t.Errorf("%s: names a service's own Secret on a cell with the wildcard", f)
+			}
+		}
+		for _, o := range renderBase(t, f, own) {
+			if o.Kind != "Ingress" || o.Spec.TLS == nil {
 				continue
 			}
-			var hosts []string
-			switch o.Kind {
-			case "Certificate":
-				hosts = o.Spec.DNSNames
-			case "Ingress":
-				for _, tls := range o.Spec.TLS {
-					hosts = append(hosts, tls.Hosts...)
-				}
+			ingresses++
+			if o.Metadata.Annotations["cert-manager.io/cluster-issuer"] != "cell" {
+				t.Errorf("%s: Ingress %s asks for no certificate on a cell without the wildcard", f, o.Metadata.Name)
 			}
-			for _, h := range hosts {
-				m := host.FindStringSubmatch(h)
-				if h == "*."+domain {
-					// The wildcard's challenge is the cell domain's own (E-422).
-					m = []string{h, `""`}
-				}
-				if m == nil {
-					continue
-				}
-				found++
-				if !slices.Contains(accounts, m[1]) {
-					t.Errorf("%s: %s needs an ACME-DNS account in bootstrap.sh's names_accounts_manifest line", f, h)
+			for _, s := range secretsOf(o) {
+				if s == "cell-wildcard" || !strings.HasSuffix(s, "-tls") {
+					t.Errorf("%s: Ingress %s serves %q on a cell without the wildcard", f, o.Metadata.Name, s)
 				}
 			}
 		}
 	}
-	if found == 0 {
-		t.Fatal("no platform hosts found in base/")
+	if wildcards != 1 || ingresses == 0 {
+		t.Fatalf("found %d wildcard certificates and %d Ingresses with TLS in base/", wildcards, ingresses)
 	}
 }

@@ -615,9 +615,10 @@ spec:
             - {name: theme, mountPath: /opt/keycloak/themes/cell, readOnly: true}
             - {name: tls, mountPath: /etc/cell/tls, readOnly: true}
       volumes:
-        # Made by cert-manager for the ingress below: Keycloak waits for it.
+        # The ingress's certificate, the cell's wildcard where it serves the
+        # platform's services (E-604): Keycloak waits for it.
         - name: tls
-          secret: {secretName: auth-tls}
+          secret: {secretName: ${CELL_SERVICE_TLS:-auth-tls}}
         - name: realm
           configMap: {name: identity-realm}
         - name: theme
@@ -657,11 +658,11 @@ metadata:
   name: keycloak
   namespace: cell-system
   annotations:
-    cert-manager.io/cluster-issuer: cell
+    ${CELL_SERVICE_ISSUER}
 spec:
   ingressClassName: traefik
   tls:
-    - secretName: auth-tls
+    - secretName: ${CELL_SERVICE_TLS:-auth-tls}
       hosts:
         - auth.${CELL_DOMAIN}
   rules:

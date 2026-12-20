@@ -25,7 +25,8 @@ const (
 // plain, no login, reachable only from cell-system (E-84, E-120).
 const Internal = "internal"
 
-// ErrNoCertificate: Secret mail-tls is not there yet, so mail clients see
+// ErrNoCertificate: the certificate's Secret (mail-tls, or the cell's
+// wildcard, E-604) is not there yet, so mail clients see
 // the server's own certificate. Setup tries again on its next pass.
 var ErrNoCertificate = errors.New("no certificate yet")
 
@@ -272,8 +273,8 @@ func (c *Client) Setup(ctx context.Context) error {
 	return certErr
 }
 
-// certificate is the id of the server's certificate from Secret mail-tls,
-// made once the Secret's files are there.
+// certificate is the id of the server's certificate from its Secret
+// (deploy/base/mail.yaml), made once the Secret's files are there.
 func (c *Client) certificate(ctx context.Context) (string, error) {
 	var certs []struct {
 		ID          string `json:"id"`

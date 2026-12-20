@@ -57,11 +57,11 @@ metadata:
   name: cell-names
   namespace: cell-system
   annotations:
-    cert-manager.io/cluster-issuer: cell
+    ${CELL_SERVICE_ISSUER}
 spec:
   ingressClassName: traefik
   tls:
-    - secretName: names-tls
+    - secretName: ${CELL_SERVICE_TLS:-names-tls}
       hosts: [names.${CELL_DOMAIN}]
   rules:
     - host: names.${CELL_DOMAIN}
