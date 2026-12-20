@@ -168,7 +168,7 @@ function security(d: Data): TileModel | null {
     tone: bad ? "bad" : undefined, state: bad ? "bad" : undefined,
     caption: `${done} of ${layers.length} layers complete`,
     visual: { kind: "arcs", layers },
-    peek: { suggest: [...(s.noSecondFactor.length ? [`Remind ${and(s.noSecondFactor.slice(0, 2).map((n) => (d.users?.find((u) => u.username === n)?.name || n).split(" ")[0]!))} about the second factor`] : []), "What was blocked today?"] },
+    peek: { suggest: [...(s.noSecondFactor.length ? [`How ${s.noSecondFactor.length === 1 ? "does" : "do"} ${and(s.noSecondFactor.slice(0, 2).map((n) => (d.users?.find((u) => u.username === n)?.name || n).split(" ")[0]!))} get a second factor?`] : []), "What was blocked today?"] },
   };
 }
 
@@ -181,7 +181,7 @@ function team(d: Data): TileModel | null {
     hero: String(people.length + agents.length), unit: "with access",
     caption: `${plural(people.length, "person", "people")}${agents.length ? `, ${plural(agents.length, "agent")}` : ""}`,
     visual: { kind: "faces", people: people.slice(0, 8).map((u) => ({ initials: initials(u.name || u.username), name: u.name || u.username })), agents: agents.map((a) => a.name) },
-    peek: { suggest: [...(no2.size ? [`Remind everyone without a second factor`] : []), ...(away.size ? ["Who has not signed in for a while?"] : []), "Someone new starts on Monday"].slice(0, 2) },
+    peek: { suggest: [...(no2.size ? ["How does everyone get a second factor?"] : []), ...(away.size ? ["Who has not signed in for a while?"] : []), "Someone new starts on Monday"].slice(0, 2) },
   };
 }
 

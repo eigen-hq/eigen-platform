@@ -1517,6 +1517,16 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
     case "POST users/:name/tokens":
       return { token: "mock-" + crypto.randomUUID().replaceAll("-", "") };
+    // Where someone is signed in: the console and two apps on a laptop, for some one app on a phone too.
+    case "GET users/:name/sessions": {
+      const u = c.users.find((x) => x.username === b);
+      if (!u) throw new Refused(404, `no person "${b}"`);
+      if (!u.active || u.machine || !u.lastLogin) return [];
+      const t = Date.parse(u.lastLogin), apps = c.apps.filter((a) => a.phase === "Ready").map((a) => a.name);
+      const at = (ms: number) => new Date(ms).toISOString();
+      const laptop = { address: "203.0.113.24", started: at(t - 3 * 36e5), lastSeen: at(t), console: true, apps: apps.slice(0, 2) };
+      return u.username.length % 2 ? [laptop, { address: "198.51.100.7", started: at(t - 5 * 36e5), lastSeen: at(t - 2 * 36e5), console: false, apps: apps.slice(2, 3) }] : [laptop];
+    }
     case "DELETE users/:name/sessions":
       if (b === me.username) throw new Refused(400, "not on yourself");
       return { ended: 2 };

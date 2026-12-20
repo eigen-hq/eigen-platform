@@ -51,8 +51,8 @@
   const isApp = (nid: string) => ["app", "database"].includes(node(nid)?.kind ?? "") && nid.startsWith("app/");
 
   // In words from the other side: what it does with this app, or what this app does with it.
-  const byWays: Record<Link["via"], string> = { sharedDatabase: "Shares its database", model: "Asks it", platformApi: "Calls the platform for it", agent: "Works on it", calls: "Calls it", tools: "Uses its tools for people" };
-  const toWays: Record<Link["via"], string> = $derived({ sharedDatabase: "A database it shares", model: "Asked for answers", platformApi: "Called for its people", agent: "An agent of it", calls: `Called by ${title}`, tools: `Its tools, used for ${title}'s people` });
+  const byWays: Record<Link["via"], string> = { ownDatabase: "Its own database", sharedDatabase: "Shares its database", model: "Asks it", platformApi: "Calls the platform for it", agent: "Works on it", calls: "Calls it", tools: "Uses its tools for people" };
+  const toWays: Record<Link["via"], string> = $derived({ ownDatabase: "Its own database", sharedDatabase: "A database it shares", model: "Asked for answers", platformApi: "Called for its people", agent: "An agent of it", calls: `Called by ${title}`, tools: `Its tools, used for ${title}'s people` });
   const units: Record<string, [string, string]> = { calls: ["call", "calls"], toolCalls: ["tool call", "tool calls"], actions: ["action", "actions"], tokens: ["token", "tokens"], busyMinutes: ["busy minute", "busy minutes"] };
   function amount(l: Link) {
     if (!l.used) return "";
@@ -66,7 +66,7 @@
 
 {#snippet face(nid: string, size: number)}
   {@const n = node(nid)}
-  {#if isApp(nid)}<AppIcon title={n?.title ?? nid} mark={mark(logoKeys({ name: nid.slice(4) }))} {size} />{:else}<span class="mt neu"><Icon name={icons[n?.kind ?? "other"]} /></span>{/if}
+  {#if isApp(nid)}<AppIcon title={n?.title ?? nid} mark={mark(logoKeys({ name: nid.slice(4) }))} {size} />{:else if nid.startsWith("database/") && n}<AppIcon title={n.title} mark={mark([n.title])} {size} />{:else}<span class="mt neu"><Icon name={icons[n?.kind ?? "other"]} /></span>{/if}
 {/snippet}
 
 {#snippet side(ids: string[], says: string, none: string, at: string)}
@@ -81,7 +81,7 @@
 {#snippet wire(l: Link, other: string, ways: Record<Link["via"], string>)}
   {@const n = node(other)}
   {@const much = amount(l)}
-  <Row title={n?.title ?? other} note={much ? `${ways[l.via]}, ${much}` : ways[l.via]} href={isApp(other) ? `/apps/${encodeURIComponent(other.slice(4))}` : undefined}>
+  <Row title={n?.title ?? other} note={much ? `${ways[l.via]}, ${much}` : ways[l.via]} href={isApp(other) ? `/apps/${encodeURIComponent(other.slice(4))}` : other.startsWith("database/") ? "/databases" : undefined}>
     {#snippet lead()}{@render face(other, 32)}{/snippet}
     {#snippet trail()}{#if l.declared}<span class="okm">declared</span>{/if}{/snippet}
   </Row>

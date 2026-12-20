@@ -151,6 +151,7 @@ func TestWiring(t *testing.T) {
 	reports.Spec.Needs.SharedDatabase = "data"
 	shop.Spec.Needs.SharedDatabase = "data"
 	reports.Spec.Needs.Models = []cellv1.AppModel{{Name: "default"}}
+	notes.Spec.Needs.Database = &cellv1.Database{Engine: "postgres"}
 	reports.Spec.Access.PlatformAPI = []string{"listMyApps"}
 	reports.Spec.Access.AppTools = []cellv1.AppTools{{App: "shop", Groups: []string{"sales"}}}
 	bookkeeper := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "bookkeeper"}, Spec: cellv1.AgentSpec{Kinds: []string{"ask"}, Apps: []string{"shop"}, Tools: []string{"*"}}}
@@ -211,6 +212,9 @@ func TestWiring(t *testing.T) {
 	if l := find(v, "app/shop", "app/data", "sharedDatabase"); l == nil || !l.Declared || l.Used != nil {
 		t.Errorf("the shop shares it and was not measured: %+v", l)
 	}
+	if l := find(v, "app/notes", "database/notes", "ownDatabase"); l == nil || !l.Declared || l.Used != nil {
+		t.Errorf("notes has its own database: %+v", l)
+	}
 	if l := find(v, "app/reports", "model/default", "model"); l == nil || !l.Declared {
 		t.Errorf("reports declares the cell's usual model: %+v", l)
 	}
@@ -233,7 +237,7 @@ func TestWiring(t *testing.T) {
 	for _, n := range v.Nodes {
 		kinds[n.ID] = n.Kind + " " + n.Title
 	}
-	if kinds["app/data"] != "database Company data" || kinds["app/shop"] != "app Shop" || kinds["person/ada"] != "person ada" || kinds["model/claude-x"] != "model claude-x" {
+	if kinds["app/data"] != "database Company data" || kinds["app/shop"] != "app Shop" || kinds["person/ada"] != "person ada" || kinds["model/claude-x"] != "model claude-x" || kinds["database/notes"] != "database PostgreSQL" {
 		t.Errorf("nodes %v", kinds)
 	}
 

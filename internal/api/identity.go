@@ -784,6 +784,41 @@ func (s *Server) endSessions(w http.ResponseWriter, r *http.Request, c *Caller) 
 	return nil
 }
 
+// sessionView is one open sign-in of a person: the apps it opened by name,
+// the console apart; other login clients of the platform are left out.
+type sessionView struct {
+	Address  string    `json:"address"`
+	Started  time.Time `json:"started"`
+	LastSeen time.Time `json:"lastSeen"`
+	Console  bool      `json:"console"`
+	Apps     []string  `json:"apps"`
+}
+
+func (s *Server) listSessions(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	ss, err := s.Identity.Sessions(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return identityError(err)
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(r.Context(), &apps); err != nil {
+		return err
+	}
+	out := make([]sessionView, 0, len(ss))
+	for _, x := range ss {
+		v := sessionView{Address: x.Address, Started: x.Started, LastSeen: x.LastSeen, Apps: []string{}}
+		for _, c := range x.Clients {
+			if c == keycloak.ConsoleClient {
+				v.Console = true
+			} else if slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == c }) {
+				v.Apps = append(v.Apps, c)
+			}
+		}
+		out = append(out, v)
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
 func (s *Server) resetSecondFactor(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	name := r.PathValue("name")
 	if err := notYourself(name, c, "reset the second factor of"); err != nil {
