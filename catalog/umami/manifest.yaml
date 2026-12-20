@@ -87,7 +87,9 @@ spec:
             #    without the data stops here and the cell starts it again.
             # 2. Its database is brought up to date, then setup.js gives its
             #    admin the password the cell made and the cell's agents their
-            #    key. A failure there never stops Umami.
+            #    key. Umami never starts while an account still has its
+            #    well-known default password: it takes every visitor, so
+            #    anyone could sign in with it.
             set -u
             geo=/app/cell-geo
             release=https://github.com/sapics/ip-location-db/releases/download
@@ -111,7 +113,11 @@ spec:
             TWO_FACTOR_ENCRYPTION_KEY=$(printf %s "$CELL_TWO_FACTOR" | sha256sum | cut -d' ' -f1)
             export TWO_FACTOR_ENCRYPTION_KEY
             export PATH="$PWD/node_modules/.bin:$PATH"
-            node scripts/check-db.js && { node /cell/setup.js || true; }
+            if ! node scripts/check-db.js || ! node /cell/setup.js; then
+              echo "cell: Umami stays stopped until its admin has the cell's password; trying again in 30 s" >&2
+              sleep 30
+              exit 1
+            fi
             exec sh scripts/start-docker.sh
         - path: /cell/setup.js
           content: |
@@ -125,6 +131,8 @@ spec:
             // Umami makes its keys itself, so this one goes straight into its
             // table, hashed as Umami hashes them (SHA-512, hex). The password
             // takes bcrypt from pgcrypto, which Umami's first migration adds.
+            // It fails, and start.sh keeps Umami stopped, while any account
+            // still has the default password; the key alone never stops it.
             const crypto = require("node:crypto");
             const defaultAdmin = "41e2b680-648e-4b09-bcd7-3e2b10c06264";
             const defaultHash = "$2b$10$BUli0c.muyCW1ErNJc3jL.vFRFtFJWrT8/GcR4A.sUdCznaXiqFXa";
@@ -140,20 +148,29 @@ spec:
                    WHERE user_id = $2 AND password = $3`,
                   [process.env.CELL_ADMIN_PASSWORD, defaultAdmin, defaultHash]);
                 if (pw.rowCount) console.log("cell: Umami's admin has the password the cell made");
-                const key = process.env.CELL_ADMIN_KEY;
-                const hash = crypto.createHash("sha512").update(key).digest("hex");
-                await db.query(`DELETE FROM api_key WHERE name = 'Cell agents' AND key_hash <> $1`, [hash]);
-                const k = await db.query(
-                  `INSERT INTO api_key (api_key_id, user_id, name, key_hash, key_prefix)
-                   SELECT gen_random_uuid(), user_id, 'Cell agents', $1, $2 FROM "user"
-                   WHERE role = 'admin' AND deleted_at IS NULL ORDER BY created_at LIMIT 1
-                   ON CONFLICT (key_hash) DO NOTHING`,
-                  [hash, key.slice(0, 14)]);
-                if (k.rowCount) console.log("cell: the cell's agents have a key of Umami's admin");
+                const left = await db.query(`SELECT 1 FROM "user" WHERE password = $1`, [defaultHash]);
+                if (left.rowCount) throw new Error("an account still has Umami's default password");
+                try {
+                  const key = process.env.CELL_ADMIN_KEY;
+                  const hash = crypto.createHash("sha512").update(key).digest("hex");
+                  await db.query(`DELETE FROM api_key WHERE name = 'Cell agents' AND key_hash <> $1`, [hash]);
+                  const k = await db.query(
+                    `INSERT INTO api_key (api_key_id, user_id, name, key_hash, key_prefix)
+                     SELECT gen_random_uuid(), user_id, 'Cell agents', $1, $2 FROM "user"
+                     WHERE role = 'admin' AND deleted_at IS NULL ORDER BY created_at LIMIT 1
+                     ON CONFLICT (key_hash) DO NOTHING`,
+                    [hash, key.slice(0, 14)]);
+                  if (k.rowCount) console.log("cell: the cell's agents have a key of Umami's admin");
+                } catch (e) {
+                  console.error("cell: the cell's agents got no key of Umami's admin:", e.message);
+                }
               } finally {
                 await db.end();
               }
-            })().catch((e) => console.error("cell: setting Umami up for the cell failed:", e.message));
+            })().catch((e) => {
+              console.error("cell: Umami's admin keeps its default password:", e.message);
+              process.exitCode = 1;
+            });
       resources:
         requests: {memory: 256Mi}
         limits: {memory: 1Gi}
