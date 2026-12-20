@@ -320,6 +320,38 @@ func (c *Client) SetGroupStructure(ctx context.Context, name, kind, parent strin
 	return c.group(ctx, name)
 }
 
+// DeleteGroup removes a group; its members keep their accounts. The role
+// groups and one that makes its members superusers stay, and so does a
+// department with teams: Keycloak would take its teams along. Whatever
+// outside services let its members in through it stops at their next
+// refresh (E-270).
+func (c *Client) DeleteGroup(ctx context.Context, name string) error {
+	unlock, err := c.lock(ctx, LockStructure)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if strings.HasPrefix(name, "cell-") {
+		return fmt.Errorf("group %q: %w", name, ErrReserved)
+	}
+	g, err := c.memberGroup(ctx, name)
+	if err != nil {
+		return err
+	}
+	all, err := c.groups(ctx)
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(all, func(o kgroup) bool { return o.ParentID == g.ID }) {
+		return fmt.Errorf("group %q has teams: %w", name, ErrStructure)
+	}
+	// The tokens end first: they follow the role mappings the delete takes.
+	if err := c.endSSOTokens(ctx, g.ID); err != nil {
+		return err
+	}
+	return c.do(ctx, http.MethodDelete, "groups/"+g.ID, nil, nil)
+}
+
 // setMember adds (in) or removes a person from a group.
 func (c *Client) setMember(ctx context.Context, g kgroup, username string, in bool) error {
 	u, err := c.user(ctx, username)

@@ -185,6 +185,27 @@ func (f *fakeIdentity) SetGroupStructure(_ context.Context, name, kind, parent s
 	return keycloak.Group{Name: name, Members: slices.Clone(f.groups[name]), Kind: kind, Parent: parent}, nil
 }
 
+// DeleteGroup refuses the role groups and a department with teams, as the
+// adapter does.
+func (f *fakeIdentity) DeleteGroup(_ context.Context, name string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.groups[name]; !ok {
+		return fmt.Errorf("group %q: %w", name, keycloak.ErrNotFound)
+	}
+	if strings.HasPrefix(name, "cell-") {
+		return fmt.Errorf("group %q: %w", name, keycloak.ErrReserved)
+	}
+	for _, s := range f.structure {
+		if s.Parent == name {
+			return fmt.Errorf("group %q has teams: %w", name, keycloak.ErrStructure)
+		}
+	}
+	delete(f.groups, name)
+	delete(f.structure, name)
+	return nil
+}
+
 func (f *fakeIdentity) ChangeGroupMembers(_ context.Context, group string, add, remove []string) (keycloak.Group, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

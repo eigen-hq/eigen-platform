@@ -163,7 +163,7 @@
       {#if closed.length}
         <div class="room out">
           <div class="rh"><b class="rn"><Icon name="lock" size={14} />Closed</b></div>
-          <div class="as">{#each closed as a (a.name)}{@render tile(a, a.firstSignIn.pending ? "until set up" : "its group is gone")}{/each}</div>
+          <div class="as">{#each closed as a (a.name)}{@render tile(a, a.firstSignIn.pending ? "until set up" : a.groups.every(isRoleGroup) ? "admins only" : "its group is gone")}{/each}</div>
         </div>
       {/if}
       {#if bare.length}
