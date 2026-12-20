@@ -21,6 +21,10 @@
   let busy = $state(false);
   let failed = $state<{ error: unknown; again: () => void }>();
   let done = $state<{ said: string; undo?: () => void }>();
+  // Once the cell says the same, it holds: a later change elsewhere (Hold on an update) shows.
+  $effect(() => {
+    for (const a of apps) if (moved[a.app] === a.auto) delete moved[a.app];
+  });
   const list = $derived(apps.map((a) => ({ ...a, auto: moved[a.app] ?? a.auto })));
   const own = $derived(list.filter((a) => a.auto));
   const ask = $derived(list.filter((a) => !a.auto));
@@ -31,6 +35,8 @@
     for (const n of names) moved[n] = auto;
     try {
       const waits = await set(names, auto);
+      // What waits for a yes stays where the cell has it.
+      if (waits) for (const n of names) delete moved[n];
       const what = names.length === 1 ? (apps.find((a) => a.app === names[0])?.title ?? "The app") : plural(names.length, "app");
       done = {
         said: waits ? "Asked for. Someone says yes under Changes." : auto ? `${what} ${names.length === 1 ? "takes" : "take"} new versions by ${names.length === 1 ? "itself" : "themselves"} now.` : `I ask you before ${what} ${names.length === 1 ? "takes" : "take"} a new version.`,
