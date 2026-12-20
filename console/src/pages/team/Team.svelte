@@ -128,11 +128,12 @@
   const boxes = $derived.by((): OrgBox[] => {
     if (!d) return [];
     const c = chart(people, d.groups);
+    // The boxes that are no group have a key no group can have.
     return [
       ...c.columns.map((col) => ({ key: col.group.name, name: col.group.name, apps: groupApps(col.group.name), members: col.people.map(member), teams: col.teams.map((t) => ({ key: t.group.name, name: t.group.name, members: t.people.map(member) })) })),
-      ...(c.nowhere.length ? [{ key: "", name: "In no group yet", apps: [], members: c.nowhere.map(member) }] : []),
-      ...(scripts.length ? [{ key: "", name: "Scripts", apps: [], members: scripts.map(member) }] : []),
-      ...(agents.length ? [{ key: "agents", name: "Agents", apps: [], members: agents.map((a) => ({ key: `agents/${a.key}`, name: a.name, agent: true, note: a.paused ? "paused" : undefined, tone: a.paused ? ("sleep" as const) : undefined, off: a.paused })) }] : []),
+      ...(c.nowhere.length ? [{ key: "/nowhere", name: "In no group yet", apps: [], members: c.nowhere.map(member) }] : []),
+      ...(scripts.length ? [{ key: "/scripts", name: "Scripts", apps: [], members: scripts.map(member) }] : []),
+      ...(agents.length ? [{ key: "/agents", name: "Agents", apps: [], members: agents.map((a) => ({ key: `agents/${a.key}`, name: a.name, agent: true, note: a.paused ? "paused" : undefined, tone: a.paused ? ("sleep" as const) : undefined, off: a.paused })) }] : []),
     ];
   });
   const groupsLine = (u: User) => [u.groups.filter((g) => !isRoleGroup(g)).join(", ") || "no group yet", admins.has(u.username) ? "Admin" : ""].filter(Boolean).join(" · ");
@@ -233,7 +234,7 @@
   {#if view === "org"}
     <div class="dwrap">
       <section class="dsec">
-        <OrgChart root={d.company?.name || "Your company"} sub={plural(here.length, "person", "people")} {boxes} onpick={pick} onbox={(k) => k && k !== "agents" && onnavigate(`/access/${encodeURIComponent(k)}`)} />
+        <OrgChart root={d.company?.name || "Your company"} sub={plural(here.length, "person", "people")} {boxes} onpick={pick} onbox={(k) => !k.startsWith("/") && onnavigate(`/access/${encodeURIComponent(k)}`)} />
         {#if admin}<div class="og-f"><button type="button" class="og-add" onclick={() => (sheet = { invite: true })}><Icon name="plus" size={14} />Invite someone</button></div>{/if}
       </section>
     </div>
