@@ -390,3 +390,18 @@ func TestRulesNarrowKeepsLogin(t *testing.T) {
 		t.Error("sign-in from the office does not count as narrowing")
 	}
 }
+
+// The mesh's devices skip where the rules ask on the web: an allow for
+// them drops the sign-in and the group, so it is no narrowing.
+func TestRulesNarrowSeesTheMeshOnTheWeb(t *testing.T) {
+	hr := &AppSpec{Access: Access{Subdomain: "hr", Port: 80, Reach: AppReachSignedIn},
+		Rules: []Rule{{Name: "hr", Effect: RuleSignIn, When: []Match{{Groups: []string{"hr"}}}}}}
+	mesh := *hr
+	mesh.Rules = append(slices.Clone(hr.Rules), Rule{Name: "mesh", Effect: RuleAllow, When: []Match{{Mesh: true}}})
+	if hr.RulesNarrow(&mesh) {
+		t.Error("an allow for the mesh counts as narrowing, but lets every mesh device in without sign-in")
+	}
+	if !mesh.RulesNarrow(hr) {
+		t.Error("dropping the mesh's allow does not count as narrowing")
+	}
+}
