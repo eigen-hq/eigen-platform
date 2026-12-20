@@ -10,6 +10,7 @@ const names: Record<string, string> = {
   "identity-db": "Login database",
   "platform-db": "Platform database",
   "login-cert": "Login certificate",
+  "cell-cert": "Certificate of every address",
   storage: "Storage",
   volumes: "Volumes",
   "backup-target": "Backup target",

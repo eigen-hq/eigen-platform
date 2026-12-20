@@ -91,11 +91,11 @@ metadata:
   name: cell-mcp
   namespace: cell-system
   annotations:
-    cert-manager.io/cluster-issuer: cell
+    ${CELL_SERVICE_ISSUER}
 spec:
   ingressClassName: traefik
   tls:
-    - secretName: mcp-tls
+    - secretName: ${CELL_SERVICE_TLS:-mcp-tls}
       hosts: [mcp.${CELL_DOMAIN}]
   rules:
     - host: mcp.${CELL_DOMAIN}

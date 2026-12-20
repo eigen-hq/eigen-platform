@@ -153,7 +153,8 @@ type Config struct {
 	// No router translates IPv6, so devices reach it as it is.
 	Address6 string
 	// Wildcard: one certificate for every host below Domain serves the
-	// apps (E-422), so an app asks for none of its own.
+	// platform's services and the apps (E-422, E-604), so none asks for
+	// one of its own.
 	Wildcard bool
 	// AppsDomain is the second domain people's own apps answer under
 	// (E-500): another registrable domain than Domain, so an own app's
@@ -172,6 +173,16 @@ type Config struct {
 // WildcardCert is the Certificate, and its Secret, of the cell's wildcard
 // (E-422), in the system namespace.
 const WildcardCert = "cell-wildcard"
+
+// ServiceCert is the Certificate, and its Secret, a platform service of the
+// system namespace serves (auth, mail): the wildcard on a cell that has
+// one (E-604), else the service's own.
+func (c Config) ServiceCert(service string) string {
+	if c.Wildcard {
+		return WildcardCert
+	}
+	return service + "-tls"
+}
 
 func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 	var cm corev1.ConfigMap

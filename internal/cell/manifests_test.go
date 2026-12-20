@@ -11,15 +11,16 @@ import (
 )
 
 // Every manifest the installer applies parses as kubectl parses it. The
-// installer fills in the ${VARIABLES}: a value, or alone on its line a
-// mapping such as a volume's source, or in a list its items.
+// installer fills in the ${VARIABLES}: a value (${VARIABLE:-word} with word
+// while it is empty), or alone on its line a mapping such as a volume's
+// source, or in a list its items.
 func TestManifestsParse(t *testing.T) {
 	files, err := filepath.Glob("../../deploy/base/*.yaml")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no manifests: %v", err)
 	}
 	block := regexp.MustCompile(`^(\s*)\$\{[A-Z][A-Z0-9_]*\}\s*$`)
-	vars := regexp.MustCompile(`\$\{[A-Z][A-Z0-9_]*\}`)
+	vars := regexp.MustCompile(`\$\{[A-Z][A-Z0-9_]*(:-[^}]*)?\}`)
 	for _, f := range files {
 		raw, err := os.ReadFile(f)
 		if err != nil {

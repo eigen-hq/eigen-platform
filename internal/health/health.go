@@ -175,12 +175,9 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = append(out,
 		checkReady(ctx, rd, "tls-issuer", schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "ClusterIssuer"}, "", cell.Issuer),
 		checkReady(ctx, rd, "identity-db", schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"}, cell.SystemNamespace, "identity-db"),
-		checkReady(ctx, rd, "login-cert", schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}, cell.SystemNamespace, "auth-tls"),
+		checkReady(ctx, rd, certCheck(cfg), schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}, cell.SystemNamespace, cfg.ServiceCert("auth")),
 		CheckStorage(ctx, rd, cfg),
 	)
-	if cfg.Wildcard {
-		out = append(out, checkReady(ctx, rd, "apps-cert", schema.GroupVersionKind{Group: "cert-manager.io", Version: "v1", Kind: "Certificate"}, cell.SystemNamespace, cell.WildcardCert))
-	}
 	if cfg.Storage == "longhorn" {
 		out = append(out, checkVolumes(ctx, rd))
 	}
@@ -194,6 +191,16 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = append(out, checkScanner(ctx, rd, now)...)
 	hold(out)
 	return out
+}
+
+// certCheck names the check of the certificate the sign-in serves: the
+// login's own, or the wildcard, which serves every address of the cell then
+// (E-604).
+func certCheck(cfg cell.Config) string {
+	if cfg.Wildcard {
+		return "cell-cert"
+	}
+	return "login-cert"
 }
 
 // hold marks the failures of the cell's own layers as planned work while

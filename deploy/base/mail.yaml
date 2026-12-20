@@ -30,21 +30,6 @@ spec:
     requests:
       storage: 10Gi
 ---
-# The certificate mail clients see; the API hands it to the server once the
-# Secret exists. Self-signed cells get one from their own CA (E-120).
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: mail-tls
-  namespace: cell-system
-spec:
-  secretName: mail-tls
-  dnsNames:
-    - mail.${CELL_DOMAIN}
-  issuerRef:
-    name: cell
-    kind: ClusterIssuer
----
 # The server's gate (E-215) reads which people wait for their mail
 # passwords to be revoked, and nothing else.
 apiVersion: v1
@@ -226,9 +211,11 @@ spec:
             items:
               - key: key
                 path: key
+        # The certificate mail clients see (tls-service.yaml, or the cell's
+        # wildcard, E-604); the API hands it to the server once it is there.
         - name: tls
           secret:
-            secretName: mail-tls
+            secretName: ${CELL_SERVICE_TLS:-mail-tls}
             defaultMode: 0440
             optional: true
         # On a cell with its own CA, the gate adds it to the roots the server

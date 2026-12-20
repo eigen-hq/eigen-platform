@@ -1,7 +1,7 @@
 <script lang="ts">
   // One address: its way from the browser to the app, who may come in, its
   // certificate and its other names.
-  import { waiting, type Address, type Cert } from "../../../lib/addressview";
+  import { shared, waiting, type Address, type Cert } from "../../../lib/addressview";
   import { Doing } from "../../../lib/doing.svelte";
   import { day } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
@@ -47,7 +47,7 @@
     <Row icon={zone.icon} title="Reached" note="{zone.word}, encrypted">
       {#snippet trail()}{#if a.app}<a class="lk" href="/apps/{encodeURIComponent(a.app.name)}">Change ›</a>{/if}{/snippet}
     </Row>
-    <Row icon={cert?.late ? "warn" : "lock"} title="Certificate" note={cert?.late ? `should have renewed${ends ? `, ends ${day(ends)}` : ""}` : ends ? `until ${day(ends)}, renews itself` : a.app ? "renews itself" : "mail apps connect encrypted"}>
+    <Row icon={cert?.late ? "warn" : "lock"} title="Certificate" note={cert?.late ? `should have renewed${ends ? `, ends ${day(ends)}` : ""}` : ends ? `until ${day(ends)}, ${cert && shared(cert) ? "shared by every address, " : ""}renews itself` : a.app ? "renews itself" : "mail apps connect encrypted"}>
       {#snippet trail()}{#if cert?.late && ask.can}<button class="lk" onclick={() => ask.open(`The certificate of ${a.host} did not renew: `, "Addresses")}>Fix with me</button>{:else if ends && !cert?.late}<Ok text="valid" />{/if}{/snippet}
     </Row>
     {#each all as d (d.name)}

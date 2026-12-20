@@ -174,16 +174,6 @@ endpoints:
   - addresses: ["${CELL_INGRESS_IP}"]
     conditions: {ready: true}
 ---
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: turn-tls
-  namespace: cell-system
-spec:
-  secretName: turn-tls
-  dnsNames: ["turn.${CELL_DOMAIN}"]
-  issuerRef: {kind: ClusterIssuer, name: cell}
----
 # TURN over TLS on 443 (RFC 7443, ALPN stun.turn, tls-options.yaml) for
 # networks that let nothing else through.
 apiVersion: traefik.io/v1alpha1
@@ -198,4 +188,4 @@ spec:
       services:
         - {name: cell-turn, port: 3478}
   tls:
-    secretName: turn-tls
+    secretName: ${CELL_SERVICE_TLS:-turn-tls}

@@ -4,6 +4,7 @@
   import { api, ApiError, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import type { Mark } from "../../../lib/logos";
+  import { certOf } from "../../../lib/addressview";
   import Failure from "../../../lib/ui/Failure.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
@@ -34,7 +35,7 @@
   const rows = $derived(d.apps.filter((a) => a.url).map((a) => ({ a, host: host(a.url!) })));
   const REACH: Record<App["reach"], [IconName, string]> = { "": ["net", "public"], anyone: ["net", "public"], signedIn: ["lock", "with sign-in"], network: ["lan", "office only"] };
   const until = (h: string) => {
-    const c = certs?.find((x) => x.names.includes(h));
+    const c = certs && certOf(h, certs);
     return c?.notAfter ? new Date(c.notAfter).toLocaleDateString("en", { day: "numeric", month: "short" }) : "";
   };
   // The first few; the page lists them all.

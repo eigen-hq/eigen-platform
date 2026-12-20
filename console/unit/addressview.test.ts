@@ -57,6 +57,14 @@ test("a host's certificate is its own name's, else its domain's wildcard; the ba
   assert.equal(lifeOver({ ...certs[0]!, notBefore: undefined }), 0);
 });
 
+test("the cell's wildcard reads as the certificate of all its addresses (E-604)", async () => {
+  const { certFor, shared } = await import("../src/lib/addressview.ts");
+  const c = (name: string, names: string[]) => ({ name, names, ready: true, late: false });
+  assert.equal(certFor(c("cell-wildcard", ["*.acme-x1y2z3.cells.example"])), "all your cell's addresses");
+  assert.equal(certFor(c("files-own", ["files.example.org"])), "files.example.org");
+  assert.equal(shared(c("files-own", ["files.example.org"])), false);
+});
+
 test("the account whose mailbox became shared is offered no mailbox of that name (E-573)", () => {
   const u = (username: string, more = {}) => ({ username, active: true, groups: [] as string[], ...more });
   const got = withoutMailbox([u("ann"), u("contact"), u("bob"), u("tom", { active: false }), u("ci", { machine: true })], [{ name: "ann" }], [{ name: "contact" }]);

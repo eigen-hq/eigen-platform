@@ -101,6 +101,13 @@ case $CELL_DOMAIN in *.localhost | localhost) [ -n "$BRIDGE_IMAGE" ] || refuse "
 # naming service writes for its cells; no provider's API (E-434).
 wildcard=
 [ "$CELL_TLS" != names ] || wildcard=true
+# Where it is, the platform's services serve it too, and the cell asks Let's
+# Encrypt for one certificate in all (E-604). Elsewhere each asks for its
+# own: its Ingress through cert-manager's annotation, the others through
+# own_cert.
+export CELL_SERVICE_TLS="" CELL_SERVICE_ISSUER="cert-manager.io/cluster-issuer: cell"
+[ -z "$wildcard" ] || CELL_SERVICE_TLS=cell-wildcard CELL_SERVICE_ISSUER=""
+own_cert() { [ -n "$CELL_SERVICE_TLS" ] || CELL_SERVICE=$1 retry apply tls-service.yaml; }
 # A target named here is checked before anything changes; a stored one stays
 # as it is (E-68).
 [ -z "${CELL_BACKUP_S3_ENDPOINT:-}" ] || s3_env_ok
@@ -261,14 +268,24 @@ case $CELL_TLS in
     data_manifest cert-manager cell-names url="$CELL_NAMES_URL" label="$CELL_NAMES_LABEL" token="$CELL_NAMES_TOKEN" | apply_secret >/dev/null
     # ponytail: the operator adds app hosts to the same secret; a write of
     # it racing this one can drop an app's host until its next reconcile.
-    # "" is the cell domain itself: the wildcard's challenge (E-422).
-    accounts=$(names_accounts_manifest "" auth api console mcp mesh mail models turn)
+    # "" is the cell domain itself: the wildcard's challenge (E-422), the
+    # one certificate the platform's services take too (E-604).
+    accounts=$(names_accounts_manifest "")
     apply_secret <<<"$accounts" >/dev/null
     retry apply issuer-names.yaml
     ;;
   *) refuse "unknown CELL_TLS=$CELL_TLS" ;;
 esac
-[ "$CELL_TLS" = selfsigned ] || forget_limited
+if [ "$CELL_TLS" != selfsigned ]; then
+  forget_limited
+  # After a failed attempt cert-manager waits an hour before the next; a new
+  # run (say after a firewall fix) tries at once. This run applies the
+  # platform's certificates again, and Ingresses recreate theirs; the
+  # foreground deletion also removes the old challenges.
+  kubectl get certificate -n cell-system --no-headers -o custom-columns=NAME:.metadata.name,FAILED:.status.lastFailureTime |
+    awk '$2 != "<none>" {print $1}' |
+    while read -r name; do kubectl -n cell-system delete certificate "$name" --cascade=foreground --timeout=2m >/dev/null; done
+fi
 [ -z "$wildcard" ] || retry apply tls-wildcard.yaml
 
 step "Identity (Keycloak $KEYCLOAK_VERSION)"
@@ -310,13 +327,6 @@ if [ "$CELL_TLS" = selfsigned ]; then
   progress "waiting for the login page"
 else
   progress "certificate, then login page"
-  # After a failed attempt cert-manager waits an hour before the next; a new
-  # run (say after a firewall fix) tries at once. Ingresses recreate their
-  # certificates; the foreground deletion also removes the old challenges.
-  kubectl get certificate -A --no-headers \
-    -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].kind,FAILED:.status.lastFailureTime |
-    awk '$3 == "Ingress" && $4 != "<none>" {print $1, $2}' |
-    while read -r ns name; do kubectl -n "$ns" delete certificate "$name" --cascade=foreground --timeout=2m >/dev/null; done
 fi
 # The realm's discovery document answers once the realm is imported.
 login_ready() {
@@ -324,12 +334,15 @@ login_ready() {
     "https://auth.$CELL_DOMAIN/realms/cell/.well-known/openid-configuration"
 }
 # Keycloak serves the certificate to copies itself (E-318), so it starts
-# only once the certificate is there.
+# only once the certificate is there: auth's own, or the wildcard, the one
+# the whole installation waits for then (E-604).
+certhost=auth.$CELL_DOMAIN
+[ -z "$wildcard" ] || certhost=$CELL_DOMAIN
 for i in $(seq 120); do
   login_ready 2>/dev/null && break
   why=""
   # A failed query is tried again with the next round; its error is in the log.
-  [ "$CELL_TLS" = selfsigned ] || why=$(acme_reason "auth.$CELL_DOMAIN") || why=""
+  [ "$CELL_TLS" = selfsigned ] || why=$(acme_reason "$certhost") || why=""
   case $why in
     invalid:*) cert_failed "${why#invalid: }" ;;
     limit:*) cert_limit "${why#limit: }" ;;
@@ -341,19 +354,6 @@ for i in $(seq 120); do
   sleep 5
 done
 wait_ready Keycloak cell-system 10 keycloak
-if [ -n "$wildcard" ]; then
-  progress "the apps' certificate"
-  wildcard_ready() { kubectl -n cell-system wait certificate/cell-wildcard --for=condition=Ready --timeout=10s >/dev/null; }
-  for i in $(seq 60); do
-    wildcard_ready 2>/dev/null && break
-    why=$(acme_reason "$CELL_DOMAIN") || why=""
-    case $why in
-      invalid:*) die "Let's Encrypt refused the certificate for *.$CELL_DOMAIN: ${why#invalid: }" ;;
-      limit:*) cert_limit "${why#limit: }" ;;
-    esac
-    [ "$i" -lt 60 ] || die "the certificate for *.$CELL_DOMAIN did not come within 10 minutes${why:+: ${why#*: }}. Run again later: kubectl -n cell-system describe certificate cell-wildcard"
-  done
-fi
 # Apps give up their own certificates only once the wildcard serves.
 kubectl -n cell-system patch configmap cell-config --type merge -p "{\"data\":{\"wildcard\":\"$wildcard\"}}" >/dev/null
 # The platform's client signs in with its secret; the secret goes in on
@@ -614,6 +614,7 @@ else
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
   # Its public ports (25, 465, 993) are on the address its mail leaves with.
   export CELL_MAIL_IP=$mail_ip
+  own_cert mail
   apply mail.yaml
   kubectl -n cell-system rollout status deployment/mail --timeout=5m >/dev/null
 fi
@@ -785,6 +786,7 @@ print(json.loads(base64.b64decode(d[p])).get("ControlURL", "") if p in d else ""
       awk 'NR > 1 {printf "\n            "} {printf "- %s", $0}')
   fi
   export COTURN_VERSION TURN_EXTERNAL_IP TURN_ARGS6
+  own_cert turn
   apply turn.yaml
   kubectl -n cell-system rollout status deployment/cell-turn --timeout=5m >/dev/null
 fi

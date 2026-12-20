@@ -256,6 +256,10 @@ BASE_DIR=$tmp CELL_IMAGES_LOCK=$here/images.lock
 printf 'host: ${CELL_DOMAIN}\n' >"$tmp/t.yaml"
 export CELL_DOMAIN=example.org; check "render substitutes" "host: example.org" "$(render t.yaml)"
 check "render fails on unset variable" "1" "$( (unset CELL_DOMAIN; render t.yaml >/dev/null 2>&1) && echo 0 || echo 1)"
+printf 'secret: {secretName: ${CELL_SERVICE_TLS:-auth-tls}}\n' >"$tmp/w.yaml"
+check "render takes the word while the variable is empty" "secret: {secretName: auth-tls}" "$(CELL_SERVICE_TLS="" render w.yaml)"
+check "render takes the variable once it is set" "secret: {secretName: cell-wildcard}" "$(CELL_SERVICE_TLS=cell-wildcard render w.yaml)"
+check "render fails on an unset variable with a word" "1" "$( (unset CELL_SERVICE_TLS; render w.yaml >/dev/null 2>&1) && echo 0 || echo 1)"
 
 export RETRY_ATTEMPTS=3 RETRY_DELAY=0
 succeed_on() { echo x >>"$tmp/attempts"; [ "$(wc -l <"$tmp/attempts")" -ge "$1" ]; }
@@ -347,6 +351,8 @@ check "cert_failed keeps its message when nft fails" "1:2" "$rc:$(grep -cE 'Time
 unset -f nft
 out=$(set -e; : >"$CELL_STEP_FILE"; PATH=/nonexistent CELL_TLS=acme CELL_DOMAIN=cell.x CELL_INGRESS_IP=192.0.2.1 cert_failed "Timeout during connect" 2>&1) && rc=0 || rc=$?
 check "cert_failed keeps its message without nft" "1:1" "$rc:$(grep -c 'Timeout during connect' <<<"$out")"
+out=$(: >"$CELL_STEP_FILE"; CELL_TLS=names CELL_DOMAIN=acme-x1y2z3.cells.x CELL_NAMES_URL=https://names.x cert_failed "Incorrect TXT record" 2>&1) && rc=0 || rc=$?
+check "cert_failed on a named cell names the wildcard, the reason and the naming service" "1:3" "$rc:$(grep -cE '\*\.acme-x1y2z3\.cells\.x|Incorrect TXT record|https://names\.x' <<<"$out")"
 out=$(: >"$CELL_STEP_FILE"; : >"$CELL_STEP_FILE.cmd"; RETRY_ATTEMPTS=1 retry false --flag 2>&1) && rc=0 || rc=$?
 check "retry names the failed command" "1:false --flag" "$rc:$(cat "$CELL_STEP_FILE.cmd")"
 : >"$CELL_STEP_FILE.cmd"

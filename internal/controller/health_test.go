@@ -56,6 +56,33 @@ func TestHealthChecker(t *testing.T) {
 	}
 }
 
+// On a cell whose wildcard serves its services, one check looks at that one
+// certificate (E-604); elsewhere it is the login's own.
+func TestHealthCertificateCheck(t *testing.T) {
+	for _, tc := range []struct {
+		wildcard bool
+		cert     string
+		want     string
+	}{{false, "auth-tls", "login-cert=ok"}, {true, cell.WildcardCert, "cell-cert=ok"}, {true, "auth-tls", "cell-cert=fail"}} {
+		objs := healthyCell()
+		for _, o := range objs {
+			if u, ok := o.(*unstructured.Unstructured); ok && u.GetName() == "auth-tls" {
+				u.SetName(tc.cert)
+			}
+		}
+		c := fakeClient(healthScheme(), objs...)
+		var got []string
+		for _, r := range health.Run(context.Background(), c, cell.Config{Domain: "example.com", Storage: "local-path", Wildcard: tc.wildcard}, time.Now(), nil) {
+			if strings.HasSuffix(r.ID, "-cert") {
+				got = append(got, r.ID+"="+string(r.Severity))
+			}
+		}
+		if strings.Join(got, " ") != tc.want {
+			t.Errorf("wildcard %v, Certificate %s: %v, want %s", tc.wildcard, tc.cert, got, tc.want)
+		}
+	}
+}
+
 // An incident opens one diagnose task about the cell, however its findings
 // change; one that comes back within the hour opens none, a later one does.
 func TestHealthCheckerAsksAgent(t *testing.T) {

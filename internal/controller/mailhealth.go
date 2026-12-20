@@ -113,8 +113,9 @@ func (m *MailHealth) Run(ctx context.Context) error {
 	check, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	r := mailcheck.Check(check, resolver, m.Fetch, srv, prev, now)
+	cfg, cfgErr := cell.LoadConfig(ctx, m.Client)
 	// Which of its ports reach it from outside (E-538), where a checker is set.
-	if cfg, err := cell.LoadConfig(ctx, m.Client); err == nil && cfg.NamesURL != "" {
+	if cfgErr == nil && cfg.NamesURL != "" {
 		var server appsv1.Deployment
 		up := m.Client.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}, &server) == nil && server.Status.ReadyReplicas > 0
 		if r.Ports, err = mailcheck.OutsidePorts(check, m.Fetch, cfg.NamesURL, cfg.PublicAddress, srv.Address, cfg.Address, up, now); err != nil {
@@ -122,10 +123,11 @@ func (m *MailHealth) Run(ctx context.Context) error {
 		}
 	}
 	// cert-manager renews it; the health check warns when it does not
-	// (E-260), here it is only shown.
+	// (E-260), here it is only shown. It is the cell's wildcard where that
+	// serves the platform's services (E-604).
 	crt := &unstructured.Unstructured{}
 	crt.SetGroupVersionKind(gvkCertificate)
-	if err := m.Client.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: "mail-tls"}, crt); err == nil {
+	if err := m.Client.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cfg.ServiceCert("mail")}, crt); err == nil {
 		after, _, _ := unstructured.NestedString(crt.Object, "status", "notAfter")
 		r.Certificate, _ = time.Parse(time.RFC3339, after)
 	}

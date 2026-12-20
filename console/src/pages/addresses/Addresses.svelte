@@ -8,7 +8,7 @@
   // servers sit one click deeper.
   import { api, ApiError, applied, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { addresses, certOf, lifeOver, records, recordWord, shortDay, waiting, wayOf } from "../../lib/addressview";
+  import { addresses, certFor, certOf, lifeOver, records, shared, recordWord, shortDay, waiting, wayOf } from "../../lib/addressview";
   import { headline, obj } from "../../lib/change";
   import { Doing } from "../../lib/doing.svelte";
   import { logoKeys, mark } from "../../lib/logos";
@@ -112,7 +112,7 @@
     if (late.length) {
       const c = late[0]!;
       const ends = c.notAfter ? (gone ? `It ended ${shortDay(c.notAfter)}. Browsers warn people now.` : `It ends ${shortDay(c.notAfter)}.`) : "";
-      return { title: late.length === 1 ? `The certificate of ${c.names[0] ?? c.name} did not renew.` : `${Word(late.length)} certificates did not renew.`, sub: ends, dot: gone ? ("bad" as const) : ("warn" as const) };
+      return { title: late.length === 1 ? `The certificate of ${certFor(c)} did not renew.` : `${Word(late.length)} certificates did not renew.`, sub: ends, dot: gone ? ("bad" as const) : ("warn" as const) };
     }
     if (names.length) return { title: names.length === 1 ? `${names[0]!.d.name} is not reachable yet.` : `${Word(names.length)} names are not reachable yet.`, sub: names.length === 1 ? "Its record is missing." : "Their records are missing.", dot: "warn" as const };
     if (!n) return { title: "No app has an address yet.", sub: "", dot: "" as const };
@@ -242,7 +242,7 @@
         {@render failure("records")}
       {/if}
       {#each late as c, i (i)}
-        <Row icon="lock" title="Certificate of {c.names[0] ?? c.name}" note={c.notAfter ? `ends ${shortDay(c.notAfter)}` : "not issued yet"}>
+        <Row icon="lock" title="Certificate of {certFor(c)}" note={c.notAfter ? `ends ${shortDay(c.notAfter)}` : "not issued yet"}>
           {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open(`The certificate ${c.name} (${c.names.join(", ")}) did not renew: `, "Addresses")}>Fix with me</button>{/if}{/snippet}
         </Row>
       {/each}
@@ -349,7 +349,7 @@
       {@const first = ofAddresses[0]!}
       {@const behind = ofAddresses.filter((c) => c.late).length}
       <Section icon="lock" title="Certificates" statement={behind ? `${cap(plural(behind, "certificate"))} did not renew in time` : "Everything is encrypted"} need={behind > 0}>
-        <Term icon="lock" title={plural(ofAddresses.length, "certificate")} note={behind ? `${behind} did not renew in time` : "renew themselves"} pct={lifeOver(first)} end={first.notAfter ? shortDay(first.notAfter) : "not issued yet"} bad={behind > 0} />
+        <Term icon="lock" title={ofAddresses.length === 1 ? "One certificate" : plural(ofAddresses.length, "certificate")} note={behind ? `${behind} did not renew in time` : ofAddresses.length > 1 ? "renew themselves" : shared(first) ? "for every address, renews itself" : "renews itself"} pct={lifeOver(first)} end={first.notAfter ? shortDay(first.notAfter) : "not issued yet"} bad={behind > 0} />
         <Tech cells={ofAddresses.map((x): [string, string] => [x.names.join(", "), x.notAfter ? `until ${day(x.notAfter)}` : "not issued yet"])} />
       </Section>
     {/if}

@@ -3,10 +3,10 @@
 # shellcheck source=ui.sh
 source "$(dirname "${BASH_SOURCE[0]}")/ui.sh"
 
-# render prints deploy/base/<file> with ${VAR} replaced from the environment;
-# an unset variable is an error.
+# render prints deploy/base/<file> with ${VAR} replaced from the environment,
+# ${VAR:-word} with word while VAR is empty; an unset variable is an error.
 render() {
-  perl -pe 's/\$\{([A-Z][A-Z0-9_]*)\}/defined $ENV{$1} ? $ENV{$1} : die "unset variable $1\n"/ge' "$BASE_DIR/$1" | pin_images lax
+  perl -pe 's/\$\{([A-Z][A-Z0-9_]*)(?::-([^}]*))?\}/defined $ENV{$1} ? ($ENV{$1} eq "" && defined $2 ? $2 : $ENV{$1}) : die "unset variable $1\n"/ge' "$BASE_DIR/$1" | pin_images lax
 }
 
 # pin_images adds the digest from images.lock to every repository:tag of the
@@ -142,10 +142,17 @@ forward_drops() {
 }
 
 # cert_failed <reason> stops with why the login page has no certificate and
-# what the cell needs from the network.
+# what the cell needs from the network, or, on a cell with a name from the
+# naming service, from that service: the record of the wildcard's check
+# (E-604).
 cert_failed() {
   local drops here=""
-  [ "$CELL_TLS" = acme ] || die "the certificate for auth.$CELL_DOMAIN failed: $1"
+  [ "$CELL_TLS" = acme ] || die "Let's Encrypt gave no certificate for *.$CELL_DOMAIN, the one of all the cell's addresses:
+    $1
+
+  It checks a record the naming service writes for the cell. Run the
+  installation again: it asks at once. If it stops here again, the naming
+  service at ${CELL_NAMES_URL:-its address} does not write the record: tell whoever runs it."
   drops=$(forward_drops) || drops=""
   [ -z "$drops" ] || here=$(printf ' These rules here drop\n  forwarded traffic, and the ingress of the cell is forwarded:\n%s' "$(sed 's/^/    /' <<<"$drops")")
   die "Let's Encrypt could not check auth.$CELL_DOMAIN:

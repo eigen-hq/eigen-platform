@@ -1,0 +1,12 @@
+# A platform service's own certificate, for one without an Ingress that asks
+# for it (the mail server, the calls' relay). bootstrap.sh applies it only
+# where the cell's wildcard does not serve the platform's services (E-604).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ${CELL_SERVICE}-tls
+  namespace: cell-system
+spec:
+  secretName: ${CELL_SERVICE}-tls
+  dnsNames: ["${CELL_SERVICE}.${CELL_DOMAIN}"]
+  issuerRef: {kind: ClusterIssuer, name: cell}
