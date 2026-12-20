@@ -41,6 +41,7 @@ test("plain drops the marks", () => {
   assert.equal(plain("Skips `**/node_modules/**`."), "Skips **/node_modules/**.");
   assert.equal(plain("**Skips `**/cache/**` now.**"), "Skips **/cache/** now.");
   assert.equal(plain("3. a\n4. b"), "3. a\n4. b");
+  assert.equal(plain("It ran in Nextcloud [step 5]. **Done**."), "It ran in Nextcloud. Done.");
 });
 
 test("names link inside bold, and a title two apps share stays text", () => {

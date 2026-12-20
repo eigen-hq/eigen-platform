@@ -864,7 +864,7 @@ export function cell(now: number, domain: string): Cell {
     // Ops proposes a setting only a person applies, with its password (E-202).
     task("ask-mail-setup-k7vb", "ask", "", "WaitingForInput", 6 * MIN, {
       input: "Set up mail so the apps can send invites. Our server is smtp.mailbox.org.",
-      result: "I propose mailbox.org as the cell's mail server. Approve it and enter the password of cell@example.com.",
+      result: "I propose **mailbox.org** as the cell's mail server. Approve it and enter the password of cell@example.com.",
       steps: [
         { at: at(5 * MIN), call: "GET /v0/mail" },
         { at: at(4 * MIN), call: "PUT /v0/mail" },

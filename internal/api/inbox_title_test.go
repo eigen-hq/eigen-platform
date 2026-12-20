@@ -1,6 +1,7 @@
 package api
 
 import (
+	"strings"
 	"testing"
 
 	apiextv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
@@ -21,6 +22,18 @@ func TestChangeTitle(t *testing.T) {
 		cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "files", Action: "update", Patch: &apiextv1.JSON{Raw: []byte(patch)}}}
 		if got := changeTitle(cr, nil); got != want {
 			t.Errorf("%s: %q, want %q", patch, got, want)
+		}
+	}
+}
+
+// Start shows the first line alone: no step of a task it does not show, and a cut that says so.
+func TestSummaryOf(t *testing.T) {
+	for in, want := range map[string]string{
+		"Run it as `www-data` in Nextcloud [step 5]. It **waits**.\nMore.": "Run it as `www-data` in Nextcloud. It **waits**.",
+		strings.Repeat("a", 201): strings.Repeat("a", 200) + "\u2026",
+	} {
+		if got := summaryOf(&cellv1.Task{Status: cellv1.TaskStatus{Result: in}}); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}
 }

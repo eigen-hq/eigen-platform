@@ -97,10 +97,10 @@ export function prose(text: string, known: Known[] = []): Block[] {
   return out;
 }
 
-/** The text without its marks, from its tokens: for one-line places and reading aloud. */
+/** The text without its marks, from its tokens: for one-line places and reading aloud. A step leads nowhere there, so it goes. */
 export function plain(text: string): string {
   const flat = (parts: Inline[]): string => parts.map((x) => (x.t === "bold" ? flat(x.parts) : x.v)).join("");
-  return prose(text)
+  return prose(text.replace(/\s*\[step \d+\]/g, ""))
     .map((b) => (b.t === "p" ? flat(b.parts) : b.items.map((it, i) => (b.t === "ol" ? `${(b.start ?? 1) + i}. ` : "") + flat(it)).join("\n")))
     .join("\n\n");
 }

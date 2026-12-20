@@ -267,6 +267,9 @@
   const changeOf = (i: Item) => (i.kind === "change" ? d?.changes.find((c) => `change:${c.name}` === i.id) : undefined);
   const todoOf = (i: Item) => (i.kind === "todo" ? d?.todos?.find((t) => `todo:${t.task}:${t.id}` === i.id) : undefined);
   const nameOf = (username: string) => d?.users?.find((u) => u.username === username)?.name || username;
+  // A title an agent wrote has its marks. One the platform built may hold a command: that stays to the letter.
+  const marked = (i: Item) => i.kind === "question" || i.kind === "todo" || i.kind === "right";
+  const flat = (i: Item, q: string) => (marked(i) ? plain(q) : q);
   // An item in the person's words: the question, why, and who asks.
   function say(i: Item): { q: string; why: string; lead: Row["lead"] } {
     const c = changeOf(i);
@@ -282,7 +285,7 @@
     cards.filter((k) => !said[k.key]).map((k): Row & { key: string } => {
       if ("w" in k) return { key: k.key, lead: k.w.lead, name: k.w.question, note: k.w.sub };
       const x = say(k.i);
-      return { key: k.key, lead: x.lead, name: plain(x.q), note: plain(x.why), trail: ago(k.i.at) };
+      return { key: k.key, lead: x.lead, name: flat(k.i, x.q), note: plain(x.why), trail: ago(k.i.at) };
     }),
   );
 
@@ -490,9 +493,9 @@
           <div class="th"><span class="ct"><Icon name="todo" /><span>{kind(i)}</span></span><span class="tm">{ago(i.at)}</span></div>
           <div class="tq">
             {@render face(x.lead, i.by.name)}
-            <div><a class="qa" {href}><b><Prose inline text={x.q} /></b></a>{#if x.why}<small><Prose inline text={x.why} /></small>{/if}</div>
+            <div><a class="qa" {href}><b>{#if marked(i)}<Prose inline text={x.q} />{:else}{x.q}{/if}</b></a>{#if x.why}<small><Prose inline text={x.why} /></small>{/if}</div>
           </div>
-          {@render back(card, plain(x.q))}
+          {@render back(card, flat(i, x.q))}
           {@render failure(card.key)}
           <div class="btns">
             {#if i.kind === "question"}
@@ -613,7 +616,7 @@
       {#each inbox.later as i (i.id)}
         {@const x = say(i)}
         <div class="prow">
-          {@render lead({ lead: x.lead, name: x.q, note: "" })}<span class="nm">{plain(x.q)}<small>Comes back {i.later ? when(i.later) : "soon"}</small></span><button class="b sm" disabled={busy === i.id} onclick={() => bring(i.id)}>Bring back</button>
+          {@render lead({ lead: x.lead, name: x.q, note: "" })}<span class="nm">{flat(i, x.q)}<small>Comes back {i.later ? when(i.later) : "soon"}</small></span><button class="b sm" disabled={busy === i.id} onclick={() => bring(i.id)}>Bring back</button>
         </div>
       {/each}
       {#if backFailed}<Failure error={backFailed} />{/if}
