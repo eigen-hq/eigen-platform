@@ -44,6 +44,9 @@ type planGroup struct {
 	Name   string `json:"name"`
 	Kind   string `json:"kind,omitempty"`
 	Parent string `json:"parent,omitempty"`
+	// Remove says the group should not exist (E-602): what it was given is
+	// taken back and its people stay in the cell.
+	Remove bool `json:"remove,omitempty"`
 }
 
 type planMembers struct {
@@ -161,7 +164,9 @@ func (s *Server) checkPlan(ctx context.Context, c *Caller, p *plan) error {
 		}
 		st.Says = says
 		// What this step makes, the steps after it may use.
-		if st.Group != nil && !knownGroup(st.Group.Name) {
+		if st.Group != nil && st.Group.Remove {
+			groups = slices.DeleteFunc(groups, func(g keycloak.Group) bool { return g.Name == st.Group.Name })
+		} else if st.Group != nil && !knownGroup(st.Group.Name) {
 			groups = append(groups, keycloak.Group{Name: st.Group.Name, Kind: st.Group.Kind, Parent: st.Group.Parent})
 		}
 		if st.Person != nil && !knownUser(st.Person.Username) {
@@ -209,6 +214,19 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 		g := st.Group
 		if err := group(g.Name); err != nil {
 			return "", err
+		}
+		if g.Remove {
+			if g.Kind != "" || g.Parent != "" {
+				return "", errorf(http.StatusBadRequest, "a step that removes a group names only the group")
+			}
+			if !knownGroup(g.Name) {
+				return g.Name + " is not there, so there is nothing to remove", nil
+			}
+			rm, _, err := s.removalOf(ctx, g.Name)
+			if err != nil {
+				return "", err
+			}
+			return removalSays(rm), nil
 		}
 		kind, err := groupKind(g.Kind, g.Parent)
 		if err != nil {
@@ -477,6 +495,13 @@ func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepRes
 			return identityError(err)
 		}
 		i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == g.Name })
+		if g.Remove {
+			if i < 0 {
+				r.Outcome = stepUnchanged
+				return nil
+			}
+			return s.as(ctx, c, s.deleteGroup, map[string]string{"name": g.Name}, nil, nil)
+		}
 		if i < 0 {
 			return s.as(ctx, c, s.createGroup, nil, map[string]string{"name": g.Name, "kind": g.Kind, "parent": g.Parent}, nil)
 		}

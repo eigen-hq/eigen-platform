@@ -230,6 +230,21 @@ function taskView({ steps, ...t }: Cell["tasks"][number], alone = false) {
   return { ...t, stepCount: steps.length, lastStep: steps.at(-1) ?? null, ...(alone ? { steps } : {}) };
 }
 
+// What removing a group changes, as the API works it out (E-602): the apps
+// that name it and who loses each, through the groups people stay in.
+function removalOf(c: Cell, g: S["Group"]): S["GroupRemoval"] {
+  const reachOf = (u: string, without: string) => c.groups.filter((x) => x.name !== without && x.members.includes(u)).flatMap((x) => [x.name, x.parent ?? ""]);
+  const opens = (u: string, without: string, access: string[]) => reachOf(u, without).some((r) => access.includes(r));
+  const apps = c.apps
+    .filter((a) => !a.owner && a.groups.includes(g.name))
+    .map((a) => {
+      const left = a.groups.filter((x) => x !== g.name);
+      return { app: a.name, title: a.title || a.name, effect: left.length ? ("narrows" as const) : ("admins" as const), lose: g.members.filter((m) => opens(m, "", a.groups) && !opens(m, g.name, left.length ? left : ["cell-admins"])) };
+    });
+  const tools = c.apps.flatMap((a) => (a.appTools ?? []).filter((t) => t.groups.includes(g.name)).map((t) => ({ app: a.name, title: a.title || a.name, uses: t.app, usesTitle: t.title, ends: t.groups.length === 1 })));
+  return { name: g.name, kind: g.kind, ...(g.parent ? { parent: g.parent } : {}), members: [...g.members].sort(), teams: c.groups.filter((x) => x.parent === g.name).map((x) => x.name).sort(), apps, tools, rules: [] };
+}
+
 function find<T extends { name: string }>(list: T[], name: string, what: string): T {
   const hit = list.find((x) => x.name === name);
   if (!hit) throw new Refused(404, `There is no ${what} ${name}.`);
@@ -1553,6 +1568,24 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (kind === "team") g.parent = String(body.parent ?? "");
       else delete g.parent;
       return g;
+    }
+    case "GET groups/:name/removal":
+      return removalOf(c, find(c.groups, b!, "group"));
+    // The apps' side first, then the group; its people stay (E-602).
+    case "DELETE groups/:name": {
+      const g = find(c.groups, b!, "group");
+      if (g.name.startsWith("cell-")) throw new Refused(403, `${g.name} is one of the platform's roles`);
+      const rm = removalOf(c, g);
+      if (rm.teams.length) throw new Refused(409, `${g.name} still has teams: ${rm.teams.join(", ")}`);
+      for (const a of c.apps) {
+        if (!a.groups.includes(g.name)) continue;
+        a.groups = a.groups.filter((x) => x !== g.name);
+        if (!a.groups.length) a.groups = ["cell-admins"];
+      }
+      for (const a of c.apps) a.appTools = (a.appTools ?? []).map((t) => ({ ...t, groups: t.groups.filter((x) => x !== g.name) })).filter((t) => t.groups.length);
+      c.groups = c.groups.filter((x) => x !== g);
+      for (const u of c.users) u.groups = u.groups.filter((x) => x !== g.name);
+      return rm;
     }
     case "PATCH groups/:name/members": {
       const g = find(c.groups, b!, "group");

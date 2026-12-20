@@ -56,7 +56,7 @@ Result: the steps run in order, as you. Groups and people change at once. Who ma
 
 If a step fails, the plan stops there: the steps before it stay done, the rest did not run. The agent says which step failed and why, and proposes a plan for what is left.
 
-A plan never makes anyone an admin, manager, auditor or viewer of the cell, never sets a password, never changes the name or address of an account that is there and never removes a person or a group: you do that yourself (Guide: Add a person). An invite goes only by mail; without mail, invite the person yourself, which shows their one-time password once.
+A plan never makes anyone an admin, manager, auditor or viewer of the cell, never sets a password, never changes the name or address of an account that is there and never removes a person: you do that yourself (Guide: Add a person). It does remove a group when you ask: "Remove the group Sales, we dissolved it." The step says in plain words who loses which app, and the plan waits for your yes like any other (Guide: Sort people into groups). An invite goes only by mail; without mail, invite the person yourself, which shows their one-time password once.
 
 ## Do what only you can do
 

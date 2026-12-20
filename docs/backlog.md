@@ -121,7 +121,6 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Feature | Status | Depends on |
 |---|---|---|
 | Person changes with approval | open | |
-| Delete a department or team: groups can be made through the API but not removed (the live test of 2026-12-13 left Sales and Finance on the test cell) | open | |
 
 ### Agents
 
@@ -130,7 +129,6 @@ How people work with agents is in `agents.md`, the design in `architecture.md` (
 | Feature | Status | Depends on |
 |---|---|---|
 | Evals with real models: scenarios with a score per model and prompt; when reopened, fixed broken-app scenarios scored per model. Learned from: HolmesGPT | deliberately not now (E-89) | |
-| Ops writes down what it learned in an app as a note of that app, also when it was asked about the whole cell: after eight command tasks in Nextcloud it wrote none (live test 2026-12-13), and `createNote` refuses an app note from a task about the cell (`internal/api/notes.go`) | open | |
 
 ### Models
 

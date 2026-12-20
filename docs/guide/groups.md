@@ -41,18 +41,34 @@ Result: it applies at once, without an approval. People get the group's apps the
 
 A team moved to another department, or made a plain group, loses the old department's apps at its members' next sign-in. A team that becomes a department or a plain group keeps its members and its own apps.
 
+## Remove a group
+
+For a department that was dissolved, a team that is no more, or a group you made to try something.
+
+1. Open the group, and press **Remove** at the bottom of its sheet.
+2. Read what changes. The group stands on the left; the lines on its right say what hangs on it. **Stay in the company** is the people in it: their accounts, files and mail are not touched. Under it stands each app the group opened, with the people who can no longer open it (what someone gets through another group counts, so they are not named). A line with a gap in it is something that ends.
+3. Press **Remove** with the group's name to go ahead, or **Not yet**.
+
+Result: the group is gone and the page says what happened. Its place in each app is taken back first, as a change that is approved with the removal, so no app is left naming a group that does not exist. An app the group was the last of opens to the admins only until you give it to people again; it never opens to everyone by accident. Apps that use another app's tools for the group stop doing so for it, and a rule that held only for the group goes.
+
+A department with teams waits for them: the sheet lists the teams, and a tap opens each one. Remove the teams first, then the department; their people stay in the company. The platform's own role groups (`cell-admins` and the rest) stay.
+
+You cannot undo it: a new group of the same name starts empty and opens nothing. Remove people from a group, or take the group off an app, to change less.
+
 ## Good to know
 
 - Ops does this for you too: ask it for the whole job, such as "set up Sales, Support and Finance as departments", and approve its plan once (Guide: Ask the agents).
 - Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Or do it on Access: press the app, then each room that may open it, or the hall for everyone. The bar below says who gets in and who no longer does; press **Let them in**, **Take it away** or **Save**. Press a face there to see what that person opens. Apart stand the apps that are still **Closed**, until their setup is done, and those with **No sign-in**. **Export as a list** downloads all of it as a table.
 - For a department head who should decide on updates, restarts and restores of the department's apps: put them in the department group, not only a team of it, and in `cell-managers`.
 - You can also tap groups when you invite a person (Guide: Add a person).
-- A group cannot be deleted or renamed today. To retire one, remove its members and take it off the apps.
+- A group cannot be renamed today: make the new one, move the people, and remove the old one.
 
 ## If it does not work
 
 - A person does not see an app after joining a group: they must sign in to it again. Check the app's groups on its page.
 - "Make a department first" when you make a team: a team belongs to one.
+- "still has teams": a department waits for its teams. Remove them first.
+- Removing stops at an app, with its reason: the group is still there, and the apps before it are cleaned up. Fix the reason (an app that is paused is started first) and press **Remove** again.
 - A team or department move is refused: a team belongs to one department, a department to none, and a department with teams stays one. Move or change its teams first.
 - "the name is reserved for the platform": the name starts with `cell-`. Pick another.
 - "a group named ... exists": names are unique across all kinds. Pick another.
@@ -65,5 +81,5 @@ A team moved to another department, or made a plain group, loses the old departm
 - Each tap sends only that one person, so two admins editing one group do not undo each other.
 - Someone already inside an app keeps their session until it runs out. A person who leaves a group loses the tokens outside services hold for them (Guide: Let people sign in to outside services).
 - With no group ticked, an app is open to everyone with an account. Apps without the cell's sign-in cannot be limited to groups.
-- Auditors read groups. Agents change them only through a plan an admin approves, and never remove a group. Every change is in the audit log.
+- Auditors read groups. Agents change them, and remove one, only through a plan an admin approves. Every change is in the audit log.
 - Groups that make their members superusers of the identity itself are refused (403): those are managed in the identity, not here.

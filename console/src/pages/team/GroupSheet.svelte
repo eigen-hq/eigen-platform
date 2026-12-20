@@ -11,8 +11,9 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { TeamData } from "./data";
+  import RemoveGroup from "./RemoveGroup.svelte";
 
-  let { g, d, admin, me, onchanged, oncreated }: { g?: Group; d: TeamData; admin: boolean; me?: string; onchanged: () => Promise<void>; oncreated?: (name: string) => void } = $props();
+  let { g, d, admin, me, onchanged, oncreated, onopen, onremoved }: { g?: Group; d: TeamData; admin: boolean; me?: string; onchanged: () => Promise<void>; oncreated?: (name: string) => void; onopen?: (name: string) => void; onremoved?: (said: string) => void } = $props();
 
   const KINDS = [
     ["department", "Department", "holds teams"],
@@ -28,6 +29,7 @@
   const opens = $derived(g ? d.apps.filter((a) => !a.owner && ["direct", "parent"].includes(String(reach(a, g)))) : []);
 
   let busy = $state("");
+  let removing = $state(false);
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
   let said = $state("");
   let kind = $state<Group["kind"]>("group");
@@ -86,6 +88,8 @@
     {@render kinds()}
     <span><button class="b p" disabled={!!busy || slug.length < 2 || isRoleGroup(slug) || (kind === "team" && !parent)}>Make the group</button></span>
   </form>
+{:else if removing}
+  <RemoveGroup {g} {d} onback={() => (removing = false)} onopen={(name) => onopen?.(name)} onremoved={(said) => onremoved?.(said)} />
 {:else}
   <div class="room" role="group" aria-label="Who is in {g.name}">
     {#each inside as u (u.username)}
@@ -108,6 +112,7 @@
     <span class="cap2">What it is</span>
     {@render kinds()}
     {#if changed}<span class="acts"><button class="b p" disabled={!!busy || (kind === "team" && !parent)} onclick={setKind}>Make it a {kind}</button></span>{/if}
+    <span class="acts end"><button class="b sm" disabled={!!busy} onclick={() => (removing = true)}><Icon name="x" size={14} />Remove {g.name} …</button></span>
   {/if}
 {/if}
 
@@ -359,5 +364,8 @@
   .acts {
     display: block;
     margin-top: var(--s3);
+  }
+  .acts.end {
+    margin-top: var(--s5);
   }
 </style>
