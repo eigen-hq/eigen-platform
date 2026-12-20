@@ -151,6 +151,7 @@ type Identity interface {
 	GroupParents(ctx context.Context) (map[string]string, error)
 	CreateGroup(ctx context.Context, g keycloak.Group) (keycloak.Group, error)
 	SetGroupStructure(ctx context.Context, name, kind, parent string) (keycloak.Group, error)
+	DeleteGroup(ctx context.Context, name string) error
 	ChangeGroupMembers(ctx context.Context, group string, add, remove []string) (keycloak.Group, error)
 	GetMail(ctx context.Context) (*keycloak.Mail, error)
 	InviteUser(ctx context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error)
@@ -594,6 +595,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/groups", RoleAdmin, s.createGroup},
 		{"POST", "/v0/plans", RoleAdmin, s.runPlan},
 		{"PATCH", "/v0/groups/{name}", RoleAdmin, s.setGroupStructure},
+		{"DELETE", "/v0/groups/{name}", RoleAdmin, s.deleteGroup},
+		{"GET", "/v0/groups/{name}/removal", RoleAdmin, s.getGroupRemoval},
 		{"PATCH", "/v0/groups/{name}/members", RoleAdmin, s.changeGroupMembers},
 		{"GET", "/v0/sso-clients", RoleAdmin, s.listSSO},
 		{"GET", "/v0/support", RoleAdmin, s.listSupport},

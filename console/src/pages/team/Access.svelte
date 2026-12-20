@@ -54,6 +54,13 @@
   $effect(() => dots.set("/access", undefined));
 
   let sheet = $state<{ group: string } | "new" | "script" | null>(null);
+  // A group that went says so on the page, where its sheet was.
+  let removedSaid = $state("");
+  function removed(said: string) {
+    sheet = null;
+    removedSaid = said;
+    void load();
+  }
   // /access/<group> opens that group, as the org chart's heads lead here.
   let opened = false;
   $effect(() => {
@@ -115,6 +122,7 @@
 {:else}
   <Head title={some ? `${plural(all, "app")} for everyone, ${some} for some.` : apps.length ? "Everyone may open every app." : "No app to open yet."} />
   {#if failed}<div class="dwrap note"><Failure error={failed} onretry={() => load()} /></div>{/if}
+  {#if removedSaid}<p class="dwrap said" role="status"><Icon name="check" size={14} />{removedSaid}</p>{/if}
   {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
   <div class="dh">
@@ -148,12 +156,19 @@
   {@const g = d.groups.find((x) => x.name === (sheet as { group: string }).group)}
   {#if g}
     <Sheet title={ROLES.find((r) => r.group === g.name)?.label.concat("s") ?? g.name} icon="team" onclose={() => (sheet = null)}>
-      <GroupSheet {g} {d} {admin} me={me.username} onchanged={() => load()} />
+      <GroupSheet {g} {d} {admin} me={me.username} onchanged={() => load()} onopen={(name) => (sheet = { group: name })} onremoved={removed} />
     </Sheet>
   {/if}
 {/if}
 
 <style>
+  .said {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: var(--s3) 0 0;
+    font-size: var(--t-sm);
+  }
   .missed {
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);

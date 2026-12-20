@@ -3963,6 +3963,41 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteGroup
+      description: >-
+        Removes a department, a team or a group (E-602). The people in it stay in the cell with their accounts. What it
+        was given is taken back first, as changes the caller approves with the removal: its place in each app's access
+        (an app it was the last group of opens to the cell's admins only, never to everyone), the apps' use of other
+        apps' tools for it, and the reach rules that name it. Look first at getGroupRemoval, which says who loses
+        which app. A department with teams waits for them (409), the platform's own role groups stay (403). A failure
+        leaves the group, and the apps cleaned so far stay so: call again. Agents remove a group as a step of a plan
+        (runPlan), which an admin approves.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What changed., content: {application/json: {schema: {$ref: "#/components/schemas/GroupRemoval"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/groups/{name}/removal:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: getGroupRemoval
+      x-agent: true
+      description: >-
+        What removing the group would change (E-602), before anything does: its people, who stay in the cell; the apps
+        it opens, and for each the people who would no longer open it, counting what they get through other groups;
+        the apps' use of other apps' tools and the reach rules that name it; and the teams of a department, which go
+        first. Show it to the person who decides, or put it into the plan step that removes the group.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What would change., content: {application/json: {schema: {$ref: "#/components/schemas/GroupRemoval"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/groups/{name}/members:
     parameters: [{$ref: "#/components/parameters/name"}]
     patch:
@@ -3994,7 +4029,8 @@ paths:
         order as that admin and stop at the first that fails: the steps
         before it stay done, the rest do not run, and you hear how each
         went. A step never touches the platform's roles (groups cell-*),
-        sets no password and removes no person or group. Work inside an app
+        sets no password and removes no person; a group is removed by a group
+        step with remove (E-602), after getGroupRemoval. Work inside an app
         that changes or deletes is a step too (E-535): one of its MCP tools
         (tool) or one call of its own API (call), which run as the person
         who approves the plan, with their sign-in or their key for the app,
@@ -4853,8 +4889,12 @@ paths:
       x-agent: true
       description: >-
         Keeps a note for later tasks about the same app (or, in a task about
-        the cell, for every later task). Every later task starts with the
-        notes. Keep one durable fact per note that a later task cannot
+        the cell, for every later task). In a task about the cell, name the
+        app (app) when you worked in one: what you learned there, such as the
+        command that worked, is a note of that app, which later tasks about it
+        start with; only for an app one of your calls inside it (commands,
+        help, tools, api) went through for, else 403 (E-602). Every later
+        task starts with the notes. Keep one durable fact per note that a later task cannot
         easily see itself, with its evidence: a cause found, a fix that
         worked, a quirk of the app, what a person told you. Give kind word
         for a term of the company's own ("the cloud" means Files) and rule
@@ -9296,11 +9336,12 @@ components:
           type: object
           additionalProperties: false
           required: [name]
-          description: "The group exists, as a department, a team of a department or a plain group."
+          description: "The group exists, as a department, a team of a department or a plain group; with remove, it does not exist: what it was given is taken back and its people stay in the cell (E-602, look at getGroupRemoval first)."
           properties:
             name: {type: string}
             kind: {$ref: "#/components/schemas/GroupKind"}
             parent: {type: string, description: "A team's department; nothing else has one."}
+            remove: {type: boolean, description: "The group is removed; name only. A department with teams waits for them: remove its teams in steps before."}
         members:
           type: object
           additionalProperties: false
@@ -10815,6 +10856,55 @@ components:
         members: {type: array, items: {type: string}, description: "Direct members only: a department's list leaves out the people in its teams."}
         kind: {$ref: "#/components/schemas/GroupKind"}
         parent: {type: string, description: "The group whose apps this one may use: a team's department."}
+    GroupRemoval:
+      type: object
+      additionalProperties: false
+      required: [name, kind, members, teams, apps, tools, rules]
+      description: "What removing a group changes (E-602); after deleteGroup, what it changed."
+      properties:
+        name: {type: string}
+        kind: {$ref: "#/components/schemas/GroupKind"}
+        parent: {type: string}
+        members: {type: array, items: {type: string}, description: "Usernames; they stay in the cell with their accounts."}
+        teams: {type: array, items: {type: string}, description: "A department's teams, which go first."}
+        apps:
+          type: array
+          description: "The apps whose access names the group."
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title, effect, lose]
+            properties:
+              app: {type: string}
+              title: {type: string}
+              effect: {type: string, enum: [narrows, admins], description: "narrows: other groups still open it. admins: the group was the last, so only the cell's admins open it afterwards; nobody new gets in."}
+              lose: {type: array, items: {type: string}, description: "Its people who no longer open the app, what they get through other groups counted."}
+        tools:
+          type: array
+          description: "Apps that use another app's tools for the group."
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title, uses, usesTitle, ends]
+            properties:
+              app: {type: string}
+              title: {type: string}
+              uses: {type: string}
+              usesTitle: {type: string}
+              ends: {type: boolean, description: "The group was the grant's last, so the grant goes."}
+        rules:
+          type: array
+          description: "Reach rules that name the group."
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title, rule, ends]
+            properties:
+              app: {type: string}
+              title: {type: string}
+              rule: {type: string}
+              ends: {type: boolean, description: "The rule held only for the group, so it goes."}
+        changes: {type: array, items: {type: string}, description: "The app changes the removal made, approved with it. Only in the answer to deleteGroup."}
     GroupKind: {type: string, enum: [department, team, group]}
     SupportAccount:
       type: object
@@ -11462,7 +11552,7 @@ components:
       required: [text]
       properties:
         text: {type: string, minLength: 1, maxLength: 500, description: "One fact, with its evidence (a step, a log line, who said it). Plain text."}
-        app: {type: string, description: "For people: the app the note is about, empty for the whole cell. An agent's note is about what its task is about; leave it out."}
+        app: {type: string, description: "For people: the app the note is about, empty for the whole cell. An agent's note is about what its task is about; leave it out, except in a task about the cell: name an app you worked in (a call inside it went through) to keep what you learned there as that app's note."}
         kind: {type: string, enum: [fact, word, rule], description: "fact (the default): what the work found. word: a term of the company's own and what it means, such as \"the cloud\" for the app Files. rule: what the company wants done or never done."}
         person: {type: boolean, description: "The note is about the person, not the cell or an app: for an agent, the person its task works for (what they decide, how they like to work); for a person, themselves. Not with app."}
     TaskProgress:

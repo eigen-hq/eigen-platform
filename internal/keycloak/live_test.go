@@ -273,6 +273,22 @@ func TestLive(t *testing.T) {
 	if code, _ := tok(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}}); code != http.StatusOK {
 		t.Fatalf("leaving a group the service does not let in ended its token: HTTP %d", code)
 	}
+	// A group goes with its people kept; a department with teams and a role group stay.
+	if err := c.DeleteGroup(ctx, dept); !errors.Is(err, ErrStructure) {
+		t.Fatalf("removing a department with teams: %v", err)
+	}
+	if err := c.DeleteGroup(ctx, "cell-admins"); !errors.Is(err, ErrReserved) {
+		t.Fatalf("removing a role group: %v", err)
+	}
+	_, err = c.ChangeGroupMembers(ctx, loose, []string{script}, nil)
+	must(err)
+	must(c.DeleteGroup(ctx, loose))
+	if _, err := c.group(ctx, loose); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("the removed group is still there: %v", err)
+	}
+	if _, err := c.user(ctx, script); err != nil {
+		t.Fatalf("a person of the removed group is gone: %v", err)
+	}
 	// An edit that shuts the script out ends its token.
 	other := "other-" + s
 	_, err = c.CreateGroup(ctx, Group{Name: other, Kind: KindTeam, Parent: dept})
