@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -139,5 +140,88 @@ func TestDirectWithheld(t *testing.T) {
 	plain := "{\n  \"debug\": true,\n  \"name\": \"wiki\"\n}\n"
 	if got := directWithheld(plain); got != plain {
 		t.Errorf("a JSON file without secrets: %q", got)
+	}
+}
+
+// SQL in a MariaDB or MySQL runs from the operator itself, as the app's own
+// login over the server's own TLS, without a pod (E-603): a read ends with
+// its rows, a read that would write says to send a write, a write goes on
+// to the health check, and a failing one says what stays.
+func TestDirectMySQL(t *testing.T) {
+	ctx := context.Background()
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki", Generation: 2}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "mariadb"}}}}
+	bare := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "bare"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "mysql"}}}}
+	change := func(name, a string, d cellv1.ChangeDirect) *cellv1.ChangeRequest {
+		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.ChangeRequestSpec{App: a, Action: actionDirect, Reason: "the wiki shows no pages", Direct: &d},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, Backup: "wiki-pre", StartedAt: &metav1.Time{Time: time.Now()}}}
+	}
+	read := change("read", "wiki", cellv1.ChangeDirect{Kind: cellv1.DirectQuery, SQL: "select count(*) from pages"})
+	writes := change("writes", "wiki", cellv1.ChangeDirect{Kind: cellv1.DirectQuery, SQL: "delete from pages"})
+	write := change("write", "wiki", cellv1.ChangeDirect{Kind: cellv1.DirectSQL, SQL: "update settings set value = 'Wiki' where setting_key = 'app-name'"})
+	fails := change("fails", "wiki", cellv1.ChangeDirect{Kind: cellv1.DirectSQL, SQL: "update nope set x = 1"})
+	unset := change("unset", "bare", cellv1.ChangeDirect{Kind: cellv1.DirectQuery, SQL: "select 1"})
+	crt, key, err := serverCert(mysqlName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := fakeClient(k8s.Scheme(), read, writes, write, fails, unset,
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: mysqlName}, Data: map[string][]byte{"username": []byte("wiki"), "password": []byte("pw")}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: mysqlTLS}, Data: map[string][]byte{corev1.TLSCertKey: []byte(crt), corev1.TLSPrivateKeyKey: []byte(key)}})
+	type call struct {
+		user, addr, db, limit, text string
+		tls, write                  bool
+	}
+	var calls []call
+	r := &ChangeReconciler{Client: c, SQL: func(_ context.Context, cfg *mysql.Config, limit, text string, write bool) (string, error) {
+		calls = append(calls, call{cfg.User, cfg.Addr, cfg.DBName, limit, text, cfg.TLS != nil, write})
+		switch text {
+		case "delete from pages":
+			return "", &mysql.MySQLError{Number: 1792, Message: "Cannot execute statement in a READ ONLY transaction"}
+		case "update nope set x = 1":
+			return "", &mysql.MySQLError{Number: 1146, Message: "Table 'wiki.nope' doesn't exist"}
+		}
+		if write {
+			return "ran: 1 rows changed\n", nil
+		}
+		return " count(*)\n----------\n 0\n(1 row)\n", nil
+	}}
+	run := func(cr *cellv1.ChangeRequest, a *cellv1.App) (phase cellv1.RunPhase, msg string) {
+		t.Helper()
+		if err := c.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
+			t.Fatal(err)
+		}
+		set := func(_ cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
+			msg = m
+			return ctrl.Result{}, nil
+		}
+		end := func(p cellv1.RunPhase, m string) (ctrl.Result, error) { phase, msg = p, m; return ctrl.Result{}, nil }
+		if _, err := r.direct(ctx, cr, a, set, end); err != nil {
+			t.Fatal(err)
+		}
+		return phase, msg
+	}
+
+	if phase, msg := run(read, app); phase != cellv1.RunSucceeded || read.Status.Output != " count(*)\n----------\n 0\n(1 row)\n" || read.Status.AppliedAt == nil ||
+		len(calls) != 1 || calls[0] != (call{"wiki", "cell-mysql.app-wiki.svc.cluster.local:3306", "wiki", engineOf(app).limit, "select count(*) from pages", true, false}) {
+		t.Errorf("a read: %s %q, output %q, calls %+v", phase, msg, read.Status.Output, calls)
+	}
+	var jobs batchv1.JobList
+	if err := c.List(ctx, &jobs); err != nil || len(jobs.Items) != 0 {
+		t.Errorf("a pod for SQL in MariaDB: %v %d", err, len(jobs.Items))
+	}
+	if phase, msg := run(writes, app); phase != cellv1.RunFailed || !strings.Contains(msg, "a read only reads") || !strings.Contains(msg, "Nothing changed") ||
+		!strings.Contains(msg, "write: true") || !strings.Contains(writes.Status.Output, "READ ONLY") {
+		t.Errorf("a read that writes: %s %q, output %q", phase, msg, writes.Status.Output)
+	}
+	if phase, msg := run(write, app); phase != "" || write.Status.PreviousSpec == nil || !calls[len(calls)-1].write || write.Status.Output != "ran: 1 rows changed\n" {
+		t.Errorf("a write goes on to the health check: %s %q, calls %+v", phase, msg, calls[len(calls)-1])
+	}
+	if phase, msg := run(fails, app); phase != cellv1.RunFailed || !strings.Contains(msg, "the database refused it") || !strings.Contains(msg, "Backup wiki-pre holds it") ||
+		!strings.Contains(msg, "doesn't exist") {
+		t.Errorf("a failing write: %s %q", phase, msg)
+	}
+	n := len(calls)
+	if phase, msg := run(unset, bare); phase != cellv1.RunFailed || !strings.Contains(msg, "not set up yet") || len(calls) != n || unset.Status.AppliedAt != nil {
+		t.Errorf("a database without its login: %s %q", phase, msg)
 	}
 }

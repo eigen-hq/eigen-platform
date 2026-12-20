@@ -145,9 +145,11 @@ func (s *Server) runAppSql(w http.ResponseWriter, r *http.Request, c *Caller) er
 	return s.directOf(w, r, c, req.Reason, d)
 }
 
-// directSQL checks SQL for the app's own PostgreSQL database. A read runs
-// one statement in a read-only transaction: the platform, not the agent's
-// word, makes sure it changes nothing.
+// directSQL checks SQL for the app's own database: PostgreSQL, MariaDB or
+// MySQL. A read is one statement that the platform, not the agent's word,
+// makes sure changes nothing: PostgreSQL runs it in a read-only
+// transaction, MariaDB and MySQL in a read-only session that takes one
+// statement (E-603).
 func directSQL(app *cellv1.App, d *cellv1.ChangeDirect) error {
 	db := app.Spec.Needs.Database
 	switch {
@@ -159,20 +161,17 @@ func directSQL(app *cellv1.App, d *cellv1.ChangeDirect) error {
 		return &Error{Status: http.StatusConflict, Code: "no-database", Msg: app.Name + " has no database of the cell",
 			Detail: "Only a database the cell runs for the app is reachable here; an app may keep its data in files instead.",
 			Next:   []Step{{Text: "Look at its files.", Operation: "listAppFiles"}}}
-	case db.Engine != "postgres":
-		return &Error{Status: http.StatusConflict, Code: "not-postgres", Msg: app.Name + "'s database is " + db.Engine,
-			Detail: "Direct SQL reaches PostgreSQL databases only, for now (E-536).",
-			Next:   []Step{{Text: "Use the app's own tools or command line (runAppCommand) instead."}}}
 	}
 	if d.SQL == "" || len(d.SQL) > 20000 || strings.IndexFunc(d.SQL, func(r rune) bool { return !unicode.IsPrint(r) && !unicode.IsSpace(r) }) >= 0 {
 		return errorf(http.StatusBadRequest, "sql: up to 20000 characters of SQL, without characters that do not show")
 	}
 	// psql runs a string that starts with a backslash as its own command,
-	// \! a shell among them.
-	if strings.HasPrefix(d.SQL, `\`) {
+	// \! a shell among them. MariaDB and MySQL get the SQL from the
+	// operator itself, past any client.
+	if db.Engine == "postgres" && strings.HasPrefix(d.SQL, `\`) {
 		return errorf(http.StatusBadRequest, "sql: SQL only, no psql command")
 	}
-	if d.Kind == cellv1.DirectQuery && statements(d.SQL) != 1 {
+	if d.Kind == cellv1.DirectQuery && statements(d.SQL, db.Engine != "postgres") != 1 {
 		return &Error{Status: http.StatusBadRequest, Code: "one-statement", Msg: "A read is one statement",
 			Detail: "A read runs at once without a backup, so the platform makes sure it only reads: one statement in a read-only transaction. A second could end that transaction.",
 			Next:   []Step{{Text: "Send one statement per read."}, {Text: "Or set write: true, which backs the app up first.", Operation: "runAppSql"}}}
@@ -185,9 +184,27 @@ var dollarTag = regexp.MustCompile(`^\$([A-Za-z_][A-Za-z0-9_]*)?\$`)
 // statements counts the statements in sql as PostgreSQL splits them: at
 // semicolons outside strings, quoted names, dollar quotes and comments.
 // Nothing but space and comments after the last semicolon is no statement.
-func statements(sql string) int {
+// With mysql, as MariaDB and MySQL split them: backslashes escape in
+// strings, # starts a comment, comments do not nest and there are no
+// dollar quotes. Only an early answer: the database itself refuses a
+// second statement in a read.
+func statements(sql string, mysql bool) int {
 	ident := func(c byte) bool {
 		return c == '_' || c == '$' || c >= '0' && c <= '9' || c|0x20 >= 'a' && c|0x20 <= 'z' || c >= 0x80
+	}
+	quoted := func(i int, q byte, esc bool) int {
+		for i++; i < len(sql); i++ {
+			if esc && sql[i] == '\\' {
+				i++
+			} else if sql[i] == q {
+				if i+1 < len(sql) && sql[i+1] == q {
+					i++
+					continue
+				}
+				break
+			}
+		}
+		return i
 	}
 	n, open := 0, false
 	for i := 0; i < len(sql); i++ {
@@ -198,7 +215,7 @@ func statements(sql string) int {
 				n, open = n+1, false
 			}
 			continue
-		case strings.HasPrefix(sql[i:], "--"):
+		case strings.HasPrefix(sql[i:], "--") && (!mysql || i+2 == len(sql) || sql[i+2] <= ' '), mysql && c == '#':
 			if j := strings.IndexByte(sql[i:], '\n'); j >= 0 {
 				i += j
 			} else {
@@ -207,7 +224,7 @@ func statements(sql string) int {
 			continue
 		case strings.HasPrefix(sql[i:], "/*"):
 			for depth := 0; i < len(sql); i++ {
-				if strings.HasPrefix(sql[i:], "/*") {
+				if strings.HasPrefix(sql[i:], "/*") && (!mysql || depth == 0) {
 					depth, i = depth+1, i+1
 				} else if strings.HasPrefix(sql[i:], "*/") {
 					if depth, i = depth-1, i+1; depth == 0 {
@@ -221,24 +238,15 @@ func statements(sql string) int {
 		}
 		open = true
 		switch {
+		case c == '\'' && mysql, c == '"' && mysql:
+			i = quoted(i, c, true)
 		case c == '\'':
 			// E'...' takes backslash escapes; a plain string does not.
-			esc := i > 0 && sql[i-1]|0x20 == 'e' && (i < 2 || !ident(sql[i-2]))
-			for i++; i < len(sql); i++ {
-				if esc && sql[i] == '\\' {
-					i++
-				} else if sql[i] == '\'' {
-					if i+1 < len(sql) && sql[i+1] == '\'' {
-						i++
-						continue
-					}
-					break
-				}
+			i = quoted(i, c, i > 0 && sql[i-1]|0x20 == 'e' && (i < 2 || !ident(sql[i-2])))
+		case c == '"', c == '`' && mysql:
+			for i++; i < len(sql) && sql[i] != c; i++ {
 			}
-		case c == '"':
-			for i++; i < len(sql) && sql[i] != '"'; i++ {
-			}
-		case c == '$' && (i == 0 || !ident(sql[i-1])):
+		case c == '$' && !mysql && (i == 0 || !ident(sql[i-1])):
 			if tag := dollarTag.FindString(sql[i:]); tag != "" {
 				if end := strings.Index(sql[i+len(tag):], tag); end >= 0 {
 					i += len(tag) + end + len(tag) - 1

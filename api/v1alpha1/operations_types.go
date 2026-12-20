@@ -523,7 +523,7 @@ const (
 type ChangeDirect struct {
 	// Kind: list a folder, read a file or edit one on a volume of the app;
 	// query (one statement that only reads) or sql (may write) in the
-	// app's own PostgreSQL database.
+	// app's own database (PostgreSQL, MariaDB or MySQL).
 	// +kubebuilder:validation:Enum=list;read;edit;query;sql
 	Kind string `json:"kind"`
 	// Path of the folder or file as the app's containers see it, on one of
@@ -537,7 +537,7 @@ type ChangeDirect struct {
 	// +kubebuilder:validation:MaxItems=10
 	// +optional
 	Edits []FileEdit `json:"edits,omitempty"`
-	// SQL runs in the app's own database as the app's own role.
+	// SQL runs in the app's own database as the app's own role or login.
 	// +kubebuilder:validation:MaxLength=20000
 	// +optional
 	SQL string `json:"sql,omitempty"`

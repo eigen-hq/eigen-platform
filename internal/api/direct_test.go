@@ -30,14 +30,31 @@ func TestStatements(t *testing.T) {
 		"do $$ begin delete from t; end $$":       1,
 		";;":                                      0,
 	} {
-		if got := statements(sql); got != want {
+		if got := statements(sql, false); got != want {
 			t.Errorf("%q: %d statements, want %d", sql, got, want)
+		}
+	}
+	// As MariaDB and MySQL split them (E-603).
+	for sql, want := range map[string]int{
+		"select 1;":                                    1,
+		`select 'it\'s; fine'`:                         1,
+		`select "a\"; b" from t`:                       1,
+		"select `a;b` from t":                          1,
+		"select 1 # a; b":                              1,
+		"select 1 -- a; b":                             1,
+		"select 1 --a; b":                              2,
+		"select 1 /* a /* b */ ; delete from t":        2,
+		"select $$; delete from t; $$":                 3,
+		"select 1; set session transaction read write": 2,
+	} {
+		if got := statements(sql, true); got != want {
+			t.Errorf("MariaDB %q: %d statements, want %d", sql, got, want)
 		}
 	}
 }
 
 // Direct access waits for an admin, carries why the app's own ways do not
-// work, reaches only the app's volumes and its own PostgreSQL database,
+// work, reaches only the app's volumes and its own database,
 // and never writes back a secret the agent did not see (E-536).
 func TestDirectAccess(t *testing.T) {
 	app := installed("notes", "oidc")
@@ -65,8 +82,12 @@ func TestDirectAccess(t *testing.T) {
 			t.Errorf("%s: %d %v", name, code, body)
 		}
 	}
-	if code, body := h.do("POST", "/v0/apps/wiki/database/sql", "admin", map[string]any{"sql": "select 1", "reason": why}); code != 409 || field(body, "code") != "not-postgres" {
-		t.Errorf("SQL in MariaDB: %d %v", code, body)
+	// MariaDB and MySQL as PostgreSQL (E-603), their dialect counted.
+	if code, body := h.do("POST", "/v0/apps/wiki/database/sql", "admin", map[string]any{"sql": `select 'it\'s; fine'`, "reason": why}); code != 202 || field(body, "risk") != "low" || field(body, "direct", "kind") != "query" {
+		t.Errorf("a read in MariaDB: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/apps/wiki/database/sql", "admin", map[string]any{"sql": "select 1 # a; b\n; delete from pages", "reason": why}); code != 400 || field(body, "code") != "one-statement" {
+		t.Errorf("two statements in MariaDB: %d %v", code, body)
 	}
 	// A read waits for an admin too.
 	code, body := h.do("POST", "/v0/apps/notes/files/read", "agent", map[string]any{"path": "/var/www/html/config/config.php", "reason": why})

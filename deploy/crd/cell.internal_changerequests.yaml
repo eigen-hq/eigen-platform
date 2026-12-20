@@ -314,7 +314,7 @@ spec:
                     description: |-
                       Kind: list a folder, read a file or edit one on a volume of the app;
                       query (one statement that only reads) or sql (may write) in the
-                      app's own PostgreSQL database.
+                      app's own database (PostgreSQL, MariaDB or MySQL).
                     enum:
                     - list
                     - read
@@ -330,7 +330,7 @@ spec:
                     type: string
                   sql:
                     description: SQL runs in the app's own database as the app's own
-                      role.
+                      role or login.
                     maxLength: 20000
                     type: string
                 required:

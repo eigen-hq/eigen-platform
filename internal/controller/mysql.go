@@ -76,14 +76,18 @@ type mysqlEngine struct {
 	// args of the server: MySQL keeps a binary log for 30 days by default,
 	// which fills a small volume; the dump is the way back, not the log.
 	args []string
+	// limit ends a session's statements after 100 s (on MySQL only its
+	// reads), for direct SQL (E-603).
+	limit string
 }
 
 func engineOf(app *cellv1.App) mysqlEngine {
 	if app.Spec.Needs.Database.Engine == "mariadb" {
-		return mysqlEngine{image: MariaDBImage, client: "mariadb", dump: "mariadb-dump", env: "MARIADB_", verify: "ssl-verify-server-cert",
+		return mysqlEngine{image: MariaDBImage, client: "mariadb", dump: "mariadb-dump", env: "MARIADB_", verify: "ssl-verify-server-cert", limit: "max_statement_time = 100",
 			upgrade: []corev1.EnvVar{{Name: "MARIADB_AUTO_UPGRADE", Value: "1"}}}
 	}
-	return mysqlEngine{image: MySQLImage, client: "mysql", dump: "mysqldump", env: "MYSQL_", verify: "ssl-mode=VERIFY_IDENTITY", args: []string{"--skip-log-bin"}}
+	return mysqlEngine{image: MySQLImage, client: "mysql", dump: "mysqldump", env: "MYSQL_", verify: "ssl-mode=VERIFY_IDENTITY", args: []string{"--skip-log-bin"},
+		limit: "max_execution_time = 100000"}
 }
 
 // mysqlUser is the app's user: MySQL takes at most 32 characters, and
