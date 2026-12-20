@@ -45,7 +45,7 @@
     }
   }
   let off = $state(kept());
-  type State = { at: "doing" } | { at: "done"; said: string; undo?: () => Promise<unknown>; href?: string; label?: string } | { at: "failed"; error: unknown };
+  type State = { at: "doing" } | { at: "done"; said: string; undo?: () => Promise<unknown>; href?: string; label?: string } | { at: "failed"; error: unknown; doing: string; again: () => void };
   let now = $state<Record<string, State>>({});
   // What was accepted stays as its receipt, also once the page no longer proposes it.
   let held = $state<Record<string, Offer>>({});
@@ -69,7 +69,7 @@
       now[o.key] = { at: "done", ...(await o.run()) };
       moment.show("happy");
     } catch (error) {
-      now[o.key] = { at: "failed", error };
+      now[o.key] = { at: "failed", error, doing: o.yes, again: () => yes(o) };
       moment.show("sorry");
     }
   }
@@ -79,7 +79,7 @@
       await back();
       close(o);
     } catch (error) {
-      now[o.key] = { at: "failed", error };
+      now[o.key] = { at: "failed", error, doing: "Undo", again: () => undo(o, back) };
     }
   }
   function close(o: Offer) {
@@ -103,7 +103,7 @@
               <button class="b q" onclick={() => close(o)}>Close</button>
             </div>
           {:else if s?.at === "failed"}
-            <Failure error={s.error} doing={o.yes} onretry={() => yes(o)} />
+            <Failure error={s.error} doing={s.doing} onretry={s.again} />
             <div class="of-b"><button class="b q" onclick={() => close(o)}>Close</button></div>
           {:else}
             <b>{o.say}</b>
