@@ -18,6 +18,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
   import { plural } from "../../lib/text";
+  import { plain } from "../../lib/prose";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -259,7 +260,7 @@
       {#if admin}{@render broken(all ? 99 : 3)}{/if}
       {#each waiting.slice(0, all ? 99 : Math.max(0, 3 - hurt)) as c (c.name)}
         {@const s = said[c.name]}
-        <Row icon="todo" title={short(c)} note={first(c.reason || safety(c))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
+        <Row icon="todo" title={short(c)} note={first(plain(c.reason || safety(c)))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
           {#snippet trail()}
             {#if s?.word}<span class="okm"><Icon name="check" size={14} />{s.word}</span>
             {:else}

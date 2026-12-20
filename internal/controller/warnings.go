@@ -252,9 +252,9 @@ func needsPerson(t *cellv1.Task, changes []cellv1.ChangeRequest) string {
 }
 
 // oneLine is text an agent wrote as one line of at most n characters, so it
-// reads as a note and not as a mail of its own.
+// reads as a note and not as a mail of its own. A mail shows no bold: its marks go.
 func oneLine(text string, n int) string {
-	r := []rune(strings.Join(strings.Fields(text), " "))
+	r := []rune(strings.Join(strings.Fields(strings.ReplaceAll(text, "**", "")), " "))
 	if len(r) > n {
 		return string(r[:n]) + "..."
 	}

@@ -14,6 +14,7 @@
   import { initials, nameOf, peopleOf, type User } from "../../lib/team";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Prose from "../../lib/ui/Prose.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -226,7 +227,7 @@
       {/each}
       {#if r.decision?.why}<div class="m ours"><i class="fa" data-i={initials(nameFor(r.decision.by))}></i><div><small>{firstOf(r.decision.by)}</small><q>{r.decision.why}</q></div></div>{/if}
       {#if deciding && r.found}
-        <div class="m"><Mascot mood="happy" size={40} ring /><div><small>What Ops found</small><q>{r.found.summary}</q>{#each r.found.concerns as c (c)}<q class="but">{c}</q>{/each}</div>{#if r.found.task}<a class="b sm" href={itemPath("/agents", r.found.task)}>How</a>{/if}</div>
+        <div class="m"><Mascot mood="happy" size={40} ring /><div><small>What Ops found</small><q><Prose inline text={r.found.summary} /></q>{#each r.found.concerns as c (c)}<q class="but"><Prose inline text={c} /></q>{/each}</div>{#if r.found.task}<a class="b sm" href={itemPath("/agents", r.found.task)}>How</a>{/if}</div>
       {/if}
     </div>
 

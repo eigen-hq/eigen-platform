@@ -12,6 +12,7 @@
   import { gaps, settingsOf, was } from "../../lib/protections";
   import { headline as alertLine, needsYou, verdictLine, type Alert } from "../../lib/sensor";
   import { plural } from "../../lib/text";
+  import { plain } from "../../lib/prose";
   import { ago, clock24, day } from "../../lib/time";
   import { behind } from "../../lib/updates";
   import { visit } from "../../lib/visit";
@@ -413,7 +414,7 @@
     <p class="says lead">{alertLine(a)}</p>
     <p class="says"><b>What it did.</b> {a.text.did}</p>
     <p class="says"><b>Why it matters.</b> {a.text.why}</p>
-    <p class="says"><b>{verdictLine(a)}.</b>{a.reason ? ` ${a.reason}` : ""}</p>
+    <p class="says"><b>{verdictLine(a)}.</b>{a.reason ? ` ${plain(a.reason)}` : ""}</p>
     <Tech cells={[["Program", a.program], ["Seen", `${plural(a.count, "time")}, last ${ago(a.lastAt)}`], ...(a.connection ? [["Connection", a.connection] as [string, string]] : []), ...(a.file ? [["File", a.file] as [string, string]] : [])]} />
     {#if admin}<p class="says"><a class="lk" href="{MALWARE}/{encodeURIComponent(a.name)}" onclick={() => (seen = null)}>Decide in Malware protection ›</a></p>{/if}
   </Sheet>

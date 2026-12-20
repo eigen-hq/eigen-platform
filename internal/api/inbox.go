@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -530,13 +531,16 @@ func (s *Server) waitingInTasks(ctx context.Context, c, who *Caller, add func(in
 	return nil
 }
 
+// stepRef points at a step of the task, which only the task's page shows.
+var stepRef = regexp.MustCompile(`\s*\[step \d+\]`)
+
 // summaryOf is the first line of the agent's answer or question.
 func summaryOf(t *cellv1.Task) string {
 	s := t.Status.Result
 	if a := t.Status.Answer; a != nil && a.Summary != "" {
 		s = a.Summary
 	}
-	return cut(firstLine(s), 200)
+	return begin(stepRef.ReplaceAllString(firstLine(s), ""), 200)
 }
 
 // waitingAlerts are the sensor's alerts an admin has to judge (E-517): the

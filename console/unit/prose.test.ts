@@ -41,6 +41,7 @@ test("plain drops the marks", () => {
   assert.equal(plain("Skips `**/node_modules/**`."), "Skips **/node_modules/**.");
   assert.equal(plain("**Skips `**/cache/**` now.**"), "Skips **/cache/** now.");
   assert.equal(plain("3. a\n4. b"), "3. a\n4. b");
+  assert.equal(plain("It ran in Nextcloud [step 5]. **Done**."), "It ran in Nextcloud. Done.");
 });
 
 test("names link inside bold, and a title two apps share stays text", () => {
@@ -93,4 +94,12 @@ test("spans pair in order: a list with code on each line stays a list, and a her
   const cmd = "cat <<EOF\n- x\n\nEOF";
   const [p] = prose(`Write \`a.yaml\` with \`${cmd}\`.`);
   assert.deepEqual(p, { t: "p", parts: [{ t: "text", v: "Write " }, { t: "code", v: "a.yaml" }, { t: "text", v: " with " }, { t: "code", v: cmd }, { t: "text", v: "." }] });
+});
+
+test("a bold part the text ends in is bold, stars that mark nothing stay", () => {
+  assert.deepEqual(prose("Two things: **MetaMouse is not in the cata\u2026"), [
+    { t: "p", parts: [{ t: "text", v: "Two things: " }, { t: "bold", parts: [{ t: "text", v: "MetaMouse is not in the cata\u2026" }] }] },
+  ]);
+  assert.equal(plain("**Plane** waits, **it nee"), "Plane waits, it nee");
+  for (const s of ["2**3 is 8", "Skips **/cache", "a ** b", "ends in **"]) assert.equal(plain(s), s);
 });

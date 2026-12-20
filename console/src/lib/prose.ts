@@ -26,8 +26,8 @@ export function inline(text: string, known: Known[], linked = new Set<string>())
   const names = [...known].sort((a, b) => b.text.length - a.text.length).filter((k) => k.text.length > 2 && owners.get(k.text)!.size === 1);
   const byText = new Map(names.map((k) => [k.text, k]));
   const words = names.length ? `|(?<![\\w-])(${names.map((k) => escape(k.text)).join("|")})(?![\\w-])` : "";
-  // code, bold, a step reference, then a known name.
-  const re = new RegExp(`\`([^\`]+)\`|\\*\\*((?:\`[^\`]*\`|[^\`*]|\\*(?!\\*))+?)\\*\\*|\\[(step (\\d+))\\]${words}`, "g");
+  // code, bold, a step reference, then a known name. A bold part the text ends in, cut short or still being written, is bold too.
+  const re = new RegExp(`\`([^\`]+)\`|\\*\\*((?:\`[^\`]*\`|[^\`*]|\\*(?!\\*))+?)\\*\\*|\\[(step (\\d+))\\]${words}|(?<![\\w*])\\*\\*(?<cut>[^\\s*/][^*]*)$`, "g");
   let at = 0;
   const text_ = (v: string) => v && out.push({ t: "text", v });
   for (const m of text.matchAll(re)) {
@@ -44,6 +44,7 @@ export function inline(text: string, known: Known[], linked = new Set<string>())
       else out.push({ t: "code", v: m[1] });
     }
     else if (m[2] !== undefined) out.push({ t: "bold", parts: inline(m[2], known, linked) });
+    else if (m.groups?.cut !== undefined) out.push({ t: "bold", parts: inline(m.groups.cut, known, linked) });
     else if (m[3] !== undefined) out.push({ t: "step", v: m[3], n: Number(m[4]) });
     else {
       const k = byText.get(m[5]!)!;
@@ -96,10 +97,10 @@ export function prose(text: string, known: Known[] = []): Block[] {
   return out;
 }
 
-/** The text without its marks, from its tokens: for one-line places and reading aloud. */
+/** The text without its marks, from its tokens: for one-line places and reading aloud. A step leads nowhere there, so it goes. */
 export function plain(text: string): string {
   const flat = (parts: Inline[]): string => parts.map((x) => (x.t === "bold" ? flat(x.parts) : x.v)).join("");
-  return prose(text)
+  return prose(text.replace(/\s*\[step \d+\]/g, ""))
     .map((b) => (b.t === "p" ? flat(b.parts) : b.items.map((it, i) => (b.t === "ol" ? `${(b.start ?? 1) + i}. ` : "") + flat(it)).join("\n")))
     .join("\n\n");
 }

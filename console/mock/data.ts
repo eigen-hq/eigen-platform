@@ -864,7 +864,7 @@ export function cell(now: number, domain: string): Cell {
     // Ops proposes a setting only a person applies, with its password (E-202).
     task("ask-mail-setup-k7vb", "ask", "", "WaitingForInput", 6 * MIN, {
       input: "Set up mail so the apps can send invites. Our server is smtp.mailbox.org.",
-      result: "I propose mailbox.org as the cell's mail server. Approve it and enter the password of cell@example.com.",
+      result: "I propose **mailbox.org** as the cell's mail server. Approve it and enter the password of cell@example.com.",
       steps: [
         { at: at(5 * MIN), call: "GET /v0/mail" },
         { at: at(4 * MIN), call: "PUT /v0/mail" },
@@ -975,7 +975,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     task("package-plane-h3tz", "package", "plane", "WaitingForInput", 40 * MIN, {
       input: "services:\n  web:\n    image: makeplane/plane-frontend:v1.2.0\n  api:\n    image: makeplane/plane-backend:v1.2.0\n  redis:\n    image: valkey/valkey:8\n",
-      result: "The Compose file brings its own Valkey. Shall Plane use the one the platform runs, which is backed up with the cell, or keep its own?",
+      result: "**The Compose file brings its own Valkey.** Shall Plane use the one the platform runs, which is backed up with the cell, or keep its own?",
       steps: [
         { at: at(39 * MIN), call: "GET /v0/catalog" },
         { at: at(38 * MIN), call: "GET /v0/catalog/outline" },
@@ -999,7 +999,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     task("package-office-q2w9", "package", "office", "WaitingForInput", 9 * MIN, {
       input: "compose.yaml of https://github.com/eigen-hq/office",
-      result: "eigen Office brings its own mail server, Stalwart. Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?",
+      result: "**eigen Office brings its own mail server, Stalwart.** Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?",
       steps: [
         { at: at(8 * MIN + 30_000), call: "GET /v0/deploys/office-q2w9" },
         { at: at(8 * MIN), call: "GET /v0/deploys/office-q2w9/files?path=compose.yaml" },
@@ -1447,7 +1447,7 @@ export function cell(now: number, domain: string): Cell {
           callId: "q5",
           name: "ask",
           arguments: JSON.stringify({
-            question: "eigen Office brings its own mail server, Stalwart. Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?",
+            question: "**eigen Office brings its own mail server, Stalwart.** Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?",
             options: ["Use the cell's mail server", "Keep its own Stalwart"],
           }),
         },
@@ -1513,7 +1513,7 @@ export function cell(now: number, domain: string): Cell {
           callId: "p4",
           name: "ask",
           arguments: JSON.stringify({
-            question: "The Compose file brings its own Valkey. Shall Plane use the one the platform runs, which is backed up with the cell, or keep its own?",
+            question: "**The Compose file brings its own Valkey.** Shall Plane use the one the platform runs, which is backed up with the cell, or keep its own?",
             options: ["Use the platform's Valkey", "Keep its own"],
           }),
         },
@@ -1745,7 +1745,7 @@ export function cell(now: number, domain: string): Cell {
       start: started("office", 9 * MIN + 10_000),
       task: "package-office-q2w9",
       summary: "The packer asks you something.",
-      question: "eigen Office brings its own mail server, Stalwart. Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?",
+      question: "**eigen Office brings its own mail server, Stalwart.** Shall it keep Stalwart for the company's mailboxes, or use the cell's mail server, which already holds them?",
     }),
     deploy("office-r5t8", office, "WaitingForApproval", 24 * MIN, [["Reading", 24 * MIN], ["Understood", 24 * MIN - 20_000], ["Build", 23 * MIN, "The packer reads the Compose file."], ["WaitingForApproval", 19 * MIN, "App office is ready to install."]], {
       ...officeRead("office-r5t8"),

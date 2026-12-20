@@ -245,10 +245,10 @@
   <div class="tk-card">
     <div class="tk-ch"><Icon name={call ? "globe" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "team" : "key"} size={15} /><b>{proposalTitle[p.operation]}</b></div>
     {#if p.operation === "runPlan"}
-      {#if typeof p.values.summary === "string" && p.values.summary}<p class="why">{p.values.summary}</p>{/if}
+      {#if typeof p.values.summary === "string" && p.values.summary}<p class="why">{@render words(p.values.summary)}</p>{/if}
       <ol class="tk-plan">
         {#each planSteps(p) as st, i (i)}
-          <li><span>{st.says}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.why}<small class="pw">{st.why}</small>{/if}</li>
+          <li><span>{@render words(st.says ?? "")}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}</li>
         {/each}
       </ol>
       <p class="cap">The steps run in this order, as you, and stop at the first that fails.</p>
@@ -302,8 +302,8 @@
 
 {#each t.rights.filter((r) => r.state === "open") as r (r.id)}
   <div class="tk-card">
-    <div class="tk-ch"><Icon name="key" size={15} /><b>{r.what}</b></div>
-    {#if r.why}<p class="why">{r.why}</p>{/if}
+    <div class="tk-ch"><Icon name="key" size={15} /><b>{@render words(r.what)}</b></div>
+    {#if r.why}<p class="why">{@render words(r.why)}</p>{/if}
     <p class="cap">May I: {rightDoes(r, f.title)}{r.taskApp !== r.app ? `. This conversation is about ${r.taskApp ? f.title(r.taskApp) : "the whole cell"}.` : ""}</p>
     {#if closed || !admin}
       <p class="cap">An admin answers this.</p>
@@ -332,10 +332,10 @@
 
 {#each t.todos.filter((d) => d.state === "open" || d.state === "done") as d (d.id)}
   <div class="tk-card">
-    <div class="tk-ch"><Icon name="todo" size={15} /><b>{d.title}</b></div>
-    <p class="why">{d.why}</p>
+    <div class="tk-ch"><Icon name="todo" size={15} /><b>{@render words(d.title)}</b></div>
+    <p class="why">{@render words(d.why)}</p>
     {#if d.steps.length}<ol class="tk-plan">{#each d.steps as s, i (i)}<li><span>{@render words(s)}</span></li>{/each}</ol>{/if}
-    <p class="cap">For {d.who}.{#if d.state === "open" && d.note}{" "}I checked: {d.note}{/if}</p>
+    <p class="cap">For {d.who}.{#if d.state === "open" && d.note}{" "}I checked: {@render words(d.note)}{/if}</p>
     {#if d.page}<a class="lk" href={d.page}>{d.page.startsWith("/guide") ? "How, in the guide" : `Open ${pageName(d.page)}`}</a>{/if}
     {#if d.state === "done"}
       <span class="okm"><Icon name="check" size={14} />{d.by} did it, I am checking</span>
@@ -359,7 +359,7 @@
 {#if t.todos.some((d) => d.state === "closed" || d.state === "declined")}
   <ul class="tk-ended">
     {#each t.todos.filter((d) => d.state === "closed" || d.state === "declined") as d (d.id)}
-      <li><Icon name={d.state === "closed" ? "check" : "x"} size={14} /><span>{d.title}{d.state === "closed" ? "" : `, left out by ${d.by}`}{d.note ? `: ${d.note}` : ""}</span></li>
+      <li><Icon name={d.state === "closed" ? "check" : "x"} size={14} /><span>{plain(d.title)}{d.state === "closed" ? "" : `, left out by ${d.by}`}{d.note ? `: ${plain(d.note)}` : ""}</span></li>
     {/each}
   </ul>
 {/if}

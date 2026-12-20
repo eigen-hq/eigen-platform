@@ -70,7 +70,7 @@
     const steps = t.stepCount;
     const open = (text: string): Pick<Stop, "text" | "at"> => ({ text, at: "next" });
     // What it took the task for.
-    out.push({ key: "u", title: "Understood", ...(ans?.understood ? { text: ans.understood, at: "done" as const } : live && !steps ? { text: "Reading it now", at: "now" as const } : { text: line(t, title(t.app)), at: "done" as const }) });
+    out.push({ key: "u", title: "Understood", ...(ans?.understood ? { text: plain(ans.understood), at: "done" as const } : live && !steps ? { text: "Reading it now", at: "now" as const } : { text: line(t, title(t.app)), at: "done" as const }) });
     // Where it looked, and what that gave.
     const f = ans?.findings ?? [];
     const found = (["confirmed", "suspected", "ruledOut"] as const).flatMap((s) => { const n = f.filter((x) => x.status === s).length; return n ? [`${n} ${FOUND[s]}`] : []; });
@@ -81,8 +81,8 @@
     const right = t.rights.find((r) => r.state === "open"), todo = t.todos.find((d) => d.state === "open");
     if (live) out.push({ key: "p", title: "Plan", ...open("What helps, the best way first") });
     else if (t.proposal && !t.proposal.sent) out.push({ key: "p", title: "Plan", text: `${proposalTitle[t.proposal.operation]}. Your yes or no`, at: "now", need: true });
-    else if (right) out.push({ key: "p", title: "Plan", text: `It needs a right: ${right.what}`, at: "now", need: true });
-    else if (todo) out.push({ key: "p", title: "Plan", text: `Only you can do this: ${todo.title}`, at: "now", need: true });
+    else if (right) out.push({ key: "p", title: "Plan", text: `It needs a right: ${plain(right.what)}`, at: "now", need: true });
+    else if (todo) out.push({ key: "p", title: "Plan", text: `Only you can do this: ${plain(todo.title)}`, at: "now", need: true });
     else if (asks) out.push({ key: "p", title: "Plan", text: "It asks you something", at: "now", need: true });
     else if (pick) out.push({ key: "p", title: "Plan", text: plain(pick.title), at: "done" });
     // What it changed.

@@ -44,7 +44,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][]): Item[] {
   }
   for (const t of c.tasks) {
     const name = { name: t.name }, open = { operation: "getTask", params: name }, by = { kind: "agent" as const, name: agentName(t) ?? "An agent" }, app = t.app || undefined;
-    const says = (t.answer?.summary || t.result || "").split("\n")[0]!.slice(0, 200);
+    const line = (t.answer?.summary || t.result || "").split("\n")[0]!, says = line.length > 200 ? `${line.slice(0, 200).trim()}\u2026` : line;
     const ended = t.phase === "Succeeded" || t.phase === "Failed" || t.phase === "WaitingForInput";
     if (t.proposal && !t.proposal.sent && ended) {
       const p = t.proposal;
