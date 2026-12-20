@@ -1,0 +1,43 @@
+---
+title: "See who visits your website"
+summary: "Count the visitors of your website or product, where they come from and what they do, with Umami running in your cell."
+area: Apps
+order: 20
+icon: eye
+page: /catalog
+---
+
+Umami counts the visitors of your website or the people using your product: how many, from which country and which page or campaign, on which device, and what they do there. It sets no cookies and keeps everything in your cell, so nothing goes to Google or anyone else.
+
+Before you start: you need an admin role. The website can run anywhere, in the cell or outside it.
+
+## Ask Ops
+
+1. On Agents, `https://console.{{domain}}/agents`, write what you want, such as "show me who visits shop.example.com".
+2. Ops installs Umami from the catalog if the cell has none, and adds your website to it. Adding it is one card: press **Yes, apply it**.
+3. Ops answers with one line of code for your website and where it goes: into every page's `<head>`, or into the field a website builder has for it (WordPress, Ghost and the like call it header code or code injection). Whoever looks after the website pastes it once.
+
+Result: from the next visit on, the numbers come in. Ask Ops "how many visitors last week, and from where?" and it answers with Umami's figures.
+
+## Open Umami yourself
+
+1. Open Umami at `https://insights.{{domain}}`; its page in the console shows how its admin signs in, with a password the cell made.
+2. Sign in as `admin` with that password.
+
+Result: Umami's own pages show every website with its visitors, pages, sources, countries and devices. Under Settings, Users, you add colleagues with their own login and choose which websites each sees.
+
+## Count what people do in your product
+
+Umami counts more than page views: a sign-up, a purchase, a pressed button. Your developers add one call where it happens, such as `umami.track('signup')`, and Umami's funnels, journeys and retention show where people continue and where they leave. Ask Ops to set up the website first; the same line of code serves the product.
+
+## If it does not work
+
+- No visitors appear: the line is not on the pages yet, or a browser's ad blocker held it back. Open your website, then Umami's Realtime view: your own visit shows within seconds.
+- Your own assistant says it needs a key of yours: the cell's key serves its admins only. Make a key in Umami under Settings, API keys, and keep it in the console on your own page, **Your own app keys**, **Add a key** (Guide: Let agents work inside your apps).
+- Umami does not start and its log says "no country data yet": the cell could not reach github.com for the country list. It tries again every 30 seconds; once the cell reaches the internet, it starts.
+
+## Details
+
+- Countries are where a visitor's address is registered, from open public data, not where the person sits: a visitor on a VPN counts for the VPN's country. Umami shows no region or city, since no open source of them may run in the cell.
+- Ops works in Umami with a key the cell made for its admin, for the cell's admins only; it reads with Umami's tools and its API (`findAppApi`, `callAppApi`). Anyone else gives a key of their own (`setMyAppKey`).
+- Umami's own sign-in stays, beside the cell's: its counting script must take every visitor of your website.
