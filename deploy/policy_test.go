@@ -8,12 +8,14 @@ import (
 	"time"
 
 	admv1 "k8s.io/api/admissionregistration/v1"
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -138,6 +140,43 @@ func TestAPISecretPolicy(t *testing.T) {
 	other.Data = nil
 	if err := api.Update(ctx, other); err == nil {
 		t.Error("the API changes the mail server's admin")
+	}
+}
+
+// The API restarts the detection and cannot make its pods run as another
+// account or another image: that would hand it the operator's rights.
+func TestAPIDetectionRestartPolicy(t *testing.T) {
+	admin, as := apiServer(t)
+	ctx := context.Background()
+	if err := admin.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "cell-system"}}); err != nil {
+		t.Fatal(err)
+	}
+	loadNamed(t, admin, "api.yaml", "cell-api-backup-target", "cell-api-detection-restart")
+	labels := map[string]string{"app": "cell-crowdsec"}
+	d := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: "cell-crowdsec", Namespace: "cell-system"},
+		Spec: appsv1.DeploymentSpec{Selector: &metav1.LabelSelector{MatchLabels: labels},
+			Template: corev1.PodTemplateSpec{ObjectMeta: metav1.ObjectMeta{Labels: labels},
+				Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "crowdsec", Image: "crowdsec"}}}}}}
+	if err := admin.Create(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	api := as("cell-api")
+	patch := func(p string) error {
+		return api.Patch(ctx, d.DeepCopy(), client.RawPatch(types.MergePatchType, []byte(p)), client.DryRunAll)
+	}
+	takeOver := `{"spec":{"template":{"spec":{"serviceAccountName":"cell-operator"}}}}`
+	deadline := time.Now().Add(30 * time.Second)
+	for err := patch(takeOver); err == nil || !strings.Contains(err.Error(), "cell-api-detection-restart"); err = patch(takeOver) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the API runs the detection as the operator: %v", err)
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	if err := patch(`{"spec":{"template":{"spec":{"containers":[{"name":"crowdsec","image":"other"}]}}}}`); err == nil {
+		t.Error("the API swaps the detection's image")
+	}
+	if err := patch(`{"spec":{"template":{"metadata":{"annotations":{"cell.internal/restarted":"now"}}}}}`); err != nil {
+		t.Errorf("the API restarts the detection: %v", err)
 	}
 }
 
