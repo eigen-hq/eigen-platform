@@ -84,7 +84,7 @@ var List = []Capability{
 	{ID: "website", Group: "customers", Title: "Website", Says: "The company's pages on the internet, or a blog.",
 		words: []string{"web site", "homepage", "blog", "cms", "landing page", "wordpress", "ghost", "squarespace", "wix", "webflow", "typo3", "joomla", "drupal"}},
 	{ID: "analytics", Group: "customers", Title: "Visitor analytics", Says: "See who visits a website or uses a product, and what they do there.",
-		words: []string{"analytics", "web analytics", "product analytics", "visitors", "page views", "pageviews", "website statistics", "google analytics", "umami", "plausible", "matomo", "posthog", "fathom"}},
+		words: []string{"analytics", "web analytics", "product analytics", "visitors", "who visits", "visits", "traffic", "page views", "pageviews", "website statistics", "google analytics", "umami", "plausible", "matomo", "posthog", "fathom"}},
 	{ID: "shop", Group: "customers", Title: "Online shop", Says: "Sell goods or services on the internet.",
 		words: []string{"shop", "store", "e-commerce", "ecommerce", "webshop", "shopify", "woocommerce", "shopware", "medusa"}},
 	{ID: "booking", Group: "customers", Title: "Booking", Says: "Let others book an appointment, a room or a seat.",

@@ -53,6 +53,7 @@ func TestFor(t *testing.T) {
 		"Mattermost": "chat",
 		"something like Google Analytics, without cookies": "analytics",
 		"charts and reports from our numbers":              "dashboards",
+		"who visits our website?":                          "website analytics",
 		"formula one":                                      "",
 		"":                                                 "",
 	} {

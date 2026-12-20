@@ -32,7 +32,7 @@ export function asked(t: string): Id[] {
 
 const catalogJobs: Record<string, Id[]> = {
   bookstack: ["wiki"], etherpad: ["notes"], forgejo: ["code", "builds", "issues", "packages"], hedgedoc: ["notes"], memos: ["notes"],
-  nextcloud: ["calendar", "contacts", "file-storage"], "uptime-kuma": ["monitoring"], vikunja: ["projects"],
+  nextcloud: ["calendar", "contacts", "file-storage"], "uptime-kuma": ["monitoring"], umami: ["analytics"], vikunja: ["projects"],
 };
 
 const read = (basis: S["AppPurpose"]["basis"], capabilities: Job[], gaps: S["CapabilityGap"][] = []): S["AppPurpose"] => ({ basis, capabilities, gaps });
@@ -49,6 +49,7 @@ const purposes = (): Record<string, S["AppPurpose"]> => ({
   polls: read("source", [job("forms", "README.md")], [{ what: "finds the day most people can come", file: "src/match.js" }]),
   vaultwarden: read("none", []),
   survey: read("catalog", jobs("forms")),
+  umami: read("catalog", jobs("analytics")),
 });
 
 /** Says of the mock's apps, catalog and deploys what they are for. */
