@@ -231,6 +231,24 @@ func (c *Client) Import(ctx context.Context, accountID, folderID string, m Messa
 // blobPaths are the paths of the session's download and upload addresses
 // on the server's own address: the session names its public one.
 func (c *Client) blobPaths(ctx context.Context) (download, upload string, err error) {
+	c.mu.Lock()
+	download, upload = c.download, c.upload
+	c.mu.Unlock()
+	if download != "" && upload != "" {
+		return download, upload, nil
+	}
+	download, upload, err = c.session(ctx)
+	if err == nil {
+		c.mu.Lock()
+		c.download, c.upload = download, upload
+		c.mu.Unlock()
+	}
+	return download, upload, err
+}
+
+// session asks the server for its blob paths: a move-in imports each
+// message on its own, so blobPaths asks once, not for each.
+func (c *Client) session(ctx context.Context) (download, upload string, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL+"/jmap/session", nil)
 	if err != nil {
 		return "", "", err
