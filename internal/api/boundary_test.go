@@ -136,6 +136,7 @@ func TestBoundary(t *testing.T) {
 	id.signedIn = map[string][]string{"payroll": {"uid-ada"}, "wiki": {"uid-ben", "uid-gone"}}
 	mem := &store.Memory{}
 	h.server.Lookups, h.server.Usage = mem, mem
+	h.server.Now = time.Now // the store drops old days by the real clock
 	ctx := context.Background()
 	today := h.server.now().UTC().Truncate(24 * time.Hour)
 	if err := mem.RecordLookups(ctx, []store.Lookup{
