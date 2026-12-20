@@ -7,6 +7,7 @@
   import { ApiError } from "../lib/api/client";
   import Failure from "../lib/ui/Failure.svelte";
   import { renew, type Code } from "./code.svelte";
+  import { placeOf } from "./nav";
 
   let { of, children }: { of: Code<C>; children: Snippet<[C]> } = $props();
   let stuck = $state(false);
@@ -22,7 +23,7 @@
   <svelte:boundary onerror={(e) => console.error(e)}>
     {@render children(of.page)}
     {#snippet failed(e, reset)}
-      <div class="dwrap dtop"><Failure error={new ApiError({ error: "I could not draw this page.", code: "", detail: "The mistake is in the console. Your cell and your data are fine.", raw: e instanceof Error ? e.message : String(e) })} doing="showing the page {location.pathname}" onretry={reset} /></div>
+      <div class="dwrap dtop"><Failure error={new ApiError({ error: "I could not draw this page.", code: "", detail: "The mistake is in the console. Your cell and your data are fine.", raw: e instanceof Error ? e.message : String(e) })} doing="showing the page {placeOf(location.pathname)?.label ?? ''}" onretry={reset} /></div>
     {/snippet}
   </svelte:boundary>
 {:else if stuck}
