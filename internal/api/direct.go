@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Direct access to an app's files and database (E-536): the last resort,
@@ -170,6 +171,11 @@ func directSQL(app *cellv1.App, d *cellv1.ChangeDirect) error {
 	// operator itself, past any client.
 	if db.Engine == "postgres" && strings.HasPrefix(d.SQL, `\`) {
 		return errorf(http.StatusBadRequest, "sql: SQL only, no psql command")
+	}
+	if d.Kind == cellv1.DirectQuery && db.Engine != "postgres" && !cell.MySQLReadOnly(d.SQL) {
+		return &Error{Status: http.StatusBadRequest, Code: "only-reads", Msg: "A read in " + db.Engine + " starts with " + strings.Join(cell.MySQLReads, ", "),
+			Detail: "A read runs at once without a backup. MariaDB runs a block (BEGIN NOT ATOMIC ... END) or a procedure as one statement that may commit and write, so a read is a query that only reads, without an executable comment (/*! */).",
+			Next:   []Step{{Text: "Ask with SELECT, SHOW or DESCRIBE."}, {Text: "Or set write: true, which backs the app up first.", Operation: "runAppSql"}}}
 	}
 	if d.Kind == cellv1.DirectQuery && statements(d.SQL, db.Engine != "postgres") != 1 {
 		return &Error{Status: http.StatusBadRequest, Code: "one-statement", Msg: "A read is one statement",

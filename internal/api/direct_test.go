@@ -86,6 +86,9 @@ func TestDirectAccess(t *testing.T) {
 	if code, body := h.do("POST", "/v0/apps/wiki/database/sql", "admin", map[string]any{"sql": `select 'it\'s; fine'`, "reason": why}); code != 202 || field(body, "risk") != "low" || field(body, "direct", "kind") != "query" {
 		t.Errorf("a read in MariaDB: %d %v", code, body)
 	}
+	if code, body := h.do("POST", "/v0/apps/wiki/database/sql", "admin", map[string]any{"sql": "BEGIN NOT ATOMIC COMMIT; DELETE FROM pages; END", "reason": why}); code != 400 || field(body, "code") != "only-reads" {
+		t.Errorf("a block as a read in MariaDB: %d %v", code, body)
+	}
 	if code, body := h.do("POST", "/v0/apps/wiki/database/sql", "admin", map[string]any{"sql": "select 1 # a; b\n; delete from pages", "reason": why}); code != 400 || field(body, "code") != "one-statement" {
 		t.Errorf("two statements in MariaDB: %d %v", code, body)
 	}

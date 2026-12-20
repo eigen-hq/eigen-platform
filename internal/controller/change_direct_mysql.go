@@ -15,6 +15,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Direct SQL in an app's MariaDB or MySQL (E-603). Unlike PostgreSQL it
@@ -52,32 +53,38 @@ func (r *ChangeReconciler) mysqlLogin(ctx context.Context, app *cellv1.App) (*my
 
 // runSQL is SQLRun on the server itself. A read is one statement, which
 // the server makes sure of: the connection does not speak multi-statements,
-// so it refuses a second. And the session's transactions are read-only, so
-// it refuses every write: rows, tables, the login itself (tried on both
-// engines before building). A write may be several statements, without
+// so it refuses a second. It starts with a reading keyword
+// (cell.MySQLReadOnly), so it is no block or CALL that could commit. And
+// the session's transactions are read-only, so the server refuses every
+// write: rows, tables, the login itself (tried on both engines). A write may be several statements, without
 // autocommit: a failing one takes back the row changes since the last
 // change to a table's structure, which both engines commit at once.
 func runSQL(ctx context.Context, cfg *mysql.Config, limit, text string, write bool) (string, error) {
+	if !write && !cell.MySQLReadOnly(text) {
+		return "", &directStop{"a read starts with " + strings.Join(cell.MySQLReads, ", ") + ", and holds no executable comment"}
+	}
 	cfg.MultiStatements = write
+	// Until the agent's SQL runs, a failure changed nothing.
+	unreached := func(err error) error { return &directStop{"it could not reach the database: " + err.Error()} }
 	connector, err := mysql.NewConnector(cfg)
 	if err != nil {
-		return "", err
+		return "", unreached(err)
 	}
 	db := sql.OpenDB(connector)
 	// Closing the connection takes back what no COMMIT kept.
 	defer func() { _ = db.Close() }()
 	conn, err := db.Conn(ctx)
 	if err != nil {
-		return "", err
+		return "", unreached(err)
 	}
 	defer func() { _ = conn.Close() }()
 	setup := "SET SESSION " + limit + ", SESSION innodb_lock_wait_timeout = 10, SESSION lock_wait_timeout = 10, SESSION autocommit = 0"
 	if _, err := conn.ExecContext(ctx, setup); err != nil {
-		return "", err
+		return "", unreached(err)
 	}
 	if !write {
 		if _, err := conn.ExecContext(ctx, "SET SESSION TRANSACTION READ ONLY"); err != nil {
-			return "", err
+			return "", unreached(err)
 		}
 		return sqlRows(ctx, conn, text)
 	}

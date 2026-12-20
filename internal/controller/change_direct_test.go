@@ -159,12 +159,13 @@ func TestDirectMySQL(t *testing.T) {
 	writes := change("writes", "wiki", cellv1.ChangeDirect{Kind: cellv1.DirectQuery, SQL: "delete from pages"})
 	write := change("write", "wiki", cellv1.ChangeDirect{Kind: cellv1.DirectSQL, SQL: "update settings set value = 'Wiki' where setting_key = 'app-name'"})
 	fails := change("fails", "wiki", cellv1.ChangeDirect{Kind: cellv1.DirectSQL, SQL: "update nope set x = 1"})
+	far := change("far", "wiki", cellv1.ChangeDirect{Kind: cellv1.DirectSQL, SQL: "update far set x = 1"})
 	unset := change("unset", "bare", cellv1.ChangeDirect{Kind: cellv1.DirectQuery, SQL: "select 1"})
 	crt, key, err := serverCert(mysqlName)
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := fakeClient(k8s.Scheme(), read, writes, write, fails, unset,
+	c := fakeClient(k8s.Scheme(), read, writes, write, fails, far, unset,
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: mysqlName}, Data: map[string][]byte{"username": []byte("wiki"), "password": []byte("pw")}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: mysqlTLS}, Data: map[string][]byte{corev1.TLSCertKey: []byte(crt), corev1.TLSPrivateKeyKey: []byte(key)}})
 	type call struct {
@@ -177,6 +178,8 @@ func TestDirectMySQL(t *testing.T) {
 		switch text {
 		case "delete from pages":
 			return "", &mysql.MySQLError{Number: 1792, Message: "Cannot execute statement in a READ ONLY transaction"}
+		case "update far set x = 1":
+			return "", &directStop{"it could not reach the database: dial tcp: i/o timeout"}
 		case "update nope set x = 1":
 			return "", &mysql.MySQLError{Number: 1146, Message: "Table 'wiki.nope' doesn't exist"}
 		}
@@ -219,6 +222,9 @@ func TestDirectMySQL(t *testing.T) {
 	if phase, msg := run(fails, app); phase != cellv1.RunFailed || !strings.Contains(msg, "the database refused it") || !strings.Contains(msg, "Backup wiki-pre holds it") ||
 		!strings.Contains(msg, "doesn't exist") {
 		t.Errorf("a failing write: %s %q", phase, msg)
+	}
+	if phase, msg := run(far, app); phase != cellv1.RunFailed || !strings.Contains(msg, "could not reach the database") || !strings.Contains(msg, "Nothing changed") || strings.Contains(msg, "restore it") {
+		t.Errorf("a write that never reached the database: %s %q", phase, msg)
 	}
 	n := len(calls)
 	if phase, msg := run(unset, bare); phase != cellv1.RunFailed || !strings.Contains(msg, "not set up yet") || len(calls) != n || unset.Status.AppliedAt != nil {

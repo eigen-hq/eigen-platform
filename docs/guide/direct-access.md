@@ -28,7 +28,7 @@ Ask Ops, for example "Why is the wiki empty?". If the app's own tools cannot tel
 ## Good to know
 
 - Only an admin approves direct access: it reaches all the app's data, whoever it belongs to. A manager or the owner of a personal app cannot approve it.
-- A read only reads: the platform mounts the app's volume read-only, or has the database run the one statement read-only, whatever the query says.
+- A read only reads: the platform mounts the app's volume read-only, or has the database run the one statement read-only, whatever the query says. In MariaDB and MySQL a read is a query: it starts with SELECT, SHOW, DESCRIBE, EXPLAIN or WITH.
 - What Ops reads reaches the model provider, as everything Ops reads does. Passwords and keys in it are withheld (`<withheld>`), and an edit never puts that text back: Ops replaces only the lines around a secret.
 - It works when the app does not run: the platform reads and writes from a pod of its own next to the app, and reaches a MariaDB or MySQL database itself.
 - Not for normal work. To delete a ticket or add a person, Ops uses the app itself.

@@ -1345,8 +1345,9 @@ paths:
         the engine's dialect (getApp: needs.database.engine). It skips what
         the app does itself (its checks, side effects and rights), so it
         waits for an admin, reads included. A read (write false) is one
-        statement that the database runs read-only, and runs without a
-        backup; output holds the result (first 32 KiB, secrets withheld). A
+        statement that the database runs read-only (in MariaDB and MySQL a
+        query starting with SELECT, SHOW, DESCRIBE, EXPLAIN, WITH, TABLE or
+        VALUES, else 400 only-reads), and runs without a backup; output holds the result (first 32 KiB, secrets withheld). A
         write backs the app up first, starts a crashed container again, and
         restores the backup when the app is not healthy after it. On
         PostgreSQL it runs in one transaction; on MariaDB and MySQL a

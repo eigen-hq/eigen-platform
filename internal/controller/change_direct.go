@@ -154,7 +154,9 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 			sqlRun = runSQL
 		}
 		if out, err = sqlRun(run, cfg, engineOf(app).limit, d.SQL, !d.Reads()); err != nil && out == "" {
-			out = err.Error() // the server's answer
+			if !errors.As(err, new(*directStop)) {
+				out = err.Error() // the server's answer
+			}
 		}
 	} else {
 		if r.Command == nil {

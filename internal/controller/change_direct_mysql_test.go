@@ -50,11 +50,17 @@ func TestRunSQL(t *testing.T) {
 			if out, err := do("SELECT id, name FROM cell_check ORDER BY id", false); err != nil || out != want {
 				t.Errorf("a read: %q %v", out, err)
 			}
-			// What a read cannot do, whatever it says.
-			for _, text := range []string{"DELETE FROM cell_check", "DROP TABLE cell_check", "ALTER USER CURRENT_USER() IDENTIFIED BY 'gone'", "CREATE TABLE cell_more (x int)"} {
-				if _, err := do(text, false); refused(err) != 1792 {
+			// What a read cannot do, whatever it says: the platform refuses
+			// what starts otherwise than a query, the server writes past one.
+			for _, text := range []string{"DELETE FROM cell_check", "ALTER USER CURRENT_USER() IDENTIFIED BY 'gone'", "CALL cell_wipe()",
+				"BEGIN NOT ATOMIC SET SESSION TRANSACTION READ WRITE; COMMIT; DELETE FROM cell_check; COMMIT; END",
+				"/*!BEGIN NOT ATOMIC SET SESSION TRANSACTION READ WRITE; COMMIT; DELETE FROM cell_check; COMMIT; END */"} {
+				if _, err := do(text, false); !errors.As(err, new(*directStop)) {
 					t.Errorf("a read ran %q: %v", text, err)
 				}
+			}
+			if _, err := do("WITH c AS (SELECT 1) DELETE FROM cell_check", false); refused(err) != 1792 {
+				t.Errorf("a read that writes past its first word: %v", err)
 			}
 			if _, err := do("SELECT 1; DELETE FROM cell_check", false); refused(err) != 1064 {
 				t.Errorf("a read of two statements: %v", err)
@@ -71,9 +77,6 @@ func TestRunSQL(t *testing.T) {
 			}
 			if out, err := do("SELECT * FROM cell_check", false); err != nil || len(out) > directOutput+100 || !strings.HasSuffix(out, "[more rows: cut at 32 KiB]\n") {
 				t.Errorf("a large read is %d bytes, ends %q: %v", len(out), out[len(out)-20:], err)
-			}
-			if out, err := do("SET @x = 1", false); err != nil || out != "done\n" {
-				t.Errorf("a read without rows: %q %v", out, err)
 			}
 			if _, err := do("DROP TABLE cell_check", true); err != nil {
 				t.Error(err)
