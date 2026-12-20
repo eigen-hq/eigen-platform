@@ -70,7 +70,7 @@ How to read the columns:
 | Spam filter HTTP list: disposable-email-domains | upstream's rules | MIT (disposable/disposable) | yes | keep notice | function: daily download from GitHub Pages |
 | Reputation lists an admin switches on (E-553): the mail server's spam filter and the daily check of the cell's own address (`internal/mailcheck`) | the admin's choice, by zone | each list's own terms, shown with the setting (Spamhaus: non-commercial use, or a Data Query Service account; SURBL: not for providers; URIBL: low volume, non-commercial; SpamCop: no terms found) | the admin's call | | **off** until an admin switches a list on; then a DNS query per mail and a few a day |
 | An app's relay to servers by name: nginx (TLS pass-through), CoreDNS | 1.30.9-alpine, 1.15.0 | BSD-2-Clause, Apache-2.0 (LICENSE) | yes | none | function: the servers an app's rules name (E-547) |
-| Country data for reach rules: IPtoASN's, as sapics/ip-location-db publishes it (`iptoasn-country.mmdb`) | GitHub release `latest`, checksum checked daily | PDDL-1.0 (the project's README) | yes | none | function: fetched only once a rule names a country (internal/api/geo.go) |
+| Country data for reach rules and Umami: IPtoASN's, as sapics/ip-location-db publishes it (`iptoasn-country.mmdb`) | GitHub release `latest`, checksum checked daily | PDDL-1.0 (the project's README) | yes | none | function: fetched only once a rule names a country (internal/api/geo.go), and by Umami's start when the published checksum changed (E-596) |
 | Platform image `cell-operator` (distroless static base) | per commit | AGPL-3.0-only; base Apache-2.0 and Debian | yes | **notices** in the image (E-551) | as its components above |
 | `cell-mail` base image | debian:trixie-slim | Debian (mixed free licenses) | yes | none extra | none known |
 
@@ -88,6 +88,7 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 | Memos | 26.11.3 | MIT | none found |
 | Nextcloud | 34.0.6 | AGPL-3.0; user_oidc and files_antivirus from its app store, AGPL | version check and news feed: **off** (E-548); its app store: at first start for the two apps the cell installs, and from its admin pages; its connectivity check when an admin opens the overview (function) |
 | Eigen Office | 0.1.5 | AGPL-3.0-only | none found (partial check) |
+| Umami | 3.5.1 | MIT (LICENSE, read at v3.5.1) | telemetry, update check and Prisma's version check at start: **off** (E-596); MaxMind GeoLite2 City and ASN come in upstream's image and are **never loaded**: countries from the cell's open country data (below), which its start fetches from the project's GitHub release when it changed (function) |
 | Uptime Kuma | 2.5.13 | MIT | version check to uptime.kuma.pet: **off** from its first start through its own setting, which its About page can switch on again (E-553) |
 | Vikunja | 2.8.0 | AGPL-3.0-or-later | none: Sentry and Unsplash off by default |
 | test apps: whoami, requests | v1.12.0, python 3.15.3 | Apache-2.0; PSF and our code | none |

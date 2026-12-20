@@ -397,3 +397,44 @@ func TestAssistantContractWords(t *testing.T) {
 	}
 	walk("", doc)
 }
+
+// An app whose tools take the key of its admin is not in people's tool
+// list, which has no key for it; the API's listener still reaches it
+// (E-596).
+func TestGatewayLeavesKeyAppsToTheAPI(t *testing.T) {
+	app := cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "insights"}}
+	app.Spec.MCP = &cellv1.MCP{Path: "/mcp"}
+	app.Spec.Access.Auth = cellv1.Auth{Mode: "none", AdminKey: &cellv1.AdminKey{Scheme: "Bearer"}}
+	app.Status.MCPEndpoint = "http://insights.app-insights.svc.cluster.local:3000/mcp"
+	out, err := gatewayConfig(cell.Config{Domain: "cell.test"}, []cellv1.App{app})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var conf struct {
+		Routes []struct {
+			Gateways []string
+			Matches  []struct{ Path struct{ Exact string } }
+			Backends []struct {
+				MCP struct{ Targets []struct{ Name string } }
+			}
+		}
+	}
+	if err := yaml.Unmarshal([]byte(out), &conf); err != nil {
+		t.Fatal(err)
+	}
+	var people, agents []string
+	for _, r := range conf.Routes {
+		for _, b := range r.Backends {
+			for _, tg := range b.MCP.Targets {
+				if slices.Equal(r.Gateways, []string{"agents"}) {
+					agents = append(agents, tg.Name+" "+r.Matches[0].Path.Exact)
+				} else {
+					people = append(people, tg.Name)
+				}
+			}
+		}
+	}
+	if slices.Contains(people, "insights") || !slices.Equal(agents, []string{"insights /apps/insights/mcp"}) {
+		t.Errorf("people's targets %v, the API's %v", people, agents)
+	}
+}

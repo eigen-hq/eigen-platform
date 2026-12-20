@@ -165,6 +165,14 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		secrets[name] = "secret-" + name
 	}
 	data["secrets"] = secrets
+	if k := app.Spec.Access.Auth.AdminKey; k != nil {
+		// The key of the app's admin, made once (E-596): the app takes it
+		// from the manifest, the API calls the app with it for admins.
+		if _, err := r.ensureSecret(ctx, ns, cell.AppAdminKeySecret, corev1.SecretTypeOpaque, map[string]string{cell.AppAdminKey: k.Prefix + token()}); err != nil {
+			return false, "", err
+		}
+		data["adminKey"] = map[string]any{"secretName": cell.AppAdminKeySecret}
+	}
 	data["firstSignIn"] = signInData(app, cfg.Domain)
 	// What the app goes without is said anew each pass (E-444).
 	app.Status.Without = nil

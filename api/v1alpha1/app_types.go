@@ -1548,6 +1548,26 @@ type Auth struct {
 	// person's session ended (OpenID Connect Back-Channel Logout 1.0):
 	// signed out elsewhere, locked or signed out by an admin (E-428).
 	BackchannelLogout *BackchannelLogout `json:"backchannelLogout,omitempty"`
+	// AdminKey: the app's API takes keys, and the platform makes one for
+	// the app's own admin account (E-596). The operator keeps it in the
+	// Secret {{ .adminKey.secretName }} (key "key"), and the manifest hands
+	// it to the app, which takes it as its admin's key. The API calls the
+	// app with it for the cell's admins (a person's own app: its owner) who
+	// gave no key of their own.
+	AdminKey *AdminKey `json:"adminKey,omitempty"`
+}
+
+// AdminKey is how the app takes the key the platform makes for its admin.
+type AdminKey struct {
+	// Scheme of the Authorization header the app reads it from.
+	// +kubebuilder:default=Bearer
+	// +kubebuilder:validation:Enum=Bearer;Token;token
+	Scheme string `json:"scheme,omitempty"`
+	// Prefix the app's keys start with, such as umami_: the key is the
+	// prefix and 48 random hex digits.
+	// +kubebuilder:validation:MaxLength=20
+	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9_.-]*$`
+	Prefix string `json:"prefix,omitempty"`
 }
 
 // BackchannelLogout is the app's back-channel logout endpoint (mode oidc).

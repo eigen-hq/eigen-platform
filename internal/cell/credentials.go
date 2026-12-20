@@ -13,6 +13,11 @@ const (
 	// AppCredentialsSecret is the copy in the app's namespace; the cell-
 	// prefix keeps it apart from a Secret of the app's own.
 	AppCredentialsSecret = "cell-credentials"
+	// AppAdminKeySecret holds the key the platform made for an app's own
+	// admin account (E-596), key AppAdminKey: the operator writes it once,
+	// the API reads it.
+	AppAdminKeySecret = "cell-admin-key"
+	AppAdminKey       = "key"
 )
 
 // CredentialStore names the Secret that holds app's credentials for owner

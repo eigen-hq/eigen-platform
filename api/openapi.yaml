@@ -8528,6 +8528,7 @@ components:
         - helpdesk: Answer customers' or colleagues' questions as tickets.
         - newsletter: Send mailings to many people and see what was read.
         - website: The company's pages on the internet, or a blog.
+        - analytics: See who visits a website or uses a product, and what they do there.
         - shop: Sell goods or services on the internet.
         - booking: Let others book an appointment, a room or a seat.
         - invoices: Write offers and invoices and see which are paid.
@@ -8571,6 +8572,7 @@ components:
         - helpdesk
         - newsletter
         - website
+        - analytics
         - shop
         - booking
         - invoices
