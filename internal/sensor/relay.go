@@ -74,28 +74,34 @@ func (r *Relay) Run(ctx context.Context, interval time.Duration) {
 			return
 		case <-t.C:
 		}
-		for _, h := range r.fan.due(time.Now()) {
+		r.flush(ctx)
+	}
+}
+
+// flush posts what is queued; the hits the API did not take go back into
+// the queue, the ones it took do not.
+func (r *Relay) flush(ctx context.Context) {
+	for _, h := range r.fan.due(time.Now()) {
+		r.Found(h)
+	}
+	r.mu.Lock()
+	hits := make([]Hit, 0, len(r.pending))
+	for _, h := range r.pending {
+		hits = append(hits, *h)
+	}
+	dropped := r.dropped
+	r.pending, r.dropped = nil, 0
+	r.mu.Unlock()
+	if dropped > 0 {
+		r.Log.Warn("hits dropped: too many different ones at once", "dropped", dropped)
+	}
+	if len(hits) == 0 {
+		return
+	}
+	if rest, err := r.post(ctx, hits); err != nil {
+		r.Log.Warn("posting hits", "error", err, "hits", len(rest))
+		for _, h := range rest {
 			r.Found(h)
-		}
-		r.mu.Lock()
-		hits := make([]Hit, 0, len(r.pending))
-		for _, h := range r.pending {
-			hits = append(hits, *h)
-		}
-		dropped := r.dropped
-		r.pending, r.dropped = nil, 0
-		r.mu.Unlock()
-		if dropped > 0 {
-			r.Log.Warn("hits dropped: too many different ones at once", "dropped", dropped)
-		}
-		if len(hits) == 0 {
-			continue
-		}
-		if err := r.post(ctx, hits); err != nil {
-			r.Log.Warn("posting hits", "error", err, "hits", len(hits))
-			for _, h := range hits {
-				r.Found(h)
-			}
 		}
 	}
 }
@@ -115,14 +121,16 @@ func cut(s string) string {
 	return s
 }
 
-func (r *Relay) post(ctx context.Context, hits []Hit) error {
+// post sends hits in batches the API takes; on an error it answers the hits
+// not yet sent.
+func (r *Relay) post(ctx context.Context, hits []Hit) ([]Hit, error) {
 	for len(hits) > 0 {
 		body := []byte{'['}
 		n := 0
 		for n < len(hits) && n < maxBatch {
 			one, err := json.Marshal(hits[n])
 			if err != nil {
-				return err
+				return hits, err
 			}
 			if n > 0 && len(body)+len(one)+2 > maxBody {
 				break
@@ -136,22 +144,22 @@ func (r *Relay) post(ctx context.Context, hits []Hit) error {
 		body = append(body, ']')
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.API+"/v0/sensor/hits", bytes.NewReader(body))
 		if err != nil {
-			return err
+			return hits, err
 		}
 		req.Header.Set("Authorization", "Bearer "+r.Key)
 		req.Header.Set("Content-Type", "application/json")
 		resp, err := r.HTTP.Do(req)
 		if err != nil {
-			return err
+			return hits, err
 		}
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
 		_ = resp.Body.Close()
 		if resp.StatusCode >= 300 {
-			return fmt.Errorf("HTTP %d: %s", resp.StatusCode, msg)
+			return hits, fmt.Errorf("HTTP %d: %s", resp.StatusCode, msg)
 		}
 		hits = hits[n:]
 	}
-	return nil
+	return nil, nil
 }
 
 // falcoEvent is what Falco's http_output posts for each event.
