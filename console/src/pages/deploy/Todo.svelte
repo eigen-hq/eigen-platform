@@ -5,6 +5,8 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Mascot from "../../ds/Mascot.svelte";
+  import { plain } from "../../lib/prose";
+  import Prose from "../../lib/ui/Prose.svelte";
   import type { Mood } from "../../ds/mascot";
 
   let {
@@ -36,10 +38,10 @@
   } = $props();
 </script>
 
-<section class="dsec todo" class:bad class:done aria-label={question}>
+<section class="dsec todo" class:bad class:done aria-label={plain(question)}>
   <div class="tq">
     {#if icon}<span class="fc"><Icon name={icon} size={20} /></span>{:else}<Mascot {mood} size={44} ring={!done} />{/if}
-    <div>{#if label}<em>{label}</em>{/if}<b>{question}</b>{#if sub}<small>{sub}</small>{/if}</div>
+    <div>{#if label}<em>{label}</em>{/if}<b><Prose inline text={question} /></b>{#if sub}<small><Prose inline text={sub} /></small>{/if}</div>
     {#if when}<span class="tm">{when}</span>{/if}
   </div>
   {#if children}<div class="tb">{@render children()}</div>{/if}
@@ -103,6 +105,9 @@
     line-height: 1.25;
     text-wrap: balance;
     overflow-wrap: anywhere;
+  }
+  .tq b:has(:global(strong)) {
+    font-weight: 400;
   }
   .tq small {
     display: block;

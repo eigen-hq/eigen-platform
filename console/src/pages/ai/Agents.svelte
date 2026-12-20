@@ -234,7 +234,7 @@
     <Need>
       <div class="asks">
       {#each waiting.slice(0, 5) as x (x.name)}
-        <Row title={line(x, title(x.app))} note={x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? plain(x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
+        <Row title={line(x, title(x.app))} note={plain(x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
           {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
           {#snippet trail()}<time class="bad">{x.phase === "WaitingForInput" ? "Asks you" : "Needs you"}</time>{/snippet}
         </Row>

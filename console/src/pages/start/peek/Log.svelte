@@ -4,6 +4,7 @@
   import { ended, type Change } from "../../../lib/change";
   import { initials } from "../../../lib/team";
   import { looked } from "../../../lib/home";
+  import { plain } from "../../../lib/prose";
   import { ago, clock24 } from "../../../lib/time";
   import Mascot from "../../../ds/Mascot.svelte";
   import { named, type Data } from "../../start";
@@ -19,7 +20,7 @@
   const note = (c: Change) => {
     const e = ended(c);
     if (c.phase === "WaitingForApproval") return "waits for an OK";
-    return [agent(c) ? "" : c.requester.name, e.tone === "ok" ? "" : e.label.toLowerCase()].filter(Boolean).join(" · ") || (c.reason.length < 60 ? c.reason : "done");
+    return [agent(c) ? "" : c.requester.name, e.tone === "ok" ? "" : e.label.toLowerCase()].filter(Boolean).join(" · ") || (c.reason.length < 60 ? plain(c.reason) : "done");
   };
 </script>
 

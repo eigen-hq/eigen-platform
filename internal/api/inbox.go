@@ -536,7 +536,7 @@ func summaryOf(t *cellv1.Task) string {
 	if a := t.Status.Answer; a != nil && a.Summary != "" {
 		s = a.Summary
 	}
-	return cut(firstLine(s), 200)
+	return begin(firstLine(s), 200)
 }
 
 // waitingAlerts are the sensor's alerts an admin has to judge (E-517): the

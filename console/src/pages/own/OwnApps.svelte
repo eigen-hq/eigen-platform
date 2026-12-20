@@ -11,8 +11,10 @@
   import { newest, STALE } from "../../lib/newest";
   import { visit } from "../../lib/visit";
   import { plural } from "../../lib/text";
+  import { plain } from "../../lib/prose";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Prose from "../../lib/ui/Prose.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
@@ -133,7 +135,7 @@
     {/each}
     {#each view.failed as f (f.deploy)}
       <Todo bad when={ago(f.at)} mood="sorry" question="{titled(f.app)} did not start.">
-        <p class="why">{f.summary || "The start failed."}</p>
+        <p class="why"><Prose inline text={f.summary || "The start failed."} /></p>
         {#snippet buttons()}
           {#if f.again}<button class="b p" disabled={busy} onclick={() => again(f)}>Start it again</button>
           {:else}<span class="note">Start it again the way you started it, with its files.</span>{/if}
@@ -176,7 +178,7 @@
           <li class="new" class:stuck>
             <div class="room"><AppIcon title={titled(st.app)} mark={tile(st.app)} state={stuck ? "need" : "upd"} size={72} /></div>
             <b>{titled(st.app)}</b>
-            <small title={st.question || st.summary}>{stuck ? "An admin looks at it" : "On its way"}</small>
+            <small title={plain(st.question || st.summary || "")}>{stuck ? "An admin looks at it" : "On its way"}</small>
             <span class="act"><button class="b" disabled={busy} onclick={() => cancel(st)}>Cancel start</button></span>
           </li>
         {/each}

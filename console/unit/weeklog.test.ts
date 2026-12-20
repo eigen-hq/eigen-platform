@@ -30,6 +30,7 @@ test("reads a receipt that says it did not help, and names the change that follo
 });
 test("keeps the technical tail of a message out", () => {
   assert.equal(sentence("It stopped after 5 minutes: no health. The app is back. Details: rollout 0 available."), "It stopped after 5 minutes: no health.");
+  assert.equal(sentence("**Plane is full.** It needs `2 GB` more."), "Plane is full.");
 });
 
 test("reads the parts of the manifest an update writes", () => {

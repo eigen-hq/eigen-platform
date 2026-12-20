@@ -4,6 +4,7 @@
 // platform's.
 import type { components } from "./api/schema";
 import { headline, obj, type Change } from "./change.ts";
+import { plain } from "./prose.ts";
 
 type Task = components["schemas"]["Task"];
 const DAY = 864e5;
@@ -50,7 +51,7 @@ export function areas(c: Change): Area[] {
 
 /** The first sentence of a text, without the technical tail the platform adds after "Details:". */
 export function sentence(text: string | undefined): string {
-  const t = (text ?? "").split(/\s*Details:/)[0]!.trim();
+  const t = plain((text ?? "").split(/\s*Details:/)[0]!);
   const m = /^.+?[.!?](?=\s|$)/.exec(t);
   return (m ? m[0] : t).trim();
 }
