@@ -6,6 +6,7 @@
   // tap a face and what that person opens stays lit.
   import { scale } from "svelte/transition";
   import { api, must } from "../../lib/api/client";
+  import { decided, waits } from "../../lib/decide";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
   import { appsOf, firstName, initials, isRoleGroup, nameOf, ordered, peopleOf, companyApps, type App, type Group, type User } from "../../lib/team";
@@ -78,9 +79,7 @@
   const openNow = $derived(held ? people.filter((u) => appsOf(u, [held!], d.groups).length) : []);
 
   async function put(app: string, to: string[], name: string) {
-    let c = must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: app } }, body: { groups: to, reason: `Who may open ${name}, set on Access in the console` } }));
-    if (c.phase === "WaitingForApproval" && c.mayDecide) c = must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
-    return c;
+    return decided(must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: app } }, body: { groups: to, reason: `Who may open ${name}, set on Access in the console` } })));
   }
   async function save(to?: string[]) {
     if (!held || !hand || !("app" in hand)) return;
@@ -93,7 +92,7 @@
       const c = await put(a.name, picks, title(a));
       await onchanged();
       hand = lift(a.name);
-      done = { app: a.name, title: title(a), waits: c.phase === "WaitingForApproval", change: c.name, before: to ? [] : before };
+      done = { app: a.name, title: title(a), waits: waits(c), change: c.name, before: to ? [] : before };
       if (to) drop();
       else moment.show(done.waits ? "ask" : "happy");
     } catch (e) {

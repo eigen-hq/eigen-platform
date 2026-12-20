@@ -2,9 +2,8 @@
 // person's own rights and acts through the same API calls as the area
 // pages. A refusal hides the block, a thing that is gone says so, any
 // other failure shows with a retry.
-import { api, ApiError, must, signedIn } from "../../../lib/api/client";
+import { ApiError, signedIn } from "../../../lib/api/client";
 import type { Block } from "../../../lib/answerblocks";
-import type { Change } from "../../../lib/change";
 import { roleOf, type User } from "../../../lib/team";
 
 export type Props = {
@@ -74,12 +73,7 @@ export async function maybe<T>(p: Promise<T>): Promise<T | undefined> {
   }
 }
 
-/** A change the person asked for here is theirs to decide, as on the area pages; one they may not decide waits under Changes. */
-export async function decided(c: Change): Promise<Change> {
-  if (c.phase !== "WaitingForApproval" || c.approval.decision || !c.mayDecide) return c;
-  return must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
-}
-export const waits = (c: Change) => c.phase === "WaitingForApproval";
+export { decided, waits } from "../../../lib/decide";
 
 /** What the person may do: buttons only for a role that can press them. */
 export const role = () => signedIn()?.role ?? "none";
