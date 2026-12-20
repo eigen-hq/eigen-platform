@@ -21,10 +21,10 @@
             document.documentElement.dataset.tone = tone;
         })(/(?:^|; )cell_tone=(dark|light|system)/.exec(document.cookie));
     </script>
-    <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/mark.svg">
+    <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/mark.svg?v=${properties.cellVersion}">
     <link rel="preload" href="${url.resourcesPath}/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
     <#list (properties.styles!"")?split(' ') as style><#if style?has_content>
-    <link href="${url.resourcesPath}/${style}" rel="stylesheet">
+    <link href="${url.resourcesPath}/${style}?v=${properties.cellVersion}" rel="stylesheet">
     </#if></#list>
     <#if scripts??><#list scripts as script>
     <script src="${script}" type="text/javascript"></script>
@@ -91,7 +91,7 @@
     </section>
     <#if pageId = "login" || pageId = "login-otp" || wrong><p class="foot">${msg("cellFoot")}</p></#if>
 </main>
-<script type="module" src="${url.resourcesPath}/js/light.js"></script>
+<script type="module" src="${url.resourcesPath}/js/light.js?v=${properties.cellVersion}"></script>
 </body>
 </html>
 </#macro>
