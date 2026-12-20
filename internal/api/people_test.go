@@ -278,8 +278,14 @@ func TestAccountHelp(t *testing.T) {
 func TestListSessions(t *testing.T) {
 	h := newHarness(t, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}})
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "alice", "name": "Alice"})
-	if code, _ := h.do("GET", "/v0/users/alice/sessions", "viewer", nil); code != 403 {
-		t.Errorf("viewer: %d, want 403", code)
+	for who, want := range map[string]int{"viewer": 403, "admin": 403, "cell-agent-ops": 400, "bob": 404} {
+		caller := "admin"
+		if who == "viewer" {
+			who, caller = "alice", "viewer"
+		}
+		if code, _ := h.do("GET", "/v0/users/"+who+"/sessions", caller, nil); code != want {
+			t.Errorf("%s reads the sign-ins of %s: %d, want %d", caller, who, code, want)
+		}
 	}
 	code, body := h.do("GET", "/v0/users/alice/sessions", "admin", nil)
 	want := `[map[address:203.0.113.7 apps:[wiki] console:true lastSeen:2026-12-20T09:00:00Z started:2026-12-20T08:00:00Z]]`

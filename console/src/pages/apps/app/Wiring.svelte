@@ -112,7 +112,7 @@
   <Tech
     cells={distinct([
       ["Measured", `${new Date(view.since).toLocaleString()} to ${new Date(view.at).toLocaleString()}`],
-      ...view.links.map((l) => [`${l.from} to ${l.to}, ${l.via}`, `${l.declared ? "declared" : "measured"}${l.used ? `, ${l.used.count} ${l.used.unit}${l.used.last ? `, last ${ago(l.used.last)}` : ""}` : ", nothing measured"}`] as [string, string]),
+      ...view.links.map((l) => [`${l.from} to ${l.to}, ${l.via}`, `${l.declared ? "declared" : "measured"}${l.used ? `, ${l.used.count} ${l.used.unit}${l.used.last ? `, last ${ago(l.used.last)}` : ""}` : l.via === "ownDatabase" ? ", not measured" : ", nothing measured"}`] as [string, string]),
     ])}
   />
 {/if}

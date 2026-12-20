@@ -3,7 +3,7 @@
   // ring, each with its help right there (a link to a new password, a lost
   // second factor, signing them out), the apps they open, their groups to
   // tap, and a guided goodbye. An auditor reads it all and changes nothing.
-  import { api, must } from "../../lib/api/client";
+  import { api, ApiError, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
   import { appsOf, firstName, marks, nameOf, ROLES, roleOf, teamsOf, type User } from "../../lib/team";
@@ -60,7 +60,8 @@
     api
       .GET("/v0/users/{name}/sessions", { params: { path: { name: u.username } } })
       .then((r) => !gone && (sessions = must(r)))
-      .catch((e) => !gone && (sessionsFailed = e));
+      // A superuser's sign-ins are the identity's own business (403): the sheet goes without.
+      .catch((e) => !gone && !(e instanceof ApiError && e.problem.code === "forbidden") && (sessionsFailed = e));
     return () => {
       gone = true;
     };
@@ -223,7 +224,7 @@
       <div class="open" role="group" aria-label="{first} is still signed in at {plural(sessions.length, 'place')}">
         <span>Still signed in</span>
         {#each sessions as s, i (i)}
-          <span class="ses" aria-label="{opened(s).join(', ') || 'Signed in'}, {ago(s.lastSeen)}">
+          <span class="ses" role="img" aria-label="{opened(s).join(', ') || 'Signed in'}, {ago(s.lastSeen)}">
             {#if s.console}<AppIcon title="Console" mark={CONSOLE} size={22} />{/if}
             {#each s.apps.slice(0, 4) as a (a)}{@const ap = appOf(a)}<AppIcon title={ap?.title || a} mark={mark(ap ? logoKeys(ap) : [a])} size={22} />{/each}
             {#if s.apps.length > 4}<small>+{s.apps.length - 4}</small>{/if}
