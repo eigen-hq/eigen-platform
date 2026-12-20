@@ -119,6 +119,19 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 			}
 		}
 	}
+	// The mesh's devices and the cell's own skip where the rules ask on the
+	// web, so they are compared apart, as each person and set of groups.
+	for _, w := range who {
+		for _, own := range []Visitor{{Mesh: true}, {Cell: true}} {
+			v := w
+			v.Mesh, v.Cell = own.Mesh, own.Cell
+			for _, p := range paths {
+				if !atMost(next.EvalIn(env, v, p, ""), s.EvalIn(env, v, p, "")) {
+					return false
+				}
+			}
+		}
+	}
 	for p := range ports {
 		if next.EvalIn(env, Visitor{Mesh: true}, "", p).Allow && !s.EvalIn(env, Visitor{Mesh: true}, "", p).Allow {
 			return false
