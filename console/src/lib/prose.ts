@@ -26,8 +26,8 @@ export function inline(text: string, known: Known[], linked = new Set<string>())
   const names = [...known].sort((a, b) => b.text.length - a.text.length).filter((k) => k.text.length > 2 && owners.get(k.text)!.size === 1);
   const byText = new Map(names.map((k) => [k.text, k]));
   const words = names.length ? `|(?<![\\w-])(${names.map((k) => escape(k.text)).join("|")})(?![\\w-])` : "";
-  // code, bold, a step reference, then a known name. A bold part the text ends in, cut short or still being written, is bold too.
-  const re = new RegExp(`\`([^\`]+)\`|\\*\\*((?:\`[^\`]*\`|[^\`*]|\\*(?!\\*))+?)\\*\\*|\\[(step (\\d+))\\]${words}|(?<![\\w*])\\*\\*(?<cut>[^\\s*/][^*]*)$`, "g");
+  // code, bold, a step reference, then a known name. A bold part the text ends in, cut short or still being written, is bold too; a code span cut short (it ends in an ellipsis) stays code, a lone backtick stays text.
+  const re = new RegExp(`\`([^\`]+)\`|\\*\\*((?:\`[^\`]*\`|[^\`*]|\\*(?!\\*))+?)\\*\\*|\\[(step (\\d+))\\]${words}|(?<![\\w*])\\*\\*(?<cut>[^\\s*/][^*]*)$|\`(?<cutcode>[^\`]+…)$`, "g");
   let at = 0;
   const text_ = (v: string) => v && out.push({ t: "text", v });
   for (const m of text.matchAll(re)) {
@@ -45,6 +45,7 @@ export function inline(text: string, known: Known[], linked = new Set<string>())
     }
     else if (m[2] !== undefined) out.push({ t: "bold", parts: inline(m[2], known, linked) });
     else if (m.groups?.cut !== undefined) out.push({ t: "bold", parts: inline(m.groups.cut, known, linked) });
+    else if (m.groups?.cutcode !== undefined) out.push({ t: "code", v: m.groups.cutcode });
     else if (m[3] !== undefined) out.push({ t: "step", v: m[3], n: Number(m[4]) });
     else {
       const k = byText.get(m[5]!)!;
