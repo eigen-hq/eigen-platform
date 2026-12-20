@@ -4,7 +4,7 @@
   // where it stands, and letting it go.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { onMachine, plannedLine } from "../../lib/health";
+  import { onMachine, plannedLine, what } from "../../lib/health";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf as big } from "../../lib/room";
   import { machineName, plural } from "../../lib/text";
@@ -96,7 +96,7 @@
 
 <Sheet title={machineName(m.name)} icon="server" wide {onclose}>
   <p class="says">{standing}</p>
-  {#each onMachine(health, m.name) as f (f.id)}<Row icon="warn" title={f.confirmed ? "A check failed" : "A warning"} note={f.detail ?? f.id} />{/each}
+  {#each onMachine(health, m.name) as f (f.id)}<Row icon="warn" title={f.confirmed ? "A check failed" : what(f)} note={f.detail ?? f.id} />{/each}
 
   <div class="mts">
     {#each meters as x (x.label)}

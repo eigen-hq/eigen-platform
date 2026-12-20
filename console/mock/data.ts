@@ -806,7 +806,7 @@ export function cell(now: number, domain: string): Cell {
     ...more,
   });
   const nodes = [
-    node("m1", { role: "server", site: "frankfurt", trusted: true, system: true, address: "10.0.0.11", address6: "2001:db8:1::11", apps: ["forgejo", "memos"], cpuUsed: 2.1, memoryUsed: 17 * GB, diskUsed: 202 * GB, diskGrowth: 180 * 1024 ** 2 }),
+    node("m1", { role: "server", site: "frankfurt", trusted: true, system: true, address: "10.0.0.11", address6: "2001:db8:1::11", apps: ["forgejo", "memos"], cpuUsed: 2.1, memoryUsed: 29 * GB, diskUsed: 202 * GB, diskGrowth: 180 * 1024 ** 2 }),
     // Its system updates itself (unattended-upgrades): planned work its
     // watchdog saw (E-421).
     node("m2", { site: "frankfurt", address: "10.0.0.12", address6: "2001:db8:1::12", apps: ["huddle", "nextcloud", "outline"], calls: ["huddle"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
@@ -1165,7 +1165,7 @@ export function cell(now: number, domain: string): Cell {
       input: "Cause: Forgejo was stopped: its machine ran short, found 2026-12-20T09:12:00Z\n\nforgejo-runner-7c9d-k2x8 stopped on m1 at 2026-12-20 09:12 UTC: the machine ran short of memory; runner used 1.8 GiB and asked for 256 MiB",
       result: "The cell stopped Forgejo's build runner when m1 ran short of memory; it runs again on m2. I propose that it asks for what it uses.",
       answer: {
-        summary: "m1 ran short of memory while Forgejo's runner built an image. The runner used **1.8 GB** but asked for **256 MB**, so the cell stopped it first and kept everything else running. It runs again on m2. I propose it asks for **2 GB**, so the cell counts it.",
+        summary: "m1 ran short of memory while Forgejo's runner built an image. The runner used **1.8 GB** but asked for **256 MB**, so the cell stopped it first and kept everything else running. It runs again on m2. I propose it asks for **2 GB** and may use up to **3 GB**, so the cell counts it.",
         understood: "Find out why Forgejo was stopped and keep it from happening again.",
         findings: [
           { claim: "The runner used 1.8 GB against the 256 MB it asked for when m1 ran short.", status: "confirmed", steps: [1], quote: "runner used 1.8 GiB and asked for 256 MiB" },
@@ -1175,7 +1175,7 @@ export function cell(now: number, domain: string): Cell {
         affected: ["Builds of Forgejo's repositories, for 4 minutes"],
         healthy: [{ what: "Sign-in, the console and the other apps", steps: [2] }, { what: "m2, with 6 GB unreserved", steps: [4] }],
         options: [
-          { title: "Let the runner ask for 2 GB", why: "Matches what it used over a week. m2 has 6 GB unreserved, so it fits without a new machine.", change: "forgejo-room-5w3k", recommended: true, risk: "low", effort: "A minute, the runner restarts once", done: "No stop for lack of memory for a week" },
+          { title: "Let the runner ask for 2 GB, up to 3 GB", why: "Matches what it used over a week. m2 has 6 GB unreserved, so it fits without a new machine.", change: "forgejo-room-5w3k", recommended: true, risk: "low", effort: "A minute, the runner restarts once", done: "No stop for lack of memory for a week" },
           { title: "Add a machine", why: "Only needed once the cell has no room left for builds.", risk: "low", effort: "A new machine of 8 GB" },
         ],
         blocks: [
