@@ -7,6 +7,9 @@ import (
 	"testing"
 	"time"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -117,6 +120,13 @@ func (f *fakeIdentity) EndSessions(_ context.Context, username string) (int, err
 	defer f.mu.Unlock()
 	_, err := f.fakePerson(username)
 	return 3, err
+}
+
+func (f *fakeIdentity) Sessions(_ context.Context, username string) ([]keycloak.Session, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	_, err := f.fakePerson(username)
+	return []keycloak.Session{{Address: "203.0.113.7", Started: time.Date(2026, 12, 20, 8, 0, 0, 0, time.UTC), LastSeen: time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC), Clients: []string{"broker", keycloak.ConsoleClient, "wiki"}}}, err
 }
 
 func (f *fakeIdentity) ResetSecondFactor(_ context.Context, username string) (int, error) {
@@ -260,6 +270,27 @@ func TestAccountHelp(t *testing.T) {
 	}
 	if code, body := h.do("POST", "/v0/users/alice/unlock", "admin", nil); code != 200 || field(body, "active") != true {
 		t.Fatalf("unlock: %d %v", code, body)
+	}
+}
+
+// A person's open sign-ins name the apps they opened and the console, not
+// the platform's other login clients.
+func TestListSessions(t *testing.T) {
+	h := newHarness(t, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}})
+	h.do("POST", "/v0/users", "admin", map[string]any{"username": "alice", "name": "Alice"})
+	for who, want := range map[string]int{"viewer": 403, "admin": 403, "cell-agent-ops": 400, "bob": 404} {
+		caller := "admin"
+		if who == "viewer" {
+			who, caller = "alice", "viewer"
+		}
+		if code, _ := h.do("GET", "/v0/users/"+who+"/sessions", caller, nil); code != want {
+			t.Errorf("%s reads the sign-ins of %s: %d, want %d", caller, who, code, want)
+		}
+	}
+	code, body := h.do("GET", "/v0/users/alice/sessions", "admin", nil)
+	want := `[map[address:203.0.113.7 apps:[wiki] console:true lastSeen:2026-12-20T09:00:00Z started:2026-12-20T08:00:00Z]]`
+	if code != 200 || fmt.Sprint(body) != want {
+		t.Errorf("sessions: %d %v, want %s", code, body, want)
 	}
 }
 

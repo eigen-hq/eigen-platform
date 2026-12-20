@@ -103,3 +103,9 @@ test("a bold part the text ends in is bold, stars that mark nothing stay", () =>
   assert.equal(plain("**Plane** waits, **it nee"), "Plane waits, it nee");
   for (const s of ["2**3 is 8", "Skips **/cache", "a ** b", "ends in **"]) assert.equal(plain(s), s);
 });
+
+test("a code span the text ends in, cut short, is code without a stray backtick", () => {
+  assert.deepEqual(prose("Run `kubectl get po\u2026"), [{ t: "p", parts: [{ t: "text", v: "Run " }, { t: "code", v: "kubectl get po\u2026" }] }]);
+  assert.equal(plain("Use `a` then `b c\u2026"), "Use a then b c\u2026");
+  assert.equal(plain("Press the ` key twice"), "Press the ` key twice");
+});

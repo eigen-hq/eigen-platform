@@ -2769,6 +2769,22 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
   /v0/users/{name}/sessions:
     parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: listSessions
+      description: |
+        A person's open sign-ins with the cell's identity, the one used
+        last first: the address it came from, when it started and was last
+        used, and what it opened (the console, apps by name). An app's
+        own session outlives the sign-in it started from, so an app that
+        is open in a tab may be missing here.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The open sign-ins., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Session"}}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
     delete:
       operationId: endSessions
       description: |
@@ -8533,6 +8549,7 @@ components:
         - helpdesk: Answer customers' or colleagues' questions as tickets.
         - newsletter: Send mailings to many people and see what was read.
         - website: The company's pages on the internet, or a blog.
+        - analytics: See who visits a website or uses a product, and what they do there.
         - shop: Sell goods or services on the internet.
         - booking: Let others book an appointment, a room or a seat.
         - invoices: Write offers and invoices and see which are paid.
@@ -8576,6 +8593,7 @@ components:
         - helpdesk
         - newsletter
         - website
+        - analytics
         - shop
         - booking
         - invoices
@@ -9456,8 +9474,8 @@ components:
       additionalProperties: false
       required: [id, kind, title]
       properties:
-        id: {type: string, description: "app/<name>, agent/<name>, model/<name>, person/<username> (their own assistant), platform/<part>, or cell for an address in the cell that belongs to no app or part the platform knows."}
-        kind: {type: string, enum: [app, database, agent, model, person, platform, other], description: "database is a database apps share."}
+        id: {type: string, description: "app/<name>, database/<app> (an app's own database), agent/<name>, model/<name>, person/<username> (their own assistant), platform/<part>, or cell for an address in the cell that belongs to no app or part the platform knows."}
+        kind: {type: string, enum: [app, database, agent, model, person, platform, other], description: "database is a database apps share (app/<name>) or an app's own (database/<app>, titled by its engine)."}
         title: {type: string}
     WiringLink:
       type: object
@@ -9468,8 +9486,8 @@ components:
         to: {type: string}
         via:
           type: string
-          enum: [sharedDatabase, model, platformApi, agent, calls, tools]
-          description: "How from uses to: shares its database, asks the model, calls the platform API for its people, an agent's actions on the app, calls through the ingress, or tool calls of a person's assistant or of an app for the person signed in to it."
+          enum: [ownDatabase, sharedDatabase, model, platformApi, agent, calls, tools]
+          description: "How from uses to: its own database (declared only, not measured), shares its database, asks the model, calls the platform API for its people, an agent's actions on the app, calls through the ingress, or tool calls of a person's assistant or of an app for the person signed in to it."
         declared: {type: boolean, description: "The app's manifest or the agent's settings name it."}
         used:
           type: object
@@ -11293,12 +11311,22 @@ components:
       properties:
         at: {type: string, format: date-time}
         call: {type: string}
+    Session:
+      type: object
+      additionalProperties: false
+      required: [address, started, lastSeen, console, apps]
+      properties:
+        address: {type: string, description: The network address the sign-in came from.}
+        started: {type: string, format: date-time}
+        lastSeen: {type: string, format: date-time}
+        console: {type: boolean, description: It opened the console.}
+        apps: {type: array, items: {type: string}, description: "The apps it opened, by name."}
     TaskRequest:
       type: object
       additionalProperties: false
       required: [kind]
       properties:
-        kind: {type: string, enum: [diagnose, package, ask, request]}
+        kind: {type: string, enum: [diagnose, package, ask]}
         app: {type: string, description: "The app to diagnose, the name of the app to package, or the app an ask is about (optional for ask)."}
         input: {type: string, maxLength: 65536, description: "package: the Compose file. ask: the request in plain words, at most 4000 characters; an ask without an app sees the cell (apps, machines, changes) but not the inside of an app; it proposes no app change, only a setting of the cell (backup target, mail, model provider; E-202)."}
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons, how many model calls it gets (15, 25, 40) and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}

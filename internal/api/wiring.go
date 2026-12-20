@@ -30,12 +30,13 @@ type wiringView struct {
 }
 
 type wiringNode struct {
-	// ID is app/<name>, agent/<name>, model/<name>, person/<username> (their
-	// own assistant), platform/<part>, or cell for an address in the cell
-	// that belongs to no app or part the platform knows.
+	// ID is app/<name>, database/<app> (an app's own database),
+	// agent/<name>, model/<name>, person/<username> (their own assistant),
+	// platform/<part>, or cell for an address in the cell that belongs to
+	// no app or part the platform knows.
 	ID string `json:"id"`
-	// Kind is app, database (a database apps share), agent, model, person,
-	// platform or other.
+	// Kind is app, database (a database apps share, or an app's own),
+	// agent, model, person, platform or other.
 	Kind  string `json:"kind"`
 	Title string `json:"title"`
 }
@@ -43,7 +44,8 @@ type wiringNode struct {
 type wiringLink struct {
 	From string `json:"from"`
 	To   string `json:"to"`
-	// Via is how From uses To: sharedDatabase, model, platformApi, agent
+	// Via is how From uses To: ownDatabase (declared only, not measured),
+	// sharedDatabase, model, platformApi, agent
 	// (an agent's actions on an app), calls (through the ingress) or tools
 	// (tool calls of a person's assistant, or of an app for the person
 	// signed in to it, E-529).
@@ -134,6 +136,10 @@ func (s *Server) getWiring(w http.ResponseWriter, r *http.Request, c *Caller) er
 		if d := a.Spec.Needs.SharedDatabase; d != "" {
 			link(id, sourceApp+d, "sharedDatabase").Declared = true
 		}
+		// A shared database is an app around its database: it is the node.
+		if a.Spec.Needs.Database != nil && !a.Block() {
+			link(id, "database/"+a.Name, "ownDatabase").Declared = true
+		}
 		for _, m := range a.Spec.Needs.Models {
 			link(id, "model/"+m.Target(), "model").Declared = true
 		}
@@ -222,6 +228,9 @@ var wiringTitles = map[string]string{
 	"model/fast":                   "The cell's fast model",
 }
 
+// engineTitles name a database's engine as people know it.
+var engineTitles = map[string]string{"postgres": "PostgreSQL", "mariadb": "MariaDB", "mysql": "MySQL"}
+
 // wiringNodes are the apps (all of them, or the one asked about) and what
 // the links name besides.
 func wiringNodes(apps []cellv1.App, links []wiringLink, only string) []wiringNode {
@@ -233,6 +242,9 @@ func wiringNodes(apps []cellv1.App, links []wiringLink, only string) []wiringNod
 			kind = "database"
 		}
 		known[sourceApp+a.Name] = wiringNode{ID: sourceApp + a.Name, Kind: kind, Title: cmp.Or(a.Spec.Title, a.Name)}
+		if d := a.Spec.Needs.Database; d != nil && !a.Block() {
+			known["database/"+a.Name] = wiringNode{ID: "database/" + a.Name, Kind: "database", Title: engineTitles[d.Engine]}
+		}
 		if !a.Hidden() && (only == "" || a.Name == only) {
 			ids[sourceApp+a.Name] = true
 		}

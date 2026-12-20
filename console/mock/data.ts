@@ -468,12 +468,13 @@ export function cell(now: number, domain: string): Cell {
     entry("hedgedoc", "HedgeDoc", "Writing and knowledge", "Write notes, agendas and slides together in Markdown and share them with a link.", "1.12.3", "md", { storage: "2Gi" }),
     entry("memos", "Memos", "Writing and knowledge", "Jot down quick notes, links and to-dos, keep them private or share them with your team.", "26.11.3", "notes", { storage: "2Gi" }),
     entry("nextcloud", "Nextcloud", "Files and documents", "Store and share files, calendars and contacts, and reach them from every computer and phone.", "34.0.6", "cloud", { storage: "10Gi", downloads: nextcloudApps }),
+    entry("umami", "Umami", "Websites and IT", "See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.", "3.5.1", "insights", { auth: "none", storage: "256Mi" }),
     entry("uptime-kuma", "Uptime Kuma", "Websites and IT", "Watch your websites and services around the clock and see the moment one goes down.", "2.5.13", "status", { auth: "proxy", database: "mariadb", storage: "1Gi" }),
     entry("vikunja", "Vikunja", "Teamwork", "Plan work in lists, boards and timelines, and see who does what by when.", "2.8.0", "tasks", { bucket: true, downloads: [{ name: "Vikunja", platform: "android", url: "https://play.google.com/store/apps/details?id=io.vikunja.app" }] }),
   ];
 
   // The short word for what each app is for (E-562).
-  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", paperless: "Scans" };
+  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", paperless: "Scans" };
   for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
 
   const change = (name: string, a: string, action: S["ChangeRequest"]["action"], phase: S["ChangeRequest"]["phase"], ago: number, more: Partial<S["ChangeRequest"]> = {}): S["ChangeRequest"] => {

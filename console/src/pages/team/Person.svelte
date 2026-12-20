@@ -3,7 +3,7 @@
   // ring, each with its help right there (a link to a new password, a lost
   // second factor, signing them out), the apps they open, their groups to
   // tap, and a guided goodbye. An auditor reads it all and changes nothing.
-  import { api, must } from "../../lib/api/client";
+  import { api, ApiError, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
   import { appsOf, firstName, marks, nameOf, ROLES, roleOf, teamsOf, type User } from "../../lib/team";
@@ -46,6 +46,30 @@
   let leaving = $state(false);
   let edit = $state<{ name: string; email: string } | null>(null);
 
+  // Where they are signed in right now: each open sign-in with what it opened.
+  type Session = import("../../lib/api/schema").components["schemas"]["Session"];
+  let sessions = $state<Session[]>([]);
+  let sessionsFailed = $state<unknown>(null);
+  let reread = $state(0);
+  $effect(() => {
+    void reread;
+    sessions = [];
+    sessionsFailed = null;
+    if (!admin || u.machine || !u.active || !u.lastLogin) return;
+    let gone = false;
+    api
+      .GET("/v0/users/{name}/sessions", { params: { path: { name: u.username } } })
+      .then((r) => !gone && (sessions = must(r)))
+      // A superuser's sign-ins are the identity's own business (403): the sheet goes without.
+      .catch((e) => !gone && !(e instanceof ApiError && e.problem.code === "forbidden") && (sessionsFailed = e));
+    return () => {
+      gone = true;
+    };
+  });
+  const appOf = (name: string) => d.apps.find((a) => a.name === name);
+  const opened = (s: Session) => [...(s.console ? ["Console"] : []), ...s.apps.map((a) => appOf(a)?.title || a)];
+  const CONSOLE = { url: "/favicon.svg" };
+
   const p = () => ({ params: { path: { name: u.username } } });
   async function act(key: string, run: () => Promise<string>) {
     busy = key;
@@ -54,6 +78,7 @@
     try {
       said = await run();
       confirm = "";
+      reread++;
       moment.show("happy");
       await onchanged();
     } catch (e) {
@@ -195,6 +220,19 @@
         {/if}
       {/if}
     </ul>
+    {#if sessions.length}
+      <div class="open" role="group" aria-label="{first} is still signed in at {plural(sessions.length, 'place')}">
+        <span>Still signed in</span>
+        {#each sessions as s, i (i)}
+          <span class="ses" role="img" aria-label="{opened(s).join(', ') || 'Signed in'}, {ago(s.lastSeen)}">
+            {#if s.console}<AppIcon title="Console" mark={CONSOLE} size={22} />{/if}
+            {#each s.apps.slice(0, 4) as a (a)}{@const ap = appOf(a)}<AppIcon title={ap?.title || a} mark={mark(ap ? logoKeys(ap) : [a])} size={22} />{/each}
+            {#if s.apps.length > 4}<small>+{s.apps.length - 4}</small>{/if}
+            <small>{ago(s.lastSeen)}</small>
+          </span>
+        {/each}
+      </div>
+    {:else if sessionsFailed}<Failure error={sessionsFailed} doing="reading where {first} is signed in" onretry={() => reread++} />{/if}
     {#if confirm === "factor"}{@render sure(`${first}'s password and sessions end too. A link then sets new ones.`, "Remove it", resetFactor)}
     {:else if confirm === "withdraw"}{@render sure(`The account goes with it. You can invite ${first} again any time.`, "Withdraw", withdraw)}{/if}
   {/if}
@@ -246,7 +284,7 @@
     <p class="more"><button class="lk" onclick={() => (edit = { name: u.name, email: u.email ?? "" })}>Change name or mail address</button></p>
   {/if}
 
-  <Tech cells={[["Username", u.username], ["Mail address", u.email || "none"], ["Known to apps as", u.address || "not yet"], ["Groups", u.groups.join(", ") || "none"], ...(u.invite ? [["Invited", `${day(u.invite.sentAt)}${u.invite.by ? ` by ${u.invite.by}` : ""}`] as [string, string]] : [])]} />
+  <Tech cells={[["Username", u.username], ["Mail address", u.email || "none"], ["Known to apps as", u.address || "not yet"], ["Groups", u.groups.join(", ") || "none"], ...(u.invite ? [["Invited", `${day(u.invite.sentAt)}${u.invite.by ? ` by ${u.invite.by}` : ""}`] as [string, string]] : []), ...sessions.map((s, i): [string, string] => [`Signed in ${i + 1}`, `from ${s.address}, since ${new Date(s.started).toLocaleString()}, last ${ago(s.lastSeen)}: ${opened(s).join(", ") || "nothing yet"}`])]} />
 {/if}
 
 <style>
@@ -379,6 +417,33 @@
     color: var(--mute);
   }
   /* The stairs of Access, laid flat: more to the right is more to decide. */
+  .open {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: var(--s4);
+  }
+  .open > span:first-child {
+    margin-right: 6px;
+    font-size: var(--t-sm);
+    color: var(--mute);
+  }
+  .ses {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 34px;
+    padding: 0 12px 0 6px;
+    border-radius: var(--r-pill);
+    background: var(--bg-page);
+  }
+  .ses small {
+    margin-left: 4px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+    white-space: nowrap;
+  }
   .roles {
     display: flex;
     flex-wrap: wrap;

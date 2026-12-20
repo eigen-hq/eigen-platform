@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	gopath "path"
+	"slices"
 	"strings"
 	"sync"
 
@@ -29,6 +30,9 @@ import (
 //   - an app with its own sign-in: the person's own key for it, if they gave
 //     one, else a token of theirs from the identity meant for that app alone
 //     (RFC 8693), which apps that check the identity's tokens take;
+//   - an app with a login of its own that takes the key the platform made
+//     for its admin (E-596): the person's own key, else that key for the
+//     cell's admins; nothing for anyone else;
 //   - an app without a login: nothing.
 
 // Exchanger trades tokens at the identity as the platform's own client.
@@ -201,7 +205,8 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	// The login proxy's header: apps behind it trust it, others ignore it.
 	req.Header.Set(cell.UserHeader, p.Username)
 	mode := app.Spec.Access.Auth.Mode
-	if mode == "none" || mode == "" {
+	ownLogin := mode == "none" || mode == ""
+	if ownLogin && app.Spec.Access.Auth.AdminKey == nil {
 		return "no sign-in (the app has none)", nil
 	}
 	// Their own key wins: an app behind the proxy may ignore its header
@@ -213,6 +218,21 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	if key != nil {
 		req.Header.Set("Authorization", key.header())
 		return p.Username + "'s own key", nil
+	}
+	// Then the key the platform made for the app's admin, for those who
+	// are its admins anyway (E-596).
+	if app.Spec.Access.Auth.AdminKey != nil {
+		header, err := s.adminKey(ctx, app, p)
+		if err != nil {
+			return "", err
+		}
+		if header != "" {
+			req.Header.Set("Authorization", header)
+			return adminKeyHow, nil
+		}
+		if ownLogin {
+			return "", noOwnKey(app, p.Username)
+		}
 	}
 	if mode != "oidc" {
 		return "the cell's sign-in", nil
@@ -264,9 +284,54 @@ func (s *Server) readsAs(ctx context.Context, app *cellv1.App) error {
 	return s.taint(ctx, name)
 }
 
-// signedIn tells an app that checks who calls: one with a login.
+// signedIn tells an app that checks who calls: one with a login of the
+// cell's, or of its own that takes the keys the platform holds (E-596).
 func signedIn(app *cellv1.App) bool {
-	return app.Spec.Access.Auth.Mode == "oidc" || app.Spec.Access.Auth.Mode == "proxy"
+	return app.Spec.Access.Auth.Mode == "oidc" || app.Spec.Access.Auth.Mode == "proxy" || app.Spec.Access.Auth.AdminKey != nil
+}
+
+// adminKeyHow is how a call went with the key of the app's admin.
+const adminKeyHow = "the key of the app's admin"
+
+// adminKey is the Authorization header with the key the platform made for
+// app's admin (E-596), for p when p is the app's admin anyway: an admin of
+// the cell, or the owner of a person's own app. "" for anyone else.
+func (s *Server) adminKey(ctx context.Context, app *cellv1.App, p whom) (string, error) {
+	if app.Spec.Owner != "" {
+		if p.Username != app.Spec.Owner {
+			return "", nil
+		}
+	} else {
+		groups, err := s.personGroups(ctx, p.Username)
+		if err != nil {
+			return "", err
+		}
+		if !slices.Contains(groups, cell.AdminGroup) {
+			return "", nil
+		}
+	}
+	var sec corev1.Secret
+	err := s.Kube.Get(ctx, client.ObjectKey{Namespace: "app-" + app.Name, Name: cell.AppAdminKeySecret}, &sec)
+	if apierrors.IsNotFound(err) || err == nil && len(sec.Data[cell.AppAdminKey]) == 0 {
+		return "", &Error{Status: http.StatusConflict, Code: "no-admin-key",
+			Msg:    fmt.Sprintf("%s's admin key is not made yet", titleOf(app)),
+			Detail: "The cell makes it while it installs the app.",
+			Next:   []Step{{Text: "Try again once the app is installed.", Operation: "getApp"}}}
+	}
+	if err != nil {
+		return "", fmt.Errorf("key of %s's admin: %w", app.Name, err)
+	}
+	return app.Spec.Access.Auth.AdminKey.Scheme + " " + string(sec.Data[cell.AppAdminKey]), nil
+}
+
+// noOwnKey is the failure of a call into an app with a login of its own
+// for someone who is not its admin and gave no key of theirs.
+func noOwnKey(app *cellv1.App, username string) *Error {
+	return &Error{Status: http.StatusConflict, Code: "no-sign-in",
+		Msg:    fmt.Sprintf("No key of %s for %s", username, titleOf(app)),
+		Detail: fmt.Sprintf("%s has a login of its own and takes keys it makes itself. The cell's key for it serves the cell's admins alone.", titleOf(app)),
+		Next: []Step{{Text: username + " makes a key in " + titleOf(app) + "'s own settings and gives it to the platform once; agents then work there as them.", Operation: "setMyAppKey"},
+			{Text: "Or an admin of the cell asks for it."}}}
 }
 
 // personToken is a token of p meant for app alone: from their own token,
@@ -310,6 +375,12 @@ func noSignIn(app *cellv1.App, username, why string) *Error {
 // refusedSignIn is the failure of an app that refused the person's token
 // from the identity: it takes only keys it makes itself.
 func refusedSignIn(app *cellv1.App, username string, status int, how string) *Error {
+	if how == adminKeyHow {
+		return &Error{Status: http.StatusBadGateway, Code: "app-refused-key",
+			Msg:    fmt.Sprintf("%s refused the key the cell made for its admin (%d)", titleOf(app), status),
+			Detail: titleOf(app) + " takes that key at its start; it was removed in the app since, or the app has not started with it yet.",
+			Next:   []Step{{Text: "Restart the app: its start puts the key back.", Operation: "restartApp"}}}
+	}
 	if strings.HasSuffix(how, "own key") {
 		return &Error{Status: http.StatusBadGateway, Code: "app-refused-key",
 			Msg:    fmt.Sprintf("%s refused %s's key (%d)", titleOf(app), username, status),

@@ -87,7 +87,7 @@
 
   let mode = $state<"wire" | "flow">("wire");
   let sel = $state("");
-  const VIA: Record<S["WiringLink"]["via"], string> = { sharedDatabase: "shares its database with", model: "asks the model", platformApi: "asks the platform for its people", agent: "is worked on by", calls: "calls", tools: "uses the tools of" };
+  const VIA: Record<S["WiringLink"]["via"], string> = { ownDatabase: "keeps its data in", sharedDatabase: "shares its database with", model: "asks the model", platformApi: "asks the platform for its people", agent: "is worked on by", calls: "calls", tools: "uses the tools of" };
 
   // What is picked and what it is wired to: each end as its logo or sign, with what ran between them.
   type End = { app?: string; icon?: IconName; /** The names its logo may be filed under. */ logo?: string[]; text: string; amount?: string; bad?: boolean };

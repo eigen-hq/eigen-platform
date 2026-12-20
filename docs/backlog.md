@@ -58,7 +58,7 @@ The console is built anew from the user's design (2026-12-13, the artifact "Eige
 | Feature | Status | Depends on |
 |---|---|---|
 | Security facts: a scan of the apps' images for known vulnerabilities (a new building block) | open | |
-| What the console could show once the API has it: a leave on a set date (close everything on Friday evening), what a catalog app would replace, a person's devices and sessions, a reminder to set up a second factor, a task asked about one area or item instead of an app or the whole cell, an app's own database in `getWiring`, the memory of all apps in one call (E-583) | open | |
+| What the console could show once the platform has it (E-583, E-605): a leave on a set date, close everything on Friday evening (needs a timer that runs the lock); what a catalog app would replace, "instead of Slack" (a field per catalog entry, written per app); a task asked about one area or item instead of an app or the whole cell (the agent gets that item as its scope, not only as words) | open | |
 
 ### Building blocks (E-230)
 

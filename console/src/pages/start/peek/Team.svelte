@@ -54,7 +54,7 @@
     {#if without.length}
       <div>
         <span class="ai bad"><Icon name="sec" size={14} /></span>
-        <span>{without.length === 1 ? `${without[0]} has no second factor` : `${without.length} without a second factor`}<small>{without.length > 1 ? `${names(without)} · ` : ""}{#if say}<button class="lk2" onclick={() => say(`Remind ${names(without)} to set up a second factor`)}>remind</button>{:else}their sign-in is less safe{/if}</small></span>
+        <span>{without.length === 1 ? `${without[0]} has no second factor` : `${without.length} without a second factor`}<small>{without.length > 1 ? `${names(without)} · ` : ""}{#if d.policy?.secondFactorRequired}{without.length === 1 ? "sets" : "set"} one up at the next sign-in{:else if d.policy}<a class="lk2" href="/security">ask for one</a>{:else}their sign-in is less safe{/if}</small></span>
       </div>
     {/if}
     {#each away.slice(0, 2) as u (u.username)}

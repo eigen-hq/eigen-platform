@@ -1,0 +1,208 @@
+# Umami (visitor analytics for websites and products, MIT): one Node
+# container on Postgres from the platform (E-596). Its own login, since its
+# tracker (/script.js, /api/send) takes every visitor and Umami has no OIDC:
+# its admin signs in with the password the cell made, and the cell's agents
+# work in it for the cell's admins with the key the cell made for that admin
+# (access.auth.adminKey). Countries come from the cell's open country data,
+# never from the MaxMind GeoLite2 files upstream's image carries (guardrail
+# 12); telemetry and the update check are off. Its MCP endpoint (read-only
+# tools) serves the agents.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: umami
+  annotations:
+    cell.internal/description: See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.
+    cell.internal/source: https://github.com/umami-software/umami
+    cell.internal/category: Websites and IT
+    cell.internal/capabilities: analytics
+spec:
+  title: Umami
+  usedFor: Visitor analytics
+  version: "3.5.1"
+  autoUpdate: true
+  # Digest of the multi-arch index of the image for this version, verified
+  # 2026-12-20. A new version needs a new entry, or it runs by tag.
+  digests:
+    "3.5.1": sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0
+  source:
+    image:
+      repository: ghcr.io/umami-software/umami
+      command: [sh, /cell/start.sh]
+      env:
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        # Encrypted; the database's certificate is not the cell CA's. Prisma's
+        # driver reads require as libpq does only with uselibpqcompat.
+        - name: DATABASE_URL
+          value: "postgresql://{{ .database.user }}:$(DB_PASSWORD)@{{ .database.host }}:{{ .database.port }}/{{ .database.name }}?sslmode=require&uselibpqcompat=true"
+        - name: APP_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.session }}"
+              key: password
+        - name: CELL_TWO_FACTOR
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.twofactor }}"
+              key: password
+        - name: CELL_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.admin }}"
+              key: password
+        - name: CELL_ADMIN_KEY
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .adminKey.secretName }}"
+              key: key
+        # The visitor's address as the cell's ingress saw it, never a
+        # header the visitor sent.
+        - name: CLIENT_IP_HEADER
+          value: x-real-ip
+        - name: DISABLE_TELEMETRY
+          value: "1"
+        - name: DISABLE_UPDATES
+          value: "1"
+        # Prisma's CLI, which brings the database up to date at each start,
+        # asks its makers for a newer version (its "checkpoint").
+        - name: CHECKPOINT_DISABLE
+          value: "1"
+        - name: MCP_ENABLED
+          value: "1"
+      files:
+        - path: /cell/start.sh
+          content: |
+            #!/bin/sh
+            # The cell's start of Umami (E-596), before upstream's own:
+            # 1. Countries come from the cell's open country data (E-547):
+            #    IPtoASN's, public domain, as ip-location-db publishes it,
+            #    taken only when its SHA-256 matches the published one and
+            #    kept on the volume for the next start. Never the MaxMind
+            #    GeoLite2 files upstream's image carries (guardrail 12).
+            #    Umami fails every visit without a database, so a first start
+            #    without the data stops here and the cell starts it again.
+            # 2. Its database is brought up to date, then setup.js gives its
+            #    admin the password the cell made and the cell's agents their
+            #    key. Umami never starts while an account still has its
+            #    well-known default password: it takes every visitor, so
+            #    anyone could sign in with it.
+            set -u
+            geo=/app/cell-geo
+            release=https://github.com/sapics/ip-location-db/releases/download
+            want=$(curl -fsSL --max-time 30 "$release/checksum/iptoasn-country.mmdb.sha256" | cut -d' ' -f1)
+            if [ -n "$want" ] && [ "$want" != "$(cat "$geo/countries.sha256" 2>/dev/null)" ]; then
+              if curl -fsSL --max-time 300 -o "$geo/countries.new" "$release/latest/iptoasn-country.mmdb" &&
+                [ "$(sha256sum "$geo/countries.new" | cut -d' ' -f1)" = "$want" ]; then
+                mv "$geo/countries.new" "$geo/countries.mmdb" && echo "$want" > "$geo/countries.sha256"
+                echo "cell: country data $want"
+              else
+                rm -f "$geo/countries.new"
+                echo "cell: the country data did not arrive whole; keeping what is there" >&2
+              fi
+            fi
+            if [ ! -s "$geo/countries.mmdb" ]; then
+              echo "cell: no country data yet, and Umami counts no visit without it: github.com did not answer; trying again in 30 s" >&2
+              sleep 30
+              exit 1
+            fi
+            export GEOLITE_DB_PATH="$geo/countries.mmdb"
+            TWO_FACTOR_ENCRYPTION_KEY=$(printf %s "$CELL_TWO_FACTOR" | sha256sum | cut -d' ' -f1)
+            export TWO_FACTOR_ENCRYPTION_KEY
+            export PATH="$PWD/node_modules/.bin:$PATH"
+            if ! node scripts/check-db.js || ! node /cell/setup.js; then
+              echo "cell: Umami stays stopped until its admin has the cell's password; trying again in 30 s" >&2
+              sleep 30
+              exit 1
+            fi
+            exec sh scripts/start-docker.sh
+        - path: /cell/setup.js
+          content: |
+            // The cell's setup of Umami (E-596), at each start before its
+            // server, after its migrations:
+            // - its admin gets the password the cell made, while it still has
+            //   Umami's well-known default (admin, umami);
+            // - the key the cell made for that admin joins the admin's keys as
+            //   "Cell agents", so the cell's agents work in Umami for the cell's
+            //   admins; an earlier key of that name goes.
+            // Umami makes its keys itself, so this one goes straight into its
+            // table, hashed as Umami hashes them (SHA-512, hex). The password
+            // takes bcrypt from pgcrypto, which Umami's first migration adds.
+            // It fails, and start.sh keeps Umami stopped, while any account
+            // still has the default password; the key alone never stops it.
+            const crypto = require("node:crypto");
+            const defaultAdmin = "41e2b680-648e-4b09-bcd7-3e2b10c06264";
+            const defaultHash = "$2b$10$BUli0c.muyCW1ErNJc3jL.vFRFtFJWrT8/GcR4A.sUdCznaXiqFXa";
+            (async () => {
+              // Umami's own Postgres driver, the one its Prisma adapter uses.
+              const adapter = require.resolve("@prisma/adapter-pg", { paths: [process.cwd()] });
+              const pg = require(require.resolve("pg", { paths: [adapter] }));
+              const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+              await db.connect();
+              try {
+                const pw = await db.query(
+                  `UPDATE "user" SET password = crypt($1, gen_salt('bf', 10)), updated_at = now()
+                   WHERE user_id = $2 AND password = $3`,
+                  [process.env.CELL_ADMIN_PASSWORD, defaultAdmin, defaultHash]);
+                if (pw.rowCount) console.log("cell: Umami's admin has the password the cell made");
+                const left = await db.query(`SELECT 1 FROM "user" WHERE password = $1`, [defaultHash]);
+                if (left.rowCount) throw new Error("an account still has Umami's default password");
+                try {
+                  const key = process.env.CELL_ADMIN_KEY;
+                  const hash = crypto.createHash("sha512").update(key).digest("hex");
+                  await db.query(`DELETE FROM api_key WHERE name = 'Cell agents' AND key_hash <> $1`, [hash]);
+                  const k = await db.query(
+                    `INSERT INTO api_key (api_key_id, user_id, name, key_hash, key_prefix)
+                     SELECT gen_random_uuid(), user_id, 'Cell agents', $1, $2 FROM "user"
+                     WHERE role = 'admin' AND deleted_at IS NULL ORDER BY created_at LIMIT 1
+                     ON CONFLICT (key_hash) DO NOTHING`,
+                    [hash, key.slice(0, 14)]);
+                  if (k.rowCount) console.log("cell: the cell's agents have a key of Umami's admin");
+                } catch (e) {
+                  console.error("cell: the cell's agents got no key of Umami's admin:", e.message);
+                }
+              } finally {
+                await db.end();
+              }
+            })().catch((e) => {
+              console.error("cell: Umami's admin keeps its default password:", e.message);
+              process.exitCode = 1;
+            });
+      resources:
+        requests: {memory: 256Mi}
+        limits: {memory: 1Gi}
+  needs:
+    database:
+      engine: postgres
+      size: 2Gi
+    # The country data, kept for the next start.
+    volumes:
+      - name: geo
+        size: 256Mi
+        mountPath: /app/cell-geo
+    secrets:
+      - session
+      - twofactor
+      - admin
+  # Its admin signs in with the generated password (E-420).
+  firstSignIn:
+    way: password
+    secret: admin
+    login: admin
+  access:
+    # Not analytics: blockers in visitors' browsers hold back many such hosts.
+    subdomain: insights
+    port: 3000
+    auth:
+      mode: none
+      adminKey:
+        scheme: Bearer
+        prefix: umami_
+  mcp:
+    path: /mcp
+  health:
+    path: /api/heartbeat
+    timeoutSeconds: 300
