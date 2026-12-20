@@ -168,6 +168,13 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 			"backends": []any{map[string]any{"mcp": map[string]any{"statefulMode": "stateless", "prefixMode": "conditional",
 				"targets": []any{map[string]any{"name": app.Name, "mcp": map[string]any{"host": app.Status.MCPEndpoint}}}}}},
 		})
+		if app.Spec.Access.Auth.AdminKey != nil && !exchanged(&app) {
+			// Its tools take the key of its admin, which the gateway does not
+			// hold: people's assistants reach the app through the API's
+			// findAppApi and callAppApi instead (E-596), so their tool list
+			// names no tools that always refuse.
+			continue
+		}
 		if exchanged(&app) {
 			// An app with its own login is reachable past the cell's sign-in,
 			// so it cannot trust the username header (E-445). It gets a

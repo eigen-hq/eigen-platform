@@ -394,3 +394,78 @@ func TestCallAppAPIKeepsPathRules(t *testing.T) {
 		t.Errorf("a member of it at /admin: %d %v", code, body)
 	}
 }
+
+// An app with a login of its own whose API takes keys: the cell's admins,
+// and agents working for them, call it with the key the platform made for
+// its admin, without anyone making a key; anyone else uses a key of their
+// own or is told to make one (E-596).
+func TestCallAppAPIWithAdminKey(t *testing.T) {
+	h, reqs, _ := appHarness(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "Bearer umami_gone" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		okJSON(w, r)
+	})
+	ctx := context.Background()
+	app := installed("insights", "none")
+	app.Spec.Access.Auth.AdminKey = &cellv1.AdminKey{Scheme: "Bearer", Prefix: "umami_"}
+	app.Status.URL = "https://insights.example.test"
+	if err := h.kube.Create(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	ident := h.server.Identity.(*fakeIdentity)
+	ident.users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Active: true}
+	read := map[string]any{"method": "GET", "path": "/api/websites"}
+	// Before the operator made it, a call says so.
+	if code, body := h.do("POST", "/v0/apps/insights/api", "admin", read); code != 409 || field(body, "code") != "no-admin-key" {
+		t.Fatalf("without the key: %d %v", code, body)
+	}
+	key := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: cell.AppAdminKeySecret, Namespace: "app-insights"}, Data: map[string][]byte{cell.AppAdminKey: []byte("umami_k1")}}
+	if err := h.kube.Create(ctx, key); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("POST", "/v0/apps/insights/api", "admin", read); code != 200 || field(body, "as") != "admin-user, with "+adminKeyHow {
+		t.Fatalf("admin: %d %v", code, body)
+	}
+	if got := (*reqs)[0].Header.Get("Authorization"); got != "Bearer umami_k1" {
+		t.Errorf("app got %q", got)
+	}
+	// An agent working for the admin needs no sign-in kept: the key serves.
+	h.agentTask = agentWork
+	var task cellv1.Task
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {
+		t.Fatal(err)
+	}
+	task.Spec.App, task.Spec.Kind = "", "ask"
+	if err := h.kube.Update(ctx, &task); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("POST", "/v0/apps/insights/api", "agent", read); code != 200 || (*reqs)[1].Header.Get("Authorization") != "Bearer umami_k1" {
+		t.Fatalf("agent for the admin: %d %v", code, body)
+	}
+	h.agentTask = ""
+	// Someone else reaches the app, but not as its admin.
+	if code, body := h.do("POST", "/v0/apps/insights/api", "viewer", read); code != 409 || field(body, "code") != "no-sign-in" ||
+		field(nth(field(body, "next"), 0), "operation") != "setMyAppKey" {
+		t.Fatalf("viewer without a key: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/me/app-keys/insights", "viewer", map[string]any{"key": "umami_own"}); code != 200 {
+		t.Fatalf("viewer's own key: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/apps/insights/api", "viewer", read); code != 200 || (*reqs)[2].Header.Get("Authorization") != "Bearer umami_own" {
+		t.Fatalf("viewer with a key: %d %v", code, body)
+	}
+	if len(*reqs) != 3 {
+		t.Fatalf("%d calls reached the app, want 3", len(*reqs))
+	}
+	// A key the app no longer takes says how to get it back.
+	key.Data[cell.AppAdminKey] = []byte("umami_gone")
+	if err := h.kube.Update(ctx, key); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("POST", "/v0/apps/insights/api", "admin", read); code != 502 || field(body, "code") != "app-refused-key" ||
+		field(nth(field(body, "next"), 0), "operation") != "restartApp" {
+		t.Errorf("refused key: %d %v", code, body)
+	}
+}
