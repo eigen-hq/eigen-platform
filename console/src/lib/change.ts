@@ -60,9 +60,18 @@ export function headline(c: Change, title: string): string {
       if (cmd?.help?.length) return `Read the help of ${cmd.help.join(" ")} in ${title}`;
       return `Run ${argvText(cmd?.argv ?? [])} in ${title}${cmd?.user ? ` as ${cmd.user}` : ""}`;
     }
-    case "direct":
-      // The app's data past the app, the last resort (E-536).
-      return `Reach ${title}'s data directly: ${c.direct?.kind ?? "access"} ${c.direct?.path ?? c.direct?.sql ?? ""}`.trim();
+    case "direct": {
+      // The app's data past the app, the last resort (E-536, E-603).
+      const d = c.direct;
+      const does: Record<string, string> = {
+        list: `list the folder ${d?.path}`,
+        read: `read the file ${d?.path}`,
+        edit: `edit the file ${d?.path}`,
+        query: `read its database with ${d?.sql}`,
+        sql: `run ${d?.sql} in its database`,
+      };
+      return `Reach ${title}'s data directly: ${does[d?.kind ?? ""] ?? "access"}`;
+    }
     case "update": {
       // A version comes with the digest it was fixed to and the machines
       // its image runs on (E-417).

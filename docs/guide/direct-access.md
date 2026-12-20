@@ -28,9 +28,9 @@ Ask Ops, for example "Why is the wiki empty?". If the app's own tools cannot tel
 ## Good to know
 
 - Only an admin approves direct access: it reaches all the app's data, whoever it belongs to. A manager or the owner of a personal app cannot approve it.
-- A read only reads: the platform mounts the app's volume read-only, or runs the one statement in a read-only transaction, whatever the query says.
+- A read only reads: the platform mounts the app's volume read-only, or has the database run the one statement read-only, whatever the query says. In MariaDB and MySQL a read is a query: it starts with SELECT, SHOW, DESCRIBE, EXPLAIN or WITH.
 - What Ops reads reaches the model provider, as everything Ops reads does. Passwords and keys in it are withheld (`<withheld>`), and an edit never puts that text back: Ops replaces only the lines around a secret.
-- It works when the app does not run: the platform reads and writes from a pod of its own next to the app.
+- It works when the app does not run: the platform reads and writes from a pod of its own next to the app, and reaches a MariaDB or MySQL database itself.
 - Not for normal work. To delete a ticket or add a person, Ops uses the app itself.
 
 ## If it does not work
@@ -39,10 +39,12 @@ Ask Ops, for example "Why is the wiki empty?". If the app's own tools cannot tel
 - "The text of edit 1 occurs 2 times": the file changed since Ops read it, or the text is not unique. Ask Ops to read it again.
 - "Its pod did not start": the app's volume is held on a machine that is down. See Guide: Add a machine.
 - The backup before a repair failed: nothing changed. Read why under Backups on the app's page.
-- An app whose database is MariaDB or MySQL, or one it shares with other apps, cannot be reached with SQL here yet.
+- "It would change the database, and a read only reads": Ops sent a change as a read. Nothing changed; Ops sends it again as a repair, which you approve.
+- An app that shares its database with other apps cannot be reached with SQL here: a repair there would take every app on it back. Ask Ops to run it on the database's own app.
 
 ## Details
 
 - Agents and scripts use `listAppFiles`, `readAppFile`, `editAppFile` and `runAppSql`. Each records a change of action `direct` that waits for an admin; `getChange` holds what it read in `output`, at most 32 KiB.
 - A path is as the app's containers see it, on one of its volumes. An edit replaces texts that occur exactly once, in a file of at most 100 KiB.
-- SQL runs as the app's own database role, never as the database's superuser, in one transaction: a write that fails takes all its statements back.
+- SQL runs as the app's own database login, never as the database's superuser, in the database's own dialect: PostgreSQL, MariaDB or MySQL.
+- On PostgreSQL a repair runs in one transaction: one that fails takes all its statements back. MariaDB and MySQL take back the rows a failing repair changed, but keep a change to a table's structure at once, so Ops sends each such change as a repair of its own. The backup from before holds the rest.

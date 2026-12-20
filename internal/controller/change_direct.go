@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
@@ -66,7 +67,7 @@ func directJob(cr *cellv1.ChangeRequest, app *cellv1.App) (job *batchv1.Job, fil
 	spec := corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Affinity: placement(app), TerminationGracePeriodSeconds: ptr(int64(1))}
 	if d.Kind == cellv1.DirectQuery || d.Kind == cellv1.DirectSQL {
 		if db := app.Spec.Needs.Database; db == nil || db.Engine != "postgres" || app.Spec.Needs.SharedDatabase != "" {
-			return nil, "", "the app has no PostgreSQL database of its own now"
+			return nil, "", "the app has no database of its own now"
 		}
 		from := func(k string) *corev1.EnvVarSource {
 			return &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: dbCredentials}, Key: k}}
@@ -125,55 +126,85 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 		return end(cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the operator restarted while it ran, so how it ended is not known",
 			State: "It does not run again", Next: "Read the app's state, or ask an agent to"}.String())
 	}
-	if r.Command == nil {
-		return notRun("the operator cannot run commands in pods")
-	}
-	job, file, why := directJob(cr, app)
-	if why != "" {
-		return notRun(why)
-	}
-	if err := r.Get(ctx, client.ObjectKeyFromObject(job), job); apierrors.IsNotFound(err) {
-		// On the machine that holds the volume (RWO), where the app's own
-		// pod runs.
-		if len(job.Spec.Template.Spec.Volumes) > 0 {
-			node, err := claimNode(ctx, r, job.Namespace, []string{job.Spec.Template.Spec.Volumes[0].PersistentVolumeClaim.ClaimName})
-			if err != nil {
-				return ctrl.Result{}, err
-			}
-			onNode(&job.Spec.Template.Spec, node)
-		}
-		if err := r.Create(ctx, job); err != nil && !apierrors.IsAlreadyExists(err) {
-			return ctrl.Result{}, err
-		}
-	} else if err != nil {
-		return ctrl.Result{}, err
-	}
-	pod, waiting, err := r.directPod(ctx, job)
-	if err != nil {
-		return ctrl.Result{}, err
-	}
-	if pod == "" {
-		// From the pod's start, not the change's: a write's backup comes
-		// first.
-		if made := job.CreationTimestamp; !made.IsZero() && r.now().Sub(made.Time) > directStart {
-			if err := r.deleteDirect(ctx, job); err != nil {
-				return ctrl.Result{}, err
-			}
-			return notRun("its pod did not start within " + cell.Took(directStart) + waiting)
-		}
-		return set(cellv1.RunRunning, "starting the direct access", 2*time.Second)
-	}
-	cr.Status.AppliedAt = ptr(metav1.NewTime(r.now()))
-	cr.Status.Message = "running: " + directWhat(d)
-	if err := r.Status().Update(ctx, cr); err != nil {
-		return ctrl.Result{}, err
+	mark := func() error {
+		cr.Status.AppliedAt = ptr(metav1.NewTime(r.now()))
+		cr.Status.Message = "running: " + directWhat(d)
+		return r.Status().Update(ctx, cr)
 	}
 	run, cancel := context.WithTimeout(ctx, directTimeout)
 	defer cancel()
-	out, err := r.directRun(run, job.Namespace, pod, file, d)
-	if derr := r.deleteDirect(ctx, job); derr != nil {
-		// It ends by itself after its deadline; the access ran.
-		ctrl.LoggerFrom(ctx).Error(derr, "deleting the direct access pod", "job", job.Name)
+	var out string
+	var err error
+	// A MariaDB or MySQL the operator reaches itself (E-603); files and
+	// PostgreSQL from a pod beside the app.
+	onServer := (d.Kind == cellv1.DirectQuery || d.Kind == cellv1.DirectSQL) && app.MySQL() && app.Spec.Needs.SharedDatabase == ""
+	if onServer {
+		cfg, why, lerr := r.mysqlLogin(ctx, app)
+		if lerr != nil {
+			return ctrl.Result{}, lerr
+		}
+		if why != "" {
+			return notRun(why)
+		}
+		if err := mark(); err != nil {
+			return ctrl.Result{}, err
+		}
+		sqlRun := r.SQL
+		if sqlRun == nil {
+			sqlRun = runSQL
+		}
+		if out, err = sqlRun(run, cfg, engineOf(app).limit, d.SQL, !d.Reads()); err != nil && out == "" {
+			if !errors.As(err, new(*directStop)) {
+				out = err.Error() // the server's answer
+			}
+		}
+	} else {
+		if r.Command == nil {
+			return notRun("the operator cannot run commands in pods")
+		}
+		job, file, why := directJob(cr, app)
+		if why != "" {
+			return notRun(why)
+		}
+		if err := r.Get(ctx, client.ObjectKeyFromObject(job), job); apierrors.IsNotFound(err) {
+			// On the machine that holds the volume (RWO), where the app's own
+			// pod runs.
+			if len(job.Spec.Template.Spec.Volumes) > 0 {
+				node, err := claimNode(ctx, r, job.Namespace, []string{job.Spec.Template.Spec.Volumes[0].PersistentVolumeClaim.ClaimName})
+				if err != nil {
+					return ctrl.Result{}, err
+				}
+				onNode(&job.Spec.Template.Spec, node)
+			}
+			if err := r.Create(ctx, job); err != nil && !apierrors.IsAlreadyExists(err) {
+				return ctrl.Result{}, err
+			}
+		} else if err != nil {
+			return ctrl.Result{}, err
+		}
+		pod, waiting, perr := r.directPod(ctx, job)
+		if perr != nil {
+			return ctrl.Result{}, perr
+		}
+		if pod == "" {
+			// From the pod's start, not the change's: a write's backup comes
+			// first.
+			if made := job.CreationTimestamp; !made.IsZero() && r.now().Sub(made.Time) > directStart {
+				if err := r.deleteDirect(ctx, job); err != nil {
+					return ctrl.Result{}, err
+				}
+				return notRun("its pod did not start within " + cell.Took(directStart) + waiting)
+			}
+			return set(cellv1.RunRunning, "starting the direct access", 2*time.Second)
+		}
+		if err := mark(); err != nil {
+			return ctrl.Result{}, err
+		}
+		out, err = r.directRun(run, job.Namespace, pod, file, d)
+		if derr := r.deleteDirect(ctx, job); derr != nil {
+			// It ends by itself after its deadline; the access ran.
+			ctrl.LoggerFrom(ctx).Error(derr, "deleting the direct access pod", "job", job.Name)
+		}
 	}
 	// What it read reaches agents and their model provider (E-103):
 	// secrets stay back, as in logs.
@@ -184,19 +215,31 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 	if err != nil {
 		f := cell.Failure{What: what + " failed", Raw: lastLine(cr.Status.Output)}
 		var stop *directStop
+		var refused *mysql.MySQLError
+		restore := ""
+		if cr.Status.Backup != "none" {
+			restore = "Backup " + cr.Status.Backup + " holds it from right before: restore it"
+		}
 		switch {
 		case errors.As(err, &stop):
 			f.Why, f.State = stop.why, "Nothing changed"
+		case errors.As(err, &refused) && refused.Number == 1792: // in a READ ONLY transaction
+			f.Why, f.State, f.Next = "it would change the database, and a read only reads", "Nothing changed",
+				"Send it as a write (runAppSql with write: true), which backs the app up first"
 		default:
 			f.Why = exitWhy(err, run, directTimeout)
-			if d.Reads() || d.Kind == cellv1.DirectSQL {
-				// One transaction: a statement that failed took all back.
+			if errors.As(err, &refused) {
+				f.Why = "the database refused it"
+			}
+			switch {
+			case d.Reads(), d.Kind == cellv1.DirectSQL && !onServer:
+				// PostgreSQL's one transaction: a statement that failed took
+				// all back.
 				f.State = "Nothing changed"
-			} else {
-				f.State = "The file may be half written"
-				if cr.Status.Backup != "none" {
-					f.Next = "Backup " + cr.Status.Backup + " holds it from right before: restore it"
-				}
+			case d.Kind == cellv1.DirectSQL:
+				f.State, f.Next = "Its row changes were taken back; a table's structure it changed before stays, as MariaDB and MySQL keep that at once", restore
+			default:
+				f.State, f.Next = "The file may be half written", restore
 			}
 		}
 		return end(cellv1.RunFailed, f.String())

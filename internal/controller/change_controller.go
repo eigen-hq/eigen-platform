@@ -56,6 +56,9 @@ type ChangeReconciler struct {
 	ResticImage string
 	// Command runs an app's admin command in its container (E-531).
 	Command Run
+	// SQL runs direct SQL in an app's MariaDB or MySQL (E-603); nil means
+	// on the server itself.
+	SQL SQLRun
 	// passes holds each change's last pass over the store.
 	passes sync.Map
 }

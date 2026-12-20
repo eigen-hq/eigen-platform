@@ -566,6 +566,28 @@ export function cell(now: number, domain: string): Cell {
       message:
         "The install of office stopped after 10 minutes: the cell's mail server refused the app's mail login, so the app could not start. The app is removed again; nothing else changed. The packer works on a new manifest. Details: mail server: Account: invalidPatch: Invalid key for object ().",
     }),
+    // Ops repaired BookStack's MariaDB directly, the last resort (E-536,
+    // E-603): a step of its update made a table and stopped before it noted
+    // that, so every start failed on it. The read first, then the repair.
+    change("bookstack-direct-read-5f2a", "bookstack", "direct", "Succeeded", 3 * HOUR + 20 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      task: "diagnose-bookstack-k3v9",
+      reason: "BookStack does not start: each start stops on the table sort_rules, which already exists. Its command line runs only in its container, which ends before it, so only its database shows what the update left.",
+      approval: { required: true, decision: "Approved", by: "anna", at: at(3 * HOUR + 19 * MIN) },
+      backup: "none",
+      direct: { kind: "query", sql: "SELECT (SELECT COUNT(*) FROM sort_rules) AS rules, (SELECT COUNT(*) FROM migrations WHERE migration LIKE '%create_sort_rules_table') AS noted" },
+      output: " rules | noted\n-------+-------\n 0     | 0\n(1 row)\n",
+    }),
+    change("bookstack-direct-fix-8c1d", "bookstack", "direct", "Succeeded", 3 * HOUR + 5 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      task: "diagnose-bookstack-k3v9",
+      reason: "The update made the table sort_rules, empty, and stopped before it noted that. Once the table is gone, BookStack's next start makes it again and notes it.",
+      risk: "high",
+      approval: { required: true, decision: "Approved", by: "anna", at: at(3 * HOUR + 4 * MIN) },
+      backup: "bookstack-direct-fix-8c1d-pre",
+      direct: { kind: "sql", sql: "DROP TABLE sort_rules" },
+      output: "ran: 0 rows changed\n",
+    }),
     change("nextcloud-command-q8w2", "nextcloud", "command", "WaitingForApproval", 9 * MIN, {
       requester: { kind: "Agent", name: "ops" },
       task: "ask-departments-q4ms",
@@ -1049,6 +1071,38 @@ export function cell(now: number, domain: string): Cell {
         { at: at(31 * MIN), call: "GET /v0/deploys/office-f4k2/files?path=apps/api/internal/mail/stalwart.go" },
         { at: at(30 * MIN), call: "GET /v0/deploys/office-f4k2/files?path=deploy/stalwart/config.toml" },
       ],
+    }),
+    task("diagnose-bookstack-k3v9", "diagnose", "bookstack", "Succeeded", 3 * HOUR + 30 * MIN, {
+      requester: { kind: "Operator", name: "operator" },
+      input: "BookStack does not start since its update to 26.09.3",
+      result: "A step of the update had made the table sort_rules and stopped before it noted that, so every start failed on it. I removed the empty table; BookStack made it again and runs.",
+      answer: {
+        summary: "BookStack did not start because a step of its update stopped halfway: it had made the table **sort_rules** without noting it, so each start tried again and failed. The table was empty. I removed it, the next start made it whole, and BookStack has run for 3 hours since.",
+        understood: "Find out why BookStack does not start since its update and make it start again.",
+        findings: [
+          { claim: "Each start stops on the table sort_rules, which already exists.", status: "confirmed", steps: [2], quote: "SQLSTATE[42S01]: Base table or view already exists: 1050 Table 'sort_rules' already exists" },
+          { claim: "The update's step made the table and stopped before it noted itself: the table is empty, and the step is missing from the list of steps done.", status: "confirmed", steps: [4] },
+          { claim: "A full volume is not the cause: config holds 310 MiB of its 2 GiB.", status: "ruledOut", steps: [3] },
+        ],
+        affected: ["BookStack"],
+        healthy: [{ what: "The pages, books and shelves: the repair touched only the empty table", steps: [4] }],
+        options: [
+          { title: "Remove the empty table sort_rules", why: "Its own next start then makes it again, whole. The backup from before comes back by itself if BookStack is not healthy after it.", change: "bookstack-direct-fix-8c1d", recommended: true, risk: "medium", effort: "About 2 minutes, a backup first", done: "it starts and stays up" },
+        ],
+        receipt: { change: "bookstack-direct-fix-8c1d", outcome: "worked" },
+        blocks: [
+          { id: "crash", component: "LogExcerpt", step: 2, find: "already exists", title: "The end of the last start", read: { operation: "appLogs", params: { name: "bookstack", previous: "true" }, at: at(3 * HOUR + 28 * MIN) } },
+          { id: "fix", component: "Change", subject: "bookstack-direct-fix-8c1d" },
+        ],
+      },
+      steps: [
+        { at: at(3 * HOUR + 29 * MIN), call: "GET /v0/apps/bookstack" },
+        { at: at(3 * HOUR + 28 * MIN), call: "GET /v0/apps/bookstack/logs?previous=true" },
+        { at: at(3 * HOUR + 27 * MIN), call: "GET /v0/apps/bookstack/usage" },
+        { at: at(3 * HOUR + 21 * MIN), call: "POST /v0/apps/bookstack/database/sql" },
+        { at: at(3 * HOUR + 6 * MIN), call: "POST /v0/apps/bookstack/database/sql" },
+      ],
+      changes: ["bookstack-direct-read-5f2a", "bookstack-direct-fix-8c1d"],
     }),
     task("diagnose-nextcloud-x4mq", "diagnose", "nextcloud", "Succeeded", 22 * MIN, {
       finding: "memory/app-nextcloud",

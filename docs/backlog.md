@@ -50,7 +50,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Grant another app's tools by kind, not only by name (eigen-platform#605): an app uses the tools of every app that holds a kind of data (every task app), now and later, without a grant per app. Bigger idea, needs thought first: a grant that grows by itself when an app is installed weakens least privilege and the admin's one approval; how the admin sees and stops each app it newly covers (In and out, a notice), and what defines the kind (the job list of E-464, or the unified view above) | deliberately not now (2026-12-14) | Unified data views |
 | The packer reads Helm charts too, not only Compose files: for an app that exists only as a chart, an agent reads its values and README (E-52) | deliberately not now (2026-12-13) | |
 | Learned trust for in-app calls: an admin's yes on an agent's call of an app's own API or a changing MCP tool also lets calls like it apply themselves, as E-531's rules do for commands (today each waits for its person, E-535) | open | |
-| Agents reach a MariaDB or MySQL database directly, as the last resort (E-536 built it for files and PostgreSQL): read and write SQL in the app's own database as its own user, through the TLS set-up of the dump jobs; the wiki on the test cell (BookStack) needs it | open | |
 
 ### The new console
 
