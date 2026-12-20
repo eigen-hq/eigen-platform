@@ -29,6 +29,8 @@ export type Data = {
   spend?: S["ModelsSpend"];
   budget?: S["ModelsBudget"];
   security?: S["Security"];
+  /** How people sign in: whether a second factor is required. */
+  policy?: S["LoginPolicy"];
   mail?: S["Mail"];
   graph?: S["ContextGraph"];
   tasks?: S["Task"][];
@@ -168,20 +170,20 @@ function security(d: Data): TileModel | null {
     tone: bad ? "bad" : undefined, state: bad ? "bad" : undefined,
     caption: `${done} of ${layers.length} layers complete`,
     visual: { kind: "arcs", layers },
-    peek: { suggest: [...(s.noSecondFactor.length ? [`Remind ${and(s.noSecondFactor.slice(0, 2).map((n) => (d.users?.find((u) => u.username === n)?.name || n).split(" ")[0]!))} about the second factor`] : []), "What was blocked today?"] },
+    peek: { suggest: ["What was blocked today?"] },
   };
 }
 
 function team(d: Data): TileModel | null {
   if (!d.users) return null;
   const people = d.users.filter((u) => !u.machine), agents = (d.agents ?? []).filter((a) => !a.paused);
-  const no2 = new Set(d.security?.noSecondFactor ?? []), away = new Set(d.security?.dormant ?? []);
+  const away = new Set(d.security?.dormant ?? []);
   return {
     key: "team", title: "Team", icon: "team", page: "/team",
     hero: String(people.length + agents.length), unit: "with access",
     caption: `${plural(people.length, "person", "people")}${agents.length ? `, ${plural(agents.length, "agent")}` : ""}`,
     visual: { kind: "faces", people: people.slice(0, 8).map((u) => ({ initials: initials(u.name || u.username), name: u.name || u.username })), agents: agents.map((a) => a.name) },
-    peek: { suggest: [...(no2.size ? [`Remind everyone without a second factor`] : []), ...(away.size ? ["Who has not signed in for a while?"] : []), "Someone new starts on Monday"].slice(0, 2) },
+    peek: { suggest: [...(away.size ? ["Who has not signed in for a while?"] : []), "Someone new starts on Monday"] },
   };
 }
 
@@ -326,8 +328,6 @@ export const OUTLINE: { key: string; title: string; icon: IconName; kind?: "apps
 export function tiles(d: Data, admin: boolean, markOf: MarkOf): TileModel[] {
   return [apps(d, markOf), backup(d, markOf), security(d), team(d), storage(d), ai(d), addresses(d), databases(d), changes(d), admin ? map(d, markOf) : null, knowledge(d)].filter((t): t is TileModel => !!t);
 }
-
-const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : (xs[0] ?? ""));
 
 /** Something that waits for a person and is answered on its own page. */
 export type Wait = { key: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string };

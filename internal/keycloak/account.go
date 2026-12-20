@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -103,7 +104,38 @@ func (c *Client) UnlockUser(ctx context.Context, username string) (User, error) 
 }
 
 type session struct {
-	Clients map[string]string `json:"clients"`
+	IPAddress  string            `json:"ipAddress"`
+	Start      int64             `json:"start"`
+	LastAccess int64             `json:"lastAccess"`
+	Clients    map[string]string `json:"clients"`
+}
+
+// Session is one sign-in of a person that is still open: where from, since
+// when, when last used, and the login clients (apps, the console) it opened.
+type Session struct {
+	Address  string
+	Started  time.Time
+	LastSeen time.Time
+	Clients  []string
+}
+
+// Sessions are a person's open sign-ins with the identity, newest use first.
+func (c *Client) Sessions(ctx context.Context, username string) ([]Session, error) {
+	u, err := c.person(ctx, username)
+	if err != nil {
+		return nil, err
+	}
+	var ss []session
+	if err := c.do(ctx, http.MethodGet, "users/"+u.ID+"/sessions", nil, &ss); err != nil {
+		return nil, err
+	}
+	out := make([]Session, 0, len(ss))
+	for _, s := range ss {
+		cs := slices.Sorted(maps.Values(s.Clients))
+		out = append(out, Session{Address: s.IPAddress, Started: time.UnixMilli(s.Start).UTC(), LastSeen: time.UnixMilli(s.LastAccess).UTC(), Clients: cs})
+	}
+	slices.SortFunc(out, func(a, b Session) int { return b.LastSeen.Compare(a.LastSeen) })
+	return out, nil
 }
 
 // signOut ends every session of an account and makes its tokens fail:

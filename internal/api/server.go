@@ -141,6 +141,7 @@ type Identity interface {
 	RemoveLater(ctx context.Context, username string, at time.Time, dropMailbox bool) (keycloak.User, error)
 	UnlockUser(ctx context.Context, username string) (keycloak.User, error)
 	EndSessions(ctx context.Context, username string) (int, error)
+	Sessions(ctx context.Context, username string) ([]keycloak.Session, error)
 	ResetSecondFactor(ctx context.Context, username string) (int, error)
 	SecondFactors(ctx context.Context) (map[string]bool, error)
 	LoginPolicy(ctx context.Context) (keycloak.LoginPolicy, error)
@@ -524,6 +525,7 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/users/{name}/invite", RoleAdmin, s.inviteUser},
 		{"POST", "/v0/users/{name}/lock", RoleAdmin, s.lockUser},
 		{"POST", "/v0/users/{name}/unlock", RoleAdmin, s.unlockUser},
+		{"GET", "/v0/users/{name}/sessions", RoleAdmin, s.listSessions},
 		{"DELETE", "/v0/users/{name}/sessions", RoleAdmin, s.endSessions},
 		{"DELETE", "/v0/users/{name}/authenticators", RoleAdmin, s.resetSecondFactor},
 		{"GET", "/v0/mailboxes", RoleAdmin, s.listMailboxes},

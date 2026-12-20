@@ -30,6 +30,11 @@ export function wiring(c: Cell, now: number, app: string | null, range: string):
     const id = `app/${a.name}`;
     const block = !!spec.needs?.database && !spec.source?.image && !spec.source?.helm;
     nodes.set(id, { id, kind: block ? "database" : "app", title: a.title || a.name });
+    const own = (spec.needs?.database as { engine?: string } | undefined)?.engine;
+    if (own && !block) {
+      nodes.set(`database/${a.name}`, { id: `database/${a.name}`, kind: "database", title: ({ postgres: "PostgreSQL", mariadb: "MariaDB", mysql: "MySQL" } as Record<string, string>)[own] ?? own });
+      links.push({ from: id, to: `database/${a.name}`, via: "ownDatabase", declared: true });
+    }
     if (spec.needs?.sharedDatabase) links.push({ from: id, to: `app/${spec.needs.sharedDatabase}`, via: "sharedDatabase", declared: true });
     for (const m of spec.needs?.models ?? []) links.push({ from: id, to: `model/${m.model || "default"}`, via: "model", declared: true });
     if (spec.access?.platformApi?.length) links.push({ from: id, to: "platform/api", via: "platformApi", declared: true });
