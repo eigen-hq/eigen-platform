@@ -143,8 +143,9 @@
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    margin: 0 calc(var(--s5) * -1);
-    padding: 0 var(--s5);
+    /* The gap under the title belongs to it: what rises at the top is not cut off. */
+    margin: calc(var(--s4) * -1) calc(var(--s5) * -1) 0;
+    padding: var(--s4) var(--s5) 0;
     display: grid;
     gap: 12px;
     align-content: start;

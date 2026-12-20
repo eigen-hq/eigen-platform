@@ -34,11 +34,11 @@
   }
   /* The stack opens under the pointer. */
   .ds:hover i,
-  :global(button:is(:hover, :focus-visible)) .ds i {
+  :global(:is(a, button):is(:hover, :focus-visible)) .ds i {
     translate: 0 calc(var(--j) * -4cqw);
   }
   .flat:hover i,
-  :global(button:is(:hover, :focus-visible)) .flat i {
+  :global(:is(a, button):is(:hover, :focus-visible)) .flat i {
     translate: 0 calc(var(--j) * -1.2cqw);
   }
   :global(:root[data-lv]) .ds {
