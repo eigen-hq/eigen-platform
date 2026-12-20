@@ -281,6 +281,7 @@ func agentDeployment(name, image string, paused bool, owner metav1.OwnerReferenc
 				ObjectMeta: metav1.ObjectMeta{Labels: labels, Annotations: map[string]string{cellv1.GroupVersion.Group + "/credentials": credentials}},
 				Spec: corev1.PodSpec{
 					AutomountServiceAccountToken: ptr(false),
+					PriorityClassName:            cell.PriorityPlatform,
 					// The platform image is built on the first machine, for its architecture.
 					NodeSelector: map[string]string{"node-role.kubernetes.io/control-plane": "true"},
 					Containers: []corev1.Container{{

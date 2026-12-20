@@ -9,6 +9,12 @@ metadata:
 spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}
   instances: 1
+  # The login lives on it: the kubelet never stops it for room, and it asks
+  # for what it uses (about 200 MiB, E-601).
+  priorityClassName: system-cluster-critical
+  resources:
+    requests: {memory: 256Mi}
+    limits: {memory: 1Gi}
   storage:
     size: 2Gi
   # On the first machine with its data (E-233).
@@ -539,6 +545,7 @@ spec:
         # A new theme restarts Keycloak, which caches it.
         checksum/theme: "${IDENTITY_THEME_SUM}"
     spec:
+      priorityClassName: system-cluster-critical
       # On the first machine with the platform (E-240).
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"
@@ -605,7 +612,9 @@ spec:
           livenessProbe:
             httpGet: {path: /health/live, port: management}
           resources:
-            requests: {cpu: 100m, memory: 512Mi}
+            # It uses about 680 MiB (test cell, 2026-12-16): the kubelet stops a
+            # pod past its request first, whatever its priority (E-601).
+            requests: {cpu: 100m, memory: 768Mi}
             limits: {memory: 1Gi}
           securityContext:
             allowPrivilegeEscalation: false

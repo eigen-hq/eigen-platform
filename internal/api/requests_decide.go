@@ -217,17 +217,8 @@ func storageOf(s *cellv1.AppSpec) int64 {
 
 func memoryOf(s *cellv1.AppSpec) int64 {
 	var n int64
-	if i := s.Source.Image; i != nil {
-		n = i.Resources.Requests.Memory().Value()
-		for _, c := range i.Containers {
-			n += c.Resources.Requests.Memory().Value()
-		}
-	}
-	if c := s.Needs.Cache; c != nil {
-		n += cmp.Or(c.Memory.Value(), 256<<20)
-	}
-	if d := s.Needs.Database; d != nil && d.Memory != nil {
-		n += d.Memory.Value()
+	for _, p := range s.PodsMemory() {
+		n += p
 	}
 	return n
 }

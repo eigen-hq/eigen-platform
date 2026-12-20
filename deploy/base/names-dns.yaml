@@ -138,6 +138,7 @@ spec:
       annotations:
         cell.internal/peer: "${NAMES_DNS_PEER}"
     spec:
+      priorityClassName: cell-platform
       # The machine whose addresses the zone names for this server.
       nodeSelector: {${NAMES_DNS_NODE}}
       securityContext:

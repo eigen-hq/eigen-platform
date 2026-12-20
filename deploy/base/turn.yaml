@@ -30,6 +30,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-turn
     spec:
+      priorityClassName: cell-platform
       # The machine with the cell's address.
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"

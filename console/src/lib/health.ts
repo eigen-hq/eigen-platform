@@ -9,7 +9,7 @@ export { what } from "./finding";
 export type Health = components["schemas"]["CellHealth"];
 
 /** The warnings no rule solves, which go to the ops agent (E-260, E-460). */
-const defaults = ["oom", "restarts", "memory", "cert", "disk", "backup", "backup-target", "names-address", "restore-test", "capacity", "mail"];
+const defaults = ["oom", "restarts", "memory", "evicted", "pressure", "cert", "disk", "backup", "backup-target", "names-address", "restore-test", "capacity", "mail"];
 export const isDefaultWarning = (f: Finding) => f.severity === "warn" && defaults.includes(f.id.split("/", 1)[0] ?? "");
 
 /** What became of a warning, in words, or "": the ops agent has it, and
@@ -23,7 +23,7 @@ export function told(f: Finding): string {
 
 /** The findings about one machine. */
 export const onMachine = (h: Health | null, name: string) =>
-  h?.findings.filter((f) => [`machine/${name}`, `runtime/${name}`, `disk/${name}`].includes(f.id)) ?? [];
+  h?.findings.filter((f) => [`machine/${name}`, `runtime/${name}`, `disk/${name}`, `pressure/${name}`].includes(f.id)) ?? [];
 
 /** Since when, if the operator ever checked. */
 export const known = (f: Finding) => !f.since.startsWith("0001-");

@@ -151,7 +151,7 @@ func TestOwnAppAttack(t *testing.T) {
 		}
 	}
 	t.Run("limits", func(t *testing.T) {
-		if q := kubectl(t, "-n", "app-"+app, "get", "resourcequota,limitrange", "-o", "name"); !strings.Contains(q, "resourcequota/own-limits") || !strings.Contains(q, "limitrange/own-limits") {
+		if q := kubectl(t, "-n", "app-"+app, "get", "resourcequota,limitrange", "-o", "name"); !strings.Contains(q, "resourcequota/limits") || !strings.Contains(q, "limitrange/limits") {
 			t.Errorf("the app's namespace has no limits: %s", q)
 		}
 	})

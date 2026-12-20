@@ -19,6 +19,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
@@ -156,13 +157,44 @@ func (r *DeployReconciler) digest(ctx context.Context, name string, s *cellv1.Ap
 	return cell.PinImages(ctx, r.Reader, r.resolve, name, s)
 }
 
-// room says why the cell has no room for a new app of spec, or "" (E-360):
-// the memory its pods request against what the machines it may run on have
-// unreserved, as the scheduler counts it. Each pod, largest first, goes to
-// the machine with the most room left. Without a machine it may run on,
-// placement says why elsewhere.
+// room says why the cell has no room for a new app of spec, or "" (E-360,
+// E-601): the memory its pods request against what the machines it may run
+// on have unreserved, as the scheduler counts it. Each pod, largest first,
+// goes to the machine with the most room left. Without a machine it may
+// run on, placement says why elsewhere. Then its largest volume against
+// the most a disk takes, on a cell with Longhorn.
 func (r *DeployReconciler) room(ctx context.Context, name string, spec *cellv1.AppSpec) (string, error) {
-	pods := podsMemory(spec)
+	why, err := r.memoryRoom(ctx, name, spec)
+	if why != "" || err != nil {
+		return why, err
+	}
+	var largest int64
+	for _, v := range spec.Needs.Volumes {
+		largest = max(largest, v.Size.Value())
+	}
+	if d := spec.Needs.Database; d != nil {
+		size := d.Room()
+		largest = max(largest, size.Value())
+	}
+	if largest == 0 {
+		return "", nil
+	}
+	free, ok, err := health.Room(ctx, r.Reader)
+	if err != nil || !ok || largest <= free {
+		return "", err
+	}
+	return noRoom(name, fmt.Sprintf("its largest volume needs %s of disk, and no machine's disk has more than %s free for it", gib(largest), gib(max(0, free))),
+		"Add a machine or a bigger disk, or make room on the disks, then deploy it again"), nil
+}
+
+// noRoom is the failure of an install the machines have no room for
+// (E-519): what, why, the state it left, what to do.
+func noRoom(name, why, next string) string {
+	return cell.Failure{What: "App " + name + " does not fit on the cell's machines", Why: why, State: "Nothing was installed", Next: next}.String()
+}
+
+func (r *DeployReconciler) memoryRoom(ctx context.Context, name string, spec *cellv1.AppSpec) (string, error) {
+	pods := spec.PodsMemory()
 	var need int64
 	for _, p := range pods {
 		need += p
@@ -214,38 +246,13 @@ func (r *DeployReconciler) room(ctx context.Context, name string, spec *cellv1.A
 				have += max(0, free[m])
 				machines[i] = fmt.Sprintf("%s %s", m, gib(max(0, free[m])))
 			}
-			return fmt.Sprintf("App %s needs %s of memory for its pods, the largest %s; the machines it may run on have %s unreserved (%s). Add a machine, or remove an app nobody needs, then deploy it again.",
-				name, gib(need), gib(pods[len(pods)-1]), gib(have), strings.Join(machines, ", ")), nil
+			return noRoom(name, fmt.Sprintf("it needs %s of memory for its pods, the largest %s; the machines it may run on have %s unreserved (%s)",
+				gib(need), gib(pods[len(pods)-1]), gib(have), strings.Join(machines, ", ")),
+				"Add a machine, or remove an app nobody needs, then deploy it again"), nil
 		}
 		left[most] -= p
 	}
 	return "", nil
-}
-
-// podsMemory is the memory each pod of a new app of s requests, as the
-// operator makes them: the app's own (its containers), the cache, a
-// MariaDB or MySQL, a Postgres given memory. A chart's pods are not known.
-func podsMemory(s *cellv1.AppSpec) []int64 {
-	var pods []int64
-	if img := s.Source.Image; img != nil {
-		m := img.Resources.Requests.Memory().Value()
-		for _, c := range img.Containers {
-			m += c.Resources.Requests.Memory().Value()
-		}
-		pods = append(pods, m)
-	}
-	if c := s.Needs.Cache; c != nil {
-		pods = append(pods, cmp.Or(c.Memory.Value(), 256<<20))
-	}
-	if db := s.Needs.Database; db != nil {
-		switch {
-		case db.Memory != nil:
-			pods = append(pods, db.Memory.Value())
-		case db.Engine == "mariadb" || db.Engine == "mysql":
-			pods = append(pods, 256<<20)
-		}
-	}
-	return pods
 }
 
 // gib says an amount of memory in GiB, as people buy it.

@@ -51,6 +51,8 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "oom") return `${who} ran out of memory`;
   if (kind === "restarts") return `${who} restarts again and again`;
   if (kind === "memory") return `${who} near its memory limit`;
+  if (kind === "evicted") return `${who} was stopped: its machine ran short`;
+  if (kind === "pressure") return `${machineName(name)} is short of memory`;
   if (kind === "cert") return `Certificate ${f.id.split("/")[2] ?? ""} not renewed`;
   if (f.id.startsWith("backup/place-")) return `The copy of the backups to ${f.id.slice("backup/place-".length)} is behind`;
   if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;

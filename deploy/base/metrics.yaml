@@ -112,6 +112,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-metrics-collector
     spec:
+      priorityClassName: cell-platform
       serviceAccountName: cell-metrics-collector
       automountServiceAccountToken: true
       # Every machine, whatever it is marked for.
@@ -201,6 +202,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-metrics
     spec:
+      priorityClassName: cell-platform
       automountServiceAccountToken: false
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"
@@ -222,7 +224,8 @@ spec:
             - name: storage
               mountPath: /storage
           resources:
-            requests: {cpu: 20m, memory: 64Mi}
+            # It uses about 310 MiB with a month of two machines (E-601).
+            requests: {cpu: 20m, memory: 320Mi}
             limits: {memory: 512Mi}
           securityContext:
             allowPrivilegeEscalation: false
@@ -328,6 +331,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-probes
     spec:
+      priorityClassName: cell-platform
       automountServiceAccountToken: false
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"
@@ -390,6 +394,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-probes-inside
     spec:
+      priorityClassName: cell-platform
       automountServiceAccountToken: false
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"

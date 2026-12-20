@@ -603,6 +603,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-operator
     spec:
+      priorityClassName: system-cluster-critical
       serviceAccountName: cell-operator
       # On the first machine (E-61): an image imported from an archive is there
       # only, for its architecture.
@@ -717,7 +718,9 @@ spec:
           livenessProbe:
             httpGet: {path: /healthz, port: health}
           resources:
-            requests: {cpu: 10m, memory: 64Mi}
+            # What it uses steadily (test cell, 2026-12-16): the kubelet stops a pod
+            # past its request first, whatever its priority (E-601).
+            requests: {cpu: 10m, memory: 192Mi}
             limits: {memory: 256Mi}
           securityContext:
             allowPrivilegeEscalation: false

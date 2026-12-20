@@ -486,6 +486,10 @@ func headline(r health.Result) string {
 		return who + " restarts again and again"
 	case "memory":
 		return who + " is near its memory limit"
+	case "evicted":
+		return who + " was stopped: its machine ran short"
+	case "pressure":
+		return "Machine " + rest + " is short of memory"
 	case "cert":
 		_, name, _ := strings.Cut(rest, "/")
 		return "Certificate " + name + " is not renewed"

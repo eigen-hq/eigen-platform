@@ -276,6 +276,7 @@ func (b *Builder) job(deploy, name string, deadline int64, init []corev1.Contain
 				ObjectMeta: metav1.ObjectMeta{Labels: l},
 				Spec: corev1.PodSpec{
 					RuntimeClassName:             ptr(cell.Sandbox),
+					PriorityClassName:            cell.PriorityBackground,
 					RestartPolicy:                corev1.RestartPolicyNever,
 					AutomountServiceAccountToken: ptr(false),
 					EnableServiceLinks:           ptr(false),
@@ -356,7 +357,10 @@ func (b *Builder) buildDaemon(d *cellv1.Deploy) *corev1.Pod {
 		ObjectMeta: metav1.ObjectMeta{Name: buildDaemonName(d), Namespace: buildNamespace, Labels: l},
 		Spec: corev1.PodSpec{
 			Hostname: daemonHost(d), Subdomain: daemons,
-			RuntimeClassName:             ptr(cell.Sandbox),
+			RuntimeClassName: ptr(cell.Sandbox),
+			// Builds wait for room and go first when a machine runs short
+			// (E-601): two at once filled the test cell on 2026-12-16.
+			PriorityClassName:            cell.PriorityBackground,
 			RestartPolicy:                corev1.RestartPolicyNever,
 			ActiveDeadlineSeconds:        ptr(int64(buildDeadline + 300)),
 			AutomountServiceAccountToken: ptr(false),
