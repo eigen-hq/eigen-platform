@@ -8,6 +8,7 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -100,5 +101,55 @@ func TestBuildsInSandbox(t *testing.T) {
 	}
 	if l := b.buildDaemon(d).Labels["app.kubernetes.io/name"]; l != "cell-build-daemon" {
 		t.Errorf("the daemon is not under its network policy: %q", l)
+	}
+}
+
+// Every app's containers get a memory request and limit where they name
+// none; a request above the default becomes its own limit, and a copy waits
+// for room (E-601).
+func TestAppLimits(t *testing.T) {
+	company := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "x"}}
+	own := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "x"}, Spec: cellv1.AppSpec{Owner: "ada"}}
+	for _, c := range []struct {
+		app  *cellv1.App
+		want string
+	}{{company, "128Mi 1Gi"}, {own, "64Mi 512Mi"}} {
+		objs := appLimits(c.app)
+		lr, ok := objs[0].(*corev1.LimitRange)
+		if !ok || lr.Name != "limits" {
+			t.Fatalf("%s: %+v", c.app.Spec.Owner, objs)
+		}
+		l := lr.Spec.Limits[0]
+		if got := l.DefaultRequest.Memory().String() + " " + l.Default.Memory().String(); got != c.want {
+			t.Errorf("owner %q: %s, want %s", c.app.Spec.Owner, got, c.want)
+		}
+	}
+	if len(appLimits(company)) != 1 || len(appLimits(own)) != 2 {
+		t.Error("only an own app's namespace has a quota")
+	}
+	limit := func(app *cellv1.App, request string) (string, string) {
+		src := cellv1.ImageSource{Repository: "r/x", Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(request)}}}
+		for _, o := range imageWorkload(app, src, "", nil, nil) {
+			if d, ok := o.(*appsv1.Deployment); ok {
+				p := d.Spec.Template.Spec
+				return p.Containers[0].Resources.Limits.Memory().String(), p.PriorityClassName
+			}
+		}
+		t.Fatal("no deployment")
+		return "", ""
+	}
+	for _, c := range []struct {
+		app           *cellv1.App
+		request, want string
+		priority      string
+	}{{company, "256Mi", "0", ""}, {company, "2Gi", "2Gi", ""}, {own, "256Mi", "256Mi", ""}} {
+		if got, prio := limit(c.app, c.request); got != c.want || prio != c.priority {
+			t.Errorf("owner %q asks %s: limit %s %q, want %s %q", c.app.Spec.Owner, c.request, got, prio, c.want, c.priority)
+		}
+	}
+	cp := company.DeepCopy()
+	cp.Spec.CopyOf = &cellv1.CopyOf{App: "y", Backup: "y-1"}
+	if _, prio := limit(cp, "256Mi"); prio != cell.PriorityBackground {
+		t.Errorf("a copy runs at %q", prio)
 	}
 }

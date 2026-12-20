@@ -156,7 +156,7 @@ func (p *PlatformDB) keep(ctx context.Context, cluster *unstructured.Unstructure
 		spec["plugins"] = []any{storePlugin(platformDBStore, newServerName(p.now()))}
 	}
 	cur := cluster.Object["spec"].(map[string]any)
-	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout"} {
+	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName"} {
 		if !hasAll(cur[k], want[k]) {
 			spec[k] = want[k]
 		}
@@ -332,6 +332,9 @@ func platformCluster(machines int, archive, from string) *unstructured.Unstructu
 		},
 		// Small, also the standby's: the platform's data is small.
 		"resources": map[string]any{"requests": map[string]any{"memory": "128Mi"}, "limits": map[string]any{"memory": "512Mi"}},
+		// The API and the agents live on it: the kubelet never stops it
+		// for room (E-601).
+		"priorityClassName": "system-cluster-critical",
 		"postgresql": map[string]any{
 			"parameters":  map[string]any{"shared_buffers": "64MB"},
 			"synchronous": sync,

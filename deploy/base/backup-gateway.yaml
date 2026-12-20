@@ -112,6 +112,7 @@ spec:
       labels:
         app.kubernetes.io/name: backup-gateway
     spec:
+      priorityClassName: cell-platform
       # On the first machine with the platform (E-240).
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"

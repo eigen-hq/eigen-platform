@@ -79,6 +79,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-registry
     spec:
+      priorityClassName: cell-platform
       automountServiceAccountToken: false
       # The htpasswd file comes from the platform image, which lives on the
       # first machine (E-42).

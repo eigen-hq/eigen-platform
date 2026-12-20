@@ -139,7 +139,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	var tests cellv1.AppList
 	if err := errors.Join(rd.List(ctx, &pods), rd.List(ctx, &tests, client.HasLabels{cellv1.LabelRestoreTest})); err != nil {
 		out = append(out, Result{ID: "pods", Layer: Kubernetes, Severity: Warn, Detail: "listing the pods: " + err.Error(),
-			Keep: []string{"oom/", "restarts/", "memory/", "capacity"}})
+			Keep: []string{"oom/", "restarts/", "memory/", "evicted/", "capacity"}})
 	} else {
 		// A restore test's copy that fails is the test's result, one
 		// warning of its own (E-275), not its containers'.
@@ -147,6 +147,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 			return slices.ContainsFunc(tests.Items, func(a cellv1.App) bool { return p.Namespace == "app-"+a.Name })
 		})
 		out = append(out, checkContainers(own, now)...)
+		out = append(out, checkEvicted(own, now)...)
 		if metrics != nil {
 			out = append(out, checkMemory(ctx, own, metrics, now)...)
 		}
@@ -155,10 +156,11 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = append(out, checkCertificates(ctx, rd, now)...)
 	out = append(out, checkMail(ctx, rd)...)
 	out = append(out, checkDNSRecords(ctx, rd)...)
-	if cfg.Storage == "longhorn" {
+	var nodes corev1.NodeList
+	if err := rd.List(ctx, &nodes); err == nil {
+		out = append(out, checkPressure(ctx, nodes.Items, metrics)...)
 		// Longhorn's view of a disk replaces the kubelet's report of it.
-		var nodes corev1.NodeList
-		if err := rd.List(ctx, &nodes); err == nil {
+		if cfg.Storage == "longhorn" {
 			for _, d := range checkDisks(ctx, rd, nodes.Items, diskGrowth(ctx, metrics)) {
 				out = slices.DeleteFunc(out, func(r Result) bool { return r.ID == d.ID })
 				out = append(out, d)
@@ -365,6 +367,9 @@ func checkNode(n corev1.Node, now time.Time) Result {
 			ready = true
 		case c.Type == corev1.NodeReady:
 			bad = append(bad, fmt.Sprintf("not ready for %s: %s", cell.Took(now.Sub(c.LastTransitionTime.Time)), c.Message))
+		case c.Type == corev1.NodeMemoryPressure:
+			// The kubelet stops apps to keep the machine working: a
+			// warning of its own (pressure/<name>, E-601), not a failure.
 		case c.Status == corev1.ConditionTrue:
 			bad = append(bad, string(c.Type)+": "+c.Message)
 		}

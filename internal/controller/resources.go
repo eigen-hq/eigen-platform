@@ -107,16 +107,23 @@ func grants(app *cellv1.App) []client.Object {
 	return []client.Object{bind("cell-operator", "cell-operator-app"), bind("cell-api", "cell-api-app")}
 }
 
-// ownLimits wall a person's own app in its namespace (E-500): a container
-// that names no limits gets them, none takes more than 2 CPUs or 4 GiB of
-// disk beside its volumes, and the app's pods together hold at most 8 GiB
-// of memory beside its database's and 30 GiB on volumes beside a copy of
-// company data an admin approved. Each volume and the database's memory
-// are bounded where they are declared (cellv1.OwnRoom,
+// appLimits give every container of every app a memory request and limit
+// where it names none (E-601), so the scheduler counts every app and a
+// leak stops at its limit, whoever wrote the pod (the operator or a
+// chart). A person's own app is walled in tighter (E-500): a container
+// that names no limits gets smaller ones, none takes more than 2 CPUs or 4
+// GiB of disk beside its volumes, and the app's pods together hold at most
+// 8 GiB of memory beside its database's and 30 GiB on volumes beside a
+// copy of company data an admin approved. Each volume and the database's
+// memory are bounded where they are declared (cellv1.OwnRoom,
 // cellv1.OwnDatabaseMemory), and it makes no pods of its own.
-func ownLimits(app *cellv1.App) []client.Object {
+func appLimits(app *cellv1.App) []client.Object {
 	if app.Spec.Owner == "" {
-		return nil
+		return []client.Object{&corev1.LimitRange{ObjectMeta: meta(app, limitsName), Spec: corev1.LimitRangeSpec{Limits: []corev1.LimitRangeItem{{
+			Type:           corev1.LimitTypeContainer,
+			Default:        corev1.ResourceList{corev1.ResourceMemory: cellv1.AppMemoryLimit},
+			DefaultRequest: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("10m"), corev1.ResourceMemory: cellv1.AppMemoryRequest},
+		}}}}}
 	}
 	mem, disk := resource.MustParse("8Gi"), resource.MustParse("30Gi")
 	if d := app.Spec.Needs.Database; d != nil && d.Memory != nil {
@@ -139,16 +146,19 @@ func ownLimits(app *cellv1.App) []client.Object {
 		return l
 	}
 	return []client.Object{
-		&corev1.LimitRange{ObjectMeta: meta(app, ownLimitsName), Spec: corev1.LimitRangeSpec{Limits: []corev1.LimitRangeItem{{
-			Type: corev1.LimitTypeContainer, Default: q("1", "512Mi", "2Gi"), DefaultRequest: q("50m", "64Mi", "64Mi"), Max: q("2", "", "4Gi"),
+		&corev1.LimitRange{ObjectMeta: meta(app, limitsName), Spec: corev1.LimitRangeSpec{Limits: []corev1.LimitRangeItem{{
+			Type: corev1.LimitTypeContainer, Default: q("1", "512Mi", "2Gi"), DefaultRequest: q("50m", cellv1.OwnMemoryRequest.String(), "64Mi"), Max: q("2", "", "4Gi"),
 		}}}},
-		&corev1.ResourceQuota{ObjectMeta: meta(app, ownLimitsName), Spec: corev1.ResourceQuotaSpec{Hard: corev1.ResourceList{
+		&corev1.ResourceQuota{ObjectMeta: meta(app, limitsName), Spec: corev1.ResourceQuotaSpec{Hard: corev1.ResourceList{
 			corev1.ResourceLimitsMemory: mem, corev1.ResourcePods: resource.MustParse("20"), corev1.ResourceRequestsStorage: disk,
 		}}},
 	}
 }
 
-const ownLimitsName = "own-limits"
+// limitsName is the same for every app: an own app made a company app
+// gets the company's defaults in place, never two LimitRanges, whose
+// defaults would apply in no fixed order.
+const limitsName = "limits"
 
 // namespaceObj is the app's namespace. Pods in it may not be privileged or
 // use the host's paths, network or processes, whoever writes them (the
@@ -875,17 +885,28 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 		for i := range pod.Containers {
 			// ownAppWhy reads there why it stopped.
 			pod.Containers[i].TerminationMessagePolicy = corev1.TerminationMessageFallbackToLogsOnError
-			// What it asks for is also its limit where it names none: the
-			// namespace's default limit (ownLimits) may be below it.
-			res := &pod.Containers[i].Resources
-			for k, q := range res.Requests {
-				if _, set := res.Limits[k]; !set && k != corev1.ResourceCPU {
-					if res.Limits == nil {
-						res.Limits = corev1.ResourceList{}
-					}
-					res.Limits[k] = q
-				}
+		}
+	}
+	// A copy is tried, not used: it waits for room and goes first when a
+	// machine runs short (E-601).
+	if app.Spec.CopyOf != nil {
+		pod.PriorityClassName = cell.PriorityBackground
+	}
+	for i := range pod.Containers {
+		// What an own app asks for is also its limit where it names none;
+		// another app's limit is the namespace's default unless it asks for
+		// more: a default limit below the request would make the pod invalid
+		// (appLimits).
+		res := &pod.Containers[i].Resources
+		for k, q := range res.Requests {
+			if _, set := res.Limits[k]; set || k == corev1.ResourceCPU ||
+				app.Spec.Owner == "" && (k != corev1.ResourceMemory || q.Cmp(cellv1.AppMemoryLimit) <= 0) {
+				continue
 			}
+			if res.Limits == nil {
+				res.Limits = corev1.ResourceList{}
+			}
+			res.Limits[k] = q
 		}
 	}
 	// The services of a Compose file call each other by name; in one pod

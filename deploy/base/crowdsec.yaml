@@ -107,6 +107,7 @@ spec:
     metadata:
       labels: {app.kubernetes.io/name: cell-crowdsec}
     spec:
+      priorityClassName: cell-platform
       automountServiceAccountToken: false
       enableServiceLinks: false
       # On the ingress's machine, the first (E-240): it reads the ingress's

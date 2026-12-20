@@ -40,6 +40,55 @@ var OwnRoom = resource.MustParse("10Gi")
 // (E-500); one with a copy of company data keeps what the copy got.
 var OwnDatabaseMemory = resource.MustParse("2Gi")
 
+// What a container of an app asks for and may use where it names nothing
+// (E-601): every app's namespace gives it these, an own app's asks for
+// OwnMemoryRequest and is held to less (E-500).
+var (
+	AppMemoryRequest = resource.MustParse("128Mi")
+	AppMemoryLimit   = resource.MustParse("1Gi")
+	OwnMemoryRequest = resource.MustParse("64Mi")
+)
+
+// PodsMemory is the memory each pod of a new app of s requests, as the
+// operator makes them and the scheduler counts them: the app's own (its
+// containers, each with its namespace's default where it names none), the
+// cache, a MariaDB or MySQL, a Postgres given memory. A chart's pods are
+// not known.
+func (s *AppSpec) PodsMemory() []int64 {
+	ask := func(r corev1.ResourceRequirements) int64 {
+		if m := r.Requests.Memory().Value(); m > 0 {
+			return m
+		}
+		if m := r.Limits.Memory().Value(); m > 0 {
+			return m // Kubernetes asks for the limit then
+		}
+		if s.Owner != "" {
+			return OwnMemoryRequest.Value()
+		}
+		return AppMemoryRequest.Value()
+	}
+	var pods []int64
+	if img := s.Source.Image; img != nil {
+		m := ask(img.Resources)
+		for _, c := range img.Containers {
+			m += ask(c.Resources)
+		}
+		pods = append(pods, m)
+	}
+	if c := s.Needs.Cache; c != nil {
+		pods = append(pods, cmp.Or(c.Memory.Value(), 256<<20))
+	}
+	if db := s.Needs.Database; db != nil {
+		switch {
+		case db.Memory != nil:
+			pods = append(pods, db.Memory.Value())
+		case db.Engine == "mariadb" || db.Engine == "mysql":
+			pods = append(pods, 256<<20)
+		}
+	}
+	return pods
+}
+
 // Own keeps of n what an own app may have (E-492) and says what it leaves
 // out, in a person's words. What is its own (database, cache, bucket,
 // files, secrets) stays, the cell's models and malware check it shares by a

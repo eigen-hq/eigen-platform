@@ -18,6 +18,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-names
     spec:
+      priorityClassName: cell-platform
       # On the first machine (E-61): an image imported from an archive is there
       # only, for its architecture.
       nodeSelector:

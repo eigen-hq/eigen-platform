@@ -110,7 +110,7 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 	}
 	app.Status.OfficeNames = r.officeNames(ctx, app, cellNet)
-	if _, err := r.apply(ctx, append(append(network(app, cellNet, env), caBundle(app, cellCA, r.SystemCAs)), ownLimits(app)...)...); err != nil {
+	if _, err := r.apply(ctx, append(append(network(app, cellNet, env), caBundle(app, cellCA, r.SystemCAs)), appLimits(app)...)...); err != nil {
 		return false, "", err
 	}
 	// The relay to the servers its rules name, which its pods then ask for

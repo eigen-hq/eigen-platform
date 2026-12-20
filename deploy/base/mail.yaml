@@ -81,6 +81,7 @@ spec:
       labels:
         app.kubernetes.io/name: mail
     spec:
+      priorityClassName: cell-platform
       # For the gate's read only (Role mail-gate).
       serviceAccountName: mail
       automountServiceAccountToken: true

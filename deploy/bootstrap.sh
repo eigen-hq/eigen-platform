@@ -118,6 +118,8 @@ for ns in cert-manager cnpg-system cell-system; do
   printf 'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: %s\n  labels:\n    app.kubernetes.io/part-of: cell\n' "$ns"
   echo ---
 done | kubectl apply --server-side --field-manager=cell-bootstrap -f - >/dev/null
+# Before any pod that names one (E-601).
+apply priority.yaml
 
 step "Certificates and databases"
 progress "downloading components"

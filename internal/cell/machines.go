@@ -48,6 +48,15 @@ const (
 // people's own apps and image builds (deploy/base/sandbox.yaml, E-490).
 const Sandbox = "cell-sandbox"
 
+// The priorities of the cell's own pods (deploy/base/priority.yaml, E-601):
+// the platform's services go after the apps when a machine runs short of
+// memory, builds and copies before them, and those wait for room rather
+// than take it.
+const (
+	PriorityPlatform   = "cell-platform"
+	PriorityBackground = "cell-background"
+)
+
 // Machine is what an admin says about a machine (E-350).
 type Machine struct {
 	// Site is a short name the admin picks: a country, city, office or hoster.

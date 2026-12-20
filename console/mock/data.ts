@@ -613,6 +613,17 @@ export function cell(now: number, domain: string): Cell {
         ],
       },
     }),
+    // The cell stopped Forgejo's runner when m1 ran short (E-601); a chart
+    // app's resources wait for an admin.
+    change("forgejo-room-5w3k", "forgejo", "update", "WaitingForApproval", 7 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      risk: "low",
+      reason: "Its build runner used 1.8 GB while it asked for 256 MB, so the cell stopped it first when m1 ran short. Asking for what it uses keeps it on a machine with room; without it, the next build stops again.",
+      patch: { source: { helm: { values: { runner: { resources: { requests: { memory: "2Gi" }, limits: { memory: "3Gi" } } } } } } },
+      approval: { required: true, at: null },
+      task: "diagnose-forgejo-evicted-2c7d",
+      rollback: { kind: "spec" },
+    }),
     // An agent's fix that applied itself overnight (E-460).
     change("bookstack-memory-2m8x", "bookstack", "update", "Succeeded", 6 * HOUR - 2 * MIN, {
       requester: { kind: "Agent", name: "ops" },
@@ -795,7 +806,7 @@ export function cell(now: number, domain: string): Cell {
     ...more,
   });
   const nodes = [
-    node("m1", { role: "server", site: "frankfurt", trusted: true, system: true, address: "10.0.0.11", address6: "2001:db8:1::11", apps: ["forgejo", "memos"], cpuUsed: 2.1, memoryUsed: 17 * GB, diskUsed: 202 * GB, diskGrowth: 180 * 1024 ** 2 }),
+    node("m1", { role: "server", site: "frankfurt", trusted: true, system: true, address: "10.0.0.11", address6: "2001:db8:1::11", apps: ["forgejo", "memos"], cpuUsed: 2.1, memoryUsed: 29 * GB, diskUsed: 202 * GB, diskGrowth: 180 * 1024 ** 2 }),
     // Its system updates itself (unattended-upgrades): planned work its
     // watchdog saw (E-421).
     node("m2", { site: "frankfurt", address: "10.0.0.12", address6: "2001:db8:1::12", apps: ["huddle", "nextcloud", "outline"], calls: ["huddle"], cpuUsed: 3.3, memoryUsed: 23 * GB, diskUsed: 317 * GB, diskGrowth: 1.4 * GB, planned: { kind: "packages", since: at(4 * MIN) } }),
@@ -1145,6 +1156,40 @@ export function cell(now: number, domain: string): Cell {
         { at: at(19 * MIN), call: "GET /v0/apps/nextcloud/events" },
       ],
       changes: ["nextcloud-memory-7k2p"],
+    }),
+    // A machine ran short of memory: the cell stopped the app that used the
+    // most past its request, and the agent recommends one fix (E-601).
+    task("diagnose-forgejo-evicted-2c7d", "diagnose", "forgejo", "Succeeded", 9 * MIN, {
+      finding: "evicted/app-forgejo",
+      requester: { kind: "Operator", name: "cell-operator" },
+      input: "Cause: Forgejo was stopped: its machine ran short, found 2026-12-20T09:12:00Z\n\nforgejo-runner-7c9d-k2x8 stopped on m1 at 2026-12-20 09:12 UTC: the machine ran short of memory; runner used 1.8 GiB and asked for 256 MiB",
+      result: "The cell stopped Forgejo's build runner when m1 ran short of memory; it runs again on m2. I propose that it asks for what it uses.",
+      answer: {
+        summary: "m1 ran short of memory while Forgejo's runner built an image. The runner used **1.8 GB** but asked for **256 MB**, so the cell stopped it first and kept everything else running. It runs again on m2. I propose it asks for **2 GB** and may use up to **3 GB**, so the cell counts it.",
+        understood: "Find out why Forgejo was stopped and keep it from happening again.",
+        findings: [
+          { claim: "The runner used 1.8 GB against the 256 MB it asked for when m1 ran short.", status: "confirmed", steps: [1], quote: "runner used 1.8 GiB and asked for 256 MiB" },
+          { claim: "Forgejo itself, its database and the other apps on m1 kept running.", status: "confirmed", steps: [2] },
+          { claim: "A leak is not the cause: its memory falls back after each build.", status: "ruledOut", steps: [3] },
+        ],
+        affected: ["Builds of Forgejo's repositories, for 4 minutes"],
+        healthy: [{ what: "Sign-in, the console and the other apps", steps: [2] }, { what: "m2, with 6 GB unreserved", steps: [4] }],
+        options: [
+          { title: "Let the runner ask for 2 GB, up to 3 GB", why: "Matches what it used over a week. m2 has 6 GB unreserved, so it fits without a new machine.", change: "forgejo-room-5w3k", recommended: true, risk: "low", effort: "A minute, the runner restarts once", done: "No stop for lack of memory for a week" },
+          { title: "Add a machine", why: "Only needed once the cell has no room left for builds.", risk: "low", effort: "A new machine of 8 GB" },
+        ],
+        blocks: [
+          { id: "memory", component: "UsageChart", step: 3, figure: "memory", title: "Memory this week", read: { operation: "appUsage", params: { name: "forgejo", range: "7d" }, at: at(8 * MIN) } },
+        ],
+      },
+      steps: [
+        { at: at(9 * MIN), call: "GET /v0/health" },
+        { at: at(8 * MIN + 40_000), call: "GET /v0/apps/forgejo" },
+        { at: at(8 * MIN), call: "GET /v0/apps/forgejo/usage?range=7d" },
+        { at: at(7 * MIN + 30_000), call: "GET /v0/capacity" },
+        { at: at(7 * MIN), call: "PATCH /v0/apps/forgejo" },
+      ],
+      changes: ["forgejo-room-5w3k"],
     }),
     // What agents looked into by themselves (E-460): solved overnight, still
     // there, and one at work.
@@ -2345,6 +2390,8 @@ export function cell(now: number, domain: string): Cell {
         },
         { id: "workloads/longhorn-system/longhorn-manager", layer: "platform", component: "longhorn-system", severity: "fail", detail: "longhorn-manager 2/3 available", since: at(3 * MIN), confirmed: false },
         // The default warnings (E-260).
+        { id: "evicted/app-forgejo", layer: "app", component: "forgejo", severity: "warn", detail: "forgejo-runner-7c9d-k2x8 stopped on m1 at 2026-12-20 09:12 UTC: the machine ran short of memory; runner used 1.8 GiB and asked for 256 MiB", since: at(10 * MIN), confirmed: false, task: "diagnose-forgejo-evicted-2c7d" },
+        { id: "pressure/m1", layer: "machine", component: "m1", severity: "warn", detail: "28.1 GiB of 31.3 GiB in use for 10 minutes (90 %); it runs short now: the cell stops apps that use more than they asked for, the platform last; the most: forgejo 6.2 GiB, the platform 5.1 GiB, office 3.9 GiB", since: at(12 * MIN), confirmed: false },
         { id: "disk/m2", layer: "machine", component: "m2", severity: "warn", detail: "66% of 480 GiB used, Longhorn places no volume past 75%; volumes 214 GiB, images 21.4 GiB packed, the rest 81.6 GiB (unpacked images, logs, the system, files outside the cell)", since: at(52 * MIN), confirmed: false, task: "diagnose-disk-1765411200" },
         { id: "memory/app-nextcloud", layer: "app", component: "nextcloud", severity: "warn", detail: "nextcloud-6f7c9d-x2k4p/nextcloud at 470 MiB of 512 MiB", since: at(25 * MIN), confirmed: false, task: "diagnose-nextcloud-x4mq", warned: at(18 * MIN) },
         { id: "backup/app-memos", layer: "app", component: "memos", severity: "warn", detail: "the last backup failed: volumes: restic: unable to create lock in backend: context deadline exceeded", since: at(5 * HOUR), confirmed: false, task: "memos-diagnose-77aa10b2" },

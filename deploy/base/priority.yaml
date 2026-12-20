@@ -1,0 +1,21 @@
+# Who goes first when a machine runs short of memory (E-601). The kubelet
+# stops pods past their request first, then by priority; the scheduler makes
+# room for a higher priority by stopping lower ones. The API, the operator,
+# Keycloak and the databases they need are system-cluster-critical, like
+# the ingress and the cluster's DNS: the kubelet never stops those for room.
+# The rest of the platform comes next, the apps (no class, 0) after it, and
+# builds and copies last: they wait for room instead of taking it.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: cell-platform
+value: 1000000
+description: The platform's services; below storage and the cluster's own.
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: cell-background
+value: -1000
+preemptionPolicy: Never
+description: Builds and copies of apps; they wait for room and go first.

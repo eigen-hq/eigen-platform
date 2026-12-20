@@ -392,8 +392,9 @@ func (s *Server) fromCatalog(_ context.Context, patch *apiextensionsv1.JSON) (bo
 // copyFits tells whether an install's spec is a copy (only copyApp makes
 // one, of the app its task is about) of the app's newest backup, as an
 // older one may hold what people deleted since, whose volumes and database fit on the
-// machines' disks. A chart's volumes show only once it runs: a person
-// decides.
+// machines' disks and whose largest pod fits in what a machine has
+// unreserved (E-601): a copy waits for room rather than take it. A chart's
+// volumes show only once it runs: a person decides.
 func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (bool, error) {
 	var spec cellv1.AppSpec
 	if patch == nil || json.Unmarshal(patch.Raw, &spec) != nil || spec.CopyOf == nil || spec.Source.Helm != nil {
@@ -413,6 +414,12 @@ func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (boo
 	if d := spec.Needs.Database; d != nil {
 		size := d.Room()
 		need += size.Value()
+	}
+	if pods := spec.PodsMemory(); len(pods) > 0 {
+		machines, err := s.modelRoom(ctx)
+		if err != nil || roomFor(machines, slices.Max(pods)) != "" {
+			return false, err
+		}
 	}
 	// ok is false without Longhorn: a local cell, whose disk nobody measures.
 	room, ok, err := health.Room(ctx, s.Kube)

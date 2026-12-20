@@ -105,6 +105,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-mesh
     spec:
+      priorityClassName: cell-platform
       # On the first machine with its data (E-233).
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"
@@ -267,6 +268,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-mesh-router
     spec:
+      priorityClassName: cell-platform
       # On the first machine with the platform (E-240).
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"

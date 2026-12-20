@@ -27,6 +27,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-node
     spec:
+      priorityClassName: cell-platform
       automountServiceAccountToken: false
       affinity:
         nodeAffinity:
@@ -101,6 +102,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-leave
     spec:
+      priorityClassName: cell-platform
       automountServiceAccountToken: false
       nodeSelector:
         node-restriction.kubernetes.io/cell-leave: "true"

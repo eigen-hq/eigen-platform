@@ -453,7 +453,7 @@ func diskParts(ctx context.Context, rd client.Reader, machine string, nodes []co
 // above 25 % (its default), and what volumes ask for together stays within
 // twice the disk less its reserve (over-provisioning 200 %, set in
 // deploy/base/storage-longhorn.yaml, E-487). ok is false on a cell without
-// Longhorn.
+// Longhorn, or before Longhorn reported a machine.
 func Room(ctx context.Context, rd client.Reader) (room int64, ok bool, err error) {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "NodeList"})
@@ -472,7 +472,7 @@ func Room(ctx context.Context, rd client.Reader) (room int64, ok bool, err error
 			room = max(room, min(number(m["storageAvailable"])-size/4, 2*(size-number(reserved))-number(m["storageScheduled"])))
 		}
 	}
-	return room, true, nil
+	return room, len(list.Items) > 0, nil
 }
 
 func number(v any) int64 {

@@ -343,12 +343,40 @@ fi
 # takes at most a quarter of the threads a machine of 8 GB has (E-490); the
 # most any pod of the cell needs is Longhorn's, about 45 per volume.
 kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nimageGCHighThresholdPercent: 65\nimageGCLowThresholdPercent: 55\nimageMaximumGCAge: 168h\npodPidsLimit: 16384\n'; }
-dropin=/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/50-cell-images.conf
-if [ "$(cat "$dropin" 2>/dev/null)" != "$(kubelet_conf)" ]; then
-  mkdir -p "${dropin%/*}"
-  kubelet_conf >"$dropin"
+# Room for the machine itself (E-601): the kubelet holds back what k3s and
+# the system use, GKE's share by size (25 % of the first 4 GiB of memory,
+# 20 % of the next 4, 10 % of the next 8, 6 % up to 128 GiB, 2 % above; 6 %
+# of the first core, 1 % of the second, 0.5 % of the next two, 0.25 % above),
+# and on the server 1 GiB and a quarter core more for the control plane that
+# runs inside k3s there (2 to 2.7 GB on the test cell). The pods together
+# get no more (enforce-node-allocatable stays pods), and the kubelet stops
+# pods, the lowest priority first, while 4 % of the memory is still free
+# (256 MiB to 1 GiB), and after a minute at twice that: long before the
+# kernel must kill. k3s' own disk lines stay as they are; naming one line
+# replaces all of k3s'.
+# kubelet_room <role> <memory in KiB> <cores> prints that drop-in.
+kubelet_room() {
+  awk -v role="$1" -v kib="$2" -v cores="$3" 'BEGIN {
+    mib = kib / 1024; left = mib; mem = 0
+    split("4096 4096 8192 114688 1e12", size); split("0.25 0.20 0.10 0.06 0.02", share)
+    for (i = 1; i <= 5 && left > 0; i++) { take = left < size[i] ? left : size[i]; mem += take * share[i]; left -= take }
+    left = cores; cpu = 0
+    split("1 1 2 1e9", csize); split("60 10 5 2.5", cshare)
+    for (i = 1; i <= 4 && left > 0; i++) { take = left < csize[i] ? left : csize[i]; cpu += take * cshare[i]; left -= take }
+    if (role == "server") { mem += 1024; cpu += 250 }
+    hard = mib * 0.04; if (hard < 256) hard = 256; if (hard > 1024) hard = 1024
+    printf "apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nkubeReserved:\n  cpu: %dm\n  memory: %dMi\n", cpu, mem
+    printf "evictionHard:\n  memory.available: %dMi\n  nodefs.available: 5%%\n  imagefs.available: 5%%\n", hard
+    printf "evictionSoft:\n  memory.available: %dMi\nevictionSoftGracePeriod:\n  memory.available: 1m\nevictionMaxPodGracePeriod: 30\n", 2 * hard
+  }'
+}
+dropins=/var/lib/rancher/k3s/agent/etc/kubelet.conf.d
+mkdir -p "$dropins"
+for want in "50-cell-images.conf:$(kubelet_conf)" "50-cell-room.conf:$(kubelet_room "$role" "$(awk '$1 == "MemTotal:" {print $2}' /proc/meminfo)" "$(nproc)")"; do
+  [ "$(cat "$dropins/${want%%:*}" 2>/dev/null)" = "${want#*:}" ] && continue
+  printf '%s\n' "${want#*:}" >"$dropins/${want%%:*}"
   changed=1
-fi
+done
 # The sandbox of people's own apps and of image builds (E-488, E-490):
 # gVisor, a kernel of its own between their code and this machine's. A
 # release has a folder of its own: a pod that runs keeps the one it started

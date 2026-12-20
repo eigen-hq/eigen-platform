@@ -55,6 +55,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-logs-collector
     spec:
+      priorityClassName: cell-platform
       serviceAccountName: cell-logs-collector
       automountServiceAccountToken: true
       # Every machine, whatever it is marked for.
@@ -137,6 +138,7 @@ spec:
       labels:
         app.kubernetes.io/name: cell-logs
     spec:
+      priorityClassName: cell-platform
       automountServiceAccountToken: false
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"
@@ -160,7 +162,8 @@ spec:
             - name: storage
               mountPath: /storage
           resources:
-            requests: {cpu: 20m, memory: 64Mi}
+            # It uses about 110 MiB (E-601).
+            requests: {cpu: 20m, memory: 128Mi}
             limits: {memory: 384Mi}
           securityContext:
             allowPrivilegeEscalation: false
