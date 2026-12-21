@@ -266,6 +266,11 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if why := byPolicy(&cr, gone, &app, r.now()); why != "" {
 			return end(cellv1.RunFailed, why)
 		}
+		// A call went from the platform API, which holds the app neither
+		// for nor after it (E-608).
+		if action == actionCall {
+			return r.call(&cr, set, end)
+		}
 		if gone && removed {
 			cr.Status.StartedAt = ptr(metav1.NewTime(r.now()))
 			return set(cellv1.RunRunning, "deleting the data the app left", time.Second)
@@ -802,6 +807,9 @@ const (
 	actionCommand = "command"
 	// actionDirect reaches the app's files or database directly (E-536).
 	actionDirect = "direct"
+	// actionCall records an agent's call inside the app that a rule let
+	// run by itself (E-608).
+	actionCall = "call"
 	// commandSettle is how long a command that changes or deletes waits
 	// before the health check: two of the app's probes.
 	commandSettle = time.Minute

@@ -47,6 +47,8 @@ export function turn(c: Change, changes: Change[], app: App | undefined, when: (
     case "command":
     case "direct":
       return to("As it is now", c.action === "command" ? "After the command" : "After the reach into its data");
+    case "call":
+      return to("As it was", "After the call");
     case "update": {
       const keys = Object.keys(p).filter((k) => k !== "digests" && k !== "architectures");
       const only = keys.length === 1 ? keys[0] : "";

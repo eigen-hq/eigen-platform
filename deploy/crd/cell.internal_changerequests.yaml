@@ -78,7 +78,8 @@ spec:
                   app off from the network and then takes a backup, and reconnect puts it
                   back (E-463); command runs one of the app's admin commands (E-531);
                   direct reaches the app's files or database past the app, the last
-                  resort in an emergency (E-536).
+                  resort in an emergency (E-536); call records an agent's call inside
+                  the app that a rule an admin gave the app let run by itself (E-608).
                 enum:
                 - update
                 - install
@@ -89,6 +90,7 @@ spec:
                 - reconnect
                 - command
                 - direct
+                - call
                 type: string
               app:
                 type: string
@@ -154,6 +156,52 @@ spec:
                   Backup to restore (action restore), by name: approvers see what comes
                   back, and the change's own backup cannot be mistaken for "latest".
                 type: string
+              call:
+                description: |-
+                  Call (action call) is an agent's call inside the app that a rule of
+                  the app let run by itself (E-608). The platform API sends it as the
+                  task's person and writes how it went on the change
+                  (AnnotationCallOutcome); the operator only records that.
+                properties:
+                  arguments:
+                    description: Arguments are the tool's, as a JSON object in text.
+                    maxLength: 8192
+                    type: string
+                  body:
+                    description: Body is the call's JSON body as text; a JSON string
+                      is sent as it is.
+                    maxLength: 8192
+                    type: string
+                  headers:
+                    additionalProperties:
+                      type: string
+                    maxProperties: 8
+                    type: object
+                  method:
+                    enum:
+                    - POST
+                    - PUT
+                    - PATCH
+                    type: string
+                  path:
+                    description: Path is the app's own path with its query.
+                    maxLength: 2048
+                    type: string
+                  tool:
+                    description: Tool is one of the app's MCP tools.
+                    pattern: ^[A-Za-z0-9_.-]{1,128}$
+                    type: string
+                type: object
+                x-kubernetes-validations:
+                - message: a call is of the app's API (method and path) or of one
+                    of its tools (tool)
+                  rule: has(self.tool) != has(self.method)
+                - message: a call of the app's API has a method and a path
+                  rule: has(self.method) == has(self.path)
+                - message: a tool takes arguments, not headers or a body
+                  rule: '!has(self.tool) || !has(self.headers) && !has(self.body)'
+                - message: only a tool takes arguments
+                  rule: has(self.tool) || !has(self.arguments)
               checks:
                 description: Checks the app must pass once it is healthy with the
                   change (E-108).
@@ -434,7 +482,7 @@ spec:
                 && oldSelf.deleteData)
             - message: install and update need a patch
               rule: self.action in ['remove', 'restore', 'restart', 'isolate', 'reconnect',
-                'command', 'direct'] || has(self.patch)
+                'command', 'direct', 'call'] || has(self.patch)
             - message: a direct access names what it reaches, and only a direct access
                 does
               rule: (self.action == 'direct') == has(self.direct)
@@ -450,9 +498,15 @@ spec:
             - message: command is immutable
               rule: has(self.command) == has(oldSelf.command) && (!has(self.command)
                 || self.command == oldSelf.command)
-            - message: restart, isolate, reconnect, command and direct take no patch
+            - message: a call change names the call, and only a call change does
+              rule: (self.action == 'call') == has(self.call)
+            - message: call is immutable
+              rule: has(self.call) == has(oldSelf.call) && (!has(self.call) || self.call
+                == oldSelf.call)
+            - message: restart, isolate, reconnect, command, direct and call take
+                no patch
               rule: '!(self.action in [''restart'', ''isolate'', ''reconnect'', ''command'',
-                ''direct'']) || !has(self.patch)'
+                ''direct'', ''call'']) || !has(self.patch)'
             - message: backup is only for action restore
               rule: self.action == 'restore' || !has(self.backup)
             - message: at is immutable

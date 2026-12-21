@@ -23,10 +23,11 @@ import (
 const commandOutput = 8 << 10
 
 // quietCommand tells a command change that only reads or adds, as far as
-// the platform knows (E-531): it makes no backup and has nothing to roll
-// back.
+// the platform knows (E-531), or a call the platform API sent (E-608): it
+// makes no backup, has nothing to roll back, and its task read how it went
+// in the answer it waited for.
 func quietCommand(cr *cellv1.ChangeRequest) bool {
-	return cr.Spec.Action == actionCommand && cr.Spec.Command.Quiet()
+	return cr.Spec.Action == actionCommand && cr.Spec.Command.Quiet() || cr.Spec.Action == actionCall
 }
 
 // Limits of a command an agent found out and of reading a CLI's help.
@@ -165,4 +166,31 @@ func lastLine(out string) string {
 		l = string(r[:300]) + "..."
 	}
 	return l
+}
+
+// callWait is how long a call change waits for the platform API to write
+// how the call went: past its one minute to the app.
+const callWait = 2 * time.Minute
+
+// call records an agent's call inside an app that a rule let run by itself
+// (E-608): the platform API sends it as the task's person, with their
+// sign-in, which the operator never holds, and writes how it went on the
+// change. The operator ends the change from that, or, when nothing comes,
+// as failed: the call may have gone.
+func (r *ChangeReconciler) call(cr *cellv1.ChangeRequest, set setFunc, end endFunc) (ctrl.Result, error) {
+	if raw := cr.Annotations[cellv1.AnnotationCallOutcome]; raw != "" {
+		var o cellv1.CallOutcome
+		if err := json.Unmarshal([]byte(raw), &o); err != nil {
+			return end(cellv1.RunFailed, "the platform API wrote how the call went in a form the operator does not read: it may have run")
+		}
+		if o.Failure != "" {
+			return end(cellv1.RunFailed, o.Failure)
+		}
+		return end(cellv1.RunSucceeded, fmt.Sprintf("%s answered %d", cr.Spec.App, o.Status))
+	}
+	if r.now().Sub(cr.CreationTimestamp.Time) > callWait {
+		return end(cellv1.RunFailed, "the platform API did not say within "+cell.Took(callWait)+" how the call went: it may have run, so look in "+cr.Spec.App+" before it goes again")
+	}
+	// Pending, not Running: the operator holds nothing of the app for it.
+	return set(cellv1.RunPending, "the platform API sends the call", 5*time.Second)
 }

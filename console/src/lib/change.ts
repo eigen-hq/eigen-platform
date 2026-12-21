@@ -60,6 +60,13 @@ export function headline(c: Change, title: string): string {
       if (cmd?.help?.length) return `Read the help of ${cmd.help.join(" ")} in ${title}`;
       return `Run ${argvText(cmd?.argv ?? [])} in ${title}${cmd?.user ? ` as ${cmd.user}` : ""}`;
     }
+    case "call": {
+      // An agent's call inside the app that an admin's rule let run by
+      // itself (E-608), exactly as it went.
+      const k = c.call;
+      if (k?.tool) return `Use ${k.tool} in ${title}`;
+      return k?.path ? `Call ${k.method} ${k.path} in ${title}` : `Call ${title}'s own API`;
+    }
     case "direct": {
       // The app's data past the app, the last resort (E-536, E-603).
       const d = c.direct;
@@ -128,6 +135,8 @@ export function steps(c: Change): string[] {
     // backup (E-531).
     command: quiet(c) ? ["Run", "Done"] : ["Backup", "Run", "Health check", "Done"],
     direct: ["list", "read", "query"].includes(c.direct?.kind ?? "") ? ["Read", "Done"] : ["Backup", "Write", "Health check", "Done"],
+    // Sent as the person by a rule an admin gave (E-608).
+    call: ["Call", "Done"],
   }[c.action];
   return c.checks?.length ? [...all.slice(0, -1), "Checks", "Done"] : all;
 }
@@ -261,6 +270,7 @@ export const safety = (c: Change): string =>
     // A copy or a personal app keeps no backups (E-189, E-318).
     isolate: "Its data stays as it is; an admin puts it back on the network with one click",
     reconnect: "Settings and data stay as they are; every night its packages are checked again",
+    call: "A call like one an admin approved, as the rule they gave lets it; taking the rule back stops the next",
     command: c.command?.help?.length
       ? "It only reads the help"
       : !quiet(c)

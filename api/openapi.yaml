@@ -6352,9 +6352,10 @@ paths:
         Calls one tool of the app's MCP endpoint for the person the task is for: the
         app sees that person and applies their rights in it (E-143), an app with its
         own sign-in through their key or a token of theirs meant for it (E-535). An
-        agent calls only a tool the app marks readOnlyHint or destructiveHint false;
-        one that may change or destroy data it proposes as a step of a plan
-        (runPlan, step tool), which runs once a person approves it. Each call is a
+        agent calls at once a tool the app marks readOnlyHint or destructiveHint false,
+        and one a rule an admin gave the app covers (E-608), whose answer then holds
+        change and rule; any other it proposes as a step of a plan (runPlan, step
+        tool), which runs once a person approves it. Each call is a
         step of the task and an action record.
       requestBody:
         content:
@@ -6433,9 +6434,11 @@ paths:
         for. The platform signs in for them: the cell's sign-in for an app behind it,
         their own key for the app if they gave one (setMyAppKey), else a token of
         theirs from the identity meant for that app alone; no credential is ever in
-        the call or the answer. An agent calls only GET and HEAD, which read; any
-        other call it proposes as a step of a plan (runPlan, step call), which runs
-        once a person approves it. An app that takes none of the person's sign-ins
+        the call or the answer. An agent's GET and HEAD read at once; any other
+        call applies at once only when a rule an admin gave the app covers it
+        (E-608), and the answer names the change that records it; else it answers
+        403 propose-step with the step to propose in a plan (runPlan, step call),
+        which runs once a person approves it. An app that takes none of the person's sign-ins
         answers 502 app-refused-sign-in, a missing one 409 no-sign-in, each with what
         to do. The answer is the app's own: status, content type and body (cut at
         32 KiB).
@@ -6467,6 +6470,8 @@ paths:
                   body: {description: "JSON as the app answered it, other text as a string."}
                   cut: {type: boolean}
                   as: {type: string, description: "As whom and how the app saw the call."}
+                  change: {type: string, description: "An agent's call that a rule of the app let run by itself (E-608): the change that records it in the change log."}
+                  rule: {type: string, description: "That rule as a person reads it."}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -8332,15 +8337,16 @@ components:
         uid: {type: string, description: "Tells this app from an earlier one of the name."}
         commandRules:
           type: array
-          description: "Commands that run by themselves in the app, as admins let them when approving one (E-531), numbered from 1 for takeBackCommandRule."
+          description: "Commands (E-531) and calls of its API or its tools (E-608) that run by themselves in the app, as admins let them when approving one, numbered from 1 for takeBackCommandRule."
           items:
             type: object
             additionalProperties: false
             required: [like, effect]
             properties:
-              like: {type: string, description: "The command as the admin approved it, <any> for each word they opened."}
+              like: {type: string, description: "The command or call as the admin approved it, <any> for each word or place they opened."}
               user: {type: string}
-              effect: {type: string, enum: [read, add, change, delete], description: "As the admin approved it: read and add make no backup."}
+              effect: {type: string, enum: [read, add, change, delete], description: "As the admin approved it: read and add make no backup. A call's is change."}
+              call: {type: boolean, description: "A rule for calls inside the app, of its API or its tools (E-608), not for commands."}
         title: {type: string}
         usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent when nobody named one. An admin names their own app's with PATCH /v0/apps/{name} and patch {usedFor}."}
         version: {type: string, description: Version the manifest asks for.}
@@ -9491,6 +9497,15 @@ components:
             headers: {type: object, additionalProperties: {type: string, maxLength: 512}, description: "Headers the app's API asks for (such as OCS-APIRequest: true); never a sign-in."}
             body: {description: "The JSON body; a string is sent as it is, with its Content-Type in headers."}
         says: {type: string, readOnly: true, description: "The step in the platform's words."}
+        offer:
+          type: object
+          readOnly: true
+          additionalProperties: false
+          required: [openable]
+          description: "A call or tool step of an agent's plan (E-608): what an admin's yes may let run by itself from now on (approveProposal's trust). never says why calls like it are never learned; else openable are the places that may take any plain value: path/<i> a segment of the path, query/<key> a value of its query, body/<field> or arguments/<field> a field (a JSON pointer)."
+          properties:
+            openable: {type: array, items: {type: string}}
+            never: {type: string}
     AppKey:
       type: object
       additionalProperties: false
@@ -10271,7 +10286,18 @@ components:
       properties:
         name: {type: string}
         app: {type: string}
-        action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, command, direct]}
+        action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, command, direct, call]}
+        call:
+          type: object
+          additionalProperties: false
+          description: "call: an agent's call inside the app that a rule an admin gave the app let run by itself (E-608): of its own API (method, path, headers, body) or one of its MCP tools (tool, arguments). The platform sent it as the task's person; message says how the app answered. Viewers see method or tool only."
+          properties:
+            method: {type: string, enum: [POST, PUT, PATCH]}
+            path: {type: string}
+            headers: {type: object, additionalProperties: {type: string}}
+            body: {type: string, description: "The JSON body as text."}
+            tool: {type: string}
+            arguments: {type: string, description: "The tool's arguments as JSON text."}
         direct:
           type: object
           additionalProperties: false
@@ -11434,6 +11460,17 @@ components:
       properties:
         step: {type: integer, minimum: 1, description: "The step of the proposal the person saw."}
         credentials: {type: object, additionalProperties: {type: string}, description: "The proposal's credentials by field; only those it names."}
+        trust:
+          type: array
+          maxItems: 50
+          description: "Only an admin, in their own name, on a plan: calls like these call and tool steps run by themselves in their app from now on (E-608), with any plain value in the places open names and every other part as now. Each rule goes in as a change the admin approves with this, once its step went through; takeBackCommandRule takes it back. 400 no-rule for a step whose offer has none or a place it does not list, before anything runs."
+          items:
+            type: object
+            additionalProperties: false
+            required: [step]
+            properties:
+              step: {type: integer, minimum: 1, description: "The plan's step, from 1."}
+              open: {type: array, maxItems: 32, items: {type: string}, description: "Places of the step's offer.openable."}
     TaskReplyRequest:
       type: object
       additionalProperties: false

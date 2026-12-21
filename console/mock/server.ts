@@ -2731,7 +2731,22 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         const { host, port, username, from, tls } = task.proposal.values as S["Mail"];
         c.mail = { ...c.mail, configured: true, own: false, host, port, username, from, tls };
       }
-      const text = approved ? `Approved your proposal of step ${task.proposal?.step}.` : String(body.text ?? "");
+      // As the API: calls like the steps an admin trusted run by themselves from now on (E-608).
+      let learned = "";
+      if (approved && task.proposal?.operation === "runPlan" && Array.isArray(body.trust) && body.trust.length) {
+        if (role !== "admin") throw new Refused(403, "only an admin lets calls run by themselves in an app, and only themself");
+        const steps = (task.proposal.values as { steps: { call?: { app: string; method: string; path: string }; offer?: { openable: string[]; never?: string } }[] }).steps;
+        for (const t of body.trust as { step: number; open?: string[] }[]) {
+          const st = steps[t.step - 1];
+          if (!st?.call || !st.offer || st.offer.never) throw new Refused(400, `Step ${t.step} offers no such rule`, { code: "no-rule", detail: st?.offer?.never ? `Calls like it are never learned: ${st.offer.never}.` : "Only a step that calls an app offers a rule." });
+          const segs = st.call.path.replace(/^\//, "").split("/").map((seg, i) => ((t.open ?? []).includes(`path/${i}`) ? "<any>" : seg));
+          const like = `${st.call.method} /${segs.join("/")}`;
+          const app = find(c.apps, st.call.app, "app");
+          if (!app.commandRules.some((r) => r.like === like)) app.commandRules.push({ like, effect: "change", call: true });
+          learned += `\nFrom now on calls like \`${like}\` run by themselves in ${st.call.app}`;
+        }
+      }
+      const text = approved ? `Approved your proposal of step ${task.proposal?.step}.${learned}` : String(body.text ?? "");
       const attachments = sent(c, approved ? undefined : body.attachments, task.name);
       task.proposal = null;
       task.reply = { by: me.username, at: now, text, ...(attachments.length ? { attachments } : {}) };

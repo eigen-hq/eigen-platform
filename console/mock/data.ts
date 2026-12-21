@@ -236,7 +236,12 @@ export function cell(now: number, domain: string): Cell {
     // other names live, waiting for DNS, failing to get a certificate.
     app("nextcloud", "Nextcloud", "33.0.2", nextcloudSource, [], {
       firstSignIn: { way: "password", pending: false },
-      commandRules: [{ like: "/var/www/html/occ group:list --output=json", user: "www-data", effect: "read" }, { like: "/var/www/html/occ group:adduser editors <any>", user: "www-data", effect: "change" }],
+      commandRules: [
+        { like: "/var/www/html/occ group:list --output=json", user: "www-data", effect: "read" },
+        { like: "/var/www/html/occ group:adduser editors <any>", user: "www-data", effect: "change" },
+        // A call an admin let run by itself (E-608).
+        { like: "PUT /ocs/v2.php/cloud/users/<any>/enable", effect: "change", call: true },
+      ],
       url: "https://files.example.com",
       downloads: nextcloudApps,
       spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, mailboxes: true, malwareScan: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
@@ -587,6 +592,16 @@ export function cell(now: number, domain: string): Cell {
       backup: "bookstack-direct-fix-8c1d-pre",
       direct: { kind: "sql", sql: "DROP TABLE sort_rules" },
       output: "ran: 0 rows changed\n",
+    }),
+    // A call a rule let run by itself (E-608): the platform sent it as the task's person.
+    change("nextcloud-call-p3v7", "nextcloud", "call", "Succeeded", 26 * HOUR, {
+      requester: { kind: "Agent", name: "ops" },
+      task: "ask-nextcloud-enable-w2rk",
+      reason: "In Nextcloud, call PUT /ocs/v2.php/cloud/users/mia/enable (an admin let calls like `PUT /ocs/v2.php/cloud/users/<any>/enable` run by themselves)",
+      risk: "low",
+      approval: { required: true, decision: "Approved", by: "policy:autonomy", at: at(26 * HOUR) },
+      call: { method: "PUT", path: "/ocs/v2.php/cloud/users/mia/enable", headers: { "OCS-APIRequest": "true" } },
+      message: "nextcloud answered 200",
     }),
     change("nextcloud-command-q8w2", "nextcloud", "command", "WaitingForApproval", 9 * MIN, {
       requester: { kind: "Agent", name: "ops" },
@@ -943,6 +958,39 @@ export function cell(now: number, domain: string): Cell {
         credentials: [],
         step: 4,
         at: at(MIN),
+      },
+    }),
+    // A weekly fix inside an app, approved as a plan; the admin may let calls like it run by themselves (E-608).
+    task("ask-nextcloud-enable-w2rk", "ask", "nextcloud", "WaitingForInput", 6 * MIN, {
+      input: "Jonas can't get into Nextcloud again after the weekend's sync. Please fix it.",
+      result: "Nextcloud's directory sync locked **jonas** again on Saturday, as it did the last two weekends. I propose to enable his account and clear the warning it left.",
+      steps: [
+        { at: at(6 * MIN), call: "GET /v0/apps/nextcloud/api" },
+        { at: at(5 * MIN), call: "POST /v0/apps/nextcloud/api" },
+        { at: at(4 * MIN), call: "POST /v0/plans" },
+      ],
+      proposal: {
+        operation: "runPlan",
+        values: {
+          summary: "Jonas gets into Nextcloud again.",
+          steps: [
+            {
+              call: { app: "nextcloud", method: "PUT", path: "/ocs/v2.php/cloud/users/jonas/enable", headers: { "OCS-APIRequest": "true" } },
+              says: "In Nextcloud, call PUT /ocs/v2.php/cloud/users/jonas/enable",
+              why: "The sync disabled him on Saturday at 02:10",
+              offer: { openable: ["path/0", "path/1", "path/2", "path/3", "path/4", "path/5"] },
+            },
+            {
+              call: { app: "nextcloud", method: "DELETE", path: "/ocs/v2.php/apps/notifications/api/v2/notifications/41", headers: { "OCS-APIRequest": "true" } },
+              says: "In Nextcloud, call DELETE /ocs/v2.php/apps/notifications/api/v2/notifications/41",
+              why: "The warning about his disabled account",
+              offer: { openable: [], never: "it deletes (DELETE), which no undo brings back" },
+            },
+          ],
+        },
+        credentials: [],
+        step: 3,
+        at: at(4 * MIN),
       },
     }),
     // Ops proposes a model the cell runs for an app; an admin approves it (E-282).

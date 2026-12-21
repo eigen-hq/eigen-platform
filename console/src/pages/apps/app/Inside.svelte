@@ -84,10 +84,9 @@
       </Row>
     {/if}
     {#if app.commandRules.length}
-      <p class="lg-d">Commands that run by themselves</p>
-      
+      <p class="lg-d">What agents do here without asking</p>
       {#each app.commandRules as r, i (i)}
-        <Row icon="tools" title={EFFECT[r.effect]} note="{r.like}{r.user ? `, as ${r.user}` : ''}{r.effect === 'change' || r.effect === 'delete' ? '. Backed up first' : ''}">
+        <Row icon={r.call ? "globe" : "tools"} title={r.call ? "A call that changes data, as the person the task is for" : EFFECT[r.effect]} note="{r.like}{r.user ? `, as ${r.user}` : ''}{!r.call && (r.effect === 'change' || r.effect === 'delete') ? '. Backed up first' : ''}">
           {#snippet trail()}{#if s.admin}<button class="b" onclick={() => s.takeBack(i + 1)}>Take back</button>{/if}{/snippet}
         </Row>
       {/each}

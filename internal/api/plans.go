@@ -38,6 +38,10 @@ type planStep struct {
 	Call *planCall `json:"call,omitempty"`
 	// Says is the step in the platform's words, for the person who decides.
 	Says string `json:"says,omitempty"`
+	// Offer is the rule an admin's yes on a call or tool step of an agent's
+	// plan may make (E-608): the places that may differ, or why calls like
+	// it are never learned. The platform writes it, as it writes Says.
+	Offer *callOffer `json:"offer,omitempty"`
 }
 
 type planGroup struct {
@@ -158,6 +162,7 @@ func (s *Server) checkPlan(ctx context.Context, c *Caller, p *plan) error {
 	}
 	for i := range p.Steps {
 		st := &p.Steps[i]
+		st.Offer = nil
 		says, err := s.checkStep(ctx, c, st, groups, users, knownGroup, knownUser)
 		if err != nil {
 			return stepError(i, err)
@@ -315,11 +320,20 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 		if len(args) > 8<<10 {
 			return "", errorf(http.StatusBadRequest, "the tool's arguments have %d bytes, at most 8192", len(args))
 		}
-		says := fmt.Sprintf("In %s, use the tool %s", titleOf(app), t.Tool)
-		if len(t.Arguments) > 0 {
-			says += " with " + string(args)
+		call := toolCall(t.Tool, t.Arguments)
+		if c.Role == RoleAgent {
+			// What the app says of the tool decides whether calls like it
+			// may ever run by themselves; a list that does not come offers
+			// no rule.
+			if p, err := s.personOf(ctx, c); err == nil {
+				if tools, err := s.toolsOf(ctx, app, p, t.Tool); err == nil {
+					if m, ok := tools[t.Tool]; ok {
+						st.Offer = offerFor(call, m)
+					}
+				}
+			}
 		}
-		return says, nil
+		return callSays(app, call), nil
 	case st.Call != nil:
 		app, err := s.planApp(ctx, c, st.Call.App)
 		if err != nil {
@@ -327,6 +341,9 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 		}
 		if err := st.Call.check(); err != nil {
 			return "", err
+		}
+		if c.Role == RoleAgent && !reads(st.Call.Method) {
+			st.Offer = offerFor(st.Call.appCall(), toolMark{})
 		}
 		return st.Call.says(app), nil
 	}
