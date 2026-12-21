@@ -28,6 +28,7 @@ import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { joins, machines } from "./care.ts";
 import { inbox } from "./inbox.ts";
+import { evidence, evidenceZip } from "./evidence.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
@@ -2009,6 +2010,13 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       c.webAccess = { enabled };
       return c.webAccess;
     }
+    // What the cell proves to an auditor (E-607): admins, as the API.
+    case "GET evidence": {
+      if (role !== "admin") throw new Refused(403, "only admins read the audit evidence");
+      const since = query.get("since") ?? "";
+      if (Number.isNaN(Date.parse(since))) throw new Refused(400, "The period has no start", { detail: "since is the first moment of the period, in RFC 3339." });
+      return evidence(c, since, query.get("until"), pendingUpdates(c, false));
+    }
     case "GET actions":
       // Newest first, as the API answers.
       return { actions: [...c.actions].sort((x, y) => y.startedAt.localeCompare(x.startedAt)) };
@@ -2941,6 +2949,17 @@ export function mock(): Plugin {
           if (!state.tasks.some((t) => t.name === task) || !f || f.task !== task) return send(404, { error: `task ${task} has no file ${id} (any more)` });
           res.writeHead(200, { "Content-Type": f.mediaType === "text/plain" ? "text/plain; charset=utf-8" : f.mediaType });
           return void res.end(f.data);
+        }
+        // The evidence package (E-607): a zip with the summary, and the fingerprint as the API sends it.
+        if (path === "/v0/evidence" && req.method === "POST") {
+          if (role !== "admin") return send(403, { error: "Only admins make the audit evidence." });
+          const { since, until } = (await json(req)) as { since?: string; until?: string };
+          if (!since || Number.isNaN(Date.parse(since))) return send(400, { error: "The period has no start", detail: "since is the first moment of the period, in RFC 3339." });
+          const sum = evidence(state, since, until ?? null, pendingUpdates(state, false));
+          const folder = `evidence-${sum.since.slice(0, 10)}-to-${sum.until.slice(0, 10)}`;
+          const zip = evidenceZip(folder, sum.sections.map((x) => `${x.title}: ${x.says}`).join("\n"));
+          res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${folder}.zip"`, "X-Evidence-Fingerprint": mockDigest(folder) });
+          return void setTimeout(() => res.end(zip), 900);
         }
         try {
           const method = req.method ?? "GET";

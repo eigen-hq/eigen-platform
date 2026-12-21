@@ -1359,6 +1359,18 @@ export function cell(now: number, domain: string): Cell {
       },
       steps: [{ at: at(40 * MIN - 10_000), call: "GET /v0/users" }],
     }),
+    // An auditor's question, answered with the proof to download (E-607).
+    task("ask-audit-proof-8kd2", "ask", "", "Succeeded", 70 * MIN, {
+      input: "Our customer's auditor wants proof of how we control changes, access and backups for the last quarter.",
+      result: "The proof of the quarter is ready to download; nine things are worth fixing first.",
+      answer: {
+        summary: "The quarter's proof is ready: every change with who approved it, the audit log, backups with their restore tests, the access review and the updates. Before you hand it over, fix the failed backup of Memos and turn on a second factor for the two people without one. Download makes the package with a fingerprint the cell keeps.",
+        understood: "Gather the audit evidence of the last 90 days for a customer's auditor.",
+        findings: [{ claim: "Five of six parts are covered; the image vulnerability scan is not part of the platform yet.", status: "confirmed", steps: [1] }],
+        blocks: [{ id: "proof", component: "Proof", subject: at(90 * DAY), title: "The last quarter" }],
+      },
+      steps: [{ at: at(70 * MIN - 10_000), call: `GET /v0/evidence?since=${encodeURIComponent(at(90 * DAY))}` }],
+    }),
     task("ask-since-yesterday-4tzc", "ask", "", "Succeeded", 90 * MIN, {
       input: "What changed since yesterday?",
       result: "Forgejo took 15.0.11 overnight and runs well.",

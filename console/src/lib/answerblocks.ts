@@ -39,6 +39,8 @@ export function pageOf(b: Block): string {
     case "Change":
     case "Changes":
       return "/changes";
+    case "Proof":
+      return "/evidence";
     case "MailServer":
       return "/mail";
     case "Guide":

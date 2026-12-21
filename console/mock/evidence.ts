@@ -1,0 +1,94 @@
+// Audit evidence (E-607) from the made-up cell, as the API sums it up: the
+// period's changes and actions, each app's backups and restore tests, the
+// access review and the updates. The package itself is the API's; here it
+// is a small zip with the summary only.
+import { Buffer } from "node:buffer";
+import type { components } from "../src/lib/api/schema";
+import type { Cell } from "./data.ts";
+
+type S = components["schemas"];
+type Gap = S["EvidenceSection"]["gaps"][number];
+
+const CONTROLS: Record<S["EvidenceSection"]["key"], string[]> = {
+  changes: ["SOC 2 CC8.1", "ISO 27001 A.8.32"],
+  audit: ["SOC 2 CC7.2", "ISO 27001 A.8.15"],
+  backups: ["SOC 2 A1.2", "SOC 2 A1.3", "ISO 27001 A.8.13"],
+  access: ["SOC 2 CC6.1", "SOC 2 CC6.2", "SOC 2 CC6.3", "ISO 27001 A.5.15", "ISO 27001 A.5.18", "ISO 27001 A.8.2", "ISO 27001 A.8.5"],
+  patches: ["SOC 2 CC7.1", "ISO 27001 A.8.8"],
+  vulnerabilities: ["SOC 2 CC7.1", "ISO 27001 A.8.8"],
+};
+const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+
+export function evidence(c: Cell, since: string, until: string | null, pending: S["PendingUpdate"][]): S["EvidenceSummary"] {
+  const from = Date.parse(since), to = until ? Math.min(Date.parse(until), Date.now()) : Date.now();
+  const inside = (t?: string | null) => !!t && Date.parse(t) >= from && Date.parse(t) < to;
+  const part = (key: S["EvidenceSection"]["key"], title: string, holds: "period" | "now", says: string, facts: [string, number][], gaps: Gap[], files: string[]): S["EvidenceSection"] => ({
+    key, title, state: gaps.length ? "gaps" : "covered", says, holds, facts: facts.map(([label, k]) => ({ label, count: k })), gaps, controls: CONTROLS[key], files,
+  });
+
+  const changes = c.changes.filter((x) => Date.parse(x.createdAt) < to && (!x.finishedAt || Date.parse(x.finishedAt) >= from));
+  const byRule = (x: S["ChangeRequest"]) => !!x.approval.by?.startsWith("policy:");
+  const actions = c.actions.filter((a) => inside(a.startedAt));
+  const backed = c.apps.filter((a) => !a.owner && !a.copyOf && a.lastBackup !== undefined);
+  const backups = actions.filter((a) => a.action === "backup");
+  const tests = backed.filter((a) => inside(a.restoreTest?.at));
+  const backupGaps: Gap[] = [
+    ...c.backupGaps.map((g) => ({ text: `${c.apps.find((a) => a.name === g.app)?.title ?? g.app}'s ${g.state === "failed" ? "last backup failed" : "newest backup is older than its schedule allows"}.`, page: "/backups" })),
+    ...backed.filter((a) => a.restoreTest && !a.restoreTest.passed).map((a) => ({ text: `${a.title}'s last restore test failed.`, page: "/backups" })),
+    ...backed.filter((a) => !a.restoreTest).map((a) => ({ text: `No restore test has proven ${a.title}'s backup yet.`, page: "/backups" })),
+  ];
+  const people = c.users.filter((u) => u.active && !u.machine);
+  const accessGaps: Gap[] = [
+    ...(c.loginPolicy.secondFactorRequired ? [] : [{ text: "A second factor is not required at sign-in.", page: "/security" }]),
+    ...(c.security.noSecondFactor.length ? [{ text: `${n(c.security.noSecondFactor.length, "person signs", "people sign")} in without a second factor.`, page: "/security" }] : []),
+    ...(c.security.dormant.length ? [{ text: `${n(c.security.dormant.length, "account", "accounts")} unused for 90 days, still open.`, page: "/team" }] : []),
+  ];
+  const rights = actions.filter((a) => a.security || a.targets.some((t) => t.startsWith("user/") || t.startsWith("group/")));
+  const applied = changes.filter((x) => x.action === "update" && inside(x.finishedAt));
+  const machines = c.nodes.length;
+  const security = actions.filter((a) => a.security).length;
+
+  return {
+    since: new Date(from).toISOString(),
+    until: new Date(to).toISOString(),
+    generatedAt: new Date().toISOString(),
+    sections: [
+      part("changes", "Changes", "period", `${n(changes.length, "change", "changes")} in the period, each with who asked for it, who decided and how it ended; a change to an app runs with a backup first and goes back if the app is not healthy.`,
+        [["changes", changes.length], ["approved by a person", changes.filter((x) => x.approval.decision === "Approved" && !byRule(x)).length], ["decided by a rule", changes.filter(byRule).length],
+          ["rejected", changes.filter((x) => x.approval.decision === "Rejected" && !byRule(x)).length], ["rolled back", changes.filter((x) => x.phase === "RolledBack").length],
+          ["failed", changes.filter((x) => x.phase === "Failed").length], ["waiting", changes.filter((x) => x.phase === "WaitingForApproval").length]], [], ["changes.csv"]),
+      part("audit", "Audit log", "period", `${n(actions.length, "action", "actions")} recorded in the period: who did what, a person, an agent or the platform, written before it ran; ${n(security, "security event", "security events")}.`,
+        [["actions", actions.length], ["by people", actions.filter((a) => a.actorKind === "person").length], ["by agents", actions.filter((a) => a.actorKind === "agent").length],
+          ["by the platform", actions.filter((a) => a.actorKind === "operator" || a.actorKind === "machine").length], ["refused or failed", actions.filter((a) => a.outcome === "failed" || a.outcome === "rolledBack").length], ["security events", security]], [], ["audit-log.csv"]),
+      part("backups", "Backups and restore tests", "period", `${n(backed.length, "app", "apps")} backed up outside the cell; ${n(backups.length, "backup", "backups")} and ${n(tests.length, "restore test", "restore tests")} in the period; a restore has proven the backup of ${backed.filter((a) => a.restoreTest?.passed).length} of them.`,
+        [["apps backed up", backed.length], ["backups", backups.length], ["backups failed", backups.filter((a) => a.outcome === "failed").length], ["restore tests", tests.length],
+          ["restore tests failed", tests.filter((a) => !a.restoreTest?.passed).length], ["apps with a proven restore", backed.filter((a) => a.restoreTest?.passed).length]], backupGaps, ["backups.csv", "restore-tests.csv", "backup-state.csv"]),
+      part("access", "Access review", "now", `Who may do what as it stands now: ${n(people.length, "person", "people")}, ${n(c.security.admins.length, "admin", "admins")}, the apps each group opens and the sign-in rules; ${n(rights.length, "change", "changes")} to rights in the period.`,
+        [["people", people.length], ["admins", c.security.admins.length], ["without a second factor", c.security.noSecondFactor.length], ["unused for 90 days", c.security.dormant.length],
+          ["service accounts", c.users.filter((u) => u.active && u.machine).length], ["changes to rights", rights.length]], accessGaps, ["people.csv", "app-access.csv", "rights-changes.csv"]),
+      part("patches", "Updates", "period", `${n(applied.length, "update", "updates")} applied in the period; ${n(pending.length, "update", "updates")} waiting now, each with when it comes; the machines' systems and versions.`,
+        [["updates applied", applied.filter((x) => x.phase === "Succeeded").length], ["rolled back", applied.filter((x) => x.phase === "RolledBack").length], ["waiting", pending.length], ["machines", machines]],
+        pending.filter((u) => u.state === "holds").map((u) => ({ text: `${u.title} stays on ${u.from} while ${u.to} is out: it does not update by itself.`, page: "/updates" })), ["updates-applied.csv", "updates-pending.csv", "machines.csv"]),
+      { key: "vulnerabilities", title: "Vulnerability scan", state: "missing", holds: "now", says: "The platform does not yet check the apps' images for known vulnerabilities, so the package holds no scan.", facts: [], gaps: [], controls: CONTROLS.vulnerabilities, files: [] },
+    ],
+  };
+}
+
+/** A zip with one stored file, the summary: enough for the console's download to save something real. */
+export function evidenceZip(folder: string, summary: string): Buffer {
+  const name = Buffer.from(`${folder}/summary.txt`), data = Buffer.from(summary);
+  let crc = ~0;
+  for (const b of data) {
+    crc ^= b;
+    for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  crc = ~crc >>> 0;
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0), local.writeUInt16LE(20, 4), local.writeUInt32LE(crc, 14), local.writeUInt32LE(data.length, 18), local.writeUInt32LE(data.length, 22), local.writeUInt16LE(name.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0), central.writeUInt16LE(20, 4), central.writeUInt16LE(20, 6), central.writeUInt32LE(crc, 16), central.writeUInt32LE(data.length, 20), central.writeUInt32LE(data.length, 24), central.writeUInt16LE(name.length, 28);
+  const at = 30 + name.length + data.length, size = 46 + name.length;
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0), end.writeUInt16LE(1, 8), end.writeUInt16LE(1, 10), end.writeUInt32LE(size, 12), end.writeUInt32LE(at, 16);
+  return Buffer.concat([local, name, data, central, name, end]);
+}

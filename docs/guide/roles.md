@@ -14,7 +14,7 @@ Each role is a group: `cell-admins` (admin), `cell-managers` (manager), `cell-au
 
 ## Admin
 
-Runs the cell: people, groups, roles, sign-in rules, apps and the catalog, machines, backups, mail, models and budgets, agents, outside agents and tools, and every decision on a change. Only admins see Agents, the Catalog and Outside agents and tools; with auditors, they see Team, Access, the Audit log and In and out. Keep the admins few.
+Runs the cell: people, groups, roles, sign-in rules, apps and the catalog, machines, backups, mail, models and budgets, agents, outside agents and tools, and every decision on a change. Only admins see Agents, the Catalog, Outside agents and tools, and Evidence, the proof they hand an auditor; with auditors, they see Team, Access, the Audit log and In and out. Keep the admins few.
 
 ## Manager
 
