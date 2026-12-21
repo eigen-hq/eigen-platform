@@ -2,7 +2,6 @@ package deploy
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
 
 	"sigs.k8s.io/yaml"
@@ -34,8 +33,7 @@ func TestLonghornAsksForMemory(t *testing.T) {
 	var chart struct {
 		Spec struct{ ValuesContent string } `json:"spec"`
 	}
-	raw, _, _ := strings.Cut(read(t, "base/storage-longhorn.yaml"), "\n---\n")
-	if err := yaml.Unmarshal([]byte(raw), &chart); err != nil {
+	if err := yaml.Unmarshal([]byte(read(t, "base/storage-longhorn.yaml")), &chart); err != nil {
 		t.Fatal(err)
 	}
 	type asks struct{ Requests struct{ Memory string } }
