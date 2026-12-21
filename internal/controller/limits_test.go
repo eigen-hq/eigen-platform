@@ -3,6 +3,8 @@ package controller
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,6 +21,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 // The watchdog ends a command that uses no CPU and moves no bytes, puts
@@ -200,7 +203,11 @@ func TestExportStopsAtTimeLimit(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, pvc, ex).
 		WithStatusSubresource(&cellv1.Export{}, &cellv1.App{}, &batchv1.Job{}).Build()
 	clock := now
-	r := &ExportReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return clock }}
+	// The store takes kubernetes.yaml (E-617) and forgets it.
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	r := &ExportReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return clock },
+		Store: &s3.Client{URL: srv.URL, Region: "us-east-1", KeyID: "k", Secret: "s", HTTP: srv.Client()}}
 	reconcile := func() {
 		t.Helper()
 		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(ex)}); err != nil {

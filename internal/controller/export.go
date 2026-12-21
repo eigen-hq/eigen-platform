@@ -350,6 +350,13 @@ func (r *ExportReconciler) letGo(ctx context.Context, ex *cellv1.Export, holder 
 		return err
 	}
 	for _, e := range ex.Status.Apps {
+		// An app removed since took its namespace, and the operator's
+		// rights there, along: nothing of the export is left in it.
+		if err := r.Get(ctx, client.ObjectKey{Name: e.Name}, &cellv1.App{}); apierrors.IsNotFound(err) {
+			continue
+		} else if err != nil {
+			return err
+		}
 		if err := releaseApp(ctx, r, e.Name, holder); client.IgnoreNotFound(err) != nil {
 			return err
 		}

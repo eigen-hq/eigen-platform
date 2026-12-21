@@ -22,6 +22,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/s3"
@@ -275,5 +276,26 @@ func TestExportReconciler(t *testing.T) {
 	}
 	if _, ok := stored["/"+ex.Spec.Folder+"/apps/atlas/kubernetes.yaml"]; !ok {
 		t.Error("an app without data says how it runs too")
+	}
+}
+
+// A finished export whose app was removed since lets go without reading
+// in the app's namespace: the operator holds no rights there any more, and
+// the API server answers forbidden, not not found (seen on the test cell).
+func TestExportLetGoOfRemovedApp(t *testing.T) {
+	ctx := context.Background()
+	done := metav1.NewTime(time.Date(2026, 12, 12, 22, 0, 0, 0, time.UTC))
+	ex := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: "export-1"}, Spec: cellv1.ExportSpec{Folder: "f"},
+		Status: cellv1.ExportStatus{Phase: cellv1.RunCompleted, CompletedAt: &done, Apps: []cellv1.ExportedApp{{Name: "bookstack", Phase: cellv1.RunCompleted}}}}
+	base := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(ex).WithStatusSubresource(&cellv1.Export{}).Build()
+	c := interceptor.NewClient(base, interceptor.Funcs{Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, o client.Object, opts ...client.GetOption) error {
+		if key.Namespace == "app-bookstack" {
+			return apierrors.NewForbidden(corev1.Resource("secrets"), key.Name, nil)
+		}
+		return c.Get(ctx, key, o, opts...)
+	}})
+	r := &ExportReconciler{Client: c, Reader: c}
+	if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: "export-1"}}); err != nil {
+		t.Fatalf("reconcile: %v", err)
 	}
 }
