@@ -334,6 +334,9 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		go platform.KeepRequests(ctx, 5*time.Second)
 		// What agents promised comes due (E-555).
 		go platform.KeepPromises(ctx, 30*time.Second)
+		// The calls rules let run by themselves go once their app is backed
+		// up (E-618).
+		go platform.SendCalls(ctx, 3*time.Second)
 		go platform.KeepExports(ctx, 15*time.Second)
 		go platform.SweepAppEntries(ctx, time.Minute)
 		go platform.KeepMeaning(ctx)

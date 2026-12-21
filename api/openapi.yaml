@@ -6383,11 +6383,13 @@ paths:
         Calls one tool of the app's MCP endpoint for the person the task is for: the
         app sees that person and applies their rights in it (E-143), an app with its
         own sign-in through their key or a token of theirs meant for it (E-535). An
-        agent calls at once a tool the app marks readOnlyHint or destructiveHint false,
-        and one a rule an admin gave the app covers (E-608), whose answer then holds
-        change and rule; any other it proposes as a step of a plan (runPlan, step
-        tool), which runs once a person approves it. Each call is a
-        step of the task and an action record.
+        agent calls at once a tool the app marks readOnlyHint or destructiveHint false.
+        One a rule an admin gave the app covers (E-608) answers 202 with the change
+        that runs it: the app is backed up first, then the tool runs and the app's
+        health is checked (E-618), and the agent hears how it went when the change
+        ends. Any other it proposes as a step of a plan (runPlan, step tool), which
+        runs once a person approves it. Arguments with a key twice inside one value
+        are refused (E-614). Each call is a step of the task and an action record.
       requestBody:
         content:
           application/json:
@@ -6402,6 +6404,7 @@ paths:
         "200":
           description: The app's answer to tools/call; isError marks a failed tool.
           content: {application/json: {schema: {type: object}}}
+        "202": {$ref: "#/components/responses/RuleCall"}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -6465,11 +6468,13 @@ paths:
         for. The platform signs in for them: the cell's sign-in for an app behind it,
         their own key for the app if they gave one (setMyAppKey), else a token of
         theirs from the identity meant for that app alone; no credential is ever in
-        the call or the answer. An agent's GET and HEAD read at once; any other
-        call applies at once only when a rule an admin gave the app covers it
-        (E-608), and the answer names the change that records it; else it answers
-        403 propose-step with the step to propose in a plan (runPlan, step call),
-        which runs once a person approves it. An app that takes none of the person's sign-ins
+        the call or the answer. An agent's GET and HEAD read at once. Any other call
+        of an agent goes by itself only when a rule an admin gave the app covers it
+        (E-608): it answers 202 with the change that runs it, which backs the app up
+        first, then sends the call and checks the app's health (E-618); the agent
+        hears how it went when the change ends. Else it answers 403 propose-step
+        with the step to propose in a plan (runPlan, step call), which runs once a
+        person approves it. A body with a key twice is refused (E-614). An app that takes none of the person's sign-ins
         answers 502 app-refused-sign-in, a missing one 409 no-sign-in, each with what
         to do. The answer is the app's own: status, content type and body (cut at
         32 KiB).
@@ -6501,8 +6506,7 @@ paths:
                   body: {description: "JSON as the app answered it, other text as a string."}
                   cut: {type: boolean}
                   as: {type: string, description: "As whom and how the app saw the call."}
-                  change: {type: string, description: "An agent's call that a rule of the app let run by itself (E-608): the change that records it in the change log."}
-                  rule: {type: string, description: "That rule as a person reads it."}
+        "202": {$ref: "#/components/responses/RuleCall"}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -7188,7 +7192,7 @@ paths:
                   description: "<provider>/<model> of a provider set, a model the cell runs (cell-<name>), or fast, the cell's model for short, simple work; empty for the cell's usual model. Under a budget it needs a price."
                 instructions: {type: string, maxLength: 8192, description: "Added to the agent's system prompt."}
                 maxTasks: {type: integer, minimum: 1, maximum: 20}
-                askFirst: {type: array, uniqueItems: true, items: {type: string, enum: [update, restart]}, description: "Kinds of its change that wait for a person even where they would apply themselves; empty for none."}
+                askFirst: {type: array, uniqueItems: true, items: {type: string, enum: [update, restart, call]}, description: "Kinds of its change that wait for a person even where they would apply themselves; empty for none. call: a call inside an app that an admin's rule lets run by itself (E-614)."}
                 withoutKinds: {type: array, uniqueItems: true, items: {type: string, enum: [diagnose, package, ask, request, alert]}, description: "Kinds of task taken from the agent; they outlast each release (E-224). Empty for none."}
                 withoutTools: {type: array, uniqueItems: true, items: {type: string, pattern: "^[a-zA-Z]+$"}, description: "Tools taken from the agent, operationIds marked x-agent; they outlast each release (E-224). Empty for none."}
                 version: {type: string, description: "The agent's version the change was made from; needed with withoutKinds or withoutTools. A change over a newer version is refused with 409."}
@@ -8036,6 +8040,19 @@ components:
     Change:
       description: The change was recorded and waits for approval; follow it at /v0/changes/{name}.
       content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}
+    RuleCall:
+      description: "An agent's call that a rule an admin gave the app covers (E-608): the change that runs it (E-618), backing the app up first, then sending the call as the task's person and checking the app's health. The agent hears how it went when the change ends."
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [change, rule, phase, says]
+            properties:
+              change: {type: string}
+              rule: {type: string, description: "The rule as a person reads it, <any> for each open place."}
+              phase: {type: string}
+              says: {type: string}
   schemas:
     MyApp:
       type: object
@@ -9618,11 +9635,14 @@ components:
           type: object
           readOnly: true
           additionalProperties: false
-          required: [openable]
-          description: "A call or tool step of an agent's plan (E-608): what an admin's yes may let run by itself from now on (approveProposal's trust). never says why calls like it are never learned; else openable are the places that may take any plain value: path/<i> a segment of the path, query/<key> a value of its query, body/<field> or arguments/<field> a field (a JSON pointer)."
+          description: "A call or tool step of an agent's plan (E-608, E-614): what an admin's yes may let run by itself from now on (approveProposal's trust). Absent where a rule covers the call already, the admin passed the same call over in the last 30 days, or the app's API description could not be read. never says why calls like it are never learned. by names the step whose offer covers this one (a plan's alike steps make one offer). Else openable are the places that may take any plain value: path/<i> a segment of the path (with template, only its parameters), query/<key> a value of its query, body/<field> or arguments/<field> a field (a JSON pointer); open are the places the plan's alike steps covers differ in, opened to begin with."
           properties:
-            openable: {type: array, items: {type: string}}
             never: {type: string}
+            template: {type: string, description: "The path of the operation in the app's API description the call is one of."}
+            open: {type: array, items: {type: string}}
+            covers: {type: array, items: {type: integer}}
+            by: {type: integer}
+            openable: {type: array, items: {type: string}}
     AppKey:
       type: object
       additionalProperties: false
@@ -10407,7 +10427,7 @@ components:
         call:
           type: object
           additionalProperties: false
-          description: "call: an agent's call inside the app that a rule an admin gave the app let run by itself (E-608): of its own API (method, path, headers, body) or one of its MCP tools (tool, arguments). The platform sent it as the task's person; message says how the app answered. Viewers see method or tool only."
+          description: "call: an agent's call inside the app that a rule an admin gave the app let run by itself (E-608): of its own API (method, path, headers, body) or one of its MCP tools (tool, arguments). The operator backs the app up first (backup), the platform then sends it as the task's person, and the health check follows (E-618); message says how the app answered. Viewers see method or tool only."
           properties:
             method: {type: string, enum: [POST, PUT, PATCH]}
             path: {type: string}
@@ -11580,7 +11600,7 @@ components:
         trust:
           type: array
           maxItems: 50
-          description: "Only an admin, in their own name, on a plan: calls like these call and tool steps run by themselves in their app from now on (E-608), with any plain value in the places open names and every other part as now. Each rule goes in as a change the admin approves with this, once its step went through; takeBackCommandRule takes it back. 400 no-rule for a step whose offer has none or a place it does not list, before anything runs."
+          description: "Only an admin, in their own name, on a plan: calls like these call and tool steps run by themselves in their app from now on (E-608), each after a backup of the app (E-618), with any plain value in the places open names and every other part as now. Each rule goes in as a change the admin approves with this, once its step went through; takeBackCommandRule takes it back. An offered step left out is not offered again for the same call for 30 days (E-614). 400 no-rule for a step whose offer has none or a place it does not list, judged again as the app is now, before anything runs."
           items:
             type: object
             additionalProperties: false
@@ -13018,7 +13038,7 @@ components:
         paused: {type: boolean, description: "It runs no pod; its tasks wait for another agent."}
         maxTasks: {type: integer, description: "How many tasks it works on at once (E-164)."}
         model: {type: string, description: "Its own model of the cell's provider; none for the cell's model (E-201)."}
-        askFirst: {type: array, items: {type: string}, description: "Kinds of its change (update, restart) that wait for a person even where they would apply themselves (E-205)."}
+        askFirst: {type: array, items: {type: string}, description: "Kinds of its change (update, restart, call: a call inside an app that a rule lets run by itself, E-614) that wait for a person even where they would apply themselves (E-205)."}
         withoutKinds: {type: array, items: {type: string}, description: "Kinds of task an admin took from it (E-224)."}
         withoutTools: {type: array, items: {type: string}, description: "Tools an admin took from it (E-224)."}
         rights: {type: array, items: {$ref: "#/components/schemas/AgentRight"}, description: "What an admin gave it for good when it asked (E-462), past its tools and the app of its task."}

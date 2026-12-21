@@ -161,17 +161,22 @@ func (s *Server) personOf(ctx context.Context, c *Caller) (whom, error) {
 		return whom{ID: c.ID, Username: c.Username, Token: c.Token}, nil
 	}
 	task := taskOf(ctx)
-	if task.Requester.Kind != "Human" {
-		return whom{}, errorf(http.StatusForbidden, "task %s was not opened by a person, so it works in no app for anyone", task.Name)
+	return s.personFor(ctx, task.Name, task.Requester)
+}
+
+// personFor is the person task works for, by its requester.
+func (s *Server) personFor(ctx context.Context, task string, r cellv1.Requester) (whom, error) {
+	if r.Kind != "Human" {
+		return whom{}, errorf(http.StatusForbidden, "task %s was not opened by a person, so it works in no app for anyone", task)
 	}
 	// The account's name now: a renamed person keeps their login, and a
 	// name given to someone else since is not theirs (E-234).
-	u, err := s.requesterOf(ctx, task.Requester)
+	u, err := s.requesterOf(ctx, r)
 	if err != nil {
 		return whom{}, err
 	}
 	if u == nil {
-		return whom{}, errorf(http.StatusForbidden, "task %s works for %s, who has no active account", task.Name, task.Requester.Name)
+		return whom{}, errorf(http.StatusForbidden, "task %s works for %s, who has no active account", task, r.Name)
 	}
 	return whom{ID: u.UID, Username: u.Username}, nil
 }

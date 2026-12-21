@@ -23,11 +23,10 @@ import (
 const commandOutput = 8 << 10
 
 // quietCommand tells a command change that only reads or adds, as far as
-// the platform knows (E-531), or a call the platform API sent (E-608): it
-// makes no backup, has nothing to roll back, and its task read how it went
-// in the answer it waited for.
+// the platform knows (E-531): it makes no backup, has nothing to roll back,
+// and its task read how it went in the answer it waited for.
 func quietCommand(cr *cellv1.ChangeRequest) bool {
-	return cr.Spec.Action == actionCommand && cr.Spec.Command.Quiet() || cr.Spec.Action == actionCall
+	return cr.Spec.Action == actionCommand && cr.Spec.Command.Quiet()
 }
 
 // Limits of a command an agent found out and of reading a CLI's help.
@@ -168,29 +167,93 @@ func lastLine(out string) string {
 	return l
 }
 
-// callWait is how long a call change waits for the platform API to write
-// how the call went: past its one minute to the app.
+// callWait is how long a call change waits for the platform API to take
+// the call once the backup is done, and then to write how it went: past
+// its one minute to the app.
 const callWait = 2 * time.Minute
 
-// call records an agent's call inside an app that a rule let run by itself
-// (E-608): the platform API sends it as the task's person, with their
-// sign-in, which the operator never holds, and writes how it went on the
-// change. The operator ends the change from that, or, when nothing comes,
-// as failed: the call may have gone.
-func (r *ChangeReconciler) call(cr *cellv1.ChangeRequest, set setFunc, end endFunc) (ctrl.Result, error) {
-	if raw := cr.Annotations[cellv1.AnnotationCallOutcome]; raw != "" {
-		var o cellv1.CallOutcome
-		if err := json.Unmarshal([]byte(raw), &o); err != nil {
-			return end(cellv1.RunFailed, "the platform API wrote how the call went in a form the operator does not read: it may have run")
-		}
-		if o.Failure != "" {
-			return end(cellv1.RunFailed, o.Failure)
-		}
-		return end(cellv1.RunSucceeded, fmt.Sprintf("%s answered %d", cr.Spec.App, o.Status))
+// call is a call inside an app that a rule let run by itself (E-608),
+// backed up like any change (E-618): the platform API sends it as the
+// task's person, with their sign-in, which the operator never holds, and
+// writes how it went on the change. The operator lets it go once the
+// backup is done, ends it from what the API wrote, or, when nothing
+// comes, as not sent or as one that may have run. A call that went
+// through goes on to the health check, as a command does.
+func (r *ChangeReconciler) call(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
+	what := "The call " + callSays(cr.Spec.Call) + " in " + app.Name
+	notSent := func(why string) (ctrl.Result, error) {
+		return end(cellv1.RunFailed, cell.Failure{What: what + " did not go", Why: why, State: "Nothing changed"}.String())
 	}
-	if r.now().Sub(cr.CreationTimestamp.Time) > callWait {
-		return end(cellv1.RunFailed, "the platform API did not say within "+cell.Took(callWait)+" how the call went: it may have run, so look in "+cr.Spec.App+" before it goes again")
+	if cr.Spec.Call == nil {
+		return notSent("the change names no call")
 	}
-	// Pending, not Running: the operator holds nothing of the app for it.
-	return set(cellv1.RunPending, "the platform API sends the call", 5*time.Second)
+	if cr.Status.AppliedAt == nil {
+		switch _, ruled := app.Spec.CallRule(*cr.Spec.Call); {
+		case cr.Status.Backup == "none" || cr.Status.Backup == "":
+			return notSent(app.Name + " keeps no backups, and a call goes by a rule only with one from right before it")
+		case !ruled:
+			return notSent("the app no longer lets calls like it run by themselves: propose it again")
+		}
+		if why := pinned(cr, app); why != "" {
+			return end(cellv1.RunFailed, why)
+		}
+		cr.Status.AppliedAt = ptr(metav1.NewTime(r.now()))
+		cr.Status.Message = "sending the call"
+		return ctrl.Result{RequeueAfter: 2 * time.Second}, r.Status().Update(ctx, cr)
+	}
+	backup := "Backup " + cr.Status.Backup + " holds the app's data from right before it"
+	raw := cr.Annotations[cellv1.AnnotationCallOutcome]
+	if raw == "" {
+		sent, err := time.Parse(time.RFC3339, cr.Annotations[cellv1.AnnotationCallSent])
+		switch {
+		case err != nil && r.now().Sub(cr.Status.AppliedAt.Time) > callWait:
+			return notSent("the platform API did not take it within " + cell.Took(callWait))
+		case err == nil && r.now().Sub(sent) > callWait:
+			return end(cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the platform API did not say within " + cell.Took(callWait) + " how it went",
+				State: "It does not go again", Next: "Look in " + app.Name + " before it goes again. " + backup}.String())
+		}
+		return set(cellv1.RunRunning, "sending the call", 5*time.Second)
+	}
+	var o cellv1.CallOutcome
+	if err := json.Unmarshal([]byte(raw), &o); err != nil {
+		return end(cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the platform API wrote how it went in a form the operator does not read",
+			State: "It does not go again", Next: backup}.String())
+	}
+	switch {
+	case o.NotSent:
+		return notSent(o.Failure)
+	case o.Failure != "":
+		return end(cellv1.RunFailed, cell.Failure{What: what + " failed", Why: o.Failure, State: "The app keeps what the call left",
+			Next: backup + ": restore it if the call left something half done"}.String())
+	}
+	// The spec stays: the health check and its rollback follow as for an
+	// update, with this spec as the one before.
+	prev, err := json.Marshal(app.Spec)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	cr.Status.PreviousSpec = &apiextensionsv1.JSON{Raw: prev}
+	cr.Status.BaseGeneration, cr.Status.AppliedGeneration = app.Generation, app.Generation
+	cr.Status.Message = fmt.Sprintf("%s answered %d; waiting for the health check", app.Name, o.Status)
+	return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, cr)
+}
+
+// callDone is how a call that went through ends, the app healthy.
+func callDone(cr *cellv1.ChangeRequest) string {
+	var o cellv1.CallOutcome
+	_ = json.Unmarshal([]byte(cr.Annotations[cellv1.AnnotationCallOutcome]), &o)
+	return fmt.Sprintf("%s answered %d and stayed healthy; backup %s holds it from right before the call", cr.Spec.App, o.Status, cr.Status.Backup)
+}
+
+// callSays is a call as the change log names it: its method and path, or
+// its tool.
+func callSays(c *cellv1.AppCall) string {
+	if c == nil {
+		return ""
+	}
+	if c.Tool != "" {
+		return "of the tool " + c.Tool
+	}
+	path, _, _ := strings.Cut(c.Path, "?")
+	return c.Method + " " + path
 }

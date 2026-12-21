@@ -135,8 +135,9 @@ export function steps(c: Change): string[] {
     // backup (E-531).
     command: quiet(c) ? ["Run", "Done"] : ["Backup", "Run", "Health check", "Done"],
     direct: ["list", "read", "query"].includes(c.direct?.kind ?? "") ? ["Read", "Done"] : ["Backup", "Write", "Health check", "Done"],
-    // Sent as the person by a rule an admin gave (E-608).
-    call: ["Call", "Done"],
+    // Sent as the person by a rule an admin gave (E-608), backed up first
+    // like any change (E-618).
+    call: ["Backup", "Call", "Health check", "Done"],
   }[c.action];
   return c.checks?.length ? [...all.slice(0, -1), "Checks", "Done"] : all;
 }
@@ -270,7 +271,7 @@ export const safety = (c: Change): string =>
     // A copy or a personal app keeps no backups (E-189, E-318).
     isolate: "Its data stays as it is; an admin puts it back on the network with one click",
     reconnect: "Settings and data stay as they are; every night its packages are checked again",
-    call: "A call like one an admin approved, as the rule they gave lets it; taking the rule back stops the next",
+    call: "Backup first, the call as a rule an admin gave lets it; the backup brings the app back if it went wrong",
     command: c.command?.help?.length
       ? "It only reads the help"
       : !quiet(c)

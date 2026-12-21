@@ -43,7 +43,7 @@ func toolsHarness(t *testing.T, access bool) (*harness, *[]*http.Request, *[]map
 		result := `{"tools":[{"name":"whoami","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}}],"nextCursor":"p2"}`
 		if params, _ := msg["params"].(map[string]any); params["cursor"] == "p2" {
 			result = `{"tools":[{"name":"fails","inputSchema":{"type":"object"},"annotations":{"destructiveHint":false}},` +
-				`{"name":"wipe","inputSchema":{"type":"object"}},{"name":"archive_note","inputSchema":{"type":"object"}},` +
+				`{"name":"wipe","inputSchema":{"type":"object"}},{"name":"archive_note","inputSchema":{"type":"object"},"annotations":{"openWorldHint":false}},` +
 				`{"name":"reset_cache","inputSchema":{"type":"object"},"annotations":{"destructiveHint":true}}]}`
 		}
 		if msg["method"] == "tools/call" {

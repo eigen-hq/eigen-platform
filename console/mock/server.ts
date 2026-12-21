@@ -919,7 +919,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const { paused, model, instructions, maxTasks, askFirst, withoutKinds, withoutTools } = body as { paused?: unknown; model?: unknown; instructions?: unknown; maxTasks?: unknown; askFirst?: unknown; withoutKinds?: unknown; withoutTools?: unknown };
       if ((paused ?? model ?? instructions ?? maxTasks ?? askFirst ?? withoutKinds ?? withoutTools) === undefined) throw new Refused(400, "send paused, model, instructions, maxTasks, askFirst, withoutKinds or withoutTools");
       if ((withoutKinds !== undefined && !Array.isArray(withoutKinds)) || (withoutTools !== undefined && !Array.isArray(withoutTools))) throw new Refused(400, "withoutKinds and withoutTools are lists");
-      if (askFirst !== undefined && (!Array.isArray(askFirst) || askFirst.some((k) => k !== "update" && k !== "restart"))) throw new Refused(400, "askFirst holds update or restart");
+      if (askFirst !== undefined && (!Array.isArray(askFirst) || askFirst.some((k) => k !== "update" && k !== "restart" && k !== "call"))) throw new Refused(400, "askFirst holds update, restart or call");
       if ((paused !== undefined && typeof paused !== "boolean") || (model !== undefined && typeof model !== "string") ||
         (instructions !== undefined && typeof instructions !== "string") || (maxTasks !== undefined && (!Number.isInteger(maxTasks) || (maxTasks as number) < 1 || (maxTasks as number) > 20)))
         throw new Refused(400, "paused true or false, model and instructions text, maxTasks 1 to 20");
@@ -2759,15 +2759,17 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       let learned = "";
       if (approved && task.proposal?.operation === "runPlan" && Array.isArray(body.trust) && body.trust.length) {
         if (role !== "admin") throw new Refused(403, "only an admin lets calls run by themselves in an app, and only themself");
-        const steps = (task.proposal.values as { steps: { call?: { app: string; method: string; path: string }; offer?: { openable: string[]; never?: string } }[] }).steps;
+        const steps = (task.proposal.values as { steps: { call?: { app: string; method: string; path: string }; offer?: { openable?: string[]; never?: string; by?: number } }[] }).steps;
         for (const t of body.trust as { step: number; open?: string[] }[]) {
           const st = steps[t.step - 1];
-          if (!st?.call || !st.offer || st.offer.never) throw new Refused(400, `Step ${t.step} offers no such rule`, { code: "no-rule", detail: st?.offer?.never ? `Calls like it are never learned: ${st.offer.never}.` : "Only a step that calls an app offers a rule." });
+          if (!st?.call || !st.offer || st.offer.never || st.offer.by)
+            throw new Refused(400, `Step ${t.step} offers no such rule`, { code: "no-rule", detail: st?.offer?.never ? `Calls like it are never learned: ${st.offer.never}.` : st?.offer?.by ? `The rule step ${st.offer.by} offers covers it.` : "Only a step that calls an app offers a rule." });
+          if ((t.open ?? []).some((o) => !(st.offer?.openable ?? []).includes(o))) throw new Refused(400, `Step ${t.step} offers no such rule`, { code: "no-rule", detail: `Only places of the step's offer (${st.offer.openable}) may take other values.` });
           const segs = st.call.path.replace(/^\//, "").split("/").map((seg, i) => ((t.open ?? []).includes(`path/${i}`) ? "<any>" : seg));
           const like = `${st.call.method} /${segs.join("/")}`;
           const app = find(c.apps, st.call.app, "app");
           if (!app.commandRules.some((r) => r.like === like)) app.commandRules.push({ like, effect: "change", call: true });
-          learned += `\nFrom now on calls like \`${like}\` run by themselves in ${st.call.app}`;
+          learned += `\nFrom now on calls like \`${like}\` run by themselves in ${st.call.app}, each after a backup of the app`;
         }
       }
       const text = approved ? `Approved your proposal of step ${task.proposal?.step}.${learned}` : String(body.text ?? "");

@@ -3,23 +3,50 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// The use case of E-608: an admin approves a call in a plan and lets calls
-// like it run by themselves; a later, similar call applies itself as the
-// task's person and is in the change log, and one that is not like it, or
-// that the platform never learns, still waits for a person.
+// changing are the calls that reached the app and may change it: the
+// descriptions the platform looked for are GETs.
+func changing(reqs []*http.Request) []*http.Request {
+	return slices.DeleteFunc(slices.Clone(reqs), func(r *http.Request) bool { return r.Method == http.MethodGet })
+}
+
+// backed gives app a volume: the platform backs it up, so calls in it may
+// become rules (E-618).
+func backed(app *cellv1.App) *cellv1.App {
+	app.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}
+	return app
+}
+
+// The use cases of E-608, E-618 and E-614: an admin approves calls in a
+// plan and lets calls like them run by themselves, with one offer for the
+// alike steps; a later, similar call is a change that the platform sends
+// as the task's person once the operator backed the app up; one that is
+// not like it, names a mail address, waits while the agent asks first, or
+// comes through an assistant, still waits for a person; an offer passed
+// over is not made again.
 func TestLearnedCallRule(t *testing.T) {
 	ctx := context.Background()
 	h, reqs, _ := appHarness(t, okJSON)
+	var tasks cellv1.App
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "tasks"}, &tasks); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.kube.Update(ctx, backed(&tasks)); err != nil {
+		t.Fatal(err)
+	}
 	mem := &store.Memory{}
 	h.server.Transcripts, h.server.Actions = mem, mem
 	var task cellv1.Task
@@ -51,37 +78,49 @@ func TestLearnedCallRule(t *testing.T) {
 	if code, body := call("/api/v1/users/jonas/enable"); code != 403 || field(body, "code") != "propose-step" {
 		t.Fatalf("before a rule: %d %v", code, body)
 	}
-	// The plan offers a rule for the call and none for the delete.
+	// One offer for the two enables, the person open; none for the delete
+	// nor for a POST the app does not describe.
+	enable := func(who string) map[string]any {
+		return map[string]any{"call": map[string]any{"app": "tasks", "method": "PUT", "path": "/api/v1/users/" + who + "/enable"}}
+	}
 	plan := map[string]any{"steps": []any{
-		map[string]any{"call": map[string]any{"app": "tasks", "method": "PUT", "path": "/api/v1/users/jonas/enable"}},
+		enable("jonas"), enable("mia"),
 		map[string]any{"call": map[string]any{"app": "tasks", "method": "DELETE", "path": "/api/v1/users/jonas/sessions"}},
+		map[string]any{"call": map[string]any{"app": "tasks", "method": "POST", "path": "/api/v1/users/jonas/unlock"}},
 	}}
 	code, body := h.do("POST", "/v0/plans", "agent", plan)
 	steps := field(body, "values", "steps")
 	if code != 202 || toJSON(field(nth(steps, 0), "offer", "openable")) != `["path/0","path/1","path/2","path/3","path/4"]` ||
-		!strings.Contains(field(nth(steps, 1), "offer", "never").(string), "deletes") {
+		toJSON(field(nth(steps, 0), "offer", "open")) != `["path/3"]` || toJSON(field(nth(steps, 0), "offer", "covers")) != `[2]` ||
+		field(nth(steps, 1), "offer", "by") != float64(1) ||
+		!strings.Contains(field(nth(steps, 2), "offer", "never").(string), "deletes") ||
+		!strings.Contains(field(nth(steps, 3), "offer", "never").(string), "a POST asks the app to act") {
 		t.Fatalf("propose: %d %v", code, body)
+	}
+	// The plan keeps no openable: the view adds it (E-614).
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil || strings.Contains(task.Status.Proposal.Values, "openable") {
+		t.Fatalf("the plan keeps openable: %v %s", err, task.Status.Proposal.Values)
 	}
 	step := field(body, "step")
 	setPhase(cellv1.RunWaitingForInput)
-	h.agentTask = ""
 	approve := func(trust ...map[string]any) (int, any) {
 		return h.do("POST", "/v0/tasks/"+agentWork+"/proposal/approve", "admin", map[string]any{"step": step, "trust": trust})
 	}
+	h.agentTask = ""
 	// A rule the step does not offer is refused before anything runs.
-	for _, bad := range []map[string]any{{"step": 2}, {"step": 1, "open": []string{"body/x"}}, {"step": 3}} {
+	for _, bad := range []map[string]any{{"step": 2}, {"step": 3}, {"step": 4}, {"step": 1, "open": []string{"body/x"}}, {"step": 5}} {
 		if code, body := approve(bad); code != 400 || field(body, "code") != "no-rule" {
 			t.Errorf("%v: %d %v", bad, code, body)
 		}
 	}
-	if len(*reqs) != 0 {
-		t.Fatalf("%d calls reached the app before the approval", len(*reqs))
+	if n := len(changing(*reqs)); n != 0 {
+		t.Fatalf("%d calls reached the app before the approval", n)
 	}
 	if code, body := approve(map[string]any{"step": 1, "open": []string{"path/3"}}); code != 200 {
 		t.Fatalf("approve: %d %v", code, body)
 	}
-	if len(*reqs) != 2 || (*reqs)[0].Method != "PUT" || (*reqs)[1].Method != "DELETE" {
-		t.Fatalf("the plan: %d calls", len(*reqs))
+	if got := changing(*reqs); len(got) != 4 || got[0].Method != "PUT" || got[2].Method != "DELETE" || got[3].Method != "POST" {
+		t.Fatalf("the plan: %d calls", len(got))
 	}
 	// The rule went in as a change the admin approved; the operator writes
 	// it on the app.
@@ -95,44 +134,75 @@ func TestLearnedCallRule(t *testing.T) {
 	if i < 0 || list.Items[i].Spec.Approval.Decision != "Approved" || list.Items[i].Spec.Approval.By != "admin-user" || list.Items[i].Spec.Task != "" {
 		t.Fatalf("no approved change adds the rule: %+v", list.Items)
 	}
-	var app cellv1.App
-	if err := h.kube.Get(ctx, client.ObjectKey{Name: "tasks"}, &app); err != nil {
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "tasks"}, &tasks); err != nil {
 		t.Fatal(err)
 	}
-	next, _, err := list.Items[i].Spec.Next(&app)
+	next, _, err := list.Items[i].Spec.Next(&tasks)
 	if err != nil || len(next.CommandRules) != 1 || next.CommandRules[0].Call == nil || !slices.Equal(next.CommandRules[0].Places, []string{"path/3"}) {
 		t.Fatalf("the rule: %+v %v", next.CommandRules, err)
 	}
-	app.Spec.CommandRules = next.CommandRules
-	if err := h.kube.Update(ctx, &app); err != nil {
+	tasks.Spec.CommandRules = next.CommandRules
+	if err := h.kube.Update(ctx, &tasks); err != nil {
 		t.Fatal(err)
 	}
 
-	// A call like it applies itself, as the person (with the sign-in their
-	// approval kept), in the change log.
+	// A call like it is a change: nothing reaches the app until the
+	// operator backed it up and let it go (E-618).
 	setPhase(cellv1.RunRunning)
 	h.agentTask = agentWork
-	code, body = call("/api/v1/users/mia/enable")
-	if code != 200 || field(body, "status") != float64(200) || field(body, "rule") != "PUT /api/v1/users/<any>/enable" || field(body, "change") == nil {
+	code, body = call("/api/v1/users/ben/enable")
+	if code != 202 || field(body, "rule") != "PUT /api/v1/users/<any>/enable" || field(body, "change") == nil || !strings.Contains(field(body, "says").(string), "backs") {
 		t.Fatalf("by the rule: %d %v", code, body)
 	}
-	if r := (*reqs)[2]; r.URL.Path != "/api/v1/users/mia/enable" || r.Header.Get("Authorization") != "Bearer tasks-token-of:access-of:refresh-of:admin" {
-		t.Errorf("app got %s with %q", r.URL.Path, r.Header.Get("Authorization"))
+	if n := len(changing(*reqs)); n != 4 {
+		t.Fatalf("the call went before its backup: %d calls", n)
 	}
-	cr, err := h.server.change(ctx, field(body, "change").(string))
-	if err != nil || cr.Spec.Action != "call" || cr.Spec.Approval.By != cellv1.PolicyAutonomy || cr.Spec.Call.Path != "/api/v1/users/mia/enable" ||
-		cr.Annotations[cellv1.AnnotationCallOutcome] != `{"status":200}` || cr.Spec.Task != agentWork {
+	name := field(body, "change").(string)
+	cr, err := h.server.change(ctx, name)
+	if err != nil || cr.Spec.Action != "call" || cr.Spec.Approval.By != cellv1.PolicyAutonomy || cr.Spec.Call.Path != "/api/v1/users/ben/enable" || cr.Spec.Task != agentWork {
 		t.Fatalf("its change: %+v %v", cr, err)
+	}
+	if err := h.server.sendCalls(ctx); err != nil || len(changing(*reqs)) != 4 {
+		t.Fatalf("sent before the operator let it go: %v", err)
+	}
+	cr.Status.Phase, cr.Status.Backup, cr.Status.AppliedAt = cellv1.RunRunning, name+"-pre", &metav1.Time{Time: time.Now()}
+	if err := h.kube.Update(ctx, cr); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := h.server.sendCalls(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := changing(*reqs)
+	if len(got) != 5 || got[4].URL.Path != "/api/v1/users/ben/enable" || got[4].Header.Get("Authorization") != "Bearer tasks-token-of:access-of:refresh-of:admin" {
+		t.Fatalf("sent: %d calls", len(got))
+	}
+	if cr, err = h.server.change(ctx, name); err != nil || cr.Annotations[cellv1.AnnotationCallOutcome] != `{"status":200}` || cr.Annotations[cellv1.AnnotationCallSent] == "" {
+		t.Fatalf("its outcome: %v %v", cr.Annotations, err)
 	}
 	// Not like it, or one it never learns: a person approves it.
 	if code, body := call("/api/v1/users/mia/disable"); code != 403 || field(body, "code") != "propose-step" {
 		t.Errorf("not like it: %d %v", code, body)
 	}
-	if code, body := call("/api/v1/users/admin/enable"); code != 403 || !strings.Contains(field(body, "detail").(string), "more rights") {
-		t.Errorf("a never word in an open place: %d %v", code, body)
+	if code, body := call("/api/v1/users/mia@example.com/enable"); code != 403 || !strings.Contains(field(body, "detail").(string), "mail address") {
+		t.Errorf("a mail address in an open place: %d %v", code, body)
 	}
-	if len(*reqs) != 3 {
-		t.Errorf("%d calls reached the app, want 3", len(*reqs))
+	// The admin made the agent ask first before calls (E-614).
+	var ops cellv1.Agent
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "ops"}, &ops); err != nil {
+		t.Fatal(err)
+	}
+	ops.Spec.AskFirst = []string{"call"}
+	if err := h.kube.Update(ctx, &ops); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := call("/api/v1/users/eva/enable"); code != 403 || !strings.Contains(field(body, "detail").(string), "asks first") {
+		t.Errorf("asks first: %d %v", code, body)
+	}
+	ops.Spec.AskFirst = nil
+	if err := h.kube.Update(ctx, &ops); err != nil {
+		t.Fatal(err)
 	}
 	// A task opened through an assistant applies no rule.
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {
@@ -145,10 +215,136 @@ func TestLearnedCallRule(t *testing.T) {
 	if code, body := call("/api/v1/users/ben/enable"); code != 403 || field(body, "code") != "propose-step" {
 		t.Errorf("through an assistant: %d %v", code, body)
 	}
+	if n := len(changing(*reqs)); n != 5 {
+		t.Errorf("%d calls reached the app, want 5", n)
+	}
 }
 
-// A tool the app does not mark harmless runs by a rule like a call; one
-// whose name says it deletes, or that the app marks destructive, never.
+// An offer the admin passes over is not made again for the same call
+// (E-614), and a call with a key twice is refused.
+func TestDeclinedOffer(t *testing.T) {
+	ctx := context.Background()
+	h, _, _ := appHarness(t, okJSON)
+	var tasks cellv1.App
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "tasks"}, &tasks); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.kube.Update(ctx, backed(&tasks)); err != nil {
+		t.Fatal(err)
+	}
+	mem := &store.Memory{}
+	h.server.Transcripts, h.server.Actions = mem, mem
+	var task cellv1.Task
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {
+		t.Fatal(err)
+	}
+	task.Spec.App, task.Spec.Kind = "", "ask"
+	if err := h.kube.Update(ctx, &task); err != nil {
+		t.Fatal(err)
+	}
+	if err := mem.Append(ctx, string(task.UID), 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"ben is locked"}]}`)}); err != nil {
+		t.Fatal(err)
+	}
+	h.server.signIns.set("uid-admin-user", "r1")
+	setPhase := func(p cellv1.RunPhase) {
+		t.Helper()
+		if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {
+			t.Fatal(err)
+		}
+		task.Status.Phase, task.Status.Assignee = p, opsAccount
+		if p == cellv1.RunRunning {
+			task.Status.Proposal = nil
+		}
+		if err := h.kube.Status().Update(ctx, &task); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lock := map[string]any{"steps": []any{map[string]any{"call": map[string]any{"app": "tasks", "method": "PATCH", "path": "/api/v1/users/ben", "body": map[string]any{"locked": false}}}}}
+	propose := func() any {
+		t.Helper()
+		setPhase(cellv1.RunRunning)
+		h.agentTask = agentWork
+		code, body := h.do("POST", "/v0/plans", "agent", lock)
+		if code != 202 {
+			t.Fatalf("propose: %d %v", code, body)
+		}
+		return body
+	}
+	if body := propose(); field(nth(field(body, "values", "steps"), 0), "offer") == nil {
+		t.Fatalf("no offer: %v", body)
+	}
+	setPhase(cellv1.RunWaitingForInput)
+	h.agentTask = ""
+	if code, body := h.do("POST", "/v0/tasks/"+agentWork+"/proposal/approve", "admin", map[string]any{"step": task.Status.Proposal.Step}); code != 200 {
+		t.Fatalf("approve: %d %v", code, body)
+	}
+	if body := propose(); field(nth(field(body, "values", "steps"), 0), "offer") != nil {
+		t.Errorf("offered again: %v", body)
+	}
+	// A key twice: refused, in a call and in a plan.
+	h.agentTask = agentWork
+	if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "PATCH", "path": "/api/v1/users/ben", "body": json.RawMessage(`{"role":"user","role":"admin"}`)}); code != 400 || !strings.Contains(field(body, "error").(string), "twice") {
+		t.Errorf("a key twice: %d %v", code, body)
+	}
+}
+
+// What may become a rule is read from facts (E-614): the app's backups,
+// the method, the app's description of the operation and a tool's marks.
+func TestLearnable(t *testing.T) {
+	on := backed(installed("tasks", "oidc"))
+	off := installed("site", "oidc")
+	no, yes := false, true
+	put := cellv1.AppCall{Method: "PUT", Path: "/users/jonas/enable"}
+	post := cellv1.AppCall{Method: "POST", Path: "/repos/acme/site/issues", Body: `{"title":"x","notify":"x"}`}
+	creates := &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true}
+	for _, c := range []struct {
+		app  *cellv1.App
+		call cellv1.AppCall
+		mark toolMark
+		op   *apiOp
+		want string
+	}{
+		{on, put, toolMark{}, nil, ""},
+		{off, put, toolMark{}, nil, "keeps no backups"},
+		{on, cellv1.AppCall{Method: "DELETE", Path: "/users/jonas"}, toolMark{}, nil, "deletes"},
+		{on, post, toolMark{}, nil, "describes no API"},
+		{on, post, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues"}, "makes nothing"},
+		{on, post, toolMark{}, creates, ""},
+		{on, post, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true, callbacks: true}, "callbacks"},
+		{on, post, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true, outside: map[string]string{"notify": "body"}, formats: map[string]string{"notify": "email"}}, "notify is a mail address"},
+		{on, post, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true, outside: map[string]string{"cc": "body"}, formats: map[string]string{"cc": "email"}}, ""},
+		{on, cellv1.AppCall{Tool: "archive"}, toolMark{}, nil, "does not mark the tool"},
+		{on, cellv1.AppCall{Tool: "archive"}, toolMark{OpenWorld: &yes}, nil, "reaches outside"},
+		{on, cellv1.AppCall{Tool: "archive"}, toolMark{OpenWorld: &no, Destructive: &yes}, nil, "may destroy"},
+		{on, cellv1.AppCall{Tool: "archive"}, toolMark{OpenWorld: &no}, nil, ""},
+	} {
+		if got := learnable(c.app, c.call, c.mark, c.op); c.want == "" && got != "" || c.want != "" && !strings.Contains(got, c.want) {
+			t.Errorf("%+v %+v: %q, want %q", c.call, c.op, got, c.want)
+		}
+	}
+	// The description's own words: what answers 201, calls back, or
+	// takes an address.
+	d := parseAPIDoc([]byte(`{"openapi":"3.0.0","paths":{
+		"/users/{userid}/enable":{"put":{"responses":{"200":{}}}},
+		"/users/me/enable":{"put":{"responses":{"200":{}}}},
+		"/issues":{"post":{"responses":{"201":{}},"callbacks":{"done":{}},"requestBody":{"content":{"application/json":{"schema":{"properties":{"mail":{"type":"string","format":"email"}}}}}}}},
+		"/hooks":{"post":{"parameters":[{"name":"target","in":"query","schema":{"type":"string","format":"uri"}}],"responses":{"200":{}}}}}}`))
+	var issues, hooks *apiOp
+	for i := range d.ops {
+		switch d.ops[i].Path {
+		case "/issues":
+			issues = &d.ops[i]
+		case "/hooks":
+			hooks = &d.ops[i]
+		}
+	}
+	if issues == nil || !issues.creates || !issues.callbacks || issues.outside["mail"] != "body" || hooks == nil || hooks.creates || hooks.outside["target"] != "query" {
+		t.Fatalf("parsed %+v %+v", issues, hooks)
+	}
+}
+
+// A tool the app marks as staying in the cell runs by a rule as a change;
+// one it does not mark, or marks destructive, never (E-614).
 func TestToolByRule(t *testing.T) {
 	ctx := context.Background()
 	h, _, bodies := toolsHarness(t, true)
@@ -156,6 +352,7 @@ func TestToolByRule(t *testing.T) {
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "notes"}, &app); err != nil {
 		t.Fatal(err)
 	}
+	backed(&app)
 	for _, tool := range []string{"archive_note", "wipe", "reset_cache"} {
 		app.Spec.CommandRules = append(app.Spec.CommandRules, cellv1.CommandRule{Call: &cellv1.AppCall{Tool: tool, Arguments: `{"id":1}`}, Places: []string{"arguments/id"}, Effect: cellv1.EffectChange})
 	}
@@ -165,24 +362,69 @@ func TestToolByRule(t *testing.T) {
 	use := func(tool string, id any) (int, any) {
 		return h.do("POST", "/v0/apps/notes/tools/"+tool, "agent", map[string]any{"arguments": map[string]any{"id": id}})
 	}
+	n := len(*bodies)
 	code, body := use("archive_note", 7)
-	if code != 200 || field(body, "isError") != false || field(body, "rule") != `the tool archive_note with {"id":"<any>"}` || field(body, "change") == nil {
+	if code != 202 || field(body, "rule") != `the tool archive_note with {"id":"<any>"}` || field(body, "change") == nil {
 		t.Fatalf("by the rule: %d %v", code, body)
+	}
+	cr, err := h.server.change(ctx, field(body, "change").(string))
+	if err != nil || cr.Spec.Call.Tool != "archive_note" || cr.Spec.Call.Arguments != `{"id":7}` {
+		t.Fatalf("its change: %+v %v", cr, err)
+	}
+	for _, b := range (*bodies)[n:] {
+		if b["method"] == "tools/call" {
+			t.Fatal("the tool ran before its backup")
+		}
+	}
+	cr.Status.Phase, cr.Status.Backup, cr.Status.AppliedAt = cellv1.RunRunning, cr.Name+"-pre", &metav1.Time{Time: time.Now()}
+	if err := h.kube.Update(ctx, cr); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.server.sendCalls(ctx); err != nil {
+		t.Fatal(err)
 	}
 	last := (*bodies)[len(*bodies)-1]
 	if params, _ := last["params"].(map[string]any); last["method"] != "tools/call" || params["name"] != "archive_note" || field(params, "arguments", "id") != float64(7) {
 		t.Errorf("the app got %v", last)
 	}
-	if cr, err := h.server.change(ctx, field(body, "change").(string)); err != nil || cr.Spec.Call.Tool != "archive_note" || cr.Spec.Call.Arguments != `{"id":7}` {
-		t.Errorf("its change: %+v %v", cr, err)
+	if cr, err = h.server.change(ctx, cr.Name); err != nil || cr.Annotations[cellv1.AnnotationCallOutcome] != `{"status":200}` {
+		t.Errorf("its outcome: %v %v", cr.Annotations, err)
 	}
 	for _, c := range []struct {
 		tool string
 		id   any
 		why  string
-	}{{"archive_note", "a/b", "MCP counts such a tool"}, {"wipe", 7, "deletes"}, {"reset_cache", 7, "marks the tool as one that may destroy data"}} {
+	}{{"archive_note", "a/b", "MCP counts such a tool"}, {"wipe", 7, "does not mark the tool"}, {"reset_cache", 7, "marks the tool as one that may destroy data"}} {
 		if code, body := use(c.tool, c.id); code != 403 || field(body, "code") != "propose-step" || !strings.Contains(field(body, "detail").(string), c.why) {
 			t.Errorf("%s: %d %v", c.tool, code, body)
 		}
+	}
+	// Arguments with a key twice inside one value are refused.
+	if code, body := h.do("POST", "/v0/apps/notes/tools/archive_note", "agent", map[string]any{"arguments": map[string]any{"note": json.RawMessage(`{"id":1,"id":2}`)}}); code != 400 {
+		t.Errorf("a key twice: %d %v", code, body)
+	}
+}
+
+// A plan of calls with larger bodies stays within the 16 KiB a proposal
+// holds: the words cut the body, the offer keeps no list of places (E-614).
+func TestPlanOfCallsFits(t *testing.T) {
+	app := backed(installed("tasks", "oidc"))
+	body := map[string]any{}
+	for i := range 60 {
+		body["field"+strings.Repeat("x", 4)+string(rune('a'+i%26))+string(rune('a'+i/26))] = "value " + strings.Repeat("y", 20)
+	}
+	raw, _ := json.Marshal(body)
+	var steps []planStep
+	for range 4 {
+		c := planCall{App: "tasks", apiCall: apiCall{Method: "PATCH", Path: "/api/v1/items/1", Body: raw}}
+		steps = append(steps, planStep{Call: &c, Says: c.says(app), Offer: &callOffer{}})
+	}
+	groupOffers(steps)
+	kept, _ := json.Marshal(plan{Steps: steps})
+	if len(kept) > 16384 {
+		t.Errorf("the plan keeps %d bytes", len(kept))
+	}
+	if v := withOpenable(string(kept)); !strings.Contains(string(v), `"openable"`) {
+		t.Errorf("the view adds no openable: %s", v)
 	}
 }
