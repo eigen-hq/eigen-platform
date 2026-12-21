@@ -19,7 +19,7 @@
   {#if a}
     <ul aria-label="What it does">{#each a.kinds as k (k)}{@const [icon, word] = DOES[k] ?? (["todo", k] as const)}<li><i><Icon name={icon} size={18} /></i>{word}</li>{/each}</ul>
     <span class="ap" role="img" aria-label="For {a.apps.includes('*') ? 'every app' : its.map((x) => x.title || x.name).join(', ')}">{#each its.slice(0, 14) as x (x.name)}<AppIcon title={x.title || x.name} mark={mark(logoKeys(x))} size={26} />{/each}{#if its.length > 14}<em>+{its.length - 14}</em>{/if}</span>
-    <div class="go"><a class="b" href="/access">{a.askFirst?.length ? `Asks before ${a.askFirst.map((k) => (k === "update" ? "updates" : "restarts")).join(" and ")}` : "What it does alone"}</a><a class="b p" href="/agents">Its work</a></div>
+    <div class="go"><a class="b" href="/access">{a.askFirst?.length ? `Asks before ${new Intl.ListFormat("en").format(a.askFirst.map((k) => ({ update: "updates", restart: "restarts", call: "calls in apps" })[k] ?? k))}` : "What it does alone"}</a><a class="b p" href="/agents">Its work</a></div>
   {:else}<p>It signs in with a password the platform keeps.</p>{/if}
 </div>
 

@@ -101,16 +101,17 @@ func (a *apiCall) check() error {
 	if len(a.Body) > 0 && reads(a.Method) {
 		return errorf(http.StatusBadRequest, "a %s call has no body", a.Method)
 	}
+	// The app may read the other of a key that comes twice than the
+	// platform's checks did (E-614).
+	if k := cellv1.DuplicateKey(string(a.Body)); k != "" {
+		return errorf(http.StatusBadRequest, "the body has the key %s twice: send each key once", k)
+	}
 	return nil
 }
 
 // says is the call in words, whole, for the person who approves it.
 func (a *apiCall) says(app *cellv1.App) string {
-	s := fmt.Sprintf("In %s, call %s %s", titleOf(app), a.Method, a.Path)
-	if len(a.Body) > 0 {
-		s += " with " + string(a.Body)
-	}
-	return s
+	return callSays(app, a.appCall())
 }
 
 // apiAnswer is what the app answered.
@@ -123,10 +124,6 @@ type apiAnswer struct {
 	Cut bool `json:"cut,omitempty"`
 	// As says as whom and how the app saw the call.
 	As string `json:"as"`
-	// Change records an agent's call that a rule of the app let run by
-	// itself (E-608), and Rule is that rule as a person reads it.
-	Change string `json:"change,omitempty"`
-	Rule   string `json:"rule,omitempty"`
 }
 
 // appBase is where the API reaches an app's own service in the cell.
@@ -242,27 +239,7 @@ func (s *Server) callAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	if c.Role == RoleAgent && !reads(a.Method) {
-		var ans *apiAnswer
-		cr, like, err := s.byRule(ctx, c, app, a.appCall(), toolMark{}, proposeCall(app, a), func(p whom) (cellv1.CallOutcome, error) {
-			var err error
-			if ans, err = s.callApp(ctx, app, p, a); err != nil {
-				return cellv1.CallOutcome{}, err
-			}
-			o := cellv1.CallOutcome{Status: ans.Status}
-			if ans.Status >= 400 {
-				o.Failure = fmt.Sprintf("%s answered %d", titleOf(app), ans.Status)
-			}
-			return o, nil
-		})
-		if err != nil {
-			return err
-		}
-		if ans.Status >= 400 {
-			actionFailed(ctx)
-		}
-		ans.Change, ans.Rule = cr.Name, like
-		writeJSON(w, http.StatusOK, ans)
-		return nil
+		return s.byRule(w, ctx, c, app, a.appCall(), toolMark{}, proposeCall(app, a))
 	}
 	p, err := s.personOf(ctx, c)
 	if err != nil {
@@ -332,6 +309,13 @@ type apiOp struct {
 	Body map[string]string `json:"body,omitempty"`
 	tags []string
 	text string
+	// What the description says of the operation's effect, for whether
+	// calls of it may become a rule (E-614): it answers 201 Created, it
+	// names callbacks, and its parameters and top-level body fields that
+	// hold a mail address or a link, by name, with where they go (path,
+	// query or body).
+	creates, callbacks bool
+	outside, formats   map[string]string
 }
 
 type tagCount struct {
@@ -432,20 +416,21 @@ func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string
 	}
 	s.apiDocs.mu.Unlock()
 	if ok && s.now().Sub(d.at) < 10*time.Minute {
+		if d.doc == "" {
+			return d, noAPIDescription(app, doc)
+		}
 		return d, nil
 	}
 	tried := []string{doc}
 	if doc == "" {
 		tried = docPaths
 	}
-	var last string
 	for _, path := range tried {
 		ans, err := s.readDoc(ctx, app, p, path)
 		if err != nil {
 			return cachedDoc{}, err
 		}
 		if ans == nil {
-			last = path
 			continue
 		}
 		d = cachedDoc{doc: path, ops: ans.ops, title: ans.title, at: s.now()}
@@ -461,11 +446,27 @@ func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string
 		s.apiDocs.mu.Unlock()
 		return d, nil
 	}
-	where := "at " + last
+	if doc == "" {
+		// None at the usual places: asked again in ten minutes, not with
+		// each call a rule covers (E-614).
+		s.apiDocs.mu.Lock()
+		if s.apiDocs.m == nil {
+			s.apiDocs.m = map[docKey]cachedDoc{}
+		}
+		s.apiDocs.m[key] = cachedDoc{at: s.now()}
+		s.apiDocs.mu.Unlock()
+	}
+	return cachedDoc{}, noAPIDescription(app, doc)
+}
+
+// noAPIDescription is the failure of an app that serves no API
+// description at doc, or at any of the usual places for "".
+func noAPIDescription(app *cellv1.App, doc string) error {
+	where := "at " + doc
 	if doc == "" {
 		where = "at any of the usual places (" + strings.Join(docPaths, ", ") + ")"
 	}
-	return cachedDoc{}, &Error{Status: http.StatusNotFound, Code: "no-api-description",
+	return &Error{Status: http.StatusNotFound, Code: "no-api-description",
 		Msg:    fmt.Sprintf("%s describes no API %s", titleOf(app), where),
 		Detail: "The platform reads OpenAPI and Swagger descriptions the app serves itself.",
 		Next: []Step{{Text: "Find in the app's docs where it describes its API, and search there with doc.", Operation: "searchContext"},
@@ -533,6 +534,30 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 		d.signed = signed
 	}
 	return d, nil
+}
+
+// outsideFormats are the formats of a JSON Schema string (and OpenAPI's)
+// whose value reaches outside the cell: a mail address or a link.
+var outsideFormats = map[string]string{"email": "a mail address", "idn-email": "a mail address", "uri": "a link", "url": "a link",
+	"iri": "a link", "uri-reference": "a link", "iri-reference": "a link", "hostname": "a host name", "idn-hostname": "a host name"}
+
+func (o *apiOp) setOutside(name, in, format string) {
+	if o.outside == nil {
+		o.outside, o.formats = map[string]string{}, map[string]string{}
+	}
+	o.outside[name], o.formats[name] = in, format
+}
+
+// addOutside marks the top-level fields of a body schema whose format
+// reaches outside the cell.
+func (o *apiOp) addOutside(schema map[string]any, in string) {
+	props, _ := schema["properties"].(map[string]any)
+	for name, v := range props {
+		p, _ := v.(map[string]any)
+		if f, _ := p["format"].(string); outsideFormats[f] != "" {
+			o.setOutside(name, in, f)
+		}
+	}
 }
 
 // parseAPIDoc reads an OpenAPI 3 or Swagger 2 description, in JSON or
@@ -645,6 +670,10 @@ func parseAPIDoc(data []byte) *parsedDoc {
 					}
 				}
 			}
+			responses, _ := op["responses"].(map[string]any)
+			_, o.creates = responses["201"]
+			callbacks, _ := op["callbacks"].(map[string]any)
+			o.callbacks = len(callbacks) > 0
 			params, _ := op["parameters"].([]any)
 			for _, pv := range append(slices.Clone(shared), params...) {
 				pm := ref(pv)
@@ -653,11 +682,17 @@ func parseAPIDoc(data []byte) *parsedDoc {
 				if in == "body" {
 					sc, _ := pm["schema"].(map[string]any)
 					o.Body = fields(sc)
+					o.addOutside(ref(sc), "body")
 					continue
 				}
 				t, _ := pm["type"].(string)
+				f, _ := pm["format"].(string)
 				if sc, _ := pm["schema"].(map[string]any); sc != nil {
 					t = typeOf(sc)
+					f, _ = ref(sc)["format"].(string)
+				}
+				if outsideFormats[f] != "" && name != "" {
+					o.setOutside(name, in, f)
 				}
 				req, _ := pm["required"].(bool)
 				if name != "" {
@@ -669,6 +704,7 @@ func parseAPIDoc(data []byte) *parsedDoc {
 				if js, _ := content["application/json"].(map[string]any); js != nil {
 					if sc, _ := js["schema"].(map[string]any); sc != nil {
 						o.Body = fields(sc)
+						o.addOutside(ref(sc), "body")
 					}
 				}
 			}

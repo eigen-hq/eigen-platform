@@ -47,6 +47,9 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if body.Arguments == nil {
 		body.Arguments = map[string]json.RawMessage{}
 	}
+	if err := oneKeyEach(body.Arguments); err != nil {
+		return err
+	}
 	tool := r.PathValue("tool")
 	if c.Role == RoleAgent {
 		read, mark, err := s.harmless(r, c, tool, body.Arguments)
@@ -74,6 +77,18 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 	return nil
 }
 
+// oneKeyEach refuses tool arguments with a key twice inside one of their
+// values: the app may read the other of the two than the platform's checks
+// did (E-614). Twice at the top the decoder already made one.
+func oneKeyEach(args map[string]json.RawMessage) error {
+	for k, v := range args {
+		if dup := cellv1.DuplicateKey(string(v)); dup != "" {
+			return errorf(http.StatusBadRequest, "argument %s has the key %s twice: send each key once", k, dup)
+		}
+	}
+	return nil
+}
+
 // toolFailed tells a tool's answer that says it failed.
 func toolFailed(res json.RawMessage) bool {
 	var out struct {
@@ -82,40 +97,16 @@ func toolFailed(res json.RawMessage) bool {
 	return json.Unmarshal(res, &out) == nil && out.IsError
 }
 
-// toolByRule calls a tool that may change the app when a rule of the app
-// covers the call (E-608), else answers propose. The answer is the tool's,
-// with the change that records it and the rule.
+// toolByRule records a call of a tool that may change the app as a
+// change when a rule of the app covers it (E-608, E-618), else answers
+// propose.
 func (s *Server) toolByRule(w http.ResponseWriter, r *http.Request, c *Caller, tool string, args map[string]json.RawMessage, mark toolMark, propose *Error) error {
 	ctx := r.Context()
 	app, err := s.app(ctx, r.PathValue("name"))
 	if err != nil {
 		return err
 	}
-	var res json.RawMessage
-	cr, like, err := s.byRule(ctx, c, app, toolCall(tool, args), mark, propose, func(p whom) (cellv1.CallOutcome, error) {
-		var err error
-		if res, err = s.mcpCall(ctx, app, p, "tools/call", map[string]any{"name": tool, "arguments": args}); err != nil {
-			return cellv1.CallOutcome{}, err
-		}
-		if toolFailed(res) {
-			return cellv1.CallOutcome{Status: http.StatusOK, Failure: fmt.Sprintf("%s's tool %s said it failed", titleOf(app), tool)}, nil
-		}
-		return cellv1.CallOutcome{Status: http.StatusOK}, nil
-	})
-	if err != nil {
-		return err
-	}
-	if toolFailed(res) {
-		actionFailed(ctx)
-	}
-	out := map[string]json.RawMessage{}
-	if err := json.Unmarshal(res, &out); err != nil {
-		return upstream(http.StatusBadGateway, err, "%s's tool %s answered no result", titleOf(app), tool)
-	}
-	out["change"], _ = json.Marshal(cr.Name)
-	out["rule"], _ = json.Marshal(like)
-	writeJSON(w, http.StatusOK, out)
-	return nil
+	return s.byRule(w, ctx, c, app, toolCall(tool, args), mark, propose)
 }
 
 // harmless refuses a tool the app does not mark as read-only or as only

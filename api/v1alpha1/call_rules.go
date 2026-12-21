@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 )
 
 // Calls inside an app that an admin lets run by themselves (E-608): the
@@ -116,6 +115,11 @@ func partsOf(c AppCall) (callParts, error) {
 		if part.text == "" {
 			continue
 		}
+		// What the checker reads must be what the app reads: with a key
+		// twice the two may read different values (E-614).
+		if k := DuplicateKey(part.text); k != "" {
+			return p, fmt.Errorf("%s: the key %s comes twice", part.name, k)
+		}
 		dec := json.NewDecoder(strings.NewReader(part.text))
 		dec.UseNumber()
 		var v any
@@ -173,27 +177,65 @@ func fits(want, got any) bool {
 // Openable are the places of c an admin's yes may open in a rule: each
 // segment of its path, value of its query and field of its body or
 // arguments that holds a plain value or a whole number. A body sent as
-// text is one payload and stays whole.
-func (c AppCall) Openable() []string {
+// text is one payload and stays whole. With template, the path of the
+// operation the app's description gives the call (/users/{id}/enable),
+// only the segments it names as parameters open: every run then reaches
+// the same operation (E-614).
+func (c AppCall) Openable(template string) []string {
 	p, err := partsOf(c)
 	if err != nil {
 		return nil
 	}
+	params, _ := PathParams(template, c.Path)
 	out := []string{}
 	for _, place := range p.places {
-		if place != "body" && fits(p.values[place], p.values[place]) {
-			out = append(out, place)
+		if place == "body" || !fits(p.values[place], p.values[place]) {
+			continue
 		}
+		if i, ok := strings.CutPrefix(place, "path/"); ok && template != "" {
+			if n, _ := strconv.Atoi(i); !slices.Contains(params, n) {
+				continue
+			}
+		}
+		out = append(out, place)
 	}
 	return out
+}
+
+// PathParams matches path, its query left aside, to template, the path of
+// an operation in an app's API description: the indexes of the segments
+// the template names as parameters, and whether the path is one of it.
+func PathParams(template, path string) ([]int, bool) {
+	if template == "" {
+		return nil, false
+	}
+	path, _, _ = strings.Cut(path, "?")
+	want := strings.Split(strings.TrimPrefix(template, "/"), "/")
+	got := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	if len(want) != len(got) {
+		return nil, false
+	}
+	var params []int
+	for i, w := range want {
+		switch {
+		case strings.Contains(w, "{"):
+			if got[i] == "" {
+				return nil, false
+			}
+			params = append(params, i)
+		case w != got[i]:
+			return nil, false
+		}
+	}
+	return params, true
 }
 
 // Rule is the rule an admin's yes on call c makes with the places they
 // opened: every other part stays as approved (E-608). Effect is always
 // change: what a call does only the app knows, and one that only reads
-// applies itself anyway.
-func (c AppCall) Rule(places []string) (CommandRule, bool) {
-	can := c.Openable()
+// applies itself anyway. Template is as for Openable.
+func (c AppCall) Rule(places []string, template string) (CommandRule, bool) {
+	can := c.Openable(template)
 	if can == nil || slices.ContainsFunc(places, func(p string) bool { return !slices.Contains(can, p) }) {
 		return CommandRule{}, false
 	}
@@ -226,6 +268,23 @@ func (r CommandRule) MatchesCall(c AppCall) bool {
 		}
 	}
 	return true
+}
+
+// Differs are the places where o holds another value than c, when o is a
+// call of the same shape (E-614: a plan's alike steps); false when not.
+func (c AppCall) Differs(o AppCall) ([]string, bool) {
+	a, err1 := partsOf(c)
+	b, err2 := partsOf(o)
+	if err1 != nil || err2 != nil || a.shape != b.shape {
+		return nil, false
+	}
+	var out []string
+	for _, place := range a.places {
+		if !reflect.DeepEqual(a.values[place], b.values[place]) {
+			out = append(out, place)
+		}
+	}
+	return out, true
 }
 
 // CallRule is the app's rule an agent's call runs by, if any (E-608).
@@ -305,54 +364,24 @@ func openIn(v any, at string, open func(string) bool) any {
 	return v
 }
 
-// Words that mark a call whose effect no undo brings back (E-608): it
-// deletes, sends or shares, moves money, widens rights or reaches outside
-// the cell. Read in the call's names (path, query keys, fields, the tool)
-// and in its values of one word, as words: sendMail is send and mail.
-var neverWords = map[string]string{}
-
-func init() {
-	for what, ws := range map[string]string{
-		"deletes":                      "delete remove destroy purge erase wipe trash drop unlink truncate",
-		"sends or shares":              "send mail email sms invite invitation notify notification message publish share broadcast forward webhook",
-		"may move money":               "pay payment payout charge refund invoice purchase checkout transfer billing",
-		"may give someone more rights": "admin administrator subadmin role permission perm grant privilege sudo superuser password passwd token secret credential acl owner ownership mfa totp",
-		"reaches outside the cell":     "external remote federation federated",
-	} {
-		for _, w := range strings.Fields(ws) {
-			neverWords[w] = what
-		}
-	}
-}
-
 // mailAddress is a value an app may write to.
 var mailAddress = regexp.MustCompile(`[^@\s]+@[^@\s]+\.[\p{L}]{2,}`)
 
-// Never says why calls like c are never learned, "" when an admin may let
-// them run by themselves (E-608, E-95): a DELETE; a name or a one-word
-// value that says it deletes, sends or shares, moves money, widens rights
-// or reaches outside; a link or a mail address among its values. The
-// platform cannot tell what a call does: this is a floor that fails safe,
-// and the admin's yes vouches for the rest. An app's own marks on its
-// tools are the caller's to add.
+// Never says why calls like c are never learned from the call alone, ""
+// when nothing in it says so (E-614): a DELETE, which a backup brings back
+// only with the whole app; a body that does not read as JSON or has a key
+// twice; a link or a mail address among its values, which reach outside
+// the cell. What its method and the app's description of it say decides
+// the rest (internal/api, learnable).
 func (c AppCall) Never() string {
 	if c.Method == "DELETE" {
-		return "it deletes (DELETE), which no undo brings back"
+		return "it deletes (DELETE), and a backup brings that back only with the whole app"
 	}
 	p, err := partsOf(c)
 	if err != nil {
-		return "its body does not read as JSON"
+		return "it does not read as JSON with each key once (" + err.Error() + ")"
 	}
-	names := []string{c.Tool}
 	for _, place := range p.places {
-		// Each key along the place, after its part: body/user/name.
-		keys := strings.Split(place, "/")[1:]
-		if strings.HasPrefix(place, "path/") {
-			keys = nil
-		}
-		for _, k := range keys {
-			names = append(names, strings.NewReplacer("~1", "/", "~0", "~").Replace(k))
-		}
 		s, ok := p.values[place].(string)
 		if !ok {
 			continue
@@ -362,55 +391,61 @@ func (c AppCall) Never() string {
 			return fmt.Sprintf("it names a place outside the cell (%s)", s)
 		case mailAddress.MatchString(s):
 			return fmt.Sprintf("it names a mail address (%s), which the app may write to", s)
-		case strings.HasPrefix(place, "path/") || !strings.ContainsFunc(s, unicode.IsSpace) && len(s) <= 40:
-			names = append(names, s)
-		}
-	}
-	for _, n := range names {
-		for _, w := range words(n) {
-			for _, form := range []string{w, strings.TrimSuffix(w, "s")} {
-				if what, ok := neverWords[form]; ok {
-					return fmt.Sprintf("it %s (%s)", what, n)
-				}
-			}
 		}
 	}
 	return ""
 }
 
-// words splits a name into its lowercase words: on anything but letters
-// and digits, and where a capital starts one (sendMail, SMSGateway).
-func words(s string) []string {
-	var out []string
-	var cur []rune
-	flush := func() {
-		if len(cur) > 0 {
-			out = append(out, strings.ToLower(string(cur)))
-			cur = cur[:0]
+// DuplicateKey is the first key that comes twice in one object of the
+// JSON text, as a pointer (/user/name), or "" when none does or the text
+// is not JSON.
+func DuplicateKey(text string) string {
+	dec := json.NewDecoder(strings.NewReader(text))
+	var walk func(at string) (string, bool)
+	walk = func(at string) (string, bool) {
+		t, err := dec.Token()
+		if err != nil {
+			return "", false
 		}
-	}
-	rs := []rune(s)
-	for i, r := range rs {
-		if !unicode.IsLetter(r) && !unicode.IsDigit(r) {
-			flush()
-			continue
-		}
-		if unicode.IsUpper(r) && len(cur) > 0 {
-			last := cur[len(cur)-1]
-			if unicode.IsLower(last) || unicode.IsUpper(last) && i+1 < len(rs) && unicode.IsLower(rs[i+1]) {
-				flush()
+		switch t {
+		case json.Delim('{'):
+			seen := map[string]bool{}
+			for dec.More() {
+				k, err := dec.Token()
+				key, ok := k.(string)
+				if err != nil || !ok {
+					return "", false
+				}
+				if seen[key] {
+					return at + "/" + pointer.Replace(key), true
+				}
+				seen[key] = true
+				if dup, ok := walk(at + "/" + pointer.Replace(key)); dup != "" || !ok {
+					return dup, ok
+				}
 			}
+			_, err = dec.Token()
+			return "", err == nil
+		case json.Delim('['):
+			for i := 0; dec.More(); i++ {
+				if dup, ok := walk(at + "/" + strconv.Itoa(i)); dup != "" || !ok {
+					return dup, ok
+				}
+			}
+			_, err = dec.Token()
+			return "", err == nil
 		}
-		cur = append(cur, r)
+		return "", true
 	}
-	flush()
-	return out
+	dup, _ := walk("")
+	return dup
 }
 
 // CallOutcome is how a call a rule let run by itself went (E-608): the
 // app's HTTP status, 200 for a tool that ran, and why it failed, "" when
-// it worked.
+// it worked. NotSent says it never went (E-618): nothing changed.
 type CallOutcome struct {
 	Status  int    `json:"status,omitempty"`
 	Failure string `json:"failure,omitempty"`
+	NotSent bool   `json:"notSent,omitempty"`
 }

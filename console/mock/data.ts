@@ -9,7 +9,7 @@ import { vulnScans, type Scan } from "./vulns.ts";
 type S = components["schemas"];
 
 // The x-agent operations of api/openapi.yaml, as GET /v0/agents spells out "*".
-const agentTools = "appEvents appLogs appUsage askAgent callAppTool callMCPTool cellHealth copyApp createNote deleteNote getAgentTask getApp getBackupTarget getCatalogEntry getChange getContextEntry getDeploy getModels getRemoteTask installApp listApps listAppTools listBackups listCatalog listChanges listDeployFiles listMCPServers listMCPTools listNodes listPods listRemoteAgents nodeUsage removeApp restartApp restoreApp searchContext sendRemoteMessage setBackupTarget setDeployManifest setMail setModels updateApp updateNote".split(" ");
+const agentTools = "appEvents appLogs appUsage askAgent callAppApi callAppTool callMCPTool cellHealth copyApp createNote deleteNote getAgentTask getApp getBackupTarget getCatalogEntry getChange getContextEntry getDeploy getModels getRemoteTask installApp listApps listAppTools listBackups listCatalog listChanges listDeployFiles listMCPServers listMCPTools listNodes listPods listRemoteAgents nodeUsage removeApp restartApp restoreApp searchContext sendRemoteMessage setBackupTarget setDeployManifest setMail setModels updateApp updateNote".split(" ");
 
 // A task keeps all its steps; the server shows them as the API does (E-245).
 type MockTask = Omit<S["Task"], "stepCount" | "lastStep" | "steps"> & { steps: S["TaskStep"][] };
@@ -604,7 +604,7 @@ export function cell(now: number, domain: string): Cell {
       direct: { kind: "sql", sql: "DROP TABLE sort_rules" },
       output: "ran: 0 rows changed\n",
     }),
-    // A call a rule let run by itself (E-608): the platform sent it as the task's person.
+    // A call a rule let run by itself (E-608), backed up first (E-618): the platform sent it as the task's person.
     change("nextcloud-call-p3v7", "nextcloud", "call", "Succeeded", 26 * HOUR, {
       requester: { kind: "Agent", name: "ops" },
       task: "ask-nextcloud-enable-w2rk",
@@ -612,7 +612,8 @@ export function cell(now: number, domain: string): Cell {
       risk: "low",
       approval: { required: true, decision: "Approved", by: "policy:autonomy", at: at(26 * HOUR) },
       call: { method: "PUT", path: "/ocs/v2.php/cloud/users/mia/enable", headers: { "OCS-APIRequest": "true" } },
-      message: "nextcloud answered 200",
+      backup: "nextcloud-call-p3v7-pre",
+      message: "nextcloud answered 200 and stayed healthy; backup nextcloud-call-p3v7-pre holds it from right before the call",
     }),
     change("nextcloud-command-q8w2", "nextcloud", "command", "WaitingForApproval", 9 * MIN, {
       requester: { kind: "Agent", name: "ops" },
@@ -984,8 +985,8 @@ export function cell(now: number, domain: string): Cell {
     }),
     // A weekly fix inside an app, approved as a plan; the admin may let calls like it run by themselves (E-608).
     task("ask-nextcloud-enable-w2rk", "ask", "nextcloud", "WaitingForInput", 6 * MIN, {
-      input: "Jonas can't get into Nextcloud again after the weekend's sync. Please fix it.",
-      result: "Nextcloud's directory sync locked **jonas** again on Saturday, as it did the last two weekends. I propose to enable his account and clear the warning it left.",
+      input: "Jonas and Mia can't get into Nextcloud again after the weekend's sync. Please fix it.",
+      result: "Nextcloud's directory sync locked **jonas** and **mia** again on Saturday, as it did the last two weekends. I propose to enable their accounts and clear the warning it left.",
       steps: [
         { at: at(6 * MIN), call: "GET /v0/apps/nextcloud/api" },
         { at: at(5 * MIN), call: "POST /v0/apps/nextcloud/api" },
@@ -994,19 +995,26 @@ export function cell(now: number, domain: string): Cell {
       proposal: {
         operation: "runPlan",
         values: {
-          summary: "Jonas gets into Nextcloud again.",
+          summary: "Jonas and Mia get into Nextcloud again.",
           steps: [
             {
               call: { app: "nextcloud", method: "PUT", path: "/ocs/v2.php/cloud/users/jonas/enable", headers: { "OCS-APIRequest": "true" } },
               says: "In Nextcloud, call PUT /ocs/v2.php/cloud/users/jonas/enable",
               why: "The sync disabled him on Saturday at 02:10",
-              offer: { openable: ["path/0", "path/1", "path/2", "path/3", "path/4", "path/5"] },
+              // One offer for the plan's alike steps, the part they differ in open (E-614).
+              offer: { template: "/ocs/v2.php/cloud/users/{userid}/enable", openable: ["path/4"], open: ["path/4"], covers: [2] },
+            },
+            {
+              call: { app: "nextcloud", method: "PUT", path: "/ocs/v2.php/cloud/users/mia/enable", headers: { "OCS-APIRequest": "true" } },
+              says: "In Nextcloud, call PUT /ocs/v2.php/cloud/users/mia/enable",
+              why: "The same sync, the same night",
+              offer: { by: 1 },
             },
             {
               call: { app: "nextcloud", method: "DELETE", path: "/ocs/v2.php/apps/notifications/api/v2/notifications/41", headers: { "OCS-APIRequest": "true" } },
               says: "In Nextcloud, call DELETE /ocs/v2.php/apps/notifications/api/v2/notifications/41",
-              why: "The warning about his disabled account",
-              offer: { openable: [], never: "it deletes (DELETE), which no undo brings back" },
+              why: "The warning about their disabled accounts",
+              offer: { never: "it deletes (DELETE), and a backup brings that back only with the whole app" },
             },
           ],
         },

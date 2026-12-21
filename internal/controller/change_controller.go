@@ -266,11 +266,6 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if why := byPolicy(&cr, gone, &app, r.now()); why != "" {
 			return end(cellv1.RunFailed, why)
 		}
-		// A call went from the platform API, which holds the app neither
-		// for nor after it (E-608).
-		if action == actionCall {
-			return r.call(&cr, set, end)
-		}
 		if gone && removed {
 			cr.Status.StartedAt = ptr(metav1.NewTime(r.now()))
 			return set(cellv1.RunRunning, "deleting the data the app left", time.Second)
@@ -536,6 +531,12 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if cr.Status.AppliedGeneration == 0 {
 			return r.direct(ctx, &cr, &app, set, end)
 		}
+	case actionCall:
+		// Backed up, the platform API sends the call; the health check
+		// follows as for a command (E-618).
+		if cr.Status.AppliedGeneration == 0 {
+			return r.call(ctx, &cr, &app, set, end)
+		}
 	}
 
 	// 2. The change itself. The original spec is recorded before the app
@@ -615,7 +616,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			cr.Status.Message = f.String()
 			return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &cr)
 		}
-		if cr.Spec.Action == actionCommand || cr.Spec.Action == actionDirect {
+		if cr.Spec.Action == actionCommand || cr.Spec.Action == actionDirect || cr.Spec.Action == actionCall {
 			// The spec stays, so the app's Ready says how it was before the
 			// command until its next probe, every 30 s while healthy.
 			if left := commandSettle - r.now().Sub(cr.Status.AppliedAt.Time); left > 0 {
@@ -623,7 +624,11 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			}
 		}
 		if cr.Status.CheckedFrom != nil || appReadyAt(&app, cr.Status.AppliedGeneration) {
-			return r.verify(ctx, &cr, &app, cr.Status.AppliedGeneration, "app healthy with the change", rollback, set, end)
+			healthy := "app healthy with the change"
+			if cr.Spec.Action == actionCall {
+				healthy = callDone(&cr)
+			}
+			return r.verify(ctx, &cr, &app, cr.Status.AppliedGeneration, healthy, rollback, set, end)
 		}
 		from, err := r.healthFrom(ctx, &cr, &app)
 		if err != nil {

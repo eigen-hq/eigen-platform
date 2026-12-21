@@ -260,14 +260,18 @@
           <li>
             <span>{@render words(st.says ?? "")}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
             {#if st.offer && admin && !closed && !p.sent}
+              {@const k = `${p.step}/${i + 1}`}
+              {@const first = st.offer.open ?? []}
               {#if st.offer.never}
                 <small class="pw">Asks you each time: {st.offer.never}.</small>
+              {:else if st.offer.by}
+                {#if learn[`${p.step}/${st.offer.by}`]?.on}<small class="pw">The rule under step {st.offer.by} covers this one too.</small>{/if}
               {:else}
                 <CallRule
                   {st}
                   title={stepApp(st)}
-                  bind:on={() => learn[`${p.step}/${i + 1}`]?.on ?? false, (on) => (learn[`${p.step}/${i + 1}`] = { open: learn[`${p.step}/${i + 1}`]?.open ?? [], on })}
-                  bind:open={() => learn[`${p.step}/${i + 1}`]?.open ?? [], (open) => (learn[`${p.step}/${i + 1}`] = { on: learn[`${p.step}/${i + 1}`]?.on ?? false, open })}
+                  bind:on={() => learn[k]?.on ?? false, (on) => (learn[k] = { open: learn[k]?.open ?? first, on })}
+                  bind:open={() => learn[k]?.open ?? first, (open) => (learn[k] = { on: learn[k]?.on ?? false, open })}
                   busy={!!busy}
                 />
               {/if}

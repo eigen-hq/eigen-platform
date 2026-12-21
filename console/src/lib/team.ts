@@ -122,7 +122,7 @@ export function chart(people: User[], groups: Group[]): { columns: Column[]; now
 }
 
 /** Whether the agents make a person decide this kind of their changes first: none, some (by name) or all. */
-export type Kind = "update" | "restart";
+export type Kind = "update" | "restart" | "call";
 export function asking(agents: Agent[], kind: Kind): { alone: boolean; ask: string[] } {
   const ask = agents.filter((a) => a.askFirst?.includes(kind)).map((a) => a.name);
   return { alone: ask.length === 0, ask };
@@ -130,7 +130,7 @@ export function asking(agents: Agent[], kind: Kind): { alone: boolean; ask: stri
 
 /** An agent's askFirst with this kind on or off. */
 export const withKind = (askFirst: string[] | undefined, kind: Kind, on: boolean): Kind[] => {
-  const rest = (askFirst ?? []).filter((k): k is Kind => (k === "update" || k === "restart") && k !== kind);
+  const rest = (askFirst ?? []).filter((k): k is Kind => (k === "update" || k === "restart" || k === "call") && k !== kind);
   return on ? [...rest, kind] : rest;
 };
 

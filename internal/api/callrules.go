@@ -2,20 +2,28 @@ package api
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
 	"net/http"
+	"net/url"
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Learned trust for calls inside an app (E-608). An agent's call of an
@@ -23,8 +31,11 @@ import (
 // person as a plan step (E-535). When an admin approves such a step they
 // may let calls like it run by themselves: the call as approved, every part
 // pinned but the places they opened, as a rule of the app like a command's
-// (E-531). A later call the rule covers applies itself as the task's
-// person and is in the change log, a change of action call.
+// (E-531). A later call the rule covers is a change of action call like
+// any other (E-618): the operator backs the app up, the platform API sends
+// the call as the task's person, the operator checks the app's health. Only
+// calls whose method or tool, and the app's description of them, say they
+// stay in the cell and can be brought back may become a rule (E-614).
 
 // toolMark is what an app says of one of its MCP tools (MCP's annotations).
 type toolMark struct {
@@ -33,31 +44,216 @@ type toolMark struct {
 	OpenWorld   *bool `json:"openWorldHint"`
 }
 
-// never says why calls like c are never learned (E-608, E-95): the app's
-// own marks on a tool, then the call itself (AppCall.Never).
-func never(c cellv1.AppCall, m toolMark) string {
-	switch {
-	case m.Destructive != nil && *m.Destructive:
-		return "the app marks the tool as one that may destroy data"
-	case m.OpenWorld != nil && *m.OpenWorld:
-		return "the app marks the tool as one that reaches outside the cell"
+// learnable says why calls like c never become a rule, "" when an admin
+// may let them run by themselves (E-614, along E-95): what no backup
+// brings back, what reaches outside the cell, and what only the app knows.
+// It reads the app (its backups), the call (its method, its values), the
+// app's own marks on a tool, and op, the operation of the app's API
+// description the call is one of (nil: the app describes none, or not
+// this call). Money and rights inside an app are its data, which the
+// backup holds; nothing in a method or a description names them, so the
+// admin's yes vouches for them, as the tick says.
+func learnable(app *cellv1.App, c cellv1.AppCall, m toolMark, op *apiOp) string {
+	if why := plainly(app, c, m); why != "" || c.Tool != "" {
+		return why
 	}
-	return c.Never()
+	if op != nil {
+		if op.callbacks {
+			return "the app's description of the call names callbacks: it calls an address of the caller's, outside the cell"
+		}
+		_, query, _ := strings.Cut(c.Path, "?")
+		q, _ := url.ParseQuery(query)
+		var body map[string]json.RawMessage
+		_ = json.Unmarshal([]byte(c.Body), &body)
+		for _, name := range slices.Sorted(maps.Keys(op.outside)) {
+			set := false
+			switch op.outside[name] {
+			case "path":
+				set = strings.Contains(op.Path, "{"+name+"}")
+			case "query":
+				set = q.Has(name)
+			case "body":
+				_, set = body[name]
+			}
+			if set {
+				return fmt.Sprintf("the app's description says %s is %s, which reaches outside the cell", name, outsideFormats[op.formats[name]])
+			}
+		}
+	}
+	if c.Method == http.MethodPost && (op == nil || !op.creates) {
+		if op == nil {
+			return "a POST asks the app to act, and the app describes no API that says this one only makes something (201 Created)"
+		}
+		return "a POST asks the app to act, and the app's description says this one makes nothing (no 201 Created), so only the app knows what it does"
+	}
+	return ""
+}
+
+// plainly is why calls like c never become a rule as far as no API
+// description tells: the app's backups, the call itself, a tool's marks.
+// The description is read only when this says nothing.
+func plainly(app *cellv1.App, c cellv1.AppCall, m toolMark) string {
+	if !app.Backed() {
+		return fmt.Sprintf("%s keeps no backups, so nothing would bring back what such a call changes", titleOf(app))
+	}
+	if why := c.Never(); why != "" {
+		return why
+	}
+	if c.Tool != "" {
+		switch {
+		case m.Destructive != nil && *m.Destructive:
+			return "the app marks the tool as one that may destroy data"
+		case m.OpenWorld == nil:
+			return "the app does not mark the tool as one that stays inside the cell (MCP's openWorldHint), so it may reach outside"
+		case *m.OpenWorld:
+			return "the app marks the tool as one that reaches outside the cell"
+		}
+	}
+	return ""
+}
+
+// callOp is the operation of app's API description that call is one of,
+// read as p; nil for a tool, for an app that describes no API and for a
+// call its description leaves out. Of several, the one with the fewest
+// parameters in its path: /users/me before /users/{id}.
+func (s *Server) callOp(ctx context.Context, app *cellv1.App, p whom, c cellv1.AppCall) (*apiOp, error) {
+	if c.Tool != "" {
+		return nil, nil
+	}
+	d, err := s.apiDoc(ctx, app, p, "")
+	if e := (*Error)(nil); errors.As(err, &e) && e.Code == "no-api-description" {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var best *apiOp
+	n := 0
+	for i := range d.ops {
+		op := &d.ops[i]
+		if op.Method != c.Method {
+			continue
+		}
+		if params, ok := cellv1.PathParams(op.Path, c.Path); ok && (best == nil || len(params) < n) {
+			best, n = op, len(params)
+		}
+	}
+	return best, nil
+}
+
+// template is the path of op, "" for none.
+func (op *apiOp) template() string {
+	if op == nil {
+		return ""
+	}
+	return op.Path
 }
 
 // callOffer is what an admin's yes on a plan's call or tool step may make
-// a rule of: the places they may open, or why calls like it are never
-// learned.
+// a rule of (E-608, E-614), as the plan keeps it: why calls like it never
+// become one, or the operation of the app's API description it is one of
+// (Template), the places a plan's alike steps differ in (Open) and those
+// steps (Covers); By names the step whose offer covers this one. Openable
+// is not kept: the task's view adds it (E-614: a plan stays within 16 KiB).
 type callOffer struct {
-	Openable []string `json:"openable"`
 	Never    string   `json:"never,omitempty"`
+	Template string   `json:"template,omitempty"`
+	Open     []string `json:"open,omitempty"`
+	Covers   []int    `json:"covers,omitempty"`
+	By       int      `json:"by,omitempty"`
+	Openable []string `json:"openable,omitempty"`
 }
 
-func offerFor(c cellv1.AppCall, m toolMark) *callOffer {
-	if why := never(c, m); why != "" {
-		return &callOffer{Openable: []string{}, Never: why}
+// offer is what a plan's call or tool step of an agent offers an admin
+// (E-614): nothing where a rule covers it already, the admin passed the
+// same call over in the last 30 days, or the app's description could not
+// be read; why it is never learned; or that it may be.
+func (s *Server) offer(ctx context.Context, c *Caller, app *cellv1.App, call cellv1.AppCall, m toolMark) *callOffer {
+	if _, ok := app.Spec.CallRule(call); ok {
+		return nil
 	}
-	return &callOffer{Openable: c.Openable()}
+	if _, ok := declinedOf(agentOf(ctx), s.now())[callKey(app.Name, call)]; ok {
+		return nil
+	}
+	if why := plainly(app, call, m); why != "" {
+		return &callOffer{Never: why}
+	}
+	p, err := s.personOf(ctx, c)
+	if err != nil {
+		return nil
+	}
+	op, err := s.callOp(ctx, app, p, call)
+	if err != nil {
+		return nil
+	}
+	if why := learnable(app, call, m, op); why != "" {
+		return &callOffer{Never: why}
+	}
+	return &callOffer{Template: op.template()}
+}
+
+// groupOffers makes one offer of a plan's alike steps (E-614): the calls
+// of one app of the same shape that differ only in places the first may
+// open. The first offers a rule with those places open that covers the
+// others; the others point to it.
+func groupOffers(steps []planStep) {
+	for i := range steps {
+		first := &steps[i]
+		if first.Offer == nil || first.Offer.Never != "" || first.Offer.By != 0 {
+			continue
+		}
+		app, call, _ := first.appCall()
+		can := call.Openable(first.Offer.Template)
+		open := slices.Clone(first.Offer.Open)
+		for j := i + 1; j < len(steps); j++ {
+			st := &steps[j]
+			if st.Offer == nil || st.Offer.Never != "" || st.Offer.By != 0 {
+				continue
+			}
+			other, next, _ := st.appCall()
+			differ, ok := call.Differs(next)
+			if other != app || !ok {
+				continue
+			}
+			wider := slices.Compact(slices.Sorted(slices.Values(append(slices.Clone(open), differ...))))
+			rule, ok := call.Rule(wider, first.Offer.Template)
+			if !ok || !rule.MatchesCall(next) {
+				continue
+			}
+			open = wider
+			first.Offer.Covers = append(first.Offer.Covers, j+1)
+			st.Offer = &callOffer{By: i + 1}
+		}
+		if len(open) > 0 && len(can) > 0 {
+			first.Offer.Open = open
+		}
+	}
+}
+
+// withOpenable adds to each offer of a plan's values the places an admin
+// may open (callOffer.Openable), for the person who decides.
+func withOpenable(values string) json.RawMessage {
+	var pl plan
+	if json.Unmarshal([]byte(values), &pl) != nil {
+		return json.RawMessage(values)
+	}
+	any := false
+	for i := range pl.Steps {
+		st := &pl.Steps[i]
+		if o := st.Offer; o != nil && o.Never == "" && o.By == 0 {
+			if _, call, ok := st.appCall(); ok {
+				o.Openable, any = call.Openable(o.Template), true
+			}
+		}
+	}
+	if !any {
+		return json.RawMessage(values)
+	}
+	out, err := json.Marshal(pl)
+	if err != nil {
+		return json.RawMessage(values)
+	}
+	return out
 }
 
 // appCall is a plan's call or tool step as the call a rule keeps.
@@ -116,20 +312,46 @@ func (s *Server) toolsOf(ctx context.Context, app *cellv1.App, p whom, want stri
 	return out, nil
 }
 
+// markOf is what app says of tool, as p sees it; none for a call of its
+// API.
+func (s *Server) markOf(ctx context.Context, app *cellv1.App, p whom, c cellv1.AppCall) (toolMark, error) {
+	if c.Tool == "" {
+		return toolMark{}, nil
+	}
+	tools, err := s.toolsOf(ctx, app, p, c.Tool)
+	if err != nil {
+		return toolMark{}, err
+	}
+	m, ok := tools[c.Tool]
+	if !ok {
+		return toolMark{}, errorf(http.StatusNotFound, "app %s has no tool %s", app.Name, c.Tool)
+	}
+	return m, nil
+}
+
 // errCallHeld is newChange's answer to a call a rule covers that a person
 // decides all the same: the task's other changes, or who it is for.
 var errCallHeld = errors.New("a person decides this call")
 
-// byRule sends an agent's call that may change app when a rule of the app
-// covers it (E-608), as the task's person, and records it as a change of
-// action call: send makes the call and says how it went. Without a rule,
-// or when a person decides this one, it answers propose, the plan step to
-// propose. The change names the rule as a person reads it.
-func (s *Server) byRule(ctx context.Context, c *Caller, app *cellv1.App, call cellv1.AppCall, m toolMark, propose *Error,
-	send func(p whom) (cellv1.CallOutcome, error)) (*cellv1.ChangeRequest, string, error) {
+// ruleAnswer is the answer to an agent's call a rule of the app covers
+// (E-618): the change that sends it once the app is backed up.
+type ruleAnswer struct {
+	Change string `json:"change"`
+	Rule   string `json:"rule"`
+	Phase  string `json:"phase"`
+	Says   string `json:"says"`
+}
+
+// byRule records an agent's call that may change app as a change when a
+// rule of the app covers it (E-608) and it may become one (E-614): the
+// operator backs the app up, the platform API then sends the call as the
+// task's person (sendCalls), and the agent hears how it went when the
+// change ends (E-618). Without a rule, or when a person decides this one,
+// it answers propose, the plan step to propose.
+func (s *Server) byRule(w http.ResponseWriter, ctx context.Context, c *Caller, app *cellv1.App, call cellv1.AppCall, m toolMark, propose *Error) error {
 	rule, ok := app.Spec.CallRule(call)
 	if !ok {
-		return nil, "", propose
+		return propose
 	}
 	like := rule.Like()
 	held := func(why string) error {
@@ -137,54 +359,171 @@ func (s *Server) byRule(ctx context.Context, c *Caller, app *cellv1.App, call ce
 		out.Detail = fmt.Sprintf("A rule of %s lets calls like %s run by themselves, but %s: a person approves this one.", titleOf(app), like, why)
 		return &out
 	}
-	if why := never(call, m); why != "" {
-		return nil, "", held(why)
+	if why := plainly(app, call, m); why != "" {
+		return held(why)
+	}
+	p, err := s.personOf(ctx, c)
+	if err != nil {
+		return err
+	}
+	op, err := s.callOp(ctx, app, p, call)
+	if err != nil {
+		return held("the platform could not read " + titleOf(app) + "'s description of its API to check it (" + failureText(err) + ")")
+	}
+	if why := learnable(app, call, m, op); why != "" {
+		return held(why)
 	}
 	// A call that changes runs once, also after a restart (E-184).
 	if ran := taskOf(ctx).Ran; ran != "" {
-		return nil, "", errorf(http.StatusConflict, "%s", ran)
+		return errorf(http.StatusConflict, "%s", ran)
+	}
+	if ask, err := s.asksFirst(ctx, agentOf(ctx), taskOf(ctx).Ancestors, "call"); err != nil {
+		return err
+	} else if ask {
+		return held("an admin set that " + agentOf(ctx).Name + ", or an agent above it, asks first before calls in apps (Agents, Ask first)")
 	}
 	spec := cellv1.ChangeRequestSpec{App: app.Name, Action: "call", Call: &call, Risk: "low",
 		Reason: callSays(app, call) + " (an admin let calls like `" + like + "` run by themselves)"}
 	cr, err := s.newChange(ctx, c, spec)
 	if errors.Is(err, errCallHeld) {
-		return nil, "", held("this task has a change that failed, was declined or has not ended, an agent above this one asks first, or the task is not for an active admin")
+		return held("this task has a change that failed, was declined or has not ended, or the task is not for an active admin, or came through an assistant")
 	}
 	if err != nil {
-		return nil, "", err
-	}
-	p, err := s.personOf(ctx, c)
-	var o cellv1.CallOutcome
-	if err == nil {
-		o, err = send(p)
-	}
-	if err != nil {
-		o = cellv1.CallOutcome{Failure: failureText(err)}
-	}
-	// Written also when the agent's call ended meanwhile: the change log
-	// says how it went, or the operator ends it as one that may have run.
-	if werr := s.callOutcome(context.WithoutCancel(ctx), cr.Name, o); werr != nil {
-		s.log().Error("the call's outcome is not on its change; the operator ends it as one that may have run", "change", cr.Name, "err", werr)
+		return err
 	}
 	actionDetail(ctx, fmt.Sprintf("by the rule %q of %s, as change %s", like, app.Name, cr.Name))
-	return cr, like, err
+	writeJSON(w, http.StatusAccepted, ruleAnswer{Change: cr.Name, Rule: like, Phase: string(cellv1.RunPending),
+		Says: fmt.Sprintf("A rule of %s covers this call: change %s backs %s up first, then sends it as %s and checks the app. "+
+			"You hear how it went when the change ends; what %s answers beyond its status is not kept, so read what you need from it afterwards.",
+			titleOf(app), cr.Name, titleOf(app), p.Username, titleOf(app))})
+	return nil
 }
 
-// callSays is a call in words, whole, for a person.
-func callSays(app *cellv1.App, c cellv1.AppCall) string {
-	if c.Tool != "" {
-		s := fmt.Sprintf("In %s, use the tool %s", titleOf(app), c.Tool)
-		if c.Arguments != "" {
-			s += " with " + c.Arguments
+// SendCalls sends the calls rules let run by themselves once the operator
+// backed their app up and let them go (E-618), until ctx ends. It runs in
+// the API pod that holds the Lease, so a call goes from one place.
+func (s *Server) SendCalls(ctx context.Context, every time.Duration) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		if err := s.sendCalls(ctx); err != nil && ctx.Err() == nil {
+			s.log().Error("sending the calls rules let run by themselves", "error", err)
 		}
-		return s
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
 	}
-	s := fmt.Sprintf("In %s, call %s %s", titleOf(app), c.Method, c.Path)
-	if c.Body != "" {
-		s += " with " + c.Body
-	}
-	return s
 }
+
+func (s *Server) sendCalls(ctx context.Context) error {
+	var list cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &list); err != nil {
+		return err
+	}
+	for i := range list.Items {
+		cr := &list.Items[i]
+		if cr.Spec.Action != "call" || cr.Spec.Call == nil || cr.Status.AppliedAt == nil || cr.Status.PreviousSpec != nil || cr.Status.Phase.Ended() ||
+			cr.Annotations[cellv1.AnnotationCallSent] != "" || cr.Annotations[cellv1.AnnotationCallOutcome] != "" {
+			continue
+		}
+		// Taken before it goes: it goes once, also across a restart, and
+		// not after the operator ended it meanwhile (a conflict).
+		metav1.SetMetaDataAnnotation(&cr.ObjectMeta, cellv1.AnnotationCallSent, s.now().UTC().Format(time.RFC3339))
+		if err := s.Kube.Update(ctx, cr); apierrors.IsConflict(err) || apierrors.IsNotFound(err) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		o := s.sendRuled(ctx, cr)
+		if err := s.callOutcome(context.WithoutCancel(ctx), cr.Name, o); err != nil {
+			s.log().Error("the call's outcome is not on its change; the operator ends it as one that may have run", "change", cr.Name, "err", err)
+		}
+	}
+	return nil
+}
+
+// sendRuled sends a call a rule let run by itself as its task's person and
+// says how it went: not sent when it never left the platform.
+func (s *Server) sendRuled(ctx context.Context, cr *cellv1.ChangeRequest) cellv1.CallOutcome {
+	notSent := func(err error) cellv1.CallOutcome {
+		return cellv1.CallOutcome{NotSent: true, Failure: failureText(err)}
+	}
+	app, err := s.app(ctx, cr.Spec.App)
+	if err != nil {
+		return notSent(err)
+	}
+	call := *cr.Spec.Call
+	if _, ok := app.Spec.CallRule(call); !ok {
+		return notSent(errors.New("the app no longer lets calls like it run by themselves: propose it again"))
+	}
+	t, err := s.task(ctx, cr.Spec.Task)
+	if err != nil {
+		return notSent(err)
+	}
+	p, err := s.personFor(ctx, t.Name, t.Spec.Requester)
+	if err != nil {
+		return notSent(err)
+	}
+	// What the app answers is the person's: the task reads it (E-236).
+	ctx = context.WithValue(ctx, proposalTaskKey{}, t.Name)
+	failed := func(err error) cellv1.CallOutcome {
+		// Refused before it reached the app, or the app refused the
+		// sign-in: nothing ran.
+		if e := (*Error)(nil); errors.As(err, &e) && e.Status < 500 {
+			return notSent(err)
+		}
+		return cellv1.CallOutcome{Failure: failureText(err)}
+	}
+	if call.Tool != "" {
+		args := map[string]json.RawMessage{}
+		if call.Arguments != "" {
+			if err := json.Unmarshal([]byte(call.Arguments), &args); err != nil {
+				return notSent(err)
+			}
+		}
+		res, err := s.mcpCall(ctx, app, p, "tools/call", map[string]any{"name": call.Tool, "arguments": args})
+		if err != nil {
+			return failed(err)
+		}
+		if toolFailed(res) {
+			return cellv1.CallOutcome{Status: http.StatusOK, Failure: fmt.Sprintf("%s's tool %s said it failed", titleOf(app), call.Tool)}
+		}
+		return cellv1.CallOutcome{Status: http.StatusOK}
+	}
+	ans, err := s.callApp(ctx, app, p, apiCall{Method: call.Method, Path: call.Path, Headers: call.Headers, Body: json.RawMessage(call.Body)})
+	if err != nil {
+		return failed(err)
+	}
+	o := cellv1.CallOutcome{Status: ans.Status}
+	if ans.Status >= 400 {
+		o.Failure = fmt.Sprintf("%s answered %d", titleOf(app), ans.Status)
+	}
+	return o
+}
+
+// callSays is a call in words for a person: a long body or long
+// arguments cut, as the step shows them whole (E-614: a plan stays within
+// 16 KiB).
+func callSays(app *cellv1.App, c cellv1.AppCall) string {
+	with := func(text string) string {
+		if text == "" {
+			return ""
+		}
+		if r := []rune(text); len(r) > maxSaysBody {
+			text = string(r[:maxSaysBody]) + "..."
+		}
+		return " with " + text
+	}
+	if c.Tool != "" {
+		return fmt.Sprintf("In %s, use the tool %s", titleOf(app), c.Tool) + with(c.Arguments)
+	}
+	return fmt.Sprintf("In %s, call %s %s", titleOf(app), c.Method, c.Path) + with(c.Body)
+}
+
+// maxSaysBody is how much of a call's body or arguments its words show.
+const maxSaysBody = 300
 
 // callOutcome writes how a call went on its change, for the operator to
 // end it with.
@@ -221,8 +560,9 @@ type trustedStep struct {
 // trustingSteps checks the rules an admin's yes on a plan makes, before
 // anything of the plan runs: only an admin gives one, in their own name,
 // for a call or tool step whose offer allows it, opening only what it
-// offers.
-func trustingSteps(c *Caller, p *cellv1.TaskProposal, trust []stepTrust) (map[int]trustedStep, error) {
+// offers. The call is judged again as at the offer (E-614), as the admin
+// sees the app now.
+func (s *Server) trustingSteps(ctx context.Context, c *Caller, p *cellv1.TaskProposal, trust []stepTrust) (map[int]trustedStep, error) {
 	if len(trust) == 0 {
 		return nil, nil
 	}
@@ -237,29 +577,45 @@ func trustingSteps(c *Caller, p *cellv1.TaskProposal, trust []stepTrust) (map[in
 	if p.Operation != "runPlan" || json.Unmarshal([]byte(p.Values), &pl) != nil {
 		return nil, noRule(0, "Only a plan's steps that call an app or use its tool offer a rule.")
 	}
+	me, err := s.personOf(ctx, c)
+	if err != nil {
+		return nil, err
+	}
 	out := map[int]trustedStep{}
 	for _, t := range trust {
 		if t.Step < 1 || t.Step > len(pl.Steps) {
 			return nil, noRule(t.Step, fmt.Sprintf("The plan has steps 1 to %d.", len(pl.Steps)))
 		}
 		st := pl.Steps[t.Step-1]
-		app, call, ok := st.appCall()
+		name, call, ok := st.appCall()
 		switch {
 		case !ok || st.Offer == nil:
 			return nil, noRule(t.Step, "Only a step that calls an app or uses its tool offers a rule.")
 		case st.Offer.Never != "":
 			return nil, noRule(t.Step, "Calls like it are never learned: "+st.Offer.Never+".")
+		case st.Offer.By != 0:
+			return nil, noRule(t.Step, fmt.Sprintf("The rule step %d offers covers it.", st.Offer.By))
 		}
-		// The offer was made when the plan was proposed; the call is read
-		// again now.
-		if why := call.Never(); why != "" {
+		app, err := s.app(ctx, name)
+		if err != nil {
+			return nil, err
+		}
+		m, err := s.markOf(ctx, app, me, call)
+		if err != nil {
+			return nil, err
+		}
+		op, err := s.callOp(ctx, app, me, call)
+		if err != nil {
+			return nil, err
+		}
+		if why := learnable(app, call, m, op); why != "" {
 			return nil, noRule(t.Step, "Calls like it are never learned: "+why+".")
 		}
-		rule, ok := call.Rule(t.Open)
+		rule, ok := call.Rule(t.Open, op.template())
 		if !ok {
-			return nil, noRule(t.Step, fmt.Sprintf("Only places it lists in offer.openable (%v) may take other values.", st.Offer.Openable))
+			return nil, noRule(t.Step, fmt.Sprintf("Only places of the step's offer (%v) may take other values.", call.Openable(op.template())))
 		}
-		out[t.Step] = trustedStep{app: app, rule: rule}
+		out[t.Step] = trustedStep{app: name, rule: rule}
 	}
 	return out, nil
 }
@@ -267,11 +623,31 @@ func trustingSteps(c *Caller, p *cellv1.TaskProposal, trust []stepTrust) (map[in
 // learn adds the rules of the steps that went through (E-608), one change
 // per app the admin approves at once, and says for the agent what runs by
 // itself from now on. A rule that does not go in is said, not an error:
-// the plan ran.
-func (s *Server) learn(ctx context.Context, c *Caller, task string, answer []byte, trusted map[int]trustedStep) string {
+// the plan ran. An offer the admin passed over is not made again for the
+// same call for 30 days (E-614).
+func (s *Server) learn(ctx context.Context, c *Caller, t *cellv1.Task, values string, answer []byte, trusted map[int]trustedStep) string {
+	task := t.Name
 	var res planResult
 	if err := json.Unmarshal(answer, &res); err != nil {
+		if len(trusted) == 0 {
+			return ""
+		}
 		return "\nThe rules did not go in: the plan's answer does not read"
+	}
+	var pl plan
+	if err := json.Unmarshal([]byte(values), &pl); err == nil && c.Role == RoleAdmin && c.Via == "" {
+		passed := map[string][]cellv1.AppCall{}
+		for i, st := range pl.Steps {
+			if o := st.Offer; o != nil && o.Never == "" && o.By == 0 && trusted[i+1].rule.Call == nil && i < len(res.Steps) && res.Steps[i].Outcome == stepDone {
+				app, call, _ := st.appCall()
+				passed[app] = append(passed[app], call)
+			}
+		}
+		if agent, _, ok := cell.AgentOf(t.Status.Assignee); ok && len(passed) > 0 {
+			if err := s.declineCalls(ctx, agent, passed); err != nil {
+				s.log().Error("the offers passed over are not kept: they come again", "agent", agent, "err", err)
+			}
+		}
 	}
 	byApp := map[string][]cellv1.CommandRule{}
 	var apps []string
@@ -284,6 +660,9 @@ func (s *Server) learn(ctx context.Context, c *Caller, task string, answer []byt
 			apps = append(apps, t.app)
 		}
 		byApp[t.app] = append(byApp[t.app], t.rule)
+	}
+	if len(trusted) == 0 {
+		return ""
 	}
 	slices.Sort(apps)
 	// The rule is the admin's change of the app, not the task's: the agent
@@ -299,12 +678,74 @@ func (s *Server) learn(ctx context.Context, c *Caller, task string, answer []byt
 			fmt.Fprintf(&out, " The rule for calls like %s did not go in: %s.", strings.Join(likes, " and "), failureText(err))
 			continue
 		}
-		fmt.Fprintf(&out, " From now on calls like %s run by themselves in %s: send them as they are, with callAppApi or callAppTool.", strings.Join(likes, " and "), app)
+		fmt.Fprintf(&out, " From now on calls like %s run by themselves in %s, each after a backup of the app: send them as they are, with callAppApi or callAppTool.", strings.Join(likes, " and "), app)
 	}
 	if out.Len() == 0 {
 		return "\nNo rule went in: the steps it was for did not go through"
 	}
 	return "\n" + strings.TrimSuffix(strings.TrimSpace(out.String()), ".")
+}
+
+// annotationDeclined on an agent keeps the calls of its plans whose rule
+// an admin passed over (E-614): a key of each call, with its app, and
+// when, as JSON, for 30 days. Its plans offer no rule for them meanwhile.
+const annotationDeclined = "cell.internal/declined-calls"
+
+// declineFor is how long an offer passed over is not made again.
+const declineFor = 30 * 24 * time.Hour
+
+// callKey names one call in one app exactly, for the offers passed over.
+func callKey(app string, c cellv1.AppCall) string {
+	b, _ := json.Marshal(c)
+	sum := sha256.Sum256(append([]byte(app+"\n"), b...))
+	return hex.EncodeToString(sum[:8])
+}
+
+func declinedOf(a *cellv1.Agent, now time.Time) map[string]time.Time {
+	out := map[string]time.Time{}
+	if a == nil {
+		return out
+	}
+	_ = json.Unmarshal([]byte(a.Annotations[annotationDeclined]), &out)
+	maps.DeleteFunc(out, func(_ string, at time.Time) bool { return now.Sub(at) > declineFor })
+	return out
+}
+
+// declineCalls keeps that an admin passed over the offers of these calls
+// of the agent's plan, by app.
+// ponytail: at most 64 calls an agent, the oldest go first.
+func (s *Server) declineCalls(ctx context.Context, agent string, calls map[string][]cellv1.AppCall) error {
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		var a cellv1.Agent
+		if err := s.Kube.Get(ctx, client.ObjectKey{Name: agent}, &a); err != nil {
+			return client.IgnoreNotFound(err)
+		}
+		now := s.now()
+		keep := declinedOf(&a, now)
+		for app, cs := range calls {
+			for _, c := range cs {
+				keep[callKey(app, c)] = now.UTC().Truncate(time.Second)
+			}
+		}
+		for len(keep) > 64 {
+			oldest := ""
+			for k, at := range keep {
+				if oldest == "" || at.Before(keep[oldest]) {
+					oldest = k
+				}
+			}
+			delete(keep, oldest)
+		}
+		raw, err := json.Marshal(keep)
+		if err != nil {
+			return err
+		}
+		patch, err := json.Marshal(map[string]any{"metadata": map[string]any{"resourceVersion": a.ResourceVersion, "annotations": map[string]string{annotationDeclined: string(raw)}}})
+		if err != nil {
+			return err
+		}
+		return s.Kube.Patch(ctx, &a, client.RawPatch(types.MergePatchType, patch))
+	})
 }
 
 // addRules adds rules to app as a change the admin approves at once: it

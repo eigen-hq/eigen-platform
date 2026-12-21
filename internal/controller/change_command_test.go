@@ -8,6 +8,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/exec"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -155,39 +156,145 @@ func TestCommandReconciles(t *testing.T) {
 	}
 }
 
-// A call a rule let run by itself ends as the platform API says it went,
-// or as one that may have run when nothing comes (E-608).
-func TestCallChangeEnds(t *testing.T) {
+// A call a rule let run by itself is a change like any other (E-618): it
+// goes only with a backup and while the rule stands, waits for the
+// platform API to send it, ends as the API says it went, or as not sent
+// or as one that may have run when nothing comes, and one that went goes
+// on to the health check.
+func TestCallChange(t *testing.T) {
+	ctx := context.Background()
 	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
-	r := &ChangeReconciler{Now: func() time.Time { return now }}
-	var phase cellv1.RunPhase
-	var msg string
-	set := func(p cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
-		phase, msg = p, m
-		return ctrl.Result{}, nil
-	}
-	end := func(p cellv1.RunPhase, m string) (ctrl.Result, error) { phase, msg = p, m; return ctrl.Result{}, nil }
-	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "c", CreationTimestamp: metav1.NewTime(now.Add(-time.Minute))},
-		Spec: cellv1.ChangeRequestSpec{App: "nextcloud", Action: actionCall, Call: &cellv1.AppCall{Method: "PUT", Path: "/x"}}}
+	call := cellv1.AppCall{Method: "PUT", Path: "/users/jonas/enable"}
+	rule, _ := call.Rule([]string{"path/1"}, "")
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "nextcloud", Generation: 3}, Spec: cellv1.AppSpec{CommandRules: []cellv1.CommandRule{rule}}}
+	ago := func(d time.Duration) *metav1.Time { return &metav1.Time{Time: now.Add(-d)} }
 	for _, c := range []struct {
-		outcome string
-		age     time.Duration
+		name    string
+		backup  string
+		applied *metav1.Time
+		ann     map[string]string
+		rules   bool
 		phase   cellv1.RunPhase
 		msg     string
 	}{
-		{"", time.Minute, cellv1.RunPending, "the platform API sends the call"},
-		{`{"status":200}`, time.Minute, cellv1.RunSucceeded, "nextcloud answered 200"},
-		{`{"status":404,"failure":"Nextcloud answered 404"}`, time.Minute, cellv1.RunFailed, "Nextcloud answered 404"},
-		{"", 3 * time.Minute, cellv1.RunFailed, "it may have run"},
-		{"{", time.Minute, cellv1.RunFailed, "may have run"},
+		{"no-backup", "none", nil, nil, true, cellv1.RunFailed, "keeps no backups"},
+		{"rule-gone", "c-pre", nil, nil, false, cellv1.RunFailed, "no longer lets calls like it"},
+		{"go", "c-pre", nil, nil, true, cellv1.RunRunning, "sending the call"},
+		{"waits", "c-pre", ago(time.Minute), nil, true, cellv1.RunRunning, "sending the call"},
+		{"untaken", "c-pre", ago(3 * time.Minute), nil, true, cellv1.RunFailed, "did not go"},
+		{"lost", "c-pre", ago(5 * time.Minute), map[string]string{cellv1.AnnotationCallSent: now.Add(-3 * time.Minute).Format(time.RFC3339)}, true, cellv1.RunFailed, "may have run"},
+		{"refused", "c-pre", ago(time.Minute), map[string]string{cellv1.AnnotationCallOutcome: `{"status":404,"failure":"Nextcloud answered 404"}`}, true, cellv1.RunFailed, "Backup c-pre holds"},
+		{"not-sent", "c-pre", ago(time.Minute), map[string]string{cellv1.AnnotationCallOutcome: `{"notSent":true,"failure":"no sign-in"}`}, true, cellv1.RunFailed, "Nothing changed"},
+		{"garbled", "c-pre", ago(time.Minute), map[string]string{cellv1.AnnotationCallOutcome: "{"}, true, cellv1.RunFailed, "may have run"},
+		{"went", "c-pre", ago(time.Minute), map[string]string{cellv1.AnnotationCallOutcome: `{"status":200}`}, true, cellv1.RunRunning, "answered 200; waiting for the health check"},
 	} {
-		cr.Annotations = map[string]string{cellv1.AnnotationCallOutcome: c.outcome}
-		cr.CreationTimestamp = metav1.NewTime(now.Add(-c.age))
-		if _, err := r.call(cr, set, end); err != nil || phase != c.phase || !strings.Contains(msg, c.msg) {
-			t.Errorf("%q after %s: %s %q %v", c.outcome, c.age, phase, msg, err)
+		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: c.name, Annotations: c.ann},
+			Spec:   cellv1.ChangeRequestSpec{App: "nextcloud", Action: actionCall, Call: &call},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, Backup: c.backup, AppliedAt: c.applied}}
+		a := app.DeepCopy()
+		if !c.rules {
+			a.Spec.CommandRules = nil
+		}
+		cl := fakeClient(k8s.Scheme(), cr)
+		r := &ChangeReconciler{Client: cl, Now: func() time.Time { return now }}
+		var phase cellv1.RunPhase
+		var msg string
+		set := func(p cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
+			phase, msg = p, m
+			return ctrl.Result{}, nil
+		}
+		end := func(p cellv1.RunPhase, m string) (ctrl.Result, error) { phase, msg = p, m; return ctrl.Result{}, nil }
+		if _, err := r.call(ctx, cr, a, set, end); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if phase == "" {
+			phase, msg = cr.Status.Phase, cr.Status.Message
+		}
+		if phase != c.phase || !strings.Contains(msg, c.msg) {
+			t.Errorf("%s: %s %q", c.name, phase, msg)
+		}
+		switch c.name {
+		case "go":
+			if cr.Status.AppliedAt == nil {
+				t.Error("the call was not let go")
+			}
+		case "went":
+			if cr.Status.AppliedGeneration != 3 || cr.Status.PreviousSpec == nil {
+				t.Errorf("no health check follows: %+v", cr.Status)
+			}
+			if got := callDone(cr); !strings.Contains(got, "answered 200") || !strings.Contains(got, "backup c-pre") {
+				t.Errorf("done %q", got)
+			}
 		}
 	}
-	if !quietCommand(cr) {
-		t.Error("a call makes a backup or wakes its task")
+	if quietCommand(&cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{Action: actionCall, Call: &call}}) {
+		t.Error("a call counts as quiet: it would make no backup and wake no task")
+	}
+}
+
+// A call by a rule runs as a change through the operator (E-618): the
+// app's lock and its backup first, then the platform API's call, then the
+// health check of a command.
+func TestCallReconciles(t *testing.T) {
+	ctx := context.Background()
+	start := time.Now()
+	ready := metav1.Condition{Type: condReady, Status: metav1.ConditionTrue, Reason: "Healthy", ObservedGeneration: 2, LastTransitionTime: metav1.NewTime(start.Add(-time.Hour))}
+	call := cellv1.AppCall{Method: "PUT", Path: "/users/jonas/enable"}
+	rule, _ := call.Rule([]string{"path/1"}, "")
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes", Generation: 2},
+		Spec:   cellv1.AppSpec{CommandRules: []cellv1.CommandRule{rule}, Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}},
+		Status: cellv1.AppStatus{ObservedGeneration: 2, Conditions: []metav1.Condition{ready}}}
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "notes-call-x"}, Spec: cellv1.ChangeRequestSpec{App: "notes", Action: actionCall, Call: &call,
+		Requester: cellv1.Requester{Kind: "Agent", Name: "ops"}, Task: "t",
+		Approval: cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyAutonomy, At: ptr(metav1.NewTime(start))}}}
+	c := fakeClient(k8s.Scheme(), app, cr)
+	now := start
+	r := &ChangeReconciler{Client: c, Now: func() time.Time { return now }}
+	step := func() *cellv1.ChangeRequest {
+		t.Helper()
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
+			t.Fatal(err)
+		}
+		var got cellv1.ChangeRequest
+		if err := c.Get(ctx, client.ObjectKeyFromObject(cr), &got); err != nil {
+			t.Fatal(err)
+		}
+		return &got
+	}
+	var got *cellv1.ChangeRequest
+	for range 8 {
+		if got = step(); got.Status.Backup != "" && got.Status.Backup != "none" {
+			var b cellv1.Backup
+			if err := c.Get(ctx, client.ObjectKey{Name: got.Status.Backup}, &b); err == nil {
+				b.Status.Phase = cellv1.RunCompleted
+				if err := c.Status().Update(ctx, &b); err != nil {
+					t.Fatal(err)
+				}
+				break
+			}
+		}
+	}
+	if got.Status.Backup != "notes-call-x-pre" || got.Status.AppliedAt != nil {
+		t.Fatalf("before the backup: %s %q backup %q", got.Status.Phase, got.Status.Message, got.Status.Backup)
+	}
+	for range 4 {
+		if got = step(); got.Status.AppliedAt != nil {
+			break
+		}
+	}
+	if got.Status.AppliedAt == nil || got.Status.Message != "sending the call" {
+		t.Fatalf("after the backup: %s %q", got.Status.Phase, got.Status.Message)
+	}
+	// The platform API sent it.
+	got.Annotations = map[string]string{cellv1.AnnotationCallSent: now.Format(time.RFC3339), cellv1.AnnotationCallOutcome: `{"status":200}`}
+	if err := c.Update(ctx, got); err != nil {
+		t.Fatal(err)
+	}
+	if got = step(); got.Status.AppliedGeneration != 2 || got.Status.Phase.Ended() {
+		t.Fatalf("after the call: %s %q", got.Status.Phase, got.Status.Message)
+	}
+	now = start.Add(commandSettle + time.Second)
+	if got = step(); got.Status.Phase != cellv1.RunSucceeded || !strings.Contains(got.Status.Message, "backup notes-call-x-pre") || got.Status.FollowedBy != followTask {
+		t.Fatalf("after the settle: %s %q, followed by %q", got.Status.Phase, got.Status.Message, got.Status.FollowedBy)
 	}
 }
