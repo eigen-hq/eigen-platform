@@ -724,7 +724,14 @@ if [ "$role" = server ]; then
   put /etc/systemd/system/cell-relay-guard.service "$(printf '[Unit]\nDescription=Keeps the TURN relay of the cell off the machine'"'"'s own services\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/sbin/nft -f /etc/cell/relay-guard.nft\n\n[Install]\nWantedBy=multi-user.target\n')"
   nft -f /etc/cell/relay-guard.nft
 fi
+# Pods never swap (E-611). The kubelet's NoSwap caps the containers it
+# starts, not a sandbox's own process, and gVisor's sentry holds a sandboxed
+# app's memory there: the pods' slice as a whole gets no swap, from the
+# drop-in when the kubelet makes it at boot, and now.
+mkdir -p /etc/systemd/system/kubepods.slice.d
+put /etc/systemd/system/kubepods.slice.d/50-cell-noswap.conf "$(printf '[Slice]\nMemorySwapMax=0')"
 [ "$reload" = 0 ] || systemctl daemon-reload
+! systemctl is-active -q kubepods.slice || systemctl set-property --runtime kubepods.slice MemorySwapMax=0
 [ "$role" != server ] || systemctl enable -q cell-relay-guard.service
 systemctl enable -q cell-apparmor.service
 [ -z "$node_ip6" ] || systemctl enable -q cell-ipv6.service
