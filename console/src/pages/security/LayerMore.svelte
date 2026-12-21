@@ -9,7 +9,7 @@
   import { headline as alertLine, needsYou, type Alert } from "../../lib/sensor";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
-  import { ACT_ORDER, count, countsSaid, holesSaid, serious, type ScanApp } from "../../lib/vulns";
+  import { ACT_ORDER, blind, count, countsSaid, holesSaid, serious, type ScanApp } from "../../lib/vulns";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -64,10 +64,10 @@
   const infected = $derived((malware?.apps ?? []).filter((a) => (a.malware?.open ?? 0) > 0));
   const alerts = $derived((sensor?.alerts ?? []).filter((a) => a.state === "sorting" || needsYou(a)));
   const held = $derived((quarantine?.finds ?? []).filter((f) => f.state === "held"));
-  // The apps with serious holes first, as the API orders them; the clean ones after.
+  // The apps with serious holes or an image not scanned, as the API orders them; the clean ones after.
   const scanned = $derived((vulns?.apps ?? []).filter((a) => a.check));
   const holed = $derived(
-    scanned.filter((a) => serious(a.check!.counts) > 0).sort((x, y) => ACT_ORDER[holesSaid(x.check, x.takesUpdates, x.title).act] - ACT_ORDER[holesSaid(y.check, y.takesUpdates, y.title).act]),
+    scanned.filter((a) => serious(a.check!.counts) > 0 || a.check!.images?.some((i) => i.unread)).sort((x, y) => ACT_ORDER[holesSaid(x.check, x.takesUpdates, x.title).act] - ACT_ORDER[holesSaid(y.check, y.takesUpdates, y.title).act]),
   );
   let every = $state(false);
 </script>
@@ -121,7 +121,7 @@
       <button type="button" class="hrow" onclick={() => onholes(a)}>
         <AppIcon title={a.title} mark={logo(a.app)} state={said.act === "update" ? "need" : undefined} size={28} />
         <span class="ht"><b>{a.title}</b><small class:warn={said.tone === "warn"}>{said.title}</small></span>
-        <HoleLights critical={count(a.check!.counts, "critical")} high={count(a.check!.counts, "high")} fixCritical={count(a.check!.fixable, "critical")} fixHigh={count(a.check!.fixable, "high")} act={said.act === "update"} max={24} label="{a.title}: {countsSaid(a.check!.counts)} known, {countsSaid(a.check!.fixable)} with a fix" />
+        {#if !blind(a.check)}<HoleLights critical={count(a.check!.counts, "critical")} high={count(a.check!.counts, "high")} fixCritical={count(a.check!.fixable, "critical")} fixHigh={count(a.check!.fixable, "high")} act={said.act === "update"} max={24} label="{a.title}: {countsSaid(a.check!.counts)} known, {countsSaid(a.check!.fixable)} with a fix" />{/if}
       </button>
     {/each}
     {#if scanned.length > holed.length}<p>{holed.length ? `The other ${plural(scanned.length - holed.length, "app")} have` : `${plural(scanned.length, "app")}, and none has`} no serious hole known.</p>{/if}

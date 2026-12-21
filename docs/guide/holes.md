@@ -37,7 +37,7 @@ Result: the next night's scan shows which holes are gone. One that stays is stil
 ## If it does not work
 
 - "Not scanned yet": the cell reads an app within minutes after it runs and compares it in the next round, a few minutes later. A new cell first fetches the list, which takes a few minutes more.
-- "Could not be scanned": the scanner could not read the app's software, and the reason stands beside it. A scan that failed is tried again with the next list; software the scanner could not read at all is read again when the app runs a new version.
+- "Could not be scanned" or "1 image not scanned": the scanner could not read that software, and the reason stands beside it with what happens next. A scan asks for the memory it needs and runs only where that much is free: one that waited 15 minutes for a machine with room tries again a day later, sooner once a machine has more memory. A scan that runs short is read again at once with twice as much, up to 2 GiB; software that needs more than that is read again only when the app runs a new version. Nothing else on the machine is affected by either. Other failures are tried again a day later.
 - The cell warns that its list of known holes is out of date: it could not fetch a new copy for three days. Check that the cell reaches the internet; it tries again every hour.
 
 ## Details

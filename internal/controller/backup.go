@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -519,11 +520,15 @@ func jobResult(ctx context.Context, c client.Client, job *batchv1.Job) (done boo
 	if err != nil {
 		return false, "", err
 	}
+	oom := false
 	for _, p := range pods {
 		// An init container that failed ran last: its message says why.
 		for _, st := range p.Status.InitContainerStatuses {
 			if t := st.State.Terminated; t != nil && t.ExitCode != 0 {
-				message = st.Name + ": " + t.Message
+				message, oom = st.Name+": "+t.Message, t.Reason == "OOMKilled"
+				if oom {
+					message = st.Name + ": " + errOutOfMemory.Error()
+				}
 			}
 		}
 		for _, st := range p.Status.ContainerStatuses {
@@ -531,17 +536,26 @@ func jobResult(ctx context.Context, c client.Client, job *batchv1.Job) (done boo
 				if finished == string(batchv1.JobComplete) && t.ExitCode == 0 {
 					return true, t.Message, nil
 				}
-				message = t.Message
+				message, oom = t.Message, t.Reason == "OOMKilled"
+				if oom {
+					message = st.Name + ": " + errOutOfMemory.Error()
+				}
 			}
 		}
 	}
 	if finished == string(batchv1.JobComplete) {
 		return false, "", fmt.Errorf("job %s completed but its pod is gone", job.Name)
 	}
+	if oom {
+		return true, message, fmt.Errorf("job %s failed: %s: %w", job.Name, message, errOutOfMemory)
+	}
 	// A Job stopped from outside (its deadline) has no container's word.
 	message = cmp.Or(strings.TrimSpace(message), why)
 	return true, message, fmt.Errorf("job %s failed: %s", job.Name, message)
 }
+
+// errOutOfMemory marks a Job whose container ran out of memory at its limit.
+var errOutOfMemory = errors.New("it ran out of memory")
 
 // removedLine splits what a backup job reported into the IDs of the
 // snapshots its forget removed, its first line ("removed <count>: <ids>"),
