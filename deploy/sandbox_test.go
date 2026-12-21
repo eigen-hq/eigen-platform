@@ -30,3 +30,13 @@ func TestSandbox(t *testing.T) {
 		}
 	}
 }
+
+// A sandbox's sentry holds its app's memory outside the containers the
+// kubelet caps, so the pods' slice as a whole gets no swap (E-611).
+func TestPodsNeverSwap(t *testing.T) {
+	for _, want := range []string{"kubepods.slice.d/50-cell-noswap.conf", `MemorySwapMax=0`, "set-property --runtime kubepods.slice MemorySwapMax=0"} {
+		if !strings.Contains(string(node), want) {
+			t.Errorf("node.sh lacks %s", want)
+		}
+	}
+}
