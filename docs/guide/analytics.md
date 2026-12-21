@@ -21,10 +21,12 @@ Result: from the next visit on, the numbers come in. Ask Ops "how many visitors 
 
 ## Open Umami yourself
 
-1. Open Umami at `https://insights.{{domain}}`; its page in the console shows how its admin signs in, with a password the cell made.
-2. Sign in as `admin` with that password.
+1. Open Umami at `https://insights.{{domain}}`, or press its address on its page in the console.
+2. Sign in with your cell account if the cell asks; signed in already, you go straight in.
 
-Result: Umami's own pages show every website with its visitors, pages, sources, countries and devices. Under Settings, Users, you add colleagues with their own login and choose which websites each sees.
+Result: you are in Umami as its admin, with every website Ops added and its visitors, pages, sources, countries and devices. The cell's admins share this account with Ops.
+
+To let colleagues see the numbers, open Umami to their group on its page (Guide: Choose who can open an app). They sign in with their cell account and get an account of their own that only views: in Umami, under Settings, Teams, put them in a team with the websites they should see.
 
 ## Count what people do in your product
 
@@ -34,10 +36,11 @@ Umami counts more than page views: a sign-up, a purchase, a pressed button. Your
 
 - No visitors appear: the line is not on the pages yet, or a browser's ad blocker held it back. Open your website, then Umami's Realtime view: your own visit shows within seconds.
 - Your own assistant says it needs a key of yours: the cell's key serves its admins only. Make a key in Umami under Settings, API keys, and keep it in the console on your own page, **Your own app keys**, **Add a key** (Guide: Let agents work inside your apps).
+- Umami says it could not sign you in with your cell account: the page says why. When Umami's admin password was changed inside Umami, or its own second factor was switched on, use the link on that page to Umami's own login.
 - Umami does not start and its log says "no country data yet": the cell could not reach github.com for the country list. It tries again every 30 seconds; once the cell reaches the internet, it starts.
 
 ## Details
 
 - Countries are where a visitor's address is registered, from open public data, not where the person sits: a visitor on a VPN counts for the VPN's country. Umami shows no region or city, since no open source of them may run in the cell.
 - Ops works in Umami with a key the cell made for its admin, for the cell's admins only; it reads with Umami's tools and its API (`findAppApi`, `callAppApi`). Anyone else gives a key of their own (`setMyAppKey`).
-- Umami's own sign-in stays, beside the cell's: its counting script must take every visitor of your website.
+- Umami has no sign-in with outside accounts, so a small part of the cell stands in front of it and takes people to the cell's sign-in, while its counting script stays open to every visitor of your website. Signing out in Umami signs out of the cell.

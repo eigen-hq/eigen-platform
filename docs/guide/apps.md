@@ -29,7 +29,7 @@ Press the agent in the bottom right corner of the console and write what you nee
 
 The cell takes over the way the app hands its first admin in. The app's page tells admins, and the owner of a personal app, how to sign in.
 
-1. Open the app's page from Apps. While its setup is not done, how to sign in shows at the top. Later, press **Show for technicians** at the end of the page, then **Signing in as its admin**.
+1. Open the app's page from Apps. While its setup is not done, how to sign in shows at the top. Later, press **Sign-in** in the app's picture.
 2. Press **Show** to read the value it names, or **Copy** to copy it.
 3. Open the app and sign in. If the page names the app's well-known default password, change it in the app at once.
 

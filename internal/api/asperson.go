@@ -230,9 +230,8 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 			req.Header.Set("Authorization", header)
 			return adminKeyHow, nil
 		}
-		if ownLogin {
-			return "", noOwnKey(app, p.Username)
-		}
+		// Its API takes only its own keys, whatever its sign-in (E-610).
+		return "", noOwnKey(app, p.Username)
 	}
 	if mode != "oidc" {
 		return "the cell's sign-in", nil
@@ -324,12 +323,12 @@ func (s *Server) adminKey(ctx context.Context, app *cellv1.App, p whom) (string,
 	return app.Spec.Access.Auth.AdminKey.Scheme + " " + string(sec.Data[cell.AppAdminKey]), nil
 }
 
-// noOwnKey is the failure of a call into an app with a login of its own
-// for someone who is not its admin and gave no key of theirs.
+// noOwnKey is the failure of a call into an app whose API takes only keys it
+// makes itself for someone who is not its admin and gave no key of theirs.
 func noOwnKey(app *cellv1.App, username string) *Error {
 	return &Error{Status: http.StatusConflict, Code: "no-sign-in",
 		Msg:    fmt.Sprintf("No key of %s for %s", username, titleOf(app)),
-		Detail: fmt.Sprintf("%s has a login of its own and takes keys it makes itself. The cell's key for it serves the cell's admins alone.", titleOf(app)),
+		Detail: fmt.Sprintf("%s takes only keys it makes itself. The cell's key for it serves the cell's admins alone.", titleOf(app)),
 		Next: []Step{{Text: username + " makes a key in " + titleOf(app) + "'s own settings and gives it to the platform once; agents then work there as them.", Operation: "setMyAppKey"},
 			{Text: "Or an admin of the cell asks for it."}}}
 }
