@@ -130,6 +130,7 @@
         ...(c.path ? [["File", c.path] as [string, string]] : []),
         ...(pinOf(c) ? [["Image", pinOf(c)] as [string, string]] : []),
         ...(c.action === "command" || c.action === "direct" ? [["Exactly", headline(c, name)] as [string, string]] : []),
+        ...(c.call?.body || c.call?.arguments ? [["With", c.call.body || c.call.arguments || ""] as [string, string]] : []),
         ["Reference", c.name],
       ]}
     />

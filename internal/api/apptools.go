@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -46,8 +47,12 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if body.Arguments == nil {
 		body.Arguments = map[string]json.RawMessage{}
 	}
+	tool := r.PathValue("tool")
 	if c.Role == RoleAgent {
-		read, err := s.harmless(r, c, r.PathValue("tool"), body.Arguments)
+		read, mark, err := s.harmless(r, c, tool, body.Arguments)
+		if e := (*Error)(nil); errors.As(err, &e) && e.Code == "propose-step" {
+			return s.toolByRule(w, r, c, tool, body.Arguments, mark, e)
+		}
 		if err != nil {
 			return err
 		}
@@ -56,19 +61,60 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return errorf(http.StatusConflict, "%s", ran)
 		}
 	}
-	res, err := s.appTool(r, c, "tools/call", map[string]any{"name": r.PathValue("tool"), "arguments": body.Arguments})
+	res, err := s.appTool(r, c, "tools/call", map[string]any{"name": tool, "arguments": body.Arguments})
 	if err != nil {
 		return err
 	}
 	// The tool ran and said it failed: the caller gets its answer, the
 	// record says it failed.
-	var out struct {
-		IsError bool `json:"isError"`
-	}
-	if json.Unmarshal(res, &out) == nil && out.IsError {
+	if toolFailed(res) {
 		actionFailed(r.Context())
 	}
 	writeJSON(w, http.StatusOK, res)
+	return nil
+}
+
+// toolFailed tells a tool's answer that says it failed.
+func toolFailed(res json.RawMessage) bool {
+	var out struct {
+		IsError bool `json:"isError"`
+	}
+	return json.Unmarshal(res, &out) == nil && out.IsError
+}
+
+// toolByRule calls a tool that may change the app when a rule of the app
+// covers the call (E-608), else answers propose. The answer is the tool's,
+// with the change that records it and the rule.
+func (s *Server) toolByRule(w http.ResponseWriter, r *http.Request, c *Caller, tool string, args map[string]json.RawMessage, mark toolMark, propose *Error) error {
+	ctx := r.Context()
+	app, err := s.app(ctx, r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	var res json.RawMessage
+	cr, like, err := s.byRule(ctx, c, app, toolCall(tool, args), mark, propose, func(p whom) (cellv1.CallOutcome, error) {
+		var err error
+		if res, err = s.mcpCall(ctx, app, p, "tools/call", map[string]any{"name": tool, "arguments": args}); err != nil {
+			return cellv1.CallOutcome{}, err
+		}
+		if toolFailed(res) {
+			return cellv1.CallOutcome{Status: http.StatusOK, Failure: fmt.Sprintf("%s's tool %s said it failed", titleOf(app), tool)}, nil
+		}
+		return cellv1.CallOutcome{Status: http.StatusOK}, nil
+	})
+	if err != nil {
+		return err
+	}
+	if toolFailed(res) {
+		actionFailed(ctx)
+	}
+	out := map[string]json.RawMessage{}
+	if err := json.Unmarshal(res, &out); err != nil {
+		return upstream(http.StatusBadGateway, err, "%s's tool %s answered no result", titleOf(app), tool)
+	}
+	out["change"], _ = json.Marshal(cr.Name)
+	out["rule"], _ = json.Marshal(like)
+	writeJSON(w, http.StatusOK, out)
 	return nil
 }
 
@@ -76,46 +122,33 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 // adding: an agent does not destroy data, a person decides that (E-95).
 // Without the marks MCP counts a tool as destructive. The marks are the
 // app's own, the app that runs the tool anyway. read tells a tool that
-// only reads.
-func (s *Server) harmless(r *http.Request, c *Caller, tool string, args map[string]json.RawMessage) (read bool, err error) {
-	params := map[string]any{}
-	for range 50 {
-		res, err := s.appTool(r, c, "tools/list", params)
-		if err != nil {
-			return false, err
-		}
-		var page struct {
-			Tools []struct {
-				Name        string `json:"name"`
-				Annotations struct {
-					ReadOnly    bool  `json:"readOnlyHint"`
-					Destructive *bool `json:"destructiveHint"`
-				} `json:"annotations"`
-			} `json:"tools"`
-			NextCursor string `json:"nextCursor"`
-		}
-		if err := json.Unmarshal(res, &page); err != nil {
-			return false, upstream(http.StatusBadGateway, err, "App %s listed no tools", r.PathValue("name"))
-		}
-		for _, t := range page.Tools {
-			if t.Name != tool {
-				continue
-			}
-			if a := t.Annotations; a.ReadOnly || a.Destructive != nil && !*a.Destructive {
-				return a.ReadOnly, nil
-			}
-			step, _ := json.Marshal(map[string]any{"tool": map[string]any{"app": r.PathValue("name"), "tool": tool, "arguments": args}})
-			return false, &Error{Status: http.StatusForbidden, Code: "propose-step",
-				Msg:    fmt.Sprintf("Tool %s of %s may change or destroy data, so a person approves it", tool, r.PathValue("name")),
-				Detail: "The app marks it neither read-only nor only adding; MCP counts such a tool as destructive.",
-				Next:   []Step{{Text: "Propose it as a step of a plan, with the other changes of the job: " + string(step), Operation: "runPlan"}}}
-		}
-		if page.NextCursor == "" {
-			break
-		}
-		params = map[string]any{"cursor": page.NextCursor}
+// only reads; mark is what the app says of it, also when it is refused.
+func (s *Server) harmless(r *http.Request, c *Caller, tool string, args map[string]json.RawMessage) (read bool, mark toolMark, err error) {
+	ctx := r.Context()
+	app, err := s.app(ctx, r.PathValue("name"))
+	if err != nil {
+		return false, mark, err
 	}
-	return false, errorf(http.StatusNotFound, "app %s has no tool %s", r.PathValue("name"), tool)
+	p, err := s.personOf(ctx, c)
+	if err != nil {
+		return false, mark, err
+	}
+	tools, err := s.toolsOf(ctx, app, p, tool)
+	if err != nil {
+		return false, mark, err
+	}
+	mark, ok := tools[tool]
+	if !ok {
+		return false, mark, errorf(http.StatusNotFound, "app %s has no tool %s", app.Name, tool)
+	}
+	if mark.ReadOnly || mark.Destructive != nil && !*mark.Destructive {
+		return mark.ReadOnly, mark, nil
+	}
+	step, _ := json.Marshal(map[string]any{"tool": map[string]any{"app": app.Name, "tool": tool, "arguments": args}})
+	return false, mark, &Error{Status: http.StatusForbidden, Code: "propose-step",
+		Msg:    fmt.Sprintf("Tool %s of %s may change or destroy data, so a person approves it", tool, app.Name),
+		Detail: "The app marks it neither read-only nor only adding; MCP counts such a tool as destructive.",
+		Next:   []Step{{Text: "Propose it as a step of a plan, with the other changes of the job: " + string(step), Operation: "runPlan"}}}
 }
 
 // appTool sends one MCP request to the app as the person the call is for:

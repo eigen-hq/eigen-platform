@@ -23,9 +23,59 @@ export const proposalTitle: Record<Proposal["operation"], string> = {
 };
 
 // A plan's steps, each with what kind of step it is, so a whole job reads as one list.
-type PlanStep = { says?: string; why?: string; group?: unknown; members?: unknown; person?: unknown; access?: unknown; command?: unknown };
+type StepCall = { app: string; method: string; path: string; headers?: Record<string, string>; body?: unknown };
+type StepTool = { app: string; tool: string; arguments?: Record<string, unknown> };
+export type PlanStep = {
+  says?: string;
+  why?: string;
+  group?: unknown;
+  members?: unknown;
+  person?: unknown;
+  access?: unknown;
+  command?: unknown;
+  call?: StepCall;
+  tool?: StepTool;
+  /** What an admin's yes may let run by itself from now on (E-608). */
+  offer?: { openable: string[]; never?: string };
+};
 export const planSteps = (p: Proposal): PlanStep[] => (p.operation === "runPlan" && Array.isArray(p.values.steps) ? (p.values.steps as PlanStep[]) : []);
-export const stepKind = (st: PlanStep) => (st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command ? "In the app" : "");
+export const stepKind = (st: PlanStep) => (st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command || st.call || st.tool ? "In the app" : "");
+
+// A call or tool step part by part, each with its place as a rule names it
+// (path/2, query/page, body/title, arguments/id) and what stands before it.
+export type CallPart = { place: string; value: string; pre: string };
+const escapeKey = (k: string) => k.replaceAll("~", "~0").replaceAll("/", "~1");
+function leaves(v: unknown, at: string, label: string, out: CallPart[]) {
+  if (v && typeof v === "object") {
+    for (const [k, e] of Array.isArray(v) ? v.map((e, i) => [String(i), e] as const) : Object.entries(v)) leaves(e, `${at}/${escapeKey(k)}`, label ? `${label}.${k}` : k, out);
+    return;
+  }
+  out.push({ place: at, value: typeof v === "string" ? v : JSON.stringify(v), pre: `${label}:` });
+}
+export function callParts(st: PlanStep): CallPart[] {
+  const out: CallPart[] = [];
+  if (st.tool) {
+    out.push({ place: "tool", value: st.tool.tool, pre: "" });
+    if (st.tool.arguments && Object.keys(st.tool.arguments).length) leaves(st.tool.arguments, "arguments", "", out);
+    return out;
+  }
+  if (!st.call) return out;
+  out.push({ place: "method", value: st.call.method, pre: "" });
+  const [path = "", query] = st.call.path.split(/\?(.*)/s, 2);
+  path
+    .replace(/^\//, "")
+    .split("/")
+    .forEach((seg, i) => out.push({ place: `path/${i}`, value: seg, pre: "/" }));
+  if (query)
+    query.split("&").forEach((kv, i) => {
+      const [k = "", v = ""] = kv.split(/=(.*)/s, 2);
+      out.push({ place: `query/${escapeKey(decodeURIComponent(k))}`, value: decodeURIComponent(v), pre: `${i ? "&" : "?"}${k}=` });
+    });
+  const body = st.call.body;
+  if (typeof body === "string") out.push({ place: "body", value: body, pre: "body:" });
+  else if (body !== undefined && body !== null) leaves(body, "body", "", out);
+  return out;
+}
 
 export const credentialLabel: Record<string, string> = {
   accessKey: "Access key ID",

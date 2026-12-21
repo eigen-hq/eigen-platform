@@ -140,8 +140,11 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		n, open, rejected := 0, false, false
 		var last *cellv1.ChangeRequest
 		for i, cr := range changes.Items {
-			if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() {
-				continue // it changed nothing (E-531, E-536)
+			// It changed nothing (E-531, E-536), or it was a call whose
+			// outcome is the app's answer, which its agent read at once
+			// and which leaves nothing running that may yet fail (E-608).
+			if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" {
+				continue
 			}
 			if f := cr.Status.FinishedAt; cr.Spec.App == spec.App && f != nil && cr.Status.Phase != cellv1.RunRejected && (last == nil || last.Status.FinishedAt.Before(f)) {
 				last = &changes.Items[i]
@@ -233,6 +236,11 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 			}
 			spec.Reason = fmt.Sprintf("%s of %s by task %s, which read what only %s reads: its reasons stay in the task%s", cmp.Or(spec.Action, "update"), spec.App, task.Name, task.Requester.Name, warn)
 		}
+	}
+	// A call is recorded only as it goes by a rule: one a person decides
+	// is a plan step (E-608).
+	if spec.Action == "call" && spec.Approval.Decision != "Approved" {
+		return nil, errCallHeld
 	}
 	if spec.Risk == "" {
 		spec.Risk = "medium"
@@ -340,13 +348,16 @@ func (s *Server) appliesItself(ctx context.Context, spec cellv1.ChangeRequestSpe
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, a); err != nil {
 			return false, client.IgnoreNotFound(err)
 		}
-		// A command that reads or adds changes neither spec nor version.
-		if !spec.Command.Quiet() && a.NeedsPerson(spec.Patch) {
-			return false, nil
-		}
-		var pods corev1.PodList
-		if err := s.appList(ctx, &pods, "app-"+a.Name); err != nil || cellv1.RunsLatest(podSpecs(pods.Items)...) {
-			return false, err
+		// A command that reads or adds, and a call inside the app (E-608),
+		// change neither spec nor version, nor start a pod.
+		if spec.Action != "call" {
+			if !spec.Command.Quiet() && a.NeedsPerson(spec.Patch) {
+				return false, nil
+			}
+			var pods corev1.PodList
+			if err := s.appList(ctx, &pods, "app-"+a.Name); err != nil || cellv1.RunsLatest(podSpecs(pods.Items)...) {
+				return false, err
+			}
 		}
 	}
 	if via, err := s.viaAssistant(ctx, task.Name); err != nil || via {
@@ -466,9 +477,9 @@ func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec
 		}
 	}
 	// A task about the cell runs the declared commands of the company's
-	// apps, not of a person's own (E-531), and reaches their data directly
-	// (E-536).
-	cellWide := task.App == "" && (spec.Action == "command" || spec.Action == "direct") && !task.reaches(spec.App)
+	// apps, not of a person's own (E-531), reaches their data directly
+	// (E-536), and sends the calls their rules let through (E-608).
+	cellWide := task.App == "" && (spec.Action == "command" || spec.Action == "direct" || spec.Action == "call") && !task.reaches(spec.App)
 	given := spec.App != task.App && (task.reaches(spec.App) || cellWide)
 	if spec.App != task.App && spec.App != copyName(task.App) && !given {
 		return nil, refuse

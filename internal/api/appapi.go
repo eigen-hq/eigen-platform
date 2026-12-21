@@ -123,6 +123,10 @@ type apiAnswer struct {
 	Cut bool `json:"cut,omitempty"`
 	// As says as whom and how the app saw the call.
 	As string `json:"as"`
+	// Change records an agent's call that a rule of the app let run by
+	// itself (E-608), and Rule is that rule as a person reads it.
+	Change string `json:"change,omitempty"`
+	Rule   string `json:"rule,omitempty"`
 }
 
 // appBase is where the API reaches an app's own service in the cell.
@@ -238,7 +242,27 @@ func (s *Server) callAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	if c.Role == RoleAgent && !reads(a.Method) {
-		return proposeCall(app, a)
+		var ans *apiAnswer
+		cr, like, err := s.byRule(ctx, c, app, a.appCall(), toolMark{}, proposeCall(app, a), func(p whom) (cellv1.CallOutcome, error) {
+			var err error
+			if ans, err = s.callApp(ctx, app, p, a); err != nil {
+				return cellv1.CallOutcome{}, err
+			}
+			o := cellv1.CallOutcome{Status: ans.Status}
+			if ans.Status >= 400 {
+				o.Failure = fmt.Sprintf("%s answered %d", titleOf(app), ans.Status)
+			}
+			return o, nil
+		})
+		if err != nil {
+			return err
+		}
+		if ans.Status >= 400 {
+			actionFailed(ctx)
+		}
+		ans.Change, ans.Rule = cr.Name, like
+		writeJSON(w, http.StatusOK, ans)
+		return nil
 	}
 	p, err := s.personOf(ctx, c)
 	if err != nil {
