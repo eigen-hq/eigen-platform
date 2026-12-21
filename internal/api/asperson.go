@@ -12,10 +12,11 @@ import (
 	gopath "path"
 	"slices"
 	"strings"
-	"sync"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -102,33 +103,37 @@ func (t *Tokens) Renew(ctx context.Context, refresh string) (string, string, err
 	return t.grant(ctx, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}})
 }
 
-// signIns keeps, per account id, a refresh token of the person's sign-in
-// from the last time they gave the agents work, so an agent working for
-// them acts in apps with their sign-in while it lasts (E-535).
-// ponytail: in the memory of the one API process; a restart forgets them,
-// and the person's next word to a task brings theirs back.
-type signIns struct {
-	mu sync.Mutex
-	m  map[string]string
+// SignIns is the Secret that keeps, per account id, a refresh token of
+// the person's sign-in from the last time they gave the agents work, so an
+// agent working for them acts in apps with their sign-in while it lasts
+// (E-535). A Secret, like people's keys for apps (guardrail 8), which every
+// API pod reads (E-620). The manifest ships it empty; the API fills it.
+const SignIns = "cell-signins"
+
+// signIn is the sign-in kept of account id, "" for none.
+func (s *Server) signIn(ctx context.Context, id string) (string, error) {
+	var sec corev1.Secret
+	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: SignIns}, &sec); err != nil {
+		return "", fmt.Errorf("the sign-ins kept for agents (secret %s): %w", SignIns, err)
+	}
+	return string(sec.Data[id]), nil
 }
 
-func (k *signIns) get(id string) string {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	return k.m[id]
-}
-
-func (k *signIns) set(id, refresh string) {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	if k.m == nil {
-		k.m = map[string]string{}
+// setSignIn keeps refresh as account id's sign-in; "" drops it.
+func (s *Server) setSignIn(ctx context.Context, id, refresh string) error {
+	var v any
+	if refresh != "" {
+		v = base64.StdEncoding.EncodeToString([]byte(refresh))
 	}
-	if refresh == "" {
-		delete(k.m, id)
-		return
+	patch, err := json.Marshal(map[string]any{"data": map[string]any{id: v}})
+	if err != nil {
+		return err
 	}
-	k.m[id] = refresh
+	sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: SignIns}}
+	if err := s.Kube.Patch(ctx, sec, client.RawPatch(types.MergePatchType, patch)); err != nil {
+		return fmt.Errorf("the sign-ins kept for agents (secret %s): %w", SignIns, err)
+	}
+	return nil
 }
 
 // keepSignIn keeps the caller's sign-in for the agents that work for them:
@@ -144,7 +149,9 @@ func (s *Server) keepSignIn(ctx context.Context, c *Caller) {
 		s.log().Warn("sign-in for agents not kept", "user", c.Username, "err", err)
 		return
 	}
-	s.signIns.set(c.ID, refresh)
+	if err := s.setSignIn(ctx, c.ID, refresh); err != nil {
+		s.log().Warn("sign-in for agents not kept", "user", c.Username, "err", err)
+	}
 }
 
 // whom is the person a call into an app is for.
@@ -341,17 +348,24 @@ func (s *Server) personToken(ctx context.Context, app *cellv1.App, p whom) (stri
 	}
 	subject := p.Token
 	if subject == "" {
-		refresh := s.signIns.get(p.ID)
+		refresh, err := s.signIn(ctx, p.ID)
+		if err != nil {
+			return "", err
+		}
 		if refresh == "" {
-			return "", noSignIn(app, p.Username, "the platform holds none of "+p.Username+"'s now: it keeps one from their last word to a task while they stay signed in, and the API started since or they gave none")
+			return "", noSignIn(app, p.Username, "the platform holds none of "+p.Username+"'s now: it keeps one from their last word to a task while they stay signed in, and they gave none yet")
 		}
 		access, next, err := s.Exchange.Renew(ctx, refresh)
 		if err != nil {
-			s.signIns.set(p.ID, "")
+			if err := s.setSignIn(ctx, p.ID, ""); err != nil {
+				s.log().Warn("an ended sign-in is not dropped", "user", p.Username, "err", err)
+			}
 			return "", noSignIn(app, p.Username, p.Username+"'s sign-in at the cell has ended (signed out, or 12 hours without use)")
 		}
 		if next != "" {
-			s.signIns.set(p.ID, next)
+			if err := s.setSignIn(ctx, p.ID, next); err != nil {
+				s.log().Warn("a renewed sign-in is not kept", "user", p.Username, "err", err)
+			}
 		}
 		subject = access
 	}

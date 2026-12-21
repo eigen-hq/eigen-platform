@@ -35,6 +35,11 @@ func (d *DB) KeepTasks(ctx context.Context, cell string, changed []Header, live 
 				return err
 			}
 		}
+		// The pages an agent may read go with its task (E-620).
+		if _, err := tx.Exec(ctx, `delete from web_seen where task in
+			(select uid from task_headers where cell = $1 and not (uid = any($2)))`, cell, live); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, "delete from task_headers where cell = $1 and not (uid = any($2))", cell, live)
 		return err
 	})
@@ -81,6 +86,10 @@ func (d *DB) AdoptCell(ctx context.Context, cell string) (restored bool, err err
 			return nil
 		}
 		restored = true
+		// What the lost cell's pods shared (E-620) speaks of that cell.
+		if _, err := tx.Exec(ctx, "delete from shared_state"); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `update actions set outcome = 'failed', ended_at = now(),
 			detail = detail || case when detail = '' then '' else '; ' end || 'ended with the cell it ran in, which was lost'
 			where outcome = ''`); err != nil {

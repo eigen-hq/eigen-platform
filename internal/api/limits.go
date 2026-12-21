@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"net"
@@ -77,8 +78,8 @@ func init() {
 // (E-547): a visitor's page with many parts would outrun a limit.
 var unlimited = map[string]bool{"GET /healthz": true, "GET /readyz": true, "POST /v0/quarantine": true, "GET /v0/geo/pass": true}
 
-// limiter keeps a bucket per limit and caller in this process.
-// ponytail: per API replica (one today); a shared store when there are more.
+// limiter keeps a bucket per limit and caller in this process: while the
+// platform database does not answer, or without one (tests).
 type limiter struct {
 	mu      sync.Mutex
 	buckets map[string]*bucket
@@ -136,14 +137,11 @@ func (s *Server) limited(rt route, r *http.Request, c *Caller) error {
 	} else {
 		who, base = "address "+clientAddress(r), anonLimit
 	}
-	// Wall time, not the API's clock: a test that stops that clock still
-	// lets the buckets fill.
-	now := time.Now()
 	for _, l := range []limit{base, costly[key]} {
 		if l.n == 0 {
 			continue
 		}
-		if wait := s.limits.take(l, who, now); wait > 0 {
+		if wait := s.spend(r.Context(), l, who); wait > 0 {
 			return &Error{Status: http.StatusTooManyRequests, Retry: wait,
 				Msg:    fmt.Sprintf("Too many %s", l.what),
 				Detail: fmt.Sprintf("The cell takes at most %s.", l.per()),
@@ -151,6 +149,27 @@ func (s *Server) limited(rt route, r *http.Request, c *Caller) error {
 		}
 	}
 	return nil
+}
+
+// spend spends one call of l for who in the buckets every API pod shares
+// (E-620), or says how long to wait. A database that does not answer in a
+// moment holds up no call: this pod's own buckets count meanwhile.
+func (s *Server) spend(ctx context.Context, l limit, who string) time.Duration {
+	// Wall time, not the API's clock: a test that stops that clock still
+	// lets the buckets fill.
+	if s.Shared == nil {
+		return s.limits.take(l, who, time.Now())
+	}
+	ctx, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
+	defer cancel()
+	wait, err := s.Shared.Spend(ctx, l.what+" | "+who, l.window/time.Duration(l.n), l.burst)
+	if err != nil {
+		if last := s.limitsWarned.Load(); time.Now().Unix()-last >= 60 && s.limitsWarned.CompareAndSwap(last, time.Now().Unix()) {
+			s.log().Warn("rate limits count in this API pod alone: the platform database does not answer", "error", err)
+		}
+		return s.limits.take(l, who, time.Now())
+	}
+	return wait
 }
 
 // per says a limit in words: "300 a day".

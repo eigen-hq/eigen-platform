@@ -312,6 +312,14 @@ type harness struct {
 	call, attempt string
 }
 
+// signIn keeps refresh as account id's sign-in for agents ("" drops it).
+func (h *harness) signIn(id, refresh string) {
+	h.t.Helper()
+	if err := h.server.setSignIn(context.Background(), id, refresh); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
 // agentWork is the running task the harness's agent works in.
 const agentWork = "agent-work"
 
@@ -364,7 +372,9 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 		}
 		return c.Create(ctx, o, opts...)
 	}
-	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(append(objs, work, ops, mailboxOwners(), sharedMailboxes())...).WithInterceptorFuncs(funcs).
+	// The sign-ins kept for agents, which the manifest ships empty (E-620).
+	signIns := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: SignIns}}
+	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(append(objs, work, ops, mailboxOwners(), sharedMailboxes(), signIns)...).WithInterceptorFuncs(funcs).
 		WithStatusSubresource(&cellv1.Task{}, &cellv1.Request{}, &cellv1.Export{}, &cellv1.Alert{}).Build()
 	spec, err := os.ReadFile("../../api/openapi.yaml")
 	if err != nil {

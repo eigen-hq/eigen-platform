@@ -33,7 +33,7 @@ func TestLearnedCallRule(t *testing.T) {
 	if err := mem.Append(ctx, string(task.UID), 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"jonas cannot get in"}]}`)}); err != nil {
 		t.Fatal(err)
 	}
-	h.server.signIns.set("uid-admin-user", "r1")
+	h.signIn("uid-admin-user", "r1")
 	setPhase := func(p cellv1.RunPhase) {
 		t.Helper()
 		if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {

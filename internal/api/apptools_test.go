@@ -59,7 +59,7 @@ func toolsHarness(t *testing.T, access bool) (*harness, *[]*http.Request, *[]map
 	h.server.AppTools = gw.URL
 	// The admin gave the agent work, so their sign-in is kept (E-535).
 	h.server.Exchange = fakeExchange{}
-	h.server.signIns.set("uid-admin-user", "r1")
+	h.signIn("uid-admin-user", "r1")
 	return h, &reqs, &bodies
 }
 
@@ -183,12 +183,12 @@ func TestAppToolsRefused(t *testing.T) {
 // person can do (E-535). Without a kept sign-in nothing reaches the app.
 func TestAppToolsTokenCheckingApp(t *testing.T) {
 	h, reqs, _ := toolsHarness(t, true)
-	h.server.signIns.set("uid-admin-user", "")
+	h.signIn("uid-admin-user", "")
 	code, body := h.do("GET", "/v0/apps/notes/tools", "agent", nil)
 	if code != 409 || field(body, "code") != "no-sign-in" || len(*reqs) != 0 {
 		t.Errorf("no sign-in: %d %v, %d requests", code, body, len(*reqs))
 	}
-	h.server.signIns.set("uid-admin-user", "r1")
+	h.signIn("uid-admin-user", "r1")
 	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 	}))

@@ -391,11 +391,7 @@ func TestExportAndMoveIn(t *testing.T) {
 	if code, body := fresh.do("POST", "/v0/move-in", "admin", map[string]any{"folder": folder}); code != 202 {
 		t.Fatalf("move: %d %v", code, body)
 	}
-	deadline := time.Now().Add(5 * time.Second)
-	for fresh.server.moving.folder() != "" && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
-	run := fresh.server.moving.view()
+	run := waitMoved(t, fresh.server)
 	for _, st := range run.Steps {
 		if st.Phase != string(cellv1.RunCompleted) {
 			t.Errorf("step %s: %s %s", st.Name, st.Phase, st.Message)
@@ -437,16 +433,14 @@ func TestExportAndMoveIn(t *testing.T) {
 	if code, _ := fresh.do("POST", "/v0/move-in", "admin", map[string]any{"folder": folder}); code != 202 {
 		t.Fatal(code)
 	}
-	for fresh.server.moving.folder() != "" && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
+	waitMoved(t, fresh.server)
 	if got := box.mail["acc-ada/f1"]; len(got) != 1 {
 		t.Errorf("mail twice: %v", got)
 	}
 	if code, body := old.do("DELETE", "/v0/exports/"+folder, "admin", nil); code != 204 {
 		t.Errorf("delete: %d %v", code, body)
 	}
-	for time.Now().Before(deadline) && s3.get(folder, "export.json") != "" {
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline) && s3.get(folder, "export.json") != ""; {
 		time.Sleep(10 * time.Millisecond)
 	}
 	if code, _ := old.do("GET", "/v0/exports/"+folder, "admin", nil); code != 404 || s3.get(folder, "export.json") != "" {
@@ -540,11 +534,7 @@ func TestMoveInFromBackups(t *testing.T) {
 	if code, body := h.do("POST", "/v0/move-in", "admin", map[string]any{"backups": true}); code != 202 {
 		t.Fatalf("move: %d %v", code, body)
 	}
-	deadline := time.Now().Add(5 * time.Second)
-	for h.server.moving.folder() != "" && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
-	run := h.server.moving.view()
+	run := waitMoved(t, h.server)
 	if len(run.Steps) != 1 || run.Steps[0].Name != "apps" || run.Steps[0].Phase != string(cellv1.RunCompleted) {
 		t.Errorf("steps %+v", run.Steps)
 	}
@@ -617,5 +607,22 @@ func TestMoveSettingsChecksRanges(t *testing.T) {
 	}
 	if err := h.kube.Get(ctx, client.ObjectKeyFromObject(updates), updates); err != nil || updates.Data["start"] != "2" {
 		t.Errorf("the update window did not come: %v %v", updates.Data, err)
+	}
+}
+
+// waitMoved waits for the move under way to end, as every API pod sees it.
+func waitMoved(t *testing.T, s *Server) *moveRun {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		run, _, err := s.moveNow(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if run != nil && run.Ended != nil {
+			return run
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the move did not end: %+v", run)
+		}
 	}
 }

@@ -449,7 +449,9 @@ func (s *Server) deleteExport(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if err != nil {
 		return err
 	}
-	if s.moving.folder() == folder {
+	if run, _, err := s.moveNow(r.Context()); err != nil {
+		return err
+	} else if run != nil && run.Ended == nil && run.Folder == folder {
 		return errorf(http.StatusConflict, "export %s is being brought in", folder)
 	}
 	affects(r.Context(), "export/"+folder)

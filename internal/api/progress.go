@@ -8,13 +8,14 @@ import (
 	"maps"
 	"net/http"
 	"slices"
-	"sync"
+	"strings"
 	"time"
 
 	"k8s.io/apimachinery/pkg/watch"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // agEvent is one event of a task's live stream (E-248), in the
@@ -67,180 +68,76 @@ func agRun(t *cellv1.Task) (agEvent, bool) {
 // reasoning: past it, the rest shows once the turn goes in.
 const maxLive = maxItemSize
 
-// turns holds, by task UID, what the agents of running tasks do right now:
-// the text and reasoning of the turn in flight and the steps not yet
-// answered. It goes to the task's stream only, never into the transcript,
-// the Task or /v0/events (E-248).
-// ponytail: in-process, like grown: the one API replica hears every agent;
-// LISTEN/NOTIFY in the platform database when it runs more.
-type turns struct {
-	mu    sync.Mutex
-	tasks map[string]*turn
-}
-
-type turn struct {
-	id, text, reasoning string
-	steps               map[int]string
-	subs                map[chan agEvent]struct{}
-	at                  time.Time
-}
-
-// of is task uid's entry, made if missing. Callers hold mu.
-func (l *turns) of(uid string) *turn {
-	if l.tasks == nil {
-		l.tasks = map[string]*turn{}
-	}
-	f := l.tasks[uid]
-	if f == nil {
-		f = &turn{steps: map[int]string{}, subs: map[chan agEvent]struct{}{}}
-		l.tasks[uid] = f
-	}
-	f.at = time.Now()
-	return f
-}
-
-// send passes events to the streams of f and drops what nobody needs any
-// more. A stream that is behind is closed: it reconnects and is replayed
-// the turn, while a dropped delta would garble it. Callers hold mu.
-func (l *turns) send(uid string, f *turn, events ...agEvent) {
-	for ch := range f.subs {
-		for _, e := range events {
-			select {
-			case ch <- e:
-				continue
-			default:
-			}
-			delete(f.subs, ch)
-			close(ch)
-			break
-		}
-	}
-	if len(f.subs) == 0 && len(f.steps) == 0 && f.id == "" {
-		delete(l.tasks, uid)
-	}
-}
-
-// end closes the messages of the turn in flight.
-func (f *turn) end() []agEvent {
-	var out []agEvent
-	if f.reasoning != "" {
-		out = append(out, agEvent{Type: "REASONING_MESSAGE_END", MessageID: f.id + "-reasoning"})
-	}
-	if f.text != "" {
-		out = append(out, agEvent{Type: "TEXT_MESSAGE_END", MessageID: f.id})
-	}
-	f.id, f.text, f.reasoning = "", "", ""
-	return out
-}
+// The turn a running task's agent is in (E-248, E-620): the text and
+// reasoning of the turn in flight and the steps not yet answered, kept by
+// task UID in the platform database, so every API pod streams it alike. It
+// goes to the task's stream only, never into the transcript, the Task or
+// /v0/events.
 
 // say adds what the agent of task uid said and thought in turn id since
 // its last post. A new id ends the turn before it: a turn the model
 // started again (Model.post) shows from its start.
-func (l *turns) say(uid, id, text, reasoning string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	// Entries of agents that stopped mid-turn go after a while.
-	for k, f := range l.tasks {
-		if len(f.subs) == 0 && time.Since(f.at) > 15*time.Minute {
-			delete(l.tasks, k)
+func (s *Server) say(ctx context.Context, uid, id, text, reasoning string) error {
+	if err := s.shared().Say(ctx, uid, id, text, reasoning, maxLive); err != nil {
+		return dbDown(err)
+	}
+	s.tellPods(ctx, toldTurn+" "+uid)
+	return nil
+}
+
+// stepped tells that step n of task t (name, uid), call, runs, or for an
+// empty call that it has its answer. It never fails the step: the stream
+// shows steps, the transcript records them.
+func (s *Server) stepped(ctx context.Context, name, uid string, n int, call string) {
+	sh := s.shared()
+	err := sh.StepDone(ctx, uid, n)
+	if call != "" {
+		err = sh.Step(ctx, uid, n, call)
+	}
+	if err != nil {
+		s.log().Warn("a step is not shown live", "task", name, "step", n, "error", err)
+	}
+	s.tellPods(ctx, strings.TrimSpace(fmt.Sprintf("%s %s %s %d %s", toldStep, name, uid, n, call)))
+}
+
+// turnEvents are the events that take a stream from the turn it showed
+// (was) to the turn now: what ended, the steps that got their answer or
+// started, and what was said and thought since.
+func turnEvents(was, now store.Turn) []agEvent {
+	var out []agEvent
+	if now.Message != was.Message {
+		if was.Reasoning != "" {
+			out = append(out, agEvent{Type: "REASONING_MESSAGE_END", MessageID: was.Message + "-reasoning"})
+		}
+		if was.Text != "" {
+			out = append(out, agEvent{Type: "TEXT_MESSAGE_END", MessageID: was.Message})
+		}
+		was.Text, was.Reasoning = "", ""
+	}
+	for _, n := range slices.Sorted(maps.Keys(was.Steps)) {
+		if _, ok := now.Steps[n]; !ok {
+			out = append(out, agEvent{Type: "STEP_FINISHED", StepName: was.Steps[n]})
 		}
 	}
-	f := l.of(uid)
-	var out []agEvent
-	if id != f.id {
-		out = f.end()
-		f.id = id
+	for _, n := range slices.Sorted(maps.Keys(now.Steps)) {
+		if _, ok := was.Steps[n]; !ok {
+			out = append(out, agEvent{Type: "STEP_STARTED", StepName: now.Steps[n]})
+		}
 	}
-	if reasoning = clip(f.reasoning, reasoning); reasoning != "" {
-		if f.reasoning == "" {
+	id := now.Message
+	if more, ok := strings.CutPrefix(now.Reasoning, was.Reasoning); ok && more != "" {
+		if was.Reasoning == "" {
 			out = append(out, agEvent{Type: "REASONING_MESSAGE_START", MessageID: id + "-reasoning", Role: "reasoning"})
 		}
-		f.reasoning += reasoning
-		out = append(out, agEvent{Type: "REASONING_MESSAGE_CONTENT", MessageID: id + "-reasoning", Delta: reasoning})
+		out = append(out, agEvent{Type: "REASONING_MESSAGE_CONTENT", MessageID: id + "-reasoning", Delta: more})
 	}
-	if text = clip(f.text, text); text != "" {
-		if f.text == "" {
+	if more, ok := strings.CutPrefix(now.Text, was.Text); ok && more != "" {
+		if was.Text == "" {
 			out = append(out, agEvent{Type: "TEXT_MESSAGE_START", MessageID: id, Role: "assistant"})
 		}
-		f.text += text
-		out = append(out, agEvent{Type: "TEXT_MESSAGE_CONTENT", MessageID: id, Delta: text})
+		out = append(out, agEvent{Type: "TEXT_MESSAGE_CONTENT", MessageID: id, Delta: more})
 	}
-	l.send(uid, f, out...)
-}
-
-// clip is what of more fits after have within maxLive.
-func clip(have, more string) string {
-	if len(have)+len(more) > maxLive {
-		return ""
-	}
-	return more
-}
-
-// grew ends the turn in flight of task uid: its transcript grew, and what
-// went in shows there.
-func (l *turns) grew(uid string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if f := l.tasks[uid]; f != nil {
-		l.send(uid, f, f.end()...)
-	}
-}
-
-// step tells that step n of task uid, call, runs.
-func (l *turns) step(uid string, n int, call string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	f := l.of(uid)
-	f.steps[n] = call
-	l.send(uid, f, agEvent{Type: "STEP_STARTED", StepName: call})
-}
-
-// stepDone tells that step n of task uid has its answer.
-func (l *turns) stepDone(uid string, n int) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	f := l.tasks[uid]
-	if f == nil {
-		return
-	}
-	call, ok := f.steps[n]
-	if !ok {
-		return
-	}
-	delete(f.steps, n)
-	l.send(uid, f, agEvent{Type: "STEP_FINISHED", StepName: call})
-}
-
-// subscribe follows task uid: what runs and is said now, then what comes.
-// The channel closes when the stream falls behind.
-func (l *turns) subscribe(uid string) (<-chan agEvent, []agEvent, func()) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	f := l.of(uid)
-	var now []agEvent
-	for _, n := range slices.Sorted(maps.Keys(f.steps)) {
-		now = append(now, agEvent{Type: "STEP_STARTED", StepName: f.steps[n]})
-	}
-	if f.reasoning != "" {
-		now = append(now, agEvent{Type: "REASONING_MESSAGE_START", MessageID: f.id + "-reasoning", Role: "reasoning"},
-			agEvent{Type: "REASONING_MESSAGE_CONTENT", MessageID: f.id + "-reasoning", Delta: f.reasoning})
-	}
-	if f.text != "" {
-		now = append(now, agEvent{Type: "TEXT_MESSAGE_START", MessageID: f.id, Role: "assistant"},
-			agEvent{Type: "TEXT_MESSAGE_CONTENT", MessageID: f.id, Delta: f.text})
-	}
-	ch := make(chan agEvent, 256)
-	f.subs[ch] = struct{}{}
-	return ch, now, func() {
-		l.mu.Lock()
-		defer l.mu.Unlock()
-		if f := l.tasks[uid]; f != nil {
-			if _, ok := f.subs[ch]; ok {
-				delete(f.subs, ch)
-				l.send(uid, f)
-			}
-		}
-	}
+	return out
 }
 
 type progressRequest struct {
@@ -277,7 +174,9 @@ func (s *Server) postProgress(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	s.turns.say(uid, req.Message, req.Text, req.Reasoning)
+	if err := s.say(r.Context(), uid, req.Message, req.Text, req.Reasoning); err != nil {
+		return err
+	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
@@ -313,8 +212,14 @@ func (s *Server) taskStream(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return err
 	}
-	said, now, done := s.turns.subscribe(uid)
+	// Followed before it is read, so no move in between is lost.
+	heard, done := s.turns.follow(uid)
 	defer done()
+	sh := s.shared()
+	now, err := sh.Turn(ctx, uid)
+	if err != nil {
+		return dbDown(err)
+	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.WriteHeader(http.StatusOK)
@@ -323,24 +228,45 @@ func (s *Server) taskStream(w http.ResponseWriter, r *http.Request, c *Caller) e
 		data, _ := json.Marshal(e)
 		_, _ = fmt.Fprintf(bw, "data: %s\n\n", data)
 	}
+	// shown is the turn as the reader has it; reread: it starts quiet again
+	// and is shown the turn anew.
+	var shown store.Turn
+	var reread bool
 	var phase cellv1.RunPhase
 	ran := func(t *cellv1.Task) {
 		if t.Status.Phase != phase {
 			phase = t.Status.Phase
 			if e, ok := agRun(t); ok {
+				// The reader starts the run quiet: what runs is shown again.
 				write(e)
+				shown, reread = store.Turn{Steps: map[int]string{}}, true
 			}
 		}
 	}
 	ran(t)
 	if phase == cellv1.RunRunning {
-		for _, e := range now {
+		for _, e := range turnEvents(shown, now) {
 			write(e)
 		}
 	}
+	shown = now
 	keepalive := time.NewTicker(20 * time.Second)
 	defer keepalive.Stop()
 	for {
+		if reread {
+			reread = false
+			now, err := sh.Turn(ctx, uid)
+			if err != nil {
+				s.log().Warn("task stream: the turn is unread", "task", t.Name, "error", err)
+				return nil // the client reconnects
+			}
+			if phase == cellv1.RunRunning {
+				for _, e := range turnEvents(shown, now) {
+					write(e)
+				}
+				shown = now
+			}
+		}
 		if err := bw.Flush(); err != nil {
 			return nil // client gone
 		}
@@ -350,11 +276,23 @@ func (s *Server) taskStream(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return nil
 		case <-keepalive.C:
 			_, _ = bw.WriteString(": keepalive\n\n")
-		case e, ok := <-said:
+		case n, ok := <-heard:
 			if !ok {
-				return nil // behind: the client reconnects
+				return nil // behind, or words may be lost: the client reconnects
 			}
-			write(e)
+			_, open := shown.Steps[n.step]
+			switch {
+			case n.step == 0:
+				reread = true
+			// Each step shows once, also when the turn was read between
+			// its start and this word.
+			case n.call != "" && !open && phase == cellv1.RunRunning:
+				write(agEvent{Type: "STEP_STARTED", StepName: n.call})
+				shown.Steps[n.step] = n.call
+			case n.call == "" && open && phase == cellv1.RunRunning:
+				write(agEvent{Type: "STEP_FINISHED", StepName: shown.Steps[n.step]})
+				delete(shown.Steps, n.step)
+			}
 		case e, ok := <-wi.ResultChan():
 			if !ok {
 				return nil // the watch ended: the client reconnects

@@ -100,8 +100,9 @@ func TestOwnAssistant(t *testing.T) {
 		t.Fatalf("a state used twice: %d", code)
 	}
 
+	// The browser may bring the code back to another API pod (E-620).
 	q = signin()
-	code, body = h.do("POST", "/v0/me/assistant/signin", "none", map[string]any{"code": "code-none-user", "state": q.Get("state")})
+	code, body = h.pod().do("POST", "/v0/me/assistant/signin", "none", map[string]any{"code": "code-none-user", "state": q.Get("state")})
 	if code != 200 || field(body, "state") != "starting" || field(body, "app") != "assistant-none-user" {
 		t.Fatalf("signed in: %d %v", code, body)
 	}

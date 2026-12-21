@@ -58,11 +58,9 @@ func toEvent(e watch.Event) (event, bool) {
 	return ev, true
 }
 
-// grown tells open event streams that a task's transcript grew, which
-// changes no Kubernetes object.
-// ponytail: in-process, so only the streams of this API replica hear it
-// (the API runs one, deploy/base/api.yaml); LISTEN/NOTIFY in the platform
-// database when it runs more.
+// grown tells this pod's event streams that a task's transcript grew,
+// which changes no Kubernetes object: every API pod hears it (Heard,
+// E-620).
 type grown struct {
 	mu   sync.Mutex
 	subs map[chan string]struct{}
@@ -81,6 +79,16 @@ func (g *grown) subscribe() (<-chan string, func()) {
 		defer g.mu.Unlock()
 		delete(g.subs, ch)
 	}
+}
+
+// drop ends every stream: words may have gone missing.
+func (g *grown) drop() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for ch := range g.subs {
+		close(ch)
+	}
+	g.subs = nil
 }
 
 // send never blocks: a stream that is behind misses the signal, and the
@@ -188,7 +196,11 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 				select {
 				case <-ctx.Done():
 					return
-				case name := <-grew:
+				case name, ok := <-grew:
+					if !ok {
+						cancel() // words may be lost: the client reconnects and reads again
+						return
+					}
 					var t cellv1.Task
 					if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
 						if client.IgnoreNotFound(err) == nil {

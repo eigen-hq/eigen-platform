@@ -15,7 +15,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 	"unicode/utf8"
@@ -44,33 +43,34 @@ const (
 	pageMax = 4 << 20
 )
 
-// seen holds, per agent task, the addresses its searches answered and the
-// pages it read linked to: an agent reads only those and the ones in the
-// person's request (E-359). An address the model made up, which could carry
-// what it read in the cell to someone else's server, is refused.
-// ponytail: in memory, kept until the API restarts (then the agent searches
-// again); a store of its own when tasks outgrow memory.
-type seen struct {
-	mu   sync.Mutex
-	urls map[string]bool
-}
+// An agent reads only the addresses its task's searches answered, the
+// pages it read linked to and the ones in the person's request (E-359): an
+// address the model made up, which could carry what it read in the cell to
+// someone else's server, is refused. They are kept by task in the platform
+// database (E-620), so every API pod knows them, and go with the task.
 
 var linkPattern = regexp.MustCompile(`https?://[^\s<>"'()\[\]{}|\\^` + "`" + `]+`)
 
-func (s *Server) saw(task string, urls ...string) {
-	if task == "" {
-		return
+// saw adds urls to what the caller's task may read.
+func (s *Server) saw(ctx context.Context, urls ...string) error {
+	task := taskOf(ctx).UID
+	if task == "" || len(urls) == 0 {
+		return nil
 	}
-	v, _ := s.webSeen.LoadOrStore(task, &seen{urls: map[string]bool{}})
-	k := v.(*seen)
-	k.mu.Lock()
-	defer k.mu.Unlock()
+	var keep []string
 	for _, u := range urls {
-		if len(k.urls) >= 5000 {
-			return
+		// A longer address is never read (readWebPage), and would not fit the index.
+		if u = strings.TrimRight(u, ".,;:!?"); len(u) <= 2000 {
+			keep = append(keep, u)
 		}
-		k.urls[strings.TrimRight(u, ".,;:!?")] = true
 	}
+	if len(keep) == 0 {
+		return nil
+	}
+	if err := s.shared().Saw(ctx, task, keep); err != nil {
+		return dbDown(err)
+	}
+	return nil
 }
 
 // mayRead says whether the agent's task came across raw: in its searches,
@@ -81,14 +81,11 @@ func (s *Server) mayRead(ctx context.Context, raw string) (bool, error) {
 	if ref.Name == "" {
 		return true, nil
 	}
-	if v, ok := s.webSeen.Load(ref.Name); ok {
-		k := v.(*seen)
-		k.mu.Lock()
-		hit := has(k.urls, raw)
-		k.mu.Unlock()
-		if hit {
-			return true, nil
+	if hit, err := s.shared().Seen(ctx, ref.UID, []string{raw, strings.TrimSuffix(raw, "/"), raw + "/"}); err != nil || hit {
+		if err != nil {
+			err = dbDown(err)
 		}
+		return hit, err
 	}
 	// A child task's input is the asking agent's words: the person's
 	// request is the first task's.
@@ -216,7 +213,9 @@ func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		}
 		res.Content = cut(res.Content, 400)
 		out.Results = append(out.Results, res)
-		s.saw(taskOf(r.Context()).Name, res.URL)
+		if err := s.saw(r.Context(), res.URL); err != nil {
+			return err
+		}
 	}
 	for _, e := range got.Unresponsive {
 		if len(e) > 0 {
@@ -304,7 +303,9 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		return errorf(http.StatusUnsupportedMediaType, "%s is a %s file: only pages and text are read", page.URL, kind)
 	}
 	text = strings.ToValidUTF8(text, "")
-	s.saw(taskOf(r.Context()).Name, append(linkPattern.FindAllString(text, -1), page.URL)...)
+	if err := s.saw(r.Context(), append(linkPattern.FindAllString(text, -1), page.URL)...); err != nil {
+		return err
+	}
 	page.Length = len(text)
 	if offset > len(text) {
 		return errorf(http.StatusBadRequest, "offset: the text has %d characters", len(text))

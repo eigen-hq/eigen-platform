@@ -240,8 +240,11 @@ func (s *Server) appendItems(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return err
 		}
 	}
-	s.grown.send(t.Name)
-	s.turns.grew(key)
+	// What the turn said is in the transcript now.
+	if err := s.shared().EndTurn(r.Context(), key); err != nil {
+		s.log().Warn("a turn shown live does not end", "task", t.Name, "error", err)
+	}
+	s.tellPods(r.Context(), toldTask+" "+t.Name+" "+key)
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

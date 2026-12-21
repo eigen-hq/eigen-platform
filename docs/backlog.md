@@ -31,7 +31,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 | Feature | Status | Depends on |
 |---|---|---|
 | First setup of a new cell | open | |
-| A steady second API pod: per-pod state (live progress and event streams, rate limits, pages an agent saw, assistant sign-ins) moves to LISTEN/NOTIFY or the platform database, so a second pod on another machine keeps the API up when the first machine dies (E-537) | open | |
 
 ### Approvals
 

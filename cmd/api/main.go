@@ -159,6 +159,10 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	// keeps the tasks' headers, so a restore brings conversations back
 	// (E-537).
 	platform.Locks, platform.Headers = db, db
+	// What every API pod reads alike, and the words they tell each other
+	// (E-620).
+	platform.Shared = db
+	go db.Listen(ctx, platform.Heard, platform.Lost)
 	cellCfg := cell.Config{Domain: domain}
 	db.Console = "https://" + cellCfg.Host("console")
 	platform.ModelsHost, platform.Domain = cellCfg.Host(cell.ModelsSubdomain), domain
@@ -318,7 +322,9 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	}()
 	// The passes over the cell run in one API pod, the one that holds the
 	// Lease (E-537): two would record, mail and meter everything twice.
+	go platform.FollowSearch(ctx, 10*time.Second)
 	lead(ctx, log, cfg, func(ctx context.Context) {
+		platform.Leads(ctx)
 		go platform.RecordRuns(ctx, 30*time.Second)
 		go platform.KeepTaskHeaders(ctx, 30*time.Second)
 		go platform.WarnSecurity(ctx, 30*time.Second)
@@ -376,6 +382,9 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 				}
 				if err := db.PruneQuarantine(ctx); err != nil && ctx.Err() == nil {
 					log.Error("pruning the quarantine", "error", err)
+				}
+				if err := platform.PruneShared(ctx); err != nil && ctx.Err() == nil {
+					log.Error("pruning what the API pods share", "error", err)
 				}
 				select {
 				case <-ctx.Done():
