@@ -267,7 +267,7 @@ func TestCallReconciles(t *testing.T) {
 			var b cellv1.Backup
 			if err := c.Get(ctx, client.ObjectKey{Name: got.Status.Backup}, &b); err == nil {
 				b.Status.Phase = cellv1.RunCompleted
-				if err := c.Status().Update(ctx, &b); err != nil {
+				if err := c.Update(ctx, &b); err != nil {
 					t.Fatal(err)
 				}
 				break

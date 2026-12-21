@@ -410,9 +410,9 @@ func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string
 	// the person alone, for them.
 	key, own := docKey{app.Name, doc, ""}, docKey{app.Name, doc, p.ID}
 	s.apiDocs.mu.Lock()
-	d, ok := s.apiDocs.m[key]
+	d, ok := s.apiDocs.m[own]
 	if !ok {
-		d, ok = s.apiDocs.m[own]
+		d, ok = s.apiDocs.m[key]
 	}
 	s.apiDocs.mu.Unlock()
 	if ok && s.now().Sub(d.at) < 10*time.Minute {
@@ -522,6 +522,11 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 		return nil, upstream(http.StatusBadGateway, err, "%s did not answer", titleOf(app))
 	}
 	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode >= 500 {
+		// A broken app is no app without a description: the outside
+		// checks of a rule must not lapse for it (E-614).
+		return nil, upstream(http.StatusBadGateway, fmt.Errorf("%s answered %d", path, res.StatusCode), "%s failed to serve its API description", titleOf(app))
+	}
 	if res.StatusCode != http.StatusOK {
 		return nil, nil
 	}

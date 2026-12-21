@@ -313,6 +313,7 @@ func TestLearnable(t *testing.T) {
 		{on, post, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true, callbacks: true}, "callbacks"},
 		{on, post, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true, outside: map[string]string{"notify": "body"}, formats: map[string]string{"notify": "email"}}, "notify is a mail address"},
 		{on, post, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true, outside: map[string]string{"cc": "body"}, formats: map[string]string{"cc": "email"}}, ""},
+		{on, cellv1.AppCall{Method: "POST", Path: "/repos/acme/site/issues", Body: `{"Notify":"x"}`}, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true, outside: map[string]string{"notify": "body"}, formats: map[string]string{"notify": "email"}}, "notify is a mail address"},
 		{on, cellv1.AppCall{Tool: "archive"}, toolMark{}, nil, "does not mark the tool"},
 		{on, cellv1.AppCall{Tool: "archive"}, toolMark{OpenWorld: &yes}, nil, "reaches outside"},
 		{on, cellv1.AppCall{Tool: "archive"}, toolMark{OpenWorld: &no, Destructive: &yes}, nil, "may destroy"},
