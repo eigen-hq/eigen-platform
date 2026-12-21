@@ -27,7 +27,7 @@ Press an action to open it: who did it and when, the detail, what it acted on (e
 
 ## Export it
 
-Press **Export as a table**. It downloads the period, with the filters you picked, as a CSV file named `audit-<from>-to-<today>.csv`. Give it to your own auditor or keep it for your files.
+Press **Export as a table**. It downloads the period, with the filters you picked, as a CSV file named `audit-<from>-to-<today>.csv`. Keep it for your files. For an auditor, the whole proof (changes, access, backups and updates in one file) is on Evidence (Guide: Hand proof to an auditor).
 
 ## Act on a security event
 
@@ -47,7 +47,7 @@ An action marked **Security** matters for who can get in, such as a new admin or
 
 ## Details
 
-- Recorded: every call that changes something, by a person in the console, a script's machine account, an agent or an assistant; a change that cannot be recorded does not run. Calls the cell refuses a known caller (too low a role, an agent outside its task), as Failed with the reason; a repeated refused call once a minute. What the operator ran: approved changes and their rollbacks, scheduled and manual backups. Computers joining or leaving the cell (the **Machines** filter). The deletion of a removed person after 20 days, and the end of a support grant. The mails that warned the admins ("Warn admins"). Changes in the identity's own admin console that concern who may do what.
+- Recorded: every call that changes something, by a person in the console, a script's machine account, an agent or an assistant; a change that cannot be recorded does not run. Calls the cell refuses a known caller (too low a role, an agent outside its task), as Failed with the reason; a repeated refused call once a minute. What the operator ran: approved changes and their rollbacks, scheduled and manual backups, and each weekly restore test. Computers joining or leaving the cell (the **Machines** filter). The deletion of a removed person after 20 days, and the end of a support grant. The mails that warned the admins ("Warn admins"). Changes in the identity's own admin console that concern who may do what.
 - Not recorded: reading (except by support accounts), calls without a valid token, an agent's own bookkeeping inside its task, and what people type: passwords and keys never appear.
 - A call through a person's own assistant says "via assistant" in its detail. A support person's calls say "support (...)" with their level and who let them in. Open a row for the full time.
 - **Show older** reads 200 rows at a time. The CSV has the columns id, started, ended, actor kind, actor, action, targets, task, outcome, detail.

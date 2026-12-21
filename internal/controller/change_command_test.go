@@ -154,3 +154,40 @@ func TestCommandReconciles(t *testing.T) {
 		t.Fatalf("after the settle: %s %q, %d runs", got.Status.Phase, got.Status.Message, ran)
 	}
 }
+
+// A call a rule let run by itself ends as the platform API says it went,
+// or as one that may have run when nothing comes (E-608).
+func TestCallChangeEnds(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	r := &ChangeReconciler{Now: func() time.Time { return now }}
+	var phase cellv1.RunPhase
+	var msg string
+	set := func(p cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
+		phase, msg = p, m
+		return ctrl.Result{}, nil
+	}
+	end := func(p cellv1.RunPhase, m string) (ctrl.Result, error) { phase, msg = p, m; return ctrl.Result{}, nil }
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "c", CreationTimestamp: metav1.NewTime(now.Add(-time.Minute))},
+		Spec: cellv1.ChangeRequestSpec{App: "nextcloud", Action: actionCall, Call: &cellv1.AppCall{Method: "PUT", Path: "/x"}}}
+	for _, c := range []struct {
+		outcome string
+		age     time.Duration
+		phase   cellv1.RunPhase
+		msg     string
+	}{
+		{"", time.Minute, cellv1.RunPending, "the platform API sends the call"},
+		{`{"status":200}`, time.Minute, cellv1.RunSucceeded, "nextcloud answered 200"},
+		{`{"status":404,"failure":"Nextcloud answered 404"}`, time.Minute, cellv1.RunFailed, "Nextcloud answered 404"},
+		{"", 3 * time.Minute, cellv1.RunFailed, "it may have run"},
+		{"{", time.Minute, cellv1.RunFailed, "may have run"},
+	} {
+		cr.Annotations = map[string]string{cellv1.AnnotationCallOutcome: c.outcome}
+		cr.CreationTimestamp = metav1.NewTime(now.Add(-c.age))
+		if _, err := r.call(cr, set, end); err != nil || phase != c.phase || !strings.Contains(msg, c.msg) {
+			t.Errorf("%q after %s: %s %q %v", c.outcome, c.age, phase, msg, err)
+		}
+	}
+	if !quietCommand(cr) {
+		t.Error("a call makes a backup or wakes its task")
+	}
+}

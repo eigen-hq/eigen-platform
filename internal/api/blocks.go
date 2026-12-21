@@ -50,17 +50,19 @@ var subjects = map[string]struct {
 	of    string
 	reads []string
 }{
-	"App":       {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}"}},
-	"Address":   {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}"}},
-	"Update":    {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}"}},
-	"Access":    {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}/access"}},
-	"Restore":   {"app", []string{"GET /v0/backups", "GET /v0/apps/{name}/backups"}},
-	"Database":  {"app", []string{"GET /v0/databases"}},
-	"Person":    {"person", []string{"GET /v0/users"}},
-	"Password":  {"person", []string{"GET /v0/users"}},
-	"People":    {"group", []string{"GET /v0/groups"}},
-	"Change":    {"change", []string{"GET /v0/changes/{name}", "GET /v0/changes"}},
-	"Changes":   {"since", []string{"GET /v0/changes"}},
+	"App":      {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}"}},
+	"Address":  {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}"}},
+	"Update":   {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}"}},
+	"Access":   {"app", []string{"GET /v0/apps", "GET /v0/apps/{name}/access"}},
+	"Restore":  {"app", []string{"GET /v0/backups", "GET /v0/apps/{name}/backups"}},
+	"Database": {"app", []string{"GET /v0/databases"}},
+	"Person":   {"person", []string{"GET /v0/users"}},
+	"Password": {"person", []string{"GET /v0/users"}},
+	"People":   {"group", []string{"GET /v0/groups"}},
+	"Change":   {"change", []string{"GET /v0/changes/{name}", "GET /v0/changes"}},
+	"Changes":  {"since", []string{"GET /v0/changes"}},
+	// What the platform proves to an auditor since then (E-607).
+	"Proof":     {"since", []string{"GET /v0/evidence"}},
 	"Databases": {"", []string{"GET /v0/databases"}},
 	"Storage":   {"", []string{"GET /v0/capacity", "GET /v0/nodes"}},
 	"Copies":    {"", []string{"GET /v0/backup-target"}},
@@ -363,13 +365,19 @@ func (s *Server) checkSubject(ctx context.Context, t *cellv1.Task, b cellv1.Task
 		}
 	case "since":
 		// The list holds every app's changes: a task about one app names
-		// its changes one by one.
-		if t.Spec.App != "" {
+		// its changes one by one. The proof is the whole cell's too.
+		if t.Spec.App != "" && b.Component == "Changes" {
 			return bad("Changes lists the whole cell's changes; the task is about %s: show its changes one by one with Change", t.Spec.App)
+		}
+		if t.Spec.App != "" {
+			return bad("%s shows the whole cell; the task is about %s", b.Component, t.Spec.App)
 		}
 		at, err := time.Parse(time.RFC3339, b.Subject)
 		if err != nil || at.After(s.now()) {
-			return bad("the subject of Changes is the time since when, in RFC 3339 and not in the future, such as 2026-12-13T18:00:00Z")
+			return bad("the subject of %s is the time since when, in RFC 3339 and not in the future, such as 2026-12-13T18:00:00Z", b.Component)
+		}
+		if b.Component == "Proof" && s.now().Sub(at) > evidenceMaxDays*24*time.Hour {
+			return bad("Proof covers at most %d days: pick a since within the last year", evidenceMaxDays)
 		}
 	}
 	if b.Person != "" {

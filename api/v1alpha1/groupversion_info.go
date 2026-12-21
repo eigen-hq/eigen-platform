@@ -78,6 +78,10 @@ var (
 	// AnnotationAppGeneration on a change is the app's generation its patch
 	// was made against; the change fails when the app moved on (E-195).
 	AnnotationAppGeneration = GroupVersion.Group + "/app-generation"
+	// AnnotationCallOutcome on a change of action call is how the call went,
+	// as the platform API that sent it writes it (E-608): CallOutcome as
+	// JSON.
+	AnnotationCallOutcome = GroupVersion.Group + "/call-outcome"
 	// AnnotationAppUID on a change is the app its patch was made for; the
 	// change fails on another app under the name, whoever approved it.
 	AnnotationAppUID = GroupVersion.Group + "/app-uid"

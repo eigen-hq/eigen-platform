@@ -355,7 +355,7 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 }
 
 // RecordRuns records what the operator ran (approved changes, their
-// rollbacks, scheduled and manual backups) once each has ended, and the
+// rollbacks, scheduled and manual backups, restore tests) once each has ended, and the
 // machines that joined or left the cell, every interval until ctx ends. A
 // run is recorded by its key, so a restart of the API records nothing
 // twice.
@@ -396,7 +396,8 @@ func (s *Server) recordRuns(ctx context.Context, seen map[string]bool) error {
 	var changes cellv1.ChangeRequestList
 	var backups cellv1.BackupList
 	var nodes corev1.NodeList
-	if err := errors.Join(s.Kube.List(ctx, &changes), s.Kube.List(ctx, &backups), s.Kube.List(ctx, &nodes)); err != nil {
+	var apps cellv1.AppList
+	if err := errors.Join(s.Kube.List(ctx, &changes), s.Kube.List(ctx, &backups), s.Kube.List(ctx, &nodes), s.Kube.List(ctx, &apps)); err != nil {
 		return err
 	}
 	runs := []store.Action{}
@@ -422,6 +423,18 @@ func (s *Server) recordRuns(ctx context.Context, seen map[string]bool) error {
 			runs = append(runs, store.Action{Key: "backup/" + string(b.UID), ActorKind: store.ByOperator, Actor: operator,
 				Action: "backup", Targets: []string{"app/" + b.Spec.App, "backup/" + b.Name},
 				Detail: b.Spec.Reason, Outcome: outcome, StartedAt: start, EndedAt: end})
+		}
+	}
+	// An app keeps only its last restore test; the record keeps each one
+	// (E-607), its status message out like a change's.
+	for _, app := range apps.Items {
+		if t := app.Status.RestoreTest; t != nil {
+			at, outcome := t.At.UTC(), store.Succeeded
+			if !t.Passed {
+				outcome = store.Failed
+			}
+			runs = append(runs, store.Action{Key: fmt.Sprintf("rtest/%s/%d", app.UID, at.Unix()), ActorKind: store.ByOperator, Actor: operator,
+				Action: "restoreTest", Targets: []string{"app/" + app.Name, "backup/" + t.Backup}, Outcome: outcome, StartedAt: at, EndedAt: &at})
 		}
 	}
 	for _, a := range runs {

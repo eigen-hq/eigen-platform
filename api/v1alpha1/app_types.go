@@ -466,13 +466,17 @@ const (
 // in the app (E-531): word for word the command the admin approved, but
 // for the words the admin opened, in the same container as the same user.
 // Effect is what the admin approved it as: one that reads or adds makes no
-// backup.
+// backup. A rule for a call inside the app (E-608) holds the call instead
+// of a command, with the places the admin opened.
+// +kubebuilder:validation:XValidation:rule="has(self.call) != (has(self.argv) && size(self.argv) > 0)",message="a rule is for a command (argv) or a call, one of them"
+// +kubebuilder:validation:XValidation:rule="has(self.call) || !has(self.places)",message="places are a call's"
+// +kubebuilder:validation:XValidation:rule="!has(self.call) || self.effect == 'change' && !has(self.open) && !has(self.container) && !has(self.user)",message="a call's rule changes, at the places it opens"
 type CommandRule struct {
 	// Argv is the command the admin approved.
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=32
 	// +kubebuilder:validation:items:MaxLength=1000
-	Argv []string `json:"argv"`
+	// +optional
+	Argv []string `json:"argv,omitempty"`
 	// Open are the positions in argv, from 1 (never the program), that may
 	// take any plain value; every other word stays as approved.
 	// +kubebuilder:validation:MaxItems=31
@@ -484,6 +488,18 @@ type CommandRule struct {
 	Container string `json:"container,omitempty"`
 	// +kubebuilder:validation:MaxLength=32
 	User string `json:"user,omitempty"`
+	// Call is a call inside the app, of its own API or one of its MCP
+	// tools, that an admin approved (E-608), in place of a command.
+	// +optional
+	Call *AppCall `json:"call,omitempty"`
+	// Places are the places of Call that may take any plain value: a
+	// segment of its path (path/4), a value of its query (query/page), a
+	// field of its body or of a tool's arguments (body/title,
+	// arguments/id); every other part stays as approved.
+	// +kubebuilder:validation:MaxItems=32
+	// +kubebuilder:validation:items:MaxLength=300
+	// +optional
+	Places []string `json:"places,omitempty"`
 	// +kubebuilder:validation:Enum=read;add;change;delete
 	Effect string `json:"effect"`
 }
@@ -495,7 +511,7 @@ var plainValue = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._@:+=,-]{0,199}$`)
 // Matches tells whether argv run in container as user is a command like
 // the rule's: each word as approved, an open one any plain value.
 func (r CommandRule) Matches(argv []string, container, user string) bool {
-	if len(argv) != len(r.Argv) || cmp.Or(container, "app") != cmp.Or(r.Container, "app") || user != r.User {
+	if r.Call != nil || len(argv) != len(r.Argv) || cmp.Or(container, "app") != cmp.Or(r.Container, "app") || user != r.User {
 		return false
 	}
 	for i, w := range argv {
@@ -509,6 +525,9 @@ func (r CommandRule) Matches(argv []string, container, user string) bool {
 // Like is the rule as a person reads it: the approved command with <any>
 // for each open word.
 func (r CommandRule) Like() string {
+	if r.Call != nil {
+		return r.Call.like(r.Places)
+	}
 	words := make([]string, len(r.Argv))
 	for i, w := range r.Argv {
 		words[i] = ArgvText([]string{w})

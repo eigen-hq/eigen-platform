@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -279,24 +278,10 @@ func (s *Server) trust(ctx context.Context, c *Caller, change string, rule cellv
 	if err != nil {
 		return err
 	}
-	app, err := s.app(ctx, cr.Spec.App)
-	if err != nil {
-		return err
-	}
-	if slices.ContainsFunc(app.Spec.CommandRules, func(r cellv1.CommandRule) bool { return reflect.DeepEqual(r, rule) }) {
-		return nil
-	}
-	patch, err := json.Marshal(map[string]any{"commandRules": append(slices.Clone(app.Spec.CommandRules), rule)})
-	if err != nil {
-		return err
-	}
-	like := rule.Like()
-	next, err := s.newChange(ctx, c, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Risk: "medium", Patch: &apiextensionsv1.JSON{Raw: patch},
-		Reason: fmt.Sprintf("Let commands like `%s` run by themselves in %s (approved with change %s)", like, app.Name, change)})
-	if err != nil {
+	if _, err := s.addRules(ctx, c, cr.Spec.App, []cellv1.CommandRule{rule}, "approved with change "+change); err != nil {
 		return fmt.Errorf("change %s is approved, but the rule did not go in: %w", change, err)
 	}
-	return s.approveAs(ctx, c, next.Name)
+	return nil
 }
 
 // changeEdit is an update's patch as the decider edited it (E-527), made

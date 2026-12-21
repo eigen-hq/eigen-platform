@@ -40,6 +40,8 @@ export const PAGES: Place[] = [
   { name: "An app", path: "/apps/nextcloud" },
   { name: "A change", path: "/changes/nextcloud-command-q8w2" },
   { name: "A task", path: "/agents/ask-paperless-backups-r2kd" },
+  // A plan whose call an admin may let run by itself (E-608).
+  { name: "A plan with a call", path: "/agents/ask-nextcloud-enable-w2rk" },
   { name: "An install", path: "/deploys/tally-q8n2" },
 ];
 

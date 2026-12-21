@@ -250,6 +250,7 @@ spec:
                           - Copies
                           - Budget
                           - Changes
+                          - Proof
                           type: string
                         container:
                           description: Container narrows Containers to one container.

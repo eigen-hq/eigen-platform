@@ -443,6 +443,14 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 			cr.Spec.Command = &cellv1.ChangeCommand{Argv: []string{"/var/www/html/occ", "user:disable", "anna"}, User: "www-data", Effect: cellv1.EffectChange}
 			return cr
 		}(), false},
+		{"autonomy sends a call by an admin's rule", api, auto("call", func(s *cellv1.ChangeRequestSpec) {
+			s.Call = &cellv1.AppCall{Method: "PUT", Path: "/ocs/v2.php/cloud/users/mia/enable"}
+		}), false},
+		{"a call by a person", api, func() *cellv1.ChangeRequest {
+			cr := change("call", "admin-user")
+			cr.Spec.Call = &cellv1.AppCall{Method: "PUT", Path: "/x"}
+			return cr
+		}(), true},
 		{"autonomy runs what it found out", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
 			s.Command = &cellv1.ChangeCommand{Argv: []string{"/var/www/html/occ", "user:list"}, Effect: cellv1.EffectRead}
 		}), true},

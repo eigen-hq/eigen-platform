@@ -29,6 +29,7 @@ import { doors, underAttack } from "./app.ts";
 import { joins, machines } from "./care.ts";
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
 import { inbox } from "./inbox.ts";
+import { evidence, evidenceZip } from "./evidence.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
@@ -2033,6 +2034,13 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       c.webAccess = { enabled };
       return c.webAccess;
     }
+    // What the cell proves to an auditor (E-607): admins, as the API.
+    case "GET evidence": {
+      if (role !== "admin") throw new Refused(403, "only admins read the audit evidence");
+      const since = query.get("since") ?? "";
+      if (Number.isNaN(Date.parse(since))) throw new Refused(400, "The period has no start", { detail: "since is the first moment of the period, in RFC 3339." });
+      return evidence(c, since, query.get("until"), pendingUpdates(c, false));
+    }
     case "GET actions":
       // Newest first, as the API answers.
       return { actions: [...c.actions].sort((x, y) => y.startedAt.localeCompare(x.startedAt)) };
@@ -2747,7 +2755,22 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         const { host, port, username, from, tls } = task.proposal.values as S["Mail"];
         c.mail = { ...c.mail, configured: true, own: false, host, port, username, from, tls };
       }
-      const text = approved ? `Approved your proposal of step ${task.proposal?.step}.` : String(body.text ?? "");
+      // As the API: calls like the steps an admin trusted run by themselves from now on (E-608).
+      let learned = "";
+      if (approved && task.proposal?.operation === "runPlan" && Array.isArray(body.trust) && body.trust.length) {
+        if (role !== "admin") throw new Refused(403, "only an admin lets calls run by themselves in an app, and only themself");
+        const steps = (task.proposal.values as { steps: { call?: { app: string; method: string; path: string }; offer?: { openable: string[]; never?: string } }[] }).steps;
+        for (const t of body.trust as { step: number; open?: string[] }[]) {
+          const st = steps[t.step - 1];
+          if (!st?.call || !st.offer || st.offer.never) throw new Refused(400, `Step ${t.step} offers no such rule`, { code: "no-rule", detail: st?.offer?.never ? `Calls like it are never learned: ${st.offer.never}.` : "Only a step that calls an app offers a rule." });
+          const segs = st.call.path.replace(/^\//, "").split("/").map((seg, i) => ((t.open ?? []).includes(`path/${i}`) ? "<any>" : seg));
+          const like = `${st.call.method} /${segs.join("/")}`;
+          const app = find(c.apps, st.call.app, "app");
+          if (!app.commandRules.some((r) => r.like === like)) app.commandRules.push({ like, effect: "change", call: true });
+          learned += `\nFrom now on calls like \`${like}\` run by themselves in ${st.call.app}`;
+        }
+      }
+      const text = approved ? `Approved your proposal of step ${task.proposal?.step}.${learned}` : String(body.text ?? "");
       const attachments = sent(c, approved ? undefined : body.attachments, task.name);
       task.proposal = null;
       task.reply = { by: me.username, at: now, text, ...(attachments.length ? { attachments } : {}) };
@@ -2965,6 +2988,17 @@ export function mock(): Plugin {
           if (!state.tasks.some((t) => t.name === task) || !f || f.task !== task) return send(404, { error: `task ${task} has no file ${id} (any more)` });
           res.writeHead(200, { "Content-Type": f.mediaType === "text/plain" ? "text/plain; charset=utf-8" : f.mediaType });
           return void res.end(f.data);
+        }
+        // The evidence package (E-607): a zip with the summary, and the fingerprint as the API sends it.
+        if (path === "/v0/evidence" && req.method === "POST") {
+          if (role !== "admin") return send(403, { error: "Only admins make the audit evidence." });
+          const { since, until } = (await json(req)) as { since?: string; until?: string };
+          if (!since || Number.isNaN(Date.parse(since))) return send(400, { error: "The period has no start", detail: "since is the first moment of the period, in RFC 3339." });
+          const sum = evidence(state, since, until ?? null, pendingUpdates(state, false));
+          const folder = `evidence-${sum.since.slice(0, 10)}-to-${sum.until.slice(0, 10)}`;
+          const zip = evidenceZip(folder, sum.sections.map((x) => `${x.title}: ${x.says}`).join("\n"));
+          res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${folder}.zip"`, "X-Evidence-Fingerprint": mockDigest(folder) });
+          return void setTimeout(() => res.end(zip), 900);
         }
         try {
           const method = req.method ?? "GET";

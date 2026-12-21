@@ -1,0 +1,72 @@
+// Audit evidence (E-607): the period a person picks, the answer at the top,
+// and the package's download, shared by the page and the agent's block.
+import type { IconName } from "../ds/icons";
+import { api, must } from "./api/client";
+import type { components } from "./api/schema";
+import { Word } from "./layers";
+
+export type Summary = components["schemas"]["EvidenceSummary"];
+export type Section = components["schemas"]["EvidenceSection"];
+
+export type Span = "7" | "30" | "90" | "365" | "own";
+export const SPANS: [Span, string][] = [
+  ["7", "7 days"],
+  ["30", "30 days"],
+  ["90", "Quarter"],
+  ["365", "Year"],
+  ["own", "Other"],
+];
+
+/** The first moment of the last days. */
+export const sinceDays = (days: number, now = Date.now()) => new Date(now - days * 86_400_000).toISOString();
+
+/** A period of two days the person picked (yyyy-mm-dd, their days): the first day's first moment to the last day's end. Null when it is no period. */
+export function ownPeriod(from: string, to: string): { since: string; until: string } | null {
+  const a = new Date(`${from}T00:00:00`), b = new Date(`${to}T00:00:00`);
+  if (Number.isNaN(+a) || Number.isNaN(+b) || b < a) return null;
+  b.setDate(b.getDate() + 1);
+  return { since: a.toISOString(), until: b.toISOString() };
+}
+
+export const ICONS: Record<Section["key"], IconName> = { changes: "log", audit: "eye", backups: "backup", access: "key", patches: "up", vulnerabilities: "shield" };
+
+/** The answer at the top: the proof is ready, what is not covered, and how much to fix. */
+export function headOf(s: Summary) {
+  const gaps = s.sections.reduce((n, x) => n + x.gaps.length, 0);
+  const covered = s.sections.filter((x) => x.state !== "missing").length;
+  const missing = s.sections.filter((x) => x.state === "missing").map((x) => x.title.toLowerCase());
+  return {
+    title: gaps ? `Your proof is ready, with ${gaps === 1 ? "one thing" : `${Word(gaps).toLowerCase()} things`} to fix.` : "Your proof is ready.",
+    sub: `${Word(covered)} of ${Word(s.sections.length).toLowerCase()} parts covered${missing.length ? `. Not covered yet: ${missing.join(", ")}` : ""}.`,
+    gaps,
+    covered,
+  };
+}
+
+/** A period in words, such as "Tue 22 Sept to today". */
+export const periodWords = (s: Summary, day: (iso: string) => string) => `${day(s.since)} to ${day(s.until).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase())}`;
+
+/** The pill of a part: covered, how many to fix, or not yet. */
+export const stateWord = (x: Section) => (x.state === "covered" ? "Covered" : x.state === "gaps" ? `${x.gaps.length} to fix` : "Not yet");
+
+/** The fact a part is known by, its first number. */
+export const lead = (x: Section) => x.facts[0];
+
+/** Makes the package and hands it to the browser to save; answers its file name and fingerprint. */
+export async function downloadEvidence(since: string, until?: string): Promise<{ file: string; fingerprint: string }> {
+  const r = await api.POST("/v0/evidence", { body: { since, until }, parseAs: "blob" });
+  const blob = must(r) as unknown as Blob;
+  const file = /filename="([^"]+)"/.exec(r.response.headers.get("Content-Disposition") ?? "")?.[1] ?? "evidence.zip";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = file;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  return { file, fingerprint: r.response.headers.get("X-Evidence-Fingerprint") ?? "" };
+}
+
+/** A fingerprint short enough to read aloud: its start and its end. */
+export const shortPrint = (f: string) => {
+  const h = f.replace(/^sha256:/, "");
+  return h.length > 16 ? `${h.slice(0, 8)} ... ${h.slice(-8)}` : h;
+};

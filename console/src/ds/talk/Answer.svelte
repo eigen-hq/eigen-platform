@@ -21,7 +21,8 @@
   import Blocks from "./Blocks.svelte";
   import Icon from "../Icon.svelte";
   import { running, type Followed } from "./follow.svelte";
-  import { credentialLabel, proposalTitle, shownValue, stepKind, valueText, planSteps, type Proposal } from "./proposal";
+  import { credentialLabel, proposalTitle, shownValue, stepKind, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
+  import CallRule from "./CallRule.svelte";
   import type { components } from "../../lib/api/schema";
 
   type Todo = components["schemas"]["Todo"];
@@ -97,15 +98,23 @@
   // needs, which go only to the setting, or rejected with a reply. So also a
   // call of an outside tool (E-203), which goes once.
   let creds = $state<Record<string, string>>({});
+  // Calls of a plan an admin lets run by themselves from now on (E-608), by
+  // proposal and step from 1 ("3/2"): a revised plan starts with none ticked.
+  let learn = $state<Record<string, { on: boolean; open: string[] }>>({});
   const decideProposal = (p: Proposal, yes: boolean) =>
     act(`proposal/${p.step}`, async () => {
       if (yes) {
         const credentials: Record<string, string> = {};
         for (const k of p.credentials) if (creds[k]) credentials[k] = creds[k];
-        must(await api.POST("/v0/tasks/{name}/proposal/approve", { params: { path: { name: t.name } }, body: { step: p.step, credentials } }));
+        const trust = Object.entries(learn)
+          .filter(([k, l]) => l.on && k.startsWith(`${p.step}/`))
+          .map(([k, l]) => ({ step: Number(k.slice(k.indexOf("/") + 1)), open: l.open }));
+        must(await api.POST("/v0/tasks/{name}/proposal/approve", { params: { path: { name: t.name } }, body: { step: p.step, credentials, ...(trust.length ? { trust } : {}) } }));
       } else must(await api.POST("/v0/tasks/{name}/reply", { params: { path: { name: t.name } }, body: { text: "Rejected.", proposal: p.step } }));
       creds = {};
+      learn = {};
     });
+  const stepApp = (st: PlanStep) => f.title(st.call?.app ?? st.tool?.app ?? "");
   // A model the agent proposes to run in the cell: where its copies fit now (E-281).
   let room = $state<{ step: number; room: components["schemas"]["ModelRoom"] } | null>(null);
   $effect(() => {
@@ -248,7 +257,22 @@
       {#if typeof p.values.summary === "string" && p.values.summary}<p class="why">{@render words(p.values.summary)}</p>{/if}
       <ol class="tk-plan">
         {#each planSteps(p) as st, i (i)}
-          <li><span>{@render words(st.says ?? "")}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}</li>
+          <li>
+            <span>{@render words(st.says ?? "")}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
+            {#if st.offer && admin && !closed && !p.sent}
+              {#if st.offer.never}
+                <small class="pw">Asks you each time: {st.offer.never}.</small>
+              {:else}
+                <CallRule
+                  {st}
+                  title={stepApp(st)}
+                  bind:on={() => learn[`${p.step}/${i + 1}`]?.on ?? false, (on) => (learn[`${p.step}/${i + 1}`] = { open: learn[`${p.step}/${i + 1}`]?.open ?? [], on })}
+                  bind:open={() => learn[`${p.step}/${i + 1}`]?.open ?? [], (open) => (learn[`${p.step}/${i + 1}`] = { on: learn[`${p.step}/${i + 1}`]?.on ?? false, open })}
+                  busy={!!busy}
+                />
+              {/if}
+            {/if}
+          </li>
         {/each}
       </ol>
       <p class="cap">The steps run in this order, as you, and stop at the first that fails.</p>

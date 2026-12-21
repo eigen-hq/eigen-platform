@@ -25,6 +25,7 @@
   import Password from "./blocks/Password.svelte";
   import People from "./blocks/People.svelte";
   import Person from "./blocks/Person.svelte";
+  import Proof from "./blocks/Proof.svelte";
   import Restore from "./blocks/Restore.svelte";
   import Storage from "./blocks/Storage.svelte";
   import Update from "./blocks/Update.svelte";
@@ -48,7 +49,7 @@
   } = $props();
 
   // The things of the cell; evidence goes to the components of its step.
-  const parts: Partial<Record<Block["component"], Component<Props>>> = { App, Person, Password, People, Access, Restore, Database, Databases, Address, Update, Storage, Copies, Budget, Changes, Change };
+  const parts: Partial<Record<Block["component"], Component<Props>>> = { App, Person, Password, People, Access, Restore, Database, Databases, Address, Update, Storage, Copies, Budget, Changes, Change, Proof };
   const partOf = (b: Block) => (isEvidence(b) ? Evidence : (parts[b.component] ?? Evidence));
 
   const role = signedIn()?.role ?? "none";

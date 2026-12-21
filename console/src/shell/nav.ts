@@ -62,6 +62,7 @@ export const AREAS: (Area | string)[] = [
       { href: "/in-and-out", label: "In and out", icon: "globe", words: "firewall boundary outside traffic" },
       { href: "/malware", label: "Malware", icon: "shield", for: admin, words: "virus quarantine scanner sensor" },
       { href: "/audit", label: "Audit log", icon: "log", words: "who did what record" },
+      { href: "/evidence", label: "Evidence", icon: "shield", for: admin, words: "audit auditor proof compliance soc iso certification download" },
     ],
   },
   {

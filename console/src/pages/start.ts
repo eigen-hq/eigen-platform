@@ -262,6 +262,7 @@ const byAgent = (c: Change) => c.requester.kind !== "Human";
 export function named(c: Change, title: string): string {
   if (c.action === "command") return c.command?.help?.length ? `Read a command's help in ${title}` : `Run a command in ${title}${c.command?.user ? ` as ${c.command.user}` : ""}`;
   if (c.action === "direct") return `Reach ${title}'s data directly`;
+  if (c.action === "call") return c.call?.tool ? `Use a tool of ${title} by a rule` : `Call ${title}'s API by a rule`;
   if (c.action === "restore" && c.path) return `Bring back one file of ${title}`;
   return headline(c, title);
 }

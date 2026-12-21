@@ -387,6 +387,9 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	var req struct {
 		Step        int32             `json:"step"`
 		Credentials map[string]string `json:"credentials"`
+		// Trust lets calls like the plan's call and tool steps it names
+		// run by themselves from now on (E-608).
+		Trust []stepTrust `json:"trust"`
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
@@ -415,6 +418,11 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	if p.Sent != nil {
 		return errorf(http.StatusConflict, "the call of step %d went out of the cell and does not go again: reply to tell the agent", p.Step)
+	}
+	// Checked before anything of the plan runs.
+	trusted, err := trustingSteps(c, p, req.Trust)
+	if err != nil {
+		return err
 	}
 	// The agent must be able to go on, or it would not hear of it.
 	switch t.Status.Phase {
@@ -532,6 +540,9 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	default:
 		if done, err = sp.done(ctx, s, answer.Body.Bytes()); err != nil {
 			return err
+		}
+		if len(trusted) > 0 {
+			done += s.learn(ctx, c, t.Name, answer.Body.Bytes(), trusted)
 		}
 	}
 	detail := fmt.Sprintf("applied %s of step %d with credentials %v", p.Operation, p.Step, names)

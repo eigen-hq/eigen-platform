@@ -165,10 +165,13 @@ type appCredential struct {
 }
 
 type commandRuleView struct {
-	// Like is the command as it reads, <any> for each open word.
+	// Like is the command or call as it reads, <any> for each open word or
+	// place.
 	Like   string `json:"like"`
 	User   string `json:"user,omitempty"`
 	Effect string `json:"effect"`
+	// Call tells a rule for calls inside the app (E-608), not commands.
+	Call bool `json:"call,omitempty"`
 }
 
 type lastBackup struct {
@@ -182,7 +185,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 		Ports: []cellv1.PortStatus{}, Hosts: []cellv1.HostStatus{}, Clients: []cellv1.ClientStatus{}, Aliases: []cellv1.DomainStatus{},
 		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), CommandRules: []commandRuleView{}}
 	for _, r := range a.Spec.CommandRules {
-		v.CommandRules = append(v.CommandRules, commandRuleView{Like: r.Like(), User: r.User, Effect: r.Effect})
+		v.CommandRules = append(v.CommandRules, commandRuleView{Like: r.Like(), User: r.User, Effect: r.Effect, Call: r.Call != nil})
 	}
 	// Port and host states follow names: until the operator has seen this
 	// spec, a changed one would show the old one's state.

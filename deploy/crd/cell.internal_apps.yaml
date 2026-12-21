@@ -705,7 +705,8 @@ spec:
                     in the app (E-531): word for word the command the admin approved, but
                     for the words the admin opened, in the same container as the same user.
                     Effect is what the admin approved it as: one that reads or adds makes no
-                    backup.
+                    backup. A rule for a call inside the app (E-608) holds the call instead
+                    of a command, with the places the admin opened.
                   properties:
                     argv:
                       description: Argv is the command the admin approved.
@@ -713,8 +714,52 @@ spec:
                         maxLength: 1000
                         type: string
                       maxItems: 32
-                      minItems: 1
                       type: array
+                    call:
+                      description: |-
+                        Call is a call inside the app, of its own API or one of its MCP
+                        tools, that an admin approved (E-608), in place of a command.
+                      properties:
+                        arguments:
+                          description: Arguments are the tool's, as a JSON object
+                            in text.
+                          maxLength: 8192
+                          type: string
+                        body:
+                          description: Body is the call's JSON body as text; a JSON
+                            string is sent as it is.
+                          maxLength: 8192
+                          type: string
+                        headers:
+                          additionalProperties:
+                            type: string
+                          maxProperties: 8
+                          type: object
+                        method:
+                          enum:
+                          - POST
+                          - PUT
+                          - PATCH
+                          type: string
+                        path:
+                          description: Path is the app's own path with its query.
+                          maxLength: 2048
+                          type: string
+                        tool:
+                          description: Tool is one of the app's MCP tools.
+                          pattern: ^[A-Za-z0-9_.-]{1,128}$
+                          type: string
+                      type: object
+                      x-kubernetes-validations:
+                      - message: a call is of the app's API (method and path) or of
+                          one of its tools (tool)
+                        rule: has(self.tool) != has(self.method)
+                      - message: a call of the app's API has a method and a path
+                        rule: has(self.method) == has(self.path)
+                      - message: a tool takes arguments, not headers or a body
+                        rule: '!has(self.tool) || !has(self.headers) && !has(self.body)'
+                      - message: only a tool takes arguments
+                        rule: has(self.tool) || !has(self.arguments)
                     container:
                       maxLength: 63
                       type: string
@@ -736,13 +781,31 @@ spec:
                         type: integer
                       maxItems: 31
                       type: array
+                    places:
+                      description: |-
+                        Places are the places of Call that may take any plain value: a
+                        segment of its path (path/4), a value of its query (query/page), a
+                        field of its body or of a tool's arguments (body/title,
+                        arguments/id); every other part stays as approved.
+                      items:
+                        maxLength: 300
+                        type: string
+                      maxItems: 32
+                      type: array
                     user:
                       maxLength: 32
                       type: string
                   required:
-                  - argv
                   - effect
                   type: object
+                  x-kubernetes-validations:
+                  - message: a rule is for a command (argv) or a call, one of them
+                    rule: has(self.call) != (has(self.argv) && size(self.argv) > 0)
+                  - message: places are a call's
+                    rule: has(self.call) || !has(self.places)
+                  - message: a call's rule changes, at the places it opens
+                    rule: '!has(self.call) || self.effect == ''change'' && !has(self.open)
+                      && !has(self.container) && !has(self.user)'
                 maxItems: 32
                 type: array
               connector:
