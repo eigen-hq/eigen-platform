@@ -763,7 +763,9 @@ func (s *Server) exportPeople(w *partWriter) error {
 	people := []exportPerson{}
 	rows := [][]string{{"username", "name", "email", "groups", "admin", "locked"}}
 	for _, u := range users {
-		if u.Removed != nil || u.Support != nil {
+		// The host's support account belongs to the host, not the company
+		// (E-616).
+		if u.Removed != nil || u.Support != nil || slices.Contains(u.Groups, GroupSupport) {
 			continue
 		}
 		p := exportPerson{Username: u.Username, Name: u.Name, Email: u.Email, Groups: u.Groups, Admin: slices.Contains(u.Groups, cell.AdminGroup),
@@ -788,6 +790,7 @@ func (s *Server) exportGroups(w *partWriter) error {
 	if err != nil {
 		return err
 	}
+	groups = slices.DeleteFunc(groups, func(g keycloak.Group) bool { return g.Name == GroupSupport })
 	rows := [][]string{{"group", "kind", "part of", "members"}}
 	for i, g := range groups {
 		if groups[i].Members == nil {

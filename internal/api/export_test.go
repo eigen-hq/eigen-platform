@@ -197,6 +197,9 @@ func TestExportAndMoveIn(t *testing.T) {
 	id.users["ada"] = keycloak.User{UID: "uid-ada", Username: "ada", Name: "Ada L", Email: "ada@example.org", Groups: []string{"sales"}, Active: true}
 	id.users["bob"] = keycloak.User{UID: "uid-bob", Username: "bob", Name: "Bob", Groups: []string{"sales"}}
 	id.groups["sales"] = []string{"ada", "bob"}
+	// The host's support account, locked, stays with the host (E-616).
+	id.users["support"] = keycloak.User{UID: "uid-support", Username: "support", Name: "Host support", Groups: []string{GroupSupport}}
+	id.groups[GroupSupport] = []string{"support"}
 	archive := &fakeArchive{fakeMailboxes: &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{"ada": {Name: "ada"}}},
 		folders: map[string][]stalwart.Folder{"acc-ada": {{ID: "i", Path: "Inbox", Role: "inbox"}, {ID: "p", Path: "Projects/2026", Role: ""}}},
 		mail:    map[string][]string{"acc-ada/i": {"Subject: hi\r\n\r\nFrom the start\r\n"}, "acc-ada/p": {"Subject: plan\r\n\r\nplan\r\n"}}}
@@ -236,6 +239,9 @@ func TestExportAndMoveIn(t *testing.T) {
 	}
 	if csv := s3.get(folder, "people/people.csv"); !strings.Contains(csv, `ada,Ada L,ada@example.org,sales,no,no`) || !strings.Contains(csv, "bob,Bob,,sales,no,yes") {
 		t.Errorf("people.csv %q", csv)
+	}
+	if got := s3.get(folder, "people/people.json") + s3.get(folder, "people/groups.csv"); strings.Contains(got, "support") {
+		t.Errorf("the support account went along: %s", got)
 	}
 	if mbox := s3.get(folder, "mail/ada/Projects/2026.mbox"); !strings.HasPrefix(mbox, "From ") || !strings.Contains(mbox, "Subject: plan") {
 		t.Errorf("mbox %q", mbox)
