@@ -188,7 +188,12 @@ for p in curl git openssl perl python3; do dpkg -s "$p" >/dev/null 2>&1 || missi
 if [ "${#missing[@]}" -gt 0 ]; then
   progress "installing ${missing[*]}"
   apt-get update -q
+  # cell-remove takes off what the cell added with what they pulled in, and
+  # only that (E-615).
+  was=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort)
   apt-get install -yq "${missing[@]}"
+  mkdir -p /var/lib/cell
+  comm -13 <(echo "$was") <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort) >>/var/lib/cell/packages
 fi
 if [ "$(flux version --client 2>/dev/null | awk '{print $2}')" != "v$FLUX_VERSION" ]; then
   progress "downloading the Flux CLI"
@@ -331,7 +336,7 @@ show_once /etc/cell/backup-shown "Backup key" cell-system backup-target password
 # must not stop the update; the health checks report it.
 step "Machines"
 BASE_DIR=$here/base
-node_script() { cat "$here/versions.env" "$here/ui.sh" "$here/node.sh"; }
+node_script() { cat "$here/versions.env" "$here/ui.sh" "$here/remove.sh" "$here/node.sh"; }
 NODE_SCRIPT_CHECKSUM=$(node_script | sha256sum | cut -d' ' -f1)
 export NODE_SCRIPT_CHECKSUM BUSYBOX_VERSION NODE_SCRIPT_RUN=yes
 { kubectl -n cell-system create configmap "cell-node-$NODE_SCRIPT_CHECKSUM" --from-file=node.sh=<(node_script) --dry-run=client -o yaml

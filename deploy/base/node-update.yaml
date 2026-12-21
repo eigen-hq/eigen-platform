@@ -84,10 +84,10 @@ spec:
 ---
 # Removing a machine (E-352): once the operator has moved everything off a
 # machine an admin removes, it labels the machine cell-leave. This pod then
-# stops the machine's watchdog and uninstalls k3s there, in a systemd unit
-# of its own that outlives the pod (the uninstall stops every container),
-# so the machine leaves the cell; the operator deletes its Node once it is
-# no longer ready. The cell keeps no access to the machine afterwards.
+# runs cell-remove there (E-615), in a systemd unit of its own that outlives
+# the pod (the uninstall stops every container), so the machine leaves the
+# cell and nothing of it stays; the operator deletes its Node once it is no
+# longer ready. The cell keeps no access to the machine afterwards.
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -123,7 +123,8 @@ spec:
             - -ec
             - |
               exec nsenter -t 1 -m -- systemd-run --quiet --collect --unit=cell-leave --on-active=15s \
-                sh -c 'systemctl disable --now cell-watchdog.timer; /usr/local/bin/k3s-agent-uninstall.sh'
+                sh -c 'if [ -x /usr/local/sbin/cell-remove ]; then exec /usr/local/sbin/cell-remove --yes; fi
+                  systemctl disable --now cell-watchdog.timer; exec /usr/local/bin/k3s-agent-uninstall.sh'
           securityContext:
             privileged: true
       containers:

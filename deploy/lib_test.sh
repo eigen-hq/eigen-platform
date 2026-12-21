@@ -1137,4 +1137,24 @@ check "an invite that does not go out fails the run with its reason" "1:1" "$rc:
 unset CELL_ADMIN_EMAIL CELL_ADMIN_NAME
 unset -f kubectl
 
+# cell-remove (E-615): what of the cell is still on a machine.
+source "$here/remove.sh"
+r=$tmp/machine
+mkdir -p "$r/etc/cell" "$r/usr/local/sbin" "$r/etc/systemd/system" "$r/var/lib/longhorn/replicas" "$r/etc/iscsi" "$r/usr/local/bin" "$r/etc/apparmor.d/disable"
+touch "$r/etc/cell/install.env" "$r/usr/local/sbin/cell-watchdog" "$r/etc/systemd/system/cell-watchdog.timer" "$r/var/log-not-ours"
+printf 'node.startup = manual\nnode.session.reopen_max = 150\n' >"$r/etc/iscsi/iscsid.conf"
+printf 'defaults {\n}\n# cell: longhorn\nblacklist {\n  devnode "^sd[a-z0-9]+"\n}\n' >"$r/etc/multipath.conf"
+ln -s /usr/local/bin/k3s "$r/usr/local/bin/kubectl"
+ln -s /dev/null "$r/etc/systemd/system/rpcbind.service"
+ln -s ../runc "$r/etc/apparmor.d/disable/runc"
+want=$'file /etc/cell\nfile /etc/systemd/system/cell-watchdog.timer\nfile /usr/local/sbin/cell-watchdog\nfile /var/lib/longhorn\nfile /usr/local/bin/kubectl\nfile /etc/apparmor.d/disable/runc\nline in /etc/iscsi/iscsid.conf\nline in /etc/multipath.conf\nmasked rpcbind.service'
+check "cell-remove finds each thing of the cell" "$want" "$(REMOVE_ROOT=$r remove_leftovers)"
+rm -rf "$r/etc/cell" "$r/usr/local/sbin/cell-watchdog" "$r/etc/systemd/system/cell-watchdog.timer" "$r/var/lib/longhorn" "$r/etc/systemd/system/rpcbind.service" "$r/etc/apparmor.d/disable/runc" "$r/usr/local/bin/kubectl"
+sed -i.bak '/reopen_max = 150/d' "$r/etc/iscsi/iscsid.conf"
+sed -i.bak '/^# cell: longhorn$/,/^}$/d' "$r/etc/multipath.conf"
+rm -f "$r"/etc/*/*.bak "$r"/etc/*.bak
+touch "$r/usr/local/bin/kubectl"
+check "cell-remove leaves the machine's own things alone" "" "$(REMOVE_ROOT=$r remove_leftovers)"
+check "cell-remove is a whole program" 0 "$(remove_script | bash -n && echo 0)"
+
 [ "$fails" -eq 0 ]
