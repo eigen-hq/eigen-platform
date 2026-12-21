@@ -52,6 +52,12 @@ const (
 	dumpStage = resticDataRoot + "/.database"
 )
 
+// mysqlAddr is the server of the app in ns, by the name its certificate
+// carries, so every TLS login checks the same host.
+func mysqlAddr(ns string) string {
+	return fmt.Sprintf("%s.%s.svc.cluster.local:%d", mysqlName, ns, mysqlPort)
+}
+
 // labelDatabase marks the database's Deployment, pods and volume: restic
 // leaves the volume (it takes the dump), a restore leaves the database
 // running to load it.

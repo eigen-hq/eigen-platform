@@ -40,7 +40,7 @@ func (r *ChangeReconciler) mysqlLogin(ctx context.Context, app *cellv1.App) (*my
 			return nil, "", err
 		}
 	}
-	addr := fmt.Sprintf("%s.%s.svc.cluster.local:%d", mysqlName, ns, mysqlPort)
+	addr := mysqlAddr(ns)
 	tlsCfg, err := serverTLS(addr, cert.Data[corev1.TLSCertKey])
 	if err != nil {
 		return nil, err.Error(), nil

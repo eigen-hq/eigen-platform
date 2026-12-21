@@ -86,7 +86,7 @@ func (r *AppReconciler) syncMySQLOutside(ctx context.Context, app *cellv1.App, c
 	if logins == nil {
 		logins = syncMySQLLogins
 	}
-	addr := fmt.Sprintf("%s.%s.svc.cluster.local:%d", mysqlName, ns, mysqlPort)
+	addr := mysqlAddr(ns)
 	if err := logins(ctx, addr, string(root.Data["rootPassword"]), cert.Data[corev1.TLSCertKey], dbName(app), want); err != nil {
 		return fmt.Errorf("making the logins of the database's clients: %w", err)
 	}
