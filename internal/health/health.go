@@ -440,7 +440,14 @@ func CheckWorkloads(ctx context.Context, rd client.Reader, ns string) []Result {
 		}
 	}
 	for _, d := range deploys.Items {
-		add(d.Name, DeploymentProblem(d))
+		problem := DeploymentProblem(d)
+		// An optional service waits for a machine with room by design
+		// (E-611): that is no failure of the cell, only worth knowing.
+		if d.Spec.Template.Spec.PriorityClassName == cell.PriorityBackground && problem != "" {
+			bad = append(bad, Result{ID: id + "/" + d.Name, Layer: layer, Component: ns, Severity: Warn, Detail: d.Name + " waits for a machine with room; it starts by itself once one has it"})
+			continue
+		}
+		add(d.Name, problem)
 	}
 	for _, name := range required[ns] {
 		if !slices.ContainsFunc(deploys.Items, func(d appsv1.Deployment) bool { return d.Name == name }) {

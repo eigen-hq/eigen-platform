@@ -141,8 +141,8 @@ func (s *Server) speechWaits(ctx context.Context) *Error {
 		}
 		return &Error{Status: http.StatusServiceUnavailable, Code: "speech-waits",
 			Msg:    "Speaking is not ready: the speech model waits for a machine with room",
-			Detail: why + " It starts by itself once there is room; until then, type your question.",
-			Next:   []Step{{Text: "Make room: add a machine, or remove an app nobody needs.", Operation: "listNodes"}},
+			Detail: why + " It starts by itself once a machine has room: add one, or remove an app nobody needs. Until then, type your question.",
+			Next:   []Step{{Text: "Make room on a machine", Operation: "listNodes"}},
 			Raw:    p.Status.Conditions[i].Message}
 	}
 	return nil

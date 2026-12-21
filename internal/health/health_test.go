@@ -75,6 +75,16 @@ func TestCheckWorkloadsCoversDaemonSets(t *testing.T) {
 	}
 }
 
+// An optional service that waits for room only warns (E-611).
+func TestCheckWorkloadsBackgroundWaits(t *testing.T) {
+	speech := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: "cell-speech", Namespace: "cell-system"},
+		Spec: appsv1.DeploymentSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{PriorityClassName: cell.PriorityBackground}}}}
+	rs := CheckWorkloads(context.Background(), fake.NewClientBuilder().WithObjects(speech).Build(), "cell-system")
+	if len(rs) != 1 || rs[0].Severity != Warn || !strings.Contains(rs[0].Detail, "waits for a machine with room") {
+		t.Errorf("waiting speech model: %+v", rs)
+	}
+}
+
 // Flux without its Helm controller no longer installs anything.
 func TestCheckWorkloadsRequired(t *testing.T) {
 	c := fake.NewClientBuilder().WithObjects(&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: "source-controller", Namespace: "flux-system"},

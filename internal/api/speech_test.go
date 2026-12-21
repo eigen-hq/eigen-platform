@@ -107,7 +107,7 @@ func TestTranscribeWaitsForRoom(t *testing.T) {
 	h.server.Speech = closed.URL
 
 	code, out := h.record("admin", "audio/webm", []byte("opus frames"))
-	if code != 503 || out["code"] != "speech-waits" || out["detail"] != "It needs 1.0 GiB of memory on one machine; the most a machine has free is 0.3 GiB (m1). It starts by itself once there is room; until then, type your question." {
+	if code != 503 || out["code"] != "speech-waits" || out["detail"] != "It needs 1.0 GiB of memory on one machine; the most a machine has free is 0.3 GiB (m1). It starts by itself once a machine has room: add one, or remove an app nobody needs. Until then, type your question." {
 		t.Fatalf("waiting speech model: %d %v", code, out)
 	}
 	if next, _ := out["next"].([]any); len(next) != 1 || next[0].(map[string]any)["operation"] != "listNodes" {
