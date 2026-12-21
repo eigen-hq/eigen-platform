@@ -121,8 +121,8 @@ fi
 # Preflight on a first install or first join (E-354): what the machine has
 # against what the cell needs, said up front instead of a failure deep in
 # k3s or Longhorn. Total memory, not free: a running cell uses its own.
-# The limits sit a little under the sizes the docs name, as a "6 GB" machine
-# reports less than 6 GiB. Updates skip it: k3s is installed by then.
+# The limits sit a little under the sizes the docs name, as an "8 GB" machine
+# reports less than 8 GiB. Updates skip it: k3s is installed by then.
 # os_untested prints the name of an OS (os-release on stdin) that is not
 # tested; mem_short and disk_short print what a machine has (meminfo, or
 # df -Pk, on stdin) when it is under the given MiB or GB.
@@ -137,7 +137,7 @@ disk_short() { awk -v min="$1" 'END {if ($4 / 1048576 < min) printf "%.0f GB", $
 if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-agent.service ]; then
   step "Checking the machine"
   if [ -n "$joining" ]; then min_mem=1800 min_disk=15 min_text="2 GB of memory and 15 GB of free disk"
-  else min_mem=5500 min_disk=30 min_text="6 GB of memory (8 recommended) and 30 GB of free disk (80 recommended)"; fi
+  else min_mem=7400 min_disk=30 min_text="8 GB of memory (16 recommended) and 30 GB of free disk (80 recommended)"; fi
   for tool in apt-get dpkg systemctl; do
     command -v "$tool" >/dev/null && continue
     refuse "this machine has no $tool: the cell runs on Ubuntu 24.04 LTS (also tested: 26.04) or Debian. Create the machine again with Ubuntu 24.04"
