@@ -93,7 +93,6 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Feature | Status | Depends on |
 |---|---|---|
 | Sign-in to a copy of an app that signs in by OIDC: the copy reaches the identity alone (E-318), but a sign-in on it is not proven | open | |
-| Restore to a minute after which the database wrote nothing: PostgreSQL's recovery then fails, and the restore notices it only when the database operator gives up or after 6 hours, so the app can stay stopped that long (E-534) | open | |
 
 ### Audit and security
 
