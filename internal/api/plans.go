@@ -178,6 +178,7 @@ func (s *Server) checkPlan(ctx context.Context, c *Caller, p *plan) error {
 			users = append(users, keycloak.User{Username: st.Person.Username, Name: st.Person.Name, Email: st.Person.Email})
 		}
 	}
+	groupOffers(p.Steps)
 	return nil
 }
 
@@ -320,16 +321,17 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 		if len(args) > 8<<10 {
 			return "", errorf(http.StatusBadRequest, "the tool's arguments have %d bytes, at most 8192", len(args))
 		}
+		if err := oneKeyEach(t.Arguments); err != nil {
+			return "", err
+		}
 		call := toolCall(t.Tool, t.Arguments)
 		if c.Role == RoleAgent {
 			// What the app says of the tool decides whether calls like it
 			// may ever run by themselves; a list that does not come offers
 			// no rule.
 			if p, err := s.personOf(ctx, c); err == nil {
-				if tools, err := s.toolsOf(ctx, app, p, t.Tool); err == nil {
-					if m, ok := tools[t.Tool]; ok {
-						st.Offer = offerFor(call, m)
-					}
+				if m, err := s.markOf(ctx, app, p, call); err == nil {
+					st.Offer = s.offer(ctx, c, app, call, m)
 				}
 			}
 		}
@@ -343,7 +345,7 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 			return "", err
 		}
 		if c.Role == RoleAgent && !reads(st.Call.Method) {
-			st.Offer = offerFor(st.Call.appCall(), toolMark{})
+			st.Offer = s.offer(ctx, c, app, st.Call.appCall(), toolMark{})
 		}
 		return st.Call.says(app), nil
 	}

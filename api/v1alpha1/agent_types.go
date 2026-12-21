@@ -59,8 +59,9 @@ type AgentSpec struct {
 	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9._:/@-]+$`
 	Model string `json:"model,omitempty"`
 	// AskFirst lists the kinds of change of this agent that wait for a
-	// person even where they would apply themselves (E-95, E-205).
-	// +kubebuilder:validation:items:Enum=update;restart
+	// person even where they would apply themselves (E-95, E-205): call is
+	// a call inside an app that an admin's rule lets run by itself (E-614).
+	// +kubebuilder:validation:items:Enum=update;restart;call
 	// +listType=set
 	AskFirst []string `json:"askFirst,omitempty"`
 	// WithoutKinds are kinds an admin took from the agent: it takes no task

@@ -140,9 +140,10 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		n, open, rejected := 0, false, false
 		var last *cellv1.ChangeRequest
 		for i, cr := range changes.Items {
-			// It changed nothing (E-531, E-536), or it was a call whose
-			// outcome is the app's answer, which its agent read at once
-			// and which leaves nothing running that may yet fail (E-608).
+			// It changed nothing (E-531, E-536), or it was a call a rule
+			// let run, whose failure is mostly the app refusing a wrong id:
+			// it must not keep the app's next update from applying itself
+			// (E-608). Its backup and health check are its own (E-618).
 			if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" {
 				continue
 			}
@@ -349,15 +350,14 @@ func (s *Server) appliesItself(ctx context.Context, spec cellv1.ChangeRequestSpe
 			return false, client.IgnoreNotFound(err)
 		}
 		// A command that reads or adds, and a call inside the app (E-608),
-		// change neither spec nor version, nor start a pod.
-		if spec.Action != "call" {
-			if !spec.Command.Quiet() && a.NeedsPerson(spec.Patch) {
-				return false, nil
-			}
-			var pods corev1.PodList
-			if err := s.appList(ctx, &pods, "app-"+a.Name); err != nil || cellv1.RunsLatest(podSpecs(pods.Items)...) {
-				return false, err
-			}
+		// change neither spec nor version.
+		if spec.Action != "call" && !spec.Command.Quiet() && a.NeedsPerson(spec.Patch) {
+			return false, nil
+		}
+		// The operator refuses what applies itself on an unpinned image.
+		var pods corev1.PodList
+		if err := s.appList(ctx, &pods, "app-"+a.Name); err != nil || cellv1.RunsLatest(podSpecs(pods.Items)...) {
+			return false, err
 		}
 	}
 	if via, err := s.viaAssistant(ctx, task.Name); err != nil || via {

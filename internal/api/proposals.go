@@ -285,6 +285,9 @@ func viewProposal(p *cellv1.TaskProposal) *proposalView {
 		return nil
 	}
 	v := &proposalView{Operation: p.Operation, Values: json.RawMessage(p.Values), Credentials: p.Credentials, Step: p.Step, At: p.At.Time}
+	if p.Operation == "runPlan" {
+		v.Values = withOpenable(p.Values)
+	}
 	if v.Credentials == nil {
 		v.Credentials = []string{}
 	}
@@ -420,7 +423,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		return errorf(http.StatusConflict, "the call of step %d went out of the cell and does not go again: reply to tell the agent", p.Step)
 	}
 	// Checked before anything of the plan runs.
-	trusted, err := trustingSteps(c, p, req.Trust)
+	trusted, err := s.trustingSteps(ctx, c, p, req.Trust)
 	if err != nil {
 		return err
 	}
@@ -541,8 +544,8 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		if done, err = sp.done(ctx, s, answer.Body.Bytes()); err != nil {
 			return err
 		}
-		if len(trusted) > 0 {
-			done += s.learn(ctx, c, t.Name, answer.Body.Bytes(), trusted)
+		if p.Operation == "runPlan" {
+			done += s.learn(ctx, c, t, p.Values, answer.Body.Bytes(), trusted)
 		}
 	}
 	detail := fmt.Sprintf("applied %s of step %d with credentials %v", p.Operation, p.Step, names)
