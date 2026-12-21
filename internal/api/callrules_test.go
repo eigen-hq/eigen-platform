@@ -330,10 +330,12 @@ func TestLearnable(t *testing.T) {
 		"/users/me/enable":{"put":{"responses":{"200":{}}}},
 		"/issues":{"post":{"responses":{"201":{}},"callbacks":{"done":{}},"requestBody":{"content":{"application/json":{"schema":{"properties":{"mail":{"type":"string","format":"email"}}}}}}}},
 		"/hooks":{"post":{"parameters":[{"name":"target","in":"query","schema":{"type":"string","format":"uri"}}],"responses":{"200":{}}}},
+		"/trees":{"put":{"requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Node"}}}},"responses":{"200":{}}}},
 		"/teams":{"put":{"requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Team"}}}},"responses":{"200":{}}}}},
 		"components":{"schemas":{"Team":{"allOf":[{"properties":{"name":{"type":"string"}}},{"properties":{"owner":{"$ref":"#/components/schemas/Person"}}}]},
-		"Person":{"properties":{"contacts":{"type":"array","items":{"properties":{"mail":{"type":"string","format":"email"}}}}}}}}}`))
-	var issues, hooks, teams *apiOp
+		"Person":{"properties":{"contacts":{"type":"array","items":{"properties":{"mail":{"type":"string","format":"email"}}}}}},
+		"Node":{"properties":{"a":{"$ref":"#/components/schemas/Node"},"b":{"$ref":"#/components/schemas/Node"},"c":{"type":"array","items":{"$ref":"#/components/schemas/Node"}},"site":{"type":"string","format":"uri"}}}}}}`))
+	var issues, hooks, teams, trees *apiOp
 	for i := range d.ops {
 		switch d.ops[i].Path {
 		case "/issues":
@@ -342,6 +344,8 @@ func TestLearnable(t *testing.T) {
 			hooks = &d.ops[i]
 		case "/teams":
 			teams = &d.ops[i]
+		case "/trees":
+			trees = &d.ops[i]
 		}
 	}
 	if issues == nil || !issues.creates || !issues.callbacks || issues.outside["mail"] != "body" || hooks == nil || hooks.creates || hooks.outside["target"] != "query" {
@@ -350,6 +354,10 @@ func TestLearnable(t *testing.T) {
 	// A mail address deep inside a field marks the field.
 	if teams == nil || teams.outside["owner"] != "body" || teams.outside["name"] != "" {
 		t.Fatalf("nested %+v", teams)
+	}
+	// A schema that holds itself is read once, not without end.
+	if trees == nil || trees.outside["a"] != "body" || trees.outside["site"] != "body" {
+		t.Fatalf("self-referring %+v", trees)
 	}
 }
 

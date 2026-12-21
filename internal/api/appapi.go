@@ -556,8 +556,9 @@ func (o *apiOp) setOutside(name, in, format string) {
 
 // addOutside marks the top-level fields of a body schema that hold,
 // at any depth, a value whose format reaches outside the cell. ref
-// resolves a $ref of the description.
-func (o *apiOp) addOutside(schema map[string]any, in string, ref func(any) map[string]any) {
+// resolves a $ref of the description; seen keeps what each $ref holds,
+// so a description walks each of its schemas once.
+func (o *apiOp) addOutside(schema map[string]any, in string, ref func(any) map[string]any, seen map[string]string) {
 	parts := []map[string]any{schema}
 	for _, k := range []string{"allOf", "oneOf", "anyOf"} {
 		l, _ := schema[k].([]any)
@@ -568,7 +569,7 @@ func (o *apiOp) addOutside(schema map[string]any, in string, ref func(any) map[s
 	for _, part := range parts {
 		props, _ := part["properties"].(map[string]any)
 		for name, v := range props {
-			if f := outsideIn(v, ref, 0); f != "" {
+			if f := outsideIn(v, ref, seen); f != "" {
 				o.setOutside(name, in, f)
 			}
 		}
@@ -577,9 +578,19 @@ func (o *apiOp) addOutside(schema map[string]any, in string, ref func(any) map[s
 
 // outsideIn is the first format reaching outside the cell in schema or
 // below it, "" for none.
-func outsideIn(v any, ref func(any) map[string]any, depth int) string {
-	schema := ref(v)
-	if schema == nil || depth > 8 {
+func outsideIn(v any, ref func(any) map[string]any, seen map[string]string) string {
+	m, _ := v.(map[string]any)
+	if r, _ := m["$ref"].(string); r != "" {
+		f, ok := seen[r]
+		if !ok {
+			seen[r] = "" // one that refers back to itself adds nothing
+			f = outsideIn(ref(v), ref, seen)
+			seen[r] = f
+		}
+		return f
+	}
+	schema := m
+	if schema == nil {
 		return ""
 	}
 	if f, _ := schema["format"].(string); outsideFormats[f] != "" {
@@ -595,7 +606,7 @@ func outsideIn(v any, ref func(any) map[string]any, depth int) string {
 		subs = append(subs, l...)
 	}
 	for _, sub := range subs {
-		if f := outsideIn(sub, ref, depth+1); f != "" {
+		if f := outsideIn(sub, ref, seen); f != "" {
 			return f
 		}
 	}
@@ -643,6 +654,7 @@ func parseAPIDoc(data []byte) *parsedDoc {
 		out, _ := at.(map[string]any)
 		return out
 	}
+	seen := map[string]string{}
 	typeOf := func(schema map[string]any) string {
 		if r, _ := schema["$ref"].(string); r != "" {
 			return r[strings.LastIndex(r, "/")+1:]
@@ -724,7 +736,7 @@ func parseAPIDoc(data []byte) *parsedDoc {
 				if in == "body" {
 					sc, _ := pm["schema"].(map[string]any)
 					o.Body = fields(sc)
-					o.addOutside(ref(sc), "body", ref)
+					o.addOutside(ref(sc), "body", ref, seen)
 					continue
 				}
 				t, _ := pm["type"].(string)
@@ -746,7 +758,7 @@ func parseAPIDoc(data []byte) *parsedDoc {
 				if js, _ := content["application/json"].(map[string]any); js != nil {
 					if sc, _ := js["schema"].(map[string]any); sc != nil {
 						o.Body = fields(sc)
-						o.addOutside(ref(sc), "body", ref)
+						o.addOutside(ref(sc), "body", ref, seen)
 					}
 				}
 			}
