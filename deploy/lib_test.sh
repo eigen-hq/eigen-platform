@@ -1156,5 +1156,16 @@ rm -f "$r"/etc/*/*.bak "$r"/etc/*.bak
 touch "$r/usr/local/bin/kubectl"
 check "cell-remove leaves the machine's own things alone" "" "$(REMOVE_ROOT=$r remove_leftovers)"
 check "cell-remove is a whole program" 0 "$(remove_script | bash -n && echo 0)"
+# Every file node.sh puts on a machine is one cell-remove takes off: a new
+# one without a line in remove_paths fails here, not first on a machine.
+uncovered=$(grep -oE '^ *put +"?/[^ "$]+' "$(dirname "$0")/node.sh" | sed -E 's/^ *put +"?//' | sort -u | while read -r f; do
+  covered=''
+  while read -r g; do
+    # shellcheck disable=SC2053 # a glob on purpose
+    [[ $f == $g || $f == "$g"/* ]] && covered=1
+  done < <(remove_paths)
+  [ -n "$covered" ] || echo "$f"
+done)
+check "cell-remove takes off every file node.sh puts" "" "$uncovered"
 
 [ "$fails" -eq 0 ]
