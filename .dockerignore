@@ -9,6 +9,7 @@
 !deploy/deploy.go
 !docs/guide
 !deploy/node.sh
+!deploy/remove.sh
 !deploy/ui.sh
 !deploy/versions.env
 console/node_modules
