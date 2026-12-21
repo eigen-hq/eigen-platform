@@ -162,7 +162,10 @@ func TestCallChangeEnds(t *testing.T) {
 	r := &ChangeReconciler{Now: func() time.Time { return now }}
 	var phase cellv1.RunPhase
 	var msg string
-	set := func(p cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) { phase, msg = p, m; return ctrl.Result{}, nil }
+	set := func(p cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
+		phase, msg = p, m
+		return ctrl.Result{}, nil
+	}
 	end := func(p cellv1.RunPhase, m string) (ctrl.Result, error) { phase, msg = p, m; return ctrl.Result{}, nil }
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "c", CreationTimestamp: metav1.NewTime(now.Add(-time.Minute))},
 		Spec: cellv1.ChangeRequestSpec{App: "nextcloud", Action: actionCall, Call: &cellv1.AppCall{Method: "PUT", Path: "/x"}}}
