@@ -9,6 +9,9 @@
 //	source packages <scan> <tag>    the package list the scanner made of it
 //	source list <dir> <tag> [path]  the package list the scanner made of a source
 //	source malware <dir>            a fresh copy of the malware index (E-463)
+//	source vulndb <dir>             a fresh copy of the vulnerability database (E-606)
+//	source vulnfetch <dir> <tag>... the database and the SBOMs of images to scan
+//	source vulns <dir> <tag>...     the reports of the scan of those images
 //	source edit <dir>               the agent's edits (EDITS) in an unpacked source
 //
 // pack also stores the source's package list when the scanner wrote one, and
@@ -62,7 +65,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: source htpasswd|pack|pull|push|image|packages|list|malware|edit <args>")
+		return errors.New("usage: source htpasswd|pack|pull|push|image|packages|list|malware|vulndb|vulnfetch|vulns|edit <args>")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
@@ -83,6 +86,12 @@ func run(args []string) error {
 		return sourcePackages(ctx, registry(), args[0], args[1], strings.Join(args[2:], ""))
 	case cmd == "malware" && len(args) == 1:
 		return index(ctx, registry(), args[0])
+	case cmd == "vulndb" && len(args) == 1:
+		return vulndb(ctx, registry(), args[0])
+	case cmd == "vulnfetch" && len(args) >= 2:
+		return vulnfetch(ctx, registry(), args[0], args[1:])
+	case cmd == "vulns" && len(args) >= 2:
+		return vulnReports(ctx, registry(), args[0], args[1:])
 	case cmd == "edit" && len(args) == 1:
 		return edit(args[0], os.Getenv("EDITS"))
 	default:

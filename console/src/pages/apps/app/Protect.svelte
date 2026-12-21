@@ -7,6 +7,8 @@
   import { word } from "../../../lib/soul";
   import { plural } from "../../../lib/text";
   import { ago } from "../../../lib/time";
+  import { holesSaid, serious } from "../../../lib/vulns";
+  import { obj } from "../../../lib/change";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
@@ -27,7 +29,8 @@
   const alerts = $derived(s.sensor?.alerts.filter(needsYou).length ?? 0);
   const out = $derived(!app.cutOff && s.online);
   const part = $derived(!!s.sensor && s.sensor.watched < s.sensor.machines);
-  const looks = $derived([finds ? `${plural(finds, "package is", "packages are")} malicious` : "", s.missing.length ? `${plural(s.missing.length, "key is", "keys are")} missing` : "", alerts && !app.owner ? `${plural(alerts, "thing")} to look at` : ""].filter(Boolean));
+  const holes = $derived(app.vulnerabilities ? holesSaid(app.vulnerabilities, obj(app.spec).autoUpdate === true, s.title) : undefined);
+  const looks = $derived([holes?.act === "update" ? "serious holes wait for an update" : "", finds ? `${plural(finds, "package is", "packages are")} malicious` : "", s.missing.length ? `${plural(s.missing.length, "key is", "keys are")} missing` : "", alerts && !app.owner ? `${plural(alerts, "thing")} to look at` : ""].filter(Boolean));
   const statement = $derived(app.cutOff ? "Cut off, until it is clean" : looks.length > 1 ? `${looks.length} layers need a look` : looks[0] ? looks[0]![0]!.toUpperCase() + looks[0]!.slice(1) : fresh ? `It goes to ${word(fresh)} new ${fresh === 1 ? "place" : "places"}` : check ? "Nothing suspicious" : "Not checked yet");
 </script>
 
@@ -51,6 +54,11 @@
     {#if app.owner}<span class="ax-ly" style:--j={2}><i><span class="box"><AppIcon title={s.title} mark={s.mark} size={18} /></span></i><b>On its own</b><small>reaches no other app</small></span>
     {:else if s.sensor}
       <a class="ax-ly" class:bad={alerts > 0} class:warn={!alerts && part} style:--j={2} href="/malware"><i><span class="eye" class:on={s.up}><Icon name="eye" size={20} /></span></i><b>Watched</b><small>{alerts ? `${alerts} to look at` : part ? `on ${s.sensor.watched} of ${s.sensor.machines} machines` : "day and night"}</small></a>
+    {/if}
+    {#if app.vulnerabilities || (s.admin && !app.copyOf)}
+      <button type="button" class="ax-ly" class:warn={holes?.tone === "warn"} style:--j={3} title={holes ? `${holes.title}. ${holes.text}` : "Its images are scanned within minutes of it running"} onclick={() => s.show("holes")}>
+        <i><Icon name="bug" size={18} /></i><b>Holes</b><small>{holes ? (holes.act === "update" ? "update waits" : serious(app.vulnerabilities?.counts) ? `${serious(app.vulnerabilities?.counts)} serious` : "none serious") : "not scanned yet"}</small>
+      </button>
     {/if}
     {#if s.admin && s.needs.malwareScan === true}<Scan app={app.name} />{/if}
   </div>

@@ -4,6 +4,7 @@
 import type { components } from "../src/lib/api/schema";
 import type { Known } from "./knowledge.ts";
 import { OFFICE_REPO, officeFound, officeScan, officeServices } from "./office.ts";
+import { vulnScans, type Scan } from "./vulns.ts";
 
 type S = components["schemas"];
 
@@ -30,6 +31,8 @@ export type Cell = {
   deploys: S["Deploy"][];
   // The nightly check for malicious packages (E-463), by app.
   malware: Record<string, S["MalwareCheck"]>;
+  // The nightly scan for known holes (E-606), by app; vulns.ts makes it.
+  vulns: Record<string, Scan>;
   // What each app is for (E-464), by app; capabilities.ts fills it.
   purposes: Record<string, S["AppPurpose"]>;
   // The malware scanner for files and mail and its finds (E-470, E-471).
@@ -639,6 +642,17 @@ export function cell(now: number, domain: string): Cell {
       task: "diagnose-forgejo-evicted-2c7d",
       rollback: { kind: "spec" },
     }),
+    // The scan found serious holes with a fix, and Vaultwarden holds its
+    // version: the agent recommends the update (E-606).
+    change("vaultwarden-update-3h9p", "vaultwarden", "update", "WaitingForApproval", 4 * HOUR, {
+      requester: { kind: "Agent", name: "ops" },
+      risk: "low",
+      reason: "Vaultwarden 1.36.0 runs OpenSSL 3.5.1, in which a crafted certificate lets an attacker run code during the handshake (CVE-2026-44120, critical), and three serious holes more that newer packages fix. Version 1.36.1 is built on newer packages. The update backs up first and goes back by itself if it fails; tonight's scan shows whether the holes are gone.",
+      patch: { version: "1.36.1" },
+      approval: { required: true, at: null },
+      task: "diagnose-vaultwarden-vulns-3h9p",
+      rollback: { kind: "spec" },
+    }),
     // An agent's fix that applied itself overnight (E-460).
     change("bookstack-memory-2m8x", "bookstack", "update", "Succeeded", 6 * HOUR - 2 * MIN, {
       requester: { kind: "Agent", name: "ops" },
@@ -1238,6 +1252,33 @@ export function cell(now: number, domain: string): Cell {
         { at: at(7 * MIN), call: "PATCH /v0/apps/forgejo" },
       ],
       changes: ["forgejo-room-5w3k"],
+    }),
+    task("diagnose-vaultwarden-vulns-3h9p", "diagnose", "vaultwarden", "Succeeded", 4 * HOUR, {
+      finding: "vulns/vaultwarden",
+      requester: { kind: "Operator", name: "cell-operator" },
+      input: "Cause: Vaultwarden has known vulnerabilities, and an update waits\n\n4 known vulnerabilities, critical or high, have a fix in a newer package; the catalog has version 1.36.1, which the app does not take by itself. getVulnerabilities lists them",
+      result: "Vaultwarden runs four serious holes that newer packages fix; version 1.36.1 waits. I propose the update.",
+      answer: {
+        summary: "Vaultwarden runs **4 serious holes** that newer packages fix, among them one in OpenSSL that lets an attacker **run code during the handshake**. Version **1.36.1** is built on newer packages. I propose the update: it backs up first and goes back by itself if it fails.",
+        understood: "Close the serious holes the nightly scan found in Vaultwarden.",
+        findings: [
+          { claim: "OpenSSL 3.5.1 in the image lets a crafted certificate run code (CVE-2026-44120, critical); 3.5.4 fixes it.", status: "confirmed", steps: [1] },
+          { claim: "Vaultwarden 1.36.1 waits in the catalog; the app holds its version, so it does not come by itself.", status: "confirmed", steps: [2] },
+          { claim: "Nothing in the log points to an attack so far.", status: "ruledOut", steps: [3] },
+        ],
+        affected: ["Vaultwarden, for a minute during the update"],
+        healthy: [{ what: "The other apps, which do not share its image", steps: [1] }],
+        options: [
+          { title: "Update Vaultwarden to 1.36.1", why: "A newer version on newer packages; tonight's scan shows whether the holes are gone.", change: "vaultwarden-update-3h9p", recommended: true, risk: "low", effort: "A minute, with a backup first", done: "The next scan shows no critical hole" },
+        ],
+      },
+      steps: [
+        { at: at(4 * HOUR + 3 * MIN), call: "GET /v0/vulnerabilities?app=vaultwarden" },
+        { at: at(4 * HOUR + 2 * MIN), call: "GET /v0/updates" },
+        { at: at(4 * HOUR + MIN), call: "GET /v0/apps/vaultwarden/logs" },
+        { at: at(4 * HOUR), call: "PATCH /v0/apps/vaultwarden" },
+      ],
+      changes: ["vaultwarden-update-3h9p"],
     }),
     // What agents looked into by themselves (E-460): solved overnight, still
     // there, and one at work.
@@ -2174,6 +2215,7 @@ export function cell(now: number, domain: string): Cell {
         },
       ],
     },
+    vulns: vulnScans(),
     malware: {
       ...Object.fromEntries(apps.filter((a) => !["orders", "reports", "handbook"].includes(a.name)).map((a, i) => [a.name, checked(240 + ((i * 337) % 1400))])),
       paperless: checked(903, { unread: [{ what: "ghcr.io/paperless-ngx/paperless-ngx", why: "It holds more than the 4096 MiB the check reads." }] }),
@@ -2454,6 +2496,7 @@ export function cell(now: number, domain: string): Cell {
         { id: "pressure/m1", layer: "machine", component: "m1", severity: "warn", detail: "28.1 GiB of 31.3 GiB in use for 10 minutes (90 %); it runs short now: the cell stops apps that use more than they asked for, the platform last; the most: forgejo 6.2 GiB, the platform 5.1 GiB, office 3.9 GiB", since: at(12 * MIN), confirmed: false },
         { id: "disk/m2", layer: "machine", component: "m2", severity: "warn", detail: "66% of 480 GiB used, Longhorn places no volume past 75%; volumes 214 GiB, images 21.4 GiB packed, the rest 81.6 GiB (unpacked images, logs, the system, files outside the cell)", since: at(52 * MIN), confirmed: false, task: "diagnose-disk-1765411200" },
         { id: "memory/app-nextcloud", layer: "app", component: "nextcloud", severity: "warn", detail: "nextcloud-6f7c9d-x2k4p/nextcloud at 470 MiB of 512 MiB", since: at(25 * MIN), confirmed: false, task: "diagnose-nextcloud-x4mq", warned: at(18 * MIN) },
+        { id: "vulns/vaultwarden", layer: "app", component: "vaultwarden", severity: "warn", detail: "4 known vulnerabilities, critical or high, have a fix in a newer package; the catalog has version 1.36.1, which the app does not take by itself. getVulnerabilities lists them", since: at(5 * HOUR), confirmed: false, task: "diagnose-vaultwarden-vulns-3h9p" },
         { id: "backup/app-memos", layer: "app", component: "memos", severity: "warn", detail: "the last backup failed: volumes: restic: unable to create lock in backend: context deadline exceeded", since: at(5 * HOUR), confirmed: false, task: "memos-diagnose-77aa10b2" },
         { id: "cert/app-outline/outline-tls", layer: "app", component: "outline", severity: "warn", detail: "outline-tls expires 2026-12-19 08:12 UTC, in 13 days; cert-manager has not renewed it", since: at(3 * DAY), confirmed: false, task: "outline-diagnose-4c1d77e0", warned: at(2 * DAY) },
       ],

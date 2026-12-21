@@ -37,7 +37,7 @@
 <div class="dome" role="group" aria-label="{layers.length} layers of protection, {layers.length - open} complete" style:aspect-ratio="{F.w} / {F.h}" onclick={(e) => e.target === e.currentTarget && near(e)}>
   <canvas bind:this={cv} aria-hidden="true" style:inset="-{F.pad}px" style:width="calc(100% + {F.pad * 2}px)" style:height="calc(100% + {F.pad * 2}px)"></canvas>
   {#each layers as l, i (l.key)}
-    <button type="button" class="tag {l.done ? '' : l.tone}" class:on={selected === l.key} aria-pressed={selected === l.key} style:top="{((F.base - radius(F, i, layers.length)) / F.h) * 100}%" onclick={() => onpick(l.key)}>
+    <button type="button" class="tag {l.done ? '' : l.tone}" class:on={selected === l.key} aria-pressed={selected === l.key} style:top="{((F.base - radius(F, i, layers.length)) / F.h) * 100}%" style:--side={i % 2 ? 1 : -1} onclick={() => onpick(l.key)}>
       <Icon name={l.icon} size={14} /><b>{l.label}</b><small>{l.value}</small>
     </button>
   {/each}
@@ -106,6 +106,13 @@
     bottom: 3%;
     translate: -50% 0;
     line-height: 0;
+  }
+  /* Where the shells lie too close for a name each, the names stand left
+     and right of the middle in turn, each on the side away from its tear. */
+  @container dome (max-width: 600px) {
+    .tag {
+      translate: calc(-50% + var(--side) * (50% + 4px)) -50%;
+    }
   }
   /* On a phone the shells take the card's whole width, so each name has room for a finger. */
   @container sec (max-width: 420px) {

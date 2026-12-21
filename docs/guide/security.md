@@ -11,13 +11,14 @@ Security answers one question: are we protected? Open it at `https://console.{{d
 
 ## Read the answer
 
-The headline counts the layers of protection that are complete, such as "Four of six layers of protection are complete", and names what is open. The picture under it draws them as shells around your house, the outermost first. A shell with a gap is not complete. Each layer comes from what the cell measures, never from a setting alone:
+The headline counts the layers of protection that are complete, such as "Four of seven layers of protection are complete", and names what is open. The picture under it draws them as shells around your house, the outermost first. A shell with a gap is not complete. Each layer comes from what the cell measures, never from a setting alone:
 
 - **Second factor**: how many people with an account sign in with a second factor, and who signs in with a password alone.
 - **Attacks**: whether every protection is on, and what was caught in the last day (Guide: How the cell protects itself).
 - **Running apps**: whether the sensor watches every machine, and whether an alert waits for you (Guide: An app did something no app should).
 - **Files and mail**: whether the scanner checks uploads and mail, and what it holds.
 - **Packages**: whether a package known as malicious was found in an app.
+- **Known holes**: whether an app carries a serious known security hole that an update waiting for you would close (Guide: Close known security holes in your apps).
 - **Updates**: whether an app runs an older version than the catalog has (Guide: Keep apps up to date).
 
 Press a layer to see what stands behind it: the people, addresses, alerts or apps, each leading to its page. A layer the cell could not read just now says so, and the headline then never claims you are protected.
@@ -50,4 +51,4 @@ Between the cards the agent proposes what it can close by itself: closing a gate
 
 - The page reads the cell again every 30 seconds.
 - The last line of the page names the last action that touched security; the link beside it opens the audit log (Guide: Read the audit log).
-- Not shown yet: whether data and connections are encrypted, and known security holes in the apps' own code. The package check only knows packages someone reported as malicious.
+- Not shown yet: whether data and connections are encrypted. Known holes come from public lists: a hole nobody has reported yet is not in them.

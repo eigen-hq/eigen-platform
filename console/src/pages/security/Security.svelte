@@ -36,6 +36,7 @@
   import Dome from "../../ds/viz/Dome.svelte";
   import Folk from "../../ds/viz/Folk.svelte";
   import type { PageProps } from "../page";
+  import Holes from "./Holes.svelte";
   import LayerMore from "./LayerMore.svelte";
   import Protection from "./Protection.svelte";
 
@@ -52,6 +53,7 @@
   let sensor = $state<S["Sensor"]>();
   let quarantine = $state<S["Quarantine"]>();
   let malware = $state<S["Malware"]>();
+  let vulns = $state<S["Vulnerabilities"]>();
   let signIns = $state<S["SignIns"]>();
   let apps = $state<S["App"][]>();
   let catalog = $state<S["CatalogEntry"][]>();
@@ -81,6 +83,7 @@
       part("sensor", from.GET("/v0/alerts").then(must), (v) => (sensor = v)),
       part("quarantine", from.GET("/v0/quarantine").then(must), (v) => (quarantine = v)),
       part("malware", from.GET("/v0/malware").then(must), (v) => (malware = v)),
+      part("vulns", from.GET("/v0/vulnerabilities").then(must), (v) => (vulns = v)),
       part("signIns", from.GET("/v0/sign-ins").then(must), (v) => (signIns = v)),
       part("apps", from.GET("/v0/apps").then(must), (v) => (apps = v)),
       part("catalog", from.GET("/v0/catalog").then(must), (v) => (catalog = v)),
@@ -98,10 +101,10 @@
 
   const lagging = $derived(apps && catalog && changes ? behind(apps, catalog, changes) : undefined);
   const ls = $derived(
-    layers({ security, users, policy, protection, sensor: sensor && { machines: sensor.machines, watched: sensor.watched, alerts: sensor.alerts }, quarantine, malware, behind: lagging, admin }),
+    layers({ security, users, policy, protection, sensor: sensor && { machines: sensor.machines, watched: sensor.watched, alerts: sensor.alerts }, quarantine, malware, vulns, behind: lagging, admin }),
   );
   // The layers whose source did not answer: unknown, never "protected".
-  const FROM: Record<Key, string[]> = { second: ["security", "users"], edge: ["protection"], sensor: ["sensor"], files: ["quarantine"], packages: ["malware"], updates: ["apps", "catalog", "changes"] };
+  const FROM: Record<Key, string[]> = { second: ["security", "users"], edge: ["protection"], sensor: ["sensor"], files: ["quarantine"], packages: ["malware"], holes: ["vulns"], updates: ["apps", "catalog", "changes"] };
   const unknown = $derived((Object.keys(FROM) as Key[]).filter((k) => FROM[k].some((p) => lost[p])));
   const hd = $derived(head(ls, unknown.length, admin));
   const sorting = $derived((sensor?.alerts ?? []).filter((a) => a.state === "sorting"));
@@ -117,8 +120,8 @@
   const page = (u: string) => `/team/${encodeURIComponent(u)}`;
 
   // The picture: what stands in an attacker's way, from the outside in.
-  const ORDER: Key[] = ["edge", "second", "files", "packages", "updates", "sensor"];
-  const LABEL: Record<Key, string> = { second: "Second factor", edge: "Attacks", sensor: "Running apps", files: "Files and mail", packages: "Packages", updates: "Updates" };
+  const ORDER: Key[] = ["edge", "second", "files", "packages", "holes", "updates", "sensor"];
+  const LABEL: Record<Key, string> = { second: "Second factor", edge: "Attacks", sensor: "Running apps", files: "Files and mail", packages: "Packages", holes: "Known holes", updates: "Updates" };
   const shells = $derived(ORDER.flatMap((k) => ls.filter((l) => l.key === k)).map((l) => ({ key: l.key, icon: l.icon, label: l.label, value: l.value, done: l.done, tone: l.tone })));
   let picked = $state<string>();
   const shown = $derived(ls.find((l) => l.key === picked) ?? ls.find((l) => l.tone === "bad") ?? ls.find((l) => !l.done) ?? ls.find((l) => l.key === "edge") ?? ls[0]);
@@ -135,6 +138,8 @@
   // The alert whose story is open, and the other sheets of the page.
   let seen = $state<Alert | null>(null);
   let sheet = $state<"" | "kept">("");
+  // The app whose known holes are open.
+  let holes = $state<S["Vulnerabilities"]["apps"][number] | null>(null);
   const toGates = () => document.getElementById("gates")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   async function act(key: string, run: () => Promise<string>) {
     busy = key;
@@ -302,12 +307,14 @@
                     {sensor}
                     {quarantine}
                     {malware}
+                    {vulns}
                     {lagging}
                     {logo}
                     second={{ busy: busy === "second", done: done.second, failed: tried.second, run: requireSecond }}
                     onguards={toGates}
                     onkept={() => (sheet = "kept")}
                     onalert={(a) => (seen = a)}
+                    onholes={(a) => (holes = a)}
                   />
                 </div>
               {/key}
@@ -405,6 +412,13 @@
     {/each}
     {#if lost.bans}<Failure error={lost.bans} doing="reading who is kept out" onretry={() => load()} />{/if}
     {#if admin}<p class="says foot">Somebody of yours is on the list? <button type="button" class="lk" onclick={() => ((sheet = ""), toGates())}>Never refuse your office ›</button></p>{/if}
+  </Sheet>
+{/if}
+
+{#if holes}
+  {@const h = holes}
+  <Sheet title="Known holes in {h.title}" icon="bug" mid onclose={() => (holes = null)}>
+    <Holes app={h.app} title={h.title} check={h.check} takesUpdates={h.takesUpdates} {admin} />
   </Sheet>
 {/if}
 

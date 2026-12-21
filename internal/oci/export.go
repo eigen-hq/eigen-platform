@@ -115,10 +115,53 @@ func (r *Resolver) Export(ctx context.Context, s, arch string, w io.Writer, max 
 	return tw.Close()
 }
 
-// blob streams blob d into tw as file name and checks its digest. The
-// session has its pull token from the manifest already; a token that ran
-// out during a long export (Docker Hub's last 5 minutes) is taken anew.
+// blob streams blob d into tw as file name and checks its digest.
 func (c *session) blob(ctx context.Context, tw *tar.Writer, d Descriptor, name string) error {
+	if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: d.Size}); err != nil {
+		return err
+	}
+	return c.stream(ctx, tw, d)
+}
+
+// Layer writes the one layer of type media of the artifact reference s
+// names to w, such as the vulnerability database (E-606). It fails for a
+// layer of more than max bytes.
+func (r *Resolver) Layer(ctx context.Context, s, media string, w io.Writer, max int64) error {
+	c, err := r.open(s)
+	if err != nil {
+		return err
+	}
+	want := c.ref.digest
+	if want == "" {
+		want = c.ref.tag
+	}
+	body, _, digest, err := c.manifest(ctx, want)
+	if err != nil {
+		return err
+	}
+	if c.ref.digest != "" && digest != c.ref.digest {
+		return fmt.Errorf("%w: the registry sent %s for %s", ErrPermanent, digest, c.ref.digest)
+	}
+	var m Manifest
+	if err := json.Unmarshal(body, &m); err != nil {
+		return fmt.Errorf("%w: manifest: %v", ErrPermanent, err)
+	}
+	for _, l := range m.Layers {
+		if l.MediaType != media {
+			continue
+		}
+		if !ValidDigest(l.Digest) || l.Size < 0 || l.Size > max {
+			return fmt.Errorf("%w: layer %s of %d bytes, at most %d", ErrPermanent, l.Digest, l.Size, max)
+		}
+		return c.stream(ctx, w, l)
+	}
+	return fmt.Errorf("%w: %s has no layer of type %s", ErrPermanent, s, media)
+}
+
+// stream copies blob d to w and checks its digest. The session has its pull
+// token from the manifest already; a token that ran out during a long
+// download (Docker Hub's last 5 minutes) is taken anew.
+func (c *session) stream(ctx context.Context, w io.Writer, d Descriptor) error {
 	// A layer may take longer than an answer may: ctx bounds it.
 	long := *c.client
 	long.Timeout = 0
@@ -146,11 +189,8 @@ func (c *session) blob(ctx context.Context, tw *tar.Writer, d Descriptor, name s
 	if err := status(res, http.StatusOK, "blob "+d.Digest); err != nil {
 		return err
 	}
-	if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: d.Size}); err != nil {
-		return err
-	}
 	h := sha256.New()
-	n, err := io.Copy(io.MultiWriter(tw, h), io.LimitReader(res.Body, d.Size))
+	n, err := io.Copy(io.MultiWriter(w, h), io.LimitReader(res.Body, d.Size))
 	if err != nil {
 		return err
 	}

@@ -1718,6 +1718,10 @@ type AppStatus struct {
 	// Malware is what the nightly check of the app's packages found (E-463).
 	// +optional
 	Malware *MalwareCheck `json:"malware,omitempty"`
+	// Vulnerabilities is what the daily scan of the app's images for known
+	// vulnerabilities found (E-606).
+	// +optional
+	Vulnerabilities *VulnCheck `json:"vulnerabilities,omitempty"`
 	// +listType=map
 	// +listMapKey=type
 	Conditions []metav1.Condition `json:"conditions,omitempty"`

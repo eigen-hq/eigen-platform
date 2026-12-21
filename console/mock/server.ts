@@ -27,6 +27,7 @@ import { soul } from "./soul.ts";
 import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { joins, machines } from "./care.ts";
+import { vulnDatabase, vulnLimits } from "./vulns.ts";
 import { inbox } from "./inbox.ts";
 import { evidence, evidenceZip } from "./evidence.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
@@ -981,7 +982,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
     case "GET apps/:name": {
       const a = find(c.apps, b!, "app");
-      return { ...withSetup(a), adapted: adaptedOf(a.name), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
+      return { ...withSetup(a), adapted: adaptedOf(a.name), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}), ...(c.vulns[a.name] ? { vulnerabilities: c.vulns[a.name]!.check } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
     }
     // Changed copies of a project, and the private repositories the cell may read (E-497 to E-499).
     case "GET apps/:name/adaptation":
@@ -1037,6 +1038,29 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
           .map((a) => ({ app: a.name, title: a.title || a.name, cutOff: a.cutOff, malware: c.malware[a.name] }))
           .sort((x, y) => Number(y.cutOff) - Number(x.cutOff) || x.app.localeCompare(y.app)),
       };
+    // The scan for known holes (E-606).
+    case "GET vulnerabilities": {
+      const only = query.get("app") ?? "";
+      const min = query.get("min") || "high";
+      const rank = ["unknown", "low", "medium", "high", "critical"];
+      if (!rank.includes(min)) throw new Refused(400, `min "${min}" is no severity`);
+      const serious = (x?: S["VulnCheck"]) => (x?.fixable?.critical ?? 0) * 1000 + (x?.fixable?.high ?? 0);
+      const apps = c.apps
+        .filter((a) => !a.copyOf && !["orders", "reports"].includes(a.name) && (!only || a.name === only))
+        .map((a) => {
+          const v = c.vulns[a.name];
+          return {
+            app: a.name,
+            title: a.title || a.name,
+            takesUpdates: (a.spec as { autoUpdate?: boolean }).autoUpdate === true,
+            ...(v ? { check: v.check } : {}),
+            ...(only && v ? { vulnerabilities: v.list.filter((x) => rank.indexOf(x.severity) >= rank.indexOf(min)) } : {}),
+          };
+        })
+        .sort((x, y) => serious(y.check) - serious(x.check) || x.app.localeCompare(y.app));
+      if (only && !apps.length) throw new Refused(404, `No app ${only} whose images are scanned`);
+      return { database: vulnDatabase(), apps, limits: vulnLimits };
+    }
     // The malware scanner for files and mail (E-470). MOCK_SCANNER shows
     // another phase of it: idle, noRoom, starting, down, old or off.
     case "GET quarantine":

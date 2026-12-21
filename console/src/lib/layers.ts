@@ -6,9 +6,10 @@ import type { components } from "./api/schema";
 import type { IconName } from "../ds/icons";
 import { needsYou, type Alert } from "./sensor.ts";
 import { plural } from "./text.ts";
+import { holesSaid } from "./vulns.ts";
 
 type S = components["schemas"];
-export type Key = "second" | "edge" | "sensor" | "files" | "packages" | "updates";
+export type Key = "second" | "edge" | "sensor" | "files" | "packages" | "holes" | "updates";
 export type Layer = {
   key: Key;
   icon: IconName;
@@ -35,6 +36,7 @@ export type Parts = {
   sensor?: { machines: number; watched: number; alerts: Alert[] };
   quarantine?: S["Quarantine"];
   malware?: S["Malware"];
+  vulns?: S["Vulnerabilities"];
   behind?: Behind[];
   /** Who reads it: an admin decides, anyone else waits for one. */
   admin?: boolean;
@@ -142,6 +144,26 @@ export function layers(p: Parts): Layer[] {
       done: !open && !stale,
       tone: open ? "bad" : stale ? "warn" : "ok",
       gap: open ? `${open === 1 ? "A package known as malicious was" : `${open} packages known as malicious were`} found in your apps.` : "The list of known malicious packages is out of date.",
+    });
+  }
+  if (p.vulns) {
+    // Only an update that waits for a person is something to do: a hole
+    // nobody can fix yet, or one the update window takes care of, is not.
+    const due = p.vulns.apps.filter((a) => holesSaid(a.check, a.takesUpdates, a.title).act === "update");
+    const scanned = p.vulns.apps.filter((a) => a.check).length;
+    const stale = p.vulns.database.stale;
+    const who = p.admin === false ? "an admin" : "you";
+    out.push({
+      key: "holes",
+      icon: "bug",
+      label: "Known holes",
+      note: stale ? "the list of known holes is out of date" : `${plural(scanned, "app")} scanned every night`,
+      value: due.length ? `${due.length} to update` : stale ? "list out of date" : scanned ? "nothing to do" : "not scanned yet",
+      done: !due.length && !stale,
+      tone: due.length || stale ? "warn" : "ok",
+      gap: due.length
+        ? `${due.length === 1 ? `${due[0]!.title} has` : `${Word(due.length)} apps have`} serious holes with a fix, and ${due.length === 1 ? "its update waits" : "their updates wait"} for ${who}.`
+        : "The list of known holes is out of date.",
     });
   }
   if (p.behind) {

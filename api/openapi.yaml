@@ -1971,13 +1971,42 @@ paths:
         read, the apps that need a person first. An app without `malware` was
         not checked yet: what it runs is read once it runs, one app after the
         other. Only packages someone reported are known; ordinary security
-        holes are not part of it.
+        holes are in getVulnerabilities (E-606).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The check., content: {application/json: {schema: {$ref: "#/components/schemas/Malware"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/vulnerabilities:
+    get:
+      operationId: getVulnerabilities
+      x-agent: true
+      x-assistant: true
+      description: |
+        The scan of the apps' images for known vulnerabilities (E-606): how
+        fresh the cell's copy of the database is, and every app with what
+        the last scan found, by severity and whether a newer package fixes
+        it, per app and per image, the apps with fixable critical and high
+        ones first. Asked for one app (`app`), also the vulnerabilities
+        themselves from severity `min` up (default high), each with the
+        packages it is in and the version that fixes it. Every image is
+        scanned each night and within minutes of an install or update; an
+        app without `check` was not scanned yet. Holes of the Linux kernel
+        an image carries are left out: no app runs its own kernel.
+      parameters:
+        - {name: app, in: query, schema: {type: string}, description: "Only this app, with its vulnerabilities."}
+        - {name: min, in: query, schema: {type: string, enum: [critical, high, medium, low, unknown], default: high}, description: "The lowest severity listed."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The scan., content: {application/json: {schema: {$ref: "#/components/schemas/Vulnerabilities"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/malware/check:
     post:
       operationId: checkPackages
@@ -8566,6 +8595,7 @@ components:
           description: "The other apps that use its tools for the person signed in to them, and for whom (E-529)."
         cutOff: {type: boolean, description: "Cut off from the network: nobody reaches it and it sends nothing out, until an admin puts it back. For a package known as malicious (malware says which, E-463), for what the sensor saw it do (listAlerts, E-516), or by an admin's decision."}
         malware: {$ref: "#/components/schemas/MalwareCheck"}
+        vulnerabilities: {$ref: "#/components/schemas/VulnCheck"}
         purpose: {$ref: "#/components/schemas/AppPurpose"}
         adapted: {$ref: "#/components/schemas/AdaptedSummary"}
         knowledge: {$ref: "#/components/schemas/AppKnowledge"}
@@ -8914,6 +8944,91 @@ components:
               title: {type: string}
               cutOff: {type: boolean}
               malware: {$ref: "#/components/schemas/MalwareCheck"}
+    VulnCounts:
+      type: object
+      additionalProperties: false
+      description: Known vulnerabilities by severity, each counted once; a severity with none is left out.
+      properties:
+        critical: {type: integer}
+        high: {type: integer}
+        medium: {type: integer}
+        low: {type: integer}
+        unknown: {type: integer}
+    VulnCheck:
+      type: object
+      additionalProperties: false
+      description: "The last scan of an app's images for known vulnerabilities (E-606). `fixable` are those a newer version of their package fixes; such a fix reaches the app with a version of the app that carries it. `update` is the catalog's newer version of the app, when there is one."
+      required: [at]
+      properties:
+        at: {type: string, format: date-time}
+        database: {type: string, format: date-time, description: When the database the scan asked was built.}
+        counts: {$ref: "#/components/schemas/VulnCounts"}
+        fixable: {$ref: "#/components/schemas/VulnCounts"}
+        update: {type: string}
+        images:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [image]
+            properties:
+              image: {type: string}
+              os: {type: string, description: "The image's system, such as debian 13.8."}
+              counts: {$ref: "#/components/schemas/VulnCounts"}
+              fixable: {$ref: "#/components/schemas/VulnCounts"}
+              unread: {type: string, description: Why the image was not scanned.}
+    Vulnerability:
+      type: object
+      additionalProperties: false
+      required: [id, severity, fixable, packages]
+      properties:
+        id: {type: string, description: "As the database names it: CVE-2026-1234, GHSA-..."}
+        severity: {type: string, enum: [critical, high, medium, low, unknown]}
+        title: {type: string}
+        fixable: {type: boolean}
+        packages:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, installed]
+            properties:
+              name: {type: string}
+              installed: {type: string}
+              fixed: {type: string, description: The first version that fixes it; absent while none does.}
+              kind: {type: string, description: "Where the package comes from: the system's (debian, alpine) or a language's (npm, gobinary, composer)."}
+              image: {type: string}
+    Vulnerabilities:
+      type: object
+      additionalProperties: false
+      required: [database, apps, limits]
+      properties:
+        database:
+          type: object
+          additionalProperties: false
+          required: [stale]
+          properties:
+            built: {type: string, format: date-time, description: When the cell's copy was built; absent while it has none.}
+            stale: {type: boolean, description: "Older than 3 days, or none: what was reported since goes unnoticed."}
+            error: {type: string, description: Why the last nightly copy failed.}
+            scanned: {type: string, format: date-time, description: When the last scan of the images ended.}
+            scanError: {type: string, description: Why the last scan failed.}
+        limits: {type: string}
+        apps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title, takesUpdates]
+            properties:
+              app: {type: string}
+              title: {type: string}
+              takesUpdates: {type: boolean, description: The app takes the catalog's updates by itself in the update window.}
+              check: {$ref: "#/components/schemas/VulnCheck"}
+              vulnerabilities:
+                type: array
+                description: Only when one app is asked.
+                items: {$ref: "#/components/schemas/Vulnerability"}
     RouteLimit:
       type: object
       additionalProperties: false

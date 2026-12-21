@@ -21,6 +21,7 @@ const names: Record<string, string> = {
   "malware-index": "The list of malicious packages is out of date",
   "malware-scanner": "Files and mail are not checked for malware",
   "malware-signatures": "The malware scanner's signatures are out of date",
+  "vuln-db": "The list of known holes is out of date",
   "names-address": "The naming service does not take the cell's address",
   "backup/mail": "The mailboxes have no working backup",
   "backup/names": "The naming service's addresses have no working backup",
@@ -58,6 +59,7 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;
   if (kind === "restore-test") return `${who}'s backup did not come back as a working app`;
   if (kind === "malware") return f.detail?.includes("false alarm") ? `${who} was cut off by a false alarm` : `${who} is cut off: it brings a malicious package`;
+  if (kind === "vulns") return `${who} has serious holes, and an update waits`;
   if (kind === "mail") return "The cell's mail is at risk";
   if (kind === "backup-target" && f.severity === "warn" && f.detail?.startsWith("the hourly check")) return "Backup target failed its check";
   return names[f.id] ?? f.id;

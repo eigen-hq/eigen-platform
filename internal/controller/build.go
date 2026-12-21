@@ -44,7 +44,10 @@ type Builder struct {
 	Source string
 	// Scanner (OSV-Scanner) lists the packages of a source or an image for
 	// the malware check (E-463).
-	Scanner  string
+	Scanner string
+	// Trivy makes an image's SBOM and scans it for known vulnerabilities
+	// (E-606).
+	Trivy    string
 	Registry *oci.Registry
 }
 
