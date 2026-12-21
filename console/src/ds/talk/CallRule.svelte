@@ -24,7 +24,9 @@
 
 <div class="cr">
   <label class="tick"
-    ><input type="checkbox" bind:checked={on} disabled={busy} />{covers.length ? "From now on, let calls like these run in" : "From now on, let calls like this run in"} {title} without asking{#if covers.length}<span class="n">this step and {covers.length > 1 ? "steps" : "step"} {list(covers.map(String))}</span>{/if}</label
+    ><input type="checkbox" bind:checked={on} disabled={busy} /><span>{covers.length ? "From now on, let calls like these run in" : "From now on, let calls like this run in"} {title} without asking{#if covers.length}
+        <span class="n">this step and {covers.length > 1 ? "steps" : "step"} {list(covers.map(String))}</span>{/if}</span
+    ></label
   >
   {#if on}
     <div class="parts" role="group" aria-label="Parts that may differ">
@@ -53,9 +55,9 @@
     margin: 4px 0 2px;
   }
   .tick {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
     gap: 8px;
     font-size: var(--t-cap);
     color: var(--t2);
@@ -66,6 +68,8 @@
     border: 1px solid var(--line);
     border-radius: 999px;
     padding: 0 8px;
+    margin-left: 4px;
+    white-space: nowrap;
   }
   .parts {
     display: flex;
