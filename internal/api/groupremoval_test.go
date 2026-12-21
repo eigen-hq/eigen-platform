@@ -55,8 +55,16 @@ func TestGroupRemovalPreview(t *testing.T) {
 
 	// A team's people lose what the department gave them.
 	code, body = h.do("GET", "/v0/groups/field/removal", "admin", nil)
-	if code != 200 || len(body.(map[string]any)["apps"].([]any)) != 1 || !slices.Equal(anyStrings(field(body.(map[string]any)["apps"].([]any)[0], "lose")), []string{"bob"}) {
-		t.Errorf("a team's removal: %d %v", code, body)
+	if code != 200 {
+		t.Fatalf("a team's removal: %d %v", code, body)
+	}
+	lost := map[string][]string{}
+	for _, a := range body.(map[string]any)["apps"].([]any) {
+		lost[field(a, "app").(string)] = anyStrings(field(a, "lose"))
+	}
+	// bob opens the wiki as field and CRM as a member of sales through field.
+	if len(lost) != 2 || !slices.Equal(lost["wiki"], []string{"bob"}) || !slices.Equal(lost["crm"], []string{"bob"}) {
+		t.Errorf("a team's removal: %v", lost)
 	}
 	for path, want := range map[string]int{"/v0/groups/nope/removal": 404, "/v0/groups/cell-admins/removal": 403} {
 		if code, _ := h.do("GET", path, "admin", nil); code != want {

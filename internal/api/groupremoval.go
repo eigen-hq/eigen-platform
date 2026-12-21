@@ -156,6 +156,18 @@ func (s *Server) removalOf(ctx context.Context, name string) (*groupRemoval, []r
 				}
 			}
 			rm.Apps = append(rm.Apps, ra)
+		} else if len(a.Spec.Access.Groups) > 0 {
+			// A team's people open its department's apps through the team,
+			// so they lose those too, though the app stays as it is.
+			ra := removalApp{App: a.Name, Title: title, Effect: removalNarrows, Lose: []string{}}
+			for _, m := range rm.Members {
+				if opens(m, "", a.Spec.Access.Groups) && !opens(m, name, a.Spec.Access.Groups) {
+					ra.Lose = append(ra.Lose, m)
+				}
+			}
+			if len(ra.Lose) > 0 {
+				rm.Apps = append(rm.Apps, ra)
+			}
 		}
 		next.Access.AppTools = nil
 		for _, t := range a.Spec.Access.AppTools {
