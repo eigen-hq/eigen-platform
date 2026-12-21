@@ -55,6 +55,7 @@ func TestEvidence(t *testing.T) {
 	}
 	ident := h.server.Identity.(*fakeIdentity)
 	ident.users["lea"] = keycloak.User{Username: "lea", Active: true, Joined: now.Add(-200 * 24 * time.Hour)}
+	ident.users["script"] = keycloak.User{Username: "script", Active: true, Machine: true, Groups: []string{GroupAdmins}, Joined: now.Add(-time.Hour)}
 	admin := ident.users["admin-user"]
 	admin.LastLogin, ident.factors = new(now.Add(-time.Hour)), map[string]int{"admin-user": 1}
 	ident.users["admin-user"] = admin
@@ -98,6 +99,13 @@ func TestEvidence(t *testing.T) {
 	// Lea has no second factor and has not signed in for 90 days; the gaps name nobody.
 	if g := gaps("access"); !strings.Contains(g, "1 person signs in without a second factor.") || !strings.Contains(g, "1 account unused for 90 days") || strings.Contains(g, "lea") {
 		t.Errorf("access gaps: %q", g)
+	}
+	// An admin service account is no admin person; a rolled back update was not applied.
+	if fact("access", "admins") != 1 || fact("access", "service accounts with admin rights") != 1 {
+		t.Errorf("admins: %v", sections["access"])
+	}
+	if fact("patches", "updates applied") != 1 || !strings.HasPrefix(sections["patches"]["says"].(string), "1 update applied") {
+		t.Errorf("updates: %v", sections["patches"])
 	}
 	if sections["vulnerabilities"]["state"] != "missing" || sections["changes"]["state"] != "covered" {
 		t.Errorf("states: %v", sections)
