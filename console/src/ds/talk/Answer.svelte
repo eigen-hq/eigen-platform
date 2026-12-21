@@ -98,16 +98,17 @@
   // needs, which go only to the setting, or rejected with a reply. So also a
   // call of an outside tool (E-203), which goes once.
   let creds = $state<Record<string, string>>({});
-  // Calls of a plan an admin lets run by themselves from now on (E-608), by step from 1.
-  let learn = $state<Record<number, { on: boolean; open: string[] }>>({});
+  // Calls of a plan an admin lets run by themselves from now on (E-608), by
+  // proposal and step from 1 ("3/2"): a revised plan starts with none ticked.
+  let learn = $state<Record<string, { on: boolean; open: string[] }>>({});
   const decideProposal = (p: Proposal, yes: boolean) =>
     act(`proposal/${p.step}`, async () => {
       if (yes) {
         const credentials: Record<string, string> = {};
         for (const k of p.credentials) if (creds[k]) credentials[k] = creds[k];
         const trust = Object.entries(learn)
-          .filter(([, l]) => l.on)
-          .map(([step, l]) => ({ step: Number(step), open: l.open }));
+          .filter(([k, l]) => l.on && k.startsWith(`${p.step}/`))
+          .map(([k, l]) => ({ step: Number(k.slice(k.indexOf("/") + 1)), open: l.open }));
         must(await api.POST("/v0/tasks/{name}/proposal/approve", { params: { path: { name: t.name } }, body: { step: p.step, credentials, ...(trust.length ? { trust } : {}) } }));
       } else must(await api.POST("/v0/tasks/{name}/reply", { params: { path: { name: t.name } }, body: { text: "Rejected.", proposal: p.step } }));
       creds = {};
@@ -265,8 +266,8 @@
                 <CallRule
                   {st}
                   title={stepApp(st)}
-                  bind:on={() => learn[i + 1]?.on ?? false, (on) => (learn[i + 1] = { open: learn[i + 1]?.open ?? [], on })}
-                  bind:open={() => learn[i + 1]?.open ?? [], (open) => (learn[i + 1] = { on: learn[i + 1]?.on ?? false, open })}
+                  bind:on={() => learn[`${p.step}/${i + 1}`]?.on ?? false, (on) => (learn[`${p.step}/${i + 1}`] = { open: learn[`${p.step}/${i + 1}`]?.open ?? [], on })}
+                  bind:open={() => learn[`${p.step}/${i + 1}`]?.open ?? [], (open) => (learn[`${p.step}/${i + 1}`] = { on: learn[`${p.step}/${i + 1}`]?.on ?? false, open })}
                   busy={!!busy}
                 />
               {/if}

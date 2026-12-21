@@ -66,11 +66,17 @@ export function callParts(st: PlanStep): CallPart[] {
     .replace(/^\//, "")
     .split("/")
     .forEach((seg, i) => out.push({ place: `path/${i}`, value: seg, pre: "/" }));
-  if (query)
-    query.split("&").forEach((kv, i) => {
-      const [k = "", v = ""] = kv.split(/=(.*)/s, 2);
-      out.push({ place: `query/${escapeKey(decodeURIComponent(k))}`, value: decodeURIComponent(v), pre: `${i ? "&" : "?"}${k}=` });
+  if (query) {
+    // A key that repeats names each value by its index, as the API does: query/tag/0.
+    const pairs = query.split("&").map((kv) => kv.split(/=(.*)/s, 2));
+    const key = (k: string) => escapeKey(decodeURIComponent(k));
+    const seen: Record<string, number> = {};
+    pairs.forEach(([k = "", v = ""], i) => {
+      const n = pairs.filter(([o = ""]) => key(o) === key(k)).length;
+      const at = (seen[key(k)] = (seen[key(k)] ?? -1) + 1);
+      out.push({ place: `query/${key(k)}${n > 1 ? `/${at}` : ""}`, value: decodeURIComponent(v), pre: `${i ? "&" : "?"}${k}=` });
     });
+  }
   const body = st.call.body;
   if (typeof body === "string") out.push({ place: "body", value: body, pre: "body:" });
   else if (body !== undefined && body !== null) leaves(body, "body", "", out);
