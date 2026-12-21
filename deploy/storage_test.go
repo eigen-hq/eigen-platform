@@ -39,7 +39,7 @@ func TestLonghornAsksForMemory(t *testing.T) {
 	type asks struct{ Requests struct{ Memory string } }
 	var values struct {
 		LonghornManager, LonghornGlobalManager struct{ Resources asks }
-		DefaultSettings                        struct{ SystemManagedCSIComponentsResourceLimits string }
+		DefaultSettings                        struct{ SystemManagedCSIComponentsResourceLimits, PriorityClass string }
 	}
 	if err := yaml.Unmarshal([]byte(chart.Spec.ValuesContent), &values); err != nil {
 		t.Fatal(err)
@@ -53,5 +53,9 @@ func TestLonghornAsksForMemory(t *testing.T) {
 		if csi[name].Requests.Memory == "" {
 			t.Errorf("%s asks for no memory", name)
 		}
+	}
+	// The instance manager asks for none: its class keeps it (E-611).
+	if values.DefaultSettings.PriorityClass != "system-node-critical" {
+		t.Errorf("the parts Longhorn starts itself are %q, not system-node-critical", values.DefaultSettings.PriorityClass)
 	}
 }

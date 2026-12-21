@@ -223,7 +223,7 @@ func TestDiskWarning(t *testing.T) {
 	).Build()
 	rs := checkDisks(context.Background(), c, nodes, nil)
 	m1 := byID(rs, "disk/m1")
-	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used, Longhorn places no volume past 75%; volumes 20 GiB, images 12 GiB packed, the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
+	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% no new data fits there; volumes 20 GiB, images 12 GiB packed, the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
 		t.Errorf("m1: %+v", m1)
 	}
 	if m2 := byID(rs, "disk/m2"); !m2.Hold {

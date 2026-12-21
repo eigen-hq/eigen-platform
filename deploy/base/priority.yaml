@@ -4,7 +4,8 @@
 # Keycloak and the databases they need are system-cluster-critical, like
 # the ingress and the cluster's DNS: the kubelet never stops those for room.
 # The rest of the platform comes next, the apps (no class, 0) after it, and
-# builds and copies last: they wait for room instead of taking it.
+# builds, copies and the speech model last: they wait for room instead of
+# taking it (E-611). Longhorn's instance managers are system-node-critical.
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:
@@ -18,4 +19,4 @@ metadata:
   name: cell-background
 value: -1000
 preemptionPolicy: Never
-description: Builds and copies of apps; they wait for room and go first.
+description: Builds and copies of apps and optional services; they wait for room and go first.

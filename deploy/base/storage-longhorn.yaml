@@ -5,7 +5,11 @@
 # managers and CSI plugin run on every machine with volumes. Manager and CSI
 # ask for about the memory they use (E-609), so the kernel does not take them
 # first when a machine runs short. The instance manager gets no request:
-# Longhorn pins it to its node, so a full node's kubelet would refuse it.
+# Longhorn pins it to its node, and its use grows with the volumes there, not
+# with the machine. It and the other parts Longhorn starts itself are
+# system-node-critical instead (E-611): the kubelet admits them on a full
+# machine, never stops them for room, and the kernel takes them last, so a
+# short machine stops an app, never every volume on it.
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
@@ -31,6 +35,9 @@ spec:
       # usage data. The cell's updates bring Longhorn's.
       upgradeChecker: false
       allowCollectingLonghornUsageMetrics: false
+      # Longhorn applies it to an instance manager only while it runs no
+      # volume: at once on a new cell, on a running one when it restarts.
+      priorityClass: system-node-critical
       systemManagedCSIComponentsResourceLimits: >-
         {"csi-attacher":{"requests":{"memory":"16Mi"}},
          "csi-provisioner":{"requests":{"memory":"24Mi"}},

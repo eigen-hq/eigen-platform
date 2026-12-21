@@ -7,7 +7,7 @@
   // works before its next step (E-218). The dock, the ask band of a page and
   // the Agents page all show it.
   import type { Snippet } from "svelte";
-  import { api, must, signedIn } from "../../lib/api/client";
+  import { api, ApiError, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { accept, MAX_FILES, upload } from "../../lib/attach";
   import { reader, type Reading } from "../../lib/readaloud";
@@ -206,7 +206,7 @@
 
   // Speaking writes into the box (E-168); the speech model writes it down.
   let mic = $state<Listening | null>(null);
-  let micFailed = $state("");
+  let micFailed = $state<string | ApiError>("");
   async function speak() {
     if (mic) return mic.stop();
     micFailed = "";
@@ -470,7 +470,7 @@
         <button type="submit" class="tk-b send" aria-label="Send" disabled={!draft.trim() || sending || long || uploading}><Icon name="up" /></button>
       </form>
       {#if long}<p class="tk-fail">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</p>{/if}
-      {#if micFailed}<p class="tk-fail">{micFailed}</p>{/if}
+      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="writing down what was said" />{:else if micFailed}<p class="tk-fail">{micFailed}</p>{/if}
     </div>
   {/if}
 </div>

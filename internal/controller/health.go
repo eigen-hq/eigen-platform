@@ -101,7 +101,7 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 	if err := h.store(ctx, &cm, exists, st); err != nil {
 		return err
 	}
-	err = errors.Join(h.machines(ctx, st, now), h.labelMachines(ctx, cfg, now), h.removeMachines(ctx, cfg), h.moveOff(ctx, cfg), h.moveCopied(ctx, cfg, now))
+	err = errors.Join(h.machines(ctx, st, now), h.labelMachines(ctx, cfg, now), h.removeMachines(ctx, cfg), h.moveOff(ctx, cfg), h.moveCopied(ctx, cfg, now), h.sweepEvicted(ctx, now))
 	if st.State == health.StateDegraded {
 		err = errors.Join(err, h.askAgent(ctx, st))
 	}
@@ -111,6 +111,28 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 		err = errors.Join(err, h.store(ctx, &cm, true, st))
 	}
 	return err
+}
+
+// sweepEvicted removes the pods of the apps and the platform that the
+// kubelet stopped for room once their warning cleared (E-611): their
+// replacements run, and the app's page would show the stopped one as
+// failed for days. A Job's pods are its record and stay; it ends them.
+func (h *HealthChecker) sweepEvicted(ctx context.Context, now time.Time) error {
+	var pods corev1.PodList
+	if err := h.Reader.List(ctx, &pods); err != nil {
+		return err
+	}
+	var errs []error
+	for i := range pods.Items {
+		p := &pods.Items[i]
+		owner := metav1.GetControllerOf(p)
+		ours := p.Namespace == cell.SystemNamespace || strings.HasPrefix(p.Namespace, "app-")
+		if !ours || owner == nil || owner.Kind == "Job" || !health.EvictedSpent(p, now) {
+			continue
+		}
+		errs = append(errs, client.IgnoreNotFound(h.Delete(ctx, p, client.Preconditions{UID: &p.UID})))
+	}
+	return errors.Join(errs...)
 }
 
 // store writes st into the status ConfigMap cm, which exists or not yet.

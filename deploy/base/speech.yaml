@@ -10,6 +10,9 @@ metadata:
   namespace: cell-system
 spec:
   replicas: 1
+  # It starts only where there is room (E-611): a new pod beside the old one
+  # would need that room twice.
+  strategy: {type: Recreate}
   selector:
     matchLabels:
       app.kubernetes.io/name: cell-speech
@@ -19,6 +22,10 @@ spec:
         app.kubernetes.io/name: cell-speech
     spec:
       automountServiceAccountToken: false
+      # Optional: it waits for a machine with room instead of taking it from
+      # an app, and goes first when a machine runs short (E-611). The API
+      # says so to a person who speaks meanwhile.
+      priorityClassName: cell-background
       containers:
         - name: speech
           image: ghcr.io/achetronic/parakeet:${SPEECH_VERSION}
@@ -41,8 +48,11 @@ spec:
               mountPath: /tmp
           # No CPU limit: ONNX Runtime runs a thread per core, and a CFS
           # quota stalls them (a short request took 3x as long at 2 CPUs).
+          # It asks for what it holds between recordings (834 MiB typical,
+          # 972 at most over a week on the test cell, E-611); a long
+          # recording takes it toward the limit for a while.
           resources:
-            requests: {cpu: 50m, memory: 1280Mi}
+            requests: {cpu: 50m, memory: 1Gi}
             limits: {memory: 2Gi}
           securityContext:
             allowPrivilegeEscalation: false

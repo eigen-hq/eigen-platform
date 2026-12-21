@@ -13,6 +13,21 @@ type Finding = S["CellHealth"]["findings"][number];
 export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; acting: boolean };
 
 export const pct = (used: number | undefined, size: number) => (used === undefined || !size ? undefined : Math.round((100 * used) / size));
+/** Past this share of its disk the storage places no new data on a machine (Longhorn's line, health.roomFull). */
+const STORAGE_LINE = 0.75;
+
+/** The platform warns of the machine's disk (E-612): from 65 %, or sooner when it will pass the storage's line within two days. */
+export const diskFilling = (found: Finding[], name: string) => found.some((f) => f.id === `disk/${name}` && f.severity === "warn");
+
+/** How full a machine's disk is and how long it has, in one sentence: "69 % of its disk is used; at 75 % ...". */
+export function diskSay(n: Node): string {
+  const used = n.diskUsed ?? 0;
+  const left = STORAGE_LINE * n.disk - used;
+  const days = n.diskGrowth && left > 0 ? Math.floor(left / n.diskGrowth) : undefined;
+  const when = left <= 0 ? "it is past that now" : days === undefined ? "" : days < 1 ? "it gets there today at its pace" : `it gets there in about ${plural(days, "day")} at its pace`;
+  return `${pct(n.diskUsed, n.disk)} % of its disk is used; at ${STORAGE_LINE * 100} % no new data fits there${when ? `, and ${when}` : ""}.`;
+}
+
 /** Away, unless planned work explains it. */
 export const down = (n: Node) => !n.ready && !n.planned;
 
@@ -41,8 +56,8 @@ export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: N
   if (away.length) return { title: away.length === 1 ? `${machineName(away[0]!.name)} does not answer.` : `${plural(away.length, "machine")} do not answer.`, sub: away[0]!.role === "server" ? "It runs the cell itself, so nothing new starts until it is back." : "Its apps start on the other machines.", dot: "bad", acting: false };
   const sick = nodes.find((n) => found(n).some((f) => f.confirmed));
   if (sick) return { title: `${machineName(sick.name)} needs a look.`, sub: found(sick).find((f) => f.confirmed)!.detail ?? "A check under the apps failed.", dot: "bad", acting: false };
-  const full = nodes.find((n) => (pct(n.diskUsed, n.disk) ?? 0) >= 85);
-  if (full) return { title: `${machineName(full.name)} is running out of disk.`, sub: `${pct(full.diskUsed, full.disk)} % of its disk is used. Storage shows the ways to more room.`, dot: "bad", acting: false };
+  const full = nodes.find((n) => diskFilling(found(n), n.name));
+  if (full) return { title: `${machineName(full.name)} is running out of disk.`, sub: `${diskSay(full)} Storage shows what can go.`, dot: "warn", acting: false };
   const planned = nodes.find((n) => n.planned);
   if (planned) return { title: `Planned work on ${machineName(planned.name)}.`, sub: "The cell leaves it alone meanwhile and raises no alarm.", dot: "warn", acting: false };
   if (cap && !cap.enough) return { title: one ? "The machine is getting tight." : "The machines are getting tight.", sub: cap.summary, dot: "warn", acting: false };

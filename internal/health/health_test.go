@@ -189,6 +189,8 @@ func TestRuntimeOfAMachine(t *testing.T) {
 				InitContainerStatuses: []corev1.ContainerStatus{{State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}}}}},
 		&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-d", Name: "d-1", CreationTimestamp: ago(time.Hour)},
 			Status: corev1.PodStatus{Phase: corev1.PodPending}},
+		&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-speech-1", CreationTimestamp: ago(time.Hour)},
+			Spec: corev1.PodSpec{PriorityClassName: cell.PriorityBackground}, Status: corev1.PodStatus{Phase: corev1.PodPending}},
 		&corev1.Event{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "e1"}, Type: corev1.EventTypeWarning, Reason: "Unhealthy",
 			Message: "Readiness probe errored: rpc error: code = NotFound desc = container does not exist", Source: corev1.EventSource{Host: "slider-1"},
 			InvolvedObject: corev1.ObjectReference{Namespace: "cell-system", Name: "mesh-0"}, LastTimestamp: ago(time.Minute)},
@@ -270,8 +272,9 @@ func TestRuntimeOfAMachine(t *testing.T) {
 	if r := byID(forged, "disk/server"); r.Severity != "missing" {
 		t.Errorf("free text quoted: %+v", r)
 	}
-	// An app's pod no machine takes is the app's: it only warns.
-	if r := byID(rs, "scheduling"); r.Severity != Warn || !strings.Contains(r.Detail, "app-d/d-1") {
+	// An app's pod no machine takes is the app's: it only warns. One that
+	// waits for room by design (E-611) is no failure of the cell.
+	if r := byID(rs, "scheduling"); r.Severity != Warn || !strings.Contains(r.Detail, "app-d/d-1") || strings.Contains(r.Detail, "speech") {
 		t.Errorf("unplaced app pod: %+v", r)
 	}
 }
