@@ -46,12 +46,9 @@ func (s *Server) kicks() chan struct{} {
 	return s.requests.kick
 }
 
-// kickRequests has the next round start now.
+// kickRequests has the next round start now, in the pod that leads.
 func (s *Server) kickRequests() {
-	select {
-	case s.kicks() <- struct{}{}:
-	default:
-	}
+	s.tellPods(context.Background(), toldRequests)
 }
 
 // requestsKept is how long a closed request stays on record.

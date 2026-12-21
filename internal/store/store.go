@@ -292,6 +292,27 @@ var migrations = []string{
 		ended_by text not null default '',
 		why text not null default '');
 	create index promises_open on promises (due_at) where state = 'open'`,
+	// What every API pod reads alike (E-620). The turns and buckets are
+	// unlogged: they change with every call, and a failover or a restore
+	// starts them empty.
+	`create unlogged table live_turns (
+		task text primary key,
+		message text not null default '',
+		text text not null default '',
+		reasoning text not null default '',
+		steps jsonb not null default '{}',
+		at timestamptz not null default now());
+	create unlogged table rate_buckets (
+		key text primary key,
+		tat timestamptz not null);
+	create table web_seen (
+		task text not null,
+		url text not null,
+		primary key (task, url));
+	create table shared_state (
+		name text primary key,
+		value jsonb not null,
+		at timestamptz not null default now())`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -793,6 +814,8 @@ type Memory struct {
 	files    []memFile
 	finds    []memFind
 	headers  []memHeader
+	// sh is what every API pod reads alike (E-620).
+	sh memShared
 	// cell is the cell the database belongs to (AdoptCell).
 	cell string
 	ids  int64

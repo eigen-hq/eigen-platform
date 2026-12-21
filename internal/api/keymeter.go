@@ -122,6 +122,7 @@ func (s *Server) stopKeys(ctx context.Context, b Budget) error {
 	}
 	// The API is the one who calls for the search: it stops itself.
 	s.searchSpent.Store(sp.KnowledgeReached)
+	s.shareSearch(ctx)
 	cm, err := s.modelKeysMap(ctx)
 	if err != nil || cm.Name == "" {
 		return err

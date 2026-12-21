@@ -321,6 +321,12 @@ rules:
     resources: [secrets]
     resourceNames: [cell-app-keys]
     verbs: [get, patch]
+  # The sign-ins people leave the agents that work for them (E-535), read
+  # by every API pod (E-620).
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-signins]
+    verbs: [get, patch]
   # The reputation lists' key, which only a person enters (E-553).
   - apiGroups: [""]
     resources: [secrets]
@@ -753,13 +759,11 @@ metadata:
   name: cell-api
   namespace: cell-system
 spec:
-  # One pod, and a second during an update, which rolls pod by pod (E-537):
-  # changes hold their locks in the platform database, and one pod, the
-  # holder of Lease cell-api, runs the passes over the cell.
-  replicas: 1
-  strategy:
-    type: RollingUpdate
-    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  # The operator sets the pods and how an update replaces them (E-621): one
+  # on a cell of one machine, two on a cell of more. Every pod answers
+  # alike: changes hold their locks in the platform database, what a pod
+  # shows live is there too (E-620), and one pod, the holder of Lease
+  # cell-api, runs the passes over the cell.
   selector:
     matchLabels:
       app.kubernetes.io/name: cell-api
@@ -770,10 +774,15 @@ spec:
     spec:
       priorityClassName: system-cluster-critical
       serviceAccountName: cell-api
-      # On the first machine (E-61): an image imported from an archive is there
-      # only, for its architecture.
-      nodeSelector:
-        node-role.kubernetes.io/control-plane: "true"
+      # One pod per machine (E-621), where a machine has room: one without
+      # takes the second pod beside the first rather than evict an app.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: cell-api
       containers:
         - name: api
           image: ${OPERATOR_IMAGE}
@@ -860,6 +869,20 @@ spec:
         - name: tmp
           emptyDir: {}
 ---
+# A drain takes one API pod at a time (E-621); the only pod of a cell of
+# one machine goes too, or the machine would never drain.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cell-api
+  namespace: cell-system
+spec:
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cell-api
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -883,6 +906,16 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: cell-app-keys
+  namespace: cell-system
+type: Opaque
+---
+# The sign-ins people leave the agents that work for them (E-535, E-620),
+# one entry per account; the API fills it. No data here, so an update keeps
+# what it holds.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cell-signins
   namespace: cell-system
 type: Opaque
 ---

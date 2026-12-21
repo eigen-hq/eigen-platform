@@ -14,6 +14,8 @@ const firstMachine = "node-role.kubernetes.io/control-plane"
 var anywhere = map[string]string{
 	"cell-speech": "speech to text for the ask box, heavy on the CPU",
 	"cell-tts":    "text to speech for the ask box, heavy on the CPU",
+	// Its pods spread over the machines (E-621): one survives the other's.
+	"cell-api": "the platform API, one pod per machine",
 }
 
 // Every platform workload and database runs on the first machine, with its

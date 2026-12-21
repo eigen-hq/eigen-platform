@@ -234,8 +234,7 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 		ref.Ran = ran
 	}
 	ref.Step, ref.Key = n, key
-	s.grown.send(t.Name)
-	s.turns.step(ref.UID, n, call)
+	s.stepped(r.Context(), t.Name, ref.UID, n, call)
 	return context.WithValue(r.Context(), taskKey{}, ref), nil
 }
 
@@ -260,11 +259,10 @@ func (s *Server) answerStep(ctx context.Context, ref taskRef, code int, excerpt 
 	if err != nil {
 		return err
 	}
-	s.turns.stepDone(ref.UID, ref.Step)
 	if err := ts.AnswerStep(ctx, ref.UID, ref.Step, code, excerpt); err != nil {
 		return err
 	}
-	s.grown.send(ref.Name)
+	s.stepped(ctx, ref.Name, ref.UID, ref.Step, "")
 	return nil
 }
 

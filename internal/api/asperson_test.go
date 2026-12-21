@@ -167,7 +167,7 @@ func TestAgentWorksInAppForTheRequester(t *testing.T) {
 	if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/api/v1/tasks"}); code != 409 || field(body, "code") != "no-sign-in" {
 		t.Fatalf("without a sign-in: %d %v", code, body)
 	}
-	h.server.signIns.set("uid-admin-user", "r1")
+	h.signIn("uid-admin-user", "r1")
 	code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/api/v1/tasks"})
 	if code != 200 || (*reqs)[0].Header.Get("Authorization") != "Bearer tasks-token-of:access-of:r1" {
 		t.Fatalf("read: %d %v", code, body)
@@ -184,7 +184,7 @@ func TestAgentWorksInAppForTheRequester(t *testing.T) {
 		t.Fatalf("%d calls reached the app", len(*reqs))
 	}
 	// An ended sign-in is dropped and said so.
-	h.server.signIns.set("uid-admin-user", "dead")
+	h.signIn("uid-admin-user", "dead")
 	if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/x"}); code != 409 || !strings.Contains(field(body, "detail").(string), "ended") {
 		t.Errorf("ended sign-in: %d %v", code, body)
 	}

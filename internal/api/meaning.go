@@ -395,6 +395,7 @@ func (s *Server) KeepMeaning(ctx context.Context) {
 		}
 		said = now
 		s.meaningFails.Store(&now)
+		s.shareSearch(ctx)
 		select {
 		case <-ctx.Done():
 			return
@@ -402,6 +403,88 @@ func (s *Server) KeepMeaning(ctx context.Context) {
 		case <-time.After(wait):
 		}
 	}
+}
+
+// searchShared is what the passes found for the search (KeepMeaning,
+// MeterKeys), which run in the leading pod: the other pods read it from
+// the shared state (FollowSearch, E-620), so the search finds alike in
+// every pod and keeps to its budget there too.
+type searchShared struct {
+	Model  string  `json:"model,omitempty"`
+	Near   float64 `json:"near,omitempty"`
+	Alike  float64 `json:"alike,omitempty"`
+	Beyond float64 `json:"beyond,omitempty"`
+	Guide  float64 `json:"guide,omitempty"`
+	Tells  float64 `json:"tells,omitempty"`
+	Fails  string  `json:"fails,omitempty"`
+	Spent  bool    `json:"spent,omitempty"`
+}
+
+// searchState names it in the shared state.
+const searchState = "search"
+
+// shareSearch writes what this pod found for the search, when it changed.
+func (s *Server) shareSearch(ctx context.Context) {
+	v := searchShared{Spent: s.searchSpent.Load()}
+	if m := s.meaning.Load(); m != nil {
+		v.Model, v.Near, v.Alike, v.Beyond, v.Guide, v.Tells = m.model, m.near, m.alike, m.beyond, m.guide, m.tells
+	}
+	if p := s.meaningFails.Load(); p != nil {
+		v.Fails = *p
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
+	if was := s.searchSent.Load(); was != nil && *was == string(raw) {
+		return
+	}
+	if err := s.shared().PutState(ctx, searchState, raw); err != nil {
+		s.log().Warn("the other API pods do not learn what the search found", "error", err)
+		return
+	}
+	now := string(raw)
+	s.searchSent.Store(&now)
+}
+
+// FollowSearch reads what the leading pod found for the search, while this
+// pod does not lead, every interval until ctx ends.
+func (s *Server) FollowSearch(ctx context.Context, every time.Duration) {
+	for {
+		if !s.leading.Load() {
+			if err := s.followSearch(ctx); err != nil && ctx.Err() == nil {
+				s.log().Warn("what the search found is not read", "error", err)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(every):
+		}
+	}
+}
+
+func (s *Server) followSearch(ctx context.Context) error {
+	raw, err := s.shared().State(ctx, searchState)
+	if err != nil || raw == nil {
+		return err
+	}
+	var v searchShared
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return err
+	}
+	// The leader may have taken over meanwhile: it keeps its own.
+	if s.leading.Load() {
+		return nil
+	}
+	if v.Model == "" {
+		s.meaning.Store(nil)
+	} else {
+		s.meaning.Store(&meaning{model: v.Model, near: v.Near, alike: v.Alike, beyond: v.Beyond, guide: v.Guide, tells: v.Tells})
+	}
+	s.meaningFails.Store(&v.Fails)
+	s.searchSpent.Store(v.Spent)
+	return nil
 }
 
 // meaningWake is told when an admin chose another model.
@@ -706,10 +789,7 @@ func (s *Server) setKnowledgeSearch(w http.ResponseWriter, r *http.Request, _ *C
 	}
 	none := ""
 	s.meaningFails.Store(&none)
-	select {
-	case s.meaningWake() <- struct{}{}:
-	default:
-	}
+	s.tellPods(ctx, toldMeaning)
 	v, err := s.knowledgeSearch(ctx)
 	if err != nil {
 		return err

@@ -45,6 +45,7 @@ Result: nothing moves. Apps use the two facts when you choose where they run (Gu
 - A join key is secret and works for one machine, for one hour. To add several machines, add them one after another, each with a new key.
 - Agents tell you which machine to add, but adding one stays with you, because it costs money and widens the cell.
 - With a second machine the cell keeps a standby of its own records on it. If the server's database stops, or the machine it runs on, the standby takes over within a minute and changes go on; nobody restarts anything.
+- With a second machine the cell's API, which the console and the agents talk to, runs twice, once on each machine where there is room. If one stops or its machine goes away, the other answers at once; a task you follow keeps showing what its agent says. The server still holds the sign-in and the cell's control, so the cell needs the server itself.
 
 ## If it does not work
 
@@ -56,7 +57,7 @@ Result: nothing moves. Apps use the two facts when you choose where they run (Gu
 
 ## Details
 
-- The server runs the cell itself (its own services, the console, the sign-in) and can run apps; machines you add run apps only. The server can never be removed. A cell installed on a single machine for testing takes no more machines.
+- The server runs the cell itself (its own services, the console, the sign-in) and can run apps; machines you add run apps and the second copy of the cell's API. The server can never be removed. A cell installed on a single machine for testing takes no more machines.
 - Ubuntu 22.04 and Debian 12 or 13 get a warning and should work. The join command checks memory, disk and system before it changes anything. A machine with another processor type than the others runs only the apps whose images exist for it.
 - Open the ports in the machine's own firewall and in your provider's firewall if it has one. Without them the join works, but the machines cannot share images or traffic.
 - The key ends the moment a machine has joined with it; the page says until when it works.
@@ -65,5 +66,6 @@ Result: nothing moves. Apps use the two facts when you choose where they run (Gu
 - A site takes up to 63 characters; empty means no site, and sites used before are offered as you type. A machine cannot claim a site or trust for itself. Everyone who can read the cell sees Machines; adding, describing and removing are for admins.
 - Each machine keeps part of its memory for itself and for Kubernetes, more on the server, which also runs the cell's control: on an 8 GB server about 4.5 GB is left for the platform and the apps, on an 8 GB machine you add about 5.5 GB. The platform takes most of the server's share, so a server needs at least 8 GB and 16 GB is recommended. When a machine runs short anyway, the cell stops apps before the machine stalls: first builds and copies, then the apps that use more than they ask for, the platform's own services last, and never the sign-in, the console or its databases. Start names the machine that is **short of memory**, with what uses the most there, and which app was stopped; the ops agent recommends what to do.
 - An install the machines have no room for stops before it starts: it says how much memory or disk the app needs against what the machines have, and installs nothing. Add a machine, or remove an app nobody needs, then deploy it again.
+- The second copy of the API takes about 160 MB of memory on its machine, at most 256 MB. A machine without that room leaves it beside the first on the server rather than stop an app; the next update of the cell spreads them again. On a single machine the API runs once: a second copy there would protect against nothing a restart does not fix within seconds.
 - The standby of the platform database takes about 150 MB of memory on the machine it runs on, at most 512 MB for the database itself, and its own copy of the records. A commit waits for it while it runs, so a takeover loses no change; while it is down, the server goes on alone and the cell's health says so.
 - Scripts and agents use `createJoin`, `listNodes`, `nodeUsage` (a machine's use over an hour, day or week), `capacity` and `describeMachine`.

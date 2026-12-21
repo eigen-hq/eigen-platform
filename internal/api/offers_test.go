@@ -151,7 +151,9 @@ func TestFastModel(t *testing.T) {
 		v.Configured = true
 		raw, _ := json.Marshal(v)
 		offered, _ := json.Marshal(cell.Offered{From: v.Providers[0].From(), Models: []cell.OfferedModel{{Name: "claude-opus-5-5", Created: 5}, {Name: "claude-haiku-5-5", Created: 6}}})
-		h.server.saved = nil
+		if err := h.server.shared().PutState(ctx, modelsSaved, nil); err != nil {
+			t.Fatal(err)
+		}
 		for name, data := range map[string]map[string]string{cell.ModelsStatus: {cell.ModelsStatusKey: string(raw)}, cell.ModelsOffered: {"claude": string(offered)}} {
 			cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: data}
 			_ = h.kube.Delete(ctx, cm.DeepCopy())

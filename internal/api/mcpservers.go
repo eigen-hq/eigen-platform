@@ -72,8 +72,7 @@ type mcpLastCall struct {
 
 // call makes one request of an outside MCP server and keeps how it went
 // for the server's dot (E-223), by save: a changed server starts unknown.
-// ponytail: in memory, gone at a restart and
-// per replica; a status on the resource when that matters.
+// Every API pod shows it alike (E-620).
 func (s *Server) call(ctx context.Context, m *cellv1.MCPServer, c remoteCred, method string, params map[string]any) (json.RawMessage, error) {
 	res, err := mcpCall(ctx, m, c, method, params)
 	if ctx.Err() == nil && !errors.As(err, new(notSent)) { // the caller left, or the cell kept the call: says nothing of the server
@@ -81,10 +80,19 @@ func (s *Server) call(ctx context.Context, m *cellv1.MCPServer, c remoteCred, me
 		if !last.OK {
 			last.Error = err.Error()
 		}
-		s.mcpLast.Store(m.Spec.Endpoint, last)
+		raw, jerr := json.Marshal(last)
+		if jerr == nil {
+			jerr = s.shared().PutState(ctx, mcpLastState+m.Spec.Endpoint, raw)
+		}
+		if jerr != nil {
+			s.log().Warn("how an MCP server's call went is not kept", "server", m.Name, "error", jerr)
+		}
 	}
 	return res, err
 }
+
+// mcpLastState names how a server's last call went, by its endpoint.
+const mcpLastState = "mcp/"
 
 // notSent is a call the cell refused before it went out.
 type notSent struct{ error }
@@ -125,9 +133,12 @@ func (s *Server) listMCPServers(w http.ResponseWriter, r *http.Request, _ *Calle
 	for i := range list.Items {
 		if m := &list.Items[i]; allowed(r.Context(), m.Spec.Allows) {
 			v := mcpView(m, creds)
-			if last, ok := s.mcpLast.Load(m.Spec.Endpoint); ok {
-				l := last.(mcpLastCall)
-				v.LastCall = &l
+			// Unknown while the database does not answer.
+			if raw, err := s.shared().State(r.Context(), mcpLastState+m.Spec.Endpoint); err == nil && raw != nil {
+				var l mcpLastCall
+				if json.Unmarshal(raw, &l) == nil {
+					v.LastCall = &l
+				}
 			}
 			if a != nil {
 				v.URL, v.Version = "", "" // an endpoint may carry a key: agents call by name

@@ -13,7 +13,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
@@ -42,15 +41,17 @@ const (
 )
 
 // assistantSignin is a sign-in the console started: its PKCE verifier
-// stays here, never in the browser.
+// stays in the platform, never in the browser. It is kept by its state for
+// every API pod (E-620): the browser may bring the code back to another.
 type assistantSignin struct {
-	username, app, verifier string
-	until                   time.Time
+	Username string    `json:"username"`
+	App      string    `json:"app"`
+	Verifier string    `json:"verifier"`
+	Until    time.Time `json:"until"`
 }
 
-// signins are the started sign-ins by their state. ponytail: in memory, one
-// API replica; an API restart makes the person press the switch again.
-var signins sync.Map
+// signinState names a started sign-in in the shared state.
+const signinState = "signin/"
 
 type myAssistant struct {
 	// State: off, starting, running, paused, stopped (an admin switched
@@ -389,14 +390,13 @@ func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 	}
 	state, verifier := rand.Text(), rand.Text()+rand.Text()
 	sum := sha256.Sum256([]byte(verifier))
-	now := s.now()
-	signins.Range(func(k, v any) bool {
-		if v.(assistantSignin).until.Before(now) {
-			signins.Delete(k)
-		}
-		return true
-	})
-	signins.Store(state, assistantSignin{username: c.Username, app: name, verifier: verifier, until: now.Add(signinFor)})
+	raw, err := json.Marshal(assistantSignin{Username: c.Username, App: name, Verifier: verifier, Until: s.now().Add(signinFor)})
+	if err != nil {
+		return err
+	}
+	if err := s.shared().PutState(ctx, signinState+state, raw); err != nil {
+		return dbDown(err)
+	}
 	authorize, _, _ := keycloak.Endpoints(keycloak.Issuer("https://" + cfg.Host("auth")))
 	q := url.Values{"client_id": {client}, "redirect_uri": {assistantRedirect(cfg)}, "response_type": {"code"}, "scope": {"openid offline_access"},
 		"state": {state}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}, "login_hint": {c.Username}}
@@ -416,23 +416,31 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	v, ok := signins.LoadAndDelete(req.State)
-	p, _ := v.(assistantSignin)
-	if !ok || p.username != c.Username || p.until.Before(s.now()) || req.Code == "" {
+	var p assistantSignin
+	raw, err := s.shared().TakeState(ctx, signinState+req.State)
+	if err != nil {
+		return dbDown(err)
+	}
+	if raw != nil {
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return err
+		}
+	}
+	if raw == nil || p.Username != c.Username || p.Until.Before(s.now()) || req.Code == "" {
 		return errorf(http.StatusConflict, "This sign-in is no longer open. Press Switch on again.")
 	}
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
 		return err
 	}
-	refresh, who, err := s.Identity.RedeemAssistant(ctx, keycloak.AssistantPrefix+p.app, req.Code, p.verifier, assistantRedirect(cfg))
+	refresh, who, err := s.Identity.RedeemAssistant(ctx, keycloak.AssistantPrefix+p.App, req.Code, p.Verifier, assistantRedirect(cfg))
 	if err != nil {
 		return errorf(http.StatusBadGateway, "The sign-in page did not hand over the sign-in (%v). Press Switch on again.", err)
 	}
 	if who != c.Username {
 		return errorf(http.StatusForbidden, "The sign-in was %s's, not yours: sign in as yourself.", who)
 	}
-	if err := s.storeCredentials(ctx, p.app, c.Username, map[string][]byte{"CELL_SIGNIN": []byte(refresh)}); err != nil {
+	if err := s.storeCredentials(ctx, p.App, c.Username, map[string][]byte{"CELL_SIGNIN": []byte(refresh)}); err != nil {
 		return err
 	}
 	affects(ctx, "user/"+c.Username)
@@ -446,7 +454,7 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 	}
 	switch {
 	case a == nil && pending == "":
-		err = s.installAssistant(ctx, c, p.app)
+		err = s.installAssistant(ctx, c, p.App)
 	case a != nil:
 		// A new sign-in reaches its copy at its next start.
 		err = s.changeAssistant(ctx, c, a, "restart", nil, "sign "+a.Name+" in again as its person")

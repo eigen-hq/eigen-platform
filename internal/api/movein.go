@@ -31,22 +31,87 @@ import (
 // mail, and each app, installed from its manifest and filled by the
 // operator from its part of the export.
 
-// moving is the move under way, or the last one since the API started.
+// moving is the move this pod runs (E-508). It holds lockMoving while it
+// runs, and every API pod reads it from the shared state (moveNow, E-620),
+// written as each step starts and ends and at most once a second between.
 type moving struct {
 	mu  sync.Mutex
 	run *moveRun
 	// people are the usernames the move made.
 	people []string
+	// put writes it for every pod; putAt is when it last did.
+	put   func(moveShared)
+	putAt time.Time
 }
 
-// folder is the export being brought in, "" when none is.
-func (m *moving) folder() string {
+// moveShared is the move as every pod reads it.
+type moveShared struct {
+	Run    *moveRun  `json:"run"`
+	Apps   []moveApp `json:"apps"`
+	People []string  `json:"people"`
+}
+
+// moveState names it in the shared state.
+const moveState = "move"
+
+// publish writes the move for every pod, now or once a second has passed.
+// Callers hold mu.
+func (m *moving) publish(now bool) {
+	if m.put == nil || m.run == nil || !now && time.Since(m.putAt) < time.Second {
+		return
+	}
+	m.putAt = time.Now()
+	r := *m.run
+	r.Steps = slices.Clone(r.Steps)
+	m.put(moveShared{Run: &r, Apps: slices.Clone(r.Apps), People: slices.Clone(m.people)})
+}
+
+func (m *moving) flush() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.run == nil || m.run.Ended != nil {
-		return ""
+	m.publish(true)
+}
+
+// moveNow is the move under way, or the last one, and the people it made.
+// One that runs nowhere any more, its pod gone, ended there.
+func (s *Server) moveNow(ctx context.Context) (*moveRun, []string, error) {
+	s.moving.mu.Lock()
+	if run := s.moving.run; run != nil && run.Ended == nil {
+		defer s.moving.mu.Unlock()
+		r := *run
+		r.Steps, r.Apps = slices.Clone(r.Steps), slices.Clone(r.Apps)
+		return &r, slices.Clone(s.moving.people), nil
 	}
-	return m.run.Folder
+	s.moving.mu.Unlock()
+	raw, err := s.shared().State(ctx, moveState)
+	if err != nil {
+		return nil, nil, dbDown(err)
+	}
+	if raw == nil {
+		return nil, nil, nil
+	}
+	var v moveShared
+	if err := json.Unmarshal(raw, &v); err != nil || v.Run == nil {
+		return nil, nil, err
+	}
+	v.Run.Apps = v.Apps
+	if v.Run.Ended == nil {
+		unlock, free, err := s.tryLock(ctx, lockMoving)
+		if err != nil {
+			return nil, nil, err
+		}
+		if free {
+			unlock()
+			now := s.now()
+			v.Run.Ended, v.Run.Phase = &now, string(cellv1.RunFailed)
+			for i := range v.Run.Steps {
+				if st := &v.Run.Steps[i]; st.Phase == string(cellv1.RunRunning) || st.Phase == string(cellv1.RunPending) {
+					st.Phase, st.Message = string(cellv1.RunFailed), "The platform's API stopped while it ran: start the move again, and it takes what is not here yet."
+				}
+			}
+		}
+	}
+	return v.Run, v.People, nil
 }
 
 type moveRun struct {
@@ -80,18 +145,7 @@ func (m *moving) step(name string, change func(s *moveStep)) {
 			change(&m.run.Steps[i])
 		}
 	}
-}
-
-func (m *moving) view() *moveRun {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.run == nil {
-		return nil
-	}
-	r := *m.run
-	r.Steps = slices.Clone(r.Steps)
-	r.Apps = slices.Clone(r.Apps)
-	return &r
+	m.publish(false)
 }
 
 // moveSource is what a move reads: export.json and the cell's parts.
@@ -347,7 +401,11 @@ func (s *Server) getMoveIn(w http.ResponseWriter, r *http.Request, _ *Caller) er
 // from its change and restore, with where it is and, once it runs with its
 // data, what came.
 func (s *Server) moveView(ctx context.Context) (*moveView, error) {
-	v := &moveView{Run: s.moving.view(), Apps: []moveApp{}, Waiting: []string{}}
+	run, brought, err := s.moveNow(ctx)
+	if err != nil {
+		return nil, err
+	}
+	v := &moveView{Run: run, Apps: []moveApp{}, Waiting: []string{}}
 	var changes cellv1.ChangeRequestList
 	if err := s.Kube.List(ctx, &changes, client.HasLabels{cellv1.LabelMovedIn}); err != nil {
 		return nil, err
@@ -400,7 +458,7 @@ func (s *Server) moveView(ctx context.Context) (*moveView, error) {
 			return nil, identityError(err)
 		}
 		for _, u := range users {
-			if !u.Machine && u.Active && u.LastLogin == nil && u.Removed == nil && slices.Contains(s.moving.brought(), u.Username) {
+			if !u.Machine && u.Active && u.LastLogin == nil && u.Removed == nil && slices.Contains(brought, u.Username) {
 				v.Waiting = append(v.Waiting, u.Username)
 			}
 		}
@@ -445,21 +503,29 @@ func progress(a *moveApp, cr *cellv1.ChangeRequest, rs *cellv1.Restore, app *cel
 	}
 }
 
-// brought are the people the move made.
-func (m *moving) brought() []string {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return slices.Clone(m.people)
-}
-
 func (s *Server) startMoveIn(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var req moveInRequest
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	if f := s.moving.folder(); f != "" {
-		return errorf(http.StatusConflict, "%s is being brought in; wait until it ends", moveName(f))
+	// One move at a time in the cell: its pod holds the lock while it runs.
+	unlock, free, err := s.tryLock(r.Context(), lockMoving)
+	if err != nil {
+		return err
 	}
+	if !free {
+		what := "An export"
+		if run, _, err := s.moveNow(r.Context()); err == nil && run != nil {
+			what = moveName(run.Folder)
+		}
+		return errorf(http.StatusConflict, "%s is being brought in; wait until it ends", what)
+	}
+	started := false
+	defer func() {
+		if !started {
+			unlock()
+		}
+	}()
 	src, err := s.moveSource(r.Context(), req)
 	if err != nil {
 		return err
@@ -478,16 +544,32 @@ func (s *Server) startMoveIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 		run.Steps = append(run.Steps, moveStep{Name: name, Phase: string(cellv1.RunPending)})
 	}
 	s.moving.mu.Lock()
-	if s.moving.run != nil && s.moving.run.Ended == nil {
-		s.moving.mu.Unlock()
-		return errorf(http.StatusConflict, "%s is being brought in; wait until it ends", moveName(s.moving.run.Folder))
-	}
 	s.moving.run, s.moving.people = run, nil
+	s.moving.put = func(v moveShared) {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		raw, err := json.Marshal(v)
+		if err == nil {
+			err = s.shared().PutState(ctx, moveState, raw)
+		}
+		if err != nil {
+			s.log().Warn("the other API pods do not see how far the move got", "error", err)
+		}
+	}
+	s.moving.publish(true)
 	s.moving.mu.Unlock()
 	affects(r.Context(), "export/"+src.folder)
 	actionDetail(r.Context(), fmt.Sprintf("from %s: %d apps, %d people", src.index.Cell, len(p.Apps), p.People.New))
-	go s.moveIn(context.WithoutCancel(r.Context()), src, p, c)
-	writeJSON(w, http.StatusAccepted, s.moving.view())
+	started = true
+	go func() {
+		defer unlock()
+		s.moveIn(context.WithoutCancel(r.Context()), src, p, c)
+	}()
+	now, _, err := s.moveNow(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusAccepted, now)
 	return nil
 }
 
@@ -507,6 +589,7 @@ func (s *Server) moveIn(ctx context.Context, src *moveSource, p *movePreview, c 
 			continue
 		}
 		s.moving.step(st.name, func(m *moveStep) { m.Phase = string(cellv1.RunRunning) })
+		s.moving.flush()
 		err := st.run(ctx, src, p, c)
 		s.moving.step(st.name, func(m *moveStep) {
 			m.Phase = string(cellv1.RunCompleted)
@@ -515,6 +598,7 @@ func (s *Server) moveIn(ctx context.Context, src *moveSource, p *movePreview, c 
 				s.log().Warn("move", "folder", src.folder, "step", st.name, "error", err)
 			}
 		})
+		s.moving.flush()
 	}
 	s.moving.mu.Lock()
 	defer s.moving.mu.Unlock()
@@ -523,6 +607,7 @@ func (s *Server) moveIn(ctx context.Context, src *moveSource, p *movePreview, c 
 	if failed {
 		s.moving.run.Phase = string(cellv1.RunFailed)
 	}
+	s.moving.publish(true)
 }
 
 func (s *Server) moveGroups(ctx context.Context, src *moveSource, _ *movePreview, _ *Caller) error {

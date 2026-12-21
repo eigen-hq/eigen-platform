@@ -36,6 +36,11 @@ const (
 	lockDeciding = "deciding"
 	// lockMailGuard: the held mail senders and their counts (E-541).
 	lockMailGuard = "mail-guard"
+	// lockModels: a save of the model providers and the view it saved
+	// (E-211).
+	lockModels = "models"
+	// lockMoving: the move under way (E-508), held while it runs.
+	lockMoving = "moving"
 )
 
 // localLocks stand in without the database: tests run one process.

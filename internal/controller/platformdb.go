@@ -11,12 +11,14 @@ import (
 	"strings"
 	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/intstr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -93,6 +95,9 @@ func (p *PlatformDB) step(ctx context.Context) error {
 	machines, err := cellMachines(ctx, rd)
 	if err != nil {
 		return err
+	}
+	if err := keepAPI(ctx, p, machines); err != nil {
+		ctrl.Log.Error(err, "keeping the API's pods")
 	}
 	if t != nil {
 		if err := p.ensureStore(ctx, t); err != nil {
@@ -359,6 +364,35 @@ func platformCluster(machines int, archive, from string) *unstructured.Unstructu
 	return &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": meta, "spec": spec,
 	}}
+}
+
+// platformAPI is the platform API's Deployment.
+const platformAPI = "cell-api"
+
+// keepAPI runs the platform API as one pod on a cell of one machine and as
+// two on a cell of more, spread over the machines (E-621): the second keeps
+// the API and the console answering while a pod or a joined machine goes;
+// on one machine it would cost memory and save nothing that a restart does
+// not bring back within seconds. An update of two pods replaces one at a
+// time, so the new pod takes the old one's room and machine; an update of
+// one starts the new pod first.
+func keepAPI(ctx context.Context, c client.Client, machines int) error {
+	var d appsv1.Deployment
+	if err := c.Get(ctx, system(platformAPI), &d); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	want, surge, unavailable := int32(1), intstr.FromInt32(1), intstr.FromInt32(0)
+	if machines > 1 {
+		want, surge, unavailable = 2, intstr.FromInt32(0), intstr.FromInt32(1)
+	}
+	strategy := appsv1.DeploymentStrategy{Type: appsv1.RollingUpdateDeploymentStrategyType,
+		RollingUpdate: &appsv1.RollingUpdateDeployment{MaxSurge: &surge, MaxUnavailable: &unavailable}}
+	if d.Spec.Replicas != nil && *d.Spec.Replicas == want && equality.Semantic.DeepEqual(d.Spec.Strategy, strategy) {
+		return nil
+	}
+	patch := client.MergeFrom(d.DeepCopy())
+	d.Spec.Replicas, d.Spec.Strategy = &want, strategy
+	return c.Patch(ctx, &d, patch)
 }
 
 // cellMachines counts the cell's machines, those declared gone left out

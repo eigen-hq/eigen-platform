@@ -53,9 +53,12 @@ func TestTaskStream(t *testing.T) {
 
 	admin := h.streamOf("admin", path+"/stream", "RunEvent")
 	read("admin", admin, "RUN_STARTED "+agentWork)
+	// A reader gets what was said since it last read: posts that came
+	// meanwhile come as one.
 	say(map[string]any{"message": "m1", "reasoning": "hm", "text": "Lo"})
+	read("admin", admin, "REASONING_MESSAGE_START", "REASONING_MESSAGE_CONTENT hm", "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT Lo")
 	say(map[string]any{"message": "m1", "text": "ok"})
-	read("admin", admin, "REASONING_MESSAGE_START", "REASONING_MESSAGE_CONTENT hm", "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT Lo", "TEXT_MESSAGE_CONTENT ok")
+	read("admin", admin, "TEXT_MESSAGE_CONTENT ok")
 	// The task's agent reads it too, and mid-turn gets the turn so far.
 	agent := h.streamOf("agent", path+"/stream", "RunEvent")
 	read("agent", agent, "RUN_STARTED "+agentWork, "REASONING_MESSAGE_START", "REASONING_MESSAGE_CONTENT hm", "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT Look")
@@ -64,16 +67,18 @@ func TestTaskStream(t *testing.T) {
 		t.Fatalf("step: %d", code)
 	}
 	read("admin", admin, "STEP_STARTED GET /v0/apps", "STEP_FINISHED GET /v0/apps")
+	read("agent", agent, "STEP_STARTED GET /v0/apps", "STEP_FINISHED GET /v0/apps")
 	// A turn the model starts again shows from its start.
 	say(map[string]any{"message": "m2", "text": "Again"})
 	read("admin", admin, "REASONING_MESSAGE_END", "TEXT_MESSAGE_END", "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT Again")
+	read("agent", agent, "REASONING_MESSAGE_END", "TEXT_MESSAGE_END", "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT Again")
 	// The turn ends as it goes into the transcript, which holds only it.
 	turn := map[string]any{"from": 0, "items": []any{map[string]any{"type": "message", "role": "assistant", "parts": []any{map[string]any{"mediaType": "text/plain", "text": "Again"}}}}}
 	if code, _ := h.do("POST", path+"/items", "agent", turn); code != 204 {
 		t.Fatalf("transcript: %d", code)
 	}
 	read("admin", admin, "TEXT_MESSAGE_END")
-	read("agent", agent, "STEP_STARTED GET /v0/apps", "STEP_FINISHED GET /v0/apps", "REASONING_MESSAGE_END", "TEXT_MESSAGE_END", "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT Again", "TEXT_MESSAGE_END")
+	read("agent", agent, "TEXT_MESSAGE_END")
 	if _, items := h.do("GET", path+"/items", "admin", nil); len(items.([]any)) != 1 {
 		t.Errorf("transcript: %v", items)
 	}

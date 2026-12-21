@@ -223,6 +223,16 @@ type Server struct {
 	// Headers keeps the tasks' headers, so a restore brings conversations
 	// back read-only (E-537); nil keeps none.
 	Headers Headers
+	// Shared is what every API pod reads alike (E-620); nil keeps it in
+	// this process (tests).
+	Shared    Shared
+	local     *store.Memory
+	localOnce sync.Once
+	// leading is set while this pod runs the passes over the cell.
+	leading atomic.Bool
+	// lostSaid is when this pod last said it hears the others no more, in
+	// Unix seconds.
+	lostSaid atomic.Int64
 	// cellIDs holds this cell's id once read (cellID).
 	cellIDs atomic.Value
 	// Exchange trades a person's token at the identity, so the platform
@@ -262,16 +272,11 @@ type Server struct {
 	// MailAddress is where a released mail goes; empty means the cell's own
 	// mail server.
 	MailAddress string
-	// mcpLast keeps how each outside MCP server's last call went, by the
-	// endpoint ID of its save.
-	mcpLast sync.Map
 	// SearchURL is the cell's search engine (E-359); empty means its
 	// Service. Fetch reads pages for agents; nil means a client that
 	// reaches public addresses only.
 	SearchURL string
 	Fetch     *http.Client
-	// webSeen keeps the addresses each agent task may read (E-359).
-	webSeen sync.Map
 	// Domain is the cell's domain, filled into the guide (E-412).
 	Domain string
 	// ModelsHost is where clients outside the cell reach its model gateway
@@ -360,11 +365,12 @@ type Server struct {
 	ownSeen map[string]string
 	// searchSpent tells that the search reached its budget (E-483).
 	searchSpent atomic.Bool
+	// searchSent is what this pod last told the others of the search.
+	searchSent atomic.Pointer[string]
 
 	grown    grown
-	turns    turns
+	turns    wakes
 	rights   rights
-	signIns  signIns
 	apiDocs  apiDocs
 	requests requestWork
 	// warning holds the budget warnings under way; lockBudget lets one at
@@ -383,21 +389,23 @@ type Server struct {
 	// RateLimits turns the rate limits on (E-437): the cell does, a test
 	// only when it tests them.
 	RateLimits bool
-	// limits keeps the rate limits' buckets.
-	limits limiter
-	// saved is the model provider an admin saved, told as pending until the
-	// operator tells the settings it wrote (E-211): an agent never reads the
-	// provider before after its switch.
-	// ponytail: in memory, in the one API replica.
-	savedMu sync.Mutex
-	saved   *savedModels
+	// limits keeps the rate limits' buckets of this pod alone; limitsWarned
+	// is when it last said it counts alone, in Unix seconds.
+	limits       limiter
+	limitsWarned atomic.Int64
 }
 
+// savedModels is the model provider an admin saved, told as pending until
+// the operator tells the settings it wrote (E-211): an agent never reads
+// the provider before after its switch. Every API pod reads it (E-620).
 type savedModels struct {
-	// at is the settings version the save wrote.
-	at   string
-	view cell.ModelsView
+	// At is the settings version the save wrote.
+	At   string          `json:"at"`
+	View cell.ModelsView `json:"view"`
 }
+
+// modelsSaved names it in the shared state.
+const modelsSaved = "models-saved"
 
 // route is one operation of the API; the tests check the table against
 // the OpenAPI document.

@@ -35,7 +35,11 @@ func (d *DB) KeepTasks(ctx context.Context, cell string, changed []Header, live 
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, "delete from task_headers where cell = $1 and not (uid = any($2))", cell, live)
+		if _, err := tx.Exec(ctx, "delete from task_headers where cell = $1 and not (uid = any($2))", cell, live); err != nil {
+			return err
+		}
+		// The pages an agent may read go with its task (E-620).
+		_, err := tx.Exec(ctx, "delete from web_seen where not (task = any($1))", live)
 		return err
 	})
 }

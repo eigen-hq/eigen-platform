@@ -163,13 +163,21 @@ func (s *Server) models(ctx context.Context) (cell.ModelsView, string, error) {
 	if err != nil {
 		return v, version, err
 	}
-	s.savedMu.Lock()
-	defer s.savedMu.Unlock()
-	if s.saved != nil {
-		if c, cerr := resourceversion.CompareResourceVersion(version, s.saved.at); version != s.saved.at && (cerr != nil || c < 0) {
-			return s.saved.view, s.saved.at, nil
+	// Unread while the database does not answer: a save is rare, and the
+	// operator tells it within moments.
+	raw, err := s.shared().State(ctx, modelsSaved)
+	if err != nil {
+		s.log().Warn("a model save under way is not read", "error", err)
+		return v, version, nil
+	}
+	var saved savedModels
+	if raw != nil {
+		if err := json.Unmarshal(raw, &saved); err != nil {
+			return v, version, err
 		}
-		s.saved = nil
+		if c, cerr := resourceversion.CompareResourceVersion(version, saved.At); version != saved.At && (cerr != nil || c < 0) {
+			return saved.View, saved.At, nil
+		}
 	}
 	return v, version, nil
 }
@@ -396,9 +404,13 @@ func (s *Server) writeModels(w http.ResponseWriter, r *http.Request, data map[st
 		return err
 	}
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelSettings}}
-	// One save at a time: the saved view is of the last write.
-	s.savedMu.Lock()
-	defer s.savedMu.Unlock()
+	// One save at a time, in every API pod: the saved view is of the last
+	// write.
+	unlock, err := s.lock(r.Context(), lockModels)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	err = s.Kube.Patch(r.Context(), secret, client.RawPatch(types.MergePatchType, patch))
 	if version != "" && (apierrors.IsConflict(err) || apierrors.IsNotFound(err)) {
 		return errorf(http.StatusConflict, "the model providers changed meanwhile: open them again, and give a key again")
@@ -424,7 +436,13 @@ func (s *Server) writeModels(w http.ResponseWriter, r *http.Request, data map[st
 	if secret.ResourceVersion != version {
 		v = next.View()
 		v.Configured, v.Pending = false, len(next.Providers) > 0
-		s.saved = &savedModels{at: secret.ResourceVersion, view: v}
+		raw, err := json.Marshal(savedModels{At: secret.ResourceVersion, View: v})
+		if err != nil {
+			return err
+		}
+		if err := s.shared().PutState(r.Context(), modelsSaved, raw); err != nil {
+			return dbDown(err)
+		}
 	}
 	writeJSON(w, http.StatusOK, v)
 	return nil
