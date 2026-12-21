@@ -49,7 +49,7 @@ For a department that was dissolved, a team that is no more, or a group you made
 2. Read what changes. The group stands on the left; the lines on its right say what hangs on it. **Stay in the company** is the people in it: their accounts, files and mail are not touched. Under it stands each app the group opened, and for a team each app of its department, with the people who can no longer open it (what someone gets through another group counts, so they are not named). A line with a gap in it is something that ends.
 3. Press **Remove** with the group's name to go ahead, or **Not yet**.
 
-Result: the group is gone and the page says what happened. Its place in each app is taken back first, as a change that is approved with the removal, so no app is left naming a group that does not exist. An app the group was the last of opens to the admins only until you give it to people again; it never opens to everyone by accident. Apps that use another app's tools for the group stop doing so for it, and a rule that held only for the group goes.
+Result: the group is gone and the page says what happened. Its place in each app is taken back first, as a change that is approved with the removal, so no app is left naming a group that does not exist. An app the group was the last of opens to the admins only until you give it to people again; it never opens to everyone by accident. Apps that use another app's tools for the group stop doing so for it, and a rule that held only for the group goes, in people's own apps too.
 
 A department with teams waits for them: the sheet lists the teams, and a tap opens each one. Remove the teams first, then the department; their people stay in the company. The platform's own role groups (`cell-admins` and the rest) stay.
 

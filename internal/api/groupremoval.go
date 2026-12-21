@@ -139,7 +139,10 @@ func (s *Server) removalOf(ctx context.Context, name string) (*groupRemoval, []r
 	var edits []removalEdit
 	for k := range apps.Items {
 		a := &apps.Items[k]
-		if !a.DeletionTimestamp.IsZero() || a.Spec.Owner != "" {
+		// A person's own apps name groups in their grants and rules too
+		// (E-609). Their assistant changes only on its own screen (E-503),
+		// and nothing there names a group.
+		if !a.DeletionTimestamp.IsZero() || a.Spec.IsAssistant() {
 			continue
 		}
 		next := a.Spec.DeepCopy()
