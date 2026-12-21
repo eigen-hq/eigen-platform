@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -555,60 +556,94 @@ func (o *apiOp) setOutside(name, in, format string) {
 }
 
 // addOutside marks the top-level fields of a body schema that hold,
-// at any depth, a value whose format reaches outside the cell. ref
-// resolves a $ref of the description; seen keeps what each $ref holds,
-// so a description walks each of its schemas once.
-func (o *apiOp) addOutside(schema map[string]any, in string, ref func(any) map[string]any, seen map[string]string) {
+// at any depth, a value whose format reaches outside the cell.
+func (o *apiOp) addOutside(schema map[string]any, in string, w *outsideWalk) {
 	parts := []map[string]any{schema}
 	for _, k := range []string{"allOf", "oneOf", "anyOf"} {
 		l, _ := schema[k].([]any)
 		for _, v := range l {
-			parts = append(parts, ref(v))
+			parts = append(parts, w.ref(v))
 		}
 	}
 	for _, part := range parts {
 		props, _ := part["properties"].(map[string]any)
 		for name, v := range props {
-			if f := outsideIn(v, ref, seen); f != "" {
+			if f := w.reach(v); f != "" {
 				o.setOutside(name, in, f)
 			}
 		}
 	}
 }
 
-// outsideIn is the first format reaching outside the cell in schema or
-// below it, "" for none.
-func outsideIn(v any, ref func(any) map[string]any, seen map[string]string) string {
+// outsideWalk finds the schemas of one API description that reach a
+// value outside the cell, following their $refs as a graph: each schema
+// is read once, and one that refers back to itself ends no search early.
+type outsideWalk struct {
+	ref   func(any) map[string]any
+	nodes map[string]outsideNode // by $ref: what the schema holds itself
+	none  map[string]bool        // by $ref: reaches nothing outside
+}
+
+type outsideNode struct {
+	format string   // an outside format it holds, not through a $ref
+	refs   []string // the $refs it names
+}
+
+// scan reads schema v into n without following its $refs.
+func (w *outsideWalk) scan(v any, n *outsideNode) {
 	m, _ := v.(map[string]any)
+	if m == nil || n.format != "" {
+		return
+	}
 	if r, _ := m["$ref"].(string); r != "" {
-		f, ok := seen[r]
-		if !ok {
-			seen[r] = "" // one that refers back to itself adds nothing
-			f = outsideIn(ref(v), ref, seen)
-			seen[r] = f
-		}
-		return f
+		n.refs = append(n.refs, r)
+		return
 	}
-	schema := m
-	if schema == nil {
-		return ""
+	if f, _ := m["format"].(string); outsideFormats[f] != "" {
+		n.format = f
+		return
 	}
-	if f, _ := schema["format"].(string); outsideFormats[f] != "" {
-		return f
-	}
-	subs := []any{schema["items"], schema["additionalProperties"]}
-	props, _ := schema["properties"].(map[string]any)
-	for _, p := range props {
-		subs = append(subs, p)
+	w.scan(m["items"], n)
+	w.scan(m["additionalProperties"], n)
+	props, _ := m["properties"].(map[string]any)
+	for _, k := range slices.Sorted(maps.Keys(props)) {
+		w.scan(props[k], n)
 	}
 	for _, k := range []string{"allOf", "oneOf", "anyOf"} {
-		l, _ := schema[k].([]any)
-		subs = append(subs, l...)
-	}
-	for _, sub := range subs {
-		if f := outsideIn(sub, ref, seen); f != "" {
-			return f
+		l, _ := m[k].([]any)
+		for _, sub := range l {
+			w.scan(sub, n)
 		}
+	}
+}
+
+// reach is an outside format schema v holds or reaches, "" for none.
+func (w *outsideWalk) reach(v any) string {
+	var start outsideNode
+	w.scan(v, &start)
+	if start.format != "" {
+		return start.format
+	}
+	seen := map[string]bool{}
+	for queue := start.refs; len(queue) > 0; queue = queue[1:] {
+		r := queue[0]
+		if seen[r] || w.none[r] {
+			continue
+		}
+		seen[r] = true
+		n, ok := w.nodes[r]
+		if !ok {
+			w.scan(w.ref(map[string]any{"$ref": r}), &n)
+			w.nodes[r] = n
+		}
+		if n.format != "" {
+			return n.format
+		}
+		queue = append(queue, n.refs...)
+	}
+	// Nothing outside: neither for any schema on the way.
+	for r := range seen {
+		w.none[r] = true
 	}
 	return ""
 }
@@ -654,7 +689,7 @@ func parseAPIDoc(data []byte) *parsedDoc {
 		out, _ := at.(map[string]any)
 		return out
 	}
-	seen := map[string]string{}
+	walk := &outsideWalk{ref: ref, nodes: map[string]outsideNode{}, none: map[string]bool{}}
 	typeOf := func(schema map[string]any) string {
 		if r, _ := schema["$ref"].(string); r != "" {
 			return r[strings.LastIndex(r, "/")+1:]
@@ -736,7 +771,7 @@ func parseAPIDoc(data []byte) *parsedDoc {
 				if in == "body" {
 					sc, _ := pm["schema"].(map[string]any)
 					o.Body = fields(sc)
-					o.addOutside(ref(sc), "body", ref, seen)
+					o.addOutside(ref(sc), "body", walk)
 					continue
 				}
 				t, _ := pm["type"].(string)
@@ -758,7 +793,7 @@ func parseAPIDoc(data []byte) *parsedDoc {
 				if js, _ := content["application/json"].(map[string]any); js != nil {
 					if sc, _ := js["schema"].(map[string]any); sc != nil {
 						o.Body = fields(sc)
-						o.addOutside(ref(sc), "body", ref, seen)
+						o.addOutside(ref(sc), "body", walk)
 					}
 				}
 			}
