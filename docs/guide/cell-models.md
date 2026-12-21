@@ -47,7 +47,7 @@ Tip: ask the agents "run an open model in the cell". The agent proposes it with 
 - A task with images or PDFs fails on the ready-made model: it cannot see them. If the cell has another provider, pick its model for that task in the ask box.
 - An app or agent fails on a `cell-` model: nothing runs that model, and it never falls back to a hosted provider. Name another model, or run it under **Models in your cell**.
 - The microphone does not show: the browser cannot record.
-- The microphone says **Speaking is not ready: the speech model waits for a machine with room**: no machine has the memory it needs free, so it waits instead of taking it from an app. The message says how much it needs and the most a machine has free. It starts by itself once there is room: add a machine or remove an app nobody needs (Guide: Add a machine). Type your question meanwhile.
+- The microphone says that speaking is not ready, as the speech model waits for a machine with room: no machine has the memory it needs free, so it waits instead of taking it from an app. The message says how much it needs and the most a machine has free. It starts by itself once there is room: add a machine or remove an app nobody needs (Guide: Add a machine). Type your question meanwhile.
 - **Read aloud** takes a moment, or the voice does not answer: the first reading after a restart downloads the voices again, which needs outbound internet. The task page shows the error.
 
 ## Details
