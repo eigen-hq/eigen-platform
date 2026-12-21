@@ -102,7 +102,7 @@ a11y: ## Accessibility of the console on made-up data, on purpose only (4 min; R
 	@cd console && KNOWN=$(KNOWN) RUN='$(RUN)' npm run --silent a11y -- $(if $(RUN),--no-deps -g '$(RUN)')
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
-	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...
+	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
 
 demo: cell-up ## Target demo on the local cell, step by step (docs/status.md)
 	test/demo.sh
@@ -139,10 +139,10 @@ db-test: ## Platform database queries against a throwaway Postgres (Docker)
 	CELL_TEST_DATABASE='postgres://postgres:throwaway@127.0.0.1:55432/postgres?sslmode=disable' go test -count=1 -run TestDB ./internal/store/
 
 dr-test: ## Restore an app into a freshly recreated local cell (destroys the cell)
-	go test -tags 'e2e dr' -count=1 -timeout 60m -run TestRestoreIntoFreshCell -v ./test/e2e/...
+	go test -tags 'e2e dr' -count=1 -timeout 60m -run TestRestoreIntoFreshCell -v ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
 
 move-test: ## Move a local cell into a new one from its export (destroys the cell)
-	go test -tags 'e2e dr' -count=1 -timeout 150m -run TestMoveBetweenCells -v ./test/e2e/...
+	go test -tags 'e2e dr' -count=1 -timeout 150m -run TestMoveBetweenCells -v ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
 
 LIMACTL := $(BIN)/lima/bin/limactl
 

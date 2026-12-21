@@ -177,7 +177,6 @@ The platform's own development and releases run on a cell, as the first real use
 | Docker-based CI jobs (`container:`, `services:`) and a sandbox for critical jobs, in the catalog's Forgejo (E-306) | open; the sandbox runtime runs (E-490) | |
 | Image registry in the cell (Forgejo's container registry; Zot or Harbor if it falls short) | open | |
 | Releases, install address and platform images served from the cell | open | Image registry in the cell |
-| Test runs keep their caches bounded on the cell's disk: the end-to-end runs on the test cell leave npm, Playwright and Go build caches under `/root` (3.5 GB on 2026-11-29, 2 GB of it from recent runs) | open | |
 
 ### Device management (E-575)
 
