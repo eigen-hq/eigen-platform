@@ -65,15 +65,16 @@ take() { on sudo bash -c "$record" _ "$1"; }
 # What differs by the machine's own life, not by the cell: its logs and
 # journal, apt's lists and caches and dpkg's own books (packages are
 # compared by name and version below), systemd's and other daemons'
-# state and timestamps, the VM user's own files (Lima's buildkit), the
-# shell history of the test's own commands, the backups useradd and
+# state and timestamps (fwupd's firmware list, from its own timer), the
+# VM user's own files (Lima's buildkit), the shell history of the
+# test's own commands, the backups useradd and
 # userdel keep of the user files (the files themselves are compared), the
 # login sessions of the test's commands, the random local ports the VM's
 # own programs listen on after a start, and kernel modules that are no
 # longer loaded (the cell can only add one). The firewall is compared rule
 # by rule right after the removal: the empty chains iptables made stay
 # until the restart, where all of it is compared.
-noise='^[<>] /((var/log|var/cache|var/lib/apt|var/lib/dpkg|var/lib/systemd|var/lib/ubuntu-advantage|var/lib/update-notifier|var/lib/logrotate|var/lib/private|var/lib/sudo|var/lib/polkit-1|var/lib/cloud|var/backups|var/spool/rsyslog|var/lib/apport|var/crash|var/lib/snapd|snap)(/|$)|home/[^/]+/\.|root/\.(bash_history|lesshst|viminfo)$)|^[<>] [0-9a-f]{64}  /etc/(passwd|shadow|group|gshadow)-$|^[<>] session-[0-9]+\.scope |^[<>] tcp 127\.0\.0\.1:[0-9]{5}$'
+noise='^[<>] /((var/log|var/cache|var/lib/apt|var/lib/dpkg|var/lib/systemd|var/lib/ubuntu-advantage|var/lib/update-notifier|var/lib/logrotate|var/lib/private|var/lib/sudo|var/lib/polkit-1|var/lib/cloud|var/backups|var/spool/rsyslog|var/lib/apport|var/crash|var/lib/snapd|var/lib/fwupd|snap)(/|$)|home/[^/]+/\.|root/\.(bash_history|lesshst|viminfo)$)|^[<>] [0-9a-f]{64}  /etc/(passwd|shadow|group|gshadow)-$|^[<>] session-[0-9]+\.scope |^[<>] tcp 127\.0\.0\.1:[0-9]{5}$'
 compare() { # kinds...: differences between before and $tag
   local k out
   for k in "$@"; do

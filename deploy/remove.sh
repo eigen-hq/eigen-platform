@@ -35,6 +35,12 @@ remove_mounts() {
   findmnt -rn -o TARGET 2>/dev/null | grep -E '^/(var/lib/(kubelet|rancher|longhorn)|run/(k3s|netns/cni-|containerd/runsc))'
 }
 
+# remove_orphan_mount: nfs-common is gone, its mount of /run/rpc_pipefs is
+# not.
+remove_orphan_mount() {
+  [ ! -e /usr/lib/systemd/system-generators/rpc-pipefs-generator ] && mountpoint -q /run/rpc_pipefs 2>/dev/null
+}
+
 # remove_leftovers prints one line for each thing of the cell still on the
 # machine, nothing once it is clean. It looks at files everywhere, and with
 # REMOVE_ROOT unset at the running system too.
@@ -56,6 +62,7 @@ remove_leftovers() {
   { iptables-save; ip6tables-save; } 2>/dev/null | grep -Eq -- '-j (KUBE-|CNI-|FLANNEL)|^:(KUBE-|CNI-|FLANNEL)' && echo "firewall rules of Kubernetes"
   ip -o link show 2>/dev/null | awk -F': ' '$2 ~ /^(cni0|flannel|kube-)/ {sub(/@.*/, "", $2); print "network link " $2}'
   remove_mounts | sed 's/^/mount /'
+  remove_orphan_mount && echo "mount /run/rpc_pipefs"
   for f in /proc/[0-9]*/exe; do readlink "$f"; done 2>/dev/null | grep -Eq '^/(var/lib/rancher|usr/local/bin/k3s|usr/local/lib/cell-sandbox)' && echo "processes of k3s"
   iscsiadm -m session 2>/dev/null | grep -q 'iqn.2019-10.io.longhorn' && echo "storage sessions of Longhorn"
   [ -z "${REMOVE_IP6:-}" ] || ! ip -6 addr show dev lo 2>/dev/null | grep -qF " ${REMOVE_IP6%/*}/" || echo "address $REMOVE_IP6 on lo"
@@ -125,6 +132,8 @@ remove_run() {
     # shellcheck disable=SC2046 # one package a line
     DEBIAN_FRONTEND=noninteractive apt-get purge -yq $(cat "$REMOVE_PACKAGES_FILE") >/dev/null 2>&1
   fi
+  # nfs-common's mount outlives its purge.
+  ! remove_orphan_mount || umount /run/rpc_pipefs
   # The users those packages made (rpcbind's, nfs-common's) stay on a purge.
   [ ! -s "${REMOVE_USERS_FILE:-/nonexistent}" ] || while read -r u; do userdel "$u" >/dev/null 2>&1; done <"$REMOVE_USERS_FILE"
   # What the sandbox left mounted (its empty network namespace) first.
@@ -198,6 +207,6 @@ remove_main() {
 # remove_script prints cell-remove.
 remove_script() {
   printf '#!/usr/bin/env bash\n# Takes the cell off this machine and leaves nothing of it (E-615), written by node.sh.\nset -uo pipefail\n'
-  declare -f remove_paths remove_lines remove_mounts remove_leftovers remove_role remove_run remove_main
+  declare -f remove_paths remove_lines remove_mounts remove_orphan_mount remove_leftovers remove_role remove_run remove_main
   printf 'remove_main "$@"\n'
 }
