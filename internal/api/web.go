@@ -57,10 +57,17 @@ func (s *Server) saw(ctx context.Context, urls ...string) error {
 	if task == "" || len(urls) == 0 {
 		return nil
 	}
-	for i, u := range urls {
-		urls[i] = strings.TrimRight(u, ".,;:!?")
+	var keep []string
+	for _, u := range urls {
+		// A longer address is never read (readWebPage), and would not fit the index.
+		if u = strings.TrimRight(u, ".,;:!?"); len(u) <= 2000 {
+			keep = append(keep, u)
+		}
 	}
-	if err := s.shared().Saw(ctx, task, urls); err != nil {
+	if len(keep) == 0 {
+		return nil
+	}
+	if err := s.shared().Saw(ctx, task, keep); err != nil {
 		return dbDown(err)
 	}
 	return nil

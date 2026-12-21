@@ -152,3 +152,41 @@ func testShared(t *testing.T, s sharedStore) {
 		t.Errorf("removed: %s %v", got, err)
 	}
 }
+
+// A task's pages go with its header alone, never those of a task newer
+// than the list; a restored database forgets what the lost cell's pods
+// shared.
+func TestDBSharedKept(t *testing.T) {
+	ctx := context.Background()
+	d := testDB(t)
+	if _, err := d.AdoptCell(ctx, "old"); err != nil {
+		t.Fatal(err)
+	}
+	for _, task := range []string{"u1", "u2"} {
+		if err := d.Saw(ctx, task, []string{"https://a.example/"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := Header{UID: "u1", Name: "a", Task: []byte(`{}`)}
+	if err := d.KeepTasks(ctx, "old", []Header{h}, []string{"u1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.KeepTasks(ctx, "old", nil, []string{}); err != nil {
+		t.Fatal(err)
+	}
+	if hit, err := d.Seen(ctx, "u1", []string{"https://a.example/"}); err != nil || hit {
+		t.Errorf("deleted task's page: %v %v", hit, err)
+	}
+	if hit, err := d.Seen(ctx, "u2", []string{"https://a.example/"}); err != nil || !hit {
+		t.Errorf("newer task's page: %v %v", hit, err)
+	}
+	if err := d.PutState(ctx, "models-saved", []byte(`1`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.AdoptCell(ctx, "new"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := d.State(ctx, "models-saved"); err != nil || got != nil {
+		t.Errorf("after a restore: %s %v", got, err)
+	}
+}

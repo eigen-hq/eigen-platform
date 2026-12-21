@@ -38,21 +38,35 @@ func (d *DB) Tell(ctx context.Context, msg string) error {
 }
 
 // Listen hears what the API pods tell until ctx ends: heard gets each
-// word in order. A connection that breaks is made again; lost hears of it
-// first, since what was told meanwhile is gone.
+// word in order. A connection that breaks is made again, once a second
+// while the database is away; lost hears of the break once it listens
+// again, since what was told meanwhile is gone, and when ctx ends.
 func (d *DB) Listen(ctx context.Context, heard func(string), lost func(error)) {
+	var broke error
 	for {
-		err := d.listen(ctx, heard)
-		lost(err)
+		err := d.listen(ctx, heard, func() {
+			if broke != nil {
+				lost(broke)
+				broke = nil
+			}
+		})
+		if ctx.Err() != nil {
+			lost(err)
+			return
+		}
+		if broke == nil {
+			broke = err
+		}
 		select {
 		case <-ctx.Done():
+			lost(ctx.Err())
 			return
 		case <-time.After(time.Second):
 		}
 	}
 }
 
-func (d *DB) listen(ctx context.Context, heard func(string)) error {
+func (d *DB) listen(ctx context.Context, heard func(string), up func()) error {
 	c, err := d.pool.Acquire(ctx)
 	if err != nil {
 		return err
@@ -63,6 +77,7 @@ func (d *DB) listen(ctx context.Context, heard func(string)) error {
 	if _, err := conn.Exec(ctx, "listen "+notifyChannel); err != nil {
 		return err
 	}
+	up()
 	for {
 		n, err := conn.WaitForNotification(ctx)
 		if err != nil {
