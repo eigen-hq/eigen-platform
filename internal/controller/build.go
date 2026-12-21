@@ -268,6 +268,12 @@ func (b *Builder) job(deploy, name string, deadline int64, init []corev1.Contain
 		if c.SecurityContext == nil {
 			c.SecurityContext = restricted
 		}
+		// Every container has a limit, so the pod has one (E-613): the
+		// kernel cannot stop a sandbox that runs short, so a pod without a
+		// limit fills the machine and something else is killed.
+		if _, ok := c.Resources.Limits[corev1.ResourceMemory]; !ok {
+			c.Resources = memory(helperAsks, helperTakes)
+		}
 	}
 	return &batchv1.Job{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: buildNamespace, Labels: l},
@@ -297,6 +303,22 @@ func (b *Builder) job(deploy, name string, deadline int64, init []corev1.Contain
 				},
 			},
 		},
+	}
+}
+
+// What a Job's container without a size of its own asks for and may take:
+// the copies, the clone and the build's client use up to 126 MiB (the test
+// cell, 2026-12-21).
+const (
+	helperAsks  = 128 << 20
+	helperTakes = 512 << 20
+)
+
+// memory asks for asks bytes and lets the container take takes at most.
+func memory(asks, takes int64) corev1.ResourceRequirements {
+	return corev1.ResourceRequirements{
+		Requests: corev1.ResourceList{corev1.ResourceMemory: *resource.NewQuantity(asks, resource.BinarySI)},
+		Limits:   corev1.ResourceList{corev1.ResourceMemory: *resource.NewQuantity(takes, resource.BinarySI)},
 	}
 }
 

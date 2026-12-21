@@ -121,8 +121,13 @@ func (c *VulnChecker) done(ctx context.Context, name string) (job *batchv1.Job, 
 	}
 	ok, msg, jerr := jobResult(ctx, c.Client, &j)
 	if !ok && jerr == nil {
-		c.busy = true
-		return nil, "", nil, nil
+		// One that waits too long for room gives up and says so (E-613).
+		why, err := waitedForRoom(ctx, c.Client, &j, c.now())
+		if err != nil || why == "" {
+			c.busy = true
+			return nil, "", nil, err
+		}
+		return &j, "", roomless(&j, why), client.IgnoreNotFound(c.Client.Delete(ctx, &j, client.PropagationPolicy(metav1.DeletePropagationBackground)))
 	}
 	if jerr != nil {
 		failed = errors.New(cmp.Or(lastLines(msg, 3), jerr.Error()))
@@ -198,6 +203,12 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 		return err
 	}
 	run, starting := runningImages(pods.Items)
+	// An image the malware check could not read has no SBOM either: why
+	// is that check's word (E-613).
+	mst, err := cell.ReadMalwareState(ctx, c.Reader)
+	if err != nil {
+		return err
+	}
 	var errs []error
 	scan := []string{}
 	for i := range apps.Items {
@@ -225,6 +236,9 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 			}
 			if need && !slices.Contains(scan, hex) {
 				scan = append(scan, hex)
+			}
+			if u, ok := mst.Unread[ref]; ok && rep == nil && !need {
+				rep = &vulns.Report{Unread: u.Why, Scanned: u.At}
 			}
 			if rep == nil {
 				whole = false
@@ -323,8 +337,9 @@ func (c *VulnChecker) sbom(ctx context.Context, tag string) (bool, error) {
 // startScan starts the Job that scans the images with these digests.
 func (c *VulnChecker) startScan(ctx context.Context, tags []string) error {
 	b := c.Builder
-	job := b.job("", vulnJob, 1800, []corev1.Container{b.source("fetch", append([]string{"vulnfetch", "/work"}, tags...)...), b.trivy("scan", vulns.ScanScript)},
-		b.source("store", append([]string{"vulns", "/work"}, tags...)...))
+	// The scan of the 1.1 GB assistant image's SBOM took 360 MiB.
+	job := withMemory(b.job("", vulnJob, 1800, []corev1.Container{b.source("fetch", append([]string{"vulnfetch", "/work"}, tags...)...), b.trivy("scan", vulns.ScanScript)},
+		b.source("store", append([]string{"vulns", "/work"}, tags...)...)), scanMemory)
 	job.Labels[labelVulnJob] = "scan"
 	job.Annotations = map[string]string{annotationImages: strings.Join(tags, " ")}
 	if err := c.Client.Create(ctx, job); client.IgnoreAlreadyExists(err) != nil {

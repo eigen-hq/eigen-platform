@@ -79,6 +79,29 @@ export const vulnScans = (): Record<string, Scan> => ({
     scan("outline", "docker.io/outlinewiki/outline@sha256:5f0e2b88", "debian 13.8", { low: 6 }, {}),
     scan("meet", "docker.io/jitsi/web@sha256:c19d4e70", "debian 13.8", { medium: 2, low: 11 }, {}),
   ]),
+  // Its scan ran short of the most a scan may take (E-613).
+  survey: {
+    list: [],
+    check: {
+      at: at(3 * HOUR),
+      database: db,
+      images: [{ image: "docker.io/martialblog/limesurvey@sha256:5d02c7e1", unread: "Its scan ran out of memory: it needs more than the 2 GiB a scan may take. Nothing else was affected. A new version of the app is scanned again by itself." }],
+    },
+  },
+  // One of its images waited for room; the other was scanned.
+  huddle: {
+    list: fill("huddle", { medium: 3, low: 7 }, { medium: 1 }),
+    check: {
+      at: at(5 * HOUR),
+      database: db,
+      counts: { medium: 3, low: 7 },
+      fixable: { medium: 1 },
+      images: [
+        { image: "docker.io/livekit/livekit-server@sha256:b0d5e14b", os: "alpine 3.22.2", counts: { medium: 3, low: 7 }, fixable: { medium: 1 } },
+        { image: "registry.cell-system/apps/huddle@sha256:4e1a9c02", unread: "Its scan waited 15 minutes for room: it needs 1 GiB of memory, and no machine had that much free. It tries again in a day; more memory on a machine lets it run sooner. Details: 0/2 nodes are available: 1 Insufficient memory, 1 node(s) didn't match Pod's node affinity/selector." },
+      ],
+    },
+  },
   paperless: {
     list: [],
     check: { at: at(5 * HOUR), database: db, images: [{ image: "ghcr.io/paperless-ngx/paperless-ngx@sha256:88d1e2f0", unread: "It holds more than the 4096 MiB the check reads." }] },

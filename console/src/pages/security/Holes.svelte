@@ -5,7 +5,7 @@
   import { api, must } from "../../lib/api/client";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
-  import { count, countsSaid, holesSaid, imageName, serious, total, type Check, type Vuln } from "../../lib/vulns";
+  import { blind, count, countsSaid, holesSaid, imageName, serious, total, type Check, type Vuln } from "../../lib/vulns";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Tech from "../../ds/page/Tech.svelte";
@@ -32,6 +32,8 @@
   const shown = $derived(more ? (list ?? []) : (list ?? []).slice(0, 25));
   const minor = $derived(total(check?.counts) - serious(check?.counts));
   const multi = $derived((check?.images ?? []).length > 1);
+  const unread = $derived((check?.images ?? []).filter((i) => i.unread));
+  const none = $derived(blind(check));
   const pkgs = (v: Vuln) => {
     const p = v.packages[0]!;
     const others = new Set(v.packages.map((x) => x.name)).size - 1;
@@ -43,7 +45,7 @@
 <div class="ho" class:act={said.act === "update"}>
   <div class="say" class:warn={said.tone === "warn"}>
     <b>{said.title}</b>
-    <p>{said.text}</p>
+    {#if said.text}<p>{said.text}</p>{/if}
     {#if said.act === "update" && admin}
       <div class="acts">
         {#if onupdate}<button type="button" class="b p" onclick={onupdate}>Update to {check?.update}</button>
@@ -52,12 +54,18 @@
     {/if}
   </div>
 
-  {#if check}
+  {#each unread as i (i.image)}
+    <Failure error={i.unread} doing="scanning {imageName(i.image)}, an image of {title}" />
+  {/each}
+
+  {#if check && !none}
     <HoleLights critical={count(check.counts, "critical")} high={count(check.counts, "high")} fixCritical={count(check.fixable, "critical")} fixHigh={count(check.fixable, "high")} act={said.act === "update"} max={120} label="{countsSaid(check.counts)} known; {countsSaid(check.fixable)} with a fix" />
     <p class="key"><span><i class="lit"></i>a newer package fixes it</span><span><i></i>no fix yet</span><span><i class="big"></i>critical</span></p>
   {/if}
 
-  {#if failed}
+  {#if none}
+    <!-- Nothing was scanned: the failures above say why. -->
+  {:else if failed}
     <Failure error={failed} doing="reading the known holes of {title}" onretry={() => tries++} />
   {:else if !list}
     <p class="quiet">Reading the holes...</p>
@@ -89,7 +97,7 @@
         ...(check.database ? [["Database of", day(check.database)] as [string, string]] : []),
         ["Known", `${total(check.counts).toLocaleString("en")}: ${countsSaid(check.counts, ["critical", "high", "medium", "low", "unknown"])}`],
         ["With a fix", countsSaid(check.fixable, ["critical", "high", "medium", "low", "unknown"])],
-        ...(check.images ?? []).map((i) => [imageName(i.image), i.unread ? `not scanned: ${i.unread}` : `${i.os ? `${i.os}, ` : ""}${total(i.counts)} known`] as [string, string]),
+        ...(check.images ?? []).map((i) => [imageName(i.image), i.unread ? "not scanned" : `${i.os ? `${i.os}, ` : ""}${total(i.counts)} known`] as [string, string]),
       ]}
     />
   {/if}
