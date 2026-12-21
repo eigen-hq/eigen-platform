@@ -20,7 +20,8 @@ remove_paths() {
     '/etc/systemd/system/cell-*' '/usr/local/sbin/cell-*' /usr/local/lib/cell-sandbox /etc/cell-sensor /run/containerd/runsc \
     /usr/local/bin/flux '/etc/sysctl.d/90-cell-*' '/etc/modules-load.d/cell-*' /etc/apparmor.d/cell-runc \
     /var/lib/longhorn /var/lib/rancher /etc/rancher /var/lib/kubelet /run/k3s /run/flannel /var/lib/cni \
-    '/usr/local/bin/k3s*' '/etc/systemd/system/k3s*' '/var/lib/cell-*' /usr/libexec/kubernetes /root/.kube/cache /.kube
+    '/usr/local/bin/k3s*' '/etc/systemd/system/k3s*' '/var/lib/cell-*' /usr/libexec/kubernetes /root/.kube/cache /.kube \
+    '/etc/systemd/system/kubepods.slice.d/50-cell-*'
 }
 
 # remove_lines prints the lines the cell added to files it shares with the
@@ -144,7 +145,7 @@ remove_run() {
   done < <(remove_paths)
   for f in kubectl crictl ctr; do [ ! -L "/usr/local/bin/$f" ] || [ -e "/usr/local/bin/$f" ] || rm -f "/usr/local/bin/$f"; done
   # The sandbox's state folder was the only one there (sensor.yaml).
-  rmdir /run/containerd /root/.kube 2>/dev/null
+  rmdir /run/containerd /root/.kube /etc/systemd/system/kubepods.slice.d 2>/dev/null
   systemctl daemon-reload
   systemctl reset-failed >/dev/null 2>&1
   # The settings the cell raised go when the machine starts next; now it
