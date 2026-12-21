@@ -22,7 +22,7 @@ import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
-import { moves } from "./moveout.ts";
+import { moves, outPlan } from "./moveout.ts";
 import { soul } from "./soul.ts";
 import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
@@ -758,6 +758,10 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   if (a === "exports" || a === "move-in") {
     if (role !== "admin") throw new Refused(403, "admins only");
     return moves(c, domain, method, a, b, d, body, me.username);
+  }
+  if (method === "GET" && a === "move-out") {
+    if (role !== "admin") throw new Refused(403, "admins only");
+    return outPlan(c, domain, query.get("for") === "leave");
   }
   if (method === "POST" && a === "tasks" && d === "todos" && f === "answer") {
     const task = find(c.tasks, b!, "task");

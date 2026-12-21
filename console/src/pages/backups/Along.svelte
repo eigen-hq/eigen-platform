@@ -6,12 +6,20 @@
   import type { Mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "../../ds/icons";
   import Wires from "../../ds/viz/Wires.svelte";
 
-  let { apps, says, note, done, ready }: { apps: { title: string; mark?: Mark }[]; says: string; note: string; /** How much of it is written, 0 to 1, while it is. */ done?: number; ready: boolean } = $props();
+  let {
+    apps,
+    says,
+    note,
+    done,
+    ready,
+    to = { icons: ["server", "desktop"], label: "Wherever you like" },
+  }: { apps: { title: string; mark?: Mark }[]; says: string; note: string; /** How much of it is written, 0 to 1, while it is. */ done?: number; ready: boolean; /** Where it goes. */ to?: { icons: IconName[]; label: string } } = $props();
 </script>
 
-<div class="al" role="img" aria-label="Every app's data, the people and the settings, {says.toLowerCase()}{note ? `, ${note}` : ''}, for another cell or any other tool">
+<div class="al" role="img" aria-label="Every app's data, the people and the settings, {says.toLowerCase()}{note ? `, ${note}` : ''}, to {to.label.toLowerCase()}">
   <Wires wires={[{ from: "all", to: "box", state: done !== undefined || ready ? "works" : "rest" }, { from: "box", to: "to", state: ready ? "works" : "rest", dashed: !ready }]} />
   <span class="all" data-at="all">
     {#each apps.slice(0, 9) as a, i (a.title)}<span style:--i={i}><AppIcon title={a.title} mark={a.mark} size={28} /></span>{/each}
@@ -22,7 +30,7 @@
     {#if done !== undefined}<u style:height="{Math.round(done * 100)}%"></u>{/if}
     <Icon name="files" size={26} /><b>{says}</b>{#if note}<small>{note}</small>{/if}
   </span>
-  <span class="to" data-at="to" class:dim={!ready}><span><Icon name="server" size={18} /></span><span><Icon name="desktop" size={18} /></span><b>Wherever you like</b></span>
+  <span class="to" data-at="to" class:dim={!ready} class:one={to.icons.length === 1}>{#each to.icons as i (i)}<span><Icon name={i} size={18} /></span>{/each}<b>{to.label}</b></span>
 </div>
 
 <style>
@@ -105,6 +113,9 @@
     grid-column: 1 / -1;
     margin: 0;
   }
+  .to.one {
+    grid-template-columns: auto;
+  }
   .to.dim {
     color: var(--t2);
   }
@@ -117,6 +128,17 @@
     .al {
       grid-template-columns: minmax(0, 1fr);
       justify-items: center;
+    }
+    .all {
+      justify-content: center;
+    }
+  }
+  /* A phone (E-592): from top to bottom, the apps over the box over where it goes. */
+  @media (max-width: 640px) {
+    .al {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      gap: 28px;
     }
     .all {
       justify-content: center;

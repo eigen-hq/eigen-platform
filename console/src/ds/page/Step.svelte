@@ -5,7 +5,7 @@
   import type { Snippet } from "svelte";
   import Icon from "../Icon.svelte";
 
-  let { n, title, note = "", state, children }: { n: number; title: string; note?: string; state: "done" | "now" | "later"; children?: Snippet } = $props();
+  let { n, title, note = "", state, always = false, children }: { n: number; title: string; note?: string; state: "done" | "now" | "later"; /** Show what a later step holds too, such as a plan's commands. */ always?: boolean; children?: Snippet } = $props();
 </script>
 
 <li class="step {state}" aria-current={state === "now" ? "step" : undefined}>
@@ -13,7 +13,7 @@
   <div class="sb">
     <b>{title}</b>
     {#if note}<small>{note}</small>{/if}
-    {#if children && state !== "later"}<div class="sc">{@render children()}</div>{/if}
+    {#if children && (state !== "later" || always)}<div class="sc">{@render children()}</div>{/if}
   </div>
 </li>
 

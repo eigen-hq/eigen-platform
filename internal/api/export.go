@@ -1101,6 +1101,12 @@ func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.Ex
 		left = append(left, cellv1.ExportLeft{What: "App passwords of mail programs", Why: "they are passwords",
 			Todo: "Each person makes new ones under their account on the new cell"})
 	}
+	if cm, err := s.systemConfig(ctx, "cell-config"); err != nil {
+		return nil, err
+	} else if cm != nil && cm.Data["wildcard"] == "true" {
+		left = append(left, cellv1.ExportLeft{What: "The address " + cm.Data["domain"], Why: "it is a name from the naming service, which this cell's server holds",
+			Todo: "To keep it, copy /etc/cell/names.env from this server to the new one before you install there, and end this cell that day; otherwise the new cell gets a name of its own"})
+	}
 	if len(domains) > 0 {
 		slices.Sort(domains)
 		left = append(left, cellv1.ExportLeft{What: "DNS records of " + strings.Join(slices.Compact(domains), ", "),
