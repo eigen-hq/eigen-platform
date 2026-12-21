@@ -40,21 +40,24 @@ func (d *DB) Tell(ctx context.Context, msg string) error {
 // Listen hears what the API pods tell until ctx ends: heard gets each
 // word in order. A connection that breaks is made again, once a second
 // while the database is away; lost hears of the break once it listens
-// again, since what was told meanwhile is gone, and when ctx ends.
+// again, since what was told meanwhile is gone, and when ctx ends. A
+// pod's first connections that fail lose nothing: nothing listened yet.
 func (d *DB) Listen(ctx context.Context, heard func(string), lost func(error)) {
 	var broke error
+	listened := false
 	for {
 		err := d.listen(ctx, heard, func() {
 			if broke != nil {
 				lost(broke)
 				broke = nil
 			}
+			listened = true
 		})
 		if ctx.Err() != nil {
 			lost(err)
 			return
 		}
-		if broke == nil {
+		if listened && broke == nil {
 			broke = err
 		}
 		select {
