@@ -413,6 +413,14 @@ export function cell(now: number, domain: string): Cell {
       lastBackup: { name: "survey-update-p4u5-pre", at: at(3 * DAY + 2 * HOUR) },
       spec: { title: "LimeSurvey", usedFor: "Surveys", version: "6.8.2", paused: true, source: { image: { repository: "docker.io/martialblog/limesurvey" } }, needs: { database: { engine: "postgres", size: "2Gi" } }, access: { subdomain: "survey", auth: { mode: "oidc" } } },
     }),
+    // From elsewhere, open to anyone with a login of its own that printed
+    // its admin's password as it started (E-420): the page shows it under
+    // Sign-in (E-610).
+    app("roster", "Roster", "b81c3d2", { image: { repository: `registry.cell-system/apps/roster` } }, [], {
+      usedFor: "Shifts",
+      firstSignIn: { way: "log", pending: false },
+      spec: { title: "Roster", usedFor: "Shifts", version: "b81c3d2", source: { image: { repository: `registry.cell-system/apps/roster` } }, access: { subdomain: "roster", auth: { mode: "none" } } },
+    }),
     app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["people"], {
       firstSignIn: { way: "", pending: true },
       spec: {
@@ -2396,6 +2404,7 @@ export function cell(now: number, domain: string): Cell {
           },
         ],
       },
+      roster: { values: [{ label: "Password", value: "Wd5rP8kTn3vZq6Lc", login: "admin", source: "log", where: "roster-7c9f4d6b8-x2kqp, container app", context: "Created the admin account admin with password Wd5rP8kTn3vZq6Lc" }] },
       memos: { values: [], problem: "Could not read /var/opt/memos/initial-password in container app (cat: no such file or directory). The app may not have written it yet, or keeps it elsewhere: the platform reads again, and the agent can look into it." },
     },
     // A BI tool reads Paperless's database from the cell's network (E-370);

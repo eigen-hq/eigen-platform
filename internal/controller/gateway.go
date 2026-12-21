@@ -168,7 +168,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 			"backends": []any{map[string]any{"mcp": map[string]any{"statefulMode": "stateless", "prefixMode": "conditional",
 				"targets": []any{map[string]any{"name": app.Name, "mcp": map[string]any{"host": app.Status.MCPEndpoint}}}}}},
 		})
-		if app.Spec.Access.Auth.AdminKey != nil && !exchanged(&app) {
+		if app.Spec.Access.Auth.AdminKey != nil {
 			// Its tools take the key of its admin, which the gateway does not
 			// hold: people's assistants reach the app through the API's
 			// findAppApi and callAppApi instead (E-596), so their tool list
@@ -341,9 +341,11 @@ func appGrants(apps []cellv1.App) (notApp string, grants map[string][]string) {
 const keycloakHost = "keycloak." + cell.SystemNamespace + ".svc.cluster.local:8080"
 
 // exchanged tells whether the gateway sends an app's tools a token of the
-// person (E-445): an app with MCP tools and a login of its own.
+// person (E-445): an app with MCP tools and a login of its own, unless its
+// API takes only keys it makes itself (adminKey, E-610).
 func exchanged(app *cellv1.App) bool {
-	return app.Spec.MCP != nil && app.Status.MCPEndpoint != "" && app.DeletionTimestamp.IsZero() && app.Spec.Access.Auth.Mode == "oidc"
+	return app.Spec.MCP != nil && app.Status.MCPEndpoint != "" && app.DeletionTimestamp.IsZero() && app.Spec.Access.Auth.Mode == "oidc" &&
+		app.Spec.Access.Auth.AdminKey == nil
 }
 
 // assistantContract is the API contract cut down to the operations it
