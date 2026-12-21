@@ -208,8 +208,12 @@ func (s *Server) readMoveSource(ctx context.Context, folder string) (*moveSource
 			return nil, err
 		}
 	}
+	// The host's support account stays with the host (E-616).
+	src.people = slices.DeleteFunc(src.people, func(p exportPerson) bool { return slices.Contains(p.Groups, GroupSupport) })
 	for _, g := range groups {
-		src.groups = append(src.groups, keycloak.Group(g))
+		if g.Name != GroupSupport {
+			src.groups = append(src.groups, keycloak.Group(g))
+		}
 	}
 	for _, a := range x.Apps {
 		raw, err := st.ReadAll(ctx, folder, "apps/"+a.Name+"/app.yaml", 1<<20)

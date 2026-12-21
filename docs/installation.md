@@ -257,6 +257,16 @@ All settings and data are kept. An update also takes a new IPv6 address of the s
 curl -fsSL https://get.eigen-platform.com | CELL_VERSION=v1.2.3 bash
 ```
 
+## Remove the cell
+
+On each machine, the joined ones first and the server last:
+
+```bash
+sudo cell-remove
+```
+
+It says what it removes, asks, and takes about a minute: Kubernetes, the apps' data on that machine, the cell's services, firewall rules and settings, the packages the installation added and its files. It ends by checking the machine and saying that nothing of the cell is left, or what is. On the server it ends the whole cell: take a complete export first ([Guide: Move the whole cell to a new server, or leave for good](guide/move-or-leave.md)). `sudo cell-remove --check` only looks.
+
 ## Watch the cell from outside
 
 The uptime address for a check from outside is in [Guide: Start here](guide/README.md).

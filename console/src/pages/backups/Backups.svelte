@@ -37,6 +37,7 @@
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
   import type { PageProps } from "../page";
   import Along from "./Along.svelte";
+  import OutSheet from "./OutSheet.svelte";
   import AllSheet from "./AllSheet.svelte";
   import { backedUp, checkFailed, copiesLine, gapLine, head, keptOn, lateLine, lateOf, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
   import BringBack from "./BringBack.svelte";
@@ -215,7 +216,8 @@
       return every ? `An export now starts by itself every ${every}.` : "Exports start only when you ask.";
     });
 
-  let sheet = $state<"" | "all" | "move" | "place" | "target">("");
+  let sheet = $state<"" | "all" | "move" | "out" | "place" | "target">("");
+  let outFor = $state<"move" | "leave">("move");
   // A place for a copy (E-565): its name, or "" to add one.
   let placeOpen = $state("");
   const openPlace = (name: string) => ((placeOpen = name), (sheet = "place"));
@@ -347,6 +349,7 @@
           {#if ready}<button class="b" disabled={fetching === ready.folder} onclick={() => download(ready.folder)}>{fetching === ready.folder ? "Downloading …" : "Download"}</button>{/if}
           {#if !writing}<button class="b p" disabled={doing === "export"} onclick={startExport}>Export now</button>{/if}
         </div>
+        <div class="pline0 end"><span class="cap2">The whole cell</span><button class="b" onclick={() => ((outFor = "move"), (sheet = "out"))}>Move to a new server</button><button class="b" onclick={() => ((outFor = "leave"), (sheet = "out"))}>Leave for good</button></div>
         {#if ready}{@render failure(`dl:${ready.folder}`)}{/if}{@render failure("export")}{@render failure("every")}{@render done("export")}
       </Section>
     {/if}
@@ -380,6 +383,8 @@
   <Sheet title="Every backup and setting" icon="backup" page="/guide/backups" wide onclose={() => (sheet = "")}>
     <AllSheet apps={d.apps} backups={d.backups} gaps={d.gaps} settings={d.settings} configured={!!target?.configured} {admin} onchanged={() => load()} />
   </Sheet>
+{:else if sheet === "out"}
+  <Sheet title="Move the cell, or leave" icon="out" page="/guide/move-or-leave" about="moving the whole cell to a new server, or leaving for good" wide onclose={() => ((sheet = ""), load())}><OutSheet apps={d?.apps} bind:what={outFor} /></Sheet>
 {:else if sheet === "move"}
   <Sheet title="Take it along, or bring a cell here" icon="out" page="/guide/move-out" wide onclose={() => ((sheet = ""), load())}><MoveSheet apps={d?.apps} /></Sheet>
 {:else if sheet === "target" && target}

@@ -31,6 +31,9 @@ set -euo pipefail
 # The join script carries ui.sh in front of this file.
 # shellcheck source=ui.sh
 declare -F step >/dev/null || source "$(dirname "${BASH_SOURCE[0]}")/ui.sh"
+# And remove.sh, the way to take the cell off this machine again (E-615).
+# shellcheck source=remove.sh
+declare -F remove_script >/dev/null || source "$(dirname "${BASH_SOURCE[0]}")/remove.sh"
 [ "$(id -u)" -eq 0 ] || refuse "run as root (sudo)"
 # The machine's watchdog leaves k3s alone while this runs (watchdog_run).
 echo $$ >/run/cell-node.updating
@@ -160,7 +163,14 @@ for p in "${packages[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); d
 if [ "${#missing[@]}" -gt 0 ]; then
   progress "installing ${missing[*]}"
   apt-get update -q
+  # cell-remove takes off what the cell added with what they pulled in, and
+  # only that (E-615).
+  was=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort)
+  users=$(cut -d: -f1 /etc/passwd | sort)
   apt-get install -yq "${missing[@]}"
+  mkdir -p /var/lib/cell
+  comm -13 <(echo "$was") <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort) >>/var/lib/cell/packages
+  comm -13 <(echo "$users") <(cut -d: -f1 /etc/passwd | sort) >>/var/lib/cell/users
 fi
 # nfs-common pulls in rpcbind, which answers on port 111 from the internet.
 # Longhorn mounts NFSv4 only, which needs no rpcbind: the cell runs no
@@ -185,6 +195,12 @@ if [ "$(sysctl -n fs.inotify.max_user_instances)" -lt 1024 ] || [ "$(sysctl -n f
 fi
 if [ "$CELL_STORAGE" = longhorn ]; then
   # Longhorn needs iSCSI; multipathd must not grab its block devices.
+  # cell-remove puts /etc/iscsi and iscsid back as they were (E-615).
+  if [ ! -e /var/lib/cell/iscsi/enabled ]; then
+    mkdir -p /var/lib/cell/iscsi
+    cp -a /etc/iscsi /var/lib/cell/iscsi/etc
+    systemctl is-enabled iscsid.service >/var/lib/cell/iscsi/enabled 2>/dev/null || true
+  fi
   systemctl enable --now iscsid >/dev/null 2>&1
   # A session whose instance manager died tries to reconnect forever by
   # default, and nothing can log it out meanwhile: its volume never attaches
@@ -700,6 +716,8 @@ if [ -n "$node_ip6" ]; then
   put /etc/systemd/system/cell-ipv6.service "$(printf '[Unit]\nDescription=Fixed IPv6 node address of the cell\nBefore=k3s.service k3s-agent.service\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=%s -6 addr replace %s/128 dev lo\n\n[Install]\nWantedBy=multi-user.target\n' "$(command -v ip)" "$node_ip6")"
 fi
 put /usr/local/sbin/cell-apparmor "$(apparmor_script)"
+put /usr/local/sbin/cell-remove "$(remove_script)"
+chmod 755 /usr/local/sbin/cell-remove
 chmod 755 /usr/local/sbin/cell-apparmor
 put /etc/systemd/system/cell-apparmor.service "$(apparmor_unit)"
 # The TURN relay (E-252) sends from its ports on the cell's address. To any

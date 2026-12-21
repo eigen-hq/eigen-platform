@@ -23,7 +23,7 @@ The export is **not encrypted**: whoever can read your backup target or the zip 
 
 ## What is in the folder
 
-- `apps/<app>/`: the app as a cell installs it (`app.yaml`), its files folder by folder with their owners, its database as plain SQL, its stored objects, and its keys: the passwords and keys the cell made for it and what people entered for it. A new cell puts the keys back, so an app that locked its data with one opens it there.
+- `apps/<app>/`: the app as a cell installs it (`app.yaml`), how it ran in plain Kubernetes (`kubernetes.yaml`: its programs at their exact versions, settings, ports and where its files were, which any Kubernetes applies and `podman kube play` runs on one machine), its files folder by folder with their owners, its database as plain SQL, its stored objects, and its keys: the passwords and keys the cell made for it and what people entered for it. A new cell puts the keys back, so an app that locked its data with one opens it there.
 - `people/people.csv` and `people/groups.csv`: everyone with their address, groups and role. Any spreadsheet opens them.
 - `mail/<person>/<folder>.mbox`: each person's mail, one file per folder. Apple Mail and Thunderbird import it.
 - `knowledge/`: what people and agents shared, one Markdown file each.
@@ -43,7 +43,7 @@ Under **Take it along**, next to **Export now**, pick **Monthly** or **Quarterly
 4. Press **Bring it all in**. Groups, people, settings, knowledge, mail and then each app come in. Each app shows its steps as one line: Install, Keys, Files, Database, Start, Opens. Once it runs, its row says how much data came and **Open** opens it.
 5. Press **Send the invites**. Passwords never leave a cell, so each person sets a new password, and a second factor where your cell asks for one. Apps know everyone as before. Where the cell sends no mail, and for an address on the cell's own mail domain (that mailbox opens only after the first sign-in), the list shows a one-time password to hand over.
 
-Then point your DNS records at the new cell, as **What does not move** says.
+Then point your DNS records at the new cell, as **What does not move** says. For the whole move with its plan, from the final export to ending the old cell, see Guide: Move the whole cell to a new server, or leave for good.
 
 Tip: you can also ask in the ask box, for example "is our last export complete?" The agents read the exports and tell you what is in them.
 

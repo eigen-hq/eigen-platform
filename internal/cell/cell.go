@@ -170,6 +170,11 @@ type Config struct {
 	PublicResolvers []string
 }
 
+// InstallerURL is where the public installer of the platform's releases
+// is served (installation.md); a move names it in the new server's
+// command (E-616).
+const InstallerURL = "https://get.eigen-platform.com"
+
 // WildcardCert is the Certificate, and its Secret, of the cell's wildcard
 // (E-422), in the system namespace.
 const WildcardCert = "cell-wildcard"

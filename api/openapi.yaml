@@ -6133,6 +6133,30 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/move-out:
+    get:
+      operationId: moveOutPlan
+      x-agent: true
+      x-assistant: true
+      description: |
+        The plan for moving the whole cell to a new server, or for leaving
+        for good (E-616), worked out from the cell: what goes along (from
+        the newest complete export), about how long people cannot work,
+        what they notice, what is at risk, what does not move, and the
+        steps from the final export to the end of this cell, each with who
+        does it (`where`) and, outside the cell, what to type. The cell
+        ends on each machine with `sudo cell-remove`, which proves that
+        nothing of it is left (E-615). Reading it changes nothing. Admins
+        only.
+      parameters:
+        - {name: for, in: query, schema: {type: string, enum: [move, leave], default: move}, description: "move: to a new server, the company's own, a host's, or from a host to the company's own; leave: for good."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The plan., content: {application/json: {schema: {$ref: "#/components/schemas/MoveOutPlan"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/move-in:
     get:
       operationId: getMoveIn
@@ -10714,6 +10738,60 @@ components:
           type: array
           description: What does not move, why, and what to do about it.
           items: {$ref: "#/components/schemas/ExportLeft"}
+    MoveOutPlan:
+      type: object
+      additionalProperties: false
+      required: [for, domain, named, takes, quiet, notice, risks, left, steps]
+      properties:
+        for: {type: string, enum: [move, leave]}
+        domain: {type: string}
+        named: {type: boolean, description: "The address is a name from the naming service (E-55), which the cell's server holds, not a domain of the company's own."}
+        plan:
+          type: object
+          additionalProperties: false
+          description: Where a host manages the cell's plan; absent on the company's own servers.
+          required: [name, url]
+          properties:
+            name: {type: string}
+            url: {type: string}
+        takes:
+          type: object
+          additionalProperties: false
+          description: What goes along, from the newest complete export, else from the cell as it is.
+          required: [apps, people, mailboxes, bytes]
+          properties:
+            apps: {type: integer}
+            people: {type: integer}
+            mailboxes: {type: integer, format: int64}
+            bytes: {type: integer, format: int64}
+            export:
+              type: object
+              additionalProperties: false
+              description: The newest complete export, the one a move brings in.
+              required: [folder, completed, minutes]
+              properties:
+                folder: {type: string}
+                completed: {type: string, format: date-time}
+                minutes: {type: integer, description: How long it took.}
+        quiet: {type: integer, description: "About how many minutes people cannot work: from the final export until the new cell runs, or, leaving, the final export. 0 until an export measured how long one takes."}
+        notice: {type: array, items: {type: string}, description: "What people notice, a sentence each."}
+        risks: {type: array, items: {type: string}, description: "What is at risk, a sentence each."}
+        left: {type: array, items: {$ref: "#/components/schemas/ExportLeft"}, description: "What does not move, with what to do."}
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, title, says, where, state]
+            properties:
+              id: {type: string, enum: [export, server, address, install, bring, keep, mail, end, plan]}
+              title: {type: string}
+              says: {type: string}
+              where: {type: string, enum: [here, dns, new, machines, host], description: "Who does it: this cell, the company's DNS provider, the new server or cell, each machine of this cell, or where the plan is managed."}
+              state: {type: string, enum: [done, next, later]}
+              minutes: {type: integer}
+              command: {type: string, description: "What to type on a machine, as root."}
+              machines: {type: array, items: {type: string}, description: "The machines the command runs on, in this order: the joined ones first, the server last."}
     ExportLeft:
       type: object
       required: [what, why, todo]

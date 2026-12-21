@@ -763,7 +763,9 @@ func (s *Server) exportPeople(w *partWriter) error {
 	people := []exportPerson{}
 	rows := [][]string{{"username", "name", "email", "groups", "admin", "locked"}}
 	for _, u := range users {
-		if u.Removed != nil || u.Support != nil {
+		// The host's support account belongs to the host, not the company
+		// (E-616).
+		if u.Removed != nil || u.Support != nil || slices.Contains(u.Groups, GroupSupport) {
 			continue
 		}
 		p := exportPerson{Username: u.Username, Name: u.Name, Email: u.Email, Groups: u.Groups, Admin: slices.Contains(u.Groups, cell.AdminGroup),
@@ -788,6 +790,7 @@ func (s *Server) exportGroups(w *partWriter) error {
 	if err != nil {
 		return err
 	}
+	groups = slices.DeleteFunc(groups, func(g keycloak.Group) bool { return g.Name == GroupSupport })
 	rows := [][]string{{"group", "kind", "part of", "members"}}
 	for i, g := range groups {
 		if groups[i].Members == nil {
@@ -1098,6 +1101,12 @@ func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.Ex
 		left = append(left, cellv1.ExportLeft{What: "App passwords of mail programs", Why: "they are passwords",
 			Todo: "Each person makes new ones under their account on the new cell"})
 	}
+	if cm, err := s.systemConfig(ctx, "cell-config"); err != nil {
+		return nil, err
+	} else if cm != nil && cm.Data["wildcard"] == "true" {
+		left = append(left, cellv1.ExportLeft{What: "The address " + cm.Data["domain"], Why: "it is a name from the naming service, which this cell's server holds",
+			Todo: "To keep it, copy /etc/cell/names.env from this server to the new one before you install there, and end this cell that day; otherwise the new cell gets a name of its own"})
+	}
 	if len(domains) > 0 {
 		slices.Sort(domains)
 		left = append(left, cellv1.ExportLeft{What: "DNS records of " + strings.Join(slices.Compact(domains), ", "),
@@ -1142,6 +1151,7 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 	p("## What is where\n\n")
 	p("- `apps/<app>/` holds one app each:\n")
 	p("  - `app.yaml`: the app as a cell installs it (its program, version, address and settings).\n")
+	p("  - `kubernetes.yaml`: how the app ran, in plain Kubernetes: its programs at their exact versions, their settings, ports and where its files were. It runs the app without this platform: any Kubernetes applies it (`kubectl apply -f`), and `podman kube play` runs it on one machine. Make its Secrets from `keys/` first (`kubectl create secret generic <name> --from-file=keys/<name>/`), put its files into the volumes of the same name, and load its database into a database at the address its settings name. What it took from the cell (sign-in, mail, the models) points at the cell's addresses: give it others there.\n")
 	p("  - `files/<volume>/`: the app's files as they are, folder by folder. `<volume>.owners` beside it lists each file's owner and rights (`uid gid mode path`). A link is a small file ending in `.rclonelink` that names its target.\n")
 	p("  - `database/<app>.sql`: the app's database as plain SQL. PostgreSQL loads it with `psql -f`, MariaDB and MySQL with `mysql <`.\n")
 	p("  - `bucket/`: the files the app kept in its object storage.\n")
