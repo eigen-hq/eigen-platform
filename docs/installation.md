@@ -23,7 +23,7 @@ Afterwards, the [guide](guide/README.md) takes over: it is for the people who ru
 | Server | Freshly installed, with root access over SSH |
 | Operating system | Ubuntu 24.04 LTS (recommended) |
 | Processor | x86_64, 4 cores (at least 2) |
-| Memory | 8 GB (at least 6) |
+| Memory | 16 GB (at least 8). On 8 GB the platform takes most of it: little room stays for apps, and without a second machine the speech model may find none |
 | Disk | 80 GB (at least 40) |
 | Domain | A domain or subdomain for which you can set DNS records, for example `cell.example.com` |
 | Email address | For the Let's Encrypt certificates |
@@ -118,7 +118,7 @@ For a program that sets up cells: one file with the settings and one command, on
 
 | | |
 |---|---|
-| Machine | As under [Requirements](#requirements): a fresh Ubuntu 24.04 LTS with 4 cores, 8 GB of memory and 80 GB of disk, a public IPv4 address of its own, root, and a way to leave one file on it and run one command at the first start (cloud-init, a first-boot script, or SSH once) |
+| Machine | As under [Requirements](#requirements): a fresh Ubuntu 24.04 LTS with 4 cores, 16 GB of memory (at least 8) and 80 GB of disk, a public IPv4 address of its own, root, and a way to leave one file on it and run one command at the first start (cloud-init, a first-boot script, or SSH once) |
 | Network | The inbound ports of the [firewall table](#1-prepare-the-server). Outbound everything, at least DNS, 80, 443 and the port of your mail server. The cell needs no outbound port 25 for this |
 | Address | One of the two ways under [The address](#the-address) |
 | Mail server | Any SMTP server that takes mail for the cell, with TLS and a login: the invite goes out through it, later the warnings to the admins. Use port 587 or 465; many providers block 25 |

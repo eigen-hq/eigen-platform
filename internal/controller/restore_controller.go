@@ -27,6 +27,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -410,6 +411,7 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		if !done {
 			return wait, nil
 		}
+		r.sealArchive(ctx, &app)
 		return next(stepStop, "stopping the app")
 
 	case stepStop:
@@ -1123,7 +1125,14 @@ func (r *RestoreReconciler) recoverDatabase(ctx context.Context, rs *cellv1.Rest
 		if ready || err != nil {
 			return ready, msg, err
 		}
-		if why := recoveryFailed(cluster, r.now()); why != "" {
+		why := recoveryFailed(cluster, r.now())
+		if why == "" && rs.Spec.At != nil {
+			var failed error
+			if why, failed = r.momentFailed(ctx, cluster, *rs.Spec.At); failed != nil {
+				return false, "", failed
+			}
+		}
+		if why != "" {
 			return false, why, errRecoveryFailed
 		}
 		return false, msg, nil
@@ -1168,6 +1177,61 @@ func recoveryFailed(cluster *unstructured.Unstructured, now time.Time) string {
 		return "the database was not recovered within " + cell.Took(recoveryDeadline)
 	}
 	return ""
+}
+
+// momentAttempts is how often a recovery to a moment may fail (E-609):
+// CloudNativePG tries it again and again while the app stays stopped.
+const momentAttempts = 3
+
+// momentFailed says why the recovery to at will not finish once enough of
+// its attempts failed.
+func (r *RestoreReconciler) momentFailed(ctx context.Context, cluster *unstructured.Unstructured, at metav1.Time) (string, error) {
+	var jobs batchv1.JobList
+	if err := r.List(ctx, &jobs, client.InNamespace(cluster.GetNamespace()), client.MatchingLabels{"cnpg.io/cluster": dbCluster, "cnpg.io/jobRole": "full-recovery"}); err != nil {
+		return "", err
+	}
+	for i := range jobs.Items {
+		// A job of the cluster before may not be collected yet.
+		if j := &jobs.Items[i]; metav1.IsControlledBy(j, cluster) && j.Status.Failed >= momentAttempts {
+			return cell.Failure{
+				What: fmt.Sprintf("The recovery to %s failed %d times", at.UTC().Format(cell.Stamp), j.Status.Failed),
+				Why:  "the database's archive has nothing from after that minute, or a part of it is damaged",
+				Next: "Choose an earlier minute, or bring back a whole backup",
+			}.String(), nil
+		}
+	}
+	return "", nil
+}
+
+// sealScript commits once and waits until the archive has that commit.
+const sealScript = `set -e
+q() { psql -qAt -v ON_ERROR_STOP=1 -d postgres -c "$1"; }
+q 'SELECT txid_current()' >/dev/null
+f=$(q 'SELECT pg_walfile_name(pg_switch_wal())')
+i=0
+until [ "$(q "SELECT last_archived_wal >= '$f' FROM pg_stat_archiver")" = t ]; do
+  i=$((i+1)); [ $i -le 30 ]; sleep 2
+done`
+
+// sealArchive closes the archive of the running database with a commit,
+// before a restore replaces it (E-609). PostgreSQL ends a recovery to a
+// minute at the first commit after it and fails when there is none, as
+// after a minute in which the database wrote nothing more. A database that
+// does not answer is restored all the same.
+func (r *RestoreReconciler) sealArchive(ctx context.Context, app *cellv1.App) {
+	ns := Namespace(app.Name)
+	cluster := &unstructured.Unstructured{}
+	cluster.SetGroupVersionKind(gvkCluster)
+	err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: dbCluster}, cluster)
+	if err == nil && r.Run != nil {
+		primary, _, _ := unstructured.NestedString(cluster.Object, "status", "currentPrimary")
+		limited, cancel := context.WithTimeout(ctx, 90*time.Second)
+		defer cancel()
+		_, err = r.Run(limited, ns, primary, "postgres", []string{"sh", "-c", sealScript}, 0)
+	}
+	if client.IgnoreNotFound(err) != nil {
+		log.FromContext(ctx).Info("the database's archive was not closed with a commit: a restore to its last minutes may fail", "app", app.Name, "error", err)
+	}
 }
 
 // missingClaim names a volume of the backup that the app does not have.

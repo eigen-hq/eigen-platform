@@ -203,3 +203,33 @@ func TestDeleteGroupStopsOnAChangeThatFails(t *testing.T) {
 		t.Error("the group went although an app still names it")
 	}
 }
+
+// A person's own app loses the grant and the rule that named the group, so
+// nothing keeps the name; an assistant, which changes only on its own
+// screen, does not hold the removal up (E-609).
+func TestDeleteGroupCleansPersonalApps(t *testing.T) {
+	h := removalHarness(t)
+	own, assistant := installed("own", "oidc"), installed("helper", "oidc")
+	own.Spec.Owner, assistant.Spec.Owner = "carl", "carl"
+	assistant.Spec.Assistant = &cellv1.AssistantSettings{}
+	for _, a := range []*cellv1.App{own, assistant} {
+		a.Spec.Access.AppTools = []cellv1.AppTools{{App: "billing", Groups: []string{"finance"}}}
+		a.Spec.Rules = []cellv1.Rule{{Name: "r", Effect: cellv1.RuleAllow, When: []cellv1.Match{{Groups: []string{"finance"}}}}}
+		if err := h.server.Kube.Create(t.Context(), a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	code, body := h.do("DELETE", "/v0/groups/finance", "admin", nil)
+	if code != 200 || len(field(body, "changes").([]any)) != 3 {
+		t.Fatalf("remove: %d %v", code, body)
+	}
+	var patch string
+	for _, c := range field(body, "changes").([]any) {
+		if _, got := h.do("GET", "/v0/changes/"+c.(string), "admin", nil); field(got, "app") == "own" {
+			patch = string(mustJSON(field(got, "patch")))
+		}
+	}
+	if patch != `{"access":{"appTools":null},"rules":null}` {
+		t.Errorf("carl's app keeps the name: %s", patch)
+	}
+}

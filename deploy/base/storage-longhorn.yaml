@@ -2,7 +2,10 @@
 # One replica per volume (E-14), kept on the machine whose pod uses it
 # (E-233): the platform's own data sits with its pods on the first machine.
 # Its controllers stay there too (E-240), its UI is off; manager, instance
-# managers and CSI plugin run on every machine with volumes.
+# managers and CSI plugin run on every machine with volumes. Manager and CSI
+# ask for about the memory they use (E-609), so the kernel does not take them
+# first when a machine runs short. The instance manager gets no request:
+# Longhorn pins it to its node, so a full node's kubelet would refuse it.
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
@@ -28,6 +31,16 @@ spec:
       # usage data. The cell's updates bring Longhorn's.
       upgradeChecker: false
       allowCollectingLonghornUsageMetrics: false
+      systemManagedCSIComponentsResourceLimits: >-
+        {"csi-attacher":{"requests":{"memory":"16Mi"}},
+         "csi-provisioner":{"requests":{"memory":"24Mi"}},
+         "csi-resizer":{"requests":{"memory":"16Mi"}},
+         "csi-snapshotter":{"requests":{"memory":"16Mi"}},
+         "longhorn-csi-plugin":{"requests":{"memory":"24Mi"}},
+         "node-driver-registrar":{"requests":{"memory":"8Mi"}},
+         "longhorn-liveness-probe":{"requests":{"memory":"16Mi"}}}
+    longhornManager:
+      resources: {requests: {memory: 96Mi}}
     # Off (E-240): its nginx proxies /v1 of the manager API without a
     # sign-in, so any pod could delete or detach any volume through it.
     longhornUI:
@@ -35,6 +48,7 @@ spec:
     longhornDriver:
       nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
     longhornGlobalManager:
+      resources: {requests: {memory: 32Mi}}
       replicas: 1
       nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
     csi:

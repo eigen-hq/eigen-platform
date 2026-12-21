@@ -5,6 +5,7 @@
 # make vm-test; locally it is make cell-up, which make demo runs first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+trap test/cell-caches.sh EXIT
 # The people of the tests stay on this local cell, so you can log in as one.
 export E2E_PASSWORD=e2e-Passw0rd-not-secret
 

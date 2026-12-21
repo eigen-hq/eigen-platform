@@ -1037,6 +1037,41 @@ func TestRestoreChangeDatabaseUnrecoverable(t *testing.T) {
 	rolledBack(t, "wane", stepDatabase)
 }
 
+// A restore to a minute whose recovery fails again and again gives up
+// within minutes, not after CloudNativePG or the deadline (E-609).
+func TestMomentFailed(t *testing.T) {
+	cluster := &unstructured.Unstructured{}
+	cluster.SetGroupVersionKind(gvkCluster)
+	cluster.SetNamespace("app-wane")
+	cluster.SetName(dbCluster)
+	cluster.SetUID("new")
+	job := func(owner types.UID, failed int32) *batchv1.Job {
+		return &batchv1.Job{
+			ObjectMeta: metav1.ObjectMeta{Name: "db-1-full-recovery", Namespace: "app-wane", Labels: map[string]string{"cnpg.io/cluster": "db", "cnpg.io/jobRole": "full-recovery"},
+				OwnerReferences: []metav1.OwnerReference{{APIVersion: "postgresql.cnpg.io/v1", Kind: "Cluster", Name: dbCluster, UID: owner, Controller: ptr(true)}}},
+			Status: batchv1.JobStatus{Failed: failed},
+		}
+	}
+	at := metav1.NewTime(time.Date(2026, 12, 21, 14, 4, 0, 0, time.UTC))
+	for name, c := range map[string]struct {
+		job  *batchv1.Job
+		want bool
+	}{
+		"gave up":             {job("new", momentAttempts), true},
+		"still trying":        {job("new", momentAttempts-1), false},
+		"the database before": {job("old", momentAttempts), false},
+	} {
+		r := &RestoreReconciler{Client: fakeClient(k8s.Scheme(), c.job)}
+		got, err := r.momentFailed(context.Background(), cluster, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(got, "2026-12-21 14:04 UTC") != c.want || (got != "") != c.want {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}
+
 // A restore that fails while it writes the volumes fails, and the change
 // brings the app back on the data it had before instead of leaving it
 // stopped.

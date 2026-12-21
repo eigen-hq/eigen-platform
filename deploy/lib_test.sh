@@ -80,8 +80,8 @@ check "an address of another machine has no interface" "" "$(node_iface 10.0.0.2
 source <(sed -n '/^os_untested()/,/^}/p; /^mem_short()/p; /^disk_short()/p' "$here/node.sh")
 meminfo() { printf 'MemTotal: %d kB\nMemFree: 1000 kB\n' "$(($1 * 1024))"; }
 df_line() { printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 83886080 1 %d 1%% /\n' "$(($1 * 1048576))"; }
-check "enough memory prints nothing" "" "$(meminfo 5900 | mem_short 5500)"
-check "too little memory prints what the machine has" "3900 MiB" "$(meminfo 3900 | mem_short 5500)"
+check "enough memory prints nothing" "" "$(meminfo 7600 | mem_short 7400)"
+check "too little memory prints what the machine has" "5900 MiB" "$(meminfo 5900 | mem_short 7400)"
 check "enough disk prints nothing" "" "$(df_line 35 | disk_short 30)"
 check "too little disk prints what is free" "12 GB" "$(df_line 12 | disk_short 30)"
 check "Ubuntu 24.04 is tested" "" "$(printf 'ID=ubuntu\nVERSION_ID="24.04"\nPRETTY_NAME="Ubuntu 24.04.2 LTS"\n' | os_untested)"

@@ -1,6 +1,7 @@
 package deploy
 
 import (
+	"encoding/json"
 	"testing"
 
 	"sigs.k8s.io/yaml"
@@ -23,5 +24,34 @@ func TestLonghornUIOff(t *testing.T) {
 	}
 	if r := values.LonghornUI.Replicas; r == nil || *r != 0 {
 		t.Errorf("longhornUI.replicas = %v, want 0", r)
+	}
+}
+
+// Longhorn's controllers ask for memory (E-609). The CSI components' requests
+// are one JSON setting, which Longhorn refuses whole when it does not parse.
+func TestLonghornAsksForMemory(t *testing.T) {
+	var chart struct {
+		Spec struct{ ValuesContent string } `json:"spec"`
+	}
+	if err := yaml.Unmarshal([]byte(read(t, "base/storage-longhorn.yaml")), &chart); err != nil {
+		t.Fatal(err)
+	}
+	type asks struct{ Requests struct{ Memory string } }
+	var values struct {
+		LonghornManager, LonghornGlobalManager struct{ Resources asks }
+		DefaultSettings                        struct{ SystemManagedCSIComponentsResourceLimits string }
+	}
+	if err := yaml.Unmarshal([]byte(chart.Spec.ValuesContent), &values); err != nil {
+		t.Fatal(err)
+	}
+	var csi map[string]asks
+	if err := json.Unmarshal([]byte(values.DefaultSettings.SystemManagedCSIComponentsResourceLimits), &csi); err != nil {
+		t.Fatal(err)
+	}
+	csi["longhorn-manager"], csi["longhorn-global-manager"] = values.LonghornManager.Resources, values.LonghornGlobalManager.Resources
+	for _, name := range []string{"longhorn-manager", "longhorn-global-manager", "csi-attacher", "csi-provisioner", "csi-resizer", "csi-snapshotter", "longhorn-csi-plugin", "node-driver-registrar", "longhorn-liveness-probe"} {
+		if csi[name].Requests.Memory == "" {
+			t.Errorf("%s asks for no memory", name)
+		}
 	}
 }

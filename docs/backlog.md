@@ -93,7 +93,6 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Feature | Status | Depends on |
 |---|---|---|
 | Sign-in to a copy of an app that signs in by OIDC: the copy reaches the identity alone (E-318), but a sign-in on it is not proven | open | |
-| Restore to a minute after which the database wrote nothing: PostgreSQL's recovery then fails, and the restore notices it only when the database operator gives up or after 6 hours, so the app can stay stopped that long (E-534) | open | |
 
 ### Audit and security
 
@@ -178,7 +177,6 @@ The platform's own development and releases run on a cell, as the first real use
 | Docker-based CI jobs (`container:`, `services:`) and a sandbox for critical jobs, in the catalog's Forgejo (E-306) | open; the sandbox runtime runs (E-490) | |
 | Image registry in the cell (Forgejo's container registry; Zot or Harbor if it falls short) | open | |
 | Releases, install address and platform images served from the cell | open | Image registry in the cell |
-| Test runs keep their caches bounded on the cell's disk: the end-to-end runs on the test cell leave npm, Playwright and Go build caches under `/root` (3.5 GB on 2026-11-29, 2 GB of it from recent runs) | open | |
 
 ### Device management (E-575)
 
