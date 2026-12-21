@@ -17,7 +17,7 @@
 
   type S = components["schemas"];
   type Node = S["Node"];
-  let { nodes, apps, cap, onopen, add }: { nodes: Node[]; apps: S["App"][]; cap?: S["Capacity"]; onopen: (name: string) => void; /** The free place for one more. */ add?: Snippet } = $props();
+  let { nodes, apps, cap, filling = [], onopen, add }: { nodes: Node[]; apps: S["App"][]; cap?: S["Capacity"]; /** The machines whose disk the platform warns of (E-612). */ filling?: string[]; onopen: (name: string) => void; /** The free place for one more. */ add?: Snippet } = $props();
 
   const app = (name: string) => apps.find((a) => a.name === name);
   const title = (name: string) => app(name)?.title || name;
@@ -40,7 +40,6 @@
     { label: "Memory", p: pct(n.memoryUsed, n.memory), text: n.memoryUsed === undefined ? "not measured" : `${big(n.memoryUsed)} of ${big(n.memory)}` },
     { label: "Disk", p: pct(n.diskUsed, n.disk), text: n.diskUsed === undefined ? "not measured" : `${big(n.diskUsed)} of ${big(n.disk)}` },
   ];
-  const full = (n: Node) => (pct(n.diskUsed, n.disk) ?? 0) >= 85;
 </script>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (failing = "")} />
@@ -60,7 +59,7 @@
               {:else if n.gone}<span class="cflag bad"><i></i>gone</span>
               {:else if down(n)}<span class="cflag bad"><i></i>does not answer</span>
               {:else if n.leaving}<span class="cflag warn"><i></i>leaving</span>
-              {:else if full(n)}<span class="cflag bad"><i></i>disk nearly full</span>
+              {:else if filling.includes(n.name)}<span class="cflag warn"><i></i>disk filling up</span>
               {:else if n.planned}<span class="cflag warn"><i></i>{plannedTag(n.planned)}</span>
               {:else}<span class="led" title="Runs"><i></i></span>{/if}
               {#if n.trusted}<span class="tr" title="Trusted with sensitive data"><Icon name="lock" size={13} /><span class="vh">trusted with sensitive data</span></span>{/if}

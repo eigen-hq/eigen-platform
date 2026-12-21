@@ -358,7 +358,7 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 		if size <= 0 {
 			continue
 		}
-		detail := fmt.Sprintf("%d%% of %s used, Longhorn places no volume past 75%%", used*100/size, Bytes(size))
+		detail := fmt.Sprintf("%d%% of %s used; past 75%% no new data fits there", used*100/size, Bytes(size))
 		soon := false
 		if g := growth[n.GetName()]; g > 0 {
 			detail += "; grows " + Bytes(int64(g)) + " a day"

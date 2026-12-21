@@ -4,7 +4,7 @@
 // the person speaks (E-168): the recording is written down again and again
 // while it grows, and a sentence written the same twice is done. The level
 // of the same microphone feeds the fog around the box.
-import { api, must } from "./api/client.ts";
+import { api, ApiError, must } from "./api/client.ts";
 import { Agreement, RATE, wav } from "./dictation.ts";
 
 /** The browser can hear the microphone. */
@@ -41,12 +41,13 @@ const transcribe = async (body: Blob, signal: AbortSignal) =>
  * Listens until stop or cancel. heard comes whenever the words change: done
  * stays as it is, growing may still change. writing comes on stop, while
  * the last words are written down; end comes once, with why it failed if it
- * did, and with nothing after cancel. adopt drops what is still growing:
+ * did (the API's own failure when it answered one, E-519), and with
+ * nothing after cancel. adopt drops what is still growing:
  * the person edited it. halt drops a setup still waiting for the
  * microphone.
  */
 export async function listen(
-  on: { heard(done: string, growing: string): void; writing(): void; end(failure?: string): void },
+  on: { heard(done: string, growing: string): void; writing(): void; end(failure?: string | ApiError): void },
   halt?: AbortSignal,
 ): Promise<Listening> {
   const stream = await navigator.mediaDevices
@@ -90,7 +91,7 @@ export async function listen(
   let ended = false;
   let read = false; // the browser read its recording back once
   let round = 0; // counts takes: a pass begun before one is dropped
-  const finish = (failure?: string) => {
+  const finish = (failure?: string | ApiError) => {
     if (ended) return;
     ended = true;
     clearTimeout(limit);
@@ -132,7 +133,7 @@ export async function listen(
         if (final) return finish();
       }
     } catch (err) {
-      return finish(upload.signal.aborted ? undefined : `Speech input failed: ${err instanceof Error ? err.message : err}`);
+      return finish(upload.signal.aborted ? undefined : err instanceof ApiError ? err : `Speech input failed: ${err instanceof Error ? err.message : err}`);
     } finally {
       busy = false;
       void pump(); // a stop during this pass found it busy

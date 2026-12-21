@@ -158,6 +158,17 @@ func checkEvicted(pods []corev1.Pod, now time.Time) []Result {
 	return stopped.results()
 }
 
+// EvictedSpent tells whether the kubelet stopped p for room so long ago that
+// its warning cleared (E-611): nothing reads it any more, and its container
+// would show as failed for as long as Kubernetes keeps it (12500 ended pods).
+func EvictedSpent(p *corev1.Pod, now time.Time) bool {
+	if p.Status.Phase != corev1.PodFailed || p.Status.Reason != "Evicted" {
+		return false
+	}
+	at := evictedAt(p)
+	return !at.IsZero() && now.Sub(at) > evictedHold
+}
+
 // evictedAt is when the kubelet stopped p: its DisruptionTarget condition,
 // else when its last container ended.
 func evictedAt(p *corev1.Pod) time.Time {

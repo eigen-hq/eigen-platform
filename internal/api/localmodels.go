@@ -273,12 +273,7 @@ func room(machines []cell.MachineRoom, need int64, model string) roomView {
 // roomFor says why a copy that needs need waits, when it is memory: no
 // open machine has that much free. "" when one has, or nothing was told.
 func roomFor(machines []cell.MachineRoom, need int64) string {
-	best, at := int64(-1), ""
-	for _, m := range machines {
-		if free := m.Memory - m.Requested; m.Open && free > best {
-			best, at = free, m.Name
-		}
-	}
+	best, at := mostFree(machines)
 	switch {
 	case len(machines) == 0 || need <= 0 || best >= need:
 		return ""
@@ -286,6 +281,18 @@ func roomFor(machines []cell.MachineRoom, need int64) string {
 		return "a copy needs " + gib(need) + "; no machine takes new copies now"
 	}
 	return fmt.Sprintf("a copy needs %s; the most a machine has free is %s (%s)", gib(need), gib(max(best, 0)), at)
+}
+
+// mostFree is the most memory an open machine has free and its name; -1
+// when no machine takes new pods.
+func mostFree(machines []cell.MachineRoom) (int64, string) {
+	best, at := int64(-1), ""
+	for _, m := range machines {
+		if free := m.Memory - m.Requested; m.Open && free > best {
+			best, at = free, m.Name
+		}
+	}
+	return best, at
 }
 
 // gib writes bytes in GiB, to a tenth.

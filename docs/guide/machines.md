@@ -50,7 +50,7 @@ Result: nothing moves. Apps use the two facts when you choose where they run (Gu
 
 - The machine does not appear: the key expired, the machine cannot reach the server on TCP 6443, or the check refused it (memory, disk). The join prints the reason. Fix it and run the command again with a new key.
 - **does not answer** on a machine: the machine does not answer, and apps on it may be down or waiting. Look at it at your hoster: is it running, can it reach the server. If it will not come back, see Guide: Remove a machine.
-- **disk nearly full** on a machine: its disk is 85 percent full or more. A failure the cell found on it that lasted shows in its details and in the headline (Guide: Read the health of the cell).
+- **disk filling up** on a machine: its disk is 65 percent full, or fills so fast that it reaches 75 percent within two days. At 75 percent the storage places no new data there. The headline says when it gets there; **See what can go** opens what you can remove on Storage, and Ops recommends the one thing that helps most. A failure the cell found on it that lasted shows in its details and in the headline (Guide: Read the health of the cell).
 - A machine shows a dash instead of its figures: it reports no load. It usually lacks room or cannot reach the server.
 - Setting a site or trust is refused: an app running there could no longer stay under its own rules. Change where that app runs first.
 

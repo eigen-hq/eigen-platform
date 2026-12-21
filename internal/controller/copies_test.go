@@ -13,6 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
@@ -248,5 +249,40 @@ func TestKeepCopiesMovedAndOff(t *testing.T) {
 	}
 	if !slices.Equal(left, []string{"pv-a-m2"}) {
 		t.Errorf("copies left: %v", left)
+	}
+}
+
+// A pod the kubelet stopped for room goes once its warning cleared; a
+// recent one, a Job's and one outside the cell's namespaces stay (E-611).
+func TestSweepEvicted(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	evicted := func(ns, name, kind string, ago time.Duration) *corev1.Pod {
+		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name, UID: types.UID(name),
+			OwnerReferences: []metav1.OwnerReference{{Kind: kind, Name: "x", UID: "x", Controller: ptr(true)}}},
+			Status: corev1.PodStatus{Phase: corev1.PodFailed, Reason: "Evicted",
+				Conditions: []corev1.PodCondition{{Type: corev1.DisruptionTarget, LastTransitionTime: metav1.NewTime(now.Add(-ago))}}}}
+	}
+	c := fakeClient(healthScheme(),
+		evicted("app-notes", "old", "ReplicaSet", 2*time.Hour),
+		evicted("cell-system", "speech", "ReplicaSet", 3*time.Hour),
+		evicted("app-notes", "recent", "ReplicaSet", 10*time.Minute),
+		evicted("app-notes", "backup", "Job", 2*time.Hour),
+		evicted("cell-build", "build", "ReplicaSet", 2*time.Hour))
+	h := &HealthChecker{Client: c, Reader: c}
+	if err := h.sweepEvicted(ctx, now); err != nil {
+		t.Fatal(err)
+	}
+	var left corev1.PodList
+	if err := c.List(ctx, &left); err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, p := range left.Items {
+		names = append(names, p.Name)
+	}
+	slices.Sort(names)
+	if want := []string{"backup", "build", "recent"}; !slices.Equal(names, want) {
+		t.Errorf("left %v, want %v", names, want)
 	}
 }

@@ -32,7 +32,7 @@
   import AddMachine from "./AddMachine.svelte";
   import MachineRoom from "./MachineRoom.svelte";
   import MachineSheet from "./MachineSheet.svelte";
-  import { busy, canDeclare, head, load as loadOf, pct } from "./machines";
+  import { busy, canDeclare, diskFilling, diskSay, head, load as loadOf, pct } from "./machines";
 
   type S = components["schemas"];
   type Node = S["Node"];
@@ -119,12 +119,12 @@
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
     if (!d || !admin) return [];
     const away = d.nodes.find((n) => canDeclare(n));
-    const full = d.nodes.find((n) => n.ready && (pct(n.diskUsed, n.disk) ?? 0) >= 85);
+    const full = d.nodes.find((n) => n.ready && diskFilling(onMachine(d!.health, n.name), n.name));
     const spare = d.cap?.spare;
     const names = (spare?.apps ?? []).map((a) => d!.apps.find((x) => x.name === a)?.title || a).join(" and ");
     return [
       away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I start its apps on the others, and bring data that lived only there back from the backups.", yes: "Go on without it", open: () => (opened = away.name) },
-      full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is ${pct(full.diskUsed, full.disk)} % full.`, why: "When it is full, nothing on it can save any more.", yes: "See what can go", href: "/storage#clean" },
+      full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is filling up.`, why: diskSay(full), yes: "See what can go", href: "/storage#clean" },
       !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.`, yes: "Add a machine", ...(plan ? { href: plan.url } : { open: add }) },
     ];
   });
@@ -150,7 +150,7 @@
   <div class="dgrid top">
     <Offers {offers} about="Machines" />
     <section class="dsec wide">
-      <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} onopen={(n) => (opened = n)} add={admin ? one : undefined} />
+      <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} filling={d.nodes.filter((n) => diskFilling(onMachine(d!.health, n.name), n.name)).map((n) => n.name)} onopen={(n) => (opened = n)} add={admin ? one : undefined} />
     </section>
 
     <AskBand title="Something slow?" placeholder="What would you like to know?" about="Machines" suggest={["Why was everything slow yesterday afternoon?", "Is there room for more apps?", "Which machine can go?"]} />

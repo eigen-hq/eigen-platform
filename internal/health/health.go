@@ -275,7 +275,10 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 			if h := heal[p.Spec.NodeName]; h.IsZero() || p.DeletionTimestamp.Time.Before(h) {
 				heal[p.Spec.NodeName] = p.DeletionTimestamp.Time
 			}
-		case p.DeletionTimestamp == nil && p.Status.Phase == corev1.PodPending && p.Spec.NodeName == "" && now.Sub(p.CreationTimestamp.Time) >= placeAfter:
+		// A build, a copy or the speech model waits for room by design
+		// (E-611): what waits on it says so.
+		case p.DeletionTimestamp == nil && p.Status.Phase == corev1.PodPending && p.Spec.NodeName == "" && now.Sub(p.CreationTimestamp.Time) >= placeAfter &&
+			p.Spec.PriorityClassName != cell.PriorityBackground:
 			unplaced = append(unplaced, p.Namespace+"/"+p.Name)
 			if !strings.HasPrefix(p.Namespace, "app-") {
 				placing = Fail

@@ -3,12 +3,17 @@ package api
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // record posts a recording as the console does and checks the exchange
@@ -86,5 +91,26 @@ func TestTranscribe(t *testing.T) {
 	}
 	if len(seen) != 2 {
 		t.Errorf("refused recordings reached the speech server: %d calls", len(seen))
+	}
+}
+
+// A speech model no machine has room for says so, and what helps (E-611).
+func TestTranscribeWaitsForRoom(t *testing.T) {
+	room, _ := json.Marshal([]cell.MachineRoom{{Name: "m1", Memory: 4 << 30, Requested: 4<<30 - 300<<20, Open: true}})
+	waiting := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-speech-1", Labels: map[string]string{"app.kubernetes.io/name": "cell-speech"}},
+		Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "speech", Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("1Gi")}}}}},
+		Status: corev1.PodStatus{Phase: corev1.PodPending, Conditions: []corev1.PodCondition{{Type: corev1.PodScheduled, Status: corev1.ConditionFalse,
+			Reason: corev1.PodReasonUnschedulable, Message: "0/1 nodes are available: 1 Insufficient memory."}}}}
+	h := newHarness(t, waiting, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsRoom}, Data: map[string]string{cell.ModelsRoomKey: string(room)}})
+	closed := httptest.NewServer(http.NotFoundHandler())
+	closed.Close()
+	h.server.Speech = closed.URL
+
+	code, out := h.record("admin", "audio/webm", []byte("opus frames"))
+	if code != 503 || out["code"] != "speech-waits" || out["detail"] != "It needs 1.0 GiB of memory on one machine; the most a machine has free is 0.3 GiB (m1). It starts by itself once there is room; until then, type your question." {
+		t.Fatalf("waiting speech model: %d %v", code, out)
+	}
+	if next, _ := out["next"].([]any); len(next) != 1 || next[0].(map[string]any)["operation"] != "listNodes" {
+		t.Errorf("next: %v", out["next"])
 	}
 }
