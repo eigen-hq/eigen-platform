@@ -5,6 +5,7 @@
   // group was given first, so nothing is left naming it.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
+  import { andList } from "../../lib/deploy";
   import { logoKeys, mark } from "../../lib/logos";
   import { firstName, initials, nameOf } from "../../lib/team";
   import { plural } from "../../lib/text";
@@ -38,7 +39,6 @@
     const u = d.users.find((x) => x.username === username);
     return u ? firstName(u) : username;
   };
-  const and = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
   const appOf = (name: string) => d.apps.find((a) => a.name === name);
   const people = $derived(rm ? rm.members.map((m) => d.users.find((u) => u.username === m)).filter((u) => !!u) : []);
   const nothing = $derived(!!rm && !rm.apps.length && !rm.tools.length && !rm.rules.length);
@@ -50,7 +50,7 @@
       const done = must(await api.DELETE("/v0/groups/{name}", { params: { path: { name: g.name } } }));
       moment.show("happy");
       const closed = done.apps.filter((a) => a.effect === "admins").map((a) => a.title);
-      onremoved(`${g.name} is gone. ${rm ? plural(rm.members.length, "person stays", "people stay") : "Its people stay"} in the company.${closed.length ? ` ${and(closed)} now ${closed.length > 1 ? "open" : "opens"} to admins only.` : ""}`);
+      onremoved(`${g.name} is gone. ${rm ? plural(rm.members.length, "person stays", "people stay") : "Its people stay"} in the company.${closed.length ? ` ${andList(closed)} now ${closed.length > 1 ? "open" : "opens"} to admins only.` : ""}`);
     } catch (e) {
       failed = { error: e, again: remove };
       moment.show("sorry");
@@ -86,7 +86,7 @@
             <span>
               <b>{a.title}</b>
               <small>
-                {#if a.lose.length}{and(a.lose.map(who))} can no longer open it.{:else}Nobody loses it: they have it through another group.{/if}
+                {#if a.lose.length}{andList(a.lose.map(who))} can no longer open it.{:else}Nobody loses it: they have it through another group.{/if}
                 {#if a.effect === "admins"} It opens to admins only until you give it to people again.{/if}
               </small>
             </span>
