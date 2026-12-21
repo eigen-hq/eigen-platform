@@ -2,7 +2,9 @@
 # One replica per volume (E-14), kept on the machine whose pod uses it
 # (E-233): the platform's own data sits with its pods on the first machine.
 # Its controllers stay there too (E-240), its UI is off; manager, instance
-# managers and CSI plugin run on every machine with volumes.
+# managers and CSI plugin run on every machine with volumes. Every pod asks
+# for about the memory it uses (E-609), so the kernel does not take storage
+# first when a machine runs short.
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
@@ -28,6 +30,16 @@ spec:
       # usage data. The cell's updates bring Longhorn's.
       upgradeChecker: false
       allowCollectingLonghornUsageMetrics: false
+      systemManagedCSIComponentsResourceLimits: >-
+        {"csi-attacher":{"requests":{"memory":"16Mi"}},
+         "csi-provisioner":{"requests":{"memory":"24Mi"}},
+         "csi-resizer":{"requests":{"memory":"16Mi"}},
+         "csi-snapshotter":{"requests":{"memory":"16Mi"}},
+         "longhorn-csi-plugin":{"requests":{"memory":"24Mi"}},
+         "node-driver-registrar":{"requests":{"memory":"8Mi"}},
+         "longhorn-liveness-probe":{"requests":{"memory":"16Mi"}}}
+    longhornManager:
+      resources: {requests: {memory: 96Mi}}
     # Off (E-240): its nginx proxies /v1 of the manager API without a
     # sign-in, so any pod could delete or detach any volume through it.
     longhornUI:
@@ -35,6 +47,7 @@ spec:
     longhornDriver:
       nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
     longhornGlobalManager:
+      resources: {requests: {memory: 32Mi}}
       replicas: 1
       nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
     csi:
@@ -42,3 +55,37 @@ spec:
       provisionerReplicaCount: 1
       resizerReplicaCount: 1
       snapshotterReplicaCount: 1
+---
+# The chart has no setting for the instance manager, which holds every
+# volume of its machine, nor for the engine image and driver pods (E-609).
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: cell-longhorn-memory
+spec:
+  # Storage must start also when the request cannot be added.
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  matchConstraints:
+    namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: longhorn-system}}
+    resourceRules:
+      - {apiGroups: [""], apiVersions: [v1], operations: [CREATE], resources: [pods]}
+  matchConditions:
+    - name: without-request
+      expression: >-
+        object.spec.containers.exists(c, !has(c.resources) || !has(c.resources.requests) || !("memory" in c.resources.requests))
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{spec: Object.spec{containers: object.spec.containers.filter(c,
+          !has(c.resources) || !has(c.resources.requests) || !("memory" in c.resources.requests)).map(c,
+          Object.spec.containers{name: c.name, resources: Object.spec.containers.resources{
+          requests: {"memory": c.name == "instance-manager" ? "256Mi" : "16Mi"}}})}}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: cell-longhorn-memory
+spec:
+  policyName: cell-longhorn-memory
