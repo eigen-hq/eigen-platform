@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"iter"
 	"maps"
 	"net/http"
 	"net/url"
@@ -71,9 +72,10 @@ func learnable(app *cellv1.App, c cellv1.AppCall, m toolMark, op *apiOp) string 
 			case "path":
 				set = strings.Contains(op.Path, "{"+name+"}")
 			case "query":
-				set = q.Has(name)
+				set = hasFold(maps.Keys(q), name)
 			case "body":
-				_, set = body[name]
+				// Many apps read JSON keys without regard to case.
+				set = hasFold(maps.Keys(body), name)
 			}
 			if set {
 				return fmt.Sprintf("the app's description says %s is %s, which reaches outside the cell", name, outsideFormats[op.formats[name]])
@@ -139,6 +141,16 @@ func (s *Server) callOp(ctx context.Context, app *cellv1.App, p whom, c cellv1.A
 		}
 	}
 	return best, nil
+}
+
+// hasFold reports whether keys holds name, case ignored.
+func hasFold(keys iter.Seq[string], name string) bool {
+	for k := range keys {
+		if strings.EqualFold(k, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // template is the path of op, "" for none.
