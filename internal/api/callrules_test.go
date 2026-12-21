@@ -245,7 +245,7 @@ func TestDeclinedOffer(t *testing.T) {
 	if err := mem.Append(ctx, string(task.UID), 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"ben is locked"}]}`)}); err != nil {
 		t.Fatal(err)
 	}
-	h.server.signIns.set("uid-admin-user", "r1")
+	h.signIn("uid-admin-user", "r1")
 	setPhase := func(p cellv1.RunPhase) {
 		t.Helper()
 		if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {
@@ -329,18 +329,27 @@ func TestLearnable(t *testing.T) {
 		"/users/{userid}/enable":{"put":{"responses":{"200":{}}}},
 		"/users/me/enable":{"put":{"responses":{"200":{}}}},
 		"/issues":{"post":{"responses":{"201":{}},"callbacks":{"done":{}},"requestBody":{"content":{"application/json":{"schema":{"properties":{"mail":{"type":"string","format":"email"}}}}}}}},
-		"/hooks":{"post":{"parameters":[{"name":"target","in":"query","schema":{"type":"string","format":"uri"}}],"responses":{"200":{}}}}}}`))
-	var issues, hooks *apiOp
+		"/hooks":{"post":{"parameters":[{"name":"target","in":"query","schema":{"type":"string","format":"uri"}}],"responses":{"200":{}}}},
+		"/teams":{"put":{"requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Team"}}}},"responses":{"200":{}}}}},
+		"components":{"schemas":{"Team":{"allOf":[{"properties":{"name":{"type":"string"}}},{"properties":{"owner":{"$ref":"#/components/schemas/Person"}}}]},
+		"Person":{"properties":{"contacts":{"type":"array","items":{"properties":{"mail":{"type":"string","format":"email"}}}}}}}}}`))
+	var issues, hooks, teams *apiOp
 	for i := range d.ops {
 		switch d.ops[i].Path {
 		case "/issues":
 			issues = &d.ops[i]
 		case "/hooks":
 			hooks = &d.ops[i]
+		case "/teams":
+			teams = &d.ops[i]
 		}
 	}
 	if issues == nil || !issues.creates || !issues.callbacks || issues.outside["mail"] != "body" || hooks == nil || hooks.creates || hooks.outside["target"] != "query" {
 		t.Fatalf("parsed %+v %+v", issues, hooks)
+	}
+	// A mail address deep inside a field marks the field.
+	if teams == nil || teams.outside["owner"] != "body" || teams.outside["name"] != "" {
+		t.Fatalf("nested %+v", teams)
 	}
 }
 

@@ -453,7 +453,8 @@ func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string
 		if s.apiDocs.m == nil {
 			s.apiDocs.m = map[docKey]cachedDoc{}
 		}
-		s.apiDocs.m[key] = cachedDoc{at: s.now()}
+		// Kept for the person: another may be shown what they were not.
+		s.apiDocs.m[own] = cachedDoc{at: s.now()}
 		s.apiDocs.mu.Unlock()
 	}
 	return cachedDoc{}, noAPIDescription(app, doc)
@@ -553,16 +554,52 @@ func (o *apiOp) setOutside(name, in, format string) {
 	o.outside[name], o.formats[name] = in, format
 }
 
-// addOutside marks the top-level fields of a body schema whose format
-// reaches outside the cell.
-func (o *apiOp) addOutside(schema map[string]any, in string) {
-	props, _ := schema["properties"].(map[string]any)
-	for name, v := range props {
-		p, _ := v.(map[string]any)
-		if f, _ := p["format"].(string); outsideFormats[f] != "" {
-			o.setOutside(name, in, f)
+// addOutside marks the top-level fields of a body schema that hold,
+// at any depth, a value whose format reaches outside the cell. ref
+// resolves a $ref of the description.
+func (o *apiOp) addOutside(schema map[string]any, in string, ref func(any) map[string]any) {
+	parts := []map[string]any{schema}
+	for _, k := range []string{"allOf", "oneOf", "anyOf"} {
+		l, _ := schema[k].([]any)
+		for _, v := range l {
+			parts = append(parts, ref(v))
 		}
 	}
+	for _, part := range parts {
+		props, _ := part["properties"].(map[string]any)
+		for name, v := range props {
+			if f := outsideIn(v, ref, 0); f != "" {
+				o.setOutside(name, in, f)
+			}
+		}
+	}
+}
+
+// outsideIn is the first format reaching outside the cell in schema or
+// below it, "" for none.
+func outsideIn(v any, ref func(any) map[string]any, depth int) string {
+	schema := ref(v)
+	if schema == nil || depth > 8 {
+		return ""
+	}
+	if f, _ := schema["format"].(string); outsideFormats[f] != "" {
+		return f
+	}
+	subs := []any{schema["items"], schema["additionalProperties"]}
+	props, _ := schema["properties"].(map[string]any)
+	for _, p := range props {
+		subs = append(subs, p)
+	}
+	for _, k := range []string{"allOf", "oneOf", "anyOf"} {
+		l, _ := schema[k].([]any)
+		subs = append(subs, l...)
+	}
+	for _, sub := range subs {
+		if f := outsideIn(sub, ref, depth+1); f != "" {
+			return f
+		}
+	}
+	return ""
 }
 
 // parseAPIDoc reads an OpenAPI 3 or Swagger 2 description, in JSON or
@@ -687,7 +724,7 @@ func parseAPIDoc(data []byte) *parsedDoc {
 				if in == "body" {
 					sc, _ := pm["schema"].(map[string]any)
 					o.Body = fields(sc)
-					o.addOutside(ref(sc), "body")
+					o.addOutside(ref(sc), "body", ref)
 					continue
 				}
 				t, _ := pm["type"].(string)
@@ -709,7 +746,7 @@ func parseAPIDoc(data []byte) *parsedDoc {
 				if js, _ := content["application/json"].(map[string]any); js != nil {
 					if sc, _ := js["schema"].(map[string]any); sc != nil {
 						o.Body = fields(sc)
-						o.addOutside(ref(sc), "body")
+						o.addOutside(ref(sc), "body", ref)
 					}
 				}
 			}
