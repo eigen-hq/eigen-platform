@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit evidence{{if .Company}} of {{.Company}}{{end}}, {{day .Since}} to {{day .Until}}</title>
+<style>
+  :root { --ink: #14181f; --mute: #5b6472; --line: #dde2ea; --soft: #f4f6f9; --ok: #1f7a5a; --okbg: #e6f4ee; --gap: #a3520f; --gapbg: #fdf0e3; --none: #6b7280; --nonebg: #eef0f3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
+  main { max-width: 960px; margin: 0 auto; padding: 48px 32px 64px; }
+  h1 { font-size: 32px; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  h3 { font-size: 15px; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  .lead { font-size: 17px; color: var(--mute); max-width: 680px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 20px 0 32px; color: var(--mute); font-size: 13px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .glance { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0 0 40px; }
+  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .tile .st { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 2px 10px; margin-bottom: 8px; }
+  .covered .st { color: var(--ok); background: var(--okbg); }
+  .gaps .st { color: var(--gap); background: var(--gapbg); }
+  .missing .st { color: var(--none); background: var(--nonebg); }
+  .tile b { display: block; font-size: 16px; }
+  .tile span.n { color: var(--mute); font-size: 13px; }
+  section { border-top: 1px solid var(--line); padding-top: 28px; margin-top: 36px; }
+  .holds { font-size: 13px; color: var(--mute); }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+  .facts div { background: var(--soft); border-radius: 10px; padding: 8px 14px; min-width: 110px; }
+  .facts strong { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .facts small { color: var(--mute); font-size: 12px; }
+  ul.gaplist { margin: 8px 0 0; padding: 0; list-style: none; }
+  ul.gaplist li { border-left: 3px solid var(--gap); background: var(--gapbg); padding: 6px 12px; margin: 0 0 6px; border-radius: 0 8px 8px 0; }
+  .controls, .files { font-size: 13px; color: var(--mute); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 8px 0 4px; }
+  th { text-align: left; font-weight: 600; color: var(--mute); border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+  td { border-bottom: 1px solid var(--soft); padding: 6px 8px 6px 0; vertical-align: top; overflow-wrap: anywhere; }
+  .more { font-size: 12.5px; color: var(--mute); }
+  code { font: 12px ui-monospace, "SF Mono", Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .bad { color: var(--gap); font-weight: 600; }
+  @media print {
+    main { padding: 0; max-width: none; }
+    section { break-before: page; border-top: 0; margin-top: 0; }
+    .tile, .facts div, tr { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Audit evidence{{if .Company}} of {{.Company}}{{end}}</h1>
+  <p class="lead">How changes, access, backups and updates of the company's IT were controlled from {{day .Since}} to {{day .Until}}, as the platform that runs it recorded by itself. Nobody wrote or edited these records by hand.</p>
+  <div class="meta">
+    <span>Period <b>{{at .Since}}</b> to <b>{{at .Until}}</b></span>
+    <span>Made <b>{{at .GeneratedAt}}</b>{{if .GeneratedBy}} by <b>{{.GeneratedBy}}</b>{{end}}</span>
+    {{if .Cell}}<span>Cell <b>{{.Cell}}</b></span>{{end}}
+  </div>
+
+  <div class="glance">
+    {{range .Sections}}
+    <div class="tile {{.State}}">
+      <span class="st">{{if eq .State "covered"}}Covered{{else if eq .State "gaps"}}{{len .Gaps}} to fix{{else}}Not covered yet{{end}}</span>
+      <b>{{.Title}}</b>
+      <span class="n">{{.Says}}</span>
+    </div>
+    {{end}}
+  </div>
+
+  {{range .Sections}}
+  <section id="{{.Key}}">
+    <h2>{{.Title}}</h2>
+    <p class="holds">{{if eq .Holds "period"}}Covers the whole period.{{else}}Shows how it stands when this package was made; the period's changes are listed with it.{{end}}</p>
+    <p>{{.Says}}</p>
+    {{if .Facts}}<div class="facts">{{range .Facts}}<div><strong>{{.N}}</strong><small>{{.Label}}</small></div>{{end}}</div>{{end}}
+    {{if .Gaps}}<h3>To fix</h3><ul class="gaplist">{{range .Gaps}}<li>{{.Text}}</li>{{end}}</ul>{{end}}
+    {{if .Controls}}<p class="controls">Supports: {{join .Controls ", "}}</p>{{end}}
+    {{if .Files}}<p class="files">In this package: {{range $i, $f := .Files}}{{if $i}}, {{end}}<code>{{$f}}</code>{{end}}</p>{{end}}
+
+    {{if eq .Key "changes"}}{{with $.Changes}}
+    <h3>The changes, oldest first</h3>
+    <table><tr><th>Created</th><th>App</th><th>Change</th><th>Asked by</th><th>Decided</th><th>Ended</th></tr>
+    {{range first rows .}}<tr><td>{{at .CreatedAt}}</td><td>{{.App}}</td><td>{{.Action}}{{if .To}} to {{.To}}{{end}}</td><td>{{.Requester}}</td><td>{{decider .}}</td><td>{{.Outcome}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">And {{.}} more in <code>changes.csv</code>.</p>{{end}}
+    {{end}}{{end}}
+
+    {{if eq .Key "audit"}}{{with $.AuditLog}}
+    <h3>The actions, oldest first</h3>
+    <table><tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Outcome</th></tr>
+    {{range first rows .}}<tr><td>{{at .StartedAt}}</td><td>{{.Actor}}</td><td>{{.Action}}{{if .Security}} <span class="bad">{{.Security}}</span>{{end}}</td><td>{{join .Targets ", "}}</td><td>{{.Outcome}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">And {{.}} more in <code>audit-log.csv</code>.</p>{{end}}
+    {{end}}{{end}}
+
+    {{if eq .Key "backups"}}
+    {{with $.BackupState}}<h3>Each app now</h3>
+    <table><tr><th>App</th><th>Schedule</th><th>Backups now</th><th>Last copy</th><th>Last restore test</th><th>Last proven restore</th></tr>
+    {{range .}}<tr><td>{{.Title}}</td><td>{{.Schedule}}</td><td>{{if eq .State "ok"}}working{{else}}<span class="bad">{{.State}}</span>{{end}}</td><td>{{at .LastCopy}}</td><td>{{at .LastTest}}{{if .LastTest}}{{if .LastTestPassed}}, passed{{else}}, <span class="bad">failed</span>{{end}}{{end}}</td><td>{{at .Proven}}</td></tr>{{end}}
+    </table>{{end}}
+    {{with $.RestoreTests}}<h3>Restore tests in the period</h3>
+    <table><tr><th>When</th><th>App</th><th>Backup</th><th>Outcome</th></tr>
+    {{range first rows .}}<tr><td>{{at .StartedAt}}</td><td>{{.App}}</td><td>{{.Backup}}</td><td>{{.Outcome}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">And {{.}} more in <code>restore-tests.csv</code>.</p>{{end}}{{end}}
+    <p class="more">Each app shows its last restore test, also one that ran before the audit log began to keep every test.</p>
+    {{end}}
+
+    {{if eq .Key "access"}}
+    <p class="more">Sign-in rules now: second factor {{if $.LoginPolicy.SecondFactorRequired}}required{{else}}<span class="bad">not required</span>{{end}}, passwords at least {{$.LoginPolicy.PasswordMinLength}} characters.</p>
+    {{with $.People}}<h3>People and rights now</h3>
+    <table><tr><th>Account</th><th>Role</th><th>Groups</th><th>Second factor</th><th>Last sign-in</th></tr>
+    {{range first rows .}}<tr><td>{{.Username}}{{if .Name}} ({{.Name}}){{end}}{{if not .Active}}, locked{{end}}{{if .Service}}, service account{{end}}</td><td>{{.Role}}{{if .Admin}}, admin{{end}}</td><td>{{join .Groups ", "}}</td><td>{{if .SecondFactor}}{{if deref .SecondFactor}}yes{{else}}<span class="bad">no</span>{{end}}{{else}}token{{end}}</td><td>{{at .LastSignIn}}{{if .Unused}} <span class="bad">unused 90 days</span>{{end}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">And {{.}} more in <code>people.csv</code>.</p>{{end}}{{end}}
+    {{with $.AppAccess}}<h3>Who opens each app</h3>
+    <table><tr><th>App</th><th>Opens for</th><th>From where</th></tr>
+    {{range .}}<tr><td>{{.Title}}</td><td>{{if .OpensFor}}{{join .OpensFor ", "}}{{else}}everyone with an account{{end}}</td><td>{{.Reach}}</td></tr>{{end}}
+    </table>{{end}}
+    {{end}}
+
+    {{if eq .Key "patches"}}
+    {{with $.UpdatesPending}}<h3>Waiting now</h3>
+    <table><tr><th>App</th><th>From</th><th>To</th><th>Comes</th></tr>
+    {{range .}}<tr><td>{{.Title}}</td><td>{{.From}}</td><td>{{.To}}</td><td>{{if eq .State "holds"}}<span class="bad">only when a person updates it</span>{{else if eq .State "wentBack"}}<span class="bad">went back once, waits for a person</span>{{else}}{{at .RunsAt}}{{if .Postponed}}, postponed by {{.Postponed.By}}{{end}}{{end}}</td></tr>{{end}}
+    </table>{{end}}
+    {{with $.Machines}}<h3>Machines</h3>
+    <table><tr><th>Machine</th><th>System</th><th>Kernel</th><th>Kubernetes</th></tr>
+    {{range .}}<tr><td>{{.Name}}</td><td>{{.OS}}</td><td>{{.Kernel}}</td><td>{{.Version}}</td></tr>{{end}}
+    </table>{{end}}
+    {{end}}
+  </section>
+  {{end}}
+
+  <section id="check">
+    <h2>Check that this package is unaltered</h2>
+    <p><code>manifest.json</code> lists every file of the package with its SHA-256, and <code>SHA256SUMS</code> lists them in the form <code>sha256sum -c SHA256SUMS</code> checks in the package's folder.</p>
+    <p>The SHA-256 of <code>manifest.json</code> itself, its last line in <code>SHA256SUMS</code>, is kept in the cell's audit log, in the action <code>createEvidence</code> of {{at .GeneratedAt}}. If it matches, no file was changed since the cell made the package.</p>
+  </section>
+</main>
+</body>
+</html>

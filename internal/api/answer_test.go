@@ -367,6 +367,7 @@ func TestFinishSubjectBlocks(t *testing.T) {
 		{"notes-diagnose-1", `{"id":"a","component":"Storage","subject":"notes"}`, "Storage shows the whole cell and takes no subject"},
 		{"cell-ask-1", `{"id":"a","component":"Changes","subject":"yesterday"}`, "the time since when, in RFC 3339"},
 		{"cell-ask-1", `{"id":"a","component":"Changes","subject":"2099-01-01T00:00:00Z"}`, "not in the future"},
+		{"cell-ask-1", `{"id":"a","component":"Proof","subject":"2020-01-01T00:00:00Z"}`, "Proof covers at most 366 days"},
 		// A task about one app shows that app, whatever listApps told it.
 		{"notes-diagnose-1", `{"id":"a","component":"Restore","subject":"plain"}`, "the task is about notes, not app plain"},
 		{"notes-diagnose-1", `{"id":"a","component":"Access","subject":"plain","person":"lea"}`, "the task is about notes, not app plain"},

@@ -434,7 +434,7 @@ type TaskChecked struct {
 type TaskBlock struct {
 	// +kubebuilder:validation:Pattern=`^[A-Za-z_][A-Za-z0-9_]{0,31}$`
 	ID string `json:"id"`
-	// +kubebuilder:validation:Enum=UsageChart;AppState;Containers;LogExcerpt;Events;Change;MailServer;Guide;App;Person;Password;People;Access;Restore;Database;Databases;Address;Update;Storage;Copies;Budget;Changes
+	// +kubebuilder:validation:Enum=UsageChart;AppState;Containers;LogExcerpt;Events;Change;MailServer;Guide;App;Person;Password;People;Access;Restore;Database;Databases;Address;Update;Storage;Copies;Budget;Changes;Proof
 	Component string `json:"component"`
 	// Step is the number of the step (from 1) whose reading an evidence
 	// block shows; a subject block has none.

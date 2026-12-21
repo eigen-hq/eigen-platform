@@ -15,7 +15,7 @@ The console is where you run the cell: `https://console.{{domain}}`. Its places 
 - **Apps**: what runs, what is on its way, and installing an app. Each app has a page of its own.
 - **Team and access**: people and groups on the tab **Team**, who may use what and how people sign in on the tab **Access** (admins; auditors read it).
 - **Backups**: where the copies go, whether they work, and bringing one back.
-- **Security and updates**: whether the cell is protected and up to date, what gets in and leaves, and the **Audit log** (admins; auditors read it).
+- **Security and updates**: whether the cell is protected and up to date, what gets in and leaves, the **Audit log** (admins; auditors read it), and **Evidence**, the proof to hand an auditor (admins).
 - **Machines and storage**: how full the storage is, the databases, and the machines of the cell and how busy they are.
 - **Addresses and mail**: the cell's addresses and its mail (admins).
 - **AI**: what AI costs and which model works for what, with **Outside agents** and **Outside tools**; the tab **Agents** is the team that works for you (admins).

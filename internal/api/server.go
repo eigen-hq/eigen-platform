@@ -65,7 +65,7 @@ var granted = map[string]map[string]bool{
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
 	// An agent's call to a setting is only a proposal (E-202).
 	// So is its plan (E-531); its reads of people and groups are open to it.
-	RoleAgent: {"POST /v0/plans": true, "GET /v0/users": true, "GET /v0/groups": true, "POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/dns/zones/{zone}": true, "POST /v0/dns/records": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true,
+	RoleAgent: {"POST /v0/plans": true, "GET /v0/users": true, "GET /v0/evidence": true, "GET /v0/groups": true, "POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/dns/zones/{zone}": true, "POST /v0/dns/records": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true,
 		"PUT /v0/protection": true, "PUT /v0/mail/sender-limits": true, "PUT /v0/places/{place}": true},
 }
 
@@ -540,6 +540,9 @@ func (s *Server) routes() []route {
 		{"DELETE", "/v0/shared-mailboxes/{name}/people/{username}", RoleAdmin, s.removeSharedPerson},
 		{"GET", "/v0/security", RoleAdmin, s.security},
 		{"GET", "/v0/actions", RoleAdmin, s.listActions},
+		// Audit evidence (E-607): agents read the summary in a task of an admin.
+		{"GET", "/v0/evidence", RoleAdmin, s.getEvidence},
+		{"POST", "/v0/evidence", RoleAdmin, s.createEvidence},
 		{"GET", "/v0/boundary", RoleAdmin, s.getBoundary},
 		{"GET", "/v0/wiring", RoleAgent, s.getWiring},
 		{"GET", "/v0/sign-ins", RoleAgent, s.getSignIns},

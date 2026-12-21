@@ -64,7 +64,7 @@ func TestOperations(t *testing.T) {
 	want := []string{
 		"appEvents", "appLogs", "appUsage", "askAgent", "callAppApi", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkOutsidePorts", "checkPackages", "checkReach", "checkTodo",
 		"copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createPromise", "createTodo", "deleteNote", "editAppFile", "findAppApi", "getAccess", "getAdaptation", "getAgentTask",
-		"getAlert", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDNS", "getDeploy", "getGroupRemoval", "getMail", "getMailDomain", "getMalware",
+		"getAlert", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDNS", "getDeploy", "getEvidence", "getGroupRemoval", "getMail", "getMailDomain", "getMalware",
 		"getModelRoom", "getModels", "getModelsSpend", "getModelsTokens", "getProtection", "getQuarantine", "getReachRules", "getRemoteTask", "getSignIns", "getStorage", "getWiring", "grantSupport", "handOver", "holdMailSender", "hosting",
 		"installApp", "keepBackup", "listAllBackups", "listAppFiles", "listAppTools", "listApps", "listBackupGaps", "listBackups", "listBans", "listCatalog", "listCellModels", "listCertificates", "listChanges",
 		"listDatabases", "listDeployFiles", "listGroups", "listInbox", "listMCPServers", "listMCPTools", "listMailSenders", "listMyApps", "listNodes", "listPlaces", "listPods", "listRemoteAgents", "listTodos",

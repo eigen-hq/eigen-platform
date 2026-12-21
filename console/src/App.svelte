@@ -239,6 +239,7 @@
     "/updates": { page: new Code(() => import("./pages/security/Updates.svelte")), for: oversees },
     "/in-and-out": { page: new Code(() => import("./pages/security/InAndOut.svelte")), for: oversees },
     "/audit": { page: new Code(() => import("./pages/security/Audit.svelte")), for: oversees },
+    "/evidence": { page: new Code(() => import("./pages/security/Evidence.svelte")), for: ["admin"] },
     "/storage": { page: new Code(() => import("./pages/storage/Storage.svelte")) },
     "/databases": { page: new Code(() => import("./pages/storage/Databases.svelte")), for: ["admin"] },
     "/machines": { page: new Code(() => import("./pages/storage/Machines.svelte")) },

@@ -3029,7 +3029,7 @@ paths:
         The action record, newest first: every changing call of a person or
         an agent to this API (but an agent's bookkeeping of its own task),
         and what the operator ran on its own or after an approval (changes,
-        their rollbacks, scheduled and manual backups), and machines joining
+        their rollbacks, scheduled and manual backups, restore tests), and machines joining
         or leaving the cell. A call is recorded before it runs; one that
         cannot be recorded does not run. A changing call the API refuses a
         known caller (too low a role, outside an agent's task) is in it as
@@ -3045,6 +3045,73 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: A page of actions., content: {application/json: {schema: {$ref: "#/components/schemas/ActionPage"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/evidence:
+    get:
+      operationId: getEvidence
+      x-agent: true
+      x-assistant: true
+      description: |
+        What the platform can prove to an auditor about a period (E-607), in
+        a few numbers per section: changes (who asked, who decided, how each
+        ended), the audit log, backups and restore tests, the access review
+        (people, admins, second factors, changes to rights) and updates
+        (applied, waiting, the machines' versions), and what it cannot show
+        yet. Each section says whether it is covered, has gaps (each gap with
+        the console page that fixes it) or is missing, and which controls of
+        SOC 2 and ISO 27001 it supports. It names no person. Asked for proof,
+        audit evidence or how changes, access or backups are controlled, read
+        it for the period asked (the last 90 days if none), say in a sentence
+        or two what is covered and what to fix first, and show the block
+        Proof with the period's start as subject: its Download makes the
+        package. At most 366 days. Admins, and agents in a task of an admin.
+      parameters:
+        - {name: since, in: query, required: true, description: "The period's first moment.", schema: {type: string, format: date-time}}
+        - {name: until, in: query, description: "The period's end; now if left out or later.", schema: {type: string, format: date-time}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What the period's evidence covers., content: {application/json: {schema: {$ref: "#/components/schemas/EvidenceSummary"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createEvidence
+      description: |
+        The audit evidence of a period as one zip (E-607), made from what the
+        platform recorded by itself, nothing kept on the cell: summary.html
+        to read and hand over; evidence.json and a CSV per part for an
+        auditor's tool (changes, audit log, backups, restore tests, backup
+        state, people, app access, rights changes, updates applied and
+        waiting, machines); manifest.json with each file's SHA-256, and
+        SHA256SUMS. The call is recorded with the manifest's SHA-256, also
+        answered in `X-Evidence-Fingerprint`, so the cell proves later that a
+        package is unaltered. Every source is read before the first byte: a
+        source that cannot be read fails the call (503) and nothing is made.
+        At most 366 days.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [since]
+              properties:
+                since: {type: string, format: date-time, description: "The period's first moment."}
+                until: {type: string, format: date-time, description: "The period's end; now if left out or later."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The package.
+          headers:
+            X-Evidence-Fingerprint: {description: "sha256: and the manifest's SHA-256, as the action record keeps it.", schema: {type: string}}
+          content: {application/zip: {schema: {type: string, format: binary}}}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -11492,6 +11559,45 @@ components:
       properties:
         actions: {type: array, items: {$ref: "#/components/schemas/Action"}}
         next: {type: string, description: "The before of the next page; absent on the last."}
+    EvidenceSummary:
+      type: object
+      additionalProperties: false
+      required: [since, until, generatedAt, sections]
+      properties:
+        since: {type: string, format: date-time}
+        until: {type: string, format: date-time}
+        generatedAt: {type: string, format: date-time}
+        sections: {type: array, items: {$ref: "#/components/schemas/EvidenceSection"}}
+    EvidenceSection:
+      type: object
+      additionalProperties: false
+      required: [key, title, state, says, holds, facts, gaps, controls, files]
+      properties:
+        key: {type: string, enum: [changes, audit, backups, access, patches, vulnerabilities]}
+        title: {type: string}
+        state: {type: string, enum: [covered, gaps, missing], description: "covered: the platform holds the proof; gaps: it holds it, and it shows something to fix; missing: the platform does not record this yet."}
+        says: {type: string, description: The section in one sentence.}
+        holds: {type: string, enum: [period, now], description: "period: proves the whole period; now: how it stands when read, with the period's changes beside."}
+        facts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, count]
+            properties:
+              label: {type: string}
+              count: {type: integer}
+        gaps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [text, page]
+            properties:
+              text: {type: string}
+              page: {type: string, description: "The console page that fixes it, such as /backups."}
+        controls: {type: array, items: {type: string}, description: "The controls of SOC 2 (2017 criteria) and ISO/IEC 27001:2022 Annex A the section supports; an auditor judges them."}
+        files: {type: array, items: {type: string}, description: "The package's files that hold the section."}
     Note:
       type: object
       additionalProperties: false
@@ -11731,8 +11837,8 @@ components:
               id: {type: string, pattern: "^[A-Za-z_][A-Za-z0-9_]{0,31}$", description: "Your name for the block, unique in the answer: a letter or _, then letters, digits or _."}
               component:
                 type: string
-                enum: [UsageChart, AppState, Containers, LogExcerpt, Events, Change, MailServer, Guide, App, Person, Password, People, Access, Restore, Database, Databases, Address, Update, Storage, Copies, Budget, Changes]
-                description: "What draws the block. Evidence, with step (the step must have read it): UsageChart: appUsage or nodeUsage, as processor and memory charts with the changes of the span. AppState: getApp, the app's state and its conditions. Containers: listPods, each container's state, restarts and use against its limits. LogExcerpt: appLogs, the log lines. Events: appEvents, what the cluster said. Change: getChange, the change, how it ended and its checks. MailServer: getMail or getMailDomain, the own mail server's states in plain words (trusted by receivers, mail for the domain arrives, blocklists, MTA-STS, certificate) and its DNS records, each set or missing. Guide: getContextEntry of a section of the platform's guide (kind guide), the how-to as the person's steps with this cell's values to copy, the console page that does the step and, where the platform can tell, how it stands now (E-412). Things of the cell, with subject and no step: App (subject: an app, or a catalog app not set up yet): its state, and Set up for a catalog app. Person (subject: a username, never a machine account nor the asker's own): how their account stands, with Lock or Unlock. Password (subject: a username, never a machine account nor the asker's own): their last invite and a link to set a new password, to send them. People (subject: a group): who is in it. Access (subject: an app, and person or group: who): whether they open the app, with Give access and Take back. Restore (subject: an app): its backups, to pick a night and bring the app back. Database (subject: an app): its database, to pick a time and bring it back. Databases (no subject): every database and its size. Address (subject: an app): where it answers, until when it is encrypted, and from where people may open it, to switch. Update (subject: an app): the version waiting for it and when it comes, with Update now and Postpone. Storage (no subject): how full the cell's disks are and how long they last. Copies (no subject): where the backups are kept outside the cell and whether each place holds them all (E-565). Budget (no subject): what the agents may spend on models a month, what they spent and on which models, to change. Changes (subject: the time since when, RFC 3339): the changes since then, with Undo where one can be undone. Change also takes a change's name as subject instead of a step, with Undo."
+                enum: [UsageChart, AppState, Containers, LogExcerpt, Events, Change, MailServer, Guide, App, Person, Password, People, Access, Restore, Database, Databases, Address, Update, Storage, Copies, Budget, Changes, Proof]
+                description: "What draws the block. Evidence, with step (the step must have read it): UsageChart: appUsage or nodeUsage, as processor and memory charts with the changes of the span. AppState: getApp, the app's state and its conditions. Containers: listPods, each container's state, restarts and use against its limits. LogExcerpt: appLogs, the log lines. Events: appEvents, what the cluster said. Change: getChange, the change, how it ended and its checks. MailServer: getMail or getMailDomain, the own mail server's states in plain words (trusted by receivers, mail for the domain arrives, blocklists, MTA-STS, certificate) and its DNS records, each set or missing. Guide: getContextEntry of a section of the platform's guide (kind guide), the how-to as the person's steps with this cell's values to copy, the console page that does the step and, where the platform can tell, how it stands now (E-412). Things of the cell, with subject and no step: App (subject: an app, or a catalog app not set up yet): its state, and Set up for a catalog app. Person (subject: a username, never a machine account nor the asker's own): how their account stands, with Lock or Unlock. Password (subject: a username, never a machine account nor the asker's own): their last invite and a link to set a new password, to send them. People (subject: a group): who is in it. Access (subject: an app, and person or group: who): whether they open the app, with Give access and Take back. Restore (subject: an app): its backups, to pick a night and bring the app back. Database (subject: an app): its database, to pick a time and bring it back. Databases (no subject): every database and its size. Address (subject: an app): where it answers, until when it is encrypted, and from where people may open it, to switch. Update (subject: an app): the version waiting for it and when it comes, with Update now and Postpone. Storage (no subject): how full the cell's disks are and how long they last. Copies (no subject): where the backups are kept outside the cell and whether each place holds them all (E-565). Budget (no subject): what the agents may spend on models a month, what they spent and on which models, to change. Changes (subject: the time since when, RFC 3339): the changes since then, with Undo where one can be undone. Proof (subject: the start of the period, RFC 3339; a task about the whole cell): what the platform can prove to an auditor since then, covered and to fix, with Download for the evidence package (E-607). Change also takes a change's name as subject instead of a step, with Undo."
               step: {type: integer, minimum: 1, description: "Evidence only: the step whose reading the block shows; every tool result starts with its step number, [step N]. It reads the app the task is about."}
               subject: {type: string, maxLength: 253, description: "Things of the cell only: what the block shows, as the component says: an app's name, a person's username, a group's name, a change's name, or for Changes a time in RFC 3339."}
               person: {type: string, maxLength: 253, description: "Access only: the username of the person it is about."}
