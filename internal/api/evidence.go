@@ -557,6 +557,9 @@ func (e *evidencePack) sections() []evidenceSection {
 	people := tally(e.People, func(p evidencePerson) bool { return p.Active && !p.Service })
 	noFactor := tally(e.People, func(p evidencePerson) bool { return p.Active && p.SecondFactor != nil && !*p.SecondFactor })
 	unused := tally(e.People, func(p evidencePerson) bool { return p.Unused })
+	// Admins are people; a service account with admin rights is counted apart.
+	admins := tally(e.People, func(p evidencePerson) bool { return p.Active && p.Admin && !p.Service })
+	adminAccounts := tally(e.People, func(p evidencePerson) bool { return p.Active && p.Admin && p.Service })
 	if !e.LoginPolicy.SecondFactorRequired {
 		gaps = append(gaps, evidenceGap{"A second factor is not required at sign-in.", "/security"})
 	}
@@ -568,8 +571,8 @@ func (e *evidencePack) sections() []evidenceSection {
 	}
 	out = append(out, section("access", "Access review", "now",
 		fmt.Sprintf("Who may do what as it stands now: %s, %s, the apps each group opens and the sign-in rules; %s to rights in the period.",
-			count(people, "person", "people"), count(tally(e.People, func(p evidencePerson) bool { return p.Active && p.Admin }), "admin", "admins"), count(len(e.RightsChanges), "change", "changes")),
-		[]evidenceFact{{"people", people}, {"admins", tally(e.People, func(p evidencePerson) bool { return p.Active && p.Admin })},
+			count(people, "person", "people"), count(admins, "admin", "admins"), count(len(e.RightsChanges), "change", "changes")),
+		[]evidenceFact{{"people", people}, {"admins", admins}, {"service accounts with admin rights", adminAccounts},
 			{"without a second factor", noFactor}, {"unused for 90 days", unused},
 			{"service accounts", tally(e.People, func(p evidencePerson) bool { return p.Active && p.Service })},
 			{"changes to rights", len(e.RightsChanges)}},
@@ -584,10 +587,11 @@ func (e *evidencePack) sections() []evidenceSection {
 			gaps = append(gaps, evidenceGap{fmt.Sprintf("%s %s went back once and waits for a person.", u.Title, u.To), "/updates"})
 		}
 	}
+	applied := tally(e.UpdatesApplied, func(c evidenceChange) bool { return c.Outcome == string(cellv1.RunSucceeded) })
 	out = append(out, section("patches", "Updates", "period",
 		fmt.Sprintf("%s applied in the period; %s waiting now, each with when it comes; the machines' systems and versions.",
-			count(len(e.UpdatesApplied), "update", "updates"), count(len(e.UpdatesPending), "update", "updates")),
-		[]evidenceFact{{"updates applied", tally(e.UpdatesApplied, func(c evidenceChange) bool { return c.Outcome == string(cellv1.RunSucceeded) })},
+			count(applied, "update", "updates"), count(len(e.UpdatesPending), "update", "updates")),
+		[]evidenceFact{{"updates applied", applied},
 			{"rolled back", tally(e.UpdatesApplied, func(c evidenceChange) bool { return c.Outcome == string(cellv1.RunRolledBack) })},
 			{"waiting", len(e.UpdatesPending)}, {"machines", len(e.Machines)}},
 		gaps, "updates-applied.csv", "updates-pending.csv", "machines.csv"))

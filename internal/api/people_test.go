@@ -140,8 +140,11 @@ func (f *fakeIdentity) SecondFactors(context.Context) (map[string]bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	out := map[string]bool{}
-	for name := range f.users {
-		out[name] = f.factors[name] > 0
+	// As the identity: a service account signs in with a token, not a factor.
+	for name, u := range f.users {
+		if !u.Machine {
+			out[name] = f.factors[name] > 0
+		}
 	}
 	return out, nil
 }
