@@ -3,6 +3,9 @@ package controller
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -20,6 +24,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 // fakeRclone is rclone's commands the scripts use, on local folders: gw:
@@ -177,9 +182,25 @@ func TestExportReconciler(t *testing.T) {
 	sealKey := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "secret-seal", Labels: map[string]string{cellv1.LabelApp: "quill"}},
 		Data: map[string][]byte{"password": []byte("made-by-the-cell")}}
 	ex := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: "export-1", UID: "ex-1"}, Spec: cellv1.ExportSpec{Folder: "example.org-2026-12-12-1200"}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, plain, mine, pvc, sealKey, ex).
+	// How quill runs, as the operator made it, and its database's Service,
+	// which CloudNativePG owns (E-617).
+	runs := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill", UID: "d1", Annotations: map[string]string{"cell.internal/spec": "x"}},
+		Spec: appsv1.DeploymentSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{RuntimeClassName: ptr("cell-sandbox"), PriorityClassName: "cell-apps",
+			NodeSelector: map[string]string{"kubernetes.io/hostname": "m1"}, ServiceAccountName: "quill",
+			Containers: []corev1.Container{{Name: "app", Image: "ghcr.io/quill/quill:2.1@sha256:abc", Env: []corev1.EnvVar{{Name: "PORT", Value: "8080"}}}}}}}}
+	dbService := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-db-rw",
+		OwnerReferences: []metav1.OwnerReference{{APIVersion: "postgresql.cnpg.io/v1", Kind: "Cluster", Name: "quill-db", UID: "c1"}}}}
+	web := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill"}, Spec: corev1.ServiceSpec{ClusterIP: "10.43.1.2", Ports: []corev1.ServicePort{{Port: 80}}}}
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, plain, mine, pvc, sealKey, ex, runs, dbService, web).
 		WithStatusSubresource(&cellv1.Export{}, &cellv1.App{}).Build()
-	r := &ExportReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
+	stored := map[string]string{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		stored[r.URL.Path] = string(b)
+	}))
+	defer srv.Close()
+	r := &ExportReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now },
+		Store: &s3.Client{URL: srv.URL, Region: "us-east-1", KeyID: "k", Secret: "s", HTTP: srv.Client()}}
 	reconcile := func() {
 		t.Helper()
 		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(ex)}); err != nil {
@@ -239,5 +260,20 @@ func TestExportReconciler(t *testing.T) {
 	}
 	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: exportSecret}, &key); !apierrors.IsNotFound(err) {
 		t.Errorf("the export key stayed: %v", err)
+	}
+	// Each app says how it runs, in plain Kubernetes, without this cluster.
+	got := stored["/"+ex.Spec.Folder+"/apps/quill/kubernetes.yaml"]
+	for _, want := range []string{"kind: Deployment", "image: ghcr.io/quill/quill:2.1@sha256:abc", "value: \"8080\"", "kind: Service", "name: quill\n", "kind: PersistentVolumeClaim", "name: quill-data"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("kubernetes.yaml lacks %q:\n%s", want, got)
+		}
+	}
+	for _, not := range []string{"cell-sandbox", "cell-apps", "nodeSelector", "serviceAccountName", "10.43.1.2", "quill-db-rw", "cell.internal/spec", "uid:", "status:"} {
+		if strings.Contains(got, not) {
+			t.Errorf("kubernetes.yaml holds %q of this cluster:\n%s", not, got)
+		}
+	}
+	if _, ok := stored["/"+ex.Spec.Folder+"/apps/atlas/kubernetes.yaml"]; !ok {
+		t.Error("an app without data says how it runs too")
 	}
 }

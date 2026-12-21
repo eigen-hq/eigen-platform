@@ -21,6 +21,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 // An export (E-507) is everything of the cell in open formats, in the
@@ -54,6 +55,9 @@ type ExportReconciler struct {
 	// (E-520); nil: none.
 	Tail TailLogs
 	Now  func() time.Time
+	// Store is where it writes beside the Jobs (kubernetes.yaml, E-617);
+	// nil: the exports folder through the gateway.
+	Store *s3.Client
 }
 
 func (r *ExportReconciler) now() time.Time {
@@ -201,8 +205,22 @@ func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		}
 		return ctrl.Result{RequeueAfter: time.Second}, releaseApp(ctx, r, app.Name, holder)
 	}
+	// How the app runs, in plain Kubernetes (E-617), once, before its data.
+	if e.Phase == cellv1.RunPending {
+		plainYAML, err := plainKubernetes(ctx, r, app)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		st := r.Store
+		if st == nil {
+			st = exportsStore(target)
+		}
+		if err := st.PutBytes(ctx, ex.Spec.Folder, "apps/"+app.Name+"/kubernetes.yaml", plainYAML); err != nil {
+			return end(cellv1.RunFailed, "writing kubernetes.yaml: "+err.Error())
+		}
+	}
 	if !app.HasData() {
-		return end(cellv1.RunCompleted, "no data of its own: its manifest is all it needs")
+		return end(cellv1.RunCompleted, "no data of its own: its manifest and how it runs are all it needs")
 	}
 	if e.Phase == cellv1.RunPending {
 		ok, current, err := acquireApp(ctx, r, app, holder)

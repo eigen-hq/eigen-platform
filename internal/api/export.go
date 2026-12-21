@@ -1145,6 +1145,7 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 	p("## What is where\n\n")
 	p("- `apps/<app>/` holds one app each:\n")
 	p("  - `app.yaml`: the app as a cell installs it (its program, version, address and settings).\n")
+	p("  - `kubernetes.yaml`: how the app ran, in plain Kubernetes: its programs at their exact versions, their settings, ports and where its files were. It runs the app without this platform: any Kubernetes applies it (`kubectl apply -f`), and `podman kube play` runs it on one machine. Make its Secrets from `keys/` first (`kubectl create secret generic <name> --from-file=keys/<name>/`), put its files into the volumes of the same name, and load its database into a database at the address its settings name. What it took from the cell (sign-in, mail, the models) points at the cell's addresses: give it others there.\n")
 	p("  - `files/<volume>/`: the app's files as they are, folder by folder. `<volume>.owners` beside it lists each file's owner and rights (`uid gid mode path`). A link is a small file ending in `.rclonelink` that names its target.\n")
 	p("  - `database/<app>.sql`: the app's database as plain SQL. PostgreSQL loads it with `psql -f`, MariaDB and MySQL with `mysql <`.\n")
 	p("  - `bucket/`: the files the app kept in its object storage.\n")
