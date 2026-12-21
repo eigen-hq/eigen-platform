@@ -9,11 +9,13 @@
   import { headline as alertLine, needsYou, type Alert } from "../../lib/sensor";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
+  import { ACT_ORDER, count, countsSaid, holesSaid, serious, type ScanApp } from "../../lib/vulns";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Folk from "../../ds/viz/Folk.svelte";
+  import HoleLights from "../../ds/viz/HoleLights.svelte";
   import Jar from "../../ds/viz/Jar.svelte";
 
   type S = components["schemas"];
@@ -27,12 +29,14 @@
     sensor,
     quarantine,
     malware,
+    vulns,
     lagging,
     logo,
     second,
     onguards,
     onkept,
     onalert,
+    onholes,
   }: {
     layer: Layer;
     admin: boolean;
@@ -43,6 +47,7 @@
     sensor?: S["Sensor"];
     quarantine?: S["Quarantine"];
     malware?: S["Malware"];
+    vulns?: S["Vulnerabilities"];
     lagging?: Behind[];
     logo: (app: string) => Mark | undefined;
     /** Requiring the second factor: its state and the call. */
@@ -50,6 +55,7 @@
     onguards: () => void;
     onkept: () => void;
     onalert: (a: Alert) => void;
+    onholes: (a: ScanApp) => void;
   } = $props();
 
   const key = $derived<Key>(layer.key);
@@ -58,6 +64,12 @@
   const infected = $derived((malware?.apps ?? []).filter((a) => (a.malware?.open ?? 0) > 0));
   const alerts = $derived((sensor?.alerts ?? []).filter((a) => a.state === "sorting" || needsYou(a)));
   const held = $derived((quarantine?.finds ?? []).filter((f) => f.state === "held"));
+  // The apps with serious holes first, as the API orders them; the clean ones after.
+  const scanned = $derived((vulns?.apps ?? []).filter((a) => a.check));
+  const holed = $derived(
+    scanned.filter((a) => serious(a.check!.counts) > 0).sort((x, y) => ACT_ORDER[holesSaid(x.check, x.takesUpdates, x.title).act] - ACT_ORDER[holesSaid(y.check, y.takesUpdates, y.title).act]),
+  );
+  let every = $state(false);
 </script>
 
 <div class="lm">
@@ -102,6 +114,18 @@
       </Row>
     {/each}
     {#if admin}<a class="lk" href={MALWARE}>Malware protection ›</a>{/if}
+  {:else if key === "holes" && vulns}
+    {#if vulns.database.error && vulns.database.stale}<p class="gap">I could not fetch the list of known holes: {vulns.database.error}</p>{/if}
+    {#each every ? holed : holed.slice(0, 5) as a (a.app)}
+      {@const said = holesSaid(a.check, a.takesUpdates, a.title)}
+      <button type="button" class="hrow" onclick={() => onholes(a)}>
+        <AppIcon title={a.title} mark={logo(a.app)} state={said.act === "update" ? "need" : undefined} size={28} />
+        <span class="ht"><b>{a.title}</b><small class:warn={said.tone === "warn"}>{said.title}</small></span>
+        <HoleLights critical={count(a.check!.counts, "critical")} high={count(a.check!.counts, "high")} fixCritical={count(a.check!.fixable, "critical")} fixHigh={count(a.check!.fixable, "high")} act={said.act === "update"} max={24} label="{a.title}: {countsSaid(a.check!.counts)} known, {countsSaid(a.check!.fixable)} with a fix" />
+      </button>
+    {/each}
+    {#if scanned.length > holed.length}<p>{holed.length ? `The other ${plural(scanned.length - holed.length, "app")} have` : `${plural(scanned.length, "app")}, and none has`} no serious hole known.</p>{/if}
+    {#if holed.length > 5 && !every}<button type="button" class="lk" onclick={() => (every = true)}>{plural(holed.length - 5, "more app")} ›</button>{/if}
   {:else if key === "updates" && lagging}
     {#if lagging.length}<Folk who={lagging.map((b) => ({ key: b.app, name: b.title, note: b.tried ? "went back once" : b.auto ? "next window" : "holds its version", kind: "app" as const, mark: logo(b.app), href: `/apps/${encodeURIComponent(b.app)}` }))} />{/if}
     <a class="lk" href="/updates">Updates ›</a>
@@ -161,5 +185,48 @@
   }
   .lk {
     font-size: var(--t-sm);
+  }
+  .hrow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 9rem) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 12px;
+    width: 100%;
+    padding: 6px 8px;
+    margin: 0 -8px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--d1) var(--ease);
+  }
+  .hrow:hover {
+    background: var(--bg-page);
+  }
+  .ht {
+    display: grid;
+    min-width: 0;
+  }
+  .ht b {
+    font-size: var(--t-sm);
+    font-weight: 500;
+  }
+  .ht small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .ht small.warn {
+    color: var(--ink);
+  }
+  @container sheet (max-width: 520px) {
+    .hrow {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .hrow :global(.hl) {
+      grid-column: 1 / -1;
+    }
   }
 </style>

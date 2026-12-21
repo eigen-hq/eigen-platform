@@ -3570,6 +3570,130 @@ spec:
                 type: string
               version:
                 type: string
+              vulnerabilities:
+                description: |-
+                  Vulnerabilities is what the daily scan of the app's images for known
+                  vulnerabilities found (E-606).
+                properties:
+                  at:
+                    format: date-time
+                    type: string
+                  counts:
+                    description: Counts are the app's, a vulnerability in several
+                      images once.
+                    properties:
+                      critical:
+                        format: int32
+                        type: integer
+                      high:
+                        format: int32
+                        type: integer
+                      low:
+                        format: int32
+                        type: integer
+                      medium:
+                        format: int32
+                        type: integer
+                      unknown:
+                        format: int32
+                        type: integer
+                    type: object
+                  database:
+                    description: |-
+                      Database is when the copy of the vulnerability database the scan
+                      asked was built.
+                    format: date-time
+                    type: string
+                  fixable:
+                    description: |-
+                      VulnCounts are known vulnerabilities by severity, each counted once
+                      (E-606).
+                    properties:
+                      critical:
+                        format: int32
+                        type: integer
+                      high:
+                        format: int32
+                        type: integer
+                      low:
+                        format: int32
+                        type: integer
+                      medium:
+                        format: int32
+                        type: integer
+                      unknown:
+                        format: int32
+                        type: integer
+                    type: object
+                  images:
+                    items:
+                      description: VulnImage is what the scan found in one image of
+                        an app.
+                      properties:
+                        counts:
+                          description: |-
+                            VulnCounts are known vulnerabilities by severity, each counted once
+                            (E-606).
+                          properties:
+                            critical:
+                              format: int32
+                              type: integer
+                            high:
+                              format: int32
+                              type: integer
+                            low:
+                              format: int32
+                              type: integer
+                            medium:
+                              format: int32
+                              type: integer
+                            unknown:
+                              format: int32
+                              type: integer
+                          type: object
+                        fixable:
+                          description: Fixable are those a newer version of their
+                            package fixes.
+                          properties:
+                            critical:
+                              format: int32
+                              type: integer
+                            high:
+                              format: int32
+                              type: integer
+                            low:
+                              format: int32
+                              type: integer
+                            medium:
+                              format: int32
+                              type: integer
+                            unknown:
+                              format: int32
+                              type: integer
+                          type: object
+                        image:
+                          type: string
+                        os:
+                          description: OS is the image's system, such as "debian 13.8";
+                            empty without one.
+                          type: string
+                        unread:
+                          description: Unread says why the image was not scanned;
+                            empty when it was.
+                          type: string
+                      required:
+                      - image
+                      type: object
+                    type: array
+                    x-kubernetes-list-type: atomic
+                  update:
+                    description: |-
+                      Update is the catalog's newer version of the app, which may carry the
+                      fixes; empty when there is none.
+                    type: string
+                required:
+                - at
+                type: object
               without:
                 description: Without are the optional needs the app runs without now
                   (E-444).

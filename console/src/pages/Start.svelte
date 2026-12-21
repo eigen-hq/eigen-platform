@@ -110,7 +110,7 @@
     next.layers = layered;
     d = next;
   }
-  const LAYERS = ["security", "protection", "alerts", "malware", "policy", "catalog"];
+  const LAYERS = ["security", "protection", "alerts", "malware", "vulns", "policy", "catalog"];
   let layered: Data["layers"];
   async function load(from = api) {
     try {
@@ -134,6 +134,7 @@
         ["protection", oversees, () => from.GET("/v0/protection")],
         ["alerts", oversees, () => from.GET("/v0/alerts")],
         ["malware", oversees, () => from.GET("/v0/malware")],
+        ["vulns", oversees, () => from.GET("/v0/vulnerabilities")],
         ["policy", oversees, () => from.GET("/v0/login-policy")],
         ["catalog", oversees, () => from.GET("/v0/catalog")],
       ];

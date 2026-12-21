@@ -313,7 +313,7 @@ function knowledge(d: Data): TileModel | null {
 export const OUTLINE: { key: string; title: string; icon: IconName; kind?: "apps" | "door"; admin?: boolean; needs: string[] }[] = [
   { key: "apps", title: "Apps", icon: "apps", kind: "apps", needs: [] },
   { key: "backup", title: "Backups", icon: "backup", needs: ["backups"] },
-  { key: "sec", title: "Security", icon: "sec", needs: ["security", "protection", "alerts", "malware", "policy", "catalog"] },
+  { key: "sec", title: "Security", icon: "sec", needs: ["security", "protection", "alerts", "malware", "vulns", "policy", "catalog"] },
   { key: "team", title: "Team", icon: "team", needs: ["users"] },
   { key: "store", title: "Storage", icon: "server", needs: ["capacity"] },
   { key: "ai", title: "AI", icon: "ai", admin: true, needs: ["spend"] },

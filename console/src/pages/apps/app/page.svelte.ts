@@ -29,7 +29,7 @@ export type Attack = { app: string; since: string; until: string; by?: string; w
 /** A part opened one click deeper; a way outside carries its name in `way`. */
 export type Peek =
   | "" | "access" | "address" | "devices" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "outside" | "way" | "door" | "purpose" | "knowledge" | "placement"
-  | "store" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "mail" | "calls" | "container" | "change" | "source";
+  | "store" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "mail" | "calls" | "container" | "change" | "source" | "holes";
 
 /** The first sentence of a long reason or message, as a sentence: the rest is one click deeper. */
 export const first = (t: string) => {

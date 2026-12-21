@@ -205,9 +205,9 @@ func run() error {
 		return err
 	}
 	builder := &controller.Builder{BuildKit: os.Getenv("BUILDKIT_IMAGE"), Railpack: os.Getenv("RAILPACK_IMAGE"), Source: os.Getenv("SOURCE_IMAGE"), Scanner: os.Getenv("OSV_SCANNER_IMAGE"),
-		Registry: &oci.Registry{Password: os.Getenv("REGISTRY_PASSWORD")}}
-	if builder.BuildKit == "" || builder.Railpack == "" || builder.Source == "" || builder.Scanner == "" || builder.Registry.Password == "" {
-		return fmt.Errorf("BUILDKIT_IMAGE, RAILPACK_IMAGE, SOURCE_IMAGE, OSV_SCANNER_IMAGE and REGISTRY_PASSWORD must be set")
+		Trivy: os.Getenv("TRIVY_IMAGE"), Registry: &oci.Registry{Password: os.Getenv("REGISTRY_PASSWORD")}}
+	if builder.BuildKit == "" || builder.Railpack == "" || builder.Source == "" || builder.Scanner == "" || builder.Trivy == "" || builder.Registry.Password == "" {
+		return fmt.Errorf("BUILDKIT_IMAGE, RAILPACK_IMAGE, SOURCE_IMAGE, OSV_SCANNER_IMAGE, TRIVY_IMAGE and REGISTRY_PASSWORD must be set")
 	}
 	if err := (&controller.DeployReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Builder: builder, Logs: r.Logs}).SetupWithManager(mgr); err != nil {
 		return err
@@ -251,6 +251,9 @@ func run() error {
 	admins, awake, urgent := recipients(false, false), recipients(true, false), recipients(false, true)
 	// The nightly malware check, which cuts an app off on a find (E-463).
 	if err := mgr.Add(&controller.MalwareChecker{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Builder: builder, Recipients: urgent}); err != nil {
+		return err
+	}
+	if err := mgr.Add(&controller.VulnChecker{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Builder: builder, Catalog: catalog.FS}); err != nil {
 		return err
 	}
 	if err := (&controller.MailReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Identity: identity}).SetupWithManager(mgr); err != nil {

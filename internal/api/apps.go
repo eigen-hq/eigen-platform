@@ -92,6 +92,10 @@ type appView struct {
 	// Malware is the nightly check of its packages; nil before the first,
 	// and for viewers. Only the app alone carries it, not the list.
 	Malware *malwareView `json:"malware,omitempty"`
+	// Vulnerabilities is the last scan of its images for known
+	// vulnerabilities (E-606); nil before the first, and for viewers. Only
+	// the app alone carries it.
+	Vulnerabilities *cellv1.VulnCheck `json:"vulnerabilities,omitempty"`
 	// Purpose is what the app is for (E-464), for an app of the map.
 	Purpose *readJobs `json:"purpose,omitempty"`
 	// Knowledge is how its content reaches the context index (E-479); nil
@@ -407,6 +411,9 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	}
 	if !forViewer(c) && a.Status.Malware != nil {
 		v.Malware = appMalware(a, deploys.Items)
+	}
+	if !forViewer(c) {
+		v.Vulnerabilities = a.Status.Vulnerabilities
 	}
 	changes, err := s.pauses(r.Context(), a)
 	if err != nil {

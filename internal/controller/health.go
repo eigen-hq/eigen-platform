@@ -475,6 +475,8 @@ func headline(r health.Result) string {
 		return "Files and mail are not checked for malware"
 	case "malware-signatures":
 		return "The malware scanner's signatures are out of date"
+	case "vuln-db":
+		return "The list of known vulnerabilities is out of date"
 	}
 	if p, ok := strings.CutPrefix(r.ID, "backup/place-"); ok {
 		return "The copy of the backups to " + p + " is behind"
@@ -499,6 +501,8 @@ func headline(r health.Result) string {
 		return who + " has no working backup"
 	case "restore-test":
 		return who + "'s backup did not come back as a working app"
+	case "vulns":
+		return who + " has known vulnerabilities, and an update waits"
 	case "mail":
 		return "The cell's mail is at risk"
 	case "backup-target":

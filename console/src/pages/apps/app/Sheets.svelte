@@ -12,6 +12,7 @@
   import Calls from "./Calls.svelte";
   import ChangeIt from "./Change.svelte";
   import Inside from "./Container.svelte";
+  import Holes from "../../security/Holes.svelte";
   import Database from "./Database.svelte";
   import DataCopy from "./DataCopy.svelte";
   import Devices from "./Devices.svelte";
@@ -75,6 +76,7 @@
     calls: [`Calls of ${t}`, "phone", "wide"],
     source: [`Where ${t} comes from`, "files", "mid"],
     change: [`Change what ${t} can do`, "wrench", "wide"],
+    holes: [`Known holes in ${t}`, "bug", "mid"],
     container: [inside ? (inside.c.name === s.name ? `Inside ${t}` : `${inside.c.name} of ${t}`) : t, "server", "wide"],
   });
   const head = $derived(s.peek && heads[s.peek]);
@@ -109,6 +111,7 @@
       {:else if s.peek === "mail"}<Mail {s} />
       {:else if s.peek === "calls"}<Calls {s} />
       {:else if s.peek === "source" && git}<Source {s} url={git} />
+      {:else if s.peek === "holes"}<Holes app={s.name} title={t} check={app.vulnerabilities} takesUpdates={obj(app.spec).autoUpdate === true} admin={s.admin} onupdate={() => s.show("update")} />
       {:else if s.peek === "change"}<ChangeIt {app} onnavigate={s.onnavigate} onclose={s.close} />
       {:else if s.peek === "container" && inside}<Inside app={s.name} pod={inside.pod} container={inside.c} gone={inside.gone} events={s.events} />{/if}
     </Sheet>

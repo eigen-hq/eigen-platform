@@ -535,6 +535,10 @@
   .more {
     padding: 6px 0 4px 44px;
   }
+  .more .lk {
+    white-space: normal;
+    text-align: start;
+  }
   .fchips {
     display: flex;
     flex-wrap: wrap;
