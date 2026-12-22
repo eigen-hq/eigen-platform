@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the platform's next release on this cell once the operator picked
-# it (E-700). cell-update.timer (install.sh) runs it every 2 minutes on the
+# it (E-710). cell-update.timer (install.sh) runs it every 2 minutes on the
 # first machine. The operator writes the version into ConfigMap
 # cell-platform-updates when the cell's turn has come, its window is open and
 # nothing else runs; this script installs it with get.sh of the release that

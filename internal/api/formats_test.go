@@ -33,6 +33,8 @@ func TestFormats(t *testing.T) {
 		"ConfigMap/cell-protection/senders":    cell.Protection{}.Senders,
 		"ConfigMap/cell-protection/reputation": cell.Protection{}.Reputation,
 		"ConfigMap/cell-sensor/*":              cell.Allowance{},
+		"ConfigMap/cell-platform-updates/wish": cell.PlatformUpdateWish{},
+		"ConfigMap/cell-platform-updates/run":  cell.PlatformUpdateRun{},
 		"ConfigMap/cell-updates/postponed":     map[string]cell.Postponement{},
 		"Secret/cell-app-keys/*":               appKey{},
 		"Secret/cell-mail-revoke/revoked":      map[string]mailRevoked{},

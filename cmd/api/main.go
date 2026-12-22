@@ -340,6 +340,8 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		go platform.KeepRequests(ctx, 5*time.Second)
 		// Who leaves today loses their access on time (E-627).
 		go platform.RunLeaves(ctx, time.Minute)
+		// The cell's host hears which release runs (E-710).
+		go platform.TellHost(ctx, time.Minute)
 		// What agents promised comes due (E-555).
 		go platform.KeepPromises(ctx, 30*time.Second)
 		// The calls rules let run by themselves go once their app is backed

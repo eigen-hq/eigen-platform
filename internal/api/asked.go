@@ -192,6 +192,8 @@ var whenAsked = map[string]func(r *http.Request, body map[string]any) []string{
 	},
 	"PUT /v0/models/cell/{name}": func(r *http.Request, _ map[string]any) []string { return []string{r.PathValue("name")} },
 	"PUT /v0/places/{place}":     func(r *http.Request, _ map[string]any) []string { return []string{r.PathValue("place")} },
+	// The one thing it can be about: it needs no name.
+	"PUT /v0/platform-update": func(*http.Request, map[string]any) []string { return nil },
 	"POST /v0/deploys": func(_ *http.Request, b map[string]any) []string {
 		if text(b["kind"]) == "catalog" {
 			return []string{text(b["catalog"])}

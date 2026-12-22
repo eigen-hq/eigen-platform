@@ -14,7 +14,7 @@ import (
 )
 
 // PlatformUpdates is the ConfigMap in SystemNamespace with how the cell takes
-// the platform's own releases (E-700). Each key holds JSON and has one
+// the platform's own releases (E-710). Each key holds JSON and has one
 // writer: "state" and "run" the operator, "wish" the API, for an admin, and
 // "result" the update's script on the first machine (deploy/update.sh). It
 // ships without data, so an update keeps all of it.

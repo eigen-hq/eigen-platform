@@ -194,7 +194,7 @@ data:
   namesUrl: "${CELL_NAMES_URL:-}"
   publicResolvers: "${CELL_DNS01_RESOLVERS:-1.1.1.1:53,9.9.9.9:53}"
   # What runs here, where newer releases are and whether this cell takes
-  # them before the others (E-700).
+  # them before the others (E-710).
   release: "${CELL_RELEASE:-}"
   releases: "$(printf "$PLATFORM_RELEASES" "${CELL_REPO:-eigen-hq/eigen-platform}")"
   updates: "${CELL_UPDATES:-}"

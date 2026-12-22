@@ -980,7 +980,7 @@ check "it comes back with the settings it ran with" CELL_DOMAIN=a "$(cat "$upd/s
 rm -rf "$upd"
 unset -f on_terminal release say run_install update
 
-# update.sh takes the release the operator picked (E-700), on a machine below
+# update.sh takes the release the operator picked (E-710), on a machine below
 # $UPDATE_ROOT whose get.sh does what $up/get says.
 up=$(mktemp -d)
 mkdir -p "$up/bin" "$up/opt/cell/deploy" "$up/var/lib/cell" "$up/run"
@@ -1075,7 +1075,7 @@ rm -rf "$up"
 unset -f asks upd8 failed
 unset up
 
-# What ran before an update runs after it (E-700).
+# What ran before an update runs after it (E-710).
 curl() { [ -z "${FAKE_DOWN:-}" ] || [[ $* != *"$FAKE_DOWN"* ]]; }
 sleep() { :; }
 kubectl() { printf '%s\n' "files Ready" "chat ${FAKE_CHAT:-Ready}" "wiki NeedsAttention" "old ${FAKE_OLD:-Paused}"; }

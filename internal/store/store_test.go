@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -67,14 +68,35 @@ func TestDBNotes(t *testing.T) {
 		}
 	})
 
-	// An API older than the schema refuses it.
-	if _, err := db.pool.Exec(ctx, "update schema_version set version = 99"); err != nil {
-		t.Fatal(err)
+	// An API older than the schema works with one that only added to its own,
+	// and refuses any other.
+	for usable, works := range map[string]bool{"26": true, "98": false, "null": false} {
+		if _, err := db.pool.Exec(ctx, "update schema_version set version = 99, usable_from = "+usable); err != nil {
+			t.Fatal(err)
+		}
+		older, _ := Open(ctx, uri)
+		_, err := older.Notes(ctx, nil, false)
+		older.Close()
+		if (err == nil) != works {
+			t.Errorf("an older API with a schema usable from %s: %v", usable, err)
+		}
 	}
-	newer, _ := Open(ctx, uri)
-	defer newer.Close()
-	if _, err := newer.Notes(ctx, nil, false); err == nil {
-		t.Error("an older API used a newer schema")
+}
+
+// takesAway is what the code of an older release may not survive.
+var takesAway = regexp.MustCompile(`(?i)\b(drop|rename|set not null|alter column \w+ (set data )?type|add constraint|truncate)\b`)
+
+// A cell that goes back after an update that failed runs the older code on
+// the newer schema: a migration that takes something away says so in
+// usableFrom (E-710).
+func TestMigrationsGoBack(t *testing.T) {
+	for i := usableFrom; i < len(migrations); i++ {
+		if found := takesAway.FindString(migrations[i]); found != "" {
+			t.Errorf("migration %d has %q: the release before could not use the database any more after going back. Take it away one release after the code stopped using it, or set usableFrom to %d", i+1, found, i+1)
+		}
+	}
+	if usableFrom > len(migrations) {
+		t.Errorf("usableFrom is %d of %d migrations", usableFrom, len(migrations))
 	}
 }
 

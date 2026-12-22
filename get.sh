@@ -97,7 +97,7 @@ update() {
   case $rc in 130 | 143) exit "$rc" ;; esac
   back=$(cat "$dir.old/VERSION" 2>/dev/null) || back="the release before"
   [ -d "$dir.old" ] && [ "$back" != "$version" ] || exit "$rc"
-  # Why, for update.sh: going back writes its own result over it (E-700).
+  # Why, for update.sh: going back writes its own result over it (E-710).
   cp -p "$result" "${result%.json}-failed.json" 2>/dev/null || true
   say "the update to $version failed: going back to $back"
   # Output that went away (a closed SSH session) would stop the installer at
