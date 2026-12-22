@@ -364,7 +364,7 @@ func barmanStore(d *cellv1.DatabaseBackup) []string {
 
 // ownWork is what the platform's own short jobs beside an app ask for:
 // next to nothing, so a machine full of apps never holds up a backup, a
-// restore or an update (E-796). What they may take stays the namespace's.
+// restore or an update (E-797). What they may take stays the namespace's.
 var ownWork = corev1.ResourceRequirements{Requests: corev1.ResourceList{
 	corev1.ResourceCPU: resource.MustParse("1m"), corev1.ResourceMemory: resource.MustParse("1Mi")}}
 

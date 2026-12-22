@@ -71,7 +71,7 @@ type ownServerView struct {
 	// again later" (E-630), absent while it takes mail.
 	PausedSince *time.Time `json:"pausedSince,omitempty"`
 	// Asleep: nothing uses the server, so it does not run; it starts by
-	// itself with the first use (E-796).
+	// itself with the first use (E-797).
 	Asleep bool `json:"asleep,omitempty"`
 }
 
@@ -189,7 +189,7 @@ type ownMail struct {
 	// since when it puts other servers' mail off (E-630).
 	created, paused time.Time
 	// asleep is the memory it takes once it starts, 0 while it runs; wanted
-	// is when somebody last asked for it (E-796).
+	// is when somebody last asked for it (E-797).
 	asleep int64
 	wanted time.Time
 }

@@ -84,7 +84,7 @@
     return () => (clearInterval(t), reload.stop());
   });
 
-  // One that sleeps answers nobody yet (E-796).
+  // One that sleeps answers nobody yet (E-797).
   const server = $derived(mail.v?.ownServer?.asleep ? undefined : mail.v?.ownServer);
   const list = $derived(apps ? addresses(apps, server) : []);
   const recs = $derived(dns.v ? records(dns.v) : null);

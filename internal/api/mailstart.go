@@ -11,7 +11,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
-// The cell's own mail server runs only while something uses it (E-796). The
+// The cell's own mail server runs only while something uses it (E-797). The
 // operator starts and stops it; the API says that somebody needs it, once
 // there is room, and answers mail-starts until it is there. What only reads
 // never starts it: a server that sleeps holds nothing.

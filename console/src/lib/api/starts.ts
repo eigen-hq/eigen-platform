@@ -1,4 +1,4 @@
-// The cell's own mail server runs only once somebody needs it (E-796). The
+// The cell's own mail server runs only once somebody needs it (E-797). The
 // first call that does starts it and is answered with mail-starts: the
 // console repeats that call by itself until the server is there, so whoever
 // clicked waits once and clicks once.

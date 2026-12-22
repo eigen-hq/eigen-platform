@@ -133,7 +133,7 @@ func (r *IdleReconciler) sync(ctx context.Context, now time.Time) (ctrl.Result, 
 }
 
 // syncMail runs the cell's own mail server only while something uses it
-// (E-796), and returns when to look again. Mail from outside cannot wake it,
+// (E-797), and returns when to look again. Mail from outside cannot wake it,
 // so it stops only once it says itself that it holds no mailbox.
 func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now time.Time) (time.Duration, error) {
 	var own corev1.ConfigMap

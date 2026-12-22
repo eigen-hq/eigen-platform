@@ -646,7 +646,7 @@ func TestReloadIdentity(t *testing.T) {
 	}
 }
 
-// A server nobody listens at is asleep only if the platform says so (E-796):
+// A server nobody listens at is asleep only if the platform says so (E-797):
 // then it holds nothing, but what has to be set is due once it runs.
 func TestAsleep(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())

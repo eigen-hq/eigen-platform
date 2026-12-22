@@ -5,7 +5,7 @@ import { untilStarted } from "../src/lib/api/starts.ts";
 const starts = () => new Response(JSON.stringify({ error: "The mail server is starting", code: "mail-starts" }), { status: 503, headers: { "Retry-After": "7" } });
 const post = () => new Request("https://console.cell.test/v0/shared-mailboxes", { method: "POST", body: '{"name":"contact"}' });
 
-test("a call that starts the mail server goes on by itself (E-796)", async () => {
+test("a call that starts the mail server goes on by itself (E-797)", async () => {
   const answers = [starts(), starts(), new Response("{}", { status: 201 })], bodies: string[] = [], said: boolean[] = [], paused: number[] = [];
   let signed = 0;
   const a = await untilStarted(post(), async (r) => (bodies.push(await r.text()), answers.shift()!), async () => signed++, (on) => said.push(on), async (ms) => void paused.push(ms));

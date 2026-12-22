@@ -36,7 +36,7 @@ Result: the model's row shows, for example, "1 of 2 copies answering", and who u
 - An admin lets an agent run on the model in the agent's room on Agents (see Guide: Control what the agents may do), and a single task can pick it in the ask box. An outside tool reaches it with a key (see Guide: Let outside tools use the cell's models).
 - **Change** on a model changes its file, memory and copies. `0` copies stops it and keeps it listed. **Remove the model** in the same form deletes it and its file; whatever still uses it fails until it names another model.
 - A model that **Finds your documents** is the small one that lets the search find by meaning. It answers no questions, and **Knowledge** on its card takes you to where you change it (see Guide: Share knowledge with people and agents).
-- Speech input (the microphone in the ask box) and **Read aloud** run on small models in the cell, never at a provider. They run while a machine has room for them (Guide: Add a machine).
+- Speech input (the microphone in the ask box) and **Read aloud** run on small models in the cell, never at a provider. They are off until you switch them on under Machines or pick them in the first setup, or an app needs them; then they run while a machine has room for them (Guide: Add a machine).
 
 Tip: ask the agents "run an open model in the cell". The agent proposes it with **Where a copy fits now**, and you press **Yes, apply it**.
 
@@ -47,6 +47,7 @@ Tip: ask the agents "run an open model in the cell". The agent proposes it with 
 - A task with images or PDFs fails on the ready-made model: it cannot see them. If the cell has another provider, pick its model for that task in the ask box.
 - An app or agent fails on a `cell-` model: nothing runs that model, and it never falls back to a hosted provider. Name another model, or run it under **Models in your cell**.
 - The microphone does not show: the browser cannot record.
+- The microphone says that voice input is off: nobody asked for it yet, or an admin switched it off. An admin presses **Switch on** under Machines.
 - The microphone says that voice input waits for memory: no machine has room for it, so it waits instead of taking it from an app. It starts by itself once there is room. Machines says how much it needs, and lets you turn it on anyway or go without it (Guide: Add a machine). Type your question meanwhile. **Read aloud** works the same way.
 - **Read aloud** takes a moment, or the voice does not answer: the first reading after a restart downloads the voices again, which needs outbound internet. The task page shows the error.
 

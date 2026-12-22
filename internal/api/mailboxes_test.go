@@ -1239,7 +1239,7 @@ func TestMailboxApps(t *testing.T) {
 	sync("alice", "bob", "carol")
 }
 
-// A mail server nothing uses does not run (E-796). What only reads finds it
+// A mail server nothing uses does not run (E-797). What only reads finds it
 // empty, the first mailbox asks the operator to start it and says come back,
 // and the same call works once it runs.
 func TestFirstMailboxStartsTheMailServer(t *testing.T) {

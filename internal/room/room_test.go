@@ -112,7 +112,7 @@ func TestJudgeInOrder(t *testing.T) {
 	}
 }
 
-// The first use of the cell's own mail server starts it (E-796): on the
+// The first use of the cell's own mail server starts it (E-797): on the
 // first machine, before the extras, and an app that sends mail brings its
 // memory along.
 func TestJudgeMailServer(t *testing.T) {

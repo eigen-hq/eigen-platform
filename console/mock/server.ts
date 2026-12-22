@@ -153,7 +153,7 @@ const extras: S["Extra"][] = (["voice-input", "read-aloud"] as const).map((name)
   apps: [], need: name === "voice-input" ? GiB : GiB / 4,
   ...(process.env.MOCK_EXTRAS === "tight" ? { phase: "noRoom" as const, machine: "m1", free: name === "voice-input" ? 1.1 * GiB : 0.1 * GiB, why: "" } : {}),
 }));
-/** The cell's own mail server starts with its first use (E-796), here in twelve seconds. */
+/** The cell's own mail server starts with its first use (E-797), here in twelve seconds. */
 let mailUp = 0;
 function startMail(c: Cell): void {
   const own = c.mail.ownServer;

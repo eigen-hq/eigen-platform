@@ -83,7 +83,7 @@ func (m *MailBackup) Run(ctx context.Context) error {
 		return m.follow(ctx, &status, st)
 	}
 	if server.Spec.Replicas != nil && *server.Spec.Replicas == 0 {
-		return nil // it holds nothing (E-796), or a restore stopped it
+		return nil // it holds nothing (E-797), or a restore stopped it
 	}
 	loc, err := cell.Zone(ctx, m.Client)
 	if err != nil {

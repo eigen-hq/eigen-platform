@@ -921,7 +921,7 @@ func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Res
 	if since.IsZero() {
 		since = cm.CreationTimestamp.Time
 	}
-	// Stopped, it holds nothing to back up (E-796).
+	// Stopped, it holds nothing to back up (E-797).
 	if server.Spec.Replicas != nil && *server.Spec.Replicas == 0 {
 		return nil
 	}

@@ -1293,7 +1293,7 @@ done)
 check "cell-remove takes off every file node.sh puts" "" "$uncovered"
 
 # What runs only once something uses it comes stopped the first time; an
-# update leaves it as it is (E-796).
+# update leaves it as it is (E-797).
 render() { echo "kind: Deployment"; }
 stopped() { # <what kubectl finds>: the scale call apply_stopped makes
   : >"$FAKE_LOG"

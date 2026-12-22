@@ -36,7 +36,7 @@ var ExtraServices = []struct{ Name, Service string }{
 }
 
 // ExtraMode is how an extra runs: as an admin set it, else only once an app
-// needs it (E-796).
+// needs it (E-797).
 func ExtraMode(set string, needed bool) string {
 	switch {
 	case set != "":

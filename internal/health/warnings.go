@@ -570,7 +570,7 @@ func Bytes(n int64) string {
 func checkMail(ctx context.Context, rd client.Reader) []Result {
 	var own, cm corev1.ConfigMap
 	if rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, &own) == nil && own.Data[cell.OwnMailAsleep] != "" {
-		return nil // stopped, since nobody uses it (E-796)
+		return nil // stopped, since nobody uses it (E-797)
 	}
 	err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: mailcheck.ReportConfigMap}, &cm)
 	if apierrors.IsNotFound(err) {

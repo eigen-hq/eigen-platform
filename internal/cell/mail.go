@@ -43,7 +43,7 @@ const OwnMailDomain = "mailDomain"
 // since the final export of a cell on the move. The API writes it.
 const OwnMailPaused = "pausedSince"
 
-// The own mail server runs only while something uses it (E-796). Keys of
+// The own mail server runs only while something uses it (E-797). Keys of
 // ConfigMap OwnMail: OwnMailAsleep, the operator's, is the memory in bytes
 // the server takes once it starts, there while it is stopped;
 // OwnMailWanted, the API's, is when somebody last asked for it (RFC 3339),

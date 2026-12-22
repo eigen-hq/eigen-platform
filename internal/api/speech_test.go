@@ -123,7 +123,7 @@ func TestExtras(t *testing.T) {
 	if err != nil || len(list) != 3 || list[0].Name != cell.MalwareScan || list[0].Phase != "idle" || list[1].Mode != "on" || list[2].Mode != "off" || !list[1].Chosen || list[2].Chosen {
 		t.Errorf("the list: %+v %v", list, err)
 	}
-	// An app that speaks brings both, without anyone switching them on (E-796).
+	// An app that speaks brings both, without anyone switching them on (E-797).
 	phone := installed("phone", "oidc")
 	phone.Spec.Needs.Speech = true
 	if err := h.server.Kube.Create(t.Context(), phone); err != nil {

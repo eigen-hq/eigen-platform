@@ -3253,7 +3253,7 @@ paths:
         such as postmaster, are refused, as are superusers and machine
         accounts. Mail reaches it once the domain's MX record points at the
         server (`GET /v0/mail`).
-        The first one starts the mail server (E-796): 503 `mail-starts`
+        The first one starts the mail server (E-797): 503 `mail-starts`
         until it runs, up to five minutes; repeat the call after
         Retry-After. 409 `no-room` with its `ways` where no machine has the
         memory for it.
@@ -6193,7 +6193,7 @@ paths:
         order it gets the room: the malware scan of files and mail, voice
         input, and reading answers aloud. The malware scan is there as soon
         as something uses it; the other two are off until an admin chooses
-        them or an app needs them (E-796). Each then starts by itself once a
+        them or an app needs them (E-797). Each then starts by itself once a
         machine keeps a fifth of its memory free with it, and stops when the
         apps need the room. For "why can I not speak to you" and "what does
         this cell go without": the phase, what it needs and why it waits.
@@ -13950,7 +13950,7 @@ components:
         host: {type: string, description: "The server's name, on the cell domain whatever the mail domain; mail apps and MX name it."}
         proven: {type: boolean, description: "DNS answers with the DKIM key under the mail domain: the domain is the company's, and receivers can trust its mail."}
         pausedSince: {type: string, format: date-time, description: "Since when mail from outside waits at its senders, because the cell moves or ends (E-630); absent while the server takes mail. takeMailAgain ends it."}
-        asleep: {type: boolean, description: "Nothing uses the server, so it does not run (E-796). It starts by itself: with the first mailbox, the first app that needs mail, or once the cell sends through it. While it starts, those calls answer mail-starts: repeat them after a few seconds."}
+        asleep: {type: boolean, description: "Nothing uses the server, so it does not run (E-797). It starts by itself: with the first mailbox, the first app that needs mail, or once the cell sends through it. While it starts, those calls answer mail-starts: repeat them after a few seconds."}
         health:
           type: object
           additionalProperties: false

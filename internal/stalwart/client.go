@@ -30,7 +30,7 @@ var (
 	// ErrDown: it takes no connection, as while it starts.
 	ErrDown = errors.New("the mail server is starting; try again in a minute")
 	// ErrAsleep: it is stopped and holds nothing, since nothing uses it
-	// (E-796).
+	// (E-797).
 	ErrAsleep = errors.New("the mail server is stopped, since nothing uses it")
 )
 
@@ -52,7 +52,7 @@ type Client struct {
 	Issuer, Audience string
 	HTTP             *http.Client
 	// Asleep tells whether the platform stopped the server because nothing
-	// uses it (E-796); it is asked only when the server does not answer.
+	// uses it (E-797); it is asked only when the server does not answer.
 	Asleep func(context.Context) bool
 	// SMTP is where other servers deliver (PutsOff); empty means port 25
 	// of URL's host.

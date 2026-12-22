@@ -74,7 +74,7 @@ type heldMail struct {
 func (h *heldMail) List(context.Context) ([]stalwart.Mailbox, error)      { return h.boxes, h.err }
 func (h *heldMail) ListShared(context.Context) ([]stalwart.Shared, error) { return nil, h.err }
 
-// The cell's own mail server runs only while something uses it (E-796). It
+// The cell's own mail server runs only while something uses it (E-797). It
 // stops only once it says itself that it holds nothing.
 func TestMailServerSleepsUntilUsed(t *testing.T) {
 	ctx := context.Background()
@@ -145,7 +145,7 @@ func TestMailServerSleepsUntilUsed(t *testing.T) {
 }
 
 // The platform's own jobs beside an app never wait for memory on a machine
-// full of apps (E-796); without a request they would take the namespace's
+// full of apps (E-797); without a request they would take the namespace's
 // default, which is an app's.
 func TestOwnJobsFitAFullMachine(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}, Volumes: []cellv1.Volume{{Name: "data", MountPath: "/data"}}}}}

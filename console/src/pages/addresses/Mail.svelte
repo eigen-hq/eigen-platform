@@ -118,7 +118,7 @@
   });
 
   const server = $derived(mail?.ownServer);
-  // Nothing uses it yet, so it does not run; the first mailbox starts it (E-796).
+  // Nothing uses it yet, so it does not run; the first mailbox starts it (E-797).
   const asleep = $derived(!!server?.asleep);
   const del = $derived(server && !asleep ? delivery(server) : null);
   const held = $derived((senders.v?.held ?? []).flatMap((h) => (h.address ? [{ ...h, address: h.address, why: h.why ?? "" }] : [])));
@@ -396,6 +396,11 @@
           <button class="b" onclick={() => (sheet = { of: "relay" })}>{m.configured && !m.own ? "Change" : "Another server"}</button>
         {/snippet}
       </Row>
+      {#if asleep}
+        <Row icon="net" title="Records of your domain" note="for mailboxes, and for mail from your own server">
+          {#snippet trail()}<button class="b" onclick={() => (sheet = { of: "records" })}>Show</button>{/snippet}
+        </Row>
+      {/if}
       {#if sendNote}<Notice>{sendNote}</Notice>{/if}
       {#if server && !m.own}<p class="small">I check port 25 first: many hosting providers block it.</p>{/if}
       {@render failure("relay")}

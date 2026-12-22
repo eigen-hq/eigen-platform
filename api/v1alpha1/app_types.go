@@ -292,7 +292,7 @@ type AssistantSettings struct {
 }
 
 // UsesMail tells whether the app needs the cell's own mail server: to send,
-// to reach people's mailboxes, or as an assistant with an address (E-796).
+// to reach people's mailboxes, or as an assistant with an address (E-797).
 func (s *AppSpec) UsesMail() bool { return s.Needs.Mail || s.Needs.Mailboxes || s.IsAssistant() }
 
 // IsAssistant tells whether the app is a person's own assistant (E-503).

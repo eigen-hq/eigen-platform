@@ -30,7 +30,7 @@ type Wish struct {
 	Service     int64
 	// Runs: the service runs already, so it has its room.
 	Runs bool
-	// Mail: the cell's own mail server, which starts when first used (E-796).
+	// Mail: the cell's own mail server, which starts when first used (E-797).
 	Mail bool
 }
 

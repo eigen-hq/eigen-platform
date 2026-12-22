@@ -58,7 +58,7 @@ EOF
 apply() { render "$1" | kubectl apply -f - >/dev/null; }
 
 # apply_stopped <file> <deployment>... applies a file with services that run
-# only once something uses them (E-796): the first time they come stopped, and
+# only once something uses them (E-797): the first time they come stopped, and
 # the operator starts them. Their files name no replicas.
 apply_stopped() {
   local file=$1 name new=()
