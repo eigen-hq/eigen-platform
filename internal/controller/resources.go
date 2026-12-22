@@ -1676,6 +1676,10 @@ func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.
 						Env:            []corev1.EnvVar{secret("OAUTH2_PROXY_CLIENT_SECRET", "client-secret"), secret("OAUTH2_PROXY_COOKIE_SECRET", "cookie-secret")},
 						Ports:          []corev1.ContainerPort{{Name: "http", ContainerPort: loginPort}},
 						ReadinessProbe: &corev1.Probe{ProbeHandler: corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/ping", Port: port}}},
+						// Who may open the app is an argument, so sharing it restarts
+						// this: keep serving while the ingress stops sending requests
+						// to this pod, or a sign-in at that moment gets a 502.
+						Lifecycle: &corev1.Lifecycle{PreStop: &corev1.LifecycleHandler{Sleep: &corev1.SleepAction{Seconds: 5}}},
 						Resources: corev1.ResourceRequirements{
 							Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("5m"), corev1.ResourceMemory: resource.MustParse("32Mi")},
 							Limits:   corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("128Mi")},
