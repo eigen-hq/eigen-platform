@@ -197,6 +197,13 @@ func TestExportReconciler(t *testing.T) {
 	stored := map[string]string{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
+		// As the gateway answers: nothing goes into a folder nobody made.
+		if parts := strings.Split(r.URL.Path, "/"); len(parts) > 2 {
+			if _, ok := stored["/"+parts[1]]; !ok {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+		}
 		stored[r.URL.Path] = string(b)
 	}))
 	defer srv.Close()
