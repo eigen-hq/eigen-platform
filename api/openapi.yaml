@@ -365,9 +365,10 @@ paths:
       description: |
         Proposes to remove the app after a backup. Its data stays in the cell
         for a reinstall, unless deleteData is true; its backups stay in the
-        bucket either way. A person's own app (E-500) is removed with its
-        data, which has no backup: its owner removes it at once, whatever
-        their role. An assistant that deletes data needs the person's yes to
+        bucket either way. The answer's removal says for this app what goes,
+        what stays and whether a backup is made first: tell people that.
+        A person's own app (E-500) is removed with its data, which has no
+        backup: its owner removes it at once, whatever their role. An assistant that deletes data needs the person's yes to
         exactly that (callOperation with confirmed).
       parameters:
         - {name: deleteData, in: query, schema: {type: boolean, default: false}}
@@ -11752,6 +11753,14 @@ components:
         path: {type: string, description: "restore: the one file of the backup that comes back, its volume then its path there (E-570); not for viewers."}
         at: {type: string, format: date-time, description: "restore: the minute the app's PostgreSQL database goes back to (E-534); only the database comes back, its files stay."}
         deleteData: {type: boolean, description: "remove: the app's data in the cell goes too."}
+        removal:
+          type: object
+          additionalProperties: false
+          required: [says]
+          description: "remove, until it ended: what goes for good and what stays, worked out by the platform from the app as it is now (E-796). Who decides reads this, not the reason's word for it."
+          properties:
+            says: {type: string, description: "What goes, whether a backup is made first and which backups stay."}
+            lastBackup: {type: string, format: date-time, description: "When the newest completed backup was done; absent without one."}
         approval:
           type: object
           additionalProperties: false

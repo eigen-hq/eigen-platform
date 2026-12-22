@@ -639,6 +639,16 @@ export function cell(now: number, domain: string): Cell {
       command: { argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
       ruleOffer: { openable: [1, 2, 3] },
     }),
+    change("memos-remove-h4dc", "memos", "remove", "WaitingForApproval", 12 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      whyYou: "it deletes the app's data for good",
+      askedFor: "Delete Memos with all its data, we don't use it any more.",
+      reason: "Nobody has opened Memos for two months, and you asked to delete it with its data.",
+      risk: "high",
+      deleteData: true,
+      removal: { says: "Memos and its files are deleted from the cell for good. Right before, the platform makes one more backup, and removes nothing if that fails. The backups stay.", lastBackup: at(9 * HOUR) },
+      approval: { required: true, at: null },
+    }),
     change("nextcloud-memory-7k2p", "nextcloud", "update", "WaitingForApproval", 18 * MIN, {
       requester: { kind: "Agent", name: "ops" },
       whyYou: "a person set how much memory and processor it gets",
