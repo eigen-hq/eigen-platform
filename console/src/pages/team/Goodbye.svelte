@@ -39,7 +39,9 @@
   }
 
   let mail = $state<"stays" | "goes" | string>(set?.mailbox === "shared" ? `to/${set.reader}` : (set?.mailbox ?? "stays"));
-  const reader = $derived(readers.find((x) => `to/${x.username}` === mail));
+  // What is chosen counts, also when the mail server is away or the reader cannot read by now: the API says so.
+  const readsOn = $derived(mail.startsWith("to/") ? mail.slice(3) : "");
+  const reader = $derived(readers.find((x) => x.username === readsOn));
   let busy = $state("");
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
   let done = $state(false);
@@ -59,19 +61,19 @@
   const path = () => ({ params: { path: { name: u.username } } });
   const leave = () =>
     run("leave", async () => {
-      if (box && reader) {
+      if (readsOn) {
         // A try after a failure finds the mailbox shared already.
         if (d.boxes?.mailboxes.some((m) => m.name === u.username)) must(await api.POST("/v0/users/{name}/mailbox/share", { ...path(), body: { description: nameOf(u) } }));
-        must(await api.PUT("/v0/shared-mailboxes/{name}/people/{username}", { params: { path: { name: u.username, username: reader.username } }, body: { sends: false } }));
+        must(await api.PUT("/v0/shared-mailboxes/{name}/people/{username}", { params: { path: { name: u.username, username: readsOn } }, body: { sends: false } }));
       }
-      must(await api.DELETE("/v0/users/{name}", { params: { path: { name: u.username }, query: box && mail === "goes" ? { mailbox: true } : {} } }));
+      must(await api.DELETE("/v0/users/{name}", { params: { path: { name: u.username }, query: mail === "goes" ? { mailbox: true } : {} } }));
       done = true;
       moment.show("happy");
       await onchanged();
     });
   const plan = () =>
     run("leave", async () => {
-      const mailbox = box && reader ? { mailbox: "shared" as const, reader: reader.username } : { mailbox: box && mail === "goes" ? ("goes" as const) : ("stays" as const) };
+      const mailbox = readsOn ? { mailbox: "shared" as const, reader: readsOn } : { mailbox: mail === "goes" ? ("goes" as const) : ("stays" as const) };
       must(await api.PUT("/v0/users/{name}/leave", { ...path(), body: { at: new Date(at).toISOString(), ...mailbox } }));
       moment.show("happy");
       await onchanged();

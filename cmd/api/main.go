@@ -339,7 +339,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		// What staff asked for moves on and is told of (E-494 to E-496).
 		go platform.KeepRequests(ctx, 5*time.Second)
 		// Who leaves today loses their access on time (E-627).
-		go platform.RunLeaves(ctx, 30*time.Second)
+		go platform.RunLeaves(ctx, time.Minute)
 		// What agents promised comes due (E-555).
 		go platform.KeepPromises(ctx, 30*time.Second)
 		// The calls rules let run by themselves go once their app is backed

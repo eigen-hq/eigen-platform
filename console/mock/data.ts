@@ -1798,7 +1798,7 @@ export function cell(now: number, domain: string): Cell {
     { username: "jonas", name: "Jonas Keller", email: "jonas@example.com", groups: ["cell-admins", "finance"], active: true, lastLogin: at(DAY) },
     { username: "mira", name: "Mira Schulz", email: "mira@example.com", groups: ["engineering"], active: true, lastLogin: at(3 * HOUR) },
     { username: "tom", name: "Tom Brandt", email: "tom@example.com", groups: ["engineering"], active: false, lastLogin: at(40 * DAY), deleteAt: at(-12 * DAY) },
-    { username: "lea", name: "Lea Hoffmann", email: "lea@example.com", groups: ["finance"], active: true, lastLogin: at(5 * HOUR), leave: { at: new Date(closings().at(-1)!).toISOString(), mailbox: "shared", reader: "jonas", by: "jonas" } },
+    { username: "lea", name: "Lea Hoffmann", email: "lea@example.com", groups: ["finance"], active: true, lastLogin: at(5 * HOUR), leave: { at: new Date(closings().at(-1)!).toISOString(), mailbox: "shared", reader: "mira", by: "jonas" } },
     { username: "paul", name: "Paul Richter", groups: ["cell-viewers"], active: true },
     { username: "nina", name: "Nina Koch", email: "nina@example.com", groups: ["finance"], active: true, invite: { state: "pending", sentAt: at(2 * DAY), expires: at(-5 * DAY), by: "anna" } },
     { username: "erik", name: "Erik Sommer", email: "erik@example.com", groups: ["engineering"], active: true, invite: { state: "expired", sentAt: at(9 * DAY), expires: at(2 * DAY), by: "jonas" } },
@@ -2356,6 +2356,7 @@ export function cell(now: number, domain: string): Cell {
       smtpPort: 465,
       mailboxes: [
         { name: "anna", address: `anna@${domain}`, description: "Anna Weber", created: at(60 * DAY), used: 412 * 1024 ** 2, person: "active", apps: [{ name: "nextcloud", title: "Nextcloud" }], passwords: [{ id: "1", description: "Phone", created: at(60 * DAY) }, { id: "2", description: "Laptop", created: at(12 * DAY) }] },
+        { name: "lea", address: `lea@${domain}`, description: "Lea Hoffmann", created: at(80 * DAY), used: 640 * 1024 ** 2, person: "active", apps: [{ name: "nextcloud", title: "Nextcloud" }], passwords: [] },
         { name: "mira", address: `mira@${domain}`, description: "Mira Schulz", created: at(2 * DAY), used: 0, person: "active", apps: [{ name: "nextcloud", title: "Nextcloud" }], passwords: [] },
         { name: "tom", address: `tom@${domain}`, description: "Tom Brandt", created: at(90 * DAY), used: 1.7 * GB, person: "locked", apps: [], passwords: [] },
       ],

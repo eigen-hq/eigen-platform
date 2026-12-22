@@ -229,6 +229,22 @@ func TestLeaveOfTheOnlyAdmin(t *testing.T) {
 	}
 }
 
+// The identity takes no note for a superuser: the admins hear of it anyway, once.
+func TestLeaveOfASuperuser(t *testing.T) {
+	h := newLeaveHarness(t)
+	h.set("admin", time.Hour, nil, 200)
+	h.change("lea", func(u *keycloak.User) { u.Superuser = true })
+	h.now = h.now.Add(2 * time.Hour)
+	for range 2 {
+		if err := h.server.runLeaves(context.Background()); err == nil {
+			t.Fatal("a superuser left")
+		}
+	}
+	if got := h.told(); len(got) != 1 || !strings.HasPrefix(got[0], "failed: Lea Vogt still has access") {
+		t.Fatalf("told %q", got)
+	}
+}
+
 // A mail server that is away keeps nobody's access open: the mail passwords
 // go once it is back, as with a removal now (E-215).
 func TestLeaveWithoutTheMailServer(t *testing.T) {

@@ -283,15 +283,9 @@ func (s *Server) runLeave(ctx context.Context, name string) error {
 	outcome, key := store.Succeeded, fmt.Sprintf("leave/%s/%d/", u.UID, l.At.Unix())
 	if failed != nil {
 		outcome, detail = store.Failed, failed.String()
-		// The identity keeps 2048 characters of the note; the record has it all.
-		short := strings.ToValidUTF8(detail[:min(len(detail), 600)], "")
-		if l.Failed != short || l.Closed != u.Leave.Closed {
-			l.Failed = short
-			if _, err := s.Identity.SetLeave(ctx, name, &l); err != nil {
-				return err
-			}
-		}
 	}
+	// The record first: the identity takes no note for a person it no longer
+	// lets the platform manage, and the admins hear of that leave too.
 	if s.Actions != nil {
 		now := s.now().UTC()
 		if _, err := s.Actions.RecordAction(ctx, store.Action{Key: key + outcome, ActorKind: store.ByOperator, Actor: operator, Action: leaveAction,
@@ -300,6 +294,14 @@ func (s *Server) runLeave(ctx context.Context, name string) error {
 		}
 	}
 	if failed != nil {
+		// The identity keeps 2048 characters of the note; the record has it all.
+		short := strings.ToValidUTF8(detail[:min(len(detail), 600)], "")
+		if l.Failed != short || l.Closed != u.Leave.Closed {
+			l.Failed = short
+			if _, err := s.Identity.SetLeave(ctx, name, &l); err != nil {
+				return errors.Join(errors.New(detail), err)
+			}
+		}
 		return errors.New(detail)
 	}
 	_, err = s.Identity.SetLeave(ctx, name, nil)
