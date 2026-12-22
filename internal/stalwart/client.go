@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"slices"
 	"strings"
@@ -26,6 +27,11 @@ var (
 	ErrExists = errors.New("exists already")
 	// ErrNotReady: the server is not set up yet (no domain).
 	ErrNotReady = errors.New("the mail server is not set up yet; try again in a minute")
+	// ErrDown: it takes no connection, as while it starts.
+	ErrDown = errors.New("the mail server is starting; try again in a minute")
+	// ErrAsleep: it is stopped and holds nothing, since nothing uses it
+	// (E-796).
+	ErrAsleep = errors.New("the mail server is stopped, since nothing uses it")
 )
 
 // Client reaches the mail server's management API.
@@ -45,6 +51,9 @@ type Client struct {
 	// none.
 	Issuer, Audience string
 	HTTP             *http.Client
+	// Asleep tells whether the platform stopped the server because nothing
+	// uses it (E-796); it is asked only when the server does not answer.
+	Asleep func(context.Context) bool
 	// SMTP is where other servers deliver (PutsOff); empty means port 25
 	// of URL's host.
 	SMTP string
@@ -138,7 +147,7 @@ func (c *Client) callWith(ctx context.Context, using []string, method string, ar
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return fmt.Errorf("mail server: %w", err)
+		return c.away(ctx, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
@@ -170,6 +179,22 @@ func (c *Client) callWith(ctx context.Context, using []string, method string, ar
 		return nil
 	}
 	return json.Unmarshal(r.MethodResponses[0][1], out)
+}
+
+// away is why a request got no answer: a server that takes no connection
+// sleeps or is starting.
+func (c *Client) away(ctx context.Context, err error) error {
+	if err == nil {
+		return nil
+	}
+	var op *net.OpError
+	if !errors.As(err, &op) || op.Op != "dial" {
+		return fmt.Errorf("mail server: %w", err)
+	}
+	if c.Asleep != nil && c.Asleep(ctx) {
+		return ErrAsleep
+	}
+	return fmt.Errorf("%w: %w", ErrDown, err)
 }
 
 type setError struct {

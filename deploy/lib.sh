@@ -57,6 +57,19 @@ EOF
 }
 apply() { render "$1" | kubectl apply -f - >/dev/null; }
 
+# apply_stopped <file> <deployment>... applies a file with services that run
+# only once something uses them (E-796): the first time they come stopped, and
+# the operator starts them. Their files name no replicas.
+apply_stopped() {
+  local file=$1 name new=()
+  shift
+  for name in "$@"; do
+    [ -n "$(kubectl -n cell-system get deployment "$name" --ignore-not-found -o name)" ] || new+=("$name")
+  done
+  apply "$file"
+  [ "${#new[@]}" = 0 ] || kubectl -n cell-system scale deployment "${new[@]}" --replicas=0 >/dev/null
+}
+
 # bring_format runs base/format.yaml to its end, takes away what the release
 # no longer runs, and the job with its rights again. The change policies let
 # the job through, so this release's come first; a new cell has none to pass.

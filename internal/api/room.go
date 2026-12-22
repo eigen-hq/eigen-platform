@@ -275,11 +275,17 @@ func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.A
 	if err != nil {
 		return err
 	}
-	e := &Error{Status: http.StatusConflict, Code: cellv1.CodeNoRoom, Msg: "There is no room for " + wish.Title + " yet", Detail: f.Why + " Nothing was installed.", Ways: ways}
+	e := noRoom("There is no room for "+wish.Title+" yet", f.Why+" Nothing was installed.", ways)
+	e.Next = append(e.Next, Step{Text: "Or let it wait: it installs by itself once there is room.", Operation: "installApp"})
+	return e
+}
+
+// noRoom is the refusal of what does not fit, with what makes room.
+func noRoom(msg, why string, ways []roomWay) *Error {
+	e := &Error{Status: http.StatusConflict, Code: cellv1.CodeNoRoom, Msg: msg, Detail: why, Ways: ways}
 	for _, w := range ways {
 		e.Next = append(e.Next, Step{Text: w.Text + ".", Operation: w.Operation})
 	}
-	e.Next = append(e.Next, Step{Text: "Or let it wait: it installs by itself once there is room.", Operation: "installApp"})
 	return e
 }
 

@@ -69,6 +69,9 @@ func (m *MailHealth) Run(ctx context.Context) error {
 		return err
 	}
 	d := dns.Data
+	if d[cell.OwnMailAsleep] != "" {
+		return nil // nobody's mail depends on it (E-796)
+	}
 	srv := mailcheck.Server{Domain: d[cell.OwnMailDomain], Host: "mail." + d["domain"], Address: d["address"], Selector: d["selector"], DKIM: d["dkim"]}
 	if srv.Domain == "" {
 		srv.Domain = d["domain"]

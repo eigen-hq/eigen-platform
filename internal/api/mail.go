@@ -70,6 +70,9 @@ type ownServerView struct {
 	// PausedSince is when the server began to answer other servers "try
 	// again later" (E-630), absent while it takes mail.
 	PausedSince *time.Time `json:"pausedSince,omitempty"`
+	// Asleep: nothing uses the server, so it does not run; it starts by
+	// itself with the first use (E-796).
+	Asleep bool `json:"asleep,omitempty"`
 }
 
 type dnsRecord = mailcheck.Record
@@ -185,6 +188,10 @@ type ownMail struct {
 	// created is when the installer set the server up; paused, if set,
 	// since when it puts other servers' mail off (E-630).
 	created, paused time.Time
+	// asleep is the memory it takes once it starts, 0 while it runs; wanted
+	// is when somebody last asked for it (E-796).
+	asleep int64
+	wanted time.Time
 }
 
 func (s *Server) ownMail(ctx context.Context) (*ownMail, error) {
@@ -213,6 +220,12 @@ func (s *Server) ownMail(ctx context.Context) (*ownMail, error) {
 			return nil, fmt.Errorf("configmap %s: %s: %w", cell.OwnMail, cell.OwnMailPaused, err)
 		}
 	}
+	if n := cm.Data[cell.OwnMailAsleep]; n != "" {
+		if o.asleep, err = strconv.ParseInt(n, 10, 64); err != nil {
+			return nil, fmt.Errorf("configmap %s: %s: %w", cell.OwnMail, cell.OwnMailAsleep, err)
+		}
+	}
+	o.wanted, _ = time.Parse(time.RFC3339, cm.Data[cell.OwnMailWanted])
 	return o, nil
 }
 
@@ -231,7 +244,7 @@ func (o *ownMail) on(d string) *ownMail {
 
 func (o *ownMail) view(ctx context.Context, dns Resolver) *ownServerView {
 	rs := o.records(ctx, dns)
-	v := &ownServerView{From: o.from(), Domain: o.domain, CellDomain: o.cellDomain, Host: o.host(), Records: rs,
+	v := &ownServerView{From: o.from(), Domain: o.domain, CellDomain: o.cellDomain, Host: o.host(), Records: rs, Asleep: o.asleep > 0,
 		Proven: slices.ContainsFunc(rs, func(r dnsRecord) bool { return r.Name == o.selector+"._domainkey."+o.domain && r.Set })}
 	if !o.paused.IsZero() {
 		v.PausedSince = &o.paused
@@ -428,6 +441,9 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 			return errorf(http.StatusConflict, "Their mail would go to someone else | %s leads into a mailbox that is not theirs. | Give them another address, or a mailbox of their own.", strings.Join(taken, ", "))
 		}
 	}
+	if err := s.mailRoom(ctx, o); err != nil {
+		return err
+	}
 	var val any = d
 	if d == o.cellDomain {
 		val = nil
@@ -451,7 +467,8 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 		}
 	}
 	s.Mailboxes.SetDomain(d)
-	if err := s.Mailboxes.Setup(ctx); err != nil {
+	// One that sleeps takes the domain when it starts.
+	if err := s.Mailboxes.Setup(ctx); err != nil && (o.asleep == 0 || !errors.Is(err, stalwart.ErrAsleep) && !errors.Is(err, stalwart.ErrDown)) {
 		return upstream(http.StatusBadGateway, err, "The mail domain is %s now; the mail server takes it on its next pass within 10 minutes", d)
 	}
 	return s.getMail(w, r, nil)
@@ -615,7 +632,7 @@ func (s *Server) relayNow(ctx context.Context) {
 		s.log().Info("apps' mail relay not set", "error", err)
 		return
 	}
-	if err := s.Mailboxes.Setup(ctx); err != nil {
+	if err := s.Mailboxes.Setup(ctx); err != nil && !errors.Is(err, stalwart.ErrAsleep) {
 		s.log().Info("apps' mail relay not set", "error", err)
 	}
 }
@@ -631,12 +648,18 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 	if o == nil {
 		return errorf(http.StatusBadRequest, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)")
 	}
+	if err := s.startMail(r.Context(), o); err != nil {
+		return err
+	}
 	m := keycloak.Mail{Host: cell.OwnMailHost, Port: cell.OwnMailPort, From: o.from()}
 	check := s.CheckMail
 	if check == nil {
 		check = checkSMTP
 	}
 	if err := check(r.Context(), m); err != nil {
+		if s.now().Sub(o.wanted) < mailStartsFor {
+			return mailStarts(err)
+		}
 		return errorf(http.StatusBadRequest, "The cell's own mail server does not answer | Nothing was changed. | Try again in a minute. | raw: %v", err)
 	}
 	users, err := s.Identity.ListUsers(r.Context())

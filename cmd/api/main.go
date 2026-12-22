@@ -178,7 +178,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			Host: "mail." + domain, HTTP: hc,
 			// People's own tokens open their mailboxes in apps (E-446).
 			Issuer: keycloak.Issuer(authOrigin), Audience: keycloak.MailAudience}
-		platform.Mailboxes = mail
+		platform.Mailboxes, mail.Asleep = mail, platform.MailAsleep
 		setup := func(ctx context.Context) error {
 			// The mail domain may be the company's own (E-340).
 			if err := platform.SyncMailDomain(ctx); err != nil {
@@ -486,7 +486,10 @@ func keepMail(ctx context.Context, log *slog.Logger, setup, drain func(context.C
 	for {
 		wait := 10 * time.Minute
 		if err := setup(ctx); err != nil {
-			log.Info("mail server setup", "error", err)
+			// Asleep, it is looked at as often: it is set up once it starts.
+			if !errors.Is(err, stalwart.ErrAsleep) {
+				log.Info("mail server setup", "error", err)
+			}
 			wait = every
 		}
 		select {

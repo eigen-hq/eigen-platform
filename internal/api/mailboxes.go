@@ -106,8 +106,8 @@ func mailboxError(err error) error {
 		return errorf(http.StatusNotFound, "This mail password is not there any more | It was removed already. | Nothing to do here.")
 	case errors.Is(err, stalwart.ErrExists):
 		return errorf(http.StatusConflict, "There is already such a mailbox | Each address has one. | Open the one that is there (getMail)")
-	case errors.Is(err, stalwart.ErrNotReady):
-		return errorf(http.StatusServiceUnavailable, "The mail server is still starting | It was set up only just now. | Try again in a minute. | raw: %v", err)
+	case errors.Is(err, stalwart.ErrNotReady), errors.Is(err, stalwart.ErrDown), errors.Is(err, stalwart.ErrAsleep):
+		return mailStarts(err)
 	}
 	return err
 }
@@ -444,6 +444,9 @@ func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 		if l, d, ok := strings.Cut(x.Email, "@"); ok && x.Username != name && strings.ToLower(l) == name && strings.EqualFold(d, o.domain) {
 			return errorf(http.StatusConflict, "This address belongs to someone else | %s is the address of %s, and their mail would land in this mailbox. | Give %s another address first.", x.Email, x.Username, x.Username)
 		}
+	}
+	if err := s.startMail(r.Context(), o); err != nil {
+		return err
 	}
 	// Once made, the mailbox gets its note or goes again, also when the
 	// caller leaves.

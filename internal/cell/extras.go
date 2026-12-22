@@ -14,8 +14,8 @@ import (
 // a small machine carries the apps first (E-700). Their settings are the
 // scanner's: ScanAuto, ScanOn and ScanOff.
 const (
-	// Extras is the ConfigMap with an admin's settings by extra, ScanAuto
-	// when empty; the API writes it.
+	// Extras is the ConfigMap with an admin's settings by extra (ExtraMode
+	// says what an empty one means); the API writes it.
 	Extras = "cell-extras"
 	// ExtrasState is the ConfigMap with how they are (ExtraState by extra as
 	// JSON under ScanStateKey); the operator writes it.
@@ -33,6 +33,18 @@ const (
 var ExtraServices = []struct{ Name, Service string }{
 	{VoiceInput, "cell-speech"},
 	{ReadAloud, "cell-tts"},
+}
+
+// ExtraMode is how an extra runs: as an admin set it, else only once an app
+// needs it (E-796).
+func ExtraMode(set string, needed bool) string {
+	switch {
+	case set != "":
+		return set
+	case needed:
+		return ScanAuto
+	}
+	return ScanOff
 }
 
 // ExtraState is an extra as the operator sees it. Its phases are the

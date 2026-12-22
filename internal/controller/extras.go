@@ -15,6 +15,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/health"
 )
@@ -145,11 +146,22 @@ func (e *Extras) run(ctx context.Context, d *appsv1.Deployment, on bool, at stri
 	return patchService(ctx, e.Client, d.Name, `{"spec":{"replicas":1,"template":{"spec":{"nodeSelector":`+pin+`}}}}`)
 }
 
-// extraModes are the admin's settings by extra, "" where nobody set one.
+// extraModes are how the extras run, by name (cell.ExtraMode).
 func extraModes(ctx context.Context, c client.Client) (map[string]string, error) {
 	var cm corev1.ConfigMap
-	err := c.Get(ctx, system(cell.Extras), &cm)
-	return cm.Data, client.IgnoreNotFound(err)
+	if err := c.Get(ctx, system(cell.Extras), &cm); client.IgnoreNotFound(err) != nil {
+		return nil, err
+	}
+	var apps cellv1.AppList
+	if err := c.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	speaks := slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Spec.Needs.Speech })
+	out := map[string]string{}
+	for _, x := range cell.ExtraServices {
+		out[x.Name] = cell.ExtraMode(cm.Data[x.Name], speaks)
+	}
+	return out, nil
 }
 
 // withoutExtras leaves out the pods of the extras no admin insists on: the

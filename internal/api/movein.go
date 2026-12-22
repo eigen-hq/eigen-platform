@@ -980,6 +980,9 @@ func (s *Server) moveMail(ctx context.Context, src *moveSource, p *movePreview, 
 	}
 	archive := s.Mailboxes.(MailArchive)
 	s.moving.step("mail", func(m *moveStep) { m.Total = p.Mail.Messages })
+	if err := s.mailRuns(ctx); err != nil {
+		return err
+	}
 	have, err := s.Mailboxes.List(ctx)
 	if err != nil {
 		return err

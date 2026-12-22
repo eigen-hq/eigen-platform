@@ -291,6 +291,9 @@ func (s *Server) createSharedMailbox(w http.ResponseWriter, r *http.Request, _ *
 	if err := s.sharedName(r.Context(), req.Name, o.domain); err != nil {
 		return err
 	}
+	if err := s.startMail(r.Context(), o); err != nil {
+		return err
+	}
 	// Once made, the mailbox gets its record, also when the caller leaves.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 30*time.Second)
 	defer cancel()

@@ -69,7 +69,8 @@ metadata:
   name: mail
   namespace: cell-system
 spec:
-  replicas: 1
+  # No replicas: the operator runs the server only while something uses it
+  # (E-796); the installer brings it stopped.
   # One server per store: the old one stops before the new one starts.
   strategy:
     type: Recreate

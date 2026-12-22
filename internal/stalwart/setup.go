@@ -390,8 +390,10 @@ func (c *Client) ReloadIdentity(ctx context.Context) error {
 		return err
 	}
 	resp, err := c.HTTP.Do(req)
-	if err != nil {
-		return fmt.Errorf("mail server: %w", err)
+	if err = c.away(ctx, err); errors.Is(err, ErrAsleep) {
+		return nil
+	} else if err != nil {
+		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {

@@ -921,6 +921,13 @@ func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Res
 	if since.IsZero() {
 		since = cm.CreationTimestamp.Time
 	}
+	// Stopped, it holds nothing to back up (E-796).
+	if server.Spec.Replicas != nil && *server.Spec.Replicas == 0 {
+		return nil
+	}
+	if at, err := time.Parse(time.RFC3339, server.Annotations[cell.MailAwake]); err == nil && at.After(since) {
+		since = at
+	}
 	if now.Sub(since) < 26*time.Hour {
 		return nil
 	}
