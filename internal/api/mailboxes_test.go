@@ -354,22 +354,15 @@ func TestMailboxes(t *testing.T) {
 		t.Errorf("remove no mailbox: %d", code)
 	}
 
-	// An invite goes into no mailbox on the cell but the person's own.
+	// An invite goes into no mailbox on the cell, their own neither: it
+	// opens with the sign-in the invite is for (E-785).
+	f.setMail(keycloak.Mail{Host: "mail"})
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "bob", "name": "Bob", "email": "Alice@Example.org"})
-	if code, _ := h.do("POST", "/v0/users/bob/invite", "admin", nil); code != 409 {
-		t.Errorf("invite into another mailbox: %d", code)
-	}
-	h.do("PATCH", "/v0/users/bob", "admin", map[string]any{"email": "Bob@example.ORG"})
-	if code, _ := h.do("POST", "/v0/users/bob/invite", "admin", nil); code != 201 {
-		t.Errorf("invite into the own mailbox: %d", code)
-	}
-	mail.boxes["bob"] = &stalwart.Mailbox{Name: "bob", Created: time.Now()}
-	if code, _ := h.do("POST", "/v0/users/bob/invite", "admin", nil); code != 409 {
-		t.Errorf("invite into an earlier person's mailbox: %d", code)
-	}
-	recordOwner(t, h, *mail.boxes["bob"], f.users["bob"].UID)
-	if code, _ := h.do("POST", "/v0/users/bob/invite", "admin", nil); code != 201 {
-		t.Errorf("invite into the own mailbox made for them: %d", code)
+	for address, mailed := range map[string]bool{"Alice@Example.org": false, "Bob@example.ORG": false, "bob@example.com": true} {
+		h.do("PATCH", "/v0/users/bob", "admin", map[string]any{"email": address})
+		if code, body := h.do("POST", "/v0/users/bob/invite", "admin", nil); code != 201 || field(body, "mailed") != mailed {
+			t.Errorf("invite to %s: %d %v", address, code, body)
+		}
 	}
 
 	// A mailbox whose record fails is taken back.
@@ -379,13 +372,6 @@ func TestMailboxes(t *testing.T) {
 	}
 	if code, _ := h.do("POST", "/v0/users/dan/mailbox", "admin", nil); code == 201 || mail.boxes["dan"] != nil {
 		t.Errorf("mailbox without its record: %d", code)
-	}
-	// The API makes only lowercase names, Keycloak itself also others.
-	f.mu.Lock()
-	f.users["Bob"] = keycloak.User{Username: "Bob", Name: "Other Bob", Email: "bob@example.org", Active: true}
-	f.mu.Unlock()
-	if code, _ := h.do("POST", "/v0/users/Bob/invite", "admin", nil); code != 409 {
-		t.Errorf("invite into the mailbox of another case: %d", code)
 	}
 }
 
@@ -1068,9 +1054,6 @@ func TestAddressDuringInvite(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "bob", "name": "Bob", "email": "bob@example.org"})
-	if code, _ := h.do("POST", "/v0/users/bob/invite", "admin", nil); code != 409 {
-		t.Errorf("invite with no way to check the mailbox: %d", code)
-	}
 	h.server.Mailboxes = &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
 	f := h.server.Identity.(*fakeIdentity)
 	f.inviting, f.release = make(chan struct{}), make(chan struct{})
@@ -1102,22 +1085,6 @@ func mailboxOwners() *corev1.ConfigMap {
 
 func sharedMailboxes() *corev1.ConfigMap {
 	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.SharedMailboxes}}
-}
-
-// recordOwner records uid as the person m was made for.
-func recordOwner(t *testing.T, h *harness, m stalwart.Mailbox, uid string) {
-	t.Helper()
-	cm := mailboxOwners()
-	if err := h.server.Kube.Get(context.Background(), client.ObjectKeyFromObject(cm), cm); err != nil {
-		t.Fatal(err)
-	}
-	if cm.Data == nil {
-		cm.Data = map[string]string{}
-	}
-	cm.Data[m.Name] = ownerRecord(m, uid)
-	if err := h.server.Kube.Update(context.Background(), cm); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func TestAdminMail(t *testing.T) {

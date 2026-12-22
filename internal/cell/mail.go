@@ -9,8 +9,11 @@ import (
 	"errors"
 	"fmt"
 	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
 	"net/smtp"
+	"net/textproto"
 	"slices"
 	"strconv"
 	"strings"
@@ -258,29 +261,15 @@ func (m Mail) Dial(ctx context.Context) (*smtp.Client, error) {
 	return c, nil
 }
 
-// Send mails a plain text to the given addresses, all in To.
+// Send mails body to the given addresses, all in To: as plain text, and
+// drawn as a page for programs that show one (letterHTML).
 func (m Mail) Send(ctx context.Context, to []string, subject, body string) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	id := make([]byte, 12)
-	if _, err := rand.Read(id); err != nil {
+	msg, err := message(m.From, to, subject, body)
+	if err != nil {
 		return err
 	}
-	_, domain, _ := strings.Cut(m.From, "@")
-	var msg strings.Builder
-	for _, h := range [][2]string{
-		{"From", m.From}, {"To", strings.Join(to, ", ")}, {"Subject", mime.QEncoding.Encode("utf-8", subject)},
-		{"Date", time.Now().UTC().Format(time.RFC1123Z)}, {"Message-ID", "<" + hex.EncodeToString(id) + "@" + domain + ">"},
-		{"MIME-Version", "1.0"}, {"Content-Type", "text/plain; charset=utf-8"}, {"Content-Transfer-Encoding", "8bit"},
-		{"Auto-Submitted", "auto-generated"},
-	} {
-		if strings.ContainsAny(h[1], "\r\n") {
-			return fmt.Errorf("mail header %s has a line break", h[0])
-		}
-		fmt.Fprintf(&msg, "%s: %s\r\n", h[0], h[1])
-	}
-	msg.WriteString("\r\n")
-	msg.WriteString(strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\n", "\r\n"))
 	c, err := m.Dial(ctx)
 	if err != nil {
 		return err
@@ -298,11 +287,51 @@ func (m Mail) Send(ctx context.Context, to []string, subject, body string) error
 	if err != nil {
 		return err
 	}
-	if _, err := w.Write([]byte(msg.String())); err != nil {
+	if _, err := w.Write([]byte(msg)); err != nil {
 		return err
 	}
 	if err := w.Close(); err != nil {
 		return err
 	}
 	return c.Quit()
+}
+
+// message is the whole mail, headers and both its forms.
+func message(from string, to []string, subject, body string) (string, error) {
+	id := make([]byte, 12)
+	if _, err := rand.Read(id); err != nil {
+		return "", err
+	}
+	_, domain, _ := strings.Cut(from, "@")
+	var forms strings.Builder
+	w := multipart.NewWriter(&forms)
+	for _, form := range [][2]string{{"text/plain", body}, {"text/html", letterHTML(subject, body)}} {
+		p, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {form[0] + "; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"}})
+		if err != nil {
+			return "", err
+		}
+		q := quotedprintable.NewWriter(p)
+		if _, err := q.Write([]byte(form[1])); err != nil {
+			return "", err
+		}
+		if err := q.Close(); err != nil {
+			return "", err
+		}
+	}
+	if err := w.Close(); err != nil {
+		return "", err
+	}
+	var msg strings.Builder
+	for _, h := range [][2]string{
+		{"From", from}, {"To", strings.Join(to, ", ")}, {"Subject", mime.QEncoding.Encode("utf-8", subject)},
+		{"Date", time.Now().UTC().Format(time.RFC1123Z)}, {"Message-ID", "<" + hex.EncodeToString(id) + "@" + domain + ">"},
+		{"MIME-Version", "1.0"}, {"Content-Type", "multipart/alternative; boundary=" + w.Boundary()},
+		{"Auto-Submitted", "auto-generated"},
+	} {
+		if strings.ContainsAny(h[1], "\r\n") {
+			return "", fmt.Errorf("mail header %s has a line break", h[0])
+		}
+		fmt.Fprintf(&msg, "%s: %s\r\n", h[0], h[1])
+	}
+	return msg.String() + "\r\n" + forms.String(), nil
 }

@@ -1,6 +1,6 @@
 ---
 title: "Ask the agents"
-summary: "Ask the agents in your own words, follow their work, answer their questions and stop a task."
+summary: "Ask the agents in your own words, watch them work, answer their questions, find an earlier conversation and stop a task."
 area: Agents and changes
 order: 1
 icon: agents
@@ -15,19 +15,21 @@ Before you start: only admins ask today; everyone else asks an admin. The agents
 
 1. Press the agent in the bottom right corner of any page, or open Agents, `https://console.{{domain}}/agents`, and write in **Something for the agents?** at its foot: the answer shows right there. To ask about one app, use the ask box on that app's page; to ask about a machine, a person, a database, a backup or a finding, open it first.
 2. Write what you want, for example "why is the wiki slow?" or "set up backups to my Hetzner bucket". Or press the microphone and speak.
-3. Optional: attach files with the paper clip, or drop them on the box.
-4. Press Enter or the arrow to send it. The box says "Ops is on it".
-5. Press **Follow Ops** to open the task.
+3. Optional: add files: drop them on the box, paste a picture, or press the sliders in the box and **Add a file**.
+4. Press Enter or the arrow to send it.
 
-Result: the conversation shows what the agent does while it works, then its answer in a few sentences, what it took the question as (**I took it as:**) and the ways it sees to go on. Your question stays on the right, its answer on the left, as in a chat.
+Result: you watch what the agent does, one line per step in plain words, such as "Looking at the backups of Nextcloud". Then it answers in a few sentences, right there. Your words stay on the right, the answer on the left, as in a chat. **Stop** ends its work at any time, and you can write to it while it works: it reads that before its next step. You can also close the box and do something else: the agent says when it has the answer, and a press on that opens the conversation.
+
+Under the answer stand two or three things you may want next. One press sends it.
 
 Tip: the sliders in the box set how hard it works: **Quick**, **Normal** (the default) or **Thorough**. More effort takes longer and costs more (Guide: Set budgets for AI).
 
 ## Answer the agent
 
-1. If **I took it as:** is wrong, press **Not quite?** and say what you meant.
+1. Before you let it change something, read **I took it as:**. If that is wrong, press **Not quite?** and say what you meant. Under any other answer it is in **How I got there**.
 2. To go ahead, press **Go with this** on an option. An option that changes something asks right there: **Yes, do it** or **No**, and **Details** opens the change (Guide: Decide what waits for you).
 3. To ask more, write in the box below the answer. The same agent goes on with everything it found.
+4. Say whether it helped with the thumbs under the answer. After thumbs down, write what was off: **Try again with this** hands it to the agent right away, **Only note it** keeps it with the answer.
 
 When the agent needs a fact only you have, it asks in the conversation, and as a card on Start too. Answer in the box, or press one of its quick choices; the first is its guess. Where it weighs several options, it marks one **My pick**.
 
@@ -39,6 +41,16 @@ Under its answer the agent shows the things it is about as cards, the same parts
 2. To see more, press the card's head: it opens the page the card comes from.
 
 Result: the card says what changed, or that the step waits for a yes under Changes. A lock or a new password for an admin, a manager or an auditor asks once more first. Only admins see the buttons; everyone else reads.
+
+## Find an earlier conversation
+
+Every conversation has a number, such as `ask-62xcn`. It stands above the conversation, next to what it is about and how it stands. A press copies it, so a colleague can find the same conversation.
+
+1. Open the agent in the corner. Under **Go on with** are the last ones that still matter: what asks you, what it works on, what it answered last.
+2. For all of them, press **Earlier conversations** at the top, and search by a word or the number. The search at the top of the console finds them too.
+3. Press one and write on. The agent remembers everything that was said.
+
+To start with something new, press **New conversation**. To see it with every step, press **Open as a page**.
 
 ## Hand over a whole job
 
@@ -88,6 +100,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 - Agents act only through the platform, with an account of their own and its rights. They never see a password or a key: do not type one into the box. When a setting needs one, you enter it in the agent's proposal.
 - A change the platform can undo applies by itself, and what you ask for happens without a second yes; the rest waits for you (Guide: How changes happen).
 - Every ask is a task on Agents. What they work on now stands on their cards; under **Their work** the rest lies on shelves by what it was for (an app, questions, new apps), and each task a dot there (amber when it was not finished), and **Find a task** searches all of it. One that ended badly says **Could not finish** or **Stopped**; one that waits for you says **Asks you** or **Needs you** and also shows at the top of the page.
+- **How it went** shows the last 30 days: how many tasks helped, what the agents were used for (questions, finding causes, new apps, what staff ask for, alarms), what each of these cost, and under **What did not help** each task that failed or whose answer someone rated down, with the reason. Press one to open it and reply. Tasks under way or stopped do not count. A price that is missing is named there (Guide: Set budgets for AI). Your own assistant and the agents read the same with `getAIReport`.
 - A task opens as its story: what the agent understood, where it looked, its plan, what it did and the proof that it helped, then the whole conversation, where you answer.
 - The microphone and **Read aloud** on a finished task need the models in the cell (Guide: Run open models in the cell).
 

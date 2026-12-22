@@ -23,6 +23,7 @@ deleteNote name
 editAppFile name
 findAppApi name
 findOperation name
+getAIReport name
 getAccess name
 getAdaptation name
 getAgentTask name
@@ -60,6 +61,7 @@ handOver name
 holdMailSender name
 hosting name
 installApp name
+judgeRoom name
 keepBackup name
 listAllBackups name
 listAppFiles name

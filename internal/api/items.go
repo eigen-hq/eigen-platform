@@ -24,6 +24,9 @@ type Transcripts interface {
 	AnswerStep(ctx context.Context, task string, n, code int, excerpt string) error
 	Steps(ctx context.Context, task string, excerpts bool) ([]store.Step, error)
 	StepCounts(ctx context.Context, tasks []string) (map[string]store.StepCount, error)
+	Rate(ctx context.Context, r store.Rating) error
+	Unrate(ctx context.Context, task string, seq int, personID string) error
+	Ratings(ctx context.Context, tasks ...string) ([]store.Rating, error)
 }
 
 // lockAppending orders a transcript post after or before a claim that
@@ -314,7 +317,7 @@ func (s *Server) recordUsage(ctx context.Context, t *cellv1.Task, key string, re
 		requester = t.Spec.Requester.Name
 	}
 	return s.Usage.RecordUsage(ctx, store.Usage{Task: key, Seq: req.From, Call: req.Usage.Call, Agent: a.Name, Model: model,
-		Input: req.Usage.Input, Output: req.Usage.Output, Requester: requester})
+		Input: req.Usage.Input, Cached: min(req.Usage.Cached, req.Usage.Input), Output: req.Usage.Output, Requester: requester})
 }
 
 // listItems is a task's transcript, for people who may read the task and

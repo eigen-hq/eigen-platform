@@ -654,9 +654,9 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 			domains = append(domains, strings.ToLower(d))
 		}
 	}
-	needAddress := "give a person a real mail address outside " + o.domain + " first: the check tries to reach the mail server of a person's address on port 25"
+	needAddress := "Give a person a mail address outside " + o.domain + " first."
 	if len(domains) == 0 {
-		return errorf(http.StatusBadRequest, "%s", needAddress)
+		return errorf(http.StatusBadRequest, "The cell has nobody to try it with | It tests whether mail gets out by reaching the mail server of a person's outside address. | %s", needAddress)
 	}
 	reach := s.CheckDelivery
 	if reach == nil {
@@ -665,7 +665,7 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	if err := reach(r.Context(), domains); errors.Is(err, errNoMailServer) {
-		return errorf(http.StatusBadRequest, "%v; %s", err, needAddress)
+		return errorf(http.StatusBadRequest, "The cell has nobody to try it with | None of the outside addresses it knows takes mail. | %[2]s | raw: %[1]v", err, needAddress)
 	} else if err != nil {
 		return errorf(http.StatusBadRequest, "The cell cannot send mail right now | Nothing went out. | Check under Mail what is missing (getMail) | raw: %v", err)
 	}
@@ -783,7 +783,7 @@ type inviteView struct {
 // inviteUser mails an invite link or returns a one-time password. Both are
 // credentials, so they are never logged.
 func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	inv, err := s.invite(keycloak.WithInviter(r.Context(), c.Username), r.PathValue("name"), inviteValid, false)
+	inv, err := s.invite(keycloak.WithInviter(r.Context(), c.Username), r.PathValue("name"), inviteValid)
 	if err != nil {
 		return err
 	}
@@ -797,16 +797,16 @@ func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 }
 
 // invite mails the person an invite link valid for the given time, or
-// gives a one-time password where the cell sends no mail or they have no
-// address.
-func (s *Server) invite(ctx context.Context, name string, valid time.Duration, moved bool) (keycloak.Invite, error) {
-	// The own mail server puts an invite to an address on its domain into
-	// that mailbox: another person's would let them set this one's password.
-	// The lock keeps the address as checked until the invite is out.
+// gives a one-time password where the cell sends no mail or no mail reaches
+// them: they have no address, or theirs is on the cell's own mail server. A
+// mailbox here opens with the sign-in the invite is for, and its mail
+// passwords end with a lost second factor (E-785).
+func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (keycloak.Invite, error) {
 	o, err := s.ownMail(ctx)
 	if err != nil {
 		return keycloak.Invite{}, err
 	}
+	// The lock keeps the address as checked until the invite is out.
 	unlock, err := s.lock(ctx, lockMail)
 	if err != nil {
 		return keycloak.Invite{}, err
@@ -822,38 +822,18 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration, m
 		if i < 0 {
 			return keycloak.Invite{}, errorf(http.StatusNotFound, "Nobody here has this name | %q left, or was renamed. | See who is there (listUsers)", name)
 		}
-		// Mail servers take local parts in any case; usernames are exact.
-		e := users[i].Email
-		// A person a move brought in opens a mailbox here only once signed
-		// in: they get a one-time password instead (E-522).
-		if _, d, _ := strings.Cut(e, "@"); moved && strings.EqualFold(d, o.domain) {
-			mail = false
-		}
-		if l, d, _ := strings.Cut(e, "@"); mail && strings.EqualFold(d, o.domain) {
-			if !mailboxName.MatchString(name) || strings.ToLower(l) != name {
-				return keycloak.Invite{}, errorf(http.StatusConflict, "This address is taken | %s is another mailbox here. | Give %s an address of their own, or one elsewhere.", e, name)
-			}
-			if s.Mailboxes == nil {
-				return keycloak.Invite{}, errorf(http.StatusConflict, "I cannot tell whose mailbox this is | %s might belong to someone else. | Give %s an address elsewhere.", e, name)
-			}
-			list, err := s.Mailboxes.List(ctx)
-			if err != nil {
-				return keycloak.Invite{}, mailboxError(err)
-			}
-			if j := slices.IndexFunc(list, func(m stalwart.Mailbox) bool { return m.Name == name }); j >= 0 {
-				owners, err := s.mailboxOwners(ctx)
-				if err != nil {
-					return keycloak.Invite{}, err
-				}
-				if _, ok := owner(users[i:i+1], owners, list[j]); !ok {
-					return keycloak.Invite{}, errorf(http.StatusConflict, "This mailbox still holds someone else's mail | %s belonged to an earlier person of that name. | Remove that mailbox first, or pick another name.", e)
-				}
-			}
-		}
+		mail = !o.holds(users[i].Email)
 	}
 	inv, err := s.Identity.InviteUser(ctx, name, valid, mail)
 	if err != nil {
 		return keycloak.Invite{}, identityError(err)
 	}
 	return inv, nil
+}
+
+// holds tells whether an address is on the cell's own mail server: a
+// person's mailbox here, or nobody's.
+func (o *ownMail) holds(address string) bool {
+	_, d, _ := strings.Cut(address, "@")
+	return o != nil && d != "" && (strings.EqualFold(d, o.domain) || strings.EqualFold(d, o.cellDomain))
 }

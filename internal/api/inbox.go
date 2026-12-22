@@ -238,7 +238,14 @@ func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inbox
 			continue
 		}
 		name := ref("", "name", cr.Name)
-		add(inboxItem{ID: "change:" + cr.Name, Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Why: cr.Spec.Reason, App: cr.Spec.App,
+		why := cr.Spec.Reason
+		if goes, err := s.removal(ctx, cr, a); err != nil {
+			return err
+		} else if goes != nil {
+			// First what the platform knows, then what who asked wrote.
+			why = strings.TrimSpace(goes.line() + " Reason given: " + cmp.Or(why, "none"))
+		}
+		add(inboxItem{ID: "change:" + cr.Name, Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Why: why, App: cr.Spec.App,
 			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: refp("getChange", "name", cr.Name),
 			Actions: []inboxAction{
 				act("yes", "Approve", with(name, "approveChange"), map[string]any{"revision": revisionOf(a)}),
@@ -636,7 +643,7 @@ func (s *Server) snoozeInbox(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !slices.ContainsFunc(append(v.Items, v.Later...), func(it inboxItem) bool { return it.ID == req.Item }) {
-		return errorf(http.StatusNotFound, "nothing waits for you as %q: listInbox names what does", req.Item)
+		return errorf(http.StatusNotFound, "This does not wait for you any more | Someone took care of it, or it settled itself. | Load the page again. | raw: %q; listInbox names what waits", req.Item)
 	}
 	cm, err := s.systemConfig(ctx, inboxLater)
 	if err != nil {

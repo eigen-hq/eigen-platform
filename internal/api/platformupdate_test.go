@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -77,6 +78,13 @@ func TestPlatformUpdate(t *testing.T) {
 		if v := view(change); v.State != want || v.Says == "" {
 			t.Errorf("%s: %+v", want, v)
 		}
+	}
+	// Held by an admin and tried by hand: they hear that it went back.
+	held := view(func(_ *cell.Config, u *cell.PlatformUpdate) {
+		u.State.WentBack, u.Wish.Hold = map[string]string{"v0.6.0": "Sign-in did not start"}, true
+	})
+	if held.State != "held" || !strings.Contains(held.Says, "went back to v0.5.0") {
+		t.Errorf("held after it went back: %+v", held)
 	}
 }
 

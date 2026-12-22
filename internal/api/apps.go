@@ -487,7 +487,11 @@ func (s *Server) removeApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 		deleteData = true
 	}
 	if deleteData {
-		if err := saidYes(r.Context(), c, "It removes "+titleOf(app)+" and deletes its data for good"); err != nil {
+		goes, err := s.removal(r.Context(), &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: app.Name, Action: "remove", DeleteData: true}}, app)
+		if err != nil {
+			return err
+		}
+		if err := saidYes(r.Context(), c, goes.line()); err != nil {
 			return err
 		}
 	}

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -18,6 +19,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/capability"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 func shelfOf(apps ...string) []cellv1.App {
@@ -28,6 +30,12 @@ func shelfOf(apps ...string) []cellv1.App {
 			Spec: cellv1.AppSpec{Title: f[0], Source: cellv1.Source{Image: &cellv1.ImageSource{Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(f[1])}}}}}})
 	}
 	return out
+}
+
+// roomOf is one machine of 8 GB with so many bytes free.
+func roomOf(free int64) *room.Machines {
+	n := corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}
+	return room.Of([]corev1.Node{n}, nil, []cell.MachineRoom{{Name: "m1", Memory: 8 << 30, Requested: 8<<30 - free}}, nil)
 }
 
 // The plan is the fewest apps that do the jobs, the smaller one among
@@ -70,8 +78,54 @@ func TestSetupPlanOf(t *testing.T) {
 			"drive(trade:file-storage,trade:calendar) board(trade:projects) suite(trade:office-editing) -wiki"},
 		{"We do things", []capability.Need{{ID: "notes", Words: []string{"things"}}}, nil, 4 << 30, "pad(said:notes)"},
 	} {
-		if got := show(planOf(shelf, capability.Needs(c.about), c.more, c.picked, c.free)); got != c.want {
+		if got := show(planOf(shelf, capability.Needs(c.about), c.more, c.picked, roomOf(c.free))); got != c.want {
 			t.Errorf("%q\n got %s\nwant %s", c.about, got, c.want)
+		}
+	}
+}
+
+// What the cell does itself is no gap, and its services go with the apps by
+// rule (E-792): the malware scan where files come in, voice input where it
+// has room, nothing an admin switched off.
+func TestSetupPlanServices(t *testing.T) {
+	p := planOf(shelfOf("drive 512Mi file-storage"), capability.Needs("We share files, need mail and write invoices"), nil, nil, roomOf(4<<30))
+	if len(p.Own) != 1 || p.Own[0].Capability != "mail" || p.Own[0].Says == "" || len(p.Gaps) != 1 || p.Gaps[0].Capability != "invoices" {
+		t.Errorf("own %v, gaps %v", p.Own, p.Gaps)
+	}
+	extras := []extraView{{Name: cell.MalwareScan, Mode: "auto", Phase: cell.ScanPhaseIdle, Need: 1536 << 20}, {Name: cell.VoiceInput, Mode: "auto", Phase: cell.ScanPhaseIdle, Need: 1 << 30}, {Name: cell.ReadAloud, Mode: "auto", Phase: cell.ScanPhaseIdle, Need: 256 << 20}}
+	files := []planApp{{Name: "drive", scans: true}}
+	for _, c := range []struct {
+		apps []planApp
+		off  string
+		free int64 // beside the apps; a fifth of the 8 GB stays free
+		want string
+	}{
+		{files, "", 6 << 30, "malware-scan+ voice-input+ read-aloud"},
+		{files, "", 4 << 30, "malware-scan+ voice-input! read-aloud"},
+		{files, "", 2 << 30, "malware-scan+! voice-input! read-aloud"},
+		{files, "", 1 << 30, "malware-scan+! voice-input! read-aloud!"},
+		{files, cell.VoiceInput, 6 << 30, "malware-scan+ voice-input read-aloud"},
+		{[]planApp{{Name: "board"}}, "", 4 << 30, "voice-input+ read-aloud"},
+	} {
+		var out []string
+		all := slices.Clone(extras)
+		for i := range all {
+			if all[i].Name == c.off {
+				all[i].Mode = cell.ScanOff
+			}
+		}
+		for _, v := range servicesOf(c.apps, all, roomOf(c.free)) {
+			s := v.Name
+			if v.Recommended {
+				s += "+"
+			}
+			if !v.Fits {
+				s += "!"
+			}
+			out = append(out, s)
+		}
+		if got := strings.Join(out, " "); got != c.want {
+			t.Errorf("free %d, off %q\n got %s\nwant %s", c.free, c.off, got, c.want)
 		}
 	}
 }

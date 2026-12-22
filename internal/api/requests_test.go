@@ -633,13 +633,13 @@ func TestRequestMails(t *testing.T) {
 		sent = nil
 	}
 	id := field(h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "catalog": "hedgedoc"}, 201), "id").(string)
-	tell("admin@example.com: Request: HedgeDoc (cell.localhost)")
+	tell("admin@example.com: ana asks for: HedgeDoc")
 	h.as("person:ben", "POST", "/v0/me/requests", map[string]any{"kind": "app", "catalog": "hedgedoc"}, 201)
 	tell()
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "ask", "text": "Why?"}, 200)
-	tell("ana@example.com: Your request: HedgeDoc")
+	tell("ana@example.com: A question about your request: HedgeDoc")
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "no", "text": "Not now."}, 200)
-	tell("ana@example.com: Your request: HedgeDoc", "ben@example.com: Your request: HedgeDoc")
+	tell("ana@example.com: Not this time: HedgeDoc", "ben@example.com: Not this time: HedgeDoc")
 }
 
 // A new app inherits nothing from an earlier one of its name: not its data

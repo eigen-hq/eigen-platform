@@ -41,7 +41,43 @@ var (
 	// closes takes away, so what it names is not to be opened.
 	closes = anyOf(`close block lock remove revoke deny withdraw take
 		schließ\p{L}* schliess\p{L}* sperr\p{L}* blockier\p{L}* entfern\p{L}* entzieh\p{L}* nimm nehmt`)
+	// toAll names all people of the cell.
+	toAll = anyOf(`everyone everybody anyone anybody all whole entire company staff employees
+		alle allen jede\p{L}* ganze\p{L}* firma unternehmen belegschaft mitarbeite\p{L}*`)
+	// deletes asks for something to go. Only there "we don't use it any
+	// more" is why, and no "no" (unused).
+	deletes = anyOf(`delete remove uninstall erase wipe
+		lösch\p{L}* loesch\p{L}* entfern\p{L}* deinstallier\p{L}*`)
 )
+
+// unused is a whole clause that says nobody uses or needs a thing any more:
+// why it can go. The thing is one word, with its article at most. "We don't
+// need it" alone is not here: it can mean the deleting.
+var unused = func() *regexp.Regexp {
+	const (
+		it = `(?:(?:the|this|that|our|der|die|das|den|dieses|diese|diesen|unser|unsere|unseren) )?[\p{L}\p{N}]+`
+		// The German verbs for we, I and he, and what is done to it.
+		we = `(?:nutzen|benutzen|brauchen|benötigen|verwenden)`
+		i  = `(?:nutze|benutze|brauche|benötige|verwende)`
+		he = `(?:nutzt|benutzt|braucht|benötigt|verwendet)`
+		by = `(?:genutzt|benutzt|gebraucht|benötigt|verwendet)`
+	)
+	return regexp.MustCompile("^(?:" + strings.Join([]string{
+		`(?:we|i) (?:do not|dont) (?:really |actually )?(?:use|need) ` + it + ` (?:any ?more|any longer)`,
+		`(?:we|i) (?:do not|dont) use ` + it,
+		`(?:we|i) no longer (?:use|need) ` + it,
+		`(?:nobody|no one) (?:uses|needs) ` + it + `(?: any ?more| any longer)?`,
+		it + ` is (?:not (?:used|needed|in use) (?:any ?more|any longer)|no longer (?:used|needed|in use))`,
+		`(?:wir ` + we + `|ich ` + i + `|man ` + he + `) ` + it + ` nicht mehr`,
+		it + ` (?:` + we + ` wir|` + i + ` ich|` + he + ` man) nicht mehr`,
+		`(?:wir ` + it + ` nicht mehr ` + we + `|ich ` + it + ` nicht mehr ` + i + `|man ` + it + ` nicht mehr ` + he + `)`,
+		`(?:niemand|keiner) ` + he + ` ` + it + `(?: mehr)?`,
+		it + ` ` + he + ` (?:niemand|keiner)(?: mehr)?`,
+		`(?:niemand|keiner) ` + it + ` (?:mehr )?` + he,
+		it + ` (?:niemand|keiner) (?:mehr )?` + he,
+		it + ` (?:wird nicht mehr ` + by + `|nicht mehr ` + by + ` wird)`,
+	}, "|") + ")$")
+}()
 
 var (
 	nt = regexp.MustCompile("n['’‘`´]t\\b")
@@ -49,6 +85,9 @@ var (
 	// stands before it.
 	sentenceEnd = regexp.MustCompile(`[.!?…]+["'”“’»«)*_]*\s+|\n\s*\n`)
 	shortened   = regexp.MustCompile(`(?i)(?:^|[^\p{L}\p{N}])(?:\p{L}|\p{N}+|dr|mr|mrs|ms|st|nr|ca|bzw|usw|etc|inkl|evtl|ggf|vs|approx)\.\s+$`)
+	// clauseEnd parts a sentence where a reason begins or ends.
+	clauseEnd   = regexp.MustCompile(`[,;:()]|\s[-–—]+\s|—|\b(?:because|since|weil|denn|da)\b`)
+	thanks      = regexp.MustCompile(`^(?:thanks|thank you|thx|please|danke|vielen dank|bitte|)$`)
 	listFollows = regexp.MustCompile(`:[*_]*[ \t]*\r?\n`)
 )
 
@@ -113,10 +152,20 @@ func asking(wrote []string, words string) (asks string, clear bool) {
 			}
 		}
 		clear = true
+		goes := false
 		for _, s := range all[from : to+1] {
 			clear = clear && isRequest(s)
+			goes = goes || deletes.MatchString(spoken(s))
 		}
-		for _, s := range append(later, all[to+1:]...) {
+		for _, s := range all[to+1:] {
+			// Right after "delete it", not in a later message, where it
+			// may take the request back.
+			if rest, why := withoutReason(s); goes && why && rest == "" {
+				continue
+			}
+			clear = clear && !withdraws(s)
+		}
+		for _, s := range later {
 			clear = clear && !withdraws(s)
 		}
 		return strings.TrimSpace(strings.Join(all[from:to+1], "")), clear
@@ -128,8 +177,38 @@ func asking(wrote []string, words string) (asks string, clear bool) {
 // a condition.
 func isRequest(s string) bool {
 	p := spoken(s)
-	return !saysNo.MatchString(p) && !depends.MatchString(p) &&
+	no := p
+	if rest, why := withoutReason(s); why && deletes.MatchString(spoken(rest)) {
+		no = spoken(rest)
+	}
+	return !saysNo.MatchString(no) && !depends.MatchString(p) &&
+		!strings.Contains(strings.ReplaceAll(p, " as soon as possible ", " "), " as soon as ") &&
 		(!strings.Contains(s, "?") || polite.MatchString(p) && !asksBack.MatchString(p))
+}
+
+// withoutReason is sentence s without the clause at its start or its end
+// that says nobody uses the thing any more, and whether it had one. What
+// stays is "" when s says nothing else.
+func withoutReason(s string) (string, bool) {
+	var clauses []string
+	for _, c := range clauseEnd.Split(strings.ToLower(s), -1) {
+		if !thanks.MatchString(strings.TrimSpace(wordsOf(c))) {
+			clauses = append(clauses, c)
+		}
+	}
+	why := func(c string) bool {
+		p := spoken(c)
+		// "We don't need to any more" is about the deleting.
+		return unused.MatchString(strings.TrimSpace(p)) && !deletes.MatchString(p) && !strings.Contains(p, " to ") && !strings.Contains(p, " zu ")
+	}
+	n := len(clauses)
+	switch {
+	case n > 0 && why(clauses[n-1]):
+		return strings.Join(clauses[:n-1], ", "), true
+	case n > 0 && why(clauses[0]):
+		return strings.Join(clauses[1:], ", "), true
+	}
+	return s, false
 }
 
 // withdraws tells whether sentence s, written after a request, may take it

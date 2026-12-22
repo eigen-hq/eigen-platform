@@ -58,7 +58,7 @@ func (s *Server) allowDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		for _, a := range d.Status.Asks {
 			yes, no := slices.Contains(req.Allow, a.Key), slices.Contains(req.Refuse, a.Key)
 			if yes == no {
-				return errorf(http.StatusBadRequest, "say yes or no to %q", a.Key)
+				return errorf(http.StatusBadRequest, "Your yes or no is missing | The question is: %s | Choose one.", a.Key)
 			}
 		}
 		d.Spec.Answers.Allowed = append(d.Spec.Answers.Allowed, req.Allow...)

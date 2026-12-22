@@ -97,6 +97,9 @@ func viewPlatformUpdate(cfg cell.Config, u cell.PlatformUpdate, win cell.UpdateW
 	case wish.Hold:
 		v.State, v.By, v.Reason = "held", wish.By, wish.Reason
 		v.Says = fmt.Sprintf("%s is out. The platform stays on %s until an admin lets it update again.", v.Latest, cfg.Release)
+		if st.WentBack[v.Latest] != "" {
+			v.Says = fmt.Sprintf("%s did not start here, so the platform went back to %s. Nothing is lost. It stays there until an admin lets it update again.", v.Latest, cfg.Release)
+		}
 	case st.WentBack[v.Latest] != "":
 		v.State = "wentBack"
 		v.Says = fmt.Sprintf("%s did not start here, so the platform went back to %s. Nothing is lost. It takes the next release.", v.Latest, cfg.Release)

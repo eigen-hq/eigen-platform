@@ -371,6 +371,16 @@ spec:
                       type: object
                     maxItems: 12
                     type: array
+                  followUps:
+                    description: |-
+                      FollowUps are what the person may want next, in their words: each is
+                      one tap in the conversation (E-790).
+                    items:
+                      maxLength: 80
+                      minLength: 1
+                      type: string
+                    maxItems: 3
+                    type: array
                   healthy:
                     items:
                       description: |-

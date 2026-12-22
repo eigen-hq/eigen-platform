@@ -9,6 +9,7 @@
   import { purposeName } from "../../lib/apps";
   import { brings, shelf } from "../../lib/catalog";
   import { ended, headline, type Change } from "../../lib/change";
+  import { waitsForRoom } from "../../lib/fits";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
@@ -72,12 +73,12 @@
   let asked = $state<Record<string, { text: string; error?: unknown }>>({});
   // What was installed from here: its end is said where it began.
   let mine = $state<string[]>([]);
-  async function install(e: Entry) {
+  async function install(e: Entry, whenRoom = false) {
     mine = [...mine, e.name];
     peek = e.name;
     asked[e.name] = { text: "Asking" };
     try {
-      must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "installed from the catalog" } }));
+      must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "installed from the catalog", whenRoom } }));
       asked[e.name] = { text: "Being set up" };
       await load();
       delete asked[e.name];
@@ -86,14 +87,28 @@
     }
   }
 
+  // Takes back an install that waits for room.
+  async function drop(e: Entry) {
+    const c = changes.find((x) => x.app === e.name && waitsForRoom(x));
+    mine = mine.filter((n) => n !== e.name);
+    try {
+      if (c) must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: c.name } }, body: {} }));
+      await load();
+    } catch (err) {
+      asked[e.name] = { text: "", error: err };
+    }
+  }
+
   // Installs not done yet, by app name, and the apps already here.
+  const WAITS = "Waits for room";
   const underway = $derived(
-    new Map(changes.filter((c) => c.action === "install" && ["", "Pending", "WaitingForApproval", "Running"].includes(c.phase)).map((c) => [c.app, c.phase === "WaitingForApproval" ? "Waits for approval" : "Being set up"])),
+    new Map(changes.filter((c) => c.action === "install" && ["", "Pending", "WaitingForApproval", "Running"].includes(c.phase)).map((c) => [c.app, waitsForRoom(c) ? WAITS : c.phase === "WaitingForApproval" ? "Waits for approval" : "Being set up"])),
   );
   const installed = $derived(new Map(apps.map((a) => [a.name, a])));
-  const stateOf = (e: Entry): "own" | "here" | "coming" | "asked" | "free" =>
-    e.perPerson ? "own" : installed.get(e.name) && installed.get(e.name)!.phase !== "Installing" ? "here" : underway.has(e.name) || installed.has(e.name) ? "coming" : asked[e.name] && !asked[e.name]!.error ? "asked" : "free";
+  const stateOf = (e: Entry): "own" | "here" | "coming" | "waits" | "asked" | "free" =>
+    e.perPerson ? "own" : underway.get(e.name) === WAITS && !installed.has(e.name) ? "waits" : installed.get(e.name) && installed.get(e.name)!.phase !== "Installing" ? "here" : underway.has(e.name) || installed.has(e.name) ? "coming" : asked[e.name] && !asked[e.name]!.error ? "asked" : "free";
   const coming = $derived((catalog ?? []).filter((e) => stateOf(e) === "coming" || stateOf(e) === "asked"));
+  const held = $derived((catalog ?? []).filter((e) => stateOf(e) === "waits"));
   const free = $derived((catalog ?? []).filter((e) => stateOf(e) === "free"));
   const markOf = (e: Entry) => mark(logoKeys({ name: e.name, spec: e.manifest }));
   const purpose = (e: Entry) => purposeName(e.capabilities, e.usedFor);
@@ -101,6 +116,7 @@
   const head = $derived.by(() => {
     if (!catalog) return null;
     if (coming.length) return { title: coming.length === 1 ? `${coming[0]!.title} is on the way.` : `${coming.length} apps are on the way.`, sub: "I am setting up. You can go on.", acting: true };
+    if (held.length) return { title: `${held.length === 1 ? `${held[0]!.title} waits` : `${held.length} apps wait`} for room.`, sub: `${held.length === 1 ? "It starts by itself" : "They start by themselves"} once there is some.`, acting: false };
     if (!catalog.length) return { title: "The shelf is empty.", sub: "Bring your own app instead.", acting: false };
     return { title: free.length ? `${plural(free.length, "app is", "apps are")} ready for you.` : "You have the whole shelf.", sub: "", acting: false };
   });
@@ -170,7 +186,7 @@
 {/if}
 
 {#if open}
-  {#key open.name}<EntrySheet e={open} {apps} {cell} state={stateOf(open)} asked={mine.includes(open.name)} error={asked[open.name]?.error} oninstall={() => install(open)} onclose={() => (peek = "")} />{/key}
+  {#key open.name}<EntrySheet e={open} {apps} {cell} state={stateOf(open)} asked={mine.includes(open.name)} error={asked[open.name]?.error} oninstall={(whenRoom) => install(open, whenRoom)} ondrop={() => drop(open)} onclose={() => (peek = "")} />{/key}
 {/if}
 {#if adding}<AddOwn what={adding} {onnavigate} onclose={() => (adding = "")} />{/if}
 

@@ -141,7 +141,7 @@ func (s *Server) assistantSpend(ctx context.Context, b Budget) (assistantMoney, 
 			m.unpriced[person] = true
 			continue
 		}
-		m.spent[person] += p.cost(r.Input, r.Output)
+		m.spent[person] += p.cost(r.Input, 0, r.Output)
 	}
 	return m, nil
 }
@@ -512,7 +512,7 @@ func (s *Server) recordAssistant(ctx context.Context, c *Caller, spec cellv1.Cha
 	affects(ctx, "app/"+spec.App)
 	if err := s.Kube.Create(ctx, cr); err != nil {
 		if apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return notTaken(err)
 		}
 		return err
 	}
@@ -564,7 +564,7 @@ func (s *Server) updateMyAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 	if req.QuietFrom != nil || req.QuietTo != nil {
 		q := cell.AssistantSettings{QuietFrom: cmp.Or(deref(req.QuietFrom), a.Spec.Assistant.QuietFrom, set.QuietFrom), QuietTo: cmp.Or(deref(req.QuietTo), a.Spec.Assistant.QuietTo, set.QuietTo)}
 		if err := q.Check(); err != nil {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return unfit(err)
 		}
 		patch["quietFrom"], patch["quietTo"] = q.QuietFrom, q.QuietTo
 		did = append(did, "set quiet hours")
@@ -712,7 +712,7 @@ func (s *Server) setAssistantSettings(w http.ResponseWriter, r *http.Request, _ 
 		return err
 	}
 	if err := set.Check(); err != nil {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return unfit(err)
 	}
 	if err := s.patchConfig(ctx, cell.Assistants, set.Data()); err != nil {
 		return err

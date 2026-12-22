@@ -142,7 +142,7 @@ func (s *Server) supportAccount(ctx context.Context, name string) (keycloak.User
 	}
 	if name == "" {
 		if len(all) != 1 {
-			return keycloak.User{}, errorf(http.StatusBadRequest, "account: name one of the %d support accounts (group %s)", len(all), GroupSupport)
+			return keycloak.User{}, errorf(http.StatusBadRequest, "Whom to let in is not chosen | There are %d support accounts. | Choose one. | raw: account, group %s", len(all), GroupSupport)
 		}
 		return all[0], nil
 	}
@@ -191,7 +191,7 @@ func (q *supportRequest) check() error {
 		q.Minutes = 240
 	}
 	if q.Minutes < 1 || time.Duration(q.Minutes)*time.Minute > supportMax {
-		return errorf(http.StatusBadRequest, "minutes: from 1 to %d", int(supportMax/time.Minute))
+		return errorf(http.StatusBadRequest, "This is no time they can stay | %d minutes are the most. | Choose a shorter time.", int(supportMax/time.Minute))
 	}
 	return nil
 }
@@ -253,7 +253,7 @@ func (s *Server) supportInvite(ctx context.Context, u keycloak.User, until time.
 	case u.Email == "":
 		return "no invite went out: " + u.Username + " has no address; invite them from People for a one-time password"
 	}
-	inv, err := s.invite(ctx, u.Username, until.Sub(s.now()), false)
+	inv, err := s.invite(ctx, u.Username, until.Sub(s.now()))
 	switch {
 	case err != nil:
 		return "the invite failed: " + err.Error() + "; invite them from People"

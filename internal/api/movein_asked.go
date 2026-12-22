@@ -170,7 +170,7 @@ func (s *Server) endAskedMove(ctx context.Context, m *cell.AskedMove, v *moveVie
 			continue
 		}
 		if err := s.asOperator(ctx, "inviteUser", "user/"+name, "came with the move", func() error {
-			inv, err := s.invite(ctx, name, inviteValid, true)
+			inv, err := s.invite(ctx, name, inviteValid)
 			if err == nil && !inv.Mailed {
 				err = errors.New("no mail reaches them")
 			}
@@ -186,7 +186,7 @@ func (s *Server) endAskedMove(ctx context.Context, m *cell.AskedMove, v *moveVie
 			return err
 		}
 	}
-	if err := reach.tell(ctx, s, movedSubject(v)+" ("+reach.cfg.Domain+")", movedBody(v, len(m.Invited), byHand, "https://"+reach.cfg.Host("console")+"/backups")); err != nil {
+	if err := reach.tell(ctx, s, movedSubject(v), movedBody(v, len(m.Invited), byHand, reach.cfg)); err != nil {
 		s.log().Warn("the admins did not hear how the move went", "error", err)
 	}
 	m.Done = true
@@ -213,35 +213,38 @@ func movedGaps(v *moveView) []string {
 
 func movedSubject(v *moveView) string {
 	if len(movedGaps(v)) > 0 {
-		return "Your cell has moved, with gaps"
+		return "Your cell has moved, but something is missing"
 	}
-	return "Your cell has moved"
+	return "Your cell has moved, and everything is here"
 }
 
-func movedBody(v *moveView, invited int, byHand []string, page string) string {
+func movedBody(v *moveView, invited int, byHand []string, cfg cell.Config) string {
 	in := 0
 	for _, a := range v.Apps {
 		if a.What == "bring" && a.Phase == string(cellv1.RunSucceeded) {
 			in++
 		}
 	}
-	var b strings.Builder
-	fmt.Fprintf(&b, "Everything from the export of %s is here: %s with their data.\n", v.Run.From, plural(int32(in), "app", "apps"))
-	gaps := movedGaps(v)
-	if len(gaps) > 0 {
-		b.Reset()
-		fmt.Fprintf(&b, "The export of %s is here, but not all of it. %s came with their data. What is missing:\n", v.Run.From, plural(int32(in), "app", "apps"))
-		for _, g := range gaps {
-			b.WriteString("\n- " + g)
-		}
-		b.WriteString("\n\nThe export still holds it: open Backups, Move or bring a cell here, to see what to do.\n")
+	came := plural(int32(in), "app", "apps") + " came with their data"
+	switch in {
+	case 0:
+		came = "no app came yet"
+	case 1:
+		came = "1 app came with its data"
+	}
+	l := cell.Letter{Say: []string{fmt.Sprintf("Everything from your old cell %s is here: %s.", v.Run.From, came)},
+		See: "See how the move went", Link: "https://" + cfg.Host("console") + "/backups", Domain: cfg.Domain}
+	if gaps := movedGaps(v); len(gaps) > 0 {
+		l.Say = []string{fmt.Sprintf("Your old cell %s has moved here, but not all of it: %s. This is missing:", v.Run.From, came),
+			"- " + strings.Join(gaps, "\n- "),
+			"It is not lost: your export still holds it. Open Backups, then Move or bring a cell here. It shows what to do for each."}
 	}
 	if invited > 0 {
-		fmt.Fprintf(&b, "\n%s got an invite by mail and set a new password.\n", plural(int32(invited), "person", "people"))
+		l.Say = append(l.Say, fmt.Sprintf("%s got an invite by mail to set a new password.", plural(int32(invited), "person", "people")))
 	}
 	if len(byHand) > 0 {
-		fmt.Fprintf(&b, "\nNo mail reaches %s before they first sign in. Under Backups, Move or bring a cell here, press Send the invites and hand each their one-time password: %s\n", plural(int32(len(byHand)), "person", "people"), strings.Join(byHand, ", "))
+		l.Say = append(l.Say, fmt.Sprintf("These people get no mail before they first sign in: %s. Under Backups, Move or bring a cell here, press Send the invites and hand each of them their one-time password.", strings.Join(byHand, ", ")))
 	}
-	b.WriteString("\n" + page + "\n\nKeep the old cell until you have looked around here.\n")
-	return b.String()
+	l.Say = append(l.Say, "Please keep the old cell until you have looked around here.")
+	return l.Text()
 }

@@ -330,6 +330,19 @@ var migrations = []string{
 		person_id text not null,
 		person text not null,
 		until timestamptz not null)`,
+	// What people think of an agent's answer (E-771).
+	`create table task_ratings (
+		task text not null,
+		seq integer not null,
+		person_id text not null,
+		person text not null,
+		up boolean not null,
+		comment text not null default '',
+		at timestamptz not null default now(),
+		primary key (task, seq, person_id))`,
+	// What of the input the provider read from its cache, at a lower price
+	// (E-773).
+	`alter table model_usage add column cached_tokens bigint not null default 0 check (cached_tokens >= 0)`,
 }
 
 // usableFrom is the version of the schema whose code can still work with
@@ -831,6 +844,7 @@ type Memory struct {
 	writers map[string]AppWriting
 	vectors map[int64]memoryVectors
 	usage   []Usage
+	ratings []Rating
 	gateway []GatewayUsage
 	lookups []Lookup
 	traffic []Traffic

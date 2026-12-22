@@ -25,7 +25,7 @@ type preferencesView struct {
 // self is the caller's own account; 404 for one that is no person.
 func (s *Server) self(r *http.Request, c *Caller) (*keycloak.User, error) {
 	if c.Role == RoleAgent {
-		return nil, errorf(http.StatusForbidden, "preferences are a person's; an agent has none")
+		return nil, errorf(http.StatusForbidden, "these settings are a person's; an agent has none")
 	}
 	u, err := s.requesterOf(r.Context(), cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID})
 	if err != nil {
@@ -82,7 +82,7 @@ func (s *Server) setMyPreferences(w http.ResponseWriter, r *http.Request, c *Cal
 		return err
 	}
 	if err := p.Check(); err != nil {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return unfit(err)
 	}
 	if _, err := s.self(r, c); err != nil {
 		return err

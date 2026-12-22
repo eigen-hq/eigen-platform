@@ -286,7 +286,7 @@ export const safety = (c: Change): string =>
     direct: ["list", "read", "query"].includes(c.direct?.kind ?? "")
       ? "It only reads: the volume is mounted read-only, a query runs read-only"
       : "Backup first; the backup comes back by itself if the app is not healthy after it",
-    remove: c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
+    remove: c.removal ? (c.deleteData ? "Its data is deleted for good" : "Its data stays in the cell") : c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
   })[c.action];
 
 /** A command found out, whole: any argument but plain ASCII is quoted and
@@ -316,7 +316,7 @@ export function ended(c: Change): { label: string; tone: "ok" | "wait" | "bad" |
       return { label: "Waiting", tone: "wait" };
     case "":
     case "Pending":
-      return { label: "Queued", tone: "wait" };
+      return { label: c.waitsFor === "no-room" ? "Waits for room" : "Queued", tone: "wait" };
     case "Running":
       return { label: "Running", tone: "wait" };
     case "Succeeded":

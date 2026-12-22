@@ -7,9 +7,10 @@
   import type { components } from "../../../lib/api/schema";
   import { purposeName } from "../../../lib/apps";
   import { alreadyHere } from "../../../lib/capabilities";
-  import { asksFor } from "../../../lib/catalog";
-  import { mb } from "../../../lib/container";
+  import { EXTRAS } from "../../../lib/extras";
+  import { waiting, type RoomCheck } from "../../../lib/fits";
   import { logoKeys, mark } from "../../../lib/logos";
+  import { sizeOf } from "../../../lib/room";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { ask } from "../../../shell/ask.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
@@ -19,6 +20,9 @@
   import Kit from "./Kit.svelte";
   import Way from "./Way.svelte";
   import Bar from "../../../ds/viz/Bar.svelte";
+  import { Grow } from "../../storage/grow.svelte";
+  import GrowSheet from "../../storage/GrowSheet.svelte";
+  import NoRoom from "../../storage/NoRoom.svelte";
 
   type S = components["schemas"];
   let {
@@ -29,44 +33,55 @@
     asked = false,
     error,
     oninstall,
+    ondrop,
     onclose,
   }: {
     e: S["CatalogEntry"];
     apps: S["App"][];
     cell: string;
-    state: "own" | "here" | "coming" | "asked" | "free";
+    /** waits: it is noted and starts once there is room. */
+    state: "own" | "here" | "coming" | "waits" | "asked" | "free";
     /** It was installed from this sheet: the end is said here. */
     asked?: boolean;
     error?: unknown;
-    oninstall: () => void;
+    /** whenRoom: note it where there is none, instead of a refusal. */
+    oninstall: (whenRoom?: boolean) => void;
+    /** Takes an install back that waits for room. */
+    ondrop: () => void;
     onclose: () => void;
   } = $props();
 
   let full = $state<S["CatalogEntry"]>();
-  let cap = $state<S["Capacity"]>();
+  let room = $state.raw<RoomCheck>();
   let people = $state<S["User"][]>([]);
   let failed = $state<unknown>(null);
   async function load() {
     failed = null;
     try {
-      [full, cap, people] = await Promise.all([api.GET("/v0/catalog/{name}", { params: { path: { name: e.name } } }).then(must), api.GET("/v0/capacity").then(must), api.GET("/v0/users").then(must)]);
+      [full, people] = await Promise.all([api.GET("/v0/catalog/{name}", { params: { path: { name: e.name } } }).then(must), api.GET("/v0/users").then(must), st === "free" || st === "waits" ? weigh() : undefined]);
     } catch (x) {
       failed = x;
     }
   }
+  // Said before the click: whether a machine has room for it.
+  const weigh = async () => void (room = must(await api.POST("/v0/room", { body: { apps: [{ catalog: e.name }] } })));
   void load();
+  const grow = new Grow(() => void weigh().catch((x: unknown) => (failed = x)));
 
   const logo = $derived(mark(logoKeys({ name: e.name, spec: full?.manifest })));
   const groups = $derived((full?.manifest as { access?: { groups?: string[] } } | undefined)?.access?.groups ?? []);
-  const needs = $derived(asksFor(full?.manifest));
-  const free = $derived(cap ? Math.max(0, cap.memory.size - cap.memory.reserved) : 0);
-  const fits = $derived(!needs || !cap || needs <= free);
+  const fit = $derived(room?.wishes[0]);
+  const short = $derived((st === "free" && waiting(room).length > 0) || st === "waits");
+  // The API looked again and found none: the message says it, not a failure.
+  const roomless = $derived(["no-room", "no-machine"].includes((error as { problem?: { code?: string } } | undefined)?.problem?.code ?? ""));
   const app = $derived(apps.find((a) => a.name === e.name));
   const same = $derived(app ? [] : alreadyHere(apps, e.capabilities.map((j) => j.capability)));
   const way = $derived(st === "here" ? 2 : st === "coming" ? 1 : 0);
-  const pct = (n: number) => (cap ? (100 * n) / cap.memory.size : 0);
+  const pct = (n: number) => (room?.size.memory ? (100 * n) / room.size.memory : 0);
+  const used = $derived(room ? room.size.memory - room.free.memory : 0);
 </script>
 
+{#if grow.open}<GrowSheet {grow} />{:else}
 <Sheet title={purposeName(e.capabilities, e.usedFor) || e.title} icon="apps" wide {onclose}>
   <div class="hd"><span><b>{e.title}</b><small>{e.version}</small></span><p>{e.description}</p></div>
 
@@ -81,25 +96,33 @@
     {/if}
   {/if}
 
+  {#if room && short}
+    <NoRoom {room} {grow} without={st === "waits" ? "It is noted and starts by itself once there is room." : "Everything that runs stays as it is."} onfreed={weigh} onwait={st === "free" ? () => oninstall(true) : undefined} ondrop={st === "waits" ? ondrop : undefined} />
+  {/if}
   <Kit {e} {logo} {people} {groups} {cell} />
   {#if failed}<Failure error={failed} doing="reading what it needs" onretry={load} />{/if}
 
-  {#if cap && needs && st === "free"}
-    <div class="rm">
-      <Bar pct={pct(cap.memory.reserved + needs)} mark={pct(cap.memory.reserved)} bad={!fits} label="It asks for {mb(needs)} of memory; {mb(free)} are free" />
-      <span class="lg"><b>{mb(needs)}</b> of {mb(free)} free{#if !fits}<em>Too little room</em>{/if}</span>
-    </div>
+  {#if room && fit && !short && st === "free"}
+    {#if fit.fits === "unknown"}
+      <p class="lg">How much room it takes shows once it runs. If it gets tight, I say so.</p>
+    {:else if fit.memory}
+      <div class="rm">
+        <Bar pct={pct(used + fit.memory)} mark={pct(used)} label="It asks for {sizeOf(fit.memory)} of memory; {sizeOf(room.free.memory)} are free" />
+        <span class="lg"><b>{sizeOf(fit.memory)}</b> of {sizeOf(room.free.memory)} free memory{fit.stops?.length ? `. ${fit.stops.map((x) => EXTRAS[x as keyof typeof EXTRAS]?.title ?? x).join(" and ")} makes room for it.` : fit.tight ? ". It fits, with little to spare." : ""}</span>
+      </div>
+    {/if}
   {/if}
 
   {#if same.length && st === "free"}
     <div class="same"><span>{#each same.slice(0, 4) as x (x.app.name)}<a href="/apps/{encodeURIComponent(x.app.name)}" aria-label="{x.app.title || x.app.name} does this already"><AppIcon title={x.app.title || x.app.name} mark={mark(logoKeys(x.app))} size={32} /></a>{/each}</span><b>You have this already</b>{#if ask.can}<button class="b" onclick={() => ask.open(`Do we need ${e.title} beside ${same.map((x) => x.app.title || x.app.name).join(" and ")}?`, "Catalog")}>Ask</button>{/if}</div>
   {/if}
 
-  {#if error}<Failure {error} doing="installing {e.title}" onretry={oninstall} />{/if}
+  {#if error && !roomless}<Failure {error} doing="installing {e.title}" onretry={() => oninstall()} />{/if}
   {#if st === "own"}<div class="act end"><a class="b p" href="/assistant">Switch yours on</a></div>
-  {:else if st === "free"}<div class="act end"><button class="b p" onclick={oninstall}>{error ? "Try again" : "Install"}</button></div>
+  {:else if st === "free" && !short}<div class="act end"><button class="b p" onclick={() => oninstall()}>{error ? "Try again" : "Install"}</button></div>
   {:else if st === "here" && !asked}<div class="act end"><a class="b p" href="/apps/{encodeURIComponent(e.name)}">Open its page</a></div>{/if}
 </Sheet>
+{/if}
 
 <style>
   .hd {
@@ -133,12 +156,6 @@
   }
   .lg b {
     color: var(--ink);
-  }
-  .lg em {
-    margin-left: 10px;
-    font-style: normal;
-    font-weight: 600;
-    color: var(--bad);
   }
   .same {
     display: flex;

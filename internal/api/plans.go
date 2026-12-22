@@ -410,16 +410,24 @@ func (s *Server) mailsInvites(ctx context.Context, username, email string) error
 	if err != nil {
 		return identityError(err)
 	}
-	if m != nil && email != "" {
-		return nil
+	o, err := s.ownMail(ctx)
+	if err != nil {
+		return err
 	}
-	why := "the cell sends no mail yet"
-	if m != nil {
+	why := ""
+	switch {
+	case m == nil:
+		why = "the cell sends no mail yet"
+	case email == "":
 		why = username + " has no mail address in the plan"
+	case o.holds(email):
+		why = email + " is a mailbox in the cell, which opens only once " + username + " can sign in"
+	default:
+		return nil
 	}
 	return &Error{Status: http.StatusConflict, Code: "invite-without-mail", Msg: "The invite of " + username + " cannot go by mail",
 		Detail: "Without mail an invite is a one-time password, which a plan does not pass on: " + why + ".",
-		Next:   []Step{{Text: "Leave invite out; the admin invites " + username + " from People, which shows the password once."}, {Text: "Or give " + username + " an address, once the cell sends mail."}}}
+		Next:   []Step{{Text: "Leave invite out; the admin invites " + username + " from People, which shows the password once."}, {Text: "Or give " + username + " an address outside the cell, once the cell sends mail."}}}
 }
 
 func groupSays(g *planGroup, groups []keycloak.Group) string {
@@ -645,7 +653,7 @@ func (s *Server) runAppStep(ctx context.Context, c *Caller, st planStep, r *step
 			IsError bool `json:"isError"`
 		}
 		if json.Unmarshal(res, &out) == nil && out.IsError {
-			return errorf(http.StatusBadGateway, "%s's tool %s failed: %s", titleOf(app), st.Tool.Tool, excerpt(res, 500))
+			return errorf(http.StatusBadGateway, "%[1]s could not do this step | The app itself said no: %[3]s | Let an agent adjust the plan. | raw: tool %[2]s", titleOf(app), st.Tool.Tool, excerpt(res, 500))
 		}
 		r.Output = excerpt(res, 2000)
 		return nil
@@ -659,7 +667,7 @@ func (s *Server) runAppStep(ctx context.Context, c *Caller, st planStep, r *step
 		return err
 	}
 	if ans.Status >= 400 {
-		return errorf(http.StatusBadGateway, "%s answered %d: %s", titleOf(app), ans.Status, excerpt(ans.Body, 500))
+		return errorf(http.StatusBadGateway, "%[1]s could not do this step | The app itself said no: %[3]s | Let an agent adjust the plan. | raw: answered %[2]d", titleOf(app), ans.Status, excerpt(ans.Body, 500))
 	}
 	r.Output = fmt.Sprintf("%d %s", ans.Status, excerpt(ans.Body, 2000))
 	return nil

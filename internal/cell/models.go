@@ -1,7 +1,6 @@
 package cell
 
 import (
-	"fmt"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -237,30 +236,30 @@ func (p ModelProvider) WithDefaults() ModelProvider {
 // Check tells what is wrong with the provider, or nil.
 func (p ModelProvider) Check() error {
 	if !ProviderName.MatchString(p.Name) || p.Name == ModelAlias || p.Name == FastAlias || strings.HasPrefix(p.Name, "cell") {
-		return fmt.Errorf("name: lowercase letters, digits and dashes, up to 24, not %s or %s and not starting with cell", ModelAlias, FastAlias)
+		return Unfit("This name does not work | It takes small letters, digits and dashes, 24 at most, and does not start with cell. | Try one like the provider's own name. | raw: not %s or %s", ModelAlias, FastAlias)
 	}
 	switch p.Provider {
 	case ProviderAnthropic, ProviderOpenAI:
 		if strings.HasPrefix(p.Model, LocalModelPrefix) || strings.HasPrefix(p.Fast, LocalModelPrefix) {
-			return fmt.Errorf("model: names starting with %s are the cell's own models", LocalModelPrefix)
+			return Unfit("This model's name does not work | Names that start with %s belong to the models the cell runs itself. | Copy the name from the provider's list.", LocalModelPrefix)
 		}
 	case ProviderCell:
 		if p.Model != OpenModel || p.Fast != "" || p.BaseURL != "" || p.APIKey != "" {
-			return fmt.Errorf("provider %s: runs %s in the cell, without address, key or a fast model", ProviderCell, OpenModel)
+			return Unfit("This model needs no address and no key | It runs in the cell itself. | Leave those fields empty. | raw: provider %s runs %s", ProviderCell, OpenModel)
 		}
 	default:
-		return fmt.Errorf("provider: %s, %s or %s", ProviderAnthropic, ProviderOpenAI, ProviderCell)
+		return Unfit("This kind of provider is not known | The cell cannot talk to it. | Choose one from the list. | raw: %s, %s or %s", ProviderAnthropic, ProviderOpenAI, ProviderCell)
 	}
 	if p.Model == "" {
-		return fmt.Errorf("model: the provider's model name")
+		return Unfit("The model is missing | The cell has to know which one to use. | Choose one from the provider's list.")
 	}
 	if p.Provider == ProviderOpenAI && p.BaseURL == "" {
-		return fmt.Errorf("baseUrl: the address of the OpenAI-compatible API, such as https://api.openai.com/v1")
+		return Unfit("The address is missing | The cell has to know where the provider is. | Copy it from the provider's page. It looks like https://api.openai.com/v1.")
 	}
 	if p.BaseURL != "" {
 		u, err := url.Parse(p.BaseURL)
 		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-			return fmt.Errorf("baseUrl: an http(s) address such as https://models.example.com/v1")
+			return Unfit("This address does not work | It is no web address of a provider. | Copy it from the provider's page. It looks like https://models.example.com/v1.")
 		}
 	}
 	return nil
@@ -272,25 +271,25 @@ func (m Models) Check() error {
 	open := false
 	for _, p := range m.Providers {
 		if err := p.Check(); err != nil {
-			return fmt.Errorf("provider %s: %w", p.Name, err)
+			return err
 		}
 		if seen[p.Name] {
-			return fmt.Errorf("provider %s: named twice", p.Name)
+			return Unfit("There are two providers named %s | Each needs a name of its own. | Give one of them another name.", p.Name)
 		}
 		if p.Provider == ProviderCell && open {
-			return fmt.Errorf("provider %s: the open model runs once", p.Name)
+			return Unfit("The open model runs already | One is enough for the whole cell. | Leave %s out.", p.Name)
 		}
 		seen[p.Name], open = true, open || p.Provider == ProviderCell
 	}
 	if m.TokensPerHour < 0 {
-		return fmt.Errorf("tokensPerHour: a whole number above 0, or none")
+		return Unfit("This limit does not work | It is a whole number above 0. | Change it, or leave it empty for no limit.")
 	}
 	lc := m.LongContext
 	if lc.Tokens < 0 || (lc.Model == "") != (lc.Tokens == 0) {
-		return fmt.Errorf("longContext: a model and the tokens it takes, above 0, or neither")
+		return Unfit("The model for long conversations is not complete | It needs the model and how much it can read. | Fill in both, or leave both empty.")
 	}
 	if lc.Model != "" && !m.Names(lc.Model) {
-		return fmt.Errorf("longContext.model: <provider>/<model> of a provider set, or a model the cell runs (%s<name>)", LocalModelPrefix)
+		return Unfit("The model for long conversations is gone | None of your providers has it. | Choose another one first. | raw: <provider>/<model> or %s<name>", LocalModelPrefix)
 	}
 	return nil
 }
@@ -424,4 +423,8 @@ type MachineRoom struct {
 	// Models are the bytes the copies of each model the cell runs ask for
 	// there, by the name clients ask for (cell- and its name).
 	Models map[string]int64 `json:"models,omitempty"`
+	// Apps and Extras are the bytes each app and each extra (E-700) asks for
+	// there.
+	Apps   map[string]int64 `json:"apps,omitempty"`
+	Extras map[string]int64 `json:"extras,omitempty"`
 }

@@ -2,7 +2,7 @@
 // the people they paste, and the scene that comes next.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { because, goesOn, guests, listed, missing, room, sceneOf, spoken, understood, type PlanApp } from "../src/lib/onboard.ts";
+import { because, goesOn, guests, listed, missing, sceneOf, spoken, understood, type PlanApp } from "../src/lib/onboard.ts";
 import { WORDS, type Step } from "../src/lib/setup.ts";
 import { cell } from "../mock/data.ts";
 import { needs, planOf } from "../mock/plan.ts";
@@ -38,7 +38,6 @@ test("an app says why it is there in the person's own words", () => {
   assert.equal(because(app("picked")), "You picked it.");
   assert.match(because(app("trade", ["Holzbau"])), /“Holzbau”/);
   assert.equal(because(app("basic")), "Nearly every company needs it.");
-  assert.deepEqual([...room([{ name: "a", memory: 3 }, { name: "b", memory: 9 }, { name: "c", memory: 2 }], 5)], ["a", "c"]);
 });
 
 test("people come as they are pasted, each once and with a name of their own", () => {
