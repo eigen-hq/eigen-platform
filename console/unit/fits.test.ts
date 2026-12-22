@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { machineFor, named, nowhere, roomless, takes, waiting, waitsForRoom, why, type Fit, type RoomCheck } from "../src/lib/fits.ts";
+import { machineFor, making, named, nowhere, onFirst, roomless, takes, waiting, waitsForRoom, why, type Fit, type RoomCheck } from "../src/lib/fits.ts";
 
 const GB = 2 ** 30;
 const app = (title: string, memory: number, more: Partial<Fit> = {}): Fit => ({ name: title.toLowerCase(), title, kind: "app", memory: memory * GB, fits: "yes", ...more });
@@ -32,6 +32,17 @@ test("enough in all, and still no room, says which of the two it is", () => {
   assert.match(why(room([scan, voice])), /^With them less than a fifth/);
   const big = app("A", 0.5, { fits: "no", code: "one-machine" });
   assert.match(why(room([big, big])), /none of them has enough in one piece/);
+});
+
+test("where only the first machine counts, freeing memory is the way", () => {
+  const mail: Fit = { name: "mail", title: "Mail server", kind: "service", memory: 0.25 * GB, fits: "no", code: "first-machine" };
+  const shop = app("Shop", 0.5, { fits: "no", code: "first-machine" });
+  assert.equal(roomless([mail]), "The mail server has no room yet.");
+  assert.equal(named([shop, mail]), "Shop and the mail server");
+  assert.equal(onFirst(mail), true);
+  assert.match(why(room([shop, { ...shop, title: "Notes" }])), /^They send mail .* has no room for it\.$/);
+  assert.deepEqual(making({ kind: "pause", text: "Pause Wiki while nobody needs it. Its data stays, and it frees 512 MB", operation: "updateApp", target: "wiki", memory: GB / 2 }), { does: "Pause Wiki", then: "Its data stays, and it frees 512 MB." });
+  assert.deepEqual(making({ kind: "switchOff", text: "Switch off voice input", operation: "setExtra", target: "voice-input", memory: GB }), { does: "Switch off voice input", then: "It frees 1 GB." });
 });
 
 test("the machine that helps is said in what one has to know", () => {

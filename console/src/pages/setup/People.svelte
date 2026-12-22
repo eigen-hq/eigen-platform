@@ -128,7 +128,7 @@
   {#if byMail.length}<p class="done"><Icon name="mail" size={16} /><span>{byMail.length > 3 ? `${byMail.length} invites are in their mail and work` : `${listed(byMail.map(called))}: the invite is in their mail and works`} for seven days.</span></p>{/if}
   {#if hand.length}
     <div class="dsec">
-      <p class="lead"><b>Hand {hand.length === 1 ? "this" : "these"} over yourself.</b> I cannot send mail to {hand.length === 1 ? "this person" : "them"} yet. {hand.length === 1 ? "The" : "Each"} password works once and shows only now.</p>
+      <p class="lead"><b>Hand {hand.length === 1 ? "this" : "these"} over yourself.</b> {on.mailStarts ? "Your mail server is still starting." : `I cannot send mail to ${hand.length === 1 ? "this person" : "them"} yet.`} {hand.length === 1 ? "The" : "Each"} password works once and shows only now.</p>
       <ul class="hand">
         {#each hand as s (s.username)}
           <li><span class="n"><b>{s.name}</b><small>{s.username}</small></span><code>{s.password}</code><button type="button" class="b sm" onclick={() => copy(s)}><Icon name={copied === s.username ? "check" : "copy"} size={13} />{copied === s.username ? "Copied" : copied === `!${s.username}` ? "Select it instead" : "Copy a message"}</button></li>

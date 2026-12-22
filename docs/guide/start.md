@@ -17,7 +17,7 @@ What it finds out by itself is on the same screen for you to correct: your compa
 2. Guide: Install an app. Leave out what you do not want, or press **Something else** to add more. It takes a few minutes, and you need not wait. What your machine has no room for says so, with **Add a machine** beside it: **Set up what fits** starts the rest now, and what waits starts by itself once there is room.
 3. Guide: Choose the AI models. With a model, the agents look into problems and answer you.
 4. Guide: Set where backups go. Your apps' data is then copied every day.
-5. Guide: Set up the cell's mail. Your own address and its password are enough. Then invites, warnings and password resets reach people by mail.
+5. Guide: Set up the cell's mail. Your own address and its password are enough. Then invites, warnings and password resets reach people by mail. Without a mailbox to send from, open **No mailbox to send from?** and let the cell's own mail server do it: its first start takes up to five minutes, and you go on meanwhile with **Go on while it starts**.
 6. Guide: Add a person. Paste everyone at once, as they stand in a mail or a list. Let one of them run the cell with you, so it never depends on you alone.
 
 Steps 3 to 5 are logins only you have. What your host took care of is not asked.
@@ -35,6 +35,7 @@ Result: your people sign in to the apps they need, and the cell looks after itse
 
 - The cell guessed: it could not tell from your sentence what you need. Press **Change what I said** and name what people do all day, or tap what you need below the text.
 - An app you need is not there: finish the setup, then bring your own: Guide: Install an app.
+- You are not sure about voice input or reading aloud: leave the switch as it stands. You turn them on at any time under **Machines** (Guide: Add a machine).
 - The machine has no room for one: press **Add a machine**, or leave another out. What waits starts by itself once there is room (Guide: Install an app).
 
 ## You have a cell already

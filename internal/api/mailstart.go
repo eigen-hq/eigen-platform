@@ -66,7 +66,7 @@ func (s *Server) mailRoom(ctx context.Context, o *ownMail) error {
 	if err != nil {
 		return err
 	}
-	before, wishes := m.Clone(), []room.Wish{{Name: "mail", Title: "Mail server", Mail: true}}
+	before, wishes := m.Clone(), []room.Wish{mailWish}
 	fits := m.Judge(wishes...)
 	if fits[0].Fits != room.No {
 		return nil

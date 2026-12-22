@@ -16,6 +16,8 @@ export const serves: Record<S["Extra"]["name"], { title: string; memory: number 
   "voice-input": { title: "Voice input", memory: GB },
   "read-aloud": { title: "Reading aloud", memory: GB / 4 },
 };
+/** What the cell's own mail server takes once it starts (E-797). */
+const mail = 272 * MB;
 const small = Number(process.env.MOCK_ROOM);
 const before = new Set<string>();
 
@@ -39,21 +41,23 @@ export function weigh(c: Cell, body: Body): S["RoomCheck"] {
       const name = a.catalog ?? a.name ?? "", e = c.catalog.find((x) => x.name === name);
       return { name, title: e?.usedFor || e?.title || name, kind: "app" as const, memory: asks(name) };
     }),
-    ...(body.services ?? []).map((name) => ({ name, kind: "service" as const, ...serves[name as S["Extra"]["name"]] })),
+    ...(body.services ?? []).map((name) => ({ name, kind: "service" as const, ...(name === "mail" ? { title: "Mail server", memory: c.mail.ownServer?.asleep ? mail : 0 } : serves[name as S["Extra"]["name"]]) })),
   ].map((w): S["RoomCheck"]["wishes"][number] => {
+    if (w.kind === "service" && w.name === "mail" && w.memory > left) return { ...w, fits: "no", code: "first-machine", why: `The mail server starts when somebody needs it and takes ${big(w.memory)} of memory on the first machine, which has ${big(left)} free.` };
     if (w.memory > left) return { ...w, fits: "no", code: "memory", why: `It needs ${big(w.memory)} of memory, and ${big(left)} is free.` };
     // A service of the cell leaves a fifth free for the apps.
-    if (w.kind === "service" && left - w.memory < size / 5) return { ...w, fits: "no", code: "spare", why: "It would leave less than a fifth of the memory free, which the apps need when they get busy." };
+    if (w.kind === "service" && w.name !== "mail" && left - w.memory < size / 5) return { ...w, fits: "no", code: "spare", why: "It would leave less than a fifth of the memory free, which the apps need when they get busy." };
     left -= w.memory;
     return { ...w, fits: "yes" };
   });
-  return { size: { memory: size }, free: { memory: free }, wishes, ways: wishes.some((w) => w.fits === "no") ? ways(c) : [] };
+  return { size: { memory: size }, free: { memory: free }, wishes, ways: wishes.some((w) => w.fits === "no") ? ways(c, wishes.some((w) => w.fits === "no" && w.code !== "first-machine")) : [] };
 }
 
-export function ways(c: Cell): S["RoomWay"][] {
+/** What makes room; no machine where only the first one counts. */
+export function ways(c: Cell, machine = true): S["RoomWay"][] {
   const idle = c.apps.filter((a) => !a.owner && a.phase === "Ready" && a.name !== "nextcloud")[0];
   return [
-    process.env.MOCK_HOSTED ? { kind: "book", text: "Book one more machine, from about 59.00 EUR a month", operation: "bookMachine", memory: 3 * GB, price: 59, currency: "EUR" } : { kind: "connect", text: "Connect a server of your own with at least 3 GB of memory", operation: "createJoin", memory: 3 * GB },
+    ...(!machine ? [] : [process.env.MOCK_HOSTED ? { kind: "book", text: "Book one more machine, from about 59.00 EUR a month", operation: "bookMachine", memory: 3 * GB, price: 59, currency: "EUR" } : { kind: "connect", text: "Connect a server of your own with at least 3 GB of memory", operation: "createJoin", memory: 3 * GB }] satisfies S["RoomWay"][]),
     ...(idle ? [{ kind: "pause" as const, text: `Pause ${idle.title || idle.name} while nobody needs it. Its data stays, and it frees ${big(asks(idle.name))}`, operation: "updateApp", target: idle.name, memory: asks(idle.name) }] : []),
   ];
 }

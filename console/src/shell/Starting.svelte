@@ -4,11 +4,20 @@
   import Icon from "../ds/Icon.svelte";
 
   let { mail }: { /** How many calls wait for it. */ mail: number } = $props();
+  // Read once, it makes way: on a phone it would stand over the page for minutes.
+  let brief = $state(false);
+  const starts = $derived(mail > 0);
+  $effect(() => {
+    brief = false;
+    if (!starts) return;
+    const t = setTimeout(() => (brief = true), 12_000);
+    return () => clearTimeout(t);
+  });
 </script>
 
 <div class="at" role="status">
   {#if mail}
-    <p><Icon name="mail" size={18} /><span><b>Your mail server is starting.</b> The first time takes up to five minutes. I go on by myself, just keep this page open.</span></p>
+    <p><Icon name="mail" size={18} /><span><b>Your mail server is starting.</b> {#if !brief}The first time takes up to five minutes. I go on by myself, just keep this page open.{:else}Keep this page open.{/if}</span></p>
   {/if}
 </div>
 

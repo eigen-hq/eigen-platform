@@ -124,6 +124,12 @@ func (s *Server) judgeRoom(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	return nil
 }
 
+// mailService asks for the cell's own mail server, which is no extra: it runs
+// once something needs it (E-797).
+const mailService = "mail"
+
+var mailWish = room.Wish{Name: mailService, Title: "Mail server", Mail: true}
+
 // serviceWishes are the cell's own services by name, as wishes.
 func (s *Server) serviceWishes(ctx context.Context, names []string) ([]room.Wish, error) {
 	if len(names) == 0 {
@@ -135,9 +141,21 @@ func (s *Server) serviceWishes(ctx context.Context, names []string) ([]room.Wish
 	}
 	var out []room.Wish
 	for _, name := range names {
+		if name == mailService {
+			o, err := s.ownMail(ctx)
+			if err != nil {
+				return nil, err
+			}
+			if o == nil {
+				return nil, &Error{Status: http.StatusConflict, Code: "mail-none", Msg: "This cell has no mail server of its own",
+					Detail: "It was installed to send through another one.", Next: []Step{{Text: "Send through a mailbox you have.", Operation: "setMail"}}}
+			}
+			out = append(out, mailWish)
+			continue
+		}
 		i := slices.IndexFunc(list, func(x extraView) bool { return x.Name == name })
 		if i < 0 {
-			return nil, errorf(http.StatusBadRequest, "The cell has no service called %s | It knows voice input, reading aloud and the malware scan. | Pick one of them. | raw: GET /v0/extras", name)
+			return nil, errorf(http.StatusBadRequest, "The cell has no service called %s | It knows voice input, reading aloud, the malware scan and its mail server. | Pick one of them. | raw: GET /v0/extras, or mail", name)
 		}
 		out = append(out, serviceWish(list[i]))
 	}

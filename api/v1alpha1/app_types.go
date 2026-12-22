@@ -295,6 +295,13 @@ type AssistantSettings struct {
 // to reach people's mailboxes, or as an assistant with an address (E-797).
 func (s *AppSpec) UsesMail() bool { return s.Needs.Mail || s.Needs.Mailboxes || s.IsAssistant() }
 
+// MustHaveMail tells whether the app cannot do without the cell's own mail
+// server: one whose mail is optional runs without it, and sends once there
+// is one (E-444).
+func (s *AppSpec) MustHaveMail() bool {
+	return s.UsesMail() && (s.Needs.Mailboxes || s.IsAssistant() || !s.Needs.IsOptional("mail"))
+}
+
 // IsAssistant tells whether the app is a person's own assistant (E-503).
 func (s *AppSpec) IsAssistant() bool { return s.Owner != "" && s.Assistant != nil }
 

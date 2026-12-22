@@ -214,18 +214,23 @@ func (r *DeployReconciler) room(ctx context.Context, name string, spec *cellv1.A
 
 // roomFor judges a new app by what the machines have left right now.
 func roomFor(ctx context.Context, rd client.Reader, name string, spec *cellv1.AppSpec) (room.Fit, error) {
-	var nodes corev1.NodeList
-	var pods corev1.PodList
-	for _, l := range []client.ObjectList{&nodes, &pods} {
-		if err := rd.List(ctx, l); err != nil {
-			return room.Fit{}, err
-		}
-	}
-	m, err := room.Read(ctx, rd, machineRoom(nodes.Items, pods.Items))
+	m, err := roomNow(ctx, rd)
 	if err != nil {
 		return room.Fit{}, err
 	}
 	return m.Judge(room.Wish{Name: name, Title: spec.Title, Spec: spec})[0], nil
+}
+
+// roomNow is what the machines have left right now, by the pods on them.
+func roomNow(ctx context.Context, rd client.Reader) (*room.Machines, error) {
+	var nodes corev1.NodeList
+	var pods corev1.PodList
+	for _, l := range []client.ObjectList{&nodes, &pods} {
+		if err := rd.List(ctx, l); err != nil {
+			return nil, err
+		}
+	}
+	return room.Read(ctx, rd, machineRoom(nodes.Items, pods.Items))
 }
 
 // imageNames renders the image names of s as app name runs them: the

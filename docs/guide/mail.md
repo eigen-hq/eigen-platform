@@ -48,7 +48,8 @@ Tip: ask the agents "why does our mail land in spam?" They read the records and 
 ## If it does not work
 
 - Invites and warnings land in spam, are refused, or stop arriving: a DKIM, SPF or DMARC record is not set or was removed, the PTR does not name `mail.{{domain}}`, the address is on a blocklist, or the other server's password changed. Look at **Delivery**: the line breaks at the station that needs a look. Press the station to read why, then **Fix with me**.
-- "port 25 is not reachable from the cell": the hosting provider blocks outgoing mail. Ask them to open port 25, or use another mail server.
+- "This server may not send mail to others yet": the hosting provider keeps port 25 closed for outgoing mail. Ask them to open it, or use another mail server.
+- "There is no room for the mail server yet": it runs on the cell's first machine only, so another machine does not help. Pause an app nobody needs right now, or use another mail server.
 - Mail from outside does not arrive, or mail apps outside the office cannot connect: ask Ops "why does our mail not arrive?". It checks from outside the cell which ports reach it and says for each port what blocks it: a firewall on the way ("port 25 is blocked before your cell: open it on your firewall or router, or ask your hosting provider"), a router that does not forward the port to the cell's machine, or the mail server itself. The daily check does the same and warns you.
 - "a person needs a real mail address outside the cell's domain": give one person such an address first (Guide: Add a person).
 - **Check and save** fails: the message is the server's answer. Check server, port and TLS (587 with the box unticked, 465 with it ticked), the login, and that the sender belongs to the account.

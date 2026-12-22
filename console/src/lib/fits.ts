@@ -16,7 +16,9 @@ export const takes = (r: RoomCheck | undefined) => (r?.wishes ?? []).reduce((n, 
 
 /** None of the machines can ever run it, so more room does not start it. */
 export const nowhere = (w: Pick<Fit, "code"> | undefined) => w?.code === "placement";
-const called = (w: Pick<Fit, "title" | "name">) => w.title || w.name;
+/** One more machine gives it no room: it needs the mail server, which runs on the first one only (E-797). */
+export const onFirst = (w: Pick<Fit, "code"> | undefined) => w?.code === "first-machine";
+const called = (w: Pick<Fit, "title" | "name" | "kind">) => (w.kind === "service" && w.name === "mail" ? "The mail server" : w.title || w.name);
 
 /** "Files, Tasks and Wiki"; services of the cell are written small after the first: "Files and voice input". */
 export const named = (x: Pick<Fit, "name" | "title" | "kind">[]) => listed(x.map((w, i) => (i && w.kind === "service" ? called(w).toLowerCase() : called(w))));
@@ -38,8 +40,18 @@ export function why(r: RoomCheck): string {
   }
   const need = waits.reduce((n, w) => n + (w.memory ?? 0), 0), left = Math.max(0, r.free.memory - takes(r));
   // Enough in all, and still none for them.
+  if (need <= left && waits.every(onFirst)) return "They send mail through your cell's mail server, and the first machine, the only one it runs on, has no room for it.";
   if (need <= left) return waits.some((w) => w.code === "spare") ? "With them less than a fifth of the memory would stay free, which the apps need when they get busy." : "Together the machines have enough memory, but none of them has enough in one piece.";
   return `Together they need ${sizeOf(need)} of memory, and ${takes(r) ? "beside the rest " : ""}only ${sizeOf(left)} are ${takes(r) ? "left" : "free"}.`;
+}
+
+/**
+ * What one presses to make room, and what comes of it: "Pause Wiki", "Its
+ * data stays, and it frees 512 MB."
+ */
+export function making(w: Way): { does: string; then: string } {
+  const [does = "", ...rest] = w.text.replace(/\.$/, "").split(/\. (?=[A-Z])/);
+  return { does: does.replace(/ while nobody needs it$/, ""), then: rest.length ? `${rest.join(". ")}.` : w.memory ? `It frees ${sizeOf(w.memory)}.` : "" };
 }
 
 /** What the machine that helps has to be, or costs. */

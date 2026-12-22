@@ -136,6 +136,31 @@ func TestMailServerSleepsUntilUsed(t *testing.T) {
 	pass("the app is gone, marked", 0, 1, "")
 	pass("and it stops again", idleGrace, 0, size)
 
+	// An app that runs without mail too starts it only where it has room.
+	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "a", Labels: map[string]string{"node-role.kubernetes.io/control-plane": "true"}},
+		Status: corev1.NodeStatus{Allocatable: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("128Mi")}, Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}
+	office := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "office"}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}}
+	office.Spec.Needs.Mail, office.Spec.Needs.Optional = true, []string{"mail"}
+	for _, o := range []client.Object{node, office} {
+		if err := c.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pass("mail is optional, and it has no room", 0, 0, size)
+	if again, err := r.sync(ctx, now); err != nil || again.RequeueAfter != idleGrace {
+		t.Errorf("it looks again for room: %v %v", again, err)
+	}
+	node.Status.Allocatable[corev1.ResourceMemory] = resource.MustParse("2Gi")
+	if err := c.Status().Update(ctx, node); err != nil {
+		t.Fatal(err)
+	}
+	pass("mail is optional, and it has room", idleGrace, 1, "")
+	if err := c.Delete(ctx, office); err != nil {
+		t.Fatal(err)
+	}
+	pass("the app with optional mail is gone, marked", 0, 1, "")
+	pass("and it stops once more", idleGrace, 0, size)
+
 	// A restore starts it itself: the note goes, nothing else is touched.
 	restore := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "restore-1"}, Spec: cellv1.ChangeRequestSpec{App: cell.MailBackupKey}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning}}
 	if err := c.Create(ctx, restore); err != nil {

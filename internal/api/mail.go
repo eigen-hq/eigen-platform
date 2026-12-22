@@ -673,7 +673,9 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 	if err := reach(r.Context(), domains); errors.Is(err, errNoMailServer) {
 		return errorf(http.StatusBadRequest, "The cell has nobody to try it with | None of the outside addresses it knows takes mail. | %[2]s | raw: %[1]v", err, needAddress)
 	} else if err != nil {
-		return errorf(http.StatusBadRequest, "The cell cannot send mail right now | Nothing went out. | Check under Mail what is missing (getMail) | raw: %v", err)
+		return &Error{Status: http.StatusBadRequest, Code: "mail-blocked", Msg: "This server may not send mail to others yet", Raw: err.Error(),
+			Detail: "Most hosts keep that way closed on new servers until you ask them to open port 25 for outgoing mail. Nothing was changed.",
+			Next:   []Step{{Text: "Until then, send through a mailbox you have.", Operation: "setMail"}}}
 	}
 	// Only now: a host that blocks port 25 has no use for the server.
 	if err := s.startMail(r.Context(), o); err != nil {
