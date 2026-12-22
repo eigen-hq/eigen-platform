@@ -166,7 +166,7 @@ func proposeBackup(body []byte) (any, []string, error) {
 		q.Password = "standin"
 	}
 	if err := q.Check(); err != nil {
-		return nil, nil, errorf(http.StatusBadRequest, "%v", err)
+		return nil, nil, unfit(err)
 	}
 	q.AccessKey, q.SecretKey, q.Password = "", "", ""
 	return q, need, nil
@@ -418,7 +418,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	s.keepSignIn(ctx, c)
 	p := t.Status.Proposal
 	if p == nil {
-		return errorf(http.StatusConflict, "task %s has no proposal", t.Name)
+		return errorf(http.StatusConflict, "There is nothing to approve here any more | It was decided or taken back meanwhile. | Load the page again. | raw: %s", t.Name)
 	}
 	if p.Ended != "" {
 		return errorf(http.StatusConflict, "The agent took this proposal back | %[2]s. | Nothing to do here. | raw: task %[1]s", t.Name, p.Ended)
@@ -467,7 +467,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		if err != nil {
 			return err
 		}
-		return errorf(http.StatusConflict, "%s: start a new task", why)
+		return errorf(http.StatusConflict, "This conversation cannot go on | %s. | Start a new one.", why)
 	}
 	values := map[string]json.RawMessage{}
 	if err := json.Unmarshal([]byte(p.Values), &values); err != nil {
@@ -638,13 +638,13 @@ func (s *Server) approvedCheck(stopped bool, applied string, p *cellv1.TaskPropo
 	return func(t *cellv1.Task) error {
 		// A stop while the setting applied holds: the agent does not go on.
 		if !stopped && t.Status.Stopped != nil {
-			return errorf(http.StatusConflict, "%s, but task %s was stopped meanwhile: reply to it to tell the agent", applied, t.Name)
+			return errorf(http.StatusConflict, "It is done, but the agent was stopped meanwhile | %s. The agent does not know it yet. | Write to it if it should go on. | raw: %s", applied, t.Name)
 		}
 		// The platform may have told the agent of a change meanwhile, once
 		// the approval's mark expired; a newer proposal stays.
 		q := t.Status.Proposal
 		if q == nil || q.Step != p.Step || q.Operation != p.Operation || t.Status.Phase == "" || t.Status.Phase == cellv1.RunPending || t.Status.Phase == cellv1.RunRunning {
-			return errorf(http.StatusConflict, "%s, but task %s moved on meanwhile: reply to it to tell the agent", applied, t.Name)
+			return errorf(http.StatusConflict, "It is done, but the agent has moved on meanwhile | %s. The agent does not know it yet. | Write to it if it matters. | raw: %s", applied, t.Name)
 		}
 		return nil
 	}

@@ -142,7 +142,7 @@ func (s *Server) getAIReport(w http.ResponseWriter, r *http.Request, c *Caller) 
 			x := cost[top]
 			x.tokens += u.Input + u.Output
 			if p, ok := b.price(u.Model); ok {
-				x.spent += p.cost(u.Input, u.Output)
+				x.spent += p.cost(u.Input, u.Cached, u.Output)
 			} else if !slices.Contains(v.Unpriced, u.Model) {
 				v.Unpriced = append(v.Unpriced, u.Model)
 			}

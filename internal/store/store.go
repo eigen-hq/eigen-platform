@@ -340,6 +340,9 @@ var migrations = []string{
 		comment text not null default '',
 		at timestamptz not null default now(),
 		primary key (task, seq, person_id))`,
+	// What of the input the provider read from its cache, at a lower price
+	// (E-773).
+	`alter table model_usage add column cached_tokens bigint not null default 0 check (cached_tokens >= 0)`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two

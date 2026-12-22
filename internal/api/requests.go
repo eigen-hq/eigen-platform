@@ -331,7 +331,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		}
 		for _, g := range spec.Groups {
 			if !ofCompany(g) || !slices.Contains(c.Groups, g) {
-				return errorf(http.StatusBadRequest, "groups: you are in no group %q; say in what who else needs it", g)
+				return errorf(http.StatusBadRequest, "You are not in the group %s | You can ask only for your own groups. | Say in your own words who else needs it.", g)
 			}
 		}
 	default:
@@ -393,10 +393,10 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 			return errorf(http.StatusNotFound, "You have no such app of your own | %q belongs to someone else, or is gone. | See what is yours under Your own apps. | raw: listMyApps marks yours with personal", req.App)
 		}
 		if spec.For == "me" {
-			return errorf(http.StatusBadRequest, "for: groups or everyone; %s is yours already", titleOf(a))
+			return errorf(http.StatusBadRequest, "%s is yours already | You asked to share it, but not with whom. | Choose some groups or everyone.", titleOf(a))
 		}
 		if a.Spec.IsAssistant() {
-			return errorf(http.StatusBadRequest, "%s is your assistant and holds your mail and memory: it is for you alone (E-503)", titleOf(a))
+			return errorf(http.StatusBadRequest, "%s is for you alone | It is your assistant and knows your mail and your notes. | A colleague can get one of their own.", titleOf(a))
 		}
 		spec.App, spec.AppUID = a.Name, string(a.UID)
 	default:
@@ -430,7 +430,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	if err := s.Kube.Create(ctx, q); err != nil {
 		if apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return notTaken(err)
 		}
 		return err
 	}
@@ -646,7 +646,7 @@ func (s *Server) onRequest(ctx context.Context, id string, change func(*cellv1.R
 		}
 		err := s.Kube.Status().Update(ctx, &q)
 		if apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return notTaken(err)
 		}
 		return err
 	})

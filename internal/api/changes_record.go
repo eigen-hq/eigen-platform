@@ -313,7 +313,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	affects(ctx, "app/"+spec.App)
 	if err := s.Kube.Create(ctx, cr); err != nil {
 		if apierrors.IsInvalid(err) {
-			return nil, errorf(http.StatusBadRequest, "%v", err)
+			return nil, notTaken(err)
 		}
 		return nil, err
 	}

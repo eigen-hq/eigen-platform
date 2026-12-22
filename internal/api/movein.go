@@ -321,7 +321,7 @@ func (src *moveSource) fromBackups() bool { return src.folder == cell.MovedInBac
 
 func (s *Server) readMoveSource(ctx context.Context, folder string) (*moveSource, error) {
 	if !cell.ValidExportFolder(folder) {
-		return nil, errorf(http.StatusBadRequest, "no export folder: %q", folder)
+		return nil, errorf(http.StatusBadRequest, "There is no such export | It may be deleted already. | Load the page again. | raw: %q", folder)
 	}
 	st, err := s.exportsStore(ctx)
 	if err != nil {

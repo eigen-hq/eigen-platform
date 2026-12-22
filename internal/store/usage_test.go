@@ -46,7 +46,7 @@ func testUsage(t *testing.T, s usage) {
 	for _, u := range []Usage{
 		{Task: "t1", Seq: 1, Agent: "ops", Model: "m", Input: 100, Output: 10},
 		{Task: "t1", Seq: 1, Agent: "ops", Model: "m", Input: 100, Output: 10},
-		{Task: "t1", Seq: 4, Agent: "ops", Model: "m", Input: 200, Output: 20},
+		{Task: "t1", Seq: 4, Agent: "ops", Model: "m", Input: 200, Cached: 120, Output: 20},
 		{Task: "t1", Seq: 4, Call: "again", Agent: "ops", Model: "m", Input: 1, Output: 1},
 		{Task: "t1", Seq: 4, Call: "again", Agent: "ops", Model: "m", Input: 1, Output: 1},
 		{Task: "t2", Seq: 1, Agent: "ops", Model: "n", Input: 5, Output: 1},
@@ -59,7 +59,7 @@ func testUsage(t *testing.T, s usage) {
 		}
 	}
 	got, err := s.Spent(ctx, start)
-	want := []Spend{{"aide", "", "m", 7, 2}, {"ops", "", "m", 301, 31}, {"ops", "", "n", 5, 1}, {"ops", "ann", "m", 3, 1}}
+	want := []Spend{{"aide", "", "m", 7, 0, 2}, {"ops", "", "m", 301, 120, 31}, {"ops", "", "n", 5, 0, 1}, {"ops", "ann", "m", 3, 0, 1}}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("spent: %v %v, want %v", got, err, want)
 	}
@@ -69,7 +69,7 @@ func testUsage(t *testing.T, s usage) {
 
 	// Per task, for what each cost (E-772).
 	byTask, err := s.UsageByTask(ctx, start)
-	if want := []TaskUsage{{"t1", "m", 301, 31}, {"t2", "n", 5, 1}, {"t3", "m", 7, 2}, {"t4", "m", 3, 1}}; err != nil || !slices.Equal(byTask, want) {
+	if want := []TaskUsage{{"t1", "m", 301, 120, 31}, {"t2", "n", 5, 0, 1}, {"t3", "m", 7, 0, 2}, {"t4", "m", 3, 0, 1}}; err != nil || !slices.Equal(byTask, want) {
 		t.Errorf("by task: %v %v, want %v", byTask, err, want)
 	}
 
@@ -104,7 +104,7 @@ func testUsage(t *testing.T, s usage) {
 		}
 	}
 	if want := []DayUsage{{Account: "client-ci", Model: "m", Input: 3}, {Account: "client-laptop", Model: "m", Input: 15, Output: 3},
-		{Agent: "aide", Model: "m", Input: 7, Output: 2}, {Agent: "ops", Model: "m", Input: 304, Output: 32}, {Agent: "ops", Model: "n", Input: 5, Output: 1}}; err != nil || !slices.Equal(days, want) {
+		{Agent: "aide", Model: "m", Input: 7, Output: 2}, {Agent: "ops", Model: "m", Input: 304, Cached: 120, Output: 32}, {Agent: "ops", Model: "n", Input: 5, Output: 1}}; err != nil || !slices.Equal(days, want) {
 		t.Errorf("by day: %v %v, want %v", days, err, want)
 	}
 }

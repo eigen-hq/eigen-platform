@@ -140,9 +140,9 @@ func checkModel(name string, v cell.ModelsView) error {
 	case name == "", name == cell.FastAlias:
 		return nil
 	case name == cell.ModelAlias:
-		return errorf(http.StatusBadRequest, "model: %s is reserved; leave it empty for the cell's model", cell.ModelAlias)
+		return errorf(http.StatusBadRequest, "This name is taken by the cell | %s stands for the cell's own choice. | Leave the field empty to use it.", cell.ModelAlias)
 	case strings.HasPrefix(name, cell.LocalModelPrefix) && !cell.LocalModelName.MatchString(strings.TrimPrefix(name, cell.LocalModelPrefix)):
-		return errorf(http.StatusBadRequest, "model: %s<name> is a model the cell runs, its name lowercase letters, digits and dashes", cell.LocalModelPrefix)
+		return errorf(http.StatusBadRequest, "There is no model of this name | A model the cell runs itself starts with %s, then small letters, digits and dashes. | Pick one from the list.", cell.LocalModelPrefix)
 	case v.Settings().Names(name):
 		return nil
 	}
@@ -152,7 +152,7 @@ func checkModel(name string, v cell.ModelsView) error {
 			names = append(names, p.Name)
 		}
 	}
-	return errorf(http.StatusBadRequest, "model: <provider>/<model> of a provider set (%s), fast for the cell's fast model, or a model the cell runs (%s<name>); empty for the cell's usual one", strings.Join(names, ", "), cell.LocalModelPrefix)
+	return errorf(http.StatusBadRequest, "There is no model of this name | None of your providers has it, and the cell does not run it itself. | Pick one from the list, or leave the field empty for the usual one. | raw: <provider>/<model> of %s, fast, or %s<name>", strings.Join(names, ", "), cell.LocalModelPrefix)
 }
 
 // models is the providers, and the version of the settings they are of:
@@ -230,7 +230,7 @@ func (req modelsRequest) provider() (cell.ModelProvider, error) {
 		}
 	}
 	if err := p.Check(); err != nil {
-		return p, errorf(http.StatusBadRequest, "%v", err)
+		return p, unfit(err)
 	}
 	return p, nil
 }
@@ -258,7 +258,7 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		next.Providers = append(next.Providers, p)
 	}
 	if err := next.Check(); err != nil {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return unfit(err)
 	}
 	var agents cellv1.AgentList
 	if err := s.Kube.List(r.Context(), &agents); err != nil {
@@ -463,7 +463,7 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	next := before.Settings()
 	next.Providers = slices.Delete(next.Providers, i, i+1)
 	if err := next.Check(); err != nil {
-		return errorf(http.StatusBadRequest, "%v; change it first", err)
+		return errorf(http.StatusConflict, "This provider is still needed | Long conversations go to one of its models. | Choose another model for them first, then remove it. | raw: %v", err)
 	}
 	var agents cellv1.AgentList
 	if err := s.Kube.List(r.Context(), &agents); err != nil {
@@ -519,7 +519,7 @@ func (s *Server) setModelRouting(w http.ResponseWriter, r *http.Request, _ *Call
 		next.LongContext = *req.LongContext
 	}
 	if err := next.Check(); err != nil {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return unfit(err)
 	}
 	b, err := s.budget(r.Context())
 	if err != nil {

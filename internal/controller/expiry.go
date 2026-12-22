@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -161,9 +162,12 @@ func (r *ExpiryReconciler) warn(ctx context.Context, app *cellv1.App, expires, n
 		return err
 	}
 	day := expires.In(loc).Format("Monday, 2 January 2006")
-	subject := fmt.Sprintf("Your app %s will be removed on %s (%s)", app.Name, day, cfg.Domain)
-	body := fmt.Sprintf("You have not opened your app %s in the cell %s for %d days. On %s the cell removes it with its data.\n\n"+
-		"To keep it, open it: %s\n", app.Name, cfg.Domain, int(now.Sub(expires.Add(-expireAfter)).Hours()/24), day, link)
+	title := cmp.Or(app.Spec.Title, app.Name)
+	subject := fmt.Sprintf("Do you still need %s? It goes on %s", title, expires.In(loc).Format("Monday, 2 January"))
+	body := cell.Letter{Say: []string{
+		fmt.Sprintf("You have not opened your app %s for %d days. To keep things tidy, the cell removes it with its data on %s.", title, int(now.Sub(expires.Add(-expireAfter)).Hours()/24), day),
+		"Want to keep it? Just open it once before then. If you do not need it any more, you do not have to do anything."},
+		See: "Open it and keep it", Link: link, Domain: cfg.Domain}.Text()
 	if err := sender(r.Send)(ctx, *m, []string{to}, subject, body); err != nil {
 		return fmt.Errorf("expiry warning for %s: %w", app.Name, err)
 	}

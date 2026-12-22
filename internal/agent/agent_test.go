@@ -938,6 +938,16 @@ func TestUsage(t *testing.T) {
 		used != (usage{Model: "claude-sonnet-4-5", Input: 120, Output: 5}) {
 		t.Errorf("usage with cache writes %+v, %v", used, err)
 	}
+	// What came from the cache is told apart, as Anthropic and as OpenAI
+	// name it (E-773).
+	for _, told := range []string{`"cache_read_input_tokens":80`, `"prompt_tokens_details":{"cached_tokens":80}`} {
+		answer = `{"model":"m","choices":[{"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}],` +
+			`"usage":{"prompt_tokens":100,"completion_tokens":5,"total_tokens":105,` + told + `}}`
+		if _, _, used, err := m.complete(context.Background(), []message{{Role: "user", Text: "hi"}}, nil, "high", nil); err != nil ||
+			used != (usage{Model: "m", Input: 100, Cached: 80, Output: 5}) {
+			t.Errorf("usage with cache reads (%s) %+v, %v", told, used, err)
+		}
+	}
 }
 
 // A streamed answer comes out as the unstreamed one: text, reasoning and

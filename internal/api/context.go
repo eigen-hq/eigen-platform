@@ -256,10 +256,10 @@ func entryID(r *http.Request) (int64, error) {
 
 func entryError(err error) error {
 	if errors.Is(err, store.ErrNoEntry) {
-		return errorf(http.StatusNotFound, "%v: only its owner changes an entry", err)
+		return errorf(http.StatusNotFound, "This entry is not yours to change | Only who wrote it changes it, or it is gone. | Write one of your own instead. | raw: %v", err)
 	}
 	if errors.Is(err, store.ErrStaleEntry) {
-		return errorf(http.StatusConflict, "%v: read it again and change what it says now", err)
+		return errorf(http.StatusConflict, "Someone changed this entry meanwhile | Your version is older. | Open it again and change what it says now. | raw: %v", err)
 	}
 	return err
 }

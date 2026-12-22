@@ -82,8 +82,8 @@ func TestExpiry(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(mails) != 1 || !strings.HasPrefix(mails[0], "ada@example.com|Your app trial will be removed on ") ||
-		!strings.Contains(mails[0], "for 11 days") || !strings.Contains(mails[0], "open it: https://trial.cell.example.com") {
+	if len(mails) != 1 || !strings.HasPrefix(mails[0], "ada@example.com|Do you still need trial? It goes on ") ||
+		!strings.Contains(mails[0], "for 11 days") || !strings.Contains(mails[0], "keep it:\nhttps://trial.cell.example.com") {
 		t.Fatalf("day 11 mails %q", mails)
 	}
 	if w := get().Status.ExpiryWarned; w == nil || !w.Time.Equal(now.Add(3*day)) || len(changes()) != 0 {

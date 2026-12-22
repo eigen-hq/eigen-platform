@@ -252,7 +252,7 @@ func TestMilter(t *testing.T) {
 		t.Errorf("clean: %q", out)
 	}
 	out := talk(t, s.Milter, mailWith("", bad))
-	if !strings.HasSuffix(out, accept) || !strings.Contains(out, "The attachment offer.pdf contains malware (Test.Bad)") || !strings.Contains(out, "Content-Type\x00text/plain; charset=utf-8\x00") {
+	if !strings.HasSuffix(out, accept) || !strings.Contains(out, "a virus in the attachment offer.pdf") || !strings.Contains(out, "Content-Type\x00text/plain; charset=utf-8\x00") {
 		t.Errorf("from outside: %q", out)
 	}
 	f := fk.finds[0]
