@@ -390,6 +390,7 @@ func (c *Client) ensureMailScripts(ctx context.Context) (bool, error) {
 		{fromScript, fromDescription, fromSieve(sendersOf(groups, people, access)), access == nil},
 		{noReplyScript, "No mail to apps' addresses (E-341), assistants to their person alone (E-505)", noReplySieve(addrs, as), false},
 		{assistantInScript, "Mail from other servers to an assistant: its person's, DMARC passed (E-505)", assistantInSieve(as), false},
+		{laterScript, "Mail put off while the cell moves (E-630)", laterSieve, false},
 	} {
 		ch, err := c.ensureScript(ctx, x.name, x.description, x.contents, x.missingOnly)
 		if err != nil {

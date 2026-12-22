@@ -1629,6 +1629,10 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     }
     case "GET mail":
       return c.mail;
+    case "DELETE mail/pause":
+      if (!c.mail.ownServer) throw new Refused(409, "The cell runs no mail server of its own");
+      c.mail = { ...c.mail, ownServer: { ...c.mail.ownServer, pausedSince: undefined } };
+      return undefined;
     // The cell's sender: its own server, or another server's login, which
     // the mock takes without checking it.
     case "PUT mail": {

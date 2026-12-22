@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/smtp"
+	"net/textproto"
 	neturl "net/url"
 	"os"
 	"slices"
@@ -564,6 +565,21 @@ func TestLiveArchive(t *testing.T) {
 			t.Errorf("%s holds %d messages", f.Path, f.Total)
 		}
 	}
+	// A move that goes on after a restart knows what it brought (E-631).
+	for path, b := range boxes {
+		held, err := c.Held(ctx, dst, got[slices.IndexFunc(got, func(f Folder) bool { return f.Path == path })].ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := ReadMbox(strings.NewReader(b.String()), func(m Message, raw []byte) error {
+			if held[KeyOf(m, raw)] != 1 {
+				t.Errorf("%s: %+v is not among the held %v", path, KeyOf(m, raw), held)
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	var text string
 	i := slices.IndexFunc(got, func(f Folder) bool { return f.Role == "inbox" })
 	if err := c.EachMessage(ctx, dst, got[i].ID, func(m Message, raw []byte) error {
@@ -921,4 +937,55 @@ func (a bearerAuth) Next(_ []byte, more bool) ([]byte, error) {
 		return []byte("\x01"), nil
 	}
 	return nil, nil
+}
+
+// TestLiveLater: the two ways a cell on the move puts mail off (E-630),
+// asked at port 25 as another mail server does: STALWART_TEST_SMTP25. It
+// needs a mailbox jane@corp.test and no postmaster (TestLiveMailDomain
+// leaves the server so).
+func TestLiveLater(t *testing.T) {
+	url, port := os.Getenv("STALWART_TEST_URL"), os.Getenv("STALWART_TEST_SMTP25")
+	if url == "" || port == "" {
+		t.Skip("STALWART_TEST_URL or STALWART_TEST_SMTP25 is not set")
+	}
+	ctx := context.Background()
+	c := &Client{URL: url, SMTP: port, Password: os.Getenv("STALWART_TEST_PASSWORD"), Domain: "corp.test", Host: "mail.cell.test", HTTP: http.DefaultClient}
+	rcpt := func(to string) int {
+		t.Helper()
+		time.Sleep(300 * time.Millisecond) // the server takes 5 connections a second from one address
+		s, err := smtp.Dial(port)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer s.Close() //nolint:errcheck // a test
+		if err := errors.Join(s.Hello("out.example.org"), s.Mail("a@out.example.org")); err != nil {
+			t.Fatal(err)
+		}
+		var no *textproto.Error
+		if err := s.Rcpt(to); errors.As(err, &no) {
+			return no.Code
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		return 250
+	}
+	for _, x := range []struct {
+		later                   Later
+		known, unknown, foreign int
+	}{
+		{LaterAll, 451, 451, 451},
+		{LaterUnknown, 250, 451, 451},
+		{LaterNone, 250, 550, 550},
+	} {
+		c.SetLater(x.later)
+		if err := c.Setup(ctx); err != nil && !errors.Is(err, ErrNoCertificate) {
+			t.Fatal(err)
+		}
+		if off, _ := c.PutsOff(ctx); off != (x.unknown == 451) {
+			t.Errorf("later %d: puts off %v", x.later, off)
+		}
+		if a, b, d := rcpt("jane@corp.test"), rcpt("nobody@corp.test"), rcpt("x@example.net"); a != x.known || b != x.unknown || d != x.foreign {
+			t.Errorf("later %d: known %d, unknown %d, foreign %d; want %d, %d, %d", x.later, a, b, d, x.known, x.unknown, x.foreign)
+		}
+	}
 }

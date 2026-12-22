@@ -489,6 +489,10 @@ func headline(r health.Result) string {
 		return "The naming service's addresses have no working backup"
 	case "names-address":
 		return "The naming service does not take the cell's address"
+	case "names/held":
+		return "Another server holds the cell's name"
+	case "mail/paused":
+		return "Mail from outside waits at its senders"
 	case "capacity":
 		return "The cell is too full"
 	case "malware-index":

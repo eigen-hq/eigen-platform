@@ -45,6 +45,10 @@ type fakeMailboxes struct {
 	setups  int
 	relay   *stalwart.Relay
 	scanner string
+	// later is which mail the server puts off; deaf: it takes the setting
+	// and goes on taking mail.
+	later stalwart.Later
+	deaf  bool
 	// shared are the shared mailboxes, access who uses them (SetShared).
 	shared map[string]*stalwart.Shared
 	access map[string]stalwart.SharedAccess
@@ -101,9 +105,13 @@ func (f *fakeMailboxes) SetShared(_ context.Context, access map[string]stalwart.
 	return nil
 }
 
-func (f *fakeMailboxes) SetDomain(d string)          { f.domain = d }
-func (f *fakeMailboxes) SetRelay(r *stalwart.Relay)  { f.relay = r }
-func (f *fakeMailboxes) SetScanner(addr string)      { f.scanner = addr }
+func (f *fakeMailboxes) SetDomain(d string)         { f.domain = d }
+func (f *fakeMailboxes) SetRelay(r *stalwart.Relay) { f.relay = r }
+func (f *fakeMailboxes) SetScanner(addr string)     { f.scanner = addr }
+func (f *fakeMailboxes) SetLater(l stalwart.Later)  { f.later = l }
+func (f *fakeMailboxes) PutsOff(context.Context) (bool, error) {
+	return f.later == stalwart.LaterAll && !f.deaf, nil
+}
 func (f *fakeMailboxes) Setup(context.Context) error { f.setups++; return nil }
 
 func (f *fakeMailboxes) List(context.Context) ([]stalwart.Mailbox, error) {

@@ -82,6 +82,14 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][]): Item[] {
       actions: [act("release", "Release, it was wanted", "releaseMailSender", p), act("lock", "Lock the mailbox", "lockMailSender", p)],
     });
   }
+  const own = c.mail.ownServer;
+  if (own?.pausedSince) {
+    out.push({
+      id: "mail-pause", kind: "pause", title: "Mail from outside waits at its senders",
+      why: `Since the final export this cell answers other mail servers "try again later", so no mail stays behind here. They deliver to the new server once ${own.domain} points there. If you stay, take mail again: what waits then comes here. Senders give up after a few days.`,
+      by: { kind: "operator", name: "Move" }, at: own.pausedSince, open: { operation: "getMail" }, actions: [act("release", "Take mail again", "takeMailAgain")],
+    });
+  }
   return out.sort((x, y) => y.at.localeCompare(x.at));
 }
 

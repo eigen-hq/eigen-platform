@@ -252,6 +252,11 @@ spec:
     - name: manage
       port: 8080
       targetPort: manage
+    # Where other mail servers deliver: the API asks here whether mail is
+    # put off during a move (E-630).
+    - name: smtp
+      port: 25
+      targetPort: smtp
 ---
 # Anyone reaches the public ports; only cell-system reaches the plain
 # submission port, which sends without a login; every namespace the apps'

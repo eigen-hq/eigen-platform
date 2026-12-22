@@ -155,6 +155,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	}
 	out = append(out, checkCertificates(ctx, rd, now)...)
 	out = append(out, checkMail(ctx, rd)...)
+	out = append(out, checkMailPause(ctx, rd, now)...)
 	out = append(out, checkDNSRecords(ctx, rd)...)
 	var nodes corev1.NodeList
 	if err := rd.List(ctx, &nodes); err == nil {
@@ -813,6 +814,14 @@ func checkNamesAddress(ctx context.Context, rd client.Reader, now time.Time) []R
 		r.Detail = "reading what the naming service took: " + err.Error()
 		return []Result{r}
 	}
+	if held, err := time.Parse(time.RFC3339, cm.Data[cell.NamesHeld]); err == nil {
+		r.ID, r.Notify = "names/held", true
+		r.Detail = "the cell moved: another server holds its name since " + held.UTC().Format(cell.Stamp) +
+			". End this one: sudo cell-remove on each of its machines. To stay here instead, run on its first machine " +
+			"sudo k3s kubectl -n " + cell.SystemNamespace + " delete configmap " + cell.NamesAddressStatus +
+			" and it takes its name back within ten minutes"
+		return []Result{r}
+	}
 	// Since the first try, the address it took last.
 	since, err := time.Parse(time.RFC3339, cm.Data["at"])
 	if err != nil {
@@ -826,6 +835,29 @@ func checkNamesAddress(ctx context.Context, rd client.Reader, now time.Time) []R
 	if e := cm.Data["error"]; e != "" {
 		r.Detail += "; " + e
 	}
+	return []Result{r}
+}
+
+// checkMailPause warns once the own mail server has put other servers'
+// mail off for a day (E-630): a move is done by then, or forgotten, and
+// some senders give up after a day.
+func checkMailPause(ctx context.Context, rd client.Reader, now time.Time) []Result {
+	r := Result{ID: "mail/paused", Layer: Platform, Component: "mail", Severity: Warn}
+	var cm corev1.ConfigMap
+	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, &cm); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil
+		}
+		r.Detail = "reading whether mail is paused: " + err.Error()
+		return []Result{r}
+	}
+	since, err := time.Parse(time.RFC3339, cm.Data[cell.OwnMailPaused])
+	if err != nil || now.Sub(since) < 24*time.Hour {
+		return nil
+	}
+	r.Notify = true
+	r.Detail = "mail from outside waits at its senders since the final export of " + since.UTC().Format(cell.Stamp) +
+		", and senders give up after a few days, some after one: finish the move, or take mail again on the mail page"
 	return []Result{r}
 }
 

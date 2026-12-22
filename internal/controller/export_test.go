@@ -41,7 +41,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 case $cmd in
-  copy|sync) mkdir -p "$b"; [ "$cmd" = copy ] || find "$b" -mindepth 1 -delete; cp -R "$a/." "$b/" ;;
+  copy|sync) [ -d "$a" ] || exit 3; mkdir -p "$b"; [ "$cmd" = copy ] || find "$b" -mindepth 1 -delete; cp -R "$a/." "$b/" ;;
   copyto) mkdir -p "$(dirname "$b")"; cp "$a" "$b" ;;
   size) echo "{\"count\":$(find "$a" -type f | wc -l | tr -d ' '),\"bytes\":1}" ;;
   lsf) [ -d "$a" ] ;;
@@ -152,6 +152,13 @@ func TestExportImportScripts(t *testing.T) {
 		t.Errorf("staged dump %q", b)
 	}
 
+	// A bucket that was empty left no folder in the export:
+	// the app comes back with an empty one.
+	t.Setenv("BUCKET", "notes")
+	if log := run(importScript); log != "[]\n" {
+		t.Errorf("import of an empty bucket says %q", log)
+	}
+
 	// A dump that fails says why, not which tables it was locking.
 	write(filepath.Join(bin, "pg_isready"), "#!/bin/sh\n", 0o755)
 	write(filepath.Join(bin, "pg_dump"), `#!/bin/sh
@@ -197,6 +204,13 @@ func TestExportReconciler(t *testing.T) {
 	stored := map[string]string{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
+		// As the gateway answers: nothing goes into a folder nobody made.
+		if parts := strings.Split(r.URL.Path, "/"); len(parts) > 2 {
+			if _, ok := stored["/"+parts[1]]; !ok {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+		}
 		stored[r.URL.Path] = string(b)
 	}))
 	defer srv.Close()

@@ -215,6 +215,10 @@ func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if st == nil {
 			st = exportsStore(target)
 		}
+		// The API makes the folder too, but often only after this pass.
+		if err := st.MakeBucket(ctx, ex.Spec.Folder); err != nil {
+			return ctrl.Result{}, err
+		}
 		if err := st.PutBytes(ctx, ex.Spec.Folder, "apps/"+app.Name+"/kubernetes.yaml", plainYAML); err != nil {
 			return end(cellv1.RunFailed, "writing kubernetes.yaml: "+err.Error())
 		}

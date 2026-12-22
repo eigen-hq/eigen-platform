@@ -211,6 +211,29 @@ func TestNamesAddressWarning(t *testing.T) {
 	if rs := check(27*time.Hour, map[string]string{"error": "away"}); len(rs) != 1 {
 		t.Errorf("never taken: %+v", rs)
 	}
+	// The cell moved to another server (E-632).
+	if rs := check(90*time.Hour, map[string]string{"at": at(25 * time.Hour), cell.NamesHeld: at(time.Hour)}); len(rs) != 1 || rs[0].ID != "names/held" || !rs[0].Notify || !strings.Contains(rs[0].Detail, "2026-12-10 11:00 UTC") {
+		t.Errorf("another server holds the name: %+v", rs)
+	}
+}
+
+// A cell that puts outside mail off for its move says so once a day has
+// passed (E-630).
+func TestMailPauseWarning(t *testing.T) {
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	check := func(data map[string]string) []Result {
+		return checkMailPause(context.Background(), fake.NewClientBuilder().WithObjects(&corev1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: data}).Build(), now)
+	}
+	at := func(age time.Duration) map[string]string {
+		return map[string]string{cell.OwnMailPaused: now.Add(-age).Format(time.RFC3339)}
+	}
+	if rs := append(check(nil), check(at(23*time.Hour))...); len(rs) != 0 {
+		t.Errorf("takes mail, or moves today: %+v", rs)
+	}
+	if rs := check(at(25 * time.Hour)); len(rs) != 1 || !rs[0].Notify || !strings.Contains(rs[0].Detail, "2026-12-21 11:00 UTC") {
+		t.Errorf("paused for a day: %+v", rs)
+	}
 }
 
 // A failed hourly check of the target in use warns IT, once it failed

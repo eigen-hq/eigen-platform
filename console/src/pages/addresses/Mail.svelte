@@ -23,6 +23,7 @@
   import Head from "../../ds/page/Head.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
+  import Need from "../../ds/page/Need.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -129,6 +130,7 @@
     if (!mail) return null;
     const n = boxList.length;
     if (held.length) return { title: held.length === 1 ? "A sender waits for you." : `${Word(held.length)} senders wait for you.`, sub: held.map((h) => local(h.address)).join(", "), dot: "bad" as const };
+    if (server?.pausedSince) return { title: "Mail from outside waits.", sub: "Its senders keep it and try again.", dot: "warn" as const };
     if (!mail.configured && !server) return { title: "No mail goes out yet.", sub: "You hand over invites as links.", dot: "warn" as const };
     if (!server) return { title: "Mail goes out.", sub: `Through ${mail.host}.`, dot: "" as const };
     if (!mail.own) return { title: "Your mail server is almost ready.", sub: "Its records come first.", dot: "warn" as const };
@@ -140,6 +142,12 @@
   });
 
   const doing = new Doing(() => load());
+  // The cell stays after all (E-630).
+  const takeAgain = () =>
+    doing.act("pause", async () => {
+      must(await api.DELETE("/v0/mail/pause"));
+      return "Mail comes in again. What waited arrives by itself within hours.";
+    });
   // One sheet at a time: what it is about, and for which address or name.
   let sheet = $state<{ of: "" | "sender" | "limits" | "box" | "add" | "shared" | "new" | "records" | "domain" | "relay"; id?: string }>({ of: "" });
   const close = () => (sheet = { of: "" });
@@ -216,6 +224,14 @@
   <Head title={head.title} sub={head.sub} dot={head.dot} about="Mail" />
 
   <Held {held} onchanged={() => load()} onlimit={(id) => (sheet = { of: "sender", id })} />
+  {#if server?.pausedSince}
+    <Need>
+      <Row icon="mail" title="Mail from outside waits at its senders" note={`Since the final export, ${ago(server.pausedSince)}. It arrives at the new server; if you stay, it comes here.`}>
+        {#snippet trail()}<button class="b p" disabled={doing.busy === "pause"} onclick={takeAgain}>Take mail again</button>{/snippet}
+      </Row>
+      {@render failure("pause")}
+    </Need>
+  {/if}
 
   <div class="dwrap top">
     {#if server}

@@ -41,6 +41,8 @@ Ask the agent what shifted, for example "what changed in the wiki's response tim
 - A disk warning: free space or add a machine. The warning names what takes the space: data, images or the rest; the agent's answer says how long the room lasts.
 - The cell is too full: 80 percent of its memory or processor is spoken for. The agent looks for apps that ask for more than they use before it recommends another machine.
 - "The naming service does not take the cell's address": the cell still answers, but after a move its name could lead to the old place, and after 30 days the service takes the name away until the cell gets through again. The warning says what the service answered. If the cell reaches the internet, tell whoever runs the naming service; the cell tries again every 10 minutes.
+- "Another server holds the cell's name": the cell moved, and this is the old one. End it, or take the name back (Guide: Move the whole cell to a new server, or leave for good).
+- "Mail from outside waits at its senders": the final export of a move paused it a day ago or longer. Finish the move, or press **Take mail again** on Mail, `https://console.{{domain}}/mail`.
 - A warning comes back right after it cleared: fix the cause, not the number.
 - Start says it could not read everything just now: the tiles for it come back on their own; if they do not, the cell's own services have a problem.
 

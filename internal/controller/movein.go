@@ -112,7 +112,8 @@ for c in $CLAIMS; do
   grep -vE '^[0-9]+ [0-9]+ (644|755) ' /tmp/owners | while read -r u g m n; do [ -L "/data/$c/$n" ] || chmod "$m" "/data/$c/$n" 2>/dev/null || :; done
 done
 [ -z "${DUMP:-}" ] || rclone copyto --stats 0 "gw:database/$APP.sql" "$STAGE/dump.sql" 2>/tmp/err || fail database
-[ -z "${BUCKET:-}" ] || rclone copy --stats 0 gw:bucket /data/.bucket 2>/tmp/err || fail bucket
+# An empty bucket left no folder in the export: rclone says so with exit 3.
+[ -z "${BUCKET:-}" ] || rclone copy --stats 0 gw:bucket /data/.bucket 2>/tmp/err || [ $? = 3 ] || fail bucket
 echo '[]' > /dev/termination-log`
 
 // restoreMovedIn starts, once, the restore that fills an app a move

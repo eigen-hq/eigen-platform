@@ -94,7 +94,7 @@
         "/ai": waits("question", "proposal", "right", "todo") ? "bad" : busy.length ? "warn" : undefined,
         "/team": waits("request") ? "bad" : undefined,
         "/security": waits("alert", "attack") ? "bad" : undefined,
-        "/addresses": waits("hold") ? "bad" : undefined,
+        "/addresses": waits("hold") ? "bad" : waits("pause") ? "warn" : undefined,
       };
       for (const f of h.response.ok ? (h.data?.findings ?? []) : []) {
         const area = f.id.startsWith("backup") ? "/backups" : /^(disk|volumes|capacity|storage|machine|runtime)/.test(f.id) ? "/storage" : f.layer === "app" ? "/apps" : "";

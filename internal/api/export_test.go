@@ -154,6 +154,10 @@ func (f *fakeArchive) EnsureFolder(_ context.Context, account, path, role string
 	f.folders[account] = append(f.folders[account], stalwart.Folder{ID: id, Path: path, Role: role})
 	return id, nil
 }
+func (f *fakeArchive) Held(ctx context.Context, account, folder string) (map[stalwart.MessageKey]int, error) {
+	out := map[stalwart.MessageKey]int{}
+	return out, f.EachMessage(ctx, account, folder, func(m stalwart.Message, raw []byte) error { out[stalwart.KeyOf(m, raw)]++; return nil })
+}
 func (f *fakeArchive) Import(_ context.Context, account, folder string, _ stalwart.Message, raw []byte) error {
 	f.mail[account+"/"+folder] = append(f.mail[account+"/"+folder], string(raw))
 	return nil

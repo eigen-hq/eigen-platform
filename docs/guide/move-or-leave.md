@@ -21,20 +21,27 @@ You can also ask in the ask box, for example "we want to move to a new server, w
 
 ## Move to a new server
 
-1. Take the final export. Press **Export now** in the first step. Tell people to stop working: what they change after it stays behind. The step is done once an export from the last day is complete.
+1. Take the final export. Press **Export now** in the first step. Tell people to stop working: what they change after it stays behind. From this moment on, mail from outside waits at its senders: the cell's own mail server answers them "try again later", so no mail stays behind here. The step is done once an export from the last day is complete.
 2. Get the new server ready, as for the first installation (see the installation guide): Ubuntu 24.04, at least as much memory and disk as the cell has now, and the ports open.
-3. Point the address at the new server. With a domain of your own, set the record `*.<your domain>` to the new server's address at your DNS provider. With a name from the naming service, copy `/etc/cell/names.env` from the old server to the new one instead (root only): the name moves with it. From here on, the old console is away.
+3. Point the address at the new server. With a domain of your own, set the record `*.<your domain>` to the new server's address at your DNS provider. With a name from the naming service, copy `/etc/cell/names.env` from the old server to the new one instead (root only): the installation takes the name over, and the old cell leaves it alone from then on. Once the address leads to the new server, the old console is away.
 4. Install the cell on the new server with the command the step shows (**Copy**), or let your host install a cell with your address. Give it the same backup target in its console under Backups.
-5. Bring everything in, in the new console: Backups, **Bring a cell here**, your export, **Bring it all in**, then **Send the invites** (Guide: Take everything out, or move to another cell). Each app ends with its receipt.
+5. Bring everything in, in the new console: Backups, **Bring a cell here**, your export, **Bring it all in**, then **Send the invites** (Guide: Take everything out, or move to another cell). Each app ends with its receipt. The mail that waited arrives by itself, mostly within hours.
 6. End the cell here. On each old machine, in the order the step shows (the joined ones first, the server last), run `sudo cell-remove`. Each ends with its proof that nothing of the cell is left there.
 
 Result: the cell runs on the new server under the same address, with every app and its data, the people with their accounts and groups, the mailboxes, the knowledge and the settings. People wait about as long as the plan says, from the final export until the new cell runs.
+
+## Stay after all
+
+Until you end the old cell, you can stay.
+
+1. Press **Take mail again**, on Mail, in your inbox or in the first step of the plan. The mail that waited comes here.
+2. Point the address back. With a domain of your own, set the record to the old server again. With a name from the naming service that the new server already took over, run `sudo k3s kubectl -n cell-system delete configmap cell-names-address` on the old cell's first machine: it takes the name back within ten minutes, and the new server leaves it alone.
 
 ## Leave for good
 
 1. Take the final export, as above.
 2. Keep the export where you want it. It stays in your backup target under `exports/`; **Download** gives it as one zip. Its `README.md` says what is where, in formats any computer opens, and each app's `kubernetes.yaml` how it ran: any Kubernetes, or Podman on one machine, runs it without the platform.
-3. Point your mail elsewhere (only with the cell's own mail server): set the MX record of your mail domain to your new mail provider first, and bring the mailboxes there from the export's `mail/` folder (Apple Mail and Thunderbird import mbox files).
+3. Point your mail elsewhere (only with the cell's own mail server): set the MX record of your mail domain to your new mail provider within a day or two, because senders keep trying only for a few days. The mail that waits goes there by itself. Bring the mailboxes there from the export's `mail/` folder (Apple Mail and Thunderbird import mbox files).
 4. Remove the cell from your servers: `sudo cell-remove` on each machine, the joined ones first and the server last.
 
 Result: nothing of the cell is left on your machines; the export in your backup target holds everything the company had.
@@ -55,12 +62,15 @@ Warning: on the cell's server it ends the whole cell for good, and data on that 
 
 - The final export failed or holds no complete copy of an app: the plan names it under **At risk**. Fix that app, then export again.
 - The new cell does not get its certificates: the record of your domain does not point at the new server yet. Check it, then run the installation again.
-- The name from the naming service went back to the old server: the old cell points it back once a day while it runs. Run `sudo cell-remove` there.
+- The export says the mail server does not put mail off: nothing started, and mail arrives as before. Look at Mail, `https://console.{{domain}}/mail`, then press **Export now** again.
+- The new server restarted while everything came in: the move goes on by itself within two minutes, and nothing comes in twice. After three restarts it stops and says so: press **Start it again**, and it takes only what is not there yet.
+- The admins get a mail "Another server holds the cell's name": the new server took the name over, as planned. End the old cell with `sudo cell-remove`, or see Stay after all.
 - cell-remove says something is still here: it names each thing. Run `sudo cell-remove --yes` again; if it stays, restart the machine and run `sudo cell-remove --check`.
 
 ## Details
 
 - Passwords and second factors never leave a cell: on the new cell each person sets new ones from an invite, and apps know everyone as before.
-- Mail sent to the cell while it is away waits at the sender's mail server, which tries again for days, and arrives once the new cell answers. Mail that reaches the old cell after the final export stays there.
+- Mail from outside waits at the sender's mail server from the final export on, which tries again for a few days, some for only one, and arrives once the address leads to the new cell. Your people's mail apps still send and read on the old cell; what they send after the export goes out, but its copy stays there. After a day of waiting, the health check mails the admins, so nobody forgets it.
+- In its first week a new cell also answers "try again later" for addresses it does not have, instead of sending such mail back: its people may still be on their way. After that week, mail to an unknown address goes back to its sender as usual.
 - Where the cell is hosted for you, the plan ends with ending your plan at your host; the host's support account never moves with the cell.
 - The kernel limits the cell raised (network buffers, file watches) go back to the system's at the machine's next restart.

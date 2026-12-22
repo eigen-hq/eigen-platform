@@ -373,6 +373,10 @@ const NamesDNS = "cell-names-dns"
 // address6) and when (at), and why it did not take one since (error, E-449).
 const NamesAddressStatus = "cell-names-address"
 
+// NamesHeld is the key in NamesAddressStatus with the time since when
+// another server holds the cell's name: the cell moved there (E-632).
+const NamesHeld = "held"
+
 // NamesBackupJob labels the Jobs that copy its zone into the backup target;
 // they are the backup's state, which the health check reads.
 const NamesBackupJob = "names-backup"

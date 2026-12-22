@@ -35,6 +35,11 @@ const OwnMail = "cell-mail-dns"
 // API writes it, the installer only its own keys.
 const OwnMailDomain = "mailDomain"
 
+// OwnMailPaused is the key of ConfigMap OwnMail with the time (RFC 3339)
+// from which the server answers other servers "try again later" (E-630):
+// since the final export of a cell on the move. The API writes it.
+const OwnMailPaused = "pausedSince"
+
 // MailboxOwners records whom each mailbox of the own mail server was made
 // for (E-208); only the API writes it.
 const MailboxOwners = "cell-mailboxes"

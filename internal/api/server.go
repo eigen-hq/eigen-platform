@@ -585,6 +585,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/dns/records", RoleAdmin, s.setDNSRecords},
 		{"GET", "/v0/mail/domain", RoleAgent, s.getMailDomain},
 		{"PUT", "/v0/mail/domain", RoleAdmin, s.setMailDomain},
+		// Mail waits at its senders from the final export on (E-630).
+		{"DELETE", "/v0/mail/pause", RoleAdmin, s.takeMailAgain},
 		{"GET", "/v0/channels", RoleAdmin, s.listChannels},
 		{"PUT", "/v0/channels/{name}", RoleAdmin, s.setChannel},
 		{"DELETE", "/v0/channels/{name}", RoleAdmin, s.removeChannel},

@@ -143,6 +143,53 @@ func (c *Client) EachMessage(ctx context.Context, accountID, folderID string, fn
 	}
 }
 
+// MessageKey tells a message a folder holds from another without reading
+// it: when it was received, to the second, and how long it is. Two of one
+// key are counted, not merged.
+type MessageKey struct {
+	Received int64
+	Size     int
+}
+
+// KeyOf is the key m has once Import put it into a folder.
+func KeyOf(m Message, raw []byte) MessageKey {
+	return MessageKey{Received: m.Received.Unix(), Size: len(raw)}
+}
+
+// Held counts the messages of a folder by key, so an import that runs
+// again adds only what is missing (E-631).
+func (c *Client) Held(ctx context.Context, accountID, folderID string) (map[MessageKey]int, error) {
+	out := map[MessageKey]int{}
+	for pos := 0; ; {
+		var q struct {
+			IDs   []string `json:"ids"`
+			Total int      `json:"total"`
+		}
+		if err := c.callWith(ctx, mailUsing, "Email/query", map[string]any{"accountId": accountID, "filter": map[string]any{"inMailbox": folderID},
+			"sort": []any{map[string]any{"property": "receivedAt", "isAscending": true}}, "position": pos, "limit": 500, "calculateTotal": true}, &q); err != nil {
+			return nil, err
+		}
+		if len(q.IDs) == 0 {
+			return out, nil
+		}
+		var g struct {
+			List []struct {
+				Size     int       `json:"size"`
+				Received time.Time `json:"receivedAt"`
+			} `json:"list"`
+		}
+		if err := c.callWith(ctx, mailUsing, "Email/get", map[string]any{"accountId": accountID, "ids": q.IDs, "properties": []string{"size", "receivedAt"}}, &g); err != nil {
+			return nil, err
+		}
+		for _, e := range g.List {
+			out[MessageKey{Received: e.Received.Unix(), Size: e.Size}]++
+		}
+		if pos += len(q.IDs); pos >= q.Total {
+			return out, nil
+		}
+	}
+}
+
 // EnsureFolder is the id of the folder at path, made with its parents
 // where missing. A folder of a role (the inbox, sent mail) is the
 // account's own of that role, whatever its name.

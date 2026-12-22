@@ -310,6 +310,62 @@ func TestMoveDuringChallenge(t *testing.T) {
 	}
 }
 
+// A cell that moved leaves its name to the new server, however often the old
+// one tells its address; without a time it takes the name back (E-632).
+func TestHandover(t *testing.T) {
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	dns := fakeDNS{}
+	s := &Server{Zone: "cells.test", Keys: []string{"k"}, Secret: []byte("s"), DNS: dns, Now: func() time.Time { return now }}
+	h := s.Handler()
+	_, a := call(t, h, "POST", "/v0/cells", map[string]string{"Authorization": "Bearer k"}, map[string]string{"name": "acme", "address": "192.0.2.5"})
+	label := a["label"]
+	tell := func(addr, last string, want int) string {
+		t.Helper()
+		body := map[string]string{"address": addr}
+		if last != "" {
+			body["last"] = last
+		}
+		now = now.Add(time.Hour)
+		code, r := call(t, h, "PUT", "/v0/cells/"+label, map[string]string{"Authorization": "Bearer " + a["token"]}, body)
+		if code != want {
+			t.Fatalf("%s, last %q: %d %v, want %d", addr, last, code, r, want)
+		}
+		return r["at"]
+	}
+	points := func(addr string) {
+		t.Helper()
+		for _, name := range []string{label, "*." + label} {
+			if got := dns[name+" A"]; !slices.Equal(got, []string{addr}) {
+				t.Errorf("%s: %v, want %s", name, got, addr)
+			}
+		}
+	}
+
+	old := tell("192.0.2.5", a["at"], 200)
+	old = tell("192.0.2.6", old, 200) // the same server on a new address
+	moved := tell("198.51.100.9", "", 200)
+	for range 2 {
+		if since := tell("192.0.2.6", old, 409); since != moved {
+			t.Errorf("held since %s, want %s", since, moved)
+		}
+		points("198.51.100.9")
+	}
+	moved = tell("198.51.100.9", moved, 200)
+	moved = tell("198.51.100.10", moved, 200) // the new server's address changes too
+	points("198.51.100.10")
+
+	back := tell("192.0.2.6", "", 200) // they stay after all
+	points("192.0.2.6")
+	if since := tell("198.51.100.10", moved, 409); since != back {
+		t.Errorf("held since %s, want %s", since, back)
+	}
+	tell("192.0.2.6", "yesterday", 400)
+
+	clear(dns) // the zone was lost: whoever tells first has the name again
+	tell("192.0.2.6", old, 200)
+	points("192.0.2.6")
+}
+
 // A cell that stalls its request body must not hold up the other cells.
 func TestStalledBody(t *testing.T) {
 	s := &Server{Zone: "cells.test", Keys: []string{"k"}, Secret: []byte("s"), DNS: fakeDNS{}}

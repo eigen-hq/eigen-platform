@@ -54,6 +54,8 @@ type MailArchive interface {
 	Folders(ctx context.Context, accountID string) ([]stalwart.Folder, error)
 	EachMessage(ctx context.Context, accountID, folderID string, fn func(m stalwart.Message, raw []byte) error) error
 	EnsureFolder(ctx context.Context, accountID, path, role string) (string, error)
+	// Held counts what a folder holds, so no import adds a message twice.
+	Held(ctx context.Context, accountID, folderID string) (map[stalwart.MessageKey]int, error)
 	Import(ctx context.Context, accountID, folderID string, m stalwart.Message, raw []byte) error
 }
 
@@ -251,7 +253,7 @@ func readIndex(ctx context.Context, st *s3.Client, folder string) (*cell.ExportI
 	}
 	var x cell.ExportIndex
 	if err := json.Unmarshal(raw, &x); err != nil {
-		return nil, fmt.Errorf("export.json of %s: %w", folder, err)
+		return nil, errorf(http.StatusConflict, "export.json of %s: %v", folder, err)
 	}
 	return &x, x.Check()
 }
@@ -299,8 +301,10 @@ func (s *Server) setExportSchedule(w http.ResponseWriter, r *http.Request, _ *Ca
 	return nil
 }
 
-// startExport starts an export of everything, unless one runs.
-func (s *Server) startExport(ctx context.Context, by, reason string) (*cellv1.Export, error) {
+// startExport starts an export of everything, unless one runs. final is
+// the one a move or a leave goes on from: mail from outside waits at its
+// senders from here on (E-630).
+func (s *Server) startExport(ctx context.Context, by, reason string, final bool) (*cellv1.Export, error) {
 	if t, err := s.backupTarget(ctx); err != nil {
 		return nil, err
 	} else if !t.Configured {
@@ -315,10 +319,22 @@ func (s *Server) startExport(ctx context.Context, by, reason string) (*cellv1.Ex
 			return nil, errorf(http.StatusConflict, "export %s is still being written; wait until it ends", ex.Spec.Folder)
 		}
 	}
+	paused := false
+	if final {
+		var err error
+		if paused, err = s.pauseMail(ctx); err != nil {
+			return nil, err
+		}
+	}
 	now := s.now()
 	ex := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: "export-" + now.UTC().Format("20060102t150405")},
 		Spec: cellv1.ExportSpec{Folder: cell.ExportFolder(s.Domain, now), Reason: reason, By: by}}
 	if err := s.Kube.Create(ctx, ex); err != nil {
+		if paused {
+			if err := s.endPause(ctx); err != nil {
+				s.log().Error("mail pause", "error", err)
+			}
+		}
 		if apierrors.IsAlreadyExists(err) {
 			return nil, errorf(http.StatusConflict, "an export started this second; wait a moment")
 		}
@@ -328,7 +344,16 @@ func (s *Server) startExport(ctx context.Context, by, reason string) (*cellv1.Ex
 }
 
 func (s *Server) createExport(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	ex, err := s.startExport(r.Context(), c.Username, "by "+c.Username)
+	var req struct {
+		Final bool `json:"final"`
+	}
+	if r.ContentLength != 0 {
+		if err := readJSON(r, &req); err != nil {
+			return err
+		}
+	}
+	// A browser that leaves now must not leave the mail paused alone.
+	ex, err := s.startExport(context.WithoutCancel(r.Context()), c.Username, "by "+c.Username, req.Final)
 	if err != nil {
 		return err
 	}
@@ -545,7 +570,7 @@ func (s *Server) scheduleExports(ctx context.Context, all []cellv1.Export) error
 		months = 3
 	}
 	if len(scheduled) == 0 || !s.now().Before(scheduled[0].CreationTimestamp.AddDate(0, months, 0)) {
-		if _, err := s.startExport(ctx, "", "scheduled"); err != nil {
+		if _, err := s.startExport(ctx, "", "scheduled", false); err != nil {
 			var e *Error
 			if errors.As(err, &e) {
 				return nil // no target now: the screen says so
@@ -952,6 +977,13 @@ func (s *Server) exportMail(w *partWriter) error {
 		w.part.Message = "the cell runs no mail server of its own: the mail stays with the mail provider"
 		return w.json("mail/mailboxes.json", []cell.ExportMailbox{})
 	}
+	if !o.paused.IsZero() {
+		// What comes after this read stays behind: the server must still
+		// put mail off (E-630).
+		if err := s.mailPutsOff(w.ctx); err != nil {
+			return fmt.Errorf("mail from outside must wait at its senders while a final export reads the mailboxes: %w", err)
+		}
+	}
 	boxes, err := s.Mailboxes.List(w.ctx)
 	if err != nil {
 		return err
@@ -1105,7 +1137,7 @@ func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.Ex
 		return nil, err
 	} else if cm != nil && cm.Data["wildcard"] == "true" {
 		left = append(left, cellv1.ExportLeft{What: "The address " + cm.Data["domain"], Why: "it is a name from the naming service, which this cell's server holds",
-			Todo: "To keep it, copy /etc/cell/names.env from this server to the new one before you install there, and end this cell that day; otherwise the new cell gets a name of its own"})
+			Todo: "To keep it, copy /etc/cell/names.env from this server to the new one before you install there; otherwise the new cell gets a name of its own"})
 	}
 	if len(domains) > 0 {
 		slices.Sort(domains)
