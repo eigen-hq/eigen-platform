@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The conversations a person had (E-780), right where they talk: what they
+  // The conversations a person had (E-790), right where they talk: what they
   // asked in their own words, what came of it, and one tap to go on with it.
   // What waits for them and what still runs comes first.
   import { needsYou } from "../../lib/rights";

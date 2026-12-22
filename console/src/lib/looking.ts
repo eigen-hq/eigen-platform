@@ -1,5 +1,5 @@
 // What the agent does, step by step, in the words of someone who watches a
-// colleague work (E-780): "Looking at the backups of Nextcloud", never the
+// colleague work (E-790): "Looking at the backups of Nextcloud", never the
 // name of a tool. A read is named by what it looks at; what changes
 // something says what it does and what it did. A tool this list does not
 // know reads from its own name, so a new one is never silent.

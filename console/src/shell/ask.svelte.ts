@@ -4,7 +4,7 @@
 // the cell that is (E-628).
 import { boundTo, type Bound } from "../lib/item";
 
-let request = $state<{ text: string; about?: string; item?: Bound; send: boolean; hello?: string; /** Goes on with this one instead of a new one (E-780). */ task?: string; n: number } | null>(null);
+let request = $state<{ text: string; about?: string; item?: Bound; send: boolean; hello?: string; /** Goes on with this one instead of a new one (E-790). */ task?: string; n: number } | null>(null);
 let can = $state(false);
 let brain = $state(true);
 let path = $state(location.pathname);

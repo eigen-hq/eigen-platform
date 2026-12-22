@@ -36,6 +36,7 @@
     admin = false,
     closed = false,
     text = "",
+    at,
     steps: did = [],
     took = "",
     onabout,
@@ -47,6 +48,8 @@
     closed?: boolean;
     /** The answer's words, to copy or hear. */
     text?: string;
+    /** Where in the transcript it stands, to say whether it helped. */
+    at?: number;
     /** What it did for this answer, and how long that took. */
     steps?: Step[];
     took?: string;
@@ -427,7 +430,7 @@
 
 {#if !running(t) && (text || how)}
   <div class="tk-foot">
-    {#if text}<Acts {text} aloud={admin} />{/if}
+    {#if text}<Acts {text} aloud={admin} {at} task={admin && !t.readOnly ? t : undefined} onagain={closed ? undefined : onreply} />{/if}
     {#if how}
       <button type="button" class="tk-how" class:open={whyOpen} aria-expanded={whyOpen} onclick={() => (why = !whyOpen)}>
         <span>How I got there</span>{#if saw.length && took}<small>{plural(saw.length, "step")}, {took}</small>{/if}<Icon name="caret" size={12} />

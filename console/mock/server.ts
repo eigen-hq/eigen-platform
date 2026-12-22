@@ -823,6 +823,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     if (!process.env.MOCK_HOSTED) throw new Refused(409, `There is no name to take along | ${domain} is your company's own domain. | Point its DNS record at the new server.`);
     return { file: `CELL_NAMES_URL=https://names.example\nCELL_NAMES_LABEL=${domain.split(".")[0]}\nCELL_NAMES_DOMAIN=${domain}\nCELL_NAMES_TOKEN=${"0".repeat(64)}\n` };
   }
+  if ((method === "PUT" || method === "DELETE") && a === "tasks" && d === "ratings" && e) {
+    const t = find(c.tasks, b!, "task");
+    const at = Number(e);
+    t.ratings = (t.ratings ?? []).filter((x) => x.at !== at);
+    if (method === "PUT") t.ratings.push({ at, rating: body.rating as "up" | "down", comment: String(body.comment ?? "") });
+    return undefined;
+  }
   if (method === "POST" && a === "tasks" && d === "todos" && f === "answer") {
     const task = find(c.tasks, b!, "task");
     const d = task.todos.find((x) => String(x.id) === e);

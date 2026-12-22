@@ -420,7 +420,7 @@
             {#each choices as c, i (i)}<button type="button" class="b sm" class:p={i === 0} disabled={sending} onclick={() => send(c)}>{c}</button>{/each}
           </div>
         {/if}
-        <Answer {f} {admin} {closed} text={said} steps={current?.steps ?? []} took={current ? lasted(current) : ""} onabout={(x) => put(x)} onreply={reply} />
+        <Answer {f} {admin} {closed} text={said} at={current?.outcome?.seq} steps={current?.steps ?? []} took={current ? lasted(current) : ""} onabout={(x) => put(x)} onreply={reply} />
       </div>
       {/key}
       {#each queued as x, i (i)}{@render q(x.text, x.by, x.attachments ?? [], true)}{/each}
