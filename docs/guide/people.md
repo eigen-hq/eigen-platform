@@ -21,7 +21,7 @@ Before you start: you need an admin role. For an invite by mail, the cell must s
 
 Result: the sheet says how the invite went, and the person shows in the org chart with "not in yet" until their first sign-in.
 
-Without a mail address, apps know them by an address the cell gives them, `firstname.lastname@{{domain}}` (on your own mail domain once the cell has one, with a number when the name is taken; their mailbox's address when they have one). Their sheet shows it under "Known to apps as". Add an email later with **Change name or mail address** on their sheet.
+Without a mail address, apps know them by an address the cell gives them, `firstname.lastname@{{domain}}` (on your own mail domain once the cell has one, with a number when the name is taken; their mailbox's address when they have one). Their sheet shows it under "Known to apps as". Add an email later with **Add** beside **Mail goes to** on their sheet. Someone with a mailbox on the cell and no other address gets the platform's mail there.
 
 Or tell the ask band on Team who starts, such as "Lea starts in sales on Monday": an agent prepares her account, the invite and her groups as one plan, and you approve it once.
 
@@ -32,7 +32,7 @@ Tip: to give someone a role in the cell, open them after the invite and tap the 
 The invite lets the person choose their own password, and set up a second factor when the cell asks for one. It comes one of two ways:
 
 - By mail: when the cell sends mail and the person has an email, they get a link that works for 7 days. The mail names their username and where they sign in. The sheet says where the mail went and until when the link works.
-- As a one-time password: without mail or an email, the sheet shows it once. Press **Copy** and hand it to the person with the address it names. At their first sign-in they choose a password of their own.
+- As a one-time password: without mail or an email, or when their mail goes to a mailbox on the cell, which opens only once they are signed in, the sheet shows it once. Press **Copy** and hand it to the person with the address it names. At their first sign-in they choose a password of their own.
 
 To send an invite again, open the person and press **Send the link again**, or **Send a link** under **Password**. On Team, **Remind** under their face does the same. A new invite replaces the open one.
 

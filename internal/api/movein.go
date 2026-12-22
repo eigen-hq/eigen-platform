@@ -1205,7 +1205,7 @@ func (s *Server) sendMoveInvites(w http.ResponseWriter, r *http.Request, _ *Call
 	out := []moveInvite{}
 	for _, name := range v.Waiting {
 		affects(r.Context(), "user/"+name)
-		inv, err := s.invite(r.Context(), name, inviteValid, true)
+		inv, err := s.invite(r.Context(), name, inviteValid)
 		x := moveInvite{Username: name, Mailed: inv.Mailed, Link: inv.Link, Password: inv.Password}
 		if err != nil {
 			x.Error = err.Error()
