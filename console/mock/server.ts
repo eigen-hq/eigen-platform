@@ -802,7 +802,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   if (own) return own.answer;
   const door = doors(c, me, method, a!, b, d, e, body); // who gets in to an app, and how much
   if (door) return door.answer;
-  const comp = computers(role, me.username, (status, text) => new Refused(status, text), method, [a, b, d, e], body);
+  const comp = computers(role, me.username, (status, text) => new Refused(status, text), method, [a, b, d, e], body, query);
   if (comp) return comp.answer;
   const shown = shelf(c, method, a!, b, query);
   if (shown) return shown.answer;

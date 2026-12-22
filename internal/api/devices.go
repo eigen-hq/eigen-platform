@@ -1,23 +1,20 @@
 package api
 
 import (
-	"cmp"
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/hex"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/device"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -26,8 +23,9 @@ type Devices interface {
 	AddDeviceCode(ctx context.Context, code, personID, person string, until time.Time) error
 	CheckDeviceCode(ctx context.Context, code string) error
 	JoinDevice(ctx context.Context, code, id, host, key string) (store.Device, error)
-	SeenDevice(ctx context.Context, key string, report *store.DeviceReport) (store.Device, error)
+	SeenDevice(ctx context.Context, key string, report *device.Report) (store.Device, error)
 	Devices(ctx context.Context, personID string) ([]store.Device, error)
+	ChangeDevice(ctx context.Context, id, personID string, change func(*store.Device) error) (store.Device, error)
 	RemoveDevice(ctx context.Context, id, personID string) (store.Device, error)
 }
 
@@ -40,45 +38,39 @@ const (
 	// deviceUpdates is how old the last system update may be. The systems
 	// bring theirs every month.
 	deviceUpdates = 45 * 24 * time.Hour
-	// deviceEvery is the seconds between two reports. Fixed on the computer
-	// like the question, and short, so that joining and fixing something
-	// show on the page while the person still looks at it.
-	deviceEvery = 60
 )
 
 // deviceFacts is what a computer reports, in words. The Devices page and the
-// guide show it as it is, so it changes together with deviceQueries.
+// guide show it as it is, so it changes together with device.Report.
 var deviceFacts = []DeviceFact{
 	{"The computer's name, maker, model and serial number", "to tell which one it is"},
 	{"The system and its version", "to know what runs on it"},
 	{"Whether the disk is encrypted", "so a lost computer gives nothing away"},
 	{"When the system was last updated, and whether a restart waits", "so known holes are closed"},
 	{"How much room the disk has left", "so updates still fit"},
+	{"Whether the company's own apps and settings are in place", "so you see what still comes"},
 }
 
-// deviceTables are the tables deviceQueries reads. The computer opens no
-// others.
-const deviceTables = "system_info,os_version,mounts,disk_encryption,file,rpm_packages,kernel_info"
-
-// deviceQueries is the one question a computer answers, per system: a row
-// with the columns readDevice knows, and no others. It is written onto the
-// computer as it joins; the cell cannot ask another one later (E-623).
-var deviceQueries = map[string]string{
-	"linux": `SELECT s.computer_name AS name, s.hardware_vendor AS vendor, s.hardware_model AS model, s.hardware_serial AS serial,
- o.name AS os, o.version AS version,
- (SELECT max(d.encrypted) FROM mounts m JOIN disk_encryption d ON d.name = m.device_alias WHERE m.path = '/') AS encrypted,
- (SELECT CAST(blocks * blocks_size AS TEXT) FROM mounts WHERE path = '/') AS size,
- (SELECT CAST(blocks_available * blocks_size AS TEXT) FROM mounts WHERE path = '/') AS free,
- max(coalesce((SELECT max(mtime) FROM file WHERE path LIKE '/var/lib/dpkg/info/linux-image-%.list' OR path LIKE '/var/lib/dpkg/info/libc6%.list'
-   OR path = '/var/lib/dpkg/info/systemd.list' OR path = '/var/lib/apt/periodic/upgrade-stamp'), 0),
-  coalesce((SELECT max(install_time) FROM rpm_packages WHERE name IN ('kernel-core', 'glibc', 'systemd', 'openssl-libs')), 0)) AS updated,
- (SELECT count(*) FROM file WHERE path = '/var/run/reboot-required') + (SELECT count(*) FROM kernel_info i,
-   (SELECT version || '-' || release || '.' || arch AS newest, max(install_time) FROM rpm_packages WHERE name = 'kernel-core') WHERE newest <> i.version) AS restart
- FROM system_info s, os_version o`,
+// deviceActs is what the company can do on a computer, in words and shown
+// as they are; it changes together with device.Wants.
+var deviceActs = []DeviceFact{
+	{"Install the company's apps and the system's updates", "so everything is there and safe without anyone's work"},
+	{"Lock the screen after a while and know the office Wi-Fi", "so nobody has to set that up"},
+	{"Keep company apps closed on it while it is not safe", "after fair warning; everything else on it works on"},
+	{"Lock it, or erase it, when it is reported lost", "so nobody gets at what is on it"},
 }
 
-//go:embed device-join.sh
-var deviceScript string
+// deviceRemove takes the program off a computer; the software app does the
+// same with a click.
+const deviceRemove = "sudo apt remove cell-device || sudo dnf remove cell-device"
+
+// DevicePackage is the program for one kind of computer.
+type DevicePackage struct {
+	// Kind is deb or rpm, Arch amd64 or arm64.
+	Kind string `json:"kind"`
+	Arch string `json:"arch"`
+	URL  string `json:"url"`
+}
 
 // DeviceFact is one thing a computer reports and what it is for.
 type DeviceFact struct {
@@ -98,43 +90,103 @@ type DeviceIssue struct {
 type DeviceView struct {
 	ID     string `json:"id"`
 	Person string `json:"person"`
-	// State is good, attention (Issues says what to do), unknown (it could
-	// not tell everything), quiet (not seen for deviceQuiet) or waiting
-	// (joined, no report yet).
+	// State is erased, lost, closed (company apps are closed on it),
+	// attention (Issues says what to do), unknown (it could not tell
+	// everything), quiet (not seen for deviceQuiet), waiting (joined, no
+	// report yet) or good.
 	State  string        `json:"state"`
 	Issues []DeviceIssue `json:"issues"`
 	Joined time.Time     `json:"joined"`
 	Seen   time.Time     `json:"seen"`
-	*store.DeviceReport
+	// Lost is since when it is reported lost, Locked whether it is locked
+	// already: it hears of it the next time it is on.
+	Lost    *time.Time `json:"lost,omitempty"`
+	LostBy  string     `json:"lostBy,omitempty"`
+	Locked  bool       `json:"locked,omitempty"`
+	Erasing bool       `json:"erasing,omitempty"`
+	Erased  *time.Time `json:"erased,omitempty"`
+	// Closes is when company apps close on it unless its issues are solved.
+	Closes  *time.Time `json:"closes,omitempty"`
+	Allowed string     `json:"allowedBy,omitempty"`
+	// Apps are the company's apps it should have.
+	Apps []DeviceAppView `json:"apps"`
+	// Failed says in words what of the settings it could not do.
+	Failed []string `json:"failed"`
+
+	Name      string     `json:"name,omitempty"`
+	Vendor    string     `json:"vendor,omitempty"`
+	Model     string     `json:"model,omitempty"`
+	Serial    string     `json:"serial,omitempty"`
+	OS        string     `json:"os,omitempty"`
+	Version   string     `json:"version,omitempty"`
+	Encrypted *bool      `json:"encrypted,omitempty"`
+	Updated   *time.Time `json:"updated,omitempty"`
+	Restart   *bool      `json:"restart,omitempty"`
+	Size      int64      `json:"size,omitempty"`
+	Free      int64      `json:"free,omitempty"`
 }
 
-func deviceView(d store.Device, now time.Time) DeviceView {
-	v := DeviceView{ID: d.ID, Person: d.Person, Issues: []DeviceIssue{}, Joined: d.Joined, Seen: d.Seen, DeviceReport: d.Report}
+// DeviceAppView is one of the company's apps on a computer.
+type DeviceAppView struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// State is there, coming or failed; Raw is then why, in the
+	// installer's words.
+	State string `json:"state"`
+	Raw   string `json:"raw,omitempty"`
+}
+
+// deviceFailed are the settings in words, for one a computer could not do.
+var deviceFailed = map[string]string{
+	"updates": "install the system's updates",
+	"screen":  "lock the screen by itself",
+	"wifi":    "take over the company's Wi-Fi",
+	"shut":    "keep company apps closed",
+	"lock":    "lock itself",
+	"program": "update the company program on it",
+}
+
+func deviceView(d store.Device, set DeviceSettings, now time.Time) DeviceView {
+	v := DeviceView{ID: d.ID, Person: d.Person, Issues: deviceIssues(d.Report, now), Joined: d.Joined, Seen: d.Seen, Lost: d.Care.Lost, LostBy: d.Care.LostBy,
+		Erasing: d.Care.Erase && d.Care.Erased == nil, Erased: d.Care.Erased, Allowed: d.Care.Allowed, Apps: []DeviceAppView{}, Failed: []string{}}
+	if at := closesAt(d.Care); set.KeepOut && d.Care.Lost == nil && !at.IsZero() {
+		v.Closes = &at
+	}
 	r := d.Report
-	if r == nil {
-		v.State = "waiting"
-		if now.Sub(d.Seen) > deviceQuiet {
-			v.State = "quiet"
+	if r != nil {
+		v.Name, v.Vendor, v.Model, v.Serial, v.OS, v.Version = r.Name, r.Vendor, r.Model, r.Serial, r.OS, r.Version
+		v.Encrypted, v.Updated, v.Restart, v.Size, v.Free = r.Encrypted, r.Updated, r.Restart, r.Size, r.Free
+		v.Locked = r.Done.Locked
+		for _, a := range set.Apps {
+			why, ok := r.Done.Apps[a.ID]
+			if !ok {
+				continue
+			}
+			x := DeviceAppView{ID: a.ID, Name: a.Name, State: "there"}
+			if why == device.Coming {
+				x.State = "coming"
+			} else if why != "" {
+				x.State, x.Raw = "failed", why
+			}
+			v.Apps = append(v.Apps, x)
 		}
-		return v
-	}
-	add := func(key, say, do string) { v.Issues = append(v.Issues, DeviceIssue{key, say, do}) }
-	if r.Encrypted != nil && !*r.Encrypted {
-		add("encryption", "The disk is not encrypted", "Linux encrypts the disk only while it is installed: save the files, then install it again with encryption switched on.")
-	}
-	old := r.Updated != nil && now.Sub(*r.Updated) > deviceUpdates
-	if old {
-		add("updates", "No system update since "+r.Updated.Format("2 January 2006"), "Open the system's updates and install what is there.")
-	}
-	if r.Restart != nil && *r.Restart {
-		add("restart", "An update waits for a restart", "Restart the computer.")
-	}
-	if r.Size > 0 && r.Free*10 < r.Size {
-		add("room", "The disk is almost full", "Delete or move large files until a tenth of the disk is free.")
+		for _, k := range slices.Sorted(maps.Keys(r.Done.Failed)) {
+			if say := deviceFailed[k]; say != "" {
+				v.Failed = append(v.Failed, say)
+			}
+		}
 	}
 	switch {
+	case d.Care.Erased != nil:
+		v.State, v.Issues = "erased", []DeviceIssue{}
+	case d.Care.Lost != nil:
+		v.State = "lost"
+	case set.KeepOut && isShut(d.Care, now):
+		v.State = "closed"
 	case now.Sub(d.Seen) > deviceQuiet:
 		v.State = "quiet"
+	case r == nil:
+		v.State = "waiting"
 	case len(v.Issues) > 0:
 		v.State = "attention"
 	case r.Encrypted == nil || r.Updated == nil:
@@ -145,17 +197,8 @@ func deviceView(d store.Device, now time.Time) DeviceView {
 	return v
 }
 
-// devicesOn is the admin's switch; off until someone sets it.
-func (s *Server) devicesOn(ctx context.Context) (bool, error) {
-	if s.Devices == nil {
-		return false, errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
-	}
-	cm, err := s.systemConfig(ctx, cell.Devices)
-	return cm != nil && cm.Data[cell.DevicesKey] == "true", err
-}
-
 func (s *Server) answerDevices(w http.ResponseWriter, r *http.Request, personID string) error {
-	on, err := s.devicesOn(r.Context())
+	on, set, err := s.deviceConfig(r.Context())
 	if err != nil {
 		return err
 	}
@@ -165,9 +208,9 @@ func (s *Server) answerDevices(w http.ResponseWriter, r *http.Request, personID 
 	}
 	views, now := make([]DeviceView, 0, len(all)), s.now()
 	for _, d := range all {
-		views = append(views, deviceView(d, now))
+		views = append(views, deviceView(d, set, now))
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"enabled": on, "devices": views, "reports": deviceFacts, "removeCommand": s.deviceCommand("") + " remove"})
+	writeJSON(w, http.StatusOK, map[string]any{"enabled": on, "devices": views, "reports": deviceFacts, "acts": deviceActs, "settings": set, "removeCommand": deviceRemove})
 	return nil
 }
 
@@ -202,26 +245,31 @@ func (s *Server) switchDevices(w http.ResponseWriter, r *http.Request, c *Caller
 	return s.answerDevices(w, r, "")
 }
 
-// createDeviceCode gives the caller the line that joins one computer as
-// theirs. The code in it works once and for an hour, so it may stand on the
-// command line, unlike a machine's join key (E-64).
+// createDeviceCode gives the caller the program for one computer of theirs.
+// The code in it works once and for an hour, so it may stand in an address
+// and on a command line, unlike a machine's join key (E-64).
 func (s *Server) createDeviceCode(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if c.Via == ViaApp || c.Support != "" {
 		return errorf(http.StatusForbidden, "Everyone adds their own computer | So it is sure whose it is. | Open Your account on that computer.")
 	}
-	on, err := s.devicesOn(r.Context())
+	on, _, err := s.deviceConfig(r.Context())
 	if err != nil {
 		return err
 	}
 	if !on {
-		return errorf(http.StatusConflict, "Computers are switched off for this cell | So none can be added. | An admin switches them on under Team, Computers.")
+		return deviceOff
 	}
 	code, until := randomToken(20), s.now().UTC().Add(deviceCodeLasts)
 	if err := s.Devices.AddDeviceCode(r.Context(), hashOf(code), c.ID, c.Username, until); err != nil {
 		return err
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, map[string]any{"command": s.deviceCommand("CELL_DEVICE_CODE=" + code + " "), "expiresAt": until})
+	packages := []DevicePackage{}
+	for _, p := range []DevicePackage{{Kind: "deb", Arch: "amd64"}, {Kind: "rpm", Arch: "amd64"}, {Kind: "deb", Arch: "arm64"}, {Kind: "rpm", Arch: "arm64"}} {
+		p.URL = fmt.Sprintf("https://%s/v0/devices/packages/%s/%s?code=%s", s.APIHost, p.Kind, p.Arch, code)
+		packages = append(packages, p)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"packages": packages, "command": fmt.Sprintf("curl -fsSL https://%s/v0/devices/install.sh | CELL_DEVICE_CODE=%s bash", s.APIHost, code), "expiresAt": until})
 	return nil
 }
 
@@ -237,185 +285,25 @@ func (s *Server) dropDevice(w http.ResponseWriter, r *http.Request, personID str
 	if s.Devices == nil {
 		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
-	d, err := s.Devices.RemoveDevice(r.Context(), r.PathValue("id"), personID)
-	if errors.Is(err, store.ErrNoDevice) {
-		return errorf(http.StatusNotFound, "This computer is not there any more | It was removed already. | See what is there under Team, Computers.")
+	// A lost one stays: off the list, nobody could unlock or erase it.
+	d, err := s.Devices.ChangeDevice(r.Context(), r.PathValue("id"), personID, func(d *store.Device) error {
+		if d.Care.Lost != nil && d.Care.Erased == nil {
+			return &Error{Status: http.StatusConflict, Code: "device-lost", Msg: "This computer is reported lost, so it stays on the list",
+				Detail: "Off the list, nobody could unlock or erase it any more.",
+				Next:   []Step{{Text: "If it turned up, say so; then remove it.", Operation: "findDevice"}, {Text: "If it will not come back, erase it; then remove it.", Operation: "eraseDevice"}}}
+		}
+		return nil
+	})
+	if err == nil {
+		d, err = s.Devices.RemoveDevice(r.Context(), d.ID, personID)
 	}
 	if err != nil {
-		return err
-	}
-	name := "a computer that never reported"
-	if d.Report != nil {
-		name = d.Report.Name
+		return deviceError(err)
 	}
 	affects(r.Context(), "device/"+d.ID)
-	actionDetail(r.Context(), fmt.Sprintf("removed %s of %s", name, d.Person))
+	actionDetail(r.Context(), "removed "+deviceName(d))
 	w.WriteHeader(http.StatusNoContent)
 	return nil
-}
-
-// deviceCommand is the line a person runs on their computer.
-func (s *Server) deviceCommand(env string) string {
-	if env == "" {
-		return fmt.Sprintf("curl -fsSL https://%s/v0/devices/join.sh | bash -s", s.APIHost)
-	}
-	return fmt.Sprintf("curl -fsSL https://%s/v0/devices/join.sh | %sbash", s.APIHost, env)
-}
-
-// deviceJoinScript is what that line runs. It holds nothing secret.
-func (s *Server) deviceJoinScript(w http.ResponseWriter, _ *http.Request, _ *Caller) error {
-	w.Header().Set("Content-Type", "text/x-shellscript")
-	w.Header().Set("Cache-Control", "no-store")
-	_, err := io.WriteString(w, `#!/usr/bin/env bash
-# Joins this computer to your company's cell (E-623); with "remove" it takes
-# it off again. Read it first if you like: it asks for your password because
-# it installs a system service.
-set -euo pipefail
-# Read as a whole before running: a download cut short runs nothing.
-{
-f=$(mktemp)
-trap 'rm -f "$f"' EXIT
-cat >"$f" <<'CELL_DEVICE_SCRIPT'
-set -euo pipefail
-`+strings.NewReplacer("CELL_DEVICE_HOST", s.APIHost, "CELL_DEVICE_TABLES", deviceTables, "CELL_DEVICE_CONFIG", deviceConfig()).Replace(deviceScript)+`CELL_DEVICE_SCRIPT
-`+asRoot("CELL_DEVICE_CODE")+`
-}
-`)
-	return err
-}
-
-// deviceConfig is osquery's configuration: the question, fixed.
-func deviceConfig() string {
-	schedule := map[string]any{}
-	for system, query := range deviceQueries {
-		schedule[system] = map[string]any{"query": query, "platform": system, "interval": deviceEvery, "snapshot": true}
-	}
-	conf, _ := json.Marshal(map[string]any{"schedule": schedule}) // strings and numbers only
-	return string(conf)
-}
-
-// The two calls below are osquery's remote API: its enrollment and its log.
-// The code, then the key it got, says who asks. Its third call, for the
-// configuration, is left out on purpose.
-
-func readDeviceCall(r *http.Request, v any) error {
-	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(v); err != nil {
-		return errorf(http.StatusBadRequest, "the call does not read: %v", err)
-	}
-	return nil
-}
-
-// enrollDevice trades a code for the computer's key. A call that names no
-// computer only checks the code.
-func (s *Server) enrollDevice(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	// host_details (the system's and the computer's name) come too; the
-	// cell keeps none of them.
-	var req struct {
-		Secret string `json:"enroll_secret"`
-		Host   string `json:"host_identifier"`
-	}
-	if err := readDeviceCall(r, &req); err != nil {
-		return err
-	}
-	on, err := s.devicesOn(r.Context())
-	if err != nil {
-		return err
-	}
-	if !on {
-		return errorf(http.StatusConflict, "Computers are switched off for this cell | So none can be added. | An admin switches them on under Team, Computers.")
-	}
-	code, host := hashOf(strings.TrimSpace(req.Secret)), strings.ToLower(plain(req.Host))
-	answer := map[string]any{}
-	if host == "" {
-		err = s.Devices.CheckDeviceCode(r.Context(), code)
-	} else {
-		key := rand.Text()
-		answer["node_key"] = key
-		_, err = s.Devices.JoinDevice(r.Context(), code, strings.ToLower(rand.Text()), host, hashOf(key))
-	}
-	if errors.Is(err, store.ErrNoDeviceCode) && host != "" {
-		// osquery's own no. It keeps asking, also on a computer somebody
-		// removed, and repeated 403s would get its whole office banned.
-		writeJSON(w, http.StatusOK, map[string]any{"node_invalid": true})
-		return nil
-	}
-	if errors.Is(err, store.ErrNoDeviceCode) {
-		return errorf(http.StatusForbidden, "This code does not work any more | It was used, or it ran out. | Ask for a new one.")
-	}
-	if err != nil {
-		return err
-	}
-	writeJSON(w, http.StatusOK, answer)
-	return nil
-}
-
-// reportDevice takes what a computer says about itself. Off, it is thrown
-// away.
-func (s *Server) reportDevice(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	var req struct {
-		Key  string `json:"node_key"`
-		Type string `json:"log_type"`
-		Data []struct {
-			Name     string              `json:"name"`
-			At       int64               `json:"unixTime"`
-			Snapshot []map[string]string `json:"snapshot"`
-		} `json:"data"`
-	}
-	if err := readDeviceCall(r, &req); err != nil {
-		return err
-	}
-	on, err := s.devicesOn(r.Context())
-	if err != nil {
-		return err
-	}
-	if on {
-		var report *store.DeviceReport
-		var at int64
-		for _, d := range req.Data {
-			if _, asked := deviceQueries[d.Name]; asked && len(d.Snapshot) == 1 && d.At >= at {
-				report, at = readDevice(d.Snapshot[0]), d.At
-			}
-		}
-		_, err := s.Devices.SeenDevice(r.Context(), hashOf(req.Key), report)
-		if errors.Is(err, store.ErrNoDevice) {
-			writeJSON(w, http.StatusOK, map[string]any{"node_invalid": true})
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-	}
-	writeJSON(w, http.StatusOK, map[string]any{})
-	return nil
-}
-
-// readDevice keeps the columns the page shows and drops everything else. A
-// value that does not read is one the computer could not tell.
-func readDevice(row map[string]string) *store.DeviceReport {
-	number := func(col string) int64 {
-		n, err := strconv.ParseInt(row[col], 10, 64)
-		if err != nil || n < 0 {
-			return 0
-		}
-		return n
-	}
-	flag := func(col string) *bool {
-		if row[col] != "0" && row[col] != "1" {
-			return nil
-		}
-		b := row[col] == "1"
-		return &b
-	}
-	r := &store.DeviceReport{
-		Name: cmp.Or(plain(row["name"]), "Computer"), Vendor: plain(row["vendor"]), Model: plain(row["model"]), Serial: plain(row["serial"]),
-		OS: cmp.Or(plain(row["os"]), "Unknown system"), Version: plain(row["version"]),
-		Encrypted: flag("encrypted"), Restart: flag("restart"), Size: number("size"), Free: number("free"),
-	}
-	if n := number("updated"); n > 0 && n < 1<<40 {
-		t := time.Unix(n, 0).UTC()
-		r.Updated = &t
-	}
-	return r
 }
 
 // plain is a device's text as one short line: people and agents read it,

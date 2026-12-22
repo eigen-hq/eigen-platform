@@ -76,7 +76,9 @@ How to read the columns:
 | Country data for reach rules and Umami: IPtoASN's, as sapics/ip-location-db publishes it (`iptoasn-country.mmdb`) | GitHub release `latest`, checksum checked daily | PDDL-1.0 (the project's README) | yes | none | function: fetched only once a rule names a country (internal/api/geo.go), and by Umami's start when the published checksum changed (E-596) |
 | Platform image `cell-operator` (distroless static base) | per commit | AGPL-3.0-only; base Apache-2.0 and Debian | yes | **notices** in the image (E-551) | as its components above |
 | `cell-mail` base image | debian:trixie-slim | Debian (mixed free licenses) | yes | none extra | none known |
-| osquery, on the computers people join, never in the cell | 5.24.1 | Apache-2.0 or GPL-2.0-only, our choice Apache-2.0 (LICENSE) | yes | none: the join line fetches the project's own package from its GitHub release, we redistribute nothing | none: reports go only to the cell; the cell serves no configuration, no live queries and no file collection (E-623) |
+| `github.com/google/rpmpack`, in `cell-api`: the .rpm of the program for computers (E-830) | v0.7.1 | Apache-2.0 (LICENSE) | yes | license text goes along with the source | none (a library that writes a file) |
+| cavaliergopher/cpio, klauspost/pgzip, ulikunitz/xz, which it brings | v1.0.1, v1.2.6, v0.5.12 | BSD-3-Clause, MIT, BSD-3-Clause (LICENSE) | yes | as above | none |
+| Flathub, on the computers people join, never in the cell (E-830) | the store as it is | each app its own, shown by the store; the admin picks them | yes, as a store the admin uses | none: we redistribute no app | function: computers fetch the apps an admin chose from `dl.flathub.org`; the cell sends an admin's search words to `flathub.org`, nothing else and only then |
 
 Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), kubectl (Apache-2.0).
 
