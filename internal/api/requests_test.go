@@ -611,13 +611,17 @@ func TestPlatformEvents(t *testing.T) {
 func TestRequestMails(t *testing.T) {
 	ms := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
 		Data: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()}
-	h := newRequests(t, ms)
+	planner := installed("planner", "oidc")
+	planner.Spec.Access.PlatformAPI = []string{"createMyRequest"}
+	h := newRequests(t, ms, planner)
+	h.id.access[[2]string{"cai", "planner"}] = true
 	admin := h.id.users["admin-user"]
 	admin.Email = "admin@example.com"
 	h.id.users["admin-user"] = admin
 	var sent []string
+	var last string
 	h.server.Send = func(_ context.Context, _ cell.Mail, to []string, subject, body string) error {
-		sent = append(sent, strings.Join(to, ",")+": "+subject)
+		sent, last = append(sent, strings.Join(to, ",")+": "+subject), body
 		return nil
 	}
 	tell := func(want ...string) {
@@ -640,6 +644,20 @@ func TestRequestMails(t *testing.T) {
 	tell("ana@example.com: A question about your request: HedgeDoc")
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "no", "text": "Not now."}, 200)
 	tell("ana@example.com: Not this time: HedgeDoc", "ben@example.com: Not this time: HedgeDoc")
+
+	// Free words: the headline ends between two of them, the mail has them
+	// whole, and a no leads back to the app they asked in.
+	what := "Something to plan our trade fair with the whole team, please ignore the budget for now"
+	id = field(h.as("person:cai:planner", "POST", "/v0/me/requests", map[string]any{"kind": "app", "what": what}, 201), "id").(string)
+	tell("admin@example.com: cai asks for: Something to plan our trade fair with the whole team, please\u2026")
+	if !strings.Contains(last, what) {
+		t.Errorf("the admins do not read the whole request: %s", last)
+	}
+	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "no", "text": "Not now."}, 200)
+	tell("cai@example.com: Not this time: Something to plan our trade fair with the whole team, please\u2026")
+	if !strings.Contains(last, what) || !strings.Contains(last, "Ask again in Notes:\nhttps://") {
+		t.Errorf("a no without a way back: %s", last)
+	}
 }
 
 // A new app inherits nothing from an earlier one of its name: not its data

@@ -857,7 +857,7 @@ func (n *requestsNow) group(q *cellv1.Request) []*cellv1.Request {
 // title names a request in a few words: the app, the product, or the start
 // of what the person wrote.
 func (n *requestsNow) title(q *cellv1.Request) string {
-	return n.titled(q, cmp.Or(q.Spec.Product, cut(firstLine(q.Spec.What), 60), q.Spec.App, "An app"))
+	return n.titled(q, cmp.Or(q.Spec.Product, begin(firstLine(q.Spec.What), 60), q.Spec.App, "An app"))
 }
 
 // titled is title with other where the platform knows no app for the
