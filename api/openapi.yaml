@@ -688,8 +688,8 @@ paths:
       description: >-
         Proposes a change of the app with the switches of a deploy's start
         (E-255, E-361): building blocks on or off with the variables they
-        fill, ports and names, storage, settings, a
-        secret taken away. Start from the app's setup (GET /v0/apps/{name})
+        fill, ports and names, storage, settings and
+        secrets. Start from the app's setup (GET /v0/apps/{name})
         and send what differs; an entry marked remove takes it away. It
         becomes a merge patch on the manifest and goes through the app's
         approval like PATCH /v0/apps/{name}: a personal app's owner decides
@@ -697,7 +697,11 @@ paths:
         unless it can be undone (E-95). How the app signs people in itself stays as installed (409
         login-fixed); the cell's sign-in in front of it and the limit to the
         company network are its reach (setReach). A personal app keeps the cell's login, no ports, names or
-        models. A new secret comes with a deploy, whose page takes its value.
+        models. Any value can be a secret, whatever its name (E-800): name it
+        under setup.secrets and a person enters its value under values. A setting
+        named there becomes a secret and keeps its value, which nobody reads from
+        then on. A new secret without a value is refused (400), as the app would
+        stop and wait for it.
         409 when the setup changes nothing.
       requestBody:
         required: true
@@ -11123,6 +11127,12 @@ components:
       properties:
         setup: {$ref: "#/components/schemas/DeploySetup"}
         reason: {type: string, description: "Why, for the person who reviews the change."}
+        values:
+          x-credential: true
+          type: object
+          writeOnly: true
+          description: "The values of the secrets this change adds, by name. They go straight into the cell; no answer and no change holds them. Left out for a setting that becomes a secret, it keeps its value."
+          additionalProperties: {type: string, maxLength: 8192}
     RestartRequest:
       type: object
       additionalProperties: false

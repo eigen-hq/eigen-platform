@@ -2,7 +2,7 @@
   // The setup's technical half (E-255), one tap deeper: how people sign in,
   // the ports and names it opens, the folders it keeps, the settings and
   // secrets it reads, and the variables its building blocks arrive in.
-  import { BLOCKS, ENGINES, parseEnv, secretName, type Draft } from "../../lib/deploy";
+  import { BLOCKS, ENGINES, hide, parseEnv, secretName, type Draft } from "../../lib/deploy";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Sheet from "../../ds/Sheet.svelte";
@@ -42,8 +42,8 @@
     moved = hidden;
   }
   function makeSecret(i: number) {
-    const [s] = draft.settings.splice(i, 1);
-    if (s && !draft.secrets.some((x) => x.name === s.name)) draft.secrets.push({ name: s.name, description: "" });
+    moved = [draft.settings[i]!.name].filter(Boolean);
+    hide(draft, i);
   }
 </script>
 
@@ -94,19 +94,20 @@
     {/each}
     <button type="button" class="b sm" disabled={draft.storage.length >= 16} onclick={() => draft.storage.push({ path: "", size: "1" })}><Icon name="plus" />Folder</button>
   {:else if part === "settings"}
-    <p class="hint">Paste a whole .env file into a name to add all of it.</p>
+    <p class="hint">Everyone who sees the app's setup can read these. Is one a password, a key or any access? Press its lock to make it a secret. Paste a whole .env file into a name to add all of it.</p>
     {#each draft.settings as x, i (i)}
-      <div class="ed">
+      <div class="ed" class:locks={!secretName(x.name)}>
         <input class="fi tt" bind:value={x.name} onpaste={(e) => paste(e, i)} placeholder="TZ" spellcheck="false" autocomplete="off" aria-label="Setting name" />
         {#if secretName(x.name)}
           <button type="button" class="b sm" onclick={() => makeSecret(i)}><Icon name="lock" />Make it a secret</button>
         {:else}
           <input class="fi tt" bind:value={x.value} placeholder="Europe/Berlin" spellcheck="false" autocomplete="off" aria-label="Value of {x.name || 'the setting'}" />
+          <button type="button" class="dr" aria-label="Make {x.name || 'this setting'} a secret" title="Make it a secret" onclick={() => makeSecret(i)}><Icon name="lock" size={14} /></button>
         {/if}
         {@render gone(`setting ${x.name}`, () => draft.settings.splice(i, 1))}
       </div>
     {/each}
-    {#if moved.length}<p class="hint">{moved.join(", ")} went to the secrets.</p>{/if}
+    {#if moved.length}<p class="hint">{moved.join(", ")} {moved.length === 1 ? "is a secret" : "are secrets"} now. You enter {moved.length === 1 ? "its value" : "their values"} after the start.</p>{/if}
     <button type="button" class="b sm" disabled={draft.settings.length >= 64} onclick={() => draft.settings.push({ name: "", value: "" })}><Icon name="plus" />Setting</button>
   {:else if part === "secrets"}
     <p class="hint">Name them here. You enter the values after the start, and nobody reads them back.</p>
@@ -240,6 +241,9 @@
   }
   .four {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 28px;
+  }
+  .locks {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px 28px;
   }
   .gb {
     display: flex;
