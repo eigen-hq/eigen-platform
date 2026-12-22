@@ -480,6 +480,22 @@
 }
 
 /* Ideas what to ask: one click sends. */
+/* No model yet: what would help instead of a box that leads nowhere. */
+.tk-off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  background: var(--bg-page);
+}
+.tk-off p {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: var(--t-sm);
+  line-height: 1.45;
+}
 .tk-sug {
   display: flex;
   flex-wrap: wrap;

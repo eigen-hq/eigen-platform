@@ -14,6 +14,7 @@
   import { plain } from "../../lib/prose";
   import { MAX_ASK, task as line } from "../../lib/task";
   import { turns } from "../../lib/thread";
+  import { ask } from "../../shell/ask.svelte";
   import { voiceAway } from "../../lib/extras";
   import { canSpeak, listen, type Listening } from "../../lib/voice";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -331,7 +332,7 @@
 <div class="tk tk-{at}">
   <div class="tk-th" aria-live="polite">
     {#if before}{@render before()}{/if}
-    {#if first && !task && !pending}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
+    {#if first && !task && !pending && ask.brain}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
 
     {#if !task && pending}
       {@render q(pending)}
@@ -446,6 +447,9 @@
     {/if}
   </div>
 
+  {#if !ask.brain && !task && at !== "page"}
+    <div class="tk-off">{#if face || at === "dock"}<Mascot mood="neutral" size={28} />{/if}<p>I can help here as soon as I have an AI model to think with.</p><a class="b p" href="/ai">Give me one</a></div>
+  {:else}
   {#if showIdeas}
     <div class="tk-sug">{#each ideas as s (s)}<button type="button" onclick={() => send(s)}>{s}</button>{/each}</div>
   {/if}
@@ -497,5 +501,6 @@
       {#if long}<p class="tk-fail">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</p>{/if}
       {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="writing down what was said" />{:else if micFailed}<p class="tk-fail">{micFailed}</p>{:else if micAway}<p class="tk-n" role="status">{micAway} <a class="lk" href="/machines">See Machines ›</a></p>{/if}
     </div>
+  {/if}
   {/if}
 </div>
