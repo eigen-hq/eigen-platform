@@ -11,7 +11,7 @@ An open model is an AI model whose file is free to download. The cell can run on
 
 ## Turn on the ready-made open model
 
-1. Open AI, `https://console.{{domain}}/ai`, under **Which brain works for what** press **Change ›**, then **Add a provider**.
+1. Open AI, `https://console.{{domain}}/ai`, under **Which brain works for what** press **Change ›**, then **Add a provider**. In a new cell without any model, press **Run one at home** there instead.
 2. Under **Where do the answers come from?**, tap the open model in your cell. There is no address, model or key to enter.
 3. Press **Save**.
 
