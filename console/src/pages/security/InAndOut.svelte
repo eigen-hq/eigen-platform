@@ -233,11 +233,11 @@
   <div class="dgrid">
     <Offers {offers} about="In and out" />
 
-    <Section icon="team" title="Who opens your apps" statement={unused ? `${unused === 1 ? "One app" : `${Word(unused)} apps`} nobody opened` : sortedApps.length ? "Every app is in use" : "Once an app runs, you see who uses it"}>
+    {#if sortedApps.length}<Section icon="team" title="Who opens your apps" statement={unused ? `${unused === 1 ? "One app" : `${Word(unused)} apps`} nobody opened` : "Every app is in use"}>
       {#snippet link()}<span class="cap2">in 30 days</span>{/snippet}
       {@render appTiles(sortedApps.slice(0, 8))}
       {#if sortedApps.length > 8}<div class="pline0 end"><button class="lk" onclick={() => (shown = "all-apps")}>All {sortedApps.length} apps ›</button></div>{/if}
-    </Section>
+    </Section>{/if}
 
     <Section icon="ai" title="AI providers" statement={providers.some((p) => !p.inside) ? `${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month` : "Nothing went outside"}>
       {#each providers as p (p.name)}

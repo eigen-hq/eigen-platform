@@ -48,6 +48,8 @@
   const named = (t: string) => targetWord(t, (kind, name) => (kind === "app" ? apps?.find((x) => x.name === name)?.title : undefined));
 </script>
 
+<!-- Before it did anything there is nothing to show, and the card beside it says what it may do. -->
+{#if lost || list?.length}
 <Section icon="log" title="What it did for you" statement={!list ? (lost ? "The record did not load" : "Reading …") : list.length ? `${more ? `At least ${word(list.length)}` : Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days` : "Nothing changed through it yet"}>
   {#snippet link()}{#if list?.length}<a class="lk" href="/audit">Audit log ›</a>{/if}{/snippet}
   {#if lost && !list}<Failure error={lost} doing="reading what it did" onretry={load} />{/if}
@@ -65,6 +67,7 @@
     {#if list.length > 4}<button type="button" class="lk" onclick={() => (all = !all)}>{all ? "Fewer" : `${list.length - 4} more ›`}</button>{/if}
   {/if}
 </Section>
+{/if}
 
 <style>
   b a {
@@ -116,9 +119,6 @@
   small {
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  small .lk {
-    font-size: inherit;
   }
   button.lk {
     padding: 0;

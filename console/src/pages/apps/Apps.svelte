@@ -26,6 +26,7 @@
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Last from "../../ds/page/Last.svelte";
@@ -283,6 +284,19 @@
 
   <div class="dgrid top">
     <Offers {offers} about="Apps" />
+    {#if admin && !apps.length && !arriving.length}
+      <First
+        stops={[
+          { key: "pick", title: "You pick an app", note: "for files, invoices, chat, passwords", marks: [{ title: "Vaultwarden", mark: mark(["vaultwarden"]) }, { title: "Paperless-ngx", mark: mark(["paperless-ngx"]) }, { title: "Nextcloud", mark: mark(["nextcloud"]) }] },
+          { key: "set", title: "I set it up", note: "in a few minutes, in your cell", icon: "tools", empty: true },
+          { key: "run", title: "Everyone signs in", note: "one account for all of them", icon: "team", empty: true },
+          { key: "care", title: "I look after it", note: "updates, backups, repairs", icon: "shield", empty: true },
+        ]}
+        label="You pick an app, I set it up, everyone signs in with one account, and I look after it from then on."
+        title="What does your company need first?"
+        why="Try as many as you like. What you do not need, I take away again."
+      ><div class="start"><a class="b p" href="/catalog">Find an app</a><button type="button" class="b" onclick={() => (adding = true)}>Bring your own</button></div></First>
+    {:else}
     <section class="dsec wide">
       <div class="ch bar">
         <span class="ct"><Icon name="apps" /><span>{plural(apps.length, "app")}{#if map && apps.length > 1}, most used first{/if}</span></span>
@@ -299,8 +313,10 @@
         <Wall apps={lie} {tasks} use={useOf} {week} {arriving} {find} {admin} onown={() => (adding = true)} />
       {/if}
     </section>
+    {/if}
 
-    <AskBand title="Something not working?" sub="Tell me, I fix it." placeholder="What is not working?" about="Apps" suggest={["Why is an app slow today?", "Which app fits for invoices?"]} />
+    {#if !apps.length && admin}<AskBand title="Not sure what you need?" sub="" placeholder="What does your company do?" about="Apps" suggest={["We need shared files and calendars", "Which app fits for invoices?"]} />
+    {:else}<AskBand title="Something not working?" sub="Tell me, I fix it." placeholder="What is not working?" about="Apps" suggest={["Why is an app slow today?", "Which app fits for invoices?"]} />{/if}
 
     {#if used}<UseCard apps={lie} use={useOf} {admin} changing={pauseOpen} onpause={setPaused} />{/if}
 
@@ -350,6 +366,11 @@
 {/if}
 
 <style>
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
   .missed {
     margin: var(--s3) var(--pad) 0;
     font-size: var(--t-sm);
