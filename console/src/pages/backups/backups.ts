@@ -4,6 +4,7 @@
 import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change.ts";
 import { incomplete, kindTitle } from "../../lib/backup.ts";
+import { list } from "../../lib/deed.ts";
 import { lastBackup } from "../../lib/home.ts";
 import { plural } from "../../lib/text.ts";
 import { day } from "../../lib/time.ts";
@@ -76,27 +77,52 @@ export function keptOn(n: Night, apps: App[]): Kept[] {
   });
 }
 
-/** One line about a night: when it ran, how many apps, how long, what failed. */
-export function nightLine(n: Night, apps: App[]): string {
-  const k = keptOn(n, apps);
-  const done = n.backups.filter((b) => b.phase === "Completed");
-  if (!done.length) return n.backups.some(running) ? "running now" : n.backups.length ? "every backup failed" : "no backup ran";
-  const first = done.map(at).sort()[0]!;
-  const start = Math.min(...done.map((b) => Date.parse(b.createdAt)));
-  const end = Math.max(...done.map((b) => Date.parse(at(b))));
-  const minutes = Math.round((end - start) / 6e4);
-  const got = k.filter((x) => x.ok).length;
-  const failed = k.filter((x) => x.failed && !x.ok).length;
-  const caught = k.filter((x) => x.failed && x.ok).length;
-  return [
-    clock(first),
-    got === k.length ? `all ${plural(got, "app")}` : `${got} of ${plural(k.length, "app")}`,
-    minutes > 0 && plural(minutes, "minute"),
-    failed && `${failed} failed`,
-    caught && `${caught} failed first, then caught up`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+/** When the platform tries a failed backup again, as the operator does it
+ * (E-265, E-633): ten minutes after the first failure, then every four hours,
+ * unless the schedule comes first. Undefined when only a person starts one. */
+export function nextTry(failed: Backup, schedule: Gap["schedule"]): number | undefined {
+  const every = { none: 0, hourly: 36e5, daily: DAY, weekly: 7 * DAY }[schedule];
+  if (!every) return undefined;
+  return Math.min(Date.parse(at(failed)) + (failed.reason === "retry" ? 4 * 36e5 : 6e5), Date.parse(failed.createdAt) + every);
+}
+
+const named = (apps: App[]) => list(apps.map((a) => a.title || a.name));
+
+/** What a person wants to know of a night: which apps are backed up, which
+ * are not (out) and when the platform tries again. An app that
+ * was not there yet, or keeps nothing, is not missing. */
+export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: Gap[] }, now = Date.now()): { said: string; out: App[] } {
+  const today = new Date(n.at).toDateString() === new Date(now).toDateString();
+  const [is, are] = today ? ["is", "are"] : ["was", "were"];
+  const gap = (a: App) => d.gaps?.find((g) => g.app === a.name);
+  const older = (a: App) => d.backups.some((b) => b.app === a.name && b.phase === "Completed" && Date.parse(at(b)) < n.at);
+  const all = keptOn(n, d.apps);
+  const ok = all.filter((k) => k.ok);
+  const busy = today ? all.filter((k) => !k.ok && d.backups.some((b) => b.app === k.app.name && running(b))) : [];
+  const rest = all.filter((k) => !k.ok && !busy.includes(k));
+  // Nothing tried today and nothing amiss: its next backup is not due yet.
+  const due = today ? rest.filter((k) => !k.failed && !gap(k.app) && older(k.app)) : [];
+  const out = rest.filter((k) => !due.includes(k) && (k.failed || older(k.app) || (today && gap(k.app))));
+  const total = ok.length + busy.length + due.length + out.length;
+  if (!total) return { said: "No backup ran.", out: [] };
+
+  const says: string[] = [];
+  const late = ok.filter((k) => k.failed);
+  const second = late.length ? `, ${named(late.map((k) => k.app))} after a second try` : "";
+  if (ok.length === total) says.push(total === 1 ? `${named([ok[0]!.app])} ${is} backed up${late.length ? ", after a second try" : ""}.` : `${total === 2 ? "Both" : `All ${total}`} apps ${are} backed up${second}.`);
+  else if (ok.length) says.push(`${ok.length} of ${total} apps ${ok.length === 1 ? is : are} backed up${second}.`);
+  if (busy.length) says.push(`${named(busy.map((k) => k.app))} ${busy.length === 1 ? "is" : "are"} being backed up now.`);
+  if (due.length) says.push(`${named(due.map((k) => k.app))} ${due.length === 1 ? "follows" : "follow"} on schedule.`);
+  if (out.length) {
+    const who = named(out.map((k) => k.app));
+    // Only the app's newest backup is tried again, also when midnight has passed since.
+    const last = (k: Kept) => k.failed && !d.backups.some((b) => b.app === k.app.name && b.createdAt > k.failed!.createdAt);
+    const tries = out.flatMap((k) => (last(k) ? (nextTry(k.failed!, gap(k.app)?.schedule ?? "daily") ?? []) : []));
+    const next = Math.min(...tries);
+    const again = !tries.length ? "" : next <= now + 6e4 ? ", I try again in a moment" : `, I try again at about ${clock(new Date(next).toISOString())}`;
+    says.push(`${who} ${out.length === 1 ? is : are} not${ok.length ? "" : " backed up"}${again}.`);
+  }
+  return { said: says.join(" "), out: out.map((k) => k.app) };
 }
 
 /** What the strip says above itself: every night fine, or which was not. */

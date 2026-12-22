@@ -61,7 +61,7 @@ const SAID: Record<string, string> = { node: "machine", "sso client": "sign-in",
 const SELF: Record<string, string[]> = { app: ["app"], user: ["user"], group: ["group"], agent: ["agent"], node: ["machine"], machine: ["machine"], deploy: ["deploy"] };
 
 /** Names in a row: "Nextcloud, Outline and 2 more". */
-const list = (names: string[]) => (names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
+export const list = (names: string[]) => (names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
 
 type Deed = Pick<Action, "action" | "targets" | "outcome">;
 /** What someone did, small at its start and without who: "restarted Nextcloud". The same thing done several times is one, on all it was on. `word` names a target. */

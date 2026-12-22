@@ -1,7 +1,7 @@
 // Unit checks of the Backups page's headline (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { copiesLine, head, nightsOf, placeName, placeTag } from "../src/pages/backups/backups.ts";
+import { copiesLine, head, nextTry, nightSays, nightsOf, placeName, placeTag } from "../src/pages/backups/backups.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const wiki = { name: "wiki", title: "Wiki" } as never;
@@ -61,4 +61,28 @@ test("a place's name comes from its title and never takes one in use", () => {
   assert.equal(placeName("Office NAS", ["office-nas"]), "office-nas-2");
   assert.equal(placeName("Zweiter Anbieter, Helsinki!", []), "zweiter-anbieter-helsinki");
   assert.equal(placeName("   ", []), "place");
+});
+
+test("a night says which apps are backed up, which are not and when it is tried again", () => {
+  const app = (name: string) => ({ name: name.toLowerCase(), title: name }) as never;
+  const b = (a: string, from: string, to: string, phase = "Completed", reason = "scheduled") => ({ name: a + from, app: a, phase, reason, createdAt: `2026-12-${from}:00Z`, completedAt: `2026-12-${to}:00Z` }) as never;
+  const local = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
+  const apps = [app("Wiki"), app("Memos"), app("New")];
+  const before = [b("wiki", "13T02:00", "13T02:05"), b("memos", "13T02:00", "13T02:05")];
+  const says = (more: never[], gaps: never[] = []) => {
+    const backups = [...before, ...more];
+    return nightSays(nightsOf(backups, now).at(-1)!, { apps, backups, gaps }, now);
+  };
+  const wiki = b("wiki", "14T02:00", "14T02:05"), failed = b("memos", "14T02:00", "14T02:31", "Failed");
+  // Hours lie between the night's run and the retry: no run length is made of them.
+  assert.equal(says([wiki, failed, b("memos", "14T11:00", "14T11:05", "Completed", "retry")]).said, "Both apps are backed up, Memos after a second try.");
+  const again = b("memos", "14T10:00", "14T10:31", "Failed", "retry");
+  const r = says([wiki, failed, again], [{ app: "memos", state: "failed", schedule: "daily", running: false } as never]);
+  assert.equal(r.said, `1 of 2 apps is backed up. Memos is not, I try again at about ${local("2026-12-14T14:31:00Z")}.`);
+  assert.deepEqual(r.out.map((a) => a.name), ["memos"]);
+  assert.equal(says([wiki]).said, "1 of 2 apps is backed up. Memos follows on schedule.");
+  // The schedule comes before the next retry; without one nobody tries again.
+  assert.equal(nextTry(failed, "hourly"), Date.parse("2026-12-14T02:41:00Z"));
+  assert.equal(nextTry(again, "hourly"), Date.parse("2026-12-14T11:00:00Z"));
+  assert.equal(nextTry(again, "none"), undefined);
 });

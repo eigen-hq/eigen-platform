@@ -848,7 +848,7 @@ export function cell(now: number, domain: string): Cell {
       phase: (a.name === "paperless" && d === 2) || (a.name === "memos" && d === 0) ? "Failed" : "Completed",
       message:
         a.name === "paperless" && d === 2
-          ? "The backup of paperless stopped after 30 minutes: the backup target did not answer. The app runs as before; the backup from the night before holds its data. The platform tries again tonight."
+          ? "The backup of paperless stopped after 30 minutes: the backup target did not answer. The app runs as before; the backup from the night before holds its data. The platform tries again by itself."
           : a.name === "memos" && d === 0
             ? MEMOS_STOPPED
             : undefined,
@@ -861,6 +861,9 @@ export function cell(now: number, domain: string): Cell {
       ...(a.name === "outline" && d === 1 ? { keep: true } : {}),
     })),
   );
+  // Paperless worked when it was tried again, hours after that night (E-633).
+  const missed = backups.findIndex((b) => b.name === "paperless-nightly-2");
+  backups.splice(missed, 0, { ...backups[missed]!, name: "paperless-retry-2", reason: "retry", phase: "Completed", message: undefined, createdAt: at(2 * DAY + 2 * HOUR), completedAt: at(2 * DAY + 2 * HOUR - 6 * MIN) });
 
   const node = (name: string, more: Partial<S["Node"]>): S["Node"] => ({
     name,
