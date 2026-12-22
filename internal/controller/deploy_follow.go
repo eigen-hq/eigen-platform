@@ -93,12 +93,20 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 			if errors.As(err, &p) {
 				return r.fail(d, fmt.Sprintf("Manifest %d: %s", d.Spec.Revision, p.Why))
 			}
+			if r.awaitsImage(d, err) {
+				r.to(d, d.Status.Stage, awaitsText(d))
+				return ctrl.Result{RequeueAfter: imageWait}, nil
+			}
+			if d.Status.AwaitsImage != "" && errors.Is(err, oci.ErrPermanent) {
+				return r.fail(d, missesText(d))
+			}
 			if errors.Is(err, oci.ErrPermanent) {
 				return r.fail(d, fmt.Sprintf("An image of manifest %d does not resolve: %v", d.Spec.Revision, err))
 			}
 			r.to(d, d.Status.Stage, "Asking the registry again for the image of manifest "+fmt.Sprint(d.Spec.Revision)+": "+err.Error())
 			return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
 		}
+		d.Status.AwaitsImage = ""
 		raw, err := json.Marshal(spec)
 		if err != nil {
 			return ctrl.Result{}, err

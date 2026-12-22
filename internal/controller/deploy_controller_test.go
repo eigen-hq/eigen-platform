@@ -626,6 +626,72 @@ func TestDeployFollowPinsImage(t *testing.T) {
 	}
 }
 
+// A release's image is often built after its tag (E-634): the run waits an
+// hour for it, longer than for a registry that fails, and notes it for the
+// commit watch. A typo in a first install fails at once, as before.
+func TestDeployAwaitsReleaseImage(t *testing.T) {
+	ctx := context.Background()
+	born := time.Date(2026, 12, 22, 9, 0, 0, 0, time.UTC)
+	now := born
+	resolveErr := error(&oci.Missing{Repository: "ghcr.io/o/app", Tag: "0.1.7"})
+	c := fakeClient(k8s.Scheme())
+	r := &DeployReconciler{Client: c, Reader: c, Now: func() time.Time { return now },
+		Resolve: func(context.Context, string) (*oci.Image, error) {
+			if resolveErr != nil {
+				return nil, resolveErr
+			}
+			return &oci.Image{Digest: testDigest}, nil
+		}}
+	run := func(follow, uid string) *cellv1.Deploy {
+		d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "d", CreationTimestamp: metav1.NewTime(born)},
+			Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{Name: "app", AppUID: uid}}}
+		if follow != "" {
+			d.Spec.Updates = &cellv1.DeployUpdates{Follow: follow, Since: "v0.1.7"}
+		}
+		return d
+	}
+	read := func(d *cellv1.Deploy) (string, ctrl.Result) {
+		t.Helper()
+		s := &cellv1.AppSpec{Version: "0.1.7", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/app"}}}
+		why, res, err := r.pin(ctx, d, "app", s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return why, res
+	}
+	d := run(cellv1.FollowReleases, "u1")
+	if _, res := read(d); res.RequeueAfter != imageWait || d.Status.Stage != cellv1.DeployReading || d.Status.AwaitsImage != "ghcr.io/o/app:0.1.7" || !strings.Contains(d.Status.Summary, "Waits for the image") {
+		t.Fatalf("a release without its image: %v %+v", res, d.Status)
+	}
+	// The registry failing meanwhile ends the wait no sooner.
+	now, resolveErr = born.Add(30*time.Minute), errors.New("503")
+	if _, res := read(d); res.RequeueAfter == 0 || d.Status.Stage != cellv1.DeployReading {
+		t.Fatalf("a failing registry while it waits: %v %+v", res, d.Status)
+	}
+	built := d.DeepCopy()
+	resolveErr = nil
+	if why, res := read(built); why != "" || !res.IsZero() || built.Status.AwaitsImage != "" {
+		t.Fatalf("the image is there: %q %v %+v", why, res, built.Status)
+	}
+	now, resolveErr = born.Add(61*time.Minute), &oci.Missing{Repository: "ghcr.io/o/app", Tag: "0.1.7"}
+	if _, res := read(d); !res.IsZero() || d.Status.Stage != cellv1.DeployFailed || d.Status.AwaitsImage == "" {
+		t.Fatalf("no image after an hour: %v %+v", res, d.Status)
+	}
+	now = born
+	for why, c := range map[string]struct {
+		d     *cellv1.Deploy
+		noted bool
+	}{
+		"a first install": {run(cellv1.FollowReleases, ""), false},
+		"a held version":  {run("", "u1"), false},
+		"a commit":        {run(cellv1.FollowCommits, "u1"), true},
+	} {
+		if read(c.d); c.d.Status.Stage != cellv1.DeployFailed || (c.d.Status.AwaitsImage != "") != c.noted {
+			t.Errorf("%s: %+v", why, c.d.Status)
+		}
+	}
+}
+
 // A manifest's further containers run pinned images too, and a tag's
 // placeholders are filled before the registry is asked (E-194).
 func TestDeployDigestPinsEveryImage(t *testing.T) {

@@ -57,7 +57,7 @@ The line above shows the versions the app had and the one that is out. An app fr
 ## Update by hand
 
 1. On the app's page, under **Version**, press **Update now** under the version that is out; when it needs a yes, it waits under Changes. For another one, press **Versions**.
-2. Type **The version it should run**, or press the one from the catalog.
+2. Type **The version it should run**, or press the one from the catalog, offered when the app came from there and it is newer.
 3. Press **Ask for the update**. It runs once someone approves it in Changes.
 
 ## New builds of your own apps
@@ -65,7 +65,7 @@ The line above shows the versions the app had and the one that is out. An app fr
 An app you deployed from a repository keeps its version until you take what is new:
 
 - **Update from source**, under **Versions** on its page, reads the repository again and prepares the update.
-- **Updates from its repository** follows the repository: **Each new release** or **Every new commit** instead of **Hold this version**.
+- **Updates from its repository** follows the repository: **Each new release** or **Every new commit** instead of **Hold this version**. A release often appears before its image is built: the cell then waits up to an hour, tries again for a day, and the app stays on its version meanwhile.
 - **New builds of your own apps** on Updates, behind **Change** on **Update window**, decides for every such app whether its new build then waits: **Wait for an admin** (the default) or **Apply by themselves**. An app's own choice on its page wins.
 
 An app you changed in a copy of its source takes the project's new versions with your changes on them (Guide: Run your own version of an app).
