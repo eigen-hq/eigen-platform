@@ -13,8 +13,8 @@ export const EXTRAS: Record<Extra["name"], { title: string; icon: IconName; does
   "read-aloud": { title: "Read aloud", icon: "chat", does: "Reads my answers to you.", without: "You read my answers instead." },
 };
 
-/** It would run and has no room. */
-export const waits = (x: Extra) => x.phase === "noRoom" || (x.mode === "on" && x.phase === "starting" && (x.free ?? 0) < (x.need ?? 0));
+/** It would run and has no room; one a person insists on names the machine it does not fit on. */
+export const waits = (x: Extra) => x.phase === "noRoom" || (x.mode === "on" && x.phase === "starting" && !!x.machine && (x.free ?? 0) < (x.need ?? 0));
 
 /** The setting is ahead of what runs: the operator is at it. */
 export const turning = (x: Extra) => (x.mode === "off" ? x.phase !== "off" && x.phase !== "idle" : x.phase === "off" || (x.mode === "on" && x.phase === "noRoom"));

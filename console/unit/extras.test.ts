@@ -11,7 +11,8 @@ test("an extra says whether it waits, and whether it could start anyway (E-700)"
   assert.match(extraSaid(full), /needs 1\.0 GiB, and the most free on one machine is 0\.3 GiB/);
   assert.equal(extrasHead([tight, { ...full, name: "read-aloud" }]), "Voice input and read aloud wait for more memory");
   // Turned on anyway where no machine has the bytes: it still waits.
-  const forced = voice({ mode: "on", phase: "starting", free: 0.3 * GiB });
+  const forced = voice({ mode: "on", phase: "starting", machine: "m1", free: 0.3 * GiB });
+  assert.ok(!waits(voice({ mode: "on", phase: "starting" })), "it has its machine and loads");
   assert.ok(waits(forced) && !turning(forced));
   assert.ok(turning(voice({ mode: "off" })) && !turning(voice({ mode: "off", phase: "off" })));
 });

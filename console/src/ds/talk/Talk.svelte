@@ -221,13 +221,16 @@
   let mic = $state<Listening | null>(null);
   let micFailed = $state<string | ApiError>("");
   let micAway = $state("");
+  let opening: AbortController | undefined; // from the tap until it listens
   async function speak() {
     if (mic) return mic.stop();
+    if (opening) return;
+    const halt = (opening = new AbortController());
     micFailed = micAway = "";
     // Said before anyone speaks for nothing (E-700); if it cannot be read,
     // the recording's own answer says it.
     micAway = voiceAway((await api.GET("/v0/extras").catch(() => undefined))?.data ?? []);
-    if (micAway) return;
+    if (micAway || halt.signal.aborted) return void (opening = undefined);
     const base = draft ? `${draft.trimEnd()} ` : "";
     try {
       mic = await listen({
@@ -238,12 +241,14 @@
           if (failure) micFailed = failure;
           input?.focus();
         },
-      });
+      }, halt.signal);
     } catch (e) {
-      micFailed = msg(e);
+      if (!halt.signal.aborted) micFailed = msg(e);
+    } finally {
+      opening = undefined;
     }
   }
-  $effect(() => () => mic?.cancel());
+  $effect(() => () => (opening?.abort(), mic?.cancel()));
 
   // Read aloud (E-210): the voice in the cell reads the answer.
   let reading = $state<Reading>({ playing: false, fetching: false, held: false, failed: "" });

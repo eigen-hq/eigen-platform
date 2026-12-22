@@ -83,6 +83,12 @@ func TestCheckWorkloadsBackgroundWaits(t *testing.T) {
 	if len(rs) != 1 || rs[0].Severity != Warn || !strings.Contains(rs[0].Detail, "waits for a machine with room") {
 		t.Errorf("waiting speech model: %+v", rs)
 	}
+	// On its machine it has the room: not running is a failure.
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "cell-speech-1", Namespace: "cell-system", Labels: map[string]string{"app.kubernetes.io/name": "cell-speech"}}, Spec: corev1.PodSpec{NodeName: "m1"}}
+	rs = CheckWorkloads(context.Background(), fake.NewClientBuilder().WithObjects(speech, pod).Build(), "cell-system")
+	if len(rs) != 1 || rs[0].Severity != Fail || rs[0].Grace == 0 {
+		t.Errorf("broken speech model: %+v", rs)
+	}
 }
 
 // Flux without its Helm controller no longer installs anything.

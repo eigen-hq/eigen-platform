@@ -125,6 +125,10 @@ func (s *Server) extraAway(ctx context.Context, name, what, until string) *Error
 		return nil
 	}
 	st := states[name]
+	// One an admin insists on starts as soon as a machine has the bytes.
+	if st.Phase == cell.ScanPhaseStarting && st.Machine != "" && st.Free < st.Need {
+		st.Phase = cell.ScanPhaseNoRoom
+	}
 	switch st.Phase {
 	case cell.ScanPhaseOff:
 		return &Error{Status: http.StatusServiceUnavailable, Code: name + "-off", Msg: what + " is switched off",
