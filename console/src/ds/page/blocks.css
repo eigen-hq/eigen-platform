@@ -164,3 +164,5 @@
   max-width: 52ch;
   color: var(--mute);
 }
+/* A question beside the answers: on a phone the icon alone, so that it stays in their row. */
+@media (max-width:720px){.pact:has(.askq){gap:6px}.pact:has(.askq) .b{padding-inline:10px}.pact .b.askq,.askq{width:28px;padding:0;justify-content:center}.askq span{display:none}}

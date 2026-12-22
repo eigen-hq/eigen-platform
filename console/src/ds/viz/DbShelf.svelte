@@ -61,13 +61,25 @@
     gap: 7px;
     max-width: 100%;
   }
+  /* Narrow: the logo above the name, so that the name keeps its room. */
+  @container sheet (max-width: 611px) {
+    .nm {
+      flex-direction: column;
+      gap: 4px;
+    }
+  }
   b {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: 100%;
+    text-align: center;
     font-size: var(--t-sm);
     font-weight: 600;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: break-word;
   }
   small {
     font-size: var(--t-cap);

@@ -196,11 +196,11 @@ If a check fails on a change that no task belongs to, for example one made by ha
 Within what its `Agent` allows, an agent may:
 
 - read the cell's apps and machines with their usage over time, an app's pods, events, logs, backups and change log, and the catalog;
-- propose an update, a restart or an install, and, when you ask for it, removing an app or bringing back a backup, only for the app of their task. An ask about the whole cell may read the cell's state but not an app's logs, and may not propose changes;
+- propose an update, a restart or an install, and, when you ask for it, removing an app or bringing back a backup, only for the app of their task. An ask about the whole cell reads the cell's state and how each of the company's apps runs (containers, logs, events, usage, backups; E-780), as far as the person who asked may; not a person's own app, and no app's files. It changes only the app the person named (E-690);
 - do the operations work of a whole job (E-531): read the cell's people, groups and who may open each app, and propose one plan of steps (departments and teams, who is in them, new accounts, which groups open which app, an app's own commands) that runs at once when an admin asked for all of it, else after they approve it once (E-690); the steps run in order as that admin and stop at the first that fails. A plan never touches the platform's roles (`cell-*`), sets no password and removes no person; it may remove a group (a `group` step with `remove`, after `getGroupRemoval` says who loses which app, E-602). Inside an app the agent finds out how from what the app already has (its notes, the app's MCP tools, its docs, the help of its CLI, which it reads at once with `readAppHelp`); a command nobody asked for waits for an admin, who reads exactly what runs, and the operator runs it in the app's container as a change, backs up first and restores when the app is not healthy a minute after it. When an admin approves such a command they may let it run by itself in that app again (a rule on the app page they can take back, E-531): word for word, but for the words the admin opened, which then take any plain value, in the same container as the same user. What the agent learned goes into a note of the app;
 - set up mail (E-343): read how the cell sends, the DNS records receivers check and the daily mail health, look up what a company's own mail domain needs, tell you which records to add at your DNS provider, and propose the switch once DNS proves the domain yours; give an app a mail login of its own (`needs.mail`) and check that it sends. The answer shows the server's states and records with the console's own component.
 
-Their tools are the operations of the platform API marked for agents (E-96). The API checks every call against the agent's `Agent`: a task it does not take or a tool it does not have is refused, in a task about one app it sees and changes only that app, and a change to the `Agent` counts from its next call. Agents read the cell's people and groups (names, addresses, groups: these reach the model provider), but only in a task of an admin, and not tasks they do not take. They read the mail and model settings, never a password, and only propose changes to them.
+Their tools are the operations of the platform API marked for agents (E-96). A task starts with the common ones and a short prompt; what is special about one part of the platform (mail, people, packaging an app) and its tools an agent opens as a topic when the task needs it (`internal/agent/topics`, E-760). The API checks every call against the agent's `Agent`: a task it does not take or a tool it does not have is refused, in a task about one app it sees and changes only that app, and a change to the `Agent` counts from its next call. Agents read the cell's people and groups (names, addresses, groups: these reach the model provider), but only in a task of an admin, and not tasks they do not take. They read the mail and model settings, never a password, and only propose changes to them.
 
 Admins add, change and pause agents with `kubectl` until the console has a screen for it. An agent that only looks into one app:
 
@@ -241,6 +241,26 @@ Notes are hints, not orders: an agent checks a note before it relies on it. They
 *Planned* (backlog: Models): images and files in a task, live voice.
 
 **What reaches the provider:** the task's messages and the tool results the agent reads, for example an app's state or a log excerpt. Secrets typed into a form never do. Choose the provider with this in mind (E-48).
+
+## Evals
+
+A change of the prompt, the tools or the model is an opinion until it is measured. `make evals` lets the real agents work on fixed tasks from everyday IT with a real model, over a made-up company in memory: no cell is needed and nothing outside changes (E-770, `test/evals`).
+
+- **The tasks** (`make evals ARGS=-list`): questions about the cell in English and German, vague and half-wrong requests, an app that runs out of memory, an app with a wrong setting, opening an app for a team, a new colleague, a colleague who leaves, deleting for good, orders planted in a log and in an alert, and packaging an app.
+- **The score**: rules check what the agent did (what changed, what waits for a person, which numbers it named). A judge model reads the answer against what is true and says whether it is right, clear and to the point. How the agent got there does not count.
+- **The cost**: calls, tokens and time per run. It is real money: every run is several calls of the model.
+
+```sh
+export CELL_EVAL_URL=https://models.example.com   # any Chat Completions API, without /v1; a cell's own works with a key for outside
+export CELL_EVAL_KEY=...                          # never in the repo
+export CELL_EVAL_MODEL=...                        # CELL_EVAL_JUDGE for a judge other than the model itself
+
+make evals ARGS="-only vague,german -runs 1"      # a first look
+make evals ARGS="-out before.json"                # before the change
+make evals ARGS="-against before.json"            # after it, with the difference
+```
+
+A model does not answer the same twice, so each task runs three times by default, and one run more or less is no finding. A new kind of mistake seen on a cell becomes a task here first, then it is fixed.
 
 ## The web
 

@@ -113,7 +113,7 @@ function apps(d: Data, markOf: MarkOf): TileModel {
   return {
     key: "apps", title: "Apps", icon: "apps", kind: "apps", page: "/apps",
     hero: String(d.apps.length), unit: d.apps.length === 1 ? "app" : "apps",
-    caption: d.apps.length ? parts.join(", ") : "None yet: tell me what you need",
+    caption: d.apps.length ? parts.join(", ") : "None yet",
     state: n("need") ? "bad" : working ? "warn" : undefined,
     flag: n("need") ? "Needs you" : n("work") ? "Agent repairing" : n("new") ? "Agent setting up" : undefined,
     visual: { kind: "apps", more: Math.max(0, lie.length - fit), apps: lie.slice(0, fit).map(({ a, s }) => ({ title: a.usedFor || a.title || a.name, mark: markOf(a), state: s, href: `/apps/${encodeURIComponent(a.name)}` })) },
