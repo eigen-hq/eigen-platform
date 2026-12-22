@@ -343,6 +343,42 @@ func TestAgentCallsAnyOperation(t *testing.T) {
 	}
 }
 
+// Opening the app a task is about through setAccess counts as asked for as
+// it does through updateApp: the groups it has already need no word, one
+// nobody named waits (E-795).
+func TestAgentOpensItsApp(t *testing.T) {
+	ctx := context.Background()
+	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", App: "books", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}, Input: "Please open the wiki for marketing."},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	books := installed("books", "oidc")
+	books.Spec.Access.Groups = []string{"engineering"}
+	h := newHarness(t, job, books)
+	h.agentTask, h.asked = "job", "Please open the wiki for marketing."
+	h.server.Identity.(*fakeIdentity).groups["marketing"] = nil
+	h.server.Identity.(*fakeIdentity).groups["engineering"] = nil
+	h.server.Identity.(*fakeIdentity).groups["sales"] = nil
+	open := func(groups ...string) (int, any) {
+		return h.do("POST", "/v0/operations/setAccess", "agent", map[string]any{"path": map[string]any{"name": "books"}, "body": map[string]any{"groups": groups}})
+	}
+	for _, more := range [][]string{{"engineering", "marketing", "sales"}, {}} {
+		code, body := open(more...)
+		var all cellv1.ChangeRequestList
+		if err := h.kube.List(ctx, &all); err != nil {
+			t.Fatal(err)
+		}
+		if code != 202 || len(all.Items) > 0 {
+			t.Errorf("more than they asked for, %v: %d %v", more, code, body)
+		}
+	}
+	code, body := open("engineering", "marketing")
+	name, _ := field(nth(field(body, "steps"), 0), "change").(string)
+	var cr cellv1.ChangeRequest
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: name}, &cr); err != nil || cr.Spec.Approval.Decision != "Approved" {
+		t.Errorf("what they asked for: %d %v, %v %+v", code, body, err, cr.Spec.Approval)
+	}
+}
+
 // What a run waits for goes to an outside agent as data, and its answer
 // runs as the person who signed it in (E-710).
 func TestA2ADecisions(t *testing.T) {
