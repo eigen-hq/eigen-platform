@@ -26,7 +26,7 @@ Result: **Address and sending** says the mail is sent by the cell's own server, 
 
 ## Use another mail server
 
-1. Under **Address and sending** (or **Sending** while the cell has no mail server of its own), press **Another server**, also to leave the cell's own one.
+1. Open Mail. While nothing is set yet, the page asks for a mailbox to send from: where it knows your provider, your mail address and its password are enough; press **Check and save** and you are done. Else, or to leave the cell's own server, press **Another server** (under **Address and sending**, or **Sending** without a mail server of the cell's own).
 2. Fill in **Server** (such as `smtp.example.com`), **Port**, **Login**, **Password** and **Sender** (such as `cell@example.com`). For port 465, tick **TLS from the start (port 465)**.
 3. Press **Check and save**. The cell connects, signs in and checks the sender, without sending mail.
 
