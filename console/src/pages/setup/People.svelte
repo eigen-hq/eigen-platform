@@ -53,6 +53,7 @@
     }
     text = "";
     busy = false;
+    scrollTo({ top: 0 }); // where they come in, and what is next
     void setup.load().catch(() => {}); // the end says what is still open; it looks again by itself
   }
   const hand = $derived(sent.filter((s) => !s.mailed && !s.failed));

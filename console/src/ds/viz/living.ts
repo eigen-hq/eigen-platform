@@ -71,7 +71,7 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
     // Where each thing would like to be: on a ring around the middle, each with
     // room for its size. When one ring is too full, the people take one of
     // their own; when that is too full as well, everything on it gets smaller.
-    const gap = Math.min(w, h) < 420 ? 8 : 22, turn = -Math.PI / 2 + (live ? t * 0.035 : 0);
+    const little = Math.min(w, h) < 420, gap = little ? 8 : 22, sway = little ? 3 : 9, turn = -Math.PI / 2 + (live ? t * 0.035 : 0);
     const need = (list: B[]) => list.reduce((n, b) => n + b.size + gap, 0);
     const place = (list: B[], r: number) => {
       const all = need(list), fits = Math.min(1, (r * 6.283) / all);
@@ -90,8 +90,8 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
       const s = b.size / 2, reach = b.reach;
       let tx = cx + Math.cos(b.a) * reach, ty = cy + Math.sin(b.a) * reach;
       if (live && !b.gone) {
-        tx += drift(b.seed, b.seed * 0.7, t * 0.5) * 9;
-        ty += drift(b.seed * 1.3, b.seed, t * 0.45) * 9;
+        tx += drift(b.seed, b.seed * 0.7, t * 0.5) * sway;
+        ty += drift(b.seed * 1.3, b.seed, t * 0.45) * sway;
         const dx = b.x - at.x, dy = b.y - at.y, d = Math.hypot(dx, dy) || 1;
         if (d < 110) (tx += (dx / d) * (110 - d) * 0.32 * at.on), (ty += (dy / d) * (110 - d) * 0.32 * at.on);
       }
