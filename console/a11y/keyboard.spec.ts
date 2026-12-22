@@ -47,7 +47,8 @@ test("Answering what waits", async ({ page, context, baseURL }, info) => {
   await found.save(info);
 });
 
-for (const place of OPENED.filter((p) => p.only !== "phone"))
+// What opens over a page, not the next scene of one.
+for (const place of OPENED.filter((p) => p.only !== "phone" && p.scope !== "main"))
   test(`By keyboard: ${place.name}`, async ({ page }, info) => {
     const found = new Found(place.name), over = page.locator(place.scope!).first();
     await visit(page, place);

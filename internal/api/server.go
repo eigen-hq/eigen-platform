@@ -371,6 +371,8 @@ type Server struct {
 	ownSeen map[string]string
 	// searchSpent tells that the search reached its budget (E-483).
 	searchSpent atomic.Bool
+	// mailLooks keeps where companies' mail is (E-680).
+	mailLooks mailLooks
 	// searchSent is what this pod last told the others of the search.
 	searchSent atomic.Pointer[string]
 
@@ -753,6 +755,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/company", RoleAdmin, s.setCompany},
 		{"GET", "/v0/setup", RoleAgent, s.getSetup},
 		{"PATCH", "/v0/setup", RoleAdmin, s.updateSetup},
+		{"POST", "/v0/setup/plan", RoleAdmin, s.planSetup},
 		{"GET", "/v0/update-settings", RoleViewer, s.getUpdateSettings},
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		// Which update waits and when it runs, what it brings, and moving it (E-562).

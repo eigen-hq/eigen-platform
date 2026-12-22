@@ -43,6 +43,10 @@ export const PAGES: Place[] = [
   // A plan whose call an admin may let run by itself (E-608).
   { name: "A plan with a call", path: "/agents/ask-nextcloud-enable-w2rk" },
   { name: "An install", path: "/deploys/tally-q8n2" },
+  // The first setup (E-680), scene by scene.
+  { name: "Setup", path: "/setup" },
+  { name: "Setup, the logins", path: "/setup#mail" },
+  { name: "Setup, the people", path: "/setup#people" },
 ];
 
 export const OPENED: Place[] = [
@@ -57,6 +61,7 @@ export const OPENED: Place[] = [
   { name: "Backups, all settings", path: "/backups", opener: button(/Every backup and setting/), scope: DIALOG },
   { name: "Machines, adding one", path: "/machines", opener: button(/Add a machine/), scope: DIALOG },
   { name: "Devices, one computer", path: "/devices", opener: button(/Jonas Keller/), scope: DIALOG },
+  { name: "Setup, the plan", path: "/setup#company", opener: button(/^Show me my cell/), scope: "main" },
   { name: "Devices, adding one", path: "/devices", opener: button(/^Add (your|another)/), scope: DIALOG },
 ];
 

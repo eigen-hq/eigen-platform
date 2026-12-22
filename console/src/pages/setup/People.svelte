@@ -1,0 +1,283 @@
+<script lang="ts">
+  // Who works here (E-680): everyone at once, as they stand in a mail or a
+  // list. Each one shows up at the door while the person types, and comes in
+  // with their invite; what no mail brings is ready to hand over.
+  import { api, must } from "../../lib/api/client";
+  import { signOut } from "../../lib/api/auth";
+  import { guests, listed, note, type Guest } from "../../lib/onboard";
+  import { initials } from "../../lib/team";
+  import Failure from "../../lib/ui/Failure.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import { setup } from "../../shell/setup.svelte";
+  import type { TeamData } from "../team/data";
+  import Invite from "../team/Invite.svelte";
+  import type { Onboard } from "./onboard.svelte";
+
+  type Sent = Guest & { mailed: boolean; link: string; password: string; failed?: unknown };
+  let { on, title = $bindable(), me, door = $bindable(), inside = $bindable(), said, onnext }: { on: Onboard; title?: HTMLElement; me: string; /** Those named so far, and those who are in: the picture shows them. */ door: Guest[]; inside: string[]; said: string; onnext: () => void } = $props();
+  const ADMINS = "cell-admins";
+
+  let text = $state("");
+  let runs = $state<string[]>([]);
+  let sent = $state<Sent[]>([]);
+  let busy = $state(false);
+  let failed = $state<unknown>(null);
+  const all = $derived(guests(text, on.users));
+  const coming = $derived(all.filter((g) => !g.here));
+  $effect(() => {
+    door = [...sent, ...coming];
+  });
+  const company = $derived(on.called);
+  const called = (g: Guest) => g.name.split(/\s+/)[0] ?? g.name;
+  const joined = $derived(sent.filter((s) => !s.failed));
+
+  async function invite(list: Guest[]) {
+    busy = true;
+    failed = null;
+    for (const g of list) {
+      const was = sent.find((s) => s.username === g.username);
+      try {
+        // One whose account is there already only lacks the invite.
+        if (!on.users.some((u) => u.username === g.username)) {
+          must(await api.POST("/v0/users", { body: { username: g.username, name: g.name, email: g.email || undefined, groups: runs.includes(g.username) ? [ADMINS] : [] } }));
+          await on.readPeople();
+        }
+        const inv = must(await api.POST("/v0/users/{name}/invite", { params: { path: { name: g.username } } }));
+        const got: Sent = { ...g, here: false, mailed: inv.mailed, link: inv.link ?? "", password: inv.password ?? "" };
+        sent = was ? sent.map((s) => (s === was ? got : s)) : [...sent, got];
+        inside = [...inside, g.username];
+      } catch (e) {
+        const got: Sent = { ...g, mailed: false, link: "", password: "", failed: e };
+        sent = was ? sent.map((s) => (s === was ? got : s)) : [...sent, got];
+      }
+    }
+    text = "";
+    busy = false;
+    void setup.load().catch(() => {}); // the end says what is still open; it looks again by itself
+  }
+  const hand = $derived(sent.filter((s) => !s.mailed && !s.failed));
+  const refused = $derived(sent.filter((s) => s.failed));
+
+  let copied = $state("");
+  async function copy(s: Sent) {
+    try {
+      await navigator.clipboard.writeText(note(s, company, s.link, s.password));
+      copied = s.username;
+    } catch {
+      copied = `!${s.username}`; // the values stand there to select
+    }
+  }
+  const star = (n: string) => (runs = runs.includes(n) ? runs.filter((x) => x !== n) : [...runs, n]);
+  async function put(state: "later" | "skipped") {
+    busy = true;
+    try {
+      await on.put("people", state);
+      onnext();
+    } catch (e) {
+      failed = e;
+    } finally {
+      busy = false;
+    }
+  }
+
+  // Someone signed in with the built-in account gets one of their own first.
+  let skip = $state(false);
+  let mine = $state(false);
+  const nobody = $derived(!skip && me === "admin" && (mine || !on.users.some((u) => u.active && !u.machine && u.username !== "admin")));
+  const team = $derived({ users: on.users, groups: on.groups, apps: on.apps } satisfies TeamData);
+</script>
+
+{#if nobody}
+  <p class="over" role="status">{said || "Before the others come:"}</p>
+  <h1 bind:this={title} tabindex="-1">Who are you?</h1>
+  <p class="why">You are signed in with the account the installation made. Make one in your own name: it runs the cell too, and the record then says who did what.</p>
+  <div class="card">
+    <Invite d={team} setup="you" onchanged={async () => { mine = true; await on.readPeople(); }}>
+      {#snippet next()}<p class="note">Sign out here and come back with your own account. The setup goes on where you left it.</p><div class="act"><button class="b p" onclick={() => signOut().catch((e) => (failed = e))}>Sign out now</button><button class="b" onclick={() => (skip = true)}>Go on for now</button></div>{/snippet}
+    </Invite>
+  </div>
+  {#if !mine}<div class="act"><button class="b" onclick={() => (skip = true)}>Later</button></div><p class="note">Until then, nobody can tell later who changed what.</p>{/if}
+{:else}
+  {#if said && !sent.length}<p class="over" role="status"><Icon name="check" size={14} />{said}</p>{/if}
+  <h1 bind:this={title} tabindex="-1">{sent.length && !coming.length ? (!joined.length ? "That did not go through." : joined.length > 3 ? `${joined.length} people can come in.` : `${listed(joined.map(called))} can come in.`) : `Who works at ${company || "your company"}?`}</h1>
+  <p class="why">{sent.length ? "Name the next ones, or go on. You add people at any time." : "Paste everyone at once, as they stand in a mail or a list. Each signs in once for every app."}</p>
+
+  <form onsubmit={(e) => (e.preventDefault(), invite(coming))}>
+    <label class="vh" for="names">Names or mail addresses</label>
+    <!-- svelte-ignore a11y_autofocus -->
+    <textarea id="names" bind:value={text} rows={sent.length ? 2 : 4} placeholder={sent.length ? "Someone else?" : "Jana Mueller <jana@example.com>\ntom@example.com\nLea Brandt"} spellcheck="false" autofocus></textarea>
+    {#if all.length}
+      <ul class="who">
+        {#each all as g (g.username)}
+          <li class:here={g.here}>
+            <span class="f" data-i={initials(g.name)} aria-hidden="true"></span>
+            <span class="n"><b>{g.name}</b><small>{g.here ? "is here already" : (g.email || `signs in as ${g.username}`)}</small></span>
+            {#if !g.here}<button type="button" class="star" aria-pressed={runs.includes(g.username)} onclick={() => star(g.username)}><Icon name="key" size={13} />{runs.includes(g.username) ? "Runs the cell with you" : "Let them run it too"}</button>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if coming.length}
+      <div class="act"><button class="b p big" disabled={busy}>{busy ? "Inviting …" : `Invite ${coming.length === 1 ? called(coming[0]!) : `all ${coming.length}`}`}</button></div>
+      {#if !runs.length && !on.users.some((u) => u.username !== me && u.username !== "admin" && u.groups.includes(ADMINS))}<p class="note">I recommend that one of them runs the cell with you. Then it never depends on you alone.</p>{/if}
+    {/if}
+  </form>
+
+  {#if sent.some((s) => s.mailed)}<p class="done"><Icon name="mail" size={15} />{listed(sent.filter((s) => s.mailed).map(called))}: the invite is in their mail and works for seven days.</p>{/if}
+  {#if hand.length}
+    <div class="card">
+      <p class="lead"><b>Hand {hand.length === 1 ? "this" : "these"} over yourself.</b> I cannot send mail to {hand.length === 1 ? "this person" : "them"} yet. Each password works once and shows only now.</p>
+      <ul class="hand">
+        {#each hand as s (s.username)}
+          <li><span class="n"><b>{s.name}</b><small>{s.username}</small></span><code>{s.password}</code><button type="button" class="b sm" onclick={() => copy(s)}><Icon name={copied === s.username ? "check" : "copy"} size={13} />{copied === s.username ? "Copied" : copied === `!${s.username}` ? "Select it instead" : "Copy a message"}</button></li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+  {#each refused as s (s.username)}<Failure error={s.failed} doing="inviting {s.name}" onretry={() => invite([s])} />{/each}
+
+  <div class="act">
+    {#if joined.length}<button class="b" class:p={!coming.length} disabled={busy} onclick={onnext}>Go on</button>
+    {:else if !coming.length}
+      <button class="b" disabled={busy} onclick={() => put("later")}>Later</button>
+      <button class="lk" disabled={busy} onclick={() => put("skipped")}>I work alone</button>
+    {/if}
+  </div>
+{/if}
+{#if failed}<Failure error={failed} doing="the first setup" />{/if}
+
+<style>
+  form {
+    margin-top: var(--s5);
+  }
+  textarea {
+    display: block;
+    width: 100%;
+    padding: var(--s4) var(--s5);
+    border: 0;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--hl);
+    font-size: var(--t-lead);
+    line-height: 1.6;
+    resize: vertical;
+    outline: 0;
+    transition: box-shadow var(--d2) var(--ease);
+  }
+  :global(:root[data-lv]) textarea {
+    background: var(--shade);
+  }
+  textarea:focus {
+    outline: 0;
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--g2) 70%, var(--hl)), 0 18px 60px -30px var(--g2);
+  }
+  .who,
+  .hand {
+    margin: var(--s4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .who li,
+  .hand li {
+    display: grid;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--hl);
+    font-size: var(--t-sm);
+  }
+  .who li {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    animation: rise 0.35s var(--ease) both;
+  }
+  .hand li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .who li:first-child,
+  .hand li:first-child {
+    border-top: 0;
+  }
+  .f {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+    font-size: var(--t-cap);
+    font-weight: 600;
+  }
+  .here {
+    opacity: 0.55;
+  }
+  .n {
+    display: grid;
+    min-width: 0;
+  }
+  .n b {
+    font-size: var(--t-body);
+  }
+  .n small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--mute);
+  }
+  .star {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--mute);
+    font-size: var(--t-cap);
+  }
+  .star:hover {
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--ink);
+  }
+  .star[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg-page);
+  }
+  .card {
+    margin-top: var(--s5);
+    padding: var(--s5);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    animation: rise 0.45s var(--ease) both;
+  }
+  .lead {
+    margin: 0;
+    font-size: var(--t-sm);
+    line-height: 1.5;
+    color: var(--t2);
+  }
+  .lead b {
+    color: var(--ink);
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--t-sm);
+    user-select: all;
+  }
+  .done {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: var(--s4) 0 0;
+    font-size: var(--t-sm);
+    color: var(--t2);
+  }
+  @media (max-width: 720px) {
+    .hand li {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .hand code {
+      grid-row: 2;
+    }
+  }
+</style>

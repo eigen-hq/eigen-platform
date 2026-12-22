@@ -1,39 +1,47 @@
 ---
 title: "Set up your cell"
-summary: "Six short questions a new cell asks once, one at a time. The guide ticks each one this cell has done."
+summary: "Say what your company does; the cell sets itself up around it and asks only for what it cannot find out. The guide ticks each step this cell has done."
 area: Get started
 order: 1
 icon: cell
 page: /setup
 ---
 
-Your cell runs, and the platform keeps it running. Before your company moves in, it needs six things from you, once. A new cell asks for them by itself when an admin opens the console: one question at a time, each with why it matters, and the answer goes in right there. What your host or the installation did already is ticked and not asked.
+A new cell opens with one question: "What does your company do?" Answer in a sentence, as you would tell a colleague, in English or German. The cell reads out of it which apps you need, shows them with the words that asked for them, and sets all of them up once you say yes. Sign-in, protection, updates and repairs come with every cell; you set up nothing for them.
 
-1. Guide: Name your company. Your apps carry the name.
-2. Guide: Choose the AI models. With a model, the agents answer your questions during the rest of the setup.
-3. Guide: Set where backups go. Before the apps, so their data is copied from the first day.
-4. Guide: Set up the cell's mail. Then invites, warnings and password resets reach people by mail.
-5. Guide: Install an app. Pick what your company needs first; all of them are set up with one click.
-6. Guide: Add a person. Let a second person run the cell with you, so it never depends on you alone.
+What it finds out by itself is on the same screen for you to correct: your company's name and where your mail is today, both from your mail address, and your time zone. Your mailboxes stay where they are.
 
-Result: your people sign in to the apps they need, their data is backed up every day, and the agents keep everything running.
+1. Guide: Name your company. Correct the name if it is not quite yours; your apps carry it.
+2. Guide: Install an app. Leave out what you do not want, or press **Something else** to add more. It takes a few minutes, and you need not wait.
+3. Guide: Choose the AI models. With a model, the agents look into problems and answer you.
+4. Guide: Set where backups go. Your apps' data is then copied every day.
+5. Guide: Set up the cell's mail. Your own address and its password are enough. Then invites, warnings and password resets reach people by mail.
+6. Guide: Add a person. Paste everyone at once, as they stand in a mail or a list. Let one of them run the cell with you, so it never depends on you alone.
+
+Steps 3 to 5 are logins only you have. What your host took care of is not asked.
+
+Result: your people sign in to the apps they need, and the cell looks after itself.
 
 ## Not now
 
-- **Later** puts a question off: the one about backups for a day, any other for a week. Then it comes up again on Start, one at a time.
+- **Later** puts a login or the people off: backups for a day, the others for a week. Then it comes up again on Start, one at a time.
 - AI, mail and people can be left out for good. You can still do them at any time.
-- **Look around first** opens Start instead. The next open question waits there for you.
+- **Look around first** opens Start instead. The next open step waits there for you.
 - To go on with the setup, open `https://console.{{domain}}/setup`.
+
+## The plan does not fit
+
+- The cell guessed: it could not tell from your sentence what you need. Press **Change what I said** and name what people do all day, or tap what you need below the text.
+- An app you need is not there: finish the setup, then bring your own: Guide: Install an app.
+- The machine has no room for one: **Add it anyway**, or leave another out.
 
 ## You have a cell already
 
-Press **We have a cell already** at the start and name the place where the old cell keeps its backups and exports. The new cell finds it there, shows what would come, and brings it in once you say so: Guide: Take everything out, or move to another cell.
+Press **We have a cell already** and name the place where the old cell keeps its backups and exports. The new cell finds it there, shows what would come, and brings it in once you say so: Guide: Take everything out, or move to another cell.
 
 ## Signed in as admin
 
-The built-in account `admin` belongs to nobody. The setup asks you first for an account in your own name, which runs the cell too. Sign out and come back with it: the record then says who did what, and the setup goes on where you left it.
-
-Tip: stuck at a question? Once the cell has a model, press **Ask me about this**. Before that, each question links to its page in this guide.
+The built-in account `admin` belongs to nobody. Before the others, the setup asks who you are and makes an account in your own name, which runs the cell too. Sign out and come back with it: the record then says who did what, and the setup goes on where you left it.
 
 ## Next
 

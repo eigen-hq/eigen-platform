@@ -1,0 +1,210 @@
+<script lang="ts">
+  // The first thing a cell asks (E-680): what the company does. One field in
+  // their own words, or a tap; what it can find out by itself stands below,
+  // for them to correct.
+  import Icon from "../../ds/Icon.svelte";
+  import { callOf, listed } from "../../lib/onboard";
+  import { city } from "../../lib/zone";
+  import type { Onboard } from "./onboard.svelte";
+  import Say from "./Say.svelte";
+
+  let { on, title = $bindable(), first, busy, onshow, onmove, onlook }: { on: Onboard; title?: HTMLElement; first: string; busy: boolean; onshow: () => void; onmove: () => void; onlook: () => void } = $props();
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function soon(ms: number) {
+    clearTimeout(timer);
+    // What is typed meanwhile is read again; a failure shows on the button's way.
+    timer = setTimeout(() => void on.look().catch(() => {}), ms);
+  }
+  function tap(id: (typeof on.jobs)[number]["id"]) {
+    on.picked = on.picked.includes(id) ? on.picked.filter((x) => x !== id) : [...on.picked, id];
+    soon(0);
+  }
+  $effect(() => () => clearTimeout(timer));
+
+  let all = $state(false);
+  const said = $derived(new Set(on.plan?.guess ? [] : on.plan?.apps.flatMap((a) => a.for.map((n) => n.capability))));
+  const words = $derived(on.plan ? [...on.plan.apps.flatMap((a) => a.for), ...on.plan.gaps].flatMap((n) => n.words) : []);
+  const heard = $derived(on.plan && !on.plan.guess ? on.plan.apps.map(callOf) : []);
+  const mail = $derived(on.steps.find((s) => s.id === "mail")?.found);
+  // A host name is no name people know.
+  const at = $derived(mail && !/^[a-z0-9.-]+$/.test(mail.at) ? `at ${mail.at}` : "where it is");
+  let naming = $state(false);
+  const name = $derived(on.company.trim());
+</script>
+
+<p class="over">{first ? `Hello, ${first}. This is your cell.` : "Hello. This is your cell."}</p>
+<h1 bind:this={title} tabindex="-1">What does {name && !naming ? on.called : "your company"} do?</h1>
+
+<form
+  onsubmit={(e) => {
+    e.preventDefault();
+    onshow();
+  }}
+>
+  <div class="box">
+    <Say bind:value={on.about} {words} label="What does {on.called || 'your company'} do?" oninput={() => soon(320)} onenter={onshow} />
+    <p class="heard" role="status">{heard.length ? `I would set up ${listed(heard)}.` : on.about.trim().length > 24 ? "Go on, or show me what you need below." : "A sentence is enough. Say it as you would to a colleague."}</p>
+    <div class="go"><button class="b p big" disabled={busy}>{busy ? "Reading …" : "Show me my cell"}<Icon name="go" size={14} /></button></div>
+  </div>
+
+  <div class="taps" role="group" aria-label="Or tap what you need">
+    <span class="mut">Or tap:</span>
+    {#each all ? on.jobs : on.jobs.slice(0, 7) as j (j.id)}
+      {@const lit = said.has(j.id)}
+      <button type="button" class="tap" class:lit aria-pressed={on.picked.includes(j.id)} onclick={() => tap(j.id)}>{#if on.picked.includes(j.id)}<Icon name="check" size={12} />{/if}{j.title}</button>
+    {/each}
+    {#if !all && on.jobs.length > 7}<button type="button" class="tap more" onclick={() => (all = true)}>More</button>{/if}
+  </div>
+</form>
+
+<dl class="facts" aria-label="What I found out">
+  <div>
+    <dt><Icon name="home" size={15} /></dt>
+    <dd>
+      {#if naming || !name}
+        <label class="vh" for="company">The company's name</label>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input id="company" bind:value={on.company} maxlength="100" placeholder="Your company's name" autocomplete="organization" autofocus={naming} onblur={() => (naming = false)} oninput={() => ((naming = true), (on.guessed = false))} onkeydown={(e) => e.key === "Enter" && (e.preventDefault(), (naming = false))} />
+      {:else}
+        <b>{name}</b>{#if on.guessed}<small>from your mail address</small>{/if}
+        <button type="button" class="lk" onclick={() => (naming = true)}>{on.guessed ? "Not quite?" : "Change"}</button>
+      {/if}
+    </dd>
+  </div>
+  {#if mail}<div><dt><Icon name="mail" size={15} /></dt><dd><b>Your mail stays {at}</b><small>nothing to move</small></dd></div>{/if}
+  {#if on.zone}<div><dt><Icon name="clock" size={15} /></dt><dd><b>{city(on.zone)}</b><small>I work at night there</small></dd></div>{/if}
+</dl>
+
+<p class="ways">
+  <button type="button" class="lk" onclick={onmove}>We have a cell already</button>
+  <button type="button" class="lk" onclick={onlook}>Look around first</button>
+</p>
+
+<style>
+  .box {
+    display: grid;
+    gap: var(--s3);
+    margin-top: var(--s5);
+    padding: var(--s5);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--hl);
+    transition: box-shadow var(--d2) var(--ease);
+  }
+  :global(:root[data-lv]) .box {
+    background: var(--shade);
+  }
+  .box:focus-within {
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--g2) 70%, var(--hl)), 0 18px 60px -30px var(--g2);
+  }
+  .heard {
+    margin: 0;
+    min-height: 2.8em;
+    font-size: var(--t-sm);
+    line-height: 1.4;
+    color: var(--mute);
+    text-wrap: pretty;
+  }
+  .go {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .taps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: var(--s4);
+    font-size: var(--t-sm);
+  }
+  .mut {
+    margin-right: 4px;
+    color: var(--mute);
+  }
+  .tap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--t2);
+    transition: background var(--d2) var(--ease), color var(--d2) var(--ease), box-shadow var(--d2) var(--ease);
+  }
+  .tap:hover {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+    color: var(--ink);
+  }
+  .tap.lit {
+    box-shadow: inset 0 0 0 1.5px var(--g2);
+    color: var(--ink);
+  }
+  .tap[aria-pressed="true"] {
+    background: var(--ink);
+    box-shadow: none;
+    color: var(--bg-page);
+  }
+  .tap.more {
+    box-shadow: none;
+    color: var(--mute);
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3) var(--s6);
+    margin: var(--s6) 0 0;
+    font-size: var(--t-sm);
+  }
+  .facts div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+  }
+  dt {
+    display: grid;
+    color: var(--mute);
+  }
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    margin: 0;
+  }
+  dd small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  dd b {
+    font-weight: 500;
+  }
+  .facts input {
+    width: 220px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+  }
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s5);
+    margin: var(--s6) 0 0;
+    font-size: var(--t-sm);
+  }
+  @media (max-width: 720px) {
+    .box {
+      padding: var(--s4);
+    }
+    .go .b {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>

@@ -646,7 +646,7 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 				person, _, _ := strings.Cut(own, "/")
 				use(p, "own", own, "what "+person+"'s own app sends", r.Model, r.Input, r.Output, true)
 			case r.Account == cell.PlatformAccount:
-				use(p, "knowledge", "knowledge search", "the knowledge entries it makes searchable", r.Model, r.Input, r.Output, true)
+				use(p, "knowledge", "knowledge search", "the knowledge entries it makes searchable, and what the setup was told about the company", r.Model, r.Input, r.Output, true)
 			}
 		}
 	}
