@@ -62,7 +62,7 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 	if err != nil || !w.Open(now) {
 		return err
 	}
-	// The platform first, the apps after it (E-730).
+	// The platform first, the apps after it (E-750).
 	if runs, err := platformUpdateRuns(ctx, u.Reader, now); err != nil || runs {
 		return err
 	}

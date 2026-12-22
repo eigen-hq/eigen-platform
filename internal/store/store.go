@@ -334,7 +334,7 @@ var migrations = []string{
 
 // usableFrom is the version of the schema whose code can still work with
 // today's: an update that does not come up goes back to the release before,
-// which then finds the newer schema (E-730). A migration that only adds
+// which then finds the newer schema (E-750). A migration that only adds
 // leaves it alone. One that takes away, renames or tightens what older code
 // uses raises it to its own number, and TestMigrationsGoBack says so; better
 // is to take away one release after the code stopped using it.

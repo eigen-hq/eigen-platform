@@ -25,7 +25,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
-// PlatformUpdater brings the platform's own releases into the cell (E-730).
+// PlatformUpdater brings the platform's own releases into the cell (E-750).
 // It looks for the newest one every hour, draws this cell's turn, and in the
 // update window, with nothing else under way, writes which release the first
 // machine is to install (cell.PlatformUpdateRun). deploy/update.sh there

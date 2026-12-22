@@ -170,7 +170,7 @@ type Config struct {
 	// the cell's mail see (E-638).
 	PublicResolvers []string
 	// Release is the platform's release the installer brought last; a clone's
-	// commit on a cell installed from one, which takes no releases (E-730).
+	// commit on a cell installed from one, which takes no releases (E-750).
 	Release string
 	// Releases is where the platform publishes them, and Early that this
 	// cell takes them before the others (CELL_UPDATES=early).

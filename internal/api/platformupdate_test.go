@@ -15,7 +15,7 @@ import (
 )
 
 // An admin sees when the platform's next release comes, moves it, holds it
-// and takes it now, and nobody else sets that (E-730).
+// and takes it now, and nobody else sets that (E-750).
 func TestPlatformUpdate(t *testing.T) {
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	state := cell.PlatformUpdateState{Looked: now, Latest: "v0.6.0", Behind: now, RunsAt: now.Add(14 * time.Hour)}
@@ -81,7 +81,7 @@ func TestPlatformUpdate(t *testing.T) {
 }
 
 // The host hears which release runs and what went wrong, once per change
-// and every hour, and nothing about the company (E-730).
+// and every hour, and nothing about the company (E-750).
 func TestTellHost(t *testing.T) {
 	ctx := context.Background()
 	var heard []string

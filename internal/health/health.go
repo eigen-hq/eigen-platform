@@ -852,7 +852,7 @@ func checkNamesAddress(ctx context.Context, rd client.Reader, now time.Time) []R
 }
 
 // checkPlatformUpdate warns when an update of the platform failed and going
-// back failed too (E-730): the machine keeps trying, and a person should
+// back failed too (E-750): the machine keeps trying, and a person should
 // know before the apps' next night.
 func checkPlatformUpdate(ctx context.Context, rd client.Reader) []Result {
 	r := Result{ID: "platform-update", Layer: Platform, Component: "updates", Severity: Warn}

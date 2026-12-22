@@ -390,7 +390,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | Variable | Meaning | Default |
 |---|---|---|
 | `CELL_VERSION` | Release that is installed | the latest |
-| `CELL_UPDATES` | `early`: the cell takes each release before the others, as our own production does (E-730); `default` ends that. Kept until set anew | a release that already ran well elsewhere |
+| `CELL_UPDATES` | `early`: the cell takes each release before the others, as our own production does (E-750); `default` ends that. Kept until set anew | a release that already ran well elsewhere |
 | `CELL_REPO` | The GitHub repository the releases come from, `<owner>/<name>`, for whoever publishes their own. Kept until set anew | `eigen-hq/eigen-platform` |
 | `CELL_DOMAIN` | Domain of the cell | asked for |
 | `CELL_APPS_DOMAIN` | A second domain for people's own apps (E-500), such as `example-apps.com` for a cell at `cell.example.com`: another registrable domain, not a subdomain of the cell's, so an own app's scripts never see the cell's cookies. Point `*.CELL_APPS_DOMAIN` at the cell; each own app gets a certificate of its own. Until it is set, only admins start own apps; `none` removes a saved one | none |

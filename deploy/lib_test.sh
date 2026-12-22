@@ -850,7 +850,7 @@ out=$(PATH=$rel/bin:$PATH TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/rep
 check "release.sh publishes nothing the live installer would refuse" "1:1:no:" "$rc:$(grep -c 'another release key' <<<"$out"):$([ -e "$rel/gh-args" ] && echo yes || echo no):$(ls "$rel/pubtmp")"
 unset -f live
 
-# promote (E-730): GitHub's marks follow what the address says of a release.
+# promote (E-750): GitHub's marks follow what the address says of a release.
 # promoted <verdict of v0.7.0> <of v0.10.0> [v0.10.0 is a pre-release] prints
 # what it changed; v0.10.0 is the newest, v0.7.0 and v0.6.0 came before it.
 pro=$tmp/promote
@@ -1023,7 +1023,7 @@ check "it comes back with the settings it ran with" CELL_DOMAIN=a "$(cat "$upd/s
 rm -rf "$upd"
 unset -f on_terminal release say run_install update
 
-# update.sh takes the release the operator picked (E-730), on a machine below
+# update.sh takes the release the operator picked (E-750), on a machine below
 # $UPDATE_ROOT whose get.sh does what $up/get says.
 up=$(mktemp -d)
 mkdir -p "$up/bin" "$up/opt/cell/deploy" "$up/var/lib/cell" "$up/run"
@@ -1118,7 +1118,7 @@ rm -rf "$up"
 unset -f asks upd8 failed
 unset up
 
-# What ran before an update runs after it (E-730).
+# What ran before an update runs after it (E-750).
 curl() { [ -z "${FAKE_DOWN:-}" ] || [[ $* != *"$FAKE_DOWN"* ]]; }
 sleep() { :; }
 kubectl() { printf '%s\n' "files Ready" "chat ${FAKE_CHAT:-Ready}" "wiki NeedsAttention" "old ${FAKE_OLD:-Paused}"; }

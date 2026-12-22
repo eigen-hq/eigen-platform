@@ -136,7 +136,7 @@ apps_ready() {
 }
 
 # release_works <file> [minutes] says whether the release that was just
-# installed does what people need (E-730): the console and the sign-in answer
+# installed does what people need (E-750): the console and the sign-in answer
 # at the cell's own address, and every app named in the file, which ran before
 # the update, runs again, unless somebody removed or paused it meanwhile. It
 # prints what does not after so many minutes (10).

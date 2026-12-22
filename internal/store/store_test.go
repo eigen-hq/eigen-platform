@@ -88,7 +88,7 @@ var takesAway = regexp.MustCompile(`(?i)\b(drop|rename|set not null|alter column
 
 // A cell that goes back after an update that failed runs the older code on
 // the newer schema: a migration that takes something away says so in
-// usableFrom (E-730).
+// usableFrom (E-750).
 func TestMigrationsGoBack(t *testing.T) {
 	for i := usableFrom; i < len(migrations); i++ {
 		if found := takesAway.FindString(migrations[i]); found != "" {

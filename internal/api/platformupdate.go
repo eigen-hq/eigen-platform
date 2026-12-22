@@ -14,7 +14,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
-// platformUpdateView is how the platform keeps itself up to date (E-730).
+// platformUpdateView is how the platform keeps itself up to date (E-750).
 type platformUpdateView struct {
 	// Version is the release that runs here.
 	Version string `json:"version"`
@@ -258,7 +258,7 @@ func (s *Server) getPlatformUpdateNotes(w http.ResponseWriter, r *http.Request, 
 	return nil
 }
 
-// hostTold is what the cell tells its host of the platform (E-730): the form
+// hostTold is what the cell tells its host of the platform (E-750): the form
 // of the installer's result (E-474), so the host reads one thing.
 type hostTold struct {
 	State   string `json:"state"`

@@ -1,4 +1,4 @@
-# Who gets a release (E-730): make release publishes it as a pre-release,
+# Who gets a release (E-750): make release publishes it as a pre-release,
 # which only our own production takes. Every hour this asks how it does there
 # and makes it the latest for everyone, or takes the latest back when it went
 # wrong somewhere. No answer changes nothing.
