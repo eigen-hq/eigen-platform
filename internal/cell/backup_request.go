@@ -103,14 +103,14 @@ func (q *TargetRequest) Check() error {
 	case TargetSMB:
 		err = q.checkSMB()
 	default:
-		return fmt.Errorf("type: s3, sftp, webdav or smb")
+		return Unfit("This kind of storage is not known | The cell cannot write there. | Choose one from the list. | raw: type: s3, sftp, webdav or smb")
 	}
 	if err != nil {
 		return err
 	}
 	if q.Prefix != "" {
 		if err := checkPath(q.Prefix); err != nil || len(q.Prefix) > 200 {
-			return fmt.Errorf("prefix: at most 200 characters of letters, digits, . _ - and /, without empty parts or .. (such as backups/cell)")
+			return Unfit("This folder does not work | It takes letters, digits, dots, dashes and slashes. | Try one like backups/cell. | raw: prefix")
 		}
 	}
 	return nil
@@ -125,14 +125,14 @@ func (q *TargetRequest) checkS3() error {
 		q.Region = DefaultRegion
 	}
 	if !regionName.MatchString(q.Region) {
-		return fmt.Errorf("region: lowercase letters, digits and -, such as fsn1")
+		return Unfit("This region does not work | It takes small letters, digits and dashes. | Copy it from your provider's page. It looks like fsn1. | raw: region")
 	}
 	if !bucketName.MatchString(q.Bucket) || strings.Contains(q.Bucket, "..") {
-		return fmt.Errorf("bucket: 3 to 63 lowercase letters, digits, . and -")
+		return Unfit("This bucket's name does not work | It has 3 to 63 small letters, digits, dots and dashes. | Copy it from your provider's page. | raw: bucket")
 	}
 	if !credentials.MatchString(q.AccessKey) || !credentials.MatchString(q.SecretKey) ||
 		strings.ContainsAny(q.AccessKey+q.SecretKey, configSyntax) {
-		return fmt.Errorf("accessKey and secretKey: 1 to 256 printable characters without spaces or any of %s", configSyntax)
+		return Unfit("This key does not work | It is empty, or something came along when it was copied. | Copy both parts of the key again. | raw: accessKey and secretKey: 1 to 256 printable characters without spaces or any of %s", configSyntax)
 	}
 	return nil
 }
@@ -145,21 +145,21 @@ func (q *TargetRequest) checkSFTP() error {
 		return err
 	}
 	if q.Password == "" && q.PrivateKey == "" {
-		return fmt.Errorf("password or privateKey: SFTP needs one of them")
+		return Unfit("The password or key is missing | The storage lets nobody in without one. | Enter one of the two.")
 	}
 	if q.PrivateKey == "" {
 		return nil
 	}
 	if len(q.PrivateKey) > 16<<10 {
-		return fmt.Errorf("privateKey: at most 16 KiB")
+		return Unfit("This is no private key | It is far too long for one. | Choose the key's file again. | raw: privateKey: at most 16 KiB")
 	}
 	_, err := ssh.ParsePrivateKey([]byte(q.PrivateKey))
 	var protected *ssh.PassphraseMissingError
 	switch {
 	case errors.As(err, &protected):
-		return fmt.Errorf("privateKey: a key without a passphrase; nobody is there to type it")
+		return Unfit("This key asks for a password of its own | At night nobody is there to type it. | Make a key without one, only for the backups. | raw: privateKey with a passphrase")
 	case err != nil:
-		return fmt.Errorf("privateKey: an OpenSSH or PEM private key (the whole file)")
+		return Unfit("This is no private key | The cell cannot read it. | Paste the whole file, from the first line to the last. | raw: privateKey: OpenSSH or PEM")
 	}
 	return nil
 }
@@ -172,10 +172,10 @@ func (q *TargetRequest) checkWebDAV() error {
 		q.Vendor = "other"
 	}
 	if q.Vendor != "nextcloud" && q.Vendor != "owncloud" && q.Vendor != "other" {
-		return fmt.Errorf("vendor: nextcloud, owncloud or other")
+		return Unfit("This kind of cloud is not known | It can be Nextcloud, ownCloud or another. | Choose one. | raw: vendor")
 	}
 	if q.Password == "" {
-		return fmt.Errorf("password: WebDAV needs one")
+		return Unfit("The password is missing | The storage lets nobody in without one. | Enter it.")
 	}
 	return q.checkLogin()
 }
@@ -186,19 +186,19 @@ func (q *TargetRequest) checkWebDAV() error {
 func (q *TargetRequest) checkSMB() error {
 	ip, err := netip.ParseAddr(q.Host)
 	if err != nil || !privateAddr(ip) {
-		return fmt.Errorf("host: SMB only to an IP address of a private network (10/8, 172.16/12, 192.168/16, loopback, link-local, 100.64/10, fc00::/7)")
+		return Unfit("This address does not work for a network drive | The cell goes only to one in your own network, as the way there is not safe on the internet. | Enter its number, such as 192.168.1.20. | raw: host: SMB only to a private IP address (10/8, 172.16/12, 192.168/16, loopback, link-local, 100.64/10, fc00::/7)")
 	}
 	if q.Password == "" {
-		return fmt.Errorf("password: SMB needs one")
+		return Unfit("The password is missing | The storage lets nobody in without one. | Enter it.")
 	}
 	if err := q.checkLogin(); err != nil {
 		return err
 	}
 	if q.Domain != "" && !domainName.MatchString(q.Domain) {
-		return fmt.Errorf("domain: letters, digits, . _ and -, such as WORKGROUP")
+		return Unfit("This Windows domain does not work | It takes letters, digits, dots and dashes. | Leave it empty if you are not sure. | raw: domain")
 	}
 	if len(q.Share) > 80 || !pathPart.MatchString(q.Share) || q.Share == "." || q.Share == ".." {
-		return fmt.Errorf("share: the name of the share, letters, digits, . _ and -")
+		return Unfit("This name of the shared folder does not work | It takes letters, digits, dots and dashes. | Enter only its name, not the whole path. | raw: share")
 	}
 	return nil
 }
@@ -208,14 +208,14 @@ func (q *TargetRequest) checkSMB() error {
 // character but control characters may be in it.
 func (q *TargetRequest) checkLogin() error {
 	if q.Type != TargetWebDAV && (q.Port < 1 || q.Port > 65535) {
-		return fmt.Errorf("port: 1 to 65535")
+		return Unfit("This port does not work | It is a number from 1 to 65535. | Leave it empty for the usual one.")
 	}
 	if !userName.MatchString(q.User) {
-		return fmt.Errorf("user: up to 64 letters, digits, . _ @ + and -")
+		return Unfit("This user name does not work | It takes letters, digits and the signs . _ @ + - . | Copy it from your storage's page. | raw: user")
 	}
 	if q.Password != "" && (utf8.RuneCountInString(q.Password) > 256 || !utf8.ValidString(q.Password) ||
 		strings.ContainsFunc(q.Password, func(r rune) bool { return r < ' ' || r == 0x7f })) {
-		return fmt.Errorf("password: at most 256 characters, without control characters")
+		return Unfit("This password does not work | It is too long, or something came along when it was copied. | Type it again. | raw: password: at most 256 characters, without control characters")
 	}
 	return nil
 }
@@ -229,9 +229,9 @@ func checkURL(raw string, path, privateNetwork bool) error {
 		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (!path && u.Path != "" && u.Path != "/") ||
 		len(raw) > 256 || strings.ContainsFunc(raw, func(r rune) bool { return r <= ' ' || r >= 0x7f }) || strings.ContainsAny(raw, configSyntax) {
 		if path {
-			return fmt.Errorf("endpoint: an https URL without user or query, such as https://cloud.example.com/remote.php/dav/files/backup/")
+			return Unfit("This address does not work | It is no address of a cloud folder. | Copy it from your cloud's settings. It looks like https://cloud.example.com/remote.php/dav/files/backup/. | raw: endpoint")
 		}
-		return fmt.Errorf("endpoint: an http or https URL with a host only, such as https://fsn1.your-objectstorage.com")
+		return Unfit("This address does not work | It is no address of a storage, or has too much behind it. | Copy it from your provider's page. It looks like https://fsn1.your-objectstorage.com. | raw: endpoint")
 	}
 	return CheckBackupEndpoint(raw, privateNetwork)
 }
@@ -241,7 +241,7 @@ func checkHost(h string) error {
 		return nil
 	}
 	if len(h) > 253 || !hostName.MatchString(h) {
-		return fmt.Errorf("host: a host name or IP address, such as u123456.your-storagebox.de")
+		return Unfit("This address does not work | It is no name of a server. | Copy it from your provider's page. It looks like u123456.your-storagebox.de. | raw: host")
 	}
 	return nil
 }

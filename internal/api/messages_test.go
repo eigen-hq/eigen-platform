@@ -1,7 +1,6 @@
 package api
 
 import (
-	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -15,7 +14,7 @@ import (
 
 // oldTexts is how many texts of errorf still say everything in one
 // sentence. It only falls: a new text has its three parts (E-730).
-const oldTexts = 556
+const oldTexts = 424
 
 // machineWords never reach a person outside the technical text.
 var machineWords = regexp.MustCompile(`\bE-\d+|\bHTTP\b|\b[45]\d\d\b|/v0/|\b(namespace|manifest|phase|reconcil\w*|JSON|YAML|RFC \d+|backup target|identity gave|invalid|unexpected|failed to)\b|\b(task|deploy|request|change|backup|step) %`)
@@ -31,6 +30,11 @@ func TestMessagesReadLikeAPerson(t *testing.T) {
 		t.Fatal(err)
 	}
 	files, _ := filepath.Glob("*.go")
+	// What does not fit in a form is checked below the API (cell.Unfit).
+	for _, dir := range []string{"../cell", "../controller"} {
+		more, _ := filepath.Glob(dir + "/*.go")
+		files = append(files, more...)
+	}
 	old := 0
 	for _, name := range files {
 		if strings.HasSuffix(name, "_test.go") {
@@ -43,10 +47,28 @@ func TestMessagesReadLikeAPerson(t *testing.T) {
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
-			if !ok || len(call.Args) < 2 || fmt.Sprint(call.Fun) != "errorf" {
+			if !ok {
 				return true
 			}
-			lit, ok := call.Args[1].(*ast.BasicLit)
+			at := 0
+			switch fun := call.Fun.(type) {
+			case *ast.Ident:
+				if fun.Name == "errorf" {
+					at = 1
+				} else if fun.Name != "Unfit" {
+					return true
+				}
+			case *ast.SelectorExpr:
+				if fun.Sel.Name != "Unfit" {
+					return true
+				}
+			default:
+				return true
+			}
+			if len(call.Args) <= at {
+				return true
+			}
+			lit, ok := call.Args[at].(*ast.BasicLit)
 			if !ok {
 				return true
 			}
@@ -60,16 +82,16 @@ func TestMessagesReadLikeAPerson(t *testing.T) {
 			if strings.HasPrefix(parts[len(parts)-1], "raw: ") {
 				said = parts[:len(parts)-1]
 			}
-			at := fset.Position(lit.Pos())
+			pos := fset.Position(lit.Pos())
 			if w := machineWords.FindString(strings.Join(said, " | ")); w != "" {
-				t.Errorf("%s: %q is a word for machines, put it behind \"raw: \": %s", at, w, text)
+				t.Errorf("%s: %q is a word for machines, put it behind \"raw: \": %s", pos, w, text)
 			}
 			if h := said[0]; len(h) > 90 || strings.Contains(h, ": ") || strings.HasSuffix(h, ".") {
-				t.Errorf("%s: the headline is one short line without a colon or a full stop: %s", at, h)
+				t.Errorf("%s: the headline is one short line without a colon or a full stop: %s", pos, h)
 			}
 			for _, step := range said[min(2, len(said)):] {
 				if m := stepNamed.FindStringSubmatch(step); m != nil && !strings.Contains(string(spec), "operationId: "+m[1]+"\n") {
-					t.Errorf("%s: the API has no operation %s", at, m[1])
+					t.Errorf("%s: the API has no operation %s", pos, m[1])
 				}
 			}
 			return true

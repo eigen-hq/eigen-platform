@@ -27,7 +27,7 @@ func TestBudgetSoft(t *testing.T) {
 	budget := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}}
 	mailSecret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
 		Data: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()}
-	h := newHarness(t, task, status, budget, mailSecret)
+	h := newHarness(t, task, status, budget, mailSecret, config("cell-config", map[string]string{"domain": "example.org"}))
 	h.agentTask = ""
 	mem := &store.Memory{}
 	h.server.Transcripts, h.server.Usage = mem, mem

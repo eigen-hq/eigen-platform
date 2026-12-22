@@ -86,29 +86,42 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 		return err
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "These %d changes ran in the cell %s without a person, as each can be undone (E-95, E-380):\n\n", len(due), cfg.Domain)
-	for _, cr := range due {
-		reason := oneLine(cr.Spec.Reason, 200)
-		by := fmt.Sprintf("agent %s (task %s)", cr.Spec.Requester.Name, cr.Spec.Task)
+	for i, cr := range due {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		by := "the agent " + cr.Spec.Requester.Name
 		switch cr.Spec.Approval.By {
 		case cellv1.PolicyUpdates:
-			by = "the operator, in the update window"
+			by = "the cell, in the update window"
 		case cellv1.PolicySource:
-			by = "the operator, from the repository it follows"
+			by = "the cell, from the repository the app follows"
 		}
-		fmt.Fprintf(&b, "- %s: %s of %s by %s, %s. %s\n  https://%s/apps/%s\n",
-			cr.Status.FinishedAt.UTC().Format(cell.Stamp), cmp.Or(cr.Spec.Action, actionUpdate), cr.Spec.App,
-			by, strings.ToLower(string(cr.Status.Phase)), reason, cfg.Host("console"), cr.Spec.App)
+		fmt.Fprintf(&b, "- %s was %s by %s on %s.", cr.Spec.App, didTo(&cr), by, cr.Status.FinishedAt.UTC().Format(cell.Stamp))
+		switch cr.Status.Phase {
+		case cellv1.RunRolledBack:
+			b.WriteString(" That did not work out, so it is as it was before.")
+		case cellv1.RunFailed:
+			b.WriteString(" That did not work.")
+		}
+		if reason := oneLine(cr.Spec.Reason, 200); reason != "" {
+			b.WriteString(" Why: " + reason)
+		}
 	}
-	b.WriteString("\nAn update undoes itself in one click in the console; an install goes with a remove. Admins narrow what agents do on their own in Agents (Ask first), and stop an app's updates from the catalog or its repository on its page.\n")
-	subject := fmt.Sprintf("What changed on its own (%s)", cfg.Domain)
+	subject, happened := "Your cell made one change for you", "One change ran by itself since the last mail."
+	if len(due) > 1 {
+		subject, happened = fmt.Sprintf("Your cell made %d changes for you", len(due)), fmt.Sprintf("%d changes ran by themselves since the last mail.", len(due))
+	}
+	body := cell.Letter{Say: []string{happened + " You do not have to do anything.", b.String(),
+		"Not happy with one? Open it and undo it. You also decide there what agents may do alone and where they ask you first."},
+		See: "See all changes", Link: "https://" + cfg.Host("console") + "/changes", Domain: cfg.Domain}.Text()
 	// IT reads the times in the cell's zone, UTC beside them (E-426).
 	loc, err := cell.Zone(ctx, s.Reader)
 	if err != nil {
 		return err
 	}
 	// Sent before it is marked: a mark that fails lists the change again.
-	if err := sender(s.Send)(ctx, *m, to, subject, cell.LocalTimes(b.String(), loc)); err != nil {
+	if err := sender(s.Send)(ctx, *m, to, subject, cell.LocalTimes(body, loc)); err != nil {
 		return fmt.Errorf("summary of what applied itself: %w", err)
 	}
 	at := now.UTC().Format(time.RFC3339)
@@ -118,4 +131,11 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 		}
 	}
 	return nil
+}
+
+// didTo is what cr did to its app, in a word or two.
+func didTo(cr *cellv1.ChangeRequest) string {
+	did := map[string]string{actionUpdate: "changed", actionInstall: "installed", actionRemove: "removed", actionRestore: "brought back to an earlier state",
+		actionRestart: "restarted", actionIsolate: "cut off from the network", actionReconnect: "put back on the network"}
+	return cmp.Or(did[cmp.Or(cr.Spec.Action, actionUpdate)], "worked on")
 }

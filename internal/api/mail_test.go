@@ -206,7 +206,7 @@ func TestOwnMail(t *testing.T) {
 	var reached []string
 	h.server.CheckDelivery = func(_ context.Context, d []string) error { reached = d; return errors.New("port 25 blocked") }
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "bob", "name": "Bob", "email": "bob@Example.org"})
-	if code, body := h.do("PUT", "/v0/mail", "admin", map[string]any{"own": true}); code != 400 || reached != nil || !strings.Contains(fmt.Sprint(body), "real mail address outside example.org") {
+	if code, body := h.do("PUT", "/v0/mail", "admin", map[string]any{"own": true}); code != 400 || reached != nil || !strings.Contains(fmt.Sprint(body), "mail address outside example.org") {
 		t.Errorf("only the own domain: %d %v %v", code, body, reached)
 	}
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "alice", "name": "Alice", "email": "a@Mail.Example.NET"})
@@ -215,7 +215,7 @@ func TestOwnMail(t *testing.T) {
 	}
 	// Only null MX left: the addresses are the problem, not port 25.
 	h.server.CheckDelivery = func(_ context.Context, d []string) error { return fmt.Errorf("%w for %s", errNoMailServer, d[0]) }
-	if code, body := h.do("PUT", "/v0/mail", "admin", map[string]any{"own": true}); code != 400 || !strings.Contains(fmt.Sprint(body), "real mail address") {
+	if code, body := h.do("PUT", "/v0/mail", "admin", map[string]any{"own": true}); code != 400 || !strings.Contains(fmt.Sprint(body), "a mail address outside") {
 		t.Errorf("null MX only: %d %v", code, body)
 	}
 	var s corev1.Secret

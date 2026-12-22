@@ -156,10 +156,10 @@ var placeName = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?$`)
 // CheckPlace refuses a place's name or title that does not fit.
 func CheckPlace(name, title string) error {
 	if !placeName.MatchString(name) {
-		return fmt.Errorf("name: 1 to 30 lowercase letters, digits and -, such as office-nas")
+		return Unfit("This name does not work | It takes small letters, digits and dashes, 30 at most. | Try one like office-nas.")
 	}
 	if utf8.RuneCountInString(title) > maxPlaceTitleLen || strings.ContainsFunc(title, unicode.IsControl) {
-		return fmt.Errorf("title: at most %d characters, without control characters", maxPlaceTitleLen)
+		return Unfit("This title does not work | %d characters are the most. | Make it shorter, or type it again.", maxPlaceTitleLen)
 	}
 	return nil
 }
@@ -314,21 +314,21 @@ var privateNetworks = []netip.Prefix{
 func CheckBackupEndpoint(endpoint string, privateNetwork bool) error {
 	u, err := url.Parse(endpoint)
 	if err != nil {
-		return fmt.Errorf("endpoint: not a URL")
+		return Unfit("This address does not work | It is no web address. | Copy it from your provider's page. | raw: endpoint")
 	}
 	switch {
 	case u.Scheme == "https":
 		return nil
 	case u.Scheme != "http":
-		return fmt.Errorf("endpoint: an https URL")
+		return Unfit("This address does not work | It has to start with https://. | Copy it from your provider's page. | raw: endpoint")
 	case !privateNetwork:
-		return fmt.Errorf("endpoint: https only; plain http only on a private network, asked for on purpose")
+		return Unfit("This address is not safe | It starts with http://, so others could read your backups on the way. | Use the address with https://. Is the storage in your own network? Then say so below. | raw: endpoint: http only with privateNetwork")
 	}
 	ip, err := netip.ParseAddr(u.Hostname())
 	if err == nil && privateAddr(ip) {
 		return nil
 	}
-	return fmt.Errorf("endpoint: plain http only to an address of a private network (10/8, 172.16/12, 192.168/16, loopback, link-local, 100.64/10, fc00::/7), not to a host name")
+	return Unfit("This address is not safe | Without https the storage has to be in your own network, and named by its number. | Enter an address like http://192.168.1.20:9000. | raw: endpoint: http only to a private IP address (10/8, 172.16/12, 192.168/16, loopback, link-local, 100.64/10, fc00::/7)")
 }
 
 // privateAddr tells whether ip, without a zone, is in privateNetworks.

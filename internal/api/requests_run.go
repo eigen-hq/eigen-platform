@@ -633,15 +633,21 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 	}
 	if p := activePerson(r.users, q.Spec.Person.ID); !byApp && p != nil && p.Email != "" && r.mail != nil {
 		v := now.mine(q)
-		body := v.Says + "\n"
-		switch {
-		case v.App != nil && v.App.URL != "":
-			body += "\nOpen it: " + v.App.URL + "\n"
-		case q.Status.State == cellv1.RequestQuestion:
-			body += "\nAnswer where you asked for it, for example through your assistant: \"answer my request " + q.Name + "\".\n"
+		l := cell.Letter{Say: []string{v.Says}, Domain: r.cfg.Domain}
+		subject := "About your request: " + v.Title
+		switch q.Status.State {
+		case cellv1.RequestReady:
+			subject = v.Title + " is ready for you"
+		case cellv1.RequestQuestion:
+			subject = "A question about your request: " + v.Title
+			l.Say = append(l.Say, "Please answer where you asked for it. If you use your own assistant, tell it: \"answer my request for "+v.Title+"\".")
+		case cellv1.RequestDeclined:
+			subject = "Not this time: " + v.Title
 		}
-		body += "\nYou asked for this in the cell " + r.cfg.Domain + ". Your request: " + q.Name + "\n"
-		if err := s.send(ctx, *r.mail, []string{p.Email}, "Your request: "+v.Title, body); err != nil {
+		if v.App != nil && v.App.URL != "" {
+			l.See, l.Link = "Open it", v.App.URL
+		}
+		if err := s.send(ctx, *r.mail, []string{p.Email}, subject, l.Text()); err != nil {
 			return fmt.Errorf("mail for request %s: %w", q.Name, err)
 		}
 	}
@@ -656,15 +662,19 @@ func (s *Server) tellAdmins(ctx context.Context, now *requestsNow, r *outreach, 
 	key := g[0].Name
 	if !told[key] && !slices.ContainsFunc(g, func(o *cellv1.Request) bool { return o.Status.Told }) {
 		title := now.title(q)
-		body := fmt.Sprintf("%s asks for: %s\n", q.Spec.Person.Name, title)
+		who := q.Spec.Person.Name
+		if p := activePerson(r.users, q.Spec.Person.ID); p != nil && p.Name != "" {
+			who = p.Name
+		}
+		l := cell.Letter{Say: []string{who + " asks for this: " + title + "."}, See: "See what it is, what it may do and whether there is room, and decide",
+			Link: fmt.Sprintf("https://%s/changes/requests/%s", r.cfg.Host("console"), q.Name), Raw: q.Status.Failed, Domain: r.cfg.Domain}
 		if q.Spec.What != "" {
-			body += "\n" + q.Spec.What + "\n"
+			l.Say = append(l.Say, "In their own words: "+q.Spec.What)
 		}
 		if q.Status.Failed != "" {
-			body += "\nThe last yes did not work out: " + q.Status.Failed + "\n"
+			l.Say = append(l.Say, "It was approved before, but setting it up did not work. It needs another look.")
 		}
-		body += fmt.Sprintf("\nWhat it would be, what it gets and whether there is room: https://%s/changes/requests/%s\n", r.cfg.Host("console"), q.Name)
-		if err := r.tell(ctx, s, "Request: "+title+" ("+r.cfg.Domain+")", body); err != nil {
+		if err := r.tell(ctx, s, who+" asks for: "+title, l.Text()); err != nil {
 			return err
 		}
 	}

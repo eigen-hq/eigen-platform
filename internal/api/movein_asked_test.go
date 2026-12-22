@@ -99,8 +99,8 @@ func TestAskedMove(t *testing.T) {
 		if s := status(); s["done"] != "true" || s["invited"] != "bob" || s["error"] != "" {
 			t.Errorf("at the end: %v", s)
 		}
-		if len(mails) != 1 || !strings.HasPrefix(mails[0], "ada@example.com|Your cell has moved, with gaps") || !strings.Contains(mails[0], "Notes: no room") ||
-			!strings.Contains(mails[0], "one-time password: eve\n") {
+		if len(mails) != 1 || !strings.HasPrefix(mails[0], "ada@example.com|Your cell has moved, but something is missing") || !strings.Contains(mails[0], "Notes: no room") ||
+			!strings.Contains(mails[0], "before they first sign in: eve.") {
 			t.Errorf("the admins hear: %q", mails)
 		}
 		var did []string

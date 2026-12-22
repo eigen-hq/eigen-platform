@@ -1,7 +1,6 @@
 package cell
 
 import (
-	"fmt"
 	"time"
 )
 
@@ -33,13 +32,13 @@ var DefaultPreferences = Preferences{Length: "normal", Words: "plain", Emergency
 func (p Preferences) Check() error {
 	switch {
 	case p.Length != "short" && p.Length != "normal" && p.Length != "long":
-		return fmt.Errorf("length is short, normal or long")
+		return Unfit("This length is not known | Answers can be short, normal or long. | Choose one.")
 	case p.Words != "plain" && p.Words != "technical":
-		return fmt.Errorf("words are plain or technical")
+		return Unfit("This way of speaking is not known | The words can be plain or technical. | Choose one.")
 	case p.Emergency != "mail" && p.Emergency != "channels":
-		return fmt.Errorf("an emergency comes by mail or by the cell's channels")
+		return Unfit("This way to reach you is not known | An emergency comes by mail or by the cell's channels. | Choose one.")
 	case p.QuietFrom < 0 || p.QuietFrom > 23 || p.QuietUntil < 0 || p.QuietUntil > 23:
-		return fmt.Errorf("quiet hours are whole hours from 0 to 23")
+		return Unfit("These quiet hours do not work | They are whole hours from 0 to 23. | Choose them again.")
 	}
 	return nil
 }

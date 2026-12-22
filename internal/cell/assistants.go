@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -44,10 +43,10 @@ var clock = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 // Check says what is wrong with s, in an admin's words.
 func (s AssistantSettings) Check() error {
 	if s.Limit < 0 || s.Limit > 1e6 {
-		return fmt.Errorf("the monthly limit is between 0 and 1000000")
+		return Unfit("This limit does not work | It is an amount from 0 to 1000000 a month. | Change it.")
 	}
 	if !clock.MatchString(s.QuietFrom) || !clock.MatchString(s.QuietTo) {
-		return fmt.Errorf("quiet hours are times like 20:00 and 07:00")
+		return Unfit("These quiet hours do not work | They are times like 20:00 and 07:00. | Type them again.")
 	}
 	return nil
 }

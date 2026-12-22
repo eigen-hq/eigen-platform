@@ -253,7 +253,11 @@ func (r *DeployReconciler) try(ctx context.Context, d *cellv1.Deploy, app *cellv
 		fit.Trial.State, fit.Trial.Message = cellv1.TrialPassed, v.result
 	default:
 		fit.Result, fit.Trial.State, fit.Trial.Message = cellv1.FitCopy, cellv1.TrialFailed, v.result
-		res, err = r.fail(d, withChanges(d)+" does not run with the app's data: "+v.result+". "+stays(d))
+		why, detail, _ := strings.Cut(v.result, " Details: ")
+		if detail != "" {
+			detail = " Details: " + detail
+		}
+		res, err = r.fail(d, withChanges(d)+" does not run with the app's data: "+why+". "+stays(d)+detail)
 		return res, true, err
 	}
 	return res, false, nil

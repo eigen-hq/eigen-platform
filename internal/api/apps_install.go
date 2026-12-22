@@ -102,7 +102,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return errorf(http.StatusBadRequest, "give one of catalog, manifest or database")
 	case req.Database != nil:
 		if name == "" {
-			return errorf(http.StatusBadRequest, "name is required with a database")
+			return errorf(http.StatusBadRequest, "The name is missing | Every database needs one. | Type a name.")
 		}
 		port := int32(5432)
 		switch req.Database.Engine {
@@ -110,7 +110,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		case "mariadb", "mysql":
 			// The database's name is the app's, dashes as underscores (E-301).
 			if db := strings.ReplaceAll(name, "-", "_"); slices.Contains([]string{"mysql", "sys", "information_schema", "performance_schema"}, db) {
-				return errorf(http.StatusBadRequest, "%s is the name of a schema the %s server keeps for itself: pick another name, such as %s-data", name, engineName(req.Database.Engine), name)
+				return errorf(http.StatusBadRequest, "%s is a name %s keeps for itself | A database cannot have it. | Pick another one, such as %s-data.", name, engineName(req.Database.Engine), name)
 			}
 			port = 3306
 		default:
@@ -278,7 +278,7 @@ func (s *Server) domainFree(ctx context.Context, app, domain string) error {
 		return err
 	}
 	if p := cfg.DomainProblem(domain); p != "" {
-		return errorf(http.StatusConflict, "domain %s: %s", domain, p)
+		return errorf(http.StatusConflict, "The address %s cannot be used | %s. | Choose another one.", domain, p)
 	}
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {

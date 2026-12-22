@@ -321,7 +321,7 @@
         </Row>
       {/each}
       {#each held.slice(0, 2) as a (a.name)}
-        <Row title={a.title || a.name} note={`Not tested: ${a.restoreTestHeld!.message}. I try again in a day.`}>
+        <Row title={a.title || a.name} note={`Not tested: ${plainOf(a.restoreTestHeld!.message)}. I try again in a day.`}>
           {#snippet lead()}{@render appLead(a)}{/snippet}
           {#snippet trail()}<time>{ago(a.restoreTestHeld!.at)}</time>{/snippet}
         </Row>

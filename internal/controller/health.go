@@ -215,7 +215,7 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 	at, kind, problem := "", "", report
 	if parts := strings.SplitN(report, " ", 3); len(parts) == 3 {
 		if unix, err := strconv.ParseInt(parts[0], 10, 64); err == nil {
-			at, kind, problem = time.Unix(unix, 0).UTC().Format(time.RFC3339), parts[1], parts[2]
+			at, kind, problem = time.Unix(unix, 0).UTC().Format(cell.Stamp), parts[1], parts[2]
 		}
 	}
 	// Each machine writes its own report, and this one tells admins where to
@@ -229,39 +229,41 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 			kind = ""
 		}
 	}
-	var subject, body string
+	subject := "The machine " + machine + " needs a look"
+	l := cell.Letter{See: "See the machine", Link: fmt.Sprintf("https://%s/machines/%s", cfg.Host("console"), machine), Raw: problem, Domain: cfg.Domain}
 	switch kind {
 	case "reboot":
-		subject = fmt.Sprintf("Machine %s rebooted itself (%s)", machine, cfg.Domain)
-		body = fmt.Sprintf("The machine %s in the cell %s rebooted itself at %s: %s, and restarting Kubernetes on it did not help.\n\n"+
-			"Its watchdog reboots it at most once an hour and 3 times a day; past that it stops and mails you.\n\n", machine, cfg.Domain, at, problem)
+		subject = "The machine " + machine + " restarted itself"
+		l.Say = []string{fmt.Sprintf("The machine %s did not work properly any more, so it restarted itself on %s. Apps on it were away for a few minutes.", machine, at),
+			"You do not have to do anything. If it does not help, the machine tries again, at most three times a day, and then tells you."}
 	case "stop":
-		subject = fmt.Sprintf("Machine %s needs a person (%s)", machine, cfg.Domain)
-		body = fmt.Sprintf("The machine %s in the cell %s has a problem since %s: %s.\n\n"+
-			"Its watchdog rebooted it within the last hour or 3 times today, so it does not reboot it now. Look at the machine, or reboot it yourself.\n\n",
-			machine, cfg.Domain, at, problem)
+		subject = "The machine " + machine + " needs you"
+		l.Say = []string{fmt.Sprintf("The machine %s has not been working properly since %s. It restarted itself, and that did not help.", machine, at),
+			"To do no harm, it does not try again for now.",
+			"What to do: restart the machine yourself, for example on your hosting provider's page. If the problem is still there after that, ask your provider to check the machine."}
 	case "address":
+		keep := "So this does not happen again, ask your internet or server provider for a fixed address."
+		l.See, l.Link, l.Raw = "See the cell", "https://"+cfg.Host("console")+"/", ""
 		// A zone the cell may update gets the new address from the cell itself (E-538).
 		if zones, err := dnszone.LoadZones(ctx, h.Reader); err == nil && dnszone.Holds(zones, "*."+cfg.Domain) != "" {
-			subject = fmt.Sprintf("The cell has a new address (%s)", cfg.Domain)
-			body = fmt.Sprintf("The network gave the cell %s another address, found %s. The cell takes it by itself and sets its DNS records in %s within 10 minutes; "+
-				"if it cannot, you get a warning. Ask your internet or server provider for a fixed address, so it stays.\n\n", cfg.Domain, at, dnszone.Holds(zones, "*."+cfg.Domain))
+			subject = "Your cell has a new address"
+			l.Say = []string{fmt.Sprintf("Your internet or server provider gave the cell another address on %s.", at),
+				"You do not have to do anything. The cell enters the new address at your domain by itself, within 10 minutes. Until then it may not be reachable. If something gets in the way, you hear from it.", keep}
 			break
 		}
-		subject = fmt.Sprintf("The cell has a new address: change its DNS records (%s)", cfg.Domain)
-		body = fmt.Sprintf("The network gave the cell %s another address, found %s. The cell takes it by itself, but its DNS records are yours to set: "+
-			"until they name the new address, people may not reach the cell. At the DNS provider of the domain, set\n\n*.%s A %s\n", cfg.Domain, at, cfg.Domain, ip4)
+		subject = "Your cell has a new address: please change it at your domain"
+		records := fmt.Sprintf("*.%s A %s", cfg.Domain, ip4)
 		if ip6 == "none" {
-			body += fmt.Sprintf("\nand remove the AAAA record of *.%s, if there is one: the cell has no IPv6 address now.\n\n", cfg.Domain)
+			records += fmt.Sprintf("\n\nIf there is an AAAA record for *.%s, remove it.", cfg.Domain)
 		} else {
-			body += fmt.Sprintf("*.%s AAAA %s\n\n", cfg.Domain, ip6)
+			records += fmt.Sprintf("\n*.%s AAAA %s", cfg.Domain, ip6)
 		}
-		body += "Ask your internet or server provider for a fixed address, so it stays.\n\n"
+		l.Say = []string{fmt.Sprintf("Your internet or server provider gave the cell another address on %s. Your domain still points to the old one, so people may not reach the cell.", at),
+			"What to do: sign in where you manage the domain, and under DNS set\n\n" + records, keep}
 	default:
-		subject = fmt.Sprintf("Machine %s needs attention (%s)", machine, cfg.Domain)
-		body = fmt.Sprintf("The watchdog of the machine %s in the cell %s reported: %s\n\n", machine, cfg.Domain, report)
+		l.Say, l.Raw = []string{"The machine " + machine + " reported something the cell does not know. Please have a look at it."}, report
 	}
-	body += fmt.Sprintf("Open the console: https://%s/\n", cfg.Host("console"))
+	body := l.Text()
 	warned, err := tell(ctx, h.Reader, h.Send, h.Recipients, subject, body, time.Now())
 	if err != nil {
 		return false, fmt.Errorf("telling what the watchdog of %s did: %w", machine, err)
@@ -480,7 +482,7 @@ func headline(r health.Result) string {
 	kind, rest, _ := strings.Cut(r.ID, "/")
 	who := r.Component
 	if r.Layer != health.App {
-		who = "Namespace " + who
+		who = "A part of the platform (" + who + ")"
 	}
 	switch r.ID {
 	case "backup/mail":
@@ -533,6 +535,53 @@ func headline(r health.Result) string {
 		return "The cell's mail is at risk"
 	case "backup-target":
 		return "The backup target failed its check"
+	case "files":
+		return "The room for the apps' files fills up"
+	case "malware":
+		return who + " brings a malicious package"
+	case "dns-records":
+		return "The cell could not set its addresses at your domain"
 	}
-	return r.ID
+	return "The cell found a problem"
+}
+
+// matters says what the warning id means for the people of the cell, "" when
+// its headline says it all.
+func matters(id string) string {
+	kind, _, _ := strings.Cut(id, "/")
+	switch id {
+	case "malware-index", "malware-scanner", "malware-signatures", "vuln-db":
+		return "Everything keeps running, but until this works again a new threat may go unnoticed."
+	case "names-address", "names/held", "dns-records":
+		return "People may not reach the cell or some of its apps."
+	case "mail/paused":
+		return "Nothing is lost: the senders' servers try again for a few days."
+	case "capacity":
+		return "Everything runs. If it gets tighter, apps get slow, and new ones have no room."
+	}
+	switch kind {
+	case "oom":
+		return "It wanted more memory than it may use, so a part of it was stopped and started again. People may have been thrown out for a moment."
+	case "restarts":
+		return "It stops shortly after each start, so people may not be able to use it."
+	case "memory":
+		return "It still runs. If it needs more, it is stopped and starts again, and people are thrown out for a moment."
+	case "evicted":
+		return "There was not enough room for everything on the machine, so this app had to make way for a moment."
+	case "pressure":
+		return "Everything runs. If it gets tighter, apps on this machine are stopped to make room."
+	case "cert":
+		return "It proves to browsers that the address is really yours. Once it runs out, they warn people away from it."
+	case "disk", "files":
+		return "Once it is full, apps cannot save anything new."
+	case "backup", "backup-target":
+		return "Nothing is lost now. But if something broke today, the newest data could not be brought back."
+	case "restore-test":
+		return "The cell tries out backups to be sure of them. This one is there, but do not rely on it yet."
+	case "vulns":
+		return "Someone could use a known hole to get in. The update closes it."
+	case "mail":
+		return "Mail from your company may end up in spam or not arrive."
+	}
+	return ""
 }

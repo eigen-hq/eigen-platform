@@ -85,7 +85,7 @@ func (s *Server) setBackupTarget(w http.ResponseWriter, r *http.Request, c *Call
 		return err
 	}
 	if err := q.Check(); err != nil {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return unfit(err)
 	}
 	return s.askTarget(w, r, c, q, nil)
 }
@@ -121,10 +121,10 @@ func (s *Server) setBackupPlace(w http.ResponseWriter, r *http.Request, c *Calle
 	}
 	q := cell.TargetRequest{Type: cell.TargetS3, Endpoint: b.Endpoint, Region: b.Region, Bucket: b.Bucket, AccessKey: b.AccessKey, SecretKey: b.SecretKey, Prefix: b.Prefix, PrivateNetwork: b.PrivateNetwork}
 	if err := cell.CheckPlace(name, title); err != nil {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return unfit(err)
 	}
 	if err := q.Check(); err != nil {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return unfit(err)
 	}
 	return s.askTarget(w, r, c, q, map[string]string{cell.PlaceRequestKey: name, cell.PlaceTitleKey: title})
 }

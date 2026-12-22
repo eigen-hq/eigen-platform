@@ -70,7 +70,7 @@ func (s *Server) serveMCPHost(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
 		http.Redirect(w, r, "https://"+s.Console.Host+"/assistant", http.StatusFound)
 	default:
-		writeError(w, errorf(http.StatusNotFound, "no such endpoint: %s %s", r.Method, r.URL.Path))
+		writeError(w, errorf(http.StatusNotFound, "There is nothing at this address | It may be old or mistyped. | Go back and start from the overview. | raw: %s %s", r.Method, r.URL.Path))
 	}
 }
 
