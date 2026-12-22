@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -275,6 +276,40 @@ func TestCreateTask(t *testing.T) {
 	}
 	if code, _ := h.do("PATCH", "/v0/apps/notes", "agent", map[string]any{"patch": map[string]any{"version": "2"}, "reason": "x"}); code != 403 {
 		t.Errorf("ask about the cell proposes a change: %d", code)
+	}
+}
+
+// An ask names the item it is about as a read of the agents' tools (E-628).
+func TestAskAboutItem(t *testing.T) {
+	h := newHarness(t, installed("notes", "oidc"))
+	about := func(op string, more map[string]any) map[string]any {
+		a := map[string]any{"operation": op, "title": "machine-2"}
+		for k, v := range more {
+			a[k] = v
+		}
+		return a
+	}
+	for _, c := range []struct {
+		name string
+		req  map[string]any
+	}{
+		{"unknown operation", map[string]any{"about": about("listMoons", nil)}},
+		{"a write", map[string]any{"about": about("updateApp", map[string]any{"params": map[string]any{"name": "notes"}})}},
+		{"a read agents do not have", map[string]any{"about": about("listTasks", nil)}},
+		{"no path parameter", map[string]any{"about": about("getApp", nil)}},
+		{"no title", map[string]any{"about": about("listNodes", map[string]any{"title": " "})}},
+		{"another app", map[string]any{"app": "notes", "about": about("getApp", map[string]any{"params": map[string]any{"name": "board"}})}},
+		{"no ask", map[string]any{"kind": "diagnose", "app": "notes", "about": about("listNodes", nil)}},
+	} {
+		req := map[string]any{"kind": "ask", "input": "is it well?"}
+		maps.Copy(req, c.req)
+		if code, body := h.do("POST", "/v0/tasks", "admin", req); code != 400 {
+			t.Errorf("%s: %d %v, want 400", c.name, code, body)
+		}
+	}
+	code, body := h.do("POST", "/v0/tasks", "admin", map[string]any{"kind": "ask", "input": "is it well?", "about": about("listNodes", map[string]any{"item": "machine-2"})})
+	if code != 201 || field(body, "about", "operation") != "listNodes" || field(body, "about", "item") != "machine-2" || field(body, "about", "title") != "machine-2" {
+		t.Errorf("ask about a machine: %d %v", code, body)
 	}
 }
 

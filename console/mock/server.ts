@@ -2671,6 +2671,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         ...(attachments.length ? { attachments } : {}),
         app: typeof body.app === "string" ? body.app : "",
         input: typeof body.input === "string" ? body.input : "",
+        ...(body.about ? { about: body.about as Cell["tasks"][number]["about"] } : {}),
         requester: { kind: "Human", name: me.username },
         phase: "Running",
         assignee: `cell-agent-${kind === "package" ? "packer" : "ops"}.mock`,

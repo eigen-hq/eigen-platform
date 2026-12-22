@@ -11633,6 +11633,7 @@ components:
           properties:
             kind: {type: string, enum: [Human, Agent, Operator]}
             name: {type: string}
+        about: {$ref: "#/components/schemas/TaskAbout"}
         phase: {type: string, enum: [Pending, Running, WaitingForInput, Succeeded, Failed], description: "WaitingForInput: the agent asked the person, or for a child task the agent that asked for it (E-170); result is the question."}
         assignee: {type: string}
         agent: {type: string, description: "The only agent that may take the task: the one an A2A caller addressed (E-145)."}
@@ -11744,6 +11745,18 @@ components:
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons, how many model calls it gets (15, 25, 40) and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}
         model: {type: string, maxLength: 200, description: "The model the task asks for, by its name in the model gateway: <provider>/<model> of a provider set (GET /v0/models), or a model the cell runs (cell-<name>), or fast, the cell's model for short, simple work. Absent: the agent's own model, else the cell's. While a budget bounds the agents it needs a price (E-280)."}
         attachments: {$ref: "#/components/schemas/AttachmentIDs"}
+        about: {$ref: "#/components/schemas/TaskAbout"}
+    TaskAbout:
+      type: object
+      additionalProperties: false
+      description: "The one item of the cell an ask is about (E-628), named by the operation that reads it. The agent reads it before it starts, with its own rights: it narrows where the agent looks and grants nothing."
+      required: [operation, title]
+      properties:
+        operation: {type: string, maxLength: 64, description: "The operationId of a GET that is a tool of the agents (x-agent), such as listNodes."}
+        params: {type: object, maxProperties: 4, additionalProperties: {type: string, maxLength: 253}, description: "The operation's path and query parameters."}
+        item: {type: string, maxLength: 253, description: "Where the operation answers a list: the entry meant, by the value of its field by. Absent: the whole answer."}
+        by: {type: string, maxLength: 40, description: "The field item is the value of; name if absent."}
+        title: {type: string, maxLength: 200, description: "The item in the person's words."}
     AttachmentIDs:
       type: array
       maxItems: 4
