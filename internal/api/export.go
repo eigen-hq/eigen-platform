@@ -861,6 +861,10 @@ func (s *Server) exportPeople(w *partWriter) error {
 		if u.Removed != nil || u.Support != nil || slices.Contains(u.Groups, GroupSupport) {
 			continue
 		}
+		// An address that follows their mailbox comes back with it (E-785).
+		if u.AtMailbox {
+			u.Email = ""
+		}
 		p := exportPerson{Username: u.Username, Name: u.Name, Email: u.Email, Groups: u.Groups, Admin: slices.Contains(u.Groups, cell.AdminGroup),
 			Locked: !u.Active, Machine: u.Machine, ID: u.UID}
 		if p.Groups == nil {

@@ -195,6 +195,9 @@ type Identity interface {
 	AdminChanges(ctx context.Context, since time.Time) ([]keycloak.AdminChange, error)
 	// SetPreferences keeps a person's preferences on their account (E-554).
 	SetPreferences(ctx context.Context, username string, p cell.Preferences) (keycloak.User, error)
+	// A person's own mail address (E-785).
+	SetAddress(ctx context.Context, username, address string, mailbox bool, next *keycloak.NewAddress) (keycloak.User, error)
+	SetNewAddress(ctx context.Context, username string, next *keycloak.NewAddress) (keycloak.User, error)
 }
 
 type Server struct {
@@ -685,6 +688,9 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/tasks/{name}/items", RoleAgent, s.listItems},
 		{"GET", "/v0/tasks/{name}/attachments/{id}", RoleAgent, s.getAttachment},
 		{"POST", "/v0/tasks/{name}/items", RoleAgent, s.appendItems},
+		// What a person thinks of an answer (E-771).
+		{"PUT", "/v0/tasks/{name}/ratings/{at}", RoleAdmin, s.rateAnswer},
+		{"DELETE", "/v0/tasks/{name}/ratings/{at}", RoleAdmin, s.removeRating},
 		{"GET", "/v0/tasks/{name}/stream", RoleAgent, s.taskStream},
 		{"POST", "/v0/tasks/{name}/progress", RoleAgent, s.postProgress},
 		{"GET", "/v0/notes", RoleAdmin, s.listNotes},
@@ -700,6 +706,8 @@ func (s *Server) routes() []route {
 		// How a person wants to be spoken to and when (E-554).
 		{"GET", "/v0/me/preferences", RoleNone, s.getMyPreferences},
 		{"PUT", "/v0/me/preferences", RoleNone, s.setMyPreferences},
+		{"GET", "/v0/me/mail-address", RoleNone, s.getMyMailAddress},
+		{"PUT", "/v0/me/mail-address", RoleNone, s.setMyMailAddress},
 		// What agents promised to come back to (E-555).
 		{"POST", "/v0/promises", RoleAgent, s.createPromise},
 		{"GET", "/v0/promises", RoleAdmin, s.listPromises},

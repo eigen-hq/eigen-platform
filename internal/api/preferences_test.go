@@ -21,6 +21,27 @@ func (f *fakeIdentity) SetPreferences(_ context.Context, username string, p cell
 	return u, nil
 }
 
+func (f *fakeIdentity) SetAddress(_ context.Context, username, address string, mailbox bool, next *keycloak.NewAddress) (keycloak.User, error) {
+	return f.setAddress(username, next, func(u *keycloak.User) { u.Email, u.Address, u.AtMailbox = address, address, mailbox })
+}
+
+func (f *fakeIdentity) SetNewAddress(_ context.Context, username string, next *keycloak.NewAddress) (keycloak.User, error) {
+	return f.setAddress(username, next, func(*keycloak.User) {})
+}
+
+func (f *fakeIdentity) setAddress(username string, next *keycloak.NewAddress, change func(*keycloak.User)) (keycloak.User, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u, err := f.fakePerson(username)
+	if err != nil {
+		return u, err
+	}
+	change(&u)
+	u.NewAddress = next
+	f.users[username] = u
+	return u, nil
+}
+
 // A person sets how agents answer them and when the platform mails them
 // (E-554): the defaults until then; their next task's claim carries their
 // length and words; an admin in their quiet hours gets no request mail.

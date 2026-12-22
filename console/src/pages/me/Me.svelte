@@ -6,6 +6,7 @@
   // what only admins may do shows only to them.
   import { api, ApiError, must } from "../../lib/api/client";
   import { visit } from "../../lib/visit";
+  import { atMailbox, setMailAddress, type MailAddress as Mail } from "../../lib/mailaddress";
   import type { components } from "../../lib/api/schema";
   import { prefs, type Preferences } from "../../lib/prefs.svelte";
   import { Word } from "../../lib/soul";
@@ -27,6 +28,7 @@
   import Learn from "./Learn.svelte";
   import { learning } from "./learning.svelte";
   import Looks from "./Looks.svelte";
+  import MailAddress from "./MailAddress.svelte";
   import Memory from "./Memory.svelte";
   import { withNote, type Note } from "./notes";
   import Promises from "./Promises.svelte";
@@ -43,7 +45,7 @@
 
   // Each of the person's own parts fails on its own, in its section: the
   // account and signing out stay reachable whatever the platform answers.
-  type Data = { notes?: Note[]; promises?: S["Promise"][]; cell?: Note[]; offers?: S["LearningOffer"][]; users?: S["User"][]; hosting?: S["Hosting"]; channels?: S["Channel"][]; company?: S["Company"]; support?: S["SupportAccount"][]; lost: { prefs?: unknown; notes?: unknown; promises?: unknown } };
+  type Data = { mail?: Mail; notes?: Note[]; promises?: S["Promise"][]; cell?: Note[]; offers?: S["LearningOffer"][]; users?: S["User"][]; hosting?: S["Hosting"]; channels?: S["Channel"][]; company?: S["Company"]; support?: S["SupportAccount"][]; lost: { prefs?: unknown; mail?: unknown; notes?: unknown; promises?: unknown } };
   let d = $state<Data | null>(null);
   let missed = $state<string[]>([]);
   // What the person chose, saved on every change; shown at once.
@@ -67,11 +69,11 @@
       // Admins and auditors get the plan from the frame; viewers and managers ask.
       hosting: !oversees && role !== "none" ? from.GET("/v0/hosting").then(must) : undefined,
     });
-    const [p, notes, promises] = await Promise.allSettled([prefs.load(), from.GET("/v0/me/notes").then(must), from.GET("/v0/me/promises").then(must)]);
+    const [p, mail, notes, promises] = await Promise.allSettled([prefs.load(), from.GET("/v0/me/mail-address").then(must), from.GET("/v0/me/notes").then(must), from.GET("/v0/me/promises").then(must)]);
     const r = await asked;
     const mine = got(p);
     if (mine) draft ??= { length: mine.length, words: mine.words, quietFrom: mine.quietFrom, quietUntil: mine.quietUntil, emergency: mine.emergency };
-    d = { notes: got(notes), promises: got(promises), ...r.got, lost: { prefs: why(p), notes: why(notes), promises: why(promises) } };
+    d = { mail: got(mail), notes: got(notes), promises: got(promises), ...r.got, lost: { prefs: why(p), mail: why(mail), notes: why(notes), promises: why(promises) } };
     missed = r.missed;
   }
   $effect(() => {
@@ -119,9 +121,22 @@
   const offers = $derived.by((): (Offer | false)[] => {
     if (!d || !mine || !draft) return [];
     const { quietFrom, quietUntil } = draft;
+    const { mail } = d;
     return [
-      mine.warned && !mine.mail && !!d.channels && { key: `reach/${d.channels.length}`, say: d.channels.length ? "I cannot write you a mail." : "If something breaks, I cannot reach you.", why: "Your account has no mail address.", yes: "Add my mail address", href: `/team/${encodeURIComponent(me.username)}` },
-      mine.warned && !!mine.mail && d.channels?.length === 0 && { key: "second-way", say: "If mail is down, nobody hears me.", why: "A chat or a push service gets through.", yes: "Add a second way", open: () => (sheet = "channels") },
+      !!mail?.mailbox && !!mail.address && !atMailbox(mail) && {
+        key: `mailbox/${mail.address}`,
+        say: `I still write to ${mail.address}.`,
+        ask: "Mail still goes to an address outside, although I have a mailbox here.",
+        why: `You have a mailbox here. I would write to ${mail.mailbox} and forget the other one.`,
+        yes: "Use my mailbox",
+        run: async () => {
+          const before = mail.address;
+          took(await setMailAddress(mail.mailbox!));
+          return { said: `Done. I write to ${mail.mailbox} from now on.`, undo: async () => took(await setMailAddress(before)) };
+        },
+      },
+      mine.warned && !!mail && !mail.address && !!d.channels && { key: `reach/${d.channels.length}`, say: d.channels.length ? "I cannot write you a mail." : "If something breaks, I cannot reach you.", why: "Your account has no mail address.", yes: "Add my mail address", open: () => (sheet = "mail") },
+      mine.warned && !!mail?.address && d.channels?.length === 0 && { key: "second-way", say: "If mail is down, nobody hears me.", why: "A chat or a push service gets through.", yes: "Add a second way", open: () => (sheet = "channels") },
       admin && !!d.users && !others.length && { key: "second-admin", say: "When you are away, nobody can decide.", why: "You are the only admin.", yes: "Give someone admin rights", href: "/team" },
       !!mine.warned && quietFrom === quietUntil && {
         key: "quiet",
@@ -136,8 +151,14 @@
     ];
   });
 
-  // One click deeper: where warnings go, letting support in, every note of the cell.
-  let sheet = $state<"" | "channels" | "support" | "notes">("");
+  // Where their mail goes changed: the card, the warnings and the offer follow.
+  function took(mail: Mail) {
+    if (d) d.mail = mail;
+    prefs.load().catch((e: unknown) => console.error("the preferences did not load again", e));
+  }
+
+  // One click deeper: where their mail and the warnings go, letting support in, every note of the cell.
+  let sheet = $state<"" | "mail" | "channels" | "support" | "notes">("");
   let memory = $state<{ tasks: Task[]; apps: S["App"][] } | null>(null);
   let memoryFailed = $state<unknown>(null);
   async function openNotes() {
@@ -178,7 +199,8 @@
   <div class="dh"><span class="ct"><Icon name="bell" /><span>When and where I reach you</span></span></div>
   <div class="dgrid mid">
     <Quiet {draft} {mine} lost={d.lost.prefs} result={of("quiet")} {save} onretry={() => load()} />
-    {#if admin && mine && draft}<Reach {draft} {mine} channels={d.channels} username={me.username} result={of("reach")} {save} onopen={() => (sheet = "channels")} />{/if}
+    {#if mine && draft && d.mail}<Reach {draft} {mine} {admin} mail={d.mail} channels={d.channels} result={of("reach")} {save} onopen={() => (sheet = "channels")} onmail={() => (sheet = "mail")} />
+    {:else if d.lost.mail}<Section icon="bell" title="Where I reach you" statement="Your mail address did not load"><Failure error={d.lost.mail} doing="reading where your mail goes" onretry={() => load()} /></Section>{/if}
     <Stuck users={d.users} {host} username={me.username} {admin} {oversees} onsupport={() => (sheet = "support")} />
     {#if admin && learning.offers?.length}
       {@const n = learning.waiting.length}
@@ -203,8 +225,10 @@
   </div>
 {/if}
 
-{#if sheet === "channels"}
-  <Sheet title="Where warnings go" icon="bell" wide onclose={() => ((sheet = ""), load())}><Channels {admin} /></Sheet>
+{#if sheet === "mail" && d?.mail}
+  <Sheet title="Where I write you" icon="mail" wide about="Where the platform mails me" onclose={() => (sheet = "")}><MailAddress v={d.mail} {admin} warned={!!mine?.warned} channels={d.channels?.length ?? 0} onchange={took} /></Sheet>
+{:else if sheet === "channels"}
+  <Sheet title="Where warnings go" icon="bell" wide onclose={() => ((sheet = ""), load())}><Channels {admin} mail={d?.mail?.address} onmail={() => (sheet = "mail")} /></Sheet>
 {:else if sheet === "support"}
   <Sheet title="Support from outside" icon="team" wide onclose={() => ((sheet = ""), load())}><Support {admin} /></Sheet>
 {:else if sheet === "notes"}
