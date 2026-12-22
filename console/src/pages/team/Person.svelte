@@ -9,7 +9,7 @@
   import { appsOf, firstName, marks, nameOf, ROLES, roleOf, teamsOf, type User } from "../../lib/team";
   import { bytes } from "../../lib/change";
   import { plural } from "../../lib/text";
-  import { ago } from "../../lib/time";
+  import { ago, localTimes, whenAt } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -35,6 +35,10 @@
   // The roles this cell has a group for, so a pick lands somewhere; least rights first.
   const roles = $derived([...ROLES].reverse().filter((r) => d.groups.some((g) => g.name === r.group)));
   const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en", { month: "long", day: "numeric" }) : "");
+  const called = (name = "") => {
+    const x = d.users.find((x) => x.username === name);
+    return x ? nameOf(x) : name;
+  };
   const DAYS = 20;
   const left = $derived(u.deleteAt ? Math.max(0, Math.ceil((Date.parse(u.deleteAt) - Date.now()) / 864e5)) : 0);
 
@@ -123,6 +127,12 @@
       must(await api.POST("/v0/users/{name}/unlock", p()));
       return u.deleteAt ? `${first} is back.` : `${first} can sign in again.`;
     });
+  // Before the date they stay; after it, only what is left undone ends.
+  const stays = () =>
+    act("stays", async () => {
+      must(await api.DELETE("/v0/users/{name}/leave", p()));
+      return u.deleteAt ? `${first}'s mailbox stays as it is.` : `${first} stays. Nothing closes.`;
+    });
   const deleteNow = () =>
     act("delete", async () => {
       const gone = must(await api.DELETE("/v0/users/{name}", { params: { path: { name: u.username }, query: { now: true, ...(box && u.mailboxGoes ? { mailbox: true } : {}) } } }));
@@ -182,6 +192,20 @@
   {#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
   {#if secret}<Secret {...secret} />{/if}
   {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
+
+  {#if u.leave}
+    {#if !u.deleteAt}
+      <div class="date">
+        <span class="ki"><Icon name="clock" size={20} /></span>
+        <span><b>{first} leaves {whenAt(u.leave.at)}</b><small>{[u.leave.mailbox === "shared" ? `${called(u.leave.reader)} reads the mail on` : u.leave.mailbox === "goes" ? "The mailbox goes too" : "", `set by ${u.leave.by === me ? "you" : called(u.leave.by)}`].filter(Boolean).join(", ")}</small></span>
+        {#if admin && !self}<span class="acts"><button class="b sm" disabled={!!busy} onclick={() => (leaving = true)}>Move</button><button class="b sm" disabled={!!busy} onclick={stays}>{first} stays</button></span>{/if}
+      </div>
+    {/if}
+    {#if u.leave.failed}
+      <Failure error={localTimes(u.leave.failed)} />
+      {#if admin && u.deleteAt}<p class="more"><button class="b sm" disabled={!!busy} onclick={stays}>Leave the mailbox as it is</button></p>{/if}
+    {/if}
+  {/if}
 
   {#if u.deleteAt}
     <div class="gone">
@@ -268,7 +292,7 @@
   <!-- A script is cut off by its groups and a new app password: the API locks and removes only people. -->
   {#if admin && !self && !u.deleteAt && !u.machine}
     <div class="bye">
-      <button class="b" onclick={() => (leaving = true)}><Icon name="out" size={14} />{first} is leaving</button>
+      {#if !u.leave}<button class="b" onclick={() => (leaving = true)}><Icon name="out" size={14} />{first} is leaving</button>{/if}
       {#if u.active}<button class="b" disabled={!!busy} onclick={() => (confirm = "lock")}><Icon name="lock" size={14} />Lock</button>{/if}
     </div>
     {#if confirm === "lock"}{@render sure(`${first} gets in nowhere until you unlock. Files and mail stay.`, "Lock", lock)}{/if}
@@ -323,6 +347,40 @@
     border-radius: 50%;
     background: var(--ink);
     color: var(--bg-page);
+  }
+  .date {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px var(--s3);
+    margin-bottom: var(--s3);
+    padding: var(--s3) var(--s4);
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .date .ki,
+  .date .acts {
+    margin: 0;
+  }
+  .date > span:nth-child(2) {
+    display: grid;
+  }
+  .date b {
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .date small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  @container sheet (max-width: 520px) {
+    .date {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .date .acts {
+      grid-column: 2;
+      margin-top: 6px;
+    }
   }
   .off .ki {
     background: var(--surface);

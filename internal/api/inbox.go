@@ -453,7 +453,7 @@ func (s *Server) waitingRequests(ctx context.Context, model bool, add func(inbox
 
 // proposalTitles say what an agent's proposal (E-202) would set.
 var proposalTitles = map[string]string{
-	"setBackupTarget": "Set the backup target", "setMail": "Set the mail server", "setMailDomain": "Move the mail domain",
+	"setBackupTarget": "Set the backup target", "setMail": "Set the mail server", "setMailDomain": "Move the mail domain", "setLeave": "Set when someone leaves",
 	"setDNSZone": "Let the cell set its DNS records", "setDNSRecords": "Change DNS records",
 	"setModels": "Set the model provider", "setCellModel": "Run a model in the cell", "callMCPTool": "Call a tool outside the cell",
 	"createDeploy": "Prepare an app to install", "grantSupport": "Let support in for a while", "runPlan": "Carry out a plan",

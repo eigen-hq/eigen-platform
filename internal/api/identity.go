@@ -62,6 +62,8 @@ type userView struct {
 	DeleteAt *time.Time `json:"deleteAt,omitempty"`
 	// MailboxGoes: the mailbox goes with the removed person (E-272).
 	MailboxGoes bool `json:"mailboxGoes,omitempty"`
+	// Leave: their access closes by itself then (E-627).
+	Leave *leaveView `json:"leave,omitempty"`
 	// OwnApps are the person's own apps, their assistant among them,
 	// which a removal takes along (E-524); in a removal's answer each
 	// names the change that removes it.
@@ -128,7 +130,7 @@ func viewUser(u keycloak.User) userView {
 		groups = []string{}
 	}
 	sort.Strings(groups)
-	v := userView{Username: u.Username, Name: u.Name, Email: u.Email, Address: u.Address, Groups: groups, Active: u.Active, LastLogin: u.LastLogin, Machine: u.Machine, Invite: viewInvite(u.Invite, u.LastLogin, time.Now())}
+	v := userView{Username: u.Username, Name: u.Name, Email: u.Email, Address: u.Address, Groups: groups, Active: u.Active, LastLogin: u.LastLogin, Machine: u.Machine, Invite: viewInvite(u.Invite, u.LastLogin, time.Now()), Leave: viewLeave(u.Leave)}
 	if u.Removed != nil {
 		at := u.Removed.Add(removeAfter)
 		v.DeleteAt, v.MailboxGoes = &at, u.DropMailbox
@@ -415,28 +417,48 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	ctx, cancel := detached(r.Context())
 	defer cancel()
-	if err := s.holdMail(ctx, name); err != nil {
+	v, detail, err := s.closeAccess(ctx, name, dropMailbox)
+	if err != nil {
 		return err
+	}
+	// It happened now: a date set for later is over (E-627).
+	if v.Leave != nil {
+		if _, err := s.Identity.SetLeave(ctx, name, nil); err != nil {
+			return identityError(err)
+		}
+		v.Leave = nil
+	}
+	v.OwnApps, v.CancelledDeploys = apps, deploys
+	actionDetail(r.Context(), detail)
+	writeJSON(w, http.StatusOK, v)
+	return nil
+}
+
+// closeAccess locks a person, marks them removed and revokes their mail
+// passwords, under lockMail, for a removal now or on its date (E-627). It
+// is safe to repeat, and says what it did for the record.
+func (s *Server) closeAccess(ctx context.Context, name string, dropMailbox bool) (userView, string, error) {
+	if err := s.holdMail(ctx, name); err != nil {
+		return userView{}, "", err
 	}
 	u, err := s.Identity.RemoveLater(ctx, name, s.now(), dropMailbox)
 	if err != nil {
-		return identityError(err)
+		return userView{}, "", identityError(err)
 	}
 	waits, err := s.revokeMail(ctx, name, name+" is removed")
 	if err != nil {
-		return err
+		return userView{}, "", err
 	}
 	v := viewUser(u)
-	v.MailRevoking, v.OwnApps, v.CancelledDeploys = waits, apps, deploys
+	v.MailRevoking = waits
+	detail := "locked"
 	if v.DeleteAt != nil {
-		with := ""
-		if u.DropMailbox {
-			with = ", with the mailbox"
-		}
-		actionDetail(r.Context(), "locked, deleted on "+v.DeleteAt.Format("January 2")+with)
+		detail += ", deleted on " + v.DeleteAt.Format("January 2")
 	}
-	writeJSON(w, http.StatusOK, v)
-	return nil
+	if u.DropMailbox {
+		detail += ", with the mailbox"
+	}
+	return v, detail, nil
 }
 
 // deletedView answers a deletion at once that has something to say.

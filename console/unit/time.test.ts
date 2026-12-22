@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ago, byDay, day, lastDays } from "../src/lib/time.ts";
+import { ago, byDay, closings, day, fieldTime, lastDays, whenAt } from "../src/lib/time.ts";
 
 test("days group what happened and keep the empty ones", () => {
   const now = new Date(2026, 10, 24, 15, 0).getTime();
@@ -45,4 +45,27 @@ test("the same date of another year is a day of its own", () => {
   assert.equal(groups.length, 2);
   assert.notEqual(groups[0].day, groups[1].day);
   assert.notEqual(groups[0].key, groups[1].key);
+});
+
+test("a moment ahead: today, tomorrow, else the day, with another year", () => {
+  const now = new Date(2026, 11, 22, 9).getTime();
+  assert.equal(whenAt(new Date(2026, 11, 22, 18).getTime(), now), "today 18:00");
+  assert.equal(whenAt(new Date(2026, 11, 23, 8, 5).getTime(), now), "tomorrow 08:05");
+  assert.equal(whenAt(new Date(2026, 11, 31, 18).getTime(), now), "Thu 31 Dec 18:00");
+  assert.equal(whenAt(new Date(2027, 0, 29, 18).getTime(), now), "Fri 29 Jan 2027 18:00");
+});
+
+test("the end of the week and of the month are always ahead", () => {
+  const at = (...d: [number, number, number, number]) => new Date(...d).getTime();
+  assert.deepEqual(closings(at(2026, 11, 22, 9)), [at(2026, 11, 25, 18), at(2026, 11, 31, 18)]);
+  // Friday evening is over: the next one, and a Friday that ends the month counts once.
+  assert.deepEqual(closings(at(2026, 11, 25, 19)), [at(2026, 11, 31, 18), at(2027, 0, 1, 18)]);
+  assert.deepEqual(closings(at(2027, 3, 27, 9)), [at(2027, 3, 30, 18)]);
+  assert.deepEqual(closings(at(2026, 11, 31, 18)), [at(2027, 0, 1, 18), at(2027, 0, 31, 18)]);
+});
+
+test("the browser's field reads back the same minute", () => {
+  const t = new Date(2026, 6, 1, 18, 30).getTime();
+  assert.equal(fieldTime(t), "2026-07-01T18:30");
+  assert.equal(Date.parse(fieldTime(t)), t);
 });

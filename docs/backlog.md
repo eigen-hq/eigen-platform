@@ -55,7 +55,7 @@ The console is built anew from the user's design (2026-12-13, the artifact "Eige
 
 | Feature | Status | Depends on |
 |---|---|---|
-| What the console could show once the platform has it (E-583, E-605): a leave on a set date, close everything on Friday evening (needs a timer that runs the lock); what a catalog app would replace, "instead of Slack" (a field per catalog entry, written per app); a task asked about one area or item instead of an app or the whole cell (the agent gets that item as its scope, not only as words) | open | |
+| What the console could show once the platform has it (E-583, E-605): what a catalog app would replace, "instead of Slack" (a field per catalog entry, written per app); a task asked about one area or item instead of an app or the whole cell (the agent gets that item as its scope, not only as words) | open | |
 
 ### Building blocks (E-230)
 

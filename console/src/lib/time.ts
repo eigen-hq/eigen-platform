@@ -33,6 +33,27 @@ export function day(iso: string, now = Date.now()): string {
   return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...year });
 }
 
+/** A moment ahead as people name it: "today 18:00", "tomorrow 18:00", "Fri 26 Dec 18:00", with the year when it is another year. */
+export function whenAt(t: string | number, now = Date.now()): string {
+  const d = new Date(t);
+  const next = new Date(now);
+  next.setDate(next.getDate() + 1);
+  const on = d.toDateString() === new Date(now).toDateString() ? "today" : d.toDateString() === next.toDateString() ? "tomorrow" : day(d.toISOString(), now).replace(",", "");
+  return `${on} ${clock(d)}`;
+}
+
+/** The moments people mean by "the end of the week" and "the end of the month", still ahead: Friday and the last day of the month, at 18:00. */
+export function closings(now = Date.now()): number[] {
+  const d = new Date(now);
+  const evening = (day: number, months = 0) => new Date(d.getFullYear(), d.getMonth() + months, day, 18).getTime();
+  const friday = d.getDate() + ((5 - d.getDay() + 7) % 7);
+  const ahead = (t: number, later: number) => (t > now ? t : later);
+  return [...new Set([ahead(evening(friday), evening(friday + 7)), ahead(evening(0, 1), evening(0, 2))])].sort((a, b) => a - b);
+}
+
+/** A moment as the browser's datetime-local field writes it, in the person's own time. */
+export const fieldTime = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+
 /** The items of each calendar day together (key: the local date), every day once, days and items in the order given. */
 export function byDay<T>(items: T[], at: (x: T) => string, now = Date.now()): { key: string; day: string; items: T[] }[] {
   const days = new Map<string, { key: string; day: string; items: T[] }>();

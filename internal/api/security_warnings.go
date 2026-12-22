@@ -40,8 +40,16 @@ func guardWho(a store.Action) string {
 }
 
 // securityEvent says what a recorded action means for the cell's security,
-// or "" when nothing. Only actions that went through count.
+// or "" when nothing. Only actions that went through count, and a leave
+// that did not: someone may still have access (E-627).
 func securityEvent(a store.Action) string {
+	if a.Action == leaveAction && a.ActorKind == store.ByOperator {
+		who := strings.TrimPrefix(strings.Join(a.Targets, ", "), "user/")
+		if a.Outcome == store.Failed {
+			return fmt.Sprintf("The leave of %s is not complete", who)
+		}
+		return fmt.Sprintf("%s left as planned and has no access any more", who)
+	}
 	if a.Outcome != store.Succeeded {
 		return ""
 	}
