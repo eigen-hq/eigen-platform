@@ -173,6 +173,13 @@ type Config struct {
 	// say whether a device's name is public (E-538) and what receivers of
 	// the cell's mail see (E-638).
 	PublicResolvers []string
+	// Release is the platform's release the installer brought last; a clone's
+	// commit on a cell installed from one, which takes no releases (E-750).
+	Release string
+	// Releases is where the platform publishes them, and Early that this
+	// cell takes them before the others (CELL_UPDATES=early).
+	Releases string
+	Early    bool
 }
 
 // InstallerURL is where the public installer of the platform's releases
@@ -200,7 +207,8 @@ func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 		return Config{}, fmt.Errorf("read cell config: %w", err)
 	}
 	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Address6: cm.Data["address6"], Wildcard: cm.Data["wildcard"] == "true", AppsDomain: cm.Data["appsDomain"],
-		NamesURL: strings.TrimSuffix(cm.Data["namesUrl"], "/"), PublicResolvers: strings.FieldsFunc(cm.Data["publicResolvers"], func(r rune) bool { return r == ',' || r == ' ' })}
+		NamesURL: strings.TrimSuffix(cm.Data["namesUrl"], "/"), PublicResolvers: strings.FieldsFunc(cm.Data["publicResolvers"], func(r rune) bool { return r == ',' || r == ' ' }),
+		Release: cm.Data["release"], Releases: strings.TrimSuffix(cm.Data["releases"], "/"), Early: cm.Data["updates"] == "early"}
 	if cfg.PublicAddress == "" {
 		cfg.PublicAddress = cfg.Address
 	}

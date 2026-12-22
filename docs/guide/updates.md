@@ -1,6 +1,6 @@
 ---
 title: "Keep apps up to date"
-summary: "Choose when apps update at night, hold an app at its version, update by hand, move an app to its repository, take new builds of your own apps, and undo an update."
+summary: "Choose when apps and the platform update at night, hold an app at its version, update by hand, move an app to its repository, take new builds of your own apps, and undo an update."
 area: Apps
 order: 8
 icon: restart
@@ -39,6 +39,19 @@ Result: the update stands in its new night, with who moved it and why. To undo t
 4. If the hours are counted in the wrong place, press **Change** on **Where your company is**, type a city, such as "New York", and pick the row.
 
 Result: **Update window** draws the hours on a clock, with the place they count in, such as "Berlin time", and your own time beside it when yours differs.
+
+## The platform's own updates
+
+The platform updates itself too, in the same window. **The platform itself** on Updates says which version runs, when the next one comes and how the last ones went. There is nothing to do: a new version has run elsewhere for a while before your cell takes it, your apps keep running, and the console may be away for a few minutes. When the console, the sign-in or one of your apps does not come back, the version before returns by itself and nothing is lost.
+
+To keep it away from a bad week, or to have it sooner (admins only):
+
+- **Not now** moves it past tonight, three windows or a week, with your reason beside it.
+- **Hold this version** keeps the version until you press **Let it update by itself**. Hold it only for a short time: security fixes come this way too.
+- **Update now** starts it within a few minutes, at any time of day.
+- **What changes?** shows what the version brings.
+
+Your assistant can do all of this for you: "keep the platform as it is until January".
 
 ## Which apps update by themselves
 
@@ -105,8 +118,12 @@ Result: a new update puts back the settings the update replaced, with a backup f
 
 - The switch to a repository is refused because its release is older than what runs: take a newer release, or follow its commits. When the repository wants another kind of database, the data cannot move: ask whoever makes the app.
 
+- **The platform itself** says that it stayed on its version: the new one did not start here and went back. Nothing is lost, and the next version comes as usual. **Try it again now** takes the same one once more.
+- **The platform itself** says that the last update got stuck: going back failed too. The first machine tries again every hour; on it, `sudo journalctl -u cell-update` says why.
+
 ## Details
 
+- The platform: `GET /v0/platform-update` has the version, the state, when the next one comes and the last updates; `PUT /v0/platform-update` takes `do` (`now`, `later` with `windows`, `hold`, `auto`) and a `reason`; `GET /v0/platform-update/notes` reads the release notes. Each cell takes a new version on one of the three nights after it is out, at most a week later, and never while a backup, a restore or a change runs. A version that closes a security hole comes the next night.
 - Releases of a catalog app are the version tags at its image's registry; pre-releases, variants and builds named by a date do not count, and the image must be there for every kind of machine the catalog names. `GET /v0/apps/{name}` lists the rule, the newest version and the one that waits under `catalog.follows`. Only the version changes; a release that needs a new setting comes with the catalog. An app that comes as a chart, such as Forgejo, gets new versions with the catalog alone.
 - `PUT /v0/apps/{name}/source` moves an app to a repository. With an app manifest (`cell.yaml`) in it, new settings come along and what people changed stays; without one only the image changes. A volume or database never gets smaller: when the repository asks for less, the larger size stays. An admin's own assistant can ask for the switch too; it waits for the yes.
 - The list under `GET /v0/updates` has every waiting update with its state (window, postponed, holds or went back) and the moment it may start; `GET /v0/updates/{name}/notes` reads the release notes; `PUT` and `DELETE /v0/updates/{name}/postponement` move an update and take that back. A postponement lasts to the end of the last window skipped. It sits in the cell's update settings and does not stop an update someone asks for by hand.

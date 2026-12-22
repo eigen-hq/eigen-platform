@@ -5,7 +5,7 @@
 import type { components } from "./api/schema";
 import { obj, open, type Change } from "./change.ts";
 import type { Behind } from "./layers.ts";
-import { ago } from "./time.ts";
+import { ago, day } from "./time.ts";
 
 type S = components["schemas"];
 
@@ -64,6 +64,8 @@ export function runsIn(runsAt: string, now = Date.now()): string {
   const t = Date.parse(runsAt);
   if (t - now < 5 * 60_000) return "now, the window is open";
   const hhmm = new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  // From a week on, a weekday alone would name the wrong one.
+  if (t - now > 6 * 86_400_000) return `${day(runsAt, now)} at ${hhmm}`;
   const night = later(runsAt);
   return `${night === later(new Date(now).toISOString()) ? "tonight" : night} at ${hhmm}`;
 }
