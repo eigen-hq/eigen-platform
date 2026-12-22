@@ -92,11 +92,26 @@ func (f *fakeIdentity) UnlockUser(_ context.Context, username string) (keycloak.
 	u, err := f.setActive(username, true)
 	if err == nil {
 		f.mu.Lock()
+		if u.Removed != nil {
+			u.Leave = nil
+		}
 		u.Removed, u.DropMailbox = nil, false
 		f.users[username] = u
 		f.mu.Unlock()
 	}
 	return u, err
+}
+
+func (f *fakeIdentity) SetLeave(_ context.Context, username string, l *keycloak.Leave) (keycloak.User, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u, err := f.fakePerson(username)
+	if err != nil {
+		return u, err
+	}
+	u.Leave = l
+	f.users[username] = u
+	return u, nil
 }
 
 // RemoveLater keeps the first time, as the adapter does.

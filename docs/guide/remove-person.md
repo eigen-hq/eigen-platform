@@ -1,13 +1,13 @@
 ---
 title: "Remove a person, or bring them back"
-summary: "Lock someone out the day they leave, delete their account later, or bring it back."
+summary: "Lock someone out the day they leave, now or on a date you set, delete their account later, or bring it back."
 area: People and sign-in
 order: 3
 icon: user
 page: /team
 ---
 
-When someone leaves, remove them. They are locked out at once, and their account is deleted 20 days later. Until then you can bring them back. Their own apps and their assistant go with them at once.
+When someone leaves, remove them. They are locked out at once, and their account is deleted 20 days later. Until then you can bring them back. Their own apps and their assistant go with them at once. When you know the day already, set it once and the platform does it for you then.
 
 Before you start: you need an admin role. You cannot remove or lock yourself: another admin does it.
 
@@ -20,6 +20,24 @@ Before you start: you need an admin role. You cannot remove or lock yourself: an
 5. Press **Remove** to confirm, or **Not yet** to stop.
 
 Result: they cannot sign in any more, and their sheet shows how many days are left to change your mind. On that date the platform deletes the account by itself. Their own apps are being removed already: Changes shows one removal for each, decided by you.
+
+## Let someone leave on a set date
+
+Anna's last day is the 31st, or everything of hers should close on Friday at 18:00: say it once, today.
+
+1. Open the same goodbye on their sheet, such as "Anna is leaving".
+2. Under **When**, tap the end of the week or the end of the month, or **Another time** for a day and time of your own. It is your own time, as your browser has it.
+3. Answer the rest as for a removal: who **reads it on**, and which of their apps to keep. Keep an app before the date; on the date it goes with them.
+4. Press **Set the date**.
+
+Until then nothing changes for them. Their sheet says when they leave and who set it, and Team shows them under **Stands out**.
+
+- To move it, press **Move** on their sheet, choose another time and press **Set the date** again. **Now** removes them at once.
+- If they stay after all, press the button that says so on their sheet, such as "Anna stays", or **Cancel** under their face on Team.
+
+Result: at that moment the platform does what **Remove** does. Their access closes everywhere at once, the mailbox goes to the colleague you chose, and the account is deleted 20 days later. **Restore** brings them back until then. You need no open browser for it, and the admins are told that it is done, by mail and in your warning channels (Guide: Get warnings by mail or chat).
+
+If a step does not work, the admins are told too, once. Their sheet says what failed and what happens next, and the platform tries again every minute. The access closes first, so a mailbox that cannot be handed over yet never keeps a door open.
 
 ## Keep one of their own apps
 
@@ -72,6 +90,8 @@ They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open
 
 - Their own apps go as remove changes in the change log, one per app, requested and approved by the admin who removed them. Each deletes the app's data with it.
 - A removal locks the person as **Lock** does. The platform checks every hour for accounts whose 20 days are up, deletes them and writes a record in the audit log (Guide: Read the audit log).
+- A date is kept with the account in UTC and shown in your own time. The platform looks every minute; a cell that was off catches up when it is back. The last admin is never locked out: if nobody else is an admin when the date comes, the access stays until someone is, and the admins are told.
+- With the API: `setLeave` sets or moves the date, `cancelLeave` takes it off. An agent only proposes a date, an admin approves it. Nobody sets, moves or cancels their own.
 - **Sign out everywhere** ends every session and the tokens the console and apps got for the person. Assistants' sign-ins and app passwords stay; **Lock** ends those too.
 - Unlocking later does not bring app passwords and mail passwords back: send an invite and, for mail, make a new mail password.
 - You cannot lock, sign out or remove yourself, a machine account, an agent's account or a superuser.

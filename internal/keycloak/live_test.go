@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -494,6 +495,32 @@ func TestLive(t *testing.T) {
 	removed(nil, false)
 	_, err = c.UnlockUser(ctx, p)
 	must(err)
+
+	// The date someone leaves is a note on the account: read back as set,
+	// kept by a lock, gone with a restore (E-627).
+	leave := Leave{At: t0, Mailbox: MailboxShared, Reader: "jonas", ReaderID: "id-1", By: "anna", ByID: "id-2", Failed: strings.Repeat("why ", 150)}
+	noted := func(want *Leave) {
+		t.Helper()
+		users, err := c.ListUsers(ctx)
+		must(err)
+		if got := users[slices.IndexFunc(users, func(u User) bool { return u.Username == p })].Leave; !reflect.DeepEqual(got, want) {
+			t.Fatalf("leave %+v, want %+v", got, want)
+		}
+	}
+	_, err = c.SetLeave(ctx, p, &leave)
+	must(err)
+	noted(&leave)
+	_, err = c.LockUser(ctx, p)
+	must(err)
+	_, err = c.UnlockUser(ctx, p)
+	must(err)
+	noted(&leave)
+	_, err = c.RemoveLater(ctx, p, t0, false)
+	must(err)
+	noted(&leave)
+	_, err = c.UnlockUser(ctx, p)
+	must(err)
+	noted(nil)
 }
 
 func grant(t *testing.T, base, username, password string) int {

@@ -2398,8 +2398,20 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       }
       u.active = false;
       u.deleteAt ??= new Date(Date.now() + 20 * 24 * 3600_000).toISOString();
+      delete u.leave;
       if (box) u.mailboxGoes = true;
       return { ...u, ...(ownApps.length ? { ownApps } : {}) };
+    }
+    case "PUT users/:name/leave":
+    case "DELETE users/:name/leave": {
+      const u = c.users.find((x) => x.username === b);
+      if (!u) throw new Refused(404, `no person "${b}"`);
+      if (u.username === me.username) throw new Refused(400, "you cannot set your own leave; another admin can");
+      if (method === "DELETE") return void delete u.leave;
+      const q = body as { at: string; mailbox?: "stays" | "goes" | "shared"; reader?: string };
+      if (!(Date.parse(q.at) > Date.now())) throw new Refused(400, "That time is over");
+      u.leave = { at: new Date(q.at).toISOString(), mailbox: q.mailbox ?? "stays", ...(q.reader ? { reader: q.reader } : {}), by: me.username };
+      return u;
     }
     case "POST users/:name/lock":
     case "POST users/:name/unlock": {
@@ -2407,6 +2419,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (!u) throw new Refused(404, `no person "${b}"`);
       u.active = d === "unlock";
       if (u.active) {
+        if (u.deleteAt) delete u.leave;
         delete u.deleteAt;
         delete u.mailboxGoes;
       }
