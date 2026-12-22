@@ -7045,6 +7045,33 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/room:
+    post:
+      operationId: weighRoom
+      x-assistant: true
+      description: "Whether apps and services of the cell have room on its machines, before anyone installs them: the one rule every install goes by. It changes nothing."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                apps:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      catalog: {type: string}
+                      name: {type: string}
+                      manifest: {type: object, additionalProperties: true}
+                services: {type: array, items: {type: string}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: How each fits., content: {application/json: {schema: {$ref: "#/components/schemas/Room"}}}}
   /v0/update-settings:
     get:
       operationId: getUpdateSettings
@@ -9057,6 +9084,7 @@ components:
             properties:
               text: {type: string}
               operation: {type: string, description: The operationId of this API that does the step.}
+        ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}}
         evidence: {type: string, description: "The API path of the record that holds the proof, such as /v0/changes/{name}."}
         raw: {type: string, description: "The technical text: an upstream's answer, a Go error. For the one who debugs it."}
     Login:
@@ -10472,6 +10500,7 @@ components:
         subdomain: {type: string}
         groups: {type: array, items: {type: string}, description: Groups who may use the app (empty means everyone).}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
+        whenRoom: {type: boolean, description: "Without room for it the install waits and starts by itself once there is some, instead of 409 no-room."}
         checks:
           type: array
           maxItems: 8
@@ -11985,6 +12014,48 @@ components:
                   server: {type: string, description: "The server a mailbox there sends through, where known."}
                   port: {type: integer}
                   note: {type: string, description: What to know before sending through it.}
+    Room:
+      type: object
+      additionalProperties: false
+      required: [free, wishes, ways]
+      properties:
+        free:
+          type: object
+          additionalProperties: false
+          required: [memory]
+          properties:
+            memory: {type: integer, format: int64}
+            disk: {type: integer, format: int64}
+        wishes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title, kind, fits]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              kind: {type: string, enum: [app, service]}
+              memory: {type: integer, format: int64}
+              disk: {type: integer, format: int64}
+              fits: {type: string, enum: ["yes", "no", unknown]}
+              tight: {type: boolean}
+              stops: {type: array, items: {type: string}}
+              code: {type: string, enum: [memory, one-machine, disk, placement]}
+              why: {type: string}
+        ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}}
+    RoomWay:
+      type: object
+      additionalProperties: false
+      required: [kind, text, operation]
+      properties:
+        kind: {type: string, enum: [book, connect, remove, switchOff]}
+        text: {type: string}
+        operation: {type: string}
+        target: {type: string}
+        memory: {type: integer, format: int64}
+        price: {type: number}
+        currency: {type: string}
     SetupPlan:
       type: object
       additionalProperties: false
