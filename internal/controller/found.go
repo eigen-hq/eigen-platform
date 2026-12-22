@@ -320,7 +320,7 @@ func readFound(log []byte) ([]cell.FoundApp, error) {
 			for _, s := range snaps {
 				if name := s.tag("backup"); name != "" {
 					a.Backups = append(a.Backups, cell.FoundBackup{Name: name, At: s.Time.UTC(), Bytes: s.Summary.Bytes,
-						Keys: s.tag("keys") == "recorded", Database: s.tag("db-backup") != "" || s.tag("dump") != "", Bucket: s.tag("bucket") == "recorded"})
+						Keys: s.tag("keys") == "recorded", Database: s.tag("db-backup") != "" || s.tag("dump") != "", Bucket: s.tag("bucket") != ""})
 				}
 			}
 			slices.SortFunc(a.Backups, func(x, y cell.FoundBackup) int { return y.At.Compare(x.At) })

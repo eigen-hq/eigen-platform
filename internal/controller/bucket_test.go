@@ -430,7 +430,7 @@ func TestPausedBucketBlockSnapshotsBeforeUpdate(t *testing.T) {
 	paused.Spec.Replicas = ptr(int32(0))
 	paused.Generation = 1
 	paused.Status = appsv1.DeploymentStatus{ObservedGeneration: 1}
-	c := fakeClient(k8s.Scheme(), paused)
+	c := fakeClient(k8s.Scheme(), paused, plainCell())
 	r := &AppReconciler{Client: c, Buckets: f}
 	get := func() appsv1.Deployment {
 		var d appsv1.Deployment
