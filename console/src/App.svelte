@@ -223,8 +223,8 @@
   });
 
   // Pages for everyone, a person without a role too: the guide, their own
-  // assistant and their own apps.
-  const own = $derived(section === "/guide" || section === "/assistant" || section === "/own");
+  // assistant, their own apps and their own computers.
+  const own = $derived(section === "/guide" || section === "/assistant" || section === "/own" || section === "/devices");
 
   // The area pages (E-552), by their section, and who may open each. A
   // page the role may not see leads nowhere, as the sidebar shows.
@@ -259,8 +259,9 @@
   const ASSISTANT = new Code(() => import("./pages/me/Assistant.svelte"));
   const GUIDE = new Code(() => import("./pages/guide/Guide.svelte"));
   const OWN = new Code(() => import("./pages/own/OwnApps.svelte"));
+  const DEVICES = new Code(() => import("./pages/team/Devices.svelte"));
   const KNOWLEDGE = new Code(() => import("./pages/start/Knowledge.svelte"));
-  const OTHERS: Record<string, Code> = { "/": START, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/knowledge": KNOWLEDGE };
+  const OTHERS: Record<string, Code> = { "/": START, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/devices": DEVICES, "/knowledge": KNOWLEDGE };
   /** Brings the code of the page at a path; nothing for an address that leads nowhere. */
   const bring = (to: string) => {
     const at = route(moved(to)).section;
@@ -301,6 +302,8 @@
       <Page of={GUIDE}>{#snippet children(P)}<P open={rest} {admin} onnavigate={navigate} />{/snippet}</Page>
     {:else if section === "/own"}
       <Page of={OWN}>{#snippet children(P)}<P {role} {admin} {cell} {me} onnavigate={navigate} />{/snippet}</Page>
+    {:else if section === "/devices"}
+      <Page of={DEVICES}>{#snippet children(P)}<P {role} {admin} {cell} {me} onnavigate={navigate} />{/snippet}</Page>
     {:else if runs && page}
       {#key section}<Page of={page}>{#snippet children(P)}<P {role} {admin} {cell} {me} open={rest} plan={hosting.plan} onnavigate={navigate} />{/snippet}</Page>{/key}
     {:else if !own && (!runs || section === "/knowledge")}

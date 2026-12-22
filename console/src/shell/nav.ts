@@ -46,6 +46,7 @@ export const AREAS: (Area | string)[] = [
     tabs: [
       { href: "/team", label: "Team", icon: "team", words: "people invite users groups" },
       { href: "/access", label: "Access", icon: "key", words: "rights roles who may sign-in" },
+      { href: "/devices", label: "Devices", icon: "desktop", words: "computers laptops encrypted up to date" },
     ],
   },
   "Runs by itself",
@@ -111,7 +112,7 @@ export const START_TABS: Place[] = [
 /** Settings: the person's own page, for everyone. */
 export const SETTINGS: Place = { href: "/me", label: "Settings", icon: "set", words: "you profile assistant own apps sign out appearance" };
 
-const personal = ["/guide", "/assistant", "/own", "/me"];
+const personal = ["/guide", "/assistant", "/own", "/devices", "/me"];
 export const visible = (p: Place, role: Role) => (p.for ?? (personal.includes(p.href) ? [...runs, "none"] : runs)).includes(role);
 
 /** The area a path lies in, with the tabs the role sees. */

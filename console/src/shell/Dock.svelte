@@ -168,6 +168,9 @@
     align-items: flex-end;
     gap: 12px;
   }
+  .dock:not(.open) {
+    pointer-events: none;
+  }
   /* Open, the face stays to the right of the box, as in the design. */
   .dock.open {
     flex-direction: row;

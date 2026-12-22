@@ -1,0 +1,36 @@
+// People's computers in words (E-623): what the page says first, and that
+// what a computer could not tell is neither well nor a warning.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { head, joinOf, mailTo, signs, systemOf, type Device } from "../src/pages/team/devices.ts";
+
+const at = "2026-12-22T00:00:00Z";
+const pc = (x: Partial<Device> = {}): Device => ({ id: "1", person: "mira", state: "good", issues: [], joined: at, seen: at, name: "mira-pc", encrypted: true, updated: at, restart: false, size: 100e9, free: 60e9, ...x });
+const bad = pc({ state: "attention", encrypted: false, issues: [{ key: "encryption", say: "The disk is not encrypted", do: "Install it again." }] });
+
+test("the page says first what is to do", () => {
+  assert.deepEqual(head([], false), { title: "No computer here yet.", dot: "" });
+  assert.deepEqual(head([pc(), pc()], false), { title: "Every computer is fine.", dot: "" });
+  assert.deepEqual(head([pc(), bad], false), { title: "One computer needs a hand.", dot: "warn" });
+  assert.deepEqual(head([bad, bad, pc({ state: "quiet" })], false), { title: "Two computers need a hand.", dot: "warn" });
+  assert.deepEqual(head([bad], true), { title: "Your computer needs a hand.", dot: "warn" });
+});
+
+test("a sign is green or orange only when the computer said so", () => {
+  assert.deepEqual(signs(pc()).map((s) => s.tone), ["ok", "ok", "ok"]);
+  assert.deepEqual(signs(bad).map((s) => s.tone), ["warn", "ok", "ok"]);
+  assert.deepEqual(signs(pc({ encrypted: undefined, updated: undefined, free: undefined, size: undefined })).map((s) => s.tone), ["open", "open", "open"]);
+});
+
+test("the mail to its person says what to do", () => {
+  const m = decodeURIComponent(mailTo(bad, "mira@example.com", "Mira"));
+  assert.match(m, /^mailto:mira@example\.com\?subject=/);
+  assert.match(m, /Install it again\./);
+});
+
+test("a system is named without its code name", () => assert.equal(systemOf(pc({ os: "Ubuntu", version: "24.04.3 LTS (Noble Numbat)" })), "Ubuntu 24.04.3 LTS"));
+
+test("a computer that joins again counts as one more join", () => {
+  assert.equal(joinOf(pc()), joinOf(pc({ state: "quiet" })));
+  assert.notEqual(joinOf(pc()), joinOf(pc({ joined: "2026-12-22T01:00:00Z" })));
+});

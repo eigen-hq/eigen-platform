@@ -627,20 +627,23 @@ unset CELL_JOIN_KEY key
 	if _, err := w.Write(s.Join.Script); err != nil {
 		return err
 	}
-	_, err := fmt.Fprint(w, `CELL_JOIN_SCRIPT
-# The join gets the terminal as its input only as the terminal's foreground
-# job: in the background, reading it would stop the join for good.
+	_, err := fmt.Fprint(w, "CELL_JOIN_SCRIPT\n"+asRoot("CELL_JOIN_KEY")+"\n}\n")
+	return err
+}
+
+// asRoot is the end of a script people pipe into bash: it runs the file $f
+// as root with the script's arguments and the environment variable env.
+func asRoot(env string) string {
+	return strings.ReplaceAll(`# The script gets the terminal as its input only as the terminal's foreground
+# job: in the background, reading it would stop it for good.
 fg=$(ps -o pgid=,tpgid= -p $$ 2>/dev/null | awk '{print ($1 == $2)}') || fg=0
-run=(bash "$f")
-[ "$(id -u)" -eq 0 ] || run=(sudo ${CELL_JOIN_KEY:+--preserve-env=CELL_JOIN_KEY} bash "$f")
+run=(bash "$f" "$@")
+[ "$(id -u)" -eq 0 ] || run=(sudo ${ENV:+--preserve-env=ENV} bash "$f" "$@")
 if [ "$fg" = 1 ] && { true </dev/tty; } 2>/dev/null; then
   "${run[@]}" </dev/tty
 else
   "${run[@]}" </dev/null
-fi
-}
-`)
-	return err
+fi`, "ENV", env)
 }
 
 // joinCommand is the command the console shows.
