@@ -113,6 +113,16 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	if task, ok := ctx.Value(proposalTaskKey{}).(string); ok && spec.Task == "" {
 		spec.Task = task
 	}
+	// What runs as the person who asked keeps their words too (E-690).
+	if task := taskOf(ctx); c.Role != RoleAgent && task.Asked.By != nil && spec.Task == task.Name {
+		t, err := s.task(ctx, task.Name)
+		if err != nil {
+			return nil, err
+		}
+		if spec.AskedFor = task.Asked.Words; t.IsPrivate() {
+			spec.AskedFor = task.askedInPrivate()
+		}
+	}
 	// why a person decides on an agent's change (E-690).
 	why := ""
 	if c.Role == RoleAgent {
@@ -247,7 +257,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 				warn = reusesData + spec.App
 			}
 			if spec.AskedFor != "" {
-				spec.AskedFor = "in task " + task.Name + ", which only " + task.Requester.Name + " reads"
+				spec.AskedFor = task.askedInPrivate()
 			}
 			spec.Reason = fmt.Sprintf("%s of %s by task %s, which read what only %s reads: its reasons stay in the task%s", cmp.Or(spec.Action, "update"), spec.App, task.Name, task.Requester.Name, warn)
 		}
