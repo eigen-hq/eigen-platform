@@ -50,11 +50,13 @@ type inboxBy struct {
 
 // inboxItem is one thing that waits for a person (E-532).
 type inboxItem struct {
-	ID      string        `json:"id"`
-	Kind    string        `json:"kind"`
-	Title   string        `json:"title"`
-	Why     string        `json:"why,omitempty"`
-	App     string        `json:"app,omitempty"`
+	ID    string `json:"id"`
+	Kind  string `json:"kind"`
+	Title string `json:"title"`
+	Why   string `json:"why,omitempty"`
+	App   string `json:"app,omitempty"`
+	// Task is the task it came up in.
+	Task    string        `json:"task,omitempty"`
 	By      inboxBy       `json:"by"`
 	At      time.Time     `json:"at"`
 	Open    *inboxRef     `json:"open,omitempty"`
@@ -165,8 +167,9 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, erro
 	return out, nil
 }
 
-// offered tells whether c may make the call: a model only the operations
-// the contract opens to it.
+// offered tells whether c may make the call: a model every operation the
+// contract does not close, with callOperation where it is no tool of its
+// own (E-710).
 func offered(c *Caller, id string) bool {
 	if c.Role != RoleAgent && c.Via == "" {
 		return true
@@ -177,7 +180,7 @@ func offered(c *Caller, id string) bool {
 	}
 	for _, o := range ops {
 		if o.ID == id {
-			return c.Role == RoleAgent && o.Agent || c.Via == ViaAssistant && o.Assistant
+			return o.Closed == "" && c.Via != ViaApp
 		}
 	}
 	return false
@@ -235,7 +238,7 @@ func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inbox
 			continue
 		}
 		name := ref("", "name", cr.Name)
-		add(inboxItem{ID: "change:" + cr.Name, Kind: "change", Title: changeTitle(cr, a), Why: cr.Spec.Reason, App: cr.Spec.App,
+		add(inboxItem{ID: "change:" + cr.Name, Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Why: cr.Spec.Reason, App: cr.Spec.App,
 			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: refp("getChange", "name", cr.Name),
 			Actions: []inboxAction{
 				act("yes", "Approve", with(name, "approveChange"), map[string]any{"revision": revisionOf(a)}),
@@ -475,62 +478,67 @@ func (s *Server) waitingInTasks(ctx context.Context, c, who *Caller, add func(in
 		if t.IsPrivate() && (c.Role == RoleAgent || onlyRequester(ctx, who, t) != nil) || c.Role == RoleAgent && !agentSees(ctx, c, t) {
 			continue
 		}
-		// A decision reaches the agent once it answered or asked.
-		ended := t.Status.Phase == cellv1.RunSucceeded || t.Status.Phase == cellv1.RunFailed || t.Status.Phase == cellv1.RunWaitingForInput
-		agent, _, _ := cell.AgentOf(t.Status.Assignee)
-		by := inboxBy{Kind: "agent", Name: cmp.Or(agent, "An agent")}
-		task := ref("", "name", t.Name)
-		open := refp("getTask", "name", t.Name)
-		if p := t.Status.Proposed(); p != nil && p.Sent == nil && ended && (p.ApprovingUntil == nil || !p.ApprovingUntil.After(s.now())) {
-			step := int(p.Step)
-			var input []string
-			if len(p.Credentials) > 0 {
-				input = []string{"credentials"}
-			}
-			add(inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Title: cmp.Or(proposalTitles[p.Operation], p.Operation),
-				Why: summaryOf(t), App: t.Spec.App, By: by, At: p.At.UTC(), Open: open,
-				Actions: []inboxAction{
-					act("yes", "Approve", with(task, "approveProposal"), map[string]any{"step": step}, input...),
-					act("no", "Decline", with(task, "replyTask"), map[string]any{"text": "Rejected.", "proposal": step}),
-				}})
-		} else if p == nil && t.Status.Phase == cellv1.RunWaitingForInput && t.Spec.Parent == "" {
-			at := t.CreationTimestamp.UTC()
-			if t.Status.FinishedAt != nil {
-				at = t.Status.FinishedAt.UTC()
-			}
-			add(inboxItem{ID: "question:" + t.Name + ":" + strconv.FormatInt(at.Unix(), 10), Kind: "question", Title: cmp.Or(summaryOf(t), "The agent asks you something"),
-				App: t.Spec.App, By: by, At: at, Open: open,
-				Actions: []inboxAction{act("reply", "Reply", with(task, "replyTask"), nil, "text")}})
-		}
-		for _, r := range t.Status.Rights {
-			if r.State != cellv1.RightOpen {
-				continue
-			}
-			id := strconv.Itoa(int(r.ID))
-			right := ref("answerRight", "name", t.Name, "id", id)
-			add(inboxItem{ID: "right:" + t.Name + ":" + id, Kind: "right", Title: r.What, Why: r.Why, App: cmp.Or(r.App, t.Spec.App), By: by,
-				At: r.AskedAt.UTC(), Open: open,
-				Actions: []inboxAction{
-					act("task", "Yes, for this task", right, map[string]any{"answer": "task"}),
-					act("always", "Yes, always", right, map[string]any{"answer": "always"}),
-					act("no", "No", right, map[string]any{"answer": "no"}),
-				}})
-		}
-		for _, d := range t.Status.Todos {
-			if !d.Waits() {
-				continue
-			}
-			id := strconv.Itoa(int(d.ID))
-			todo := ref("answerTodo", "name", t.Name, "id", id)
-			add(inboxItem{ID: "todo:" + t.Name + ":" + id, Kind: "todo", Title: d.Title, Why: d.Why, App: t.Spec.App, By: by,
-				At: d.CreatedAt.UTC(), Open: open,
-				Actions: []inboxAction{
-					act("done", "Done", todo, map[string]any{"outcome": "done"}),
-					act("declined", "Will not do it", todo, map[string]any{"outcome": "declined"}),
-				}})
-		}
+		s.taskWaits(t, add)
 	}
 	return nil
+}
+
+// taskWaits are what task t waits for.
+func (s *Server) taskWaits(t *cellv1.Task, add func(inboxItem)) {
+	// A decision reaches the agent once it answered or asked.
+	ended := t.Status.Phase == cellv1.RunSucceeded || t.Status.Phase == cellv1.RunFailed || t.Status.Phase == cellv1.RunWaitingForInput
+	agent, _, _ := cell.AgentOf(t.Status.Assignee)
+	by := inboxBy{Kind: "agent", Name: cmp.Or(agent, "An agent")}
+	task := ref("", "name", t.Name)
+	open := refp("getTask", "name", t.Name)
+	if p := t.Status.Proposed(); p != nil && p.Sent == nil && ended && (p.ApprovingUntil == nil || !p.ApprovingUntil.After(s.now())) {
+		step := int(p.Step)
+		var input []string
+		if len(p.Credentials) > 0 {
+			input = []string{"credentials"}
+		}
+		add(inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Task: t.Name, Title: cmp.Or(proposalTitles[p.Operation], p.Operation),
+			Why: summaryOf(t), App: t.Spec.App, By: by, At: p.At.UTC(), Open: open,
+			Actions: []inboxAction{
+				act("yes", "Approve", with(task, "approveProposal"), map[string]any{"step": step}, input...),
+				act("no", "Decline", with(task, "replyTask"), map[string]any{"text": "Rejected.", "proposal": step}),
+			}})
+	} else if p == nil && t.Status.Phase == cellv1.RunWaitingForInput && t.Spec.Parent == "" {
+		at := t.CreationTimestamp.UTC()
+		if t.Status.FinishedAt != nil {
+			at = t.Status.FinishedAt.UTC()
+		}
+		add(inboxItem{ID: "question:" + t.Name + ":" + strconv.FormatInt(at.Unix(), 10), Kind: "question", Task: t.Name, Title: cmp.Or(summaryOf(t), "The agent asks you something"),
+			App: t.Spec.App, By: by, At: at, Open: open,
+			Actions: []inboxAction{act("reply", "Reply", with(task, "replyTask"), nil, "text")}})
+	}
+	for _, r := range t.Status.Rights {
+		if r.State != cellv1.RightOpen {
+			continue
+		}
+		id := strconv.Itoa(int(r.ID))
+		right := ref("answerRight", "name", t.Name, "id", id)
+		add(inboxItem{ID: "right:" + t.Name + ":" + id, Kind: "right", Task: t.Name, Title: r.What, Why: r.Why, App: cmp.Or(r.App, t.Spec.App), By: by,
+			At: r.AskedAt.UTC(), Open: open,
+			Actions: []inboxAction{
+				act("task", "Yes, for this task", right, map[string]any{"answer": "task"}),
+				act("always", "Yes, always", right, map[string]any{"answer": "always"}),
+				act("no", "No", right, map[string]any{"answer": "no"}),
+			}})
+	}
+	for _, d := range t.Status.Todos {
+		if !d.Waits() {
+			continue
+		}
+		id := strconv.Itoa(int(d.ID))
+		todo := ref("answerTodo", "name", t.Name, "id", id)
+		add(inboxItem{ID: "todo:" + t.Name + ":" + id, Kind: "todo", Task: t.Name, Title: d.Title, Why: d.Why, App: t.Spec.App, By: by,
+			At: d.CreatedAt.UTC(), Open: open,
+			Actions: []inboxAction{
+				act("done", "Done", todo, map[string]any{"outcome": "done"}),
+				act("declined", "Will not do it", todo, map[string]any{"outcome": "declined"}),
+			}})
+	}
 }
 
 // stepRef points at a step of the task, which only the task's page shows.
@@ -609,11 +617,11 @@ type snoozeBody struct {
 
 // snoozeInbox puts an item of the caller's inbox off until a time, or
 // brings it back without one (E-532). Each person's own: an agent never
-// hides a person's decisions.
+// hides a person's decisions of itself.
 func (s *Server) snoozeInbox(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
-	if c.Role == RoleAgent || c.Via != "" || c.ID == "" {
-		return errorf(http.StatusForbidden, "a person puts off what waits for them, in the console")
+	if c.Role == RoleAgent || c.Via == ViaApp || c.ID == "" {
+		return errorf(http.StatusForbidden, "a person puts off what waits for them")
 	}
 	var req snoozeBody
 	if err := readJSON(r, &req); err != nil {

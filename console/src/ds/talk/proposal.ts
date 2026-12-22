@@ -38,11 +38,13 @@ export type PlanStep = {
   command?: unknown;
   call?: StepCall;
   tool?: StepTool;
+  /** Anything else of the platform (E-710). */
+  operation?: unknown;
   /** What an admin's yes may let run by itself from now on (E-608, E-614): why never, the step whose offer covers this one, or the places that may differ, those a plan's alike steps differ in opened to begin with. */
   offer?: { never?: string; by?: number; covers?: number[]; open?: string[]; openable?: string[]; template?: string };
 };
 export const planSteps = (p: Proposal): PlanStep[] => (p.operation === "runPlan" && Array.isArray(p.values.steps) ? (p.values.steps as PlanStep[]) : []);
-export const stepKind = (st: PlanStep) => (st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command || st.call || st.tool ? "In the app" : "");
+export const stepKind = (st: PlanStep) => (st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command || st.call || st.tool ? "In the app" : st.operation ? "In the cell" : "");
 
 // A call or tool step part by part, each with its place as a rule names it
 // (path/2, query/page, body/title, arguments/id) and what stands before it.

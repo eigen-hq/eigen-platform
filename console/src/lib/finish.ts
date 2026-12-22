@@ -1,0 +1,98 @@
+// What a person finishes for an assistant or an agent (E-710), in the words
+// of the page /finish: what it is about, the fields they fill in, and what
+// came back for their eyes alone.
+import type { components } from "./api/schema";
+
+export type Handoff = components["schemas"]["Handoff"];
+export type Fact = { label: string; value: string };
+
+// Each job in plain words: what it does, and its button. Any other says what
+// the platform's contract says.
+const JOBS: Record<string, [title: string, button: string]> = {
+  setGitAccess: ["Let the cell read a private repository", "Give it access"],
+  setAppCredentials: ["Give an app the keys it needs", "Keep them"],
+  setDeployCredentials: ["Give a new app the keys it needs", "Keep them"],
+  setProtection: ["Connect a list of known attackers", "Connect it"],
+  createUser: ["Create an account", "Create the account"],
+  createUserToken: ["Make a new password for a script", "Make the password"],
+  inviteUser: ["Invite someone to the cell", "Make the invite"],
+  createMailPassword: ["Make a password for a mail program", "Make the password"],
+  createDeviceCode: ["Add your computer", "Show me the command"],
+  createEvidence: ["Put the audit evidence together", "Download it"],
+  setMail: ["Connect the mail server the cell sends with", "Connect it"],
+  setDNSZone: ["Let the cell set its own addresses", "Connect it"],
+  setChannel: ["Send warnings to a chat", "Connect it"],
+  setModels: ["Connect an AI provider", "Connect it"],
+  addModelKey: ["Make a key for the cell's AI", "Make the key"],
+  addDatabaseClient: ["Make a login to an app's database", "Make the login"],
+  createSSOClient: ["Let people sign in to a service with their cell account", "Register it"],
+  firstSignIn: ["Get into an app for the first time", "Show me how"],
+  approveProposal: ["Finish the setting the agent prepared", "Approve it"],
+  createJoin: ["Add a machine", "Show me the command"],
+  setBackupTarget: ["Connect the place your backups go to", "Connect it"],
+  setBackupPlace: ["Connect a second place for your backups", "Connect it"],
+  downloadExport: ["Download everything the cell holds", "Download it"],
+  getFindContent: ["Download a file that was held back", "Download it"],
+  getTaskAttachment: ["Download a file from a conversation", "Download it"],
+  sendMoveInvites: ["Invite everyone who moved in", "Invite them"],
+  setMyAppKey: ["Let your agents work in an app as you", "Keep the key"],
+  setRemoteAgent: ["Connect an agent of another system", "Connect it"],
+  setMCPServer: ["Connect the tools of another system", "Connect them"],
+};
+export const jobOf = (h: Pick<Handoff, "operation" | "says" | "enter">): { title: string; button: string } => {
+  const j = JOBS[h.operation];
+  return j ? { title: j[0], button: j[1] } : { title: h.says, button: h.enter.length ? "Finish it" : "Go ahead" };
+};
+
+const LABELS: Record<string, string> = {
+  accessKey: "Access key ID",
+  apiKey: "API key",
+  anthropicUrl: "Address for Anthropic clients",
+  openaiUrl: "Address for OpenAI clients",
+  clientId: "Client ID",
+  dn: "Name",
+  endpoint: "Goes to",
+  expires: "Works until",
+  expiresAt: "Works until",
+  host: "Goes to",
+  issuer: "Issuer",
+  privateKey: "Private key",
+  redirectUris: "Leads back to",
+  reputationKey: "The list's key",
+  secretKey: "Secret key",
+  url: "Address",
+};
+/** A field's name for a person: "secretKey" is Secret key, "values.SMTP_PASSWORD" SMTP password. */
+export function labelOf(name: string): string {
+  const last = name.slice(name.lastIndexOf(".") + 1);
+  if (Object.hasOwn(LABELS, last)) return LABELS[last]!;
+  const words = last
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim();
+  // A shouted name, as apps read their settings: its known short forms stay.
+  const said = words
+    .split(" ")
+    .map((w) => (/^(api|url|id|smtp|s3|oidc|sso|dns|ip|tls|ssh|db)$/i.test(w) ? w.toUpperCase() : w.toLowerCase()))
+    .join(" ");
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+/** Whether a field takes more than a line, such as a key file. */
+export const long = (name: string) => /private_?key|certificate|kubeconfig/i.test(name);
+
+const WHEN = /^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/;
+function said(v: unknown): string {
+  if (typeof v === "string") return WHEN.test(v) ? new Date(v).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : v;
+  if (typeof v === "boolean") return v ? "yes" : "no";
+  return String(v);
+}
+/** An object as facts to read, one line each; what is empty stays out. */
+export function factsOf(v: unknown, at = ""): Fact[] {
+  if (v === null || v === undefined || v === "") return [];
+  if (Array.isArray(v) && v.every((x) => typeof x !== "object")) return v.length ? [{ label: labelOf(at), value: v.map(said).join(", ") }] : [];
+  if (typeof v === "object") return Object.entries(v).flatMap(([k, x]) => factsOf(x, Array.isArray(v) ? at : k));
+  return [{ label: labelOf(at), value: said(v) }];
+}
+
+/** What of an answer only the person reads: it starts hidden. */
+export const hidden = (label: string) => /password|secret|token|key$|command|link/i.test(label) && label !== "Access key ID";

@@ -54,5 +54,5 @@ In the request:
 - A request of a person whose account is locked or gone closes by itself. What a yes set up stays.
 - A closed request is deleted after a year.
 - Who asked but is not among those you let in reads that the app runs but is not open to them, and that they can ask for access.
-- Assistants never decide a request.
+- Your assistant decides a request for you when you tell it to. An agent does so only on your words, never on what the person wrote who asks.
 - For whoever builds a tool where staff ask: `docs/requests.md` in the platform's repository.

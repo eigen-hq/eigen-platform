@@ -5,6 +5,7 @@ askAgent name
 callAppApi name
 callAppTool name
 callMCPTool name
+callOperation name
 capacity name
 cellHealth name
 checkOutsidePorts name
@@ -21,6 +22,7 @@ createTodo name
 deleteNote name
 editAppFile name
 findAppApi name
+findOperation name
 getAccess name
 getAdaptation name
 getAgentTask name

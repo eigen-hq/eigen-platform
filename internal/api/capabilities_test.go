@@ -145,7 +145,7 @@ func TestWhatAnAppIsFor(t *testing.T) {
 	if a := mapped(); jobs(a) != "wiki" || field(nth(field(a, "gaps"), 0), "what") != "plans routes" {
 		t.Errorf("read: %v", a)
 	}
-	for _, who := range []string{"agent", "assistant", "viewer", "app:shop"} {
+	for _, who := range []string{"agent", "viewer", "app:shop"} {
 		if code, _ := put(who, "/v0/apps/shop/capabilities", map[string]any{"capabilities": []string{"notes"}}); code != 403 {
 			t.Errorf("%s corrected what an app is for: %d", who, code)
 		}

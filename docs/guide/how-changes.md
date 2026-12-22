@@ -59,7 +59,7 @@ What a person set is yours: a version to hold, a size, a place, who may open an 
 
 The change says so itself under **Why it asks first**. Settings that need a password are proposals on the agent's task: you type it yourself, and it goes straight to the setting's secret, never to the agent. How to decide: Guide: Decide what waits for you.
 
-This holds when an admin or the platform asked for the task. A task opened or answered by a person's own assistant never applies a change by itself.
+This holds when an admin or the platform asked for the task. What you ask through your own assistant counts as what you wrote yourself; what an app asks in your name does not, and waits for you.
 
 ## You still see everything
 

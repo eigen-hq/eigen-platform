@@ -27,14 +27,43 @@ type operation struct {
 	ID          string `json:"operationId"`
 	Description string `json:"description"`
 	Agent       bool   `json:"x-agent"`
-	Assistant   bool   `json:"x-assistant"`
+	// Assistant makes it a tool of its own for people's assistants (E-141).
+	Assistant bool `json:"x-assistant"`
+	// Closed is why no AI calls it; every other operation is open to a
+	// person's assistant and to the agents, with callOperation (E-710).
+	Closed string `json:"x-closed"`
+	// ForPerson says that only the person reads its answer: a secret, a file.
+	ForPerson bool `json:"x-for-person"`
+	// NeedsYes is why the person says yes to exactly this call: it cannot
+	// be undone or costs money.
+	NeedsYes string `json:"x-needs-yes"`
+	// Opens says that it gives rights or reach.
+	Opens bool `json:"x-opens"`
 }
 
-// forAssistants tells whether the contract opens an operation to a
-// person's assistant (E-141); one it does not name is closed.
-func forAssistants(rt route) bool {
-	ops, err := operations()
-	return err == nil && ops[rt.method+" "+rt.path].Assistant
+// directly refuses a person's assistant what the contract closes to every
+// AI, and what goes through callOperation alone: a call with a credential
+// or an answer only the person handles, or one that needs their yes
+// (E-710).
+func directly(ctx context.Context, rt route) error {
+	ops, err := callables()
+	if err != nil {
+		return err
+	}
+	of, err := operationOf(rt)
+	if err != nil {
+		return err
+	}
+	op := ops[of.ID]
+	switch through, _ := ctx.Value(throughKey{}).(bool); {
+	case op == nil:
+		return errorf(http.StatusForbidden, "an assistant does not call %s %s: the contract does not name it", rt.method, rt.path)
+	case op.Closed != "":
+		return errorf(http.StatusForbidden, "an assistant does not call %s: %s", op.ID, op.Closed)
+	case !through && !op.Assistant && (op.ForPerson || op.NeedsYes != "" || len(op.enter) > 0):
+		return errorf(http.StatusForbidden, "an assistant calls %s with callOperation, which keeps what is the person's with them", op.ID)
+	}
+	return nil
 }
 
 // operations maps "METHOD /path" of every operation to it.

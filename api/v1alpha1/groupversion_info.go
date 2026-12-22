@@ -116,9 +116,9 @@ var (
 	AnnotationChangesTo    = GroupVersion.Group + "/changes-to"
 	AnnotationChangesAsked = GroupVersion.Group + "/changes-asked"
 	LabelChangesOf         = GroupVersion.Group + "/changes-of"
-	// AnnotationAssistant on a task is "true" when a person's assistant
-	// (E-141) or an outside agent (A2A) opened or answered it and "false"
-	// when none did; a task
+	// AnnotationAssistant on a task is "true" when an app acting for a
+	// person opened or answered it, and "false" when none did: a person's
+	// own assistant or outside agent speaks for them (E-710). A task
 	// without it predates the mark. Only "false" lets its agent's changes
 	// apply themselves (E-205).
 	AnnotationAssistant = GroupVersion.Group + "/assistant"

@@ -137,6 +137,7 @@ const pages: Record<string, string> = {
   "/audit": "Audit log",
   "/guide": "Guide",
   "/assistant": "Your assistant",
+  "/finish": "What only you finish",
 };
 
 /** A console address in the text, as the console's own path: https://console.<domain>/backups is /backups. */

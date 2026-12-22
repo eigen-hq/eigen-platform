@@ -83,11 +83,11 @@ func TestDeploys(t *testing.T) {
 		t.Fatalf("drop: %d %v", code, body)
 	}
 	// A person's assistant drops and starts as the person; credentials'
-	// values stay in the console (E-362).
+	// values are entered by the person alone (E-362, E-710).
 	if code, body := h.do("POST", "/v0/deploys", "assistant", map[string]any{"kind": "image", "url": "ghcr.io/o/x:1"}); code != 201 || field(body, "requester", "name") != "admin-user" {
 		t.Errorf("an assistant's drop: %d %v", code, body)
 	}
-	if code, body := h.do("PUT", "/v0/deploys/dep-a/credentials", "assistant", map[string]any{"values": map[string]string{"X": "y"}}); code != 403 || !strings.Contains(fmt.Sprint(body), "an assistant may not") {
+	if code, body := h.do("PUT", "/v0/deploys/dep-a/credentials", "assistant", map[string]any{"values": map[string]string{"X": "y"}}); code != 403 || !strings.Contains(fmt.Sprint(body), "callOperation") {
 		t.Errorf("an assistant's credentials: %d %v", code, body)
 	}
 

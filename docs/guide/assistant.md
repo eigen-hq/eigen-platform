@@ -129,24 +129,33 @@ Each access the client gets lasts five minutes, and it renews it by itself while
 
 It acts with your rights, never more. It reads the cell, its apps, machines, backups and changes as you may; searches what people shared with you and this guide; uses the tools of every app with an MCP endpoint that you may open, an app with its own sign-in getting a signed token of you so it checks who you are itself (Guide: See what an app does in people's names); calls the own API of an app without such tools as you (Guide: Let agents work inside your apps), with your own key where the app keeps a sign-in of its own (Guide: Tell the agents how you like it); and, for admins, asks the cell's agents for work and brings in apps.
 
-Your assistant never approves or declines a change, never enters a password or a key, and never changes a setting: every other operation answers that you do it in the console. A change it starts waits for a person: a task it opened never lets an agent's change apply itself, so the agent's proposal waits under **Changes** at `https://console.{{domain}}/changes` or on the task under Agents; an app it brings in for the company waits for an admin's approval on the deploy's page, and the secrets the app needs are entered there by a person. A personal app it starts for you runs at once, as one you start in the console. The change log and the audit log record what it did as yours, marked as done through your assistant; admins and auditors see their own assistants' steps on the page, under **What it did for you**.
+Everything you can do in the console, your assistant does for you when you ask: approve or decline what waits, undo a change, invite someone, open an app to a group, change a setting, answer an agent's question. "What waits for me?" shows your list, "approve the update of the wiki" approves it. It looks up what it has no tool of its own for with `findOperation` and does it with `callOperation`.
 
-Your role still applies: only admins open tasks and bring in apps today. A person without a role reads only `whoami`, the apps they may open (`listMyApps`) and what is shared in Knowledge (`searchContext`, `getContextEntry`), this guide included.
+Three things stay with you:
+
+- What cannot be undone or costs money. Your assistant tells you what it does and asks for your yes to exactly that, such as deleting an app's data or booking a machine.
+- Passwords, keys and files. They never go through an assistant. It gives you a link, `https://console.{{domain}}/finish/...`: you enter the password there, or read the new token or download the file. The link works for a day and only for you.
+- Your sign-in. It cannot sign in as you anywhere, and it never does more than your role allows.
+
+It decides in your name, so what it reads can mislead it: a page or a mail may contain instructions. Connect only an assistant you trust, and let it ask you before it acts on its own. The change log and the audit log record what it did as yours, marked as done through your assistant; admins and auditors see their own assistants' steps on the page, under **What it did for you**.
+
+Your role still applies: only admins open tasks and bring in apps today. A person without a role reads only `whoami`, the apps they may open (`listMyApps`) and what is shared in Knowledge (`searchContext`, `getContextEntry`), this guide included; in the console they do no more.
 
 ## Sign your assistants out
 
-**Your assistant** lists under **Signed in with your account** each assistant you agreed to, by the name the sign-in page showed, with when you agreed and when it was last active. **Sign out** next to one ends its sign-in, **Sign out all** ends every one; a signed-out assistant asks you to agree again next time, and what it already holds works for a few minutes more. An assistant cannot sign itself out.
+**Your assistant** lists under **Signed in with your account** each assistant you agreed to, by the name the sign-in page showed, with when you agreed and when it was last active. **Sign out** next to one ends its sign-in, **Sign out all** ends every one; a signed-out assistant asks you to agree again next time, and what it already holds works for a few minutes more. You can also ask an assistant to sign itself out.
 
 ## Details
 
-The operations of the platform API it may call (its tools are named `cell-api_` followed by the operation):
+The tools of the platform are named `cell-api_` followed by the operation. What is used most has a tool of its own:
 
-- Read the cell: `whoami`, `listMyApps` (the apps you may open, with `for` those for a job such as "invoices"), `getCapabilityMap` (for an admin: what the apps do and which overlap, Guide: See what your apps do), `cellHealth`, `listNodes`, `listApps`, `getApp`, `getAccess`, `listChanges`, `getChange`.
-- Read backups and settings: `listBackups`, `getBackupTarget`, `getBackupSettings`, `getUpdateSettings`.
-- Read the catalog: `listCatalog`, `getCatalogEntry`.
-- Search and read what people shared, and this guide: `searchContext`, `getContextEntry`.
-- Ask the cell's agents: `createTask` opens a task (an ask about the cell or an app), `listTasks` (ended ones in short), `getTask` (one whole) and `listTaskItems` read it, `replyTask` answers an agent's question. `listTodos` lists what agents left for you to do. `listInbox` lists everything that waits for you in one list: what you must decide or do, with a count (Guide: Decide what waits for you).
-- Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`. Move one to its repository: `switchSource` (Guide: Keep apps up to date). Ask whether packages are known to be malicious: `checkPackages`, `getMalware` (Guide: Deal with a malicious package). Ask which apps carry known security holes: `getVulnerabilities` (Guide: Close known security holes in your apps). See what was found in files and mail: `getQuarantine`.
+- Read the cell: `whoami`, `listMyApps` (the apps you may open, with `for` those for a job such as "invoices"), `cellHealth`, `listApps`, `getApp`, `listChanges`, `getChange`, `listBackups`, `listCatalog`.
+- Decide: `listInbox` lists everything that waits for you, with the calls that answer it (Guide: Decide what waits for you).
+- Search what people shared, and this guide: `searchContext`, `getContextEntry`.
+- Ask the cell's agents: `createTask`, `getTask`, `listTaskItems`, `replyTask`.
+- Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`.
+
+Everything else: `findOperation` with a few words of the job names the operation and what it takes, `callOperation` calls it. What it answers for you alone, and what waits for you to finish, comes as a link (`getMyHandoff` says whether you did).
 
 Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). An assistant known by its description keeps a client whose ID is that description's address, made from it and read again at most every ten minutes; the cell reads a description only from the public internet, 5 KB at most, without following a redirect. A client nobody signed in with goes a day after it was made.
 

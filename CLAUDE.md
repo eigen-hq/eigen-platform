@@ -178,6 +178,12 @@ Read a doc when the task needs it, and only the part you need. Never read all of
     - Keep it simple. A new feature starts from "it does this by itself" and adds no approval, question or setting just in case. More guardrails come when use shows they are needed.
     - One rule says what an agent's change needs a person for: `ChangeRequestSpec.WhyPerson` (E-690). A new kind of change goes in there, with the reason a person reads; no approval of its own beside it.
 
+14. AI first (E-710). We are an AI services company: AI does the whole job of the IT department. Everything a person can do in the platform, an AI must be able to do for them: their own assistant over MCP, the cell's agents, and agents of other systems over A2A. And everything an AI can do, a person can see, steer and undo. This holds for every feature from its first commit; no one should have to ask for it again.
+    - A new operation is open to every AI by default: `findOperation` and `callOperation` reach it without any work. Describe it in words an AI finds it by. Give it a tool of its own (`x-assistant`, `x-agent`) only when it is used often.
+    - A screen that does something without an operation of the API behind it is a bug: no AI reaches it.
+    - Close one (`x-closed`, with the reason) only when no person could want an AI to do it, such as an agent's own bookkeeping. "It is delicate" is no reason. Say instead what stays with the person: `x-needs-yes` (cannot be undone, costs money), `x-credential` (only they enter it), `x-for-person` (only they read the answer), `x-opens` (gives rights or reach). `TestEverythingIsOpenToAI` fails on anything else.
+    - A check in a handler never refuses an assistant for being one (`c.Via != ""`). It refuses an app acting for a person (`ViaApp`) where the person must have meant it.
+
 ## Conventions
 
 - Language: English everywhere, for a global audience: docs, code, identifiers, comments, commits and UI text.
