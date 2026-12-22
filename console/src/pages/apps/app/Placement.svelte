@@ -132,7 +132,7 @@
       {#if effect}<p class="ax-note" class:bad={!fits.length}>{effect}</p>{/if}
       {#if error}<p class="ax-note bad" role="alert">{error}</p>{/if}
       <div class="ax-acts">
-        <button class="b p" disabled={same || !fits.length || sending} onclick={send}>Ask to move it</button>
+        <button class="b p" disabled={same || !fits.length || sending} onclick={send}>Move it</button>
         <button class="b" onclick={() => (editing = false)}>Cancel</button>
       </div>
     </div>

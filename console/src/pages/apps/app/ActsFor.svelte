@@ -69,8 +69,7 @@
       failed = e;
     }
   }
-  // Every right is a change: a new one waits for an admin's yes (E-95),
-  // taking one away too, which a manager may approve.
+  // Every right is a change (E-95), which the admin decides as they ask.
   async function propose(send: () => Promise<void>, key: string, what: string) {
     if (busy) return;
     busy = key;
@@ -172,7 +171,7 @@
         </span>
         <p class="ax-note">{pickGroups.length ? `Only for ${pickGroups.join(", ")} and their teams` : "For everyone who may open both apps"}, always with that person's rights.</p>
         <div class="ax-acts">
-          <button class="b p" type="submit" disabled={!pickApp || !!busy}>{busy === "grant" ? "Asking" : "Propose"}</button>
+          <button class="b p" type="submit" disabled={!pickApp || !!busy}>{busy === "grant" ? "Saving" : "Save"}</button>
           <button class="b" type="button" onclick={() => (picking = null)}>Cancel</button>
         </div>
       </form>

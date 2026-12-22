@@ -105,7 +105,7 @@
       {:else if s.peek === "placement"}<Place {app} nodes={s.nodes} admin={s.admin} asked={s.placementAsked} propose={s.setPlacement} />
       {:else if s.peek === "store"}<Store {s} />
       {:else if s.peek === "setup" && app.setup}<Setup found={app.setup} name={app.name} personal={!!app.owner} onsave={s.setup} />
-      {:else if s.peek === "datacopy"}<DataCopy {app} changes={s.changes} onchange={s.reload.run} />
+      {:else if s.peek === "datacopy"}<DataCopy {app} admin={s.admin} changes={s.changes} onchange={s.reload.run} />
       {:else if s.peek === "database"}<Database app={s.name} title={t} engine={obj(s.needs.database).engine as string | undefined} />
       {:else if s.peek === "signin"}<SignIn {s} />
       {:else if s.peek === "events"}<Events events={s.events.slice(0, 30)} title={t} />

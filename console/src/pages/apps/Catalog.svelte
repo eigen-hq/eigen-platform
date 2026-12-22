@@ -77,10 +77,8 @@
     peek = e.name;
     asked[e.name] = { text: "Asking" };
     try {
-      const ch = must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "installed from the catalog" } }));
+      must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "installed from the catalog" } }));
       asked[e.name] = { text: "Being set up" };
-      // An install has no app yet: its revision is "" (E-247).
-      must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: ch.name } }, body: { revision: "" } }));
       await load();
       delete asked[e.name];
     } catch (err) {

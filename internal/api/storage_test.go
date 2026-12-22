@@ -96,14 +96,9 @@ func TestStorage(t *testing.T) {
 		t.Errorf("an app's agent reads: %d %v", code, body)
 	}
 
-	// A copy removed on the page is approved at once with the app as the
-	// answer names it.
-	code, body = h.do("DELETE", "/v0/apps/notes?deleteData=true", "admin", nil)
-	if code != 202 || field(body, "revision") != "uid-notes/0" {
-		t.Fatalf("a removal names the app: %d %v", code, body)
-	}
-	if code, body := h.do("POST", "/v0/changes/"+field(body, "name").(string)+"/approve", "admin", map[string]any{"revision": field(body, "revision")}); code != 200 {
-		t.Errorf("approved with the revision it names: %d %v", code, body)
+	// A copy removed on the page is approved with the request (E-692).
+	if code, body = h.do("DELETE", "/v0/apps/notes?deleteData=true", "admin", nil); code != 202 || field(body, "approval", "by") != "admin-user" {
+		t.Fatalf("a removal: %d %v", code, body)
 	}
 
 	// A right missing is said, not taken for a cell without Longhorn.

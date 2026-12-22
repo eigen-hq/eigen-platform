@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 // An auditor reads people, groups, security and the action record and
@@ -60,8 +62,17 @@ func TestRoles(t *testing.T) {
 		t.Errorf("the auditor reads the patch of %s", opened)
 	}
 
-	mine := field(admin.do(t, http.MethodPost, "/v0/apps/whoami/restart", map[string]any{}, http.StatusAccepted), "name").(string)
-	other := field(admin.do(t, http.MethodPost, "/v0/apps/forgejo/restart", map[string]any{}, http.StatusAccepted), "name").(string)
+	// An agent's restart waits: the test's admin is a machine account, which
+	// no agent's change applies itself for (E-205).
+	tc.pauseAgent(t, "ops")
+	account := tc.agentAccount(t, "e2e-roles", cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{"whoami", "forgejo"}, Tools: []string{"restartApp"}, Paused: true})
+	proposed := func(app string) string {
+		agent := account.working(t, admin, app)
+		name := field(agent.do(t, http.MethodPost, "/v0/apps/"+app+"/restart", map[string]any{"reason": "e2e"}, http.StatusAccepted), "name").(string)
+		agent.do(t, http.MethodPost, "/v0/tasks/"+agent.task+"/finish", map[string]any{"result": "proposed " + name}, http.StatusOK)
+		return name
+	}
+	mine, other := proposed("whoami"), proposed("forgejo")
 	if field(manager.do(t, http.MethodGet, "/v0/changes/"+mine, nil, http.StatusOK), "mayDecide") != true {
 		t.Errorf("the manager may not decide %s", mine)
 	}

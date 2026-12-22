@@ -12,7 +12,7 @@
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
-  import { decided, waits } from "../../backups/shared";
+  import { waits } from "../../backups/shared";
   import Way from "./Way.svelte";
 
   type S = components["schemas"];
@@ -41,7 +41,7 @@
       const app = a!.app!, spec = obj(obj(app.spec).access), had = Array.isArray(spec.aliases) ? spec.aliases : [];
       // The first name an app gets is its address; the next ones forward to it.
       const access = spec.domain || had.length ? { aliases: [...had, name] } : { domain: name };
-      const c = await decided(must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: app.name } }, body: { patch: { access }, reason: `lead ${name} to ${a!.what}, from the console` } })));
+      const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: app.name } }, body: { patch: { access }, reason: `lead ${name} to ${a!.what}, from the console` } }));
       change = waits(c) ? c.name : "";
       asked = name;
       return "";

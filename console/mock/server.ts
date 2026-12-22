@@ -739,6 +739,13 @@ function fileRoom(): NonNullable<S["Storage"]["files"]> {
 }
 
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
+  const out = respond(c, method, path, query, body);
+  // What the person asks for and may decide themselves runs at once (E-692).
+  const ch = out as Partial<S["ChangeRequest"]> | null;
+  if (method === "GET" || path.startsWith("/v0/changes/") || !ch?.approval || ch.phase !== "WaitingForApproval" || !ch.mayDecide || role === "agent") return out;
+  return ch.requester?.name === me.username ? respond(c, "POST", `/v0/changes/${ch.name}/approve`, new URLSearchParams(), { revision: ch.revision ?? "" }) : out;
+}
+function respond(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   const parts = path.split("/");
   // The API has no route with an empty part or past /v0/<a>/<b>/<d>/<e>/<f>: /v0/context/7/ is none.
   if (parts.length > 7 || parts.slice(1).includes("")) throw new Refused(404, `No route ${method} ${path}.`);

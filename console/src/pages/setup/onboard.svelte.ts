@@ -140,9 +140,7 @@ export class Onboard {
     for (const name of names) {
       delete this.refused[name];
       try {
-        const ch = must(await api.POST("/v0/apps", { body: { catalog: name, reason: "picked in the first setup" } }));
-        // An install has no app yet: its revision is "" (E-247).
-        must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: ch.name } }, body: { revision: "" } }));
+        must(await api.POST("/v0/apps", { body: { catalog: name, reason: "picked in the first setup" } }));
       } catch (e) {
         this.refused[name] = e;
       }

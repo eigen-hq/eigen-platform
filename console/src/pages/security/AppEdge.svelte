@@ -21,7 +21,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import { ask as handOver } from "../../shell/ask.svelte";
-  import { decided, waits } from "../backups/shared";
+  import { waits } from "../backups/shared";
   import EdgeLine from "./EdgeLine.svelte";
   import Hosts from "./Hosts.svelte";
 
@@ -66,7 +66,7 @@
     }
   }
   const DONE = "Done.";
-  const outcome = async (c: Change) => (waits(await decided(c)) ? "Asked for. Someone says yes under Changes." : DONE);
+  const outcome = async (c: Change) => (waits(c) ? "Asked for. Someone says yes under Changes." : DONE);
   const path = $derived({ params: { path: { name: a.name } } });
 
   async function pickGroups() {
