@@ -51,6 +51,7 @@ ConfigMap/cell-system/cell-scan name
 ConfigMap/cell-system/cell-scan-engine name
 ConfigMap/cell-system/cell-sensor name
 ConfigMap/cell-system/cell-sensor-falco name
+ConfigMap/cell-system/cell-setup name
 ConfigMap/cell-system/cell-shared-mailboxes name
 ConfigMap/cell-system/cell-under-attack name
 ConfigMap/cell-system/cell-updates name

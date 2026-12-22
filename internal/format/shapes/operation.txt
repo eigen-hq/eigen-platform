@@ -46,6 +46,7 @@ getProtection name
 getQuarantine name
 getReachRules name
 getRemoteTask name
+getSetup name
 getSignIns name
 getStorage name
 getVulnerabilities name

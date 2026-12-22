@@ -15,7 +15,7 @@
   import { plainOf, quoted, sentenceOf } from "./backups";
 
   type Target = components["schemas"]["BackupTarget"];
-  let { target: given, admin, onchanged }: { target: Target; admin: boolean; onchanged: () => Promise<void> } = $props();
+  let { target: given, admin, asks = false, onchanged }: { target: Target; admin: boolean; /** The form stands open and nothing else is shown: the first setup asks for a target. */ asks?: boolean; onchanged: (checking?: boolean) => Promise<void> } = $props();
 
   // The polled target, and the answer to the admin's request until a poll shows that check or a later one.
   let polled = $state<Target | null>(null);
@@ -45,7 +45,8 @@
   const failing = $derived(recheck?.state === "failed");
   const check = $derived(t.check);
 
-  let editing = $state(false);
+  // svelte-ignore state_referenced_locally
+  let editing = $state(asks);
   let form = $state(emptyForm());
   let sending = $state(false);
   let failed = $state<unknown>(null);
@@ -58,6 +59,7 @@
       asked = applied(await api.PUT("/v0/backup-target", { body: requestOf(form) }));
       form.secretKey = form.password = form.privateKey = "";
       editing = false;
+      if (asks) await onchanged(true);
     } catch (err) {
       failed = err;
     } finally {
@@ -66,7 +68,7 @@
   }
 </script>
 
-{#if !t.configured && !editing}
+{#if !t.configured && !editing && !asks}
   <CopyTo title="No place yet" state="none" note="a bucket, a server or a share in the office" />
 {:else if t.configured}
   <CopyTo title={kindTitle(t)} state={failing ? "failed" : "ok"} note={failing ? `check failed ${recheck ? ago(recheck.at) : ""}` : recheck ? `checked ${ago(recheck.at)}` : "in use"} />
@@ -95,10 +97,12 @@
 {/if}
 
 {#if admin}
-  {#if !editing}
-    <div class="pact"><button class="b" class:p={!t.configured} disabled={busy} onclick={() => ((editing = true), (failed = null))}>{busy ? "Checking …" : t.configured ? "Move the backups" : "Set a target"}</button></div>
+  {#if !editing && busy && asks}
+    <!-- The row above says that it is being checked. -->
+  {:else if !editing}
+    <div class="pact"><button class="b" class:p={!t.configured} disabled={busy} onclick={() => ((editing = true), (failed = null))}>{busy ? "Checking …" : t.configured ? "Move the backups" : asks ? "Try another place" : "Set a target"}</button></div>
   {:else}
-    <form onsubmit={submit}>
+    <form class:asks onsubmit={submit}>
       <span class="cap2">Kind</span>
       <Seg bind:value={form.protocol} options={protocols.map((p) => [p.id, p.title] as [typeof p.id, string])} label="Kind" />
       <p class="hint">{protocols.find((p) => p.id === form.protocol)?.hint}</p>
@@ -162,7 +166,7 @@
       {#if failed}<Failure error={failed} doing="setting the backup target" />{/if}
       <div class="pact">
         <button class="b p" disabled={sending || busy}>{sending ? "Asking …" : "Check and use"}</button>
-        <button type="button" class="b" onclick={() => (editing = false)}>Cancel</button>
+        {#if !asks}<button type="button" class="b" onclick={() => (editing = false)}>Cancel</button>{/if}
       </div>
     </form>
   {/if}
@@ -184,11 +188,17 @@
   }
   form {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     margin-top: var(--s4);
     padding-top: var(--s4);
     border-top: 1px solid var(--hl);
     font-size: var(--t-sm);
+  }
+  form.asks {
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
   label {
     display: grid;
@@ -200,6 +210,8 @@
   }
   input:not([type="checkbox"]),
   textarea {
+    width: 100%;
+    min-width: 0;
     min-height: 36px;
     padding: 0 12px;
     border-radius: var(--r-md);
@@ -223,6 +235,11 @@
     align-items: center;
     gap: 8px;
     color: var(--ink);
+  }
+  /* On a phone the kinds take a second line instead of leaving the form. */
+  form :global(.seg2) {
+    flex-wrap: wrap;
+    border-radius: calc(var(--h-m) / 2);
   }
   .mono {
     font-family: var(--mono);

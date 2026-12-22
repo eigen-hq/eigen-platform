@@ -6743,6 +6743,54 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/setup:
+    get:
+      operationId: getSetup
+      x-agent: true
+      x-assistant: true
+      description: |
+        What a new cell still needs from a person, once (E-652): the
+        company's name, an AI model, a place for the backups, the way its
+        mail goes out, the first apps and the first people, in the order
+        they help each other. Whether a step is done is read from the cell,
+        so what the installer or the host set up counts as done. For "what
+        is left to set up": name the first open step and why it comes next;
+        the person does it with the console's Set up page (/setup), which
+        opens at one step as /setup#backups.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The setup., content: {application/json: {schema: {$ref: "#/components/schemas/Setup"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    patch:
+      operationId: updateSetup
+      description: |
+        Keeps what the cell cannot tell itself about its first setup (admins,
+        E-652): that someone began (started), that they are through
+        (finished), and that a step waits (later: a day for the backups, a
+        week for the rest), is left out for good (skipped) or comes up again
+        (open). A step is done once the cell has what it asks for, never by
+        this call.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                started: {type: boolean}
+                finished: {type: boolean}
+                step: {type: string, enum: [company, models, backups, mail, apps, people]}
+                state: {type: string, enum: [open, later, skipped]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The setup now., content: {application/json: {schema: {$ref: "#/components/schemas/Setup"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/update-settings:
     get:
       operationId: getUpdateSettings
@@ -11482,6 +11530,25 @@ components:
       required: [name]
       properties:
         name: {type: string, maxLength: 100, description: "The company's name as people know it, such as Mueller Bau GmbH; empty while unset."}
+    Setup:
+      type: object
+      additionalProperties: false
+      required: [fresh, steps]
+      properties:
+        fresh: {type: boolean, description: "The cell is new: its console opens with the setup until an admin is through."}
+        startedAt: {type: string, format: date-time}
+        finishedAt: {type: string, format: date-time}
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, state]
+            properties:
+              id: {type: string, enum: [company, models, backups, mail, apps, people]}
+              state: {type: string, enum: [open, done, later, skipped]}
+              until: {type: string, format: date-time, description: "When a step that was put off comes up again."}
+              suggestion: {type: string, description: "What the cell would answer itself: the company's name, from the admin's mail address. Only for an admin."}
     PendingUpdate:
       type: object
       additionalProperties: false

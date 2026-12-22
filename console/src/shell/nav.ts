@@ -128,7 +128,7 @@ export function areaOf(path: string, role: Role): Area | undefined {
 /** The place a path opens. */
 export function placeOf(path: string): Place | undefined {
   const areas = AREAS.filter((a): a is Area => typeof a !== "string");
-  const own: Place[] = [{ href: "/guide", label: "Guide", icon: "book" }, { href: "/assistant", label: "Your assistant", icon: "ai" }, { href: "/own", label: "Your own apps", icon: "apps" }, SETTINGS];
+  const own: Place[] = [{ href: "/setup", label: "Set up your cell", icon: "todo" }, { href: "/guide", label: "Guide", icon: "book" }, { href: "/assistant", label: "Your assistant", icon: "ai" }, { href: "/own", label: "Your own apps", icon: "apps" }, SETTINGS];
   return [...START_TABS, ...areas.flatMap((a) => a.tabs), ...areas, ...own].find((t) => at(t, path));
 }
 /** The sign of the page a path opens, for the light it opens with. */

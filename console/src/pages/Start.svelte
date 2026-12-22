@@ -128,6 +128,7 @@
         ["mail", admin, () => from.GET("/v0/mail")],
         ["graph", true, () => from.GET("/v0/context/graph")],
         ["tasks", admin, () => from.GET("/v0/tasks")],
+        ["setup", admin, () => from.GET("/v0/setup")],
         ["todos", admin, () => from.GET("/v0/todos")],
         ["nodes", true, () => from.GET("/v0/nodes")],
         ["quarantine", oversees, () => from.GET("/v0/quarantine")],
