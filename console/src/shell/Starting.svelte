@@ -16,7 +16,7 @@
   .at {
     position: fixed;
     z-index: 60;
-    inset: 16px 16px auto;
+    inset: auto 88px 20px;
     display: grid;
     justify-items: center;
     pointer-events: none;
