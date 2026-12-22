@@ -328,14 +328,16 @@ type catalogVersion struct {
 	Version string `json:"version"`
 	// Newer: it is newer than the one the app runs, so an update.
 	Newer bool `json:"newer"`
+	// Follows is how it gets new versions between the catalog's (E-640).
+	Follows *catalogFollows `json:"follows,omitempty"`
 }
 
-func catalogVersionOf(a *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App) *catalogVersion {
+func catalogVersionOf(a *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App, follows map[string]*catalogFollows) *catalogVersion {
 	e := cell.CatalogOf(a, deploys, entries)
 	if e == nil {
 		return nil
 	}
-	return &catalogVersion{Version: e.Spec.Version, Newer: cell.NewerVersion(e.Spec.Version, a.Spec.Version)}
+	return &catalogVersion{Version: e.Spec.Version, Newer: cell.NewerVersion(e.Spec.Version, a.Spec.Version), Follows: follows[e.Name]}
 }
 
 func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -362,7 +364,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err := s.Kube.List(r.Context(), &deploys); err != nil {
 		return err
 	}
-	entries, err := s.catalog()
+	entries, follows, err := s.updatesFrom(r.Context(), time.Now())
 	if err != nil {
 		return err
 	}
@@ -394,7 +396,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		if !forViewer(c) {
 			v.Adapted = s.adaptedSummary(a, deploys.Items)
 		}
-		v.Catalog = catalogVersionOf(a, deploys.Items, entries)
+		v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
 		v.AppTools, v.UsedBy = appToolsOf(a, list.Items)
 		v.Paused = pausedOf(c, a, changes)
 		out = append(out, v)
@@ -440,11 +442,11 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	if !forViewer(c) && a.Status.Malware != nil {
 		v.Malware = appMalware(a, deploys.Items)
 	}
-	entries, err := s.catalog()
+	entries, follows, err := s.updatesFrom(r.Context(), time.Now())
 	if err != nil {
 		return err
 	}
-	v.Catalog = catalogVersionOf(a, deploys.Items, entries)
+	v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
 	if !forViewer(c) {
 		v.Vulnerabilities = a.Status.Vulnerabilities
 	}

@@ -191,6 +191,8 @@ func fromCatalog(app *cellv1.App, deploys []cellv1.Deploy) bool {
 	switch {
 	case d == nil:
 		return true
+	case d.Spec.Start.Switch == cellv1.SwitchNow && d.Status.Stage != cellv1.DeployReady && d.Spec.Start.Follows == "":
+		return true // its first run is a switch that has not gone through (E-641)
 	case d.Spec.Adapts != nil:
 		// Back on the published original (E-498).
 		return d.Spec.Adapts.Off && (app.Spec.Source.Image == nil || !strings.HasPrefix(app.Spec.Source.Image.Repository, AppRegistry+"/"))

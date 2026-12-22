@@ -130,18 +130,25 @@ func TestCatalogOf(t *testing.T) {
 			Start: &cellv1.DeployStart{Name: "office", AppUID: "u1", Follows: follows}}, Status: cellv1.DeployStatus{Stage: stage}}
 	}
 	ready, failed := cellv1.DeployReady, cellv1.DeployFailed
+	switched := func(stage string) cellv1.Deploy {
+		d := run("s", "git", "", stage)
+		d.Spec.Start.Switch = cellv1.SwitchNow
+		return d
+	}
 	for why, c := range map[string]struct {
 		deploys []cellv1.Deploy
 		want    bool
 	}{
-		"no deploy":                    {nil, true},
-		"from the catalog":             {[]cellv1.Deploy{run("a", "catalog", "", ready)}, true},
-		"from a repository":            {[]cellv1.Deploy{run("a", "git", "", ready)}, false},
-		"from an image":                {[]cellv1.Deploy{run("a", "image", "", ready)}, false},
-		"moved to a repository":        {[]cellv1.Deploy{run("a", "catalog", "", ready), run("b", "git", "a", ready)}, false},
-		"the move to it failed":        {[]cellv1.Deploy{run("a", "catalog", "", ready), run("b", "git", "a", failed)}, true},
-		"its repository's run failed":  {[]cellv1.Deploy{run("a", "git", "", ready), run("b", "git", "a", failed)}, false},
-		"the first of its run is gone": {[]cellv1.Deploy{run("b", "git", "a", failed)}, false},
+		"no deploy":                       {nil, true},
+		"from the catalog":                {[]cellv1.Deploy{run("a", "catalog", "", ready)}, true},
+		"from a repository":               {[]cellv1.Deploy{run("a", "git", "", ready)}, false},
+		"from an image":                   {[]cellv1.Deploy{run("a", "image", "", ready)}, false},
+		"moved to a repository":           {[]cellv1.Deploy{run("a", "catalog", "", ready), run("b", "git", "a", ready)}, false},
+		"the move to it failed":           {[]cellv1.Deploy{run("a", "catalog", "", ready), run("b", "git", "a", failed)}, true},
+		"its repository's run failed":     {[]cellv1.Deploy{run("a", "git", "", ready), run("b", "git", "a", failed)}, false},
+		"its first run, a switch, failed": {[]cellv1.Deploy{switched(failed)}, true},
+		"switched":                        {[]cellv1.Deploy{switched(ready)}, false},
+		"the first of its run is gone":    {[]cellv1.Deploy{run("b", "git", "a", failed)}, false},
 	} {
 		if got := CatalogOf(app, c.deploys, entries) != nil; got != c.want {
 			t.Errorf("%s: from the catalog %v", why, got)

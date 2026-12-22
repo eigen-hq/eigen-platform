@@ -800,7 +800,7 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	d.Status.Manifest, d.Status.Image, d.Status.Detected.Platforms = &apiextensionsv1.JSON{Raw: raw}, imageOf(spec), out.Platforms
 	// A run again keeps what its app's last deploy put in place and takes
 	// the new image: rules alone; the packer only if it fails (E-316).
-	if d.Spec.Start.ImageOnly {
+	if takesImage(d) {
 		return r.record(ctx, d, 0, raw)
 	}
 	if d.Spec.Start.AppUID != "" {

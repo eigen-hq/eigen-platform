@@ -6,7 +6,7 @@
   // words), and the evidence one click deeper.
   import { api } from "../../lib/api/client";
   import type { GitAccess } from "../../lib/adapted";
-  import { again, failure, ownUpdate, type Deploy, type Phase } from "../../lib/deploy";
+  import { again, failure, updating, type Deploy, type Phase } from "../../lib/deploy";
   import { itemPath } from "../../lib/route";
   import type { Task } from "../../lib/task";
   import { ago } from "../../lib/time";
@@ -62,7 +62,7 @@
   const said = $derived(ans?.summary ?? (d.summary || record?.note || "Nothing recorded the cause."));
 </script>
 
-<Todo bad label={ownUpdate(d) ? "The app runs as before" : ""} when={ago(when)} mood="sorry" question={misfit ? `${failure(d, phase)}.` : "What shall I try?"}>
+<Todo bad label={updating(d) ? "The app runs as before" : ""} when={ago(when)} mood="sorry" question={misfit ? `${failure(d, phase)}.` : "What shall I try?"}>
   <div class="why"><Prose text={said} /></div>
   {#if other}
     <p class="by">The cell can read it now as {other}. Deploy that link: this one keeps asking for a token.</p>

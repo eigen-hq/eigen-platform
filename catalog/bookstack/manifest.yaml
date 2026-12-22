@@ -19,6 +19,8 @@ metadata:
     cell.internal/source: https://github.com/BookStackApp/BookStack
     cell.internal/source-not-built: Its image is made by another project than its source, so the cell cannot build a changed copy by itself.
     cell.internal/category: Writing and knowledge
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
     cell.internal/capabilities: wiki
 spec:
   title: BookStack

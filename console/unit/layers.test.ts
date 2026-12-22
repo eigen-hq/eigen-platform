@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { head, layers, names, signInsSaid, type Parts } from "../src/lib/layers.ts";
-import { behind, runsIn, stuck, timeline } from "../src/lib/updates.ts";
+import { behind, releases, runsIn, stuck, timeline } from "../src/lib/updates.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -92,4 +92,16 @@ test("a postponed update comes in its own night and every update says when it ru
   assert.equal(runsIn(at(15, 1), now), "tonight at 01:00");
   assert.equal(runsIn(at(16, 1), now), "Tue night at 01:00");
   assert.equal(runsIn(at(14, 12), now), "now, the window is open");
+});
+
+test("an app says where its versions come from, what waits and what is a bigger step", () => {
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  const entry: S["App"]["catalog"] = { version: "26.10.0", newer: false, follows: { rule: "minor", afterDays: 3, image: "ghcr.io/o/wiki", version: "26.10.0", waiting: "26.11.0", from: "2026-12-24T12:00:00Z", newest: "27.0.0", lookedAt: "2026-12-22T11:40:00Z" } };
+  const r = releases(entry, true, now)!;
+  assert.equal(r.note, "Every release of version 26, once it is out for 3 days. I looked 20 min ago.");
+  assert.match(r.waiting!.note, /24 Dec/);
+  assert.match(releases(entry, false, now)!.waiting!.note, /holds its version/);
+  assert.equal(r.beyond!.title, "27.0.0 is out as well");
+  assert.equal(releases({ version: "1", newer: false }, true)!.title, "From the catalog");
+  assert.equal(releases(undefined, true), null);
 });

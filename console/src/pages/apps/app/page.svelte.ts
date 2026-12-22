@@ -29,7 +29,7 @@ export type Attack = { app: string; since: string; until: string; by?: string; w
 /** A part opened one click deeper; a way outside carries its name in `way`. */
 export type Peek =
   | "" | "access" | "address" | "devices" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "outside" | "way" | "door" | "purpose" | "knowledge" | "placement"
-  | "store" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "mail" | "calls" | "container" | "change" | "source" | "holes";
+  | "store" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "mail" | "calls" | "container" | "repo" | "change" | "source" | "holes";
 
 /** The first sentence of a long reason or message, as a sentence: the rest is one click deeper. */
 export const first = (t: string) => {
@@ -425,9 +425,13 @@ export class AppPage {
   runs = $derived(!this.app ? "" : this.block ? this.engine : this.app.runningVersion || this.app.version);
   // The catalog's version, for an app that comes from the catalog alone (E-636).
   offered = $derived(this.app?.catalog?.version ?? "");
+  /** A release that is out and not taken yet: not long enough out, for what gives it time (E-640). */
+  soon = $derived(this.app?.catalog?.follows?.waiting ?? "");
   newer = $derived(this.app?.catalog?.newer ? this.app.catalog.version : "");
   source = $derived(this.app ? madeBy(this.deploys, this.app.uid) : undefined);
   gitSource = $derived(this.source?.input.kind === "git" && this.source.start && !this.app?.adapted ? this.source : undefined);
+  /** It runs an image of its own that a repository could take over (E-641). */
+  switchable = $derived(!!this.app && this.admin && this.imageApp && !this.app.adapted && !this.app.copyOf && (!this.app.owner || this.mine));
   following = $derived<"hold" | "commits" | "releases">(this.gitSource?.updates?.follow ?? "hold");
   applies = $derived(this.gitSource?.updates?.apply ?? this.cellSource);
   autoUpdate = $derived(this.spec.autoUpdate === true);

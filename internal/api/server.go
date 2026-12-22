@@ -449,6 +449,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/apps/{name}/adaptation", RoleNone, s.getAdaptation},
 		{"PUT", "/v0/apps/{name}/adaptation", RoleAdmin, s.setAdaptation},
 		{"DELETE", "/v0/apps/{name}/adaptation", RoleAdmin, s.removeAdaptation},
+		{"PUT", "/v0/apps/{name}/source", RoleAdmin, s.switchSource},
 		{"GET", "/v0/git-access", RoleAdmin, s.getGitAccess},
 		{"PUT", "/v0/git-access", RoleAdmin, s.setGitAccess},
 		{"DELETE", "/v0/git-access", RoleAdmin, s.removeGitAccess},

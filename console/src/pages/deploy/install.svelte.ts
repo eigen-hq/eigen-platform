@@ -5,7 +5,7 @@ import { untrack } from "svelte";
 import { api, ApiError, must, type Api } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change";
-import { addNote, again, ended, freeName, made, missing, ownUpdate, phases, startable, takesCredentials, type AppService, type Deploy, type PhaseKey } from "../../lib/deploy";
+import { addNote, again, ended, freeName, made, missing, ownUpdate, updating, phases, startable, takesCredentials, type AppService, type Deploy, type PhaseKey } from "../../lib/deploy";
 import type { Entry } from "../../lib/files";
 import { imageKey, logoKeys, mark } from "../../lib/logos";
 import { newest, STALE } from "../../lib/newest";
@@ -55,6 +55,7 @@ export class Install {
   steps = $derived(this.d ? phases(this.d) : []);
   broke = $derived(this.steps.find((p) => p.state === "failed"));
   /** An update of an app that keeps the company's changes (E-497). */
+  update = $derived(!!this.d && updating(this.d));
   own = $derived(!!this.d && ownUpdate(this.d));
   asks = $derived(!!this.d && this.d.stage === "WaitingForYou" && !this.bad && !!this.d.asks?.length);
   question = $derived(!!this.d && this.d.stage === "WaitingForYou" && !this.bad && !!this.d.task && !!this.d.question && !missing(this.d).length && !this.d.asks?.length);

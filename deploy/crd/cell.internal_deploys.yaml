@@ -843,6 +843,16 @@ spec:
                         - use
                         type: object
                     type: object
+                  switch:
+                    description: |-
+                      Switch says the app came from elsewhere before (E-641). Now: this run
+                      changes its source, and the app keeps its data, settings, addresses
+                      and rights. Done: an earlier run did; later ones still keep the data
+                      where the app has it.
+                    enum:
+                    - Now
+                    - Done
+                    type: string
                 required:
                 - at
                 - by

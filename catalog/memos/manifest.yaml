@@ -14,6 +14,8 @@ metadata:
     cell.internal/source: https://github.com/usememos/memos
     cell.internal/source-not-built: Its image is put together outside the usual recipe (no Dockerfile at the root of its source), so the cell cannot build a changed copy by itself.
     cell.internal/category: Writing and knowledge
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
     cell.internal/capabilities: notes
 spec:
   title: Memos

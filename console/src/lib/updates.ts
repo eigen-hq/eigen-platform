@@ -5,6 +5,7 @@
 import type { components } from "./api/schema";
 import { obj, open, type Change } from "./change.ts";
 import type { Behind } from "./layers.ts";
+import { ago } from "./time.ts";
 
 type S = components["schemas"];
 
@@ -13,6 +14,26 @@ export const isVersion = (c: Change) => c.action === "update" && typeof obj(c.pa
 export const versionOf = (c: Change) => String(obj(c.patch).version ?? "");
 /** When a change ran, or was asked for while it has not. */
 export const whenOf = (c: Change) => c.finishedAt ?? c.startedAt ?? c.createdAt;
+
+/** How an app from the catalog gets new versions, in a person's words; null for one from elsewhere. */
+export function releases(e: S["App"]["catalog"], auto: boolean, now = Date.now()) {
+  if (!e) return null;
+  const f = e.follows;
+  if (!f) return { title: "From the catalog", note: "Its new versions come with updates of the platform." };
+  const line = e.version.replace(/^v/, "").split(".");
+  const which = f.rule === "releases" ? "Every release" : f.rule === "minor" ? `Every release of version ${line[0]}` : `Every release of ${line.slice(0, 2).join(".")}`;
+  const out = f.afterDays ? `, once it is out for ${f.afterDays === 1 ? "a day" : `${f.afterDays} days`}` : ", as soon as it is out";
+  const looked = f.lookedAt ? `I looked ${ago(f.lookedAt, now)}.` : "I look every hour.";
+  const day = f.from && new Date(f.from).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const known = f.waiting || f.version;
+  return {
+    title: "From its project",
+    note: `${which}${out}. ${looked}`,
+    waiting: f.waiting ? { title: `${f.waiting} is out`, note: auto ? `I give it time to prove itself and take it from ${day}. You can take it now below.` : "It holds its version, so nothing happens until you take it below." } : undefined,
+    beyond: f.newest && f.newest !== known ? { title: `${f.newest} is out as well`, note: "A bigger step. It comes with the catalog, once its way over is checked." } : undefined,
+    unread: f.unread ? `I ask again within the hour. ${f.unread}` : undefined,
+  };
+}
 
 /** Apps the catalog has a newer version for, without an update asked or running. Only an app from the catalog has one (E-636); own apps and copies follow their own source. */
 export function behind(apps: S["App"][], changes: Change[]): Behind[] {

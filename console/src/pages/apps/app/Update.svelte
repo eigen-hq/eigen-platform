@@ -4,6 +4,7 @@
   import { untrack } from "svelte";
   import { api, must } from "../../../lib/api/client";
   import { again, given } from "../../../lib/deploy";
+  import { releases } from "../../../lib/updates";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
@@ -15,6 +16,8 @@
   const git = $derived(s.gitSource);
   let next = $state(untrack(() => s.newer || (s.app?.version ?? "")));
   let failed = $state<unknown>(null);
+  // What the cell found at the registry of its image (E-640).
+  const from = $derived(!app.owner && !app.copyOf ? releases(app.catalog, s.autoUpdate) : null);
   async function ask() {
     const v = next.trim();
     if (s.asking || !v) return;
@@ -52,11 +55,28 @@
       {/if}
     {/if}
   </div>
-  <h3 class="ax-h">Another version</h3>
 {/if}
+{#if from}
+  <h3 class="ax-h">Where new versions come from</h3>
+  <div class="ax-card">
+    <Row icon="log" title={from.title} note={from.note} />
+    {#if from.waiting}<Row icon="moon" title={from.waiting.title} note={from.waiting.note} />{/if}
+    {#if from.beyond}<Row icon="lock" title={from.beyond.title} note={from.beyond.note} />{/if}
+    {#if from.unread}<Row icon="warn" title="Its registry did not answer" note={from.unread} />{/if}
+  </div>
+{/if}
+{#if s.switchable}
+  <div class="ax-card sw">
+    <Row icon="files" title={git ? "Move to another repository" : "Follow its repository instead"} note={git ? "Its versions come from there from then on. Data and settings stay." : "For a program you make yourselves, or to get its versions straight from the source. Data and settings stay."}>
+      {#snippet trail()}<button class="b" onclick={() => s.show("repo")}>Switch</button>{/snippet}
+    </Row>
+  </div>
+{/if}
+{#if from || s.switchable || (s.source && !app.adapted && again(s.source) === "read")}<h3 class="ax-h">Another version</h3>{/if}
 <form class="ax-form" onsubmit={(e) => (e.preventDefault(), ask())}>
   <label class="ax-fl">The version it should run<input bind:value={next} autocomplete="off" spellcheck="false" /></label>
-  {#if s.newer && next.trim() !== s.newer}<span class="ax-chips"><button type="button" onclick={() => (next = s.newer)}>{s.newer}, from the catalog</button></span>{/if}
+  {#if s.newer && next.trim() !== s.newer}<span class="ax-chips"><button type="button" onclick={() => (next = s.newer)}>{s.newer}, the newest</button></span>
+  {:else if s.soon && next.trim() !== s.soon}<span class="ax-chips"><button type="button" onclick={() => (next = s.soon)}>{s.soon}, without the wait</button></span>{/if}
   {#if s.updating}<p class="ax-note">An update of {s.title} is already on its way.</p>{/if}
   {#if failed}<Failure error={failed} doing="asking for version {next} of {s.title}" />{/if}
   <div class="ax-acts"><button class="b p" type="submit" disabled={!next.trim() || next.trim() === app.version || !!s.updating || s.asking}>Ask for the update</button><small class="ax-note in">Backed up first, rolled back if it fails</small></div>
@@ -66,6 +86,9 @@
 {/if}
 
 <style>
+  .sw {
+    margin-top: var(--s3);
+  }
   .in {
     margin: 0;
   }

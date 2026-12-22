@@ -11,6 +11,8 @@ metadata:
     cell.internal/description: Write documents together in real time, everyone's text in their own color, with chat beside it.
     cell.internal/source: https://github.com/ether/etherpad
     cell.internal/category: Writing and knowledge
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
     cell.internal/capabilities: notes
 spec:
   title: Etherpad

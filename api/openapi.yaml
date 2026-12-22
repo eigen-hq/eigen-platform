@@ -398,6 +398,42 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/source:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: switchSource
+      x-assistant: true
+      description: |
+        Takes an installed app from a Git repository from now on (E-641),
+        whether it came from the catalog, an image or another repository. It
+        is one update, with a backup first and a rollback when the app is
+        not healthy: the app keeps its data, secrets, settings, addresses,
+        ports and who may open it, and volumes and the database keep their
+        size where the repository asks for less. With a cell.yaml in the
+        repository the app also takes what is new in it; without one, only
+        its image changes. follow says what it takes after that: releases
+        (each new version tag; the default), commits (each new commit of the
+        branch) or hold; apply, whether a company app's later updates apply
+        themselves or wait for an admin. Answers the deploy that reads the
+        repository; its change waits for an admin's yes (a personal app's
+        owner decides their own). 409 when the repository's newest release
+        is older than the version that runs, when the app follows it
+        already, when the repository is a changed copy of a project
+        (setAdaptation), for a Helm chart, or while the cell may not read it
+        (PUT /v0/git-access first); 400 to follow releases it does not have.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/SourceRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The deploy that switches the app., content: {application/json: {schema: {$ref: "#/components/schemas/Deploy"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/git-access:
     get:
       operationId: getGitAccess
@@ -8528,6 +8564,7 @@ components:
         title: {type: string}
         usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent without one."}
         capabilities: {type: array, description: "The jobs it does (E-464).", items: {$ref: "#/components/schemas/AppJob"}}
+        follows: {$ref: "#/components/schemas/CatalogFollows"}
         perPerson: {type: boolean, description: "Each person switches their own copy on under Your assistant; nobody installs it for the company (E-502)."}
         description: {type: string, description: "What the app is for, in one plain sentence."}
         category: {type: string, description: "Where the catalog files it, such as Files and documents."}
@@ -8922,8 +8959,9 @@ components:
           description: "What the catalog has of an app that comes from it (E-636). Absent for one from a repository, an image, a file or a manifest of its own, whose source decides its versions."
           required: [version, newer]
           properties:
-            version: {type: string, description: "The catalog's version of the app."}
+            version: {type: string, description: "The newest version the app takes: the catalog's own, or a later release of its image (E-640)."}
             newer: {type: boolean, description: "It is newer than the app's version, so an update."}
+            follows: {$ref: "#/components/schemas/CatalogFollows"}
         knowledge: {$ref: "#/components/schemas/AppKnowledge"}
         paused:
           type: object
@@ -10288,6 +10326,7 @@ components:
         appUID: {type: string, description: "The app a deploy run again updates; empty: it installs the app again."}
         setup: {$ref: "#/components/schemas/DeploySetup"}
         imageOnly: {type: boolean, description: "It replaces the app's image and nothing else of it (E-498)."}
+        switch: {type: string, enum: [Now, Done], description: "The app came from elsewhere before (E-641). Now: this run changes its source; Done: an earlier run did."}
         groups: {type: array, items: {type: string}, description: "Who opens the company app; empty: what its manifest says. Adjusting a deploy without the field keeps its groups."}
         note: {type: string, description: "What the person who ran it again told the packer."}
     DeploySetup:
@@ -10560,6 +10599,31 @@ components:
           properties:
             title: {type: string}
             text: {type: string, description: Markdown.}
+    SourceRequest:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url: {type: string, maxLength: 500, description: "The repository, or its page of a branch, folder or release."}
+        ref: {type: string, maxLength: 200, description: "A branch, tag or commit; left out: the newest release when it follows releases, else the default branch."}
+        path: {type: string, maxLength: 200, description: "The folder of the app inside the repository."}
+        follow: {type: string, enum: [releases, commits, hold]}
+        apply: {type: string, enum: [apply, wait], description: "Whether a company app's later updates apply themselves; left out, as the cell's update settings say."}
+    CatalogFollows:
+      type: object
+      additionalProperties: false
+      required: [rule, afterDays, image, version]
+      description: "How installed apps get new versions of the entry (E-640): from the tags at its image's registry."
+      properties:
+        rule: {type: string, enum: [releases, minor, patch], description: "releases: every release; minor: within the entry's major version; patch: within its minor version. What is beyond waits for the catalog."}
+        afterDays: {type: integer, description: "How many days a release is out, counted from when the cell first saw it, before the cell takes it by itself."}
+        image: {type: string, description: "The image repository asked."}
+        version: {type: string, description: "The newest version an installed app takes now: the entry's own or a later release."}
+        waiting: {type: string, description: "A newer release that is not out long enough yet."}
+        from: {type: string, format: date-time, description: "When the cell takes waiting."}
+        newest: {type: string, description: "The newest version out, also one beyond the rule."}
+        lookedAt: {type: string, format: date-time, description: "When the cell last asked the registry; it asks hourly, only for apps it runs."}
+        unread: {type: string, description: "Why the last look failed."}
     AdaptationRequest:
       type: object
       additionalProperties: false

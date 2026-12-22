@@ -27,9 +27,9 @@
   let all = $state(false);
 </script>
 
-<Todo {when} question={s.own ? (takes ? `Take ${takes} with your changes?` : "Take your changed copy?") : `Install ${s.title}?`} sub={s.own ? (s.approving?.reason ?? "") : ""}>
+<Todo {when} question={s.own ? (takes ? `Take ${takes} with your changes?` : "Take your changed copy?") : d.start?.switch === "Now" ? `Take ${s.title} from its repository?` : s.update ? `Update ${s.title}?` : `Install ${s.title}?`} sub={s.update ? (s.approving?.reason ?? "") : ""}>
   {#if !s.own && s.approving}
-    <Kit title={s.title} logo={s.logo} address="{m.subdomain || s.slug}.{cell}" people={who.map((u) => u.name || u.username)} who={m.groups.join(", ") || "Everyone"} open={m.open} things={m.things} copied={m.things.length > 0} />
+    {#if !s.update}<Kit title={s.title} logo={s.logo} address="{m.subdomain || s.slug}.{cell}" people={who.map((u) => u.name || u.username)} who={m.groups.join(", ") || "Everyone"} open={m.open} things={m.things} copied={m.things.length > 0} />{/if}
     {#each gets.filter((g) => g.warn) as g (g.text)}<p class="wn"><Icon name="warn" size={16} />{g.text}</p>{/each}
     {#if out.length}
       <button type="button" class="out" onclick={onservices}>
@@ -40,10 +40,10 @@
   {/if}
   <div class="ck">{#if d.malware}<Limits check={d.malware} />{/if}</div>
   {#snippet buttons()}
-    <button class="b p" disabled={s.busy} onclick={s.install}>{s.own ? "Update" : "Install"}</button>
+    <button class="b p" disabled={s.busy} onclick={s.install}>{d.start?.switch === "Now" ? "Switch" : s.update ? "Update" : "Install"}</button>
     {#if !d.start?.appUID}<button class="b" disabled={s.busy} onclick={() => (s.adjusting = true)}>Adjust</button>{/if}
     <span class="un"><Icon name="undo" size={14} />I undo it if it does not start</span>
-    {#if gets.length && !s.own}<button class="b q" onclick={() => (all = true)}>All it gets ›</button>{:else if ask.can}<button class="b q" onclick={() => ask.open(`About installing ${s.title}: `, s.title)}>Ask first</button>{/if}
+    {#if gets.length && !s.own}<button class="b q" onclick={() => (all = true)}>All it gets ›</button>{:else if ask.can}<button class="b q" onclick={() => ask.open(`About ${s.update ? "updating" : "installing"} ${s.title}: `, s.title)}>Ask first</button>{/if}
   {/snippet}
 </Todo>
 

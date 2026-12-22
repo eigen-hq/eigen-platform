@@ -517,7 +517,10 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 		if !made {
 			return nil, errorf(http.StatusConflict, "app %s is not the one deploy %s made", st.Name, old.Name)
 		}
-		next.AppUID, next.ImageOnly = string(app.UID), st.ImageOnly
+		next.AppUID, next.ImageOnly, next.Switch = string(app.UID), st.ImageOnly, st.Switch
+		if st.Switch != "" && old.Status.Stage == cellv1.DeployReady {
+			next.Switch = cellv1.SwitchDone
+		}
 	}
 	return next, nil
 }
