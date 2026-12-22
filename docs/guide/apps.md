@@ -21,6 +21,16 @@ Before you start: you need an admin role.
 
 Result: the card shows "Being set up", then **Open**. Within a few minutes the app is among Your apps with its address.
 
+## When an app has no room
+
+Before you press anything, the app says whether your machines have room for it. Any app can run in your cell, also a big one; it may need one more machine. When it has no room, its sheet says how much memory or disk it needs and how much is free. Then you choose:
+
+- **Add a machine** is what I recommend. Where your host sells machines, you see the size and the price first, and it costs nothing before you confirm there. Otherwise any server of your own joins (Guide: Add a machine).
+- **Install it once there is room** notes the app. It starts by itself as soon as a machine has room for it, also when you added the machine later or removed another app. Until then the catalog says "Waits for room". **Go without it** takes it back.
+- Where pausing an app you have would free enough, the sheet names that too. A paused app keeps its data.
+
+What runs already stays as it is: no app is stopped for a new one without you.
+
 ## Ask an agent to install
 
 Press the agent in the bottom right corner of the console and write what you need, for example "install a wiki" or "we need a tool for tasks". The agent looks in the catalog first, and a catalog app installs by itself. The change log shows it, and removing the app is its undo. For anything else the agent proposes the app's official image or repository: approve it in the task, and it goes on as in Guide: Bring your own app.

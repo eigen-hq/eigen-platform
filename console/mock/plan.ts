@@ -62,7 +62,7 @@ function servicesOf(apps: S["SetupPlan"]["apps"], extras: S["Extra"][], free: nu
   });
 }
 
-export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }, extras: S["Extra"][]): S["SetupPlan"] {
+export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }, extras: S["Extra"][] = []): S["SetupPlan"] {
   const title = (id: Id) => jobsWords.find((j) => j.id === id)!.title;
   const open: S["SetupNeed"][] = [];
   const add = (id: Id, because: S["SetupNeed"]["because"], words: string[] = []) => void (open.some((n) => n.capability === id) || open.push({ capability: id, title: title(id), words, because }));
@@ -75,7 +75,7 @@ export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }, extras: S["E
   // Where no app does any of it, the plan still begins with what nearly every company needs.
   if (!open.some((n) => entries.some((e) => e.capabilities.some((j) => j.capability === n.capability)))) for (const id of basics) add(id, "basic");
 
-  const { size, free } = memoryOf(c);
+  const { free } = memoryOf(c);
   let left = free, rest = open;
   for (;;) {
     const does = (e: S["CatalogEntry"]) => rest.filter((n) => e.capabilities.some((j) => j.capability === n.capability));
@@ -93,7 +93,7 @@ export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }, extras: S["E
   apps.sort((a, b) => at(a) - at(b));
   const named = rest.filter((n) => n.because === "said" || n.because === "picked"), own = (id: Id) => jobsWords.find((j) => j.id === id)?.cell;
   return {
-    apps, services: servicesOf(apps, extras, free), guess, read: "rule", free, size,
+    apps, services: servicesOf(apps, extras, free), guess, read: "rule", free,
     own: named.flatMap((n) => (own(n.capability) ? [{ ...n, because: n.because as "said" | "picked", says: own(n.capability)! }] : [])),
     gaps: named.filter((n) => !own(n.capability)),
   };

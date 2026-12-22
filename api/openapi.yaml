@@ -12078,7 +12078,7 @@ components:
     SetupPlan:
       type: object
       additionalProperties: false
-      required: [apps, services, own, gaps, guess, read, free, size]
+      required: [apps, services, own, gaps, guess, read, free]
       properties:
         apps:
           type: array
@@ -12125,7 +12125,6 @@ components:
         guess: {type: boolean, description: "The text named nothing: this is what most companies begin with."}
         read: {type: string, enum: [rule, model]}
         free: {type: integer, format: int64, description: "Bytes of memory free before the plan."}
-        size: {type: integer, format: int64, description: "Bytes of memory the machines have in all."}
     SetupNeed:
       type: object
       additionalProperties: false

@@ -58,7 +58,7 @@ type planApp struct {
 }
 
 // planService is a service of the cell itself that goes with the apps
-// (E-740): one an admin may want or not.
+// (E-790): one an admin may want or not.
 type planService struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
@@ -91,10 +91,8 @@ type setupPlan struct {
 	Guess bool `json:"guess"`
 	// Read is who read the text: rule or model.
 	Read string `json:"read"`
-	// Free is the memory the machines have left before the plan, and Size
-	// what they have in all, in bytes.
+	// Free is the memory the machines have left before the plan, in bytes.
 	Free int64 `json:"free"`
-	Size int64 `json:"size"`
 }
 
 const maxAbout = 2000
@@ -119,7 +117,7 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	var installed cellv1.AppList
 	var extras []extraView
-	var free, size int64
+	var free int64
 	needs, read := capability.Needs(req.About), "rule"
 	var more []capability.Need
 	if err := sideBySide(ctx,
@@ -128,7 +126,7 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		func(ctx context.Context) error {
 			c, err := s.judge(ctx)
 			if err == nil {
-				free, size = int64(max(0, c.Memory.Size-c.Memory.Reserved)), int64(c.Memory.Size)
+				free = int64(max(0, c.Memory.Size-c.Memory.Reserved))
 			}
 			return err
 		},
@@ -159,7 +157,7 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	// What an app that runs here does already is no gap.
 	p.Gaps = slices.DeleteFunc(p.Gaps, func(n planNeed) bool { return done[n.Capability] })
 	p.Services = servicesOf(p.Apps, extras, free)
-	p.Read, p.Free, p.Size = read, free, size
+	p.Read, p.Free = read, free
 	writeJSON(w, http.StatusOK, p)
 	return nil
 }

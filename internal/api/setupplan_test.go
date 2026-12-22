@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -72,6 +73,51 @@ func TestSetupPlanOf(t *testing.T) {
 	} {
 		if got := show(planOf(shelf, capability.Needs(c.about), c.more, c.picked, c.free)); got != c.want {
 			t.Errorf("%q\n got %s\nwant %s", c.about, got, c.want)
+		}
+	}
+}
+
+// What the cell does itself is no gap, and its services go with the apps by
+// rule (E-790): the malware scan where files come in, voice input where it
+// has room, nothing an admin switched off.
+func TestSetupPlanServices(t *testing.T) {
+	p := planOf(shelfOf("drive 512Mi file-storage"), capability.Needs("We share files, need mail and write invoices"), nil, nil, 4<<30)
+	if len(p.Own) != 1 || p.Own[0].Capability != "mail" || p.Own[0].Says == "" || len(p.Gaps) != 1 || p.Gaps[0].Capability != "invoices" {
+		t.Errorf("own %v, gaps %v", p.Own, p.Gaps)
+	}
+	extras := []extraView{{Name: cell.MalwareScan, Mode: "auto", Need: 1536 << 20}, {Name: cell.VoiceInput, Mode: "auto", Need: 1 << 30}, {Name: cell.ReadAloud, Mode: "auto", Need: 256 << 20}}
+	files := []planApp{{Name: "drive", Memory: 512 << 20, Fits: true, scans: true}}
+	for _, c := range []struct {
+		apps []planApp
+		off  string
+		free int64
+		want string
+	}{
+		{files, "", 4 << 30, "malware-scan+ voice-input+ read-aloud"},
+		{files, "", 2 << 30, "malware-scan+ voice-input! read-aloud!"},
+		{files, "", 1 << 30, "malware-scan+! voice-input! read-aloud"},
+		{files, cell.VoiceInput, 4 << 30, "malware-scan+ voice-input read-aloud"},
+		{[]planApp{{Name: "board", Memory: 64 << 20, Fits: true}}, "", 4 << 30, "voice-input+ read-aloud"},
+	} {
+		var out []string
+		all := slices.Clone(extras)
+		for i := range all {
+			if all[i].Name == c.off {
+				all[i].Mode = cell.ScanOff
+			}
+		}
+		for _, v := range servicesOf(c.apps, all, c.free) {
+			s := v.Name
+			if v.Recommended {
+				s += "+"
+			}
+			if !v.Fits {
+				s += "!"
+			}
+			out = append(out, s)
+		}
+		if got := strings.Join(out, " "); got != c.want {
+			t.Errorf("free %d, off %q\n got %s\nwant %s", c.free, c.off, got, c.want)
 		}
 	}
 }
