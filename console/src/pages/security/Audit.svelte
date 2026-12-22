@@ -3,11 +3,12 @@
   // who was busy on which day; a question, a face, a light, an app or a kind
   // narrows it, and below stands what each one did, day by day. Each action
   // opens its detail; the raw record and the export are one click deeper.
+  import { agentLabel, agentOf } from "../../lib/who";
   import { tick } from "svelte";
   import { api, must, signedIn, type Api } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { needs, readAsk, type Span } from "../../lib/auditask";
-  import { auditCsv, failed as notDone, fits, said, who, type Filter } from "../../lib/audit";
+  import { auditCsv, failed as notDone, fits, said, Who, type Filter } from "../../lib/audit";
   import { deed } from "../../lib/deed";
   import { grouped, headOf, targetWord, top } from "../../lib/auditview";
   import { download } from "../../lib/csv";
@@ -113,7 +114,7 @@
   let missed = $state(false);
   let answer = $state<HTMLElement>();
   // The operator and the machines stand in the picture as one each.
-  const row = (a: Action) => (a.actorKind === "operator" ? "#operator" : a.actorKind === "machine" ? "#machine" : a.actor);
+  const row = (a: Action) => (a.actorKind === "operator" ? "#operator" : a.actorKind === "machine" ? "#machine" : a.actorKind === "agent" ? `#agent/${agentOf(a.actor) ?? a.actor}` : a.actor);
   const keep = (a: Action) => {
     const t = Date.parse(a.startedAt);
     return (!actor || row(a) === actor) && (!target || a.targets.includes(target)) && (!span || (t >= span.from && t < span.to)) && (!word || `${a.action} ${said(a.action)}`.toLowerCase().includes(word));
@@ -138,8 +139,8 @@
   const head = $derived(rows ? headOf(rows, Number(days), !!next) : null);
   /** Nothing in the period at all: what this page will do stands here instead of empty cards. */
   const none = $derived(!!rows && !rows.length && !next);
-  const nameOf = (key: string) => (key === "#operator" ? "The platform" : key === "#machine" ? "Machines" : (names[key] ?? key.replace(/^admin$/, "Admin account").replace(/^ops$/, "Ops")));
-  const person = (a: Action) => (a.actorKind === "person" ? (names[a.actor] ?? a.actor) : who(a));
+  const nameOf = (key: string) => (key === "#operator" ? "The platform" : key === "#machine" ? "Machines" : key.startsWith("#agent/") ? agentLabel(key.slice(7)) : (names[key] ?? key.replace(/^admin$/, "Admin account")));
+  const person = (a: Action) => (a.actorKind === "person" ? (names[a.actor] ?? a.actor) : Who(a));
   const inWords = (t: string) => targetWord(t, (k, n) => (k === "app" ? titles[n] : k === "user" ? names[n] : k === "group" ? ROLES.find((r) => r.group === n)?.label.replace(/$/, "s") : undefined));
 
   // The picture's columns: a day each, or a week each for 90 days. The last one ends now.

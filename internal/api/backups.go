@@ -15,6 +15,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // --- backups ---------------------------------------------------------------
@@ -266,7 +267,7 @@ func (s *Server) createBackup(w http.ResponseWriter, r *http.Request, c *Caller)
 			Name:   app.Name + "-" + s.now().UTC().Format("20060102-150405"),
 			Labels: map[string]string{cellv1.LabelApp: app.Name},
 		},
-		Spec: cellv1.BackupSpec{App: app.Name, Reason: "manual, by " + c.Username},
+		Spec: cellv1.BackupSpec{App: app.Name, Reason: "manual, by " + cell.Who(c.Username)},
 	}
 	if err := s.Kube.Create(r.Context(), b); err != nil {
 		if apierrors.IsAlreadyExists(err) {
@@ -342,9 +343,9 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 	sort.Strings(names)
 	now := s.now().UTC().Format("20060102-150405")
 	batch := "batch-" + now
-	reason := fmt.Sprintf("manual, by %s, %d apps at once", c.Username, len(names))
+	reason := fmt.Sprintf("manual, by %s, %d apps at once", cell.Who(c.Username), len(names))
 	if len(req.Apps) == 0 {
-		reason = "manual, by " + c.Username + ", all apps at once"
+		reason = "manual, by " + cell.Who(c.Username) + ", all apps at once"
 	}
 	out := backupBatchView{Batch: batch, Backups: []backupView{}, Skipped: []skippedView{}}
 	for _, n := range names {

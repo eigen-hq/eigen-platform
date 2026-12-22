@@ -849,7 +849,7 @@ export function cell(now: number, domain: string): Cell {
       phase: (a.name === "paperless" && d === 2) || (a.name === "memos" && d === 0) ? "Failed" : "Completed",
       message:
         a.name === "paperless" && d === 2
-          ? "The backup of paperless stopped after 30 minutes: the backup target did not answer. The app runs as before; the backup from the night before holds its data. The platform tries again tonight."
+          ? "The backup of paperless stopped after 30 minutes: the backup target did not answer. The app runs as before; the backup from the night before holds its data. The platform tries again by itself."
           : a.name === "memos" && d === 0
             ? MEMOS_STOPPED
             : undefined,
@@ -862,6 +862,9 @@ export function cell(now: number, domain: string): Cell {
       ...(a.name === "outline" && d === 1 ? { keep: true } : {}),
     })),
   );
+  // Paperless worked when it was tried again, hours after that night (E-633).
+  const missed = backups.findIndex((b) => b.name === "paperless-nightly-2");
+  backups.splice(missed, 0, { ...backups[missed]!, name: "paperless-retry-2", reason: "retry", phase: "Completed", message: undefined, createdAt: at(2 * DAY + 2 * HOUR), completedAt: at(2 * DAY + 2 * HOUR - 6 * MIN) });
 
   const node = (name: string, more: Partial<S["Node"]>): S["Node"] => ({
     name,
@@ -2369,8 +2372,8 @@ export function cell(now: number, domain: string): Cell {
       { id: "19", actorKind: "person", actor: "admin", action: "grantIdentityRights", targets: ["user/jonas"], detail: "realm-admin, in the identity's own admin console", outcome: "succeeded", startedAt: at(12 * MIN), endedAt: at(12 * MIN), security: "Rights to administer the identity granted to jonas by a person" },
       // A security event and the mail that told the admins (E-261).
       { id: "9", actorKind: "operator", actor: "cell-operator", action: "warnAdmins", targets: ["user/jonas", "group/cell-admins"], detail: "mailed 2 admins: Admin role changed by an agent (added jonas)", outcome: "succeeded", startedAt: at(40 * MIN), endedAt: at(40 * MIN) },
-      { id: "8", actorKind: "agent", actor: "ops", action: "changeGroupMembers", targets: ["group/cell-admins", "user/jonas"], task: "people-onboard-r2k8", detail: "added jonas", outcome: "succeeded", startedAt: at(41 * MIN), endedAt: at(41 * MIN), security: "Admin role changed by an agent (added jonas)" },
-      { id: "6", actorKind: "agent", actor: "ops", action: "restartApp", targets: ["app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "succeeded", startedAt: at(40 * MIN), endedAt: at(39 * MIN) },
+      { id: "8", actorKind: "agent", actor: "cell-agent-ops.4f1c7a02-93de-4b1c-8d0f-1f7c55b0a9e3", action: "changeGroupMembers", targets: ["group/cell-admins", "user/jonas"], task: "people-onboard-r2k8", detail: "added jonas", outcome: "succeeded", startedAt: at(41 * MIN), endedAt: at(41 * MIN), security: "Admin role changed by an agent (added jonas)" },
+      { id: "6", actorKind: "agent", actor: "cell-agent-ops.4f1c7a02-93de-4b1c-8d0f-1f7c55b0a9e3", action: "restartApp", targets: ["app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "succeeded", startedAt: at(40 * MIN), endedAt: at(39 * MIN) },
       { id: "5", actorKind: "operator", actor: "cell-operator", action: "update", targets: ["app/nextcloud", "change/nextcloud-update-3f8a"], outcome: "succeeded", startedAt: at(3 * HOUR - 2 * MIN), endedAt: at(3 * HOUR - 6 * MIN) },
       { id: "7", actorKind: "machine", actor: "m3", action: "join", targets: ["node/m3"], outcome: "succeeded", startedAt: at(5 * HOUR), endedAt: at(5 * HOUR) },
       { id: "30", actorKind: "person", actor: "anna", action: "lockUser", targets: ["user/tom"], outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
@@ -2381,7 +2384,7 @@ export function cell(now: number, domain: string): Cell {
       { id: "41", actorKind: "person", actor: "anna", action: "createDeploy", targets: ["deploy/campaign-board"], detail: "via assistant", outcome: "succeeded", startedAt: at(4 * DAY), endedAt: at(4 * DAY) },
       { id: "4", actorKind: "person", actor: "anna", action: "approveChange", targets: ["change/nextcloud-update-3f8a", "app/nextcloud"], outcome: "succeeded", startedAt: at(3 * HOUR), endedAt: at(3 * HOUR) },
       { id: "3", actorKind: "operator", actor: "cell-operator", action: "backup", targets: ["app/nextcloud"], outcome: "succeeded", startedAt: at(9 * HOUR), endedAt: at(9 * HOUR - 4 * MIN) },
-      { id: "2", actorKind: "agent", actor: "ops", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },
+      { id: "2", actorKind: "agent", actor: "cell-agent-ops.4f1c7a02-93de-4b1c-8d0f-1f7c55b0a9e3", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },
       { id: "1", actorKind: "person", actor: "paul", action: "restartApp", targets: ["app/outline"], detail: "viewers read only", outcome: "failed", startedAt: at(DAY), endedAt: at(DAY) },
       { id: "0", actorKind: "operator", actor: "cell-operator", action: "endSupport", targets: ["user/lee"], detail: "support access ended at 2026-12-06 18:00 UTC", outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
       { id: "21", actorKind: "person", actor: "anna", action: "setModelsBudget", targets: ["cell"], outcome: "succeeded", startedAt: at(2 * DAY + 3 * HOUR), endedAt: at(2 * DAY + 3 * HOUR) },

@@ -2,6 +2,7 @@
   // The platform's own updates (E-750): which release runs, when the next one
   // comes by itself, and what an admin may do about it. The words are the
   // API's, so an assistant says the same.
+  import { byWhom } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { day } from "../../lib/time";
@@ -34,11 +35,11 @@
     }
   });
   const caption = $derived.by(() => {
-    if (it.state === "postponed") return `${it.by ? `Moved by ${it.by}` : "Moved by an admin"}${it.reason ? `: ${it.reason}` : ""}.`;
+    if (it.state === "postponed") return `${it.by ? `Moved by ${byWhom(it.by)}` : "Moved by an admin"}${it.reason ? `: ${it.reason}` : ""}.`;
     if (it.state === "window") return it.urgent ? `It closes something that should not wait: ${it.urgent}` : "It comes by itself, once it has run well elsewhere. If it does not work here, the version before comes back.";
     if (it.state === "current") return "New versions come by themselves, in your update window.";
     const says = it.says.replace(/\bv(?=\d+\.\d)/g, "");
-    return it.state === "held" && it.by ? `${says} Held by ${it.by}${it.reason ? `: ${it.reason}` : ""}.` : says;
+    return it.state === "held" && it.by ? `${says} Held by ${byWhom(it.by)}${it.reason ? `: ${it.reason}` : ""}.` : says;
   });
   const at = $derived<At>(it.state === "running" ? "update" : it.state === "wentBack" || it.state === "stuck" ? "back" : "before");
   const ENDED = { updated: "came", wentBack: "went back", stuck: "got stuck", notLoaded: "did not load" } as const;

@@ -1639,7 +1639,7 @@ func (s *Server) stopOne(ctx context.Context, c *Caller, name string, check func
 		}
 		now := metav1.NewTime(s.now())
 		t.Status.Phase, t.Status.FinishedAt, t.Status.Answer = cellv1.RunFailed, &now, nil
-		t.Status.Result = "Stopped by " + c.Username + "."
+		t.Status.Result = "Stopped by " + cell.Who(c.Username) + "."
 		t.Status.Stopped = &cellv1.TaskStop{By: c.Username, At: now}
 		// What people sent while it ran is stopped with it (E-218).
 		t.Status.Queued = nil

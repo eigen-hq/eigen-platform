@@ -120,6 +120,18 @@ func AgentOf(account string) (name, uid string, ok bool) {
 	return name, uid, ok && name != "" && uid != "" && account == AgentAccount(name, uid)
 }
 
+// Who names an account in a sentence a person reads: an agent by its name,
+// the operator as the platform, anyone else as they sign in.
+func Who(account string) string {
+	if name, _, ok := AgentOf(account); ok {
+		return "the " + strings.ToUpper(name[:1]) + name[1:] + " agent"
+	}
+	if account == "cell-operator" {
+		return "the platform"
+	}
+	return account
+}
+
 // CannotGoOn says why no agent could go on in task t after a reply, or
 // "": the task was not worked on by an agent, or its agent is
 // gone, being deleted, made again (another UID) or no longer takes such

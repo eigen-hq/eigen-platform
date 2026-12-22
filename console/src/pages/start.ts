@@ -1,6 +1,7 @@
 // Start in plain words (E-552): from what the API answers, the tiles of the
 // overview, each a title, one statement, one picture and the detail behind
 // it. Pure, so every number is the platform's and the logic is tested.
+import { Whom } from "../lib/who.ts";
 import type { components } from "../lib/api/schema";
 import type { AppState } from "../ds/AppIcon.svelte";
 import type { IconName } from "../ds/icons";
@@ -396,7 +397,7 @@ export function since(changes: Change[], last: string, title: (app: string) => s
     wrong ? (wrong === 1 ? "One was my mistake." : `${Word(wrong)} were my mistakes.`) : "",
   ].filter(Boolean).join(" ");
   const says = wrong ? `${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${wrong === 1 ? "it was" : "they were"} my mistake.` : people ? "Quiet days. Here is what I did, and what people changed." : "Quiet days. Here is what I did.";
-  const who = (c: Change) => (c.requester.kind === "Human" ? c.requester.name : c.requester.kind === "Operator" ? "The platform" : `Agent ${c.requester.name}`);
+  const who = (c: Change) => Whom(c.requester.name, c.requester.kind);
   const row = (c: Change, section: string): Row => {
     const e = ended(c), sorry = oops(c);
     return {

@@ -1,6 +1,7 @@
 // The apps area in plain words (E-552): what each app is for, how much it
 // was used, and the one sentence that answers "do my apps run?". Pure, so
 // every number is the platform's and the logic is tested.
+import { byWhom } from "./who.ts";
 import type { components } from "./api/schema";
 import { isDown, isUp, waitsForCert } from "./home.ts";
 import { ago, lastDays } from "./time.ts";
@@ -97,7 +98,7 @@ export function pauseMeans(title: string, memory?: number): string {
 
 /** How a paused app stands (E-569): who paused it, when, and why if the reader may read it. */
 export function pausedLine(p: S["App"]["paused"], now = Date.now()): string {
-  const who = [p?.by && `by ${p.by}`, p?.since && ago(p.since, now)].filter(Boolean).join(", ");
+  const who = [p?.by && `by ${byWhom(p.by)}`, p?.since && ago(p.since, now)].filter(Boolean).join(", ");
   return `Paused${who ? ` ${who}` : ""}${p?.reason ? `: ${p.reason.replace(/\.$/, "")}` : ""}. It keeps its data and settings and uses no memory until it starts again.`;
 }
 

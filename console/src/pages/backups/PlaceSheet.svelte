@@ -2,6 +2,7 @@
   // One more place for the backups (E-565): an S3 bucket the cell checks
   // and then keeps a copy of every backup in; or a place there is, with
   // how its copies went and the way to remove it.
+  import { byWhom } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { hetznerEndpoint, hetznerRegions } from "../../lib/backup";
@@ -120,7 +121,7 @@
         ["Folder", place.root],
         ["Last copy", ofPlace?.tag ?? ""],
         ["Holds", c?.bytes ? bytes(c.bytes) : "not measured yet"],
-        ["Added", `${when(place.added)}${place.by ? ` by ${place.by}` : ""}`],
+        ["Added", `${when(place.added)}${place.by ? ` by ${byWhom(place.by)}` : ""}`],
         ["Set aside", `${place.root}.removed: what a copy would delete waits there through the retention`],
       ]}
     />

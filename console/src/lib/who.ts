@@ -1,0 +1,20 @@
+// Who did something, by the name people know. The API names an account as it
+// signs in: an agent's is cell-agent-<name>.<uid>, the platform's own
+// cell-operator. Nobody reads those outside Details.
+
+/** The agent whose account this is: "ops". Undefined for every other account. */
+export const agentOf = (account: string | undefined): string | undefined => /^cell-agent-([^.]+)/.exec(account ?? "")?.[1];
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** An agent by name, on its own: "Ops agent". */
+export const agentLabel = (name: string) => `${cap(agentOf(name) ?? name)} agent`;
+
+type Kind = "person" | "agent" | "operator" | "machine" | "Human" | "Agent" | "Operator";
+/** In the middle of a sentence: "the Ops agent", "the platform", "anna". Without a kind the account tells it. */
+export function byWhom(account: string, kind?: Kind): string {
+  if (kind === "agent" || kind === "Agent" || (!kind && agentOf(account))) return `the ${agentLabel(account)}`;
+  if (kind === "operator" || kind === "Operator" || (!kind && /^cell-(operator|api)$/.test(account))) return "the platform";
+  return account;
+}
+/** At its start: "The Ops agent". A person's own name stays as it is. */
+export const Whom = (account: string, kind?: Kind) => byWhom(account, kind).replace(/^the /, "The ");

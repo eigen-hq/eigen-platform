@@ -5,6 +5,7 @@
   // cell's exports in the same target, or a lost cell's apps from their
   // backups, brought in with one click. Each app comes as connected steps
   // and ends with a receipt or a failure that says why and what to do.
+  import { byWhom } from "../../lib/who";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components, paths } from "../../lib/api/schema";
   import { bytes as big } from "../../lib/change";
@@ -131,7 +132,7 @@
     return x.phase === "Failed" ? "The export is not complete" : `Everything, ${bytes(x.bytes)}`;
   }
   const whenOf = (x: Export) => (x.completed ? `finished ${ago(x.completed)}` : x.started ? `started ${ago(x.started)}` : "starting");
-  const byOf = (x: Export) => (x.scheduled ? ", on schedule" : x.by ? `, by ${x.by}` : "");
+  const byOf = (x: Export) => (x.scheduled ? ", on schedule" : x.by ? `, by ${byWhom(x.by)}` : "");
 
   const exportAll = () => act("export", async () => (must(await api.POST("/v0/exports")), await load()));
   type Every = "" | "month" | "quarter";

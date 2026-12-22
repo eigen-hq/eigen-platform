@@ -41,7 +41,7 @@
   import Along from "./Along.svelte";
   import OutSheet from "./OutSheet.svelte";
   import AllSheet from "./AllSheet.svelte";
-  import { backedUp, checkFailed, copiesLine, gapLine, head, keptOn, lateLine, lateOf, nightLine, nightsOf, onDay, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
+  import { backedUp, checkFailed, copiesLine, gapLine, head, lateLine, lateOf, nightSays, nightsOf, onDay, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
   import BringBack from "./BringBack.svelte";
   import CopiesPicture, { type Spot } from "./CopiesPicture.svelte";
   import MoveSheet from "./MoveSheet.svelte";
@@ -125,7 +125,7 @@
   const pick = $derived(picked >= 0 && picked < nights.length ? picked : nights.length - 1);
   const night = $derived(nights[pick]);
   const lines = $derived(stripLines(nights));
-  const out = $derived(night && d ? keptOn(night, d.apps).filter((k) => !k.ok).map((k) => k.app) : []);
+  const told = $derived(night && d ? nightSays(night, d) : { said: "", out: [] });
   const full = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
   // What waits: no target, a target that fails, apps not backed up, places behind (E-570).
@@ -298,7 +298,7 @@
       {#if nights.length}
         <div class="nh"><b>{lines.title}</b></div>
         <BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />
-        {#if night}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{nightLine(night, d.apps)}</span>{#if night.state !== "miss" && out.length}<span class="out" role="img" aria-label="Not backed up that night: {out.map((a) => a.title || a.name).join(', ')}">{#each out.slice(0, 6) as a (a.name)}<span title="{a.title || a.name}: not backed up that night"><AppIcon title={a.title || a.name} mark={logo(a)} size={20} /></span>{/each}</span>{/if}</div>{/if}
+        {#if night}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{told.said}</span>{#if told.out.length}<span class="out" role="img" aria-label="Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}">{#each told.out.slice(0, 6) as a (a.name)}<span title="{a.title || a.name}: not backed up that night"><AppIcon title={a.title || a.name} mark={logo(a)} size={20} /></span>{/each}</span>{/if}</div>{/if}
       {:else}<p class="small pchk">The first backup runs tonight.</p>{/if}
     </section>
 

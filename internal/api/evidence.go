@@ -941,6 +941,7 @@ var evidenceHTML string
 const evidenceRows = 40
 
 var evidencePage = template.Must(template.New("summary").Funcs(template.FuncMap{
+	"who": cell.Who,
 	"at": func(t any) string {
 		switch v := t.(type) {
 		case time.Time:

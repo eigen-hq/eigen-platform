@@ -3,6 +3,7 @@
   // and the last one an admin asked for; and, for admins, the form that
   // sets a new one. The cell checks a new target before it uses it, so a
   // wrong one changes nothing.
+  import { byWhom } from "../../lib/who";
   import { api, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { checking, emptyForm, hetznerEndpoint, hetznerRegions, kindTitle, plainHttp, protocols, requestOf, shown, storageBoxHost } from "../../lib/backup";
@@ -82,7 +83,7 @@
 {#if check && check.target !== t.where && check.state === "failed"}
   <div class="why"><Failure error={quoted("The new target did not pass. Nothing changed: backups go where they went before.", check.message)} doing="moving the backups to a new target" /><p class="hint">{sentenceOf(plainOf(check.message))}</p></div>
 {:else if check && check.target !== t.where}
-  <Row icon="cloud" title={check.state === "checking" ? "Checking the new target …" : "The new target passed"} note={check.state === "checking" ? "a small file, written and deleted again; at most two minutes" : `asked by ${check.by}, ${ago(check.at)}`} />
+  <Row icon="cloud" title={check.state === "checking" ? "Checking the new target …" : "The new target passed"} note={check.state === "checking" ? "a small file, written and deleted again; at most two minutes" : `asked by ${byWhom(check.by)}, ${ago(check.at)}`} />
 {/if}
 
 {#if t.configured}
@@ -91,7 +92,7 @@
       ["Where", t.where ?? ""],
       ["Folder", t.prefix || "the cell's domain"],
       ["Hourly check", recheck ? `${recheck.state}, ${ago(recheck.at)}` : "none yet"],
-      ["Last target asked for", check ? `${check.target}: ${check.state}, by ${check.by} ${ago(check.at)}` : "set at the install"],
+      ["Last target asked for", check ? `${check.target}: ${check.state}, by ${byWhom(check.by)} ${ago(check.at)}` : "set at the install"],
       ...(t.hostKeys ?? []).map((k): [string, string] => ["Trusted host key", k]),
     ]}
   />

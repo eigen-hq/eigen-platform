@@ -4,6 +4,7 @@
 // copy, restore tests follow the weekly rule (E-275), a planned work window
 // on a machine is the admin's own (E-421). The locks and unlocks of people
 // come from the action record (E-118).
+import { byWhom, Whom } from "./who.ts";
 import type { components } from "./api/schema";
 import { obj } from "./change.ts";
 import { machineName } from "./text.ts";
@@ -83,7 +84,7 @@ export function planned({ apps, changes, window, nodes, now = Date.now() }: Inpu
   for (const n of nodes) {
     const w = n.planned;
     if (w?.kind === "window" && w.until && Date.parse(w.until) > now)
-      out.push({ key: `machine/${n.name}`, at: w.until, kind: "machine", title: `Planned work on ${machineName(n.name)}`, note: `${w.by ? `Set by ${w.by}. ` : ""}The machine is left alone until then.`, href: "/machines", agent: false, areas: ["store"] });
+      out.push({ key: `machine/${n.name}`, at: w.until, kind: "machine", title: `Planned work on ${machineName(n.name)}`, note: `${w.by ? `Set by ${byWhom(w.by)}. ` : ""}The machine is left alone until then.`, href: "/machines", agent: false, areas: ["store"] });
   }
   return out.sort((a, b) => a.at.localeCompare(b.at));
 }
@@ -105,7 +106,7 @@ export function notesOf(actions: S["Action"][]): Note[] {
   return actions.flatMap((a) => {
     const lock = a.action === "lockUser", user = a.targets.find((t) => t.startsWith("user/"))?.slice(5);
     if ((!lock && a.action !== "unlockUser") || !user || a.outcome !== "succeeded") return [];
-    const who = a.actorKind === "person" ? a.actor : a.actorKind === "agent" ? `The ${a.actor} agent` : "The platform";
+    const who = Whom(a.actor, a.actorKind);
     return [
       {
         type: "note" as const,

@@ -5,6 +5,7 @@ import type { components } from "./api/schema";
 import { failed } from "./audit.ts";
 import { Word } from "./soul.ts";
 import { plural } from "./text.ts";
+import { agentLabel } from "./who.ts";
 
 type Action = components["schemas"]["Action"];
 
@@ -52,5 +53,6 @@ export function targetWord(t: string, title: (kind: string, name: string) => str
   const known = title(kind, name);
   if (known) return known;
   if (kind === "user" || kind === "deploy") return name;
-  return `${{ app: "app", change: "change", node: "machine", group: "the group", agent: "the agent" }[kind] ?? kind} ${name}`;
+  if (kind === "agent") return `the ${agentLabel(name)}`;
+  return `${{ app: "app", change: "change", node: "machine", group: "the group" }[kind] ?? kind} ${name}`;
 }
