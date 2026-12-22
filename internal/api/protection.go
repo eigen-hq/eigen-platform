@@ -756,7 +756,7 @@ func (s *Server) getRefused(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	status, _ := strconv.Atoi(r.PathValue("status"))
 	page, ok := refusedPages[status]
 	if !ok {
-		return errorf(http.StatusNotFound, "no page for %q", r.PathValue("status"))
+		return errorf(http.StatusNotFound, "This page does not exist | %q was moved, or the link is old. | Look for it in the guide.", r.PathValue("status"))
 	}
 	if status == http.StatusTooManyRequests {
 		w.Header().Set("Retry-After", "60")

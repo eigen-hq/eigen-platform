@@ -94,7 +94,7 @@ func TestDeploys(t *testing.T) {
 	// A secret typed as a setting is refused (E-257).
 	secret := map[string]any{"settings": []map[string]string{{"name": "SMTP_PASSWORD", "value": "hunter2"}}}
 	if code, body := h.do("POST", "/v0/deploys/dep-a/start", "admin", map[string]any{"name": "board", "mode": "personal", "setup": secret}); code != 400 ||
-		!strings.Contains(field(body, "error").(string), "SMTP_PASSWORD looks like a secret") {
+		!strings.Contains(field(body, "error").(string), "SMTP_PASSWORD looks like a password") {
 		t.Errorf("a secret as a setting: %d %v", code, body)
 	}
 	code, body = h.do("POST", "/v0/deploys/dep-a/start", "assistant", map[string]any{"name": "board", "mode": "personal"})
@@ -1005,7 +1005,7 @@ func TestStartImageWithoutPort(t *testing.T) {
 	d.Status.Detected.Port = 0
 	h := newHarness(t, d)
 	if code, body := h.do("POST", "/v0/deploys/dep-noport/start", "admin", map[string]any{"name": "noport", "mode": "company"}); code != 400 ||
-		!strings.Contains(fmt.Sprint(body), "Which port") {
+		!strings.Contains(fmt.Sprint(body), "port") {
 		t.Fatalf("no agent, no port: %d %v", code, body)
 	}
 	status := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus},

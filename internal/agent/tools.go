@@ -323,7 +323,7 @@ func (a *Agent) call(ctx context.Context, method, path, task string, in any) (st
 	if err != nil {
 		return "", err
 	}
-	return step + cutMiddle(string(body), maxResult), nil
+	return step + forModel(body, maxResult), nil
 }
 
 // answer makes one API call in task: the line that names its step, and its
@@ -342,6 +342,72 @@ func (a *Agent) answer(ctx context.Context, method, path, task string, in any) (
 		return "", nil, fmt.Errorf("%sHTTP %d: %s", step, code, cutMiddle(string(body), maxResult))
 	}
 	return step, body, nil
+}
+
+// forModel is an answer of the API as the model reads it, about n bytes at
+// most. How many entries a list has, or each list of an object, stands
+// before it, so the number is the platform's and not the model's count. A list too long keeps every entry
+// and loses its largest fields instead: with the middle cut out, the agent
+// would speak for apps it never saw.
+func forModel(body []byte, n int) string {
+	var list []json.RawMessage
+	if json.Unmarshal(body, &list) != nil || list == nil {
+		return countsOf(body) + cutMiddle(string(body), n)
+	}
+	said := fmt.Sprintf("[%d in this list]\n", len(list))
+	if len(body) <= n {
+		return said + string(body)
+	}
+	entries, size := make([]map[string]json.RawMessage, len(list)), map[string]int{}
+	for i, raw := range list {
+		if json.Unmarshal(raw, &entries[i]) != nil {
+			return said + cutMiddle(string(body), n)
+		}
+		for k, v := range entries[i] {
+			size[k] += len(v)
+		}
+	}
+	var left []string
+	for len(body) > n && len(size) > 1 {
+		big := ""
+		for k := range size {
+			if big == "" || size[k] > size[big] || size[k] == size[big] && k < big {
+				big = k
+			}
+		}
+		delete(size, big)
+		left = append(left, big)
+		for _, e := range entries {
+			delete(e, big)
+		}
+		short, err := json.Marshal(entries)
+		if err != nil {
+			return said + cutMiddle(string(body), n)
+		}
+		body = short
+	}
+	return said + "[too long, so every entry is here without: " + strings.Join(left, ", ") + ". Read one alone for those]\n" + cutMiddle(string(body), n)
+}
+
+// countsOf says how many entries each longer list of a JSON object has, or
+// "": a few entries a model counts right, and most objects are one thing
+// with short lists of its own.
+func countsOf(body []byte) string {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(body, &fields) != nil {
+		return ""
+	}
+	var counts []string
+	for _, k := range slices.Sorted(maps.Keys(fields)) {
+		var list []json.RawMessage
+		if json.Unmarshal(fields[k], &list) == nil && len(list) > 4 {
+			counts = append(counts, fmt.Sprintf("%d in %s", len(list), k))
+		}
+	}
+	if len(counts) == 0 {
+		return ""
+	}
+	return "[" + strings.Join(counts, ", ") + "]\n"
 }
 
 // cutMiddle keeps at most n bytes of s: a third of them from its start and

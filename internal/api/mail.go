@@ -274,7 +274,7 @@ func (s *Server) mailView(ctx context.Context, m *keycloak.Mail) (mailView, erro
 func mailDomainName(raw string) (string, error) {
 	d := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(raw), "."))
 	if !strings.Contains(d, ".") || !validHost(d) || net.ParseIP(d) != nil || strings.HasPrefix(d, ".") || strings.Contains(d, "..") {
-		return "", errorf(http.StatusBadRequest, "domain: a domain such as example.com")
+		return "", errorf(http.StatusBadRequest, "This is no domain | It looks like example.com, without https:// and without a path. | Check it for a typo.")
 	}
 	return d, nil
 }
@@ -295,7 +295,7 @@ func (s *Server) getMailDomain(w http.ResponseWriter, r *http.Request, c *Caller
 		return err
 	}
 	if o == nil {
-		return errorf(http.StatusConflict, "the cell has no own mail server")
+		return errorf(http.StatusConflict, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)")
 	}
 	d, err := mailDomainName(r.URL.Query().Get("name"))
 	if err != nil {
@@ -392,7 +392,7 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 		return err
 	}
 	if o == nil || s.Mailboxes == nil {
-		return errorf(http.StatusConflict, "the cell has no own mail server")
+		return errorf(http.StatusConflict, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)")
 	}
 	d := o.cellDomain
 	if req.Domain != "" {
@@ -410,7 +410,7 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 		v := o.on(d).view(lookup, dns)
 		cancel()
 		if !v.Proven {
-			return errorf(http.StatusConflict, "add the TXT record %s._domainkey.%s first: it shows %s is yours and lets receivers trust its mail", o.selector, d, d)
+			return errorf(http.StatusConflict, "One record is missing at your domain | Without %s._domainkey.%s nobody can tell that %s is yours, and mail from it lands in spam. | Add that TXT record where you manage your domain, then try again.", o.selector, d, d)
 		}
 	}
 	// Invites check addresses against the mail domain under this lock.
@@ -425,7 +425,7 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 			return err
 		}
 		if len(taken) > 0 {
-			return errorf(http.StatusConflict, "the cell would put the mail to %s into a mailbox that is not theirs: give them another address or their own mailbox first", strings.Join(taken, ", "))
+			return errorf(http.StatusConflict, "Their mail would go to someone else | %s leads into a mailbox that is not theirs. | Give them another address, or a mailbox of their own.", strings.Join(taken, ", "))
 		}
 	}
 	var val any = d
@@ -519,7 +519,7 @@ func (s *Server) getRevoking(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	defer cancel()
 	_, names, err := s.heldMail(ctx)
 	if err != nil {
-		return upstream(http.StatusBadGateway, err, "Whose mail passwords wait to be revoked is unknown")
+		return upstream(http.StatusBadGateway, err, "I cannot tell whose mail passwords are still being switched off")
 	}
 	writeJSON(w, http.StatusOK, map[string][]string{"revoking": append([]string{}, names...)})
 	return nil
@@ -544,7 +544,7 @@ func (req *mailRequest) check() error {
 		return nil
 	}
 	if req.Host == cell.OwnMailHost {
-		return errorf(http.StatusBadRequest, "host: the cell's own mail server is set with own")
+		return errorf(http.StatusBadRequest, "This is the cell's own mail server | It is not entered like one from outside. | Choose the cell's own mail server instead.")
 	}
 	if req.Port == 0 {
 		req.Port = 587
@@ -553,13 +553,13 @@ func (req *mailRequest) check() error {
 		}
 	}
 	if req.Host == "" || net.ParseIP(req.Host) == nil && !validHost(req.Host) {
-		return errorf(http.StatusBadRequest, "host: a host name or IP address")
+		return errorf(http.StatusBadRequest, "This is no server address | It looks like smtp.example.com. | Check it for a typo.")
 	}
 	if req.Port < 1 || req.Port > 65535 {
-		return errorf(http.StatusBadRequest, "port: 1 to 65535")
+		return errorf(http.StatusBadRequest, "This is no port | It is a number between 1 and 65535. | The program's documentation names it.")
 	}
 	if a, err := mail.ParseAddress(req.From); err != nil || a.Address != req.From {
-		return errorf(http.StatusBadRequest, "from: a plain address such as cell@example.com")
+		return errorf(http.StatusBadRequest, "This is no address to send from | It looks like cell@example.com. | Check it for a typo.")
 	}
 	return nil
 }
@@ -590,7 +590,7 @@ func (s *Server) setMail(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 		}
 	}
 	if (req.Username == "") != (req.Password == "") {
-		return errorf(http.StatusBadRequest, "password: the login's password, needed again for a new server or login")
+		return errorf(http.StatusBadRequest, "The password is missing | Server or name changed, so the old one is not sent there. | Enter it again.")
 	}
 	m := keycloak.Mail{Host: req.Host, Port: req.Port, Username: req.Username, Password: req.Password, From: req.From, TLS: req.TLS}
 	check := s.CheckMail
@@ -598,7 +598,7 @@ func (s *Server) setMail(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 		check = checkSMTP
 	}
 	if err := check(r.Context(), m); err != nil {
-		return errorf(http.StatusBadRequest, "mail server check failed: %v", err)
+		return errorf(http.StatusBadRequest, "The mail server does not take this | The cell tried to sign in there and did not get through. | Check server, name and password. | raw: %v", err)
 	}
 	return s.saveMail(w, r, m)
 }
@@ -629,7 +629,7 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if o == nil {
-		return errorf(http.StatusBadRequest, "this cell has no mail server of its own")
+		return errorf(http.StatusBadRequest, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)")
 	}
 	m := keycloak.Mail{Host: cell.OwnMailHost, Port: cell.OwnMailPort, From: o.from()}
 	check := s.CheckMail
@@ -637,7 +637,7 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 		check = checkSMTP
 	}
 	if err := check(r.Context(), m); err != nil {
-		return errorf(http.StatusBadRequest, "the cell's mail server check failed: %v", err)
+		return errorf(http.StatusBadRequest, "The cell's own mail server does not answer | Nothing was changed. | Try again in a minute. | raw: %v", err)
 	}
 	users, err := s.Identity.ListUsers(r.Context())
 	if err != nil {
@@ -667,7 +667,7 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 	if err := reach(r.Context(), domains); errors.Is(err, errNoMailServer) {
 		return errorf(http.StatusBadRequest, "%v; %s", err, needAddress)
 	} else if err != nil {
-		return errorf(http.StatusBadRequest, "the cell cannot deliver mail: %v", err)
+		return errorf(http.StatusBadRequest, "The cell cannot send mail right now | Nothing went out. | Check under Mail what is missing (getMail) | raw: %v", err)
 	}
 	return s.saveMail(w, r, m)
 }
@@ -820,7 +820,7 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration, m
 		}
 		i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == name })
 		if i < 0 {
-			return keycloak.Invite{}, errorf(http.StatusNotFound, "no person %q", name)
+			return keycloak.Invite{}, errorf(http.StatusNotFound, "Nobody here has this name | %q left, or was renamed. | See who is there (listUsers)", name)
 		}
 		// Mail servers take local parts in any case; usernames are exact.
 		e := users[i].Email
@@ -831,10 +831,10 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration, m
 		}
 		if l, d, _ := strings.Cut(e, "@"); mail && strings.EqualFold(d, o.domain) {
 			if !mailboxName.MatchString(name) || strings.ToLower(l) != name {
-				return keycloak.Invite{}, errorf(http.StatusConflict, "%s is another mailbox on this cell; give %s their own address or one elsewhere", e, name)
+				return keycloak.Invite{}, errorf(http.StatusConflict, "This address is taken | %s is another mailbox here. | Give %s an address of their own, or one elsewhere.", e, name)
 			}
 			if s.Mailboxes == nil {
-				return keycloak.Invite{}, errorf(http.StatusConflict, "the API cannot check whose mailbox %s is; give %s an address elsewhere", e, name)
+				return keycloak.Invite{}, errorf(http.StatusConflict, "I cannot tell whose mailbox this is | %s might belong to someone else. | Give %s an address elsewhere.", e, name)
 			}
 			list, err := s.Mailboxes.List(ctx)
 			if err != nil {
@@ -846,7 +846,7 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration, m
 					return keycloak.Invite{}, err
 				}
 				if _, ok := owner(users[i:i+1], owners, list[j]); !ok {
-					return keycloak.Invite{}, errorf(http.StatusConflict, "%s holds the mail of an earlier person of that name; remove the mailbox first", e)
+					return keycloak.Invite{}, errorf(http.StatusConflict, "This mailbox still holds someone else's mail | %s belonged to an earlier person of that name. | Remove that mailbox first, or pick another name.", e)
 				}
 			}
 		}

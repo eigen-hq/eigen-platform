@@ -12,13 +12,14 @@
   import Tech from "../../ds/page/Tech.svelte";
   import AgentPick from "./AgentPick.svelte";
   import { cap, keepEscape } from "./words";
+  import Failure from "../../lib/ui/Failure.svelte";
 
   type Server = components["schemas"]["MCPServer"];
   type Tool = { name: string; description?: string; annotations?: { readOnlyHint?: boolean } };
   let { onclose }: { onclose: () => void } = $props();
 
   let servers = $state<Server[] | null>(null);
-  let note = $state("");
+  let note = $state<unknown>(null);
   let busy = $state(false);
   let removing = $state("");
   // The form: a new server (editing "") or a change of one, and the server
@@ -37,7 +38,7 @@
   let tools = $state<Tool[] | null>(null);
   let marks = $state<string[]>([]);
 
-  const fail = (e: unknown) => (note = e instanceof Error ? e.message : String(e));
+  const fail = (e: unknown) => (note = e);
   async function load() {
     try {
       servers = must(await api.GET("/v0/mcp-servers"));
@@ -50,7 +51,7 @@
   });
 
   function edit(r?: Server) {
-    note = "";
+    note = null;
     editing = r?.name ?? "";
     read = r;
     form = { name: r?.name ?? "", url: r?.url ?? "", description: r?.description ?? "", agents: [...(r?.agents ?? ["ops"])], token: "", dropToken: false };
@@ -80,7 +81,7 @@
       must(res);
       if (open === form.name.trim()) open = "";
       editing = null;
-      note = "";
+      note = null;
       await load();
     } catch (e) {
       fail(e);
@@ -141,7 +142,7 @@
       }
       must(res);
       open = "";
-      note = "";
+      note = null;
       await load();
     } catch (e) {
       fail(e);
@@ -155,7 +156,7 @@
 
 <Sheet title="Outside tools" icon="tools" wide onclose={onclose}>
   <div {@attach keepEscape}>
-    {#if note}<p class="sh-said" role="status">{note}</p>{/if}
+    {#if note}<Failure error={note} doing="reading or changing outside tools" />{/if}
     {#if servers === null && !note}<p class="sh-p">Reading them …</p>{/if}
     {#if editing !== null}
       <form class="frm" onsubmit={save}>

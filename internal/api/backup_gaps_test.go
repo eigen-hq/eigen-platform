@@ -193,10 +193,10 @@ func TestKeepBackup(t *testing.T) {
 		t.Errorf("viewer: %d", code)
 	}
 	for name, want := range map[string]string{
-		"notes-2": "backup notes-2 did not complete: only a completed backup can be kept",
-		"notes-0": "backup notes-0 is on the cell's former backup target, which the cell no longer reads or prunes",
-		"gone-1":  "app gone is removed: the cell prunes none of its backups",
-		"none":    `no backup "none"`,
+		"notes-2": "This backup was not finished",
+		"notes-0": "This backup lies in the place you used before",
+		"gone-1":  "gone was removed",
+		"none":    "This backup is not there any more",
 	} {
 		if code, body := keep(name, "admin", "PUT"); (code != 409 && code != 404) || field(body, "error") != want {
 			t.Errorf("%s: %d %v", name, code, body)

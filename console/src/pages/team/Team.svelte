@@ -9,7 +9,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
   import { project, standing, type Request } from "../../lib/request";
-  import { AGENTS, appsOf, chart, firstName, initials, isRoleGroup, loudest, marks, nameOf, peopleOf, reach, type App, type Mark, type User } from "../../lib/team";
+  import { AGENTS, appsOf, chart, firstName, initials, isRoleGroup, loudest, marks, nameOf, peopleOf, reach, staffOf, type App, type Mark, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -92,7 +92,7 @@
 
   const people = $derived(d ? peopleOf(d.users).filter((u) => !u.machine) : []);
   const scripts = $derived((d?.users ?? []).filter((u) => u.machine && !u.groups.includes(AGENTS)));
-  const here = $derived(people.filter((u) => !u.deleteAt));
+  const here = $derived(staffOf(d?.users ?? []));
   const agentUsers = $derived((d?.users ?? []).filter((u) => u.groups.includes(AGENTS)));
   // Admins read the agents themselves; an auditor sees their accounts.
   const agents = $derived(d?.agents ? d.agents.map((a) => ({ key: a.name, name: `Agent ${a.name}`, paused: !!a.paused })) : agentUsers.map((u) => ({ key: u.username.replace(/^agent-/, ""), name: nameOf(u), paused: false })));

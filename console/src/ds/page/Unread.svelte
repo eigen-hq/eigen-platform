@@ -4,6 +4,7 @@
   // well. What was read before stays on the page (stale), with a line that
   // says so: one missed answer never wipes what a person is looking at.
   import Failure from "../../lib/ui/Failure.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
   import Head from "./Head.svelte";
 
   let {
@@ -25,7 +26,7 @@
 </script>
 
 {#if stale}
-  <p class="dwrap st" role="status">This is from a moment ago: I could not read {what} again just now. <button type="button" class="lk" onclick={onretry}>Try again</button></p>
+  <div class="dwrap st"><Notice kind="note">This is from a moment ago: I could not read {what} again just now. <button type="button" class="lk" onclick={onretry}>Try again</button></Notice></div>
 {:else}
   <Head title="I could not read {what}." sub="Nothing is lost. Only this page has nothing to show yet." dot="warn" />
   <div class="dwrap un"><Failure {error} {doing} {onretry} /></div>
@@ -36,15 +37,6 @@
     margin-top: var(--s6);
   }
   .st {
-    margin: var(--s4) 0 0;
-    font-size: var(--t-sm);
-    color: var(--mute);
-  }
-  .st .lk {
-    border: 0;
-    background: none;
-    padding: 0;
-    font: inherit;
-    cursor: pointer;
+    margin-top: var(--s4);
   }
 </style>

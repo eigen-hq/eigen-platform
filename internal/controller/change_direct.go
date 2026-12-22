@@ -113,7 +113,7 @@ func directJob(cr *cellv1.ChangeRequest, app *cellv1.App) (job *batchv1.Job, fil
 func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
 	d := cr.Spec.Direct
 	if d == nil {
-		return end(cellv1.RunFailed, "the change names no direct access")
+		return end(cellv1.RunFailed, "This does not say what should open. Ask for the change again.")
 	}
 	what := "Direct access to " + app.Name + " (" + directWhat(d) + ")"
 	notRun := func(why string) (ctrl.Result, error) {
@@ -259,7 +259,7 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 	}
 	cr.Status.PreviousSpec = &apiextensionsv1.JSON{Raw: prev}
 	cr.Status.BaseGeneration, cr.Status.AppliedGeneration = app.Generation, app.Generation
-	cr.Status.Message = "waiting for the health check"
+	cr.Status.Message = "checking that everything works"
 	return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, cr)
 }
 

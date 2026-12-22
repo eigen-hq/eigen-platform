@@ -53,16 +53,18 @@ func TestReleaseNotes(t *testing.T) {
 	}
 }
 
-// The updates list shows what the app list shows: no person's assistant, and
-// one app for an agent scoped to it (E-562).
+// The updates list shows what the app list shows: no person's assistant, no
+// restore test's copy, and one app for an agent scoped to it (E-562).
 func TestUpdatesListedLikeApps(t *testing.T) {
 	notes := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}}
 	mine := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "hermes-anna"}, Spec: cellv1.AppSpec{Owner: "anna", Assistant: &cellv1.AssistantSettings{}}}
+	test := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes-test", Labels: map[string]string{cellv1.LabelRestoreTest: "notes"}}, Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: "notes"}}}
+	tried := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes-copy"}, Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: "notes"}}}
 	for _, c := range []struct {
 		a    *cellv1.App
 		only string
 		want bool
-	}{{notes, "", true}, {notes, "notes", true}, {notes, "wiki", false}, {mine, "", false}, {mine, "hermes-anna", false}} {
+	}{{test, "", false}, {tried, "", true}, {notes, "", true}, {notes, "notes", true}, {notes, "wiki", false}, {mine, "", false}, {mine, "hermes-anna", false}} {
 		if listed(c.a, c.only) != c.want {
 			t.Errorf("listed(%s, %q) = %v", c.a.Name, c.only, !c.want)
 		}

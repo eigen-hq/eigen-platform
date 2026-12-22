@@ -835,7 +835,7 @@ func TestMailHoldUnconfirmed(t *testing.T) {
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "bob", "name": "bob"})
 	h.server.Identity = noChange{Identity: h.server.Identity, t: t}
 	code, body := h.do("POST", "/v0/users/bob/lock", "admin", nil)
-	if msg, _ := field(body, "error").(string); code != 502 || !strings.Contains(msg, "may still be revoked") {
+	if msg, _ := field(body, "error").(string); code != 502 || !strings.Contains(msg, "look at their mail passwords") {
 		t.Errorf("lock with an unconfirmed hold: %d %v", code, body)
 	}
 	if _, names, err := h.server.heldMail(context.Background()); err != nil || !slices.Equal(names, []string{"bob"}) {

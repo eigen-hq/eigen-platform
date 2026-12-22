@@ -43,7 +43,7 @@ const quarantineRoom = 256 << 20
 
 func (s *Server) quarantine() (Quarantine, error) {
 	if s.Finds == nil {
-		return nil, errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return nil, errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	return s.Finds, nil
 }
@@ -278,7 +278,7 @@ func (s *Server) decided(r *http.Request, c *Caller) (Quarantine, store.Quaranti
 	}
 	q, err := fs.Quarantined(r.Context(), r.PathValue("id"))
 	if errors.Is(err, store.ErrNoFind) {
-		err = errorf(http.StatusNotFound, "the quarantine has no such find (any more)")
+		err = errorf(http.StatusNotFound, "This file is not locked away any more | It was released, or deleted for good after 30 days. | Nothing to do here.")
 	}
 	affects(r.Context(), "quarantine/"+r.PathValue("id"))
 	if q.App != "" {
@@ -295,7 +295,7 @@ func (s *Server) releaseFind(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if q.State == store.FindReleased {
-		return errorf(http.StatusConflict, "it is released already")
+		return errorf(http.StatusConflict, "This file is free already | Someone released it. | Nothing to do here.")
 	}
 	mail := q.Kind == cell.ScanMail && !q.Sent && q.Kept
 	if mail {
@@ -338,10 +338,10 @@ func (s *Server) getFindContent(w http.ResponseWriter, r *http.Request, c *Calle
 		return err
 	}
 	if q.State != store.FindReleased || q.Kind != cell.ScanFile {
-		return errorf(http.StatusConflict, "only a released file can be downloaded")
+		return errorf(http.StatusConflict, "This file is still locked away | It looked dangerous. | Release it first if you are sure about it.")
 	}
 	if !q.Kept {
-		return errorf(http.StatusGone, "the copy is gone: the quarantine keeps it for 30 days, and less when it is full")
+		return errorf(http.StatusGone, "This file is gone for good | Locked away files stay for 30 days, less when the room is full. | Look for it in a backup (listBackups)")
 	}
 	h := w.Header()
 	h.Set("Content-Type", "application/octet-stream")

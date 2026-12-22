@@ -703,7 +703,7 @@ func TestChangeGivesWayToMove(t *testing.T) {
 	if err := c.Update(ctx, &b); err != nil {
 		t.Fatal(err)
 	}
-	if got := step(); got.Status.Phase != cellv1.RunFailed || got.Status.Message != "app teal moves off m2, which is gone; nothing changed" {
+	if got := step(); got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Message, "teal is just moving away from m2") {
 		t.Fatalf("with the move waiting: %s %q", got.Status.Phase, got.Status.Message)
 	}
 	if err := c.Get(ctx, client.ObjectKey{Name: "update-teal-pre"}, &cellv1.Backup{}); !apierrors.IsNotFound(err) {
