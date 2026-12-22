@@ -63,7 +63,7 @@ This holds when an admin or the platform asked for the task. What you ask throug
 
 ## You still see everything
 
-What applied by itself is in the change log, and the admins get one mail a day, "What changed on its own". A quiet day sends nothing. The health check and checks run on these changes too, and a failed one is rolled back. To see more first, make an agent ask before updates or restarts (Guide: Control what the agents may do).
+What applied by itself is in the change log, and the admins get one mail a day, such as "Your cell made 3 changes for you". A quiet day sends nothing. The health check and checks run on these changes too, and a failed one is rolled back. To see more first, make an agent ask before updates or restarts (Guide: Control what the agents may do).
 
 ## Details
 

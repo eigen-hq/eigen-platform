@@ -23,6 +23,7 @@ deleteNote name
 editAppFile name
 findAppApi name
 findOperation name
+getAIReport name
 getAccess name
 getAdaptation name
 getAgentTask name
@@ -44,6 +45,8 @@ getModelRoom name
 getModels name
 getModelsSpend name
 getModelsTokens name
+getPlatformUpdate name
+getPlatformUpdateNotes name
 getProtection name
 getQuarantine name
 getReachRules name
@@ -58,6 +61,7 @@ handOver name
 holdMailSender name
 hosting name
 installApp name
+judgeRoom name
 keepBackup name
 listAllBackups name
 listAppFiles name
@@ -121,6 +125,7 @@ setMailDomain name
 setModels name
 setMyAppKey name
 setPlace name
+setPlatformUpdate name
 setProtection name
 setReach name
 setReachRules name

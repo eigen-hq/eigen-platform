@@ -6,6 +6,7 @@
   import { untrack } from "svelte";
   import { api, ApiError, must } from "../../../../lib/api/client";
   import { obj, open as isOpen } from "../../../../lib/change";
+  import { waits } from "../../../../lib/decide";
   import { andList } from "../../../../lib/deploy";
   import Failure from "../../../../lib/ui/Failure.svelte";
   import type { IconName } from "../../../../ds/icons";
@@ -146,7 +147,7 @@
   {:else}
     {#if app.cutOff || app.firstSignIn.pending}<p class="wait"><b>{app.cutOff ? "Cut off: nobody gets in now." : "Only admins get in until its setup is done."}</b></p>{/if}
     {#if s.attack}<Attack {s} />{/if}
-    {#if asked}<p class="wait"><b>New rules wait for a yes.</b></p>{/if}
+    {#if asked}<p class="wait"><b>New rules {waits(asked) ? "wait for a yes" : "are on their way"}.</b></p>{/if}
     <div class="top">
       <h3>{differs ? "How it would be" : says}</h3>
       {#if parts.length > 1}<Seg bind:value={() => shown, (v) => (part = v)} options={parts} label="Part of the app" />{/if}

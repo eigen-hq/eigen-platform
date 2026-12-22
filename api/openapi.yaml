@@ -240,6 +240,13 @@ paths:
         tag, a private registry) or runs on none of the cell's machines; 502
         when a registry does not answer: nothing is recorded, try again. A
         catalog entry is pinned and checked already and is not read again.
+
+        409 `no-room` when the machines have no room for it (E-791): `ways`
+        says what makes room, the recommended first, and nothing is
+        recorded. Tell the person the reason and the ways; when they want
+        the app anyway, call again with `whenRoom`: the install waits and
+        starts by itself once there is room. 409 `no-machine` when none of
+        the machines can run it at all.
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/InstallRequest"}}}
       responses:
@@ -271,7 +278,8 @@ paths:
       x-agent: true
       description: |
         Proposes a JSON merge patch on the app's manifest, for example a new
-        version. The API rates the risk: a change of access groups only is
+        version, or who may open the app: `{"access": {"groups": [...]}}`
+        with every group that may, so keep the ones that stay. The API rates the risk: a change of access groups only is
         low, of the version only (with its digest) medium, anything else
         high. 409 if the new subdomain is taken.
 
@@ -357,9 +365,10 @@ paths:
       description: |
         Proposes to remove the app after a backup. Its data stays in the cell
         for a reinstall, unless deleteData is true; its backups stay in the
-        bucket either way. A person's own app (E-500) is removed with its
-        data, which has no backup: its owner removes it at once, whatever
-        their role. An assistant that deletes data needs the person's yes to
+        bucket either way. The answer's removal says for this app what goes,
+        what stays and whether a backup is made first: tell people that.
+        A person's own app (E-500) is removed with its data, which has no
+        backup: its owner removes it at once, whatever their role. An assistant that deletes data needs the person's yes to
         exactly that (callOperation with confirmed).
       parameters:
         - {name: deleteData, in: query, schema: {type: boolean, default: false}}
@@ -3017,7 +3026,7 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
   /v0/alerts/{name}:
-    parameters: [{$ref: "#/components/parameters/name"}]
+    parameters: [{$ref: "#/components/parameters/alert"}]
     get:
       operationId: getAlert
       x-agent: true
@@ -3033,7 +3042,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
   /v0/alerts/{name}/sort:
-    parameters: [{$ref: "#/components/parameters/name"}]
+    parameters: [{$ref: "#/components/parameters/alert"}]
     post:
       operationId: sortAlert
       x-closed: "an agent's own step inside its task"
@@ -3065,7 +3074,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
   /v0/alerts/{name}/decide:
-    parameters: [{$ref: "#/components/parameters/name"}]
+    parameters: [{$ref: "#/components/parameters/alert"}]
     post:
       operationId: decideAlert
       x-opens: true
@@ -4576,6 +4585,31 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/ai/report:
+    get:
+      operationId: getAIReport
+      x-agent: true
+      description: |
+        How the agents' work went over the last days (E-772): what it was
+        for (`purposes`: ask is people's questions and requests, diagnose
+        the search for a cause, package new software, request what staff
+        asked for, alert an app's odd behavior), how much of it helped, what
+        people thought of the answers, what it cost, and the newest tasks
+        that did not help with the reason (`missed`). `traces` names the
+        apps, such as Langfuse, that show each answer step by step. For "is the AI worth
+        it?", "what do we use it for?" and "what goes wrong?". Every number
+        is the platform's own; say it as it comes. An agent working on one
+        app reads only that app's.
+      parameters:
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90, default: 30}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The report., content: {application/json: {schema: {$ref: "#/components/schemas/AIReport"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/models/spend:
     get:
       operationId: getModelsSpend
@@ -5668,7 +5702,7 @@ paths:
         Turns a spoken request into text with the speech model in the cell
         (E-162). The recording goes to no model provider and is not kept.
         The model finds the language itself. 502 when the speech model
-        does not answer or fails; 503 while it does not run (E-700): code
+        does not answer or fails; 503 while it does not run (E-750): code
         voice-input-waits (for a machine with room, with how much it
         needs), voice-input-off or voice-input-starts.
       requestBody:
@@ -6370,12 +6404,51 @@ paths:
         "200": {description: The cell's room., content: {application/json: {schema: {$ref: "#/components/schemas/Capacity"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/room:
+    post:
+      operationId: judgeRoom
+      x-assistant: true
+      x-agent: true
+      description: |
+        Whether apps and services fit on the machines before anyone installs
+        them (E-791), judged in their order, each with the room the ones
+        before it leave: apps of the catalog or by manifest, then services
+        of GET /v0/extras. For "can we also run X" and before you recommend
+        an app. What does not fit says why, and `ways` says what makes room.
+        It changes nothing; installApp applies the same rule.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                apps:
+                  type: array
+                  description: Each with catalog or manifest.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      catalog: {type: string, description: An entry of GET /v0/catalog.}
+                      name: {type: string}
+                      manifest: {type: object, additionalProperties: true, description: An app manifest (App spec) that is not in the catalog.}
+                services: {type: array, items: {type: string}, description: "Names of GET /v0/extras, such as voice-input."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What fits., content: {application/json: {schema: {$ref: "#/components/schemas/RoomCheck"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/extras:
     get:
       operationId: listExtras
       x-agent: true
       description: |
-        What the cell runs only where memory is left for it (E-700), in the
+        What the cell runs only where memory is left for it (E-750), in the
         order it gets the room: the malware scan of files and mail, voice
         input, and reading answers aloud. Each starts by itself once a
         machine keeps a fifth of its memory free with it, and stops when the
@@ -6392,7 +6465,7 @@ paths:
     put:
       operationId: setExtra
       description: |
-        Whether voice input or reading aloud runs (E-700): `auto` (the
+        Whether voice input or reading aloud runs (E-750): `auto` (the
         default) while a machine has the room, `on` also where it gets
         tight, which takes memory the apps may need, `off` never. It lasts:
         neither an update nor the room changes it. The malware scan is set
@@ -6473,7 +6546,18 @@ paths:
         (E-660). It costs nothing until then. The page is outside the cell
         and works until `expiresAt`. 409: nobody hosts the cell who sells
         machines to it, or it takes no more machines; add one with
-        `createJoin`. 502: the host does not answer.
+        `createJoin`. 502: the host does not answer. The host recommends a
+        machine that also takes the installs that wait for room, and one of
+        at least the size in the body (`ways` of a `no-room`, E-791).
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                memory: {type: integer, format: int64, minimum: 0, description: "Bytes it must bring at least."}
+                disk: {type: integer, format: int64, minimum: 0, description: "Bytes it must bring at least."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -7372,7 +7456,9 @@ paths:
       description: |
         The apps for a new cell, from what the company says about itself
         (admins, E-680): the fewest apps of the catalog that do the jobs it
-        needs and fit on its machines, each with why. A rule reads the text,
+        needs and fit on its machines, each with why, the services of the
+        cell that go with them, and what it asked for that the cell does by
+        itself. A rule reads the text,
         in English or German; the cell's fast model reads it too once there
         is one, unless quick. It changes nothing: installApp installs one.
       requestBody:
@@ -7428,6 +7514,51 @@ paths:
         "200": {description: The waiting updates., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/PendingUpdate"}}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/platform-update:
+    get:
+      operationId: getPlatformUpdate
+      x-assistant: true
+      x-agent: true
+      description: "How the platform keeps itself up to date (E-750): the release that runs, a newer one this cell may take (`latest`) and its `state`: `current`, `window` (it comes by itself at `runsAt`, in the update window), `postponed` or `held` (an admin set that), `waits` (its time has come, but something else runs), `running`, `wentBack` (this release did not start here, the one before runs again and the next one comes by itself), `stuck` (going back failed too; the machine tries again every hour) or `byHand` (the cell runs a build of its own). `says` is the same in one sentence, `history` the last updates. Every role reads it; `by` and `reason` are for admins and auditors."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The platform's own update., content: {application/json: {schema: {$ref: "#/components/schemas/PlatformUpdate"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setPlatformUpdate
+      x-asked-for: true
+      x-agent: true
+      description: "Says when the platform takes its own releases (admins, E-750). `do`: `now` takes the one that waits within minutes, also outside the update window; `later` moves it past the next `windows` update windows; `hold` stays on the release that runs until somebody lets it update again, also past security fixes; `auto` takes all of that back. The platform never takes back what an admin set here. An agent's call runs at once when a person asked for it, and is proposed in its task otherwise. 409 when nothing waits (`now`) or an update already runs."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/PlatformUpdateRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The update as it stands now., content: {application/json: {schema: {$ref: "#/components/schemas/PlatformUpdate"}}}}
+        "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/platform-update/notes:
+    parameters:
+      - {name: version, in: query, description: "The release to read the notes of; the one that waits, or else the one that runs, when left out.", schema: {type: string, maxLength: 40}}
+    get:
+      operationId: getPlatformUpdateNotes
+      x-assistant: true
+      x-agent: true
+      description: "What a release of the platform brings, as its release notes say (E-750), in plain lines. The cell reads them only when this is asked. Every role reads it."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The release notes., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateNotes"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/updates/{name}/notes:
     parameters:
       - {$ref: "#/components/parameters/name"}
@@ -9232,6 +9363,12 @@ components:
       required: true
       description: The name the path is about (an app, catalog entry, machine or user).
       schema: {type: string, pattern: "^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$", maxLength: 63}
+    alert:
+      name: name
+      in: path
+      required: true
+      description: "The alert's own name, such as umami-reverse-shell; never the app's. An alert's task starts with it."
+      schema: {type: string, pattern: "^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$", maxLength: 63}
     change:
       name: name
       in: path
@@ -9407,6 +9544,59 @@ components:
               operation: {type: string, description: The operationId of this API that does the step.}
         evidence: {type: string, description: "The API path of the record that holds the proof, such as /v0/changes/{name}."}
         raw: {type: string, description: "The technical text: an upstream's answer, a Go error. For the one who debugs it."}
+        ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}, description: "On `no-room`: what makes room, the recommended first (E-791)."}
+    RoomWay:
+      type: object
+      additionalProperties: false
+      required: [kind, text, operation]
+      description: "One way to make room (E-791)."
+      properties:
+        kind: {type: string, enum: [book, connect, pause, switchOff, clean], description: "book: one more machine from the cell's host. connect: a server of the company's own. pause: an app nobody needs right now, its data stays. switchOff: a service an admin set to run in any case. clean: what fills the disks."}
+        text: {type: string}
+        operation: {type: string, description: "The operationId that does it: for pause updateApp with `paused`, for switchOff setExtra."}
+        target: {type: string, description: "The app or service it does it to."}
+        memory: {type: integer, format: int64, description: "Bytes: what a new machine must bring at least, or what the way frees."}
+        disk: {type: integer, format: int64, description: "Bytes a new machine must bring at least."}
+        price: {type: number, description: "A month, about, where the host named one; the booking says the exact one."}
+        currency: {type: string}
+    RoomFit:
+      type: object
+      additionalProperties: false
+      required: [name, kind, memory, fits]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        kind: {type: string, enum: [app, service]}
+        memory: {type: integer, format: int64, description: "Bytes it needs; for an app from a chart at least."}
+        disk: {type: integer, format: int64}
+        fits: {type: string, enum: ["yes", "no", unknown], description: "no: the machines could not run it. unknown: it shows only once it runs; it may be installed."}
+        tight: {type: boolean, description: "It fits, and leaves less than a fifth of the memory free."}
+        stops: {type: array, items: {type: string}, description: "Services of GET /v0/extras that make way for it and come back once there is room."}
+        code: {type: string, enum: [memory, one-machine, disk, placement, spare], description: "Why not. memory: the machines together have too little. one-machine: no single one has enough. placement: none of them is one it may run on. spare: a service leaves a fifth of the memory free for the apps."}
+        why: {type: string}
+    RoomCheck:
+      type: object
+      additionalProperties: false
+      required: [size, free, wishes, ways]
+      properties:
+        size:
+          type: object
+          additionalProperties: false
+          required: [memory]
+          description: "What the machines have in all, in bytes (disk absent where nobody measures it)."
+          properties:
+            memory: {type: integer, format: int64}
+            disk: {type: integer, format: int64}
+        free:
+          type: object
+          additionalProperties: false
+          required: [memory]
+          description: "What is left before any of it, in bytes: memory of all machines, and the most one disk takes (absent where nobody measures it)."
+          properties:
+            memory: {type: integer, format: int64}
+            disk: {type: integer, format: int64}
+        wishes: {type: array, items: {$ref: "#/components/schemas/RoomFit"}, description: "The apps in their order, then the services."}
+        ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}, description: "What makes room for all that does not fit, the recommended first; empty when everything fits."}
     Login:
       type: object
       additionalProperties: false
@@ -9950,6 +10140,7 @@ components:
         - tables: Build lists and simple tools on a database without code.
         - automation: Let one system start work in another by itself.
         - ai-assistant: Ask a language model questions and work with it on texts.
+        - ai-quality: See what an AI did for each answer, score the answers and compare versions.
         - photos: Keep pictures and videos, sort them and show them.
         - design: Draw screens, graphics and print.
         - code: Keep source code, with its history and reviews.
@@ -9994,6 +10185,7 @@ components:
         - tables
         - automation
         - ai-assistant
+        - ai-quality
         - photos
         - design
         - code
@@ -10671,7 +10863,7 @@ components:
     Extra:
       type: object
       additionalProperties: false
-      description: "A service that runs only where memory is left for it (E-700)."
+      description: "A service that runs only where memory is left for it (E-750)."
       required: [name, mode, phase, apps]
       properties:
         name: {type: string, enum: [malware-scan, voice-input, read-aloud]}
@@ -10874,6 +11066,7 @@ components:
         subdomain: {type: string}
         groups: {type: array, items: {type: string}, description: Groups who may use the app (empty means everyone).}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
+        whenRoom: {type: boolean, description: "Where the machines have no room for it, the install waits (`waitsFor` of the change) and starts by itself once there is some, instead of 409 `no-room`."}
         checks:
           type: array
           maxItems: 8
@@ -11932,6 +12125,14 @@ components:
         path: {type: string, description: "restore: the one file of the backup that comes back, its volume then its path there (E-570); not for viewers."}
         at: {type: string, format: date-time, description: "restore: the minute the app's PostgreSQL database goes back to (E-534); only the database comes back, its files stay."}
         deleteData: {type: boolean, description: "remove: the app's data in the cell goes too."}
+        removal:
+          type: object
+          additionalProperties: false
+          required: [says]
+          description: "remove, until it ended: what goes for good and what stays, worked out by the platform from the app as it is now (E-796). Who decides reads this, not the reason's word for it."
+          properties:
+            says: {type: string, description: "What goes, whether a backup is made first and which backups stay."}
+            lastBackup: {type: string, format: date-time, description: "When the newest completed backup was done; absent without one."}
         approval:
           type: object
           additionalProperties: false
@@ -11947,6 +12148,7 @@ components:
           enum: ["", Pending, WaitingForApproval, Running, Succeeded, RolledBack, Failed, Rejected]
           description: Empty right after the change was recorded.
         message: {type: string}
+        waitsFor: {type: string, enum: [no-room], description: "no-room: an approved install that starts by itself once the machines have room (E-791); `rejectChange` lets it go. message says how much is missing."}
         createdAt: {type: string, format: date-time}
         startedAt: {type: string, format: date-time, nullable: true}
         finishedAt: {type: string, format: date-time, nullable: true}
@@ -12390,7 +12592,7 @@ components:
     SetupPlan:
       type: object
       additionalProperties: false
-      required: [apps, gaps, guess, read, free]
+      required: [apps, services, own, gaps, guess, read, free]
       properties:
         apps:
           type: array
@@ -12405,7 +12607,35 @@ components:
               memory: {type: integer, format: int64, description: "Bytes it asks for."}
               fits: {type: boolean, description: "With the apps before it, the machines have room for it."}
               for: {type: array, items: {$ref: "#/components/schemas/SetupNeed"}}
-        gaps: {type: array, items: {$ref: "#/components/schemas/SetupNeed"}, description: "Jobs the company asked for that no app of the catalog does."}
+        services:
+          type: array
+          description: "Services of the cell itself that go with the apps (setExtra and setMalwareScanner switch them), the most useful first; the person takes them or not."
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title, says, why, fits, recommended]
+            properties:
+              name: {type: string, enum: [malware-scan, voice-input, read-aloud]}
+              title: {type: string}
+              says: {type: string, description: What it does.}
+              why: {type: string, description: "What speaks for it, in a sentence."}
+              memory: {type: integer, format: int64, description: "Bytes it asks for; absent while the cell does not know."}
+              fits: {type: boolean, description: "With the apps and the services before it, the machines have room for it."}
+              recommended: {type: boolean, description: "By rule: it helps with these apps and leaves them their room."}
+        own:
+          type: array
+          description: "Jobs the company asked for that the cell does by itself, without an app."
+          items:
+            type: object
+            additionalProperties: false
+            required: [capability, title, words, because, says]
+            properties:
+              capability: {$ref: "#/components/schemas/Capability"}
+              title: {type: string}
+              words: {type: array, items: {type: string}, description: "Parts of the text that asked for it."}
+              because: {type: string, enum: [said, picked]}
+              says: {type: string, description: What the cell does of it.}
+        gaps: {type: array, items: {$ref: "#/components/schemas/SetupNeed"}, description: "Jobs the company asked for that neither an app of the catalog nor the cell itself does."}
         guess: {type: boolean, description: "The text named nothing: this is what most companies begin with."}
         read: {type: string, enum: [rule, model]}
         free: {type: integer, format: int64, description: "Bytes of memory free before the plan."}
@@ -12445,12 +12675,49 @@ components:
       properties:
         windows: {type: integer, minimum: 1, maximum: 30, description: How many update windows the update skips.}
         reason: {type: string, maxLength: 200, description: "Why, such as the month-end close; shown beside the update."}
+    PlatformUpdate:
+      type: object
+      additionalProperties: false
+      required: [version, state, says, history]
+      properties:
+        version: {type: string, description: The release that runs here.}
+        latest: {type: string, description: "A newer release this cell may take; absent while it runs the newest."}
+        state: {type: string, enum: [current, window, postponed, held, waits, running, wentBack, stuck, byHand]}
+        says: {type: string, description: "The state in one sentence, for a person."}
+        runsAt: {type: string, format: date-time, description: "From when on it comes, for window and postponed."}
+        early: {type: boolean, description: "This cell takes new releases before the others."}
+        urgent: {type: string, description: "Why the release does not wait for the cell's turn, such as a hole it closes."}
+        by: {type: string, description: "Who postponed or held it; empty for viewers."}
+        reason: {type: string, description: "Why, in the admin's words; empty for viewers."}
+        error: {type: string, description: Why the last look for a new release failed.}
+        looked: {type: string, format: date-time, description: When the cell last looked for a new release.}
+        history:
+          type: array
+          description: "The platform's last updates, the newest first."
+          items:
+            type: object
+            additionalProperties: false
+            required: [version, from, state, at]
+            properties:
+              version: {type: string}
+              from: {type: string}
+              state: {type: string, enum: [updated, wentBack, stuck, notLoaded], description: "updated: it runs. wentBack: it did not start, the one before runs again. stuck: going back failed too. notLoaded: it never began."}
+              error: {type: string, description: Why it did not work.}
+              at: {type: string, format: date-time}
+    PlatformUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [do]
+      properties:
+        do: {type: string, enum: [now, later, hold, auto]}
+        windows: {type: integer, minimum: 1, maximum: 30, description: "How many update windows it skips, for later."}
+        reason: {type: string, maxLength: 200, description: "Why, such as the month-end close; shown beside the update."}
     UpdateNotes:
       type: object
       additionalProperties: false
-      required: [app, version, available, lines]
+      required: [version, available, lines]
       properties:
-        app: {type: string}
+        app: {type: string, description: Absent for the platform itself.}
         version: {type: string, description: The version that waits.}
         available: {type: boolean, description: The project's release notes for that version were found.}
         why: {type: string, description: "Why there are none, in plain words; only when available is false."}
@@ -13603,6 +13870,7 @@ components:
             call: {type: string, maxLength: 64, description: "Names the model calls; an agent sends the same name again only when it sends the same post again."}
             model: {type: string, description: "The model the gateway named in its answers; default: the one the cell uses now."}
             inputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
+            cachedTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000, description: "The part of inputTokens the provider read from its cache, at its lower price."}
             outputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
     TaskResult:
       type: object
@@ -13655,6 +13923,11 @@ components:
           maxItems: 8
           description: "What you did not check that could matter: what you could not read or left out, a few words each, such as the mail server."
           items: {type: string, minLength: 1, maxLength: 200}
+        followUps:
+          type: array
+          maxItems: 3
+          description: "What the person may well want next, as they would say it to you, a few words each, such as Show me what fills the disk. The console offers each as one tap that sends it. Only what helps after this very answer; none when nothing does."
+          items: {type: string, minLength: 1, maxLength: 80}
         options:
           type: array
           maxItems: 4
@@ -14522,6 +14795,64 @@ components:
             knowledge: {type: number, description: "What the search of the knowledge spent at a provider, as the gateway counted it (E-483)."}
             knowledgeReached: {type: boolean, description: "The search is at its budget, or has one and uses a model without a price: it finds words alone."}
             knowledgeNearly: {type: boolean, description: The search spent 80 percent or more of its budget.}
+    AIReport:
+      type: object
+      additionalProperties: false
+      required: [since, days, currency, tasks, helped, failed, stopped, open, up, down, spent, tokens, seconds, unpriced, purposes, missed, traces]
+      properties:
+        since: {type: string, format: date-time}
+        days: {type: integer}
+        currency: {type: string}
+        tasks: {type: integer, description: "The tasks begun; one an agent asked another agent for counts with the task it asked from."}
+        helped: {type: integer, description: "Came to an end, and nobody rated it down."}
+        failed: {type: integer}
+        stopped: {type: integer, description: "A person stopped it."}
+        open: {type: integer, description: "Still under way, or waiting for a person."}
+        up: {type: integer, description: "Answers people rated up (rateAnswer)."}
+        down: {type: integer}
+        spent: {type: number, description: "At the prices set now."}
+        tokens: {type: integer, format: int64}
+        seconds: {type: integer, description: "Half of the ended tasks took at most this long; 0 without one."}
+        unpriced: {type: array, items: {type: string}, description: "Models used that have no price: their tokens are not in spent."}
+        purposes: {type: array, items: {$ref: "#/components/schemas/AIPurpose"}, description: "By kind of work, the most frequent first."}
+        missed: {type: array, items: {$ref: "#/components/schemas/AIMissed"}, description: "The newest 20 that failed or that someone rated down."}
+        traces:
+          type: array
+          description: The installed apps that show every answer of the agents step by step (needs.traces). They get each within a minute or two after it ends.
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, last]
+            properties:
+              app: {type: string}
+              last: {type: string, format: date-time, nullable: true, description: "When it last got one; null before the first."}
+    AIPurpose:
+      type: object
+      additionalProperties: false
+      required: [kind, tasks, helped, failed, stopped, open, up, down, spent, tokens, seconds]
+      properties:
+        kind: {type: string, enum: [diagnose, package, ask, request, alert]}
+        tasks: {type: integer, description: "The tasks begun; one an agent asked another agent for counts with the task it asked from."}
+        helped: {type: integer, description: "Came to an end, and nobody rated it down."}
+        failed: {type: integer}
+        stopped: {type: integer, description: "A person stopped it."}
+        open: {type: integer, description: "Still under way, or waiting for a person."}
+        up: {type: integer, description: "Answers people rated up (rateAnswer)."}
+        down: {type: integer}
+        spent: {type: number, description: "At the prices set now."}
+        tokens: {type: integer, format: int64}
+        seconds: {type: integer, description: "Half of the ended tasks took at most this long; 0 without one."}
+    AIMissed:
+      type: object
+      additionalProperties: false
+      required: [task, kind, app, at, why, said]
+      properties:
+        task: {type: string, description: "Read it with getTask."}
+        kind: {type: string, enum: [diagnose, package, ask, request, alert]}
+        app: {type: string, description: "Empty for one about the cell."}
+        at: {type: string, format: date-time}
+        why: {type: string, enum: [failed, down], description: "down: someone said the answer did not help."}
+        said: {type: string, description: "What the person said about it, else how its result begins; empty where the caller may not read it."}
     ModelsSpend:
       type: object
       additionalProperties: false

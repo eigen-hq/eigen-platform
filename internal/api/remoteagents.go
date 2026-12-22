@@ -399,9 +399,9 @@ func (s *Server) remoteCall(ctx context.Context, ra *cellv1.RemoteAgent, c remot
 			msg = msg[:300]
 		}
 		if e.Code == a2aTaskNotFound {
-			return nil, errorf(http.StatusNotFound, "remote agent %s: %s", ra.Name, msg)
+			return nil, errorf(http.StatusNotFound, "%s does not know this conversation any more | It may have ended it. | Start a new one. | raw: %s", ra.Name, msg)
 		}
-		return nil, errorf(http.StatusBadGateway, "remote agent %s refused (%d): %s", ra.Name, e.Code, msg)
+		return nil, errorf(http.StatusBadGateway, "%s said no | It did not take the request. | Say it another way, or ask whoever runs it. | raw: %d: %s", ra.Name, e.Code, msg)
 	}
 	return out.Result, nil
 }
@@ -413,7 +413,7 @@ func (s *Server) remoteGet(ctx context.Context, ra *cellv1.RemoteAgent, c remote
 	}
 	var t remoteTask
 	if err := json.Unmarshal(res, &t); err != nil || t.ID == "" {
-		return remoteRun{}, errorf(http.StatusBadGateway, "remote agent %s answered no task", ra.Name)
+		return remoteRun{}, errorf(http.StatusBadGateway, "%s sent an answer nobody can read | It did not say what became of the request. | Try again later, or ask whoever runs it.", ra.Name)
 	}
 	return t.run(), nil
 }
@@ -505,7 +505,7 @@ func (s *Server) sendRemoteMessage(w http.ResponseWriter, r *http.Request, _ *Ca
 			}
 			if ctx.Err() == nil {
 				// The remote works on: say which run to read later.
-				e := errorf(http.StatusBadGateway, "%v", err)
+				e := errorf(http.StatusBadGateway, "The other agent takes longer than expected | It is still at work, and nothing is lost. | Ask for its answer again in a few minutes. | raw: %v", err)
 				errors.As(err, &e)
 				return errorf(e.Status, "remote task %s (context %s) was accepted, but reading it failed: %s", run.ID, run.ContextID, e.Msg)
 			}

@@ -75,3 +75,28 @@ func Of(prices map[string]Price, model string) (Price, bool) {
 	}
 	return Price{}, false
 }
+
+// CacheOff is what the providers take off model's input price for a token
+// they read from their cache, as a share of it: the least of those that
+// list the model, 0 for one no list knows.
+func CacheOff(model string) float64 {
+	l, err := Get()
+	if err != nil {
+		return 0
+	}
+	off, found := 0.0, false
+	for _, prices := range l.Prices {
+		p, ok := Of(prices, model)
+		if !ok || p.Input <= 0 {
+			continue
+		}
+		o := 0.0
+		if p.CacheRead > 0 && p.CacheRead < p.Input {
+			o = 1 - p.CacheRead/p.Input
+		}
+		if !found || o < off {
+			off, found = o, true
+		}
+	}
+	return off
+}

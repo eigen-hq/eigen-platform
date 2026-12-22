@@ -27,9 +27,42 @@ function tokens(c: Cell): S["ModelsTokens"] {
   return { since: new Date(start).toISOString(), accounts: accounts.sort((x, y) => (y.growth ?? 0) - (x.growth ?? 0)) };
 }
 
-/** Answers /v0/me/app-keys for everyone and /v0/models/tokens; undefined for any other path. */
+// How the made-up tasks went (E-772), by the API's rules; each task's cost
+// goes with its steps, and one answer was not what the person meant.
+function report(c: Cell): S["AIReport"] {
+  const own = c.tasks.filter((t) => !t.parent);
+  const ended = (t: Cell["tasks"][number]) => t.phase === "Succeeded" || t.phase === "Failed";
+  const wrong = c.quiet ? undefined : own.find((t) => t.kind === "ask" && t.phase === "Succeeded");
+  const failed = (t: Cell["tasks"][number]) => t.phase === "Failed" && !t.stopped;
+  const score = (ts: Cell["tasks"]) => ({
+    tasks: ts.length,
+    helped: ts.filter((t) => t.phase === "Succeeded" && t !== wrong).length,
+    failed: ts.filter(failed).length,
+    stopped: ts.filter((t) => t.stopped).length,
+    open: ts.filter((t) => !ended(t)).length,
+    up: Math.floor(ts.filter((t) => t.kind === "ask" && t.phase === "Succeeded").length / 2),
+    down: ts.filter((t) => t === wrong).length,
+    spent: ts.reduce((s, t) => s + 0.03 + t.steps.length * 0.02, 0),
+    tokens: ts.reduce((s, t) => s + 12_000 + t.steps.length * 9_000, 0),
+    seconds: ts.some(ended) ? 180 : 0,
+  });
+  const kinds = [...new Set(own.map((t) => t.kind))];
+  return {
+    since: new Date(Date.now() - 30 * 864e5).toISOString(),
+    days: 30,
+    currency: "EUR",
+    ...score(own),
+    unpriced: [],
+    purposes: kinds.map((kind) => ({ kind, ...score(own.filter((t) => t.kind === kind)) })).sort((x, y) => y.tasks - x.tasks),
+    traces: c.apps.filter((a) => a.name === "langfuse").map((a) => ({ app: a.name, last: new Date(Date.now() - 6e5).toISOString() })),
+    missed: own.filter((t) => t === wrong || failed(t)).map((t) => ({ task: t.name, kind: t.kind, app: t.app, at: t.finishedAt ?? t.createdAt, why: t === wrong ? ("down" as const) : ("failed" as const), said: t === wrong ? "I meant the other server, not this one." : t.result.slice(0, 300) })).sort((x, y) => y.at.localeCompare(x.at)),
+  };
+}
+
+/** Answers /v0/ai/report, /v0/me/app-keys for everyone and /v0/models/tokens; undefined for any other path. */
 export function ai(c: Cell, role: string, method: string, a: string | undefined, b: string | undefined, d: string | undefined, body: Record<string, unknown>): { answer: unknown } | undefined {
   if (a === "models" && b === "tokens" && method === "GET" && role !== "none") return { answer: tokens(c) };
+  if (a === "ai" && b === "report" && method === "GET" && role === "admin") return { answer: report(c) };
   if (a !== "me" || b !== "app-keys") return undefined;
   const of = (name: string) => c.apps.find((x) => x.name === name);
   keys ??= [of("forgejo")].flatMap((x) => (x ? [{ app: x.name, title: x.title || x.name, scheme: "token", at: new Date(Date.now() - 21 * 864e5).toISOString() }] : []));

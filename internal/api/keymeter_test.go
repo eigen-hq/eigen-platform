@@ -67,7 +67,7 @@ func TestKeyBudget(t *testing.T) {
 	budget := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}}
 	mailSecret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
 		Data: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()}
-	h := newHarness(t, keys, status, budget, mailSecret)
+	h := newHarness(t, keys, status, budget, mailSecret, config("cell-config", map[string]string{"domain": "example.org"}))
 	h.server.ModelsMetrics = gw.URL
 	mem := &store.Memory{}
 	h.server.Usage = mem
@@ -134,7 +134,7 @@ func TestKeyBudget(t *testing.T) {
 
 	serve(900_000, 10_000)
 	tick() // 0.9: nearly
-	if len(sent) != 1 || sent[0] != "ann@example.org: A model budget is nearly used" || stopped() != "" {
+	if len(sent) != 1 || sent[0] != "ann@example.org: An AI budget is nearly used up" || stopped() != "" {
 		t.Fatalf("at 80 percent: %v %q", sent, stopped())
 	}
 	serve(100_000, 0)

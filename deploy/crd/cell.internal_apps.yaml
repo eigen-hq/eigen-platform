@@ -1409,6 +1409,38 @@ spec:
                       {{ .speech.url }}, {{ .speech.secretName }},
                       {{ .speech.transcriptionModel }} and {{ .speech.speechModel }}.
                     type: boolean
+                  traces:
+                    description: |-
+                      Traces sends the app what the cell's agents did, as OpenTelemetry
+                      traces (E-774): each finished answer with its model calls and tool
+                      calls, for an app that shows and rates them. The operator makes the
+                      key they come with and keeps it in the Secret {{ .traces.secretName }}
+                      (key "key"); the manifest hands it to the app. Company apps only.
+                    properties:
+                      path:
+                        description: |-
+                          Path on access.port that takes the traces by POST, such as
+                          /v1/traces.
+                        maxLength: 200
+                        pattern: ^/[A-Za-z0-9._~/-]*$
+                        type: string
+                      prefix:
+                        description: |-
+                          Prefix the app's keys start with: the key is the prefix and 48
+                          random hex digits.
+                        maxLength: 20
+                        pattern: ^[A-Za-z0-9_.-]*$
+                        type: string
+                      user:
+                        description: |-
+                          User makes the key come as Authorization: Basic with this name;
+                          without it, it comes as Bearer.
+                        maxLength: 60
+                        pattern: ^[A-Za-z0-9_.-]*$
+                        type: string
+                    required:
+                    - path
+                    type: object
                   turn:
                     description: |-
                       Turn gives the app the cell's shared TURN server for calls (E-252),
@@ -2901,6 +2933,10 @@ spec:
                 || self.access.auth.mode == ''proxy'' || ((!has(self.access.clients)
                 || size(self.access.clients) == 0) && (!has(self.access.hosts) ||
                 size(self.access.hosts) == 0))'
+            - message: 'only a company app gets the traces of the cell''s agents (needs.traces):
+                they hold what people ask them'
+              rule: '!(has(self.owner) || has(self.copyOf)) || !has(self.needs) ||
+                !has(self.needs.traces)'
             - message: provisioning needs the app's own login (auth oidc) and names
                 its token in one of needs.secrets
               rule: '!has(self.provisioning) || (self.access.auth.mode == ''oidc''

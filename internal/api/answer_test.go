@@ -78,6 +78,8 @@ func TestFinishAnswer(t *testing.T) {
 		{`{"summary":"x","options":[{"title":"a","change":"foreign"}]}`, "this task did not propose"},
 		{`{"summary":"x","healthy":[{"what":"the database","steps":[4]}]}`, "healthy item 1 names step 4; the task has steps 1 to 3"},
 		{`{"summary":"x","healthy":[{"what":" "}]}`, "healthy item 1 needs text"},
+		{`{"summary":"x","followUps":["a","b","c","d"]}`, "at most 3 follow-ups"},
+		{`{"summary":"x","followUps":["` + strings.Repeat("ä", 81) + `"]}`, "follow-up 1 has 81 characters"},
 		{`{"summary":"x","unchecked":["a"," "]}`, "unchecked item 2 needs text"},
 		{`{"summary":"x","affected":["` + strings.Repeat("a", 201) + `"]}`, "affected item 1 has 201 characters, at most 200"},
 		{`{"summary":"x","affected":["a","b","c","d","e","f","g","h","i"]}`, "at most 8 affected"},

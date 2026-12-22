@@ -695,7 +695,7 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 	metav1.SetMetaDataAnnotation(&t.ObjectMeta, assistantAnnotation, strconv.FormatBool(c.Via == ViaApp))
 	if err := s.Kube.Create(ctx, t); err != nil {
 		if apierrors.IsInvalid(err) {
-			return nil, errorf(http.StatusBadRequest, "%v", err)
+			return nil, notTaken(err)
 		}
 		return nil, err
 	}
@@ -1023,7 +1023,7 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 		}
 		err = s.Kube.Status().Update(r.Context(), t)
 		if apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return notTaken(err)
 		}
 		return err
 	})
@@ -1131,6 +1131,18 @@ func (s *Server) checkAnswer(ctx context.Context, t *cellv1.Task, a *cellv1.Task
 	}
 	for i, v := range a.Unchecked {
 		if err := item(fmt.Sprintf("unchecked item %d", i+1), v); err != nil {
+			return err
+		}
+	}
+	if len(a.FollowUps) > 3 {
+		return bad("an answer offers at most 3 follow-ups")
+	}
+	for i, v := range a.FollowUps {
+		what := fmt.Sprintf("follow-up %d", i+1)
+		if err := item(what, v); err != nil {
+			return err
+		}
+		if err := long(what, v, 80); err != nil {
 			return err
 		}
 	}
@@ -1455,7 +1467,7 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 				return errorf(http.StatusConflict, "The agent is still at work | It cannot take a message right now. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
 			}
 			if len(t.Status.Queued) >= cellv1.MaxQueued {
-				return errorf(http.StatusConflict, "%d messages wait for the agent of task %s already: send more when it has read them", cellv1.MaxQueued, t.Name)
+				return errorf(http.StatusConflict, "The agent has a lot to read already | %d messages wait for it. | Try again in a minute. | raw: %s", cellv1.MaxQueued, t.Name)
 			}
 			queue = true
 		default:
@@ -1465,7 +1477,7 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			if err != nil {
 				return err
 			}
-			return errorf(http.StatusConflict, "%s: start a new task", why)
+			return errorf(http.StatusConflict, "This conversation cannot go on | %s. | Start a new one.", why)
 		}
 		key, err := transcriptOf(t)
 		if err != nil {
@@ -1501,7 +1513,7 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			if n, err := s.Attachments.BindAttachments(ctx, key, c.Username, ids); err != nil {
 				return err
 			} else if n != len(ids) {
-				return errorf(http.StatusConflict, "a file of the reply went to another task: send it again")
+				return errorf(http.StatusConflict, "One file belongs to another conversation | It cannot be used in two. | Attach it again here.")
 			}
 		}
 		via := c.Via

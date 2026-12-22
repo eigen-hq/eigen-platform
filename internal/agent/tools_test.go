@@ -94,14 +94,14 @@ func TestOperations(t *testing.T) {
 	}
 	want := []string{
 		"appEvents", "appLogs", "appUsage", "askAgent", "callAppApi", "callAppTool", "callMCPTool", "callOperation", "capacity", "cellHealth", "checkOutsidePorts", "checkPackages", "checkReach", "checkTodo",
-		"copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createPromise", "createTodo", "deleteNote", "editAppFile", "findAppApi", "findOperation", "getAccess", "getAdaptation", "getAgentTask",
+		"copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createPromise", "createTodo", "deleteNote", "editAppFile", "findAppApi", "findOperation", "getAIReport", "getAccess", "getAdaptation", "getAgentTask",
 		"getAlert", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDNS", "getDeploy", "getEvidence", "getGroupRemoval", "getMail", "getMailDomain", "getMalware",
-		"getModelRoom", "getModels", "getModelsSpend", "getModelsTokens", "getProtection", "getQuarantine", "getReachRules", "getRemoteTask", "getSetup", "getSignIns", "getStorage", "getVulnerabilities", "getWiring", "grantSupport", "handOver", "holdMailSender", "hosting",
-		"installApp", "keepBackup", "listAllBackups", "listAppFiles", "listAppTools", "listApps", "listBackupGaps", "listBackups", "listBans", "listBookings", "listCatalog", "listCellModels", "listCertificates", "listChanges",
+		"getModelRoom", "getModels", "getModelsSpend", "getModelsTokens", "getPlatformUpdate", "getPlatformUpdateNotes", "getProtection", "getQuarantine", "getReachRules", "getRemoteTask", "getSetup", "getSignIns", "getStorage", "getVulnerabilities", "getWiring", "grantSupport", "handOver", "holdMailSender", "hosting",
+		"installApp", "judgeRoom", "keepBackup", "listAllBackups", "listAppFiles", "listAppTools", "listApps", "listBackupGaps", "listBackups", "listBans", "listBookings", "listCatalog", "listCellModels", "listCertificates", "listChanges",
 		"listDatabases", "listDeployFiles", "listDevices", "listExtras", "listGroups", "listInbox", "listMCPServers", "listMCPTools", "listMailSenders", "listMyApps", "listNodes", "listPlaces", "listPods", "listRemoteAgents", "listTodos",
 		"listUsers", "moveOutPlan", "nodeUsage", "prepareRequest", "readAppFile", "readAppHelp", "readWebPage", "removalPlan", "removeApp", "removeLeftover", "replaceDeployPackages", "requestRight", "restartApp", "restoreApp",
 		"restoreDatabase", "runAppCommand", "runAppSql", "runPlan", "searchContext", "sendRemoteMessage", "setAppBandwidth", "setAppSetup", "setAppTools", "setBackupTarget", "setCellModel", "setDNSRecords",
-		"setDNSZone", "setDeployCapabilities", "setDeployManifest", "setLeave", "setMail", "setMailDomain", "setModels", "setMyAppKey", "setPlace", "setProtection", "setReach", "setReachRules", "setRouteLimits", "setSenderLimit", "setUnderAttack",
+		"setDNSZone", "setDeployCapabilities", "setDeployManifest", "setLeave", "setMail", "setMailDomain", "setModels", "setMyAppKey", "setPlace", "setPlatformUpdate", "setProtection", "setReach", "setReachRules", "setRouteLimits", "setSenderLimit", "setUnderAttack",
 		"sortAlert", "trends", "updateApp", "updateNote", "webSearch",
 	}
 	if !slices.Equal(names, want) {
@@ -119,6 +119,31 @@ func TestAnswerSchema(t *testing.T) {
 	raw, _ := json.Marshal(schema)
 	if s := string(raw); !strings.Contains(s, `"figure"`) || strings.Contains(s, `"read"`) || strings.Contains(s, "readOnly") {
 		t.Errorf("answer schema: %s", s)
+	}
+}
+
+// callOperation with one of the agent's own tools is a call of that tool
+// (E-795); one it lacks, or with a field for the person, goes to the API.
+func TestDirectly(t *testing.T) {
+	tools, err := (&Agent{}).tools("x", []string{"*"}, []string{"listUsers"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ args, tool, flat string }{
+		{`{"operation":"listGroups"}`, "listGroups", `{}`},
+		{`{"operation":"listGroups","askedFor":"open it"}`, "listGroups", `{}`},
+		{`{"operation":"updateApp","path":{"name":"notes"},"body":{"patch":{"version":"2"}},"askedFor":"update it"}`, "updateApp", `{"askedFor":"update it","name":"notes","patch":{"version":"2"}}`},
+		{`{"operation":"appLogs","path":{"name":"notes"},"query":{"tail":5}}`, "appLogs", `{"name":"notes","tail":5}`},
+		{`{"operation":"listUsers"}`, "", ""},
+		{`{"operation":"setAccess","path":{"name":"notes"}}`, "", ""},
+		{`{"operation":"callOperation"}`, "", ""},
+		{`{"operation":"updateApp","enter":["password"]}`, "", ""},
+		{`[]`, "", ""},
+	} {
+		own, flat, ok := directly(tools, json.RawMessage(c.args))
+		if own.Name != c.tool || string(flat) != c.flat || ok != (c.tool != "") {
+			t.Errorf("%s: %s %s %v", c.args, own.Name, flat, ok)
+		}
 	}
 }
 

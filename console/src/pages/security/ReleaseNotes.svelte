@@ -8,13 +8,13 @@
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
 
-  let { app, title, version, onclose }: { app: string; title: string; version: string; onclose: () => void } = $props();
+  let { app, title, version, onclose }: { /** Without one: the platform itself. */ app?: string; title: string; version: string; onclose: () => void } = $props();
   let notes = $state<components["schemas"]["UpdateNotes"]>();
   let failed = $state<unknown>();
   async function read() {
     failed = undefined;
     try {
-      notes = must(await api.GET("/v0/updates/{name}/notes", { params: { path: { name: app }, query: { version } } }));
+      notes = must(await (app ? api.GET("/v0/updates/{name}/notes", { params: { path: { name: app }, query: { version } } }) : api.GET("/v0/platform-update/notes", { params: { query: { version } } })));
     } catch (e) {
       failed = e;
     }
@@ -30,7 +30,7 @@
     <p class="says"><b>{version}</b>, in the project's own words</p>
     <ul class="rn">{#each notes.lines as l, n (n)}<li class:li={l.startsWith("- ")}>{l.replace(/^- /, "")}</li>{/each}</ul>
     <div class="pact">
-      {#if ask.can}<button type="button" class="b" onclick={() => ask.after(onclose, `What does the newer version of ${title} change for us, in plain words?`, "Updates", true)}><Icon name="chat" size={14} />Say it in plain words</button>{/if}
+      {#if ask.can}<button type="button" class="b" onclick={() => ask.after(onclose, `What does the newer version of ${app ? title : "the platform"} change for us, in plain words?`, "Updates", true)}><Icon name="chat" size={14} />Say it in plain words</button>{/if}
       {#if notes.url}<a class="b q" href={notes.url} target="_blank" rel="noreferrer">All of it at the project ›</a>{/if}
     </div>
   {/if}

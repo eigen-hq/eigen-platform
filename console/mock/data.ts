@@ -71,6 +71,7 @@ export type Cell = {
   health: S["CellHealth"];
   backupSettings: S["BackupSettings"];
   updateSettings: S["UpdateSettings"];
+  platformUpdate: S["PlatformUpdate"];
   company: S["Company"];
   mailBackup: S["MailBackup"];
   security: S["Security"];
@@ -292,7 +293,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     app("memos", "Memos", "0.28.1", { image: { repository: "ghcr.io/usememos/memos" } }, [], {
       firstSignIn: { way: "file", reset: true, pending: false },
-      restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the data came back, but the app does not start with it: app stopped 16 times, last with exit code 1" },
+      restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the data came back, but the app does not start with it Details: app stopped 16 times, last with exit code 1" },
       spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, mcp: { path: "/mcp" }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com", platformApi: ["listMyApps", "whoami"] } },
       platformApi: [myApps, whoami],
       // Paperless reads notes as the person, for finance (E-529).
@@ -486,6 +487,7 @@ export function cell(now: number, domain: string): Cell {
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
     entry("hedgedoc", "HedgeDoc", "Writing and knowledge", "Write notes, agendas and slides together in Markdown and share them with a link.", "1.12.3", "md", { storage: "2Gi" }),
+    entry("langfuse", "Langfuse", "Development", "See what an AI did for each answer, step by step, score the answers and compare a new version with the old. The cell's own agents are in it from the start.", "4.103.0", "langfuse", { storage: "10Gi", bucket: true }),
     entry("memos", "Memos", "Writing and knowledge", "Jot down quick notes, links and to-dos, keep them private or share them with your team.", "26.11.3", "notes", { storage: "2Gi" }),
     entry("nextcloud", "Nextcloud", "Files and documents", "Store and share files, calendars and contacts, and reach them from every computer and phone.", "34.0.6", "cloud", { storage: "10Gi", downloads: nextcloudApps }),
     entry("umami", "Umami", "Websites and IT", "See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.", "3.5.1", "insights", { auth: "none", storage: "256Mi" }),
@@ -504,7 +506,7 @@ export function cell(now: number, domain: string): Cell {
   for (const e of catalog) if (follows[e.name]) e.follows = follows[e.name];
 
   // The short word for what each app is for (E-562).
-  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", paperless: "Scans" };
+  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Scans" };
   for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
 
   const change = (name: string, a: string, action: S["ChangeRequest"]["action"], phase: S["ChangeRequest"]["phase"], ago: number, more: Partial<S["ChangeRequest"]> = {}): S["ChangeRequest"] => {
@@ -633,11 +635,21 @@ export function cell(now: number, domain: string): Cell {
       requester: { kind: "Agent", name: "ops" },
       whyYou: "it runs a command in the app that nobody asked for",
       task: "ask-departments-q4ms",
-      reason: "Anna edits the shared documents; occ's help names group:adduser <group> <user>",
+      reason: "Anna is to edit the shared documents, so she joins the group that may",
       risk: "high",
       approval: { required: true, at: null },
       command: { argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
       ruleOffer: { openable: [1, 2, 3] },
+    }),
+    change("memos-remove-h4dc", "memos", "remove", "WaitingForApproval", 12 * MIN, {
+      requester: { kind: "Agent", name: "ops" },
+      whyYou: "it deletes the app's data for good",
+      askedFor: "Delete Memos with all its data, we don't use it any more.",
+      reason: "Nobody has opened Memos for two months, and you asked to delete it with its data.",
+      risk: "high",
+      deleteData: true,
+      removal: { says: "Memos and its files are deleted from the cell for good. Right before, the platform makes one more backup, and removes nothing if that fails. The backups stay.", lastBackup: at(9 * HOUR) },
+      approval: { required: true, at: null },
     }),
     change("nextcloud-memory-7k2p", "nextcloud", "update", "WaitingForApproval", 18 * MIN, {
       requester: { kind: "Agent", name: "ops" },
@@ -1003,7 +1015,7 @@ export function cell(now: number, domain: string): Cell {
             {
               command: { app: "nextcloud", argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
               says: "In nextcloud, run `/var/www/html/occ group:adduser editors anna` as www-data (the agent expects it to change)",
-              why: "Anna edits the shared documents; occ's help names group:adduser <group> <user>",
+              why: "Anna is to edit the shared documents, so she joins the group that may",
             },
           ],
         },
@@ -2545,6 +2557,17 @@ export function cell(now: number, domain: string): Cell {
     backupSettings: { retentionDays: 30, keepCopies: 3 },
     // No zone yet: the first admin's console sets it from the browser (E-416).
     updateSettings: { start: 1, hours: 4, timeZone: "", sourceUpdates: "apply" },
+    platformUpdate: {
+      version: "v0.6.1",
+      latest: "v0.7.0",
+      state: "window",
+      says: "v0.7.0 comes by itself.",
+      looked: at(20 * MIN),
+      history: [
+        { version: "v0.6.1", from: "v0.6.0", state: "updated", at: at(6 * DAY) },
+        { version: "v0.6.0", from: "v0.5.0", state: "updated", at: at(19 * DAY) },
+      ],
+    },
     company: { name: "Mueller Bau GmbH" },
     mailBackup: (() => {
       const night = (d: number) => new Date(Math.floor((now - 3.5 * HOUR) / DAY) * DAY - d * DAY + 2.5 * HOUR);

@@ -200,15 +200,16 @@ func (s *Server) judge(ctx context.Context, c net.Conn, m *message) error {
 
 // notice is what the recipient reads in place of the message.
 func notice(m *message, files []cell.ScannedFile) string {
-	what := "This message contains malware"
+	what := "Someone sent you a mail with a virus in it"
 	if n := names(files); n != "" {
-		what = "The attachment " + n + " contains malware"
+		what = "Someone sent you a mail with a virus in the attachment " + n
 	}
-	return fmt.Sprintf("%s (%s), so your company's mail server held the message back.\r\n\r\n"+
+	return fmt.Sprintf("%s. Your company's mail server held it back, so nothing happened.\r\n\r\n"+
 		"From: %s\r\nSubject: %s\r\n\r\n"+
-		"You do not have to do anything. Do not ask the sender to send it again: that message is held back too.\r\n\r\n"+
-		"If you know the sender and waited for this, ask your company's admin. The admin finds it in the console under Malware protection and can release it to you.\r\n",
-		what, files[0].Threat, m.from, m.subject)
+		"You do not have to do anything. Please do not ask for it to be sent again: it would be held back too.\r\n\r\n"+
+		"Do you know the sender and were waiting for this? Then ask your company's admin. They find it in the console under Malware protection and can release it to you.\r\n\r\n"+
+		"For technicians: %s\r\n",
+		what, m.from, m.subject, files[0].Threat)
 }
 
 // names are the names of the files, "" for a mail without one.

@@ -177,6 +177,10 @@ spec.needs.sfu object
 spec.needs.sfu.webhookPath string
 spec.needs.sharedDatabase string
 spec.needs.speech boolean
+spec.needs.traces object
+spec.needs.traces.path string required
+spec.needs.traces.prefix string
+spec.needs.traces.user string
 spec.needs.turn boolean
 spec.needs.volumes array
 spec.needs.volumes[] object

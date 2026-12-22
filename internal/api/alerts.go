@@ -459,11 +459,33 @@ func (s *Server) alert(ctx context.Context, name string) (*cellv1.Alert, error) 
 	var a cellv1.Alert
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &a); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, errorf(http.StatusNotFound, "This warning is not there any more | It was sorted out already. | Nothing to do here. | raw: %q", name)
+			return nil, s.noAlert(ctx, name)
 		}
 		return nil, err
 	}
 	return &a, nil
+}
+
+// noAlert says that no alert is called name, and to the agent of an alert's
+// task which one is its own: it may have named the app instead (E-795).
+func (s *Server) noAlert(ctx context.Context, name string) error {
+	t := taskOf(ctx)
+	if t.Kind == cellv1.TaskAlert {
+		var all cellv1.AlertList
+		if err := s.Kube.List(ctx, &all, client.MatchingLabels{cellv1.LabelApp: t.App}); err != nil {
+			return err
+		}
+		for _, a := range all.Items {
+			if a.Status.Task == t.Name {
+				return &Error{Status: http.StatusNotFound, Code: "no-alert", Msg: fmt.Sprintf("No warning is called %q", name),
+					Detail: fmt.Sprintf("The one this task sorts is called %q. It is still open.", a.Name),
+					Next:   []Step{{Text: fmt.Sprintf("Make the same call with the name %s.", a.Name), Operation: "sortAlert"}}}
+			}
+		}
+	}
+	return &Error{Status: http.StatusNotFound, Code: "no-alert", Msg: "There is no warning with this name",
+		Detail: "The name may be another one, or the warning is an old one that was cleared away.",
+		Next:   []Step{{Text: "See the warnings there are.", Operation: "listAlerts"}}, Raw: fmt.Sprintf("%q", name)}
 }
 
 type sortRequest struct {

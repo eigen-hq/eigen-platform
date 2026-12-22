@@ -120,10 +120,11 @@ rules:
   # The key an app writes to the context index with (E-239), and what
   # the operator took over of its first sign-in, for people (E-420), and
   # the key its events are signed with (E-495), and the key of its own
-  # admin, for the cell's admins (E-596).
+  # admin, for the cell's admins (E-596), and the key the agents' traces
+  # go to it with (E-774).
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-context, cell-first-sign-in, cell-events, cell-admin-key]
+    resourceNames: [cell-context, cell-first-sign-in, cell-events, cell-admin-key, cell-traces]
     verbs: [get]
   # The certificates of an app's own names, until when each is valid
   # (E-566); no key, those are in Secrets.
@@ -406,7 +407,7 @@ rules:
   # The update window (E-380).
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-updates]
+    resourceNames: [cell-updates, cell-platform-updates]
     verbs: [get, patch]
   # What admins said an app is for (E-464).
   - apiGroups: [""]
@@ -428,7 +429,7 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-scan]
     verbs: [get, patch]
-  # Voice input and reading aloud (E-700): auto, on or off.
+  # Voice input and reading aloud (E-750): auto, on or off.
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [cell-extras]
@@ -634,6 +635,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-updates
+  namespace: cell-system
+---
+# How the cell takes the platform's own releases (E-750): the operator's
+# plan, what an admin set and how the last update went. Ships without data.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-platform-updates
   namespace: cell-system
 ---
 # What admins said an app is for (E-464); ships without data, so an update

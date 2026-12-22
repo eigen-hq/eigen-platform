@@ -193,6 +193,11 @@ data:
   # (E-538).
   namesUrl: "${CELL_NAMES_URL:-}"
   publicResolvers: "${CELL_DNS01_RESOLVERS:-1.1.1.1:53,9.9.9.9:53}"
+  # What runs here, where newer releases are and whether this cell takes
+  # them before the others (E-750).
+  release: "${CELL_RELEASE:-}"
+  releases: "$(printf "$PLATFORM_RELEASES" "${CELL_REPO:-eigen-hq/eigen-platform}")"
+  updates: "${CELL_UPDATES:-}"
 EOF
 
 # The backup target: an S3 bucket from the environment, or any kind from the

@@ -7,6 +7,7 @@ import { newPerson } from "./team.ts";
 
 export type Plan = components["schemas"]["SetupPlan"];
 export type PlanApp = Plan["apps"][number];
+export type PlanService = Plan["services"][number];
 
 export const SCENES = ["hello", "plan", "keys", "people", "ready"] as const;
 export type Scene = (typeof SCENES)[number] | "move";
@@ -60,20 +61,17 @@ export const spoken = (name: string) => name.trim().replace(/[\s,]+(gGmbH|GmbH|m
 /** What an app is called here: what it is for, as people look for it. */
 export const callOf = (a: { usedFor?: string; title: string; for?: { title: string }[] }) => a.usedFor || a.for?.[0]?.title || a.title;
 
+/** Their own words, in quotes: three at most. */
+export const quoted = (words: string[]) => listed([...new Set(words)].slice(0, 3).map((w) => `“${w}”`));
+
 /** Why an app is in the plan, in their words where they have some. */
 export function because(a: PlanApp): string {
-  const said = [...new Set(a.for.filter((n) => n.because === "said").flatMap((n) => n.words))];
-  if (said.length) return `You said ${listed(said.slice(0, 3).map((w) => `“${w}”`))}.`;
+  const said = quoted(a.for.filter((n) => n.because === "said").flatMap((n) => n.words));
+  if (said) return `You said ${said}.`;
   if (a.for.some((n) => n.because === "picked")) return "You picked it.";
   const trade = a.for.find((n) => n.because === "trade");
   if (trade) return trade.words[0] ? `Because of “${trade.words[0]}”: most who do that need it.` : "It follows from what you do.";
   return "Nearly every company needs it.";
-}
-
-/** Which of the chosen apps have room, in their order. */
-export function room(chosen: { name: string; memory: number }[], free: number): Set<string> {
-  let left = free;
-  return new Set(chosen.filter((a) => a.memory <= left && ((left -= a.memory), true)).map((a) => a.name));
 }
 
 export type Guest = { name: string; email: string; username: string; /** The cell has them already. */ here: boolean };

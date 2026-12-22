@@ -116,13 +116,13 @@ func (s *Server) leaveFits(r *http.Request, name string, q leaveRequest) (u, rea
 	}
 	switch now := s.now(); {
 	case q.At.IsZero():
-		return u, reader, errorf(http.StatusBadRequest, "at: say when, as a time like 2027-01-29T17:00:00Z")
+		return u, reader, errorf(http.StatusBadRequest, "The day is missing | The cell has to know when they leave. | Choose a day and a time. | raw: at, RFC 3339")
 	case !q.At.After(now):
 		return u, reader, &Error{Status: http.StatusBadRequest, Code: "leave-past", Msg: "That time is over",
 			Detail: q.At.UTC().Format(cell.Stamp) + " lies in the past.",
 			Next:   []Step{{Text: "Choose a later time, or remove the person now.", Operation: "removeUser"}}}
 	case q.At.After(now.Add(leaveFar)):
-		return u, reader, errorf(http.StatusBadRequest, "at: %s is more than two years away; is the year right?", q.At.UTC().Format(cell.Stamp))
+		return u, reader, errorf(http.StatusBadRequest, "This is more than two years away | You chose %s. | Check the year.", q.At.UTC().Format(cell.Stamp))
 	}
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
@@ -139,10 +139,10 @@ func (s *Server) leaveFits(r *http.Request, name string, q leaveRequest) (u, rea
 	switch q.Mailbox {
 	case keycloak.MailboxStays, keycloak.MailboxGoes, keycloak.MailboxShared:
 	default:
-		return u, reader, errorf(http.StatusBadRequest, "mailbox: stays, goes or shared")
+		return u, reader, errorf(http.StatusBadRequest, "What happens to the mailbox is not chosen | It can stay, go, or be read by a colleague. | Choose one. | raw: mailbox: stays, goes or shared")
 	}
 	if (q.Mailbox == keycloak.MailboxShared) != (q.Reader != "") {
-		return u, reader, errorf(http.StatusBadRequest, "reader: the person who reads a shared mailbox, and only then")
+		return u, reader, errorf(http.StatusBadRequest, "Who reads the mailbox does not fit | A colleague is needed only if the mailbox is shared. | Choose one, or let the mailbox stay or go. | raw: reader goes with mailbox shared")
 	}
 	if q.Mailbox == keycloak.MailboxStays {
 		return u, reader, nil

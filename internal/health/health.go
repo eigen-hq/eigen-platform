@@ -189,6 +189,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 		out = append(out, checkNamesAddress(ctx, rd, now)...)
 	}
 	out = append(out, checkPlatformDB(ctx, rd)...)
+	out = append(out, checkPlatformUpdate(ctx, rd)...)
 	out = append(out, CheckBackupTarget(ctx, rd))
 	out = append(out, checkBackups(ctx, rd, now)...)
 	out = checkMalware(ctx, rd, now, out)
@@ -847,6 +848,25 @@ func checkNamesAddress(ctx context.Context, rd client.Reader, now time.Time) []R
 	if e := cm.Data["error"]; e != "" {
 		r.Detail += "; " + e
 	}
+	return []Result{r}
+}
+
+// checkPlatformUpdate warns when an update of the platform failed and going
+// back failed too (E-750): the machine keeps trying, and a person should
+// know before the apps' next night.
+func checkPlatformUpdate(ctx context.Context, rd client.Reader) []Result {
+	r := Result{ID: "platform-update", Layer: Platform, Component: "updates", Severity: Warn}
+	u, err := cell.ReadPlatformUpdate(ctx, rd)
+	if err != nil {
+		r.Detail = "reading how the platform's update went: " + err.Error()
+		return []Result{r}
+	}
+	if u.Result == nil || u.Result.State != cell.PlatformStuck {
+		return nil
+	}
+	r.Notify = true
+	r.Detail = "the platform's update to " + u.Result.Version + " failed, and so did going back to " + u.Result.From + ": " + u.Result.Error +
+		". The first machine tries again every hour; sudo journalctl -u cell-update on it says more"
 	return []Result{r}
 }
 

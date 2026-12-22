@@ -317,7 +317,7 @@ func (s *Server) recordUsage(ctx context.Context, t *cellv1.Task, key string, re
 		requester = t.Spec.Requester.Name
 	}
 	return s.Usage.RecordUsage(ctx, store.Usage{Task: key, Seq: req.From, Call: req.Usage.Call, Agent: a.Name, Model: model,
-		Input: req.Usage.Input, Output: req.Usage.Output, Requester: requester})
+		Input: req.Usage.Input, Cached: min(req.Usage.Cached, req.Usage.Input), Output: req.Usage.Output, Requester: requester})
 }
 
 // listItems is a task's transcript, for people who may read the task and

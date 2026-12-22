@@ -1,21 +1,47 @@
 <script lang="ts">
   // What the cell makes of it (E-680): the few apps that do what the person
-  // said, each with the words that asked for it. One yes sets all of it up;
-  // everything can be left out, put back or added first.
+  // said, each with the words that asked for it, and what of the cell itself
+  // goes with them. One yes sets all of it up; everything can be left out,
+  // put back or added first. What the machine has no room for is said here,
+  // with the way to more, and starts by itself once there is some.
+  import { untrack } from "svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
-  import { because, callOf, listed, understood } from "../../lib/onboard";
+  import { EXTRAS } from "../../lib/extras";
+  import { nowhere, takes, waiting } from "../../lib/fits";
+  import { because, callOf, listed, quoted, understood } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf } from "../../lib/room";
+  import Switch from "../deploy/Switch.svelte";
+  import type { Grow } from "../storage/grow.svelte";
+  import NoRoom from "../storage/NoRoom.svelte";
   import type { Onboard } from "./onboard.svelte";
 
-  let { on, title = $bindable(), busy, onyes, onback }: { on: Onboard; title?: HTMLElement; busy: boolean; onyes: () => void; onback: () => void } = $props();
-  const plan = $derived(on.plan!);
-  const words = $derived([...plan.apps.flatMap((a) => a.for), ...plan.gaps].flatMap((n) => n.words));
+  let { on, title = $bindable(), busy, grow, onyes, onback }: { on: Onboard; title?: HTMLElement; busy: boolean; /** The way to one more machine. */ grow: Grow; onyes: () => void; onback: () => void } = $props();
+  // Going back empties the plan; the page that leaves still shows it.
+  const plan = $derived(on.plan ?? untrack(() => on.plan)!);
+  const words = $derived([...plan.apps.flatMap((a) => a.for), ...plan.own, ...plan.gaps].flatMap((n) => n.words));
   const logo = (name: string) => mark(logoKeys({ name, spec: on.entry(name)?.manifest }));
   const says = (name: string) => on.entry(name)?.description ?? "";
-  const sum = $derived(on.chosen.reduce((n, a) => n + a.memory, 0));
+  const taken = $derived(on.services.filter(on.takes));
+  // All of it is weighed by the one rule, again with every change to it.
+  $effect(() => {
+    const apps = on.wanted.map((a) => a.name).filter((n) => !on.here.some((a) => a.name === n)), services = taken.map((s) => s.name);
+    untrack(() => void on.weigh(apps, services));
+  });
+  const room = $derived(on.weighed);
+  const now = $derived(takes(room));
+  const waits = $derived(waiting(room).length > 0);
+  const one = $derived(waiting(room).length === 1);
+  const how = $derived(new Map((room?.wishes ?? []).map((w) => [`${w.kind}/${w.name}`, w])));
+  // What happens without more room.
+  const without = $derived.by(() => {
+    const it = one ? "it" : "them";
+    if (waiting(room).every(nowhere)) return `Add ${it} from the catalog once you have one.`;
+    return on.chosen.length ? `I set up the rest now; ${one ? "this starts by itself" : "these start by themselves"} once there is room.` : `${one ? "It starts by itself" : "They start by themselves"} once there is room.`;
+  });
+  const mail = $derived(on.steps.find((s) => s.id === "mail")?.found);
   let shelf = $state(false);
   const rest = $derived(on.catalog.filter((e) => !e.perPerson && !on.list.some((a) => a.name === e.name) && !on.here.some((a) => a.name === e.name)).sort((a, b) => callOf(a).localeCompare(callOf(b))));
   const ALWAYS: [IconName, string][] = [["key", "One sign-in for all of it"], ["shield", "Protected from day one"], ["up", "Updates by itself"], ["wrench", "Repairs by itself"]];
@@ -28,18 +54,23 @@
 
 <ul class="apps">
   {#each on.list as a, i (a.name)}
-    {@const inside = on.chosen.some((x) => x.name === a.name)}
-    {@const tight = !inside && !on.out.has(a.name)}
+    {@const inside = !on.out.has(a.name)}
+    {@const tight = on.waiting.some((x) => x.name === a.name)}
     <li class:off={!inside} style:--i={i}>
       <AppIcon title={a.title} mark={logo(a.name)} size={44} />
       <div>
         <b>{callOf(a)}{#if callOf(a) !== a.title}<small>{a.title}</small>{/if}</b>
-        <span>{tight ? `Your machine has no room for it yet: it needs ${sizeOf(a.memory)}.` : inside ? because(a) : "Left out."}</span>
+        <span>{inside ? because(a) : "Left out."}{#if tight && inside}{" "}<i>{nowhere(how.get(`app/${a.name}`)) ? "None of your machines can run it yet." : "It waits for room."}</i>{:else if inside && how.get(`app/${a.name}`)?.fits === "unknown"}{" "}<i>How much room it takes shows once it runs.</i>{/if}</span>
         {#if inside && says(a.name)}<em>{says(a.name)}</em>{/if}
       </div>
-      {#if tight}<button type="button" class="b sm" onclick={() => on.anyway.add(a.name)}>Add it anyway</button>
-      {:else if inside}<button type="button" class="x" aria-label="Leave out {callOf(a)}" title="Leave it out" onclick={() => (on.out.add(a.name), on.anyway.delete(a.name))}><Icon name="x" size={14} /></button>
+      {#if inside}<button type="button" class="x" aria-label="Leave out {callOf(a)}" title="Leave it out" onclick={() => on.out.add(a.name)}><Icon name="x" size={14} /></button>
       {:else}<button type="button" class="b sm" onclick={() => on.out.delete(a.name)}><Icon name="undo" size={12} />Put back</button>{/if}
+    </li>
+  {/each}
+  {#each plan.own as o (o.capability)}
+    <li>
+      <span class="none"><Icon name="cloud" size={18} /></span>
+      <div><b>{o.title}</b><span>{quoted(o.words) ? `You said ${quoted(o.words)}. ` : ""}{o.says}{o.capability === "mail" && mail ? " Yours can stay where it is as long as you like." : ""}</span></div>
     </li>
   {/each}
   {#if plan.gaps.length}
@@ -63,15 +94,31 @@
   </div>
 {/if}
 
+{#if on.services.length}
+  <h2>What your cell can do beside them</h2>
+  <ul class="apps with">
+    {#each on.services as s (s.name)}
+      {@const yes = on.takes(s)}
+      <li class:off={!yes}>
+        <span class="none"><Icon name={EXTRAS[s.name].icon} size={18} /></span>
+        <div><b>{s.title}</b><span>{s.says}{#if on.tight(s)}{" "}<i>It waits for room.</i>{/if}</span><em>{s.why}</em></div>
+        <Switch on={yes} label={s.title} onflip={() => on.flipped.set(s.name, !yes)} />
+      </li>
+    {/each}
+  </ul>
+{/if}
+
+{#if waits && room}<div class="nr"><NoRoom {room} {grow} {without} onfreed={on.grown} /></div>{/if}
+
 <ul class="always" aria-label="What comes with every cell">
   {#each ALWAYS as [icon, t] (t)}<li><Icon name={icon} size={14} />{t}</li>{/each}
 </ul>
 
 <div class="act">
-  <button class="b p big" disabled={busy || !on.chosen.length} onclick={onyes}>{busy ? "Starting …" : on.chosen.length > 1 ? "Set it all up" : "Set it up"}</button>
+  <button class="b p big" disabled={busy || !on.wanted.length} onclick={onyes}>{busy ? "Starting …" : waits && on.chosen.length ? "Set up what fits" : on.chosen.length > 1 ? "Set it all up" : "Set it up"}</button>
   <button class="b big" disabled={busy} onclick={onback}>{on.about.trim() ? "Change what I said" : "Say what we do"}</button>
 </div>
-<p class="note">{on.chosen.length ? `Takes a few minutes and ${sizeOf(sum)} of ${sizeOf(plan.free)} free memory. Add or remove apps at any time.` : "Put one back, or add something else."}</p>
+<p class="note">{on.chosen.length ? `Takes a few minutes${now && room ? ` and ${sizeOf(now)} of ${sizeOf(room.free.memory)} free memory` : ""}. You can change all of it at any time.` : on.wanted.length ? "Nothing starts before there is room." : "Put one back, or add something else."}</p>
 
 <style>
   /* A long story does not push the plan away; the way back shows all of it. */
@@ -104,12 +151,10 @@
   .apps li:first-child {
     border-top: 0;
   }
-  .apps li > :global(:first-child),
-  .apps li > div {
+  .apps li > :global(:first-child) {
     transition: opacity var(--d2) var(--ease), filter var(--d2) var(--ease);
   }
-  .off > :global(:first-child),
-  .off > div {
+  .off > :global(:first-child) {
     opacity: 0.5;
     filter: grayscale(1);
   }
@@ -131,6 +176,23 @@
     font-weight: 400;
     color: var(--mute);
   }
+  .apps i {
+    font-style: normal;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  h2 {
+    margin: var(--s5) 0 0;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .nr {
+    margin-top: var(--s5);
+  }
+  .with {
+    margin-top: 4px;
+  }
   .apps span {
     font-size: var(--t-sm);
     line-height: 1.45;
@@ -142,6 +204,12 @@
     line-height: 1.45;
     color: var(--mute);
     text-wrap: pretty;
+  }
+  /* Paler, and still easy to read: it can be switched on again. */
+  .apps .off b,
+  .apps .off span,
+  .apps .off em {
+    color: var(--mute);
   }
   .x {
     display: grid;

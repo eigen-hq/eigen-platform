@@ -328,7 +328,7 @@ func (s *Server) updateAgent(w http.ResponseWriter, r *http.Request, _ *Caller) 
 			return errorf(http.StatusConflict, "Someone changed this agent at the same time | %s looks different by now. | Open it again, then save.", a.Name)
 		}
 		if apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return notTaken(err)
 		}
 		return err
 	}

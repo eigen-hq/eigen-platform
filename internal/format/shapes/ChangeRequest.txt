@@ -75,6 +75,7 @@ status.checks[].before integer
 status.checks[].message string
 status.checks[].observed integer
 status.checks[].state string enum=Ended|Failed|Inconclusive|Passed
+status.code string
 status.finishedAt string
 status.followedBy string enum=Deploy|Diagnose|Task
 status.healthFrom string

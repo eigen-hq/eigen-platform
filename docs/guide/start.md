@@ -9,12 +9,12 @@ page: /setup
 
 The installation ends with a link. It asks who you are, makes an account in your name that runs the cell, and has you choose a password and link an authenticator app. If your host set the cell up, the invite in your mail does the same.
 
-Then the cell asks one question: "What does your company do?" Answer in a sentence, as you would tell a colleague, in English or German. The cell reads out of it which apps you need, shows them with the words that asked for them, and sets all of them up once you say yes. Sign-in, protection, updates and repairs come with every cell; you set up nothing for them.
+Then the cell asks one question: "What does your company do?" Answer in a sentence, as you would tell a colleague, in English or German. The cell reads out of it which apps you need, shows them with the words that asked for them, and sets all of them up once you say yes. Below the apps it recommends what the cell itself can do beside them, such as checking files for malware or writing down what you say; switch each on or off. Sign-in, protection, updates and repairs come with every cell; you set up nothing for them.
 
 What it finds out by itself is on the same screen for you to correct: your company's name and where your mail is today, both from your mail address, and your time zone. Your mailboxes stay where they are.
 
 1. Guide: Name your company. Correct the name if it is not quite yours; your apps carry it.
-2. Guide: Install an app. Leave out what you do not want, or press **Something else** to add more. It takes a few minutes, and you need not wait.
+2. Guide: Install an app. Leave out what you do not want, or press **Something else** to add more. It takes a few minutes, and you need not wait. What your machine has no room for says so, with **Add a machine** beside it: **Set up what fits** starts the rest now, and what waits starts by itself once there is room.
 3. Guide: Choose the AI models. With a model, the agents look into problems and answer you.
 4. Guide: Set where backups go. Your apps' data is then copied every day.
 5. Guide: Set up the cell's mail. Your own address and its password are enough. Then invites, warnings and password resets reach people by mail.
@@ -35,7 +35,7 @@ Result: your people sign in to the apps they need, and the cell looks after itse
 
 - The cell guessed: it could not tell from your sentence what you need. Press **Change what I said** and name what people do all day, or tap what you need below the text.
 - An app you need is not there: finish the setup, then bring your own: Guide: Install an app.
-- The machine has no room for one: **Add it anyway**, or leave another out.
+- The machine has no room for one: press **Add a machine**, or leave another out. What waits starts by itself once there is room (Guide: Install an app).
 
 ## You have a cell already
 

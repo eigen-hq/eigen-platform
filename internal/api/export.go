@@ -450,7 +450,7 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request, _ *Caller) er
 func (s *Server) downloadExport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	folder := r.PathValue("folder")
 	if !cell.ValidExportFolder(folder) {
-		return errorf(http.StatusBadRequest, "no export folder: %s", folder)
+		return errorf(http.StatusBadRequest, "There is no such export | It may be deleted already. | Load the page again. | raw: %q", folder)
 	}
 	st, err := s.exportsStore(r.Context())
 	if err != nil {
@@ -521,7 +521,7 @@ func compressed(name string) bool {
 func (s *Server) deleteExport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	folder := r.PathValue("folder")
 	if !cell.ValidExportFolder(folder) {
-		return errorf(http.StatusBadRequest, "no export folder: %s", folder)
+		return errorf(http.StatusBadRequest, "There is no such export | It may be deleted already. | Load the page again. | raw: %q", folder)
 	}
 	ex, err := s.exportOf(r.Context(), folder)
 	if err != nil {

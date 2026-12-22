@@ -32,6 +32,7 @@ How to read the columns:
 | Garage | v2.6.0 | AGPL-3.0 (LICENSE) | yes | source offer if modified; we run it unmodified | none known |
 | MariaDB, MySQL | 12.3.4, 9.7.4 | GPL-2.0 (COPYING); GPL-2.0 with the Universal FOSS Exception (LICENSE) | yes | as Knot | none known |
 | agentgateway | v1.7.0 | Apache-2.0 (LICENSE) | yes | none | none configured (search) |
+| opentelemetry-proto-go (`go.opentelemetry.io/proto/otlp`, in the API) | v1.12.0 | Apache-2.0 (LICENSE) | yes | none | none |
 | Parakeet server (speech) | 0.12.0-int8 | Apache-2.0 (LICENSE; its README says MIT) | yes | none | none known |
 | NVIDIA Parakeet TDT 0.6B v3 (in the speech image) | with the image | CC-BY-4.0 (model card) | yes | **attribution**, below | none |
 | NVIDIA Nemotron-3-Diarization (in the speech image, unused: diarization off) | with the image | OpenMDW-1.1 (model card, license text read) | yes | keep license and notices if redistributed | none |
@@ -93,6 +94,8 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 | Memos | 26.11.3 | MIT | none found |
 | Nextcloud | 34.0.6 | AGPL-3.0; user_oidc and files_antivirus from its app store, AGPL | version check and news feed: **off** (E-548); its app store: at first start for the two apps the cell installs, and from its admin pages; its connectivity check when an admin opens the overview (function) |
 | Eigen Office | 0.1.5 | AGPL-3.0-only | none found (partial check) |
+| Langfuse (web and worker) | 4.103.0 | MIT without the `ee/` folders (LICENSE, read at v4.103.0); those are in the image under its Enterprise licence and stay off without a key, which the cell never sets. Images on Red Hat UBI 9 (its terms allow passing them on) | usage reports: **off** (`TELEMETRY_ENABLED=false`); update check to langfuse.com: cannot get out, the app reaches nothing outside the cell (E-775); a star counter from img.shields.io in the browser, on a card one can close (**open**: no setting for it) |
+| ClickHouse (in Langfuse's pod) | 26.3.62.3 | Apache-2.0 (LICENSE, read at v26.3.62.3-lts) | crash reports to crash.clickhouse.com, on in the image: **off** (E-775) |
 | Umami | 3.5.1 | MIT (LICENSE, read at v3.5.1) | telemetry, update check and Prisma's version check at start: **off** (E-596); MaxMind GeoLite2 City and ASN come in upstream's image and are **never loaded**: countries from the cell's open country data (below), which its start fetches from the project's GitHub release when it changed (function) |
 | Uptime Kuma | 2.5.13 | MIT | version check to uptime.kuma.pet: **off** from its first start through its own setting, which its About page can switch on again (E-553) |
 | Vikunja | 2.8.0 | AGPL-3.0-or-later | none: Sentry and Unsplash off by default |

@@ -334,7 +334,7 @@ func (s *Server) callMCPTool(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	// An approved call goes only to the save of the server it was proposed
 	// for, checked on the same read as the token it goes with.
 	if want, ok := r.Context().Value(mcpEndpointKey{}).(string); ok && m.Spec.Endpoint != want {
-		return errorf(http.StatusConflict, "MCP server %s was saved again after the agent proposed the call: reject it, and the agent may propose it again", m.Name)
+		return errorf(http.StatusConflict, "%s was changed after the agent asked | This yes would go to another place than the one you saw. | Say no. The agent can ask again.", m.Name)
 	}
 	ctx := r.Context()
 	if _, approved := ctx.Value(sentKey{}).(func() error); !approved && agentOf(ctx) != nil {

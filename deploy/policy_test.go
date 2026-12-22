@@ -481,6 +481,39 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		}
 	}
 
+	// An approved install is called off only while it waits for room (E-791).
+	for _, c := range []struct {
+		name, action, code string
+		k                  client.Client
+		deny               bool
+	}{
+		{"waits for room", "install", cellv1.CodeNoRoom, api, false},
+		{"waits for room, by a person", "install", cellv1.CodeNoRoom, person, true},
+		{"starts any moment", "install", "", api, true},
+		{"another action", "update", cellv1.CodeNoRoom, api, true},
+	} {
+		cr := change(c.action, "")
+		cr.Name, cr.Spec.Patch = "off", &apiextensionsv1.JSON{Raw: []byte(`{"version":"2"}`)}
+		if err := api.Create(ctx, cr); err != nil {
+			t.Fatal(err)
+		}
+		cr.Spec.Approval.Decision, cr.Spec.Approval.By = "Approved", "ada"
+		if err := api.Update(ctx, cr); err != nil {
+			t.Fatal(err)
+		}
+		cr.Status.Phase, cr.Status.Code = cellv1.RunPending, c.code
+		if err := operator.Status().Update(ctx, cr); err != nil {
+			t.Fatal(err)
+		}
+		cr.Spec.Approval.Decision = "Rejected"
+		if err := c.k.Update(ctx, cr); c.deny != (err != nil) {
+			t.Errorf("calling off an install that %s: %v", c.name, err)
+		}
+		if err := admin.Delete(ctx, cr); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	// The change's own rules: a direct access says why and what it reaches.
 	for name, edit := range map[string]func(*cellv1.ChangeRequestSpec){
 		"without a reason":          func(s *cellv1.ChangeRequestSpec) { s.Reason = "" },

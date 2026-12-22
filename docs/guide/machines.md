@@ -44,7 +44,7 @@ Where your host takes no bookings from the cell, **Add a machine** leads to your
 
 ## Let the cell book by itself
 
-You say once how much more machines may cost a month. When the cell is short of room for an hour, it books the machine that fits, and a mail says so.
+You say once how much more machines may cost a month. When the cell is short of room for an hour, or an app you want waits for room, it books the machine that fits, and a mail says so.
 
 1. Under Machines, in **Room for more**, press **Set a budget**.
 2. Go on to your host's page, choose an amount there and confirm.

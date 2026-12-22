@@ -110,7 +110,7 @@ e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName ru
 demo: cell-up ## Target demo on the local cell, step by step (docs/status.md)
 	test/demo.sh
 
-release: ## Sign and publish the tagged release VERSION=vX.Y.Z (key: CELL_RELEASE_KEY)
+release: ## Sign and publish the tagged release VERSION=vX.Y.Z once its update test passed (key: CELL_RELEASE_KEY); URGENT="why" for one that closes a hole
 	@[ -n "$(VERSION)" ] || { echo "usage: make release VERSION=vX.Y.Z" >&2; exit 1; }
 	deploy/release.sh publish $(VERSION)
 

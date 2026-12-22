@@ -16,7 +16,7 @@
   import Step from "../../ds/page/Step.svelte";
 
   type S = components["schemas"];
-  let { plan, booked, failed, onclose, onshow }: { plan: NonNullable<S["Hosting"]["plan"]>; booked?: S["Bookings"]; /** Why the page could not look how far it is. */ failed?: unknown; onclose: () => void; onshow: (name: string) => void } = $props();
+  let { plan, booked, failed, need = {}, onclose, onshow }: { plan: NonNullable<S["Hosting"]["plan"]>; booked?: S["Bookings"]; /** Why the page could not look how far it is. */ failed?: unknown; /** What it has to have at least, in bytes. */ need?: { memory?: number; disk?: number }; onclose: () => void; onshow: (name: string) => void } = $props();
 
   // One that is on its way already is what this sheet shows; else a new one
   // is asked for, which costs nothing until somebody buys it.
@@ -28,7 +28,7 @@
   async function begin() {
     refused = null;
     try {
-      mine = must(await api.POST("/v0/bookings"));
+      mine = must(await api.POST("/v0/bookings", { body: need }));
     } catch (e) {
       refused = e;
     }

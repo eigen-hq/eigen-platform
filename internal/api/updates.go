@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"html"
 	"io"
 	"net/http"
@@ -44,7 +45,7 @@ func (s *Server) setUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 		return err
 	}
 	if why := win.Valid(); why != "" {
-		return errorf(http.StatusBadRequest, "%s", why)
+		return unfit(errors.New(why))
 	}
 	if err := s.patchConfig(r.Context(), cell.Updates, map[string]string{"start": strconv.Itoa(win.Start), "hours": strconv.Itoa(win.Hours), "timeZone": win.TimeZone, "sourceUpdates": win.SourceUpdates}); err != nil {
 		return err
@@ -239,7 +240,7 @@ func (s *Server) setPostponed(ctx context.Context, app string, p *cell.Postponem
 // GitHub, Forgejo and Gitea serve at <source>/releases.atom), never a
 // summary of ours. Available false says why there are none.
 type updateNotes struct {
-	App       string   `json:"app"`
+	App       string   `json:"app,omitempty"` // empty for the platform itself
 	Version   string   `json:"version"`
 	Available bool     `json:"available"`
 	Why       string   `json:"why,omitempty"`
@@ -290,7 +291,17 @@ func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, c *Calle
 		writeJSON(w, http.StatusOK, n)
 		return nil
 	}
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, src+"/releases.atom", nil)
+	if err := readNotes(r.Context(), &n, src+"/releases"); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, n)
+	return nil
+}
+
+// readNotes fills n with the notes of its version from the feed of the
+// releases page (without .atom), or says why there are none.
+func readNotes(ctx context.Context, n *updateNotes, releases string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, releases+".atom", nil)
 	if err != nil {
 		return err
 	}
@@ -301,13 +312,11 @@ func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, c *Calle
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
 		n.Why = "The project publishes no release feed I can read."
-		writeJSON(w, http.StatusOK, n)
 		return nil
 	}
 	var feed atomFeed
 	if err := xml.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&feed); err != nil {
 		n.Why = "The project's release feed is not readable."
-		writeJSON(w, http.StatusOK, n)
 		return nil
 	}
 	for _, e := range feed.Entries {
@@ -323,7 +332,6 @@ func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, c *Calle
 	if !n.Available {
 		n.Why = "The project has no release notes for version " + n.Version + "."
 	}
-	writeJSON(w, http.StatusOK, n)
 	return nil
 }
 

@@ -20,8 +20,8 @@ import (
 var viewerRoutes = []string{
 	"GET /v0/catalog", "GET /v0/catalog/{name}", "GET /v0/apps", "GET /v0/apps/{name}",
 	"GET /v0/backups", "GET /v0/apps/{name}/backups", "GET /v0/apps/{name}/wishes", "GET /v0/apps/{name}/data-copy", "POST /v0/apps/{name}/data-copy", "GET /v0/apps/{name}/access", "POST /v0/malware/check", "GET /v0/changes", "GET /v0/changes/{name}",
-	"GET /v0/events", "GET /v0/inbox", "POST /v0/inbox/snooze", "GET /v0/health", "GET /v0/nodes", "GET /v0/nodes/{name}/usage", "GET /v0/trends", "GET /v0/nodes/{name}/removal", "GET /v0/capacity", "GET /v0/extras", "GET /v0/hosting", "GET /v0/bookings", "GET /v0/storage", "GET /v0/backup-gaps", "GET /v0/backup-target",
-	"GET /v0/backup-settings", "GET /v0/company", "GET /v0/update-settings", "GET /v0/updates", "GET /v0/updates/{name}/notes",
+	"GET /v0/events", "GET /v0/inbox", "POST /v0/inbox/snooze", "GET /v0/health", "GET /v0/nodes", "GET /v0/nodes/{name}/usage", "GET /v0/trends", "GET /v0/nodes/{name}/removal", "GET /v0/capacity", "POST /v0/room", "GET /v0/extras", "GET /v0/hosting", "GET /v0/bookings", "GET /v0/storage", "GET /v0/backup-gaps", "GET /v0/backup-target",
+	"GET /v0/backup-settings", "GET /v0/company", "GET /v0/update-settings", "GET /v0/updates", "GET /v0/platform-update", "GET /v0/platform-update/notes", "GET /v0/updates/{name}/notes",
 }
 
 // Every read open to viewers, with the fixtures of TestViewerRedaction.

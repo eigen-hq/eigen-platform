@@ -151,6 +151,8 @@ var List = []Capability{
 	{ID: "ai-assistant", Group: "data", Title: "AI assistant", Says: "Ask a language model questions and work with it on texts.",
 		words: []string{"ai", "ai chat", "chatgpt", "claude", "copilot", "llm", "language model", "open webui", "librechat", "anythingllm", "dify",
 			"ki", "ki-assistent"}},
+	{ID: "ai-quality", Group: "data", Title: "AI quality", Says: "See what an AI did for each answer, score the answers and compare versions.",
+		words: []string{"ai observability", "llm observability", "llm traces", "ai traces", "evals", "llm evals", "ai evals", "prompt management", "langfuse", "langsmith", "opik", "phoenix", "helicone", "langwatch"}},
 
 	{ID: "photos", Group: "media", Title: "Photos and videos", Says: "Keep pictures and videos, sort them and show them.",
 		words: []string{"photo", "pictures", "images", "video library", "gallery", "google photos", "immich", "photoprism", "jellyfin", "plex", "peertube",

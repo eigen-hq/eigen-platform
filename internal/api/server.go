@@ -271,6 +271,8 @@ type Server struct {
 	// Usage keeps the tokens of agents' model calls for their budget
 	// (E-169); nil records nothing and bounds nothing priced.
 	Usage Usage
+	// Traces keeps what apps got of the agents' traces (E-774).
+	Traces Traces
 	// Lookups keeps the outside names the cell's DNS answered (E-512); nil
 	// records nothing, and the page of what leaves shows no names.
 	Lookups Lookups
@@ -640,6 +642,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/models/offered", RoleAdmin, s.askOffered},
 		{"GET", "/v0/models/budget", RoleAdmin, s.getBudget},
 		{"GET", "/v0/models/spend", RoleAgent, s.getModelsSpend},
+		// How the agents' work went (E-772).
+		{"GET", "/v0/ai/report", RoleAgent, s.getAIReport},
 		{"GET", "/v0/models/tokens", RoleAgent, s.getModelsTokens},
 		{"PUT", "/v0/models/budget", RoleAdmin, s.setBudget},
 		{"GET", "/v0/models/cell", RoleAgent, s.listLocalModels},
@@ -747,6 +751,7 @@ func (s *Server) routes() []route {
 		{"DELETE", "/v0/nodes/{name}/planned", RoleAdmin, s.endPlanned},
 		{"GET", "/v0/nodes/{name}/removal", RoleViewer, s.removalPlanOf},
 		{"GET", "/v0/capacity", RoleViewer, s.capacity},
+		{"POST", "/v0/room", RoleViewer, s.judgeRoom},
 		{"GET", "/v0/extras", RoleViewer, s.listExtras},
 		{"PUT", "/v0/extras/{name}", RoleAdmin, s.setExtra},
 		{"GET", "/v0/hosting", RoleViewer, s.hosting},
@@ -793,6 +798,9 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		// Which update waits and when it runs, what it brings, and moving it (E-562).
 		{"GET", "/v0/updates", RoleViewer, s.listUpdates},
+		{"GET", "/v0/platform-update", RoleViewer, s.getPlatformUpdate},
+		{"PUT", "/v0/platform-update", RoleAdmin, s.setPlatformUpdate},
+		{"GET", "/v0/platform-update/notes", RoleViewer, s.getPlatformUpdateNotes},
 		{"GET", "/v0/updates/{name}/notes", RoleViewer, s.getUpdateNotes},
 		{"PUT", "/v0/updates/{name}/postponement", RoleAdmin, s.postponeUpdate},
 		{"DELETE", "/v0/updates/{name}/postponement", RoleAdmin, s.resumeUpdate},
@@ -886,7 +894,7 @@ func (s *Server) Handler() http.Handler {
 			s.serveMCPHost(w, r)
 			return
 		}
-		writeError(w, errorf(http.StatusNotFound, "no such endpoint: %s %s", r.Method, r.URL.Path))
+		writeError(w, errorf(http.StatusNotFound, "There is nothing at this address | It may be old or mistyped. | Go back and start from the overview. | raw: %s %s", r.Method, r.URL.Path))
 	})
 	return compress(mux)
 }
@@ -1081,7 +1089,7 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 		return nil
 	}
 	if c.Support != "" {
-		return errorf(http.StatusForbidden, "%s may not call %s as support (%s)", c.Username, call, c.Support)
+		return errorf(http.StatusForbidden, "%s may not do this as support | The access an admin gave does not cover it. | Ask an admin for more, or ask them to do it. | raw: %s (%s)", c.Username, call, c.Support)
 	}
 	if why := s.memberWhy(r, c, rt); why != "" {
 		return errorf(http.StatusForbidden, "%s", why)
@@ -1145,6 +1153,8 @@ type Error struct {
 	Raw string
 	// Retry is how long a refused caller waits (Retry-After); 0 for none.
 	Retry time.Duration
+	// Ways are what makes room, on no-room (E-791).
+	Ways []roomWay
 }
 
 // Step is a next step: text, and the operation that does it if one does.
@@ -1169,10 +1179,29 @@ func (e *Error) Error() string {
 // words belong into raw. What only a program can cause may stay one sentence
 // that names the field.
 func errorf(status int, format string, args ...any) *Error {
-	e := &Error{Status: status}
 	asked := strings.Split(format, " | ")
-	parts := strings.SplitN(fmt.Sprintf(format, args...), " | ", len(asked))
-	e.Msg = parts[0]
+	return inParts(status, asked, strings.SplitN(fmt.Sprintf(format, args...), " | ", len(asked)))
+}
+
+// unfit is a value a person entered that does not fit. The check that
+// refused it (such as cell.TargetRequest.Check) writes the parts itself, in
+// the form errorf reads.
+func unfit(err error) *Error {
+	parts := strings.Split(err.Error(), " | ")
+	return inParts(http.StatusBadRequest, parts, parts)
+}
+
+// notTaken is what the cluster refused to store, as its rules for the
+// object say: they are written for whoever writes one, so they are the
+// evidence.
+func notTaken(err error) *Error {
+	return errorf(http.StatusBadRequest, "This cannot be saved as it is | One of the entries does not fit. Nothing was changed. | Check what you entered and try again. | raw: %v", err)
+}
+
+// inParts reads the parts of a text; asked is each before its arguments
+// went in.
+func inParts(status int, asked, parts []string) *Error {
+	e := &Error{Status: status, Msg: parts[0]}
 	for i, p := range parts[1:] {
 		if raw, ok := strings.CutPrefix(p, "raw: "); ok {
 			e.Raw = raw
@@ -1244,19 +1273,20 @@ func codeOf(e *Error) string {
 
 // errorBody is an error as the API answers it (Error in openapi.yaml).
 type errorBody struct {
-	Error    string `json:"error"`
-	Code     string `json:"code"`
-	Detail   string `json:"detail,omitempty"`
-	Next     []Step `json:"next,omitempty"`
-	Evidence string `json:"evidence,omitempty"`
-	Raw      string `json:"raw,omitempty"`
+	Error    string    `json:"error"`
+	Code     string    `json:"code"`
+	Detail   string    `json:"detail,omitempty"`
+	Next     []Step    `json:"next,omitempty"`
+	Evidence string    `json:"evidence,omitempty"`
+	Raw      string    `json:"raw,omitempty"`
+	Ways     []roomWay `json:"ways,omitempty"`
 }
 
 func writeError(w http.ResponseWriter, e *Error) {
 	if e.Retry > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.Retry.Seconds()))))
 	}
-	writeJSON(w, e.Status, errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw})
+	writeJSON(w, e.Status, errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw, Ways: e.Ways})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

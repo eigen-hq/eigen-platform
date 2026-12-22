@@ -147,7 +147,7 @@ func (s *Server) getModelsSpend(w http.ResponseWriter, r *http.Request, c *Calle
 				}
 				continue
 			}
-			cost := p.cost(u.Input, u.Output)
+			cost := p.cost(u.Input, u.Cached, u.Output)
 			d.All += cost
 			if u.Agent != "" {
 				d.Agents += cost

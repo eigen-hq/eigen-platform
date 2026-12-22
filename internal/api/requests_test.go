@@ -633,13 +633,13 @@ func TestRequestMails(t *testing.T) {
 		sent = nil
 	}
 	id := field(h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "catalog": "hedgedoc"}, 201), "id").(string)
-	tell("admin@example.com: Request: HedgeDoc (cell.localhost)")
+	tell("admin@example.com: ana asks for: HedgeDoc")
 	h.as("person:ben", "POST", "/v0/me/requests", map[string]any{"kind": "app", "catalog": "hedgedoc"}, 201)
 	tell()
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "ask", "text": "Why?"}, 200)
-	tell("ana@example.com: Your request: HedgeDoc")
+	tell("ana@example.com: A question about your request: HedgeDoc")
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "no", "text": "Not now."}, 200)
-	tell("ana@example.com: Your request: HedgeDoc", "ben@example.com: Your request: HedgeDoc")
+	tell("ana@example.com: Not this time: HedgeDoc", "ben@example.com: Not this time: HedgeDoc")
 }
 
 // A new app inherits nothing from an earlier one of its name: not its data
@@ -791,7 +791,7 @@ func TestGainsKnowEveryField(t *testing.T) {
 	reaches := []string{
 		"AppSpec.CopyOf", "AppSpec.Source", "AppSpec.Needs", "AppSpec.Access", "AppSpec.MCP", "AppSpec.ContextCheck", "AppSpec.Connector", "AppSpec.SafeConfig", "AppSpec.Downloads", "AppSpec.Provisioning",
 		"Access.Auth", "Access.Ports", "Access.Hosts", "Access.Domain", "Access.Aliases", "Access.Clients", "Access.PlatformAPI", "Access.PlatformEvents", "Access.Reach", "Access.AppTools",
-		"Needs.Database", "Needs.SharedDatabase", "Needs.Volumes", "Needs.Credentials", "Needs.Models", "Needs.Speech", "Needs.Cache", "Needs.Context", "Needs.Turn", "Needs.SFU", "Needs.Bucket", "Needs.BucketPublic", "Needs.MalwareScan", "Needs.Mail", "Needs.Mailboxes", "Needs.Outbound", "Needs.Internet", "Needs.Bandwidth",
+		"Needs.Database", "Needs.SharedDatabase", "Needs.Volumes", "Needs.Credentials", "Needs.Models", "Needs.Speech", "Needs.Cache", "Needs.Context", "Needs.Turn", "Needs.SFU", "Needs.Bucket", "Needs.BucketPublic", "Needs.MalwareScan", "Needs.Mail", "Needs.Mailboxes", "Needs.Traces", "Needs.Outbound", "Needs.Internet", "Needs.Bandwidth",
 		"Host.Subdomain", "Host.Kind", "Host.Domain",
 	}
 	stays := []string{

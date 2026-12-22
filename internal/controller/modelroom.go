@@ -16,8 +16,8 @@ import (
 )
 
 // ModelRoom tells, every 30 seconds, what memory each machine has for new
-// copies of a model (E-281): what it offers pods and what the pods on it
-// ask for, the numbers the scheduler places a copy by.
+// copies of a model (E-281) and for new apps (E-791): what it offers pods and
+// what the pods on it ask for, the numbers the scheduler places a pod by.
 type ModelRoom struct {
 	Client client.Client
 	// Reader lists uncached: the operator may list pods across the cell,
@@ -76,11 +76,19 @@ func machineRoom(nodes []corev1.Node, pods []corev1.Pod) []cell.MachineRoom {
 		}
 		need := podMemory(p)
 		r.Requested += need
-		if p.Namespace == cell.SystemNamespace && p.Labels["app.kubernetes.io/component"] == "model" {
-			if r.Models == nil {
-				r.Models = map[string]int64{}
+		add := func(to *map[string]int64, name string) {
+			if *to == nil {
+				*to = map[string]int64{}
 			}
-			r.Models[cell.LocalModelPrefix+strings.TrimPrefix(p.Labels["app.kubernetes.io/name"], cell.ModelPrefix)] += need
+			(*to)[name] += need
+		}
+		name := p.Labels["app.kubernetes.io/name"]
+		if app, ok := strings.CutPrefix(p.Namespace, "app-"); ok {
+			add(&r.Apps, app)
+		} else if p.Namespace == cell.SystemNamespace && p.Labels["app.kubernetes.io/component"] == "model" {
+			add(&r.Models, cell.LocalModelPrefix+strings.TrimPrefix(name, cell.ModelPrefix))
+		} else if x := slices.IndexFunc(cell.ExtraServices, func(x struct{ Name, Service string }) bool { return x.Service == name }); p.Namespace == cell.SystemNamespace && x >= 0 {
+			add(&r.Extras, cell.ExtraServices[x].Name)
 		}
 	}
 	slices.SortFunc(out, func(a, b cell.MachineRoom) int { return strings.Compare(a.Name, b.Name) })

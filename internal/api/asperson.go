@@ -197,7 +197,7 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 		return "", err
 	}
 	if !ok {
-		return "", errorf(http.StatusForbidden, "%s may not open app %s, so nobody works in it for them", p.Username, app.Name)
+		return "", errorf(http.StatusForbidden, "%s may not open %s | So no agent works in it for them. | Give them access first, if they should have it.", p.Username, app.Name)
 	}
 	if err := s.pathOpen(ctx, app, p, path); err != nil {
 		return "", err

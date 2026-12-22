@@ -173,6 +173,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		}
 		data["adminKey"] = map[string]any{"secretName": cell.AppAdminKeySecret}
 	}
+	if t := app.Spec.Needs.Traces; t != nil {
+		// The API sends the agents' traces with this key (E-774).
+		if _, err := r.ensureSecret(ctx, ns, cell.AppTracesSecret, corev1.SecretTypeOpaque, map[string]string{cell.AppTracesKey: t.Prefix + token()}); err != nil {
+			return false, "", err
+		}
+		data["traces"] = map[string]any{"secretName": cell.AppTracesSecret}
+	}
 	data["firstSignIn"] = signInData(app, cfg.Domain)
 	// What the app goes without is said anew each pass (E-444).
 	app.Status.Without = nil

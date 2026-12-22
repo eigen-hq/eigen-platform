@@ -33,4 +33,4 @@ Warning: **Remove and delete the data** deletes the app's data in the cell, and 
 
 ## Details
 
-- Agents remove an app with `removeApp`. With the data deleted too, it waits for a person, because that cannot be undone.
+- Agents remove an app with `removeApp`. With the data deleted too, it waits for a person, because that cannot be undone. The question says first, from the platform itself and not from the agent, what is deleted, whether a backup is made before, and which backups stay.

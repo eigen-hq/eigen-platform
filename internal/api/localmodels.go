@@ -112,7 +112,7 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 		return errorf(http.StatusBadRequest, "This name does not work | It takes small letters, digits and dashes, 40 at most. | Try one like small-1.")
 	}
 	if name == cell.SearchModel {
-		return errorf(http.StatusConflict, "%v", errSearchModel)
+		return searchModelStays()
 	}
 	mem, err := cell.ParseSize(req.Memory)
 	if err != nil {
@@ -153,7 +153,7 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	switch {
 	case apierrors.IsInvalid(err):
-		return errorf(http.StatusBadRequest, "%v", err)
+		return notTaken(err)
 	case apierrors.IsConflict(err) || apierrors.IsAlreadyExists(err):
 		return errorf(http.StatusConflict, "Someone changed this at the same time | %s looks different by now. | Try again.", name)
 	case err != nil:
@@ -176,7 +176,7 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 func (s *Server) removeLocalModel(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	name := r.PathValue("name")
 	if name == cell.SearchModel {
-		return errorf(http.StatusConflict, "%v", errSearchModel)
+		return searchModelStays()
 	}
 	m := &cellv1.Model{}
 	m.Name = name
@@ -229,7 +229,7 @@ func (s *Server) getModelRoom(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, room(machines, need, q.Get("model")))
+	writeJSON(w, http.StatusOK, copiesRoom(machines, need, q.Get("model")))
 	return nil
 }
 
@@ -248,7 +248,7 @@ func (s *Server) modelRoom(ctx context.Context) ([]cell.MachineRoom, error) {
 
 // room is each machine's memory for a copy, and with need how many copies
 // of it fit there and in all.
-func room(machines []cell.MachineRoom, need int64, model string) roomView {
+func copiesRoom(machines []cell.MachineRoom, need int64, model string) roomView {
 	v := roomView{Machines: []machineRoomView{}}
 	var all int64
 	for _, m := range machines {
@@ -347,7 +347,7 @@ func cellModelDone(ctx context.Context, s *Server, answer []byte) (string, error
 	if err != nil || len(machines) == 0 {
 		return text, nil
 	}
-	fit := room(machines, mem.Value(), v.Model).Copies
+	fit := copiesRoom(machines, mem.Value(), v.Model).Copies
 	if fit != nil && *fit < int64(v.Replicas) {
 		text += fmt.Sprintf("; %d of its %d copies fit on the machines now, the others wait until one has %s free", min(*fit, int64(v.Replicas)), v.Replicas, gib(mem.Value()))
 	}
