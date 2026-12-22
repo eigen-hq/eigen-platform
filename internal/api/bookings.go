@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,6 +24,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // One more machine from the cell's host (E-660). The cell always asks and
@@ -31,12 +33,19 @@ import (
 // there, the cell sees the machine at its next look, hands out a join key
 // for it, and says when it joined and when it left. The calls are in
 // docs/installation.md, "Let a cell book machines"; any host may answer them.
+//
+// Within a budget somebody set at the host once, the cell books by itself when
+// it runs short (E-661). The host holds the budget, since it is what a company
+// agreed to pay; the cell can end it and never raise it.
 
 const (
 	// Prefixes of the keys in BookingsConfig.
 	askedKey, machineKey = "asked.", "machine."
 	// hostKey says how the last look at the host went.
 	hostKey = "host"
+	// budgetKey holds the budget as the host said it last, ownKey how far the
+	// cell is with booking a machine by itself.
+	budgetKey, ownKey = "budget", "own"
 	// askedKept is how long a booking nobody bought is remembered.
 	askedKept = 7 * 24 * time.Hour
 	// lookRarely is how often the cell looks while no machine is on its way,
@@ -44,6 +53,12 @@ const (
 	lookRarely = time.Hour
 	// keyRest is what a key must still last for a machine to join with it.
 	keyRest = 20 * time.Minute
+	// judgeEvery is how often the cell looks whether it runs short, shortFor
+	// how long it must before it books: a rollout or a nightly job passes.
+	judgeEvery = 5 * time.Minute
+	shortFor   = time.Hour
+	// overRetry is how long a machine beyond the budget is not asked for again.
+	overRetry = 6 * time.Hour
 )
 
 // How the host says a machine is.
@@ -64,6 +79,31 @@ type booking struct {
 	Machine *hostMachine `json:"machine,omitempty"`
 	// Why the cell needs it, in the cell's words; empty while it has room.
 	Why string `json:"why,omitempty"`
+	// Itself: the cell booked it within its budget, and nobody has to buy it.
+	Itself bool `json:"itself,omitempty"`
+	// Budget: the page sets the budget; no machine comes of it.
+	Budget bool `json:"budget,omitempty"`
+}
+
+// hostBudget is how much the machines booked beside the first may cost a month,
+// all together, and how much they do.
+type hostBudget struct {
+	Limit    float64 `json:"limit"`
+	Used     float64 `json:"used"`
+	Currency string  `json:"currency"`
+}
+
+// ownBooking is how far the cell is with booking a machine by itself.
+type ownBooking struct {
+	// Short is since when it runs short.
+	Short time.Time `json:"short,omitzero"`
+	// Request names the order it is about to place, written before it asks:
+	// the host answers the same request with the same machine.
+	Request string `json:"request,omitempty"`
+	// Over is when the host said that the machine is beyond the budget, and
+	// Limit which budget that was.
+	Over  time.Time `json:"over,omitzero"`
+	Limit float64   `json:"limit,omitempty"`
 }
 
 // hostMachine is a machine as the host sells it.
@@ -87,20 +127,22 @@ type booked struct {
 	Problem string `json:"problem,omitempty"`
 	hostMachine
 
-	// By is who asked for it.
-	By string `json:"by,omitempty"`
+	// By is who asked for it; Itself: the cell did, and Why.
+	By     string `json:"by,omitempty"`
+	Itself bool   `json:"itself,omitempty"`
+	Why    string `json:"why,omitempty"`
 	// Since is when it was first seen.
 	Since time.Time `json:"since,omitzero"`
 	// KeyAt and KeyUntil are when it got its join key and until when that works.
 	KeyAt    time.Time `json:"keyAt,omitzero"`
 	KeyUntil time.Time `json:"keyUntil,omitzero"`
 	// Stage is how far it is here: joined, leaving or left. Told is the last
-	// one the host heard.
+	// one the host heard, joining before all of them.
 	Stage string `json:"stage,omitempty"`
 	Told  string `json:"told,omitempty"`
 }
 
-const stageJoined, stageLeaving, stageLeft = "joined", "leaving", "left"
+const stageJoining, stageJoined, stageLeaving, stageLeft = "joining", "joined", "leaving", "left"
 
 type hostContact struct {
 	// Error is why the last look failed, Since since when they do.
@@ -113,6 +155,8 @@ type bookings struct {
 	asked    map[string]booking
 	machines map[string]booked
 	host     hostContact
+	budget   *hostBudget
+	own      ownBooking
 }
 
 func readBookings(data map[string]string) (*bookings, error) {
@@ -129,6 +173,10 @@ func readBookings(data map[string]string) (*bookings, error) {
 			b.machines[id] = v
 		} else if k == hostKey {
 			err = json.Unmarshal([]byte(raw), &b.host)
+		} else if k == budgetKey {
+			err = json.Unmarshal([]byte(raw), &b.budget)
+		} else if k == ownKey {
+			err = json.Unmarshal([]byte(raw), &b.own)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("configmap %s, %s: %w", cell.BookingsConfig, k, err)
@@ -151,6 +199,12 @@ func (b *bookings) data() map[string]string {
 	}
 	if b.host.Error != "" {
 		put(hostKey, b.host)
+	}
+	if b.budget != nil {
+		put(budgetKey, b.budget)
+	}
+	if b.own != (ownBooking{}) {
+		put(ownKey, b.own)
 	}
 	return out
 }
@@ -251,7 +305,7 @@ func (h *hostClient) call(ctx context.Context, method, path string, in, out any)
 		return err
 	}
 	if res.StatusCode/100 != 2 {
-		return fmt.Errorf("%s %s answered %d", method, path, res.StatusCode)
+		return hostRefusal{method + " " + path, res.StatusCode}
 	}
 	if out == nil {
 		return nil
@@ -262,12 +316,24 @@ func (h *hostClient) call(ctx context.Context, method, path string, in, out any)
 	return nil
 }
 
+// hostRefusal is an answer of the host other than a success.
+type hostRefusal struct {
+	call string
+	code int
+}
+
+func (e hostRefusal) Error() string { return fmt.Sprintf("%s answered %d", e.call, e.code) }
+
 var hostID = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
 
 // ok refuses what the host may not say: its text shows in the console, and
 // its price next to a button.
 func (o hostMachine) ok() bool {
 	return o.Memory > 0 && o.CPU > 0 && o.Disk > 0 && o.Price >= 0 && o.Price <= 1_000_000 && len(o.Currency) == 3 && strings.ToUpper(o.Currency) == o.Currency
+}
+
+func (b hostBudget) ok() bool {
+	return b.Limit > 0 && b.Limit <= 1_000_000 && b.Used >= 0 && len(b.Currency) == 3 && strings.ToUpper(b.Currency) == b.Currency
 }
 
 func (m booked) ok() bool {
@@ -280,8 +346,16 @@ type bookingsView struct {
 	Machines []bookedView `json:"machines"`
 	// Asked is the newest booking nobody bought yet.
 	Asked *booking `json:"asked,omitempty"`
+	// Budget is within what the cell books by itself; absent: it never does.
+	Budget *hostBudgetView `json:"budget,omitempty"`
 	// Problem says since when the host does not answer.
 	Problem string `json:"problem,omitempty"`
+}
+
+type hostBudgetView struct {
+	hostBudget
+	// Over: the cell needs a machine that is beyond the budget.
+	Over bool `json:"over"`
 }
 
 type bookedView struct {
@@ -290,6 +364,8 @@ type bookedView struct {
 	State    string    `json:"state"` // booked | starting | joining | joined | leaving | left | failed
 	Problem  string    `json:"problem,omitempty"`
 	By       string    `json:"by,omitempty"`
+	Itself   bool      `json:"itself,omitempty"`
+	Why      string    `json:"why,omitempty"`
 	Since    time.Time `json:"since"`
 	Memory   int64     `json:"memory"`
 	CPU      int64     `json:"cpu"`
@@ -313,16 +389,19 @@ func (s *Server) listBookings(w http.ResponseWriter, r *http.Request, _ *Caller)
 	for _, m := range b.sorted() {
 		state := cmp.Or(m.Stage, m.State)
 		if m.Stage == "" && m.State != hostFailed && s.nodeOf(m, nodes.Items) != nil {
-			state = "joining"
+			state = stageJoining
 		}
-		v.Machines = append(v.Machines, bookedView{ID: m.ID, Name: m.Name, State: state, Problem: m.Problem, By: m.By, Since: m.Since,
+		v.Machines = append(v.Machines, bookedView{ID: m.ID, Name: m.Name, State: state, Problem: m.Problem, By: m.By, Itself: m.Itself, Why: m.Why, Since: m.Since,
 			Memory: m.Memory, CPU: m.CPU, Disk: m.Disk, Price: m.Price, Currency: m.Currency})
 	}
 	for _, a := range b.asked {
-		if a.Expires.After(s.now()) && !slices.ContainsFunc(v.Machines, func(m bookedView) bool { return b.machines[m.ID].Booking == a.ID }) &&
+		if !a.Budget && !a.Itself && a.Expires.After(s.now()) && !slices.ContainsFunc(v.Machines, func(m bookedView) bool { return b.machines[m.ID].Booking == a.ID }) &&
 			(v.Asked == nil || a.Expires.After(v.Asked.Expires)) {
 			v.Asked = &a
 		}
+	}
+	if b.budget != nil {
+		v.Budget = &hostBudgetView{*b.budget, !b.own.Over.IsZero()}
 	}
 	if b.host.Error != "" && s.now().Sub(b.host.Since) > 5*time.Minute {
 		v.Problem = "The host has not answered since " + b.host.Since.UTC().Format(cell.Stamp) + ". The cell keeps asking."
@@ -335,65 +414,220 @@ func (s *Server) listBookings(w http.ResponseWriter, r *http.Request, _ *Caller)
 // and answers its page, where somebody buys it. It costs nothing by itself.
 func (s *Server) bookMachine(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
-	h, err := s.host(ctx)
+	h, err := s.seller(ctx)
 	if err != nil {
 		return err
-	}
-	if h == nil {
-		return errorf(http.StatusConflict, "nobody hosts this cell who sells machines to it: add one of your own instead")
-	}
-	if s.Join == nil {
-		return errorf(http.StatusConflict, "this cell takes no more machines (it runs on one machine only)")
 	}
 	capacity, err := s.judge(ctx)
 	if err != nil {
 		return err
 	}
-	ask := struct {
-		Need struct {
-			Memory int64 `json:"memory"`
-			CPU    int   `json:"cpu"`
-			Disk   int64 `json:"disk"`
-		} `json:"need"`
-		Return string `json:"return,omitempty"`
-	}{}
-	if a := capacity.Add; a != nil {
-		ask.Need.Memory, ask.Need.CPU, ask.Need.Disk = a.Memory, a.CPU, a.Disk
-	}
-	if s.Domain != "" {
-		ask.Return = "https://console." + s.Domain + "/machines"
-	}
-	var got booking
-	if err := h.call(ctx, http.MethodPost, "/bookings", ask, &got); err != nil {
-		return upstream(http.StatusBadGateway, err, "%s does not answer, so no machine can be booked now", h.profile.PlanName)
-	}
-	// People follow this link to pay: it leads where the plan is, nowhere else.
-	plan, _ := url.Parse(h.profile.PlanURL)
-	u, err := url.Parse(got.URL)
-	if err != nil || u.Scheme != "https" || u.Host != plan.Host || u.User != nil || !hostID.MatchString(got.ID) || !got.Expires.After(s.now()) || got.Machine == nil || !got.Machine.ok() {
-		return upstream(http.StatusBadGateway, fmt.Errorf("a booking %q at %q until %s", got.ID, got.URL, got.Expires), "%s answered with a booking the cell cannot use", h.profile.PlanName)
-	}
-	got.By = c.Username
-	if !capacity.Enough && len(capacity.Reasons) > 0 {
-		got.Why = capacity.Reasons[0]
-	}
-	raw, err := json.Marshal(got)
+	got, err := s.askHost(ctx, h, "/bookings", hostAsk{Need: needOf(capacity.Add), Return: s.machinesPage()})
 	if err != nil {
 		return err
 	}
-	if err := s.patchConfig(ctx, cell.BookingsConfig, map[string]string{askedKey + got.ID: string(raw)}); err != nil {
+	if got.Machine == nil || !got.Machine.ok() {
+		return upstream(http.StatusBadGateway, fmt.Errorf("booking %q without a machine", got.ID), "%s answered with a booking the cell cannot use", h.profile.PlanName)
+	}
+	got.By, got.Itself, got.Budget = c.Username, false, false
+	if !capacity.Enough && len(capacity.Reasons) > 0 {
+		got.Why = capacity.Reasons[0]
+	}
+	if err := s.keepAsked(ctx, *got); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusCreated, got)
 	return nil
 }
 
+// askMachineBudget answers the host's page where somebody sets how much the cell may
+// spend by itself on more machines (E-661). Nothing changes before that.
+func (s *Server) askMachineBudget(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ctx := r.Context()
+	h, err := s.seller(ctx)
+	if err != nil {
+		return err
+	}
+	got, err := s.askHost(ctx, h, "/budget", hostAsk{Return: s.machinesPage()})
+	if err != nil {
+		return err
+	}
+	*got = booking{ID: got.ID, URL: got.URL, Expires: got.Expires, By: c.Username, Budget: true}
+	if err := s.keepAsked(ctx, *got); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusCreated, got)
+	return nil
+}
+
+// endMachineBudget: from now on the cell books nothing by itself. What it booked stays.
+func (s *Server) endMachineBudget(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	ctx := r.Context()
+	h, err := s.seller(ctx)
+	if err != nil {
+		return err
+	}
+	if err := h.call(ctx, http.MethodDelete, "/budget", nil, nil); err != nil {
+		return upstream(http.StatusBadGateway, err, "%s does not answer, so the budget still stands", h.profile.PlanName)
+	}
+	if err := s.patchConfig(ctx, cell.BookingsConfig, map[string]*string{budgetKey: nil, ownKey: nil}); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// seller is the host, or why no machine can be booked.
+func (s *Server) seller(ctx context.Context) (*hostClient, error) {
+	h, err := s.host(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if h == nil {
+		return nil, errorf(http.StatusConflict, "nobody hosts this cell who sells machines to it: add one of your own instead")
+	}
+	if s.Join == nil {
+		return nil, errorf(http.StatusConflict, "this cell takes no more machines (it runs on one machine only)")
+	}
+	return h, nil
+}
+
+// hostNeed is the least a machine should bring.
+type hostNeed struct {
+	Memory int64 `json:"memory"`
+	CPU    int   `json:"cpu"`
+	Disk   int64 `json:"disk"`
+}
+
+func needOf(a *health.Addition) *hostNeed {
+	if a == nil {
+		return &hostNeed{}
+	}
+	return &hostNeed{a.Memory, a.CPU, a.Disk}
+}
+
+type hostAsk struct {
+	Need *hostNeed `json:"need,omitempty"`
+	// Return is where the host's page leads back to.
+	Return string `json:"return,omitempty"`
+	// Request and WithinBudget: the host orders it now, or answers 409.
+	Request      string `json:"request,omitempty"`
+	WithinBudget bool   `json:"withinBudget,omitempty"`
+}
+
+func (s *Server) machinesPage() string {
+	if s.Domain == "" {
+		return ""
+	}
+	return "https://console." + s.Domain + "/machines"
+}
+
+// askHost asks for a page of the host where a person decides about money.
+func (s *Server) askHost(ctx context.Context, h *hostClient, path string, ask hostAsk) (*booking, error) {
+	var got booking
+	if err := h.call(ctx, http.MethodPost, path, ask, &got); err != nil {
+		return nil, upstream(http.StatusBadGateway, err, "%s does not answer, so nothing can be booked now", h.profile.PlanName)
+	}
+	// People follow this link to pay: it leads where the plan is, nowhere else.
+	plan, _ := url.Parse(h.profile.PlanURL)
+	u, err := url.Parse(got.URL)
+	if err != nil || u.Scheme != "https" || u.Host != plan.Host || u.User != nil || !hostID.MatchString(got.ID) || !got.Expires.After(s.now()) {
+		return nil, upstream(http.StatusBadGateway, fmt.Errorf("a booking %q at %q until %s", got.ID, got.URL, got.Expires), "%s answered with a booking the cell cannot use", h.profile.PlanName)
+	}
+	return &got, nil
+}
+
+func (s *Server) keepAsked(ctx context.Context, b booking) error {
+	raw, err := json.Marshal(b)
+	if err != nil {
+		return err
+	}
+	return s.patchConfig(ctx, cell.BookingsConfig, map[string]string{askedKey + b.ID: string(raw)})
+}
+
+// bookItself books a machine within the budget once the cell ran short for
+// shortFor with every machine running (E-661). Apps that would only stand
+// still if a machine failed are no reason: each new machine could be the next
+// one to fail, and the cell would book until the budget is gone.
+func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) error {
+	now := s.now().UTC().Truncate(time.Second)
+	if b.budget == nil || s.Join == nil {
+		b.own = ownBooking{}
+		return nil
+	}
+	// One at a time; and whoever asked for one by hand decides for now.
+	for _, m := range b.machines {
+		if m.Stage != stageJoined {
+			b.own.Short = time.Time{}
+			return nil
+		}
+	}
+	if b.own.Request == "" {
+		// A machine that is away takes its room along, and comes back.
+		var nodes corev1.NodeList
+		if err := s.Kube.List(ctx, &nodes); err != nil {
+			return err
+		}
+		said, err := cell.ReadMachines(ctx, s.Kube)
+		if err != nil {
+			return err
+		}
+		if slices.ContainsFunc(nodes.Items, func(n corev1.Node) bool { return !cell.NodeReady(&n) || said[n.Name].Leaving != "" }) {
+			b.own.Short = time.Time{}
+			return nil
+		}
+	}
+	capacity, err := s.judge(ctx)
+	if err != nil {
+		return err
+	}
+	switch {
+	case capacity.Short == nil && b.own.Request == "":
+		b.own = ownBooking{}
+		return nil
+	case b.own.Short.IsZero():
+		b.own.Short = now
+	}
+	if b.own.Request == "" && (now.Sub(b.own.Short) < shortFor || b.own.Limit == b.budget.Limit && now.Sub(b.own.Over) < overRetry) {
+		return nil
+	}
+	if b.own.Request == "" {
+		b.own.Request = rand.Text()
+		raw, err := json.Marshal(b.own)
+		if err != nil {
+			return err
+		}
+		if err := s.patchConfig(ctx, cell.BookingsConfig, map[string]string{ownKey: string(raw)}); err != nil {
+			return err
+		}
+	}
+	var got booking
+	err = h.call(ctx, http.MethodPost, "/bookings", hostAsk{Need: needOf(capacity.Short), Request: b.own.Request, WithinBudget: true}, &got)
+	if r := (hostRefusal{}); errors.As(err, &r) && r.code == http.StatusConflict {
+		b.own = ownBooking{Short: b.own.Short, Over: now, Limit: b.budget.Limit}
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !hostID.MatchString(got.ID) || got.Machine == nil || !got.Machine.ok() {
+		return fmt.Errorf("the host answered with a booking the cell cannot use: %q", got.ID)
+	}
+	why := ""
+	if len(capacity.Reasons) > 0 {
+		why = capacity.Reasons[0]
+	}
+	b.asked[got.ID] = booking{ID: got.ID, Expires: got.Expires, Machine: got.Machine, Why: why, Itself: true}
+	b.own = ownBooking{}
+	return s.asOperator(ctx, "bookMachine", "cell", fmt.Sprintf("%.2f %s a month at %s, within the budget of %.2f. %s", got.Machine.Price, got.Machine.Currency, h.profile.PlanName, b.budget.Limit, why), func() error { return nil })
+}
+
 // KeepBookings looks at the host for machines somebody bought and brings
 // them in (E-660). On a cell without such a host it has nothing to do.
 func (s *Server) KeepBookings(ctx context.Context, every time.Duration) {
-	var looked time.Time
+	var last bookingRounds
 	for {
-		if err := s.keepBookings(ctx, &looked); err != nil && ctx.Err() == nil {
+		if err := s.keepBookings(ctx, &last); err != nil && ctx.Err() == nil {
 			s.log().Error("the machines booked at the host", "error", err)
 		}
 		select {
@@ -404,7 +638,10 @@ func (s *Server) KeepBookings(ctx context.Context, every time.Duration) {
 	}
 }
 
-func (s *Server) keepBookings(ctx context.Context, looked *time.Time) error {
+// bookingRounds are when the cell last looked at its host, and at its room.
+type bookingRounds struct{ looked, judged time.Time }
+
+func (s *Server) keepBookings(ctx context.Context, last *bookingRounds) error {
 	h, err := s.host(ctx)
 	if err != nil || h == nil {
 		return err
@@ -414,8 +651,8 @@ func (s *Server) keepBookings(ctx context.Context, looked *time.Time) error {
 		return err
 	}
 	now := s.now()
-	if b.moving(now) || now.Sub(*looked) >= lookRarely {
-		*looked = now
+	if b.moving(now) || now.Sub(last.looked) >= lookRarely {
+		last.looked = now
 		err = s.look(ctx, h, b)
 		if err == nil {
 			b.host = hostContact{}
@@ -424,6 +661,10 @@ func (s *Server) keepBookings(ctx context.Context, looked *time.Time) error {
 		}
 	}
 	maps.DeleteFunc(b.asked, func(_ string, a booking) bool { return now.Sub(a.Expires) > askedKept })
+	if err == nil && now.Sub(last.judged) >= judgeEvery {
+		last.judged = now
+		err = s.bookItself(ctx, h, b)
+	}
 	// A pass writes what it knows also when a step of it failed: a key that
 	// went out must not go out again.
 	return errors.Join(err, s.bringIn(ctx, h, b), s.writeBookings(ctx, before, b))
@@ -454,12 +695,22 @@ func (s *Server) look(ctx context.Context, h *hostClient, b *bookings) error {
 		// the plan includes for files (E-642), such as 500Gi.
 		Offer *hostMachine `json:"offer"`
 		Files string       `json:"files"`
+		// Budget is within what the cell may book by itself.
+		Budget *hostBudget `json:"budget"`
 	}
 	if err := h.call(ctx, http.MethodGet, "/machines", nil, &got); err != nil {
 		return err
 	}
 	now := s.now().UTC().Truncate(time.Second)
 	var errs []error
+	if got.Budget != nil && !got.Budget.ok() {
+		errs, got.Budget = append(errs, errors.New("the host names a budget that is none")), nil
+	}
+	if was := b.budget; got.Budget != nil && (was == nil || was.Limit != got.Budget.Limit) {
+		// Somebody set it: nobody waits for that page any more.
+		maps.DeleteFunc(b.asked, func(_ string, a booking) bool { return a.Budget })
+	}
+	b.budget = got.Budget
 	said := map[string]bool{}
 	for _, m := range got.Machines {
 		if !m.ok() {
@@ -473,15 +724,15 @@ func (s *Server) look(ctx context.Context, h *hostClient, b *bookings) error {
 			if m.State == hostEnded {
 				continue
 			}
-			// Only what an admin of this cell asked for comes in: whoever
+			// Only what this cell or an admin of it asked for comes in: whoever
 			// holds the host's side cannot put a machine into it.
-			if !asked {
+			if !asked || a.Budget {
 				errs = append(errs, fmt.Errorf("the host names machine %s, which nobody here asked for", m.Name))
 				continue
 			}
-			have = booked{By: a.By, Since: now}
+			have = booked{By: a.By, Itself: a.Itself, Why: a.Why, Since: now}
 		}
-		m.Problem, m.By, m.Since = oneLine(m.Problem, 300), have.By, have.Since
+		m.Problem, m.By, m.Itself, m.Why, m.Since = oneLine(m.Problem, 300), have.By, have.Itself, have.Why, have.Since
 		m.KeyAt, m.KeyUntil, m.Stage, m.Told = have.KeyAt, have.KeyUntil, have.Stage, have.Told
 		if m.State == hostEnded && (m.Stage == "" || m.Stage == stageLeft) {
 			delete(b.machines, m.ID)
@@ -582,7 +833,7 @@ func (s *Server) bringIn(ctx context.Context, h *hostClient, b *bookings) error 
 			if s.Join == nil {
 				break
 			}
-			if err := s.asOperator(ctx, "createJoin", "node/"+m.Name, "a machine "+cmp.Or(m.By, "somebody")+" booked at "+h.profile.PlanName, func() error {
+			if err := s.asOperator(ctx, "createJoin", "node/"+m.Name, "a machine "+cmp.Or(m.By, "the platform")+" booked at "+h.profile.PlanName, func() error {
 				key, until, err := s.newJoinKey(ctx, "booked machine "+m.Name)
 				if err != nil {
 					return err
@@ -595,11 +846,15 @@ func (s *Server) bringIn(ctx context.Context, h *hostClient, b *bookings) error 
 				errs = append(errs, err)
 			}
 		}
-		if m.Told != m.Stage && (m.Stage == stageJoined || m.Stage == stageLeft) {
-			if err := h.call(ctx, http.MethodPut, "/machines/"+m.ID+"/state", map[string]string{"state": m.Stage}, nil); err != nil {
+		tell := m.Stage
+		if tell == "" && node != nil {
+			tell = stageJoining // from now on the host must not start it anew
+		}
+		if m.Told != tell && tell != "" && tell != stageLeaving {
+			if err := h.call(ctx, http.MethodPut, "/machines/"+m.ID+"/state", map[string]string{"state": tell}, nil); err != nil {
 				errs = append(errs, err)
 			} else {
-				m.Told = m.Stage
+				m.Told = tell
 			}
 		}
 		b.machines[m.ID] = m

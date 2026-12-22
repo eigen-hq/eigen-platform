@@ -10,6 +10,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -23,13 +24,18 @@ type fakeHost struct {
 	machines string
 	offer    string
 	down     bool
+	budget   string
+	// used are the requests the host ordered a machine for.
+	used map[string]bool
+	// lost: the first answer to such a request never arrives.
+	lost bool
 	// got are the calls that change something, keys left out.
 	got []string
 	key string
 }
 
 func newFakeHost(t *testing.T) *fakeHost {
-	f := &fakeHost{machines: `[]`, offer: `{"memory":17179869184,"cpu":4,"disk":257698037760,"price":59,"currency":"EUR"}`}
+	f := &fakeHost{used: map[string]bool{}, machines: `[]`, offer: `{"memory":17179869184,"cpu":4,"disk":257698037760,"price":59,"currency":"EUR"}`}
 	f.Server = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer the-cells-own-token" || f.down {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -39,7 +45,26 @@ func newFakeHost(t *testing.T) *fakeHost {
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		switch p := strings.TrimPrefix(r.URL.Path, "/cell"); {
 		case r.Method == "GET" && p == "/machines":
-			_, _ = w.Write([]byte(`{"files":"500Gi","offer":` + f.offer + `,"machines":` + f.machines + `}`))
+			_, _ = w.Write([]byte(`{"files":"500Gi","offer":` + f.offer + f.budget + `,"machines":` + f.machines + `}`))
+		case r.Method == "POST" && p == "/bookings" && in["withinBudget"] == true:
+			if f.budget == "" || strings.Contains(f.budget, `"used":59`) {
+				w.WriteHeader(http.StatusConflict)
+				return
+			}
+			f.used[in["request"].(string)] = true
+			if len(f.used) == 1 && f.lost {
+				f.lost = false
+				w.WriteHeader(http.StatusBadGateway)
+				return
+			}
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"id":"b1","expiresAt":"` + time.Now().Add(time.Hour).UTC().Format(time.RFC3339) + `","machine":` + f.offer + `}`))
+		case r.Method == "POST" && p == "/budget":
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"id":"b9","url":"` + f.URL + `/buy?b=b9","expiresAt":"` + time.Now().Add(time.Hour).UTC().Format(time.RFC3339) + `"}`))
+		case r.Method == "DELETE" && p == "/budget":
+			f.budget = ""
+			w.WriteHeader(http.StatusNoContent)
 		case r.Method == "POST" && p == "/bookings":
 			f.got = append(f.got, "book")
 			w.WriteHeader(http.StatusCreated)
@@ -76,11 +101,11 @@ func TestBookMachine(t *testing.T) {
 	h.server.Join = &Join{Server: "203.0.113.1", APIHost: "api.cell.example.com"}
 	mem := &store.Memory{}
 	h.server.Actions = mem
-	var looked time.Time
+	var last bookingRounds
 	pass := func() {
 		t.Helper()
-		looked = time.Time{}
-		if err := h.server.keepBookings(ctx, &looked); err != nil {
+		last = bookingRounds{}
+		if err := h.server.keepBookings(ctx, &last); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -105,7 +130,7 @@ func TestBookMachine(t *testing.T) {
 
 	// Nobody here asked: the host cannot put a machine into the cell.
 	f.says("booked")
-	if err := h.server.keepBookings(ctx, &looked); err == nil || !strings.Contains(err.Error(), "nobody here asked for") {
+	if err := h.server.keepBookings(ctx, &last); err == nil || !strings.Contains(err.Error(), "nobody here asked for") {
 		t.Errorf("a machine nobody asked for: %v", err)
 	}
 	state("")
@@ -142,8 +167,9 @@ func TestBookMachine(t *testing.T) {
 		t.Fatal(err)
 	}
 	pass()
+	pass()
 	state("joining")
-	calls()
+	calls("joining /machines/m1/state")
 	n.Status.Conditions[0].Status = corev1.ConditionTrue
 	if err := h.server.Kube.Status().Update(ctx, n); err != nil {
 		t.Fatal(err)
@@ -211,5 +237,101 @@ func TestBookMachineRefused(t *testing.T) {
 	var keys corev1.SecretList
 	if err := h.server.Kube.List(context.Background(), &keys, client.InNamespace(metav1.NamespaceSystem)); err != nil || len(keys.Items) != 0 {
 		t.Errorf("a key without a machine: %v %v", keys.Items, err)
+	}
+}
+
+// Within the budget somebody set at the host, the cell books by itself: once
+// it ran short for an hour, one machine at a time, and the same one when an
+// answer got lost (E-661).
+func TestBookItself(t *testing.T) {
+	ctx := context.Background()
+	f := newFakeHost(t)
+	server := node("server", true, true, "203.0.113.1")
+	server.Status.Allocatable = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("8Gi"), corev1.ResourceCPU: resource.MustParse("4")}
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: "wiki-0"}, Spec: corev1.PodSpec{NodeName: "server",
+		Containers: []corev1.Container{{Name: "app", Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("7Gi")}}}}},
+		Status: corev1.PodStatus{Phase: corev1.PodRunning}}
+	h := newHarness(t, server, pod, installed("wiki", "oidc"), config(cell.BookingsConfig, nil), config(cell.MachinesConfig, nil),
+		config(cell.HostingProfile, map[string]string{"planName": "Example Hosting", "planURL": f.URL + "/account", "bookingURL": f.URL + "/cell"}),
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.HostingProfile}, Data: map[string][]byte{cell.HostingToken: []byte("the-cells-own-token")}})
+	h.server.Join = &Join{Server: "203.0.113.1", APIHost: "api.cell.example.com"}
+	mem := &store.Memory{}
+	h.server.Actions = mem
+	now := time.Now()
+	h.server.Now = func() time.Time { return now }
+	pass := func(later time.Duration, fails bool) map[string]any {
+		t.Helper()
+		now = now.Add(later)
+		if err := h.server.keepBookings(ctx, &bookingRounds{}); (err != nil) != fails {
+			t.Fatal(err)
+		}
+		_, body := h.do("GET", "/v0/bookings", "viewer", nil)
+		return body.(map[string]any)
+	}
+	ordered := func(want int) {
+		t.Helper()
+		if len(f.used) != want {
+			t.Fatalf("%d machines ordered, not %d", len(f.used), want)
+		}
+	}
+
+	// Short, and no budget: it waits for a person.
+	pass(0, false)
+	pass(3*time.Hour, false)
+	ordered(0)
+
+	if code, _ := h.do("POST", "/v0/bookings/budget", "viewer", nil); code != 403 {
+		t.Errorf("a viewer sets a budget: %d", code)
+	}
+	now = time.Now()
+	if code, body := h.do("POST", "/v0/bookings/budget", "admin", nil); code != 201 || field(body, "url") != f.URL+"/buy?b=b9" {
+		t.Fatalf("a budget: %d %v", code, body)
+	}
+	f.budget = `,"budget":{"limit":59,"used":0,"currency":"EUR"}`
+	if v := pass(0, false); field(v, "budget", "limit") != 59.0 || field(v, "budget", "over") != false || v["asked"] != nil {
+		t.Errorf("with a budget: %v", v)
+	}
+	pass(30*time.Minute, false)
+	ordered(0) // a rollout passes
+
+	f.lost = true
+	pass(31*time.Minute, true)
+	ordered(1)
+	now = time.Now()
+	pass(0, false)
+	ordered(1)
+	made := 0
+	for _, a := range actionsOf(t, mem) {
+		if a.Action == "bookMachine" && a.Actor == operator && strings.Contains(a.Detail, "59.00 EUR a month at Example Hosting, within the budget of 59.00. Memory: ") {
+			made++
+		}
+	}
+	if made != 1 {
+		t.Errorf("%d orders in the record", made)
+	}
+	f.says("booked")
+	f.budget = `,"budget":{"limit":59,"used":59,"currency":"EUR"}`
+	v := pass(0, false)
+	m := field(v, "machines").([]any)[0]
+	if field(m, "itself") != true || field(m, "state") != "booked" || !strings.HasPrefix(field(m, "why").(string), "Memory: ") {
+		t.Errorf("the machine: %v", m)
+	}
+	// One on its way is enough.
+	pass(2*time.Hour, false)
+	pass(2*time.Hour, false)
+	ordered(1)
+
+	// Beyond the budget it says so, and asks nobody twice.
+	f.machines = `[]`
+	pass(0, false)
+	if v := pass(2*time.Hour, false); field(v, "budget", "over") != true {
+		t.Errorf("beyond the budget: %v", v)
+	}
+	ordered(1)
+	if code, _ := h.do("DELETE", "/v0/bookings/budget", "admin", nil); code != 204 || f.budget != "" {
+		t.Errorf("ending the budget: %d", code)
+	}
+	if v := pass(0, false); v["budget"] != nil {
+		t.Errorf("the budget is over: %v", v)
 	}
 }

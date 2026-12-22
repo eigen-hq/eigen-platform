@@ -5892,7 +5892,12 @@ paths:
         the host's page for it. When the cell needs a machine (`capacity`)
         and `hosting` says `plan.books`, tell the admin to press **Add a
         machine** on Machines, what it should bring and what the host asks
-        for it; buying is a person's step. Empty on a cell nobody hosts.
+        for it; buying is a person's step. With a `budget` the cell books by
+        itself once it ran short for an hour (E-661), and says so with
+        `itself` and `why`; `budget.over` says that what it needs is beyond
+        the budget, and only a person raises that, on Machines. An admin who
+        is tired of booking by hand sets a budget there as well. Empty on a
+        cell nobody hosts.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -5912,6 +5917,38 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: The booking and the host's page for it., content: {application/json: {schema: {$ref: "#/components/schemas/Booking"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+  /v0/bookings/budget:
+    post:
+      operationId: askMachineBudget
+      description: |
+        Answers the host's page where somebody sets how much the booked
+        machines may cost a month, all together (admins, E-661). Within it
+        the cell books by itself when it runs short. Nothing changes before
+        somebody confirms there. The same page raises a budget. 409 and 502
+        as for `bookMachine`.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The host's page for it., content: {application/json: {schema: {$ref: "#/components/schemas/Booking"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: endMachineBudget
+      description: |
+        Ends the budget (admins, E-661): from now on the cell books nothing
+        by itself. The machines it booked stay, and so does their cost until
+        an admin removes them. 502: the host does not answer, and the budget
+        still stands.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Ended.}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
@@ -12771,6 +12808,8 @@ components:
         by: {type: string, description: Who asked for it.}
         machine: {$ref: "#/components/schemas/HostMachine"}
         why: {type: string, description: "Why the cell needs it; absent while it has room."}
+        budget: {type: boolean, description: The page sets the budget; it sells no machine.}
+        itself: {type: boolean, description: The cell booked it within its budget.}
     Bookings:
       type: object
       additionalProperties: false
@@ -12789,6 +12828,8 @@ components:
               state: {type: string, enum: [booked, starting, joining, joined, leaving, left, failed]}
               problem: {type: string, description: "The host's sentence on what holds it up."}
               by: {type: string, description: Who asked for it.}
+              itself: {type: boolean, description: The cell booked it within its budget.}
+              why: {type: string, description: Why the cell needed it.}
               since: {type: string, format: date-time, description: When the cell first saw it.}
               memory: {type: integer, format: int64}
               cpu: {type: integer}
@@ -12796,6 +12837,16 @@ components:
               price: {type: number, description: "A month, in currency."}
               currency: {type: string}
         asked: {$ref: "#/components/schemas/Booking"}
+        budget:
+          type: object
+          additionalProperties: false
+          description: Within what the cell books by itself; absent when it never does.
+          required: [limit, used, currency, over]
+          properties:
+            limit: {type: number, description: "What the booked machines may cost a month, all together."}
+            used: {type: number, description: What they cost a month now.}
+            currency: {type: string}
+            over: {type: boolean, description: The cell needs a machine that is beyond the budget.}
         problem: {type: string, description: Since when the host does not answer.}
     Storage:
       type: object
