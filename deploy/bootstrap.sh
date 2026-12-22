@@ -428,6 +428,8 @@ done
 # The hosts the cell serves answer with the ingress, every other name of
 # the domain as public DNS says (E-538): the operator writes them into key
 # served.hosts, which CoreDNS reads every 5 seconds and this file leaves to it.
+# The hosts plugin answers a host it knows with nothing for any other type,
+# so what is no address (MX, TXT) asks public DNS in a block before it (E-634).
 served_hosts=served.hosts
 dns=$(kubectl apply -f - <<EOF
 apiVersion: v1
@@ -477,6 +479,14 @@ data:
       kubernetes cluster.local {
         pods verified
       }
+    }
+    $CELL_DOMAIN:53 {
+      view records {
+        expr !(type() in ['A', 'AAAA', 'HTTPS', 'SVCB'])
+      }
+      errors
+      forward . /etc/resolv.conf
+      cache 30
     }
     $CELL_DOMAIN:53 {
       errors
