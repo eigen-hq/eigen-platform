@@ -37,7 +37,7 @@ Result: **Who may spend how much** shows what each one spent this month next to 
 - An app or a key from outside at its budget: it is refused within about a minute, and its row says "stopped".
 - A person's own apps at the limit: all of them are refused within about a minute, and the row of that person says "stopped". Removing an app frees nothing: the month's spend stays with the person.
 - The knowledge search at its budget: it asks the provider for nothing more and finds entries by their words until next month or a higher budget.
-- At 80 percent of a budget, the admins get one mail, "A model budget is nearly used", and its line says "nearly".
+- At 80 percent of a budget, the admins get one mail, "An AI budget is nearly used up", and its line says "nearly".
 - Models the cell runs itself cost nothing and pass even at the budget.
 
 ## See spend per day

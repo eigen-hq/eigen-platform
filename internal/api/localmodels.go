@@ -112,7 +112,7 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 		return errorf(http.StatusBadRequest, "This name does not work | It takes small letters, digits and dashes, 40 at most. | Try one like small-1.")
 	}
 	if name == cell.SearchModel {
-		return errorf(http.StatusConflict, "%v", errSearchModel)
+		return searchModelStays()
 	}
 	mem, err := cell.ParseSize(req.Memory)
 	if err != nil {
@@ -153,7 +153,7 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	switch {
 	case apierrors.IsInvalid(err):
-		return errorf(http.StatusBadRequest, "%v", err)
+		return notTaken(err)
 	case apierrors.IsConflict(err) || apierrors.IsAlreadyExists(err):
 		return errorf(http.StatusConflict, "Someone changed this at the same time | %s looks different by now. | Try again.", name)
 	case err != nil:
@@ -176,7 +176,7 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 func (s *Server) removeLocalModel(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	name := r.PathValue("name")
 	if name == cell.SearchModel {
-		return errorf(http.StatusConflict, "%v", errSearchModel)
+		return searchModelStays()
 	}
 	m := &cellv1.Model{}
 	m.Name = name

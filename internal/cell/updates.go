@@ -49,13 +49,13 @@ var DefaultUpdateWindow = UpdateWindow{Start: 1, Hours: 4, SourceUpdates: Source
 // Valid says what is wrong with w, "" for nothing.
 func (w UpdateWindow) Valid() string {
 	if w.Start < 0 || w.Start > 23 || w.Hours < 1 || w.Hours > 24 {
-		return "start is an hour from 0 to 23, hours from 1 to 24"
+		return "This update window does not work | It starts at a full hour and is 1 to 24 hours long. | Choose it again."
 	}
 	if _, err := time.LoadLocation(w.TimeZone); err != nil || w.TimeZone == "Local" {
-		return fmt.Sprintf("timeZone %q is no time zone; name one like Europe/Berlin or America/New_York", w.TimeZone)
+		return fmt.Sprintf("This time zone is not known | %q is none. | Choose one like Europe/Berlin or America/New_York.", w.TimeZone)
 	}
 	if w.SourceUpdates != SourceApply && w.SourceUpdates != SourceWait {
-		return "sourceUpdates is apply or wait"
+		return "How new versions come in is not chosen | They come in by themselves or wait for a yes. | Choose one. | raw: sourceUpdates is apply or wait"
 	}
 	return ""
 }

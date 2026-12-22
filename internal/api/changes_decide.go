@@ -199,10 +199,10 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 				Evidence: "/v0/changes/" + r.PathValue("name")}
 		}
 		if checks != nil && apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "checks: %v", err)
+			return errorf(http.StatusBadRequest, "These checks do not fit | One of them has a value it cannot take. | Look at them again. | raw: %v", err)
 		}
 		if edit != nil && apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "patch: %v", err)
+			return errorf(http.StatusBadRequest, "This change does not fit the app | One of the values has a form it cannot take. Nothing was changed. | Look at it again. | raw: %v", err)
 		}
 		return err
 	}
@@ -379,7 +379,7 @@ func (e *changeEdit) apply(cr *cellv1.ChangeRequest) {
 func sawRevision(cr *cellv1.ChangeRequest, app *cellv1.App, revision *string) error {
 	switch {
 	case revision == nil:
-		return errorf(http.StatusBadRequest, "an approval names the revision of app %s it saw: send the change's revision", cr.Spec.App)
+		return errorf(http.StatusBadRequest, "Look at this change once more first | A yes counts only for exactly what you saw. | Load the page and decide again. | raw: revision of %s missing", cr.Spec.App)
 	case *revision != revisionOf(app):
 		name := cr.Spec.App
 		if app != nil {
@@ -464,7 +464,7 @@ func (s *Server) approving(ctx context.Context, c *Caller, mine func(*cellv1.Cha
 			return err
 		}
 		if !mine(&other, oa) {
-			return errorf(http.StatusForbidden, "change %s, another option of the same answer, waits for an admin: the options exclude each other, so an admin decides between them", other.Name)
+			return errorf(http.StatusForbidden, "An admin decides this one | It is one of several ways, and another of them needs an admin. | Ask an admin. | raw: %s waits for an admin", other.Name)
 		}
 	}
 	for _, o := range a.Options {

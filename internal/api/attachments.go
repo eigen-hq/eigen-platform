@@ -95,7 +95,7 @@ func (s *Server) uploadAttachment(w http.ResponseWriter, r *http.Request, c *Cal
 		return errorf(http.StatusRequestEntityTooLarge, "This file is too large | %d MB is the most. | Send a smaller one, or a part of it.", maxFile>>20)
 	}
 	if err != nil {
-		return errorf(http.StatusBadRequest, "file: %v", err)
+		return errorf(http.StatusBadRequest, "The file did not arrive whole | The connection may have broken off. | Send it again. | raw: %v", err)
 	}
 	if len(data) == 0 {
 		return errorf(http.StatusBadRequest, "This file is empty | There is nothing in it. | Pick another one.")
@@ -195,7 +195,7 @@ func (s *Server) getAttachment(w http.ResponseWriter, r *http.Request, c *Caller
 		}
 	}
 	if err != nil || a.Task != key {
-		return errorf(http.StatusNotFound, "task %s has no file %s (any more)", t.Name, id)
+		return errorf(http.StatusNotFound, "This file is not there any more | It went with its conversation, or never arrived. | Send it again. | raw: %s has no %s", t.Name, id)
 	}
 	kind := a.MediaType
 	if kind == "text/plain" {

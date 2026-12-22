@@ -143,7 +143,7 @@ func TestBackupPlace(t *testing.T) {
 	if err := c.Create(ctx, request("req-2", same)); err != nil {
 		t.Fatal(err)
 	}
-	if s = step(); s.PlaceCheck.State != cell.CheckFailed || !strings.Contains(s.PlaceCheck.Message, "backup target's own folder") || len(s.Places) != 1 {
+	if s = step(); s.PlaceCheck.State != cell.CheckFailed || !strings.Contains(s.PlaceCheck.Message, "Your backups are already there") || len(s.Places) != 1 {
 		t.Errorf("the target as a place: %+v %d", s.PlaceCheck, len(s.Places))
 	}
 	step()

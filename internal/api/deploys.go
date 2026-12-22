@@ -248,10 +248,10 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 // deployText checks the file a compose or manifest deploy reads.
 func deployText(kind, text string) error {
 	if strings.TrimSpace(text) == "" {
-		return errorf(http.StatusBadRequest, "text: the %s file", kind)
+		return errorf(http.StatusBadRequest, "The file is empty | Nothing can be made from it. | Paste its whole content. | raw: text of kind %s", kind)
 	}
 	if _, err := oneYAMLDocument(text); err != nil && kind == "manifest" {
-		return errorf(http.StatusBadRequest, "text: %v", err)
+		return errorf(http.StatusBadRequest, "This file cannot be read | Something in it is not written the way such a file has to be. | Copy it again, whole. | raw: %v", err)
 	}
 	return nil
 }
@@ -285,7 +285,7 @@ func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, me
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		switch {
 		case apierrors.IsInvalid(err):
-			return errorf(http.StatusBadRequest, "%v", err)
+			return notTaken(err)
 		case apierrors.IsAlreadyExists(err) && start != nil && start.Follows != "":
 			return errorf(http.StatusConflict, "This was started again already | There is a newer try. | Go on with the newer one. | raw: deploy %s for deploy %s", d.Name, start.Follows)
 		case apierrors.IsAlreadyExists(err):
@@ -345,7 +345,7 @@ func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	if f := strings.TrimSpace(q.Get("file")); f != "" {
 		if in.File = path.Base(f); len(in.File) > 200 {
-			return errorf(http.StatusBadRequest, "file: a name of at most 200 characters")
+			return errorf(http.StatusBadRequest, "This file's name is too long | 200 characters are the most. | Rename it and try again.")
 		}
 	}
 	body := bufio.NewReader(http.MaxBytesReader(w, r.Body, maxUpload))
@@ -357,7 +357,7 @@ func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	case bytes.HasPrefix(magic, []byte("PK\x03\x04")):
 		media = oci.MediaZip
 	default:
-		return errorf(http.StatusBadRequest, "body: a .tar.gz or .zip archive of the app's files")
+		return errorf(http.StatusBadRequest, "This is no archive | An app comes as one .zip or .tar.gz file. | Pack its folder and send that.")
 	}
 	// The name first: the upload is stored under it, and only this
 	// deploy's fetch takes it (E-188).
@@ -427,7 +427,7 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	note := strings.TrimSpace(req.Note)
 	switch {
 	case len(note) > 2000:
-		return errorf(http.StatusBadRequest, "note: at most 2000 bytes")
+		return errorf(http.StatusBadRequest, "This note is too long | About 2000 characters are the most. | Make it shorter.")
 	case note != "" && start == nil:
 		return errorf(http.StatusBadRequest, "note: deploy %s was never started, so no packer reads it", old.Name)
 	}
@@ -516,7 +516,7 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 			return nil, err
 		}
 		if !made {
-			return nil, errorf(http.StatusConflict, "app %s is not the one deploy %s made", st.Name, old.Name)
+			return nil, errorf(http.StatusConflict, "%s is another app by now | The one made here is gone, and a new one took its name. | Install this as a new app. | raw: %s", st.Name, old.Name)
 		}
 		next.AppUID, next.ImageOnly, next.Switch = string(app.UID), st.ImageOnly, st.Switch
 		if st.Switch != "" && old.Status.Stage == cellv1.DeployReady {
@@ -727,7 +727,7 @@ func (s *Server) withheldNames(ctx context.Context, d *cellv1.Deploy) (secrets, 
 		}
 		r, err := oci.Resolve(links, n)
 		if err != nil {
-			return nil, nil, errorf(http.StatusConflict, "deploy %s: %v", d.Name, err)
+			return nil, nil, errorf(http.StatusConflict, "A file of this app cannot be read | It points to something outside, or is damaged. | Fix it where the app comes from, then run it again. | raw: %s: %v", d.Name, err)
 		}
 		if r != n {
 			reals[n], real = r, append(real, r)
@@ -762,7 +762,7 @@ func (s *Server) withheldNames(ctx context.Context, d *cellv1.Deploy) (secrets, 
 		for n := range set {
 			real, err := oci.Resolve(links, n)
 			if err != nil {
-				return nil, nil, errorf(http.StatusConflict, "deploy %s: %v", d.Name, err)
+				return nil, nil, errorf(http.StatusConflict, "A file of this app cannot be read | It points to something outside, or is damaged. | Fix it where the app comes from, then run it again. | raw: %s: %v", d.Name, err)
 			}
 			set[real] = true
 		}
@@ -859,7 +859,7 @@ func (s *Server) getDeployTree(w http.ResponseWriter, r *http.Request, _ *Caller
 		return err
 	}
 	if d.Status.Source == nil || d.Status.Source.Artifact == "" {
-		return errorf(http.StatusConflict, "deploy %s fetched no source", d.Name)
+		return errorf(http.StatusConflict, "There are no files to show | The platform never got the app's files, so it has nothing to look into. | Run it again. | raw: %s", d.Name)
 	}
 	if s.Registry == nil {
 		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
@@ -897,7 +897,7 @@ func (s *Server) getDeployTree(w http.ResponseWriter, r *http.Request, _ *Caller
 	})
 	if err != nil {
 		if errors.Is(err, oci.ErrPermanent) {
-			return errorf(http.StatusConflict, "deploy %s: %v", d.Name, err)
+			return errorf(http.StatusConflict, "A file of this app cannot be read | It points to something outside, or is damaged. | Fix it where the app comes from, then run it again. | raw: %s: %v", d.Name, err)
 		}
 		return err
 	}
@@ -916,7 +916,7 @@ func (s *Server) listDeployFiles(w http.ResponseWriter, r *http.Request, _ *Call
 		return err
 	}
 	if d.Status.Source == nil || d.Status.Source.Artifact == "" {
-		return errorf(http.StatusConflict, "deploy %s fetched no source", d.Name)
+		return errorf(http.StatusConflict, "There are no files to show | The platform never got the app's files, so it has nothing to look into. | Run it again. | raw: %s", d.Name)
 	}
 	if s.Registry == nil {
 		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
@@ -1013,12 +1013,12 @@ func (s *Server) listDeployFiles(w http.ResponseWriter, r *http.Request, _ *Call
 	})
 	if err != nil {
 		if errors.Is(err, oci.ErrPermanent) {
-			return errorf(http.StatusConflict, "deploy %s: %v", d.Name, err)
+			return errorf(http.StatusConflict, "A file of this app cannot be read | It points to something outside, or is damaged. | Fix it where the app comes from, then run it again. | raw: %s: %v", d.Name, err)
 		}
 		return err
 	}
 	if !found && len(seen) == 0 && p != "/" {
-		return errorf(http.StatusNotFound, "deploy %s's source has no %s", d.Name, out.Path)
+		return errorf(http.StatusNotFound, "This file is not there | The app's files have no such path. | Go back to the list and pick one. | raw: %s has no %s", d.Name, out.Path)
 	}
 	sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
 	for {
@@ -1106,7 +1106,7 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	})
 	if err != nil {
 		if apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return notTaken(err)
 		}
 		return err
 	}
@@ -1132,7 +1132,7 @@ func checkStart(c *Caller, req *startRequest) error {
 		return errorf(http.StatusBadRequest, "A personal app is for one person | Groups cannot open it. | Make it a company app first.")
 	}
 	if req.Note = strings.TrimSpace(req.Note); len(req.Note) > 2000 {
-		return errorf(http.StatusBadRequest, "note: at most 2000 bytes")
+		return errorf(http.StatusBadRequest, "This note is too long | About 2000 characters are the most. | Make it shorter.")
 	}
 	return secretSettings(req.Setup)
 }
@@ -1230,7 +1230,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	switch st := old.Spec.Start; {
 	case st == nil:
-		return errorf(http.StatusConflict, "deploy %s is not started: start it with this setup", old.Name)
+		return errorf(http.StatusConflict, "This has not started yet | There is nothing to run again. | Start it with this setup. | raw: %s", old.Name)
 	case st.Mode == "personal" && c.Username != st.Owner:
 		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they change it. | Ask them.", st.Name, st.Owner)
 	case st.AppUID != "" || st.Follows != "":
@@ -1265,7 +1265,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		Spec: cellv1.DeploySpec{Input: in, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Start: start, Updates: old.Spec.Updates, Adapts: old.Spec.Adapts}}
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		if apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return notTaken(err)
 		}
 		return err
 	}
@@ -1390,7 +1390,7 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 	st := d.Spec.Start
 	switch {
 	case d.Spec.Input.Kind != "git":
-		return errorf(http.StatusBadRequest, "deploy %s is not from a Git repository: run it again to update it", d.Name)
+		return errorf(http.StatusBadRequest, "This app follows no repository | It was made from files, so nothing new comes by itself. | Run it again with the new files. | raw: %s", d.Name)
 	case st == nil:
 		return errorf(http.StatusConflict, "This install does not run yet | Nobody started it. | Start it first. | raw: deploy %s", d.Name)
 	case st.Mode == "personal" && c.Username != st.Owner:
@@ -1491,7 +1491,7 @@ func (s *Server) setDeployCredentials(w http.ResponseWriter, r *http.Request, c 
 			return err
 		}
 		if !made {
-			return errorf(http.StatusConflict, "app %s is not the one deploy %s made", st.Name, d.Name)
+			return errorf(http.StatusConflict, "%s is another app by now | The one made here is gone, and a new one took its name. | Install this as a new app. | raw: %s", st.Name, d.Name)
 		}
 	case !apierrors.IsNotFound(err):
 		return err

@@ -104,7 +104,7 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	if utf8.RuneCountInString(req.About) > maxAbout {
-		return errorf(http.StatusBadRequest, "about: at most %d characters", maxAbout)
+		return errorf(http.StatusBadRequest, "This is too long | %d characters are the most. | Say it in a few sentences.", maxAbout)
 	}
 	for _, id := range req.Jobs {
 		if _, ok := capability.Get(id); !ok {

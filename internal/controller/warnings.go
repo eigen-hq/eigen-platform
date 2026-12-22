@@ -1,9 +1,11 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -121,7 +123,7 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		}
 	}
 	cause, _, _ := strings.Cut(strings.TrimPrefix(t.Spec.Input, "Cause: "), "\n")
-	warned, err := r.mail(ctx, t.Spec.App, cause, "The ops agent", now)
+	warned, err := r.mail(ctx, t.Spec.App, trouble(r.called(ctx, t.Spec.App), cause), "The Ops agent", now)
 	if err != nil || warned == "" {
 		return ctrl.Result{}, err
 	}
@@ -151,13 +153,12 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 			return ctrl.Result{}, mark(ctx, r, t, "with change "+mine[i].Name)
 		}
 	}
-	needs := needsPerson(t, mine)
+	needs, down := needsPerson(t, mine), false
 	switch phase := t.Status.Phase; {
 	case needs != "":
 	case phase == cellv1.RunFailed && t.Status.Stopped == nil:
-		needs = "The agent could not finish its work on it."
+		needs = "An agent looked into it and could not solve it, so it needs you."
 	case phase != cellv1.RunSucceeded && phase != cellv1.RunFailed:
-		down := false
 		if t.Spec.App != "" {
 			var a cellv1.App
 			if err := r.Get(ctx, client.ObjectKey{Name: t.Spec.App}, &a); client.IgnoreNotFound(err) != nil {
@@ -167,9 +168,9 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		}
 		switch {
 		case down:
-			needs = "The app does not answer now. The agent is looking into it."
+			needs = "By now the app does not answer any more. An agent is working on it."
 		case age > warnFor:
-			needs = "No agent finished its work on it within an hour."
+			needs = "No agent has solved it within an hour, so please have a look yourself."
 		default:
 			return again, nil
 		}
@@ -185,7 +186,7 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 			// News of a change may wake the task again meanwhile.
 			return again, nil
 		}
-		needs = "It is still there a day later, though the agent left nothing for you to do."
+		needs = "An agent found nothing for you to do, but it is still there a day later. Please have a look whether you see it the same way."
 	}
 	cfg, err := cell.LoadConfig(ctx, r.Reader)
 	if err != nil {
@@ -193,17 +194,33 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 	}
 	cause, _, _ := strings.Cut(strings.TrimPrefix(t.Spec.Input, "Cause: "), "\n")
 	what, _, _ := strings.Cut(cause, ", found ")
-	body := fmt.Sprintf("%s in the cell %s.\n\n%s\n", cause, cfg.Domain, needs)
-	if a := t.Status.Answer; a != nil {
-		body += "\nWhat the agent says: " + oneLine(a.Summary, 400) + "\n"
+	if rest, ok := strings.CutPrefix(what, t.Spec.App); ok && t.Spec.App != "" {
+		what = r.called(ctx, t.Spec.App) + rest
 	}
-	body += fmt.Sprintf("\nOpen it in the console: https://%s/agents/%s\n", cfg.Host("console"), t.Name)
+	id := t.Annotations[cellv1.AnnotationFinding]
+	_, detail, _ := strings.Cut(t.Spec.Input, "\n\n")
+	detail, _, _ = strings.Cut(detail, "\n")
+	says := ""
+	if a := t.Status.Answer; a != nil && a.Summary != "" && t.Status.Phase != cellv1.RunWaitingForInput {
+		says = "What the agent found: " + oneLine(a.Summary, 400)
+	}
+	means := matters(id)
+	if down {
+		means = ""
+	}
+	if t.Status.Phase == cellv1.RunFailed {
+		// How the agent's work broke off is no finding.
+		says, detail = "", strings.TrimSpace(detail+" "+strings.TrimPrefix(says, "What the agent found: "))
+	}
+	body := cell.Letter{Say: []string{strings.TrimSuffix(what, ".") + ".", means, needs, says},
+		See: "See what the agent did and answer it there", Link: fmt.Sprintf("https://%s/agents/%s", cfg.Host("console"), t.Name),
+		Raw: strings.TrimSpace(detail + foundOn(cause)), Domain: cfg.Domain}.Text()
 	// Data at risk is an emergency: it reaches every admin at any hour (E-568).
 	to, waits := r.Recipients, true
-	if health.DataAtRisk(t.Annotations[cellv1.AnnotationFinding]) && r.Everyone != nil {
+	if health.DataAtRisk(id) && r.Everyone != nil {
 		to, waits = r.Everyone, false
 	}
-	warned, err := deliver(ctx, r.Reader, r.Send, to, fmt.Sprintf("%s (%s)", what, cfg.Domain), body, now, waits)
+	warned, err := deliver(ctx, r.Reader, r.Send, to, what, body, now, waits)
 	if err == nil {
 		warned, err = r.quietMark(ctx, warned)
 	}
@@ -229,23 +246,23 @@ const solved = "nobody: solved without you"
 func needsPerson(t *cellv1.Task, changes []cellv1.ChangeRequest) string {
 	switch {
 	case t.Status.Phase == cellv1.RunWaitingForInput:
-		return "The agent asks you: " + oneLine(t.Status.Result, 400)
+		return "An agent is working on it and has a question for you: " + oneLine(t.Status.Result, 400)
 	case t.Status.Proposed() != nil && t.Status.Phase != cellv1.RunRunning:
-		return "The agent proposed a setting, which waits for your approval."
+		return "An agent knows what helps: a setting it may not change without you. It waits for your yes."
 	}
 	for _, x := range t.Status.Rights {
 		if x.State == cellv1.RightOpen {
-			return "The agent asks for a right it lacks: " + oneLine(x.What, 120) + ". Give it or say no in the task."
+			return "An agent could go on if you allow it this: " + strings.TrimSuffix(oneLine(x.What, 120), ".") + ". Say yes or no there."
 		}
 	}
 	for _, d := range t.Status.Todos {
 		if d.State == cellv1.TodoOpen {
-			return "It needs you: " + oneLine(d.Title, 120) + " (" + oneLine(d.Who, 120) + "). The task says how."
+			return "There is one thing only a person can do: " + strings.TrimSuffix(oneLine(d.Title, 120), ".") + " (" + oneLine(d.Who, 120) + "). The agent wrote down how."
 		}
 	}
 	for _, cr := range changes {
 		if cr.Status.Phase == cellv1.RunWaitingForApproval {
-			return "The agent proposed a change to " + cr.Spec.App + ", which waits for your approval."
+			return "An agent knows what helps: a change to " + cr.Spec.App + " that waits for your yes."
 		}
 	}
 	return ""
@@ -295,7 +312,7 @@ func (w changeWarnings) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		// A deploy's change: its person hears it there (E-197).
 		return ctrl.Result{}, nil
 	}
-	who := "The ops agent"
+	who := "The Ops agent"
 	switch cr.Status.FollowedBy {
 	case followTask:
 		if cr.Status.Told != cell.NewsID(news(&cr)) {
@@ -309,14 +326,19 @@ func (w changeWarnings) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	now := w.now()
 	recent := func(at *metav1.Time) bool { return at != nil && now.Sub(at.Time) <= warnFor }
 	seen := strings.Split(cr.Annotations[WarnedAnnotation], ",")
-	keys, causes := seen, []string(nil)
-	add := func(key, cause string) {
+	title := w.called(ctx, cr.Spec.App)
+	keys, say, raw := seen, []string(nil), []string(nil)
+	add := func(key, says, cause string) {
 		if !slices.Contains(seen, key) {
-			keys, causes = append(keys, key), append(causes, cause)
+			keys, say, raw = append(keys, key), append(say, says), append(raw, cause)
 		}
 	}
 	if p := cr.Status.Phase; (p == cellv1.RunFailed || p == cellv1.RunRolledBack) && recent(cr.Status.FinishedAt) {
-		add(warnEnd, fmt.Sprintf("change %s ended %s (%s)", cr.Name, p, cr.Status.Message))
+		says := "A change to " + title + " did not work out."
+		if p == cellv1.RunRolledBack {
+			says = "A change to " + title + " did not work out, so the cell put the app back as it was before."
+		}
+		add(warnEnd, says, fmt.Sprintf("change %s ended %s (%s)", cr.Name, p, cr.Status.Message))
 	}
 	for i, res := range cr.Status.Checks {
 		at := res.At
@@ -324,13 +346,20 @@ func (w changeWarnings) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 			at = cr.Status.FinishedAt
 		}
 		if (res.State == checkFailed || res.State == checkInconclusive) && i < len(cr.Spec.Checks) && recent(at) {
-			add(warnCheck(i), fmt.Sprintf("check %s of change %s %s: %s", describe(cr.Spec.Checks[i]), cr.Name, strings.ToLower(res.State), res.Message))
+			says := "Expected was: " + describe(cr.Spec.Checks[i]) + ". That did not hold."
+			if res.State == checkInconclusive {
+				says = "Expected was: " + describe(cr.Spec.Checks[i]) + ". The cell could not find out whether that holds."
+			}
+			add(warnCheck(i), says, fmt.Sprintf("check %s of change %s %s: %s", describe(cr.Spec.Checks[i]), cr.Name, strings.ToLower(res.State), res.Message))
 		}
 	}
-	if len(causes) == 0 {
+	if len(say) == 0 {
 		return ctrl.Result{}, nil
 	}
-	warned, err := w.mail(ctx, cr.Spec.App, strings.Join(causes, "; "), who, now)
+	if keys[len(seen)] != warnEnd {
+		say = append([]string{"The cell watched " + title + " after its last change, and not all is well."}, say...)
+	}
+	warned, err := w.mail(ctx, cr.Spec.App, incident{say: strings.Join(say, " "), raw: strings.Join(raw, "\n")}, who, now)
 	if err != nil || warned == "" {
 		return ctrl.Result{}, err
 	}
@@ -358,31 +387,91 @@ func warnedFor(cr *cellv1.ChangeRequest) string {
 	return ""
 }
 
-// mail warns the admins that app needs attention for cause, and says who
-// looks into it. It returns what the mark records: when it went out, or
-// that nobody has an address; "" when the cell has no mail server.
-func (r *WarningReconciler) mail(ctx context.Context, app, cause, who string, now time.Time) (string, error) {
+// incident is what a warning is about: what a person reads of it, and what
+// a technician does.
+type incident struct{ say, raw string }
+
+// called is app by the name people know, its title; its own name when it
+// has none or cannot be read: a warning goes out either way.
+func (r *WarningReconciler) called(ctx context.Context, app string) string {
+	var a cellv1.App
+	if app == "" || r.Get(ctx, client.ObjectKey{Name: app}, &a) != nil {
+		return app
+	}
+	return cmp.Or(a.Spec.Title, app)
+}
+
+var since = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\b`)
+
+// stamped writes the times in text as people read them (cell.Stamp).
+func stamped(text string) string {
+	return since.ReplaceAllStringFunc(text, func(s string) string {
+		t, err := time.Parse(time.RFC3339, s)
+		if err != nil {
+			return s
+		}
+		return t.Format(cell.Stamp)
+	})
+}
+
+// trouble is the incident behind the cause of a diagnose task. The cause is
+// written for the agent and names the task, so it stays as it is and goes
+// to the technicians.
+func trouble(app, cause string) incident {
+	out := incident{raw: stamped(cause)}
+	from := ""
+	if at := since.FindString(cause); at != "" {
+		from = " since " + stamped(at)
+	}
+	switch {
+	case app == "":
+		out.say = "Something in your cell has not been working" + from + ". Apps may be slow or may not open."
+	case strings.HasPrefix(cause, "health checks fail"):
+		out.say = app + " has not been answering properly" + from + ". People may not be able to use it."
+	case strings.HasPrefix(cause, "restore "):
+		out.say = "Bringing back an earlier state of " + app + " did not work, so the app is stopped to protect its data. The backup is still there."
+	case strings.HasPrefix(cause, "change ") && strings.Contains(cause, string(cellv1.RunRolledBack)):
+		out.say = "A change to " + app + " did not work out, so the cell put the app back as it was before."
+	case strings.HasPrefix(cause, "change "):
+		out.say = "The last change to " + app + " did not turn out well."
+	case strings.HasPrefix(cause, "the app spent "):
+		out.say = app + " uses far more AI than usual, or is close to what it may use in a day. At the limit its AI features pause until tomorrow."
+	default:
+		out.say = app + " has a problem."
+	}
+	return out
+}
+
+// foundOn is when a warning's cause was found, for the technicians.
+func foundOn(cause string) string {
+	if _, at, ok := strings.Cut(cause, ", found "); ok {
+		return " (found " + stamped(at) + ")"
+	}
+	return ""
+}
+
+// mail warns the admins of what is wrong with app, or with the cell without
+// one, and says who looks into it. It returns what the mark records: when
+// it went out, or that nobody has an address; "" when the cell has no mail
+// server.
+func (r *WarningReconciler) mail(ctx context.Context, app string, in incident, who string, now time.Time) (string, error) {
 	cfg, err := cell.LoadConfig(ctx, r.Reader)
 	if err != nil {
 		return "", err
 	}
-	subject := fmt.Sprintf("%s needs attention (%s)", app, cfg.Domain)
 	to, waits := r.Recipients, true
-	body := fmt.Sprintf("The app %s in the cell %s needs attention.\n\nCause: %s\n\n"+
-		"%s is looking into it; what it proposes waits for your approval.\n\n"+
-		"Open the app in the console: https://%s/apps/%s\n",
-		app, cfg.Domain, cause, who, cfg.Host("console"), app)
+	subject := r.called(ctx, app) + " has a problem"
+	l := cell.Letter{Say: []string{in.say,
+		who + " is already looking into it and repairs what it can undo. If it needs your yes, it asks you there."},
+		See: "See how it is going", Link: fmt.Sprintf("https://%s/apps/%s", cfg.Host("console"), app), Raw: in.raw, Domain: cfg.Domain}
 	if app == "" {
 		app = "the cell"
 		if r.Everyone != nil {
 			to, waits = r.Everyone, false
 		}
-		subject = fmt.Sprintf("The cell needs attention (%s)", cfg.Domain)
-		body = fmt.Sprintf("The cell %s needs attention.\n\nCause: %s\n\n"+
-			"%s is looking into it and says in the console what it finds and what needs you.\n\n"+
-			"Open the console: https://%s/\n",
-			cfg.Domain, cause, who, cfg.Host("console"))
+		subject, l.Link = "Your cell has a problem", "https://"+cfg.Host("console")+"/"
 	}
+	body := l.Text()
 	// Sent before it is marked: a mark that fails sends it again, a mail
 	// that fails is tried again.
 	warned, err := deliver(ctx, r.Reader, r.Send, to, subject, body, now, waits)

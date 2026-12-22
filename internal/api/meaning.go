@@ -685,9 +685,9 @@ func (s *Server) pickEmbedder(ctx context.Context, provider searchProvider) (str
 		}
 	}
 	if last != nil {
-		return "", errorf(http.StatusBadRequest, "none of %s's models for this answered as it should: %v", provider.Name, last)
+		return "", errorf(http.StatusBadRequest, "%s has no model that works for this | The cell tried those it knows, and none answered as it should. | Choose another provider, or name the model yourself. | raw: %v", provider.Name, last)
 	}
-	return "", errorf(http.StatusBadRequest, "%s has no model that knows what German and English texts have in common; name one of its models for vectors yourself", provider.Name)
+	return "", errorf(http.StatusBadRequest, "%s has no model the cell knows for this | The search needs one that understands German and English alike. | Name the model yourself, or choose another provider.", provider.Name)
 }
 
 func (s *Server) getKnowledgeSearch(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -815,13 +815,13 @@ func (s *Server) searchAt(ctx context.Context, by string) (string, error) {
 	case i < 0 || named && model == "" || len(by) > 200:
 		return "", errorf(http.StatusBadRequest, "by: %s, %s, or a provider set on the AI page, under Models and budgets, with or without /<model>", cell.SearchOff, cell.SearchInCell)
 	case all[i].Has == "no" && (!named || viewOf(models, provider).Provider == cell.ProviderAnthropic):
-		return "", errorf(http.StatusBadRequest, "%s has no model that makes vectors, which the search needs", provider)
+		return "", errorf(http.StatusBadRequest, "%s has no model for the search | It needs a special kind of model. | Choose another provider.", provider)
 	case named:
 		if _, err := s.embed(ctx, by, []string{pairs[0][0]}); err != nil {
-			return "", errorf(http.StatusBadRequest, "%s makes no vectors: %v", by, err)
+			return "", errorf(http.StatusBadRequest, "This model does not work for the search | %s is of another kind. | Choose another one. | raw: %v", by, err)
 		}
 	case len(all[i].Models) == 0:
-		return "", errorf(http.StatusBadRequest, "which of %s's models makes vectors is not known: name one, as %s/<model>", provider, provider)
+		return "", errorf(http.StatusBadRequest, "The cell does not know which model of %s to take | The search needs a special kind. | Name it yourself. | raw: as %s/<model>", provider, provider)
 	default:
 		if by, err = s.pickEmbedder(ctx, all[i]); err != nil {
 			return "", err
@@ -857,5 +857,7 @@ func viewOf(v cell.ModelsView, name string) *cell.ProviderView {
 	return nil
 }
 
-// errSearchModel is an admin's change to the search's own model.
-var errSearchModel = errors.New("the search of the knowledge runs this model: choose another way to search under Knowledge, and it goes")
+// searchModelStays answers an admin's change to the search's own model.
+func searchModelStays() *Error {
+	return errorf(http.StatusConflict, "The search needs this model | Your knowledge is searched with it. | Choose another way to search under Knowledge, and it goes by itself.")
+}

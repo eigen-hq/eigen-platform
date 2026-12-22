@@ -241,7 +241,7 @@ func (t *RestoreTester) verdict(ctx context.Context, cp *cellv1.App) (v verdict,
 	case rs.Phase == cellv1.RunFailed && rs.Blocked:
 		v.held = rs.Message
 	case rs.Phase == cellv1.RunFailed:
-		v.result, v.restore = "the restore failed: "+rs.Message, true
+		v.result, v.restore = "the data could not be brought back Details: "+rs.Message, true
 	case restored && t.Early > 0 && took > t.Early && took <= restoreTestFor:
 		if v.result, _, err = t.unhealthy(ctx, cp); err != nil || v.result == "" {
 			return v, err
@@ -250,9 +250,9 @@ func (t *RestoreTester) verdict(ctx context.Context, cp *cellv1.App) (v verdict,
 		return v, nil
 	case rs.Phase == cellv1.RunRunning:
 		// One stuck restore must not keep every other app from its test.
-		v.held = "the restore did not end within a day: " + rs.Message
+		v.held = "bringing the data back took longer than a day Details: " + rs.Message
 	case !restored:
-		v.held = "the copy was not set up within an hour: " + cpState(cp)
+		v.held = "the copy was not ready within an hour Details: " + cpState(cp)
 	default:
 		if v.result, v.held, err = t.unhealthy(ctx, cp); err != nil {
 			return v, err
@@ -276,12 +276,12 @@ func (t *RestoreTester) unhealthy(ctx context.Context, cp *cellv1.App) (failed, 
 		}
 		for _, c := range p.Status.Conditions {
 			if c.Type == corev1.PodScheduled && c.Status == corev1.ConditionFalse {
-				return "", "no machine had room for the copy: " + c.Message, nil
+				return "", "no machine had room for a copy of the app Details: " + c.Message, nil
 			}
 		}
 		for _, c := range slices.Concat(p.Status.InitContainerStatuses, p.Status.ContainerStatuses) {
 			if w := c.State.Waiting; w != nil && (w.Reason == "ErrImagePull" || w.Reason == "ImagePullBackOff") {
-				return "", "the image " + c.Image + " could not be fetched", nil
+				return "", "the app could not be downloaded again to try it Details: image " + c.Image, nil
 			}
 			end := cmp.Or(c.State.Terminated, c.LastTerminationState.Terminated)
 			if c.Ready || end == nil || end.ExitCode == 0 {
@@ -290,7 +290,7 @@ func (t *RestoreTester) unhealthy(ctx context.Context, cp *cellv1.App) (failed, 
 			if end.Reason == "OOMKilled" {
 				return "", "the copy ran out of memory", nil
 			}
-			failed = fmt.Sprintf("the data came back, but the app does not start with it: %s stopped %d times, last with exit code %d", c.Name, max(c.RestartCount, 1), end.ExitCode)
+			failed = fmt.Sprintf("the data came back, but the app does not start with it Details: %s stopped %d times, last with exit code %d", c.Name, max(c.RestartCount, 1), end.ExitCode)
 		}
 	}
 	if failed != "" {
@@ -298,10 +298,10 @@ func (t *RestoreTester) unhealthy(ctx context.Context, cp *cellv1.App) (failed, 
 	}
 	state := cpState(cp)
 	if c := apimeta.FindStatusCondition(cp.Status.Conditions, condReady); c != nil && strings.HasPrefix(c.Message, probeAnswered) {
-		return "the data came back, but the app answers with an error: " + state, "", nil
+		return "the data came back, but the app does not work with it Details: " + state, "", nil
 	}
 	why, err := podWarning(ctx, t.Reader, Namespace(cp.Name), cp.Name)
-	return "", "the copy was still starting an hour after its data came back: " + cmp.Or(why, state), err
+	return "", "the copy was still starting an hour after its data came back Details: " + cmp.Or(why, state), err
 }
 
 // dropData deletes what a removed copy of an app left as retained data. A

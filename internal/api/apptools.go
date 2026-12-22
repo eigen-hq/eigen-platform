@@ -211,7 +211,7 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 		return nil, errorf(http.StatusBadGateway, "The app %s sent an answer nobody can read | It does not speak MCP, the language agents use tools in. | See on its page whether an update waits.", app.Name)
 	}
 	if msg.Error != nil {
-		return nil, errorf(http.StatusBadGateway, "app %s: %s (%d)", app.Name, msg.Error.Message, msg.Error.Code)
+		return nil, errorf(http.StatusBadGateway, "%s could not do this | The app itself said no: %s | Try again with other values. | raw: code %d", app.Name, msg.Error.Message, msg.Error.Code)
 	}
 	return msg.Result, nil
 }

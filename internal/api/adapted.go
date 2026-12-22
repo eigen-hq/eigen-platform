@@ -250,9 +250,10 @@ func (s *Server) tellKeepers(ctx context.Context, deploys []cellv1.Deploy) error
 		}
 		if len(to) > 0 {
 			v := s.viewAdaptation(app, deploys)
-			body := fmt.Sprintf("%s\n\nThe app's page has it all: https://%s/apps/%s#changes\n", v.Line, cfg.Host("console"), app.Name)
+			title := cmp.Or(app.Spec.Title, app.Name)
+			l := cell.Letter{Say: []string{v.Line}, See: "See what to do", Link: fmt.Sprintf("https://%s/apps/%s#changes", cfg.Host("console"), app.Name), Domain: cfg.Domain}
 			if v.Task != nil {
-				body += "\nThe task to hand to your coding tool:\n\n" + v.Task.Text
+				l.Say = append(l.Say, "You or your coding tool can fix it. This is the task to hand to it:\n\n"+v.Task.Text)
 			}
 			send := s.Send
 			if send == nil {
@@ -260,7 +261,7 @@ func (s *Server) tellKeepers(ctx context.Context, deploys []cellv1.Deploy) error
 					return m.Send(ctx, to, subject, body)
 				}
 			}
-			if err := send(ctx, *mail, to, fmt.Sprintf("Your changes to %s need a look", cmp.Or(app.Spec.Title, app.Name)), body); err != nil {
+			if err := send(ctx, *mail, to, fmt.Sprintf("Your changes to %s need a look", title), l.Text()); err != nil {
 				return err
 			}
 		}
