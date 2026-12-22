@@ -114,7 +114,7 @@ func (s *Server) lookForBackups(w http.ResponseWriter, r *http.Request, _ *Calle
 	ctx := r.Context()
 	if err := s.patchConfig(ctx, cell.FoundBackupsMap, map[string]string{cell.FoundRequestedKey: s.now().UTC().Format(time.RFC3339Nano)}); err != nil {
 		if client.IgnoreNotFound(err) == nil {
-			return errorf(http.StatusConflict, "the cell has not set up its list of backups yet: try again in a minute")
+			return errorf(http.StatusConflict, "The cell is still getting ready | It has not looked for backups yet. | Try again in a minute.")
 		}
 		return err
 	}
@@ -135,7 +135,7 @@ func (s *Server) readBackupSource(ctx context.Context) (*moveSource, error) {
 		return nil, err
 	}
 	if len(f.Apps) == 0 {
-		return nil, errorf(http.StatusNotFound, "this backup target holds no backups of apps that do not run here")
+		return nil, errorf(http.StatusNotFound, "There is nothing to bring back | Every app with a backup in this place runs here already. | Nothing to do here.")
 	}
 	x := &cell.ExportIndex{Format: format.Current, Folder: cell.MovedInBackups, Complete: true, Left: backupsLeft()}
 	src := &moveSource{folder: cell.MovedInBackups, index: x, apps: map[string]*cellv1.App{}, backups: map[string]string{}}

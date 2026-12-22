@@ -24,6 +24,7 @@
   import { waits } from "../backups/shared";
   import EdgeLine from "./EdgeLine.svelte";
   import Hosts from "./Hosts.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { b, a, admin, mark, onchanged }: { b: Boundary; a: BApp; admin: boolean; mark?: Mark; onchanged: () => unknown } = $props();
 
@@ -127,9 +128,9 @@
 
 <EdgeLine {a} {mark} />
 
-{#if done}<p class="said" role="status"><Icon name="check" size={14} />{done}{#if back}<button class="lk" disabled={busy} onclick={() => back?.()}>Undo</button>{/if}</p>{/if}
+{#if done}<Notice>{done}{#if back}<button class="lk" disabled={busy} onclick={() => back?.()}>Undo</button>{/if}</Notice>{/if}
 {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
-{#if a.waiting}<p class="said"><Icon name="todo" size={14} />{plural(a.waiting, "change")} of {a.title} {a.waiting === 1 ? "waits" : "wait"} for a decision. <a class="lk" href="/changes">Changes ›</a></p>{/if}
+{#if a.waiting}<Notice kind="note">{plural(a.waiting, "change")} of {a.title} {a.waiting === 1 ? "waits" : "wait"} for a decision. <a class="lk" href="/changes">Changes ›</a></Notice>{/if}
 
 <span class="cap2 apc">Who gets in</span>
 <div class="blk">
@@ -231,13 +232,6 @@
 <Tech cells={[["App", a.name], ["Way in", a.wayIn], ["Opens from", a.reach ?? "the cell's setting"], ["Groups", a.groups.join(", ") || "everyone"], ["Expected places", a.expected.join(", ") || "none"]]} />
 
 <style>
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    margin: 0 0 var(--s3);
-    font-size: var(--t-sm);
-  }
   .apc {
     display: block;
     margin: var(--s4) 0 8px;

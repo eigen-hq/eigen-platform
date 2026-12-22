@@ -37,11 +37,12 @@ const act = (a: Partial<Action> & Pick<Action, "id" | "actorKind">): Action => (
 test("the audit head counts the actions, what did not go through and what touched security", () => {
   const rows = [act({ id: "1", actorKind: "person" }), act({ id: "2", actorKind: "agent", outcome: "failed" }), act({ id: "3", actorKind: "operator", security: "admin role" })];
   assert.deepEqual(auditHead(rows, 7, false), {
-    title: "3 actions in the last 7 days.",
-    sub: "1 did not go through. 1 touched security.",
+    title: "One of 3 actions did not go through.",
+    sub: "In the last 7 days. One touched security.",
   });
-  assert.equal(auditHead(rows, 7, true).title, "More than 3 actions in the last 7 days.");
-  assert.equal(auditHead([], 30, false).title, "Nothing changed in the last 30 days.");
+  assert.equal(auditHead(rows, 7, true).title, "One of more than 3 actions did not go through.");
+  assert.equal(auditHead([rows[0]!, rows[2]!], 7, false).title, "Both actions went through.");
+  assert.equal(auditHead([], 30, false).sub, "Not in the last 30 days.");
   assert.deepEqual(top(["a", "b", "a", "c", "b", "a"], 2), [["a", 3], ["b", 2]]);
   assert.equal(targetHref("app/wiki"), "/apps/wiki");
   assert.equal(targetHref("cell"), undefined);

@@ -359,7 +359,7 @@ func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 	name := ""
 	if a != nil {
 		if !a.DeletionTimestamp.IsZero() {
-			return errorf(http.StatusConflict, "Your assistant is being removed: switch it on again once it is gone.")
+			return errorf(http.StatusConflict, "Your assistant is just being removed | That takes a minute or two. | Switch it on again once it is gone.")
 		}
 		name = a.Name
 	} else if name, err = s.installing(ctx, c.Username); err != nil {
@@ -370,7 +370,7 @@ func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 			return err
 		}
 		if why != "" {
-			return errorf(http.StatusConflict, "%s", why)
+			return errorf(http.StatusConflict, "Your assistant cannot start yet | %s", why)
 		}
 		var apps cellv1.AppList
 		if err := s.Kube.List(ctx, &apps); err != nil {
@@ -427,7 +427,7 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 		}
 	}
 	if raw == nil || p.Username != c.Username || p.Until.Before(s.now()) || req.Code == "" {
-		return errorf(http.StatusConflict, "This sign-in is no longer open. Press Switch on again.")
+		return errorf(http.StatusConflict, "This sign-in is over | It waits a few minutes only. | Press Switch on again.")
 	}
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
@@ -435,10 +435,10 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 	}
 	refresh, who, err := s.Identity.RedeemAssistant(ctx, keycloak.AssistantPrefix+p.App, req.Code, p.Verifier, assistantRedirect(cfg))
 	if err != nil {
-		return errorf(http.StatusBadGateway, "The sign-in page did not hand over the sign-in (%v). Press Switch on again.", err)
+		return errorf(http.StatusBadGateway, "The sign-in did not come through | The page of your AI did not pass it on. | Press Switch on again. | raw: %v", err)
 	}
 	if who != c.Username {
-		return errorf(http.StatusForbidden, "The sign-in was %s's, not yours: sign in as yourself.", who)
+		return errorf(http.StatusForbidden, "That was someone else's sign-in | It was %s's. | Sign in as yourself.", who)
 	}
 	if err := s.storeCredentials(ctx, p.App, c.Username, map[string][]byte{"CELL_SIGNIN": []byte(refresh)}); err != nil {
 		return err
@@ -481,7 +481,7 @@ func (s *Server) installAssistant(ctx context.Context, c *Caller, name string) e
 	}
 	if err := s.Kube.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: spec}, client.DryRunAll); err != nil {
 		if apierrors.IsAlreadyExists(err) {
-			return errorf(http.StatusConflict, "app %s exists already", name)
+			return errorf(http.StatusConflict, "There is already an app of this name | It is called %s, and each app needs a name of its own. | Pick another name.", name)
 		}
 		return err
 	}
@@ -538,7 +538,7 @@ func (s *Server) updateMyAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 		return err
 	}
 	if a == nil {
-		return errorf(http.StatusNotFound, "You have no assistant: switch it on first.")
+		return errorf(http.StatusNotFound, "You have no assistant yet | It waits until you want one. | Switch it on under Your assistant.")
 	}
 	set, err := cell.LoadAssistants(ctx, s.Kube)
 	if err != nil {
@@ -553,7 +553,7 @@ func (s *Server) updateMyAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 	if req.Limit != nil {
 		switch {
 		case *req.Limit < 0 || *req.Limit > set.Limit:
-			return errorf(http.StatusBadRequest, "The limit is between 0 and %s, what an admin allows.", strconv.FormatFloat(set.Limit, 'f', -1, 64))
+			return errorf(http.StatusBadRequest, "This is more than you may set | Between 0 and %s is possible. | Pick less, or ask an admin for more.", strconv.FormatFloat(set.Limit, 'f', -1, 64))
 		case *req.Limit == set.Limit:
 			patch["limit"] = nil
 		default:

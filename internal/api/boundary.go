@@ -786,7 +786,7 @@ func hostOf(address string) string {
 // (E-512): they are no longer shown as new.
 func (s *Server) setExpectedHosts(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if s.Lookups == nil {
-		return errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	a, err := s.app(r.Context(), r.PathValue("name"))
 	if err != nil {
@@ -805,7 +805,7 @@ func (s *Server) setExpectedHosts(w http.ResponseWriter, r *http.Request, c *Cal
 	for _, h := range req.Hosts {
 		n := outsideName(h)
 		if n == "" {
-			return errorf(http.StatusBadRequest, "%q is no outside name such as api.example.com", h)
+			return errorf(http.StatusBadRequest, "%q is no address on the internet | It looks like api.example.com. | Check it for a typo.", h)
 		}
 		if !slices.Contains(hosts, n) {
 			hosts = append(hosts, n)

@@ -44,13 +44,13 @@ func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	rec, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRecording))
 	if errors.As(err, new(*http.MaxBytesError)) {
-		return errorf(http.StatusRequestEntityTooLarge, "the recording is larger than %d MiB", maxRecording>>20)
+		return errorf(http.StatusRequestEntityTooLarge, "This recording is too long | %d MB is the most. | Say it in two parts.", maxRecording>>20)
 	}
 	if err != nil {
 		return errorf(http.StatusBadRequest, "recording: %v", err)
 	}
 	if len(rec) == 0 {
-		return errorf(http.StatusBadRequest, "the recording is empty")
+		return errorf(http.StatusBadRequest, "I heard nothing | The recording is empty. | Check the microphone, then say it again.")
 	}
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
@@ -92,14 +92,14 @@ func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
-		return upstream(http.StatusBadGateway, err, "The speech model's answer could not be read")
+		return upstream(http.StatusBadGateway, err, "I could not turn this into words")
 	}
 	if resp.StatusCode != http.StatusOK {
-		return errorf(http.StatusBadGateway, "the speech model answered HTTP %d: %s", resp.StatusCode, bytes.TrimSpace(raw))
+		return errorf(http.StatusBadGateway, "I could not turn this into words | The speech model sent an error. | Try again in a minute, or type it. | raw: HTTP %d: %s", resp.StatusCode, bytes.TrimSpace(raw))
 	}
 	out := transcription{Segments: []segment{}}
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return upstream(http.StatusBadGateway, err, "The speech model's answer could not be read")
+		return upstream(http.StatusBadGateway, err, "I could not turn this into words")
 	}
 	out.Text = strings.TrimSpace(out.Text)
 	for i := range out.Segments {

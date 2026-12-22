@@ -7,6 +7,7 @@
   import { obj } from "../../../lib/change";
   import { machineName } from "../../../lib/text";
   import Icon from "../../../ds/Icon.svelte";
+  import Failure from "../../../lib/ui/Failure.svelte";
 
   type App = components["schemas"]["App"];
   type Node = components["schemas"]["Node"];
@@ -42,12 +43,12 @@
   let editing = $state(false);
   let site = $state("");
   let sensitive = $state(false);
-  let error = $state("");
+  let error = $state<unknown>(null);
   let sending = $state(false);
   function edit() {
     site = placement.site ?? "";
     sensitive = !!placement.sensitive;
-    error = "";
+    error = null;
     editing = true;
   }
   const draft = $derived<Placement>({ site: site || undefined, sensitive });
@@ -70,13 +71,13 @@
   async function send() {
     if (sending || same) return;
     sending = true;
-    error = "";
+    error = null;
     try {
       const words = [site ? `stays in ${site}` : "any site", sensitive ? "trusted machines only" : ""].filter(Boolean).join(", ");
       await propose({ site: site || undefined, sensitive: sensitive || undefined }, `where it runs: ${words} (console)`);
       editing = false;
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = e;
     } finally {
       sending = false;
     }
@@ -130,7 +131,7 @@
         </span>
       {/if}
       {#if effect}<p class="ax-note" class:bad={!fits.length}>{effect}</p>{/if}
-      {#if error}<p class="ax-note bad" role="alert">{error}</p>{/if}
+      {#if error}<Failure {error} doing="moving {title}" onretry={send} />{/if}
       <div class="ax-acts">
         <button class="b p" disabled={same || !fits.length || sending} onclick={send}>Move it</button>
         <button class="b" onclick={() => (editing = false)}>Cancel</button>

@@ -376,7 +376,7 @@ func (s *Server) personToken(ctx context.Context, app *cellv1.App, p whom) (stri
 	}
 	token, err := s.Exchange.ForApp(ctx, subject, app.Name)
 	if err != nil {
-		return "", upstream(http.StatusBadGateway, err, "The identity gave no token of %s for app %s", p.Username, app.Name)
+		return "", upstream(http.StatusBadGateway, err, "%s could not be signed in to %s", p.Username, app.Name)
 	}
 	return token, nil
 }

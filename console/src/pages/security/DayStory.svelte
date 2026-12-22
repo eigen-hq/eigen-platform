@@ -1,8 +1,10 @@
 <script lang="ts">
-  // The audit log day by day: each one who did something, with their deeds.
+  // The audit log day by day, told as one would tell it: who, and in one
+  // sentence what they did. Each part of it opens its record.
   import type { components } from "../../lib/api/schema";
-  import { failed as notDone, said } from "../../lib/audit";
+  import { failed as notDone } from "../../lib/audit";
   import { grouped } from "../../lib/auditview";
+  import { deed, deedLine } from "../../lib/deed";
   import { logoKeys, mark } from "../../lib/logos";
   import { byDay, clock24 } from "../../lib/time";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -15,7 +17,7 @@
     actions,
     row,
     nameOf,
-    onWhat,
+    word,
     appOf,
     titles,
     onopen,
@@ -23,25 +25,26 @@
     actions: Action[];
     /** Whose row an action is in. */ row: (a: Action) => string;
     nameOf: (key: string) => string;
-    onWhat: (a: Action) => string;
+    /** A target by its name. */ word: (target: string) => string;
     appOf: (a: Action) => App | undefined;
     titles: Record<string, string>;
     onopen: (a: Action) => void;
   } = $props();
 
-  // What each one did on a day: the same thing on several counts as one, with how many.
-  type Deed = { key: string; first: Action; list: Action[]; on: string };
+  // What each one did on a day: the same thing on several counts as one.
   const story = $derived(
     byDay(actions, (a) => a.startedAt).map((d) => ({
       ...d,
-      by: grouped(d.items, row).map(([key, list]) => ({
+      by: grouped(d.items, (a) => (a.actorKind === "machine" ? `node/${a.actor}` : row(a))).map(([key, list]) => ({
         key,
         list,
-        deeds: grouped(list, (a) => `${a.action}|${notDone(a)}|${a.outcome === "accepted"}`).map(([k, l]): Deed => ({ key: k, first: l[0]!, list: l, on: [...new Set(l.map(onWhat))].slice(0, 2).join(", ") + (new Set(l.map(onWhat)).size > 2 ? ` and ${new Set(l.map(onWhat)).size - 2} more` : "") })),
+        when: [...new Set([clock24(list.at(-1)!.startedAt), clock24(list[0]!.startedAt)])].join(" to "),
+        deeds: grouped(list, (a) => `${a.action}|${a.outcome}|${!!a.security}`).map(([k, l]) => ({ key: k, list: l })),
       })),
     })),
   );
-  // A deed done several times opens its single actions in place.
+  // The parts of a sentence are links, not buttons: a button never breaks across lines like the words around it.
+  // Something done several times opens its single actions in place.
   let spread = $state("");
 </script>
 
@@ -51,13 +54,12 @@
   {:else}<span class="fa" style:--z="{size}px"><Icon name={a.actorKind === "machine" ? "server" : "set"} size={16} /></span>{/if}
 {/snippet}
 
-{#snippet one(a: Action)}
-  {@const app = appOf(a)}
-  <button type="button" class="deed" class:bad={notDone(a)} onclick={() => onopen(a)}>
-    {#if app}<AppIcon title={titles[app.name] ?? app.name} mark={mark(logoKeys(app))} size={22} />{/if}
-    <b>{said(a.action)}</b><small>{onWhat(a)}, {clock24(a.startedAt)}</small>
-    {#if a.security}<em>Security</em>{/if}{#if notDone(a)}<em>{a.outcome === "rolledBack" ? "Rolled back" : "Did not go through"}</em>{:else if a.outcome === "accepted"}<em class="q">Waits</em>{/if}
-  </button>
+<!-- The app's logo stands before its name, wherever the sentence has it. -->
+{#snippet told(text: string, l: Action[])}
+  {@const app = appOf(l[0]!)}
+  {@const name = app ? (titles[app.name] ?? app.name) : ""}
+  {@const at = app ? text.indexOf(name) : -1}
+  {#if app && at >= 0}{text.slice(0, at)}<span class:nb={name.length < 24}><span class="lg"><AppIcon title={name} mark={mark(logoKeys(app))} size={20} /></span>{name}</span>{text.slice(at + name.length)}{:else}{text}{/if}
 {/snippet}
 
 {#each story as d (d.key)}
@@ -65,21 +67,21 @@
     <h2>{d.day}</h2>
     <div class="by">
       {#each d.by as p (p.key)}
+        {@const wide = p.deeds.find((x) => spread === `${d.key}/${p.key}/${x.key}`)}
         <div class="p">
           {@render face(p.key, p.list[0]!)}
-          <div>
-            <b class="w">{nameOf(p.key)}</b>
-            <div class="deeds">
-              {#each p.deeds as x (x.key)}
+          <div class="t">
+            <p>
+              <b>{p.key.startsWith("node/") ? word(p.key).replace(/^m/, "M") : nameOf(p.key)}</b>{" "}{#each p.deeds as x, i (x.key)}
                 {@const id = `${d.key}/${p.key}/${x.key}`}
-                {#if x.list.length === 1}{@render one(x.first)}
-                {:else}
-                  <button type="button" class="deed" class:bad={notDone(x.first)} aria-expanded={spread === id} onclick={() => (spread = spread === id ? "" : id)}><i>{x.list.length}</i><b>{said(x.first.action)}</b><small>{x.on}</small>{#if notDone(x.first)}<em>{x.first.outcome === "rolledBack" ? "Rolled back" : "Did not go through"}</em>{:else if x.first.outcome === "accepted"}<em class="q">Waits</em>{/if}<Icon name={spread === id ? "x" : "go"} size={12} /></button>
-                  {#if spread === id}<div class="more">{#each x.list as a (a.id)}{@render one(a)}{/each}</div>{/if}
-                {/if}
-              {/each}
-            </div>
+                {@const many = x.list.length > 1}
+                {i ? (i === p.deeds.length - 1 ? " and " : ", ") : ""}<a href="#{x.list[0]!.id}" class:bad={notDone(x.list[0]!)} class:on={many && spread === id} aria-expanded={many ? spread === id : undefined} onclick={(e) => (e.preventDefault(), many ? (spread = spread === id ? "" : id) : onopen(x.list[0]!))}>{@render told(deed(x.list, word), x.list)}</a>{#if x.list[0]!.security}{" "}<em>security</em>{:else if x.list[0]!.outcome === "accepted"}{" "}<em class="q">waits for a yes</em>{/if}{/each}.
+            </p>
+            {#if wide}
+              <div class="more">{#each wide.list as a (a.id)}<button type="button" onclick={() => onopen(a)}><span>{@render told(deedLine(a, word), [a])}</span><time>{clock24(a.startedAt)}</time></button>{/each}</div>
+            {/if}
           </div>
+          <time>{p.when}</time>
         </div>
       {/each}
     </div>
@@ -93,18 +95,18 @@
     gap: var(--s4);
   }
   h2 {
-    margin: 6px 0 0;
+    margin: 7px 0 0;
     font-size: var(--t-lead);
     font-weight: 600;
   }
   .by {
     display: grid;
-    gap: var(--s5);
+    gap: var(--s4);
   }
   .p {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 14px;
   }
   .fa {
     width: var(--z);
@@ -116,83 +118,103 @@
     font-size: var(--t-cap);
     font-weight: 600;
   }
-  .w {
-    display: block;
-    margin: 8px 0;
-    font-size: var(--t-sm);
-    font-weight: 600;
-  }
-  .deeds,
-  .more {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .more {
-    flex-basis: 100%;
-    padding: 8px;
-    border-radius: var(--r-md);
-    box-shadow: inset 0 0 0 1px var(--hl);
-  }
-  .deed {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    max-width: 100%;
-    min-height: 34px;
-    padding: 6px 12px;
-    border: 0;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--t-sm);
-    text-align: left;
-    transition: box-shadow var(--d1) var(--ease);
-  }
-  .deed:hover {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-  .deed b {
-    font-weight: 600;
-  }
-  .deed small {
+  .t {
     min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: var(--t-cap);
+    max-width: 74ch;
+  }
+  p {
+    margin: 4px 0 0;
+    font-size: var(--t-lead);
+    line-height: 28px;
     color: var(--mute);
+    text-wrap: pretty;
   }
-  .deed i {
-    flex: none;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 5px;
-    border-radius: 10px;
-    display: grid;
-    place-items: center;
-    background: var(--viz);
-    color: var(--surface);
-    font-size: var(--t-micro);
-    font-style: normal;
-    font-weight: 700;
+  p b {
+    font-weight: 600;
+    color: var(--ink);
   }
-  .deed em {
+  p a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--hl3);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    transition: text-decoration-color var(--d1) var(--ease);
+  }
+  p a:hover,
+  p a.on {
+    text-decoration-color: currentcolor;
+  }
+  p .bad {
+    color: var(--warn-ink);
+  }
+  .nb {
+    white-space: nowrap;
+  }
+  .lg {
+    display: inline-flex;
+    margin-right: 6px;
+    vertical-align: middle;
+    translate: 0 -1px;
+  }
+  em {
+    padding: 2px 8px;
+    border-radius: var(--r-pill);
+    background: color-mix(in oklab, var(--warn) 16%, transparent);
     font-size: var(--t-cap);
     font-style: normal;
     font-weight: 600;
     color: var(--warn-ink);
     white-space: nowrap;
   }
-  .deed em.q {
+  em.q {
+    background: var(--tint2);
+    color: var(--t2);
+  }
+  time {
+    font-size: var(--t-cap);
+    line-height: 36px;
     color: var(--mute);
+    white-space: nowrap;
+  }
+  .more {
+    display: grid;
+    margin-top: 10px;
+    padding: 4px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .more button {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-sm);
+    text-align: left;
+  }
+  .more button:hover {
+    background: var(--tint-ink);
+  }
+  .more button > span {
+    flex: 1;
+    min-width: 0;
   }
   @media (max-width: 720px) {
     .day {
       grid-template-columns: minmax(0, 1fr);
     }
-    .deed {
-      flex-wrap: wrap;
-      gap: 2px 8px;
+    .p {
+      grid-template-columns: 36px minmax(0, 1fr);
+    }
+    .p > time {
+      grid-column: 2;
+      margin-top: -10px;
+      line-height: 20px;
     }
   }
 </style>

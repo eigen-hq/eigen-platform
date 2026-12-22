@@ -20,6 +20,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
+  import { ask } from "../../shell/ask.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
@@ -130,6 +131,7 @@
     const resting = paused.length ? ` ${and(paused.map((p) => cap(p.a.name)))} ${paused.length === 1 ? "is" : "are"} paused.` : "";
     if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${line(waiting[0]!, title(waiting[0]!.app))}${rest(waiting.length)}.`, dot: "bad" as const };
     if (working.length) return { title: working.length === 1 ? `${cap(agentName(working[0]!) ?? "An agent")} is at work.` : "Your team is at work.", sub: `${line(working[0]!, title(working[0]!.app))}${rest(working.length)}`, acting: true };
+    if (!ask.brain) return { title: "Your team waits for a brain.", sub: "It starts as soon as you give it an AI model.", dot: "warn" as const };
     return { title: "Your team is free.", sub: `Nothing waits for you.${resting}` };
   });
   $effect(() => dots.set("/agents", waiting.length ? "bad" : working.length ? "warn" : undefined));
@@ -164,6 +166,7 @@
   // What they propose (E-577): a lesson from the admins' answers, an agent
   // that rests while work waits, a look at the web.
   const offers = $derived.by((): (Offer | false)[] => [
+    !ask.brain && { key: "brain", say: "I need an AI model to think with.", why: "Take a provider you have a key for, or run one in your own cell.", yes: "Give me one", href: "/ai" },
     ...learning.waiting.map((o): Offer => {
       const w = offerWords(o);
       return {
@@ -280,6 +283,10 @@
             </div>
           {/each}
         </div>
+        {#if !noted.length}
+          <p class="none">What they learn about your apps and how you like things goes here, and they never ask twice.</p>
+          {#if ask.can}<button type="button" class="b" onclick={() => ask.open("Remember this about how we work: ", "Agents")}>Tell them something</button>{/if}
+        {/if}
       </Section>
     {/if}
 
@@ -348,6 +355,13 @@
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 12px;
     margin-top: var(--s4);
+  }
+  .none {
+    margin: 0 0 var(--s4);
+    font-size: var(--t-sm);
+    line-height: 1.45;
+    color: var(--t2);
+    text-wrap: pretty;
   }
   .slips > div {
     display: grid;

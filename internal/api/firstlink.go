@@ -75,7 +75,7 @@ func (s *Server) makeFirstAccount(w http.ResponseWriter, r *http.Request, _ *Cal
 		return errorf(http.StatusBadRequest, "Tell me your name, without < and >")
 	}
 	if !cell.PlainAddress(email) {
-		return errorf(http.StatusBadRequest, "%q is no mail address", email)
+		return errorf(http.StatusBadRequest, "%q is no mail address | It needs an @ and a domain, like anna@example.com. | Check it for a typo.", email)
 	}
 	ctx := r.Context()
 	if old, ok := madeWith(link, users); ok && (!strings.EqualFold(old.Email, email) || old.Name != name) {

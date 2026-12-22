@@ -89,9 +89,9 @@ func (s *Server) ownModelsOpen(ctx context.Context, person string) error {
 	case err != nil:
 		return err
 	case l.Closed != "":
-		return errorf(http.StatusConflict, "%s", l.Closed)
+		return errorf(http.StatusConflict, "Your own apps have no AI yet | %s", l.Closed)
 	case l.Reached:
-		return errorf(http.StatusConflict, "Your own apps used this month's AI limit of %.2f %s: they get no answers until next month, or until an admin raises it on the AI page.", l.Limit, l.Currency)
+		return errorf(http.StatusConflict, "Your own apps used up this month's AI budget | They had %.2f %s and get no answers until next month. | An admin can raise it under AI (setModelsBudget)", l.Limit, l.Currency)
 	}
 	return nil
 }
@@ -125,7 +125,7 @@ func (s *Server) ownAppsLeft(ctx context.Context, person, name string) error {
 		}
 	}
 	if len(theirs) >= ownAppsPerPerson {
-		return errorf(http.StatusConflict, "%s runs or starts %d own apps (%s), the most one person runs. Remove one on Your own apps first, or cancel a start", person, len(theirs), strings.Join(theirs, ", "))
+		return errorf(http.StatusConflict, "That is one app too many | %s has %d own apps already, the most one person can have: %s. | Remove one under Your own apps first.", person, len(theirs), strings.Join(theirs, ", "))
 	}
 	return nil
 }

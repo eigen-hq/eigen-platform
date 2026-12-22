@@ -126,7 +126,7 @@ func (s *Server) getMyMailAddress(w http.ResponseWriter, r *http.Request, c *Cal
 
 func (s *Server) setMyMailAddress(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if c.Via == ViaApp {
-		return errorf(http.StatusForbidden, "a person changes their mail address themselves, not an app for them")
+		return errorf(http.StatusForbidden, "Only you change your mail address | An app asked for it in your name. | Change it in Settings.")
 	}
 	var req struct {
 		Address *string `json:"address"`

@@ -172,7 +172,7 @@ type everyone func() ([]keycloak.User, error)
 func (s *Server) move(ctx context.Context, seen *cellv1.Request, change func(*cellv1.Request)) error {
 	_, err := s.changeRequest(ctx, seen.Name, func(q *cellv1.Request) error {
 		if !q.Status.ChangedAt.Equal(&seen.Status.ChangedAt) {
-			return errorf(http.StatusConflict, "request %s moved on", q.Name)
+			return errorf(http.StatusConflict, "This request moved on meanwhile | You see an older state. | Look at it again. | raw: request %s", q.Name)
 		}
 		change(q)
 		return nil
@@ -415,7 +415,7 @@ func (s *Server) carryDeploy(ctx context.Context, now *requestsNow, q *cellv1.Re
 		if err := s.startRequested(ctx, c, now, q, dep); err != nil {
 			var e *Error
 			if errors.As(err, &e) && e.Status < 500 && e.Status != http.StatusTooManyRequests {
-				return s.backToAdmin(ctx, q, e.Msg)
+				return s.backToAdmin(ctx, q, e.Error())
 			}
 			return err
 		}

@@ -128,11 +128,11 @@ func backupDone(ctx context.Context, s *Server, _ []byte) (string, error) {
 	})
 	switch {
 	case wait.Interrupted(err):
-		return "", errorf(http.StatusGatewayTimeout, "the check of the backup target did not end within %s: see Backups, and approve again if it failed", cell.Took(backupWait))
+		return "", errorf(http.StatusGatewayTimeout, "The place for backups takes long to answer | Its check did not end within %s. | See under Backups how it went; if it failed, approve it again (getBackupTarget)", cell.Took(backupWait))
 	case err != nil:
 		return "", err
 	case t.Check.State == cell.CheckFailed:
-		return "", errorf(http.StatusBadRequest, "the check of the backup target failed: %s", t.Check.Message)
+		return "", errorf(http.StatusBadRequest, "Backups cannot go there yet | The cell tried it and did not get through. | Check address, folder and keys. | raw: %s", t.Check.Message)
 	}
 	if t.Check.State == cell.CheckRunning {
 		return "the backup target's check passed; " + strings.TrimPrefix(t.Check.Message, cell.CheckSwitching), nil
@@ -232,7 +232,7 @@ func proposeDeploy(body []byte) (any, []string, error) {
 	switch q.Kind {
 	case "image", "git":
 		if strings.TrimSpace(q.URL) == "" {
-			return nil, nil, errorf(http.StatusBadRequest, "url: the image reference or the repository's https link")
+			return nil, nil, errorf(http.StatusBadRequest, "The link is missing | It leads to the repository or the image of the app. | Copy it from the project's page.")
 		}
 	case "catalog":
 		if q.Catalog == "" {
@@ -421,13 +421,13 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		return errorf(http.StatusConflict, "task %s has no proposal", t.Name)
 	}
 	if p.Ended != "" {
-		return errorf(http.StatusConflict, "the proposal of task %s is withdrawn: %s", t.Name, p.Ended)
+		return errorf(http.StatusConflict, "The agent took this proposal back | %[2]s. | Nothing to do here. | raw: task %[1]s", t.Name, p.Ended)
 	}
 	if p.Step != req.Step {
-		return errorf(http.StatusConflict, "the proposal of task %s is that of step %d now: look at it again", t.Name, p.Step)
+		return errorf(http.StatusConflict, "The agent proposes something else by now | Your answer was for the earlier plan. | Look at it again, then decide. | raw: task %s, step %d", t.Name, p.Step)
 	}
 	if p.Sent != nil {
-		return errorf(http.StatusConflict, "the call of step %d went out of the cell and does not go again: reply to tell the agent", p.Step)
+		return errorf(http.StatusConflict, "This went out already | It is not sent twice. | Tell the agent if something is missing. | raw: step %d", p.Step)
 	}
 	// An assistant approves for its person; what only they enter, they enter
 	// themselves, with a link (E-710).
@@ -461,7 +461,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	switch t.Status.Phase {
 	case cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunWaitingForInput:
 	default:
-		return errorf(http.StatusConflict, "task %s is %s: approve when the agent has answered or asked", t.Name, viewTask(t).Phase)
+		return errorf(http.StatusConflict, "The agent is still at work | There is nothing to say yes to yet. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
 	}
 	if why, err := cell.CannotGoOn(ctx, s.Kube, t); err != nil || why != "" {
 		if err != nil {
@@ -537,7 +537,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 				return errorf(http.StatusForbidden, "task %s read what only %s reads: its %s does not go out", t.Name, t.Spec.Requester.Name, p.Operation)
 			}
 			if q.Sent != nil {
-				return errorf(http.StatusConflict, "the proposal of step %d of task %s was sent already", p.Step, t.Name)
+				return errorf(http.StatusConflict, "This went out already | It cannot be called back. | Tell the agent if something should be different. | raw: step %d of task %s", p.Step, t.Name)
 			}
 			q.Sent = &metav1.Time{Time: s.now()}
 			return nil
@@ -611,7 +611,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		var refused *Error
 		why := "its reply failed"
 		if errors.As(err, &refused) {
-			why = refused.Msg
+			why = refused.Error()
 		}
 		if err := s.onProposal(ctx, name, p.Step, p.Operation, func(t *cellv1.Task, q *cellv1.TaskProposal) error {
 			if q.Sent == nil {
@@ -696,7 +696,7 @@ func (s *Server) onProposal(ctx context.Context, name string, step int32, op str
 		}
 		p := t.Status.Proposal
 		if p == nil || p.Step != step || p.Operation != op {
-			return errorf(http.StatusConflict, "the proposal of step %d of task %s was decided meanwhile", step, name)
+			return errorf(http.StatusConflict, "This was decided already | Someone was faster. | Look at it again. | raw: step %d of task %s", step, name)
 		}
 		if err := change(t, p); err != nil {
 			return err

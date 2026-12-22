@@ -72,7 +72,7 @@ func (a *apiCall) check() error {
 		return errorf(http.StatusBadRequest, "path %q: the app's own path starting with one /, with its query, without spaces or #", a.Path)
 	}
 	if len(a.Headers) > 8 {
-		return errorf(http.StatusBadRequest, "at most 8 headers")
+		return errorf(http.StatusBadRequest, "That is one header too many | Eight are the most. | Leave out what the server does not need.")
 	}
 	for k, v := range a.Headers {
 		// Only headers that shape a call: who it is for, its method and
@@ -81,7 +81,7 @@ func (a *apiCall) check() error {
 			return errorf(http.StatusBadRequest, "header %s: one of %s; the platform signs in as the person itself", k, strings.Join(callHeaders, ", "))
 		}
 		if len(v) > 512 || strings.ContainsFunc(v, func(r rune) bool { return !unicode.IsPrint(r) }) {
-			return errorf(http.StatusBadRequest, "header %s: at most 512 printable characters", k)
+			return errorf(http.StatusBadRequest, "The value of %s does not work | It is too long, or has characters nobody can see. | Copy it again without line breaks.", k)
 		}
 	}
 	// Some frameworks take another method from the call (method spoofing).
@@ -354,7 +354,7 @@ func (s *Server) findAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	if ok, err := s.mayUse(ctx, p.Username, app); err != nil || !ok {
 		if err == nil {
-			err = errorf(http.StatusForbidden, "%s may not open app %s", p.Username, app.Name)
+			err = errorf(http.StatusForbidden, "You cannot open this app | %s has no access to %s. | Ask an admin for it.", p.Username, app.Name)
 		}
 		return err
 	}
@@ -534,7 +534,7 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
 	if err != nil {
-		return nil, upstream(http.StatusBadGateway, err, "%s's API description broke off", titleOf(app))
+		return nil, upstream(http.StatusBadGateway, err, "%s did not finish saying what it can do", titleOf(app))
 	}
 	d := parseAPIDoc(data)
 	if d != nil {

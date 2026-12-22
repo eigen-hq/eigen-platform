@@ -39,7 +39,7 @@ type Console struct {
 
 func (s *Server) getLogin(w http.ResponseWriter, _ *http.Request, _ *Caller) error {
 	if s.Login == nil {
-		return errorf(http.StatusNotFound, "no login configured")
+		return errorf(http.StatusNotFound, "This cell has no sign-in yet | It was set up without one. | Whoever runs it finds the steps in the installation guide.")
 	}
 	writeJSON(w, http.StatusOK, s.Login)
 	return nil

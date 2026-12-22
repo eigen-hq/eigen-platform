@@ -129,7 +129,7 @@ func (r *AppReconciler) ensureTurn(ctx context.Context, app *cellv1.App, cfg cel
 			return nil, "", err
 		}
 		app.Status.Without = append(app.Status.Without, cellv1.Without{Need: "turn",
-			Message: "No call relay: this cell runs no TURN server (only a cell with an address of its own does)"})
+			Message: "Calls may not connect for people outside the office. This cell has no address of its own on the internet, which a relay for calls needs."})
 		return map[string]any{"host": "", "port": "", "tlsHost": "", "iceServers": "", "secretName": cell.TurnSecret}, "", nil
 	}
 	if err != nil {

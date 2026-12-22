@@ -378,7 +378,7 @@ func (s *Server) readMoveSource(ctx context.Context, folder string) (*moveSource
 		}
 		app, err := format.App(raw)
 		if err != nil {
-			return nil, errorf(http.StatusConflict, "the manifest of %s in export %s: %v", a.Name, folder, err)
+			return nil, errorf(http.StatusConflict, "One app in this export cannot be read | The description of %s is damaged. | Make a new export on the server it came from. | raw: export %s: %v", a.Name, folder, err)
 		}
 		src.apps[a.Name] = app
 	}
@@ -699,7 +699,7 @@ func (s *Server) beginMove(ctx context.Context, req moveInRequest, c *Caller) (*
 		if last != nil && last.Run.Ended == nil {
 			what = moveName(last.Run.Folder)
 		}
-		return nil, errorf(http.StatusConflict, "%s is being brought in; wait until it ends", what)
+		return nil, errorf(http.StatusConflict, "Something is coming in right now | %s is being brought in, and only one thing comes in at a time. | Wait until it is done; its progress shows here.", what)
 	}
 	src, err := s.moveSource(ctx, req)
 	if err != nil {
@@ -1200,7 +1200,7 @@ func (s *Server) sendMoveInvites(w http.ResponseWriter, r *http.Request, _ *Call
 		return err
 	}
 	if len(v.Waiting) == 0 {
-		return errorf(http.StatusConflict, "everyone the move brought in has signed in already, or no move brought people into this cell")
+		return errorf(http.StatusConflict, "Nobody waits for an invite | Everyone who came along has signed in, or nobody came along. | Nothing to do here.")
 	}
 	out := []moveInvite{}
 	for _, name := range v.Waiting {

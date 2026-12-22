@@ -12,6 +12,7 @@
   import Stepper from "../../ds/page/Stepper.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import NightDial from "../../ds/viz/NightDial.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type Settings = components["schemas"]["UpdateSettings"];
   let { win, onchanged }: { win: Settings; onchanged: (w: Settings) => void } = $props();
@@ -52,7 +53,7 @@
 
 {#snippet after(k: string)}
   {#if failed?.key === k}<Failure error={failed.error} onretry={failed.again} />{/if}
-  {#if done?.key === k}<p class="did" role="status"><Icon name="check" size={14} /><span>{done.said}</span></p>{/if}
+  {#if done?.key === k}<Notice>{done.said}</Notice>{/if}
 {/snippet}
 
 <div class="pcard w">
@@ -140,14 +141,6 @@
     display: flex;
     gap: 6px;
     margin-top: 12px;
-  }
-  .did {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 10px 0;
-    font-size: var(--t-sm);
-    color: var(--t2);
   }
   .sg {
     padding: 0 0 12px 44px;

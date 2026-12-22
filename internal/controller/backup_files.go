@@ -137,7 +137,7 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 				Why: "the file lies next to the others and overwrote nothing, which stops no app", State: "Nothing else changed",
 				Next: "Ask an agent why the app does not start"}.String())
 		}
-		return set(cellv1.RunRunning, "the file is back, waiting for the health check", 5*time.Second)
+		return set(cellv1.RunRunning, "the file is back, checking that everything works", 5*time.Second)
 	}
 	notRun := func(why string) (ctrl.Result, error) {
 		return end(cellv1.RunFailed, cell.Failure{What: what + " did not come back", Why: why, State: "Nothing changed", Next: "Try again, or ask an agent"}.String())
@@ -191,6 +191,6 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 	}
 	cr.Status.Backup, cr.Status.AppliedAt = "none", ptr(metav1.NewTime(r.now()))
 	cr.Status.Output = path.Join(claim, strings.TrimSpace(msg))
-	cr.Status.Message = "the file is back, waiting for the health check"
+	cr.Status.Message = "the file is back, checking that everything works"
 	return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, cr)
 }

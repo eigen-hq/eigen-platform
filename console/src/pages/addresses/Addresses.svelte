@@ -42,6 +42,7 @@
   import Outside from "./names/Outside.svelte";
   import OwnName from "./names/OwnName.svelte";
   import Way from "./names/Way.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   type Part<T> = { v?: T; err?: unknown };
@@ -330,7 +331,7 @@
         {/if}
       {/if}
       {@render failure("zone")}
-      {#if doing.said.zone}<p class="said" role="status">{doing.said.zone}</p>{/if}
+      {#if doing.said.zone}<Notice>{doing.said.zone}</Notice>{/if}
       {#if recs}
         <Tech
           cells={[

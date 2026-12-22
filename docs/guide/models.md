@@ -7,13 +7,13 @@ icon: bolt
 page: /ai
 ---
 
-The agents need an AI model before they can work for you. You choose the provider behind it: a service such as Anthropic, or an open model the cell runs itself. Until one works, agent tasks wait; apps, backups and updates go on without one.
+The agents need an AI model before they can work for you. You choose the provider behind it: a service such as Anthropic, or an open model the cell runs itself. Until there is one, the places where you ask an agent say so and lead to AI; apps, backups and updates go on without one.
 
 Before you start: you need an admin role and, for a hosted provider, a key from it.
 
 ## Add a provider
 
-1. Open AI, `https://console.{{domain}}/ai`, under **Which brain works for what** press **Change ›**, then **Add a provider**.
+1. Open AI, `https://console.{{domain}}/ai`, under **Which brain works for what** press **Change ›**, then **Add a provider**. In a new cell without any model, press **Connect a provider** there instead.
 2. Under **Where do the answers come from?**, tap one: Anthropic, another service that speaks the OpenAI API (also on your own hardware), or an open model in your cell (see Guide: Run open models in the cell).
 3. For another service, enter its **Address**, for example `https://api.openai.com/v1`. For Anthropic it can stay empty.
 4. Check the **Name**: it fills itself from the address, short and lowercase, such as `anthropic`. It is the start of its models' names: `anthropic/claude-opus-5-5`.

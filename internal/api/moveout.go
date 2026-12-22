@@ -387,7 +387,7 @@ func (s *Server) moveOutName(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		return err
 	}
 	if !cfg.Wildcard {
-		return errorf(http.StatusConflict, "%s is a domain of the company's own: point its DNS record at the new server, there is no name to take along", cfg.Domain)
+		return errorf(http.StatusConflict, "There is no name to take along | %s is your company's own domain. | Point its DNS record at the new server.", cfg.Domain)
 	}
 	var sec corev1.Secret
 	if err := s.Kube.Get(r.Context(), types.NamespacedName{Namespace: cell.NamesSecretNamespace, Name: cell.NamesSecret}, &sec); err != nil {

@@ -93,7 +93,7 @@ func (s *Server) restoreMail(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !slices.Contains(st.Copies, req.Copy) {
-		return errorf(http.StatusNotFound, "the backup target holds no copy %s; GET /v0/mail/backup lists those it holds", req.Copy)
+		return errorf(http.StatusNotFound, "This copy of the mail is not there any more | It was older than you keep them. | Pick another night (getMail) | raw: %s; GET /v0/mail/backup lists those it holds", req.Copy)
 	}
 	reason := cmp.Or(req.Reason, "bring the mailboxes back to "+taken.Format("2006-01-02 15:04")+" UTC")
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: cell.MailBackupKey, Action: "restore", Reason: reason, Risk: "high", Backup: req.Copy})
