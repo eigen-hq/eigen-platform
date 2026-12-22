@@ -379,17 +379,48 @@ ln -s "$tmp/elsewhere" "$tmp/link.log"
 out=$( (CELL_STEP_DIR=""; CELL_STEP_FILE=$tmp/ui-step; CELL_UI_LOG=""; ui_start "$tmp/link.log") 2>&1) && rc=0 || rc=$?
 check "ui_start refuses a linked log" "1:no" "$rc:$([ -e "$tmp/elsewhere" ] && echo yes || echo no)"
 
-# wait_ready counts available deployments; kubectl prints
-# "<replicas> <available> <generation> <observed generation>".
-kubectl() { printf '%b' "$FAKE_DEPLOYS"; }
-out=$(FAKE_DEPLOYS='1 1 3 3\n2 2 1 1\n0 <none> 1 1\n' wait_ready x ns 0 2>&1) && rc=0 || rc=$?
-check "wait_ready returns when all are available" "0" "$rc"
-out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 1 1\n1 <none> 1 1\n' wait_ready Longhorn ns 0 2>&1) && rc=0 || rc=$?
+# wait_ready counts the deployments that have rolled out; kubectl prints
+# "<replicas> <available> <generation> <observed> <updated> <all replicas>".
+kubectl() {
+  [ -z "${FAKE_AWAY:-}" ] || return 1
+  case "$*" in
+    *"get deployment"*custom-columns*) printf '%b' "$FAKE_DEPLOYS" ;;
+    *"get deployment"*) return 1 ;;
+    *"get pods"*) printf 'keycloak-0 0/1 Terminating 0 9m\nkeycloak-1 0/1 Running 3 (2m ago) 9m\nmigrate-1 0/1 Completed 0 9m\ncell-api-1 1/1 Running 0 9m\n' ;;
+    *logs*) printf '%s\n' '{"level":"info","msg":"x"}' '{"level":"error","msg":"Reconciler error","error":"identity: \"admin\" refused","stacktrace":"main.go"}' ;;
+  esac
+}
+out=$(FAKE_DEPLOYS='1 1 3 3 1 1\n2 2 1 1 2 2\n0 <none> 1 1 <none> <none>\n' wait_ready x ns 0 2>&1) && rc=0 || rc=$?
+check "wait_ready returns when all have rolled out" "0" "$rc"
+out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 1 1 1 1\n1 <none> 1 1 1 1\n' wait_ready Longhorn ns 0 2>&1) && rc=0 || rc=$?
 check "wait_ready fails at the deadline with the count" "1:1 of 2" "$rc:$(grep -o '1 of 2' <<<"$out" | head -1)"
-out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 4 3\n' wait_ready x ns 0 2>&1) && rc=0 || rc=$?
+check "wait_ready names the pod that is not ready and the way on" "1:1:0" \
+  "$(grep -c 'keycloak-1 is not ready (Running, 3 restarts)' <<<"$out"):$(grep -c 'Run the installation again' <<<"$out"):$(grep -c 'migrate-1\|cell-api-1\|not made yet' <<<"$out")"
+out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 4 3 1 1\n' wait_ready x ns 0 2>&1) && rc=0 || rc=$?
 check "wait_ready does not trust the status of an older spec" "1" "$rc"
-out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 1 1\n' wait_ready x ns 0 a b 2>&1) && rc=0 || rc=$?
-check "wait_ready waits for named deployments not created yet" "1" "$rc"
+out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 2 2 <none> 1\n' wait_ready x ns 0 2>&1) && rc=0 || rc=$?
+check "wait_ready does not count the old pod of an update" "1" "$rc"
+out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='2 2 2 2 2 3\n' wait_ready x ns 0 2>&1) && rc=0 || rc=$?
+check "wait_ready waits until no old pod is left" "1" "$rc"
+out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 1 1 1 1\n' wait_ready x ns 0 a b 2>&1) && rc=0 || rc=$?
+check "wait_ready waits for named deployments not created yet" "1:1 of 2" "$rc:$(grep -o '1 of 2' <<<"$out" | head -1)"
+check "wait_ready says what the operator failed at" "1" "$(grep -c 'not made yet: a, b (the operator said last: identity: "admin" refused)' <<<"$out")"
+out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 <none> 1 1 1 1\n' wait_ready x ns 0 cell-api 2>&1) && rc=0 || rc=$?
+check "wait_ready names no pod it does not wait for" "1:0" "$rc:$(grep -c 'keycloak-1' <<<"$out")"
+out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 <none> 1 1 1 1\n' wait_ready x ns 0 keycloak 2>&1) && rc=0 || rc=$?
+check "wait_ready names the pod of the deployment it waits for" "1:1:0" \
+  "$rc:$(grep -c 'keycloak-1 is not ready' <<<"$out"):$(grep -c 'keycloak-0' <<<"$out")"
+out=$(: >"$CELL_STEP_FILE"; FAKE_AWAY=1 wait_ready x ns 0 a b 2>&1) && rc=0 || rc=$?
+check "wait_ready says when the cluster itself does not answer" "1:1:0" \
+  "$rc:$(grep -c 'the cluster itself does not answer' <<<"$out"):$(grep -c 'not made yet' <<<"$out")"
+# The limit counts from the last service that got ready: 40 s a look, one
+# more ready each time, is past a minute in all and never without progress.
+out=$(: >"$CELL_STEP_FILE"; echo 0 >"$tmp/clock"
+  date() { cat "$tmp/clock"; }
+  sleep() { echo $(($(cat "$tmp/clock") + 40)) >"$tmp/clock"; }
+  kubectl() { local n; n=$(($(cat "$tmp/clock") / 40)); for i in 1 2 3; do [ "$i" -le "$n" ] && echo "1 1 1 1 1 1" || echo "1 0 1 1 1 1"; done; }
+  wait_ready x ns 1 2>&1) && rc=0 || rc=$?
+check "wait_ready goes on while services get ready" "0:120" "$rc:$(cat "$tmp/clock")"
 unset -f kubectl
 
 # pin_images adds the digest from the lock; strict refuses an unlisted image field.

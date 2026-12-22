@@ -859,6 +859,7 @@ spec:
             httpGet: {path: /readyz, port: http}
           livenessProbe:
             httpGet: {path: /healthz, port: http}
+            timeoutSeconds: 10 # a busy machine is no hang (E-622)
           # Keep serving while the ingress stops sending requests to this
           # pod; without it, a rollout drops requests.
           lifecycle:

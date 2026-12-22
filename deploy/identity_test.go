@@ -79,6 +79,27 @@ func TestPlatformClientSecret(t *testing.T) {
 	}
 }
 
+// Keycloak starts only once the database it signs in to answers (E-622).
+func TestKeycloakWaitsForItsDatabase(t *testing.T) {
+	for _, d := range deployments(t, "identity.yaml") {
+		spec := d.Spec.Template.Spec
+		if len(spec.InitContainers) != 1 {
+			t.Fatalf("%d init containers in Keycloak's pod", len(spec.InitContainers))
+		}
+		for _, e := range spec.Containers[0].Env {
+			if e.Name != "KC_DB_URL" {
+				continue
+			}
+			host, _, _ := strings.Cut(strings.TrimPrefix(e.Value, "jdbc:postgresql://"), "/")
+			if cmd := strings.Join(spec.InitContainers[0].Command, " "); !strings.Contains(cmd, "/dev/tcp/"+strings.Replace(host, ":", "/", 1)) {
+				t.Errorf("Keycloak uses %s, its init container waits with %q", host, cmd)
+			}
+			return
+		}
+	}
+	t.Error("Keycloak has no KC_DB_URL")
+}
+
 // The realm the cell starts with: the platform's client takes its secret
 // from the pod, and the first admin must replace the password the installer
 // shows once.

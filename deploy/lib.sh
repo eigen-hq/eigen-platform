@@ -73,24 +73,63 @@ retry() {
 }
 
 # wait_ready <what> <namespace> <minutes> [deployment...] waits until the
-# deployments (without names: all in the namespace) are available, and the
-# step shows how many are.
+# deployments (without names: all in the namespace) have rolled out, and the
+# step shows how many have. The minutes count from the last service that got
+# ready, not from the start: a slow machine takes longer in all, and only one
+# that gets nowhere fails (E-622). Give it more than 5 minutes: that long the
+# kubelet can hold back the next start of a container that failed.
 wait_ready() {
-  local what=$1 ns=$2 minutes=$3 end counts total ready
+  local what=$1 ns=$2 minutes=$3 end counts total=0 ready=0 best=0 why
   shift 3
   end=$(($(date +%s) + minutes * 60))
   while :; do
-    # Ready: the controller has seen the latest spec (as kubectl wait checks)
-    # and enough replicas are available.
-    counts=$(kubectl -n "$ns" get deployment "$@" --no-headers \
-      -o custom-columns=W:.spec.replicas,A:.status.availableReplicas,G:.metadata.generation,O:.status.observedGeneration 2>/dev/null |
-      awk '{n++} $4 != "<none>" && $4 >= $3 && ($1 == 0 || ($2 != "<none>" && $2 >= $1)) {r++} END {print n + 0, r + 0}') || counts="0 0"
+    # Ready is what kubectl rollout status calls rolled out (E-523): the
+    # controller has seen the latest spec, every replica runs it and is
+    # available, and no older one is left.
+    counts=$(kubectl -n "$ns" get deployment "$@" --ignore-not-found --no-headers \
+      -o custom-columns=W:.spec.replicas,A:.status.availableReplicas,G:.metadata.generation,O:.status.observedGeneration,U:.status.updatedReplicas,R:.status.replicas 2>/dev/null |
+      awk '{n++} $4 != "<none>" && $4 + 0 >= $3 + 0 && $5 + 0 >= $1 + 0 && $6 + 0 <= $5 + 0 && $2 + 0 >= $5 + 0 {r++} END {print n + 0, r + 0}') || counts="$total $ready"
     read -r total ready <<<"$counts"
+    # A named one the operator has not made yet counts as not ready.
+    [ "$total" -ge "$#" ] || total=$#
     progress "$what: $ready of $total ready"
-    if [ "$total" -gt 0 ] && [ "$ready" -eq "$total" ] && [ "$total" -ge "$#" ]; then return 0; fi
-    [ "$(date +%s)" -lt "$end" ] || die "$what did not become ready within $minutes minutes ($ready of $total services): kubectl -n $ns get pods"
+    if [ "$total" -gt 0 ] && [ "$ready" -eq "$total" ]; then return 0; fi
+    if [ "$ready" -gt "$best" ]; then best=$ready end=$(($(date +%s) + minutes * 60)); fi
+    if [ "$(date +%s)" -ge "$end" ]; then
+      why=$(not_ready_why "$ns" "$@")
+      die "$what did not start: $ready of $total services are ready, and no other became ready for $minutes minutes.${why:+
+Why: $why}
+Run the installation again: it keeps what is done and goes on here. If it stops here again, look at: kubectl -n $ns get pods"
+    fi
     sleep 3
   done
+}
+
+# not_ready_why <namespace> [deployment...] prints why services are not
+# ready: which of their pods are not and how they stand, which are missing,
+# and what the operator, which makes those, failed at last. A cluster that
+# does not answer is the reason itself: nothing is known about the pods then.
+not_ready_why() {
+  local ns=$1 pods missing="" name err=""
+  shift
+  if ! kubectl get --raw=/readyz >/dev/null 2>&1; then
+    printf 'the cluster itself does not answer: the machine is too busy, or k3s has stopped (systemctl status k3s)'
+    return 0
+  fi
+  pods=$(kubectl -n "$ns" get pods --no-headers 2>/dev/null |
+    awk -v names="$*" '
+      BEGIN {all = !split(names, name, " ")}
+      {split($2, r, "/"); mine = all; for (i in name) if (index($1, name[i] "-") == 1) mine = 1}
+      mine && $3 != "Completed" && $3 != "Terminating" && r[1] + 0 < r[2] + 0 && n++ < 3 {printf "%s%s is not ready (%s, %d restarts)", s, $1, $3, $4; s = "; "}') || pods=""
+  for name in "$@"; do
+    kubectl -n "$ns" get deployment "$name" -o name >/dev/null 2>&1 || missing+="${missing:+, }$name"
+  done
+  if [ -n "$missing" ]; then
+    err=$(kubectl -n cell-system logs deploy/cell-operator --tail=500 2>/dev/null |
+      sed -nE 's/.*"level":"error".*"error":"(([^"\\]|\\.)*)".*/\1/p' | tail -n 1 | sed 's/\\"/"/g' | cut -c1-400) || err=""
+    missing="not made yet: $missing${err:+ (the operator said last: $err)}"
+  fi
+  printf '%s' "$pods${pods:+${missing:+; }}$missing"
 }
 
 # acme_reason <host> prints why the certificate for <host> is not there

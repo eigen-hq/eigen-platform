@@ -554,6 +554,22 @@ spec:
       securityContext:
         runAsNonRoot: true
         seccompProfile: {type: RuntimeDefault}
+      # Keycloak starts once its database answers: without it, it gives up
+      # after a minute and starts over, later each time, while a slow disk
+      # takes minutes for a new database or one after a reboot (E-622).
+      initContainers:
+        - name: database
+          image: quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}
+          command:
+            - bash
+            - -c
+            - until timeout 3 bash -c '</dev/tcp/identity-db-rw.cell-system.svc/5432' 2>/dev/null; do sleep 2; done
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
       containers:
         - name: keycloak
           image: quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}
@@ -609,8 +625,13 @@ spec:
             failureThreshold: 60
           readinessProbe:
             httpGet: {path: /health/ready, port: management}
+            timeoutSeconds: 10
+          # Restarted only when it hangs, not when the machine is busy: by
+          # default three answers slower than a second end it, and a new start
+          # keeps everyone out for minutes (E-622).
           livenessProbe:
             httpGet: {path: /health/live, port: management}
+            timeoutSeconds: 10
           resources:
             # It uses about 680 MiB (test cell, 2026-12-16): the kubelet stops a
             # pod past its request first, whatever its priority (E-601).
