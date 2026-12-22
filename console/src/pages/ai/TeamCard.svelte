@@ -199,9 +199,12 @@
     font-size: var(--t-sm);
     font-weight: 600;
     line-height: 1.3;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .s b:last-child {
     grid-row: 1 / 3;

@@ -275,16 +275,12 @@
   .og-n small {
     font-size: var(--t-cap);
     color: var(--mute);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     display: flex;
     align-items: center;
     gap: 6px;
   }
   .og-n small span {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
   }
   .og-n small i {
     width: 7px;

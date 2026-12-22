@@ -382,11 +382,15 @@
   }
   .ap span:last-of-type {
     max-width: 100%;
+    text-align: center;
     font-size: var(--t-micro);
     font-weight: 500;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .ap small {
     font-size: var(--t-micro);
@@ -523,6 +527,9 @@
     }
     .as {
       grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+    }
+    .ap {
+      padding-inline: 0;
     }
   }
 </style>
