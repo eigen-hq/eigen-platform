@@ -32,6 +32,7 @@ How to read the columns:
 | Garage | v2.6.0 | AGPL-3.0 (LICENSE) | yes | source offer if modified; we run it unmodified | none known |
 | MariaDB, MySQL | 12.3.4, 9.7.4 | GPL-2.0 (COPYING); GPL-2.0 with the Universal FOSS Exception (LICENSE) | yes | as Knot | none known |
 | agentgateway | v1.7.0 | Apache-2.0 (LICENSE) | yes | none | none configured (search) |
+| opentelemetry-proto-go (`go.opentelemetry.io/proto/otlp`, in the API) | v1.12.0 | Apache-2.0 (LICENSE) | yes | none | none |
 | Parakeet server (speech) | 0.12.0-int8 | Apache-2.0 (LICENSE; its README says MIT) | yes | none | none known |
 | NVIDIA Parakeet TDT 0.6B v3 (in the speech image) | with the image | CC-BY-4.0 (model card) | yes | **attribution**, below | none |
 | NVIDIA Nemotron-3-Diarization (in the speech image, unused: diarization off) | with the image | OpenMDW-1.1 (model card, license text read) | yes | keep license and notices if redistributed | none |

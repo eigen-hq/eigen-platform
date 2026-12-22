@@ -120,10 +120,11 @@ rules:
   # The key an app writes to the context index with (E-239), and what
   # the operator took over of its first sign-in, for people (E-420), and
   # the key its events are signed with (E-495), and the key of its own
-  # admin, for the cell's admins (E-596).
+  # admin, for the cell's admins (E-596), and the key the agents' traces
+  # go to it with (E-774).
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-context, cell-first-sign-in, cell-events, cell-admin-key]
+    resourceNames: [cell-context, cell-first-sign-in, cell-events, cell-admin-key, cell-traces]
     verbs: [get]
   # The certificates of an app's own names, until when each is valid
   # (E-566); no key, those are in Secrets.
