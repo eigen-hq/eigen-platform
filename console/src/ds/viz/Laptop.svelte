@@ -2,20 +2,26 @@
   // A computer as people know it (E-623): its screen shows the system it
   // runs, and the light of the screen says how it is. Lit when all is well,
   // warm when it needs something, dark when it has gone quiet; a computer
-  // that cannot tell everything keeps a plain screen.
+  // that cannot tell everything keeps a plain screen, and one that is not
+  // here yet is only an outline.
   import { mark } from "../../lib/logos";
   import AppIcon from "../AppIcon.svelte";
   import Icon from "../Icon.svelte";
+  import Mascot from "../Mascot.svelte";
 
-  let { state, os = "", size = 148 }: { state: "good" | "attention" | "unknown" | "quiet" | "waiting" | "off"; os?: string; size?: number } = $props();
+  let { state: is, os = "", face = false, size = 148 }: { state: "good" | "attention" | "unknown" | "quiet" | "waiting" | "off" | "none"; os?: string; /** The agent looks out of it. */ face?: boolean; size?: number } = $props();
+  // What stands on the screen keeps its share of it, however small the computer is drawn.
+  let wide = $state(0);
+  const w = $derived(Math.min(size, wide || size));
   const logo = $derived(os ? mark([os.toLowerCase(), os.toLowerCase().split(/[^a-z]/)[0]!]) : undefined);
 </script>
 
-<span class="lap {state}" style:--w="{size}px" aria-hidden="true">
+<span class="lap {is}" style:--w="{w}px" style:--max="{size}px" bind:clientWidth={wide} aria-hidden="true">
   <span class="scr">
-    {#if state === "waiting"}<i class="cur"></i>
-    {:else if logo}<AppIcon title={os} mark={logo} size={Math.round(size * 0.27)} />
-    {:else if state !== "off"}<Icon name="desktop" size={Math.round(size * 0.22)} />{/if}
+    {#if is === "waiting"}<i class="cur"></i>
+    {:else if logo}<AppIcon title={os} mark={logo} size={Math.round(w * 0.27)} />
+    {:else if face}<Mascot mood="happy" size={Math.round(w * 0.24)} />
+    {:else if is !== "off" && is !== "none"}<Icon name="desktop" size={Math.round(w * 0.22)} />{/if}
   </span>
   <span class="base"></span>
 </span>
@@ -25,7 +31,7 @@
     display: grid;
     justify-items: center;
     width: 100%;
-    max-width: var(--w);
+    max-width: var(--max);
     pointer-events: none;
   }
   .scr {
@@ -45,6 +51,16 @@
   }
   .attention .scr {
     background: radial-gradient(130% 120% at 50% 115%, color-mix(in oklch, var(--warn) 80%, transparent), color-mix(in oklch, var(--warn) 26%, transparent) 55%, transparent 90%), var(--surface);
+  }
+  .none .scr {
+    border: 1.5px dashed var(--hl3);
+    background: none;
+  }
+  .none .base {
+    background: var(--tint2);
+  }
+  .none .base::after {
+    display: none;
   }
   .quiet .scr,
   .off .scr {

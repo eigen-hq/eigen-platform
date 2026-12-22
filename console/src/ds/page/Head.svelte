@@ -19,8 +19,8 @@
     sub?: string;
     /** The agent acts here right now: the line says what it does. */
     acting?: boolean;
-    /** The state dot before the line: calm, warn or bad. */
-    dot?: "" | "warn" | "bad";
+    /** The state dot before the line: calm, warn or bad; none where nothing is known yet. */
+    dot?: "" | "warn" | "bad" | "none";
     /** What "What exactly are you doing?" asks the agent about. */
     about?: string;
     children?: Snippet;
@@ -37,7 +37,7 @@
           ><span class="agentv">{sub}</span>{#if about && ask.can}<button class="lk" onclick={() => ask.open("What exactly are you doing?", about, true)}>What exactly are you doing?</button>{/if}</span
         >
       {:else}
-        <span class="sdot {dot}"></span><span class="hst"><Gloss text={sub} /></span>
+        {#if dot !== "none"}<span class="sdot {dot}"></span>{/if}<span class="hst"><Gloss text={sub} /></span>
       {/if}
     </div>
   {/if}
