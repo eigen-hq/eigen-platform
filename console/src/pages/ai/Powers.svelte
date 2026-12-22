@@ -93,7 +93,12 @@
     gap: 8px;
   }
   .pw.two {
-    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @container sec (max-width: 720px) {
+    .pw.two {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   /* What can be undone on solid ground, what cannot on none. */
   .g {

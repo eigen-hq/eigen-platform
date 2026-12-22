@@ -15,6 +15,7 @@
   import AskBand from "../../ds/page/AskBand.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -246,7 +247,7 @@
 </script>
 
 {#if failed && !d}
-  <div class="pad"><Failure error={failed} doing="reading what AI costs" onretry={reload.run} /></div>
+  <Unread what="what AI costs" error={failed} onretry={reload.run} />
 {:else if !d || !head || !m || !total}
   <Waiting title="Looking at your AI" />
 {:else}
@@ -368,9 +369,6 @@
 {/if}
 
 <style>
-  .pad {
-    padding: var(--s8) var(--pad) 0;
-  }
   .missed {
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);

@@ -11,13 +11,13 @@
   import { Word } from "../../lib/soul";
   import { plural } from "../../lib/text";
   import { visit } from "../../lib/visit";
-  import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import CellMap from "../../ds/viz/CellMap.svelte";
@@ -162,7 +162,7 @@
   const chips = $derived(m ? [["", "Everything"], ["login", "Sign-in"], ...m.services.map((s) => [s.key, s.title])] : []);
 
   const head = $derived.by(() => {
-    if (!m) return { title: "Your cell", sub: "", dot: "" as const };
+    if (!m) return { title: "", sub: "", dot: "" as const };
     const n = m.apps.length, open = m.gate.open;
     return {
       title: !n ? "No app runs yet." : down.length === 1 ? `${down[0]!.title} needs a look.` : down.length ? `${Word(down.length)} apps need a look.` : "Everything is connected.",
@@ -174,9 +174,9 @@
 
 {#snippet end(e: { app?: string; icon?: IconName; logo?: string[]; text?: string })}{@const known = e.logo && mark(e.logo)}{#if e.app}<AppIcon title={title(e.app)} mark={markOf(e.app)} size={22} />{:else if known}<AppIcon title={e.text ?? ""} mark={known} size={22} />{:else if e.icon}<span class="mt neu"><Icon name={e.icon} size={13} /></span>{/if}{/snippet}
 
-{#if m || failed}<Head title={head.title} sub={head.sub} dot={head.dot} about="Map" />{:else}<Waiting title="Drawing your cell" />{/if}
+{#if m}<Head title={head.title} sub={head.sub} dot={head.dot} about="Map" />{:else if !failed}<Waiting title="Drawing your cell" />{/if}
 
-{#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>{/if}
+{#if failed}<Unread what="your cell" error={failed} stale={!!m} onretry={() => load()} />{/if}
 
 {#if m && m.apps.length}
   <div class="dgrid of"><Offers {offers} about="Map" max={1} /></div>

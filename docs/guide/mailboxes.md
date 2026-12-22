@@ -39,7 +39,7 @@ An app of the cell with a mail app inside, such as an office suite, can open eac
 
 A shared mailbox is an address such as `contact@{{domain}}` that several people read and answer. Each signs in as themselves, in their own mail app and in the cell's apps: nobody shares a password, and taking one person away leaves the others as they are.
 
-1. Under **Shared mailboxes**, press **New ›** (or **Make one**), type the address, such as `contact`, and what people call it, such as `Contact`, and press **Make it**. If an account such as `contact` already has a mailbox, open that mailbox under **Mailboxes** instead and press **Turn into a shared mailbox**, then **Turn it into a shared mailbox**: every folder and mail stays, mail keeps arriving, and the mail passwords of that mailbox end.
+1. Under **Shared mailboxes**, press **New ›** (or **Make one**), type the address, such as `contact`, and what people call it, such as `Contact`, and press **Make it**. If an account such as `contact` already has a mailbox, open that mailbox under **Mailboxes** instead and press **Share it**, then **Turn it into a shared mailbox**, then **Turn it into a shared mailbox**: every folder and mail stays, mail keeps arriving, and the mail passwords of that mailbox end.
 2. Under **Who reads it**, pick a person and press **Add**. Tick **Answers too** if they answer as the shared address. Only people with a mailbox of their own here can be added.
 3. The switch beside a person lets them answer as the shared address, or only read. **Take away** ends a person's access at once.
 
@@ -54,8 +54,8 @@ Warning: **Remove the shared mailbox** deletes every mail in it for good, and ma
 
 - Lock the person: all their mail passwords end at once and no new one can be made; the mailbox and its mail stay; its bar turns grey and it says the person is locked. Unlock them and make new passwords.
 - Remove the person: their passwords end, and the mailbox and its mail stay, its bar grey, until you remove the mailbox.
-- Keep their mail for a successor: open the mailbox, press **Turn into a shared mailbox**, and add the successor under **Who reads it**.
-- Remove the mailbox: open it, press **Remove the mailbox**, then **Remove**.
+- Keep their mail for a successor: open the mailbox, press **Share it**, then **Turn it into a shared mailbox**, and add the successor under **Who reads it**.
+- Remove the mailbox: open it, press **Remove it**, then **Remove**.
 
 Warning: removing a mailbox deletes every mail in it for good, and mail to it bounces. Do it only when the mail is no longer needed, or after the person exported it.
 

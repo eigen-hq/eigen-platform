@@ -76,7 +76,10 @@
 .dsec>.ap-t{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dsec .seg2{font-size:var(--t-cap);padding:4px;background:var(--bg-page)}.dsec .seg2>span{padding:4px 12px;white-space:nowrap}
 @media (pointer:coarse){.seg2>span,.dsec .seg2>span,.dh .seg2>span{padding:7px 12px}}
-.dwrap.dtop{margin-top:var(--s8)}.dtop+.dh{margin-top:var(--s5)}
+.dwrap.dtop{margin-top:var(--s8)}
+/* What follows "Waits for you" stands as close as any two cards. */
+.dwrap.dtop:has(>.dsec.need)+:is(.dwrap,.dgrid){margin-top:var(--s3)}
+.dtop+.dh{margin-top:var(--s5)}
 .dsec.need{box-shadow:inset 0 0 0 1.5px var(--bad)}
 .dn-b{margin-top:var(--s3)}
 .st-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:var(--s5) var(--s8);align-items:end}

@@ -118,7 +118,7 @@
 
 <div class="prow">
   <span class="ld">{#if agent}<Mascot mood="ask" size={28} />{:else}<span class="fa" data-i={initials(c.requester.name)}></span>{/if}</span>
-  <span class="nm">{who} {agent ? "recommends it" : "asks for it"}<small>{sentence(c.reason) || (c.mayDecide ? "No reason given." : "An admin decides.")}</small></span>
+  <span class="nm">{who} {agent ? "recommends it" : "asks for it"}<small>{sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) || (c.mayDecide ? "No reason given." : "An admin decides.")}</small></span>
   <span class="tr"><time datetime={c.createdAt}>{ago(c.createdAt)}</time></span>
 </div>
 {#if c.whyYou}
@@ -220,9 +220,6 @@
     place-items: center;
     font-size: var(--t-mark);
     font-weight: 600;
-  }
-  .prow > .mt {
-    margin: 0 4px;
   }
   .prow.warn .nm {
     color: var(--warn-ink);
