@@ -17,7 +17,7 @@
   import { canSpeak, listen, type Listening } from "../../lib/voice";
   import Failure from "../../lib/ui/Failure.svelte";
   import Files from "../../lib/ui/Files.svelte";
-  import type { Bound } from "../../lib/item";
+  import { pathOf, type Bound } from "../../lib/item";
   import Prose from "../../lib/ui/Prose.svelte";
   import Icon from "../Icon.svelte";
   import Mascot from "../Mascot.svelte";
@@ -141,7 +141,9 @@
   // In the dock the box says what the question is about, and lets go of it.
   let dropped = $state.raw<Bound>();
   const bound = $derived(item === dropped ? undefined : item);
-  const words = $derived(about && !dropped ? about : "");
+  const words = $derived(item && item === dropped ? "" : about);
+  // What the task is about, with the way back to it; the task's own page shows it itself.
+  const subject = $derived(t?.about && { title: t.about.title, href: pathOf(t.about) });
   let sending = $state(false);
   // What was sent before the task existed, and why it did not go.
   let pending = $state("");
@@ -328,6 +330,7 @@
     {/if}
 
     {#if f && t}
+      {#if subject && at !== "page"}<p class="tk-n">About {#if subject.href}<a class="lk" href={subject.href}>{subject.title}</a>{:else}{subject.title}{/if}</p>{/if}
       {#each earlier as turn, i (i)}
         {#if turn.from}
           {#if turn.from.news}<p class="tk-n">News from the platform: {turn.from.text}</p>
