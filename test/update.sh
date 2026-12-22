@@ -31,6 +31,9 @@ fail() {
   for f in /var/lib/cell/update.log /var/lib/cell/install-failed.json /var/lib/cell/install.json; do echo "--- $f" >&2; tail -n 40 "$f" >&2 || true; done
   journalctl -u cell-update --no-pager -n 40 >&2 || true
   kubectl -n cell-system logs deploy/cell-operator --tail=40 >&2 || true
+  echo "--- the cell and its app" >&2
+  kubectl -n cell-system get configmap cell-health -o jsonpath='{.data}' 2>/dev/null | head -c 6000 >&2 || true
+  kubectl get apps,changerequests,alerts >&2 || true
   kubectl get pods -A --no-headers 2>/dev/null | grep -v 'Running\|Completed' >&2 || true
   exit 1
 }
@@ -132,11 +135,11 @@ kind: App
 metadata: {name: keeper}
 spec:
   title: Keeps something
-  version: "1.37"
+  version: 3.14-alpine
   source:
     image:
-      repository: busybox
-      command: ["sh", "-c", "[ -f /data/index.html ] || echo ok > /data/index.html; exec httpd -f -p 8080 -h /data"]
+      repository: python
+      command: ["python3", "-m", "http.server", "8080", "--directory", "/data"]
   needs:
     volumes:
       - {name: data, size: 64Mi, mountPath: /data}
@@ -144,14 +147,14 @@ spec:
   health: {path: /, timeoutSeconds: 300}
 YAML
 in_app() { kc -n app-keeper exec deploy/keeper -c app -- sh -c "$1"; }
-running() { [ "$(kc get app keeper -o jsonpath='{.status.phase}')" = Running ]; }
+ready() { [ "$(kc get app keeper -o jsonpath='{.status.phase}')" = Ready ]; }
 # within <minutes> <what> <command...> waits for it.
 within() {
   local end=$((SECONDS + $1 * 60)) what=$2
   shift 2
   until "$@" >/dev/null 2>&1; do [ "$SECONDS" -lt "$end" ] || fail "$what"; sleep 5; done
 }
-within 15 "the app does not start" running
+within 10 "the app does not start" ready
 in_app 'echo "written before the update" > /data/note'
 
 # all_there checks what somebody would miss.
@@ -159,13 +162,14 @@ all_there() {
   within 5 "nobody can sign in" sign_in
   within 5 "the console does not answer" web console /
   api /v0/notes | grep -q 'Written before the update' || fail "the note is gone"
-  within 10 "the app does not run" running
+  within 10 "the app does not run" ready
   [ "$(in_app 'cat /data/note')" = "written before the update" ] || fail "the app's data is gone"
   [ ! -d /opt/cell.old ] || fail "the release before still waits in /opt/cell.old"
   echo "ok: sign-in, console, note, app and its data"
 }
 view() { api /v0/platform-update | get "$1"; }
 state() { kc -n cell-system get configmap cell-platform-updates -o jsonpath='{.data.result}' | python3 -c 'import json, sys; r = json.load(sys.stdin); print(r["version"], r["state"])'; }
+begun() { [[ $(state) == "$1 "* ]]; }
 ended() { [[ $(state) == "$1 "* && $(state) != *" running" ]]; }
 
 # look_again lets the operator look for a release now, not in up to an hour.
@@ -191,6 +195,7 @@ look_again
 within 5 "the cell does not see $bad" offered "$bad"
 [ "$(view '["state"]')" = held ] || fail "the cell does not hold: $(view '["says"]')"
 api /v0/platform-update -X PUT -d '{"do":"now"}' >/dev/null
+within 10 "the update to $bad does not begin" begun "$bad"
 within 60 "the update to $bad did not end" ended "$bad"
 [ "$(state)" = "$bad wentBack" ] || fail "after $bad: $(state)"
 [ "$(cat /opt/cell/VERSION)" = "$base" ] || fail "$(cat /opt/cell/VERSION) runs, not $base"
@@ -204,7 +209,8 @@ make_release "$good" "$src" "$image"
 api /v0/platform-update -X PUT -d '{"do":"auto"}' >/dev/null
 api /v0/update-settings -X PUT -d '{"start":0,"hours":24}' >/dev/null
 look_again
-within 60 "the update to $good did not come or did not end" ended "$good"
+within 20 "the update to $good does not come by itself" begun "$good"
+within 60 "the update to $good did not end" ended "$good"
 [ "$(state)" = "$good updated" ] || fail "after $good: $(state)"
 [ "$(cat /opt/cell/VERSION)" = "$good" ] || fail "$(cat /opt/cell/VERSION) runs, not $good"
 all_there
