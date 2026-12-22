@@ -65,7 +65,7 @@ const (
 )
 
 // Missing says the registry has no such tag: permanent, unless the image of
-// a new release is still being built (E-634).
+// a new release is still being built (E-637).
 type Missing struct{ Repository, Tag string }
 
 func (m *Missing) Error() string {

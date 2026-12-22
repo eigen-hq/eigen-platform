@@ -144,7 +144,7 @@
           {#if d.app}<a class="b" href={itemPath("/apps", d.app)}>Its page</a>{/if}
         </div>
       {/if}
-      <!-- A release's image is often built after its tag (E-634). -->
+      <!-- A release's image is often built after its tag (E-637). -->
       {#if d.awaitsImage && !ended(d)}
         <p class="img">Its version <b>{d.awaitsImage.split(":").at(-1)}</b> is out, but the image is still being built. I look every minute for up to an hour; until then {s.title} stays on its version.</p>
       {/if}

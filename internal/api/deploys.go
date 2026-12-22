@@ -55,7 +55,7 @@ type deployView struct {
 	Source    string                 `json:"source,omitempty"`
 	Job       string                 `json:"job,omitempty"`
 	Image     string                 `json:"image,omitempty"`
-	// AwaitsImage is the image it waits for or failed for (E-634).
+	// AwaitsImage is the image it waits for or failed for (E-637).
 	AwaitsImage string          `json:"awaitsImage,omitempty"`
 	Manifest    json.RawMessage `json:"manifest"`
 	// Found is the manifest in the setup's words, where a person starts

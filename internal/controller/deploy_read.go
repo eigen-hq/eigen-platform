@@ -164,7 +164,7 @@ func (r *DeployReconciler) registryTrouble(d *cellv1.Deploy, err error) (ctrl.Re
 
 // awaitsImage notes the image a run of what the app follows does not find
 // in its registry, and says whether the run waits for it: a release's image
-// is often built after its tag (E-634).
+// is often built after its tag (E-637).
 func (r *DeployReconciler) awaitsImage(d *cellv1.Deploy, err error) bool {
 	var m *oci.Missing
 	if !errors.As(err, &m) {

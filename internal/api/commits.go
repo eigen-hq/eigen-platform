@@ -239,7 +239,7 @@ func (s *Server) followed(ctx context.Context, d *cellv1.Deploy, byName map[stri
 const imagePersistence = 24 * time.Hour
 
 // imageMissed says whether d failed because the image of its version was
-// not in its registry, so the version is not taken yet (E-634): the watch
+// not in its registry, so the version is not taken yet (E-637): the watch
 // tries it again an hour after d began, for a day from its first try.
 func (s *Server) imageMissed(d *cellv1.Deploy, byName map[string]*cellv1.Deploy) bool {
 	missed := func(d *cellv1.Deploy) bool {
