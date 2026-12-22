@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -178,5 +179,57 @@ func TestInbox(t *testing.T) {
 	}
 	if n, items, _ := inbox("agent"); n != 0 {
 		t.Errorf("a viewer's task: %v %v", n, ids(items))
+	}
+}
+
+// What was asked about an app that was removed leaves the inbox and stays to
+// read; an alert waits as long as the app's data is in the cell, since a
+// reinstall brings back what someone put there.
+func TestRemovedAppsLeaveTheInbox(t *testing.T) {
+	at := metav1.NewTime(time.Now().Add(-time.Hour))
+	alert := func(app, verdict string) *cellv1.Alert {
+		return &cellv1.Alert{ObjectMeta: metav1.ObjectMeta{Name: app + "-shell"}, Spec: cellv1.AlertSpec{App: app, AppUID: "uid-before", Rule: sensor.RuleShell},
+			Status: cellv1.AlertStatus{Verdict: verdict, LastAt: &at}}
+	}
+	plan := pendingTask("plan")
+	plan.Spec.Requester = cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}
+	plan.Status = cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Assignee: opsAccount,
+		Proposal: &cellv1.TaskProposal{Operation: "runPlan", Values: `{"steps":[]}`, Step: 2, At: at, Ended: "the app gone was removed"}}
+	kept := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-kept", Labels: map[string]string{cellv1.LabelRetained: "true"}}}
+	h := newHarness(t, installed("wiki", "oidc"), kept, plan, alert("wiki", cellv1.VerdictUnsure), alert("gone", cellv1.VerdictUnsure), alert("kept", cellv1.VerdictMalicious))
+	waits := func() string {
+		t.Helper()
+		_, body := h.do("GET", "/v0/inbox", "admin", nil)
+		var out []string
+		for _, it := range field(body, "items").([]any) {
+			out = append(out, field(it, "id").(string)+" "+field(field(it, "actions").([]any)[0], "operation").(string))
+		}
+		return strings.Join(out, ", ")
+	}
+	if got := waits(); got != "alert:kept-shell removeLeftover" {
+		t.Errorf("waits: %s", got)
+	}
+	_, body := h.do("GET", "/v0/alerts", "admin", nil)
+	states := map[string]any{}
+	for _, a := range field(body, "alerts").([]any) {
+		states[field(a, "app").(string)] = field(a, "state")
+	}
+	if states["wiki"] != "removed" || states["gone"] != "removed" || states["kept"] != "left" {
+		t.Errorf("alerts stay to read: %v", states)
+	}
+	if code, body := h.do("GET", "/v0/tasks/plan", "admin", nil); code != 200 || field(field(body, "proposal"), "ended") != "the app gone was removed" {
+		t.Errorf("the plan stays to read: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/tasks/plan/proposal/approve", "admin", map[string]any{"step": 2}); code != 409 {
+		t.Errorf("approved what was withdrawn: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/alerts/kept-shell/decide", "admin", map[string]any{"verdict": "malicious"}); code != 409 {
+		t.Errorf("cut off an app that is gone: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/alerts/kept-shell/decide", "admin", map[string]any{"verdict": "harmless"}); code != 200 || field(body, "state") != "harmless" {
+		t.Errorf("harmless: %d %v", code, body)
+	}
+	if got := waits(); got != "" {
+		t.Errorf("still waits: %s", got)
 	}
 }

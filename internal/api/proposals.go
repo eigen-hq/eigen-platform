@@ -280,13 +280,14 @@ type proposalView struct {
 	At          time.Time       `json:"at"`
 	Sent        *time.Time      `json:"sent,omitempty"`
 	Outcome     string          `json:"outcome,omitempty"`
+	Ended       string          `json:"ended,omitempty"`
 }
 
 func viewProposal(p *cellv1.TaskProposal) *proposalView {
 	if p == nil {
 		return nil
 	}
-	v := &proposalView{Operation: p.Operation, Values: json.RawMessage(p.Values), Credentials: p.Credentials, Step: p.Step, At: p.At.Time}
+	v := &proposalView{Operation: p.Operation, Values: json.RawMessage(p.Values), Credentials: p.Credentials, Step: p.Step, At: p.At.Time, Ended: p.Ended}
 	if p.Operation == "runPlan" {
 		v.Values = withOpenable(p.Values)
 	}
@@ -370,7 +371,7 @@ func (s *Server) keepProposal(w http.ResponseWriter, r *http.Request, op string,
 				return errorf(http.StatusForbidden, "task %s read what only %s reads: its %s does not go out", t.Name, t.Spec.Requester.Name, op)
 			}
 		}
-		if q := t.Status.Proposal; q != nil && (q.Operation != op || op == "callMCPTool") {
+		if q := t.Status.Proposed(); q != nil && (q.Operation != op || op == "callMCPTool") {
 			return errorf(http.StatusConflict, "task %s holds your proposal %s of step %d: answer, and propose %s after the person decided on it", ref.Name, q.Operation, q.Step, op)
 		}
 		t.Status.Proposal = p
@@ -417,6 +418,9 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	p := t.Status.Proposal
 	if p == nil {
 		return errorf(http.StatusConflict, "task %s has no proposal", t.Name)
+	}
+	if p.Ended != "" {
+		return errorf(http.StatusConflict, "the proposal of task %s is withdrawn: %s", t.Name, p.Ended)
 	}
 	if p.Step != req.Step {
 		return errorf(http.StatusConflict, "the proposal of task %s is that of step %d now: look at it again", t.Name, p.Step)

@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"io"
@@ -231,7 +232,9 @@ type alertView struct {
 	LastAt     *time.Time      `json:"lastAt,omitempty"`
 	// State is sorting (the agent looks), cut (the app is cut off for it),
 	// unsure (an admin decides), harmless (sorted out), back (an admin put
-	// the app back) or allowed (the app may do it for good).
+	// the app back), allowed (the app may do it for good), left (the app was
+	// removed and its data is still in the cell: an admin decides) or removed
+	// (nothing of it is left, or an admin judged it before).
 	State    string     `json:"state"`
 	Verdict  string     `json:"verdict,omitempty"`
 	Reason   string     `json:"reason,omitempty"`
@@ -260,7 +263,24 @@ func (s *Server) appliedCuts(ctx context.Context) (map[string]bool, error) {
 	return m, nil
 }
 
-func viewAlert(a *cellv1.Alert, app *cellv1.App, allowed cell.Allowed, applied map[string]bool) alertView {
+// dataLeft are the apps of alerts that were removed and left their data in
+// the cell: what someone who got in put there comes back with a reinstall.
+func (s *Server) dataLeft(ctx context.Context, alerts []cellv1.Alert, apps map[string]*cellv1.App) (map[string]bool, error) {
+	left := map[string]bool{}
+	for i := range alerts {
+		app := alerts[i].Spec.App
+		if _, known := left[app]; known || apps[app] != nil {
+			continue
+		}
+		var err error
+		if left[app], err = s.leftBehind(ctx, app); err != nil {
+			return nil, err
+		}
+	}
+	return left, nil
+}
+
+func viewAlert(a *cellv1.Alert, app *cellv1.App, allowed cell.Allowed, applied, left map[string]bool) alertView {
 	v := alertView{Name: a.Name, App: a.Spec.App, Title: a.Spec.App, Rule: a.Spec.Rule, Text: cell.RuleText(a.Spec.Rule),
 		Program: a.Spec.Program, Command: a.Spec.Command, Parent: a.Spec.Parent, File: a.Spec.File, Connection: a.Spec.Connection,
 		Pod: a.Spec.Pod, Sandboxed: a.Spec.Sandboxed, Count: a.Status.Count, Verdict: a.Status.Verdict, Reason: a.Status.Reason,
@@ -269,8 +289,8 @@ func viewAlert(a *cellv1.Alert, app *cellv1.App, allowed cell.Allowed, applied m
 	if a.Status.Decided != nil {
 		v.DecidedBy = a.Status.Decided.By
 	}
-	cutOff := false
-	if app != nil && string(app.UID) == a.Spec.AppUID {
+	cutOff, gone := false, app == nil || string(app.UID) != a.Spec.AppUID
+	if !gone {
 		v.Title = cmp.Or(app.Spec.Title, app.Name)
 		cutOff = a.Status.Cut != "" && app.Annotations[cellv1.AnnotationCutOff] == a.Status.Cut
 		if allowed.Allows(app, a.Spec.Rule) {
@@ -279,6 +299,13 @@ func viewAlert(a *cellv1.Alert, app *cellv1.App, allowed cell.Allowed, applied m
 		}
 	}
 	switch {
+	case gone && a.Status.Verdict == cellv1.VerdictHarmless:
+		v.State = "harmless"
+	case gone && app == nil && left[a.Spec.App] && a.Status.Decided == nil:
+		v.State = "left"
+	case gone:
+		// One installed again has the sensor's eye on it anew.
+		v.State = "removed"
 	case cutOff:
 		v.State = "cut"
 	case a.Status.Cut != "" && applied[a.Status.Cut]:
@@ -356,8 +383,12 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request, c *Caller) e
 			out.Allowed = append(out.Allowed, allowedView{App: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), Rules: rules})
 		}
 	}
+	left, err := s.dataLeft(ctx, alerts.Items, byName)
+	if err != nil {
+		return err
+	}
 	for i := range alerts.Items {
-		out.Alerts = append(out.Alerts, viewAlert(&alerts.Items[i], byName[alerts.Items[i].Spec.App], allowed, applied))
+		out.Alerts = append(out.Alerts, viewAlert(&alerts.Items[i], byName[alerts.Items[i].Spec.App], allowed, applied, left))
 	}
 	slices.SortFunc(out.Alerts, func(a, b alertView) int { return cmpTime(b.LastAt, a.LastAt) })
 	out.Machines = len(nodes.Items)
@@ -406,14 +437,18 @@ func (s *Server) getAlert(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err != nil {
 		return err
 	}
-	out := alertDetail{Alert: viewAlert(a, app, allowed, applied), Others: []alertView{}}
+	left, err := s.dataLeft(ctx, []cellv1.Alert{*a}, map[string]*cellv1.App{a.Spec.App: app})
+	if err != nil {
+		return err
+	}
+	out := alertDetail{Alert: viewAlert(a, app, allowed, applied, left), Others: []alertView{}}
 	var others cellv1.AlertList
 	if err := s.Kube.List(ctx, &others, client.MatchingLabels{cellv1.LabelApp: a.Spec.App}); err != nil {
 		return err
 	}
 	for i := range others.Items {
 		if others.Items[i].Name != a.Name {
-			out.Others = append(out.Others, viewAlert(&others.Items[i], app, allowed, applied))
+			out.Others = append(out.Others, viewAlert(&others.Items[i], app, allowed, applied, left))
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -481,7 +516,11 @@ func (s *Server) sortAlert(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, viewAlert(a, app, allowed, applied))
+	left, err := s.dataLeft(ctx, []cellv1.Alert{*a}, map[string]*cellv1.App{a.Spec.App: app})
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, viewAlert(a, app, allowed, applied, left))
 	return nil
 }
 
@@ -557,10 +596,16 @@ func (s *Server) decideAlert(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	app, err := s.app(ctx, a.Spec.App)
-	if err != nil {
+	var e *Error
+	switch {
+	case errors.As(err, &e) && e.Status == http.StatusNotFound:
+		// Harmless also settles what an app that was removed did.
+		if app = nil; req.Verdict == cellv1.VerdictMalicious {
+			return errorf(http.StatusConflict, "app %s was removed: nothing of it runs, delete the data it left instead", a.Spec.App)
+		}
+	case err != nil:
 		return err
-	}
-	if string(app.UID) != a.Spec.AppUID {
+	case string(app.UID) != a.Spec.AppUID && req.Verdict == cellv1.VerdictMalicious:
 		return errorf(http.StatusConflict, "app %s was installed again since this alert", app.Name)
 	}
 	why := cut(strings.TrimSpace(req.Reason), 900)
@@ -598,7 +643,7 @@ func (s *Server) decideAlert(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
-	affects(ctx, "app/"+app.Name)
+	affects(ctx, "app/"+a.Spec.App)
 	actionDetail(ctx, "decided "+a.Name+": "+req.Verdict)
 	allowed, err := cell.ReadAllowed(ctx, s.Kube)
 	if err != nil {
@@ -608,7 +653,11 @@ func (s *Server) decideAlert(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, viewAlert(a, app, allowed, applied))
+	left, err := s.dataLeft(ctx, []cellv1.Alert{*a}, map[string]*cellv1.App{a.Spec.App: app})
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, viewAlert(a, app, allowed, applied, left))
 	return nil
 }
 

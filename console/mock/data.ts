@@ -1012,6 +1012,20 @@ export function cell(now: number, domain: string): Cell {
         at: at(MIN),
       },
     }),
+    // A plan nobody answered before its app was removed: the platform took it back.
+    task("ask-kanboard-groups-d3nx", "ask", "kanboard", "Succeeded", 6 * DAY, {
+      input: "Let the marketing team see our board.",
+      result: "I propose to open **kanboard** to Marketing.",
+      steps: [{ at: at(6 * DAY), call: "POST /v0/plans" }],
+      proposal: {
+        operation: "runPlan",
+        values: { summary: "Marketing sees the board.", steps: [{ access: { app: "kanboard", groups: ["Marketing"] }, says: "Open kanboard to Marketing (now: nobody)" }] },
+        credentials: [],
+        step: 1,
+        at: at(6 * DAY),
+        ended: "the app kanboard was removed",
+      },
+    }),
     // A weekly fix inside an app, approved as a plan; the admin may let calls like it run by themselves (E-608).
     task("ask-nextcloud-enable-w2rk", "ask", "nextcloud", "WaitingForInput", 6 * MIN, {
       input: "Jonas and Mia can't get into Nextcloud again after the weekend's sync. Please fix it.",
@@ -2240,6 +2254,11 @@ export function cell(now: number, domain: string): Cell {
     ],
     allowed: [{ app: "forgejo", title: "Forgejo", rules: ["shell"] }],
   };
+  // Two apps removed since: one left its data in the cell, one took it along.
+  sensor.alerts.push(
+    alert("kanboard-shell-3c9a1d77-1796800000", "kanboard", "kanboard", "shell", 5 * DAY, { command: "sh -c id; uname -a", parent: "php-fpm", state: "left", verdict: "unsure", reason: "The command only asks who it runs as, which attackers do first and some health checks do too. Nothing in the log tells which it was.", sortedAt: at(5 * DAY - 2 * MIN), toldAt: at(5 * DAY - 2 * MIN) }),
+    alert("ghost-new-program-77d0e2b1-1796700000", "ghost", "ghost", "new-program", 7 * DAY, { program: "/tmp/convert", parent: "node", state: "removed", verdict: "unsure", reason: "The program is not part of the app's image and nothing says where it came from.", sortedAt: at(7 * DAY - 2 * MIN), toldAt: at(7 * DAY - 2 * MIN) }),
+  );
 
   return {
     purposes: {},

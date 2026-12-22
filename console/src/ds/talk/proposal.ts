@@ -4,6 +4,9 @@ import type { Task } from "../../lib/task";
 
 export type Proposal = NonNullable<Task["proposal"]>;
 
+/** Whether a proposal of the task is still a person's to decide: the platform withdraws one about an app that was removed. */
+export const proposed = (t: Task) => !!t.proposal && !t.proposal.ended;
+
 export const proposalTitle: Record<Proposal["operation"], string> = {
   setBackupTarget: "Set where backups go",
   setMail: "Set the mail server",

@@ -545,6 +545,12 @@ spec:
                       type: string
                     maxItems: 8
                     type: array
+                  ended:
+                    description: |-
+                      Ended is why the platform withdrew the proposal by itself: the app it
+                      is about was removed. It stays to read, and nobody approves it.
+                    maxLength: 300
+                    type: string
                   operation:
                     description: Operation is the setting's operationId, such as setBackupTarget.
                     enum:
@@ -876,6 +882,11 @@ spec:
                     format: date-time
                     type: string
                   by:
+                    type: string
+                  why:
+                    description: 'Why the platform stopped it by itself: the app it
+                      is about was removed.'
+                    maxLength: 300
                     type: string
                 required:
                 - at

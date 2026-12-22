@@ -318,6 +318,7 @@
     declined: { word: "no", mood: "neutral", note: "All right. I will look for another way." },
     harmless: { word: "yes", note: "Good to know. I leave it alone." },
     malicious: { word: "yes", mood: "neutral", note: "I cut it off: nothing gets in or out. Nothing is lost." },
+    delete: { word: "yes", mood: "neutral", note: "Its data goes now. Its backups stay." },
     release: { word: "yes", note: "It may send again. What waited goes out now." },
     lock: { word: "yes", mood: "neutral", note: "The mailbox is locked. Mail to it still arrives." },
     off: { word: "yes", note: "The check is off. Visitors get in as before." },
@@ -362,9 +363,9 @@
   }
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit" });
   // A person's change names who asks; what an agent proposes is a recommendation (E-589).
-  const kind = (i: Item) => (i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : KIND[i.kind]);
+  const kind = (i: Item) => (i.actions.some((a) => a.answer === "delete") ? "I would delete its data" : i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : KIND[i.kind]);
   const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", pause: "Mail waits", attack: "Protection" };
-  const primary = (a: Answer) => ["yes", "task", "done", "malicious", "release", "off"].includes(a.answer);
+  const primary = (a: Answer) => ["yes", "task", "done", "malicious", "delete", "release", "off"].includes(a.answer);
 
   function go(href: string) {
     open = null;

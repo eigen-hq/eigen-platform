@@ -358,6 +358,15 @@ func (s *TaskStatus) Run() int32 {
 	return s.Runs[len(s.Runs)-1].Number + 1
 }
 
+// Proposed is the proposal that is still a person's to decide, nil without
+// one: the platform withdrew none of what it answers.
+func (s *TaskStatus) Proposed() *TaskProposal {
+	if s.Proposal == nil || s.Proposal.Ended != "" {
+		return nil
+	}
+	return s.Proposal
+}
+
 // Approving tells whether a person approves the task's proposal at now.
 func (s *TaskStatus) Approving(now time.Time) bool {
 	p := s.Proposal
@@ -410,6 +419,9 @@ const MaxSteps = 200
 type TaskStop struct {
 	By string      `json:"by"`
 	At metav1.Time `json:"at"`
+	// Why the platform stopped it by itself: the app it is about was removed.
+	// +kubebuilder:validation:MaxLength=300
+	Why string `json:"why,omitempty"`
 }
 
 // TaskAnswer is an agent's answer in the parts a consultant's has (E-100).
@@ -600,6 +612,10 @@ type TaskProposal struct {
 	// Outcome is what the sent call answered, or how it failed, when the
 	// agent did not hear of it: a person passes it on in a reply.
 	Outcome string `json:"outcome,omitempty"`
+	// Ended is why the platform withdrew the proposal by itself: the app it
+	// is about was removed. It stays to read, and nobody approves it.
+	// +kubebuilder:validation:MaxLength=300
+	Ended string `json:"ended,omitempty"`
 }
 
 // +kubebuilder:object:root=true

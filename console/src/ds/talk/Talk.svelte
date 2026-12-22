@@ -24,6 +24,7 @@
   import type { Mood } from "../mascot";
   import Ok from "../page/Ok.svelte";
   import Answer from "./Answer.svelte";
+  import { proposed } from "./proposal";
   import { Followed, running } from "./follow.svelte";
 
   type S = components["schemas"];
@@ -95,6 +96,7 @@
   const current = $derived(fresh ? null : latest);
   const earlier = $derived(fresh ? thread : thread.slice(0, -1));
   const closed = $derived(!!t?.replyClosed || !!t?.readOnly);
+  const stopped = (s: { by: string; why?: string }) => (s.why ? `Nothing is left to decide: ${s.why}.` : `Stopped by ${s.by}.`);
   const asking = $derived(!!t && t.phase === "WaitingForInput" && !f?.toAgent);
   const choices = $derived(asking && !closed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
   // What the agent does right now: its latest call, in words.
@@ -102,7 +104,7 @@
     const s = current?.steps.findLast((x) => x.kind === "call");
     return s && s.kind === "call" ? s.label : "";
   });
-  const waits = $derived(!!t && (!!t.proposal && !t.proposal.sent || t.rights.some((r) => r.state === "open") || t.todos.some((d) => d.state === "open")));
+  const waits = $derived(!!t && (proposed(t) && !t.proposal?.sent || t.rights.some((r) => r.state === "open") || t.todos.some((d) => d.state === "open")));
 
   // The words of the agent's latest turn: the answer's summary, else what it said.
   const said = $derived.by(() => {
@@ -369,11 +371,11 @@
             {#if reading.failed}<p class="tk-fail">{reading.failed}</p>{/if}
           {/if}
         {:else if t.stopped}
-          <span class="tx mute">Stopped by {t.stopped.by}.</span>
+          <span class="tx mute">{stopped(t.stopped)}</span>
         {:else}
           <span class="tx mute">I left no answer.</span>
         {/if}
-        {#if t.stopped && said}<span class="tk-n">Stopped by {t.stopped.by}.</span>{/if}
+        {#if t.stopped && said}<span class="tk-n">{stopped(t.stopped)}</span>{/if}
         {#if choices.length}
           <div class="btns pick" role="group" aria-label="Answer with one click">
             {#each choices as c, i (i)}<button type="button" class="b sm" class:p={i === 0} disabled={sending} onclick={() => send(c)}>{c}</button>{/each}

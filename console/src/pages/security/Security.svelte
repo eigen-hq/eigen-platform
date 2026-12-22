@@ -267,7 +267,7 @@
               <button type="button" class="b" disabled={busy === a.name} onclick={() => decide(a, "harmless")}>It's harmless</button>
             {/if}
           {:else if admin}
-            <a class="b p" href="{MALWARE}/{encodeURIComponent(a.name)}">Decide how it comes back</a>
+            <a class="b p" href="{MALWARE}/{encodeURIComponent(a.name)}">{a.state === "left" ? "Decide about its data" : "Decide how it comes back"}</a>
           {/if}
           <button type="button" class="b" onclick={() => (seen = a)}>What it did</button>
           {@render asking(`the alert ${a.name} of the app ${a.app}`, `${alertLine(a)}. What do you want to know about it?`)}

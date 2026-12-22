@@ -62,7 +62,7 @@ export function lenses({ q, m, sensor, apps, logo }: Seen): Lens[] {
 export function shelf({ q, m, sensor, logo }: Seen, ago: (iso?: string) => string): Jar[] {
   return [
     ...infected(m, sensor).map((a): Jar => ({ id: `app/${a.app}`, kind: "packages", label: openFinds(a.malware)[0]?.name ?? "A bad package", sub: `${a.title}, ${a.cutOff ? "cut off" : "still runs"}`, app: a.title, href: itemPath("/apps", a.app), lid: a.cutOff, tone: "need", mark: logo(a.app), icon: "apps" })),
-    ...openAlerts(sensor).map((a): Jar => ({ id: a.name, kind: "running", label: a.title, app: a.title, sub: a.state === "cut" ? "Cut off" : a.state === "unsure" ? "Still runs" : "Ops is looking", href: itemPath(MALWARE, a.name), lid: a.state === "cut", tone: needsYou(a) ? "need" : "agent", mark: logo(a.app), icon: "apps" })),
+    ...openAlerts(sensor).map((a): Jar => ({ id: a.name, kind: "running", label: a.title, app: a.title, sub: a.state === "cut" ? "Cut off" : a.state === "unsure" ? "Still runs" : a.state === "left" ? "Removed, data still here" : "Ops is looking", href: itemPath(MALWARE, a.name), lid: a.state === "cut", tone: needsYou(a) ? "need" : "agent", mark: logo(a.app), icon: "apps" })),
     ...held(q.finds).map((f): Jar => ({ id: f.id, kind: f.kind === "mail" ? "mail" : "files", label: heldName(f), sub: ago(f.last), href: itemPath(MALWARE, f.id), lid: true, tone: "", mark: f.kind === "file" ? fileMark(heldName(f)) : undefined, icon: f.kind === "mail" ? "mail" : "files" })),
   ];
 }

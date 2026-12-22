@@ -54,17 +54,23 @@ func TestSetupPlanOf(t *testing.T) {
 	}
 	for _, c := range []struct {
 		about  string
+		more   []capability.Need
 		picked []string
 		free   int64
 		want   string
 	}{
-		{"", nil, 4 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite(basic:office-editing)"},
-		{"", nil, 1 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite!(basic:office-editing)"},
-		{"We share files and write invoices", nil, 4 << 30, "drive(said:file-storage) -invoices"},
-		{"We write invoices", nil, 4 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite(basic:office-editing) -invoices"},
-		{"We are carpenters and lose track of tasks", []string{"notes"}, 4 << 30, "board(said:projects) pad(picked:notes) drive(trade:file-storage,trade:calendar)"},
+		{"", nil, nil, 4 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite(basic:office-editing)"},
+		{"", nil, nil, 1 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite!(basic:office-editing)"},
+		{"We share files and write invoices", nil, nil, 4 << 30, "drive(said:file-storage) -invoices"},
+		{"We write invoices", nil, nil, 4 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite(basic:office-editing) -invoices"},
+		{"We are carpenters and lose track of tasks", nil, []string{"notes"}, 4 << 30, "board(said:projects) pad(picked:notes) drive(trade:file-storage,trade:calendar)"},
+		// The model only adds: what the page named while they typed stays, and
+		// a job it names twice is there once.
+		{"We are carpenters", []capability.Need{{ID: "file-storage", Words: []string{"files"}}, {ID: "wiki", Words: []string{"rules"}}, {ID: "wiki"}, {ID: "office-editing", Trade: true}}, nil, 4 << 30,
+			"drive(trade:file-storage,trade:calendar) board(trade:projects) suite(trade:office-editing) -wiki"},
+		{"We do things", []capability.Need{{ID: "notes", Words: []string{"things"}}}, nil, 4 << 30, "pad(said:notes)"},
 	} {
-		if got := show(planOf(shelf, capability.Needs(c.about), c.picked, c.free)); got != c.want {
+		if got := show(planOf(shelf, capability.Needs(c.about), c.more, c.picked, c.free)); got != c.want {
 			t.Errorf("%q\n got %s\nwant %s", c.about, got, c.want)
 		}
 	}
@@ -112,6 +118,15 @@ func TestSetupPlan(t *testing.T) {
 	said, _ := json.Marshal(field(body, "apps"))
 	if field(body, "read") != "model" || asked != "acme/small" || !strings.Contains(string(said), `"share plans"`) || strings.Contains(string(said), "made up") {
 		t.Errorf("read %v with %q: %s", field(body, "read"), asked, said)
+	}
+	// What the page names while they type is in the plan the model reads too.
+	names = `{"id":"wiki","words":["bread"]}`
+	bakes := "We bake bread."
+	_, body = h.do("POST", "/v0/setup/plan", "admin", map[string]any{"about": bakes, "quick": true})
+	quick := field(field(body, "apps").([]any)[0], "for").([]any)
+	_, body = h.do("POST", "/v0/setup/plan", "admin", map[string]any{"about": bakes})
+	if all := field(field(body, "apps").([]any)[0], "for").([]any); field(body, "read") != "model" || len(quick) == 0 || len(all) != len(quick)+1 {
+		t.Errorf("typed %v, planned %v", quick, all)
 	}
 	// A model that names only what no app does leaves nobody without one.
 	names = `{"id":"erp","words":["sell"]},{"id":"absences","words":[]}`

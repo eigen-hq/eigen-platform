@@ -220,7 +220,7 @@ func (s *Server) keepPromise(ctx context.Context, p store.Promise) error {
 		return err
 	case t.Status.Stopped != nil:
 		return end(store.PromiseMissed, "task "+p.Task+" was stopped")
-	case t.Status.Phase != cellv1.RunSucceeded && t.Status.Phase != cellv1.RunFailed || t.Status.Proposal != nil:
+	case t.Status.Phase != cellv1.RunSucceeded && t.Status.Phase != cellv1.RunFailed || t.Status.Proposed() != nil:
 		// It works, waits for a person or holds a proposal: the person's
 		// answer and the agent's work come first.
 		return nil

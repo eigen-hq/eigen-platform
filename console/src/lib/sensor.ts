@@ -10,8 +10,8 @@ export type Rule = components["schemas"]["SensorRule"];
 /** The rules in the console's icons. */
 export const RULE: Record<Rule, IconName> = { miner: "server", "reverse-shell": "out", secrets: "key", shell: "tools", "new-program": "apps" };
 
-/** An alert an admin decides: the app is cut off for it, or Ops could not judge it. */
-export const needsYou = (a: Alert) => a.state === "cut" || a.state === "unsure";
+/** An alert an admin decides: the app is cut off for it, Ops could not judge it, or the app is gone and its data is not. */
+export const needsYou = (a: Alert) => a.state === "cut" || a.state === "unsure" || a.state === "left";
 /** An alert still open: one that needs an admin, or one Ops looks at now. */
 export const current = (a: Alert) => needsYou(a) || a.state === "sorting";
 
@@ -31,6 +31,8 @@ export const STATE: Record<Alert["state"], { label: string; tone: "neutral" | "a
   harmless: { label: "Sorted out", tone: "neutral" },
   back: { label: "Put back", tone: "neutral" },
   allowed: { label: "Allowed for good", tone: "neutral" },
+  left: { label: "Its data is still here", tone: "warn" },
+  removed: { label: "App removed", tone: "neutral" },
 };
 
 /** The state's dot: red needs a person, amber is the agent at work. */
@@ -42,6 +44,13 @@ export const headline = (a: Alert) => `${a.title} ${a.text.short}`;
 /** What Ops, or the admin, said about it, in one line. */
 export function verdictLine(a: Alert): string {
   if (a.state === "allowed") return `${a.title} may ${MAY[a.rule]} for good`;
+  if (a.state === "left") return "The app was removed, its data is still in the cell";
+  if (a.state === "removed") return "The app was removed";
+  return found(a);
+}
+
+/** What the look at it gave, whatever became of the app since. */
+export function found(a: Alert): string {
   if (!a.verdict) return a.state === "cut" ? "Ops looks at it now" : "Ops looks at it now; nothing is cut off yet";
   const who = a.decidedBy ? a.decidedBy : "Ops";
   return { harmless: `${who} found it harmless`, malicious: `${who} found it malicious`, unsure: "Ops could not judge it" }[a.verdict];

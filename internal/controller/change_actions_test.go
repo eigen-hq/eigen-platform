@@ -1656,3 +1656,28 @@ func TestUnhealthy(t *testing.T) {
 		t.Errorf("chart: %q", got)
 	}
 }
+
+// An install of a copy waits for a yes only while there is an original to
+// copy (E-318).
+func TestCopyOfRemovedAppEnds(t *testing.T) {
+	ctx := context.Background()
+	for original, want := range map[string]cellv1.RunPhase{"shop": cellv1.RunWaitingForApproval, "gone": cellv1.RunFailed} {
+		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "copy", Finalizers: []string{changeFinalizer}},
+			Spec: cellv1.ChangeRequestSpec{App: original + "-copy", Action: actionInstall, Approval: cellv1.Approval{Required: true},
+				Patch: &apiextensionsv1.JSON{Raw: []byte(`{"title":"Copy","copyOf":{"app":"` + original + `","backup":"b"}}`)}}}
+		c := fakeClient(k8s.Scheme(), cr, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}})
+		r := &ChangeReconciler{Client: c}
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
+			t.Fatal(err)
+		}
+		if cr.Status.Phase != want {
+			t.Errorf("copy of %s: %s %q, want %s", original, cr.Status.Phase, cr.Status.Message, want)
+		}
+		if got := r.changesOf(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: original}}); (len(got) == 1) != (want == cellv1.RunWaitingForApproval) {
+			t.Errorf("woken by %s: %v", original, got)
+		}
+	}
+}

@@ -566,7 +566,7 @@ function settle(c: Cell, v: S["Models"]): S["Models"] {
 // sensed is an alert as the API shows it: allowed once its app may do it
 // for good (E-518).
 function sensed(c: Cell, x: S["Alert"]): S["Alert"] {
-  return c.sensor.allowed.some((y) => y.app === x.app && y.rules.includes(x.rule)) ? { ...x, state: "allowed" } : x;
+  return c.sensor.allowed.some((y) => y.app === x.app && y.rules.includes(x.rule)) ? { ...x, state: "allowed" } : x.state === "left" && !leftovers.some((l) => l.app === x.app) ? { ...x, state: "removed" } : x;
 }
 
 // The outside names an admin marked expected, by app (E-512).
@@ -764,7 +764,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   if (comp) return comp.answer;
   const shown = shelf(c, method, a!, b, query);
   if (shown) return shown.answer;
-  const waits = inbox({ ...c, changes: c.changes.map((x) => decides(c, x)) }, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
+  const waits = inbox({ ...c, changes: c.changes.map((x) => decides(c, x)) }, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body, c.sensor.alerts.map((x) => sensed(c, x)));
   if (waits) return waits.answer;
   const kept = edge(c, role, me.username, mailGuard, (status, text, parts) => new Refused(status, text, parts), method, [a, b, d, e], body);
   if (kept) return kept.answer;

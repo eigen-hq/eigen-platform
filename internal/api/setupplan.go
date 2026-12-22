@@ -90,7 +90,7 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	var installed cellv1.AppList
 	var free int64
 	needs, read := capability.Needs(req.About), "rule"
-	ready := jobsDone(entries)
+	var more []capability.Need
 	if err := sideBySide(ctx,
 		func(ctx context.Context) error { return s.Kube.List(ctx, &installed) },
 		func(ctx context.Context) error {
@@ -104,11 +104,11 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			if req.Quick || strings.TrimSpace(req.About) == "" {
 				return nil
 			}
-			more, err := s.modelNeeds(ctx, req.About, ready)
+			m, err := s.modelNeeds(ctx, req.About, jobsDone(entries))
 			if err != nil {
 				s.log().Warn("the model did not read what the company said; the rule did", "error", err)
-			} else if more != nil {
-				needs, read = joined(needs, more, ready), "model"
+			} else if m != nil {
+				more, read = m, "model"
 			}
 			return nil
 		},
@@ -123,7 +123,7 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	entries = slices.DeleteFunc(slices.Clone(entries), func(a cellv1.App) bool {
 		return here[a.Name] || a.Annotations[cellv1.AnnotationPerPerson] == "true"
 	})
-	p := planOf(entries, needs, req.Jobs, free)
+	p := planOf(entries, needs, more, req.Jobs, free)
 	// What an app that runs here does already is no gap.
 	p.Gaps = slices.DeleteFunc(p.Gaps, func(n planNeed) bool { return done[n.Capability] })
 	p.Read, p.Free = read, free
@@ -145,47 +145,39 @@ func jobsDone(apps []cellv1.App) map[string]bool {
 	return out
 }
 
-// joined takes the jobs the text names word by word and what the model
-// understood beside them. What its line of work usually needs is the
-// model's to judge then, unless no app is ready for anything it names: a
-// bakery's stock and shifts alone would leave the plan empty.
-func joined(rule, model []capability.Need, ready map[string]bool) []capability.Need {
-	out := slices.Clone(rule)
-	if slices.ContainsFunc(model, func(n capability.Need) bool { return ready[n.ID] }) {
-		out = slices.DeleteFunc(out, func(n capability.Need) bool { return n.Trade })
-	}
-	for _, m := range model {
-		if !slices.ContainsFunc(out, func(n capability.Need) bool { return n.ID == m.ID }) {
-			out = append(out, m)
-		}
-	}
-	return out
-}
-
 // planOf picks the fewest apps that do the jobs: each time the one that does
 // most of what is still open, among equals the one that asks for the least
-// memory. It knows no app and prefers none.
-func planOf(entries []cellv1.App, needs []capability.Need, picked []string, free int64) setupPlan {
+// memory. It knows no app and prefers none. needs are what the rule read:
+// their apps come first and stay, since the page named them while the person
+// typed; more is what the model understood beside them, and only adds.
+func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string, free int64) setupPlan {
+	if len(needs) == 0 && len(picked) == 0 {
+		needs, more = more, nil
+	}
 	p := setupPlan{Apps: []planApp{}, Gaps: []planNeed{}}
-	var open []planNeed
+	var all, open []planNeed
 	add := func(id, because string, words []string) {
-		if c, ok := capability.Get(id); ok && !slices.ContainsFunc(open, func(n planNeed) bool { return n.Capability == id }) {
-			open = append(open, planNeed{Capability: id, Title: c.Title, Words: append([]string{}, words...), Because: because})
+		if c, ok := capability.Get(id); ok && !slices.ContainsFunc(all, func(n planNeed) bool { return n.Capability == id }) {
+			n := planNeed{Capability: id, Title: c.Title, Words: append([]string{}, words...), Because: because}
+			all, open = append(all, n), append(open, n)
 		}
 	}
-	for _, n := range needs {
-		if !n.Trade {
-			add(n.ID, "said", n.Words)
+	addAll := func(needs []capability.Need, trade bool) {
+		because := "said"
+		if trade {
+			because = "trade"
+		}
+		for _, n := range needs {
+			if n.Trade == trade {
+				add(n.ID, because, n.Words)
+			}
 		}
 	}
+	addAll(needs, false)
 	for _, id := range picked {
 		add(id, "picked", nil)
 	}
-	for _, n := range needs {
-		if n.Trade {
-			add(n.ID, "trade", n.Words)
-		}
-	}
+	addAll(needs, true)
 	p.Guess = len(open) == 0
 	does := map[string][]string{}
 	for i := range entries {
@@ -198,50 +190,63 @@ func planOf(entries []cellv1.App, needs []capability.Need, picked []string, free
 			add(id, "basic", nil)
 		}
 	}
-	order := map[string]int{}
-	for i, o := range open {
-		order[o.Capability] = i
-	}
-	asked := func(a planApp) int {
-		at := len(order)
-		for _, n := range a.For {
-			at = min(at, order[n.Capability])
-		}
-		return at
-	}
-	left := free
-	for len(open) > 0 {
-		var best *cellv1.App
-		var most int
-		var least int64
-		for i := range entries {
-			e := &entries[i]
-			n := 0
-			for _, o := range open {
-				if slices.Contains(does[e.Name], o.Capability) {
-					n++
-				}
-			}
-			m := asksFor(e)
-			if n > 0 && (best == nil || cmp.Or(cmp.Compare(n, most), cmp.Compare(least, m), strings.Compare(best.Name, e.Name)) > 0) {
-				best, most, least = e, n, m
-			}
-		}
-		if best == nil {
-			break
-		}
-		a := planApp{Name: best.Name, Title: best.Spec.Title, UsedFor: best.Spec.UsedFor, Memory: least, Fits: least <= left}
-		if a.Fits {
-			left -= least
-		}
+	// gives hands a the open jobs it does.
+	gives := func(a *planApp) {
 		open = slices.DeleteFunc(open, func(o planNeed) bool {
-			if !slices.Contains(does[best.Name], o.Capability) {
+			if !slices.Contains(does[a.Name], o.Capability) {
 				return false
 			}
 			a.For = append(a.For, o)
 			return true
 		})
-		p.Apps = append(p.Apps, a)
+	}
+	left := free
+	pick := func() {
+		for len(open) > 0 {
+			var best *cellv1.App
+			var most int
+			var least int64
+			for i := range entries {
+				e := &entries[i]
+				n := 0
+				for _, o := range open {
+					if slices.Contains(does[e.Name], o.Capability) {
+						n++
+					}
+				}
+				m := asksFor(e)
+				if n > 0 && (best == nil || cmp.Or(cmp.Compare(n, most), cmp.Compare(least, m), strings.Compare(best.Name, e.Name)) > 0) {
+					best, most, least = e, n, m
+				}
+			}
+			if best == nil {
+				return
+			}
+			a := planApp{Name: best.Name, Title: best.Spec.Title, UsedFor: best.Spec.UsedFor, Memory: least, Fits: least <= left}
+			if a.Fits {
+				left -= least
+			}
+			gives(&a)
+			p.Apps = append(p.Apps, a)
+		}
+	}
+	pick()
+	addAll(more, false)
+	addAll(more, true)
+	for i := range p.Apps {
+		gives(&p.Apps[i])
+	}
+	pick()
+	order := map[string]int{}
+	for i, o := range all {
+		order[o.Capability] = slices.Index([]string{"said", "picked", "trade", "basic"}, o.Because)*len(all) + i
+	}
+	asked := func(a planApp) int {
+		at := len(order) * 4
+		for _, n := range a.For {
+			at = min(at, order[n.Capability])
+		}
+		return at
 	}
 	// In the order they were asked for.
 	slices.SortStableFunc(p.Apps, func(a, b planApp) int { return cmp.Compare(asked(a), asked(b)) })

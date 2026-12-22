@@ -17,7 +17,7 @@
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import Talk from "../../ds/talk/Talk.svelte";
-  import { proposalTitle } from "../../ds/talk/proposal";
+  import { proposalTitle, proposed } from "../../ds/talk/proposal";
   import { running } from "../../ds/talk/follow.svelte";
   import type { Mood } from "../../ds/mascot";
   import Head from "../../ds/page/Head.svelte";
@@ -81,10 +81,10 @@
     if (steps || live) out.push({ key: "l", title: live ? "Looking" : "Looked", ...(live ? (steps ? { text: `${plural(steps, "step")} so far`, at: "now" as const } : open("At what matters for it")) : { text: `${plural(steps, "step")}${found.length ? `: ${found.join(", ")}` : ""}`, at: "done" as const }) });
     // What it proposes.
     const pick = ans?.options?.find((o) => o.recommended) ?? ans?.options?.[0];
-    const asks = t.phase === "WaitingForInput" && !asksAgent(t, tasks) && !t.proposal;
+    const asks = t.phase === "WaitingForInput" && !asksAgent(t, tasks) && !proposed(t);
     const right = t.rights.find((r) => r.state === "open"), todo = t.todos.find((d) => d.state === "open");
     if (live) out.push({ key: "p", title: "Plan", ...open("What helps, the best way first") });
-    else if (t.proposal && !t.proposal.sent) out.push({ key: "p", title: "Plan", text: `${proposalTitle[t.proposal.operation]}. Your yes or no`, at: "now", need: true });
+    else if (t.proposal && proposed(t) && !t.proposal.sent) out.push({ key: "p", title: "Plan", text: `${proposalTitle[t.proposal.operation]}. Your yes or no`, at: "now", need: true });
     else if (right) out.push({ key: "p", title: "Plan", text: `It needs a right: ${plain(right.what)}`, at: "now", need: true });
     else if (todo) out.push({ key: "p", title: "Plan", text: `Only you can do this: ${plain(todo.title)}`, at: "now", need: true });
     else if (asks) out.push({ key: "p", title: "Plan", text: "It asks you something", at: "now", need: true });
@@ -103,7 +103,7 @@
     if (r) out.push({ key: "r", title: "Proof", text: r.outcome === "worked" ? "It checked after the change: it worked" : r.outcome === "didNotWork" ? "It checked after the change: it did not help" : "Too early to tell", at: "done" });
     else if (waits || on) out.push({ key: "r", title: "Proof", ...open("It checks whether it helped") });
     else if (quote) out.push({ key: "r", title: "Proof", text: `"${quote}"`, at: "done" });
-    if (t.stopped) out.push({ key: "s", title: "Stopped", text: `by ${t.stopped.by}, ${ago(t.stopped.at)}`, at: "done" });
+    if (t.stopped) out.push({ key: "s", title: t.stopped.why ? "Settled" : "Stopped", text: `${t.stopped.why ?? `by ${t.stopped.by}`}, ${ago(t.stopped.at)}`, at: "done" });
     return out;
   });
   const before = $derived(t ? tasks.filter((x) => x.name !== name && (t.app ? x.app === t.app : !x.app && x.kind === t.kind)).sort((a, b) => when(b).localeCompare(when(a))) : []);
@@ -124,7 +124,7 @@
     <aside class="dsec side">
       <button type="button" class="who" onclick={() => who && onagent(who)} disabled={!who}>
         <Mascot {mood} size={44} ring={live} />
-        <span><b>{who ? cap(who) : "An agent"}</b><small>{live ? "is on it right now" : t.phase === "WaitingForInput" ? "waits for an answer" : t.stopped ? "was stopped" : t.phase === "Failed" ? "could not finish" : `was done ${ago(t.finishedAt ?? t.createdAt)}`}</small></span>
+        <span><b>{who ? cap(who) : "An agent"}</b><small>{live ? "is on it right now" : t.phase === "WaitingForInput" ? "waits for an answer" : t.stopped ? (t.stopped.why ? "has nothing left to ask" : "was stopped") : t.phase === "Failed" ? "could not finish" : `was done ${ago(t.finishedAt ?? t.createdAt)}`}</small></span>
       </button>
       <ol>
         {#each story as s, i (s.key)}

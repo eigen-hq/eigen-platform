@@ -21,7 +21,7 @@ const PROPOSES: Record<string, string> = {
   runPlan: "Carry out a plan", setProtection: "Change how the cell protects itself", setSenderLimit: "Give a mail sender a limit of its own",
 };
 
-function waiting(c: Cell, role: string, held: S["HeldSender"][]): Item[] {
+function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Alert"][]): Item[] {
   const title = (app: string) => c.apps.find((a) => a.name === app)?.title || app;
   const out: Item[] = [];
   for (const x of c.changes) {
@@ -46,13 +46,13 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][]): Item[] {
     const name = { name: t.name }, open = { operation: "getTask", params: name }, by = { kind: "agent" as const, name: agentName(t) ?? "An agent" }, app = t.app || undefined;
     const line = (t.answer?.summary || t.result || "").split("\n")[0]!, says = line.length > 200 ? `${line.slice(0, 200).trim()}\u2026` : line;
     const ended = t.phase === "Succeeded" || t.phase === "Failed" || t.phase === "WaitingForInput";
-    if (t.proposal && !t.proposal.sent && ended) {
+    if (t.proposal && !t.proposal.sent && !t.proposal.ended && ended) {
       const p = t.proposal;
       out.push({
         id: `proposal:${t.name}:${p.step}`, kind: "proposal", title: PROPOSES[p.operation] ?? p.operation, why: says, app, by, at: p.at, open,
         actions: [act("yes", "Approve", "approveProposal", name, { step: p.step }, p.credentials.length ? ["credentials"] : undefined), act("no", "Decline", "replyTask", name, { text: "Rejected.", proposal: p.step })],
       });
-    } else if (!t.proposal && t.phase === "WaitingForInput" && !t.parent) {
+    } else if ((!t.proposal || t.proposal.ended) && t.phase === "WaitingForInput" && !t.parent) {
       const at = t.finishedAt ?? t.createdAt;
       out.push({ id: `question:${t.name}:${Math.floor(Date.parse(at) / 1000)}`, kind: "question", title: says || "The agent asks you something", app, by, at, open, actions: [act("reply", "Reply", "replyTask", name, undefined, ["text"])] });
     }
@@ -68,11 +68,11 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][]): Item[] {
       out.push({ id: `todo:${t.name}:${d.id}`, kind: "todo", title: d.title, why: d.why, app, by, at: d.createdAt, open, actions: [act("done", "Done", "answerTodo", p, { outcome: "done" }), act("declined", "Will not do it", "answerTodo", p, { outcome: "declined" })] });
     }
   }
-  for (const a of c.sensor.alerts.filter((x) => (x.state === "unsure" || x.state === "cut") && !c.sensor.allowed.some((y) => y.app === x.app && y.rules.includes(x.rule)))) {
+  for (const a of alerts.filter((x) => ["unsure", "cut", "left"].includes(x.state) && !c.sensor.allowed.some((y) => y.app === x.app && y.rules.includes(x.rule)))) {
     const p = { name: a.name };
     out.push({
-      id: `alert:${a.name}`, kind: "alert", title: `${a.title}: ${a.text.short}`, why: a.text.why, app: a.app, by: { kind: "operator", name: "Sensor" }, at: a.lastAt ?? new Date().toISOString(), open: { operation: "getAlert", params: p },
-      actions: [act("malicious", "Cut it off", "decideAlert", p, { verdict: "malicious" }), act("harmless", "It is harmless", "decideAlert", p, { verdict: "harmless" })],
+      id: `alert:${a.name}`, kind: "alert", title: `${a.title}: ${a.text.short}`, why: `${a.state === "left" ? "The app was removed, and its data is still in the cell. " : ""}${a.text.why}`, app: a.app, by: { kind: "operator", name: "Sensor" }, at: a.lastAt ?? new Date().toISOString(), open: { operation: "getAlert", params: p },
+      actions: [a.state === "left" ? act("delete", "Delete its data", "removeLeftover", { name: a.app }) : act("malicious", "Cut it off", "decideAlert", p, { verdict: "malicious" }), act("harmless", "It is harmless", "decideAlert", p, { verdict: "harmless" })],
     });
   }
   for (const h of held) {
@@ -94,10 +94,10 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][]): Item[] {
 }
 
 /** The answer to a call about the inbox, or undefined when it is none of these. */
-export function inbox(c: Cell, role: string, held: () => S["HeldSender"][], refuse: (status: number, text: string) => Error, method: string, parts: (string | undefined)[], body: Record<string, unknown>): { answer: unknown } | undefined {
+export function inbox(c: Cell, role: string, held: () => S["HeldSender"][], refuse: (status: number, text: string) => Error, method: string, parts: (string | undefined)[], body: Record<string, unknown>, alerts: S["Alert"][]): { answer: unknown } | undefined {
   const [a, b, d, e, f] = parts;
   const all = (): S["Inbox"] => {
-    const items = waiting(c, role, held()), off = (i: Item) => (later.get(i.id) ?? "") > new Date().toISOString();
+    const items = waiting(c, role, held(), alerts), off = (i: Item) => (later.get(i.id) ?? "") > new Date().toISOString();
     const now = items.filter((i) => !off(i));
     return { count: now.length, items: now, later: items.filter(off).map((i) => ({ ...i, later: later.get(i.id)! })) };
   };
