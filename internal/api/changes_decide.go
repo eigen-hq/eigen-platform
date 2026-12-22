@@ -163,6 +163,8 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 				Evidence: "/v0/changes/" + cr.Name}
 		case decision == "Approved" && cr.Spec.Approval.Decision == decision && cr.Spec.Approval.ByID != "" && cr.Spec.Approval.ByID == c.ID && checks == nil && edit == nil:
 			return nil // their yes stands, a second one adds nothing (E-692)
+		case decision == "Rejected" && cr.Status.Code == cellv1.CodeNoRoom && cr.Status.Phase == cellv1.RunPending:
+			// An install that waits for room can be let go (E-791).
 		case cr.Spec.Approval.Decision != "":
 			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change was already decided",
 				Detail:   fmt.Sprintf("%s %s it, so your decision changes nothing.", cr.Spec.Approval.By, strings.ToLower(string(cr.Spec.Approval.Decision))),

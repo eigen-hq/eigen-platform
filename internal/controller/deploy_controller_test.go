@@ -2115,11 +2115,11 @@ func TestDeployRoom(t *testing.T) {
 		{"no request", &cellv1.AppSpec{Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/app"}}}, ""},
 		{"fits the other machine", app("1536Mi"), ""},
 		{"pods on two machines", withDB, ""},
-		{"only where it is full", app("1536Mi", "amd64"), "App app does not fit on the cell's machines: it needs 1.5 GiB of memory for its pods, the largest 1.5 GiB; the machines it may run on have 1.0 GiB unreserved (x 1.0 GiB). Nothing was installed. Add a machine"},
+		{"only where it is full", app("1536Mi", "amd64"), "App app does not fit on the cell's machines: It needs 1.5 GB of memory, and 1 GB is free. Nothing was installed. Add a machine"},
 		// A container that names none asks for its namespace's default (E-601).
 		{"defaults counted", &cellv1.AppSpec{Architectures: []cellv1.Architecture{"amd64"}, Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/app",
-			Containers: make([]cellv1.Container, 8)}}}, "it needs 1.1 GiB of memory"},
-		{"larger than any", app("3Gi"), "the machines it may run on have 3.0 GiB unreserved (a 2.0 GiB, x 1.0 GiB)"},
+			Containers: make([]cellv1.Container, 8)}}}, "It needs 1.1 GB of memory"},
+		{"larger than any", app("3Gi"), "no machine has more than 2 GB free"},
 	} {
 		why, err := r.room(ctx, "app", c.spec)
 		if err != nil || c.why == "" && why != "" || !strings.Contains(why, c.why) {
@@ -2138,7 +2138,7 @@ func TestDeployRoom(t *testing.T) {
 	if err := cl.Create(ctx, node); err != nil {
 		t.Fatal(err)
 	}
-	for size, why := range map[string]string{"20Gi": "", "30Gi": "its largest volume needs 30.0 GiB of disk, and no machine's disk has more than 25.0 GiB free for it"} {
+	for size, why := range map[string]string{"20Gi": "", "30Gi": "It needs 30 GB of disk in one piece, and the disks have at most 25 GB free for it"} {
 		s := app("128Mi")
 		s.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}, {Name: "files", Size: resource.MustParse(size)}}
 		if got, err := r.room(ctx, "app", s); err != nil || why == "" && got != "" || !strings.Contains(got, why) {

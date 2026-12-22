@@ -122,9 +122,9 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 		}
 		if float64(d.Used) > roomBusy*float64(d.Size) || days < roomDays {
 			add.Disk = upGiB(soon/roomBusy - float64(d.Size))
-			why := fmt.Sprintf("Disks: %s of %s full", sizeOf(float64(d.Used)), sizeOf(float64(d.Size)))
+			why := fmt.Sprintf("Disks: %s of %s full", Size(float64(d.Used)), Size(float64(d.Size)))
 			if d.Growth > 0 {
-				why += fmt.Sprintf(", growing %s a day: past %d%% in %d days", sizeOf(float64(d.Growth)), int(roomFull*100), int(max(0, days)))
+				why += fmt.Sprintf(", growing %s a day: past %d%% in %d days", Size(float64(d.Growth)), int(roomFull*100), int(max(0, days)))
 			}
 			v.Reasons = append(v.Reasons, why+".")
 		}
@@ -154,7 +154,7 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 	if v.Spare != nil {
 		add.Memory = max(add.Memory, v.Spare.Short)
 		v.Reasons = append(v.Reasons, fmt.Sprintf("If %s failed, %s would not fit on the other machines: %s of memory short.",
-			v.Spare.Machine, cell.AndList(v.Spare.Apps), sizeOf(float64(v.Spare.Short))))
+			v.Spare.Machine, cell.AndList(v.Spare.Apps), Size(float64(v.Spare.Short))))
 	}
 	v.Enough = add == Addition{}
 	if v.Enough {
@@ -168,20 +168,20 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 	v.Add = &add
 	var what []string
 	if add.Memory > 0 {
-		what = append(what, sizeOf(float64(add.Memory))+" of memory")
+		what = append(what, Size(float64(add.Memory))+" of memory")
 	}
 	if add.CPU > 0 {
 		what = append(what, fmt.Sprintf("%d cores", add.CPU))
 	}
 	if add.Disk > 0 {
-		what = append(what, sizeOf(float64(add.Disk))+" of disk")
+		what = append(what, Size(float64(add.Disk))+" of disk")
 	}
 	v.Summary = "Add a machine with at least " + strings.Join(what, ", ") + ". " + v.Reasons[0]
 	return v
 }
 
 func memoryNeed(r ResourceRoom) string {
-	return fmt.Sprintf("Memory: the cell needs %s at its peak, %d%% of %s.", sizeOf(r.Need()), pct(r.Need(), r.Size), sizeOf(r.Size))
+	return fmt.Sprintf("Memory: the cell needs %s at its peak, %d%% of %s.", Size(r.Need()), pct(r.Need(), r.Size), Size(r.Size))
 }
 
 func cpuNeed(r ResourceRoom) string {
@@ -198,8 +198,11 @@ func pct(part, whole float64) int {
 	return int(math.Round(100 * part / whole))
 }
 
-// sizeOf says bytes for people, in GB as the console does (GiB).
-func sizeOf(b float64) string {
+// Size says bytes for people, in GB as the console does (GiB).
+func Size(b float64) string {
+	if b < 1<<30 {
+		return fmt.Sprintf("%.0f MB", b/(1<<20))
+	}
 	if g := b / (1 << 30); g < 10 {
 		return strconv.FormatFloat(math.Round(g*10)/10, 'f', -1, 64) + " GB"
 	}

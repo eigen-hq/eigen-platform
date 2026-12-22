@@ -1134,9 +1134,15 @@ func OpensPorts(app string, before, after Access) bool {
 	return false
 }
 
+// CodeNoRoom: an install waits until the machines have room for it.
+const CodeNoRoom = "no-room"
+
 type ChangeRequestStatus struct {
-	Phase      RunPhase     `json:"phase,omitempty"`
-	Message    string       `json:"message,omitempty"`
+	Phase   RunPhase `json:"phase,omitempty"`
+	Message string   `json:"message,omitempty"`
+	// Code says what a waiting change waits for, where a client acts on it:
+	// no-room.
+	Code       string       `json:"code,omitempty"`
 	StartedAt  *metav1.Time `json:"startedAt,omitempty"`
 	FinishedAt *metav1.Time `json:"finishedAt,omitempty"`
 	// Backup taken before the change (rollback point).
