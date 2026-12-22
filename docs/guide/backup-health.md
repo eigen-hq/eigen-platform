@@ -20,7 +20,7 @@ A backup you never check is only a hope. Backups shows the worst news first, so 
 
 Result: you know which apps are safe, and the reason for each one that is not.
 
-Note: you do not have to watch this page. A failure is tried again after 10 minutes; when that fails too, the ops agent looks into it, starts a new backup once the cause has passed and tells you in its task, and the admins get one mail.
+Note: you do not have to watch this page. A failure is tried again after 10 minutes; when that fails too, the ops agent looks into it, starts a new backup once the cause has passed and tells you in its task, and the admins get one mail. Meanwhile the cell tries again every 4 hours until a backup works.
 
 ## If it does not work
 

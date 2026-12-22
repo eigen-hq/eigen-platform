@@ -23,7 +23,7 @@ A backup is a copy of an app's data at one moment, kept outside the cell. If an 
 - The first backup runs right after an app is installed.
 - After that, the app's schedule decides: daily for most apps, or hourly, weekly or only by hand, as the app's maker set it.
 - The cell also takes a backup before it changes an app with data, such as an update or a restore. So a change can always be undone.
-- A failed backup is tried again 10 minutes later. If that fails too, the ops agent looks into it and the admins get one mail.
+- A failed backup is tried again 10 minutes later. If that fails too, the ops agent looks into it and the admins get one mail, and the cell tries again every 4 hours until a backup works.
 
 ## Where the copies go
 

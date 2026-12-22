@@ -839,8 +839,8 @@ func window(t *testing.T, ns, sn string, first *time.Time) {
 	})
 }
 
-// A failed backup is tried again once, 10 minutes after it ended; a retry
-// that fails waits for the schedule (E-265).
+// A failed backup is tried again 10 minutes after it ended (E-265), and
+// every 4 hours from then on, unless the schedule comes first (E-633).
 func TestBackupRetry(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
@@ -852,14 +852,20 @@ func TestBackupRetry(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}}
 	app.Spec.Needs.Bucket = true
 	for _, tc := range []struct {
-		b      *cellv1.Backup
-		reason string // of the backup it starts; "" for none
+		b        *cellv1.Backup
+		schedule string
+		reason   string // of the backup it starts; "" for none
 	}{
-		{failed("notes-1", "scheduled", 11*time.Minute), cellv1.BackupRetry},
-		{failed("notes-1", "scheduled", 5*time.Minute), ""},
-		{failed("notes-1", cellv1.BackupRetry, 11*time.Minute), ""},
-		{failed("notes-1", "manual, by ann", time.Hour), cellv1.BackupRetry},
+		{failed("notes-1", "scheduled", 11*time.Minute), "", cellv1.BackupRetry},
+		{failed("notes-1", "scheduled", 5*time.Minute), "", ""},
+		{failed("notes-1", cellv1.BackupRetry, 11*time.Minute), "", ""},
+		{failed("notes-1", cellv1.BackupRetry, 239*time.Minute), "", ""},
+		{failed("notes-1", cellv1.BackupRetry, 241*time.Minute), "", cellv1.BackupRetry},
+		{failed("notes-1", cellv1.BackupRetry, 241*time.Minute), "weekly", cellv1.BackupRetry},
+		{failed("notes-1", cellv1.BackupRetry, 61*time.Minute), "hourly", "scheduled"},
+		{failed("notes-1", "manual, by ann", time.Hour), "", cellv1.BackupRetry},
 	} {
+		app.Spec.Backup.Schedule = tc.schedule
 		c := fakeClient(k8s.Scheme(), settings("30"), tc.b)
 		r := &AppReconciler{Client: c, Now: func() time.Time { return now }}
 		if err := r.scheduleBackup(ctx, app.DeepCopy(), &backupTarget{KeepDays: 30}, true); err != nil {
@@ -876,7 +882,7 @@ func TestBackupRetry(t *testing.T) {
 			}
 		}
 		if started != tc.reason {
-			t.Errorf("after %s %q: started %q, want %q", tc.b.Status.CompletedAt.Sub(now), tc.b.Spec.Reason, started, tc.reason)
+			t.Errorf("%q, after %s %q: started %q, want %q", tc.schedule, tc.b.Status.CompletedAt.Sub(now), tc.b.Spec.Reason, started, tc.reason)
 		}
 	}
 }
