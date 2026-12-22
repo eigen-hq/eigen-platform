@@ -145,12 +145,10 @@
   .apps li:first-child {
     border-top: 0;
   }
-  .apps li > :global(:first-child),
-  .apps li > div {
+  .apps li > :global(:first-child) {
     transition: opacity var(--d2) var(--ease), filter var(--d2) var(--ease);
   }
-  .off > :global(:first-child),
-  .off > div {
+  .off > :global(:first-child) {
     opacity: 0.5;
     filter: grayscale(1);
   }
@@ -200,6 +198,12 @@
     line-height: 1.45;
     color: var(--mute);
     text-wrap: pretty;
+  }
+  /* Paler, and still easy to read: it can be switched on again. */
+  .apps .off b,
+  .apps .off span,
+  .apps .off em {
+    color: var(--mute);
   }
   .x {
     display: grid;
