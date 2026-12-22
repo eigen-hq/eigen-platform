@@ -1531,7 +1531,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         .map((a, i) => {
           const copies = a.data!.secondCopy === "On" ? 2 : 1;
           const db = a.spec.needs?.database ? roomOf(a.spec.needs.database.size ?? "1Gi") * 0.4 : 0;
-          return { app: a.name, files: Math.round(roomOf(a.data!.size) * (0.7 - i * 0.08) * copies), database: Math.round(db * copies) };
+          return { app: a.name, files: Math.round(roomOf(a.data!.size) * Math.max(0.1, 0.7 - i * 0.08) * copies), database: Math.round(db * copies) };
         })
         .sort((x, y) => y.files + y.database - (x.files + x.database));
       return { measured: true, apps, leftovers, files: fileRoom() };

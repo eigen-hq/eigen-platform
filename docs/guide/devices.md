@@ -18,7 +18,7 @@ Devices are switched off until an admin switches them on. Until then no computer
 You need an admin role.
 
 1. Open Devices, `https://console.{{domain}}/devices`, a tab of Team and access.
-2. Press **Switch devices on**.
+2. Press **Switch it on**. The picture shows what a computer then tells, and what stays on it.
 
 Result: everyone who signs in to the cell can add their own computers. Nothing happens on any computer until its owner adds it.
 
@@ -36,9 +36,10 @@ The line works for one computer and for one hour. Keep it to yourself: a compute
 
 ## See how the computers are
 
-1. Open Devices. The line on top says whether something is to do, and computers that need a hand come first.
-2. Click a computer. Its sheet says what is wrong and what to do about it, then encryption, updates and room, each with its sign. **Show for technicians** has the model, the serial number and the exact version.
-3. Press **Write to** with the person's name: a mail opens with what to do on their computer, ready to send.
+1. Open Devices. The line on top says whether something is to do. Everyone in the company is on the page with their computer, those that need a hand first; an outline is somebody without one, and **Invite** opens a ready mail to them.
+2. Press **Encrypted**, **Up to date** or **Room left** to see whose computer is not.
+3. Click a computer. Its sheet says what is wrong and what to do about it, then encryption, updates and room, each with its sign. **Show for technicians** has the model, the serial number and the exact version.
+4. Press **Write to** with the person's name: a mail opens with what to do on their computer, ready to send.
 
 What the orange signs mean:
 
@@ -62,7 +63,7 @@ Result: it leaves the list, and what it told is deleted. If the line was not run
 
 ## Switch devices off
 
-1. Under **What a computer tells**, press **Switch devices off**, then **Switch off**.
+1. Press **What a computer tells**, then **Switch devices off**, then **Switch off**.
 
 Result: what computers send is thrown away, and none can join. The list stays as it is. Switched on again, the computers that joined report as before.
 
