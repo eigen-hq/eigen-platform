@@ -268,6 +268,8 @@ type Server struct {
 	// Usage keeps the tokens of agents' model calls for their budget
 	// (E-169); nil records nothing and bounds nothing priced.
 	Usage Usage
+	// Traces keeps what apps got of the agents' traces (E-774).
+	Traces Traces
 	// Lookups keeps the outside names the cell's DNS answered (E-512); nil
 	// records nothing, and the page of what leaves shows no names.
 	Lookups Lookups

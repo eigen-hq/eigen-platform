@@ -813,12 +813,50 @@ func TestApproveOwn(t *testing.T) {
 	if code, body := h.do("POST", "/v0/changes/"+name+"/approve", "admin", map[string]any{"revision": "", "checks": []any{}}); code != 409 {
 		t.Errorf("an edit after the yes: %d %v", code, body)
 	}
+	// Right after it the operator may still have it waiting: the yes counts.
+	var cr cellv1.ChangeRequest
+	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: name}, &cr); err != nil {
+		t.Fatal(err)
+	}
+	cr.Status.Phase = cellv1.RunWaitingForApproval
+	if v := viewChange(&cr); v.Phase != string(cellv1.RunPending) {
+		t.Errorf("approved and shown as %q", v.Phase)
+	}
 	// What someone sends for them is not their own yes.
 	for _, c := range []Caller{{ID: "uid-admin-user", Username: "admin-user", Role: RoleAdmin, Via: ViaApp}, {ID: "uid-agent", Username: "agent", Role: RoleAgent}} {
 		cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Approval: cellv1.Approval{Required: true}}}
 		if got, err := h.server.approveOwn(t.Context(), &c, cr); err != nil || got.Spec.Approval.Decision != "" {
 			t.Errorf("%s %s: %v %+v", c.Username, c.Via, err, got)
 		}
+	}
+}
+
+// A page closed right after a save ends the request between the change's
+// two writes: the yes is recorded all the same (E-692).
+func TestApproveOwnPageClosed(t *testing.T) {
+	ctx, leave := context.WithCancel(t.Context())
+	h := newHarnessWith(t, interceptor.Funcs{
+		Create: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.CreateOption) error {
+			err := c.Create(ctx, obj, opts...)
+			if _, ok := obj.(*cellv1.ChangeRequest); ok {
+				leave()
+			}
+			return err
+		},
+		Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			return c.Get(ctx, key, obj, opts...)
+		},
+	}, installed("notes", "oidc"))
+	admin := &Caller{ID: "uid-admin-user", Username: "admin-user", Role: RoleAdmin}
+	if err := h.server.record(ctx, admin, httptest.NewRecorder(), cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Risk: "low"}); err != nil {
+		t.Fatal(err)
+	}
+	var changes cellv1.ChangeRequestList
+	if err := h.kube.List(t.Context(), &changes); err != nil || len(changes.Items) != 1 || changes.Items[0].Spec.Approval.By != "admin-user" {
+		t.Errorf("after the page closed: %v %+v", err, changes.Items)
 	}
 }
 

@@ -343,6 +343,13 @@ var migrations = []string{
 	// What of the input the provider read from its cache, at a lower price
 	// (E-773).
 	`alter table model_usage add column cached_tokens bigint not null default 0 check (cached_tokens >= 0)`,
+	// Which answers of the agents an app has got as traces (E-774).
+	`create table traces_sent (
+		app text not null,
+		task text not null,
+		run integer not null,
+		at timestamptz not null default now(),
+		primary key (app, task, run))`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -834,6 +841,7 @@ type Memory struct {
 	vectors map[int64]memoryVectors
 	usage   []Usage
 	ratings []Rating
+	traces  []TraceSent
 	gateway []GatewayUsage
 	lookups []Lookup
 	traffic []Traffic

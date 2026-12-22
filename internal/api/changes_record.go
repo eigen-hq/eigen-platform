@@ -39,6 +39,8 @@ const maxFailedChanges = 3
 // the operator can undo (E-95, E-205). The rest waits for someone who may.
 // A change pinned to an app runs on that app as it was read, or not at all.
 func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, spec cellv1.ChangeRequestSpec, pin ...*cellv1.App) error {
+	ctx, cancel := toEnd(ctx)
+	defer cancel()
 	cr, err := s.newChange(ctx, c, spec, pin...)
 	if err != nil {
 		return err
@@ -47,16 +49,29 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		return err
 	}
 	v := changeForAgent(c, viewChange(cr))
-	// An approval names the app as it is now (E-247).
-	if c.Role != RoleAgent && cr.Spec.Approval.Decision == "" {
+	// An approval names the app as it is now (E-247), and a removal what
+	// goes with it (E-796).
+	if asks := c.Role != RoleAgent && cr.Spec.Approval.Decision == ""; asks || cr.Spec.Action == "remove" {
 		app, err := s.appNow(ctx, cr.Spec.App)
 		if err != nil {
 			return err
 		}
-		v.Revision = revisionOf(app)
+		if asks {
+			v.Revision = revisionOf(app)
+		}
+		if v.Removal, err = s.removal(ctx, cr, app); err != nil {
+			return err
+		}
 	}
 	writeJSON(w, http.StatusAccepted, v)
 	return nil
+}
+
+// toEnd is ctx for recording a change and approving it: two writes that
+// belong together, so a page closed or loaded again in between does not
+// leave a person's own change waiting for a yes they gave (E-692).
+func toEnd(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 }
 
 // approveOwn approves cr, which c just asked for, when c is a person who

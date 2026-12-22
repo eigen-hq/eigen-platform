@@ -126,6 +126,8 @@ type changeView struct {
 	// Rollback is what a rollback of the change brings back and what it
 	// loses, shown before approval (E-314).
 	Rollback *rollbackView `json:"rollback,omitempty"`
+	// Removal is what a removal takes and leaves, until it ended (E-796).
+	Removal *removalView `json:"removal,omitempty"`
 	// Tried is how the same task's change of the app's copy went (E-319):
 	// the agent tried it there first.
 	Tried *triedView `json:"tried,omitempty"`
@@ -251,6 +253,11 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 		AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
 		Command: cr.Spec.Command, Direct: cr.Spec.Direct, Call: cr.Spec.Call, Output: cr.Status.Output,
 	}
+	// Approved, it no longer waits for a yes: the operator starts it in a
+	// moment and writes its next phase then.
+	if cr.Status.Phase == cellv1.RunWaitingForApproval && cr.Spec.Approval.Decision == "Approved" {
+		v.Phase = string(cellv1.RunPending)
+	}
 	for i, c := range cr.Spec.Checks {
 		cv := checkView{Kind: c.Kind, Max: c.Max, Text: c.Text, For: c.For}
 		if i < len(cr.Status.Checks) {
@@ -352,7 +359,11 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 			out = append(out, v)
 			continue
 		}
-		out = append(out, viewChangeFor(c, cr, a, mine(cr, a), list.Items))
+		v := viewChangeFor(c, cr, a, mine(cr, a), list.Items)
+		if v.Removal, err = s.removal(r.Context(), cr, a); err != nil {
+			return err
+		}
+		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
 	writeJSON(w, http.StatusOK, out)
@@ -417,7 +428,11 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err := s.Kube.List(r.Context(), &all); err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, viewChangeFor(c, cr, a, mine(cr, a), all.Items))
+	v := viewChangeFor(c, cr, a, mine(cr, a), all.Items)
+	if v.Removal, err = s.removal(r.Context(), cr, a); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
 	return nil
 }
 

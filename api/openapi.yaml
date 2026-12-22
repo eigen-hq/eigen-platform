@@ -365,9 +365,10 @@ paths:
       description: |
         Proposes to remove the app after a backup. Its data stays in the cell
         for a reinstall, unless deleteData is true; its backups stay in the
-        bucket either way. A person's own app (E-500) is removed with its
-        data, which has no backup: its owner removes it at once, whatever
-        their role. An assistant that deletes data needs the person's yes to
+        bucket either way. The answer's removal says for this app what goes,
+        what stays and whether a backup is made first: tell people that.
+        A person's own app (E-500) is removed with its data, which has no
+        backup: its owner removes it at once, whatever their role. An assistant that deletes data needs the person's yes to
         exactly that (callOperation with confirmed).
       parameters:
         - {name: deleteData, in: query, schema: {type: boolean, default: false}}
@@ -4335,7 +4336,8 @@ paths:
         the search for a cause, package new software, request what staff
         asked for, alert an app's odd behavior), how much of it helped, what
         people thought of the answers, what it cost, and the newest tasks
-        that did not help with the reason (`missed`). For "is the AI worth
+        that did not help with the reason (`missed`). `traces` names the
+        apps, such as Langfuse, that show each answer step by step. For "is the AI worth
         it?", "what do we use it for?" and "what goes wrong?". Every number
         is the platform's own; say it as it comes. An agent working on one
         app reads only that app's.
@@ -11766,6 +11768,14 @@ components:
         path: {type: string, description: "restore: the one file of the backup that comes back, its volume then its path there (E-570); not for viewers."}
         at: {type: string, format: date-time, description: "restore: the minute the app's PostgreSQL database goes back to (E-534); only the database comes back, its files stay."}
         deleteData: {type: boolean, description: "remove: the app's data in the cell goes too."}
+        removal:
+          type: object
+          additionalProperties: false
+          required: [says]
+          description: "remove, until it ended: what goes for good and what stays, worked out by the platform from the app as it is now (E-796). Who decides reads this, not the reason's word for it."
+          properties:
+            says: {type: string, description: "What goes, whether a backup is made first and which backups stay."}
+            lastBackup: {type: string, format: date-time, description: "When the newest completed backup was done; absent without one."}
         approval:
           type: object
           additionalProperties: false
@@ -14395,7 +14405,7 @@ components:
     AIReport:
       type: object
       additionalProperties: false
-      required: [since, days, currency, tasks, helped, failed, stopped, open, up, down, spent, tokens, seconds, unpriced, purposes, missed]
+      required: [since, days, currency, tasks, helped, failed, stopped, open, up, down, spent, tokens, seconds, unpriced, purposes, missed, traces]
       properties:
         since: {type: string, format: date-time}
         days: {type: integer}
@@ -14413,6 +14423,16 @@ components:
         unpriced: {type: array, items: {type: string}, description: "Models used that have no price: their tokens are not in spent."}
         purposes: {type: array, items: {$ref: "#/components/schemas/AIPurpose"}, description: "By kind of work, the most frequent first."}
         missed: {type: array, items: {$ref: "#/components/schemas/AIMissed"}, description: "The newest 20 that failed or that someone rated down."}
+        traces:
+          type: array
+          description: The installed apps that show every answer of the agents step by step (needs.traces). They get each within a minute or two after it ends.
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, last]
+            properties:
+              app: {type: string}
+              last: {type: string, format: date-time, nullable: true, description: "When it last got one; null before the first."}
     AIPurpose:
       type: object
       additionalProperties: false

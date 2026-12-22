@@ -29,6 +29,15 @@ type aiReport struct {
 	Purposes []aiPurpose `json:"purposes"`
 	// Missed are the newest tasks that did not help.
 	Missed []aiMissed `json:"missed"`
+	// Traces are the apps that show every answer step by step (E-774).
+	Traces []aiTraces `json:"traces"`
+}
+
+// aiTraces is an app that gets the agents' traces, and when it last got one,
+// nil before the first.
+type aiTraces struct {
+	App  string     `json:"app"`
+	Last *time.Time `json:"last"`
 }
 
 // aiScore counts tasks by how they ended: Helped are those that came to an
@@ -87,7 +96,7 @@ func (s *Server) getAIReport(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	since := s.now().UTC().AddDate(0, 0, -n)
-	v := aiReport{Since: since, Days: n, Currency: cmp.Or(b.Currency, "USD"), Unpriced: []string{}, Purposes: []aiPurpose{}, Missed: []aiMissed{}}
+	v := aiReport{Since: since, Days: n, Currency: cmp.Or(b.Currency, "USD"), Unpriced: []string{}, Purposes: []aiPurpose{}, Missed: []aiMissed{}, Traces: []aiTraces{}}
 
 	var list cellv1.TaskList
 	if err := s.Kube.List(ctx, &list); err != nil {
@@ -101,6 +110,27 @@ func (s *Server) getAIReport(w http.ResponseWriter, r *http.Request, c *Caller) 
 	only := ""
 	if c.Role == RoleAgent {
 		only = taskOf(ctx).App
+	}
+	if only == "" && s.Traces != nil {
+		var apps cellv1.AppList
+		if err := s.Kube.List(ctx, &apps); err != nil {
+			return err
+		}
+		for i := range apps.Items {
+			a := &apps.Items[i]
+			if !takesTraces(a) {
+				continue
+			}
+			sent, err := s.Traces.TracesSent(ctx, string(a.UID))
+			if err != nil {
+				return err
+			}
+			x := aiTraces{App: a.Name}
+			if len(sent) > 0 {
+				x.Last = &sent[len(sent)-1].At
+			}
+			v.Traces = append(v.Traces, x)
+		}
 	}
 	tasks := map[string]*cellv1.Task{}
 	root := map[string]string{}

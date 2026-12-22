@@ -1,0 +1,79 @@
+package api
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
+// The question itself says what a removal takes and which backups stay,
+// whatever the reason beside it claims (E-796).
+func TestRemovalSays(t *testing.T) {
+	last := time.Date(2026, 12, 21, 3, 0, 0, 0, time.UTC)
+	app := func(set func(*cellv1.App)) *cellv1.App {
+		a := installed("notes", "oidc")
+		a.Spec.Needs.Database, a.Spec.Needs.Volumes = &cellv1.Database{Engine: "postgres"}, []cellv1.Volume{{Name: "data"}}
+		if set != nil {
+			set(a)
+		}
+		return a
+	}
+	for name, c := range map[string]struct {
+		app    *cellv1.App
+		purge  bool
+		newest *time.Time
+		want   []string
+		not    string
+	}{
+		"with its data":      {app(nil), true, &last, []string{"Notes, its database and its files are deleted", "for good", "makes one more backup, and removes nothing if that fails", "backups stay"}, "nothing brings"},
+		"its data stays":     {app(nil), false, nil, []string{"stay in the cell", "one more backup"}, "for good"},
+		"paused":             {app(func(a *cellv1.App) { a.Spec.Paused = true }), true, &last, []string{"No new backup is made", "backups it has stay"}, "one more backup"},
+		"paused, no backup":  {app(func(a *cellv1.App) { a.Spec.Paused = true }), true, nil, []string{"nothing brings it back"}, "stay"},
+		"a personal app":     {app(func(a *cellv1.App) { a.Spec.Owner = "ada" }), false, nil, []string{"for good", "nothing brings it back"}, "stay"},
+		"a copy":             {app(func(a *cellv1.App) { a.Spec.CopyOf = &cellv1.CopyOf{App: "wiki"} }), true, &last, []string{"is a copy", "original and its backups stay"}, "for good"},
+		"no data":            {installed("notes", "oidc"), true, nil, []string{"keeps no data"}, "backup"},
+		"left, with backups": {nil, true, &last, []string{"The data notes left", "No new backup", "stay"}, "nothing brings"},
+		"left, without":      {nil, true, nil, []string{"The data notes left", "nothing brings it back"}, "stay"},
+	} {
+		v := removalOf(&cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "remove", DeleteData: c.purge}}, c.app, c.newest)
+		for _, w := range c.want {
+			if !strings.Contains(v.Says, w) {
+				t.Errorf("%s: %q holds no %q", name, v.Says, w)
+			}
+		}
+		if strings.Contains(v.Says, c.not) {
+			t.Errorf("%s: %q says %q", name, v.Says, c.not)
+		}
+	}
+
+	// Where people and agents read it.
+	done := metav1.NewTime(last)
+	backup := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-1"}, Spec: cellv1.BackupSpec{App: "notes"}, Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: &done}}
+	h := newHarness(t, app(nil), backup, pendingTask("job"))
+	h.agentTask = agentWork
+	code, body := h.do("DELETE", "/v0/apps/notes?deleteData=true&reason=No+backup+is+needed.", "agent", nil)
+	if code != 202 || field(body, "removal", "lastBackup") == nil || !strings.Contains(fmt.Sprint(field(body, "removal", "says")), "one more backup") {
+		t.Fatalf("the agent hears it: %d %v", code, body)
+	}
+	name := field(body, "name").(string)
+	if code, body := h.do("GET", "/v0/changes/"+name, "admin", nil); code != 200 || field(body, "removal", "says") == nil {
+		t.Errorf("the change: %d %v", code, body)
+	}
+	cr, err := h.server.change(context.Background(), name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cr.Status.Phase = cellv1.RunWaitingForApproval
+	if err := h.kube.Update(context.Background(), cr); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := h.do("GET", "/v0/inbox", "admin", nil); !strings.Contains(fmt.Sprint(body), "The last one is of 2026-12-21 03:00 UTC. Reason given: No backup is needed.") {
+		t.Errorf("the inbox: %v", body)
+	}
+}

@@ -286,7 +286,7 @@ export const safety = (c: Change): string =>
     direct: ["list", "read", "query"].includes(c.direct?.kind ?? "")
       ? "It only reads: the volume is mounted read-only, a query runs read-only"
       : "Backup first; the backup comes back by itself if the app is not healthy after it",
-    remove: c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
+    remove: c.removal ? (c.deleteData ? "Its data is deleted for good" : "Its data stays in the cell") : c.deleteData ? "Backed up first if it keeps backups; they stay in the bucket" : "Backed up first if it keeps backups; the data stays in the cell for a reinstall",
   })[c.action];
 
 /** A command found out, whole: any argument but plain ASCII is quoted and
@@ -447,6 +447,8 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (access.platformEvents) out.push({ icon: "building", text: "Hears when something its people asked the platform for changes: only that it changed and whose it is" });
   // It reads and sends mail as each person who signs in (E-446).
   if (needs.mailboxes) out.push({ icon: "mail", text: "Reads and sends mail for the people who use it, in their own mailboxes on the cell", warn: true, detail: [["How", "As the person signed in, with their own sign-in: no mail password, and only while their account is active"], ["Whose", "Everyone who may open the app and has a mailbox here"]] });
+  // It gets every conversation with the cell's agents, step by step (E-774).
+  if (needs.traces) out.push({ icon: "spark", text: "Reads what people and the cell's agents write to each other, and what the agents did", warn: true, detail: [["What", "Each finished answer: the question, what the agent looked up and did, and what it said"], ["Not", "What was said in private tasks: only that there was one, and what it cost"], ["Where", "It stays inside the cell"]] });
   // It reads and writes in other apps as the person signed in to it, for
   // the groups named (E-529).
   if (Array.isArray(access.appTools)) {

@@ -58,6 +58,10 @@ const (
 	// an app's events with (E-495), as Standard Webhooks writes it.
 	AppEventsSecret = "cell-events"
 	AppEventsKey    = "secret"
+	// AppTracesSecret holds, in key AppTracesKey, the key the platform sends
+	// an app the agents' traces with (E-774), in the app's namespace.
+	AppTracesSecret = "cell-traces"
+	AppTracesKey    = "key"
 	// AppContextSecret holds, in key AppContextKey, the key an app that
 	// needs.context writes to the context index with (E-239), in the
 	// app's namespace.
