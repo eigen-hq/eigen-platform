@@ -216,7 +216,12 @@ addEventListener("input", (e) => {
 });
 new MutationObserver(() => document.activeElement && document.querySelector(".input-group input:focus, .reveal:focus") && read(document.querySelector(".input-group input[type=text]") ?? document.querySelector(".input-group input")))
   .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["type"] });
-addEventListener("submit", () => {
+addEventListener("submit", (e) => {
+  // The sixth digit already sent the code. Enter right after it must not send
+  // it again, nor the empty field of the page that came back: each would count
+  // as one more wrong code and lock the account for a while.
+  const code = e.target.querySelector("#otp");
+  if (off || (code && !code.value.trim())) return e.preventDefault();
   look = null;
   off = true;
   beats.push({ at: 0 });
