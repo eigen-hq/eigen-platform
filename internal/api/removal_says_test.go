@@ -10,6 +10,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // The question itself says what a removal takes and which backups stay,
@@ -61,6 +62,9 @@ func TestRemovalSays(t *testing.T) {
 	if code != 202 || field(body, "removal", "lastBackup") == nil || !strings.Contains(fmt.Sprint(field(body, "removal", "says")), "one more backup") {
 		t.Fatalf("the agent hears it: %d %v", code, body)
 	}
+	if got := field(body, "whoDecides"); !strings.Contains(fmt.Sprint(got), "stands right under your answer") {
+		t.Errorf("the agent hears who decides: %v", got)
+	}
 	name := field(body, "name").(string)
 	if code, body := h.do("GET", "/v0/changes/"+name, "admin", nil); code != 200 || field(body, "removal", "says") == nil {
 		t.Errorf("the change: %d %v", code, body)
@@ -75,5 +79,26 @@ func TestRemovalSays(t *testing.T) {
 	}
 	if _, body := h.do("GET", "/v0/inbox", "admin", nil); !strings.Contains(fmt.Sprint(body), "The last one is of 2026-12-21 03:00 UTC. Reason given: No backup is needed.") {
 		t.Errorf("the inbox: %v", body)
+	}
+}
+
+// The agent hears who may say yes to what it proposed, and where (E-798).
+func TestWhoDecides(t *testing.T) {
+	open := installed("notes", "oidc")
+	open.Spec.Access.Groups = []string{"staff"}
+	h := newHarness(t, open)
+	h.server.Identity.(*fakeIdentity).users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Active: true, Groups: []string{GroupViewers}}
+	if got, err := h.server.whoDecides(context.Background(), taskRef{Requester: cellv1.Requester{Kind: "Operator"}}, &cellv1.ChangeRequest{}); err != nil || got != "An admin, in the console on Start, under Changes." {
+		t.Errorf("a task of the platform's own: %q %v", got, err)
+	}
+	remove := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "remove", DeleteData: true}}
+	for person, want := range map[string]string{
+		"admin-user":  `admin-user, who asked: "Yes, do it" stands right under your answer. Any other admin too, in the console on Start, under Changes.`,
+		"viewer-user": "Only an admin, in the console on Start, under Changes; viewer-user, who asked, cannot.",
+	} {
+		task := taskRef{Name: "ask-1", Requester: cellv1.Requester{Kind: "Human", Name: person, ID: "uid-" + person}}
+		if got, err := h.server.whoDecides(context.Background(), task, remove); err != nil || got != want {
+			t.Errorf("%s: %q %v", person, got, err)
+		}
 	}
 }

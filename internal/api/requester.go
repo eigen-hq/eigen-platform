@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -123,6 +124,16 @@ func capped(groups []string, role string) []string {
 		return groups
 	}
 	return slices.DeleteFunc(slices.Clone(groups), func(g string) bool { return rank[RoleOf([]string{g})] > rank[role] })
+}
+
+// asker is the person task works for, as the role it ran under: one gained
+// since does not widen what it reads (E-234).
+func (s *Server) asker(ctx context.Context, task taskRef) (*Caller, error) {
+	u, err := s.activeRequester(ctx, task.Name, task.Requester, task.For)
+	if err != nil {
+		return nil, err
+	}
+	return &Caller{ID: u.UID, Username: u.Username, Groups: capped(u.Groups, task.For), Role: cmp.Or(task.For, RoleOf(u.Groups))}, nil
 }
 
 // ranUnder is the role a person's task ran under. One that ran before the
