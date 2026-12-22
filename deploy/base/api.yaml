@@ -7,6 +7,14 @@ metadata:
   name: cell-api
   namespace: cell-system
 ---
+# People's computers (E-623): off until an admin switches them on. Ships
+# without data, so an update keeps the admin's choice; the API writes it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-devices
+  namespace: cell-system
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -386,6 +394,11 @@ rules:
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [cell-scan]
+    verbs: [get, patch]
+  # People's computers (E-623): on or off.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-devices]
     verbs: [get, patch]
   # What admins let each app do for good, the sensor's DaemonSet for how
   # many machines it watches, and its key (E-515, E-518).

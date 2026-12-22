@@ -121,6 +121,7 @@ const pages: Record<string, string> = {
   "/agents": "Agents",
   "/team": "Team",
   "/access": "Access",
+  "/devices": "Devices",
   "/security": "Security",
   "/updates": "Updates",
   "/in-and-out": "In and out",

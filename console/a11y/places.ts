@@ -56,6 +56,8 @@ export const OPENED: Place[] = [
   { name: "Team, an invitation", path: "/team", opener: button(/Invite/), scope: DIALOG },
   { name: "Backups, all settings", path: "/backups", opener: button(/Every backup and setting/), scope: DIALOG },
   { name: "Machines, adding one", path: "/machines", opener: button(/Add a machine/), scope: DIALOG },
+  { name: "Devices, one computer", path: "/devices", opener: button(/Jonas Keller/), scope: DIALOG },
+  { name: "Devices, adding one", path: "/devices", opener: button(/^Add (your|another)/), scope: DIALOG },
 ];
 
 export const PLACES: Place[] = [...PAGES, ...OPENED, { name: "Refused visitor", path: "/refused", html: refused() }];

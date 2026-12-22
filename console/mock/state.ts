@@ -124,6 +124,11 @@ export function after<T>(path: string, out: T): T {
     const x = out as S["Exports"];
     return { ...x, exports: x.exports.filter((e) => e.phase !== "Failed"), leftovers: [] } as T;
   }
+  // Every computer is fine.
+  if (path === "/v0/devices" || path === "/v0/me/devices") {
+    const d = out as S["Devices"];
+    return { ...d, devices: d.devices.map((x) => ({ ...x, state: "good", issues: [], encrypted: true, restart: false, updated: x.seen })) } as T;
+  }
   if (path === "/v0/capacity") return { ...out, enough: true, summary: "There is room for every app, also if a machine fails.", add: undefined, spare: undefined, reasons: [] } as T;
   // One outage this week, as in the design: every app's history has the same dip, so only nextcloud keeps it.
   const used = /^\/v0\/apps\/([^/]+)\/usage$/.exec(path);

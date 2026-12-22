@@ -15,6 +15,7 @@ import { roomOf } from "../src/lib/room.ts";
 import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
+import { computers } from "./devices.ts";
 import { shelf } from "./people.ts";
 import { boundary } from "./boundary.ts";
 import { wiring } from "./wiring.ts";
@@ -737,6 +738,8 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   if (own) return own.answer;
   const door = doors(c, me, method, a!, b, d, e, body); // who gets in to an app, and how much
   if (door) return door.answer;
+  const comp = computers(role, me.username, (status, text) => new Refused(status, text), method, [a, b, d, e], body);
+  if (comp) return comp.answer;
   const shown = shelf(c, method, a!, b, query);
   if (shown) return shown.answer;
   const waits = inbox({ ...c, changes: c.changes.map((x) => decides(c, x)) }, role, () => (c.mail.ownServer ? (sendersOf(c).held ?? []) : []), (status, text) => new Refused(status, text), method, [a, b, d, e, f], body);
