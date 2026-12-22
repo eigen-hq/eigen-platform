@@ -108,6 +108,8 @@ func mailboxError(err error) error {
 		return errorf(http.StatusConflict, "There is already such a mailbox | Each address has one. | Open the one that is there (getMail)")
 	case errors.Is(err, stalwart.ErrNotReady), errors.Is(err, stalwart.ErrDown), errors.Is(err, stalwart.ErrAsleep):
 		return mailStarts(err)
+	case errors.Is(err, stalwart.ErrSilent):
+		return errorf(http.StatusBadGateway, "The mail server does not answer | It should run, but takes no connection. Mail and mailboxes are kept. | Have Ops look into it. | raw: %v", err)
 	}
 	return err
 }
@@ -729,25 +731,29 @@ func (s *Server) revokeMail(ctx context.Context, name, done string) (bool, error
 		}
 		return false, nil
 	}
-	runs, perr := s.mailPod(ctx)
+	pod, perr := s.mailPod(ctx)
 	if perr != nil {
 		return false, errorf(http.StatusBadGateway, "The mail passwords may still work for a moment | %s, but the mail server does not answer right now. The cell takes them back once it does. | Look again in a few minutes. | raw: %v; %v", done, err, perr)
 	}
-	if runs {
+	if pod != nil {
 		return false, upstream(http.StatusBadGateway, err, "%s; the mail server runs but does not answer, so the mail passwords still work until it does; the platform keeps trying", done)
 	}
 	return true, nil
 }
 
-// mailPod tells whether the mail server has a pod, whether it answers or not.
-func (s *Server) mailPod(ctx context.Context) (bool, error) {
+// mailPod is the mail server's pod, whether it answers or not; nil without
+// one.
+func (s *Server) mailPod(ctx context.Context) (*corev1.Pod, error) {
 	var pods corev1.PodList
 	if err := s.Kube.List(ctx, &pods, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": cell.OwnMailApp}); err != nil {
-		return false, err
+		return nil, err
 	}
-	return slices.ContainsFunc(pods.Items, func(p corev1.Pod) bool {
-		return p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed
-	}), nil
+	for i := range pods.Items {
+		if p := &pods.Items[i]; p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
+			return p, nil
+		}
+	}
+	return nil, nil
 }
 
 // detached keeps a change to a person and their mail passwords going when

@@ -85,6 +85,9 @@ func (c *Client) accounts(ctx context.Context) ([]account, error) {
 
 func (c *Client) account(ctx context.Context, name string) (account, error) {
 	as, err := c.accounts(ctx)
+	if errors.Is(err, ErrAsleep) {
+		return account{}, ErrNotFound // it holds none
+	}
 	if err != nil {
 		return account{}, err
 	}

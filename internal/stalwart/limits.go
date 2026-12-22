@@ -192,6 +192,15 @@ type Queued struct {
 // maxQueued bounds what one call reads of a sender's queue.
 const maxQueued = 500
 
+// Sending tells whether any mail waits in the queue to be delivered.
+func (c *Client) Sending(ctx context.Context) (bool, error) {
+	var q struct {
+		IDs []string `json:"ids"`
+	}
+	err := c.call(ctx, "x:QueuedMessage/query", map[string]any{"limit": 1}, &q)
+	return len(q.IDs) > 0, err
+}
+
 // QueuedFrom are the messages of sender in the queue, at most maxQueued.
 func (c *Client) QueuedFrom(ctx context.Context, sender string) ([]Queued, error) {
 	var q struct {

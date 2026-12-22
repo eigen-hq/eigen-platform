@@ -41,8 +41,20 @@ func (s *Server) MailAsleep(ctx context.Context) bool {
 	if err != nil || o == nil || o.asleep == 0 {
 		return false
 	}
-	runs, err := s.mailPod(ctx)
-	return err == nil && !runs
+	pod, err := s.mailPod(ctx)
+	return err == nil && pod == nil
+}
+
+// MailStarting tells whether an own mail server that takes no connection may
+// still be starting, rather than be broken.
+func (s *Server) MailStarting(ctx context.Context) bool {
+	o, err := s.ownMail(ctx)
+	if err != nil || o == nil {
+		return false
+	}
+	pod, err := s.mailPod(ctx)
+	lately := func(t time.Time) bool { return s.now().Sub(t) < mailStartsFor }
+	return err == nil && (o.asleep > 0 || lately(o.wanted) || pod == nil || lately(pod.CreationTimestamp.Time))
 }
 
 // mailRoom refuses what would start a sleeping mail server where it has no
@@ -82,22 +94,26 @@ func (s *Server) startMail(ctx context.Context, o *ownMail) error {
 	return mailStarts(nil)
 }
 
-// mailRuns starts the mail server if it sleeps, and waits until it is set up.
+// mailRuns starts the mail server if it sleeps, and waits until it is set up
+// and past the restart that ends its first setup.
 func (s *Server) mailRuns(ctx context.Context) error {
 	o, err := s.ownMail(ctx)
-	if err != nil || o == nil || o.asleep == 0 {
+	if err != nil || o == nil {
 		return err
 	}
 	var starts *Error
-	if err := s.startMail(ctx, o); !errors.As(err, &starts) || starts.Code != codeMailStarts {
+	if err := s.startMail(ctx, o); err != nil && (!errors.As(err, &starts) || starts.Code != codeMailStarts) {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(ctx, mailStartsFor)
 	defer cancel()
 	for {
 		err := s.setupMail(ctx)
-		if !errors.Is(err, stalwart.ErrAsleep) && !errors.Is(err, stalwart.ErrDown) {
-			return err
+		if err != nil && !errors.Is(err, stalwart.ErrAsleep) && !errors.Is(err, stalwart.ErrDown) {
+			return mailboxError(err)
+		}
+		if a, ok := s.Mailboxes.(MailArchive); err == nil && (!ok || a.AppsPortOpen(ctx)) {
+			return nil
 		}
 		select {
 		case <-ctx.Done():

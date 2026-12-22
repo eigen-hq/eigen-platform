@@ -139,7 +139,7 @@ func TestJudgeMailServer(t *testing.T) {
 	} {
 		m := Of([]corev1.Node{first, node("b", "4Gi")}, nil, []cell.MachineRoom{{Name: "a", Memory: 4 * gib, Requested: c.used, Extras: c.extras}, {Name: "b", Memory: 4 * gib, Requested: gib}}, nil)
 		m.mail = c.asleep
-		if f := m.Judge(c.wish)[0]; f.Fits != c.fits || !strings.Contains(f.Why, c.why) || !slices.Equal(f.Stops, c.stops) {
+		if f := m.Judge(c.wish)[0]; f.Fits != c.fits || !strings.Contains(f.Why, c.why) || f.Fits == No && f.Code != FirstMachine || !slices.Equal(f.Stops, c.stops) {
 			t.Errorf("%s: %+v", c.name, f)
 		}
 	}

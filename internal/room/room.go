@@ -49,6 +49,9 @@ const (
 	// OneMachine: together they have enough, no single one does.
 	OneMachine = "one-machine"
 	Disk       = "disk"
+	// FirstMachine: the cell's own mail server has no room on the first
+	// machine, the only one it runs on; one more machine does not help.
+	FirstMachine = "first-machine"
 	// Placement: it may run on none of the cell's machines.
 	Placement = "placement"
 	// Spare: a service of the cell leaves a fifth of the memory free.
@@ -353,7 +356,7 @@ func (m *Machines) judge(w Wish) Fit {
 	if w.Mail {
 		f := Fit{Name: w.Name, Title: w.Title, Kind: "service", Memory: m.mail, Fits: Yes}
 		if stops, why := m.startMail(); why != "" {
-			f.Fits, f.Code, f.Why = No, Memory, why
+			f.Fits, f.Code, f.Why = No, FirstMachine, why
 		} else {
 			f.Stops = stops
 		}
@@ -401,7 +404,7 @@ func (m *Machines) judge(w Wish) Fit {
 	if w.Spec.UsesMail() {
 		away, why := m.startMail()
 		if why != "" {
-			return no(Memory, "It needs the cell's mail server. %s", why)
+			return no(FirstMachine, "It needs the cell's mail server. %s", why)
 		}
 		for _, name := range away {
 			stops[name] = true

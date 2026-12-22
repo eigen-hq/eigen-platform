@@ -113,7 +113,8 @@ func (f *fakeMailboxes) SetLater(l stalwart.Later)  { f.later = l }
 func (f *fakeMailboxes) PutsOff(context.Context) (bool, error) {
 	return f.later == stalwart.LaterAll && !f.deaf, nil
 }
-func (f *fakeMailboxes) Setup(context.Context) error { f.setups++; return nil }
+func (f *fakeMailboxes) AppsPortOpen(context.Context) bool { return true }
+func (f *fakeMailboxes) Setup(context.Context) error       { f.setups++; return nil }
 
 func (f *fakeMailboxes) List(context.Context) ([]stalwart.Mailbox, error) {
 	out := []stalwart.Mailbox{}
@@ -1266,8 +1267,8 @@ func TestFirstMailboxStartsTheMailServer(t *testing.T) {
 	if code, body := h.do("GET", "/v0/mailboxes", "admin", nil); code != 200 || wish() != "" {
 		t.Errorf("reading: %d %v, wish %q", code, body, wish())
 	}
-	if code, body := h.do("POST", "/v0/users/alice/mailbox", "admin", nil); code != 409 || field(body, "code") != "no-room" || wish() != "" {
-		t.Fatalf("without room: %d %v, wish %q", code, body, wish())
+	if code, body := h.do("POST", "/v0/users/alice/mailbox", "admin", nil); code != 409 || field(body, "code") != "no-room" || wish() != "" || strings.Contains(fmt.Sprint(field(body, "ways")), "achine") {
+		t.Fatalf("without room, where one more machine does not help: %d %v, wish %q", code, body, wish())
 	}
 	node.Status.Allocatable[corev1.ResourceMemory] = resource.MustParse("2Gi")
 	if err := h.server.Kube.Status().Update(ctx, node); err != nil {
@@ -1281,6 +1282,20 @@ func TestFirstMailboxStartsTheMailServer(t *testing.T) {
 	delete(own.Data, cell.OwnMailAsleep) // the operator started it
 	if err := h.server.Kube.Update(ctx, own); err != nil {
 		t.Fatal(err)
+	}
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "mail-1", Labels: map[string]string{"app.kubernetes.io/name": cell.OwnMailApp}, CreationTimestamp: metav1.NewTime(h.server.now().Add(-time.Hour))}}
+	if err := h.server.Kube.Create(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	if !h.server.MailStarting(ctx) {
+		t.Error("asked for just now: it is starting")
+	}
+	own.Data[cell.OwnMailWanted] = h.server.now().Add(-time.Hour).UTC().Format(time.RFC3339)
+	if err := h.server.Kube.Update(ctx, own); err != nil {
+		t.Fatal(err)
+	}
+	if h.server.MailStarting(ctx) {
+		t.Error("an hour old and no answer: broken, not starting")
 	}
 	if code, out := h.do("POST", "/v0/users/alice/mailbox", "admin", nil); code != 201 {
 		t.Errorf("once it runs: %d %v", code, out)

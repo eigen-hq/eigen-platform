@@ -666,11 +666,18 @@ func TestAsleep(t *testing.T) {
 	if _, err := c.Create(ctx, "jane", "Jane"); !errors.Is(err, ErrAsleep) {
 		t.Errorf("create: %v", err)
 	}
+	if err := c.Remove(ctx, "jane"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("remove: %v", err)
+	}
 	asleep = false
 	if _, err := c.List(ctx); !errors.Is(err, ErrDown) {
 		t.Errorf("list while it starts: %v", err)
 	}
 	if failed := c.RevokePasswords(ctx, "jane"); !errors.Is(failed["jane"], ErrDown) {
 		t.Errorf("revoke while it starts: %v", failed)
+	}
+	c.Starting = func(context.Context) bool { return false }
+	if _, err := c.List(ctx); !errors.Is(err, ErrSilent) || errors.Is(err, ErrDown) {
+		t.Errorf("list long after it started: %v", err)
 	}
 }

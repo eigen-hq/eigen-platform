@@ -127,6 +127,9 @@ func (c *Client) sharedNamed(ctx context.Context, name string) (Shared, error) {
 // lose it at once.
 func (c *Client) RemoveShared(ctx context.Context, name string) error {
 	_, groups, people, err := c.groups(ctx)
+	if errors.Is(err, ErrAsleep) {
+		return ErrNotFound // it holds none
+	}
 	if err != nil {
 		return err
 	}

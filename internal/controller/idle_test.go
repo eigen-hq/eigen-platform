@@ -67,12 +67,14 @@ func TestIdleServicesPauseAndWake(t *testing.T) {
 }
 
 type heldMail struct {
-	boxes []stalwart.Mailbox
-	err   error
+	boxes   []stalwart.Mailbox
+	sending bool
+	err     error
 }
 
 func (h *heldMail) List(context.Context) ([]stalwart.Mailbox, error)      { return h.boxes, h.err }
 func (h *heldMail) ListShared(context.Context) ([]stalwart.Shared, error) { return nil, h.err }
+func (h *heldMail) Sending(context.Context) (bool, error)                 { return h.sending, h.err }
 
 // The cell's own mail server runs only while something uses it (E-797). It
 // stops only once it says itself that it holds nothing.
@@ -106,8 +108,15 @@ func TestMailServerSleepsUntilUsed(t *testing.T) {
 	pass("it holds a mailbox nobody noted", idleGrace, 1, "")
 	held.boxes, held.err = nil, stalwart.ErrDown
 	pass("it does not answer", time.Hour, 1, "")
-	held.err = nil
+	held.err, held.sending = nil, true
+	pass("mail still waits to go out", time.Hour, 1, "")
+	held.sending = false
+	// The record of a mailbox outlives it, for a restore.
+	if err := c.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailboxOwners}, Data: map[string]string{"jane": "gone"}}); err != nil {
+		t.Fatal(err)
+	}
 	pass("it holds nothing", time.Hour, 0, size)
+	pass("and it stays stopped", time.Minute, 0, size)
 
 	own.Data[cell.OwnMailWanted] = now.UTC().Format(time.RFC3339)
 	if err := c.Update(ctx, own); err != nil {

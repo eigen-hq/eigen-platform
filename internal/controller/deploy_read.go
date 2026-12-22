@@ -203,7 +203,10 @@ func (r *DeployReconciler) room(ctx context.Context, name string, spec *cellv1.A
 		return "", err
 	}
 	next := "Add a machine, or pause an app nobody needs right now, then deploy it again"
-	if f.Code == room.Disk {
+	switch f.Code {
+	case room.FirstMachine:
+		next = "Pause an app nobody needs right now, then deploy it again"
+	case room.Disk:
 		next = "Add a machine or a bigger disk, or make room on the disks, then deploy it again"
 	}
 	return cell.Failure{What: "App " + name + " does not fit on the cell's machines", Why: f.Why, State: "Nothing was installed", Next: next}.String(), nil

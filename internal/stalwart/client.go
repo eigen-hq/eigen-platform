@@ -12,7 +12,9 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -29,6 +31,8 @@ var (
 	ErrNotReady = errors.New("the mail server is not set up yet; try again in a minute")
 	// ErrDown: it takes no connection, as while it starts.
 	ErrDown = errors.New("the mail server is starting; try again in a minute")
+	// ErrSilent: it takes no connection though it should have started by now.
+	ErrSilent = errors.New("the mail server does not answer")
 	// ErrAsleep: it is stopped and holds nothing, since nothing uses it
 	// (E-797).
 	ErrAsleep = errors.New("the mail server is stopped, since nothing uses it")
@@ -54,6 +58,9 @@ type Client struct {
 	// Asleep tells whether the platform stopped the server because nothing
 	// uses it (E-797); it is asked only when the server does not answer.
 	Asleep func(context.Context) bool
+	// Starting tells whether a server that takes no connection may still be
+	// starting; nil: it always may.
+	Starting func(context.Context) bool
 	// SMTP is where other servers deliver (PutsOff); empty means port 25
 	// of URL's host.
 	SMTP string
@@ -194,7 +201,25 @@ func (c *Client) away(ctx context.Context, err error) error {
 	if c.Asleep != nil && c.Asleep(ctx) {
 		return ErrAsleep
 	}
+	if c.Starting != nil && !c.Starting(ctx) {
+		return fmt.Errorf("%w: %w", ErrSilent, err)
+	}
 	return fmt.Errorf("%w: %w", ErrDown, err)
+}
+
+// AppsPortOpen tells whether the server takes connections on AppsPort. A
+// new server binds it only with the restart that ends its first setup.
+func (c *Client) AppsPortOpen(ctx context.Context) bool {
+	u, err := url.Parse(c.URL)
+	if err != nil {
+		return false
+	}
+	conn, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp", net.JoinHostPort(u.Hostname(), strconv.Itoa(AppsPort)))
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
 }
 
 type setError struct {

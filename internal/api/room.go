@@ -157,17 +157,18 @@ var extraTitles = map[string]string{cell.VoiceInput: "Voice input", cell.ReadAlo
 func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish, fits []room.Fit) ([]roomWay, error) {
 	out := []roomWay{}
 	need, disk := lacks(fits)
-	if need == nil {
+	first := slices.ContainsFunc(fits, func(f room.Fit) bool { return f.Code == room.FirstMachine })
+	if need == nil && !first {
 		if s.Join != nil && slices.ContainsFunc(fits, func(f room.Fit) bool { return f.Code == room.Placement }) {
 			out = append(out, roomWay{Kind: "connect", Text: "Connect a server it can run on", Operation: "createJoin"})
 		}
 		return out, nil
 	}
-	size := health.Size(float64(need.Memory)) + " of memory"
-	if disk {
-		size += " and " + health.Size(float64(need.Disk)) + " of disk"
-	}
-	if s.Join != nil {
+	if need != nil && s.Join != nil {
+		size := health.Size(float64(need.Memory)) + " of memory"
+		if disk {
+			size += " and " + health.Size(float64(need.Disk)) + " of disk"
+		}
 		h, err := s.host(ctx)
 		if err != nil {
 			return nil, err
@@ -228,7 +229,7 @@ const machineItself = 1 << 30
 func lacks(fits []room.Fit) (need *health.Addition, disk bool) {
 	var memory, space int64
 	for _, f := range fits {
-		if f.Fits != room.No || f.Code == room.Placement {
+		if f.Fits != room.No || f.Code == room.Placement || f.Code == room.FirstMachine {
 			continue
 		}
 		memory, space, disk = memory+f.Memory, space+f.Disk, disk || f.Code == room.Disk
@@ -316,7 +317,7 @@ func (s *Server) waitingNeed(ctx context.Context, helped func(cellv1.ChangeReque
 	}
 	var names []string
 	for _, f := range fits {
-		if f.Fits == room.No {
+		if f.Fits == room.No && f.Code != room.FirstMachine {
 			names = append(names, cmp.Or(f.Title, f.Name))
 		}
 	}

@@ -50,6 +50,9 @@ func TestLiveAdminMail(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if sending, err := c.Sending(ctx); err != nil || sending {
+		t.Errorf("an empty queue: %v %v", sending, err)
+	}
 	d, err := c.domainID(ctx)
 	if err != nil {
 		t.Fatal(err)

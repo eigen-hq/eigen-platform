@@ -100,7 +100,7 @@
     [boxes, senders, backup, users, quarantine, changes] = await Promise.all([
       part(own, () => from.GET("/v0/mailboxes")),
       part(runs, () => from.GET("/v0/mail/senders")),
-      part(runs, () => from.GET("/v0/mail/backup")),
+      part(own, () => from.GET("/v0/mail/backup")),
       ...early,
     ]);
     // The head says what matters most of all of it, so it comes with the rest; only the limits, the slowest, join later.
@@ -354,8 +354,7 @@
       {#if !asleep}<Delivery {server} onrecords={() => (sheet = { of: "records" })} />{/if}
       {@render sending(false)}
     {/if}
-    {#if server && !asleep}
-
+    {#if server && (!asleep || copies.length)}
       <Section icon="backup" title="Mail backup" statement={backup.v?.error ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={backup.v?.error ?? ""} need={!!backup.v?.error}>
         {#if backup.err}<Failure error={backup.err} onretry={() => load()} />{/if}
         {#if copies.length}

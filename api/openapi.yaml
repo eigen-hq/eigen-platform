@@ -9270,7 +9270,7 @@ components:
         fits: {type: string, enum: ["yes", "no", unknown], description: "no: the machines could not run it. unknown: it shows only once it runs; it may be installed."}
         tight: {type: boolean, description: "It fits, and leaves less than a fifth of the memory free."}
         stops: {type: array, items: {type: string}, description: "Services of GET /v0/extras that make way for it and come back once there is room."}
-        code: {type: string, enum: [memory, one-machine, disk, placement, spare], description: "Why not. memory: the machines together have too little. one-machine: no single one has enough. placement: none of them is one it may run on. spare: a service leaves a fifth of the memory free for the apps."}
+        code: {type: string, enum: [memory, one-machine, first-machine, disk, placement, spare], description: "Why not. memory: the machines together have too little. one-machine: no single one has enough. first-machine: the cell's mail server, which it needs, has no room on the first machine, and one more machine does not help. placement: none of them is one it may run on. spare: a service leaves a fifth of the memory free for the apps."}
         why: {type: string}
     RoomCheck:
       type: object

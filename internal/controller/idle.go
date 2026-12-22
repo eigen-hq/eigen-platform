@@ -56,6 +56,8 @@ type IdleReconciler struct {
 type MailHeld interface {
 	List(ctx context.Context) ([]stalwart.Mailbox, error)
 	ListShared(ctx context.Context) ([]stalwart.Shared, error)
+	// Sending tells whether mail still waits to be delivered.
+	Sending(ctx context.Context) (bool, error)
 }
 
 func (r *IdleReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -134,7 +136,9 @@ func (r *IdleReconciler) sync(ctx context.Context, now time.Time) (ctrl.Result, 
 
 // syncMail runs the cell's own mail server only while something uses it
 // (E-797), and returns when to look again. Mail from outside cannot wake it,
-// so it stops only once it says itself that it holds no mailbox.
+// so it stops only once it says itself that it holds no mailbox and no mail
+// still to be delivered. The records of whom a mailbox was made for do not
+// count: they outlive it, for a restore.
 func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now time.Time) (time.Duration, error) {
 	var own corev1.ConfigMap
 	var d appsv1.Deployment
@@ -162,6 +166,14 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 	used, until, err := r.mailUsed(ctx, apps, own.Data, now)
 	if err != nil {
 		return 0, err
+	}
+	if paused && !used && own.Data[cell.OwnMailAsleep] == "" {
+		// Somebody else stopped it: with mailboxes it runs again.
+		var owners corev1.ConfigMap
+		if err := r.Get(ctx, system(cell.MailboxOwners), &owners); client.IgnoreNotFound(err) != nil {
+			return 0, err
+		}
+		used = len(owners.Data) > 0
 	}
 	since, marked := d.Annotations[idleSince]
 	switch {
@@ -194,10 +206,15 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 	if err == nil {
 		shared, err = r.Mail.ListShared(ctx)
 	}
-	if err != nil || len(boxes)+len(shared) > 0 {
-		// Mail may be at stake: it stays.
-		ctrl.LoggerFrom(ctx).Info("the mail server stays though nothing seems to use it", "mailboxes", len(boxes), "shared", len(shared), "error", err)
-		return time.Hour, nil
+	sending := false
+	if err == nil {
+		sending, err = r.Mail.Sending(ctx)
+	}
+	if err != nil {
+		ctrl.LoggerFrom(ctx).Info("the mail server stays: it does not say whether it holds mail", "error", err)
+	}
+	if err != nil || sending || len(boxes)+len(shared) > 0 {
+		return time.Hour, nil // mail may be at stake
 	}
 	ctrl.LoggerFrom(ctx).Info("stopping the mail server: nothing uses it")
 	if err := r.mailAsleep(ctx, &own, strconv.FormatInt(podMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), 10)); err != nil {
@@ -206,7 +223,8 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 	return 0, patchService(ctx, r.Client, d.Name, `{"spec":{"replicas":0}}`)
 }
 
-// mailUsed tells whether anything uses the cell's own mail server; until is
+// mailUsed tells whether anything but a person's mailbox, which only the
+// server knows of, uses the cell's own mail server; until is
 // when that ends by itself, as with somebody who only asked for it.
 func (r *IdleReconciler) mailUsed(ctx context.Context, apps []cellv1.App, own map[string]string, now time.Time) (used bool, until time.Duration, err error) {
 	if own[cell.OwnMailDomain] != "" || own[cell.OwnMailPaused] != "" {
@@ -217,14 +235,12 @@ func (r *IdleReconciler) mailUsed(ctx context.Context, apps []cellv1.App, own ma
 			return true, 0, nil
 		}
 	}
-	for _, name := range []string{cell.MailboxOwners, cell.SharedMailboxes} {
-		var cm corev1.ConfigMap
-		if err := r.Get(ctx, system(name), &cm); client.IgnoreNotFound(err) != nil {
-			return false, 0, err
-		}
-		if len(cm.Data) > 0 {
-			return true, 0, nil
-		}
+	var shared corev1.ConfigMap
+	if err := r.Get(ctx, system(cell.SharedMailboxes), &shared); client.IgnoreNotFound(err) != nil {
+		return false, 0, err
+	}
+	if len(shared.Data) > 0 {
+		return true, 0, nil
 	}
 	var sends corev1.Secret
 	if err := r.Reader.Get(ctx, system(cell.MailSettings), &sends); client.IgnoreNotFound(err) != nil {
