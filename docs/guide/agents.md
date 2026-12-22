@@ -1,6 +1,6 @@
 ---
 title: "Ask the agents"
-summary: "Ask the agents in your own words, follow their work, answer their questions and stop a task."
+summary: "Ask the agents in your own words, watch them work, answer their questions, find an earlier conversation and stop a task."
 area: Agents and changes
 order: 1
 icon: agents
@@ -15,19 +15,21 @@ Before you start: only admins ask today; everyone else asks an admin. The agents
 
 1. Press the agent in the bottom right corner of any page, or open Agents, `https://console.{{domain}}/agents`, and write in **Something for the agents?** at its foot: the answer shows right there. To ask about one app, use the ask box on that app's page; to ask about a machine, a person, a database, a backup or a finding, open it first.
 2. Write what you want, for example "why is the wiki slow?" or "set up backups to my Hetzner bucket". Or press the microphone and speak.
-3. Optional: attach files with the paper clip, or drop them on the box.
-4. Press Enter or the arrow to send it. The box says "Ops is on it".
-5. Press **Follow Ops** to open the task.
+3. Optional: add files: drop them on the box, paste a picture, or press the sliders in the box and **Add a file**.
+4. Press Enter or the arrow to send it.
 
-Result: the conversation shows what the agent does while it works, then its answer in a few sentences, what it took the question as (**I took it as:**) and the ways it sees to go on. Your question stays on the right, its answer on the left, as in a chat.
+Result: you watch what the agent does, one line per step in plain words, such as "Looking at the backups of Nextcloud". Then it answers in a few sentences, right there. Your words stay on the right, the answer on the left, as in a chat. **Stop** ends its work at any time, and you can write to it while it works: it reads that before its next step. You can also close the box and do something else: the agent says when it has the answer, and a press on that opens the conversation.
+
+Under the answer stand two or three things you may want next. One press sends it.
 
 Tip: the sliders in the box set how hard it works: **Quick**, **Normal** (the default) or **Thorough**. More effort takes longer and costs more (Guide: Set budgets for AI).
 
 ## Answer the agent
 
-1. If **I took it as:** is wrong, press **Not quite?** and say what you meant.
+1. Before you let it change something, read **I took it as:**. If that is wrong, press **Not quite?** and say what you meant. Under any other answer it is in **How I got there**.
 2. To go ahead, press **Go with this** on an option. An option that changes something asks right there: **Yes, do it** or **No**, and **Details** opens the change (Guide: Decide what waits for you).
 3. To ask more, write in the box below the answer. The same agent goes on with everything it found.
+4. Say whether it helped with the thumbs under the answer. After thumbs down, write what was off: **Try again with this** hands it to the agent right away, **Only note it** keeps it with the answer.
 
 When the agent needs a fact only you have, it asks in the conversation, and as a card on Start too. Answer in the box, or press one of its quick choices; the first is its guess. Where it weighs several options, it marks one **My pick**.
 
@@ -39,6 +41,16 @@ Under its answer the agent shows the things it is about as cards, the same parts
 2. To see more, press the card's head: it opens the page the card comes from.
 
 Result: the card says what changed, or that the step waits for a yes under Changes. A lock or a new password for an admin, a manager or an auditor asks once more first. Only admins see the buttons; everyone else reads.
+
+## Find an earlier conversation
+
+Every conversation has a number, such as `ask-62xcn`. It stands above the conversation, next to what it is about and how it stands. A press copies it, so a colleague can find the same conversation.
+
+1. Open the agent in the corner. Under **Go on with** are the last ones that still matter: what asks you, what it works on, what it answered last.
+2. For all of them, press **Earlier conversations** at the top, and search by a word or the number. The search at the top of the console finds them too.
+3. Press one and write on. The agent remembers everything that was said.
+
+To start with something new, press **New conversation**. To see it with every step, press **Open as a page**.
 
 ## Hand over a whole job
 
@@ -69,7 +81,7 @@ Result: the agent checks it, closes the to-do and goes on with the task. If some
 
 ## Give an agent a right it lacks
 
-When an agent needs something it may not do, such as reading another app's logs, it asks. The request is as a card on Start and on its task: what it wants to do, why, and the right it lacks.
+When an agent needs something it may not do, such as reading another app's logs while it works on one app, it asks. The request is as a card on Start and on its task: what it wants to do, why, and the right it lacks.
 
 1. Press **Yes, for this** to allow it until the task ends, **Always** to allow it in every task, or **No**.
 
@@ -102,9 +114,9 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 
 ## Details
 
-- An ask is about what you have open: the box in the corner says so above your words, for example "About anna", and the agent reads that item before it starts, instead of guessing it from the question. Press the cross on it to ask about the whole cell. The task links back to the item. What an ask is about never lets an agent read or do more than it may.
+- An ask is about what you have open: the box in the corner says so above your words, for example "About anna", and the agent reads that item before it starts, instead of guessing it from the question. Press the cross on it to ask about the whole cell: then the agent looks into any of the company's apps by itself, its logs, containers, usage and backups, when the question needs it. It changes nothing by looking, and a person's own app stays closed. The task links back to the item. What an ask is about never lets an agent read or do more than it may.
 - The ask box at the end of an app's page asks about that app: Ops then reads its state, containers, logs and changes, and answers right there. Questions take up to 4000 characters; Enter sends, Shift+Enter makes a new line.
-- Effort: **Quick** takes up to 15 steps and says what it left out, **Normal** up to 25, **Thorough** up to 40, looking for a second piece of evidence for a cause and checking each change. A reply keeps the task's effort.
+- Effort: **Quick** makes only the steps the answer needs and says what it left out, **Normal** lets the agent judge how much to check, **Thorough** looks for a second piece of evidence for a cause. None of them is a limit; a run that goes in circles stops after 60 steps. A reply keeps the task's effort.
 - **Model for this task**, in the options, shows once the cell has more than one model. **Usual model** is the agent's own model, else the cell's. **Fast model, for short work** answers sooner and costs less; take it for a lookup, not to find a cause. While a budget bounds agents, the chosen model needs a price or the ask is refused.
 - Files: at most 4 per message, 5 MB each: PNG, JPEG, GIF, WebP, PDF, and UTF-8 text up to 32 KB. A task takes at most 20 files and 10 MB. A file no task names is dropped after a day, any file after 30 days; the cell's files hold 256 MB in all. The open model in the cell cannot read images or PDFs.
 - The microphone records up to five minutes; the recording stays in the cell and is not kept. **Read aloud** is for admins, up to 5000 characters.

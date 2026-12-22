@@ -29,6 +29,24 @@
   font-size: var(--t-micro);
   opacity: 0.7;
 }
+.tk-q {
+  white-space: pre-line;
+}
+.tk-q details {
+  margin-top: 4px;
+  font-size: var(--t-cap);
+}
+.tk-q summary {
+  opacity: 0.75;
+  cursor: pointer;
+}
+.tk-q pre {
+  max-height: 180px;
+  margin: 4px 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .tk-q.next {
   opacity: 0.7;
 }
@@ -44,6 +62,25 @@
 }
 .tk-a > * {
   max-width: 100%;
+}
+/* An answer that just arrived comes into focus rather than jumping in. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-lv] .tk-a.came > * {
+    animation: tkcame 0.5s var(--ease) both;
+  }
+  :root[data-lv] .tk-a.came > :nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  :root[data-lv] .tk-a.came > :nth-child(n + 3) {
+    animation-delay: 0.22s;
+  }
+}
+@keyframes tkcame {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(6px);
+  }
 }
 .tk-a .tx {
   display: block;
@@ -64,6 +101,9 @@
   color: var(--t2);
 }
 .tk-n {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   margin: 0;
   font-size: var(--t-cap);
   line-height: 1.4;
@@ -105,42 +145,11 @@
     transform: translateY(4px);
   }
 }
-.tk-live {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.tk-live .doing {
-  font-size: var(--t-cap);
-  color: var(--mute);
-}
-/* Live agent work is the one thing that moves: the words in the gradient. */
-:root[data-lv] .tk-live .doing {
-  background: var(--grad-ink);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
 .tk .btns {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
   align-items: center;
-}
-.tk-say {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 0;
-  background: none;
-  padding: 0;
-  font-size: var(--t-cap);
-  color: var(--mute);
-  cursor: pointer;
-}
-.tk-say:hover {
-  color: var(--ink);
 }
 
 /* Under the words: what it understood, how its change went, the options. */
@@ -328,17 +337,85 @@
   gap: 6px;
   flex-wrap: wrap;
 }
-.tk-more {
+/* The line under an answer: what one does with it, and how it came about. */
+.tk-foot {
   display: flex;
-  gap: 16px;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 30px;
 }
-.tk-more button {
+.tk-how {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
   border: 0;
   background: none;
-  padding: 0;
+  color: var(--t2);
   font: inherit;
   font-size: var(--t-cap);
+  font-weight: 500;
+  cursor: pointer;
+}
+.tk-how small {
+  font-size: var(--t-cap);
+  font-weight: 400;
+  color: var(--mute);
+}
+.tk-how svg {
+  align-self: center;
+  transition: transform var(--d2) var(--ease);
+}
+.tk-how.open svg {
+  transform: rotate(180deg);
+}
+.tk-how:hover {
+  color: var(--ink);
+}
+.tk-why2 {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  animation: tkin 0.3s var(--ease) both;
+}
+.tk-saw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+}
+.tk-saw li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.tk-saw svg {
+  flex: none;
+  color: var(--mute);
+}
+.tk-t {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--t-cap);
+  color: var(--link);
+  cursor: pointer;
+}
+.tk-t:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .tk-find {
   margin: 0;
@@ -475,30 +552,59 @@
 }
 
 /* Ideas what to ask: one click sends. */
+/* No model yet: what would help instead of a box that leads nowhere. */
+.tk-off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  background: var(--bg-page);
+}
+.tk-off p {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: var(--t-sm);
+  line-height: 1.45;
+}
 .tk-sug {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
+/* The fill stays and the edge answers the pointer: whatever ground a place
+   gives these, the words keep their contrast in both tones. */
 .tk-sug button {
-  min-height: 30px;
+  min-height: 32px;
   display: inline-flex;
   align-items: center;
-  padding: 4px 12px;
+  padding: 5px 13px;
   border: 0;
   border-radius: var(--r-md);
   background: var(--bg-page);
+  box-shadow: inset 0 0 0 1px var(--hl);
   font: inherit;
   font-size: var(--t-sm);
   line-height: 1.35;
   color: var(--ink);
   cursor: pointer;
   text-align: left;
-  transition: background var(--d1) var(--ease), color var(--d1) var(--ease);
+  transition: box-shadow var(--d1) var(--ease), transform var(--d2) var(--ease);
 }
 .tk-sug button:hover {
-  background: var(--ink);
-  color: var(--bg-page);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.tk-sug button:active {
+  transform: scale(0.98);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-lv] .tk-sug button {
+    animation: tkin 0.35s var(--ease) calc(var(--i) * 60ms) backwards;
+  }
+  :root[data-lv] .tk-sug.next button {
+    animation-delay: calc(0.35s + var(--i) * 70ms);
+  }
 }
 
 /* The box: face, words, voice, options, send. */
@@ -506,19 +612,22 @@
   display: grid;
   gap: 8px;
   min-width: 0;
+  align-self: end;
 }
 .tk-in {
   display: flex;
   align-items: center;
   min-width: 0;
   gap: 2px;
-  height: 44px;
-  padding: 0 4px 0 8px;
-  border-radius: var(--r-pill);
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 4px 4px 4px 8px;
+  border-radius: 22px;
   border: 1.5px solid transparent;
   background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, linear-gradient(var(--line), var(--line)) border-box;
 }
 .tk-in:focus-within,
+.over .tk-in,
 .tk-in.rec {
   background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;
 }
@@ -527,25 +636,33 @@
   box-shadow: -10px 0 26px -14px color-mix(in oklch, var(--g1) var(--glw, 0%), transparent), 10px 0 26px -14px color-mix(in oklch, var(--g3) var(--glw, 0%), transparent),
     0 8px 26px -14px color-mix(in oklch, var(--g2) var(--glw, 0%), transparent);
 }
-.tk-in input {
+.tk-in textarea {
   flex: 1;
   min-width: 0;
-  height: 100%;
+  max-height: 168px;
+  resize: none;
   border: 0;
   outline: 0;
   background: transparent;
   font: inherit;
   font-size: var(--t-body);
+  line-height: 1.45;
   color: var(--ink);
-  padding: 0 8px;
-  text-overflow: ellipsis;
+  padding: 4px 8px;
 }
-.tk-in input:focus-visible {
+/* Several lines: the buttons stay with the last one. */
+.tk-in > * {
+  align-self: end;
+}
+.tk-in textarea:focus-visible {
   outline: 0;
 }
-.tk-in input::placeholder {
+.tk-in textarea::placeholder {
   color: var(--mute);
   opacity: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tk-b {
   width: 32px;
@@ -687,12 +804,12 @@
 
 /* In the dock, the box stands out and the cards sit on the page color. */
 .tk-dock .tk-in {
-  height: 56px;
-  padding: 0 8px 0 16px;
-  box-shadow: var(--shadow-lg);
+  min-height: 56px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 28px;
 }
-.tk-dock .tk-in input {
-  font-size: var(--t-lead);
+.tk-dock .tk-in textarea {
+  padding-block: 6px;
 }
 .tk-dock .tk-b {
   width: 36px;
@@ -703,7 +820,7 @@
   background: var(--bg-page);
   border-radius: var(--r-md);
   padding: 8px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: inset 0 0 0 1px var(--hl);
 }
 .tk-dock .tk-opt :is(.seg2, .tk-sel, .tk-att) {
   background: var(--surface);
@@ -719,7 +836,7 @@
   background: var(--surface);
 }
 /* In an area page's band and in a sheet, the cards sit on the page color. */
-:is(.tk-band, .tk-page) :is(.tk-o, .tk-card) {
+:is(.tk-band, .tk-page) :is(.tk-o, .tk-card, .tk-why2) {
   background: var(--bg-page);
 }
 /* A change inside an option is part of that option, not a card of its own. */

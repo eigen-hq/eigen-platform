@@ -10,16 +10,19 @@
   import { api, ApiError, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { accept, MAX_FILES, upload } from "../../lib/attach";
-  import { reader, type Reading } from "../../lib/readaloud";
-  import { plain } from "../../lib/prose";
-  import { failureSays, MAX_ASK, task as line } from "../../lib/task";
-  import { turns } from "../../lib/thread";
+  import { trail } from "../../lib/looking";
+  import { headline } from "../../lib/change";
+  import { itemPath } from "../../lib/route";
+  import { newsOf, said as spoken } from "../../lib/said";
+  import { MAX_ASK, task as line } from "../../lib/task";
+  import { lasted, turns } from "../../lib/thread";
+  import { ask } from "../../shell/ask.svelte";
   import { voiceAway } from "../../lib/extras";
   import { canSpeak, listen, type Listening } from "../../lib/voice";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import Files from "../../lib/ui/Files.svelte";
-  import { pathOf, type Bound } from "../../lib/item";
+  import type { Bound } from "../../lib/item";
   import Prose from "../../lib/ui/Prose.svelte";
   import Icon from "../Icon.svelte";
   import Mascot from "../Mascot.svelte";
@@ -28,6 +31,7 @@
   import Answer from "./Answer.svelte";
   import { proposed } from "./proposal";
   import { Followed, running } from "./follow.svelte";
+  import Trail from "./Trail.svelte";
 
   type S = components["schemas"];
 
@@ -43,6 +47,8 @@
     face = false,
     admin = false,
     before,
+    after,
+    followed = $bindable(null),
   }: {
     /** The task the conversation is; empty until the first message. */
     task?: string;
@@ -63,6 +69,10 @@
     admin?: boolean;
     /** What goes first in the thread, such as something the agent noticed. */
     before?: Snippet;
+    /** What stands under the ideas before anything is asked, such as what one may go on with. */
+    after?: Snippet;
+    /** The task as it is followed, for what stands around the conversation. */
+    followed?: Followed | null;
   } = $props();
 
   // A failure in here needs no button to the agent: the box is right below.
@@ -80,6 +90,9 @@
     return x.start();
   });
   const t = $derived(f?.t ?? null);
+  $effect(() => {
+    followed = f;
+  });
   const live = $derived(t && t.phase === "Running" && f?.entries ? t.name : "");
   $effect(() => {
     if (live && f) return f.listen();
@@ -104,11 +117,8 @@
   const stopped = (s: { by: string; why?: string }) => (s.why ? `Nothing is left to decide: ${s.why}.` : `Stopped by ${s.by}.`);
   const asking = $derived(!!t && t.phase === "WaitingForInput" && !f?.toAgent);
   const choices = $derived(asking && !closed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
-  // What the agent does right now: its latest call, in words.
-  const doing = $derived.by(() => {
-    const s = current?.steps.findLast((x) => x.kind === "call");
-    return s && s.kind === "call" ? s.label : "";
-  });
+  // What the agent does right now and what is behind it, in words.
+  const path = $derived(trail(current?.steps ?? [], f?.title));
   const waits = $derived(!!t && (proposed(t) && !t.proposal?.sent || t.rights.some((r) => r.state === "open") || t.todos.some((d) => d.state === "open")));
 
   // The words of the agent's latest turn: the answer's summary, else what it said.
@@ -120,13 +130,15 @@
     return t.phase === "Succeeded" || t.phase === "WaitingForInput" ? t.result : "";
   });
 
-  // A brief from a person is their question; any other is what started the task.
-  const asked = (text: string) => failureSays(text).replace(/\n\n\((Asked about|Asked on the console page|Asked from) [^\n]*\)\s*$/, "").trim();
+  // The transcript opens with what the model reads; the person's own words
+  // are the task's input. Any other brief is what started the task.
+  type From = NonNullable<(typeof thread)[number]["from"]>;
+  const words = (x: From) => spoken(x.first ? (t?.input ?? "") : x.text);
   const byPerson = $derived(!!t && t.kind === "ask" && t.requester.kind === "Human");
 
   // The box: words, how thoroughly, which model, files, voice.
   let draft = $state("");
-  let input = $state<HTMLInputElement>();
+  let input = $state<HTMLTextAreaElement>();
   let opt = $state(false);
   let depth = $state<"low" | "medium" | "high">("medium");
   let model = $state("");
@@ -148,9 +160,7 @@
   // In the dock the box says what the question is about, and lets go of it.
   let dropped = $state.raw<Bound>();
   const bound = $derived(item === dropped ? undefined : item);
-  const words = $derived(item && item === dropped ? "" : about);
-  // What the task is about, with the way back to it; the task's own page shows it itself.
-  const subject = $derived(t?.about && { title: t.about.title, href: pathOf(t.about) });
+  const place = $derived(item && item === dropped ? "" : about);
   let sending = $state(false);
   // What was sent before the task existed, and why it did not go.
   let pending = $state("");
@@ -161,7 +171,7 @@
   let files = $state<Chip[]>([]);
   let picker = $state<HTMLInputElement>();
   const uploading = $derived(files.some((x) => !x.id && !x.error));
-  function add(list: FileList | null) {
+  function add(list: FileList | File[] | null) {
     for (const file of list ?? []) {
       if (files.length >= MAX_FILES) break;
       files.push({ file });
@@ -172,8 +182,25 @@
     }
   }
 
-  async function send(words = draft) {
-    const text = words.trim();
+  // A file dropped on the conversation or pasted into the box goes along.
+  let over = $state(false);
+  const carries = (e: DragEvent) => !closed && !!e.dataTransfer?.types.includes("Files");
+  function paste(e: ClipboardEvent) {
+    const got = [...(e.clipboardData?.files ?? [])];
+    if (got.length) (e.preventDefault(), add(got));
+  }
+
+  // The box grows with what is written, up to a few lines.
+  $effect(() => {
+    void draft;
+    if (!input) return;
+    // Empty it is one line: a long placeholder would count as text.
+    input.style.height = "auto";
+    if (draft) input.style.height = `${input.scrollHeight}px`;
+  });
+
+  async function send(what = draft) {
+    const text = what.trim();
     if (!text || sending || long || uploading || closed) return;
     mic?.cancel();
     const attachments = files.flatMap((x) => (x.id ? [x.id] : []));
@@ -187,7 +214,7 @@
         await f?.load();
       } else {
         pending = text;
-        const made = must(await api.POST("/v0/tasks", { body: { kind: "ask", input: words && !bound ? `${text}\n\n(Asked about ${words})` : text, ...bound, effort: depth, ...(model && { model }), ...extra } }));
+        const made = must(await api.POST("/v0/tasks", { body: { kind: "ask", input: place && !bound ? `${text}\n\n(Asked about ${place})` : text, ...bound, effort: depth, ...(model && { model }), ...extra } }));
         task = made.name;
       }
       files = [];
@@ -254,14 +281,6 @@
   }
   $effect(() => () => (opening?.abort(), mic?.cancel()));
 
-  // Read aloud (E-210): the voice in the cell reads the answer.
-  let reading = $state<Reading>({ playing: false, fetching: false, held: false, failed: "" });
-  const read = reader(
-    async (text, signal) => must(await api.POST("/v0/speech", { body: { text: text.slice(0, 5000) }, parseAs: "blob", signal })),
-    (r) => (reading = r),
-  );
-  $effect(() => read.hush);
-
   // A person instead of the agent (E-556): the question goes on with what
   // the agent understood and checked, so nobody tells it twice.
   type Hand = { t?: S["Task"]; admins?: string[]; host?: S["Hosting"]["plan"]; failed?: unknown; busy?: "admins" | "support"; done?: { to: "admins" | "support"; names: string[] }; sendFailed?: unknown };
@@ -295,10 +314,13 @@
   const STATUS = { confirmed: "Confirmed", suspected: "Suspected", ruledOut: "Ruled out" } as const;
   const and = (n: string[]) => (n.length > 2 ? `${n.slice(0, -1).join(", ")} and ${n.at(-1)}` : n.join(" and "));
 
-  // Suggestions: only before the first question, or once the agent is done and asks nothing.
-  const used = $derived(new Set([pending, t ? asked(t.input) : "", ...thread.flatMap((x) => (x.from ? [asked(x.from.text)] : []))]));
-  const ideas = $derived(suggest.filter((s) => !used.has(s)));
-  const showIdeas = $derived(ideas.length > 0 && !sending && !closed && (!task || (!!t && !running(t) && !choices.length && !waits)));
+  // What one may say next: before the first question what people often ask
+  // here; after an answer what follows from it, as the agent says it, else
+  // what it said it did not look at.
+  const follow = $derived(
+    !t || running(t) || choices.length || waits ? [] : t.answer?.followUps?.length ? t.answer.followUps : (t.answer?.unchecked ?? []).slice(0, 2).map((x) => `Look at this too: ${x.charAt(0).toLowerCase()}${x.slice(1)}`),
+  );
+  const ideas = $derived(sending || closed || pending ? [] : task ? follow : suggest);
 
   $effect(() => {
     mood = mic ? "listen" : sending || (t && running(t)) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
@@ -315,65 +337,71 @@
   export const person = () => void human();
 
   const placeholderNow = $derived(
-    mic ? "I am listening …" : t && running(t) ? "Add something, I read it before my next step …" : asking ? "Answer me …" : task ? "Ask more, or tell me what to do next …" : placeholder,
+    mic ? "I am listening …" : t && running(t) ? "Add something …" : asking ? "Answer me …" : task ? "Ask me more …" : placeholder,
   );
 </script>
 
-{#snippet q(text: string, by = "", files: { id: string; name: string; mediaType: string }[] = [], next = false)}
+{#snippet q(raw: string, by = "", files: { id: string; name: string; mediaType: string }[] = [], next = false)}
+  {@const x = spoken(raw)}
   <div class="tk-q" class:next>
     {#if by && by !== me()}<small>{by}</small>{/if}
-    {text}
+    {x.text}
+    {#if x.tech}<details><summary>With the technical text</summary><pre class="mono">{x.tech}</pre></details>{/if}
     {#if files.length}<Files {task} files={files.map((x) => ({ ...x, mediaType: x.mediaType as S["TaskAttachment"]["mediaType"] }))} />{/if}
     {#if next}<small>I read it next</small>{/if}
   </div>
+{/snippet}
+
+{#snippet opened(from: From)}
+  {#if from.news}
+    {@const n = newsOf(from.text)}
+    {@const c = n && f?.changes.find((x) => x.name === n.change)}
+    <p class="tk-n"><Icon name={n?.ended === "Succeeded" ? "check" : "log"} size={13} />{#if n}<span>{n.ended === "Succeeded" ? "Went through" : "Did not go through"}: <a class="lk" href={itemPath("/changes", n.change)}>{c ? headline(c, f!.title(c.app)) : `the change to ${f!.title(n.app)}`}</a></span>{:else}<span>{from.text}</span>{/if}</p>
+  {:else if from.first && !byPerson}
+    {#if at !== "page"}<p class="tk-n"><span>{line(t!, f!.title(t!.app))}</span></p>{/if}
+  {:else}{@render q(from.first ? t!.input : from.text, from.by || (from.first ? t!.requester.name : ""), from.files)}{/if}
 {/snippet}
 
 {#snippet dots(label = "")}
   <span class="tk-dots" role="status" aria-label={label || "The agent is thinking"}><i></i><i></i><i></i></span>
 {/snippet}
 
-<div class="tk tk-{at}">
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+  class="tk tk-{at}"
+  class:over
+  ondragover={(e) => carries(e) && (e.preventDefault(), (over = true))}
+  ondragleave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && (over = false)}
+  ondrop={(e) => ((over = false), carries(e) && (e.preventDefault(), add(e.dataTransfer!.files)))}
+>
   <div class="tk-th" aria-live="polite">
-    {#if before}{@render before()}{/if}
-    {#if first && !task && !pending}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
+    {#if before && !task && !pending}{@render before()}{/if}
+    {#if first && !task && !pending && ask.brain}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
 
     {#if !task && pending}
       {@render q(pending)}
       {#if sendFailed}
         <div class="tk-a"><span class="tx">I could not take this on.</span><Failure error={sendFailed.error} doing="handing the question to the agent" onretry={() => send(sendFailed?.text)} /></div>
       {:else}
-        <div class="tk-a">{@render dots("The agent is reading")}</div>
+        <div class="tk-a"><Trail trail={{ done: [], now: "Reading what you wrote" }} since={new Date().toISOString()} /></div>
       {/if}
     {/if}
 
     {#if f && t}
-      {#if subject && at !== "page"}<p class="tk-n">About {#if subject.href}<a class="lk" href={subject.href}>{subject.title}</a>{:else}{subject.title}{/if}</p>{/if}
       {#each earlier as turn, i (i)}
-        {#if turn.from}
-          {#if turn.from.news}<p class="tk-n">News from the platform: {turn.from.text}</p>
-          {:else if turn.from.first && !byPerson}{#if at !== "page"}<p class="tk-n">{line(t, f.title(t.app))}</p>{/if}
-          {:else}{@render q(turn.from.first ? asked(turn.from.text) : turn.from.text, turn.from.by, turn.from.files)}{/if}
-        {/if}
-        <div class="tk-a">
+        {#if turn.from}{@render opened(turn.from)}{/if}
+        <div class="tk-a past">
           {#if turn.outcome}<div class="tx"><Prose text={turn.outcome.text} /></div>{:else}<span class="tx mute">That turn ended without an answer.</span>{/if}
         </div>
       {/each}
-      {#if current?.from}
-        {#if current.from.news}<p class="tk-n">News from the platform: {current.from.text}</p>
-        {:else if current.from.first && !byPerson}{#if at !== "page"}<p class="tk-n">{line(t, f.title(t.app))}</p>{/if}
-        {:else}{@render q(current.from.first ? asked(current.from.text) : current.from.text, current.from.by, current.from.files)}{/if}
-      {:else if !thread.length && t.input}
-        {#if byPerson}{@render q(asked(t.input))}{:else if at !== "page"}<p class="tk-n">{line(t, f.title(t.app))}</p>{/if}
-      {/if}
+      {#if current?.from}{@render opened(current.from)}
+      {:else if !thread.length && t.input}{@render opened({ by: "", text: "", files: t.attachments ?? [], at: t.createdAt, first: true, news: false })}{/if}
       {#if unread}{@render q(unread.text, unread.by, unread.attachments ?? [], true)}{/if}
 
-      <div class="tk-a">
+      {#key running(t)}
+      <div class="tk-a" class:came={!running(t)}>
         {#if running(t)}
-          <div class="tk-live">
-            {@render dots()}
-            {#if doing}<span class="doing">{doing}</span>{/if}
-            {#if !closed}<button type="button" class="b sm q" disabled={stopping} onclick={stop}>{stopping ? "Stopping" : "Stop"}</button>{/if}
-          </div>
+          <Trail trail={path} since={current?.start ?? t.reply?.at ?? t.createdAt} {stopping} onstop={closed ? undefined : stop} />
           {#if f.heard.text}<div class="tx streaming"><Prose text={f.heard.text} /></div>{/if}
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if t.phase === "Failed" && !t.answer && t.result && !t.stopped}
@@ -381,10 +409,6 @@
           <Failure error={t.result} doing="answering" />
         {:else if said}
           <div class="tx"><Prose text={said} known={[]} /></div>
-          {#if admin}
-            <button type="button" class="tk-say" aria-label={reading.playing ? "Stop reading" : "Read aloud"} disabled={reading.fetching} onclick={() => read.toggle(plain(said))}><Icon name={reading.playing ? "x" : "chat"} size={13} />{reading.fetching ? "Getting the voice" : reading.playing ? "Stop reading" : "Read aloud"}</button>
-            {#if reading.failed}<Notice kind="note">{reading.failed}</Notice>{/if}
-          {/if}
         {:else if t.stopped}
           <span class="tx mute">{stopped(t.stopped)}</span>
         {:else}
@@ -396,8 +420,9 @@
             {#each choices as c, i (i)}<button type="button" class="b sm" class:p={i === 0} disabled={sending} onclick={() => send(c)}>{c}</button>{/each}
           </div>
         {/if}
-        <Answer {f} {admin} {closed} onabout={(x) => put(x)} onreply={reply} />
+        <Answer {f} {admin} {closed} text={said} at={current?.outcome?.seq} steps={current?.steps ?? []} took={current ? lasted(current) : ""} onabout={(x) => put(x)} onreply={reply} />
       </div>
+      {/key}
       {#each queued as x, i (i)}{@render q(x.text, x.by, x.attachments ?? [], true)}{/each}
     {:else if f?.failed}
       <div class="tk-a"><Failure error={f.failed} doing="reading the conversation" onretry={() => f?.load()} /></div>
@@ -423,7 +448,7 @@
           <span class="tx">{hand.done ? (hand.done.to === "admins" ? `${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation. Nobody has to tell it twice.` : `${and(hand.done.names)} got the same mail. They read our conversation once you let them in under Settings.`) : "Gladly. Whom shall I bring in? I pass on what it is about."}</span>
           <div class="tk-card tk-hand">
             <span class="cap2">What I pass on</span>
-            <q>{asked(hand.t.input)}</q>
+            <q>{spoken(hand.t.input).text}</q>
             <ul>
               {#if a?.understood}<li>Understood as: {a.understood}</li>{/if}
               {#each a?.findings ?? [] as x, i (i)}<li>{STATUS[x.status]}: {x.claim}</li>{/each}
@@ -450,9 +475,14 @@
     {/if}
   </div>
 
-  {#if showIdeas}
-    <div class="tk-sug">{#each ideas as s (s)}<button type="button" onclick={() => send(s)}>{s}</button>{/each}</div>
+  {#if !ask.brain && !task && at !== "page"}
+    <div class="tk-off">{#if face || at === "dock"}<Mascot mood="neutral" size={28} />{/if}<p>I can help here as soon as I have an AI model to think with.</p><a class="b p" href="/ai">Give me one</a></div>
+  {:else}
+  {#if ideas.length}
+    <div class="tk-sug" class:next={!!task} role="group" aria-label={task ? "What you may want next" : "What people often ask here"}>{#each ideas as s, i (s)}<button type="button" style:--i={i} onclick={() => send(s)}>{s}</button>{/each}</div>
   {/if}
+
+  {#if after && !task && !pending}{@render after()}{/if}
 
   {#if closed}
     <p class="tk-n">{t?.readOnly ? "This conversation came back from a backup. It reads as it was and no longer goes on." : `Only ${t?.requester.name} replies here: the conversation read what only they read.`}</p>
@@ -489,7 +519,7 @@
       {/if}
       <form class="tk-in" class:rec={!!mic} onsubmit={(e) => (e.preventDefault(), send())}>
         {#if face}<Mascot {mood} size={24} />{/if}
-        <input bind:this={input} bind:value={draft} type="text" autocomplete="off" enterkeyhint="send" placeholder={placeholderNow} aria-label="Message to the agent" aria-invalid={long} />
+        <textarea bind:this={input} bind:value={draft} rows="1" autocomplete="off" enterkeyhint="send" placeholder={placeholderNow} aria-label="Message to the agent" aria-invalid={long} onpaste={paste} onkeydown={(e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), send())}></textarea>
         {#if canSpeak}
           <button type="button" class="tk-b mic" class:on={!!mic} aria-label={mic ? "Stop listening" : "Speak"} aria-pressed={!!mic} onclick={speak}>
             {#if mic}<span class="wavebar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{:else}<Icon name="mic" />{/if}
@@ -501,5 +531,6 @@
       {#if long}<Notice kind="note">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</Notice>{/if}
       {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="writing down what was said" />{:else if micFailed}<Notice kind="note">{micFailed}</Notice>{:else if micAway}<p class="tk-n" role="status">{micAway} <a class="lk" href="/machines">See Machines ›</a></p>{/if}
     </div>
+  {/if}
   {/if}
 </div>

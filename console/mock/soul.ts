@@ -34,7 +34,31 @@ function offersOf(c: Cell, now: number): S["LearningOffer"][] {
 
 const mine = (c: Cell, me: Me) => c.notes.filter((n) => n.scope.kind === "person" && n.scope.name === `id-${me.username}`);
 
-/** Answers /v0/me/{preferences,promises,notes}, /v0/learning and a task's handover; undefined for any other path. */
+// Where the person's mail goes (E-785). The code is always 123456.
+let next: { address: string; code?: string; until: number } | undefined;
+function mailAddress(c: Cell, me: Me, method: string, body: Record<string, unknown>, now: number): S["MyMailAddress"] {
+  const u = c.users.find((x) => x.username === me.username);
+  const mailbox = c.mailboxes.mailboxes.find((m) => m.name === me.username)?.address;
+  if (next && next.until < now) next = undefined;
+  if (method === "PUT" && u) {
+    const to = String(body.address ?? "").trim();
+    const set = (address?: string) => {
+      next = u.email && u.email !== mailbox ? { address: u.email, until: now + HOUR } : undefined;
+      u.email = address;
+    };
+    if (to === "" || to.toLowerCase() === mailbox) set(mailbox);
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Refused(400, "That does not look like a mail address", { code: "no-mail-address", detail: "It needs a name, an @ and where the mail is, such as anna@example.com.", next: [{ text: "Check it for a typo and try again." }] });
+    else if (to.endsWith(`@${c.mailboxes.domain}`)) throw new Refused(409, `${to} is not your mailbox`, { code: "not-your-mailbox", detail: "Mail to it would reach somebody else here, or nobody.", next: [{ text: mailbox ? `Take your own mailbox, ${mailbox}.` : "Take an address outside this cell." }] });
+    else if (c.users.some((x) => x !== u && x.email === to)) throw new Refused(409, `${to} belongs to another account here`, { code: "address-in-use", detail: "Apps tell people apart by their address, so two accounts cannot share one.", next: [{ text: "Take another address." }] });
+    else if (next?.address === to && !next.code) set(to);
+    else if (body.code === undefined) next = { address: to, code: "123456", until: now + 30 * MIN };
+    else if (next?.address === to && body.code === next.code) set(to);
+    else throw new Refused(400, "That is not the code I sent", { code: "wrong-code", detail: `It has six digits and is in the newest mail to ${to}.`, next: [{ text: "Compare it with the mail and type it again." }] });
+  }
+  return { address: u?.email ?? "", mailbox, apps: u?.email || `${me.username}@${c.mailboxes.domain}`, ...(next?.code ? { waiting: { address: next.address, until: iso(next.until) } } : next ? { before: next.address } : {}), sendsMail: true, makesMailboxes: true };
+}
+
+/** Answers /v0/me/{preferences,mail-address,promises,notes}, /v0/learning and a task's handover; undefined for any other path. */
 export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string, b: string | undefined, d: string | undefined, e: string | undefined, body: Record<string, unknown>): { answer: unknown } | undefined {
   const now = Date.now();
   if (a === "me" && b === "preferences") {
@@ -47,6 +71,7 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
     const user = c.users.find((u) => u.username === me.username);
     return { answer: { ...prefs, timeZone: "Europe/Berlin", warned: me.role === "admin", mail: me.role === "admin" ? (user?.email ?? "") : "" } };
   }
+  if (a === "me" && b === "mail-address") return { answer: mailAddress(c, me, method, body, now) };
   if (a === "me" && b === "promises") {
     const list = promisesOf(me, now);
     if (method === "GET" && !d) return { answer: list };

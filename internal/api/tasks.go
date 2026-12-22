@@ -367,6 +367,9 @@ type taskView struct {
 	ReplyClosed bool `json:"replyClosed,omitempty"`
 	// Changes the agent proposed in the task (only for a single task).
 	Changes []string `json:"changes,omitempty"`
+	// Ratings are what the caller thinks of its answers (E-771), only on a
+	// single task.
+	Ratings []ratingView `json:"ratings,omitempty"`
 	// Attachments are the files the person sent with the task (E-209).
 	Attachments []cellv1.TaskAttachment `json:"attachments,omitempty"`
 	// ReadOnly: the task came back from a lost cell's backup and no longer
@@ -545,6 +548,9 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	}
 	if len(v.Steps) > 0 {
 		v.LastStep = &v.Steps[len(v.Steps)-1]
+	}
+	if v.Ratings, err = s.myRatings(r.Context(), c, t); err != nil {
+		return err
 	}
 	var changes cellv1.ChangeRequestList
 	if err := s.Kube.List(r.Context(), &changes); err != nil {
@@ -1125,6 +1131,18 @@ func (s *Server) checkAnswer(ctx context.Context, t *cellv1.Task, a *cellv1.Task
 	}
 	for i, v := range a.Unchecked {
 		if err := item(fmt.Sprintf("unchecked item %d", i+1), v); err != nil {
+			return err
+		}
+	}
+	if len(a.FollowUps) > 3 {
+		return bad("an answer offers at most 3 follow-ups")
+	}
+	for i, v := range a.FollowUps {
+		what := fmt.Sprintf("follow-up %d", i+1)
+		if err := item(what, v); err != nil {
+			return err
+		}
+		if err := long(what, v, 80); err != nil {
 			return err
 		}
 	}

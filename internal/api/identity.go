@@ -281,15 +281,26 @@ func (s *Server) giveAddresses(ctx context.Context) error {
 	for _, addr := range shared {
 		senders = append(senders, addr)
 	}
-	// A person with a mailbox here is reached at it.
+	// A person with a mailbox here is reached and mailed at it, one an
+	// earlier person of the name left is not theirs.
 	var boxes []string
 	if o != nil && s.Mailboxes != nil {
 		list, err := s.Mailboxes.List(ctx)
 		if err != nil {
 			return mailboxError(err)
 		}
+		users, err := s.Identity.ListUsers(ctx)
+		if err != nil {
+			return identityError(err)
+		}
+		owners, err := s.mailboxOwners(ctx)
+		if err != nil {
+			return err
+		}
 		for _, m := range list {
-			boxes = append(boxes, m.Name)
+			if _, ok := owner(users, owners, m); ok {
+				boxes = append(boxes, m.Name)
+			}
 		}
 	}
 	return s.Identity.GiveAddresses(ctx, d, senders, boxes)
@@ -669,8 +680,8 @@ func (s *Server) deleteRemovedOne(ctx context.Context, name string) error {
 }
 
 // updateUser changes a person's name or mail address; a field left out
-// stays, an empty address takes it away (KeepAddresses gives them their
-// address on the cell).
+// stays, an empty address takes it away: their mailbox on the cell takes its
+// place, else KeepAddresses gives them an address apps know them by.
 func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	var req struct {
 		Name  *string `json:"name"`
@@ -682,17 +693,8 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if req.Name == nil && req.Email == nil {
 		return errorf(http.StatusBadRequest, "Nothing changed yet | Name and mail are as before. | Change one of them, then save.")
 	}
-	if req.Email != nil && *req.Email != "" {
-		var apps cellv1.AppList
-		if err := s.Kube.List(r.Context(), &apps); err != nil {
-			return err
-		}
-		for _, a := range apps.Items {
-			if err := notAppMail(&a, *req.Email); err != nil {
-				return err
-			}
-		}
-		if err := s.notSharedMail(r.Context(), "", *req.Email); err != nil {
+	if req.Email != nil {
+		if err := s.notAPersons(r.Context(), *req.Email); err != nil {
 			return err
 		}
 	}
@@ -701,12 +703,51 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		return err
 	}
 	defer unlock()
-	u, err := s.Identity.UpdateUser(r.Context(), r.PathValue("name"), req.Name, req.Email)
-	if err != nil {
+	name := r.PathValue("name")
+	if err := s.Identity.CheckPerson(r.Context(), name); err != nil {
 		return identityError(err)
+	}
+	box := ""
+	if req.Email != nil {
+		if box, err = s.mailboxOf(r.Context(), name); err != nil {
+			return err
+		}
+		if box != "" && *req.Email != "" && !strings.EqualFold(strings.TrimSpace(*req.Email), box) {
+			box = ""
+		}
+	}
+	var u keycloak.User
+	if box != "" {
+		if u, err = s.Identity.SetAddress(r.Context(), name, box, true, nil); err != nil {
+			return identityError(err)
+		}
+		req.Email = nil
+	}
+	if req.Name != nil || req.Email != nil {
+		if u, err = s.Identity.UpdateUser(r.Context(), name, req.Name, req.Email); err != nil {
+			return identityError(err)
+		}
 	}
 	writeJSON(w, http.StatusOK, viewUser(u))
 	return nil
+}
+
+// notAPersons refuses an address whose mail goes to an app or to everyone
+// who reads a shared mailbox.
+func (s *Server) notAPersons(ctx context.Context, email string) error {
+	if email == "" {
+		return nil
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	for _, a := range apps.Items {
+		if err := notAppMail(&a, email); err != nil {
+			return err
+		}
+	}
+	return s.notSharedMail(ctx, "", email)
 }
 
 // notAppMail refuses a person's address that is an app's sender (E-341):

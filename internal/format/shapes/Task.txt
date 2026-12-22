@@ -50,6 +50,8 @@ status.answer.findings[].quote string
 status.answer.findings[].status string enum=confirmed|ruledOut|suspected required
 status.answer.findings[].steps array
 status.answer.findings[].steps[] integer
+status.answer.followUps array
+status.answer.followUps[] string
 status.answer.healthy array
 status.answer.healthy[] object
 status.answer.healthy[].steps array

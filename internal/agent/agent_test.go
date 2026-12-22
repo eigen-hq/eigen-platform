@@ -1399,7 +1399,7 @@ func TestChildAsks(t *testing.T) {
 	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
 		switch conv.Turn {
 		case 0:
-			if err := want(strings.HasPrefix(conv.Task, "Task board-ask-1: the agent of task board-diagnose-1, not a person, asks about app \"board\""), "task %q", conv.Task); err != nil {
+			if err := want(conv.Task == "Which backups can go?" && strings.Contains(conv.System, "Task board-ask-1: the message comes from the agent of task board-diagnose-1, not a person, and is about app \"board\"."), "task %q", conv.Task); err != nil {
 				return agenttest.Turn{}, err
 			}
 			return agenttest.Turn{Calls: []agenttest.Call{{Tool: "ask", Input: map[string]any{"question": "Keep 7 or 14?"}}}}, nil
@@ -1684,7 +1684,7 @@ func TestResumeUpToTheLimit(t *testing.T) {
 }
 
 // A run taken up again keeps the model calls it made before the restart,
-// cut turns too: it gets no more than its effort allows (E-184).
+// cut turns too: it gets no more than maxTurns (E-184).
 func TestResumeKeepsItsModelCalls(t *testing.T) {
 	tk := askTask("Which version runs?")
 	tk.Spec.Effort = "low"
@@ -1695,7 +1695,7 @@ func TestResumeKeepsItsModelCalls(t *testing.T) {
 		return agenttest.Turn{Text: "Done."}, nil
 	}, board.DeepCopy(), tk)
 	its := []item{{Type: "message", Role: "user", Parts: []part{{MediaType: "text/plain", Text: "Which version runs?"}}}}
-	for i := range 14 {
+	for i := range maxTurns - 1 {
 		id := fmt.Sprintf("call_%d", i)
 		its = append(its, item{Type: "function_call", CallID: id, Name: "getApp", Arguments: `{"name":"board"}`}, item{Type: "function_call_output", CallID: id, Output: "{}"})
 		if i == 6 {
@@ -1718,7 +1718,7 @@ func TestResumeKeepsItsModelCalls(t *testing.T) {
 	}
 	c.agent.wg.Wait()
 	got, _ := c.task(t, tk.Name)
-	if called || got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Result, "The agent stopped after 15 steps, the most a Quick task gets") {
+	if called || got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Result, "The agent stopped after 60 steps, the most a task gets") {
 		t.Errorf("model called: %v, task %+v", called, got.Status)
 	}
 }
@@ -2092,7 +2092,15 @@ func TestCall(t *testing.T) {
 // long one goes to a free model for long conversations (E-280).
 func TestStartAtBudget(t *testing.T) {
 	defer func(w int) { window = w }(window)
-	window = len(systemPrompt) + 3000
+	all, err := (&Agent{}).tools("x", []string{"*"}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prompt, err := promptFor(task{Kind: "ask", Name: "follow-up"}, "", all)
+	if err != nil {
+		t.Fatal(err)
+	}
+	window = len(prompt) + 3000
 	status := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models-status"},
 		Data: map[string]string{"models.json": `{"configured":true,"model":"main/scripted","providers":[{"name":"main","provider":"openai","baseUrl":"http://x/v1","model":"scripted"}],"longContext":{"model":"cell-big","tokens":1000000}}`}}
 	// No price for the paid model: a bounded agent may not call it.
@@ -2108,7 +2116,7 @@ func TestStartAtBudget(t *testing.T) {
 	// A follow-up that the notes of its app take past the window.
 	followUp := ask("follow-up", "hi", "")
 	followUp.Spec.App = "board"
-	reply := window - len(promptFor(task{}, "")) - len("Task follow-up: hi") - len("Which one?") - 100
+	reply := window - len(prompt) - len("Task follow-up: hi") - len("Which one?") - 100
 	followUp.Status = cellv1.TaskStatus{Phase: cellv1.RunPending, Assignee: opsAccount, Reply: &cellv1.TaskReply{By: "alice", Text: strings.Repeat("y", reply)}}
 	var asked []string
 	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {

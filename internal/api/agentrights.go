@@ -72,10 +72,31 @@ func pathApp(call string) bool {
 // (E-531), and work inside an app as the person the task is for, who sees
 // there only what they may (E-535), and the app's own page: its setup and
 // state, which the list of apps shows a task about the cell for every app
-// (E-602). Its logs, files and the rest stay with a task about it.
+// (E-602). How it runs has a rule of its own (readsInside); its files and
+// the rest stay with a task about it.
 func (t taskRef) cellWide(call string) bool {
 	return t.App == "" && slices.Contains([]string{"GET /v0/apps/{name}", "POST /v0/apps/{name}/commands", "POST /v0/apps/{name}/help",
 		"GET /v0/apps/{name}/tools", "POST /v0/apps/{name}/tools/{tool}", "GET /v0/apps/{name}/api", "POST /v0/apps/{name}/api"}, call)
+}
+
+// insideReads are the reads of how one app runs that a person's task about
+// the whole cell makes too (E-780): "why is it slow today" names no app.
+var insideReads = map[string]bool{"GET /v0/apps/{name}/pods": true, "GET /v0/apps/{name}/logs": true,
+	"GET /v0/apps/{name}/events": true, "GET /v0/apps/{name}/usage": true, "GET /v0/apps/{name}/backups": true}
+
+// readsInside tells whether task, about the whole cell, reads how app runs
+// with call: only the company's apps, never a person's own, and only for a
+// person, whose role forRequester checks next. The operator's tasks stay
+// with what they are about (E-780).
+func (s *Server) readsInside(ctx context.Context, task taskRef, call, app string) (bool, error) {
+	if task.App != "" || task.Requester.Kind != "Human" || !insideReads[call] {
+		return false, nil
+	}
+	var a cellv1.App
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: app}, &a); err != nil {
+		return false, client.IgnoreNotFound(err)
+	}
+	return a.Spec.Owner == "", nil
 }
 
 // holds tells whether the agent was given this call's tool about app.

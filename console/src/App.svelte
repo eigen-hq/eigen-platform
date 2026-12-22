@@ -71,9 +71,9 @@
     for (const x of own) {
       const href = `/agents/${encodeURIComponent(x.name)}`;
       if (!mine.has(x.name) || x.phase === "Pending" || x.phase === "Running" || location.pathname === href) continue;
-      if (x.phase === "Succeeded") moment.show("happy", "Done. Have a look?", href);
-      else if (x.phase === "WaitingForInput") moment.show("ask", "I have a question for you.", href);
-      else if (!x.stopped) moment.show("sorry", "That did not work. See what I tried.", href);
+      if (x.phase === "Succeeded") moment.show("happy", "I have your answer.", undefined, x.name);
+      else if (x.phase === "WaitingForInput") moment.show("ask", "I have a question for you.", undefined, x.name);
+      else if (!x.stopped) moment.show("sorry", "That did not work. See what I tried.", undefined, x.name);
     }
     mine = new Set(own.filter((x) => x.phase === "Pending" || x.phase === "Running").map((x) => x.name));
   }

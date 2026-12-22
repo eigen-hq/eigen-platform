@@ -112,7 +112,11 @@
 
   const title = (app: string) => d?.apps.find((a) => a.name === app)?.title || app;
   const logo = (a: App) => mark(logoKeys(a));
-  const h = $derived(d ? head(d) : null);
+  const h = $derived.by(() => {
+    if (!d) return null;
+    const x = head(d);
+    return !admin && d.target && !d.target.configured ? { ...x, sub: "As soon as an admin chooses a place outside the cell, I back up everything every night." } : x;
+  });
   $effect(() => dots.set("/backups", h?.dot === "bad" ? "bad" : h?.acting ? "warn" : undefined));
 
   // The nights, and the one picked: by default the newest.

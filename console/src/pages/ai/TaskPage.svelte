@@ -16,6 +16,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
+  import TaskNumber from "../../ds/talk/TaskNumber.svelte";
   import Talk from "../../ds/talk/Talk.svelte";
   import { proposalTitle, proposed } from "../../ds/talk/proposal";
   import { running } from "../../ds/talk/follow.svelte";
@@ -116,7 +117,7 @@
   <Head title="Opening the conversation …" />
 {:else}
   <Head title={line(t, title(t.app)).replace(/^About [^:]+: /, "")} sub="{asker} {ago(t.createdAt)}{about ? `, about ${about.title}` : t.app ? `, about ${title(t.app)}` : ''}." acting={live} dot={story.some((x) => x.need) ? "bad" : t.phase === "Failed" && !t.stopped ? "warn" : ""} about="the task {t.name}" />
-  <p class="back pad"><a class="lk" href="/agents">‹ The agents</a></p>
+  <p class="back pad"><a class="lk" href="/agents">‹ The agents</a><TaskNumber value={t.name} /></p>
   <div class="dwrap tp">
     <section class="dsec talk">
       {#key name}<Talk task={name} at="page" {admin} bind:mood />{/key}
@@ -154,6 +155,12 @@
     font-size: var(--t-sm);
   }
   .back.pad {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+    color: var(--mute);
+    font-size: var(--t-cap);
     padding: 0 var(--pad);
   }
   .tp {

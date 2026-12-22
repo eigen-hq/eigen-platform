@@ -170,7 +170,7 @@ func (s *Server) endAskedMove(ctx context.Context, m *cell.AskedMove, v *moveVie
 			continue
 		}
 		if err := s.asOperator(ctx, "inviteUser", "user/"+name, "came with the move", func() error {
-			inv, err := s.invite(ctx, name, inviteValid, true)
+			inv, err := s.invite(ctx, name, inviteValid)
 			if err == nil && !inv.Mailed {
 				err = errors.New("no mail reaches them")
 			}

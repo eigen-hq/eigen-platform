@@ -36,6 +36,7 @@ import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./rea
 import { planOf } from "./plan.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
+import { play } from "./talk.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -821,6 +822,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     if (role !== "admin") throw new Refused(403, "admins only");
     if (!process.env.MOCK_HOSTED) throw new Refused(409, `There is no name to take along | ${domain} is your company's own domain. | Point its DNS record at the new server.`);
     return { file: `CELL_NAMES_URL=https://names.example\nCELL_NAMES_LABEL=${domain.split(".")[0]}\nCELL_NAMES_DOMAIN=${domain}\nCELL_NAMES_TOKEN=${"0".repeat(64)}\n` };
+  }
+  if ((method === "PUT" || method === "DELETE") && a === "tasks" && d === "ratings" && e) {
+    const t = find(c.tasks, b!, "task");
+    const at = Number(e);
+    t.ratings = (t.ratings ?? []).filter((x) => x.at !== at);
+    if (method === "PUT") t.ratings.push({ at, rating: body.rating as "up" | "down", comment: String(body.comment ?? "") });
+    return undefined;
   }
   if (method === "POST" && a === "tasks" && d === "todos" && f === "answer") {
     const task = find(c.tasks, b!, "task");
@@ -2840,30 +2848,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         todos: [],
         rights: [],
         stopped: null,
-        steps: [{ at: now, call: "GET /v0/apps" }],
+        steps: [],
         attempt: 0,
       };
       c.tasks.unshift(task);
       tell({ type: "ADDED", kind: "Task", name: task.name, phase: task.phase });
-      // A question gets an answer a few seconds later, so the conversation can be walked.
-      if (kind === "ask")
-        setTimeout(() => {
-          if (task.phase !== "Running") return;
-          task.phase = "Succeeded";
-          task.finishedAt = new Date().toISOString();
-          task.answer = {
-            summary: "Yes. All apps answer, nothing urgent waits on you, and last night's backup is complete.",
-            understood: "You want to know whether the cell and its apps work right now.",
-            findings: [
-              { claim: "Every app answers its health check.", status: "confirmed", steps: [1], quote: "17 running, 1 updating" },
-              { claim: "The two apps cut off from the network are cut off on purpose, until you decide.", status: "confirmed", steps: [1] },
-            ],
-            healthy: [{ what: "Last night's backup", steps: [1] }],
-            unchecked: ["The mail of the last hour"],
-          };
-          task.result = task.answer.summary;
-          tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
-        }, 5000);
+      // A question is worked on and answered, so the conversation can be walked.
+      if (kind === "ask") play(task, c.items, tell, task.input);
       return task;
     }
     case "PUT backup-target": {
@@ -2956,6 +2947,9 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       task.phase = "Pending";
       task.finishedAt = null;
       tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
+      // The agent goes on with what the person said; a stopped one too.
+      task.stopped = null;
+      if (task.kind === "ask") play(task, c.items, tell, text);
       return task;
     }
     case "GET todos":
@@ -3086,6 +3080,8 @@ export function mock(): Plugin {
           ];
           let n = 0;
           let queue: S["RunEvent"][] = [];
+          // A question asked here plays its own scene (talk.ts): its steps say enough.
+          if (/^ask-mock-/.test(name)) return;
           const beat = setInterval(() => {
             if (!queue.length) queue = turn(`${name}-m${n++}`);
             say(queue.shift()!);
