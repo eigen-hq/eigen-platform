@@ -388,6 +388,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-company]
     verbs: [get, update]
+  # The first setup of the cell (E-652): begun, through, what was put off.
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-setup]
+    verbs: [get, patch]
   # Web access for agents (E-359): on or off.
   - apiGroups: [""]
     resources: [configmaps]
@@ -675,6 +680,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-inbox-later
+  namespace: cell-system
+---
+# How far the first setup of the cell is (E-652); ships without data, so an
+# update keeps it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-setup
   namespace: cell-system
 ---
 # The model provider (E-80): the API reads what the operator tells about it

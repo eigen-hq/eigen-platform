@@ -16,9 +16,13 @@
   type Provider = components["schemas"]["ModelProviderView"];
   type Body = components["schemas"]["ModelsRequest"];
   type Offer = components["schemas"]["OfferedModels"];
-  let { provider, first, onclose, save }: { provider?: Provider; first: boolean; onclose: () => void; save: (body: Body) => Promise<void> } = $props();
+  let { provider, first, asks = false, onclose, save }: { provider?: Provider; first: boolean; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
 
-  const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+  const msg = (e: unknown) => {
+    const t = e instanceof Error ? e.message : String(e);
+    // The refusal people meet most, in their words.
+    return /answered 40[13]\b/.test(t) ? "The provider does not take this key. Copy it there once more, or make a new one." : t;
+  };
   // svelte-ignore state_referenced_locally
   const known = !!provider;
   // A first provider is Anthropic's; a second one, more often another kind.
@@ -135,7 +139,7 @@
 {/snippet}
 
 <form class="frm" onsubmit={submit}>
-  <h3 class="sh-h">{known ? `Change ${f.name}` : "Add a provider"}</h3>
+  {#if !asks}<h3 class="sh-h">{known ? `Change ${f.name}` : "Add a provider"}</h3>{/if}
   {#if failed}<p class="sh-said bad" role="alert">{failed}</p>{/if}
   <fieldset disabled={!!busy}>
     <legend>Where do the answers come from?</legend>
@@ -151,7 +155,7 @@
   </fieldset>
   <div class:two={f.provider === "openai"}>
     {#if f.provider === "openai"}<label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} onchange={nameIt} disabled={!!busy} required placeholder="https://api.openai.com/v1" autocomplete="off" /></label>{/if}
-    <label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /></label>
+    {#if !asks || f.provider === "openai"}<label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /></label>{/if}
   </div>
   {#if own}
     <p class="sh-said">Slower than a provider, one task at a time. Downloads 2.5 GB once.</p>
@@ -202,7 +206,7 @@
   {/if}
   <div class="acts">
     <button class="b p" disabled={!!busy || following}>{busy === "asking" ? "Asking the provider …" : busy ? "Saving …" : own ? "Save" : !choosing ? "See its models" : fresh ? "Use these models" : "Save"}</button>
-    <button type="button" class="b" onclick={onclose}>Cancel</button>
+    {#if onclose}<button type="button" class="b" onclick={onclose}>Cancel</button>{/if}
   </div>
 </form>
 

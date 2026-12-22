@@ -195,7 +195,7 @@ export function moves(c: Cell, domain: string, method: string, a: string, b: str
   const key = `${method} ${[a, b && (b === "schedule" || b === "check" || b === "invites" || b === "backups" ? b : ":folder"), d].filter(Boolean).join("/")}`;
   switch (key) {
     case "GET exports":
-      return { target: { configured: c.backupTarget.configured, where: c.backupTarget.where }, every, exports, found: run ? [] : [{ folder: other.folder, cell: other.cell, completed: at(3 * DAY), apps: 4, people: 9, mailboxes: 9, bytes: 42.6 * GB }], leftovers };
+      return { target: { configured: c.backupTarget.configured, where: c.backupTarget.where }, every, exports: c.sample ? [] : exports, found: run || !c.backupTarget.configured ? [] : [{ folder: other.folder, cell: other.cell, completed: at(3 * DAY), apps: 4, people: 9, mailboxes: 9, bytes: 42.6 * GB }], leftovers: c.sample ? [] : leftovers };
     case "POST exports": {
       if (exports.some((x) => x.phase === "Running")) throw new Refused(409, `export ${exports[0]!.folder} is still being written; wait until it ends`);
       const x = write(c, domain);
@@ -217,7 +217,7 @@ export function moves(c: Cell, domain: string, method: string, a: string, b: str
     case "GET exports/:folder/download":
       throw new Refused(409, "The mock keeps no files: in a cell this downloads the export as one zip.");
     case "GET move-in/backups":
-      return found;
+      return c.backupTarget.configured ? found : { ...found, apps: [], bytes: 0, newest: undefined };
     case "POST move-in/backups":
       found.looking = true;
       setTimeout(() => (found = look()), 4000);

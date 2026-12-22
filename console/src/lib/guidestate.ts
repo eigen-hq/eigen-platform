@@ -21,8 +21,9 @@ export function readGuide(): Promise<Guide> {
 
 export type GuideState = { ok: boolean; icon: IconName; text: string; more?: string };
 
-type Reading = "assistants" | "backup" | "mail" | "models" | "nodes" | "users" | "apps";
+type Reading = "company" | "assistants" | "backup" | "mail" | "models" | "nodes" | "users" | "apps";
 const by: Record<string, Reading> = {
+  "company-name": "company",
   assistant: "assistants",
   backups: "backup",
   "backup-health": "backup",
@@ -48,6 +49,10 @@ const by: Record<string, Reading> = {
 
 async function read(r: Reading): Promise<GuideState> {
   switch (r) {
+    case "company": {
+      const { name } = must(await api.GET("/v0/company"));
+      return name ? { ok: true, icon: "check", text: `Your apps carry the name ${name}` } : { ok: false, icon: "building", text: "Your company has no name here yet" };
+    }
     case "assistants": {
       const as = must(await api.GET("/v0/me/assistants"));
       return as.length ? { ok: true, icon: "check", text: `Connected: ${names(as.map((a) => a.name))} with your account` } : { ok: false, icon: "spark", text: "No assistant signed in with your account yet", more: "It shows here as soon as one signs in." };
@@ -73,7 +78,8 @@ async function read(r: Reading): Promise<GuideState> {
       return { ok: ready === ns.length, icon: ready === ns.length ? "check" : "alert", text: `${plural(ns.length, "machine", "machines")}, ${ready === ns.length ? "all ready" : `${ready} ready`}` };
     }
     case "users": {
-      const n = must(await api.GET("/v0/users")).length;
+      // The built-in admin is nobody (E-652), a script's account neither.
+      const n = must(await api.GET("/v0/users")).filter((u) => u.username !== "admin" && !u.machine).length;
       return n > 1 ? { ok: true, icon: "users", text: `${plural(n, "account", "accounts")} in the cell` } : { ok: false, icon: "users", text: "Only your own account so far" };
     }
     case "apps": {

@@ -55,7 +55,7 @@
 {/if}
 
 {#if todo}
-  <div class="dh"><span class="ct"><Icon name="todo" /><span>Set up your cell</span></span><span class="dh-n">{count} of {path.length} done</span></div>
+  <div class="dh"><span class="ct"><Icon name="todo" /><span>Set up your cell</span></span><a class="lk" href="/setup">{count ? "Go on with it" : "Start it"} ›</a></div>
   <div class="dwrap">
     <section class="dsec">
       <div class="ds-b first">
