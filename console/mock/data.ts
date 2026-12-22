@@ -292,7 +292,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     app("memos", "Memos", "0.28.1", { image: { repository: "ghcr.io/usememos/memos" } }, [], {
       firstSignIn: { way: "file", reset: true, pending: false },
-      restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the data came back, but the app does not start with it: app stopped 16 times, last with exit code 1" },
+      restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the data came back, but the app does not start with it Details: app stopped 16 times, last with exit code 1" },
       spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, mcp: { path: "/mcp" }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com", platformApi: ["listMyApps", "whoami"] } },
       platformApi: [myApps, whoami],
       // Paperless reads notes as the person, for finance (E-529).
@@ -633,7 +633,7 @@ export function cell(now: number, domain: string): Cell {
       requester: { kind: "Agent", name: "ops" },
       whyYou: "it runs a command in the app that nobody asked for",
       task: "ask-departments-q4ms",
-      reason: "Anna edits the shared documents; occ's help names group:adduser <group> <user>",
+      reason: "Anna is to edit the shared documents, so she joins the group that may",
       risk: "high",
       approval: { required: true, at: null },
       command: { argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
@@ -1003,7 +1003,7 @@ export function cell(now: number, domain: string): Cell {
             {
               command: { app: "nextcloud", argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
               says: "In nextcloud, run `/var/www/html/occ group:adduser editors anna` as www-data (the agent expects it to change)",
-              why: "Anna edits the shared documents; occ's help names group:adduser <group> <user>",
+              why: "Anna is to edit the shared documents, so she joins the group that may",
             },
           ],
         },

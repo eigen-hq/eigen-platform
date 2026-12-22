@@ -46,7 +46,7 @@ func securityEvent(a store.Action) string {
 	if a.Action == leaveAction && a.ActorKind == store.ByOperator {
 		who := strings.TrimPrefix(strings.Join(a.Targets, ", "), "user/")
 		if a.Outcome == store.Failed {
-			return fmt.Sprintf("The leave of %s is not complete", who)
+			return fmt.Sprintf("%s left, but may still have access", who)
 		}
 		return fmt.Sprintf("%s left as planned and has no access any more", who)
 	}
@@ -68,33 +68,33 @@ func securityEvent(a store.Action) string {
 	}
 	switch {
 	case a.Action == "resetSecondFactor":
-		return fmt.Sprintf("Second factor of %s reset by %s", users(), who)
+		return fmt.Sprintf("The second step to sign in was reset for %s by %s", users(), who)
 	case a.Action == "createUser" && slices.Contains(a.Targets, "group/"+GroupAdmins):
-		return fmt.Sprintf("New admin %s added by %s", users(), who)
+		return fmt.Sprintf("%s is a new admin, added by %s", users(), who)
 	case a.Action == "changeGroupMembers" && slices.Contains(a.Targets, "group/"+GroupAdmins):
-		return fmt.Sprintf("Admin role changed by %s (%s)", who, a.Detail)
+		return fmt.Sprintf("The list of admins was changed by %s (%s)", who, a.Detail)
 	// Only from the identity's own console (importIdentityChanges).
 	case a.Action == "grantIdentityRights":
-		return fmt.Sprintf("Rights to administer the identity granted to %s by %s", users(), who)
+		return fmt.Sprintf("%s may now manage how everyone signs in, allowed by %s", users(), who)
 	case a.Action == "revokeIdentityRights":
-		return fmt.Sprintf("Rights to administer the identity revoked from %s by %s", users(), who)
+		return fmt.Sprintf("%s may no longer manage how everyone signs in, taken back by %s", users(), who)
 	case a.Action == "removeCredential":
-		return fmt.Sprintf("A sign-in credential of %s removed by %s", users(), who)
+		return fmt.Sprintf("A way to sign in was removed for %s by %s", users(), who)
 	case a.Action == "setPassword":
-		return fmt.Sprintf("Password of %s set by %s", users(), who)
+		return fmt.Sprintf("The password of %s was set by %s", users(), who)
 	case a.Action == "impersonate":
-		return fmt.Sprintf("%s impersonated by %s", users(), who)
+		return fmt.Sprintf("The account of %s was used by %s", users(), who)
 	// The edge's own protection (E-541): an admin hears when mail is held
 	// and when an app checks its visitors, and when a protection goes off.
 	case a.Action == "holdMailSender":
-		return fmt.Sprintf("Outgoing mail of %s held by %s: %s", strings.TrimPrefix(strings.Join(a.Targets, ", "), "sender/"), cmp.Or(guardWho(a), who), a.Detail)
+		return fmt.Sprintf("Mail from %s is held back by %s: %s", strings.TrimPrefix(strings.Join(a.Targets, ", "), "sender/"), cmp.Or(guardWho(a), who), a.Detail)
 	case a.Action == "setUnderAttack" && strings.HasPrefix(a.Detail, "visitor check on"):
-		return fmt.Sprintf("%s checks its visitors, switched on by %s (%s)", strings.TrimPrefix(strings.Join(a.Targets, ", "), "app/"), cmp.Or(guardWho(a), who), a.Detail)
+		return fmt.Sprintf("%s now checks its visitors, switched on by %s (%s)", strings.TrimPrefix(strings.Join(a.Targets, ", "), "app/"), cmp.Or(guardWho(a), who), a.Detail)
 	case a.Action == "setProtection" && strings.Contains(a.Detail, "now open: "):
 		_, open, _ := strings.Cut(a.Detail, "now open: ")
-		return fmt.Sprintf("A protection of the cell loosened by %s: %s", who, open)
+		return fmt.Sprintf("The cell is less protected now, changed by %s: %s", who, open)
 	case a.Action == "auditOn":
-		return "Recording of changes in the identity was found off and turned on again"
+		return "The record of who changes sign-ins was off, and the cell turned it on again"
 	}
 	return ""
 }
@@ -247,16 +247,32 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 	var errs []error
 	for _, a := range due {
 		what := securityEvent(a)
-		subject := fmt.Sprintf("Security: %s (%s)", what, cfg.Domain)
-		body := fmt.Sprintf("%s in the cell %s.\n\nWho: %s (%s)\nWhen: %s\nWhat: %s on %s",
-			what, cfg.Domain, a.Actor, a.ActorKind, a.StartedAt.UTC().Format(cell.Stamp), a.Action, strings.Join(a.Targets, ", "))
+		who := cmp.Or(a.Actor, "someone")
+		switch a.ActorKind {
+		case store.ByAgent:
+			who = "the agent " + who
+		case store.ByOperator:
+			who = "the cell itself"
+		}
+		l := cell.Letter{Say: []string{fmt.Sprintf("%s. It was done by %s on %s.", strings.TrimSuffix(what, "."), who, a.StartedAt.UTC().Format(cell.Stamp)),
+			"If you know about it, all is well. If not, ask whoever did it. If nobody knows, tell the Ops agent right away: it checks what else happened and helps you undo it."},
+			See: "See what happened before and after", Link: fmt.Sprintf("https://%s/audit", cfg.Host("console")),
+			Raw: fmt.Sprintf("%s on %s", a.Action, strings.Join(a.Targets, ", ")), Domain: cfg.Domain}
 		if a.Detail != "" {
-			body += "\nDetail: " + a.Detail
+			l.Raw += ", " + a.Detail
 		}
 		if a.Task != "" {
-			body += "\nTask: " + a.Task
+			l.Raw += ", task " + a.Task
 		}
-		body += fmt.Sprintf("\n\nIf you did not expect this, check the audit log: https://%s/audit\n", cfg.Host("console"))
+		subject := "Did you know? " + what
+		if a.Action == leaveAction {
+			subject = what
+			l.Say[1] = "You do not have to do anything."
+			if a.Outcome == store.Failed {
+				l.Say[1] = "Something could not be closed, so they may still get in somewhere. Open Team and look at them: it says what is still open."
+			}
+		}
+		body := l.Text()
 		body = cell.LocalTimes(body, loc)
 		// Told before it is recorded (E-82): a record that fails tells
 		// again, a mail that fails is tried again.

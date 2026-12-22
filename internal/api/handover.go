@@ -107,41 +107,44 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	}
 	who := cmp.Or(t.Spec.Requester.Name, "The platform")
 	asked, _, _ := strings.Cut(strings.TrimSpace(t.Spec.Input), "\n")
-	subject := fmt.Sprintf("%s needs a person: %s (%s)", who, oneLine(asked, 80), reach.cfg.Domain)
+	subject := fmt.Sprintf("%s needs your help: %s", who, oneLine(asked, 80))
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s asked an agent in the cell %s, and the agent brings you in: it could not solve it alone.\n\nThe request:\n%s\n", who, reach.cfg.Domain, oneLine(t.Spec.Input, 1000))
+	fmt.Fprintf(&b, "%s asked an agent for help, and the agent could not solve it alone. Can you take over?\n\nWhat %s asked:\n%s\n", who, who, oneLine(t.Spec.Input, 1000))
 	if req.Understood != "" || len(req.Checked) > 0 {
 		if req.Understood != "" {
-			fmt.Fprintf(&b, "\nWhat the agent understood: %s\n", oneLine(req.Understood, 400))
+			fmt.Fprintf(&b, "\nHow the agent understood it: %s\n", oneLine(req.Understood, 400))
 		}
 		if len(req.Checked) > 0 {
-			b.WriteString("\nWhat it checked:\n")
+			b.WriteString("\nWhat it has checked so far:\n")
 			for _, x := range req.Checked {
 				fmt.Fprintf(&b, "- %s\n", oneLine(x, 300))
 			}
 		}
 	} else if a := t.Status.Answer; a != nil {
 		if a.Understood != "" {
-			fmt.Fprintf(&b, "\nWhat the agent understood: %s\n", oneLine(a.Understood, 400))
+			fmt.Fprintf(&b, "\nHow the agent understood it: %s\n", oneLine(a.Understood, 400))
 		}
 		if a.Summary != "" {
 			fmt.Fprintf(&b, "\nWhere it stands: %s\n", oneLine(a.Summary, 1000))
 		}
 		if len(a.Findings) > 0 {
-			b.WriteString("\nWhat it checked:\n")
+			b.WriteString("\nWhat it has checked so far:\n")
 			for _, f := range a.Findings[:min(len(a.Findings), 10)] {
-				fmt.Fprintf(&b, "- %s: %s\n", f.Status, oneLine(f.Claim, 300))
+				state := map[string]string{"confirmed": "This is it", "ruledOut": "Not the reason"}[f.Status]
+				fmt.Fprintf(&b, "- %s: %s\n", cmp.Or(state, "Not sure"), oneLine(f.Claim, 300))
 			}
 		}
 	}
 	if req.Note != "" {
-		fmt.Fprintf(&b, "\nNote from %s: %s\n", c.Username, oneLine(req.Note, 1000))
+		fmt.Fprintf(&b, "\n%s adds: %s\n", c.Username, oneLine(req.Note, 1000))
 	}
-	fmt.Fprintf(&b, "\nThe whole conversation, with every step the agent took: https://%s/agents/%s\n", reach.cfg.Host("console"), t.Name)
+	in := ""
 	if req.To == "support" {
-		b.WriteString("You can open it once an admin of the cell lets you in (Settings, Let someone in).\n")
+		in = "To open it, ask an admin of the cell to let you in (Settings, Let someone in)."
 	}
-	if err := s.send(ctx, *reach.mail, to, subject, b.String()); err != nil {
+	body := cell.Letter{Say: []string{b.String(), in}, See: "Read the whole conversation and answer there",
+		Link: fmt.Sprintf("https://%s/agents/%s", reach.cfg.Host("console"), t.Name), Domain: reach.cfg.Domain}.Text()
+	if err := s.send(ctx, *reach.mail, to, subject, body); err != nil {
 		return upstream(http.StatusBadGateway, err, "The mail with the handover did not go out")
 	}
 	affects(ctx, "task/"+t.Name)

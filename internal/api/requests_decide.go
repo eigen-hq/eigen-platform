@@ -936,7 +936,7 @@ func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, 
 	}
 	switch {
 	case p == nil:
-		return errorf(http.StatusConflict, "nobody knows yet what %s would be: send instead with an app of the catalog, one that runs, or where it comes from", g[0].Name)
+		return errorf(http.StatusConflict, "It is not clear yet what this would be | Nobody has said which app it is. | Choose one from the catalog, one that runs already, or say where it comes from. | raw: %s", g[0].Name)
 	case req.Revision != revisionOfRequest(g, p):
 		return errorf(http.StatusConflict, "This request changed since you looked at it | Your decision might mean something else now. | Look at it again, then decide. | raw: request %s", g[0].Name)
 	case p.Reading:
@@ -950,7 +950,7 @@ func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, 
 	}
 	for _, id := range access {
 		if !slices.ContainsFunc(p.Access, func(a accessChoice) bool { return a.ID == id }) {
-			return errorf(http.StatusBadRequest, "access: %q is none of the request's choices", id)
+			return errorf(http.StatusBadRequest, "This choice is not there any more | Who gets access was changed meanwhile. | Load the page again and choose. | raw: %q", id)
 		}
 	}
 	dec := &cellv1.RequestDecision{By: c.Username, ByID: c.ID, At: metav1.NewTime(s.now()), Way: p.Way, App: p.App}
@@ -1081,7 +1081,7 @@ func wantedGroups(access, keep []string) ([]string, error) {
 			}
 			return keep, nil
 		case a != "people":
-			return nil, errorf(http.StatusBadRequest, "access: %q is none of the request's choices", a)
+			return nil, errorf(http.StatusBadRequest, "This choice is not there any more | Who gets access was changed meanwhile. | Load the page again and choose. | raw: %q", a)
 		}
 	}
 	return out, nil
@@ -1174,7 +1174,7 @@ func (s *Server) letIn(ctx context.Context, c *Caller, g []*cellv1.Request, app 
 			continue
 		}
 		if !slices.Contains(has, name) || !ofCompany(name) {
-			return errorf(http.StatusBadRequest, "access: group %q does not open %s", name, app.Name)
+			return errorf(http.StatusBadRequest, "The group %s does not open %s | So it cannot be given to this person. | Choose one of the groups shown.", name, app.Name)
 		}
 		if err := s.join(ctx, name, g); err != nil {
 			return err

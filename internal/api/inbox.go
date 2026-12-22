@@ -636,7 +636,7 @@ func (s *Server) snoozeInbox(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !slices.ContainsFunc(append(v.Items, v.Later...), func(it inboxItem) bool { return it.ID == req.Item }) {
-		return errorf(http.StatusNotFound, "nothing waits for you as %q: listInbox names what does", req.Item)
+		return errorf(http.StatusNotFound, "This does not wait for you any more | Someone took care of it, or it settled itself. | Load the page again. | raw: %q; listInbox names what waits", req.Item)
 	}
 	cm, err := s.systemConfig(ctx, inboxLater)
 	if err != nil {

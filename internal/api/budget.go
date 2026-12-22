@@ -254,7 +254,7 @@ func refused(err error) error {
 	if errors.As(err, &e) {
 		return e
 	}
-	return errorf(http.StatusBadRequest, "%v", err)
+	return unfit(err)
 }
 
 // bounds says whether b bounds agent's spend: a shared bound counts every
@@ -663,7 +663,7 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	for name, v := range b.Agents {
 		if !slices.Contains(names, name) && before.Agents[name] != v {
-			return errorf(http.StatusBadRequest, "agents.%s: the cell has no agent of the name; its agents are %s", name, strings.Join(names, ", "))
+			return errorf(http.StatusBadRequest, "There is no agent %s | It may have been removed meanwhile. | Load the page again. | raw: agents are %s", name, strings.Join(names, ", "))
 		}
 	}
 	keys, err := s.modelKeys(r.Context())
@@ -672,7 +672,7 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	for name := range b.Keys {
 		if _, ok := keys[name]; !ok {
-			return errorf(http.StatusBadRequest, "keys.%s: the cell has no key from outside of the name", name)
+			return errorf(http.StatusBadRequest, "There is no key %s | It may have been removed meanwhile. | Load the page again.", name)
 		}
 	}
 	// An app's cap needs an app that calls models, or one kept as it was.
@@ -682,7 +682,7 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	for name, v := range b.Apps {
 		if !slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == name && a.Spec.Owner == "" && len(a.Spec.Needs.Models) > 0 }) && before.Apps[name] != v {
-			return errorf(http.StatusBadRequest, "apps.%s: the cell has no company app of the name that calls models (needs.models)", name)
+			return errorf(http.StatusBadRequest, "%s cannot get an AI budget | Only an app of the company that uses AI has one. | Load the page again to see which do.", name)
 		}
 	}
 	// A department's cap needs a department of the cell, or one kept as it was.
@@ -693,7 +693,7 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		}
 		for name, v := range b.Departments {
 			if !slices.ContainsFunc(groups, func(g keycloak.Group) bool { return g.Name == name && g.Kind == keycloak.KindDepartment }) && before.Departments[name] != v {
-				return errorf(http.StatusBadRequest, "departments.%s: the cell has no department of the name (a group of kind department)", name)
+				return errorf(http.StatusBadRequest, "There is no department %s | It may have been removed or renamed. | Load the page again.", name)
 			}
 		}
 	}
@@ -806,6 +806,10 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	cfg, err := cell.LoadConfig(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
 	send := s.Send
 	if send == nil {
 		send = func(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
@@ -836,9 +840,11 @@ func (s *Server) warnBudget(ctx context.Context) error {
 		if len(lines) == 0 {
 			continue
 		}
-		body := "Model spend is close to its budget (80 percent or more):\n\n" + strings.Join(lines, "\n") +
-			"\n\nAt the budget, agent tasks wait, keys from outside stop and the search of the knowledge finds words alone until next month or a higher budget. Change it on the AI page of the console.\n"
-		if err := send(ctx, m, []string{u.Email}, "A model budget is nearly used", body); err != nil {
+		body := cell.Letter{Say: []string{"An AI budget for this month is nearly used up:\n\n- " + strings.Join(lines, "\n- "),
+			"Everything still works. Once a budget is used up, agents, apps and tools that use it pause until next month, and the search of the knowledge finds exact words only.",
+			"Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget."},
+			See: "See what the AI was used for and change the budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
+		if err := send(ctx, m, []string{u.Email}, "An AI budget is nearly used up", body); err != nil {
 			failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))
 			continue
 		}

@@ -37,9 +37,9 @@ func (s *Server) promises() (Promises, error) {
 func promiseError(err error) error {
 	switch {
 	case errors.Is(err, store.ErrNoPromise):
-		return errorf(http.StatusNotFound, "%v", err)
+		return errorf(http.StatusNotFound, "This promise is not there any more | It was kept or taken back meanwhile. | Load the page again.")
 	case errors.Is(err, store.ErrPromiseState):
-		return errorf(http.StatusConflict, "%v", err)
+		return errorf(http.StatusConflict, "This promise is settled already | Nothing is left to change. | Load the page again. | raw: %v", err)
 	case errors.Is(err, store.ErrPromises):
 		return errorf(http.StatusConflict, "%v: keep the ones that matter", err)
 	}
@@ -156,7 +156,7 @@ func (s *Server) endPromise(from, to string) func(http.ResponseWriter, *http.Req
 		}
 		out, err := ps.EndPromise(r.Context(), id, from, to, c.Username, "", func(p store.Promise) error {
 			if c.Role != RoleAdmin && (c.ID == "" || p.PersonID != c.ID) {
-				return errorf(http.StatusNotFound, "no promise %d to you", id)
+				return errorf(http.StatusNotFound, "There is no such promise to you | It may be kept already. | Load the page again. | raw: promise %d", id)
 			}
 			return nil
 		})

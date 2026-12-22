@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"html"
 	"io"
 	"net/http"
@@ -44,7 +45,7 @@ func (s *Server) setUpdateSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 		return err
 	}
 	if why := win.Valid(); why != "" {
-		return errorf(http.StatusBadRequest, "%s", why)
+		return unfit(errors.New(why))
 	}
 	if err := s.patchConfig(r.Context(), cell.Updates, map[string]string{"start": strconv.Itoa(win.Start), "hours": strconv.Itoa(win.Hours), "timeZone": win.TimeZone, "sourceUpdates": win.SourceUpdates}); err != nil {
 		return err

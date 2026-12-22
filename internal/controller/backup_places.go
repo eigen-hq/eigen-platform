@@ -3,7 +3,6 @@ package controller
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -368,13 +367,13 @@ func placeJob(place, image, root, placeRoot string, now time.Time, keepDays int)
 // somewhere else.
 func placeInvalid(q cell.TargetRequest, name, title, where string, target *corev1.Secret) error {
 	if q.Type != cell.TargetS3 {
-		return fmt.Errorf("type: a backup place is an S3 bucket")
+		return cell.Unfit("This kind of storage cannot hold a second copy | Only an S3 bucket can. | Choose a bucket. | raw: type s3")
 	}
 	if err := cell.CheckPlace(name, title); err != nil {
 		return err
 	}
 	if t := cell.DescribeBackupTarget(target.Data); t.Configured && (strings.HasPrefix(where+"/", t.Where+"/") || strings.HasPrefix(t.Where+"/", where+"/")) {
-		return fmt.Errorf("%s is the backup target's own folder: a copy goes to another bucket or another path", where)
+		return cell.Unfit("Your backups are already there | A copy in the same place would go with them. | Choose another bucket or another folder. | raw: %s", where)
 	}
 	return nil
 }

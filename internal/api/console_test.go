@@ -76,7 +76,7 @@ func TestConsole(t *testing.T) {
 	if _, body := get("console.x", "/v0/whoami", "admin"); !strings.Contains(body, `"username":"admin-user"`) {
 		t.Errorf("API on the console host: %q", body)
 	}
-	if resp, body := get("console.x", "/v0/nothing", "admin"); resp.StatusCode != 404 || !strings.Contains(body, "no such endpoint") {
+	if resp, body := get("console.x", "/v0/nothing", "admin"); resp.StatusCode != 404 || !strings.Contains(body, "nothing at this address") {
 		t.Errorf("unknown API path on the console host: %d %q", resp.StatusCode, body)
 	}
 	if resp, body := get("api.x", "/", ""); resp.StatusCode != 404 || strings.Contains(body, "console") {

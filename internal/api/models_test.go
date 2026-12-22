@@ -212,7 +212,7 @@ func TestSetModels(t *testing.T) {
 	}
 	told()
 	// The long conversations' model names its provider: that one stays.
-	if code, _ := h.do("DELETE", "/v0/models/providers/anthropic", "admin", nil); code != 400 {
+	if code, _ := h.do("DELETE", "/v0/models/providers/anthropic", "admin", nil); code != 409 {
 		t.Errorf("removing the long conversations' provider: %d", code)
 	}
 

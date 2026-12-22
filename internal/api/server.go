@@ -870,7 +870,7 @@ func (s *Server) Handler() http.Handler {
 			s.serveMCPHost(w, r)
 			return
 		}
-		writeError(w, errorf(http.StatusNotFound, "no such endpoint: %s %s", r.Method, r.URL.Path))
+		writeError(w, errorf(http.StatusNotFound, "There is nothing at this address | It may be old or mistyped. | Go back and start from the overview. | raw: %s %s", r.Method, r.URL.Path))
 	})
 	return compress(mux)
 }
@@ -1065,7 +1065,7 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 		return nil
 	}
 	if c.Support != "" {
-		return errorf(http.StatusForbidden, "%s may not call %s as support (%s)", c.Username, call, c.Support)
+		return errorf(http.StatusForbidden, "%s may not do this as support | The access an admin gave does not cover it. | Ask an admin for more, or ask them to do it. | raw: %s (%s)", c.Username, call, c.Support)
 	}
 	if why := s.memberWhy(r, c, rt); why != "" {
 		return errorf(http.StatusForbidden, "%s", why)
@@ -1153,10 +1153,29 @@ func (e *Error) Error() string {
 // words belong into raw. What only a program can cause may stay one sentence
 // that names the field.
 func errorf(status int, format string, args ...any) *Error {
-	e := &Error{Status: status}
 	asked := strings.Split(format, " | ")
-	parts := strings.SplitN(fmt.Sprintf(format, args...), " | ", len(asked))
-	e.Msg = parts[0]
+	return inParts(status, asked, strings.SplitN(fmt.Sprintf(format, args...), " | ", len(asked)))
+}
+
+// unfit is a value a person entered that does not fit. The check that
+// refused it (such as cell.TargetRequest.Check) writes the parts itself, in
+// the form errorf reads.
+func unfit(err error) *Error {
+	parts := strings.Split(err.Error(), " | ")
+	return inParts(http.StatusBadRequest, parts, parts)
+}
+
+// notTaken is what the cluster refused to store, as its rules for the
+// object say: they are written for whoever writes one, so they are the
+// evidence.
+func notTaken(err error) *Error {
+	return errorf(http.StatusBadRequest, "This cannot be saved as it is | One of the entries does not fit. Nothing was changed. | Check what you entered and try again. | raw: %v", err)
+}
+
+// inParts reads the parts of a text; asked is each before its arguments
+// went in.
+func inParts(status int, asked, parts []string) *Error {
+	e := &Error{Status: status, Msg: parts[0]}
 	for i, p := range parts[1:] {
 		if raw, ok := strings.CutPrefix(p, "raw: "); ok {
 			e.Raw = raw

@@ -107,7 +107,7 @@ func mailboxError(err error) error {
 	case errors.Is(err, stalwart.ErrExists):
 		return errorf(http.StatusConflict, "There is already such a mailbox | Each address has one. | Open the one that is there (getMail)")
 	case errors.Is(err, stalwart.ErrNotReady):
-		return errorf(http.StatusServiceUnavailable, "%v", err)
+		return errorf(http.StatusServiceUnavailable, "The mail server is still starting | It was set up only just now. | Try again in a minute. | raw: %v", err)
 	}
 	return err
 }
@@ -725,7 +725,7 @@ func (s *Server) revokeMail(ctx context.Context, name, done string) (bool, error
 	}
 	var pods corev1.PodList
 	if perr := s.Kube.List(ctx, &pods, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": cell.OwnMailApp}); perr != nil {
-		return false, errorf(http.StatusBadGateway, "%s; the platform revokes the mail passwords once the mail server answers, but could not check that no mail server runs: %v; %v", done, err, perr)
+		return false, errorf(http.StatusBadGateway, "The mail passwords may still work for a moment | %s, but the mail server does not answer right now. The cell takes them back once it does. | Look again in a few minutes. | raw: %v; %v", done, err, perr)
 	}
 	for _, p := range pods.Items {
 		if p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {

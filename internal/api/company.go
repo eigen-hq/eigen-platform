@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 
 	corev1 "k8s.io/api/core/v1"
@@ -34,7 +35,7 @@ func (s *Server) setCompany(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	name, why := cell.CompanyName(req.Name)
 	if why != "" {
-		return errorf(http.StatusBadRequest, "%s", why)
+		return unfit(errors.New(why))
 	}
 	ctx := r.Context()
 	var cm corev1.ConfigMap

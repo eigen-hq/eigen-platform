@@ -215,7 +215,7 @@ func (s *Server) answerTodo(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	reason := strings.TrimSpace(req.Reason)
 	if len([]rune(reason)) > 400 {
-		return errorf(http.StatusBadRequest, "reason has at most 400 characters")
+		return errorf(http.StatusBadRequest, "This is too long | A few sentences are the most. | Make it shorter. | raw: at most 400 characters")
 	}
 	name := r.PathValue("name")
 	release, err := s.claim(r.Context(), name)
@@ -263,7 +263,7 @@ func (s *Server) tell(ctx context.Context, t *cellv1.Task, c *Caller, text, reas
 		t.Status.GoOn(&reply)
 	default:
 		if len(t.Status.Queued) >= cellv1.MaxQueued {
-			return false, errorf(http.StatusConflict, "%d messages wait for the agent of task %s already: try again when it has read them", cellv1.MaxQueued, t.Name)
+			return false, errorf(http.StatusConflict, "The agent has a lot to read already | %d messages wait for it. | Try again in a minute. | raw: %s", cellv1.MaxQueued, t.Name)
 		}
 		t.Status.Queued = append(t.Status.Queued, reply)
 	}
@@ -309,7 +309,7 @@ func (s *Server) changeTask(ctx context.Context, name string, change func(*cellv
 		}
 		err = s.Kube.Status().Update(ctx, t)
 		if apierrors.IsInvalid(err) {
-			return errorf(http.StatusBadRequest, "%v", err)
+			return notTaken(err)
 		}
 		return err
 	})

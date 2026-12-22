@@ -215,15 +215,15 @@ func TestRestoreTestHeld(t *testing.T) {
 		failed, held string
 		began        time.Duration // how long ago, 3 hours if not set
 	}{
-		"backup unreadable":   {restore: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Message: "volumes: no snapshot"}, failed: "the restore failed: volumes: no snapshot"},
-		"app crashes on it":   {restore: done, pod: crashing("app-crm-rtest"), failed: "does not start with it: app stopped 16 times, last with exit code 1"},
-		"app answers 500":     {restore: done, state: "health check: HTTP 500", failed: "answers with an error: Installing, health check: HTTP 500"},
+		"backup unreadable":   {restore: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Message: "volumes: no snapshot"}, failed: "the data could not be brought back Details: volumes: no snapshot"},
+		"app crashes on it":   {restore: done, pod: crashing("app-crm-rtest"), failed: "does not start with it Details: app stopped 16 times, last with exit code 1"},
+		"app answers 500":     {restore: done, state: "health check: HTTP 500", failed: "does not work with it Details: Installing, health check: HTTP 500"},
 		"volume not attached": {restore: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Blocked: true, Message: "volumes: insufficient storage"}, held: "insufficient storage"},
-		"never set up":        {restore: cellv1.RestoreStatus{Phase: cellv1.RunPending}, state: "database: starting", held: "not set up within an hour: Installing, database: starting"},
-		"restore never ends":  {restore: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Message: "finding the backup"}, began: 25 * time.Hour, held: "did not end within a day: finding the backup"},
-		"no room": {restore: done, held: "no machine had room for the copy: 0/2 nodes are available: 2 Insufficient memory.",
+		"never set up":        {restore: cellv1.RestoreStatus{Phase: cellv1.RunPending}, state: "database: starting", held: "not ready within an hour Details: Installing, database: starting"},
+		"restore never ends":  {restore: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Message: "finding the backup"}, began: 25 * time.Hour, held: "took longer than a day Details: finding the backup"},
+		"no room": {restore: done, held: "no machine had room for a copy of the app Details: 0/2 nodes are available: 2 Insufficient memory.",
 			pod: pod(corev1.PodStatus{Phase: corev1.PodPending, Conditions: []corev1.PodCondition{{Type: corev1.PodScheduled, Status: corev1.ConditionFalse, Message: "0/2 nodes are available: 2 Insufficient memory."}}})},
-		"no image":      {restore: done, pod: pod(waiting("ImagePullBackOff")), held: "the image example/crm:1 could not be fetched"},
+		"no image":      {restore: done, pod: pod(waiting("ImagePullBackOff")), held: "could not be downloaded again to try it Details: image example/crm:1"},
 		"out of memory": {restore: done, pod: killed, held: "ran out of memory"},
 		"slow start":    {restore: done, state: "health check: connection refused", pod: pod(corev1.PodStatus{Phase: corev1.PodRunning}), held: "still starting an hour after its data came back"},
 	} {

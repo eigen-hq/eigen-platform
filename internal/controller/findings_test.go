@@ -141,19 +141,19 @@ func TestFindingMailsOnlyWhatNeedsAPerson(t *testing.T) {
 		{name: "solved", status: ended(cellv1.RunSucceeded, "Raised the limit."), mark: solved},
 		{name: "harmless, says the agent", status: ended(cellv1.RunSucceeded, "Nothing to do."), open: true, age: 2 * time.Hour},
 		{name: "still there a day later", status: ended(cellv1.RunSucceeded, "Nothing to do."), open: true, age: 25 * time.Hour, mail: "still there a day later"},
-		{name: "asks", status: ended(cellv1.RunWaitingForInput, "Which provider?"), open: true, mail: "The agent asks you: Which provider?"},
-		{name: "a change waits", status: ended(cellv1.RunSucceeded, "Needs more room."), open: true, change: change(cellv1.RunWaitingForApproval, ""), mail: "a change to wiki, which waits for your approval"},
+		{name: "asks", status: ended(cellv1.RunWaitingForInput, "Which provider?"), open: true, mail: "a question for you: Which provider?"},
+		{name: "a change waits", status: ended(cellv1.RunSucceeded, "Needs more room."), open: true, change: change(cellv1.RunWaitingForApproval, ""), mail: "a change to wiki that waits for your yes"},
 		{name: "a change that mailed itself", status: ended(cellv1.RunSucceeded, "It failed."), open: true, change: change(cellv1.RunFailed, "end"), mark: "with change c"},
-		{name: "failed", status: ended(cellv1.RunFailed, "no model"), open: true, mail: "could not finish"},
-		{name: "nobody took it", open: true, age: 2 * time.Hour, mail: "No agent finished"},
-		{name: "the app went down", open: true, ready: metav1.ConditionFalse, mail: "does not answer now"},
+		{name: "failed", status: ended(cellv1.RunFailed, "no model"), open: true, mail: "could not solve it"},
+		{name: "nobody took it", open: true, age: 2 * time.Hour, mail: "No agent has solved it"},
+		{name: "the app went down", open: true, ready: metav1.ConditionFalse, mail: "does not answer any more"},
 	} {
 		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "t", CreationTimestamp: metav1.NewTime(t0.Add(-tc.age)), Annotations: map[string]string{cellv1.AnnotationFinding: "memory/app-wiki"}},
 			Spec: cellv1.TaskSpec{Kind: "diagnose", App: "wiki", Requester: cellv1.Requester{Kind: "Operator"}, Input: "Cause: wiki is near its memory limit, found 2026-12-11T01:00:00Z\n\nx"}}
 		if tc.status != nil {
 			tc.status(task)
 		}
-		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}}
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Title: "The Wiki"}}
 		if tc.ready != "" {
 			app.Status.Conditions = []metav1.Condition{{Type: condReady, Status: tc.ready}}
 		}
@@ -192,7 +192,7 @@ func TestFindingMailsOnlyWhatNeedsAPerson(t *testing.T) {
 		mark := got.Annotations[WarnedAnnotation]
 		switch {
 		case tc.mail != "":
-			if len(mails) != 1 || !strings.HasPrefix(mails[0], "wiki is near its memory limit (example.com)|") || !strings.Contains(mails[0], tc.mail) ||
+			if len(mails) != 1 || !strings.HasPrefix(mails[0], "The Wiki is near its memory limit|") || !strings.Contains(mails[0], tc.mail) ||
 				!strings.Contains(mails[0], "https://console.example.com/agents/t") || mark != t0.Format(time.RFC3339) {
 				t.Errorf("%s: mails %q, mark %q", tc.name, mails, mark)
 			}

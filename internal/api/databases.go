@@ -231,7 +231,7 @@ func (s *Server) restoreDatabase(w http.ResponseWriter, r *http.Request, c *Call
 	at := req.At.UTC().Truncate(time.Minute)
 	switch {
 	case req.At.IsZero():
-		return errorf(http.StatusBadRequest, "at: the minute to bring the database back to, in RFC 3339, such as 2026-12-13T14:04:00Z")
+		return errorf(http.StatusBadRequest, "The time is missing | The database goes back to a certain minute. | Choose one. | raw: at, RFC 3339")
 	case at.After(now):
 		return errorf(http.StatusBadRequest, "This moment has not come yet | %s lies ahead. | Pick one that has passed.", at.Format(cell.Stamp))
 	}
