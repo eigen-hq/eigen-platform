@@ -72,10 +72,13 @@ type changeView struct {
 	Reason    string        `json:"reason"`
 	// AskedFor are the words of the person who asked an agent for it, WhyYou
 	// is why an agent's change waits for a person (E-690). Viewers get none.
-	AskedFor string          `json:"askedFor,omitempty"`
-	WhyYou   string          `json:"whyYou,omitempty"`
-	Risk     string          `json:"risk"`
-	Patch    json.RawMessage `json:"patch"`
+	AskedFor string `json:"askedFor,omitempty"`
+	WhyYou   string `json:"whyYou,omitempty"`
+	// WhoDecides tells the agent that proposed it who may say yes and where,
+	// for its answer (E-798).
+	WhoDecides string          `json:"whoDecides,omitempty"`
+	Risk       string          `json:"risk"`
+	Patch      json.RawMessage `json:"patch"`
 	// Replace is the whole manifest an update writes in place of Patch.
 	Replace json.RawMessage `json:"replace,omitempty"`
 	// Proposed is the patch as proposed, when the person who approved edited
