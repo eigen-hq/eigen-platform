@@ -457,10 +457,14 @@ func inList(v taskView) taskView {
 	return v
 }
 
-// begin is how s begins, n bytes at most and the mark of a cut.
+// begin is how s begins, n bytes at most and the mark of a cut, which falls
+// between two words unless the last one is longer than half of it.
 func begin(s string, n int) string {
 	s = strings.TrimSpace(s)
 	if short := cut(s, n); len(short) < len(s) {
+		if i := strings.LastIndexAny(short, " \t\n"); i > n/2 && !strings.ContainsAny(s[len(short):len(short)+1], " \t\n") {
+			short = strings.TrimRight(short[:i], " \t\n,;:")
+		}
 		return strings.TrimSpace(short) + "\u2026"
 	}
 	return s

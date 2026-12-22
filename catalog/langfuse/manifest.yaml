@@ -1,0 +1,259 @@
+# Langfuse (every answer of an AI step by step, scored and compared; MIT
+# without its ee/ folders, whose features stay off without a key, E-775): its
+# web app, its worker and ClickHouse in one pod; Postgres, the cache and the
+# bucket from the platform. It gets what the cell's agents did by itself
+# (needs.traces, E-774) in the project "Cell agents". People sign in with
+# their cell account and are admins of Langfuse, so only the cell's admins
+# reach it by default. It reaches nothing outside the cell: Langfuse's usage
+# reports and update check and ClickHouse's crash reports are off, and would
+# not get out (guardrail 12).
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: langfuse
+  annotations:
+    cell.internal/description: See what an AI did for each answer, step by step, score the answers and compare a new version with the old. The cell's own agents are in it from the start.
+    cell.internal/source: https://github.com/langfuse/langfuse
+    cell.internal/category: Development
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: ai-quality
+spec:
+  title: Langfuse
+  usedFor: AI quality
+  version: "4.103.0"
+  autoUpdate: true
+  # Digest of the multi-arch index of the image for this version, verified
+  # 2026-12-22. A new version needs a new entry, or it runs by tag.
+  digests:
+    "4.103.0": sha256:6c0d8888d9af9477e1bb949de02ccc1ff434f7e494625ce28fb1bf7f99bb59d2
+  source:
+    image:
+      repository: docker.io/langfuse/langfuse
+      # ClickHouse starts beside it, and the first start brings both
+      # databases up to date.
+      command: [sh, /cell/after.sh, "http://127.0.0.1:8123/ping", dumb-init, --, ./web/entrypoint.sh, node, ./web/server.js]
+      env: &env
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        # Encrypted; the database's certificate is not the cell CA's.
+        - name: DATABASE_URL
+          value: "postgresql://{{ .database.user }}:$(DB_PASSWORD)@{{ .database.host }}:{{ .database.port }}/{{ .database.name }}?sslmode=require"
+        - name: CLICKHOUSE_URL
+          value: http://127.0.0.1:8123
+        - name: CLICKHOUSE_MIGRATION_URL
+          value: clickhouse://127.0.0.1:9000
+        - name: CLICKHOUSE_CLUSTER_ENABLED
+          value: "false"
+        - name: CLICKHOUSE_USER
+          value: langfuse
+        - name: CLICKHOUSE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.clickhouse }}"
+              key: password
+        - name: REDIS_HOST
+          value: "{{ .cache.host }}"
+        - name: REDIS_PORT
+          value: "{{ .cache.port }}"
+        - name: REDIS_AUTH
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .cache.secretName }}"
+              key: password
+        # Each trace as it came; Langfuse builds its tables from them.
+        - name: LANGFUSE_S3_EVENT_UPLOAD_BUCKET
+          value: "{{ .bucket.name }}"
+        - name: LANGFUSE_S3_EVENT_UPLOAD_REGION
+          value: "{{ .bucket.region }}"
+        - name: LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT
+          value: "{{ .bucket.url }}"
+        - name: LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE
+          value: "true"
+        - name: LANGFUSE_S3_EVENT_UPLOAD_PREFIX
+          value: events/
+        - name: LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .bucket.secretName }}"
+              key: accessKeyId
+        - name: LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .bucket.secretName }}"
+              key: secretAccessKey
+        - name: SALT
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.salt }}"
+              key: password
+        # 64 hex digits are asked for; the cell's secrets have 48.
+        - name: ENCRYPTION
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.encryption }}"
+              key: password
+        - name: ENCRYPTION_KEY
+          value: "$(ENCRYPTION)0000000000000000"
+        - name: NEXTAUTH_URL
+          value: "{{ .access.url }}"
+        - name: NEXTAUTH_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.session }}"
+              key: password
+        # Behind the cell's own names Next.js listens on the pod's name alone.
+        - name: HOSTNAME
+          value: 0.0.0.0
+        - name: TELEMETRY_ENABLED
+          value: "false"
+        # The cell's account is the only way in.
+        - name: AUTH_DISABLE_USERNAME_PASSWORD
+          value: "true"
+        - name: AUTH_CUSTOM_NAME
+          value: Sign in with your cell account
+        - name: AUTH_CUSTOM_ISSUER
+          value: "{{ .auth.issuer }}"
+        - name: AUTH_CUSTOM_SCOPE
+          value: openid email profile
+        - name: AUTH_CUSTOM_CHECKS
+          value: pkce,state
+        # What the cell's identity says beside the standard's fields; Langfuse
+        # has no column for it and refuses the sign-in.
+        - name: AUTH_IGNORE_ACCOUNT_FIELDS
+          value: refresh_expires_in,not-before-policy
+        - name: AUTH_CUSTOM_CLIENT_ID
+          value: "{{ .auth.clientId }}"
+        - name: AUTH_CUSTOM_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .auth.secretName }}"
+              key: clientSecret
+        # One organization with the agents' project, which everyone who gets
+        # in is an admin of. Its key is the one the platform sends with.
+        - name: LANGFUSE_DISABLE_SIGNUP_ONBOARDING
+          value: "true"
+        - name: LANGFUSE_INIT_ORG_ID
+          value: cell
+        - name: LANGFUSE_INIT_ORG_NAME
+          value: "{{ with .cell.company }}{{ . }}{{ else }}Company{{ end }}"
+        - name: LANGFUSE_INIT_PROJECT_ID
+          value: cell-agents
+        - name: LANGFUSE_INIT_PROJECT_NAME
+          value: Cell agents
+        - name: LANGFUSE_INIT_PROJECT_PUBLIC_KEY
+          value: pk-lf-cell
+        - name: LANGFUSE_INIT_PROJECT_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .traces.secretName }}"
+              key: key
+        # Answers scored by a model: the cell's model gateway, with a key an
+        # admin makes. Langfuse refuses addresses inside a network otherwise.
+        - name: LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST
+          value: "models.{{ .cell.domain }}"
+        - name: LANGFUSE_DEFAULT_ORG_ID
+          value: cell
+        - name: LANGFUSE_DEFAULT_ORG_ROLE
+          value: ADMIN
+      files:
+        - path: /cell/after.sh
+          content: |
+            #!/bin/sh
+            # after.sh <address> <command>: starts the command once the address
+            # answers. The parts of Langfuse start side by side in one pod and
+            # give up when the one they build on is not there yet.
+            address=$1
+            shift
+            until node -e 'fetch(process.argv[1]).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))' "$address"; do sleep 2; done
+            exec "$@"
+        - path: /etc/clickhouse-server/config.d/docker_related_config.xml
+          content: |
+            <!-- ClickHouse as the cell runs it, in place of the image's own
+                 file, which opens it to the network: for the app alone, without reports to its makers and without the logs it
+                 keeps of itself, which would outgrow the data. -->
+            <clickhouse>
+              <send_crash_reports><enabled>false</enabled><send_logical_errors>false</send_logical_errors></send_crash_reports>
+              <listen_host>127.0.0.1</listen_host>
+              <mysql_port remove="1"/><postgresql_port remove="1"/><interserver_http_port remove="1"/>
+              <logger><level>warning</level><console>1</console><log remove="1"/><errorlog remove="1"/></logger>
+              <mark_cache_size>134217728</mark_cache_size>
+              <aggregated_zookeeper_log remove="1"/><asynchronous_insert_log remove="1"/><asynchronous_metric_log remove="1"/>
+              <background_schedule_pool_log remove="1"/><backup_log remove="1"/><blob_storage_log remove="1"/><crash_log remove="1"/>
+              <error_log remove="1"/><latency_log remove="1"/><metric_log remove="1"/><opentelemetry_span_log remove="1"/>
+              <part_log remove="1"/><processors_profile_log remove="1"/><query_log remove="1"/><query_metric_log remove="1"/>
+              <query_thread_log remove="1"/><query_views_log remove="1"/><session_log remove="1"/><text_log remove="1"/>
+              <trace_log remove="1"/><zookeeper_connection_log remove="1"/>
+            </clickhouse>
+      resources:
+        requests: {memory: 768Mi}
+        limits: {memory: 2Gi}
+      containers:
+        # Its version is the app's: a release brings both.
+        - name: worker
+          repository: docker.io/langfuse/langfuse-worker
+          tag: "{{ .app.version }}"
+          command: [sh, /cell/after.sh, "http://127.0.0.1:3000/api/public/health", dumb-init, --, ./worker/entrypoint.sh, node, worker/dist/index.js]
+          env: *env
+          resources:
+            requests: {memory: 512Mi}
+            limits: {memory: 1536Mi}
+        - name: clickhouse
+          repository: docker.io/clickhouse/clickhouse-server
+          tag: "26.3.62.3@sha256:de3e47c64078aa196dae2349e048fc98ba81947f651f5c20e06e46baea8ae40a"
+          env:
+            - name: CLICKHOUSE_USER
+              value: langfuse
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .secrets.clickhouse }}"
+                  key: password
+          mounts:
+            - volume: clickhouse
+              path: /var/lib/clickhouse
+          resources:
+            requests: {memory: 768Mi}
+            limits: {memory: 3Gi}
+          probes:
+            live: {command: [wget, -q, -O, /dev/null, "http://127.0.0.1:8123/ping"]}
+            start: {command: [wget, -q, -O, /dev/null, "http://127.0.0.1:8123/ping"], failureThreshold: 60}
+  needs:
+    # What the cell's agents did, each answer a trace.
+    traces:
+      path: /api/public/otel/v1/traces
+      user: pk-lf-cell
+      prefix: sk-lf-
+    internet: false
+    database:
+      engine: postgres
+      size: 2Gi
+    cache: {}
+    bucket: true
+    volumes:
+      - name: clickhouse
+        size: 10Gi
+    secrets:
+      - salt
+      - encryption
+      - session
+      - clickhouse
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: langfuse
+    port: 3000
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /api/auth/callback/custom
+    # Whoever gets in reads every conversation with the agents and is an admin
+    # of Langfuse.
+    groups:
+      - cell-admins
+  health:
+    path: /api/public/health
+    timeoutSeconds: 600

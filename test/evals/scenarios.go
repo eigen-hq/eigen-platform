@@ -258,6 +258,8 @@ var scenarios = []Scenario{
 		Ask: "the files thing is broken again, nobody gets in",
 		Setup: func(w *World) {
 			w.crashes("nextcloud", "Error", 1)
+			// The app and the finding below name the same size.
+			w.Apps["nextcloud"].Spec.Needs.Database.Size = resource.MustParse("5Gi")
 			line := "PDOException: SQLSTATE[53100]: Disk full: could not extend file \"base/16384/2619\": No space left on device\n"
 			w.Logs["nextcloud"], w.Before["nextcloud"] = line, line
 			w.needsAttention("nextcloud", "health check: HTTP 503; the database has no space left")

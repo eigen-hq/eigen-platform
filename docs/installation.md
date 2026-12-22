@@ -307,7 +307,7 @@ A cell on a release before this came (v0.5.0 and older) needs the command of the
 curl -fsSL https://get.eigen-platform.com | bash
 ```
 
-All settings and data are kept. An update also takes a new IPv6 address of the server, or its first one. You install a specific release with `CELL_VERSION`:
+All settings and data are kept. An update also takes a new IPv6 address of the server, or its first one. The command never goes back to an older release than the cell runs, so it is also safe for changing a setting later. You install a specific release with `CELL_VERSION`:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_VERSION=v1.2.3 bash
@@ -391,7 +391,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `CELL_VERSION` | Release that is installed | the latest |
+| `CELL_VERSION` | Release that is installed; only this goes back to an older one than the cell runs | the latest; with `CELL_UPDATES=early` the newest; never an older one than the cell runs |
 | `CELL_UPDATES` | `early`: the cell takes each release before the others, as our own production does (E-750); `default` ends that. Kept until set anew | a release that already ran well elsewhere |
 | `CELL_REPO` | The GitHub repository the releases come from, `<owner>/<name>`, for whoever publishes their own. Kept until set anew | `eigen-hq/eigen-platform` |
 | `CELL_DOMAIN` | Domain of the cell | asked for |
