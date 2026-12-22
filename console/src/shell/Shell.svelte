@@ -64,6 +64,10 @@
     if (on && row) row.scrollLeft += Math.max(0, on.getBoundingClientRect().right - row.getBoundingClientRect().right + 12);
   });
 
+  $effect.pre(() => {
+    ask.path = path;
+  });
+
   // The browser's tab says where one is; an app's page says which app.
   $effect(() => {
     const app = decodeURIComponent(/^\/apps\/([^/]+)/.exec(path)?.[1] ?? "");
@@ -142,7 +146,7 @@
   </div>
 </div>
 
-{#if role === "admin"}<Dock admin {path} />{/if}
+{#if role === "admin"}<Dock admin />{/if}
 {#if search}<Search {role} onclose={() => (search = false)} />{/if}
 {#if look.open}<Appearance onclose={() => (look.open = false)} />{/if}
 

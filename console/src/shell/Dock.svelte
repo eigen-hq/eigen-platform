@@ -21,7 +21,7 @@
 
   type S = components["schemas"];
 
-  let { admin = false, path }: { admin?: boolean; path: string } = $props();
+  let { admin = false }: { admin?: boolean } = $props();
 
   let open = $state(false);
   let task = $state("");
@@ -29,7 +29,7 @@
   let hello = $state<string>();
   let asked = $state.raw<Bound>();
   // Asked for from a page, else about the item the person looks at.
-  const item = $derived(about ? asked : boundTo(path, ""));
+  const item = $derived(about ? asked : boundTo(ask.path, ask.here));
   let talkMood = $state<Mood>("hello");
   let talk = $state<Talk>();
   const mood = $derived<Mood>(open ? talkMood : (moment.now?.mood ?? "logo"));

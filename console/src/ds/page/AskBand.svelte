@@ -27,7 +27,11 @@
 
   let task = $state("");
   // The page's item, or the area under the name the console gives it.
-  const item = $derived(task ? undefined : (boundTo(location.pathname, about) ?? boundTo(location.pathname, placeOf(location.pathname)?.label ?? about, true)));
+  const item = $derived(boundTo(ask.path, about) ?? boundTo(ask.path, placeOf(ask.path)?.label ?? about, true));
+  $effect(() => {
+    ask.here = about;
+    return () => (ask.here = "");
+  });
 </script>
 
 {#if ask.can}
