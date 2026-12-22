@@ -17,6 +17,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -78,7 +79,7 @@
   const head = $derived.by(() => {
     if (!d) return null;
     if (back) return { title: `${named(back)}'s database comes back.`, sub: `I am bringing it back to ${when(back.at!)} and check that the app starts.`, acting: true, dot: undefined };
-    if (!dbs.length) return { title: "No app keeps a database yet.", sub: "When one does, it shows here.", acting: false, dot: undefined };
+    if (!dbs.length) return { title: "No database to look after yet.", sub: "An app that needs one brings it along.", acting: false, dot: undefined };
     return timed.length
       ? { title: "Your data goes back to any minute.", sub: `${timed.length === dbs.length ? (dbs.length === 1 ? "The one database" : `All ${dbs.length} databases`) : `${timed.length} of ${dbs.length} databases`}${earliest ? `, every minute since ${day(earliest).replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase())}` : ""}.`, acting: false, dot: "" as const }
       : { title: "Your data comes back with its backup.", sub: `${plural(dbs.length, "database")}, each in its app's backup every night.`, acting: false, dot: "" as const };
@@ -173,9 +174,21 @@
           {#if sized.length < dbs.length}<p class="small">Not measured: {#each dbs.filter((x) => !x.size) as x, i (x.app)}{i ? ", " : ""}<button class="lk" onclick={() => open(x.app)}>{named(x)}</button>{/each}.</p>{/if}
         {/if}
       </section>
+    {:else}
+      <First
+        stops={[
+          { key: "app", title: "You pick an app", note: "one that keeps records", marks: [{ title: "Odoo", mark: mark(["odoo"]) }, { title: "Paperless-ngx", mark: mark(["paperless-ngx"]) }, { title: "Nextcloud", mark: mark(["nextcloud"]) }] },
+          { key: "db", title: "I set up its database", note: "one of its own, nobody else reads it", icon: "db", empty: true },
+          { key: "back", title: "I keep its past", note: "a mistake goes back to before it", icon: "undo", empty: true },
+        ]}
+        label="You pick an app, I set up a database of its own, and from then on its past is kept."
+        title="Nothing to do here"
+        why="A database is where an app keeps its records. I create it, look after it and save it. If something goes wrong, you say how far back it goes."
+      ><a class="b p" href="/catalog">Find an app</a></First>
     {/if}
 
-    <AskBand title="Something broken?" placeholder="What happened?" about="Databases" suggest={[...(chosen ? [`Bring ${named(chosen)} back to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
+    {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" suggest={[...(chosen ? [`Bring ${named(chosen)} back to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
+    {:else}<AskBand title="Moving from another system?" sub="" placeholder="Where are your records today?" about="Databases" suggest={["Our records are in Excel lists", "Can you take over our old database?"]} />{/if}
 
     {#if timed.length && chosen}
       <section class="dsec wide" id="back">
@@ -225,7 +238,7 @@
       </section>
     {/if}
 
-    <Last text={lastBack ? `${named(lastBack)} went back to a minute ${ago(lastBack.createdAt)}.` : "No database was brought back yet."} label="databases" did={(d.changes ?? []).filter((c) => c.action === "restore" && !!c.at)} />
+    {#if dbs.length}<Last text={lastBack ? `${named(lastBack)} went back to a minute ${ago(lastBack.createdAt)}.` : "No database was brought back yet."} label="databases" did={(d.changes ?? []).filter((c) => c.action === "restore" && !!c.at)} />{/if}
   </div>
 {/if}
 

@@ -18,6 +18,7 @@
   import Mascot from "../../ds/Mascot.svelte";
   import Wires from "../../ds/viz/Wires.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
@@ -97,7 +98,7 @@
       },
     ];
   });
-  const head = $derived(need.length ? `${plural(need.length, "install")} ${need.length === 1 ? "needs" : "need"} you.` : moving.length ? `${plural(moving.length, "app is", "apps are")} on the way.` : "Nothing is on its way.");
+  const head = $derived(need.length ? `${plural(need.length, "install")} ${need.length === 1 ? "needs" : "need"} you.` : moving.length ? `${plural(moving.length, "app is", "apps are")} on the way.` : all && !all.length ? "No app was set up yet." : "Nothing is on its way.");
   const tile = (d: Deploy): AppState => (waits(d) ? "need" : "upd");
 </script>
 
@@ -107,8 +108,8 @@
 {:else if !all}
   <Waiting title="Looking at the installs" />
 {:else}
-  <Head title={head} />
-  <div class="dgrid top">
+  <Head title={head} sub={all.length ? undefined : "Here you watch each one come in."} />
+  <div class="dgrid top" class:first={!all.length}>
     {#if moving.length}
       <section class="dsec wide" aria-label="Where each install is">
         <div class="pic">
@@ -130,6 +131,18 @@
         </ol>
         </div>
       </section>
+    {:else if !all.length}
+      <First
+        stops={[
+          { key: "say", title: "You say what", note: "an app, or what you need it for", icon: "chat" },
+          { key: "try", title: "I try it out", note: "closed off, where it can break nothing", icon: "eye", empty: true },
+          { key: "set", title: "I set it up", note: "sign-in, address, backup", icon: "tools", empty: true },
+          { key: "run", title: "Your people use it", note: "with the account they have", icon: "team", empty: true },
+        ]}
+        label="You say which app, I try it out, I set it up, and your people use it."
+        title="Which app shall I set up?"
+        why="You see each step here while I work. I only come to you when something is yours to decide."
+      ><a class="b p" href="/catalog">Find an app</a></First>
     {:else}
       <section class="dsec wide calm"><Mascot mood="happy" size={64} ring /><b>Shall I set something up?</b><a class="b p" href="/catalog">New app</a></section>
     {/if}
@@ -153,7 +166,8 @@
         </div>
       </Section>
     {/if}
-    <AskBand title="Something stuck?" sub="" placeholder="Which install?" about="Installs" suggest={["Why does an install take so long?", "What did not work this week?"]} />
+    {#if all.length}<AskBand title="Something stuck?" sub="" placeholder="Which install?" about="Installs" suggest={["Why does an install take so long?", "What did not work this week?"]} />
+    {:else}<AskBand title="Not sure what you need?" sub="" placeholder="What does your company do?" about="Installs" suggest={["We need shared files and calendars", "Can you run an app we built?"]} />{/if}
     {#if all[0]}<Last text="{titled(nameOf(all[0]))}: {(WORDS[all[0].stage] ?? all[0].stage).toLowerCase()}, {ago(all[0].createdAt)}" label="your apps" />{/if}
   </div>
 {/if}
@@ -161,6 +175,9 @@
 <style>
   .top {
     margin-top: var(--s5);
+  }
+  .first {
+    margin-top: var(--s8);
   }
   .pic {
     position: relative;

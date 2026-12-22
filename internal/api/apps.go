@@ -276,8 +276,9 @@ func forViewer(c *Caller) bool {
 // viewAppFor is a as c reads it. What an agent reads reaches the model
 // provider: a secret's value in the spec stays back (E-103), and updateApp
 // puts it back from the app.
-func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
+func viewAppFor(c *Caller, a *cellv1.App, f *hostFirewall) (appView, error) {
 	v, err := viewApp(a)
+	f.on(a, v.Ports)
 	if err == nil && c.Role == RoleAgent {
 		v.Spec = cell.WithholdJSON(v.Spec)
 		// The setup in the words of the spec the agent reads.
@@ -376,6 +377,10 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err != nil {
 		return err
 	}
+	firewall, err := s.firewall(r.Context())
+	if err != nil {
+		return err
+	}
 	out := []appView{}
 	for i := range list.Items {
 		a := &list.Items[i]
@@ -383,7 +388,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		if !listed(a, only) {
 			continue
 		}
-		v, err := viewAppFor(c, a)
+		v, err := viewAppFor(c, a, firewall)
 		if err != nil {
 			return err
 		}
@@ -411,7 +416,11 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	if err != nil {
 		return err
 	}
-	v, err := viewAppFor(c, a)
+	firewall, err := s.firewall(r.Context())
+	if err != nil {
+		return err
+	}
+	v, err := viewAppFor(c, a, firewall)
 	if err != nil {
 		return err
 	}

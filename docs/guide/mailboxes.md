@@ -9,7 +9,7 @@ page: /mail
 
 A mailbox is a person's own inbox on the cell, at `username@{{domain}}`, or at your company's domain once you moved mail there (Guide: Use your own mail domain). People read it in any mail app: Apple Mail, Outlook, Thunderbird, a phone's mail app.
 
-Before you start: you need an admin role and the cell's own mail server (Guide: Set up the cell's mail). Once, also open inbound TCP ports 25, 465 and 993 in your provider's firewall and the server's own, and set the MX record `{{domain}} MX 10 mail.{{domain}}`. A cell behind NAT, without a public address of its own, has no mailboxes.
+Before you start: you need an admin role and the cell's own mail server (Guide: Set up the cell's mail). Once, also open inbound TCP ports 25, 465 and 993 in your provider's firewall and the server's own, and set the MX record `{{domain}} MX 10 mail.{{domain}}`; when somebody hosts the cell for you, they have opened the ports already. A cell behind NAT, without a public address of its own, has no mailboxes.
 
 ## Make a mailbox
 

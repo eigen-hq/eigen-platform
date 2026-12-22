@@ -1,5 +1,5 @@
 <script lang="ts">
-  // People's computers (E-623, E-720): is every one safe? Before anyone
+  // People's computers (E-623, E-740): is every one safe? Before anyone
   // joined, a computer explained says what one gets, with the one button
   // that starts it. After, the whole company sits side by side, each person
   // with their computer or its outline; a question on top lights up whose
@@ -229,6 +229,8 @@
     {/if}
     {#if d.enabled || d.devices.length}
       <AskBand title={mine ? "Something wrong with your computer?" : "Is a computer lost, slow or old?"} placeholder={mine ? "My disk is full" : "Whose computer is not encrypted?"} about="Devices" suggest={mine ? ["How do I install updates?", "What does encrypted mean?"] : ["Which computer needs attention first?", "Someone is leaving, what has to come back?", "How do I encrypt a laptop?"]} />
+    {:else if admin}
+      <AskBand title="Not sure you need this?" placeholder="Which computers do you use?" about="Devices" suggest={["What happens when a laptop is stolen?", "We use Macs and Windows", "Do my people have to agree?"]} />
     {/if}
   </div>
 {/if}
