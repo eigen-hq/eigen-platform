@@ -634,15 +634,38 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 	if p := activePerson(r.users, q.Spec.Person.ID); !byApp && p != nil && p.Email != "" && r.mail != nil {
 		v := now.mine(q)
 		l := cell.Letter{Say: []string{v.Says}, Domain: r.cfg.Domain}
+		// The way back to where they asked: the app they did it in, or words
+		// for their assistant.
+		back := func(inApp, byWord string) {
+			name, ok := strings.CutPrefix(q.Spec.Via, "app/")
+			if a := now.apps[name]; ok && a != nil && runs(a) {
+				l.See, l.Link = fmt.Sprintf(inApp, titleOf(a)), a.Status.URL
+				return
+			}
+			l.Say = append(l.Say, byWord)
+		}
 		subject := "About your request: " + v.Title
 		switch q.Status.State {
 		case cellv1.RequestReady:
 			subject = v.Title + " is ready for you"
 		case cellv1.RequestQuestion:
 			subject = "A question about your request: " + v.Title
-			l.Say = append(l.Say, "Please answer where you asked for it. If you use your own assistant, tell it: \"answer my request for "+v.Title+"\".")
+			back("Answer in %s", "Please answer where you asked for it. If you use your own assistant, tell it: \"answer the question about my request\".")
 		case cellv1.RequestDeclined:
+			if q.Status.App != "" {
+				// It came for others: what is left to ask for is the way in.
+				subject = v.Title + " is here, but not open to you yet"
+				l.Say = []string{q.Status.Why}
+				back("Ask for access in %s", "You can ask where you asked before. If you use your own assistant, tell it: \"ask for access to "+v.Title+"\".")
+				break
+			}
 			subject = "Not this time: " + v.Title
+			l.Say = []string{"An admin of your company looked at your request and said no. Their reason: " + q.Status.Why}
+			if firstLine(q.Spec.What) != v.Title && q.Spec.What != "" {
+				l.Say = append(l.Say, "You had written: "+q.Spec.What)
+			}
+			l.Say = append(l.Say, "If you still need it, ask again and say what you need it for. That helps them decide.")
+			back("Ask again in %s", "You can ask where you asked before. If you use your own assistant, tell it: \"ask again for my last request\", and why it matters.")
 		}
 		if v.App != nil && v.App.URL != "" {
 			l.See, l.Link = "Open it", v.App.URL
@@ -666,10 +689,10 @@ func (s *Server) tellAdmins(ctx context.Context, now *requestsNow, r *outreach, 
 		if p := activePerson(r.users, q.Spec.Person.ID); p != nil && p.Name != "" {
 			who = p.Name
 		}
-		l := cell.Letter{Say: []string{who + " asks for this: " + title + "."}, See: "See what it is, what it may do and whether there is room, and decide",
+		l := cell.Letter{Say: []string{who + " asks for: " + title + "."}, See: "See what it is, what it may do and whether there is room, and decide",
 			Link: fmt.Sprintf("https://%s/changes/requests/%s", r.cfg.Host("console"), q.Name), Raw: q.Status.Failed, Domain: r.cfg.Domain}
 		if q.Spec.What != "" {
-			l.Say = append(l.Say, "In their own words: "+q.Spec.What)
+			l.Say = []string{"In their own words: " + q.Spec.What}
 		}
 		if q.Status.Failed != "" {
 			l.Say = append(l.Say, "It was approved before, but setting it up did not work. It needs another look.")

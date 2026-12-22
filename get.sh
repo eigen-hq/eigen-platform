@@ -13,8 +13,10 @@
 # update the copy whenever this file changes, but only once the latest
 # release is one this file installs (publish that release first).
 #
-# CELL_VERSION picks a release (default: the latest), for example
-# ... | CELL_VERSION=v1.2.3 bash. Other settings (CELL_*, NO_COLOR) pass
+# CELL_VERSION picks a release, for example ... | CELL_VERSION=v1.2.3 bash.
+# Without it the cell gets the latest, and one that takes releases before the
+# others (CELL_UPDATES=early) the newest; never an older one than it runs
+# (pick, E-750). Other settings (CELL_*, NO_COLOR) pass
 # through to deploy/install.sh the same way. The release lands in /opt/cell; settings
 # and data live elsewhere, so an update only replaces that folder. The
 # release before waits in /opt/cell.old until the new one is healthy and
@@ -23,12 +25,57 @@ set -euo pipefail
 # Read as a whole before running: a download cut short runs nothing.
 {
 cell_get() {
-repo=${CELL_REPO:-eigen-hq/eigen-platform}
 dir=/opt/cell
 log=/var/log/cell-install.log
 settings=/etc/cell/install.env
 result=/var/lib/cell/install.json
 fail() { printf '\n  error: %s\n\n' "$*" >&2; exit 1; }
+
+# setting <name> prints a setting as the installer will read it: this run's,
+# the one in its settings file, or the saved one.
+setting() {
+  local v=${!1:-} f
+  for f in "${CELL_SETTINGS_FILE:-}" "$settings"; do
+    [ -z "$v" ] && [ -f "$f" ] || continue
+    v=$(sed -n "s/^$1=//p" "$f" | tail -n 1 | tr -d "\"'\r")
+  done
+  printf '%s' "$v"
+}
+repo=$(setting CELL_REPO)
+repo=${repo:-eigen-hq/eigen-platform}
+
+# pick prints the release this run installs. Only CELL_VERSION goes back to an
+# older one than the cell runs: the same command again, to change a setting,
+# must not, and a cell that takes releases early is ahead of the latest.
+pick() {
+  local v="" url c rc runs re='^v[0-9]+\.[0-9]+\.[0-9]+$'
+  if [ -n "${CELL_VERSION:-}" ]; then echo "$CELL_VERSION"; return; fi
+  if [ "$(setting CELL_UPDATES)" = early ]; then
+    # Every release is in the feed, also one that is not the latest yet. A tag
+    # is there before its release is signed.
+    url=$(curl -fsSL "https://github.com/$repo/releases.atom") || fail "could not reach github.com to find the newest release"
+    for c in $(grep -oE "/releases/tag/v[0-9]+\.[0-9]+\.[0-9]+\"" <<<"$url" | tr -d '"' | sed 's|.*/||' | sort -urV); do
+      rc=0
+      curl -fsSL -o /dev/null "https://github.com/$repo/releases/download/$c/SHA256SUMS.sig" 2>/dev/null || rc=$?
+      case $rc in
+        0) v=$c; break ;;
+        22) ;; # not there
+        *) fail "could not reach github.com to look at release $c" ;;
+      esac
+    done
+  else
+    # From GitHub's redirect: no API call, no rate limit.
+    url=$(curl -fsSIL -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest") ||
+      fail "could not reach github.com to find the latest release"
+    v=${url##*/}
+  fi
+  runs=$(cat "$dir/VERSION" 2>/dev/null) || runs=""
+  if [[ $runs =~ $re && $v =~ $re && $runs != "$v" ]] && [ "$(printf '%s\n' "$runs" "$v" | sort -V | tail -n 1)" = "$runs" ]; then
+    printf '\n  This cell runs %s, which is newer than %s: it stays on it. CELL_VERSION=%s goes back.\n' "$runs" "$v" "$v" >&2
+    v=$runs
+  fi
+  echo "$v"
+}
 
 # The key that signs the releases (deploy/release-signers, E-65): a release
 # carries SHA256SUMS and its signature, and this script installs it only when
@@ -135,13 +182,7 @@ for c in curl tar flock; do command -v "$c" >/dev/null || fail "$c is missing (a
 exec 8>/run/cell-install.lock
 flock -n 8 || fail "another installation is running: follow it with sudo tail -f /var/log/cell-install.log, or stop it with sudo pkill -f 'deploy/(install|bootstrap).sh' and run again"
 
-version=${CELL_VERSION:-}
-if [ -z "$version" ]; then
-  # The latest release, from GitHub's redirect: no API call, no rate limit.
-  url=$(curl -fsSIL -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest") ||
-    fail "could not reach github.com to find the latest release"
-  version=${url##*/}
-fi
+version=$(pick) || exit 1
 [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || fail "no release found (got \"$version\"); set CELL_VERSION=v<x.y.z>"
 
 new=$(mktemp -d "$dir.XXXXXX")
