@@ -33,6 +33,8 @@
   import UpdateTrack, { type At } from "../../ds/viz/UpdateTrack.svelte";
   import { waits as stillWaits } from "../backups/shared";
   import type { PageProps } from "../page";
+  import NotNow from "./NotNow.svelte";
+  import PlatformUpdate from "./PlatformUpdate.svelte";
   import ReleaseNotes from "./ReleaseNotes.svelte";
   import UpdateWindow from "./UpdateWindow.svelte";
   import WhoDecides from "./WhoDecides.svelte";
@@ -44,6 +46,7 @@
   let apps = $state<S["App"][]>();
   let win = $state<S["UpdateSettings"]>();
   let plans = $state<S["PendingUpdate"][]>();
+  let platform = $state<S["PlatformUpdate"]>();
   let lost = $state<Record<string, unknown>>({});
   let loaded = $state(false);
 
@@ -63,6 +66,7 @@
       part("apps", from.GET("/v0/apps").then(must), (v) => (apps = v)),
       part("window", from.GET("/v0/update-settings").then(must), (v) => (win = v)),
       part("plans", from.GET("/v0/updates").then(must), (v) => (plans = v)),
+      part("platform", from.GET("/v0/platform-update").then(must), (v) => (platform = v)),
     ]);
     loaded = true;
   }
@@ -93,6 +97,8 @@
 
   // The answer at the top.
   const hd = $derived.by(() => {
+    if (platform?.state === "running") return { title: "The platform updates itself.", sub: "Your apps keep running. The console may be away for a moment.", dot: "" as const, acting: true };
+    if (platform?.state === "stuck") return { title: "The platform's update got stuck.", sub: "The machine tries again every hour. Your apps and data are there.", dot: "bad" as const, acting: false };
     const c = running[0];
     if (c) return { title: running.length === 1 ? "An update is running." : `${Word(running.length)} updates are running.`, sub: `${title(c.app)} gets ${versionOf(c)}.`, dot: "" as const, acting: true };
     if (mine.length) return { title: mine.length === 1 ? "An update waits for your OK." : `${Word(mine.length)} updates wait for your OK.`, sub: mine.map((m) => title(m.app)).join(", "), dot: "bad" as const, acting: false };
@@ -161,13 +167,10 @@
 
   // Moving an update past the next windows, and taking that back.
   let postponing = $state<Item>();
-  let windows = $state(1);
-  let why = $state("");
-  const postpone = (i: Item) =>
+  const postpone = (i: Item, windows: number, why: string) =>
     act(i.id, async () => {
-      const r = must(await api.PUT("/v0/updates/{name}/postponement", { params: { path: { name: i.app } }, body: { windows, reason: why.trim() || undefined } }));
+      const r = must(await api.PUT("/v0/updates/{name}/postponement", { params: { path: { name: i.app } }, body: { windows, reason: why || undefined } }));
       postponing = undefined;
-      why = "";
       return `${title(i.app)} takes ${r.to} ${r.runsAt ? runsIn(r.runsAt) : "later"}.`;
     });
   const resume = (i: Item) =>
@@ -266,6 +269,9 @@
   <div class="dgrid">
     <Offers {offers} about="Updates" />
 
+    {#if platform}<PlatformUpdate it={platform} {admin} night={!!shown?.night} onchanged={(v) => (platform = v)} />
+    {:else if lost.platform}<Section icon="cloud" title="The platform itself" statement="I could not read which version runs"><Failure error={lost.platform} onretry={() => load()} /></Section>{/if}
+
     {#if governed.length}<WhoDecides apps={governed} {admin} set={setAuto} />{/if}
 
     {#if win && shown}
@@ -323,7 +329,7 @@
       {#if admin}
         {#if b.auto && !b.tried}
           {#if post}<button type="button" class="b" disabled={busy === i.id} onclick={() => resume(i)}>Run it in the next window</button>
-          {:else}<button type="button" class="b" disabled={busy === i.id} onclick={() => ((windows = 1), (postponing = i))}>Not now</button>{/if}
+          {:else}<button type="button" class="b" disabled={busy === i.id} onclick={() => (postponing = i)}>Not now</button>{/if}
           <button type="button" class="b" disabled={busy === i.id} onclick={() => hold(i)}>Hold this version</button>
         {:else if !done[i.id]}<button type="button" class="b p" disabled={busy === i.id} onclick={() => updateTo(i)}>Update to {b.to}</button>{/if}
       {/if}
@@ -335,14 +341,8 @@
 
 {#if postponing}
   {@const p = postponing}
-  <Sheet title="Not now for {title(p.app)}" icon="up" onclose={() => (postponing = undefined)}>
-    <div class="opts" role="group" aria-label="How long">
-      {#each [[1, shown?.night ? "Skip tonight" : "Skip the next window"], [3, "Three windows"], [7, "A week"]] as const as [n, t] (n)}<button type="button" class="nt" class:on={windows === n} aria-pressed={windows === n} onclick={() => (windows = n)}><span aria-hidden="true">{#each { length: n } as _, m (m)}<Icon name="moon" size={14} />{/each}</span>{t}</button>{/each}
-    </div>
-    <input class="zq" type="text" bind:value={why} maxlength="200" placeholder="Why? Month-end close, for example" aria-label="Why the update waits" autocomplete="off" />
-    {@render failure(p.id)}
-    <div class="pact"><button type="button" class="b p" disabled={busy === p.id} onclick={() => postpone(p)}>Move it</button><button type="button" class="b" onclick={() => (postponing = undefined)}>Never mind</button></div>
-  </Sheet>
+  {#snippet moveFailure()}{@render failure(p.id)}{/snippet}
+  <NotNow title={title(p.app)} night={!!shown?.night} busy={busy === p.id} failure={moveFailure} onmove={(windows, why) => postpone(p, windows, why)} onclose={() => (postponing = undefined)} />
 {/if}
 
 {#if reading}{@const r = reading}<ReleaseNotes app={r.app} title={title(r.app)} version={r.version} onclose={() => (reading = undefined)} />{/if}
@@ -462,47 +462,6 @@
   .month i.bk {
     background: transparent;
     box-shadow: inset 0 0 0 2px var(--warn), 0 0 12px color-mix(in oklch, var(--warn) 45%, transparent);
-  }
-  .opts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: var(--s3);
-  }
-  .nt {
-    display: grid;
-    justify-items: center;
-    align-content: end;
-    gap: 8px;
-    flex: 1 1 110px;
-    padding: 14px 10px;
-    border: 0;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    color: inherit;
-    font: inherit;
-    font-size: var(--t-sm);
-    cursor: pointer;
-  }
-  .nt span {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 3px;
-    max-width: 76px;
-  }
-  .nt.on {
-    background: var(--ink);
-    color: var(--bg-page);
-  }
-  .zq {
-    width: 100%;
-    height: 40px;
-    padding: 0 14px;
-    margin-bottom: var(--s2);
-    border: 0;
-    border-radius: var(--r-pill);
-    background: var(--bg-page);
   }
   @container sheet (max-width: 750px) {
     .pact.in {

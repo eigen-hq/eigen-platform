@@ -27,5 +27,5 @@ export const READS: Record<string, string[]> = {
   "/setup": ["/v0/setup", "/v0/catalog", "/v0/apps", "/v0/users", "/v0/groups", "/v0/company", "/v0/update-settings"],
   "/storage": ["/v0/nodes", "/v0/capacity", "/v0/storage", "/v0/changes", "/v0/apps"],
   "/team": ["/v0/security", "/v0/login-policy", "/v0/agents", "/v0/requests", "/v0/actions?limit=200", "/v0/company", "/v0/update-settings", "/v0/mailboxes", "/v0/mail/revoking", "/v0/users", "/v0/groups", "/v0/apps"],
-  "/updates": ["/v0/changes", "/v0/apps", "/v0/update-settings", "/v0/updates"],
+  "/updates": ["/v0/changes", "/v0/apps", "/v0/update-settings", "/v0/updates", "/v0/platform-update"],
 };

@@ -258,3 +258,18 @@ func TestBackupTargetRecheckWarning(t *testing.T) {
 		t.Errorf("recheck of another target: %+v", r)
 	}
 }
+
+// Going back that failed too is a warning; one that worked is none.
+func TestPlatformUpdateWarning(t *testing.T) {
+	for state, want := range map[string]int{cell.PlatformUpdated: 0, cell.PlatformWentBack: 0, cell.PlatformStuck: 1} {
+		cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.PlatformUpdates},
+			Data: map[string]string{"result": `{"version":"v0.7.0","from":"v0.6.0","state":"` + state + `","error":"no space","at":"2026-12-22T01:00:00Z"}`}}
+		got := checkPlatformUpdate(context.Background(), fake.NewClientBuilder().WithObjects(cm).Build())
+		if len(got) != want || want == 1 && (!got[0].Notify || !strings.Contains(got[0].Detail, "no space")) {
+			t.Errorf("%s: %+v", state, got)
+		}
+	}
+	if got := checkPlatformUpdate(context.Background(), fake.NewClientBuilder().Build()); len(got) != 0 {
+		t.Errorf("without the ConfigMap: %+v", got)
+	}
+}

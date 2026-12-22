@@ -91,6 +91,7 @@ test("a postponed update comes in its own night and every update says when it ru
   assert.deepEqual(slots.slice(5).map((s) => [s.label, s.items.map((i) => i.id)]), [["Tonight", ["behind/a"]], ["Tue night", ["behind/b"]], ["Waits for you", []]]);
   assert.equal(runsIn(at(15, 1), now), "tonight at 01:00");
   assert.equal(runsIn(at(16, 1), now), "Tue night at 01:00");
+  assert.equal(runsIn(at(22, 1), now), "Tue 22 Dec at 01:00");
   assert.equal(runsIn(at(14, 12), now), "now, the window is open");
 });
 
