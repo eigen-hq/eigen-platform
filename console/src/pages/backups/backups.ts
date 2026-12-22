@@ -129,7 +129,7 @@ export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; actin
 export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?: Gap[]; changes?: Change[] }, now = Date.now()): Head {
   const t = (app: string) => d.apps.find((a) => a.name === app)?.title || app;
   const names = (xs: { app: string }[]) => (xs.length === 1 ? t(xs[0]!.app) : plural(xs.length, "app"));
-  if (d.target && !d.target.configured) return { title: "Nothing is backed up yet.", sub: "They need a place outside the cell first.", dot: "bad", acting: false };
+  if (d.target && !d.target.configured) return { title: "Nothing is backed up yet.", sub: "Choose a place outside the cell, and I back up everything every night.", dot: "bad", acting: false };
   const re = d.target?.recheck;
   if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: `${d.target ? kindTitle(d.target) : "The target"} did not answer the last check. New backups wait until it answers.`, dot: "bad", acting: false };
   const restoring = (d.changes ?? []).filter((c) => c.action === "restore" && c.phase === "Running" && !c.path);

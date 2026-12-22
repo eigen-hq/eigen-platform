@@ -80,7 +80,7 @@
       {@const s = said[c.name]}
       <div class="prow">
         <span class="ld">{#if s}<Mascot mood={s.mood} size={28} />{:else if byAgent(c)}<Mascot mood="ask" size={28} />{:else}<span class="fa" data-i={initials(c.requester.name)}></span>{/if}</span>
-        <a class="nm" href="/changes/{encodeURIComponent(c.name)}">{named(c, title(c.app))}<small>{#if s}{s.text}{:else}{(sentence(c.reason) || safety(c)).replace(/[.?!]$/, "")}. {who(c)}, {ago(c.createdAt)}.{/if}</small></a>
+        <a class="nm" href="/changes/{encodeURIComponent(c.name)}">{named(c, title(c.app))}<small>{#if s}{s.text}{:else}{(sentence(c.reason) || safety(c)).replace(/[.?!]$/, "").replace(/^./, (x) => x.toUpperCase())}. {who(c)}, {ago(c.createdAt)}.{/if}</small></a>
         <span class="tr">
           {#if s?.later}<button class="b" disabled={busy === c.name} onclick={() => back(c)}>Undo</button>
           {:else if !s}

@@ -478,7 +478,9 @@ export function summary(b: Boundary): string[] {
   const web = b.apps.filter((a) => !a.kind);
   const open = web.filter((a) => a.wayIn === "none").length;
   const out = [
-    `${plural(b.people.length, "person", "people")} reach ${plural(web.length, "app")}${open ? `; ${open} ${open === 1 ? "is" : "are"} open to anyone with the link` : ""}.`,
+    !web.length
+      ? "No app runs yet, so there is nothing to open."
+      : `${plural(b.people.length, "person reaches", "people reach")} ${plural(web.length, "app")}${open ? `; ${open} ${open === 1 ? "is" : "are"} open to anyone with the link` : ""}.`,
   ];
   const hosted = b.models.providers.filter(
     (p) => !p.inside && counted(p).length,

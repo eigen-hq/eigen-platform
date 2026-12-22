@@ -20,16 +20,21 @@
     // What did not come up stands lowest, where one sees it.
     return [...by].map(([back, ts]) => ({ back, ts: ts.sort((a, b) => Number(a.passed) - Number(b.passed)) }));
   });
+  // Two days side by side share the room of one stack on a narrow card.
+  let w = $state(0);
+  const near = $derived(w > 0 && (w / (days + AHEAD)) < 26);
+  const top = (back: number) => (near && cols.some((x) => x.back === back + 1 || x.back === back - 1) ? 2 : 4);
+  const size = (back: number) => (near && cols.some((x) => x.back === back + 1 || x.back === back - 1) ? 16 : 24);
   const ahead = $derived(next ? Math.min(AHEAD, Math.max(1, Math.round((new Date(next).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY))) : 0);
   const name = (back: number) => new Date(now - back * DAY).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
   const said = $derived(`Restore tests over the last ${days} days: ${tests.filter((t) => t.passed).length} came up, ${tests.filter((t) => !t.passed).length} did not`);
 </script>
 
-<div class="rt" role="img" aria-label={said}>
+<div class="rt" bind:clientWidth={w} role="img" aria-label={said}>
   {#each cols as c (c.back)}
     <div class="col" style:left="{X(c.back)}%" title={c.ts.map((t) => `${t.title}: ${t.passed ? "came up" : "did not come up"}`).join("\n")}>
-      {#if c.ts.length > 4}<em>+{c.ts.length - 4}</em>{/if}
-      {#each c.ts.slice(0, 4).reverse() as t, i (t.title)}<span class:bad={!t.passed} style:--k={Math.min(c.ts.length, 4) - i}><AppIcon title={t.title} mark={t.mark} size={24} /></span>{/each}
+      {#if c.ts.length > top(c.back)}<em>+{c.ts.length - top(c.back)}</em>{/if}
+      {#each c.ts.slice(0, top(c.back)).reverse() as t, i (t.title)}<span class:bad={!t.passed} style:--k={Math.min(c.ts.length, top(c.back)) - i}><AppIcon title={t.title} mark={t.mark} size={size(c.back)} /></span>{/each}
     </div>
     {#if c.back > 1 && !cols.some((x) => x.back > c.back && x.back - c.back < 3)}<small style:left="{X(c.back)}%">{name(c.back)}</small>{/if}
   {/each}
