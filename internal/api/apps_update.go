@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -32,6 +33,9 @@ type updateRequest struct {
 	pinned bool
 	// risk, when set, is the caller's rating, which knows the app.
 	risk string
+	// held are the new secrets whose values the cell has already: the app
+	// does not wait for them.
+	held []string
 }
 
 func (s *Server) updateApp(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -49,6 +53,8 @@ func (s *Server) updateApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 type setupRequest struct {
 	Setup  *cellv1.DeploySetup `json:"setup"`
 	Reason string              `json:"reason"`
+	// Values are those of new secrets in Setup, by name: write-only.
+	Values map[string]string `json:"values"`
 }
 
 // setAppSetup changes a running app with the switches of a deploy's start
@@ -78,6 +84,10 @@ func (s *Server) setAppSetup(w http.ResponseWriter, r *http.Request, c *Caller) 
 				{Text: "To put the cell's sign-in in front or take it away, or to open it only in the company network, choose its reach.", Operation: "setReach"},
 				{Text: "To change the app's own sign-in, remove the app and install it again with the new sign-in.", Operation: "removeApp"}}}
 	}
+	secrets, err := newSecrets(c, app, &req)
+	if err != nil {
+		return err
+	}
 	next := app.Spec.DeepCopy()
 	req.Setup.Apply(next)
 	if next.Owner != "" {
@@ -100,9 +110,73 @@ func (s *Server) setAppSetup(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if string(patch) == "{}" {
 		return errorf(http.StatusConflict, "Nothing to change | %s is set up like this already. | Change something first, then save.", app.Name)
 	}
+	// The values are there before the change, which may run at once. Nothing
+	// reads them until the app declares their names.
+	// ponytail: those of a change that is refused or declined stay, unread,
+	// until the app goes or the name is entered again.
+	if len(secrets) > 0 {
+		if err := s.storeCredentials(r.Context(), app.Name, app.Spec.Owner, secrets); err != nil {
+			return err
+		}
+	}
 	// The patch holds whole lists (ports, settings, storage) as they are
 	// now: on a changed app it would drop what another change added.
-	return s.update(w, r, c, app, updateRequest{Patch: patch, Reason: cmp.Or(req.Reason, "change the setup of "+app.Name), pinned: true})
+	return s.update(w, r, c, app, updateRequest{Patch: patch, Reason: cmp.Or(req.Reason, "change the setup of "+app.Name), pinned: true, held: slices.Collect(maps.Keys(secrets))})
+}
+
+// newSecrets are the values of the secrets req adds to the running app
+// (E-800): what the person entered, else the value of the setting of the
+// same name, which becomes the secret. Without either the app would stop
+// and wait, so the request is refused.
+func newSecrets(c *Caller, app *cellv1.App, req *setupRequest) (map[string][]byte, error) {
+	if len(req.Values) > 0 {
+		switch {
+		case c.Role == RoleAgent:
+			return nil, errorf(http.StatusForbidden, "An agent enters no secrets | Only a person types a password or a key. | Leave the value out: a setting that becomes a secret keeps its own. | raw: values")
+		case app.Spec.Owner != "" && c.Username != app.Spec.Owner:
+			return nil, errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they enter its keys. | Ask them.", app.Name, app.Spec.Owner)
+		}
+	}
+	img := app.Spec.Source.Image
+	out := map[string][]byte{}
+	for _, e := range req.Setup.Secrets {
+		if e.Remove || slices.ContainsFunc(app.Spec.Needs.Credentials, func(k cellv1.Credential) bool { return k.Name == e.Name }) {
+			continue
+		}
+		if img == nil {
+			return nil, errorf(http.StatusConflict, "%[2]s would not see %[1]s | It is installed from a package that says itself which values it reads. | Ask the Packer agent to add it.", e.Name, app.Name)
+		}
+		v := req.Values[e.Name]
+		if v == "" {
+			if at := slices.IndexFunc(img.Env, func(x corev1.EnvVar) bool {
+				return x.Name == e.Name && x.ValueFrom == nil && !strings.Contains(x.Value, "{{") && !strings.Contains(x.Value, "$(")
+			}); at >= 0 {
+				v = img.Env[at].Value
+			}
+		}
+		switch {
+		case len(v) > maxCredential:
+			return nil, errorf(http.StatusBadRequest, "The value for %s is too long | It takes %d characters at most. | Enter it as you got it.", e.Name, maxCredential)
+		case v != "":
+			out[e.Name] = []byte(v)
+		case e.Optional == nil || !*e.Optional:
+			return nil, errorf(http.StatusBadRequest, "%s has no value yet | %s would stop and wait for it. | Enter it with the name.", e.Name, app.Name)
+		}
+	}
+	for name := range req.Values {
+		if out[name] == nil {
+			return nil, errorf(http.StatusBadRequest, "%s is no new secret | Its value can only come with a secret this change adds. | A key the app has already is replaced under Keys (setAppCredentials)", name)
+		}
+	}
+	// Whoever adds the secret takes the setting away: both would show the
+	// value to everyone who reads the setup.
+	for name := range out {
+		if slices.ContainsFunc(img.Env, func(x corev1.EnvVar) bool { return x.Name == name }) {
+			req.Setup.Settings = slices.DeleteFunc(req.Setup.Settings, func(x cellv1.SetupSetting) bool { return x.Name == name })
+			req.Setup.Settings = append(req.Setup.Settings, cellv1.SetupSetting{Name: name, Remove: true})
+		}
+	}
+	return out, nil
 }
 
 // update records req as an update change of app, the way PATCH does.
@@ -135,7 +209,7 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 	if req.pinned || !bytes.Equal(sent, req.Patch) {
 		pin = append(pin, app)
 	}
-	spec, err := checkPatch(app, req.Patch)
+	spec, err := checkPatch(app, req.Patch, req.held...)
 	if err != nil {
 		return nil, err
 	}
@@ -416,7 +490,7 @@ func patchRisk(patch json.RawMessage) string {
 // checkPatch catches what is wrong with a patch before anyone approves it:
 // not an object, or a field the manifest does not have. The API server
 // validates the rest when the change runs.
-func checkPatch(app *cellv1.App, patch json.RawMessage) (*cellv1.AppSpec, error) {
+func checkPatch(app *cellv1.App, patch json.RawMessage, held ...string) (*cellv1.AppSpec, error) {
 	var obj map[string]any
 	if err := json.Unmarshal(patch, &obj); err != nil || obj == nil {
 		return nil, errorf(http.StatusBadRequest, "patch must be a JSON object")
@@ -438,11 +512,11 @@ func checkPatch(app *cellv1.App, patch json.RawMessage) (*cellv1.AppSpec, error)
 	if len(spec.Access.Groups) > 0 && spec.Open() {
 		return nil, errorf(http.StatusBadRequest, "%s is open to everyone | Without a sign-in nobody can tell who comes. | Put the cell's sign-in in front first.", app.Name)
 	}
-	// Only a deploy takes a credential's value (E-199): a new name here
-	// would leave the app waiting for one nobody can enter.
+	// A new name whose value the cell does not hold would leave the running
+	// app waiting (E-199); the setup takes both at once (E-800).
 	for _, n := range spec.Needs.Credentials {
-		if !n.Optional && !slices.ContainsFunc(app.Spec.Needs.Credentials, func(c cellv1.Credential) bool { return c.Name == n.Name }) {
-			return nil, errorf(http.StatusBadRequest, "needs.credentials: %s is new: people enter a new required one on a deploy (POST /v0/deploys); mark it optional to enter it on the app's page", n.Name)
+		if !n.Optional && !slices.Contains(held, n.Name) && !slices.ContainsFunc(app.Spec.Needs.Credentials, func(c cellv1.Credential) bool { return c.Name == n.Name }) {
+			return nil, errorf(http.StatusBadRequest, "needs.credentials: %s is new: a new required one comes with its value in the app's setup (setAppSetup) or on a deploy (POST /v0/deploys); mark it optional to enter it on the app's page", n.Name)
 		}
 	}
 	return &spec, nil

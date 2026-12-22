@@ -111,6 +111,7 @@ Result: the app restarts with it within a minute. The key goes straight into the
 
 - Some of what an app uses is optional: mail, a relay for calls, a key. On a cell that cannot give it yet, such as one without a mail server of its own, the app runs without it. Its page says what it runs without, in words, and not as a fault. Once the cell has it, the app gets it by itself, with no reinstall. Mail is in Guide: Set up the cell's mail.
 - How people sign in to an app is set when you install it. **Its setup**, under **Show for technicians** on its page, shows it but does not change it: to change it, remove the app and install it again.
+- To give a running app another password, key or access, open **Its setup**, press **Change** beside **Settings and secrets**, then **Add a secret**, and enter its name and value. **Make it a secret** beside a setting hides one that is there; it keeps its value until you enter a new one. A setting can be read by everyone who sees the setup, a secret by nobody.
 - An app named like an earlier app that left data behind takes that data over. The change says so and counts as high risk, so look at it before you accept it.
 
 ## If it does not work

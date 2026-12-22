@@ -455,7 +455,7 @@ function written(x: Record<string, unknown>, c: Cell, kept: string[] = []) {
 // What the API opens to an account without a console role.
 const noRole = `${me.username} is in none of the groups cell-viewers, cell-auditors, cell-managers, cell-admins: ask an admin for access`;
 const withSetup = (a: S["App"]): S["App"] => ({
-  setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }] },
+  setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }, { name: "HOSTING_ACCESS", value: "web42:sunflower" }], secrets: a.credentials.map((k) => ({ name: k.name, description: k.description, optional: k.optional })) },
   ...a,
 });
 const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "GET context/:name/similar", "PUT context/:name", "DELETE context/:name", "PUT context/:name/links/:id", "DELETE context/:name/links/:id"];
@@ -1493,6 +1493,9 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const a = find(c.apps, b!, "app");
       const closed = officeClosed(body.patch, c.nodes.flatMap((n) => [n.address, n.address6 ?? ""]));
       if (closed) throw new Refused(400, `needs.outbound: ${closed}`);
+      // A new secret comes with its value, or takes over a setting's (E-800).
+      const bare = ((body.setup as S["DeploySetup"] | undefined)?.secrets ?? []).find((x) => !x.remove && !x.optional && !a.credentials.some((k) => k.name === x.name) && !(body.values as Record<string, string> | undefined)?.[x.name] && x.name !== "HOSTING_ACCESS");
+      if (bare) throw new Refused(400, `${bare.name} has no value yet | ${a.name} would stop and wait for it. | Enter it with the name.`);
       // Another version is read at the registry first (E-417). The mock
       // registry has no tag ending in .9 and does not answer for one in .8.
       const asked = key === "PATCH apps/:name" ? (body.patch as Record<string, unknown> | undefined) : undefined;
