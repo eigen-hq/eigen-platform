@@ -20,14 +20,13 @@ Before you start: you need an admin role to change the list.
 
 ## Before an install
 
-The install waits for an admin under Changes, `https://console.{{domain}}/changes`. Its plan lists what the app gets, in plain words, among them "Asks the platform for the person signed in to it" with each thing it asks for. Approve it only if that fits what the app is for. A wiki that shows "your apps" in its sidebar needs `listMyApps`; it has no reason to read the change log.
+An app an agent or a colleague proposes waits for an admin under Changes, `https://console.{{domain}}/changes`. Its plan lists what the app gets, in plain words, among them "Asks the platform for the person signed in to it" with each thing it asks for. Approve it only if that fits what the app is for. A wiki that shows "your apps" in its sidebar needs `listMyApps`; it has no reason to read the change log.
 
 ## See and narrow the list
 
 1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and under **People** press **In people's names**.
 2. Each thing the app asks the platform for has a line in plain words; the call itself is under **Show for technicians**.
-3. To take one away, press **Take away** next to it.
-4. Approve the change under Changes. From then on the platform refuses the app that call.
+3. To take one away, press **Take away** next to it. Once the change ran, the platform refuses the app that call.
 
 Result: the app keeps working for everything else. If it needed the call, it shows its own error where it used it; ask the app's maintainer whether it still needs it.
 

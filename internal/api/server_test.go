@@ -789,9 +789,36 @@ func TestInstallConflictsAndRejection(t *testing.T) {
 	if code != 202 || field(body, "risk") != "high" || !strings.Contains(field(body, "reason").(string), "namespace app-old") {
 		t.Errorf("install over retained data: %d %v", code, body)
 	}
-	code, body = h.do("POST", "/v0/changes/"+field(body, "name").(string)+"/reject", "admin", nil)
-	if code != 200 || field(body, "approval", "decision") != "Rejected" {
+	// The admin asked for it, so it is approved, and a no comes too late (E-692).
+	if field(body, "approval", "by") != "admin-user" {
+		t.Errorf("the admin's own install: %v", body)
+	}
+	if code, body = h.do("POST", "/v0/changes/"+field(body, "name").(string)+"/reject", "admin", nil); code != 409 {
 		t.Errorf("reject: %d %v", code, body)
+	}
+}
+
+// Who asks for what they may approve themselves is not asked again (E-692).
+func TestApproveOwn(t *testing.T) {
+	h := newHarness(t, installed("notes", "oidc"))
+	code, body := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{"sales"}}}})
+	if code != 202 || field(body, "approval", "by") != "admin-user" || field(body, "mayDecide") != false {
+		t.Fatalf("the admin's own change: %d %v", code, body)
+	}
+	name := field(body, "name").(string)
+	// A second yes of theirs adds nothing, one with an edit comes too late.
+	if code, body := h.do("POST", "/v0/changes/"+name+"/approve", "admin", map[string]any{"revision": ""}); code != 200 || field(body, "approval", "by") != "admin-user" {
+		t.Errorf("a second yes: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/changes/"+name+"/approve", "admin", map[string]any{"revision": "", "checks": []any{}}); code != 409 {
+		t.Errorf("an edit after the yes: %d %v", code, body)
+	}
+	// What someone sends for them is not their own yes.
+	for _, c := range []Caller{{ID: "uid-admin-user", Username: "admin-user", Role: RoleAdmin, Via: ViaAssistant}, {ID: "uid-agent", Username: "agent", Role: RoleAgent}} {
+		cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Approval: cellv1.Approval{Required: true}}}
+		if got, err := h.server.approveOwn(t.Context(), &c, cr); err != nil || got.Spec.Approval.Decision != "" {
+			t.Errorf("%s %s: %v %+v", c.Username, c.Via, err, got)
+		}
 	}
 }
 

@@ -71,12 +71,8 @@ func TestAppToolsGrant(t *testing.T) {
 		// The harness's agent works on another app's task.
 		t.Errorf("an agent outside its app: %d %v", code, body)
 	}
-	code, body = put("billing", "admin")
-	if code != 202 {
+	if code, body = put("billing", "admin"); code != 202 || field(body, "approval", "by") != "admin-user" {
 		t.Fatalf("take away: %d %v", code, body)
-	}
-	if code, body := h.approve(field(body, "name").(string), "manager:sales"); code != 200 {
-		t.Errorf("a manager could not take a grant away: %d %v", code, body)
 	}
 
 	// Both apps show it, on their pages and on In and out.

@@ -296,7 +296,6 @@ func TestUndoChange(t *testing.T) {
 	before := timeout()
 	up := field(admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{
 		"reason": "e2e", "patch": map[string]any{"health": map[string]any{"timeoutSeconds": 121}}}, http.StatusAccepted), "name").(string)
-	admin.approve(t, up)
 	admin.waitChange(t, up, 10*time.Minute, "Succeeded")
 	if timeout() != "121" {
 		t.Fatalf("after the update: %s", timeout())

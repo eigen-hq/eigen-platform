@@ -49,29 +49,23 @@ func TestReachChecksAndImpact(t *testing.T) {
 		return fmt.Errorf("no point with both probes passed yet: %d points", len(points))
 	})
 
-	// A restart has nothing to roll back. The decider swaps its check for
-	// two: the response time through the public address, and a phrase no
+	// A restart has nothing to roll back. It brings two checks: the response time through the public address, and a phrase no
 	// line of the app holds. Whoami writes nothing after its start, but its
 	// login proxy logs every probe, so the app's lines reach the store.
 	restart := field(admin.do(t, http.MethodPost, "/v0/apps/"+app+"/restart", map[string]any{
-		"reason": "e2e", "checks": []any{map[string]any{"kind": "noRestarts", "for": 60}},
-	}, http.StatusAccepted), "name").(string)
-	cr := admin.waitChange(t, restart, 5*time.Minute, "WaitingForApproval")
-	if field(cr, "rollback", "kind") != "none" {
-		t.Errorf("restart's rollback: %v", field(cr, "rollback"))
-	}
-	rev, _ := field(cr, "revision").(string)
-	admin.do(t, http.MethodPost, "/v0/changes/"+restart+"/approve", map[string]any{
-		"revision": rev, "checks": []any{
+		"reason": "e2e", "checks": []any{
 			map[string]any{"kind": "responseTimeBelow", "max": 5000, "for": 120},
 			map[string]any{"kind": "logLineGone", "text": "no line of this app holds these words", "for": 60},
 		},
-	}, http.StatusOK)
-	cr = admin.waitChange(t, restart, 15*time.Minute, "Succeeded")
+	}, http.StatusAccepted), "name").(string)
+	cr := admin.waitChange(t, restart, 15*time.Minute, "Succeeded")
+	if field(cr, "rollback", "kind") != "none" {
+		t.Errorf("restart's rollback: %v", field(cr, "rollback"))
+	}
 	k := field(cr, "checks").([]any)
 	if len(k) != 2 || field(k[0], "kind") != "responseTimeBelow" || field(k[0], "state") != "Passed" ||
 		field(k[1], "kind") != "logLineGone" || field(k[1], "state") != "Passed" {
-		t.Fatalf("edited checks: %v", cr)
+		t.Fatalf("checks: %v", cr)
 	}
 	t.Logf("response time check: peak %v ms, before %v ms; log check: %s", field(k[0], "observed"), field(k[0], "before"), field(k[1], "message"))
 
@@ -82,12 +76,10 @@ func TestReachChecksAndImpact(t *testing.T) {
 		"patch":  map[string]any{"health": map[string]any{"timeoutSeconds": 121}},
 		"reason": "e2e", "checks": []any{map[string]any{"kind": "logLineGone", "text": "Initiating login", "for": 300}},
 	}, http.StatusAccepted), "name").(string)
-	cr = admin.waitChange(t, update, 5*time.Minute, "WaitingForApproval")
+	cr = admin.waitChange(t, update, 20*time.Minute, "RolledBack")
 	if field(cr, "rollback", "kind") != "spec" {
 		t.Errorf("update's rollback: %v", field(cr, "rollback"))
 	}
-	admin.approve(t, update)
-	cr = admin.waitChange(t, update, 20*time.Minute, "RolledBack")
 	k = field(cr, "checks").([]any)
 	if n, _ := field(k[0], "observed").(float64); len(k) != 1 || field(k[0], "state") != "Failed" || n < 1 {
 		t.Fatalf("log check of the update: %v", cr)
@@ -252,9 +244,6 @@ func TestOutboundPorts(t *testing.T) {
 		}
 		if code != http.StatusAccepted {
 			t.Fatalf("remove %s: %d %v", app, code, cr)
-		}
-		if field(cr, "approval", "decision") == nil {
-			admin.approve(t, field(cr, "name").(string))
 		}
 		admin.waitChange(t, field(cr, "name").(string), 10*time.Minute, "Succeeded")
 	}
@@ -484,11 +473,6 @@ func TestGrowVolume(t *testing.T) {
 		"reason": "e2e: more room, with a live probe on a port nothing listens on", "checks": []any{map[string]any{"kind": "noRestarts", "for": 180}},
 	}, http.StatusAccepted)
 	name := field(cr, "name").(string)
-	cr = admin.waitChange(t, name, 5*time.Minute, "WaitingForApproval")
-	if keeps, _ := field(cr, "rollback", "keeps").([]any); len(keeps) != 2 {
-		t.Errorf("slip of a change that grows: %v", field(cr, "rollback"))
-	}
-	admin.approve(t, name)
 	cr = admin.waitChange(t, name, 30*time.Minute, "RolledBack")
 	t.Logf("change: %s", field(cr, "message"))
 

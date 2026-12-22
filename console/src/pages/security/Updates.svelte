@@ -31,7 +31,7 @@
   import NightDial from "../../ds/viz/NightDial.svelte";
   import UpdateRoad from "../../ds/viz/UpdateRoad.svelte";
   import UpdateTrack, { type At } from "../../ds/viz/UpdateTrack.svelte";
-  import { decided, waits as stillWaits } from "../backups/shared";
+  import { waits as stillWaits } from "../backups/shared";
   import type { PageProps } from "../page";
   import ReleaseNotes from "./ReleaseNotes.svelte";
   import UpdateWindow from "./UpdateWindow.svelte";
@@ -134,7 +134,7 @@
     }
   }
   // What the person asks for here is theirs to decide: the tap is the yes.
-  const patch = async (app: string, p: Record<string, unknown>, reason: string) => decided(must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: app } }, body: { patch: p, reason } })));
+  const patch = async (app: string, p: Record<string, unknown>, reason: string) => must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: app } }, body: { patch: p, reason } }));
   const updateTo = (b: Item) =>
     act(b.id, async () => {
       const c = await patch(b.app, { version: b.version }, `update to ${b.version} from the console`);

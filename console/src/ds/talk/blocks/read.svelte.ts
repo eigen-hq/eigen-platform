@@ -73,7 +73,7 @@ export async function maybe<T>(p: Promise<T>): Promise<T | undefined> {
   }
 }
 
-export { decided, waits } from "../../../lib/decide";
+export { waits } from "../../../lib/decide";
 
 /** What the person may do: buttons only for a role that can press them. */
 export const role = () => signedIn()?.role ?? "none";

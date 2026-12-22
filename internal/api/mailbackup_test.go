@@ -98,11 +98,8 @@ func TestMailRestore(t *testing.T) {
 		t.Fatalf("restore: %d %v", code, body)
 	}
 	var cr cellv1.ChangeRequest
-	if err := h.server.Kube.Get(ctx, client.ObjectKey{Name: field(body, "name").(string)}, &cr); err != nil || cr.Spec.Backup != "backup-20261204T023000Z" || cr.Spec.Approval.Decision != "" {
+	if err := h.server.Kube.Get(ctx, client.ObjectKey{Name: field(body, "name").(string)}, &cr); err != nil || cr.Spec.Backup != "backup-20261204T023000Z" || cr.Spec.Approval.By != "admin-user" {
 		t.Fatalf("change: %v %+v", err, cr.Spec)
-	}
-	if code, body := h.do("POST", "/v0/changes/"+cr.Name+"/approve", "admin", map[string]any{"revision": ""}); code != 200 {
-		t.Fatalf("approve: %d %v", code, body)
 	}
 
 	// The operator notes the check while the server is stopped; the server

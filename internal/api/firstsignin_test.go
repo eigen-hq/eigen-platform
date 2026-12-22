@@ -102,7 +102,7 @@ func TestNewPassword(t *testing.T) {
 		t.Fatalf("changes %+v", changes.Items)
 	}
 	for _, cr := range changes.Items {
-		by := map[string]string{"notes": "", "mine": cellv1.PolicyPersonal}[cr.Spec.App]
+		by := map[string]string{"notes": "admin-user", "mine": cellv1.PolicyPersonal}[cr.Spec.App]
 		if cr.Spec.Action != "password" || cr.Spec.Patch != nil || !cr.Spec.Approval.Required || cr.Spec.Approval.By != by {
 			t.Errorf("change of %s: %+v", cr.Spec.App, cr.Spec)
 		}

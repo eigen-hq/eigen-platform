@@ -13,7 +13,7 @@
   import AppIcon from "../../AppIcon.svelte";
   import Row from "../../page/Row.svelte";
   import Frame from "./Frame.svelte";
-  import { Act, decided, isAdmin, me, Reading, waits, type Props } from "./read.svelte";
+  import { Act, isAdmin, me, Reading, waits, type Props } from "./read.svelte";
 
   let { b, onhide }: Props = $props();
   const admin = isAdmin();
@@ -65,7 +65,7 @@
   function openFor(a: App, group: string, on: boolean, w?: Way) {
     return act.run(on ? "give" : "take", async () => {
       const groups = on ? [...a.groups, group] : a.groups.filter((x) => x !== group);
-      const c = await decided(must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: a.name } }, body: { groups, reason: `${on ? "opened to" : "closed for"} ${group}, from an agent's answer in the console` } })));
+      const c = must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: a.name } }, body: { groups, reason: `${on ? "opened to" : "closed for"} ${group}, from an agent's answer in the console` } }));
       gave = on ? (w ?? null) : null;
       if (waits(c)) return "Asked for. It waits for a yes under Changes.";
       return on ? `${group} opens ${title(a)} now, from their next sign-in.` : `${title(a)} is closed for ${group} from their next sign-in.`;

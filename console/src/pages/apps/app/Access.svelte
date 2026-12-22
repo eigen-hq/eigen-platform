@@ -51,7 +51,7 @@
   {#if groups}
     <div class="ax-pic"><span class="ax-chips"><button type="button" class:on={!picked.length} aria-pressed={!picked.length} onclick={() => (picked = [])}>{#if !picked.length}<Icon name="check" size={12} />{/if}Everyone with an account</button>{#each groups as g (g.name)}{@const on = picked.includes(g.name)}<button type="button" class:on aria-pressed={on} onclick={() => tick(g.name)}>{#if on}<Icon name="check" size={12} />{/if}{g.name}<small>{g.members.length}</small></button>{/each}</span>
       <div class="who" role="img" aria-label="{picked.length ? `Only members of ${andList(picked)}` : 'Everyone with an account of the cell'}: {may.length}">{#each may.slice(0, 16) as m (m)}<span class="fa" title={s.names[m] ?? m} data-i={initials(s.names[m] ?? m)}></span>{/each}{#if may.length > 16}<small>+{may.length - 16}</small>{/if}{#if !may.length}<small>Nobody is in there yet</small>{/if}</div></div>
-    {#if !same}<div class="ax-acts gap"><button class="b p" disabled={s.asking} onclick={saveGroups}>Propose</button></div>{/if}
+    {#if !same}<div class="ax-acts gap"><button class="b p" disabled={s.asking} onclick={saveGroups}>{s.verb}</button></div>{/if}
   {:else if !failed}<p class="ax-note">Reading the groups …</p>{/if}
 {:else}<p class="ax-says">It has no sign-in of the cell: everyone who reaches it may open it.</p>{/if}
 {#if app.reach}
@@ -66,7 +66,7 @@
   </div>
   {#if reach}<p class="ax-note">{reaches.find((r) => r.reach === reach)?.hint}</p>{/if}
   <div class="ax-acts gap">
-    {#if reach && reach !== app.reach}<button class="b p" disabled={s.asking} onclick={() => reach && saveReach(reach)}>Propose</button>{/if}
+    {#if reach && reach !== app.reach}<button class="b p" disabled={s.asking} onclick={() => reach && saveReach(reach)}>{s.verb}</button>{/if}
     {#if s.sees && s.ruled && app.url}<button class="lk" onclick={() => s.show("door")}>Finer: countries, places, parts of it ›</button>{/if}
   </div>
 {/if}

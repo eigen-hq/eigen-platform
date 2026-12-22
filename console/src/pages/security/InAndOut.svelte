@@ -34,7 +34,7 @@
   import Bar from "../../ds/viz/Bar.svelte";
   import Crossing, { type Inside } from "../../ds/viz/Crossing.svelte";
   import Tiles, { type Tile } from "../../ds/viz/Tiles.svelte";
-  import { decided, waits } from "../backups/shared";
+  import { waits } from "../backups/shared";
   import AppEdge from "./AppEdge.svelte";
   import Doors from "./Doors.svelte";
   import Hosts from "./Hosts.svelte";
@@ -159,13 +159,13 @@
   const latest = $derived([...did].sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]);
 
   const setReach = async (a: BApp, reach: "anyone" | "signedIn" | "network") => {
-    const c = await decided(must(await api.PUT("/v0/apps/{name}/reach", { params: { path: { name: a.name } }, body: { reach, reason: `${a.title}: ${reach === "signedIn" ? "the cell's sign-in first" : "as it was before"}, on In and out` } })));
+    const c = must(await api.PUT("/v0/apps/{name}/reach", { params: { path: { name: a.name } }, body: { reach, reason: `${a.title}: ${reach === "signedIn" ? "the cell's sign-in first" : "as it was before"}, on In and out` } }));
     await load();
     return waits(c);
   };
   const setNet = async (list: BApp[], on: boolean) => {
     let waiting = 0;
-    for (const a of list) if (waits(await decided(must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} looked up nothing on the internet for a week` } }))))) waiting++;
+    for (const a of list) if (waits(must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} looked up nothing on the internet for a week` } })))) waiting++;
     await load();
     return waiting > 0;
   };

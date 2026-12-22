@@ -9,7 +9,7 @@
   import AppIcon from "../../AppIcon.svelte";
   import Row from "../../page/Row.svelte";
   import Frame from "./Frame.svelte";
-  import { Act, decided, isAdmin, Reading, waits, type Props } from "./read.svelte";
+  import { Act, isAdmin, Reading, waits, type Props } from "./read.svelte";
 
   type Pending = components["schemas"]["PendingUpdate"];
   let { b, onhide }: Props = $props();
@@ -32,7 +32,7 @@
           : "rolled back once: it waits for you";
   const updateNow = (u: Pending) =>
     act.run("update", async () => {
-      const c = await decided(must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: u.app } }, body: { patch: { version: u.to }, reason: `update to ${u.to} from an agent's answer in the console` } })));
+      const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: u.app } }, body: { patch: { version: u.to }, reason: `update to ${u.to} from an agent's answer in the console` } }));
       return waits(c) ? "Asked for. It waits for a yes under Changes." : `${u.title} takes ${u.to} now, with a backup first.`;
     });
   const postpone = (u: Pending) =>

@@ -38,11 +38,11 @@ When an app looked up a place it never reached before, it waits for an admin und
 1. Under **Who opens your apps**, press the app. Around it stands a light for each person who may open it, lit when they did in the last 30 days. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
 2. The line at the top of its sheet shows who comes in, through a sign-in or not, and how far the app goes out. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A greyed name has not signed in within 30 days.
 3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand below it; press **Show** to list them.
-4. To narrow it, press **Change** beside **Who can open it**, tap the groups and press **Change it**. It takes effect in a moment; **Undo** takes it back. Where your company wants a second person to decide, it waits under Changes first.
+4. To narrow it, press **Change** beside **Who can open it**, tap the groups and press **Change it**. It takes effect in a moment; **Undo** takes it back.
 5. Below the people stand the other apps that read and write in it as the person signed in to them, and for whom. They are taken away on that app's page (Guide: Let one app use another app's data).
 6. To change from where it opens, press **Change** beside **How it is reached**: anyone, only people signed in to the cell, or only from your company's network, then **Change it** (Guide: Choose who can open an app).
 
-Result: once approved, people outside the groups get the cell's page instead of the app at their next sign-in (Guide: Choose who can open an app).
+Result: once the change ran, people outside the groups get the cell's page instead of the app at their next sign-in (Guide: Choose who can open an app).
 
 ## What goes to the AI provider
 

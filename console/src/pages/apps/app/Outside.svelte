@@ -178,10 +178,10 @@
         {#if clash}<p class="ax-note bad" role="alert">The list has {entry?.address}{entry?.port ? ` on port ${entry.port}` : ""} already.</p>{/if}
         <div class="ax-acts"><button class="b" type="submit" disabled={!entry || clash}><Icon name="plus" size={13} />Add to the list</button></div>
       </form>
-      {#if drafted}<p class="ax-note">This {drafted}. It applies once an admin approves it.</p>{/if}
-      {#if note?.bad}<p class="ax-note bad" role="alert">{refused ? `${note.text.slice(16)}. Take it off the list and propose again.` : note.text}</p>{/if}
+      {#if drafted}<p class="ax-note">This {drafted}. It applies once you save it.</p>{/if}
+      {#if note?.bad}<p class="ax-note bad" role="alert">{refused ? `${note.text.slice(16)}. Take it off the list and save again.` : note.text}</p>{/if}
       <div class="ax-acts gap">
-        <button class="b p" disabled={!drafted || asking} onclick={save}>Propose</button>
+        <button class="b p" disabled={!drafted || asking} onclick={save}>Save</button>
         <button class="b" onclick={() => (draft = null)}>Cancel</button>
       </div>
     {/if}
