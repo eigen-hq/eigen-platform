@@ -28,7 +28,7 @@
     ...(s.admin ? [{ icon: "log" as const, title: "Use over time", note: "processor, memory, requests", go: () => s.show("history") }] : []),
     ...(s.admin ? [{ icon: "bell" as const, title: "Events", note: s.events.length ? `the newest ${ago(s.events[0]!.last)}` : "nothing happened lately", go: s.events.length ? () => s.show("events") : undefined }] : []),
     ...(s.admin && app.setup ? [{ icon: "sliders" as const, title: "Its setup", note: "settings, database, cache, sign-in", go: () => s.show("setup") }] : []),
-    ...(s.adminWay ? [{ icon: "login" as const, title: "Signing in as its admin", note: "how, and the values for it", go: () => s.show("signin") }] : []),
+    ...(s.adminWay ? [{ icon: "login" as const, title: "Signing in as its admin", note: s.adminPassword ? "its login and password" : "how to get in", go: () => s.show("signin") }] : []),
     ...(s.nodes.length > 1 ? [{ icon: "server" as const, title: "Where it runs", note: s.machines.join(", ") || "no machine yet", go: () => s.show("placement") }] : []),
     ...(s.admin && !app.adapted && s.source?.input.kind === "git" && s.source.input.url ? [{ icon: "files" as const, title: "Its source", note: given(s.source), go: () => s.show("source") }] : []),
     ...(s.needs.database && s.admin ? [{ icon: "db" as const, title: "Its database", note: "tables, size, restore points", ...(s.mine ? { go: () => s.show("database") } : { href: `/databases/${encodeURIComponent(app.name)}` }) }] : []),

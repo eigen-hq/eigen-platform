@@ -271,6 +271,8 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 		return "Bring back " + title + " from a backup"
 	case "restart":
 		return "Restart " + title
+	case "password":
+		return "Make a new admin password for " + title
 	case "isolate":
 		return "Cut " + title + " off from the network"
 	case "reconnect":

@@ -123,11 +123,13 @@ func TestUndoRestore(t *testing.T) {
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, StartedAt: at(-2 * time.Hour)}}
 	restarted := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "notes-restart-c"}, Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "restart"},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, StartedAt: at(-10 * time.Minute)}}
+	password := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "notes-password-d"}, Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "password"},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, StartedAt: at(-5 * time.Minute)}}
 	mail := restore("mail-restore", -time.Hour)
 	mail.Spec.App = cell.MailBackupKey
 	gone := restore("notes-restore-gone", -30*time.Hour)
 	h := newHarness(t, app, restore("notes-restore-a", -time.Hour), kept("notes-restore-a-pre"), restore("notes-restore-old", -3*time.Hour), kept("notes-restore-old-pre"),
-		gone, later, restarted, mail)
+		gone, later, restarted, password, mail)
 
 	for name, why := range map[string]string{"notes-restore-old": "changed after", "notes-restore-gone": "is gone", "mail-restore": "mailboxes"} {
 		if code, body := h.do("POST", "/v0/changes/"+name+"/undo", "admin", nil); code != 409 || !strings.Contains(field(body, "error").(string), why) {

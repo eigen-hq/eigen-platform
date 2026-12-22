@@ -49,6 +49,8 @@ export function headline(c: Change, title: string): string {
       return `Bring back ${title} from a backup`;
     case "restart":
       return `Restart ${title}`;
+    case "password":
+      return `Make a new admin password for ${title}`;
     case "isolate":
       return `Cut ${title} off from the network`;
     case "reconnect":
@@ -126,6 +128,7 @@ export function steps(c: Change): string[] {
     update: ["Backup", "Apply the change", "Health check", "Done"],
     restore: ["Back up the current state", "Bring the backup back", "Health check", "Done"],
     restart: ["Start it again", "Health check", "Done"],
+    password: ["Set the new password", "Done"],
     remove: ["Backup", "Remove", "Done"],
     // A malicious package in a running app (E-463): first the cut, so
     // nothing leaves while the backup runs.
@@ -268,6 +271,7 @@ export const safety = (c: Change): string =>
     update: "Backup first, rolls back by itself if the health check fails",
     restore: "The current state is backed up first",
     restart: "Settings and data stay as they are; nothing to roll back",
+    password: "Only the admin's password changes; the old one stops working",
     // A copy or a personal app keeps no backups (E-189, E-318).
     isolate: "Its data stays as it is; an admin puts it back on the network with one click",
     reconnect: "Settings and data stay as they are; every night its packages are checked again",

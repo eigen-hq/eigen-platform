@@ -46,7 +46,7 @@ func TestFirstSignIn(t *testing.T) {
 	// An agent reads how to get in, never a value.
 	code, body := h.do("GET", "/v0/apps/notes", "agent", nil)
 	raw, _ := json.Marshal(body)
-	if code != 200 || !strings.Contains(string(raw), `"firstSignIn":{"pending":true,"way":"wizard"}`) || strings.Contains(string(raw), "q7Rk2mZx") {
+	if code != 200 || !strings.Contains(string(raw), `"firstSignIn":{"pending":true,"reset":false,"way":"wizard"}`) || strings.Contains(string(raw), "q7Rk2mZx") {
 		t.Errorf("an agent reads app notes: %d %s", code, raw)
 	}
 
@@ -66,5 +66,50 @@ func TestFirstSignIn(t *testing.T) {
 	}
 	if len(changes.Items) != 1 || string(changes.Items[0].Spec.Patch.Raw) != `{"firstSignIn":{"pending":null}}` || !changes.Items[0].Spec.Approval.Required {
 		t.Errorf("changes %+v", changes.Items)
+	}
+}
+
+// Whoever reads how an app's admin signs in makes a new password for it, and
+// nobody else (E-635): the change waits for the yes of an admin, or is the
+// owner's own. An app that names no command for it says who finds one.
+func TestNewPassword(t *testing.T) {
+	reset := []string{"sh", "-c", "read -r PASS && export PASS && exec set-password"}
+	notes := installed("notes", "oidc")
+	notes.Spec.FirstSignIn = &cellv1.FirstSignIn{Way: "password", Secret: "admin", Login: "admin", Reset: reset}
+	mine := installed("mine", "proxy")
+	mine.Spec.Owner = "none-user"
+	mine.Spec.FirstSignIn = &cellv1.FirstSignIn{Way: "log", Login: "admin", Reset: reset}
+	h := newHarness(t, notes, mine, installed("plain", "oidc"))
+
+	for _, c := range []struct {
+		token, app string
+		want       int
+	}{{"none", "notes", 403}, {"viewer", "notes", 403}, {"agent", "notes", 403}, {"assistant", "notes", 403},
+		{"admin", "plain", 409}, {"admin", "notes", 202}, {"none", "mine", 202}} {
+		code, body := h.do("POST", "/v0/apps/"+c.app+"/first-sign-in/password", c.token, nil)
+		if code != c.want {
+			t.Errorf("%s makes a new password for %s: %d %v", c.token, c.app, code, body)
+		}
+		if code == 409 && body.(map[string]any)["code"] != "no-password-command" {
+			t.Errorf("without a command: %v", body)
+		}
+	}
+	var changes cellv1.ChangeRequestList
+	if err := h.kube.List(t.Context(), &changes); err != nil {
+		t.Fatal(err)
+	}
+	if len(changes.Items) != 2 {
+		t.Fatalf("changes %+v", changes.Items)
+	}
+	for _, cr := range changes.Items {
+		by := map[string]string{"notes": "", "mine": cellv1.PolicyPersonal}[cr.Spec.App]
+		if cr.Spec.Action != "password" || cr.Spec.Patch != nil || !cr.Spec.Approval.Required || cr.Spec.Approval.By != by {
+			t.Errorf("change of %s: %+v", cr.Spec.App, cr.Spec)
+		}
+	}
+
+	code, body := h.do("GET", "/v0/apps/notes", "agent", nil)
+	if raw, _ := json.Marshal(body); code != 200 || !strings.Contains(string(raw), `"firstSignIn":{"pending":false,"reset":true,"way":"password"}`) {
+		t.Errorf("an agent reads app notes: %d %s", code, raw)
 	}
 }
