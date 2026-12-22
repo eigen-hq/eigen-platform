@@ -296,7 +296,7 @@ func (s *Server) tryFirst(ctx context.Context, f *cell.FirstAdmin, asked bool) e
 	var inv keycloak.Invite
 	if err := s.asOperator(ctx, "inviteUser", "user/"+u.Username, "invite to the first person", func() error {
 		var err error
-		if inv, err = s.invite(ctx, u.Username, inviteValid, false); err == nil && !inv.Mailed {
+		if inv, err = s.invite(ctx, u.Username, inviteValid); err == nil && !inv.Mailed {
 			err = errors.New("the cell stopped sending mail")
 		}
 		return err
