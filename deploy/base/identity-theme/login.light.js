@@ -4,6 +4,9 @@
 // the console's mascot's (console/src/ds/mascot.ts), so it is the same one.
 const root = document.documentElement, cv = document.querySelector(".light"), ctx = cv.getContext("2d");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
+// The code step on a phone (E-586): the face stands still there, so nothing
+// competes with the keyboard and the password manager's suggestion.
+const calm = !!document.querySelector("#otp") && matchMedia("(pointer: coarse)").matches;
 const dark = () => root.dataset.tone !== "light";
 
 const POSE = { face: 1, eyeW: 1, eyeH: 1, eyeY: 0, eyeL: 1, eyeR: 1, lx: 0, ly: 0, smile: 30, mouth: 0, tilt: 0 };
@@ -18,8 +21,8 @@ const MOODS = {
   sorry: { smile: -14, tilt: -9, eyeH: 0.78, eyeY: 4, ly: 0.5 },
 };
 const start = cv.dataset.mood;
-let mood = "mark", rest = start, wakes = still.matches ? 0 : 1.5;
-const pose = { ...POSE, face: still.matches ? 1 : 0 };
+let mood = "mark", rest = start, wakes = still.matches || calm ? 0 : 1.5;
+const pose = { ...POSE, face: still.matches || calm ? 1 : 0 };
 
 // Where a part of the face stands in a pose, in the mark's square of 160:
 // its middle, its size, its turn.
@@ -81,7 +84,7 @@ document.documentElement.addEventListener("pointerleave", () => (over = false));
 let t = 0, age = 0, last = 0, raf = 0, blinkAt = 4, beats = [], look = null, off = false, shake = start === "sorry" ? 1 : 0;
 function frame(now) {
   raf = 0;
-  const live = !still.matches, dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+  const live = !still.matches && !calm, dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
   last = now;
   t += dt;
   age += dt;
