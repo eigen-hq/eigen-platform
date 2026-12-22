@@ -1098,6 +1098,8 @@ settings() { # file content on stdin; prints "<exit>:<output>" of "$@" after it
 shown() { echo "$CELL_DOMAIN|$CELL_PLAN_NAME|$CELL_MAIL_PASSWORD"; }
 check "a settings file gives its values as they stand" "cell.example.com|Example Hosting|a\$(touch $tmp/ran)=\"b' #c" \
   "$(printf '# a comment\n\nCELL_DOMAIN=cell.example.com\r\nCELL_PLAN_NAME="Example Hosting"\nCELL_MAIL_PASSWORD=a$(touch %s/ran)="b'"' #c"'' "$tmp" | settings shown)"
+check "a settings file may start the naming service" "cells.example.com|ns.example.net 203.0.113.9" \
+  "$(printf 'CELL_NAMES_ZONE=cells.example.com\nCELL_NAMES_COPIES=ns.example.net 203.0.113.9\n' | settings eval 'echo "$CELL_NAMES_ZONE|$CELL_NAMES_COPIES"')"
 check "a settings file is never run" no "$([ -e "$tmp/ran" ] && echo yes || echo no)"
 check "the environment wins over the file" mine "$(printf 'CELL_TLS=acme\n' | { (umask 077 && cat >"$conf"); CELL_TLS=mine; settings_file "$conf"; echo "$CELL_TLS"; })"
 out=$(printf 'CELL_DOMAIN=cell.example.com\nCELL_MAIL_PASWORD=hunter2\n' | settings true)
