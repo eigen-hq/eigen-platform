@@ -58,6 +58,8 @@ var proposable = map[string]settingProposal{
 	// enters the key, and decides what replaces someone else's records.
 	"PUT /v0/dns/zones/{zone}": {op: "setDNSZone", credentials: []string{"secret"}, request: dnsZoneApproval, done: dnsDone},
 	"POST /v0/dns/records":     {op: "setDNSRecords", check: proposeDNSRecords, done: dnsDone},
+	// Who loses their access, and when, a person decides (E-627).
+	"PUT /v0/users/{name}/leave": {op: "setLeave", request: leaveApproval, done: leaveDone},
 	"PUT /v0/models": {op: "setModels", credentials: []string{"apiKey"}, check: proposeModels,
 		done: func(context.Context, *Server, []byte) (string, error) {
 			return "the model provider is saved; the model gateway takes it up shortly; a new one comes last in the order and serves only while the ones before fail, until an admin moves it", nil

@@ -70,7 +70,7 @@ func TestOperations(t *testing.T) {
 		"listDatabases", "listDeployFiles", "listDevices", "listGroups", "listInbox", "listMCPServers", "listMCPTools", "listMailSenders", "listMyApps", "listNodes", "listPlaces", "listPods", "listRemoteAgents", "listTodos",
 		"listUsers", "moveOutPlan", "nodeUsage", "prepareRequest", "readAppFile", "readAppHelp", "readWebPage", "removalPlan", "removeApp", "removeLeftover", "replaceDeployPackages", "requestRight", "restartApp", "restoreApp",
 		"restoreDatabase", "runAppCommand", "runAppSql", "runPlan", "searchContext", "sendRemoteMessage", "setAppBandwidth", "setAppSetup", "setAppTools", "setBackupTarget", "setCellModel", "setDNSRecords",
-		"setDNSZone", "setDeployCapabilities", "setDeployManifest", "setMail", "setMailDomain", "setModels", "setMyAppKey", "setPlace", "setProtection", "setReach", "setReachRules", "setRouteLimits", "setSenderLimit", "setUnderAttack",
+		"setDNSZone", "setDeployCapabilities", "setDeployManifest", "setLeave", "setMail", "setMailDomain", "setModels", "setMyAppKey", "setPlace", "setProtection", "setReach", "setReachRules", "setRouteLimits", "setSenderLimit", "setUnderAttack",
 		"sortAlert", "trends", "updateApp", "updateNote", "webSearch",
 	}
 	if !slices.Equal(names, want) {

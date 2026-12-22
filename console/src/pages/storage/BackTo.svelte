@@ -6,6 +6,7 @@
   import { slide } from "svelte/transition";
   import { api, must } from "../../lib/api/client";
   import type { Change } from "../../lib/change";
+  import { fieldTime } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import { moves } from "../../ds/alive";
@@ -37,9 +38,8 @@
   }
   const ok = $derived(within(db, at, now));
 
-  // The exact minute, as the browser's field writes it, in the person's own time.
+  // The exact minute.
   let exact = $state(false);
-  const local = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 
   let asking = $state(false);
   let doing = $state(false);
@@ -77,7 +77,7 @@
     <div class="sg">
       {#each quick as m (m.label)}<button type="button" class="b" class:on={m.at === at} aria-pressed={m.at === at} onclick={() => pick(m.at)}>{m.label}</button>{/each}
       {#if exact}
-        <input class="in" type="datetime-local" value={local(at)} min={local(first)} max={local(last)} aria-label="The exact minute" onchange={(e) => e.currentTarget.value && pick(Date.parse(e.currentTarget.value))} />
+        <input class="in" type="datetime-local" value={fieldTime(at)} min={fieldTime(first)} max={fieldTime(last)} aria-label="The exact minute" onchange={(e) => e.currentTarget.value && pick(Date.parse(e.currentTarget.value))} />
       {:else}<button type="button" class="b" onclick={() => (exact = true)}>The exact minute</button>{/if}
     </div>
     {#if !ok}<p class="small">It reaches {spans.map((s) => `${when(s.from)} to ${s.to === now ? "now" : when(s.to)}`).join(", and ")}. Pick a minute in there.</p>{/if}

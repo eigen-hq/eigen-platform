@@ -95,6 +95,8 @@
   const agents = $derived(d?.agents ? d.agents.map((a) => ({ key: a.name, name: `Agent ${a.name}`, paused: !!a.paused })) : agentUsers.map((u) => ({ key: u.username.replace(/^agent-/, ""), name: nameOf(u), paused: false })));
   const admins = $derived(new Set(d?.security?.admins ?? d?.groups.find((g) => g.name === "cell-admins")?.members ?? []));
   const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security, undefined, d!.revoking) })).filter((x) => x.m.length) : []);
+  // A set date is news, not a call for help, unless it did not go through.
+  const hands = $derived(out.filter((x) => x.m.some((m) => m.kind !== "leave" || m.tone === "warn")).length);
   const outside = $derived(here.filter((u) => !u.active || !u.lastLogin));
   const waiting = $derived((d?.requests ?? []).filter((r) => r.waits));
   const asked = $derived((d?.requests ?? []).filter((r) => !r.waits).slice(0, 5));
@@ -147,7 +149,7 @@
   let doing = $state("");
   let slipped = $state<{ who: string; error: unknown; again: () => void } | null>(null);
   let handed = $state<{ who: string; label: string; value: string; note: string } | null>(null);
-  const QUICK: Partial<Record<Mark["kind"], string>> = { removed: "Restore", locked: "Unlock", away: "Lock", new: "Remind" };
+  const QUICK: Partial<Record<Mark["kind"], string>> = { removed: "Restore", locked: "Unlock", away: "Lock", new: "Remind", leave: "Cancel" };
   async function quick(u: User, kind: Mark["kind"]) {
     const path = { params: { path: { name: u.username } } };
     doing = u.username;
@@ -156,6 +158,7 @@
       // Lock and unlock show their opposite in place once the row reads anew.
       if (kind === "removed" || kind === "locked") must(await api.POST("/v0/users/{name}/unlock", path));
       else if (kind === "away") must(await api.POST("/v0/users/{name}/lock", path));
+      else if (kind === "leave") must(await api.DELETE("/v0/users/{name}/leave", path));
       else if (kind === "new") {
         const inv = must(await api.POST("/v0/users/{name}/invite", path));
         if (!inv.mailed && inv.password) handed = { who: u.username, label: `One-time password for ${firstName(u)}`, value: inv.password, note: `Give it only to ${firstName(u)}, with ${inv.link}. It works once.` };
@@ -268,17 +271,17 @@
     <AskBand title="Is someone joining or leaving?" sub="" placeholder="Jonas no longer works here" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Someone cannot sign in"]} />
 
     {#if out.length}
-      <Section icon="sec" title="Stands out" statement="{plural(out.length, 'person', 'people')} may need a hand" wide>
+      <Section icon="sec" title="Stands out" statement={hands ? `${plural(hands, "person", "people")} may need a hand` : out.length === 1 ? `${firstName(out[0]!.u)} leaves soon` : `${out.length} people leave soon`} wide>
         <ul class="hands">
           {#each out as { u, m } (u.username)}
             {@const k = m[0]!.kind}
             <li>
               <button type="button" class="hp" onclick={() => pick(u.username)} aria-label="{firstName(u)} {loudest(m)!.short}. {nameOf(u)}: {m.map((x) => x.text).join(', ')}">
-                <span class="fa hf {loudest(m)!.tone}" class:off={!u.active} data-i={initials(nameOf(u))}><i><Icon name={k === "factor" ? "phone" : k === "new" || k === "mail" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : "lock"} size={13} /></i></span>
+                <span class="fa hf {loudest(m)!.tone}" class:off={!u.active} data-i={initials(nameOf(u))}><i><Icon name={k === "factor" ? "phone" : k === "new" || k === "mail" ? "mail" : k === "away" ? "moon" : k === "removed" ? "out" : k === "leave" ? "clock" : "lock"} size={13} /></i></span>
                 <b>{firstName(u)}</b>{" "}<small>{loudest(m)!.short}</small>
               </button>
               {#if did[u.username]}<span class="ok" role="status"><Icon name="check" size={14} />{did[u.username]}</span>
-              {:else if admin && QUICK[k]}<button class="b sm" disabled={!!doing} onclick={() => quick(u, k)}>{doing === u.username ? "…" : QUICK[k]}</button>{/if}
+              {:else if admin && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username))}<button class="b sm" disabled={!!doing} aria-label="{QUICK[k]} {k === "leave" ? "the leave of " : ""}{firstName(u)}" onclick={() => quick(u, k)}>{doing === u.username ? "…" : QUICK[k]}</button>{/if}
             </li>
           {/each}
         </ul>

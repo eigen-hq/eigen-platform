@@ -2930,6 +2930,60 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/users/{name}/leave:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setLeave
+      x-agent: true
+      description: |
+        Sets or moves the day and time a person leaves (E-627). At that
+        moment the platform itself does what `removeUser` does: their access
+        closes at once, their own apps go, the account is deleted 20 days
+        later, and until then `unlockUser` brings them back. `mailbox` says
+        what becomes of their mail. A cell that is off at the time does it
+        when it is back. The admins are told what was done, or what did not
+        work; the platform goes on trying until it is done. Until then the
+        person shows `leave` (`listUsers`). The date must lie ahead, at most
+        two years. Same guards as a removal, checked again when the time
+        comes: not oneself, no superuser, no agent's account, and never the
+        last admin. An agent's call proposes it in its task instead (E-202).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [at]
+              properties:
+                at: {type: string, format: date-time, description: "When their access closes."}
+                mailbox: {type: string, enum: [stays, goes, shared], default: stays, description: "stays: it is kept with its mail; goes: deleted with the account; shared: `reader` reads it on as a shared mailbox (E-573)."}
+                reader: {type: string, description: "The username of who reads a shared mailbox; only with shared."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: "Set: the person with their `leave`.", content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "202": {description: Proposed in the agent's task., content: {application/json: {schema: {$ref: "#/components/schemas/Said"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: cancelLeave
+      description: |
+        Takes the date of a leave away: the person stays. After their access
+        closed it ends what the platform still tries to finish, such as the
+        mailbox; `unlockUser` brings them back. An admin's alone, never one's
+        own.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: They stay.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/users/{name}/lock:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
@@ -11232,6 +11286,17 @@ components:
         machine: {type: boolean, description: "Only true: an account of a script or an agent, signing in with an app password and no second factor."}
         deleteAt: {type: string, format: date-time, description: "A removed person: locked, and deleted at this time unless an unlock restores them first."}
         mailboxGoes: {type: boolean, description: "Only true, for a removed person: their mailbox and its mail go with the account."}
+        leave:
+          type: object
+          additionalProperties: false
+          required: [at, mailbox, by]
+          description: "When this person leaves by itself (`setLeave`, E-627). Left out without a date, and once it is done."
+          properties:
+            at: {type: string, format: date-time}
+            mailbox: {type: string, enum: [stays, goes, shared]}
+            reader: {type: string, description: "Who reads a shared mailbox."}
+            by: {type: string, description: "The admin who set it."}
+            failed: {type: string, description: "The time has come and a step did not work: what, why and what happens next. The platform goes on trying."}
         ownApps: {type: array, items: {$ref: "#/components/schemas/OwnedApp"}, description: "The person's own apps, their assistant among them, which a removal takes along (E-524). Left out without any."}
         cancelledDeploys: {type: array, items: {type: string}, description: "Only in a removal's answer: their own deploys under way, cancelled."}
     OwnedApp:

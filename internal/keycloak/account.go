@@ -3,6 +3,7 @@ package keycloak
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -93,10 +94,44 @@ func (c *Client) UnlockUser(ctx context.Context, username string) (User, error) 
 	}
 	if err := c.update(ctx, u.ID, func(rep map[string]any) {
 		if attrs, _ := rep["attributes"].(map[string]any); attrs != nil {
+			// Their leave ran, and a restore is its undo (E-627); one still
+			// ahead stays.
+			if len(u.Attributes[removedAttr]) > 0 {
+				delete(attrs, leaveAttr)
+			}
 			delete(attrs, removedAttr)
 			delete(attrs, dropMailboxAttr)
 		}
 		rep["enabled"] = true
+	}); err != nil {
+		return User{}, err
+	}
+	return c.one(ctx, u.ID)
+}
+
+// SetLeave keeps when a person's access closes by itself; nil takes it off
+// (E-627).
+func (c *Client) SetLeave(ctx context.Context, username string, l *Leave) (User, error) {
+	u, err := c.person(ctx, username)
+	if err != nil {
+		return User{}, err
+	}
+	var raw []byte
+	if l != nil {
+		if raw, err = json.Marshal(l); err != nil {
+			return User{}, err
+		}
+	}
+	if err := c.update(ctx, u.ID, func(rep map[string]any) {
+		attrs, _ := rep["attributes"].(map[string]any)
+		if attrs == nil {
+			attrs = map[string]any{}
+			rep["attributes"] = attrs
+		}
+		delete(attrs, leaveAttr)
+		if raw != nil {
+			attrs[leaveAttr] = []string{string(raw)}
+		}
 	}); err != nil {
 		return User{}, err
 	}

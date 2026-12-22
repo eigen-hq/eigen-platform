@@ -66,7 +66,7 @@ var granted = map[string]map[string]bool{
 	// An agent's call to a setting is only a proposal (E-202).
 	// So is its plan (E-531); its reads of people and groups are open to it.
 	RoleAgent: {"POST /v0/plans": true, "GET /v0/users": true, "GET /v0/evidence": true, "GET /v0/groups": true, "POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/dns/zones/{zone}": true, "POST /v0/dns/records": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true,
-		"PUT /v0/protection": true, "PUT /v0/mail/sender-limits": true, "PUT /v0/places/{place}": true},
+		"PUT /v0/protection": true, "PUT /v0/mail/sender-limits": true, "PUT /v0/places/{place}": true, "PUT /v0/users/{name}/leave": true},
 }
 
 // Caller is the authenticated user of a request.
@@ -140,6 +140,7 @@ type Identity interface {
 	LockUser(ctx context.Context, username string) (keycloak.User, error)
 	RemoveLater(ctx context.Context, username string, at time.Time, dropMailbox bool) (keycloak.User, error)
 	UnlockUser(ctx context.Context, username string) (keycloak.User, error)
+	SetLeave(ctx context.Context, username string, l *keycloak.Leave) (keycloak.User, error)
 	EndSessions(ctx context.Context, username string) (int, error)
 	Sessions(ctx context.Context, username string) ([]keycloak.Session, error)
 	ResetSecondFactor(ctx context.Context, username string) (int, error)
@@ -543,6 +544,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/users", RoleAdmin, s.listUsers},
 		{"POST", "/v0/users", RoleAdmin, s.createUser},
 		{"DELETE", "/v0/users/{name}", RoleAdmin, s.removeUser},
+		{"PUT", "/v0/users/{name}/leave", RoleAdmin, s.setLeave},
+		{"DELETE", "/v0/users/{name}/leave", RoleAdmin, s.cancelLeave},
 		{"PATCH", "/v0/users/{name}", RoleAdmin, s.updateUser},
 		{"POST", "/v0/users/{name}/tokens", RoleAdmin, s.createUserToken},
 		{"POST", "/v0/users/{name}/invite", RoleAdmin, s.inviteUser},
