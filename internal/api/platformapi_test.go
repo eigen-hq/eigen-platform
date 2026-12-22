@@ -41,7 +41,7 @@ func TestAppCallsOnlyWhatItDeclares(t *testing.T) {
 		{"app:office", "/v0/apps", "may not call listApps"},                 // not declared
 		{"app:office", "/v0/deploys", "open to a person's assistant"},       // declared, not for assistants
 		{"app:wiki", "/v0/me/apps", "may not call listMyApps"},              // no login of its own
-		{"app:ghost", "/v0/me/apps", "no app of the cell"},                  // no such app
+		{"app:ghost", "/v0/me/apps", "sign-in does not count here"},         // no such app
 		{"app:payroll", "/v0/me/apps", "names no operation in access.plat"}, // declares none
 	} {
 		code, body := h.do("GET", c.path, c.token, nil)

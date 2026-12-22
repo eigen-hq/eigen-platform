@@ -22,7 +22,9 @@ Result: a zip named after the period, such as `evidence-2026-09-22-to-2026-12-21
 
 ## Fix what it shows first
 
-Press a part to open it: its numbers, what to fix, the audit controls it supports and the files in the zip that hold it. Each thing to fix has **Fix it**, which opens the page that fixes it, and **Ask the agent**, which hands it over. Fix them, then download again: the proof reads the cell as it is now.
+**Before you hand it over** lists what an auditor will ask about, of all parts. Press **Fix them with me** and the agent goes through them with you, or **Look at it** beside one to open the page it is about. Then download again: the proof reads the cell as it is now.
+
+Press a part of the proof to open it: its numbers, what to fix in it and, under **Show for technicians**, the audit controls it supports and the files in the zip that hold it.
 
 You can also just ask the agent, for example "Our auditor wants proof for the last quarter". It answers with the parts, what to fix first and **Download the proof** right in its answer.
 
@@ -34,7 +36,7 @@ You can also just ask the agent, for example "Our auditor wants proof for the la
 
 ## Show it is unaltered
 
-An auditor may ask whether the file is the one the cell made. In the zip's folder, `sha256sum -c SHA256SUMS` checks every file. The last line of `SHA256SUMS` is the fingerprint of `manifest.json`; the cell keeps the same fingerprint in the **Audit log**, in the action "Create evidence" of the moment you downloaded it. If they match, nothing was changed.
+An auditor may ask whether the file is the one the cell made. In the zip's folder, `sha256sum -c SHA256SUMS` checks every file. The last line of `SHA256SUMS` is the fingerprint of `manifest.json`; the cell keeps the same fingerprint in the **Audit log**, as "made the proof for an audit" at the moment you downloaded it. If they match, nothing was changed.
 
 ## If it does not work
 

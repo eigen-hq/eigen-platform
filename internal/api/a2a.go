@@ -75,11 +75,11 @@ func (s *Server) rpcOf(r *http.Request, err error) *rpcError {
 	if errors.As(err, &e) && e.Status < 500 {
 		switch e.Status {
 		case http.StatusNotFound:
-			return &rpcError{Code: a2aTaskNotFound, Message: e.Msg}
+			return &rpcError{Code: a2aTaskNotFound, Message: e.Error()}
 		case http.StatusBadRequest:
-			return &rpcError{Code: rpcInvalidParams, Message: e.Msg}
+			return &rpcError{Code: rpcInvalidParams, Message: e.Error()}
 		}
-		return &rpcError{Code: a2aUnsupported, Message: e.Msg}
+		return &rpcError{Code: a2aUnsupported, Message: e.Error()}
 	}
 	s.log().Error("a2a call failed", "path", r.URL.Path, "error", err)
 	return &rpcError{Code: rpcInternal, Message: "internal error"}
@@ -704,7 +704,7 @@ func (s *Server) a2aCancel(ctx context.Context, c *Caller, agent string, raw jso
 	})
 	var e *Error
 	if errors.As(err, &e) && e.Status == http.StatusConflict {
-		return nil, rpcErr(a2aNotCancelable, "%s", e.Msg)
+		return nil, rpcErr(a2aNotCancelable, "%s", e.Error())
 	}
 	if err != nil {
 		return nil, err

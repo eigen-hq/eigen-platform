@@ -263,7 +263,7 @@ func TestRightsNobodyCanGive(t *testing.T) {
 		}
 	}
 	set("reading", func(x *cellv1.Task) { x.Status.Private = false })
-	if code, body := right("agent-reader", ask("tool", "webSearch")); code != 409 || !strings.Contains(field(body, "error").(string), "web access is off") {
+	if code, body := right("agent-reader", ask("tool", "webSearch")); code != 409 || !strings.Contains(fmt.Sprint(body), "may not go online") {
 		t.Errorf("the web while it is off: %d %v", code, body)
 	}
 	set("reading", func(x *cellv1.Task) { x.Spec.Parent, x.Spec.Ancestors = agentWork, []string{"ops"} })

@@ -153,7 +153,7 @@ func TestMyOwnApps(t *testing.T) {
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "my-tool"}, Spec: cellv1.AppSpec{Owner: "none-user", Title: "Tool"}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "their-tool"}, Spec: cellv1.AppSpec{Owner: "viewer-user"}})
 	code, body := h.do("GET", "/v0/me/own-apps", "member-app:office", nil)
-	if code != 200 || field(body, "may") != false || field(body, "why") != onlyAdminsStart || field(body, "decideAt") != "https://console.cell.example.org/own" {
+	if code != 200 || field(body, "may") != false || !strings.Contains(fmt.Sprint(field(body, "why")), onlyAdminsStart) || field(body, "decideAt") != "https://console.cell.example.org/own" {
 		t.Fatalf("own apps: %d %v", code, body)
 	}
 	if apps, waiting := field(body, "apps").([]any), field(body, "waiting").([]any); len(apps) != 1 || field(apps[0], "title") != "Tool" || len(waiting) != 1 || field(waiting[0], "deploy") != "waits" {
@@ -204,7 +204,7 @@ func TestMyOwnApps(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, body := h.do("GET", "/v0/me/own-apps", "none", nil); field(body, "may") != false || !strings.Contains(fmt.Sprint(field(body, "why")), "the most one person runs") || len(field(body, "starting").([]any)) != 3 {
+	if _, body := h.do("GET", "/v0/me/own-apps", "none", nil); field(body, "may") != false || !strings.Contains(fmt.Sprint(field(body, "why")), "the most one person can have") || len(field(body, "starting").([]any)) != 3 {
 		t.Errorf("five on their way: %v", body)
 	}
 }

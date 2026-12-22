@@ -12,6 +12,7 @@
   import Tech from "../../ds/page/Tech.svelte";
   import CopyTo from "./CopyTo.svelte";
   import { checkFailed, placeName, placeTag, placeTitle, plainOf, quoted, sentenceOf, when } from "./backups";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   let { place, target, admin, onchanged, onclose }: { place?: S["BackupPlace"]; target: S["BackupTarget"]; admin: boolean; onchanged: () => Promise<void>; onclose: () => void } = $props();
@@ -94,7 +95,7 @@
 
 {#if place}
   {#if gone}
-    <p class="said" role="status"><Ok text="Done" /><span>{placeTitle(place)} is removed: no copy goes there any more. What it holds stays at {place.where}; delete it there once you no longer need it.</span></p>
+    <Notice>{placeTitle(place)} is removed: no copy goes there any more. What it holds stays at {place.where}; delete it there once you no longer need it.</Notice>
     <p class="more"><button class="lk" onclick={onclose}>Close</button></p>
   {:else}
     <CopyTo
@@ -137,10 +138,10 @@
     {/if}
   {/if}
 {:else if added}
-  <p class="said" role="status"><Ok text="Done" /><span>{placeTitle(added)} passed its check and is added. The first copy starts now.</span></p>
+  <Notice>{placeTitle(added)} passed its check and is added. The first copy starts now.</Notice>
   <p class="more"><button class="lk" onclick={onclose}>Close</button></p>
 {:else if check?.state === "checking"}
-  <p class="said" role="status"><span class="dot"></span><span>Checking {check.target} with a small file. At most two minutes.</span></p>
+  <Notice kind="wait">Checking {check.target} with a small file. This takes two minutes at most.</Notice>
 {:else}
   <form onsubmit={add}>
     <CopyTo title={title.trim() || "The new place"} state="none" note="another provider or city is best" />
@@ -190,16 +191,10 @@
     gap: 8px;
     color: var(--ink);
   }
-  .lead,
-  .said {
+  .lead {
     margin: 0 0 var(--s3);
     font-size: var(--t-sm);
     line-height: 1.45;
-  }
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
   }
   .why {
     margin-bottom: var(--s3);
@@ -208,13 +203,6 @@
     margin: 8px 0 0;
     font-size: var(--t-sm);
     color: var(--mute);
-  }
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--warn);
-    flex: none;
   }
   .more {
     margin: var(--s3) 0 0;

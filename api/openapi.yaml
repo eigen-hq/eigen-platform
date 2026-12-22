@@ -2940,7 +2940,7 @@ paths:
     get:
       operationId: listUsers
       x-agent: true
-      description: "The cell's people and machine accounts: username, name, mail address, groups, whether they are active and when they last signed in. To change them, propose a plan (runPlan)."
+      description: "The cell's people and machine accounts: username, name, mail address, groups, whether they are active and when they last signed in. The people of the company are the entries without machine and without deleteAt (removed). To change them, propose a plan (runPlan)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}

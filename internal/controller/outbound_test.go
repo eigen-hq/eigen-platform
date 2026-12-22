@@ -317,7 +317,7 @@ func TestOfficeNames(t *testing.T) {
 	// The DNS fails a while: the app reaches the NAS where it was last.
 	delete(dns, "nas.office.lan.")
 	app.Status.OfficeNames = r.officeNames(context.Background(), app, cellv1.Network{Machines: []netip.Addr{machine}})
-	if n := app.Status.OfficeNames[0]; !slices.Equal(n.Addresses, []string{"192.168.1.20", "192.168.1.21"}) || !strings.Contains(n.Message, "does not resolve now") {
+	if n := app.Status.OfficeNames[0]; !slices.Equal(n.Addresses, []string{"192.168.1.20", "192.168.1.21"}) || !strings.Contains(n.Message, "cannot be found right now") {
 		t.Errorf("a failed lookup: %+v", n)
 	}
 	// After a power cut the NAS has another address: followed, as public

@@ -154,7 +154,7 @@ func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		for _, a := range todo {
 			if exportedApp(&ex, a.Name) == nil {
 				ex.Status.Apps = append(ex.Status.Apps, cellv1.ExportedApp{Name: a.Name, Title: a.Spec.Title, Phase: cellv1.RunFailed,
-					Message: "the cell has no backup target, where exports are written"})
+					Message: "There is no place for backups yet. An export is written there. Choose where backups go under Backups."})
 			}
 		}
 		ex.Status.AppsDone = true

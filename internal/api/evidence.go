@@ -281,13 +281,13 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 		if err == nil {
 			return nil
 		}
-		return upstream(http.StatusServiceUnavailable, err, "The cell's state could not be read, so no evidence was made")
+		return upstream(http.StatusServiceUnavailable, err, "No report was made: the state of the cell cannot be read right now")
 	}
 	identity := func(err error) error {
 		if err == nil {
 			return nil
 		}
-		return upstream(http.StatusServiceUnavailable, err, "The identity could not be read, so the access review is missing and no evidence was made")
+		return upstream(http.StatusServiceUnavailable, err, "No report was made: who may do what cannot be read right now")
 	}
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error { return cluster(s.Kube.List(gctx, &changes)) })
@@ -307,7 +307,7 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 		for {
 			page, err := s.Actions.Actions(gctx, f)
 			if err != nil {
-				return upstream(http.StatusServiceUnavailable, err, "The action record cannot be read, so no evidence was made")
+				return upstream(http.StatusServiceUnavailable, err, "No report was made: the record of what happened cannot be read right now")
 			}
 			actions = append(actions, page...)
 			if len(page) < f.Limit {

@@ -14,6 +14,7 @@
   import { initials, nameOf, peopleOf, type User } from "../../lib/team";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { quoted } from "../backups/backups";
   import Prose from "../../lib/ui/Prose.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -213,7 +214,7 @@
     {/if}
 
     {#if wrong}<Failure error={wrong.error} onretry={wrong.again} />{/if}
-    {#if r.failed}<p class="warn"><Icon name="warn" size={14} />The last try did not work out: {r.failed}</p>{/if}
+    {#if r.failed}<Failure error={quoted("The last try did not work out.", r.failed)} doing="carrying out this request" />{/if}
 
     <div class="talk">
       {#each r.people as p (p.request)}

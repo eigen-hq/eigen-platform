@@ -17,6 +17,7 @@
   import Stepper from "../../ds/page/Stepper.svelte";
   import Moon from "../../ds/viz/Moon.svelte";
   import { backedUp, gapLine, plainOf, quoted, running, sentenceOf } from "./backups";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -203,10 +204,9 @@
     {#if batchName && batchFresh}
       {@const live = tally("live")}
       {@const bad = tally("bad")}
-      <p class="said" role="status">
-        {#if live}<span class="cflag warn"><i></i>Working</span>{:else if !bad}<Ok text="Done" />{/if}
-        <span>{live ? `Backing up ${plural(batchRows.length, "app")}: ${tally("ok")} done, ${live} running` : bad ? `${bad} of ${batchRows.length} backups failed` : `${plural(batchRows.length, "app")} backed up`}, started {ago(batchRows[0]!.createdAt)}.</span>
-      </p>
+      <Notice kind={live ? "wait" : bad ? "care" : "done"}>
+        {live ? `Backing up ${plural(batchRows.length, "app")}: ${tally("ok")} done, ${live} running` : bad ? `${bad} of ${batchRows.length} backups failed` : `${plural(batchRows.length, "app")} backed up`}, started {ago(batchRows[0]!.createdAt)}.
+      </Notice>
       {#each batchRows.filter((b) => b.phase === "Failed") as b (b.name)}
         <Row title={title(b.app)} note={plainOf(b.message) || "failed"}>
           {#snippet lead()}{@render appLead(b.app)}{/snippet}
@@ -243,7 +243,7 @@
       <Row icon="mail" title={mail.at ? `Backed up ${ago(mail.at)}` : "Not backed up yet"} note={mail.error && mail.tried ? `The last upload failed ${ago(mail.tried)}: ${plainOf(mail.error)}` : mail.copies.length ? `${plural(mail.copies.length, "copy", "copies")}, the oldest from ${taken(mail.copies.at(-1)!.taken)}` : "The first copy goes up the night after the mail server started."}>
         {#snippet trail()}{#if mail?.copies.length && !restoring}<button class="b" onclick={() => ((copyPick = mail!.copies[0]!.name), (why = ""), (restoring = true))}>Restore a copy</button>{:else if mailOk}<Ok text="nightly" />{/if}{/snippet}
       </Row>
-      {#if restored}<p class="said"><Ok text="Started" /><span>The mailboxes go back to the copy.</span><a class="lk" href={`/changes/${encodeURIComponent(restored)}`}>Follow it ›</a></p>{/if}
+      {#if restored}<Notice>The mailboxes go back to the copy. <a class="lk" href={`/changes/${encodeURIComponent(restored)}`}>Follow it ›</a></Notice>{/if}
       {#if restoring}
         <div class="chips" role="radiogroup" aria-label="Which copy">
           {#each mail.copies as k, i (i)}
@@ -339,19 +339,11 @@
     color: var(--ink);
   }
   .hint,
-  .said,
   .more {
     margin: 4px 0;
     font-size: var(--t-sm);
     line-height: 1.45;
     color: var(--mute);
-  }
-  .said {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 8px;
-    color: var(--t2);
   }
   .ask {
     padding-left: 44px;

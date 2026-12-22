@@ -19,6 +19,7 @@
   import { moment } from "../../shell/moment.svelte";
   import type { TeamData } from "./data";
   import Secret from "./Secret.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type Client = components["schemas"]["SSOClient"];
   let { d, admin, people, onscript, onchanged }: { d: TeamData; admin: boolean; people: User[]; /** Makes a script's account; absent while nobody here works with scripts. */ onscript?: () => void; onchanged: () => Promise<void> } = $props();
@@ -87,7 +88,7 @@
 
 <Section icon="globe" title="Other services" statement={list.length ? `${list.length} more open with your accounts` : "Nothing else uses your accounts"}>
   {#snippet link()}{#if admin}<button class="lk" onclick={() => edit()}>Add one ›</button>{/if}{/snippet}
-  {#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
+  {#if said}<Notice>{said}</Notice>{/if}
   {#if list.length || scripts.length || onscript}
     <ul>
       {#each list as c (c.name)}
@@ -156,13 +157,6 @@
 {/if}
 
 <style>
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin: 0 0 8px;
-    font-size: var(--t-sm);
-  }
   .says {
     margin: 0 0 var(--s3);
     font-size: var(--t-sm);

@@ -94,11 +94,11 @@ func TestVersionPinnedWhenAsked(t *testing.T) {
 		version, want string
 		code          int
 	}{
-		{"9.9", "Check the version's tag at the registry; nothing changed.", 409},
-		{"2.0", "nothing changed, try again in a minute.", 502},
+		{"9.9", "Check the version's tag at the registry. Nothing changed", 409},
+		{"2.0", "Nothing changed: it runs as before.", 502},
 	} {
 		code, body := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": map[string]any{"version": c.version}})
-		if msg, _ := field(body, "error").(string); code != c.code || !strings.Contains(msg, c.want) || !strings.Contains(msg, "version "+c.version) {
+		if msg, _ := field(body, "error").(string); code != c.code || !strings.Contains(fmt.Sprint(body), c.want) || !strings.Contains(msg, "version "+c.version) {
 			t.Errorf("%s: %d %v", c.version, code, body)
 		}
 	}

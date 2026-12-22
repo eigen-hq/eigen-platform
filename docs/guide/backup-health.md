@@ -24,7 +24,7 @@ Note: you do not have to watch this page. A failure is tried again after 10 minu
 
 ## If it does not work
 
-- **Failed**: read the reason in **History**. A full target, a refused login or a timeout. A target that refuses its login needs you: fix the key at the target, or set a new one (Guide: Set where backups go). Under the reason, **Try again** starts a new backup of that app, and **Ask an agent** hands the failure to Ops.
+- **Failed**: read the reason in **History**. A full target, a refused login or a timeout. A target that refuses its login needs you: fix the key at the target, or set a new one (Guide: Set where backups go). Under the reason, **Try again** starts a new backup of that app, and **Fix it with me** hands the failure to Ops.
 - A reason that says the backup **stopped** after a time: it reached a limit, so it did not wait for good. The reason says which step, after how long and what it waited for: a copy that made no progress for 10 minutes (the target or the way to it stopped answering), a job that did not start within 15 minutes (no machine had room), or 12 hours in all. Nothing in the app changed, and an update or pause that waited behind the backup goes on. **Details** shows the job's last lines. When the target answers again, press **Try again**.
 - **Late** with a working target: the app was not healthy, or a change was running, and a backup waits for both. Check the app first (Guide: Fix an app that has a problem).
 - **Incomplete**: the copy was made before backups took the app's keys along. The next backup on schedule has them; press **Back up now** to have it at once.

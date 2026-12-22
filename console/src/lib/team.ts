@@ -39,6 +39,9 @@ export const firstName = (u: User) => nameOf(u).split(/\s+/)[0]!;
 /** People: every account but an agent's. */
 export const peopleOf = (users: User[]) => users.filter((u) => !u.groups.includes(AGENTS));
 
+/** The people of the company, as every page counts them: no script's account and nobody who was removed. */
+export const staffOf = (users: User[]) => peopleOf(users).filter((u) => !u.machine && !u.deleteAt);
+
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en", { month: "long", day: "numeric" });
 
 /** A person who has not signed in yet: their invitation says why (E-563). */

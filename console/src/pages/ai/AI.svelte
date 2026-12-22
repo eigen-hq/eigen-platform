@@ -13,7 +13,7 @@
   import { dots } from "../../shell/dots.svelte";
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
-  import Ghost from "../../ds/page/Ghost.svelte";
+  import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -72,6 +72,7 @@
         else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(list[i]![1]);
       });
       d = next as AIData;
+      ask.brain = models.configured || !!models.pending;
       missed = lost;
       failed = null;
     } catch (e) {
@@ -109,13 +110,13 @@
   const over = $derived(bounded && !!m && m.end !== undefined && m.end > monthly);
   const nearly = $derived(!!d?.budget.spent.nearly && !reached);
   const none = $derived(!!d && !d.models.configured && !d.models.pending);
-  const dot = $derived<"" | "warn" | "bad">(none || reached || stuck ? "bad" : over || nearly ? "warn" : "");
+  const dot = $derived<"" | "warn" | "bad">(reached || stuck ? "bad" : none || over || nearly ? "warn" : "");
   $effect(() => dots.set("/ai", dot || undefined));
 
   const head = $derived.by(() => {
     if (!d || !m) return null;
     const unpriced = d.budget.spent.unpriced;
-    if (none) return { title: "No AI model is set up yet.", sub: "The agents wait for one." };
+    if (none) return { title: "Nobody thinks for you yet.", sub: "Your agents start as soon as they have an AI model." };
     if (d.models.pending) return { title: "A new model is starting.", sub: `${pretty(d.models.model ?? "It")} is ready in about a minute.`, acting: true };
     if (reached) return { title: "The agents' budget is used up.", sub: `They pause until ${nextName}. Your apps keep running.` };
     if (stuck) return { title: "The agents wait for a price.", sub: `${unpriced.map(pretty).join(", ")} ${unpriced.length === 1 ? "has" : "have"} none yet.` };
@@ -193,7 +194,6 @@
     const u = unusual.find((x) => x.who.kind === "key" && !x.cap);
     const limit = cover((u?.spent ?? 0) * 1.5);
     return [
-      none && { key: "provider", say: "I need a brain to work.", why: "A provider's key, or a model in your own cell.", yes: "Choose one", open: () => (deeper = "add") },
       (over || reached) && { key: `raise/${enough}`, say: reached ? "Shall we go on working?" : `The budget ends around ${until || "the last days"}.`, why: `${name} needs about ${money(m.end ?? m.now)}.`, yes: `Raise it to ${money(enough)}`, run: toBudget(enough, `Done. We may spend up to ${money(enough)} a month.`) },
 // An app's unusual use opens an agent's task by itself (E-589); into a key from outside the cell cannot see, so a limit holds it.
       !!u && {
@@ -256,11 +256,24 @@
   </Head>
   <div class="dwrap of"><Offers {offers} about="AI" /></div>
 
+  {#if none}
+  <div class="dgrid none">
+    <First
+      stops={[
+        { key: "ask", title: "You say what you need", note: "in your own words", icon: "chat" },
+        { key: "model", title: "A model thinks", note: "from a provider, or in your cell", marks: [{ title: "Mistral", mark: mark(["mistral"]) }, { title: "OpenAI", mark: mark(["openai"]) }, { title: "Claude", mark: mark(["claude", "anthropic"]) }], empty: true },
+        { key: "done", title: "The agents do it", note: "set up, look into, repair", agent: true },
+      ]}
+      label="You say what you need, a model thinks about it, and the agents do it."
+      title="I need a brain to work with"
+      why="Take a provider you have a key for, or let a model run in your own cell, so no question leaves it. You set what it may cost a month."
+    ><div class="start"><button type="button" class="b p" onclick={() => (deeper = "add")}>Connect a provider</button><button type="button" class="b" onclick={() => (deeper = "cell")}>Run one at home</button></div></First>
+  </div>
+  {:else}
   <div class="dh"><span class="ct"><Icon name="ai" /><span>Where {name}'s money goes</span></span></div>
   <div class="dwrap">
     <section class="dsec">
       <Money {d} all={everyone} {total} month={name} {money} onasker={openUse} onmodel={() => (deeper = "brains")} />
-      {#if none}<Ghost title="Add a provider" sub="Or a model in your cell" onclick={() => (deeper = "add")} />{/if}
     </section>
   </div>
 
@@ -356,6 +369,7 @@
 
     <Last text={last ? `Latest here: ${last}` : "Nothing changed here lately."} label="AI" />
   </div>
+  {/if}
 {/if}
 
 {#if d && deeper}
@@ -369,6 +383,14 @@
 {/if}
 
 <style>
+  .none {
+    margin-top: var(--s8);
+  }
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
   .missed {
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);

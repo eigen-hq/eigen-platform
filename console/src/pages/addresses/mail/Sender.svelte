@@ -11,6 +11,7 @@
   import Icon from "../../../ds/Icon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
   import Bar from "../../../ds/viz/Bar.svelte";
+  import Notice from "../../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   let { address = "", today, senders, onchanged, onclose }: { /** Empty: the person names it. */ address?: string; today?: SenderDay; senders: S["MailSenders"]; onchanged: () => unknown; onclose: () => void } = $props();
@@ -76,7 +77,7 @@
       <button type="button" class="b" disabled={!valid} onclick={() => (stopping = true)}>Stop this sender</button>
     {/if}
     {#if doing.tried.hold}<Failure error={doing.tried.hold.error} onretry={doing.tried.hold.again} />{/if}
-    {#if doing.said.hold}<p class="did" role="status"><Icon name="check" size={14} /><span>{doing.said.hold}</span></p>{/if}
+    {#if doing.said.hold}<Notice>{doing.said.hold}</Notice>{/if}
   </div>
 
   <h3 class="sh-h">A limit of its own</h3>
@@ -87,7 +88,7 @@
       <div class="acts"><button class="b p" disabled={!n || !valid || doing.busy === "limit"}>Set its limit</button>{#if own}<button type="button" class="b" disabled={doing.busy === "limit"} onclick={() => limit(0, 0)}>Same as everyone</button>{/if}</div>
     </form>
     {#if doing.tried.limit}<Failure error={doing.tried.limit.error} onretry={doing.tried.limit.again} />{/if}
-    {#if doing.said.limit}<p class="did" role="status"><Icon name="check" size={14} /><span>{doing.said.limit}</span></p>{#each advice as a (a)}<p class="tip">{a}</p>{/each}{/if}
+    {#if doing.said.limit}<Notice>{doing.said.limit}</Notice>{#each advice as a (a)}<p class="tip">{a}</p>{/each}{/if}
   </div>
   {#if address && ask.can}<div class="ap-a"><button type="button" class="b" onclick={() => ask.after(onclose, `What did ${address} send today, and is that usual for it?`, "Mail", true)}><Icon name="chat" size={14} />Is this normal?</button></div>{/if}
 </Sheet>
@@ -144,11 +145,6 @@
   }
   .x .frm .b:not(.p) {
     background: var(--surface);
-  }
-  .x .did {
-    display: flex;
-    gap: 8px;
-    margin: 12px 0 0;
   }
   .x .tip {
     margin: 6px 0 0 22px;

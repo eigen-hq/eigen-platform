@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/netip"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -882,12 +883,12 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 		if rt.role != "" {
 			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 			if !ok || token == "" {
-				writeError(w, errorf(http.StatusUnauthorized, "missing bearer token"))
+				writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
 				return
 			}
 			var err error
 			if c, err = s.Authenticate(r.Context(), token); err != nil {
-				writeError(w, errorf(http.StatusUnauthorized, "invalid token: %v", err))
+				writeError(w, errorf(http.StatusUnauthorized, "Your sign-in ran out | That happens after a while without use. | Sign in again. | raw: %v", err))
 				return
 			}
 			c.Token = token
@@ -1055,9 +1056,9 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 		return errorf(http.StatusForbidden, "%s", why)
 	}
 	if c.Role == RoleNone {
-		return errorf(http.StatusForbidden, "%s is in none of the groups %s: ask an admin for access", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", "))
+		return errorf(http.StatusForbidden, "You cannot open this yet | %s is in none of the groups that can: %s. | Ask an admin for access.", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", "))
 	}
-	return errorf(http.StatusForbidden, "needs role %s, you are %s", rt.role, c.Role)
+	return errorf(http.StatusForbidden, "You cannot do this | It takes the role %s, and yours is %s. | Ask an admin to do it, or for the role.", rt.role, c.Role)
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -1074,9 +1075,9 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 func unexpected(err error) *Error {
 	return &Error{
 		Status: http.StatusInternalServerError,
-		Msg:    "The platform could not finish this request",
-		Detail: "One of its parts failed on its side. The details name which.",
-		Next:   []Step{{Text: "Try again in a minute."}, {Text: "If it fails again, ask the ops agent: it reads the platform's logs."}},
+		Msg:    "That did not work",
+		Detail: "A part of the platform failed, not you. What was there before is still there.",
+		Next:   []Step{{Text: "Try again in a minute."}, {Text: "If it stays like this, let the Ops agent look into it."}},
 		Raw:    err.Error(),
 	}
 }
@@ -1122,10 +1123,52 @@ type Step struct {
 	Operation string `json:"operation,omitempty"`
 }
 
-func (e *Error) Error() string { return e.Msg }
+// Error is all of it but the technical text, for whoever passes it on as
+// one text.
+func (e *Error) Error() string {
+	if e.Detail == "" && len(e.Next) == 0 {
+		return e.Msg
+	}
+	return failureText(e)
+}
 
+// errorf is a failure in one line, its parts in the order a person asks
+// (E-730): "What happened | Why | What to do (operationId) | raw: technical
+// text". Ids of tasks, deploys and the like, status codes and an upstream's
+// words belong into raw. What only a program can cause may stay one sentence
+// that names the field.
 func errorf(status int, format string, args ...any) *Error {
-	return &Error{Status: status, Msg: fmt.Sprintf(format, args...)}
+	e := &Error{Status: status}
+	asked := strings.Split(format, " | ")
+	parts := strings.SplitN(fmt.Sprintf(format, args...), " | ", len(asked))
+	e.Msg = parts[0]
+	for i, p := range parts[1:] {
+		if raw, ok := strings.CutPrefix(p, "raw: "); ok {
+			e.Raw = raw
+		} else if e.Detail == "" {
+			if causeGiven.MatchString(asked[i+1]) {
+				p = strings.ToUpper(p[:1]) + strings.ReplaceAll(p[1:], "..", ".")
+			}
+			e.Detail = p
+		} else {
+			e.Next = append(e.Next, stepOf(p))
+		}
+	}
+	return e
+}
+
+// causeGiven is a cause whose first sentence is an argument: it may start
+// small and bring its own full stop.
+var causeGiven = regexp.MustCompile(`^%(\[\d\])?[sv]\.( |$)`)
+
+var stepOperation = regexp.MustCompile(` \(([a-z][A-Za-z]+)\)$`)
+
+// stepOf reads a step that may end in the operation that does it.
+func stepOf(text string) Step {
+	if m := stepOperation.FindStringSubmatchIndex(text); m != nil {
+		return Step{Text: text[:m[0]] + ".", Operation: text[m[2]:m[3]]}
+	}
+	return Step{Text: text}
 }
 
 // upstream is a request that a part of the cell or an outside service
@@ -1133,7 +1176,7 @@ func errorf(status int, format string, args ...any) *Error {
 // and the part's own error is the evidence.
 func upstream(status int, err error, format string, args ...any) *Error {
 	return &Error{Status: status, Msg: fmt.Sprintf(format, args...), Raw: err.Error(),
-		Next: []Step{{Text: "Try again in a minute."}, {Text: "If it fails again, ask the ops agent: it reads the platform's logs."}}}
+		Next: []Step{{Text: "Try again in a minute."}, {Text: "If it stays like this, let the Ops agent look into it."}}}
 }
 
 // codeOf is the code of an error without one of its own: its status's.

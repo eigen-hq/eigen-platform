@@ -42,7 +42,7 @@ func (s *Server) setChannel(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	name := r.PathValue("name")
 	if !remoteName.MatchString(name) {
-		return errorf(http.StatusBadRequest, "name: a lowercase name of at most 40 characters")
+		return errorf(http.StatusBadRequest, "This name does not work | It takes small letters, digits and dashes, 40 at most. | Try one like office-1.")
 	}
 	u, err := notify.URL(req.URL)
 	if err != nil {
@@ -75,7 +75,7 @@ func (s *Server) testChannel(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	name := r.PathValue("name")
 	u, ok := channels[name]
 	if !ok {
-		return errorf(http.StatusNotFound, "no channel %s", name)
+		return errorf(http.StatusNotFound, "This channel is not there any more | %s was removed. | Connect it again if you want messages there.", name)
 	}
 	if err := s.sendTest(r.Context(), name, u); err != nil {
 		return err
@@ -95,7 +95,7 @@ func (s *Server) sendTest(ctx context.Context, name, u string) error {
 	}
 	if err := send(ctx, u, fmt.Sprintf("Test from the cell %s", cfg.Domain),
 		fmt.Sprintf("The cell %s sends its warnings here, as channel %s.", cfg.Domain, name)); err != nil {
-		return errorf(http.StatusBadRequest, "test message to %s failed: %v", name, err)
+		return errorf(http.StatusBadRequest, "The test message did not reach %s | The server is there, but it did not take it. | Check the address and what the server allows. | raw: %v", name, err)
 	}
 	return nil
 }
