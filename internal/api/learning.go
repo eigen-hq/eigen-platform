@@ -157,7 +157,7 @@ func (s *Server) decideLearning(w http.ResponseWriter, r *http.Request, _ *Calle
 	}
 	var a cellv1.Agent
 	if err := s.Kube.Get(r.Context(), client.ObjectKey{Name: req.Agent}, &a); apierrors.IsNotFound(err) || err == nil && !a.DeletionTimestamp.IsZero() {
-		return errorf(http.StatusNotFound, "there is no agent %s", req.Agent)
+		return errorf(http.StatusNotFound, "There is no such agent | %s was removed or renamed. | See who is there under AI.", req.Agent)
 	} else if err != nil {
 		return err
 	}
@@ -175,7 +175,7 @@ func (s *Server) decideLearning(w http.ResponseWriter, r *http.Request, _ *Calle
 	}
 	if err := s.Kube.Patch(r.Context(), &a, client.RawPatch(types.MergePatchType, patch)); err != nil {
 		if apierrors.IsConflict(err) {
-			return errorf(http.StatusConflict, "agent %s changed meanwhile; look again", a.Name)
+			return errorf(http.StatusConflict, "Someone changed this agent at the same time | %s looks different by now. | Look at it again, then decide.", a.Name)
 		}
 		return err
 	}

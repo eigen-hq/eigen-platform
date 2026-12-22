@@ -350,7 +350,7 @@ func TestRemoval(t *testing.T) {
 		}
 		return body.(map[string]any)
 	}
-	for name, want := range map[string]string{"server": "the cell's server", "away": "declared gone instead", "m2": "wiki has no other machine it may run on"} {
+	for name, want := range map[string]string{"server": "the one the whole cell runs on", "away": "declare it gone instead", "m2": "wiki has nowhere else to run"} {
 		if got := fmt.Sprint(plan(name)["refusal"]); !strings.Contains(got, want) {
 			t.Errorf("%s: refusal %q, want %q", name, got, want)
 		}
@@ -382,7 +382,7 @@ func TestRemoval(t *testing.T) {
 			t.Errorf("%s: leaving %v", m["name"], m["leaving"])
 		}
 	}
-	if got := fmt.Sprint(plan("m2")["refusal"]); !strings.Contains(got, "leaving the cell already") {
+	if got := fmt.Sprint(plan("m2")["refusal"]); !strings.Contains(got, "on its way out already") {
 		t.Errorf("twice: %q", got)
 	}
 	if status, _ := h.do("DELETE", "/v0/nodes/m2/removal", "admin", nil); status != 204 {

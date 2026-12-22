@@ -17,6 +17,7 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Access from "./Access.svelte";
   import Here from "./Here.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { start = "link", onnavigate }: { /** What is picked first. */ start?: "link" | "archive" | "file"; onnavigate: (href: string) => void } = $props();
   // A finger chooses; only a pointer drops.
@@ -193,7 +194,7 @@
       <Seg bind:value={as} label="Read it as" options={[["detect", fileKind(text) === "compose" ? "Compose (found)" : "App manifest (found)"], ["compose", "Compose"], ["manifest", "App manifest"]]} />
     {/if}
   {/if}
-  {#if problem}<p class="bad">{problem}</p>{/if}
+  {#if problem}<Notice kind="care">{problem}</Notice>{/if}
   <div class="go2">
     <button type="submit" class="b p" disabled={busy || !ready}>{busy ? "Sending …" : what === "link" && kind === "name" ? "Find it" : "Read it"}</button>
     <span class="hint">Nothing is installed before you say Install.</span>
@@ -340,11 +341,6 @@
     font: inherit;
     font-size: var(--t-cap);
     cursor: pointer;
-  }
-  .bad {
-    margin: 0;
-    font-size: var(--t-cap);
-    color: var(--bad);
   }
   .go2 {
     display: flex;

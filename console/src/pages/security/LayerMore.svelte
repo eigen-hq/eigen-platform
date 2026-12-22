@@ -17,6 +17,7 @@
   import Folk from "../../ds/viz/Folk.svelte";
   import HoleLights from "../../ds/viz/HoleLights.svelte";
   import Jar from "../../ds/viz/Jar.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   let {
@@ -78,9 +79,9 @@
       <Folk who={missing.map((u) => ({ key: u.username, name: u.name || u.username, note: "password only", tone: "warn" as const, href: `/team/${encodeURIComponent(u.username)}` }))} />
     {/if}
     {#if policy?.secondFactorRequired}
-      <p class="did"><Icon name="check" size={14} /><span>Asked for at the next sign-in</span></p>
+      <Notice>Asked for at the next sign-in</Notice>
     {:else if admin && policy}
-      {#if second.done}<p class="did"><Icon name="check" size={14} /><span>{second.done}</span></p>{:else}
+      {#if second.done}<Notice>{second.done}</Notice>{:else}
         {#if second.failed}<Failure error={second.failed.error} onretry={second.failed.again} />{/if}
         <div class="acts"><button type="button" class="b p" disabled={second.busy} onclick={second.run}>Ask everyone for it</button></div>
       {/if}
@@ -169,14 +170,6 @@
     text-align: center;
     text-decoration: none;
     overflow-wrap: anywhere;
-  }
-  .did {
-    display: flex;
-    gap: 8px;
-  }
-  .did :global(svg) {
-    flex: none;
-    margin-top: 3px;
   }
   .acts {
     display: flex;

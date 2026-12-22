@@ -49,7 +49,7 @@ Then point your DNS records at the new cell, as **What does not move** says. For
 
 Tip: you can also ask in the ask box, for example "is our last export complete?" The agents read the exports and tell you what is in them.
 
-If something fails: the part or app that failed says why under its row, and the rest goes on. A part that hung stops by itself, when its copy to the backup target made no progress for 10 minutes or after 12 hours, and says so. **Details** shows the copy's last log lines, **Try again** starts a new export, and **Ask an agent** hands the failure to Ops. Press **Export now** again once the cause is fixed.
+If something fails: the part or app that failed says why under its row, and the rest goes on. A part that hung stops by itself, when its copy to the backup target made no progress for 10 minutes or after 12 hours, and says so. **Show for technicians** shows the copy's last log lines, **Try again** starts a new export, and with **Fix it with me** Ops looks into it. Press **Export now** again once the cause is fixed.
 
 Exports nothing can bring in: under the exports, the page also lists those no cell can use, each with why. An unfinished export stopped halfway or was deleted halfway: press **Delete**, unless another cell writes one into this target right now, which looks the same until it is done. One from the platform's first weeks does not hold the apps' keys: **Download** still gives you every file in it, and **Export now** makes one a new cell can bring in.
 

@@ -20,7 +20,7 @@
   const lines = $derived(text.split("\n").length - (text.endsWith("\n") ? 1 : 0));
 </script>
 
-{#if failed}<p class="note">Shown without colors: {failed}</p>{/if}
+{#if failed}<p class="note">The colors did not load. The text is complete.</p>{/if}
 <!-- svelte-ignore a11y_no_noninteractive_tabindex: a long line scrolls with the keyboard -->
 <div class="code" role="region" aria-label="Contents of {path}" tabindex="0">
   <pre class="gutter" aria-hidden="true">{Array.from({ length: Math.max(1, lines) }, (_, i) => i + 1).join("\n")}</pre>

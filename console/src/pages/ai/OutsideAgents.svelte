@@ -3,7 +3,7 @@
   // ones the cell's agents may ask (E-146), and the card an outside agent
   // reads to ask this cell (E-145).
   import type { components } from "../../lib/api/schema";
-  import { api, must } from "../../lib/api/client";
+  import { api, ApiError, must } from "../../lib/api/client";
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -11,6 +11,7 @@
   import Tech from "../../ds/page/Tech.svelte";
   import AgentPick from "./AgentPick.svelte";
   import { cap, keepEscape } from "./words";
+  import Failure from "../../lib/ui/Failure.svelte";
 
   type Remote = components["schemas"]["RemoteAgent"];
   let { onclose }: { onclose: () => void } = $props();
@@ -18,7 +19,7 @@
   let remotes = $state<Remote[] | null>(null);
   // The cell's agents that answer over A2A, with their cards (E-160).
   let cards = $state<{ name: string; card: string }[]>([]);
-  let note = $state("");
+  let note = $state<unknown>(null);
   let busy = $state(false);
   let removing = $state("");
   // The form: a new remote (editing "") or a change of one.
@@ -29,7 +30,7 @@
   // The saved token stays only while the address does (the API drops it with a new one).
   const tokenHint = $derived(!credential ? "Optional" : form.url.trim() === saved?.url ? "Leave empty to keep the saved one" : "A new address needs the token again");
 
-  const fail = (e: unknown) => (note = e instanceof Error ? e.message : String(e));
+  const fail = (e: unknown) => (note = e);
   async function load() {
     try {
       const [r, a] = await Promise.all([api.GET("/v0/remote-agents"), api.GET("/v0/agents")]);
@@ -44,7 +45,7 @@
   });
 
   function edit(r?: Remote) {
-    note = "";
+    note = null;
     editing = r?.name ?? "";
     form = { name: r?.name ?? "", url: r?.url ?? "", description: r?.description ?? "", agents: [...(r?.agents ?? ["ops"])], token: "", dropToken: false };
   }
@@ -57,7 +58,7 @@
       const token = form.dropToken ? "" : form.token || undefined;
       must(await api.PUT("/v0/remote-agents/{name}", { params: { path: { name: form.name.trim() } }, body: { url: form.url.trim(), description: form.description.trim(), agents: form.agents, token } }));
       editing = null;
-      note = "";
+      note = null;
       await load();
     } catch (e) {
       fail(e);
@@ -86,7 +87,7 @@
       copied = card;
       setTimeout(() => (copied = ""), 1600);
     } catch {
-      note = "Copy failed: select the text instead.";
+      note = new ApiError({ error: "This browser did not let me copy", code: "copy-refused", detail: "Select the text and copy it by hand." });
     }
   }
   const askers = (r: Remote) => (r.agents.includes("*") ? "every agent asks it" : r.agents.length ? `${r.agents.map(cap).join(", ")} ${r.agents.length === 1 ? "asks" : "ask"} it` : "no agent asks it");
@@ -94,7 +95,7 @@
 
 <Sheet title="Outside agents" icon="robot" wide onclose={onclose}>
   <div {@attach keepEscape}>
-    {#if note}<p class="sh-said" role="status">{note}</p>{/if}
+    {#if note}<Failure error={note} doing="reading or changing outside agents" />{/if}
     {#if remotes === null && !note}<p class="sh-p">Reading them …</p>{/if}
     {#if editing !== null}
       <form class="frm" onsubmit={save}>

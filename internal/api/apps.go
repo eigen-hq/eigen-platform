@@ -256,7 +256,7 @@ func (s *Server) app(ctx context.Context, name string) (*cellv1.App, error) {
 	var a cellv1.App
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &a); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, errorf(http.StatusNotFound, "no app %q", name)
+			return nil, errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", name)
 		}
 		return nil, err
 	}
@@ -503,7 +503,7 @@ func (s *Server) removeApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 			}
 		}
 		if len(users) > 0 {
-			return errorf(http.StatusConflict, "database %s is used by %s: remove them or give them another database first", app.Name, strings.Join(users, ", "))
+			return errorf(http.StatusConflict, "This database is in use | %s belongs to %s. | Remove them or give them another database first.", app.Name, strings.Join(users, ", "))
 		}
 	}
 	reason := q.Get("reason")

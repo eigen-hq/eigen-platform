@@ -31,6 +31,7 @@
   import Powers from "./Powers.svelte";
   import { failed as missed, inWeek, isOf, job, signs, when } from "./team";
   import { cap, keepEscape, pretty } from "./words";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type Agent = components["schemas"]["Agent"];
   let {
@@ -110,7 +111,7 @@
     </div>
     {#if agent.paused}<p class="sh-p">Its tasks wait for another agent.</p>{/if}
     {#if failed}<Failure error={failed.error} doing={failed.doing} onretry={failed.retry} />{/if}
-    {#if saved}<p class="sh-said" role="status">{saved}</p>{/if}
+    {#if saved}<Notice>{saved}</Notice>{/if}
 
     <section>
       <h3>{mine.length ? `${Word(done)} done this week${bad ? `, ${bad} not finished` : ""}` : "Nothing finished this week"}</h3>

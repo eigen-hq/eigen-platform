@@ -51,7 +51,7 @@ func (s *Server) askAgent(w http.ResponseWriter, r *http.Request, c *Caller) err
 				return errorf(http.StatusNotFound, "no task %q of agent %s asked for in this task", t.Name, r.PathValue("name"))
 			}
 			if t.Status.Phase != cellv1.RunWaitingForInput {
-				return errorf(http.StatusConflict, "task %s asks nothing: read it with getAgentTask, or ask for a new task", t.Name)
+				return errorf(http.StatusConflict, "The agent does not wait for an answer | It went on by itself. | Open the conversation to see how far it is. | raw: task %s: read it with getAgentTask, or ask for a new task", t.Name)
 			}
 			if body.Question != questionID(t) {
 				return errorf(http.StatusConflict, "task %s asks another question now: read it with getAgentTask", t.Name)
@@ -91,7 +91,7 @@ func (s *Server) askAgent(w http.ResponseWriter, r *http.Request, c *Caller) err
 		return errorf(http.StatusConflict, "agent %s works on this task or one above it: do the work yourself or ask another agent", target.Name)
 	}
 	if target.Spec.Paused {
-		return errorf(http.StatusConflict, "agent %s is paused", target.Name)
+		return errorf(http.StatusConflict, "This agent takes a break | %s was paused. | An admin wakes it up under AI.", target.Name)
 	}
 	if !target.Spec.Takes("ask", parent.App) {
 		return errorf(http.StatusForbidden, "agent %s does not take ask tasks about %q", target.Name, parent.App)

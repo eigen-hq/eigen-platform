@@ -12,6 +12,7 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Section from "../../ds/page/Section.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type One = { app: string; title: string; mark?: Mark; auto: boolean };
   let { apps, admin, set }: { apps: One[]; admin: boolean; /** Sets these apps; answers how many still wait for someone's yes. */ set: (names: string[], auto: boolean) => Promise<number> } = $props();
@@ -72,7 +73,7 @@
     {@render side("chat", admin ? "Ask me first" : "Ask first", ask, true, "All by themselves")}
   </div>
   {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
-  {#if done}<p class="did" role="status"><Icon name="check" size={14} /><span>{done.said}</span>{#if done.undo}<button type="button" class="lk" disabled={busy} onclick={done.undo}>Undo</button>{/if}</p>{/if}
+  {#if done}<Notice>{done.said} {#if done.undo}<button type="button" class="lk" disabled={busy} onclick={done.undo}>Undo</button>{/if}</Notice>{/if}
 </Section>
 
 <style>
@@ -132,14 +133,6 @@
   }
   .none {
     align-self: center;
-  }
-  .did {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: var(--s3) 0 0;
-    font-size: var(--t-sm);
-    color: var(--t2);
   }
   @container sec (max-width: 400px) {
     .two {

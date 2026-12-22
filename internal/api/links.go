@@ -249,7 +249,7 @@ func (s *Server) ends(r *http.Request, c *Caller, ix ContextIndex) (a, b int64, 
 		return 0, 0, err
 	}
 	if b, err = strconv.ParseInt(r.PathValue("to"), 10, 64); err != nil || b <= 0 {
-		return 0, 0, errorf(http.StatusNotFound, "no entry %q", r.PathValue("to"))
+		return 0, 0, errorf(http.StatusNotFound, "This entry is not there any more | Someone deleted it, or the link is old. | Search for it under Knowledge. | raw: %q", r.PathValue("to"))
 	}
 	if a == b {
 		return 0, 0, errorf(http.StatusBadRequest, "an entry is not linked to itself")
@@ -266,7 +266,7 @@ func (s *Server) ends(r *http.Request, c *Caller, ix ContextIndex) (a, b int64, 
 	es = s.checked(r.Context(), es, as)
 	for _, id := range q.IDs {
 		if !slices.ContainsFunc(es, func(e store.ContextEntry) bool { return e.ID == id }) {
-			return 0, 0, errorf(http.StatusNotFound, "no entry %d that %s may read", id, c.Username)
+			return 0, 0, errorf(http.StatusNotFound, "This entry is not there, or not for you | Only those it is shared with can read it. | Ask whoever sent you the link. | raw: entry %d, %s", id, c.Username)
 		}
 	}
 	affects(r.Context(), "context/"+strconv.FormatInt(a, 10), "context/"+strconv.FormatInt(b, 10))

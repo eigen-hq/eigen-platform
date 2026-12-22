@@ -87,7 +87,7 @@ func (s *Server) setKeep(w http.ResponseWriter, r *http.Request, c *Caller, keep
 	var b cellv1.Backup
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: r.PathValue("name")}, &b); err != nil {
 		if apierrors.IsNotFound(err) {
-			return errorf(http.StatusNotFound, "no backup %q", r.PathValue("name"))
+			return errorf(http.StatusNotFound, "This backup is not there any more | It was older than you keep them, or deleted. | Pick another night (listBackups) | raw: %q", r.PathValue("name"))
 		}
 		return err
 	}
@@ -97,13 +97,13 @@ func (s *Server) setKeep(w http.ResponseWriter, r *http.Request, c *Caller, keep
 	}
 	if keep && !b.Spec.Keep {
 		if b.Status.Phase != cellv1.RunCompleted {
-			return errorf(http.StatusConflict, "backup %s did not complete: only a completed backup can be kept", b.Name)
+			return errorf(http.StatusConflict, "This backup was not finished | It would be of no use later. | Keep another night, or back up now (createBackup) | raw: backup %s", b.Name)
 		}
 		if b.Labels[cellv1.LabelFormerTarget] == "true" {
-			return errorf(http.StatusConflict, "backup %s is on the cell's former backup target, which the cell no longer reads or prunes", b.Name)
+			return errorf(http.StatusConflict, "This backup lies in the place you used before | The cell no longer reads or changes anything there. | Set that place again to use it (setBackupTarget) | raw: backup %s", b.Name)
 		}
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: b.Spec.App}, &cellv1.App{}); apierrors.IsNotFound(err) {
-			return errorf(http.StatusConflict, "app %s is removed: the cell prunes none of its backups", b.Spec.App)
+			return errorf(http.StatusConflict, "%s was removed | Its backups stay as they are; none of them is deleted by itself. | Nothing to do here.", b.Spec.App)
 		} else if err != nil {
 			return err
 		}
@@ -253,10 +253,10 @@ func (s *Server) createBackup(w http.ResponseWriter, r *http.Request, c *Caller)
 		return err
 	}
 	if app.Spec.Owner != "" {
-		return errorf(http.StatusConflict, "app %s is personal: the platform keeps no backups of it (E-189)", app.Name)
+		return errorf(http.StatusConflict, "Personal apps get no backups | %s belongs to one person, who tries it alone. | Make it a company app if its data matters.", app.Name)
 	}
 	if app.Spec.CopyOf != nil {
-		return errorf(http.StatusConflict, "app %s is a copy of %s: the platform keeps no backups of it (E-318)", app.Name, app.Spec.CopyOf.App)
+		return errorf(http.StatusConflict, "A copy gets no backups | %s is a copy of %s, made to try things on. | Back up the original instead.", app.Name, app.Spec.CopyOf.App)
 	}
 	if app.Spec.Paused {
 		return pausedError(app)
@@ -270,7 +270,7 @@ func (s *Server) createBackup(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	if err := s.Kube.Create(r.Context(), b); err != nil {
 		if apierrors.IsAlreadyExists(err) {
-			return errorf(http.StatusConflict, "a backup of %s started this second already", app.Name)
+			return errorf(http.StatusConflict, "The backup is running already | One of %s started just now. | Wait until it is done; it shows under Backups (listBackups)", app.Name)
 		}
 		return err
 	}
@@ -333,7 +333,7 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	for _, n := range req.Apps {
 		if byName[n] == nil {
-			return errorf(http.StatusNotFound, "no app %q", n)
+			return errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", n)
 		}
 		if !slices.Contains(names, n) {
 			names = append(names, n)

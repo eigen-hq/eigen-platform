@@ -12,6 +12,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let {
     requests,
@@ -70,7 +71,7 @@
       {#if r.people[0]?.what}<q>{r.people[0].what}</q>{/if}
       {#if r.same[0]}<small class="hint">{r.same[0].title} does this already</small>{/if}
       {#if said[r.id]}
-        <p class="done" role="status"><Icon name="check" size={14} />{said[r.id]}</p>
+        <Notice>{said[r.id]}</Notice>
       {:else if saying[r.id] !== undefined}
         <form onsubmit={(e) => (e.preventDefault(), decide(r, "no"))}>
           <input bind:value={saying[r.id]} maxlength="1000" placeholder="Why not?" aria-label="Why not? {who(r)} will read it" />
@@ -216,13 +217,5 @@
     font: inherit;
     font-size: var(--t-sm);
     min-width: 0;
-  }
-  .done {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: auto 0 0;
-    padding-top: 10px;
-    font-size: var(--t-sm);
   }
 </style>

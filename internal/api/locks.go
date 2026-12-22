@@ -51,7 +51,7 @@ func (s *Server) lock(ctx context.Context, name string) (func(), error) {
 	if s.Locks != nil {
 		unlock, err := s.Locks.Lock(ctx, name)
 		if err != nil {
-			return nil, errorf(http.StatusServiceUnavailable, "the platform database does not answer, so nothing changes now: try again in a minute (%v)", err)
+			return nil, errorf(http.StatusServiceUnavailable, "The cell's own database does not answer | Nothing changed. It may be starting. | Try again in a minute. | raw: %v", err)
 		}
 		return unlock, nil
 	}
@@ -66,7 +66,7 @@ func (s *Server) tryLock(ctx context.Context, name string) (func(), bool, error)
 	if s.Locks != nil {
 		unlock, ok, err := s.Locks.TryLock(ctx, name)
 		if err != nil {
-			return nil, false, errorf(http.StatusServiceUnavailable, "the platform database does not answer, so nothing changes now: try again in a minute (%v)", err)
+			return nil, false, errorf(http.StatusServiceUnavailable, "The cell's own database does not answer | Nothing changed. It may be starting. | Try again in a minute. | raw: %v", err)
 		}
 		return unlock, ok, nil
 	}

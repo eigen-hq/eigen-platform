@@ -4,6 +4,7 @@
   import { again, uploadProblem } from "../../lib/deploy";
   import Sheet from "../../ds/Sheet.svelte";
   import type { Install } from "./install.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { s, onclose }: { s: Install; onclose: () => void } = $props();
   const d = $derived(s.d!);
@@ -26,7 +27,7 @@
   <form onsubmit={send}>
     {#if kind === "files"}
       <label><span>New files, as .zip, .tar.gz or .tgz</span><input type="file" accept=".zip,.tar.gz,.tgz" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} /></label>
-      {#if problem}<p class="bad">{problem}</p>{/if}
+      {#if problem}<Notice kind="care">{problem}</Notice>{/if}
       <label><span>Folder of the app in it, empty for the top</span><input bind:value={folder} autocomplete="off" spellcheck="false" /></label>
     {:else if d.input.kind === "git"}
       <label><span>Branch, tag or commit</span><input bind:value={ref} autocomplete="off" spellcheck="false" placeholder="the default branch" /></label>
@@ -69,11 +70,6 @@
   input:focus-visible,
   textarea:focus-visible {
     box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-  .bad {
-    margin: 0;
-    font-size: var(--t-cap);
-    color: var(--bad);
   }
   .acts {
     display: flex;

@@ -284,7 +284,7 @@ func (s *Server) oneTodo(w http.ResponseWriter, r *http.Request, name string, ch
 			return errorf(http.StatusNotFound, "task %s has no to-do %d", name, id)
 		}
 		if d = &t.Status.Todos[i]; !d.Waits() {
-			return errorf(http.StatusConflict, "to-do %d is %s already", id, d.State)
+			return errorf(http.StatusConflict, "This is off the list already | Someone was faster. | Nothing to do here. | raw: to-do %d is %s", id, d.State)
 		}
 		return change(t, d)
 	})
