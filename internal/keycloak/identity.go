@@ -47,10 +47,16 @@ var ErrNotPerson = errors.New("only people's accounts, not service accounts")
 var ErrPerson = errors.New("a person signs in with their own password and second factor, not with an app password")
 
 type User struct {
-	// Email is the address the person was given in People, "" for none;
-	// the platform mails only to it. Address is the one apps see: Email,
-	// else the person's address on the cell (E-540).
+	// Email is where the platform mails the person: the address they were
+	// given, else their mailbox on the cell (E-780), "" for neither.
+	// Address is the one apps see: Email, else the person's address on the
+	// cell (E-540).
 	Username, Name, Email, Address string
+	// AtMailbox: Email follows their mailbox on the cell.
+	AtMailbox bool
+	// NewAddress is an address the person wants and has not confirmed yet,
+	// or the one they may go back to; nil for none (E-780).
+	NewAddress *NewAddress
 	// UID is the account's fixed id, the sub of its tokens; a later
 	// account of the same username gets another.
 	UID    string
@@ -159,13 +165,22 @@ func first(v []string) string {
 const machineAttr = "cell-machine"
 
 // addressAttr marks an address the platform gave a person who has none
-// (E-540): apps see it, the platform mails nobody at it.
-const addressAttr = "cell-address"
+// (E-540): apps see it. With atMailbox it is their mailbox on the cell, and
+// the platform mails them there (E-780); with "true" it mails nobody.
+const (
+	addressAttr = "cell-address"
+	atMailbox   = "mailbox"
+)
 
-// entered is the address the person was given, "" when the platform gave
-// the one they have.
-func (u kuser) entered() string {
-	if len(u.Attributes[addressAttr]) > 0 {
+// given tells whether the platform gave the address.
+func (u kuser) given() bool { return len(u.Attributes[addressAttr]) > 0 }
+
+func (u kuser) atMailbox() bool { return first(u.Attributes[addressAttr]) == atMailbox }
+
+// mailedAt is where the platform mails the person, "" when the platform
+// gave the address they have and nobody reads it.
+func (u kuser) mailedAt() string {
+	if u.given() && !u.atMailbox() {
 		return ""
 	}
 	return u.Email
@@ -197,7 +212,7 @@ func (u kuser) machine() bool {
 }
 
 func (u kuser) view(groups []string, superuser bool, last *time.Time) User {
-	return User{Username: u.Username, Name: strings.TrimSpace(u.FirstName + " " + u.LastName), Email: u.entered(), Address: u.Email, UID: u.ID,
+	return User{Username: u.Username, Name: strings.TrimSpace(u.FirstName + " " + u.LastName), Email: u.mailedAt(), Address: u.Email, AtMailbox: u.atMailbox(), NewAddress: u.newAddress(), UID: u.ID,
 		Groups: groups, Active: u.Enabled, LastLogin: last, Joined: time.UnixMilli(u.Created).UTC(), Superuser: superuser, Machine: u.machine(), Removed: u.removed(),
 		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support(), Preferences: u.preferences(), Invite: u.invite(), Leave: u.leave()}
 }
@@ -469,9 +484,7 @@ func (c *Client) UpdateUser(ctx context.Context, username string, name, email *s
 		}
 		if email != nil {
 			rep["email"] = strings.TrimSpace(*email)
-			if attrs, ok := rep["attributes"].(map[string]any); ok {
-				delete(attrs, addressAttr)
-			}
+			attributes(rep, map[string]string{addressAttr: "", newAddressAttr: ""})
 		}
 	}); err != nil {
 		return User{}, err
@@ -551,7 +564,7 @@ func (c *Client) CreateUser(ctx context.Context, u User, password string) (User,
 // (E-540), as mail systems' address policies do: firstname.lastname@domain
 // from their name, umlauts written out, a number added when it is taken
 // (peter.otto2@). A person with a mailbox in mailboxes gets its address,
-// <username>@domain, where their mail arrives. A given address keeps its
+// <username>@domain, and is mailed there (E-780). A given address keeps its
 // local part and moves when the mail domain changes. Machine and support
 // accounts get none; an address the person entered stays. taken holds
 // addresses that are not a person's (an app's sender, postmaster@).
@@ -571,7 +584,12 @@ func (c *Client) GiveAddresses(ctx context.Context, domain string, taken, mailbo
 	}
 	var errs []error
 	for _, u := range all {
-		if u.machine() || len(u.Attributes[supportAttr]) > 0 || u.entered() != "" {
+		if u.stale(time.Now()) {
+			if err := c.update(ctx, u.ID, func(rep map[string]any) { attributes(rep, map[string]string{newAddressAttr: ""}) }); err != nil {
+				errs = append(errs, fmt.Errorf("%s: %w", u.Username, err))
+			}
+		}
+		if u.machine() || len(u.Attributes[supportAttr]) > 0 || u.Email != "" && !u.given() {
 			continue
 		}
 		own := strings.ToLower(u.Username + "@" + domain)
@@ -581,12 +599,12 @@ func (c *Client) GiveAddresses(ctx context.Context, domain string, taken, mailbo
 		if kept[strings.ToLower(u.Email)] {
 			local = ""
 		}
-		var want string
+		want, mark := "", "true"
 		switch {
 		case slices.Contains(mailboxes, u.Username):
-			want = own
+			want, mark = own, atMailbox
 		case local != "" && strings.EqualFold(d, domain):
-			continue
+			want = u.Email
 		case local != "":
 			want = strings.ToLower(local + "@" + domain)
 		default:
@@ -597,17 +615,12 @@ func (c *Client) GiveAddresses(ctx context.Context, domain string, taken, mailbo
 				want = base + strconv.Itoa(n) + "@" + domain
 			}
 		}
-		if strings.EqualFold(u.Email, want) {
+		if strings.EqualFold(u.Email, want) && first(u.Attributes[addressAttr]) == mark {
 			continue
 		}
 		if err := c.update(ctx, u.ID, func(rep map[string]any) {
 			rep["email"] = want
-			attrs, _ := rep["attributes"].(map[string]any)
-			if attrs == nil {
-				attrs = map[string]any{}
-			}
-			attrs[addressAttr] = []string{"true"}
-			rep["attributes"] = attrs
+			attributes(rep, map[string]string{addressAttr: mark})
 		}); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", want, err))
 			continue

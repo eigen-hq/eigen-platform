@@ -2,6 +2,7 @@ package keycloak
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -147,7 +148,8 @@ func TestGiveAddresses(t *testing.T) {
 		"6": {"id": "6", "username": "jw", "firstName": "Jürgen Weiß"},
 		"7": {"id": "7", "username": "jw2", "firstName": "Jürgen Weiß"},
 		"8": {"id": "8", "username": "root", "firstName": "Root"},
-		"9": {"id": "9", "username": "mo", "firstName": "Mo Ali"},
+		// The address mo took away an hour ago is forgotten.
+		"9": {"id": "9", "username": "mo", "firstName": "Mo Ali", "attributes": map[string]any{newAddressAttr: []string{`{"address":"mo@home.test","until":"2020-01-01T00:00:00Z"}`}}},
 		// Their mailbox became the shared contact@ (E-573).
 		"10": {"id": "10", "username": "contact", "firstName": "Contact", "email": "contact@cell.test", "attributes": map[string]any{addressAttr: []string{"true"}}},
 	}
@@ -192,6 +194,22 @@ func TestGiveAddresses(t *testing.T) {
 	_ = json.Unmarshal(raw, &jw)
 	if v := jw.view(nil, false, nil); v.Email != "" || v.Address != "juergen.weiss@cell.test" {
 		t.Errorf("jw: email %q, address %q", v.Email, v.Address)
+	}
+	// Mail goes to a mailbox on the cell (E-780), and nowhere once it is gone.
+	mo := func() User {
+		raw, _ := json.Marshal(users["9"])
+		var k kuser
+		_ = json.Unmarshal(raw, &k)
+		return k.view(nil, false, nil)
+	}
+	if v := mo(); v.Email != "mo@cell.test" || !v.AtMailbox || strings.Contains(fmt.Sprint(users["9"]), "home.test") {
+		t.Errorf("mo with a mailbox: %+v, %v", v, users["9"])
+	}
+	if err := c.GiveAddresses(t.Context(), "new.test", nil, []string{"mo"}); err != nil || mo().Email != "mo@new.test" {
+		t.Errorf("mo's mailbox moved: %+v %v", mo(), err)
+	}
+	if err := c.GiveAddresses(t.Context(), "new.test", nil, nil); err != nil || mo().Email != "" || mo().Address != "mo@new.test" {
+		t.Errorf("mo's mailbox is gone: %+v %v", mo(), err)
 	}
 }
 

@@ -160,6 +160,11 @@
       const r = roles.find((x) => x.group === group);
       return r ? `${first} ${r.says}, from the next sign-in.` : `${first} opens only their apps, from the next sign-in.`;
     });
+  // Opened from the foot of the sheet, too: it comes into view, ready to type.
+  function shown(el: HTMLFormElement) {
+    el.scrollIntoView({ block: "center" });
+    el.querySelector<HTMLInputElement>("input[type=email]")?.focus({ preventScroll: true });
+  }
   const save = () =>
     act("edit", async () => {
       const body: { name?: string; email?: string } = {};
@@ -237,6 +242,8 @@
         {@render key("phone", "Second factor", noFactor ? (d.policy?.secondFactorRequired ? "at the next sign-in" : "missing") : u.lastLogin ? "set" : "not yet", noFactor ? "warn" : u.lastLogin ? "" : "off", fa)}
         {#snippet se()}{#if admin && !self && u.lastLogin}<button class="b sm" disabled={!!busy} onclick={signOut}>Sign out everywhere</button>{/if}{/snippet}
         {@render key("login", "Signed in", u.lastLogin ? ago(u.lastLogin) : "never yet", u.lastLogin ? (stands.some((m) => m.kind === "away") ? "warn" : "") : "off", se)}
+        {#snippet ma()}{#if admin}<button class="b sm" disabled={!!busy} onclick={() => (edit = { name: u.name, email: u.email ?? "" })}>{u.email ? "Change" : "Add"}</button>{/if}{/snippet}
+        {@render key("mail", "Mail goes to", u.email ? (box && u.email.toLowerCase() === box.address.toLowerCase() ? (self ? "your mailbox" : "their mailbox") : u.email) : "nowhere", u.email ? "" : "off", ma)}
         {#if box}
           {#snippet mb()}<a class="b sm" href="/mail">Open</a>{/snippet}
           {@const open = stands.some((m) => m.kind === "mail")}
@@ -244,6 +251,13 @@
         {/if}
       {/if}
     </ul>
+    {#if admin && edit}
+      <form class="edit" use:shown onsubmit={(e) => (e.preventDefault(), save())}>
+        <label>Name<input bind:value={edit.name} required autocomplete="off" /></label>
+        <label>Mail address<input type="email" bind:value={edit.email} autocomplete="off" />{#if box && edit.email.trim().toLowerCase() !== box.address.toLowerCase()}{@const to = box.address}<button type="button" class="lk" onclick={() => (edit!.email = to)}>Use {self ? "my" : "their"} mailbox, {to}</button>{:else if !box}<small>Empty takes it away.</small>{/if}</label>
+        <span><button class="b p sm" disabled={!!busy}>Save</button><button type="button" class="b sm" onclick={() => (edit = null)}>Cancel</button></span>
+      </form>
+    {/if}
     {#if sessions.length}
       <div class="open" role="group" aria-label="{first} is still signed in at {plural(sessions.length, 'place')}">
         <span>Still signed in</span>
@@ -298,13 +312,7 @@
     {#if confirm === "lock"}{@render sure(`${first} gets in nowhere until you unlock. Files and mail stay.`, "Lock", lock)}{/if}
   {/if}
 
-  {#if admin && edit}
-    <form class="edit" onsubmit={(e) => (e.preventDefault(), save())}>
-      <label>Name<input bind:value={edit.name} required autocomplete="off" /></label>
-      <label>Mail address<input type="email" bind:value={edit.email} autocomplete="off" /></label>
-      <span><button class="b p sm" disabled={!!busy}>Save</button><button type="button" class="b sm" onclick={() => (edit = null)}>Cancel</button></span>
-    </form>
-  {:else if admin && !u.deleteAt && !u.machine}
+  {#if admin && !edit && !u.deleteAt && !u.machine}
     <p class="more"><button class="lk" onclick={() => (edit = { name: u.name, email: u.email ?? "" })}>Change name or mail address</button></p>
   {/if}
 
@@ -395,6 +403,8 @@
     font-weight: 600;
   }
   .ring small {
+    max-width: 100%;
+    overflow-wrap: anywhere;
     font-size: var(--t-cap);
     color: var(--mute);
   }
@@ -579,6 +589,10 @@
     display: grid;
     gap: 4px;
     color: var(--mute);
+  }
+  .edit .lk {
+    justify-self: start;
+    font-size: var(--t-cap);
   }
   .edit input {
     height: 40px;
