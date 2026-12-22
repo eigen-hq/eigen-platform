@@ -45,6 +45,8 @@ export const PAGES: Place[] = [
   { name: "An install", path: "/deploys/tally-q8n2" },
   // The first setup (E-680), scene by scene.
   { name: "Setup", path: "/setup" },
+  { name: "Setup, who is first", path: "/welcome#link" },
+  { name: "Setup, a link that is over", path: "/welcome#over" },
   { name: "Setup, the logins", path: "/setup#mail" },
   { name: "Setup, the people", path: "/setup#people" },
 ];

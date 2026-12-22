@@ -152,12 +152,14 @@ link=$(grep -o 'https://auth[^ ]*' <<<"$text" | tr -d '\r')
 
 log "no secret where others or a log can show it"
 password=$(on k3s kubectl -n cell-system get secret identity-admin -o 'jsonpath={.data.password}' | base64 -d)
+first=$(on k3s kubectl -n cell-system get secret cell-first-link -o 'jsonpath={.data.token}' | base64 -d)
+[ -n "$first" ] || fail "no link for the first account"
 for f in /var/log/cell-install.log /var/log/cloud-init-output.log /var/log/cloud-init.log /var/lib/cell/install.json /etc/cell/install.env; do
-  for secret in "$mailpw" "$backuppw" "$token" "$password" "${link##*key=}"; do
+  for secret in "$mailpw" "$backuppw" "$token" "$password" "$first" "${link##*key=}"; do
     ! on grep -qF -- "$secret" "$f" || fail "$f holds a secret"
   done
 done
-! grep -qF -e "$mailpw" -e "$backuppw" -e "$password" "$tmp/reports" || fail "a report holds a secret"
+! grep -qF -e "$mailpw" -e "$backuppw" -e "$password" -e "$first" "$tmp/reports" || fail "a report holds a secret"
 echo "ok"
 
 log "the cell: the profile, the support account, its certificates"

@@ -194,6 +194,26 @@ check "a password never goes into kept output, and stays to be shown" "0:1:no" \
 ui_shown() { true; }
 check "a missing password returns 2 and is not marked" "2 no" "$(FAKE=notfound show_once "$tmp/m2" L ns s k; echo "$? $([ -f "$tmp/m2" ] && echo yes || echo no)")"
 check "an unreadable password fails and is not marked" "1 no" "$(FAKE=down show_once "$tmp/m1" L ns s k 2>/dev/null; echo "$? $([ -f "$tmp/m1" ] && echo yes || echo no)")"
+# The link of the first person (E-681), with a kubectl that keeps the Secret.
+linked() { # <what the cell holds: fresh | made | none | down> <marker>, in a subshell
+  local -A has=()
+  case $1 in fresh) has[token]=old ;; made) has[token]=old has[username]=anna ;; esac
+  secret_value() { [ "$held" != down ] || return 1; printf '%s' "${has[$3]:-}"; }
+  kubectl() { [[ "$*" != *"delete secret cell-first-link"* ]] || has=(); }
+  ensure_secret() { local kv; [ "${#has[@]}" = 0 ] || return 1; shift 3; for kv in "$@"; do has[${kv%%=*}]=${kv#*=}; done; }
+  rand() { echo new; }
+  local held=$1 code=0
+  CELL_DOMAIN=example.com first_link "$2" || code=$?
+  echo "$code ${has[token]:-} ${has[link]:-} ${has[username]:-} $([ -f "$2" ] && echo marked || echo unmarked)"
+}
+check "a new cell shows its link, a new one each run" \
+  $'  Your link   https://console.example.com/welcome#new\n              Open it to make your own account. It works for 7 days, until you are in.\n0 new https://console.example.com/welcome#new  marked' "$(linked fresh "$tmp/l1")"
+check "a new link knows the account the last one made" "0 new https://console.example.com/welcome#new anna marked" "$(linked made "$tmp/l2" | tail -1)"
+check "a cell without a link says nothing and stays unmarked" "2    unmarked" "$(linked none "$tmp/l3")"
+check "an unreadable link fails" "1    unmarked" "$(linked down "$tmp/l4")"
+ui_shown() { false; }
+check "a link never goes into kept output" "0:1:0 new" "$(out=$(linked fresh "$tmp/l5"); echo "$(sed '$d' <<<"$out" | grep -c '#new'):$(grep -c 'get secret cell-first-link' <<<"$out"):$(tail -1 <<<"$out" | cut -d' ' -f1,2)")"
+ui_shown() { true; }
 ss() { return 42; }
 check "a failing ss fails the check" 1 "$( (set -o pipefail; taken_ports 192.0.2.10 >/dev/null) && echo 0 || echo 1)"
 unset -f ss

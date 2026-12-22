@@ -7,7 +7,9 @@ icon: cell
 page: /setup
 ---
 
-A new cell opens with one question: "What does your company do?" Answer in a sentence, as you would tell a colleague, in English or German. The cell reads out of it which apps you need, shows them with the words that asked for them, and sets all of them up once you say yes. Sign-in, protection, updates and repairs come with every cell; you set up nothing for them.
+The installation ends with a link. It asks who you are, makes an account in your name that runs the cell, and has you choose a password and link an authenticator app. If your host set the cell up, the invite in your mail does the same.
+
+Then the cell asks one question: "What does your company do?" Answer in a sentence, as you would tell a colleague, in English or German. The cell reads out of it which apps you need, shows them with the words that asked for them, and sets all of them up once you say yes. Sign-in, protection, updates and repairs come with every cell; you set up nothing for them.
 
 What it finds out by itself is on the same screen for you to correct: your company's name and where your mail is today, both from your mail address, and your time zone. Your mailboxes stay where they are.
 
@@ -41,7 +43,7 @@ Press **We have a cell already** and name the place where the old cell keeps its
 
 ## Signed in as admin
 
-The built-in account `admin` belongs to nobody. Before the others, the setup asks who you are and makes an account in your own name, which runs the cell too. Sign out and come back with it: the record then says who did what, and the setup goes on where you left it.
+On a cell from before that link, the first account is the built-in `admin`, which belongs to nobody. Before the others, the setup asks who you are and makes an account in your own name, which runs the cell too. Sign out and come back with it: the record then says who did what, and the setup goes on where you left it.
 
 ## Next
 

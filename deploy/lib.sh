@@ -568,6 +568,30 @@ show_once() {
   touch "$1"
 }
 
+# first_link shows the link with which the first person makes an account of
+# their own (E-681): a new one on every run, until someone runs the cell in
+# their own name and the API removes its Secret. Like a password it never goes
+# into output that may be kept (E-474). A cell that ever had a link says
+# nothing of the built-in admin any more, so $1, the marker of its shown
+# password, is set. Returns 2 if there is no link, 1 if it could not be read.
+# Usage: first_link <marker>
+first_link() {
+  local token made link
+  token=$(secret_value cell-system cell-first-link token) || return 1
+  [ -n "$token" ] || return 2
+  made=$(secret_value cell-system cell-first-link username) || return 1
+  token=$(rand) link="https://console.$CELL_DOMAIN/welcome#"
+  kubectl -n cell-system delete secret cell-first-link >/dev/null || return 1
+  ensure_secret cell-system cell-first-link Opaque token="$token" link="$link$token" ${made:+username="$made"} || return 1
+  touch "$1"
+  if ! ui_shown; then
+    ui '  %-11s %s\n' "Your link" "not shown, as this output may be kept. On this machine: sudo k3s kubectl -n cell-system get secret cell-first-link -o jsonpath='{.data.link}' | base64 -d"
+    return 0
+  fi
+  ui '  %-11s %s%s%s\n' "Your link" "$ui_bold" "$link$token" "$ui_off"
+  ui '              %s%s%s\n' "$ui_dim" "Open it to make your own account. It works for 7 days, until you are in." "$ui_off"
+}
+
 private_ip() { [[ $1 =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)[0-9.]+$ ]]; }
 
 # dns_ports prints the ports of a naming-service DNS server (E-443) as flow

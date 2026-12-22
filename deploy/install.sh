@@ -333,6 +333,11 @@ if [ "${CELL_HOSTING:-}" = none ]; then
   ui '  %-11s %s\n' "Handed over" "the host's plan and support account are gone. Still here, and only you know whose:"
   still_hosts /root/.ssh/authorized_keys | while IFS= read -r line; do ui '              %s\n' "$line"; done
 fi
+# The first person makes an account of their own (E-681). A cell from before
+# that link keeps the built-in admin it was given.
+found=0
+first_link /etc/cell/login-shown || found=$?
+[ "$found" != 1 ] || die "could not make the link for the first account (Secret cell-system/cell-first-link)"
 # Each password is shown once, after the first run that completes with it.
 [ -f /etc/cell/login-shown ] || ui '  %-11s %s\n' User admin
 show_once /etc/cell/login-shown Password cell-system identity-admin password \

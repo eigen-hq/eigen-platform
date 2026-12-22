@@ -37,7 +37,7 @@ let trip = 0;
 let current: Promise<never> | null = null;
 let latest: Promise<never> = Promise.resolve() as Promise<never>;
 
-function depart(where: () => Promise<{ url: URL; keep?: () => void }>, force = false): Promise<never> {
+function depart(where: () => Promise<{ url: URL; keep?: () => void; named?: boolean }>, force = false): Promise<never> {
   if (current && !force) return current;
   const mine = ++trip;
   const run = (async (): Promise<never> => {
@@ -45,7 +45,11 @@ function depart(where: () => Promise<{ url: URL; keep?: () => void }>, force = f
       const to = await where();
       if (mine !== trip) return latest;
       to.keep?.();
-      location.assign(to.url);
+      if (to.named) {
+        // The identity takes the password only from this console's address,
+        // which the pages here otherwise never tell.
+        Object.assign(document.createElement("a"), { href: to.url.href, referrerPolicy: "origin" }).click();
+      } else location.assign(to.url);
     } catch (e) {
       if (mine !== trip) return latest;
       current = null;
@@ -124,18 +128,26 @@ export function justSignedIn(): boolean {
   return !!t && Date.now() - t.obtained < 60_000;
 }
 
-/** Sends the browser to the identity's login. */
-export async function signIn(): Promise<never> {
+/**
+ * Sends the browser to the identity's login. Someone who just got their
+ * account (E-681) brings its one-time password along, after the # where no
+ * server and no log sees it: the login page takes it from there and asks for
+ * one of their own (deploy/base/identity-theme/login.template.ftl). They come
+ * back to the setup.
+ */
+export async function signIn(newcomer?: { username: string; password: string }): Promise<never> {
   return depart(async () => {
     const l = await login();
-    const pending: Pending = { verifier: random(32), state: random(16), back: location.pathname + location.search };
+    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? "/setup" : location.pathname + location.search };
     const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pending.verifier))));
     const url = new URL(l.authorizationEndpoint);
     url.search = new URLSearchParams({
       response_type: "code", client_id: l.clientId, redirect_uri: l.redirectUri, scope: l.scope,
       state: pending.state, code_challenge: challenge, code_challenge_method: "S256",
+      ...(newcomer ? { login_hint: newcomer.username } : {}),
     }).toString();
-    return { url, keep: () => sessionStorage.setItem(PENDING, JSON.stringify(pending)) };
+    if (newcomer) url.hash = `first=${newcomer.password}`;
+    return { url, keep: () => sessionStorage.setItem(PENDING, JSON.stringify(pending)), named: !!newcomer };
   });
 }
 

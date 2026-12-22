@@ -3126,6 +3126,12 @@ export function mock(): Plugin {
           res.writeHead(200, { "Content-Type": f.mediaType === "text/plain" ? "text/plain; charset=utf-8" : f.mediaType });
           return void res.end(f.data);
         }
+        // The link of a new cell (E-681): /welcome#<anything>, "over" for one that ended. There is no identity here, so its sign-in is the setup itself.
+        if (path === "/v0/login") return send(200, { issuer: "", authorizationEndpoint: `http://${req.headers.host}/setup`, tokenEndpoint: "", endSessionEndpoint: "", clientId: "cell-console", redirectUri: "", scope: "openid" });
+        if (path === "/v0/first-account") {
+          if (/^Bearer (over)?$/.test(req.headers.authorization ?? "Bearer ")) return send(404, { error: "This link does not work any more", code: "link-over", detail: "Someone made their account with it.", next: [] });
+          return send(req.method === "POST" ? 201 : 200, req.method === "POST" ? { username: "anna", password: "MOCK" } : { ...(req.headers.authorization === "Bearer back" ? { name: "Anna Mueller", email: "anna@mueller-bau.de" } : {}), expires: new Date(Date.now() + 7 * 86_400_000).toISOString() });
+        }
         // The evidence package (E-607): a zip with the summary, and the fingerprint as the API sends it.
         if (path === "/v0/evidence" && req.method === "POST") {
           if (role !== "admin") return send(403, { error: "Only admins make the audit evidence." });
