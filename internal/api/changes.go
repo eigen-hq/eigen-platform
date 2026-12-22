@@ -251,6 +251,11 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 		AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
 		Command: cr.Spec.Command, Direct: cr.Spec.Direct, Call: cr.Spec.Call, Output: cr.Status.Output,
 	}
+	// Approved, it no longer waits for a yes: the operator starts it in a
+	// moment and writes its next phase then.
+	if cr.Status.Phase == cellv1.RunWaitingForApproval && cr.Spec.Approval.Decision == "Approved" {
+		v.Phase = string(cellv1.RunPending)
+	}
 	for i, c := range cr.Spec.Checks {
 		cv := checkView{Kind: c.Kind, Max: c.Max, Text: c.Text, For: c.For}
 		if i < len(cr.Status.Checks) {

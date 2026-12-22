@@ -8,6 +8,7 @@
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { obj, open, type Change } from "../../../lib/change";
+  import { waits } from "../../../lib/decide";
   import { itemPath } from "../../../lib/route";
   import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
@@ -39,11 +40,11 @@
   const tools = $derived(!!spec.mcp && oidc);
   const ops = $derived(app.platformApi);
   const hears = $derived(!!obj(spec.access).platformEvents);
-  const pending = $derived(changes.some((c) => open(c) && c.action === "update" && "platformApi" in obj(obj(c.patch).access)));
+  const pending = $derived(changes.find((c) => open(c) && c.action === "update" && "platformApi" in obj(obj(c.patch).access)));
   const uses = $derived(app.appTools);
   const usedBy = $derived(app.usedBy);
   const canGrant = $derived(admin && oidc && !spec.copyOf);
-  const pendingTools = $derived(changes.some((c) => open(c) && c.action === "update" && "appTools" in obj(obj(c.patch).access)));
+  const pendingTools = $derived(changes.find((c) => open(c) && c.action === "update" && "appTools" in obj(obj(c.patch).access)));
   const forWhom = (groups: string[]) => (groups.length ? `${groups.join(", ")} and their teams` : "everyone who may open both apps");
 
   let busy = $state("");
@@ -102,7 +103,7 @@
 <div class="ap-h">
   <div class="ap-s">
     <span class="ap-z">
-      {#if pending || pendingTools}<span class="zs wait"><i></i>A change waits for a decision</span>
+      {#if pending || pendingTools}<span class="zs wait"><i></i>A change {[pending, pendingTools].some((c) => c && waits(c)) ? "waits for a decision" : "is on its way"}</span>
       {:else}<span class="zs {ways.length || usedBy.length ? 'ok' : 'none'}"><i></i>{ways.length || usedBy.length ? "Only as the person" : "Acts for nobody yet"}</span>{/if}
       {#if usedBy.length}<span>{plural(usedBy.length, "app uses", "apps use")} it</span>{/if}
     </span>
@@ -134,7 +135,7 @@
       </Row>
     {/each}
   </div>
-  {#if pending}<p class="ax-note">A change of this list waits for a decision.</p>{/if}
+  {#if pending}<p class="ax-note">A change of this list {waits(pending) ? "waits for a decision" : "is on its way"}.</p>{/if}
   <Tech cells={distinct(ops.map((o) => [o.operation, o.path ? `${o.method} ${o.path}` : "No such operation"] as [string, string]))} />
 {/if}
 
@@ -155,7 +156,7 @@
       {/each}
     </div>
   {/if}
-  {#if pendingTools}<p class="ax-note">A change of the apps {title} uses waits for a decision.</p>
+  {#if pendingTools}<p class="ax-note">A change of the apps {title} uses {waits(pendingTools) ? "waits for a decision" : "is on its way"}.</p>
   {:else if canGrant && !picking}<div class="ax-acts gap"><button class="b" onclick={startGrant}><Icon name="plus" size={13} />Let it use another app</button></div>{/if}
   {#if picking && !pendingTools}
     {#if choices.length}

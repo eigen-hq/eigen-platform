@@ -6,6 +6,7 @@
   import { runsIn, isVersion, versionOf, whenOf } from "../../../lib/updates";
   import { ago } from "../../../lib/time";
   import { ended } from "../../../lib/change";
+  import { waits } from "../../../lib/decide";
   import { undoable } from "../../../lib/weeklog";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "../../../ds/Icon.svelte";
@@ -32,7 +33,7 @@
     return [
       ...old.map((c): Stop => ({ v: versionOf(c), note: day(whenOf(c)), at: "old" })),
       { v: s.runs || "?", note: now ? `since ${day(whenOf(now))}` : "runs now", at: "on" },
-      ...(next && next !== s.runs ? [{ v: next, note: running ? "coming now" : s.updating ? "waits for a yes" : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "did not work" : "is out", at: running ? "run" : "next" } satisfies Stop] : []),
+      ...(next && next !== s.runs ? [{ v: next, note: running ? "coming now" : s.updating ? (waits(s.updating) ? "waits for a yes" : "coming now") : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "did not work" : "is out", at: running ? "run" : "next" } satisfies Stop] : []),
     ];
   });
 
@@ -52,7 +53,7 @@
     if (!s.gitSource) return s.setAutoUpdate(p === "self");
     return s.setUpdates(p === "hold" ? "hold" : s.following === "hold" ? "releases" : s.following, p === "hold" ? undefined : p === "ask" ? "wait" : "apply");
   }
-  const statement = $derived(running ? "An update runs right now" : s.updating ? `${next} waits for a yes` : s.newer ? `${s.newer} is out` : app.adapted ? "Runs with your changes" : s.soon ? `${s.soon} ${s.autoUpdate ? `comes ${day(app.catalog!.follows!.from!)}` : "is out"}` : s.offered ? "The newest version" : `Runs ${s.runs}`);
+  const statement = $derived(running ? "An update runs right now" : s.updating ? (waits(s.updating) ? `${next} waits for a yes` : `${next} is on its way`) : s.newer ? `${s.newer} is out` : app.adapted ? "Runs with your changes" : s.soon ? `${s.soon} ${s.autoUpdate ? `comes ${day(app.catalog!.follows!.from!)}` : "is out"}` : s.offered ? "The newest version" : `Runs ${s.runs}`);
 </script>
 
 <Section icon="up" title="Version" {statement}>

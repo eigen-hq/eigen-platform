@@ -39,6 +39,8 @@ const maxFailedChanges = 3
 // the operator can undo (E-95, E-205). The rest waits for someone who may.
 // A change pinned to an app runs on that app as it was read, or not at all.
 func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, spec cellv1.ChangeRequestSpec, pin ...*cellv1.App) error {
+	ctx, cancel := toEnd(ctx)
+	defer cancel()
 	cr, err := s.newChange(ctx, c, spec, pin...)
 	if err != nil {
 		return err
@@ -57,6 +59,13 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 	}
 	writeJSON(w, http.StatusAccepted, v)
 	return nil
+}
+
+// toEnd is ctx for recording a change and approving it: two writes that
+// belong together, so a page closed or loaded again in between does not
+// leave a person's own change waiting for a yes they gave (E-692).
+func toEnd(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 }
 
 // approveOwn approves cr, which c just asked for, when c is a person who
