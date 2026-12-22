@@ -1,6 +1,7 @@
 // Agent tasks in plain words.
 import type { components } from "./api/schema";
 import { what } from "./finding.ts";
+import { said } from "./said.ts";
 
 export type Task = components["schemas"]["Task"];
 type Finding = NonNullable<components["schemas"]["TaskAnswer"]["findings"]>[number];
@@ -64,7 +65,7 @@ export function task(t: Task, title: string): string {
       // What the sensor saw an app do (E-517).
       return `Sort out what ${title} did while it ran`;
     case "ask": {
-      const q = (t.input ?? "").trim().split("\n")[0] ?? "";
+      const q = said(t.input ?? "").text.split("\n")[0] ?? "";
       const short = q.length > 90 ? `${q.slice(0, 89)}…` : q;
       return t.app ? `About ${title}: ${short}` : short || "A question about the cell";
     }

@@ -1128,6 +1128,18 @@ func (s *Server) checkAnswer(ctx context.Context, t *cellv1.Task, a *cellv1.Task
 			return err
 		}
 	}
+	if len(a.FollowUps) > 3 {
+		return bad("an answer offers at most 3 follow-ups")
+	}
+	for i, v := range a.FollowUps {
+		what := fmt.Sprintf("follow-up %d", i+1)
+		if err := item(what, v); err != nil {
+			return err
+		}
+		if err := long(what, v, 80); err != nil {
+			return err
+		}
+	}
 	recommended := 0
 	var changes []*cellv1.ChangeRequest
 	for i, o := range a.Options {

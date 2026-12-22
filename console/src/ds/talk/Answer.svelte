@@ -7,17 +7,21 @@
   import { tick } from "svelte";
   import { api, must } from "../../lib/api/client";
   import { ended, headline, type Change } from "../../lib/change";
+  import { looked } from "../../lib/looking";
+  import type { Step } from "../../lib/thread";
   import { copyable, pageName } from "../../lib/guide";
   import { inline, plain, type Known } from "../../lib/prose";
   import { prefs } from "../../lib/prefs.svelte";
   import { rightDoes, type Right } from "../../lib/rights";
   import { itemPath } from "../../lib/route";
   import { findingState, looseChanges, optionKey, receiptWord } from "../../lib/task";
+  import { plural } from "../../lib/text";
   import { stamp } from "../../lib/time";
   import CopyValue from "../../lib/ui/CopyValue.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import ModelRoom from "../../lib/ui/ModelRoom.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
+  import Acts from "./Acts.svelte";
   import Blocks from "./Blocks.svelte";
   import Icon from "../Icon.svelte";
   import { running, type Followed } from "./follow.svelte";
@@ -31,6 +35,9 @@
     f,
     admin = false,
     closed = false,
+    text = "",
+    steps: did = [],
+    took = "",
     onabout,
     onreply,
   }: {
@@ -38,6 +45,11 @@
     admin?: boolean;
     /** Nobody replies here: the task read what only its asker reads. */
     closed?: boolean;
+    /** The answer's words, to copy or hear. */
+    text?: string;
+    /** What it did for this answer, and how long that took. */
+    steps?: Step[];
+    took?: string;
     /** Starts the reply box with these words. */
     onabout: (text: string) => void;
     /** Sends a reply at once, as a click on an option does. */
@@ -61,12 +73,18 @@
   const techOpen = $derived(tech ?? false);
   let hit = $state(0);
   async function toStep(n: number) {
-    tech = true;
+    why = tech = true;
     hit = n;
     await tick();
     document.getElementById(`${t.name}-step-${n}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
   const scope = $derived((ans?.affected?.length ?? 0) + (ans?.healthy?.length ?? 0) + (ans?.unchecked?.length ?? 0));
+
+  const saw = $derived(looked(did, f.title));
+  const how = $derived(!!ans?.findings?.length || scope > 0 || !!t.steps?.length || saw.length > 0);
+  // What it took the task for stands with the answer where something follows
+  // from it: a choice, a change, a yes. For a plain question it is one tap away.
+  const matters = $derived(!!ans?.options?.length || !!t.proposal || looseChanges(t).length > 0 || t.rights.some((r) => r.state === "open") || t.todos.some((d) => d.state === "open"));
 
   // One thing decided at a time per key, with its failure in its place.
   let busy = $state("");
@@ -199,13 +217,15 @@
   {/if}
 {/snippet}
 
-{#if ans?.understood}
+{#snippet understood()}
   <p class="tk-u">
     <span>I took it as:</span>
-    <Prose inline text={lowerFirst(ans.understood)} {known} apps={byName} steps={steps.length} onstep={toStep} />
+    <Prose inline text={lowerFirst(ans?.understood ?? "")} {known} apps={byName} steps={steps.length} onstep={toStep} />
     {#if !closed}<button type="button" class="lk" onclick={() => onabout(`You understood: "${plain(ans?.understood ?? "")}". I mean: `)}>Not quite?</button>{/if}
   </p>
-{/if}
+{/snippet}
+
+{#if ans?.understood && matters}{@render understood()}{/if}
 
 {#if ans?.receipt}
   {@const r = ans.receipt}
@@ -405,18 +425,24 @@
   <p class="cap">The agent of <a class="lk" href={itemPath("/agents", t.parent ?? "")}>{t.parent}</a> answers this, and a question for you shows there. Reply here only to decide in its place.</p>
 {/if}
 
-{#if !running(t) && (ans?.findings?.length || scope || steps.length)}
-  <div class="tk-more">
-    {#if ans?.findings?.length || scope}
-      <button type="button" class="lk2" aria-expanded={whyOpen} onclick={() => (why = !whyOpen)}>{whyOpen ? "Hide how I got there" : "How I got there"}</button>
-    {/if}
-    {#if steps.length}
-      <button type="button" class="lk2" aria-expanded={techOpen} onclick={() => (tech = !techOpen)}>{techOpen ? "Hide technical detail" : "Show for technicians"}</button>
+{#if !running(t) && (text || how)}
+  <div class="tk-foot">
+    {#if text}<Acts {text} aloud={admin} />{/if}
+    {#if how}
+      <button type="button" class="tk-how" class:open={whyOpen} aria-expanded={whyOpen} onclick={() => (why = !whyOpen)}>
+        <span>How I got there</span>{#if saw.length && took}<small>{plural(saw.length, "step")}, {took}</small>{/if}<Icon name="caret" size={12} />
+      </button>
     {/if}
   </div>
 {/if}
 
-{#if whyOpen && !running(t) && (ans?.findings?.length || scope)}
+{#if whyOpen && !running(t) && how}
+<div class="tk-why2">
+  {#if ans?.understood && !matters}{@render understood()}{/if}
+  {#if saw.length}
+    <ul class="tk-saw" aria-label="What I looked at">{#each saw as x, i (x)}<li style:--i={i}><Icon name="check" size={11} />{x}</li>{/each}</ul>
+  {/if}
+  {#if ans?.findings?.length || scope}
   <ul class="tk-find">
     {#each ans?.findings ?? [] as x, i (i)}
       <li class={x.status}>
@@ -442,7 +468,8 @@
       <li class="unchecked"><span class="st">Not checked</span><span class="cl"><Prose inline text={w} {known} apps={byName} /></span></li>
     {/each}
   </ul>
-{/if}
+  {/if}
+  {#if steps.length}<button type="button" class="lk2 tk-t" aria-expanded={techOpen} onclick={() => (tech = !techOpen)}>{techOpen ? "Hide technical detail" : "Show for technicians"}</button>{/if}
 
 {#if techOpen && steps.length}
   <div class="tk-tech">
@@ -472,4 +499,6 @@
       </ol>
     {/if}
   </div>
+{/if}
+</div>
 {/if}

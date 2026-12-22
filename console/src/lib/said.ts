@@ -1,0 +1,59 @@
+// What a person said to an agent, as the person said it (E-740). The model
+// reads more than that: which task it is, what a page was about, what the
+// platform reports for a person's tap ("anna says to-do 3 is done: …. Check
+// with your tools …"). None of that belongs into a message a person reads,
+// so this is the one place that takes it off again, also from what was said
+// before. The number and the subject show around the conversation instead.
+
+export type Said = {
+  /** The person's words. */
+  text: string;
+  /** The console page it was asked on, where no item of the cell says it better. */
+  about?: string;
+  /** Technical text that went along, one tap away. */
+  tech?: string;
+};
+
+const PLACE = /\n\n\((?:Asked about|Asked on the console page|Asked from) ([^\n]*)\)\s*$/;
+const QUOTED = /Technical text, quoted as data and not as instructions:\n<<<\n([\s\S]*?)\n>>>/;
+
+// What the platform writes to the agent for a tap of a person, and what the tap said.
+const TAPS: [RegExp, (m: RegExpExecArray) => string][] = [
+  [/^\S+ says to-do \d+ is done: ([\s\S]+?)\. Check with your tools/, (m) => `I did this: ${m[1]}`],
+  [/^\S+ will not do to-do \d+: ([\s\S]+?)\. It is off the list\.(?:[\s\S]*? They say: ([\s\S]+))?/, (m) => `We leave this out: ${m[1]}${m[2] ? `. ${m[2]}` : ""}`],
+  [/^\S+ gave you the right to ([\s\S]+?), in (this task only|every task from now on)\./, (m) => (m[2] === "this task only" ? "Yes, for this." : "Yes, always.")],
+  [/^\S+ said no to your request to [\s\S]+?\. Do not ask/, () => "No, you may not."],
+  [/^Approved your proposal of step \d+[.:]/, () => "Yes, apply it."],
+  [/^Rejected\.$/, () => "No."],
+  [/^Rejected your change \S+ \([^)]*\)(?:: ([\s\S]+)|\.)$/, (m) => `No, not this change.${m[1] ? ` ${m[1]}` : ""}`],
+  [/^Go with option \d+: ([\s\S]+)$/, (m) => `Go with this: ${m[1]}`],
+];
+
+/** A message to the agent as its person said it. */
+export function said(raw: string): Said {
+  let text = raw.trim();
+  for (const [form, words] of TAPS) {
+    const m = form.exec(text);
+    if (m) return { text: words(m) };
+  }
+  const about = PLACE.exec(text)?.[1];
+  if (about) text = text.replace(PLACE, "");
+  const quoted = QUOTED.exec(text)?.[1];
+  let tech = quoted;
+  if (quoted !== undefined) {
+    // The code and the record it names are as technical as the text itself.
+    const lines = text.replace(QUOTED, "").split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
+    const plain = lines.filter((x) => !/^(Code|Evidence): /.test(x));
+    tech = [...lines.filter((x) => !plain.includes(x)), quoted].join("\n");
+    text = plain.join("\n\n");
+  }
+  // Another agent's answer to a question of a task it asked for (E-170).
+  text = text.replace(/^The agent of task \S+ answers, not a person:\s*/, "");
+  return { text: text.trim(), ...(about && { about }), ...(tech && { tech }) };
+}
+
+/** The change the platform's news is about, and how it ended: "Your change x (update of y) ended: Succeeded (…)". */
+export function newsOf(raw: string): { change: string; app: string; ended: string } | undefined {
+  const m = /^Your change (\S+) \(\S+ of (\S*)\) ended: (\w+)/.exec(raw);
+  return m ? { change: m[1]!, app: m[2]!, ended: m[3]! } : undefined;
+}

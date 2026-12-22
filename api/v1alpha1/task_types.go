@@ -457,6 +457,13 @@ type TaskAnswer struct {
 	// +kubebuilder:validation:items:MinLength=1
 	// +kubebuilder:validation:items:MaxLength=200
 	Unchecked []string `json:"unchecked,omitempty"`
+	// FollowUps are what the person may want next, in their words: each is
+	// one tap in the conversation (E-740).
+	// +optional
+	// +kubebuilder:validation:MaxItems=3
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=80
+	FollowUps []string `json:"followUps,omitempty"`
 }
 
 // TaskChecked is one thing the agent checked and found healthy, with the

@@ -147,5 +147,5 @@ function settle(e: { turn: Turn; kind: "answer" | "ask"; text: string; options: 
 /** How long a turn took: "40 s", "2 min 5 s". */
 export function lasted(t: Turn): string {
   const s = Math.max(0, Math.round((new Date(t.end).getTime() - new Date(t.start).getTime()) / 1000));
-  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+  return s < 60 ? `${Math.max(1, s)} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
 }
