@@ -54,8 +54,13 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
   if has '^test/e2e/|^go\.(mod|sum)$'; then step go vet e2e; go vet -tags 'e2e dr' ./test/e2e/...; fi
 fi
 
-if has '^console/|^api/openapi\.yaml$'; then
+if has '^console/|^api/openapi\.yaml$|^Dockerfile$'; then
   step console
+  # The image builds the console, unit tests included, from what the Dockerfile copies.
+  for f in $(grep -rhoE '"\.\./\.\./[^"]+"' console/mock console/unit | tr -d '"' | sed 's#^\.\./\.\./##; s#/$##' | sort -u); do
+    [ ! -e "$f" ] || sed '/ AS build$/,$d' Dockerfile | grep '^COPY ' | grep -qF -- " $f " ||
+      { echo "console/mock or console/unit reads $f, which the Dockerfile does not copy for the console's build: add it there"; exit 1; }
+  done
   ( cd console
     if [ ! -d node_modules ] || has '^console/package(-lock)?\.json$'; then npm ci --no-audit --no-fund; fi
     npm run build )

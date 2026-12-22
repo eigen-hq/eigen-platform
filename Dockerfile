@@ -12,8 +12,9 @@ RUN npm ci --no-audit --no-fund
 COPY api/openapi.yaml /src/api/openapi.yaml
 # The mock, which the unit tests run, reads the guide (E-412).
 COPY docs/guide /src/docs/guide
-# The mock's capability list comes from the Go source (E-464).
-COPY internal/capability/capability.go /src/internal/capability/capability.go
+# The mock's capability list and the words of the first setup come from the Go
+# source (E-464, E-680).
+COPY internal/capability/capability.go internal/capability/company.go /src/internal/capability/
 COPY console ./
 RUN npm run build
 # The license and notice files of every package the console ships (E-551);
