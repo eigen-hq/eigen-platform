@@ -2,6 +2,7 @@ package v1alpha1
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"slices"
 
@@ -52,8 +53,8 @@ var (
 // PodsMemory is the memory each pod of a new app of s requests, as the
 // operator makes them and the scheduler counts them: the app's own (its
 // containers, each with its namespace's default where it names none), the
-// cache, a MariaDB or MySQL, a Postgres given memory. A chart's pods are
-// not known.
+// cache, a MariaDB or MySQL, a Postgres given memory. A chart's pods show
+// only once they run: its values say what it asks for at least.
 func (s *AppSpec) PodsMemory() []int64 {
 	ask := func(r corev1.ResourceRequirements) int64 {
 		if m := r.Requests.Memory().Value(); m > 0 {
@@ -75,6 +76,12 @@ func (s *AppSpec) PodsMemory() []int64 {
 		}
 		pods = append(pods, m)
 	}
+	if h := s.Source.Helm; h != nil && h.Values != nil {
+		var values any
+		if json.Unmarshal(h.Values.Raw, &values) == nil {
+			pods = requested(values, pods)
+		}
+	}
 	if c := s.Needs.Cache; c != nil {
 		pods = append(pods, cmp.Or(c.Memory.Value(), 256<<20))
 	}
@@ -87,6 +94,40 @@ func (s *AppSpec) PodsMemory() []int64 {
 		}
 	}
 	return pods
+}
+
+// requested adds each resources.requests.memory in a chart's values to found.
+func requested(v any, found []int64) []int64 {
+	switch v := v.(type) {
+	case []any:
+		for _, x := range v {
+			found = requested(x, found)
+		}
+	case map[string]any:
+		if r, ok := v["requests"].(map[string]any); ok {
+			if q, err := resource.ParseQuantity(fmt.Sprint(r["memory"])); err == nil && q.Sign() > 0 {
+				found = append(found, q.Value())
+			}
+		}
+		for _, x := range v {
+			found = requested(x, found)
+		}
+	}
+	return found
+}
+
+// Disks is the size of each volume a new app of s gets, its database's too. A
+// chart's own are not known.
+func (s *AppSpec) Disks() []int64 {
+	var out []int64
+	for _, v := range s.Needs.Volumes {
+		out = append(out, v.Size.Value())
+	}
+	if d := s.Needs.Database; d != nil {
+		size := d.Room()
+		out = append(out, size.Value())
+	}
+	return out
 }
 
 // Own keeps of n what an own app may have (E-492) and says what it leaves

@@ -316,7 +316,7 @@ export function ended(c: Change): { label: string; tone: "ok" | "wait" | "bad" |
       return { label: "Waiting", tone: "wait" };
     case "":
     case "Pending":
-      return { label: "Queued", tone: "wait" };
+      return { label: c.waitsFor === "no-room" ? "Waits for room" : "Queued", tone: "wait" };
     case "Running":
       return { label: "Running", tone: "wait" };
     case "Succeeded":

@@ -130,6 +130,16 @@
     const t = setInterval(look, every);
     return () => clearInterval(t);
   });
+  // An app without room leads here (E-790): "#book=<memory>,<disk>" and "#add".
+  const [, least, leastDisk] = location.hash.match(/^#book=(\d+),(\d+)$/) ?? [];
+  let wants = $state(!!least || location.hash === "#add");
+  $effect(() => {
+    if (!wants || !d || !admin) return;
+    if (least && !plan) return;
+    wants = false;
+    if (least && plan?.books) booking = true;
+    else add();
+  });
   const more = $derived(plan?.books ? { open: () => void (booking = true) } : plan ? { href: plan.url } : { open: add });
 
   const cores = $derived((d?.nodes ?? []).filter((n) => n.ready).reduce((s, n) => s + n.cpu, 0));
@@ -242,7 +252,7 @@
 {#if m && d}
   {#key m.name}<MachineSheet {m} nodes={d.nodes} apps={d.apps} cap={d.cap} health={d.health} usage={d.usage.get(m.name)} {admin} onload={() => load()} booked={booked?.machines.find((x) => x.name === m.name && x.state !== "left")} {plan} onclose={() => show()} />{/key}
 {/if}
-{#if booking && plan}<BookMachine {plan} {booked} failed={bookingFailed} onclose={() => (booking = false)} onshow={(n) => ((booking = false), show(n))} />{/if}
+{#if booking && plan}<BookMachine {plan} {booked} least={least ? { memory: Number(least), disk: Number(leastDisk) } : undefined} failed={bookingFailed} onclose={() => (booking = false)} onshow={(n) => ((booking = false), show(n))} />{/if}
 {#if budgeting && plan}<BudgetSheet {plan} {booked} onclose={() => (budgeting = false)} onchange={look} />{/if}
 {#if adding}<AddMachine cap={d?.cap} bind:join {joined} onclose={() => (adding = false)} onshow={(n) => ((adding = false), show(n))} />{/if}
 

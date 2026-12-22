@@ -22,7 +22,7 @@
   const back = $derived(c.phase === "RolledBack" || rollingBack(c));
   const held = $derived(c.phase === "Succeeded");
   const off = $derived(back || c.phase === "Failed" || c.phase === "Rejected");
-  const note = $derived(held ? "now" : runs ? (back ? "going back" : "on its way") : back ? "it did not hold" : c.phase === "Failed" ? "it did not get there" : c.phase === "Rejected" ? "not wanted" : "with a yes");
+  const note = $derived(held ? "now" : runs ? (back ? "going back" : "on its way") : back ? "it did not hold" : c.phase === "Failed" ? "it did not get there" : c.phase === "Rejected" ? "not wanted" : c.waitsFor === "no-room" ? "once there is room" : "with a yes");
   const steps = $derived(trail(c));
   const at = $derived(runs ? steps.findIndex((s) => s.state === "open") : -1);
   const ICON = { done: "check", failed: "x", open: "dots", skipped: "dots" } as const;

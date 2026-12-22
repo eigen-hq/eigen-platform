@@ -42,6 +42,9 @@ type installRequest struct {
 	// no workload; apps use it by name in needs.sharedDatabase, clients
 	// outside the cell by their logins (E-370).
 	Database *cellv1.Database `json:"database"`
+	// WhenRoom: where it does not fit it waits, and installs by itself once
+	// there is room (E-790).
+	WhenRoom bool `json:"whenRoom"`
 }
 
 // reusesData warns an install's approvers, followed by the app's name, that
@@ -226,6 +229,11 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return nameTaken(name)
 		}
 		return err
+	}
+	if !req.WhenRoom {
+		if err := s.roomForInstall(r.Context(), name, &spec); err != nil {
+			return err
+		}
 	}
 	raw, err := json.Marshal(spec)
 	if err != nil {

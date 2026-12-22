@@ -17,6 +17,7 @@ import (
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
@@ -591,6 +592,40 @@ func TestHostCollision(t *testing.T) {
 	removeApp(t, third)
 	if o := reserved("third"); o != "" {
 		t.Errorf("a removed app keeps its host: %s", o)
+	}
+}
+
+// An install without room waits and says so, and starts by itself once a
+// machine has the room (E-790).
+func TestInstallWaitsForRoom(t *testing.T) {
+	ctx := context.Background()
+	spec := plainSpec("big")
+	spec.Source.Image.Resources.Requests = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("3Gi")}
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "install-big", Finalizers: []string{changeFinalizer}},
+		Spec: cellv1.ChangeRequestSpec{App: "big", Action: actionInstall, Patch: rawJSON(t, spec)}}
+	c := fakeClient(k8s.Scheme(), cr, testNode("x", "amd64", "2Gi"))
+	r := &ChangeReconciler{Client: c, Reader: c}
+	step := func() *cellv1.ChangeRequest {
+		t.Helper()
+		var got cellv1.ChangeRequest
+		for range 3 {
+			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := c.Get(ctx, client.ObjectKeyFromObject(cr), &got); err != nil {
+			t.Fatal(err)
+		}
+		return &got
+	}
+	if got := step(); got.Status.Phase != cellv1.RunPending || got.Status.Code != cellv1.CodeNoRoom || !strings.HasPrefix(got.Status.Message, "Waits for room. It needs 3 GB") {
+		t.Fatalf("without room: %s %q %q", got.Status.Phase, got.Status.Code, got.Status.Message)
+	}
+	if err := c.Create(ctx, testNode("y", "amd64", "8Gi")); err != nil {
+		t.Fatal(err)
+	}
+	if got := step(); got.Status.Phase != cellv1.RunRunning || got.Status.Code != "" {
+		t.Fatalf("with a new machine: %s %q %q", got.Status.Phase, got.Status.Code, got.Status.Message)
 	}
 }
 

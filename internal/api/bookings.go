@@ -23,6 +23,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/validation"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/health"
 )
@@ -430,6 +431,17 @@ func (s *Server) listBookings(w http.ResponseWriter, r *http.Request, _ *Caller)
 // and answers its page, where somebody buys it. It costs nothing by itself.
 func (s *Server) bookMachine(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
+	// What it must bring at least, for something that has no room (E-790).
+	var least struct {
+		Memory int64 `json:"memory"`
+		Disk   int64 `json:"disk"`
+	}
+	if err := readJSON(r, &least); err != nil {
+		return err
+	}
+	if least.Memory < 0 || least.Disk < 0 {
+		return errorf(http.StatusBadRequest, "memory and disk: bytes, 0 for no matter")
+	}
 	h, err := s.seller(ctx)
 	if err != nil {
 		return err
@@ -438,15 +450,20 @@ func (s *Server) bookMachine(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
-	got, err := s.askHost(ctx, h, "/bookings", hostAsk{Need: needOf(capacity.Add), Return: s.machinesPage()})
+	waiting, why, err := s.waitingNeed(ctx, func(cellv1.ChangeRequest) bool { return false })
+	if err != nil {
+		return err
+	}
+	need := more(more(capacity.Add, waiting), &health.Addition{Memory: least.Memory, Disk: least.Disk})
+	got, err := s.askHost(ctx, h, "/bookings", hostAsk{Need: needOf(need), Return: s.machinesPage()})
 	if err != nil {
 		return err
 	}
 	if got.Machine == nil || !got.Machine.ok() {
 		return upstream(http.StatusBadGateway, fmt.Errorf("booking %q without a machine", got.ID), "%s answered with a booking the cell cannot use", h.profile.PlanName)
 	}
-	got.By, got.Itself, got.Budget = c.Username, false, false
-	if !capacity.Enough && len(capacity.Reasons) > 0 {
+	got.By, got.Itself, got.Budget, got.Why = c.Username, false, false, why
+	if why == "" && !capacity.Enough && len(capacity.Reasons) > 0 {
 		got.Why = capacity.Reasons[0]
 	}
 	if err := s.keepAsked(ctx, *got); err != nil {
@@ -593,14 +610,28 @@ func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) err
 	if err != nil {
 		return err
 	}
+	// An install somebody said yes to waits for room (E-790): no spike that
+	// passes. One machine for each, so none too small brings another.
+	waiting, waits, err := s.waitingNeed(ctx, func(c cellv1.ChangeRequest) bool {
+		for _, m := range b.machines {
+			if m.Itself && m.Since.After(c.CreationTimestamp.Time) {
+				return true
+			}
+		}
+		return false
+	})
+	if err != nil {
+		return err
+	}
+	short := more(capacity.Short, waiting)
 	switch {
-	case capacity.Short == nil && b.own.Request == "":
+	case short == nil && b.own.Request == "":
 		b.own = ownBooking{}
 		return nil
 	case b.own.Short.IsZero():
 		b.own.Short = now
 	}
-	if b.own.Request == "" && (now.Sub(b.own.Short) < shortFor || b.own.Limit == b.budget.Limit && now.Sub(b.own.Over) < overRetry) {
+	if b.own.Request == "" && (waiting == nil && now.Sub(b.own.Short) < shortFor || b.own.Limit == b.budget.Limit && now.Sub(b.own.Over) < overRetry) {
 		return nil
 	}
 	if b.own.Request == "" {
@@ -610,7 +641,7 @@ func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) err
 		}
 	}
 	var got booking
-	err = h.call(ctx, http.MethodPost, "/bookings", hostAsk{Need: needOf(capacity.Short), Request: b.own.Request, WithinBudget: true}, &got)
+	err = h.call(ctx, http.MethodPost, "/bookings", hostAsk{Need: needOf(short), Request: b.own.Request, WithinBudget: true}, &got)
 	if r := (hostRefusal{}); errors.As(err, &r) && r.code == http.StatusConflict {
 		b.own = ownBooking{Short: b.own.Short, Over: now, Limit: b.budget.Limit}
 		return nil
@@ -621,8 +652,8 @@ func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) err
 	if !hostID.MatchString(got.ID) || got.Machine == nil || !got.Machine.ok() {
 		return fmt.Errorf("the host answered with a booking the cell cannot use: %q", got.ID)
 	}
-	why := ""
-	if len(capacity.Reasons) > 0 {
+	why := waits
+	if why == "" && len(capacity.Reasons) > 0 {
 		why = capacity.Reasons[0]
 	}
 	b.asked[got.ID] = booking{ID: got.ID, Expires: got.Expires, Machine: got.Machine, Why: why, Itself: true}

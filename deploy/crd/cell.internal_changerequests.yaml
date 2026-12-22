@@ -614,6 +614,11 @@ spec:
                       type: string
                   type: object
                 type: array
+              code:
+                description: |-
+                  Code says what a waiting change waits for, where a client acts on it:
+                  no-room.
+                type: string
               finishedAt:
                 format: date-time
                 type: string

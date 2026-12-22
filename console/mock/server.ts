@@ -12,6 +12,7 @@ import { isIPv6 } from "node:net";
 import type { Plugin } from "vite";
 import { bytes, storedBody, trimSpace } from "../src/lib/text.ts";
 import { roomOf } from "../src/lib/room.ts";
+import { asksFor } from "../src/lib/catalog.ts";
 import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
@@ -105,7 +106,7 @@ function officeClosed(patch: unknown, machines: string[]): string {
 export class Refused extends Error {
   readonly status: number;
   // The rest of the failure (E-519): code, detail, next, evidence, raw.
-  readonly parts: { code?: string; detail?: string; next?: { text: string; operation?: string }[]; evidence?: string; raw?: string };
+  readonly parts: { code?: string; detail?: string; next?: { text: string; operation?: string }[]; evidence?: string; raw?: string; ways?: S["RoomWay"][] };
   constructor(status: number, message: string, parts: Refused["parts"] = {}) {
     super(message);
     this.status = status;
@@ -146,6 +147,33 @@ const listExtras = (c: Cell): S["Extra"][] => {
   const q = c.quarantine.scanner;
   return [{ name: "malware-scan", mode: q.mode, phase: q.phase, apps: q.apps, need: q.need, free: q.free, machine: q.machine, why: q.why }, ...extras];
 };
+
+/** What fits, in order (E-790): 6 GB are free, or 0.1 GB on the small server of MOCK_EXTRAS=tight. */
+function roomCheck(c: Cell, apps: { catalog?: string; name?: string; manifest?: unknown }[] = [], services: string[] = []): S["RoomCheck"] {
+  const tight = process.env.MOCK_EXTRAS === "tight";
+  let left = tight ? 0.1 * GiB : 6 * GiB;
+  const free = { memory: left, disk: 80 * GiB };
+  const gb = (n: number) => (n < GiB ? `${Math.round(n / 1024 ** 2)} MB` : `${Math.round((n / GiB) * 10) / 10} GB`);
+  const wishes: S["RoomFit"][] = [
+    ...apps.map((a) => {
+      const e = a.catalog ? find(c.catalog, a.catalog, "catalog entry") : undefined;
+      return { name: a.name ?? e?.name ?? "", title: e?.title ?? a.name, kind: "app" as const, memory: Math.max(asksFor(e?.manifest ?? a.manifest), GiB / 8) };
+    }),
+    ...services.map((name) => ({ name, title: name, kind: "service" as const, memory: extras.find((x) => x.name === name)?.need ?? 0 })),
+  ].map((w) => {
+    if (w.memory > left) return { ...w, fits: "no" as const, code: "memory" as const, why: `It needs ${gb(w.memory)} of memory, and ${gb(left)} is free.` };
+    left -= w.memory;
+    return { ...w, fits: "yes" as const, tight: left < 1.6 * GiB };
+  });
+  const lacks = wishes.filter((w) => w.fits === "no").reduce((n, w) => n + w.memory, 0);
+  const memory = Math.ceil(lacks / 0.8 / GiB + 1) * GiB;
+  const ways: S["RoomWay"][] = !lacks ? [] : [
+    ...(process.env.MOCK_HOSTED ? [{ kind: "book" as const, text: "Book one more machine, from about 59.00 EUR a month", operation: "bookMachine", memory, price: 59, currency: "EUR" }] : []),
+    { kind: "connect", text: `Connect a server of your own with at least ${gb(memory)} of memory`, operation: "createJoin", memory },
+    { kind: "pause", text: "Pause Nextcloud while nobody needs it. Its data stays, and it frees 1.5 GB", operation: "updateApp", target: "nextcloud", memory: 1.5 * GiB },
+  ];
+  return { size: { memory: tight ? 4.5 * GiB : 24 * GiB, disk: 240 * GiB }, free, wishes, ways };
+}
 
 let state: Cell | undefined;
 // When an admin first asked what changed since a backup (E-570).
@@ -1544,6 +1572,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       c.changes.unshift(ch);
       return ch;
     }
+    case "POST room":
+      return roomCheck(c, body.apps as { catalog?: string }[] | undefined, body.services as string[] | undefined);
     case "GET extras":
       return listExtras(c);
     case "PUT extras/:name": {
@@ -2647,6 +2677,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // An install from the catalog; its approval adds the app as Installing.
       const entry = find(c.catalog, String(body.catalog ?? ""), "catalog entry");
       if (c.apps.some((a) => a.name === entry.name)) throw new Refused(409, `app "${entry.name}" is already installed`);
+      const fit = roomCheck(c, [{ catalog: entry.name }]);
+      const lacks = fit.wishes[0]!.fits === "no";
+      if (lacks && !body.whenRoom)
+        throw new Refused(409, `There is no room for ${entry.title} yet`, {
+          code: "no-room", detail: `${fit.wishes[0]!.why} Nothing was installed.`, ways: fit.ways,
+          next: [...fit.ways.map((w) => ({ text: `${w.text}.`, operation: w.operation })), { text: "Or let it wait: it installs by itself once there is room.", operation: "installApp" }],
+        });
       const change: S["ChangeRequest"] = {
         name: `${entry.name}-install-${c.changes.length}`,
         app: entry.name,
@@ -2664,6 +2701,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         mayDecide: true,
         checkedFrom: null,
         rollback: { kind: "none" },
+        ...(lacks ? { phase: "Pending" as const, mayDecide: false, approval: { required: true, decision: "Approved", by: me.username, at: now }, waitsFor: "no-room" as const, message: `Waits for room. ${fit.wishes[0]!.why} It starts by itself once there is room.` } : {}),
       };
       c.changes.unshift(change);
       return change;

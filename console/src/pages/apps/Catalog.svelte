@@ -72,12 +72,12 @@
   let asked = $state<Record<string, { text: string; error?: unknown }>>({});
   // What was installed from here: its end is said where it began.
   let mine = $state<string[]>([]);
-  async function install(e: Entry) {
+  async function install(e: Entry, whenRoom = false) {
     mine = [...mine, e.name];
     peek = e.name;
     asked[e.name] = { text: "Asking" };
     try {
-      must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "installed from the catalog" } }));
+      must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "installed from the catalog", ...(whenRoom ? { whenRoom } : {}) } }));
       asked[e.name] = { text: "Being set up" };
       await load();
       delete asked[e.name];
@@ -88,7 +88,7 @@
 
   // Installs not done yet, by app name, and the apps already here.
   const underway = $derived(
-    new Map(changes.filter((c) => c.action === "install" && ["", "Pending", "WaitingForApproval", "Running"].includes(c.phase)).map((c) => [c.app, c.phase === "WaitingForApproval" ? "Waits for approval" : "Being set up"])),
+    new Map(changes.filter((c) => c.action === "install" && ["", "Pending", "WaitingForApproval", "Running"].includes(c.phase)).map((c) => [c.app, c.phase === "WaitingForApproval" ? "Waits for approval" : c.waitsFor === "no-room" ? "Waits for room" : "Being set up"])),
   );
   const installed = $derived(new Map(apps.map((a) => [a.name, a])));
   const stateOf = (e: Entry): "own" | "here" | "coming" | "asked" | "free" =>
@@ -98,8 +98,12 @@
   const markOf = (e: Entry) => mark(logoKeys({ name: e.name, spec: e.manifest }));
   const purpose = (e: Entry) => purposeName(e.capabilities, e.usedFor);
 
+  // Installs that wait for room (E-790).
+  const roomless = $derived(new Map(changes.filter((c) => c.waitsFor === "no-room").map((c) => [c.app, c])));
+
   const head = $derived.by(() => {
     if (!catalog) return null;
+    if (coming.length && coming.every((e) => roomless.has(e.name))) return { title: coming.length === 1 ? `${coming[0]!.title} waits for room.` : `${coming.length} apps wait for room.`, sub: `I set ${coming.length === 1 ? "it" : "them"} up once there is some.`, acting: false };
     if (coming.length) return { title: coming.length === 1 ? `${coming[0]!.title} is on the way.` : `${coming.length} apps are on the way.`, sub: "I am setting up. You can go on.", acting: true };
     if (!catalog.length) return { title: "The shelf is empty.", sub: "Bring your own app instead.", acting: false };
     return { title: free.length ? `${plural(free.length, "app is", "apps are")} ready for you.` : "You have the whole shelf.", sub: "", acting: false };
@@ -170,7 +174,7 @@
 {/if}
 
 {#if open}
-  {#key open.name}<EntrySheet e={open} {apps} {cell} state={stateOf(open)} asked={mine.includes(open.name)} error={asked[open.name]?.error} oninstall={() => install(open)} onclose={() => (peek = "")} />{/key}
+  {#key open.name}<EntrySheet e={open} {apps} {cell} state={stateOf(open)} asked={mine.includes(open.name)} waits={roomless.get(open.name)} error={asked[open.name]?.error} oninstall={(whenRoom) => install(open, whenRoom)} onclose={() => (peek = "")} />{/key}
 {/if}
 {#if adding}<AddOwn what={adding} {onnavigate} onclose={() => (adding = "")} />{/if}
 

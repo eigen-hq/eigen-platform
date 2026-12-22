@@ -27,6 +27,7 @@
     cell,
     state: st,
     asked = false,
+    waits,
     error,
     oninstall,
     onclose,
@@ -37,8 +38,11 @@
     state: "own" | "here" | "coming" | "asked" | "free";
     /** It was installed from this sheet: the end is said here. */
     asked?: boolean;
+    /** Its install waits for room (E-790): the change. */
+    waits?: S["ChangeRequest"];
     error?: unknown;
-    oninstall: () => void;
+    /** With true it waits for room instead of failing (E-790). */
+    oninstall: (whenRoom?: boolean) => void;
     onclose: () => void;
   } = $props();
 
@@ -71,7 +75,8 @@
   <div class="hd"><span><b>{e.title}</b><small>{e.version}</small></span><p>{e.description}</p></div>
 
   {#if st === "coming" || st === "asked" || (asked && st === "here")}
-    <Way at={way} />
+    <Way at={way} room={!!waits} />
+    {#if waits}<p class="wt">It installs by itself once there is room. <a class="lk" href="/changes/{encodeURIComponent(waits.name)}">What it needs, and how to call it off ›</a></p>{/if}
     {#if st === "here"}
       <div class="yay">
         <Mascot mood="happy" size={56} ring />
@@ -95,9 +100,9 @@
     <div class="same"><span>{#each same.slice(0, 4) as x (x.app.name)}<a href="/apps/{encodeURIComponent(x.app.name)}" aria-label="{x.app.title || x.app.name} does this already"><AppIcon title={x.app.title || x.app.name} mark={mark(logoKeys(x.app))} size={32} /></a>{/each}</span><b>You have this already</b>{#if ask.can}<button class="b" onclick={() => ask.open(`Do we need ${e.title} beside ${same.map((x) => x.app.title || x.app.name).join(" and ")}?`, "Catalog")}>Ask</button>{/if}</div>
   {/if}
 
-  {#if error}<Failure {error} doing="installing {e.title}" onretry={oninstall} />{/if}
+  {#if error}<Failure {error} doing="installing {e.title}" onretry={() => oninstall()} onwait={() => oninstall(true)} />{/if}
   {#if st === "own"}<div class="act end"><a class="b p" href="/assistant">Switch yours on</a></div>
-  {:else if st === "free"}<div class="act end"><button class="b p" onclick={oninstall}>{error ? "Try again" : "Install"}</button></div>
+  {:else if st === "free" && !error}<div class="act end"><button class="b p" onclick={() => oninstall()}>Install</button></div>
   {:else if st === "here" && !asked}<div class="act end"><a class="b p" href="/apps/{encodeURIComponent(e.name)}">Open its page</a></div>{/if}
 </Sheet>
 
@@ -168,6 +173,13 @@
   .end {
     margin-top: var(--s5);
     justify-content: flex-start;
+  }
+  .wt {
+    margin: var(--s3) 0 0;
+    text-align: center;
+    font-size: var(--t-sm);
+    color: var(--t2);
+    text-wrap: pretty;
   }
   .yay {
     display: grid;

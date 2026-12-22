@@ -1,0 +1,105 @@
+package room
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+const gib = int64(1) << 30
+
+func node(name, memory string) corev1.Node {
+	return corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name, Labels: map[string]string{corev1.LabelArchStable: "amd64"}},
+		Status: corev1.NodeStatus{Allocatable: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(memory)},
+			Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}
+}
+
+// app has one pod per memory, as its app and extra containers' stores do.
+func app(memory ...string) *cellv1.AppSpec {
+	s := &cellv1.AppSpec{Source: cellv1.Source{Image: &cellv1.ImageSource{Resources: corev1.ResourceRequirements{
+		Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(memory[0])}}}}}
+	if len(memory) > 1 {
+		s.Needs.Cache = &cellv1.Cache{Memory: resource.MustParse(memory[1])}
+	}
+	return s
+}
+
+func TestJudge(t *testing.T) {
+	small := []cell.MachineRoom{{Name: "a", Memory: 4 * gib, Requested: 3 * gib}}
+	speech := []cell.MachineRoom{{Name: "a", Memory: 4 * gib, Requested: 3 * gib, Extras: map[string]int64{"voice-input": gib}}}
+	two := []cell.MachineRoom{{Name: "a", Memory: 4 * gib, Requested: 2 * gib}, {Name: "b", Memory: 4 * gib, Requested: 2 * gib}}
+	big := app("256Mi")
+	big.Needs.Volumes = []cellv1.Volume{{Name: "files", Size: resource.MustParse("30Gi")}}
+	arm := app("256Mi")
+	arm.Architectures = []cellv1.Architecture{"arm64"}
+	chart := func(values string) *cellv1.AppSpec {
+		return &cellv1.AppSpec{Source: cellv1.Source{Helm: &cellv1.HelmSource{Values: &apiextensionsv1.JSON{Raw: []byte(values)}}}}
+	}
+	trial := app("1536Mi")
+	trial.CopyOf = &cellv1.CopyOf{}
+	for _, c := range []struct {
+		name  string
+		rooms []cell.MachineRoom
+		wish  Wish
+		fits  string
+		code  string
+		why   string
+		stops []string
+		tight bool
+	}{
+		{"fits", two, Wish{Spec: app("512Mi")}, Yes, "", "", nil, false},
+		{"fits and gets tight", small, Wish{Spec: app("512Mi")}, Yes, "", "", nil, true},
+		{"too little in all", small, Wish{Spec: app("2Gi")}, No, Memory, "It needs 2 GB of memory, and 1 GB is free.", nil, false},
+		{"two pods on two machines", two, Wish{Spec: app("1800Mi", "1800Mi")}, Yes, "", "", nil, true},
+		{"no single machine", two, Wish{Spec: app("3Gi")}, No, OneMachine, "One part of it needs 3 GB of memory on a single machine, and no machine has more than 2 GB free.", nil, false},
+		{"an extra makes way", speech, Wish{Spec: app("1536Mi")}, Yes, "", "", []string{"voice-input"}, true},
+		{"but not for a copy", speech, Wish{Spec: trial}, No, Memory, "", nil, false},
+		{"disk", two, Wish{Spec: big}, No, Disk, "It needs 30 GB of disk in one piece, and the disks have at most 20 GB free for it.", nil, false},
+		{"another processor", two, Wish{Spec: arm}, No, Placement, "None of the cell's machines", nil, false},
+		{"a chart", two, Wish{Spec: chart(`{"web":{"resources":{"requests":{"memory":"256Mi"}}}}`)}, Unknown, "", "known only then", nil, false},
+		{"a chart that says too much", two, Wish{Spec: chart(`{"db":{"resources":{"requests":{"memory":"3Gi"}}},"n":[1]}`)}, No, OneMachine, "", nil, false},
+		{"a service", two, Wish{Name: "voice-input", Service: gib}, Yes, "", "", nil, false},
+		{"a service leaves a fifth", small, Wish{Name: "voice-input", Service: gib / 2}, No, Spare, "less than a fifth", nil, false},
+	} {
+		var nodes []corev1.Node
+		for _, r := range c.rooms {
+			nodes = append(nodes, node(r.Name, "4Gi"))
+		}
+		m := Of(nodes, nil, c.rooms, []int64{20 * gib, 5 * gib})
+		before := m.Free()
+		f := m.Judge(c.wish)[0]
+		if f.Fits != c.fits || f.Code != c.code || !strings.Contains(f.Why, c.why) || !slices.Equal(f.Stops, c.stops) || f.Tight != c.tight {
+			t.Errorf("%s: %+v", c.name, f)
+		}
+		if f.Fits == No && m.Free() != before {
+			t.Errorf("%s: what does not fit took %d bytes", c.name, before-m.Free())
+		}
+	}
+}
+
+// Each wish has the room the ones before it leave, and an admin's own setting
+// for an extra stays.
+func TestJudgeInOrder(t *testing.T) {
+	rooms := []cell.MachineRoom{{Name: "a", Memory: 16 * gib, Requested: 6 * gib}}
+	m := Of([]corev1.Node{node("a", "16Gi")}, nil, rooms, nil)
+	var got []string
+	for _, f := range m.Judge(Wish{Spec: app("4Gi")}, Wish{Spec: app("8Gi")}, Wish{Name: "voice-input", Service: gib}, Wish{Spec: app("5632Mi")}) {
+		got = append(got, f.Fits+strings.Join(f.Stops, ","))
+	}
+	if want := []string{Yes, No, Yes, Yes + "voice-input"}; !slices.Equal(got, want) {
+		t.Errorf("%v, want %v", got, want)
+	}
+	m = Of([]corev1.Node{node("a", "16Gi")}, nil, []cell.MachineRoom{{Name: "a", Memory: 16 * gib, Requested: 15 * gib, Extras: map[string]int64{"voice-input": gib}}}, nil)
+	m.insist = map[string]bool{"voice-input": true}
+	if f := m.Judge(Wish{Spec: app("1536Mi")})[0]; f.Fits != No {
+		t.Errorf("an app took the room of what an admin insists on: %+v", f)
+	}
+}

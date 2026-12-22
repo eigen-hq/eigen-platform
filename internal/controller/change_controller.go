@@ -31,6 +31,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 // changeFinalizer keeps a running change until it ended.
@@ -193,6 +194,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			return ctrl.Result{RequeueAfter: after}, nil
 		}
 		cr.Status.Phase, cr.Status.Message = phase, msg
+		if phase != cellv1.RunPending {
+			cr.Status.Code = ""
+		}
 		return ctrl.Result{RequeueAfter: after}, r.Status().Update(ctx, &cr)
 	}
 	end := func(phase cellv1.RunPhase, msg string) (ctrl.Result, error) {
@@ -204,7 +208,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			}
 			return set(cr.Status.Phase, "stopping backup "+cr.Status.Backup+" before ending: "+msg, 2*time.Second)
 		}
-		cr.Status.Phase, cr.Status.Message, cr.Status.FinishedAt = phase, msg, ptr(metav1.NewTime(r.now()))
+		cr.Status.Phase, cr.Status.Message, cr.Status.Code, cr.Status.FinishedAt = phase, msg, "", ptr(metav1.NewTime(r.now()))
 		// The task that proposed the change hears how it went (E-109); a
 		// rejected one it hears once, with nothing to follow (E-178).
 		switch {
@@ -849,6 +853,7 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 		}
 		for _, other := range changes.Items {
 			if other.Spec.App == cr.Spec.App && other.Spec.Action == actionRemove && other.Status.Phase == cellv1.RunRunning {
+				cr.Status.Code = ""
 				return set(cellv1.RunPending, "waiting for ChangeRequest/"+other.Name+" to finish removing the app", 5*time.Second)
 			}
 		}
@@ -862,6 +867,16 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 		// Started before its app exists: deleting the change as it was
 		// read while it waited then fails, so no app stays behind it.
 		if cr.Status.Phase != cellv1.RunRunning {
+			// It starts only where it fits, and waits until it does (E-790):
+			// a machine that joins or an app that goes lets it on.
+			f, err := roomFor(ctx, apiReader(r.Reader, r), cr.Spec.App, &spec)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			if f.Fits == room.No && f.Code != room.Placement {
+				cr.Status.Code = cellv1.CodeNoRoom
+				return set(cellv1.RunPending, "Waits for room. "+f.Why+" It starts by itself once there is room.", 30*time.Second)
+			}
 			cr.Status.StartedAt = ptr(metav1.NewTime(r.now()))
 			return set(cellv1.RunRunning, "installing the app", time.Second)
 		}

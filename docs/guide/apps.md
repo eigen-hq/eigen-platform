@@ -21,6 +21,14 @@ Before you start: you need an admin role.
 
 Result: the card shows "Being set up", then **Open**. Within a few minutes the app is among Your apps with its address.
 
+## When there is no room for it
+
+The cell checks before it installs. An app your machines have no room for is not installed, and the answer says how much it needs, how much is free and what makes room, the best way first: book one more machine or connect a server of your own (Guide: Add a machine), or pause an app nobody needs right now.
+
+You need not come back for it: press **Let it wait**, and it installs by itself once there is room, such as when a machine you booked is there. The change log shows it as "Waits for room"; open it and press **Do not install it** to call it off. On a hosted plan with a budget the cell books the machine for it by itself.
+
+To know before you decide, ask the agent, such as "do we have room for Nextcloud?".
+
 ## Ask an agent to install
 
 Press the agent in the bottom right corner of the console and write what you need, for example "install a wiki" or "we need a tool for tasks". The agent looks in the catalog first, and a catalog app installs by itself. The change log shows it, and removing the app is its undo. For anything else the agent proposes the app's official image or repository: approve it in the task, and it goes on as in Guide: Bring your own app.
@@ -107,7 +115,7 @@ Result: the app restarts with it within a minute. The key goes straight into the
 
 - The card says what failed: read it and press **Try again**.
 - The address is taken: another app or deploy already uses the catalog app's name or address. Remove or rename that one first.
-- The app cannot be placed: read the message and ask the agent in the ask box what it needs. Machines are in Guide: Add a machine.
+- None of your machines can run the app: read the message and ask the agent in the ask box what it needs. Machines are in Guide: Add a machine.
 - The app's page says why it could not get a sign-in value, such as a file that is not there or a setup command that failed: press **Ask the agent**.
 - A new admin password could not be set: the one under **Sign-in** stays. Read what the app said and press **Make a new one** again, or ask the agent.
 - The password under **Sign-in** does not work after you brought the database back to an earlier minute, or in a copy of an app whose admin password you made new: press **Make a new one** there. After you bring back a whole backup, **Sign-in** shows the password of that time, and it works.

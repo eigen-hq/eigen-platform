@@ -15,11 +15,14 @@
     error,
     doing = "",
     onretry,
+    onwait,
   }: {
     error: unknown;
     // What failed, for the agent: "the install of Nextcloud".
     doing?: string;
     onretry?: () => void;
+    // Lets an install wait for room instead (E-790).
+    onwait?: () => void;
   } = $props();
 
   const p = $derived<Problem>(error instanceof ApiError ? error.problem : parse(error instanceof Error ? error.message : String(error)));
@@ -41,11 +44,24 @@
     listNodes: "/machines",
     listExtras: "/machines",
     setExtra: "/machines",
+    bookMachine: "/machines",
+    createJoin: "/machines",
+    getStorage: "/storage",
     listCatalog: "/catalog",
     approveChange: "/changes",
     setModelsBudget: "/ai",
   };
-  const steps = $derived((p.next ?? []).map((s) => ({ ...s, href: s.operation ? pages[s.operation] : undefined })));
+  // What makes room (E-790): each way in a sentence, with the button that
+  // leads there. The next steps say the same for whoever reads no ways.
+  type RoomWay = NonNullable<Problem["ways"]>[number];
+  const GO: Record<RoomWay["kind"], (w: RoomWay) => [string, string]> = {
+    book: (w) => ["Book it", `/machines#book=${w.memory ?? 0},${w.disk ?? 0}`],
+    connect: () => ["Connect one", "/machines#add"],
+    switchOff: () => ["Open Machines", "/machines"],
+    pause: (w) => ["Open its page", itemPath("/apps", w.target ?? "")],
+    clean: () => ["Have a look", "/storage"],
+  };
+  const steps = $derived(p.ways?.length ? [] : (p.next ?? []).map((s) => ({ ...s, href: s.operation ? pages[s.operation] : undefined })));
   // The console page of an API record: /v0/changes/x opens /changes/x.
   const evidence = $derived.by(() => {
     const m = p.evidence?.match(/^\/v0\/(changes|apps|deploys|tasks|backups)(?:\/([^/]+))?$/);
@@ -84,6 +100,15 @@
   {#if steps.some((s) => !s.href)}
     <ul class="next" aria-label="What to do">
       {#each steps.filter((s) => !s.href) as s (s.text)}<li><Icon name="right" size={12} stroke={2} />{s.text}</li>{/each}
+    </ul>
+  {/if}
+  {#if p.ways?.length}
+    <ul class="ways" aria-label="What makes room">
+      {#each p.ways as w, i (w.kind + (w.target ?? ""))}
+        {@const [label, href] = GO[w.kind](w)}
+        <li><span>{w.text}</span><Button kind={i ? "outline" : "primary"} size="sm" {href}>{label}</Button></li>
+      {/each}
+      {#if onwait}<li><span>Let it wait. It installs by itself once there is room</span><Button kind="outline" size="sm" onclick={onwait}>Let it wait</Button></li>{/if}
     </ul>
   {/if}
   {#if steps.some((s) => s.href) || onretry || admin}
@@ -157,6 +182,27 @@
     gap: 4px;
     margin: 0;
     list-style: none;
+  }
+  .ways {
+    display: grid;
+    margin: 0;
+    padding-left: 23px;
+    list-style: none;
+    color: var(--ink);
+  }
+  .ways li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+  }
+  .ways li + li {
+    border-top: 1px solid color-mix(in oklab, var(--warn) 25%, transparent);
+  }
+  .ways span {
+    min-width: 0;
+    text-wrap: pretty;
   }
   .next li {
     display: flex;

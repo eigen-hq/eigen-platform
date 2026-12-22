@@ -3,6 +3,7 @@
   // path, why and who, the proof that it held, and taking it back. What
   // waits is decided right here; the exact change is one click deeper.
   import type { Snippet } from "svelte";
+  import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { checkLine, checkState, ended, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, safety, tally, type Change } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
@@ -41,6 +42,21 @@
   }: { change: Change; changes: Change[]; tasks: S["Task"][]; app?: S["App"]; title: (app: string) => string; admin: boolean; busy: boolean; tried?: { error: unknown; again: () => void }; up: Snippet; onundo: () => void; ondecided: () => void } = $props();
 
   const name = $derived(title(c.app));
+  // An install that waits for room can be called off (E-790).
+  let letting = $state(false);
+  let notLet = $state<unknown>(null);
+  async function letGo() {
+    letting = true;
+    notLet = null;
+    try {
+      must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: c.name } } }));
+      ondecided();
+    } catch (e) {
+      notLet = e;
+    } finally {
+      letting = false;
+    }
+  }
   const e = $derived(ended(c));
   const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const mistake = $derived(oops(c, changes, tasks, name));
@@ -53,7 +69,7 @@
   });
   const when = $derived(c.finishedAt ? `${bad ? "ended" : "done"} ${ago(c.finishedAt)}` : c.startedAt ? `started ${ago(c.startedAt)}` : `asked ${ago(c.createdAt)}`);
   const stands = $derived(
-    c.phase === "Succeeded" ? "It held" : c.phase === "RolledBack" ? "It did not hold, so it went back" : c.phase === "Failed" ? "It did not get there" : c.phase === "Rejected" ? "It was not wanted" : rollingBack(c) ? "It is going back" : c.phase === "Running" ? "It is on its way" : c.phase === "WaitingForApproval" ? "What a yes does" : "It starts in a moment",
+    c.phase === "Succeeded" ? "It held" : c.phase === "RolledBack" ? "It did not hold, so it went back" : c.phase === "Failed" ? "It did not get there" : c.phase === "Rejected" ? "It was not wanted" : rollingBack(c) ? "It is going back" : c.phase === "Running" ? "It is on its way" : c.phase === "WaitingForApproval" ? "What a yes does" : c.waitsFor === "no-room" ? "It starts once there is room" : "It starts in a moment",
   );
 
   // The proof: what was watched, each figure against its limit.
@@ -100,6 +116,16 @@
 {#if c.phase === "WaitingForApproval"}
   <Need title={c.mayDecide ? "Waits for you" : "Waits for an admin"}>
     {#key c.name}<Decide change={c} title={name} {admin} {ondecided} />{/key}
+  </Need>
+{/if}
+
+{#if c.waitsFor === "no-room" && c.phase === "Pending"}
+  <Need title="Waits for room">
+    <div class="prow"><span class="mt neu"><Icon name="server" /></span><span class="nm">{name} installs by itself once there is room<small>{(c.message ?? "").replace(/^Waits for room\. /, "").replace(/ It starts by itself.*$/, "")} More room comes with one more machine, or when you pause an app nobody needs right now.</small></span></div>
+    {#if admin}
+      <div class="pact"><a class="b p" href="/machines">See what makes room</a><button type="button" class="b" disabled={letting} onclick={letGo}>Do not install it</button></div>
+    {/if}
+    {#if notLet}<Failure error={notLet} doing="calling off the install of {name}" onretry={letGo} />{/if}
   </Need>
 {/if}
 

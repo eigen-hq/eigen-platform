@@ -1,0 +1,313 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"net/http"
+	"slices"
+	"strings"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
+	"github.com/eigen-hq/eigen-platform/internal/room"
+)
+
+// Whether something fits before anyone installs it, and what makes room when
+// it does not (E-790). internal/room holds the rule; the operator asks it
+// again when the install starts.
+
+// roomWay is one way to make room, the recommended first.
+type roomWay struct {
+	// Kind: book, connect, pause, switchOff or clean.
+	Kind string `json:"kind"`
+	Text string `json:"text"`
+	// Operation does it, to Target: an app or an extra.
+	Operation string `json:"operation"`
+	Target    string `json:"target,omitempty"`
+	// Memory and Disk, in bytes: what a new machine must bring at least, or
+	// what the way frees.
+	Memory   int64   `json:"memory,omitempty"`
+	Disk     int64   `json:"disk,omitempty"`
+	Price    float64 `json:"price,omitempty"` // a month
+	Currency string  `json:"currency,omitempty"`
+}
+
+type roomBytes struct {
+	Memory int64  `json:"memory"`
+	Disk   *int64 `json:"disk,omitempty"`
+}
+
+type roomCheck struct {
+	// Size is what the machines have in all, Free what is left before any of
+	// the wishes; the disk of Free is the most one disk takes.
+	Size   roomBytes  `json:"size"`
+	Free   roomBytes  `json:"free"`
+	Wishes []room.Fit `json:"wishes"`
+	Ways   []roomWay  `json:"ways"`
+}
+
+type roomRequest struct {
+	Apps []struct {
+		Catalog  string          `json:"catalog"`
+		Name     string          `json:"name"`
+		Manifest json.RawMessage `json:"manifest"`
+	} `json:"apps"`
+	Services []string `json:"services"`
+}
+
+// maxWishes is how many a question about room may name.
+const maxWishes = 50
+
+// roomNow are the machines with the room each has left.
+func (s *Server) roomNow(ctx context.Context) (*room.Machines, error) {
+	return room.Read(ctx, s.Kube, nil)
+}
+
+// judgeRoom answers whether apps and services fit, in their order.
+func (s *Server) judgeRoom(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	ctx := r.Context()
+	var req roomRequest
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	if n := len(req.Apps) + len(req.Services); n == 0 || n > maxWishes {
+		return errorf(http.StatusBadRequest, "name 1 to %d apps and services", maxWishes)
+	}
+	var wishes []room.Wish
+	for _, a := range req.Apps {
+		switch {
+		case (a.Catalog == "") == (len(a.Manifest) == 0):
+			return errorf(http.StatusBadRequest, "apps: give each a catalog entry or a manifest")
+		case a.Catalog != "":
+			e, err := s.catalogEntry(a.Catalog)
+			if err != nil {
+				return err
+			}
+			wishes = append(wishes, room.Wish{Name: cmp.Or(a.Name, e.Name), Title: e.Spec.Title, Spec: &e.Spec})
+		default:
+			var spec cellv1.AppSpec
+			if err := json.Unmarshal(a.Manifest, &spec); err != nil {
+				return errorf(http.StatusBadRequest, "manifest: %v", err)
+			}
+			wishes = append(wishes, room.Wish{Name: a.Name, Title: spec.Title, Spec: &spec})
+		}
+	}
+	services, err := s.serviceWishes(ctx, req.Services)
+	if err != nil {
+		return err
+	}
+	m, err := s.roomNow(ctx)
+	if err != nil {
+		return err
+	}
+	out := roomCheck{}
+	out.Size.Memory, out.Free.Memory = m.Size(), m.Free()
+	if d, ok := m.Disk(); ok {
+		var size int64
+		disks, _ := s.disks(ctx)
+		for _, x := range disks {
+			size += x.Size
+		}
+		out.Size.Disk, out.Free.Disk = &size, &d
+	}
+	before := m.Clone()
+	wishes = append(wishes, services...)
+	out.Wishes = m.Judge(wishes...)
+	if out.Ways, err = s.ways(ctx, before, wishes, out.Wishes); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// serviceWishes are the cell's own services by name, as wishes.
+func (s *Server) serviceWishes(ctx context.Context, names []string) ([]room.Wish, error) {
+	if len(names) == 0 {
+		return nil, nil
+	}
+	list, err := s.extras(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []room.Wish
+	for _, name := range names {
+		i := slices.IndexFunc(list, func(x extraView) bool { return x.Name == name })
+		if i < 0 {
+			return nil, errorf(http.StatusBadRequest, "services: %q is none of GET /v0/extras", name)
+		}
+		out = append(out, room.Wish{Name: name, Title: extraTitles[name], Service: list[i].Need})
+	}
+	return out, nil
+}
+
+// extraTitles are the extras as people call them.
+var extraTitles = map[string]string{cell.VoiceInput: "Voice input", cell.ReadAloud: "Reading aloud", cell.MalwareScan: "Malware scan"}
+
+// ways are what makes room for the wishes that do not fit on m, the machines
+// before any of them; none when all do. More machine comes first, since it
+// takes nothing from anyone.
+func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish, fits []room.Fit) ([]roomWay, error) {
+	out := []roomWay{}
+	need, disk := lacks(fits)
+	if need == nil {
+		return out, nil
+	}
+	size := health.Size(float64(need.Memory)) + " of memory"
+	if need.Memory == 0 {
+		size = health.Size(float64(need.Disk)) + " of disk"
+	}
+	if s.Join != nil {
+		h, err := s.host(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if h != nil {
+			way := roomWay{Kind: "book", Text: "Book one more machine", Operation: "bookMachine", Memory: need.Memory, Disk: need.Disk}
+			if o := h.profile.Machine; o.Price > 0 {
+				way.Price, way.Currency = o.Price, o.Currency
+				way.Text += fmt.Sprintf(", from about %.2f %s a month", o.Price, o.Currency)
+			}
+			out = append(out, way)
+		}
+		out = append(out, roomWay{Kind: "connect", Text: "Connect a server of your own with at least " + size, Operation: "createJoin", Memory: need.Memory, Disk: need.Disk})
+	}
+	if disk {
+		return append(out, roomWay{Kind: "clean", Text: "See what fills the disks", Operation: "getStorage"}), nil
+	}
+	helps := func(name string) bool {
+		return !slices.ContainsFunc(m.Without(name).Judge(wishes...), func(f room.Fit) bool { return f.Fits == room.No })
+	}
+	for name, n := range m.Extras() {
+		if m.Insists(name) && helps(name) {
+			out = append(out, roomWay{Kind: "switchOff", Text: "Switch off " + strings.ToLower(cmp.Or(extraTitles[name], name)), Operation: "setExtra", Target: name, Memory: n})
+		}
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	uses := m.Uses()
+	// The two smallest that are enough; never a person's own app, a copy
+	// or a database, which cannot be paused (E-569).
+	slices.SortFunc(apps.Items, func(a, b cellv1.App) int {
+		return cmp.Or(cmp.Compare(uses[a.Name], uses[b.Name]), cmp.Compare(a.Name, b.Name))
+	})
+	found := 0
+	for _, a := range apps.Items {
+		if found == 2 {
+			break
+		}
+		if a.Spec.Owner != "" || a.Spec.CopyOf != nil || a.Spec.Source.Image == nil && a.Spec.Source.Helm == nil || uses[a.Name] == 0 || !helps(a.Name) {
+			continue
+		}
+		title := cmp.Or(a.Spec.Title, a.Name)
+		out = append(out, roomWay{Kind: "pause", Text: fmt.Sprintf("Pause %s while nobody needs it. Its data stays, and it frees %s", title, health.Size(float64(uses[a.Name]))),
+			Operation: "updateApp", Target: a.Name, Memory: uses[a.Name]})
+		found++
+	}
+	return out, nil
+}
+
+// machineItself is what a new machine needs for its own part of the cell.
+const machineItself = 1 << 30
+
+// lacks is the least one more machine must bring for the wishes that do not
+// fit, nil when more machine does not help or nothing lacks; disk tells that
+// disk is what lacks.
+func lacks(fits []room.Fit) (need *health.Addition, disk bool) {
+	var memory, space int64
+	for _, f := range fits {
+		if f.Fits != room.No || f.Code == room.Placement {
+			continue
+		}
+		memory, space, disk = memory+f.Memory, space+f.Disk, disk || f.Code == room.Disk
+	}
+	if memory+space == 0 {
+		return nil, false
+	}
+	up := func(n float64) int64 { return int64(math.Ceil(n/(1<<30))) << 30 }
+	need = &health.Addition{Memory: up(float64(memory)/health.Busy + machineItself)}
+	if space > 0 {
+		need.Disk = up(float64(space) / 0.75) // Longhorn's line
+	}
+	return need, disk
+}
+
+// roomForInstall refuses an install that does not fit (E-790), with why and
+// what makes room.
+func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.AppSpec) error {
+	m, err := s.roomNow(ctx)
+	if err != nil {
+		return err
+	}
+	wish := room.Wish{Name: name, Title: cmp.Or(spec.Title, name), Spec: spec}
+	before := m.Clone()
+	fits := m.Judge(wish)
+	f := fits[0]
+	if f.Fits != room.No {
+		return nil
+	}
+	if f.Code == room.Placement {
+		return &Error{Status: http.StatusConflict, Code: "no-machine", Msg: wish.Title + " runs on none of your machines", Detail: f.Why + " Nothing was installed.",
+			Next: []Step{{Text: "Connect a server it can run on.", Operation: "createJoin"}}}
+	}
+	ways, err := s.ways(ctx, before, []room.Wish{wish}, fits)
+	if err != nil {
+		return err
+	}
+	e := &Error{Status: http.StatusConflict, Code: cellv1.CodeNoRoom, Msg: "There is no room for " + wish.Title + " yet", Detail: f.Why + " Nothing was installed.", Ways: ways}
+	for _, w := range ways {
+		e.Next = append(e.Next, Step{Text: w.Text + ".", Operation: w.Operation})
+	}
+	e.Next = append(e.Next, Step{Text: "Or let it wait: it installs by itself once there is room.", Operation: "installApp"})
+	return e
+}
+
+// waitingNeed is what one more machine must bring for the installs that wait
+// for room, and which app waits; nil when none does. helped leaves out those
+// a machine was booked for already.
+func (s *Server) waitingNeed(ctx context.Context, helped func(cellv1.ChangeRequest) bool) (*health.Addition, string, error) {
+	var changes cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &changes); err != nil {
+		return nil, "", err
+	}
+	wishes := room.Waiting(slices.DeleteFunc(slices.Clone(changes.Items), helped))
+	if len(wishes) == 0 {
+		return nil, "", nil
+	}
+	m, err := s.roomNow(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	fits := m.Judge(wishes...)
+	need, _ := lacks(fits)
+	if need == nil {
+		return nil, "", nil
+	}
+	var names []string
+	for _, f := range fits {
+		if f.Fits == room.No {
+			names = append(names, cmp.Or(f.Title, f.Name))
+		}
+	}
+	verb := " waits for room."
+	if len(names) > 1 {
+		verb = " wait for room."
+	}
+	return need, cell.AndList(names) + verb, nil
+}
+
+// more is the larger of two needs, part by part.
+func more(a, b *health.Addition) *health.Addition {
+	if a == nil || b == nil {
+		if a == nil {
+			return b
+		}
+		return a
+	}
+	return &health.Addition{Memory: max(a.Memory, b.Memory), CPU: max(a.CPU, b.CPU), Disk: max(a.Disk, b.Disk)}
+}

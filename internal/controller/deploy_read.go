@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -19,8 +18,8 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
-	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 // read finds out what the input is, by rules alone, and proposes a name
@@ -196,101 +195,34 @@ func (r *DeployReconciler) digest(ctx context.Context, name string, s *cellv1.Ap
 }
 
 // room says why the cell has no room for a new app of spec, or "" (E-360,
-// E-601): the memory its pods request against what the machines it may run
-// on have unreserved, as the scheduler counts it. Each pod, largest first,
-// goes to the machine with the most room left. Without a machine it may
-// run on, placement says why elsewhere. Then its largest volume against
-// the most a disk takes, on a cell with Longhorn.
+// E-601, E-790). Without a machine it may run on, placement says why
+// elsewhere.
 func (r *DeployReconciler) room(ctx context.Context, name string, spec *cellv1.AppSpec) (string, error) {
-	why, err := r.memoryRoom(ctx, name, spec)
-	if why != "" || err != nil {
-		return why, err
-	}
-	var largest int64
-	for _, v := range spec.Needs.Volumes {
-		largest = max(largest, v.Size.Value())
-	}
-	if d := spec.Needs.Database; d != nil {
-		size := d.Room()
-		largest = max(largest, size.Value())
-	}
-	if largest == 0 {
-		return "", nil
-	}
-	free, ok, err := health.Room(ctx, r.Reader)
-	if err != nil || !ok || largest <= free {
+	f, err := roomFor(ctx, r.Reader, name, spec)
+	if err != nil || f.Fits != room.No || f.Code == room.Placement {
 		return "", err
 	}
-	return noRoom(name, fmt.Sprintf("its largest volume needs %s of disk, and no machine's disk has more than %s free for it", gib(largest), gib(max(0, free))),
-		"Add a machine or a bigger disk, or make room on the disks, then deploy it again"), nil
+	next := "Add a machine, or pause an app nobody needs right now, then deploy it again"
+	if f.Code == room.Disk {
+		next = "Add a machine or a bigger disk, or make room on the disks, then deploy it again"
+	}
+	return cell.Failure{What: "App " + name + " does not fit on the cell's machines", Why: f.Why, State: "Nothing was installed", Next: next}.String(), nil
 }
 
-// noRoom is the failure of an install the machines have no room for
-// (E-519): what, why, the state it left, what to do.
-func noRoom(name, why, next string) string {
-	return cell.Failure{What: "App " + name + " does not fit on the cell's machines", Why: why, State: "Nothing was installed", Next: next}.String()
-}
-
-func (r *DeployReconciler) memoryRoom(ctx context.Context, name string, spec *cellv1.AppSpec) (string, error) {
-	pods := spec.PodsMemory()
-	var need int64
-	for _, p := range pods {
-		need += p
-	}
-	if need == 0 {
-		return "", nil
-	}
+// roomFor judges a new app by what the machines have left right now.
+func roomFor(ctx context.Context, rd client.Reader, name string, spec *cellv1.AppSpec) (room.Fit, error) {
 	var nodes corev1.NodeList
-	if err := r.Reader.List(ctx, &nodes); err != nil {
-		return "", err
+	var pods corev1.PodList
+	for _, l := range []client.ObjectList{&nodes, &pods} {
+		if err := rd.List(ctx, l); err != nil {
+			return room.Fit{}, err
+		}
 	}
-	said, err := cell.ReadMachines(ctx, r.Reader)
+	m, err := room.Read(ctx, rd, machineRoom(nodes.Items, pods.Items))
 	if err != nil {
-		return "", err
+		return room.Fit{}, err
 	}
-	free := map[string]int64{}
-	for _, n := range nodes.Items {
-		if m := said[n.Name]; cell.NodeReady(&n) && !n.Spec.Unschedulable && m.Leaving == "" && cell.Allows(spec, &n, m) {
-			free[n.Name] = n.Status.Allocatable.Memory().Value()
-		}
-	}
-	if len(free) == 0 {
-		return "", nil
-	}
-	var all corev1.PodList
-	if err := r.Reader.List(ctx, &all); err != nil {
-		return "", err
-	}
-	for _, p := range all.Items {
-		if _, ok := free[p.Spec.NodeName]; ok && p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
-			for _, c := range p.Spec.Containers {
-				free[p.Spec.NodeName] -= c.Resources.Requests.Memory().Value()
-			}
-		}
-	}
-	left := maps.Clone(free)
-	slices.Sort(pods)
-	for _, p := range slices.Backward(pods) {
-		most := ""
-		for m := range left {
-			if most == "" || left[m] > left[most] || left[m] == left[most] && m < most {
-				most = m
-			}
-		}
-		if left[most] < p {
-			var have int64
-			machines := slices.Sorted(maps.Keys(free))
-			for i, m := range machines {
-				have += max(0, free[m])
-				machines[i] = fmt.Sprintf("%s %s", m, gib(max(0, free[m])))
-			}
-			return noRoom(name, fmt.Sprintf("it needs %s of memory for its pods, the largest %s; the machines it may run on have %s unreserved (%s)",
-				gib(need), gib(pods[len(pods)-1]), gib(have), strings.Join(machines, ", ")),
-				"Add a machine, or remove an app nobody needs, then deploy it again"), nil
-		}
-		left[most] -= p
-	}
-	return "", nil
+	return m.Judge(room.Wish{Name: name, Title: spec.Title, Spec: spec})[0], nil
 }
 
 // gib says an amount of memory in GiB, as people buy it.

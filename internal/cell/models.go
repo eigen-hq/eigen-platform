@@ -424,4 +424,8 @@ type MachineRoom struct {
 	// Models are the bytes the copies of each model the cell runs ask for
 	// there, by the name clients ask for (cell- and its name).
 	Models map[string]int64 `json:"models,omitempty"`
+	// Apps and Extras are the bytes each app and each extra (E-700) asks for
+	// there.
+	Apps   map[string]int64 `json:"apps,omitempty"`
+	Extras map[string]int64 `json:"extras,omitempty"`
 }
