@@ -139,9 +139,13 @@ func (s *Server) serviceWishes(ctx context.Context, names []string) ([]room.Wish
 		if i < 0 {
 			return nil, errorf(http.StatusBadRequest, "The cell has no service called %s | It knows voice input, reading aloud and the malware scan. | Pick one of them. | raw: GET /v0/extras", name)
 		}
-		out = append(out, room.Wish{Name: name, Title: extraTitles[name], Service: list[i].Need, Runs: !slices.Contains([]string{cell.ScanPhaseOff, cell.ScanPhaseIdle, cell.ScanPhaseNoRoom}, list[i].Phase)})
+		out = append(out, serviceWish(list[i]))
 	}
 	return out, nil
+}
+
+func serviceWish(x extraView) room.Wish {
+	return room.Wish{Name: x.Name, Title: extraTitles[x.Name], Service: x.Need, Runs: !slices.Contains([]string{cell.ScanPhaseOff, cell.ScanPhaseIdle, cell.ScanPhaseNoRoom}, x.Phase)}
 }
 
 // extraTitles are the extras as people call them.

@@ -34,6 +34,7 @@ import { evidence, evidenceZip } from "./evidence.ts";
 import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
+import { memoryOf, ways, weigh } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
 import { play } from "./talk.ts";
@@ -106,7 +107,7 @@ function officeClosed(patch: unknown, machines: string[]): string {
 export class Refused extends Error {
   readonly status: number;
   // The rest of the failure (E-519): code, detail, next, evidence, raw.
-  readonly parts: { code?: string; detail?: string; next?: { text: string; operation?: string }[]; evidence?: string; raw?: string };
+  readonly parts: Partial<S["Error"]>;
   constructor(status: number, message: string, parts: Refused["parts"] = {}) {
     // In one line, as the API's errorf takes it: what | why | what to do | raw: ...
     const [what = "", ...rest] = message.split(" | ");
@@ -761,6 +762,12 @@ function fileRoom(): NonNullable<S["Storage"]["files"]> {
 }
 
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
+  // What waited for room starts by itself once there is some.
+  for (const w of c.changes.filter((x) => x.waitsFor === "no-room")) {
+    if (weigh(c, { apps: [{ catalog: w.app }] }).wishes[0]!.fits === "no") continue;
+    Object.assign(w, { phase: "WaitingForApproval", message: undefined, waitsFor: undefined });
+    respond(c, "POST", `/v0/changes/${w.name}/approve`, new URLSearchParams(), { revision: w.revision ?? "" });
+  }
   const out = respond(c, method, path, query, body);
   // What the person asks for and may decide themselves runs at once (E-692).
   const ch = out as Partial<S["ChangeRequest"]> | null;
@@ -1525,7 +1532,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return bookings();
     case "POST bookings":
       if (role !== "admin") throw new Refused(403, "admins only");
-      return book(me.username, "Memory is 86 % promised to apps, and a cell should stay under 80 %.");
+      return book(me.username, body.memory ? "What you picked needs more memory than is free." : "Memory is 86 % promised to apps, and a cell should stay under 80 %.");
     case "POST bookings/:name":
       if (role !== "admin") throw new Refused(403, "admins only");
       return askBudget(me.username);
@@ -1580,8 +1587,9 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const cpu = ready.reduce((s, n) => s + n.cpu, 0);
       const disk = ready.reduce((s, n) => s + n.disk, 0);
       const used = ready.reduce((s, n) => s + (n.diskUsed ?? 0), 0);
+      const { size, free } = memoryOf(c);
       return {
-        ...(c.sample ? { enough: true, summary: "The machines have room.", memory: { size: memory, reserved: 0.3 * memory, peak: 0.3 * memory }, cpu: { size: cpu, reserved: 0.1 * cpu, peak: 0.1 * cpu }, disk: { size: disk, used, growth: 0 }, reasons: [] } : {
+        ...(c.sample || process.env.MOCK_ROOM ? { enough: true, summary: "The machines have room.", memory: { size, reserved: size - free, peak: size - free }, cpu: { size: cpu, reserved: 0.1 * cpu, peak: 0.1 * cpu }, disk: { size: disk, used, growth: 0 }, reasons: [] } : {
         enough: false,
         summary: "Add a machine with at least 16 GB of memory. If m2 failed, nextcloud and outline would not fit on the other machines: 16 GB of memory short.",
         memory: { size: memory, reserved: 0.55 * memory, peak: 0.71 * memory },
@@ -2111,7 +2119,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return changeSetup(c, body);
     case "POST setup/:name":
       if (role !== "admin") throw new Refused(403, "only admins plan the cell");
-      return planOf(c, body as { about?: string; jobs?: S["Capability"][] });
+      return planOf(c, body as { about?: string; jobs?: S["Capability"][] }, listExtras(c));
     case "GET company":
       return c.company;
     case "PUT company": {
@@ -2663,6 +2671,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // An install from the catalog; its approval adds the app as Installing.
       const entry = find(c.catalog, String(body.catalog ?? ""), "catalog entry");
       if (c.apps.some((a) => a.name === entry.name)) throw new Refused(409, `app "${entry.name}" is already installed`);
+      const fit = weigh(c, { apps: [{ catalog: entry.name }] }).wishes[0]!;
+      if (fit.fits === "no" && !body.whenRoom) throw new Refused(409, `${entry.title} has no room yet`, { code: "no-room", detail: fit.why, ways: ways(c) });
       const change: S["ChangeRequest"] = {
         name: `${entry.name}-install-${c.changes.length}`,
         app: entry.name,
@@ -2680,10 +2690,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         mayDecide: true,
         checkedFrom: null,
         rollback: { kind: "none" },
+        ...(fit.fits === "no" ? { phase: "Pending" as const, waitsFor: "no-room" as const, message: `Waits for room. ${fit.why}`, approval: { required: true, decision: "Approved" as const, by: me.username, at: now } } : {}),
       };
       c.changes.unshift(change);
       return change;
     }
+    case "POST room":
+      return weigh(c, body);
     case "GET requests":
     case "GET requests/:name":
     case "POST requests/:name/decision": {
@@ -2725,8 +2738,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST changes/:name/approve":
     case "POST changes/:name/reject": {
       const change = find(c.changes, b!, "change");
-      if (change.phase !== "WaitingForApproval") throw new Refused(409, `${b} does not wait for a decision.`);
       const approved = d === "approve";
+      if (change.phase !== "WaitingForApproval" && (approved || !change.waitsFor)) throw new Refused(409, `${b} does not wait for a decision.`);
       if (approved && typeof body.revision !== "string") throw new Refused(400, `an approval names the revision of app ${change.app} it saw: send the change's revision`);
       // Meet changes under its port change, so approving it is refused.
       if (approved && (body.revision !== (change.revision ?? "") || change.name === "meet-ports-4hd2"))
@@ -2750,6 +2763,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const reason = approved ? "" : String(body.reason ?? "").trim();
       change.approval = { ...change.approval, decision: approved ? "Approved" : "Rejected", by: me.username, at: now, ...(reason ? { reason } : {}) };
       change.phase = approved ? "Succeeded" : "Rejected";
+      delete change.waitsFor;
       change.startedAt = approved ? now : null;
       change.finishedAt = now;
       if (approved) took(c, change);

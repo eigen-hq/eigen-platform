@@ -30,6 +30,8 @@ const PAGES: Record<string, [href: string, label: string]> = {
   listChanges: ["/changes", "See the changes"],
   approveChange: ["/changes", "Decide on it"],
   listNodes: ["/machines", "See the machines"],
+  bookMachine: ["/machines", "Add a machine"],
+  createJoin: ["/machines", "Add a machine"],
   listExtras: ["/machines", "See what is switched on"],
   setExtra: ["/machines", "Open Machines"],
   getStorage: ["/storage", "See what fills it"],
@@ -95,6 +97,8 @@ export function said(p: Problem, doing = "", can: { retry?: boolean; ask?: boole
       const at = s.operation ? PAGES[s.operation] : undefined;
       return { text: stop(upper(s.text.trim())), href: at?.[0], label: at?.[1] };
     });
+  // Two ways to the same page are one button.
+  ways.forEach((w, i) => ways.findIndex((x) => x.href === w.href) < i && ([w.href, w.label] = [undefined, undefined]));
   const broke = BROKE.has(p.code) || !p.code;
   // A no stays a no, unless it says that trying again helps.
   const again = broke || !all.length || all.some((s) => /\b(again|wait)\b/i.test(s.text));
