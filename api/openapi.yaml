@@ -271,7 +271,8 @@ paths:
       x-agent: true
       description: |
         Proposes a JSON merge patch on the app's manifest, for example a new
-        version. The API rates the risk: a change of access groups only is
+        version, or who may open the app: `{"access": {"groups": [...]}}`
+        with every group that may, so keep the ones that stay. The API rates the risk: a change of access groups only is
         low, of the version only (with its digest) medium, anything else
         high. 409 if the new subdomain is taken.
 
@@ -2747,7 +2748,7 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
   /v0/alerts/{name}:
-    parameters: [{$ref: "#/components/parameters/name"}]
+    parameters: [{$ref: "#/components/parameters/alert"}]
     get:
       operationId: getAlert
       x-agent: true
@@ -2763,7 +2764,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
   /v0/alerts/{name}/sort:
-    parameters: [{$ref: "#/components/parameters/name"}]
+    parameters: [{$ref: "#/components/parameters/alert"}]
     post:
       operationId: sortAlert
       x-closed: "an agent's own step inside its task"
@@ -2795,7 +2796,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
   /v0/alerts/{name}/decide:
-    parameters: [{$ref: "#/components/parameters/name"}]
+    parameters: [{$ref: "#/components/parameters/alert"}]
     post:
       operationId: decideAlert
       x-opens: true
@@ -8961,6 +8962,12 @@ components:
       in: path
       required: true
       description: The name the path is about (an app, catalog entry, machine or user).
+      schema: {type: string, pattern: "^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$", maxLength: 63}
+    alert:
+      name: name
+      in: path
+      required: true
+      description: "The alert's own name, such as umami-reverse-shell; never the app's. An alert's task starts with it."
       schema: {type: string, pattern: "^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$", maxLength: 63}
     change:
       name: name

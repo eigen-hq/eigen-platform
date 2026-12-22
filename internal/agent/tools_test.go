@@ -122,6 +122,31 @@ func TestAnswerSchema(t *testing.T) {
 	}
 }
 
+// callOperation with one of the agent's own tools is a call of that tool
+// (E-795); one it lacks, or with a field for the person, goes to the API.
+func TestDirectly(t *testing.T) {
+	tools, err := (&Agent{}).tools("x", []string{"*"}, []string{"listUsers"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ args, tool, flat string }{
+		{`{"operation":"listGroups"}`, "listGroups", `{}`},
+		{`{"operation":"listGroups","askedFor":"open it"}`, "listGroups", `{}`},
+		{`{"operation":"updateApp","path":{"name":"notes"},"body":{"patch":{"version":"2"}},"askedFor":"update it"}`, "updateApp", `{"askedFor":"update it","name":"notes","patch":{"version":"2"}}`},
+		{`{"operation":"appLogs","path":{"name":"notes"},"query":{"tail":5}}`, "appLogs", `{"name":"notes","tail":5}`},
+		{`{"operation":"listUsers"}`, "", ""},
+		{`{"operation":"setAccess","path":{"name":"notes"}}`, "", ""},
+		{`{"operation":"callOperation"}`, "", ""},
+		{`{"operation":"updateApp","enter":["password"]}`, "", ""},
+		{`[]`, "", ""},
+	} {
+		own, flat, ok := directly(tools, json.RawMessage(c.args))
+		if own.Name != c.tool || string(flat) != c.flat || ok != (c.tool != "") {
+			t.Errorf("%s: %s %s %v", c.args, own.Name, flat, ok)
+		}
+	}
+}
+
 func TestRequest(t *testing.T) {
 	ops, err := operations()
 	if err != nil {
