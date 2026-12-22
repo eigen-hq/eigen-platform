@@ -124,6 +124,13 @@
     {{range .}}<tr><td>{{.Name}}</td><td>{{.OS}}</td><td>{{.Kernel}}</td><td>{{.Version}}</td></tr>{{end}}
     </table>{{end}}
     {{end}}
+
+    {{if eq .Key "vulnerabilities"}}
+    {{with $.Vulnerabilities}}<h3>Each app now</h3>
+    <table><tr><th>App</th><th>Scanned</th><th>Critical</th><th>High</th><th>With a fix</th></tr>
+    {{range first rows .}}<tr><td>{{.Title}}</td><td>{{if .Scanned}}{{at .Scanned}}{{else}}<span class="bad">not yet</span>{{end}}{{if .Unread}}, <span class="bad">{{.Unread}} image(s) not scanned</span>{{end}}</td><td>{{.Counts.Critical}}</td><td>{{.Counts.High}}</td><td>{{if or .Fixable.Critical .Fixable.High}}<span class="bad">{{.Fixable.Critical}} critical, {{.Fixable.High}} high</span>{{else}}none{{end}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">And {{.}} more in <code>vulnerabilities.csv</code>.</p>{{end}}{{end}}
+    {{end}}
   </section>
   {{end}}
 

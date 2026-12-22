@@ -90,9 +90,11 @@ func (s *Server) say(ctx context.Context, uid, id, text, reasoning string) error
 // shows steps, the transcript records them.
 func (s *Server) stepped(ctx context.Context, name, uid string, n int, call string) {
 	sh := s.shared()
-	err := sh.StepDone(ctx, uid, n)
+	var err error
 	if call != "" {
 		err = sh.Step(ctx, uid, n, call)
+	} else {
+		err = sh.StepDone(ctx, uid, n)
 	}
 	if err != nil {
 		s.log().Warn("a step is not shown live", "task", name, "step", n, "error", err)
