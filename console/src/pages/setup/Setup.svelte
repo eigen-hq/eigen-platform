@@ -21,6 +21,8 @@
   import { setup } from "../../shell/setup.svelte";
   import MoveSheet from "../backups/MoveSheet.svelte";
   import TargetSheet from "../backups/TargetSheet.svelte";
+  import { Grow } from "../storage/grow.svelte";
+  import GrowSheet from "../storage/GrowSheet.svelte";
   import Frame from "./Frame.svelte";
   import Hello from "./Hello.svelte";
   import Keys from "./Keys.svelte";
@@ -32,6 +34,8 @@
   type S = components["schemas"];
   let { me, onnavigate }: { me: Caller; onnavigate: (href: string) => void } = $props();
   const on = new Onboard();
+  // One more machine, once the plan needs it: what waited has room then.
+  const grow = new Grow(() => void on.grown());
 
   let scene = $state<Scene | "">("");
   let key = $state<Key>();
@@ -141,8 +145,8 @@
   const apps = $derived.by((): CellApp[] => {
     const out: CellApp[] = on.here.map((a) => ({ id: a.name, name: a.usedFor || a.title || a.name, title: a.title || a.name, mark: logo(a.name, a.spec), phase: a.phase === "Ready" ? "ready" : "work" }));
     const add = (id: string, phase: CellApp["phase"], failed = false) => void (out.some((a) => a.id === id) || out.push({ id, name: on.titleOf(id), title: on.entry(id)?.title ?? id, mark: logo(id), phase, failed }));
-    for (const n of on.asked) add(n, on.refused[n] ? "in" : "work", !!on.refused[n]);
-    if (scene === "hello" || scene === "plan") for (const a of on.chosen) if (!on.plan?.guess || scene === "plan") add(a.name, "in");
+    for (const n of on.asked) add(n, on.held.includes(n) ? "out" : on.refused[n] ? "in" : "work", !!on.refused[n]);
+    if (scene === "hello" || scene === "plan") for (const a of on.wanted) if (!on.plan?.guess || scene === "plan") add(a.name, on.chosen.includes(a) ? "in" : "out");
     return out;
   });
   const people = $derived<CellPerson[]>([
@@ -199,13 +203,13 @@
           {#if scene === "hello"}
             <Hello {on} bind:title {first} busy={busy || on.reading} {trouble} onshow={show} onmove={() => go("move")} onlook={look} />
           {:else if scene === "plan" && on.plan}
-            <Plan {on} bind:title {busy} onyes={yes} onback={() => go("hello")} />
+            <Plan {on} bind:title {busy} {grow} onyes={yes} onback={() => go("hello")} />
           {:else if scene === "keys"}
             <Keys {on} bind:title bind:at={key} bind:said address={mine?.email ?? ""} onnext={afterKeys} />
           {:else if scene === "people"}
             <People {on} bind:title me={me.username} bind:door bind:inside {said} onnext={() => go("ready")} />
           {:else if scene === "ready"}
-            <Ready {on} bind:title {busy} ondone={finish} onstep={toStep} />
+            <Ready {on} bind:title {busy} {grow} ondone={finish} onstep={toStep} />
           {:else if scene === "move"}
             <p class="over">{move?.run ? (moving ? "You need not wait for it." : "Everything came along.") : "You have a cell already."}</p>
             <h1 bind:this={title} tabindex="-1">{move?.run ? (moving ? "Your old cell is moving in." : "Your old cell is here.") : target?.configured ? "Which cell should come here?" : "Where does your old cell keep its copies?"}</h1>
@@ -223,6 +227,7 @@
       {/key}
     {/if}
 </Frame>
+<GrowSheet {grow} />
 {#if thinks}<Dock admin />{/if}
 
 <style>

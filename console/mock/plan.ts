@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { components } from "../src/lib/api/schema";
 import { jobsWords } from "./capabilities.ts";
+import { machines } from "./care.ts";
 import type { Cell } from "./data.ts";
 
 type S = components["schemas"];
@@ -48,7 +49,29 @@ export function needs(text: string): Need[] {
 const MB = 1024 ** 2;
 const asks: Record<string, number> = { bookstack: 128, etherpad: 128, forgejo: 320, nextcloud: 512, office: 1024, "uptime-kuma": 128, umami: 256, memos: 64, vikunja: 64, hedgedoc: 192 };
 
-export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }): S["SetupPlan"] {
+/** The memory the machines have and what is left of it. MOCK_ROOM=small is a small server; one more machine brings 16 GB. */
+export function memoryOf(c: Cell): { size: number; free: number } {
+  const [size, free] = process.env.MOCK_ROOM === "small" ? [7.6, 1.2] : [15.6, 9.4], more = machines(c.nodes).length > c.nodes.length ? 15.6 : 0;
+  return { size: (size + more) * 1024 * MB, free: (free + more) * 1024 * MB };
+}
+
+/** What of the cell itself goes with the apps (servicesOf in internal/api/setupplan.go). */
+function servicesOf(apps: S["SetupPlan"]["apps"], extras: S["Extra"][], free: number): S["SetupPlan"]["services"] {
+  let left = free - apps.reduce((n, a) => n + (a.fits ? a.memory : 0), 0);
+  return extras.flatMap((x) => {
+    const memory = { "malware-scan": 1536, "voice-input": 1024, "read-aloud": 256 }[x.name] * MB, fits = memory <= left;
+    if (x.name === "malware-scan" && !apps.some((a) => a.name === "nextcloud")) return [];
+    const recommended = x.mode !== "off" && (x.name === "malware-scan" || (x.name === "voice-input" && fits));
+    if (fits && recommended) left -= memory;
+    return [{ name: x.name, memory, fits, recommended, ...{
+      "malware-scan": { title: "Malware scan", says: "Checks each file before anyone opens it.", why: "Files come in from outside, and one bad one is enough." },
+      "voice-input": { title: "Voice input", says: "Say what you need instead of typing it.", why: "What you say is written down here and never leaves your cell." },
+      "read-aloud": { title: "Read aloud", says: "Reads my answers to you.", why: "For anyone who would rather listen than read." },
+    }[x.name] }];
+  });
+}
+
+export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }, extras: S["Extra"][]): S["SetupPlan"] {
   const title = (id: Id) => jobsWords.find((j) => j.id === id)!.title;
   const open: S["SetupNeed"][] = [];
   const add = (id: Id, because: S["SetupNeed"]["because"], words: string[] = []) => void (open.some((n) => n.capability === id) || open.push({ capability: id, title: title(id), words, because }));
@@ -61,7 +84,7 @@ export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }): S["SetupPla
   // Where no app does any of it, the plan still begins with what nearly every company needs.
   if (!open.some((n) => entries.some((e) => e.capabilities.some((j) => j.capability === n.capability)))) for (const id of basics) add(id, "basic");
 
-  const free = 9.4 * 1024 * MB;
+  const { size, free } = memoryOf(c);
   let left = free, rest = open;
   for (;;) {
     const does = (e: S["CatalogEntry"]) => rest.filter((n) => e.capabilities.some((j) => j.capability === n.capability));
@@ -77,5 +100,10 @@ export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }): S["SetupPla
   // In the order they were asked for.
   const at = (a: S["SetupPlan"]["apps"][number]) => Math.min(...a.for.map((n) => open.indexOf(n)));
   apps.sort((a, b) => at(a) - at(b));
-  return { apps, gaps: rest.filter((n) => n.because === "said" || n.because === "picked"), guess, read: "rule", free };
+  const named = rest.filter((n) => n.because === "said" || n.because === "picked"), own = (id: Id) => jobsWords.find((j) => j.id === id)?.cell;
+  return {
+    apps, services: servicesOf(apps, extras, free), guess, read: "rule", free, size,
+    own: named.flatMap((n) => (own(n.capability) ? [{ ...n, because: n.because as "said" | "picked", says: own(n.capability)! }] : [])),
+    gaps: named.filter((n) => !own(n.capability)),
+  };
 }

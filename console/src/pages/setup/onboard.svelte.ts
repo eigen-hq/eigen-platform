@@ -1,12 +1,12 @@
 // What the first setup knows and does (E-680), for all its scenes: what the
 // person said, the plan made of it, the apps on their way and the people who
 // join. The scenes only show it.
-import { SvelteSet } from "svelte/reactivity";
+import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { api, must } from "../../lib/api/client";
 import type { components, paths } from "../../lib/api/schema";
 import { asksFor } from "../../lib/catalog";
 import { newest, STALE } from "../../lib/newest";
-import { callOf, room, spoken, type Plan, type PlanApp } from "../../lib/onboard";
+import { callOf, room, spoken, type Plan, type PlanApp, type PlanService } from "../../lib/onboard";
 import type { StepId } from "../../lib/setup";
 import { browserZone, isUTC } from "../../lib/zone";
 import { setup } from "../../shell/setup.svelte";
@@ -21,10 +21,11 @@ export class Onboard {
   plan = $state.raw<Plan>();
   /** The model, or the rule, reads all of it. */
   reading = $state(false);
-  /** Left out by the person, put in although it is tight, and added from the shelf. */
+  /** Left out by the person, and added from the shelf. */
   out = new SvelteSet<string>();
-  anyway = new SvelteSet<string>();
   more = $state.raw<PlanApp[]>([]);
+  /** Services of the cell they switched themselves; the others follow the recommendation. */
+  flipped = new SvelteMap<PlanService["name"], boolean>();
   catalog = $state.raw<S["CatalogEntry"][]>([]);
   apps = $state.raw<S["App"][]>([]);
   users = $state.raw<S["User"][]>([]);
@@ -35,6 +36,8 @@ export class Onboard {
   zone = $state("");
   /** Asked for here, in order, and what was refused. */
   asked = $state<string[]>([]);
+  /** Of those, the ones no machine has room for yet: they start by themselves once one has. */
+  held = $state<string[]>([]);
   refused = $state<Record<string, unknown>>({});
   loaded = $state(false);
 
@@ -42,9 +45,15 @@ export class Onboard {
   readonly called = $derived(spoken(this.company));
   readonly steps = $derived(setup.view?.steps ?? []);
   readonly list = $derived([...(this.plan?.apps ?? []), ...this.more]);
-  readonly roomy = $derived(room(this.list.filter((a) => !this.out.has(a.name)), this.plan?.free ?? 0));
-  /** What gets installed: the plan without what the person took out or the machine has no room for. */
-  readonly chosen = $derived(this.list.filter((a) => !this.out.has(a.name) && (this.roomy.has(a.name) || this.anyway.has(a.name))));
+  readonly services = $derived(this.plan?.services ?? []);
+  takes = (s: PlanService) => this.flipped.get(s.name) ?? s.recommended;
+  /** What they want: the apps first, then what the cell brings itself. */
+  readonly wanted = $derived(this.list.filter((a) => !this.out.has(a.name)));
+  readonly #fits = $derived(room([...this.wanted, ...this.services.filter(this.takes).map((s) => ({ name: `cell/${s.name}`, memory: s.memory ?? 0 }))], this.plan?.free ?? 0));
+  /** What gets set up right away, and what waits for more room. */
+  readonly chosen = $derived(this.wanted.filter((a) => this.#fits.has(a.name)));
+  readonly waiting = $derived(this.wanted.filter((a) => !this.#fits.has(a.name)));
+  tight = (s: PlanService) => this.takes(s) && !this.#fits.has(`cell/${s.name}`);
   readonly here = $derived(this.apps.filter((a) => !a.owner));
   /** The jobs the shelf can do, the most asked for first: what one may tap instead of typing. */
   readonly jobs = $derived.by(() => {
@@ -53,7 +62,7 @@ export class Onboard {
     const rank = (id: string) => (first.indexOf(id) + 1 || 99);
     return [...all].map(([id, title]) => ({ id, title })).sort((a, b) => rank(a.id) - rank(b.id) || a.title.localeCompare(b.title));
   });
-  readonly coming = $derived(this.asked.filter((n) => !this.refused[n]));
+  readonly coming = $derived(this.asked.filter((n) => !this.refused[n] && !this.held.includes(n)));
   readonly up = $derived(this.coming.filter((n) => this.isUp(n)));
   isUp = (name: string) => this.apps.find((a) => a.name === name)?.phase === "Ready";
   entry = (name: string) => this.catalog.find((e) => e.name === name);
@@ -100,6 +109,8 @@ export class Onboard {
       this.reading = false;
     }
   }
+  /** One more machine is in the cell: before the yes the plan is weighed again, after it the cell starts what waited. */
+  grown = () => (this.asked.length ? this.readApps() : this.plan ? this.read() : Promise.resolve()).catch(() => {});
   #take(p: Plan) {
     this.plan = p;
     this.more = this.more.filter((a) => !p.apps.some((b) => b.name === a.name));
@@ -133,7 +144,17 @@ export class Onboard {
       // Without it the setup goes on; the agents then ask when they need to know.
       await api.POST("/v0/context", { body: { title: `What ${name || "the company"} does`, body: about, readers: ["*"] } }).then(must).catch((e: unknown) => console.error("what the company does was not kept", e));
     }
-    void this.install(this.chosen.map((a) => a.name));
+    void this.serve();
+    this.held = this.waiting.map((a) => a.name);
+    void this.install(this.wanted.map((a) => a.name));
+  }
+  /** Switches the cell's own services as the page showed them; one that finds no room starts once there is some. */
+  async serve() {
+    for (const s of this.services) {
+      const mode = this.takes(s) ? "auto" : "off";
+      const set = s.name === "malware-scan" ? api.PUT("/v0/malware/scanner", { body: { mode } }).then(must) : api.PUT("/v0/extras/{name}", { params: { path: { name: s.name } }, body: { mode } }).then(must);
+      await set.catch((e: unknown) => console.error(`${s.name} was not switched`, e)); // Machines shows how it is, and switches it
+    }
   }
   async install(names: string[]) {
     this.asked = [...new Set([...this.asked, ...names])];

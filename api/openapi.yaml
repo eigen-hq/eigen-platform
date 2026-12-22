@@ -7022,7 +7022,9 @@ paths:
       description: |
         The apps for a new cell, from what the company says about itself
         (admins, E-680): the fewest apps of the catalog that do the jobs it
-        needs and fit on its machines, each with why. A rule reads the text,
+        needs and fit on its machines, each with why, the services of the
+        cell that go with them, and what it asked for that the cell does by
+        itself. A rule reads the text,
         in English or German; the cell's fast model reads it too once there
         is one, unless quick. It changes nothing: installApp installs one.
       requestBody:
@@ -11986,7 +11988,7 @@ components:
     SetupPlan:
       type: object
       additionalProperties: false
-      required: [apps, gaps, guess, read, free]
+      required: [apps, services, own, gaps, guess, read, free, size]
       properties:
         apps:
           type: array
@@ -12001,10 +12003,39 @@ components:
               memory: {type: integer, format: int64, description: "Bytes it asks for."}
               fits: {type: boolean, description: "With the apps before it, the machines have room for it."}
               for: {type: array, items: {$ref: "#/components/schemas/SetupNeed"}}
-        gaps: {type: array, items: {$ref: "#/components/schemas/SetupNeed"}, description: "Jobs the company asked for that no app of the catalog does."}
+        services:
+          type: array
+          description: "Services of the cell itself that go with the apps (setExtra and setMalwareScanner switch them), the most useful first; the person takes them or not."
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title, says, why, fits, recommended]
+            properties:
+              name: {type: string, enum: [malware-scan, voice-input, read-aloud]}
+              title: {type: string}
+              says: {type: string, description: What it does.}
+              why: {type: string, description: "What speaks for it, in a sentence."}
+              memory: {type: integer, format: int64, description: "Bytes it asks for; absent while the cell does not know."}
+              fits: {type: boolean, description: "With the apps and the services before it, the machines have room for it."}
+              recommended: {type: boolean, description: "By rule: it helps with these apps and leaves them their room."}
+        own:
+          type: array
+          description: "Jobs the company asked for that the cell does by itself, without an app."
+          items:
+            type: object
+            additionalProperties: false
+            required: [capability, title, words, because, says]
+            properties:
+              capability: {$ref: "#/components/schemas/Capability"}
+              title: {type: string}
+              words: {type: array, items: {type: string}, description: "Parts of the text that asked for it."}
+              because: {type: string, enum: [said, picked]}
+              says: {type: string, description: What the cell does of it.}
+        gaps: {type: array, items: {$ref: "#/components/schemas/SetupNeed"}, description: "Jobs the company asked for that neither an app of the catalog nor the cell itself does."}
         guess: {type: boolean, description: "The text named nothing: this is what most companies begin with."}
         read: {type: string, enum: [rule, model]}
         free: {type: integer, format: int64, description: "Bytes of memory free before the plan."}
+        size: {type: integer, format: int64, description: "Bytes of memory the machines have in all."}
     SetupNeed:
       type: object
       additionalProperties: false

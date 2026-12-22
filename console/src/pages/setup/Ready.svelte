@@ -12,9 +12,11 @@
   import { againOn, type StepId } from "../../lib/setup";
   import { city } from "../../lib/zone";
   import Failure from "../../lib/ui/Failure.svelte";
+  import type { Grow } from "../storage/grow.svelte";
+  import NoRoom from "../storage/NoRoom.svelte";
   import type { Onboard } from "./onboard.svelte";
 
-  let { on, title = $bindable(), busy, ondone, onstep }: { on: Onboard; title?: HTMLElement; busy: boolean; ondone: () => void; onstep: (id: StepId) => void } = $props();
+  let { on, title = $bindable(), busy, grow, ondone, onstep }: { on: Onboard; title?: HTMLElement; busy: boolean; /** The way to one more machine. */ grow: Grow; ondone: () => void; onstep: (id: StepId) => void } = $props();
   const company = $derived(on.called);
   const has = (id: StepId) => on.steps.find((s) => s.id === id)?.state === "done";
   const waits = $derived(stillOpen(on.steps));

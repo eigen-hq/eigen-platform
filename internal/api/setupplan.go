@@ -53,18 +53,48 @@ type planApp struct {
 	// Fits: with the apps before it, the machines have room.
 	Fits bool       `json:"fits"`
 	For  []planNeed `json:"for"`
+	// scans: it has its files checked for malware.
+	scans bool
+}
+
+// planService is a service of the cell itself that goes with the apps
+// (E-740): one an admin may want or not.
+type planService struct {
+	Name  string `json:"name"`
+	Title string `json:"title"`
+	// Says is what it does, Why the reason it is, or is not, recommended.
+	Says string `json:"says"`
+	Why  string `json:"why"`
+	// Memory it asks for, in bytes; 0 while nobody knows.
+	Memory int64 `json:"memory,omitempty"`
+	// Fits: with the apps and the services before it, the machines have room.
+	Fits        bool `json:"fits"`
+	Recommended bool `json:"recommended"`
+}
+
+// planOwn is a job the company asked for that the cell does by itself.
+type planOwn struct {
+	planNeed
+	Says string `json:"says"`
 }
 
 type setupPlan struct {
 	Apps []planApp `json:"apps"`
-	// Gaps are jobs the person named that no app of the catalog does.
+	// Services of the cell that go with them, the most useful first.
+	Services []planService `json:"services"`
+	// Own are the jobs the person named that the cell does without an app.
+	Own []planOwn `json:"own"`
+	// Gaps are jobs the person named that no app of the catalog does, nor
+	// the cell itself.
 	Gaps []planNeed `json:"gaps"`
 	// Guess: the text named nothing, so this is what most companies need.
 	Guess bool `json:"guess"`
 	// Read is who read the text: rule or model.
 	Read string `json:"read"`
-	// Free is the memory the machines have left before the plan, in bytes.
+	// Free is the memory the machines have left before the plan, and Size
+	// what they have in all, in bytes.
 	Free int64 `json:"free"`
+	Size int64 `json:"size"`
 }
 
 const maxAbout = 2000
@@ -88,15 +118,17 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	var installed cellv1.AppList
-	var free int64
+	var extras []extraView
+	var free, size int64
 	needs, read := capability.Needs(req.About), "rule"
 	var more []capability.Need
 	if err := sideBySide(ctx,
 		func(ctx context.Context) error { return s.Kube.List(ctx, &installed) },
+		func(ctx context.Context) (err error) { extras, err = s.extras(ctx); return },
 		func(ctx context.Context) error {
 			c, err := s.judge(ctx)
 			if err == nil {
-				free = int64(max(0, c.Memory.Size-c.Memory.Reserved))
+				free, size = int64(max(0, c.Memory.Size-c.Memory.Reserved)), int64(c.Memory.Size)
 			}
 			return err
 		},
@@ -126,7 +158,8 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	p := planOf(entries, needs, more, req.Jobs, free)
 	// What an app that runs here does already is no gap.
 	p.Gaps = slices.DeleteFunc(p.Gaps, func(n planNeed) bool { return done[n.Capability] })
-	p.Read, p.Free = read, free
+	p.Services = servicesOf(p.Apps, extras, free)
+	p.Read, p.Free, p.Size = read, free, size
 	writeJSON(w, http.StatusOK, p)
 	return nil
 }
@@ -154,7 +187,7 @@ func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string
 	if len(needs) == 0 && len(picked) == 0 {
 		needs, more = more, nil
 	}
-	p := setupPlan{Apps: []planApp{}, Gaps: []planNeed{}}
+	p := setupPlan{Apps: []planApp{}, Services: []planService{}, Own: []planOwn{}, Gaps: []planNeed{}}
 	var all, open []planNeed
 	add := func(id, because string, words []string) {
 		if c, ok := capability.Get(id); ok && !slices.ContainsFunc(all, func(n planNeed) bool { return n.Capability == id }) {
@@ -222,7 +255,7 @@ func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string
 			if best == nil {
 				return
 			}
-			a := planApp{Name: best.Name, Title: best.Spec.Title, UsedFor: best.Spec.UsedFor, Memory: least, Fits: least <= left}
+			a := planApp{Name: best.Name, Title: best.Spec.Title, UsedFor: best.Spec.UsedFor, Memory: least, Fits: least <= left, scans: best.Spec.Needs.MalwareScan}
 			if a.Fits {
 				left -= least
 			}
@@ -252,11 +285,58 @@ func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string
 	slices.SortStableFunc(p.Apps, func(a, b planApp) int { return cmp.Compare(asked(a), asked(b)) })
 	// What nobody asked for and nobody can do is not worth a word.
 	for _, o := range open {
-		if o.Because == "said" || o.Because == "picked" {
+		if o.Because != "said" && o.Because != "picked" {
+			continue
+		}
+		if c, _ := capability.Get(o.Capability); c.Cell != "" {
+			p.Own = append(p.Own, planOwn{o, c.Cell})
+		} else {
 			p.Gaps = append(p.Gaps, o)
 		}
 	}
 	return p
+}
+
+// servicesOf are the services of the cell that go with the apps of a plan,
+// by rule: the malware scan where an app takes files, voice input where it
+// leaves the apps their room, reading aloud for who wants it. What an admin
+// switched off is not recommended again.
+func servicesOf(apps []planApp, extras []extraView, free int64) []planService {
+	left := free
+	for _, a := range apps {
+		if a.Fits {
+			left -= a.Memory
+		}
+	}
+	out := []planService{}
+	for _, x := range extras {
+		v := planService{Name: x.Name, Memory: x.Need, Fits: x.Need <= left}
+		switch x.Name {
+		case cell.MalwareScan:
+			i := slices.IndexFunc(apps, func(a planApp) bool { return a.scans })
+			if i < 0 && len(x.Apps) == 0 {
+				continue // nothing for it to check
+			}
+			v.Title, v.Says, v.Recommended = "Malware scan", "Checks each file before anyone opens it.", true
+			v.Why = "Files come in from outside, and one bad one is enough."
+		case cell.VoiceInput:
+			v.Title, v.Says, v.Recommended = "Voice input", "Say what you need instead of typing it.", v.Fits
+			v.Why = "What you say is written down here and never leaves your cell."
+		case cell.ReadAloud:
+			v.Title, v.Says = "Read aloud", "Reads my answers to you."
+			v.Why = "For anyone who would rather listen than read."
+		default:
+			continue
+		}
+		if x.Mode == cell.ScanOff {
+			v.Recommended = false
+		}
+		if v.Fits && v.Recommended {
+			left -= v.Memory
+		}
+		out = append(out, v)
+	}
+	return out
 }
 
 // asksFor is the memory a new app of the entry requests. A chart's pods are

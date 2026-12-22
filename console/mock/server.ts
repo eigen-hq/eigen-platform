@@ -2095,7 +2095,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return changeSetup(c, body);
     case "POST setup/:name":
       if (role !== "admin") throw new Refused(403, "only admins plan the cell");
-      return planOf(c, body as { about?: string; jobs?: S["Capability"][] });
+      return planOf(c, body as { about?: string; jobs?: S["Capability"][] }, listExtras(c));
     case "GET company":
       return c.company;
     case "PUT company": {
