@@ -6663,7 +6663,8 @@ paths:
       description: |
         A complete export as one zip, streamed from the backup target:
         nothing of it is kept on the cell. Unpacked, it is the folder as it
-        lies in the target.
+        lies in the target. Any finished export downloads, also one from an
+        early release that no cell brings in any more.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -11475,13 +11476,16 @@ components:
               bytes: {type: integer}
         leftovers:
           type: array
-          description: "Folders in exports/ without the export.json of a complete export that no export of this cell names (E-520): one deleted halfway, one that never finished, or another cell's still being written. An admin who knows deletes one with deleteExport."
+          description: "Folders in exports/ that no export of this cell names and no cell can bring in (E-520): one deleted halfway or never finished, another cell's still being written, or an export too old or too new for this cell (`state`). An admin who knows deletes one with deleteExport."
           items:
             type: object
-            required: [folder, why]
+            required: [folder, state, why]
             properties:
               folder: {type: string}
-              why: {type: string}
+              state: {type: string, enum: [unfinished, old, newer, unreadable], description: "Why no cell brings it in: unfinished, old (made by an early version of the platform, without the apps' keys; it still downloads), newer (this cell must update first) or unreadable."}
+              why: {type: string, description: The same as a sentence for people.}
+              cell: {type: string, description: "The domain of the cell it came from, where the export says so."}
+              completed: {type: string, format: date-time, description: "When it was finished, where the export says so."}
         foundError: {type: string, description: Why the exports in the target could not be read.}
     Export:
       type: object

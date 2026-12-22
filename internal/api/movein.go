@@ -221,7 +221,7 @@ func (s *Server) goOnMoving(ctx context.Context) error {
 		p, err = s.movePlan(ctx, src)
 	}
 	if refused := (*Error)(nil); errors.As(err, &refused) && refused.Status < http.StatusInternalServerError {
-		stop("The platform restarted in the middle of this move, and it cannot go on: " + refused.Msg)
+		stop("The platform restarted in the middle of this move, and it cannot go on. " + failureText(refused))
 		return nil
 	} else if err != nil {
 		// The backup target or the sign-in is away: it stays as it stands,
@@ -331,11 +331,13 @@ func (s *Server) readMoveSource(ctx context.Context, folder string) (*moveSource
 	broken := (*Error)(nil)
 	switch {
 	case errors.Is(err, s3.ErrNotFound):
-		return nil, errorf(http.StatusNotFound, "export %s is not in the backup target, or did not complete: it has no export.json", folder)
-	case err != nil && x == nil && !errors.As(err, &broken):
-		return nil, upstream(http.StatusBadGateway, err, "the backup target did not hand over export %s", folder)
+		return nil, noExport(folder)
+	case errors.As(err, &broken):
+		return nil, broken
+	case err != nil && x == nil:
+		return nil, upstream(http.StatusBadGateway, err, "The place your backups go to did not hand over this export")
 	case err != nil:
-		return nil, errorf(http.StatusConflict, "%v", err)
+		return nil, exportRefused(folder, x, err)
 	}
 	src := &moveSource{st: st, folder: folder, index: x, apps: map[string]*cellv1.App{}}
 	read := func(key string, out any) error {

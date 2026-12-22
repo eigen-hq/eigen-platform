@@ -504,14 +504,29 @@ func failureText(err error) string {
 	if !errors.As(err, &e) {
 		return err.Error()
 	}
-	out := strings.TrimSuffix(e.Msg, ".")
-	if e.Detail != "" {
-		out += ": " + e.Detail
-	}
+	out := []string{e.Msg, e.Detail}
 	if len(e.Next) > 0 {
-		out += " Next: " + e.Next[0].Text
+		out = append(out, "Next: "+e.Next[0].Text)
 	}
-	return out
+	return inSentences(out...)
+}
+
+// inSentences joins what each part says into running text.
+func inSentences(parts ...string) string {
+	var b strings.Builder
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p == "" {
+			continue
+		}
+		if b.Len() > 0 {
+			b.WriteByte(' ')
+		}
+		b.WriteString(p)
+		if !strings.ContainsAny(p[len(p)-1:], ".!?:") {
+			b.WriteByte('.')
+		}
+	}
+	return b.String()
 }
 
 func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepResult) error {

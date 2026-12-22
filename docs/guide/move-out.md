@@ -51,7 +51,7 @@ Tip: you can also ask in the ask box, for example "is our last export complete?"
 
 If something fails: the part or app that failed says why under its row, and the rest goes on. A part that hung stops by itself, when its copy to the backup target made no progress for 10 minutes or after 12 hours, and says so. **Details** shows the copy's last log lines, **Try again** starts a new export, and **Ask an agent** hands the failure to Ops. Press **Export now** again once the cause is fixed.
 
-Unfinished folders: under the exports, the page lists folders in `exports/` that hold no `export.json`, such as an export that was deleted halfway or never finished. Nothing uses them and no cell can bring them in. Press **Delete** on one, unless another cell writes an export into this target right now: its folder looks the same until it is complete.
+Exports nothing can bring in: under the exports, the page also lists those no cell can use, each with why. An unfinished export stopped halfway or was deleted halfway: press **Delete**, unless another cell writes one into this target right now, which looks the same until it is done. One from the platform's first weeks does not hold the apps' keys: **Download** still gives you every file in it, and **Export now** makes one a new cell can bring in.
 
 On a move, a failed app marks the step it stopped at and says what failed, why and what to do, with its change one click deeper under **Details**; remove the app on its page and bring the export in again, and only what is missing comes. A cell setting in the export that the settings page would refuse, such as a retention out of range, stays as the new cell has it; the Cell settings step says which.
 

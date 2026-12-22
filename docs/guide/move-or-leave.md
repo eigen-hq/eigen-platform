@@ -71,7 +71,7 @@ Warning: on the cell's server it ends the whole cell for good, and data on that 
 ## If it does not work
 
 - The final export failed or holds no complete copy of an app: the plan names it under **At risk**. Fix that app, then export again.
-- The new cell says the export "was made by a newer cell": the old cell runs a newer version of the platform. Update the new cell first, then look inside again. The other way round needs nothing: an export of an older version comes in as it is.
+- The new cell says "Update this cell first, then bring the export in": the old cell runs a newer version of the platform. Update the new cell, then look inside again. The other way round needs nothing: an export of an older version comes in as it is. Only exports from the platform's first weeks are too old, because they do not hold the apps' keys: make a new one on the old cell.
 - The new cell does not get its certificates: the record of your domain does not point at the new server yet. Check it, then run the installation again.
 - The export says the mail server does not put mail off: nothing started, and mail arrives as before. Look at Mail, `https://console.{{domain}}/mail`, then press **Export now** again.
 - The new server restarted while everything came in: the move goes on by itself within two minutes, and nothing comes in twice. After three restarts it stops and says so: press **Start it again**, and it takes only what is not there yet.

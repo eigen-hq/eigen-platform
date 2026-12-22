@@ -2,7 +2,7 @@ package cell
 
 import (
 	"encoding/json"
-	"fmt"
+	"errors"
 	"regexp"
 	"strings"
 	"time"
@@ -80,7 +80,16 @@ func ReadExportIndex(raw []byte) (*ExportIndex, error) {
 		return nil, err
 	}
 	if f.Format > format.Current {
-		return &ExportIndex{Format: f.Format}, format.Newer{Format: f.Format}
+		// Whose it is and from when, where a person can still be told.
+		x := &ExportIndex{Format: f.Format}
+		var of struct {
+			Cell      string    `json:"cell"`
+			Completed time.Time `json:"completed"`
+		}
+		if json.Unmarshal(raw, &of) == nil {
+			x.Cell, x.Completed = of.Cell, of.Completed
+		}
+		return x, format.Newer{Format: f.Format}
 	}
 	js, err := format.JSON("export/export.json", raw)
 	if err != nil {
@@ -93,15 +102,23 @@ func ReadExportIndex(raw []byte) (*ExportIndex, error) {
 	return &x, x.Check()
 }
 
+// ErrOldExport and ErrUnfinishedExport are why a cell does not bring an
+// export in; one from a newer cell is a format.Newer. A person can still
+// download any export that was finished.
+var (
+	ErrOldExport        = errors.New("it is from an early version of the platform and holds the apps without their keys, so they could not open their data: make a new export on the server it came from")
+	ErrUnfinishedExport = errors.New("it was never finished, so parts of it are missing: make a new export on the server it came from")
+)
+
 // Check refuses an index the cell cannot bring in.
 func (x *ExportIndex) Check() error {
 	switch {
+	case !x.Complete:
+		return ErrUnfinishedExport
 	case x.Format < format.First:
-		return fmt.Errorf("it was made by an older cell and does not hold the apps' keys (format %d, this cell reads from %d on): make a new export there", x.Format, format.First)
+		return ErrOldExport
 	case x.Format > format.Current:
 		return format.Newer{Format: x.Format}
-	case !x.Complete:
-		return fmt.Errorf("the export did not complete")
 	}
 	return nil
 }
