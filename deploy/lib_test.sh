@@ -1070,6 +1070,7 @@ case "$*" in
 esac
 SH
 printf '#!/bin/sh\n[ ! -e "$up/nonet" ] && printf https://example.invalid/releases/tag/v0.7.0\n' >"$up/bin/curl"
+command -v flock >/dev/null || printf '#!/bin/sh\nexit 0\n' >"$up/bin/flock" # macOS has none
 chmod +x "$up/bin/"* "$up/opt/cell/deploy/install.sh"
 export up
 # asks <version> [minutes ago] [state] [wish]: what the operator wrote.
