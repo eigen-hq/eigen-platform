@@ -7,6 +7,9 @@ import ansible from "simple-icons/icons/ansible.svg?raw";
 import apachekafka from "simple-icons/icons/apachekafka.svg?raw";
 import apachemaven from "simple-icons/icons/apachemaven.svg?raw";
 import astro from "simple-icons/icons/astro.svg?raw";
+import audacity from "simple-icons/icons/audacity.svg?raw";
+import blender from "simple-icons/icons/blender.svg?raw";
+import brave from "simple-icons/icons/brave.svg?raw";
 import bun from "simple-icons/icons/bun.svg?raw";
 import celery from "simple-icons/icons/celery.svg?raw";
 import css from "simple-icons/icons/css.svg?raw";
@@ -17,26 +20,35 @@ import django from "simple-icons/icons/django.svg?raw";
 import dotenv from "simple-icons/icons/dotenv.svg?raw";
 import dotnet from "simple-icons/icons/dotnet.svg?raw";
 import drizzle from "simple-icons/icons/drizzle.svg?raw";
+import element from "simple-icons/icons/element.svg?raw";
 import elixir from "simple-icons/icons/elixir.svg?raw";
 import eslint from "simple-icons/icons/eslint.svg?raw";
 import express from "simple-icons/icons/express.svg?raw";
 import fastapi from "simple-icons/icons/fastapi.svg?raw";
 import fedora from "simple-icons/icons/fedora.svg?raw";
+import firefox from "simple-icons/icons/firefox.svg?raw";
 import flask from "simple-icons/icons/flask.svg?raw";
 import flutter from "simple-icons/icons/flutter.svg?raw";
+import gimp from "simple-icons/icons/gimp.svg?raw";
 import githubactions from "simple-icons/icons/githubactions.svg?raw";
 import gnubash from "simple-icons/icons/gnubash.svg?raw";
 import go from "simple-icons/icons/go.svg?raw";
+import googlechrome from "simple-icons/icons/googlechrome.svg?raw";
 import gradle from "simple-icons/icons/gradle.svg?raw";
 import graphql from "simple-icons/icons/graphql.svg?raw";
 import gunicorn from "simple-icons/icons/gunicorn.svg?raw";
 import helm from "simple-icons/icons/helm.svg?raw";
 import html5 from "simple-icons/icons/html5.svg?raw";
+import inkscape from "simple-icons/icons/inkscape.svg?raw";
 import javascript from "simple-icons/icons/javascript.svg?raw";
+import joplin from "simple-icons/icons/joplin.svg?raw";
 import json from "simple-icons/icons/json.svg?raw";
+import keepassxc from "simple-icons/icons/keepassxc.svg?raw";
 import kotlin from "simple-icons/icons/kotlin.svg?raw";
+import krita from "simple-icons/icons/krita.svg?raw";
 import kubernetes from "simple-icons/icons/kubernetes.svg?raw";
 import laravel from "simple-icons/icons/laravel.svg?raw";
+import libreoffice from "simple-icons/icons/libreoffice.svg?raw";
 import lua from "simple-icons/icons/lua.svg?raw";
 import make from "simple-icons/icons/make.svg?raw";
 import markdown from "simple-icons/icons/markdown.svg?raw";
@@ -46,6 +58,8 @@ import nextdotjs from "simple-icons/icons/nextdotjs.svg?raw";
 import npm from "simple-icons/icons/npm.svg?raw";
 import nuget from "simple-icons/icons/nuget.svg?raw";
 import nuxt from "simple-icons/icons/nuxt.svg?raw";
+import obsidian from "simple-icons/icons/obsidian.svg?raw";
+import obsstudio from "simple-icons/icons/obsstudio.svg?raw";
 import openjdk from "simple-icons/icons/openjdk.svg?raw";
 import pnpm from "simple-icons/icons/pnpm.svg?raw";
 import poetry from "simple-icons/icons/poetry.svg?raw";
@@ -61,21 +75,25 @@ import rubyonrails from "simple-icons/icons/rubyonrails.svg?raw";
 import rust from "simple-icons/icons/rust.svg?raw";
 import sass from "simple-icons/icons/sass.svg?raw";
 import solid from "simple-icons/icons/solid.svg?raw";
+import spotify from "simple-icons/icons/spotify.svg?raw";
 import spring from "simple-icons/icons/spring.svg?raw";
 import sqlite from "simple-icons/icons/sqlite.svg?raw";
 import svelte from "simple-icons/icons/svelte.svg?raw";
 import swift from "simple-icons/icons/swift.svg?raw";
 import tailwindcss from "simple-icons/icons/tailwindcss.svg?raw";
 import terraform from "simple-icons/icons/terraform.svg?raw";
+import thunderbird from "simple-icons/icons/thunderbird.svg?raw";
 import toml from "simple-icons/icons/toml.svg?raw";
 import typescript from "simple-icons/icons/typescript.svg?raw";
 import ubuntu from "simple-icons/icons/ubuntu.svg?raw";
 import vite from "simple-icons/icons/vite.svg?raw";
+import vlcmediaplayer from "simple-icons/icons/vlcmediaplayer.svg?raw";
 import vuedotjs from "simple-icons/icons/vuedotjs.svg?raw";
 import webrtc from "simple-icons/icons/webrtc.svg?raw";
 import yaml from "simple-icons/icons/yaml.svg?raw";
 import yarn from "simple-icons/icons/yarn.svg?raw";
 import zig from "simple-icons/icons/zig.svg?raw";
+import zoom from "simple-icons/icons/zoom.svg?raw";
 
 export const drawn = Object.entries({
   alpinelinux,
@@ -84,6 +102,9 @@ export const drawn = Object.entries({
   apachekafka,
   apachemaven,
   astro,
+  audacity,
+  blender,
+  brave,
   bun,
   celery,
   css,
@@ -94,26 +115,35 @@ export const drawn = Object.entries({
   dotenv,
   dotnet,
   drizzle,
+  element,
   elixir,
   eslint,
   express,
   fastapi,
   fedora,
+  firefox,
   flask,
   flutter,
+  gimp,
   githubactions,
   gnubash,
   go,
+  googlechrome,
   gradle,
   graphql,
   gunicorn,
   helm,
   html5,
+  inkscape,
   javascript,
+  joplin,
   json,
+  keepassxc,
   kotlin,
+  krita,
   kubernetes,
   laravel,
+  libreoffice,
   lua,
   make,
   markdown,
@@ -123,6 +153,8 @@ export const drawn = Object.entries({
   npm,
   nuget,
   nuxt,
+  obsidian,
+  obsstudio,
   openjdk,
   pnpm,
   poetry,
@@ -138,19 +170,23 @@ export const drawn = Object.entries({
   rust,
   sass,
   solid,
+  spotify,
   spring,
   sqlite,
   svelte,
   swift,
   tailwindcss,
   terraform,
+  thunderbird,
   toml,
   typescript,
   ubuntu,
   vite,
+  vlcmediaplayer,
   vuedotjs,
   webrtc,
   yaml,
   yarn,
   zig,
+  zoom,
 }).map(([slug, svg]) => [slug, / d="([^"]+)"/.exec(svg)![1]!] as const);

@@ -350,6 +350,8 @@ var migrations = []string{
 		run integer not null,
 		at timestamptz not null default now(),
 		primary key (app, task, run))`,
+	// What is decided about each (E-830).
+	`alter table devices add column care jsonb not null default '{}'`,
 }
 
 // usableFrom is the version of the schema whose code can still work with

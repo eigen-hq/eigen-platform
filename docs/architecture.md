@@ -83,7 +83,7 @@ A cell is a k3s cluster with everything a customer needs, on one or more machine
 | Voice | Reads an agent's answer aloud, on the CPU | Piper in `cell-tts` (rhasspy/wyoming-piper) over Wyoming, reached only by the API, while a machine has room for it (E-210, E-700) |
 | Open model | The cell's own model provider when an admin picks it, on the CPU | llama.cpp server with Qwen3-4B-Instruct-2507 in `cell-llm`, run by the operator, reached only by the model gateway (E-211) |
 | Models | Language models the cell runs as building blocks, as many and with as many copies as wanted, each reached as `cell-<name>` through the model gateway | `Model` resources; the operator runs each as llama.cpp in StatefulSet `cell-model-<name>`, one volume per copy, reached only by the model gateway (E-230); one of them may make vectors for the search of the context index (E-482) |
-| Devices | People's own computers join and tell how they are; Linux today | osquery on the computer, its remote protocol answered by `cell-api`, state in the platform database (E-623); off until an admin switches it on |
+| Devices | People's own computers join, tell how they are and get what the company set: apps, updates, settings; a lost one locks or erases itself; Linux today | our one program on the computer (`cmd/device`, `internal/device`), served as a package by `cell-api`, asks it once a minute for the wanted state; what is decided per computer in the platform database, the settings in the ConfigMap and Secret `cell-devices` (E-830); off until an admin switches it on |
 | Ops agents | Diagnosis, asks, packaging; later more agents | Own development in Go: an own loop on one open model API, Chat Completions (E-88, E-94), see [Agent harness](#agent-harness) |
 
 ## Own resources
@@ -241,4 +241,4 @@ In addition there is the one MCP endpoint of the gateway for the agents in the U
 
 ## Not built yet
 
-Managing devices beyond seeing how Linux computers are (E-624), removing machines and moving apps between machines, apps reachable only in the mesh, a central service for fleet and billing, the agent harness of E-88 to E-90 (conversations, structured answers, checks after a change, impact of changes, MCP and A2A for outside agents), indexing the apps' own context, build pipeline for custom apps, migration of existing customers, running open language models in the cell.
+Managing Macs, Windows computers and phones (E-624), removing machines and moving apps between machines, apps reachable only in the mesh, a central service for fleet and billing, the agent harness of E-88 to E-90 (conversations, structured answers, checks after a change, impact of changes, MCP and A2A for outside agents), indexing the apps' own context, build pipeline for custom apps, migration of existing customers, running open language models in the cell.

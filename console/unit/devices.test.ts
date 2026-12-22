@@ -2,10 +2,10 @@
 // what a computer could not tell is neither well nor a warning.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { head, inviteMail, joinOf, lenses, mailTo, partsOf, signs, systemOf, type Device } from "../src/pages/team/devices.ts";
+import { head, here, inviteMail, joinOf, lenses, mailTo, noteOf, onHow, partsOf, signs, systemOf, type Device } from "../src/pages/team/devices.ts";
 
 const at = "2026-12-22T00:00:00Z";
-const pc = (x: Partial<Device> = {}): Device => ({ id: "1", person: "mira", state: "good", issues: [], joined: at, seen: at, name: "mira-pc", encrypted: true, updated: at, restart: false, size: 100e9, free: 60e9, ...x });
+const pc = (x: Partial<Device> = {}): Device => ({ id: "1", person: "mira", state: "good", issues: [], joined: at, seen: at, name: "mira-pc", encrypted: true, updated: at, restart: false, size: 100e9, free: 60e9, apps: [], failed: [], ...x });
 const bad = pc({ state: "attention", encrypted: false, issues: [{ key: "encryption", say: "The disk is not encrypted", do: "Install it again." }] });
 
 test("the page says first what is to do", () => {
@@ -13,6 +13,9 @@ test("the page says first what is to do", () => {
   assert.deepEqual(head([pc(), pc()], false), { title: "Every computer is fine.", dot: "" });
   assert.deepEqual(head([pc(), bad], false), { title: "One computer needs a hand.", dot: "warn" });
   assert.deepEqual(head([bad, bad, pc({ state: "quiet" })], false), { title: "Two computers need a hand.", dot: "warn" });
+  assert.deepEqual(head([bad, pc({ state: "closed" })], false), { title: "Two computers need a hand.", dot: "warn" });
+  assert.deepEqual(head([pc(), pc({ state: "lost" })], false), { title: "One computer is reported lost.", dot: "" });
+  assert.deepEqual(head([bad, pc({ state: "lost" })], false), { title: "One computer is reported lost.", dot: "warn" });
   assert.deepEqual(head([bad], true), { title: "Your computer needs a hand.", dot: "warn" });
 });
 
@@ -48,4 +51,26 @@ test("a system is named without its code name", () => assert.equal(systemOf(pc({
 test("a computer that joins again counts as one more join", () => {
   assert.equal(joinOf(pc()), joinOf(pc({ state: "quiet" })));
   assert.notEqual(joinOf(pc()), joinOf(pc({ joined: "2026-12-22T01:00:00Z" })));
+});
+
+test("a lost or closed computer says how far it is", () => {
+  const say = (x: Partial<Device>) => noteOf(pc(x), () => "today");
+  assert.equal(say({ state: "lost" }), "Lost, locks once it is on");
+  assert.equal(say({ state: "lost", locked: true }), "Lost, and locked");
+  assert.equal(say({ state: "lost", locked: true, erasing: true }), "Lost, erases itself once it is on");
+  assert.equal(say({ state: "closed" }), "Company apps are closed");
+  assert.equal(say({ ...bad, closes: "2027-01-05T12:00:00Z" }), "Company apps close 5 January");
+});
+
+test("an app counts only the computers that should have it", () => {
+  const has = (state: "there" | "coming" | "failed") => pc({ apps: [{ id: "a", name: "A", state }] });
+  assert.deepEqual(onHow("a", [has("there"), has("coming"), has("failed"), pc()]), { there: 1, of: 3, failed: 1 });
+});
+
+test("the file fits the computer, and one that cannot join is told apart", () => {
+  assert.deepEqual(here("Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0"), { kind: "deb", arch: "amd64" });
+  assert.deepEqual(here("Mozilla/5.0 (X11; Fedora; Linux aarch64; rv:146.0) Gecko/20100101 Firefox/146.0"), { kind: "rpm", arch: "arm64" });
+  assert.equal(here("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36").other, "a Windows computer");
+  assert.equal(here("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)").other, "a Mac");
+  assert.equal(here("Mozilla/5.0 (Linux; Android 16; Pixel 9)").other, "a phone");
 });
