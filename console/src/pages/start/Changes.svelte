@@ -141,7 +141,7 @@
   // Locks and unlocks of people stand in the week beside the changes (E-567).
   const notes = $derived(notesOf(actions));
   const entries = $derived<Entry[]>([...weekly, ...notes].sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
-  const plans = $derived(planned({ apps, catalog, changes: changes ?? [], window: win, nodes }));
+  const plans = $derived(planned({ apps, changes: changes ?? [], window: win, nodes }));
   const wrong = $derived(weekly.filter((c) => c.phase === "Failed" || c.phase === "RolledBack").length);
   const back = $derived(admin ? weekly.filter(undoable).length : 0);
   const off = $derived(new Set(inbox.later.map((i) => i.id)));

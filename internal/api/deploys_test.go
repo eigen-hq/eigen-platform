@@ -466,6 +466,12 @@ func TestWatchCommits(t *testing.T) {
 		d.Spec.Input.URL, d.Spec.Input.Ref, d.Status.Source.Commit = srv.URL+"/o/a", ref, commit
 		return following(d, cellv1.FollowCommits, "")
 	}
+	// A run whose release had no image in the registry yet (E-637).
+	missed := func(name, base, app string, age time.Duration) *cellv1.Deploy {
+		d := failedEarly(following(git(name, "v1.2.0", app, ""), cellv1.FollowReleases, "v1.2.0"), base, "u"+app[1:], age)
+		d.Status.Source, d.Status.AwaitsImage = &cellv1.DeploySource{Commit: newest}, "ghcr.io/o/a:1.2.0"
+		return d
+	}
 	hold := git("w-hold", "main", "wi", strings.Repeat("a", 40))
 	hold.Spec.Updates = nil
 	h := newHarness(t,
@@ -483,6 +489,11 @@ func TestWatchCommits(t *testing.T) {
 		failedEarly(git("w-retry", "main", "we", ""), "w-base", "ue", 2*time.Hour),
 		git("w-base2", "main", "wf", strings.Repeat("a", 40)), installOf("w-base2", "wf", "uf"), appWithUID("wf", "uf", "ada"),
 		failedEarly(git("w-wait", "main", "wf", ""), "w-base2", "uf", 10*time.Minute),
+		// A release whose image was missing is taken again after an hour,
+		// for a day from its first try.
+		missed("w-missed", "", "wl", 2*time.Hour), appWithUID("wl", "ul", "ada"),
+		missed("w-missed-now", "", "wm", 10*time.Minute), appWithUID("wm", "um", "ada"),
+		missed("w-missed-first", "", "wn", 25*time.Hour), missed("w-missed-last", "w-missed-first", "wn", 2*time.Hour), appWithUID("wn", "un", "ada"),
 		// A locked account and one that lost the right update nothing.
 		git("w-locked", "main", "wg", strings.Repeat("a", 40)), appWithUID("wg", "ug", "bob"),
 		git("w-demoted", "main", "wh", strings.Repeat("a", 40)), appWithUID("wh", "uh", "cy"))
@@ -508,8 +519,8 @@ func TestWatchCommits(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if all, _ := mem.Actions(ctx, store.ActionFilter{Limit: 10}); len(all) != 3 || all[0].Action != "redeploy" ||
-		all[0].Outcome != store.Succeeded || all[1].Outcome != store.Succeeded || all[2].Outcome != store.Succeeded {
+	if all, _ := mem.Actions(ctx, store.ActionFilter{Limit: 10}); len(all) != 4 || all[0].Action != "redeploy" ||
+		slices.ContainsFunc(all, func(a store.Action) bool { return a.Outcome != store.Succeeded }) {
 		t.Errorf("runs again on the record: %+v", all)
 	}
 	var list cellv1.DeployList
@@ -522,12 +533,15 @@ func TestWatchCommits(t *testing.T) {
 			again[d.Spec.Start.Follows] = d
 		}
 	}
-	if n := again["w-new"]; len(again) != 3 || n.Spec.Start.AppUID != "ua" || n.Spec.Start.By != "ada" || n.Spec.Start.Owner != "ada" ||
+	if n := again["w-new"]; len(again) != 4 || n.Spec.Start.AppUID != "ua" || n.Spec.Start.By != "ada" || n.Spec.Start.Owner != "ada" ||
 		n.Spec.Updates == nil || n.Spec.Updates.Follow != cellv1.FollowCommits || again["w-retry"].Spec.Start.AppUID != "ue" {
 		t.Fatalf("runs again: %+v", again)
 	}
 	if r := again["w-rel"]; r.Spec.Input.Ref != "v1.2.0" || r.Spec.Updates == nil || r.Spec.Updates.Since != "v1.2.0" || r.Spec.Start.AppUID != "uj" {
 		t.Errorf("a new release: %+v %+v", r.Spec.Input, r.Spec.Updates)
+	}
+	if r := again["w-missed"]; r.Spec.Input.Ref != "v1.2.0" || r.Spec.Start == nil || r.Spec.Start.AppUID != "ul" {
+		t.Errorf("a release whose image was missing: %+v", r.Spec)
 	}
 }
 

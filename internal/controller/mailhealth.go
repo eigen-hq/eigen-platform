@@ -26,7 +26,9 @@ import (
 // the API shows it.
 type MailHealth struct {
 	Client client.Client
-	// DNS and Fetch reach the outside; nil means the system's.
+	// DNS and Fetch reach the outside; nil means public DNS, as receivers
+	// see it (E-638), with the cluster's for the blocklists, which refuse
+	// public resolvers, and the system's HTTP.
 	DNS   mailcheck.Resolver
 	Fetch mailcheck.Fetch
 	Now   func() time.Time
@@ -106,14 +108,17 @@ func (m *MailHealth) Run(ctx context.Context) error {
 	if same && now.Sub(prev.Checked) < mailCheckEvery && !portBad {
 		return nil
 	}
-	resolver := m.DNS
-	if resolver == nil {
-		resolver = net.DefaultResolver
+	cfg, cfgErr := cell.LoadConfig(ctx, m.Client)
+	resolver, lists := m.DNS, m.DNS
+	if m.DNS == nil {
+		resolver, lists = net.DefaultResolver, net.DefaultResolver
+		if len(cfg.PublicResolvers) > 0 {
+			resolver = cfg.PublicDNS()
+		}
 	}
 	check, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	r := mailcheck.Check(check, resolver, m.Fetch, srv, prev, now)
-	cfg, cfgErr := cell.LoadConfig(ctx, m.Client)
+	r := mailcheck.Check(check, resolver, lists, m.Fetch, srv, prev, now)
 	// Which of its ports reach it from outside (E-538), where a checker is set.
 	if cfgErr == nil && cfg.NamesURL != "" {
 		var server appsv1.Deployment

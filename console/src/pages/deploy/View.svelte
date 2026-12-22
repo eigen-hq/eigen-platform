@@ -85,6 +85,7 @@
     switch (d.stage) {
       case "Queued":
       case "Reading":
+        if (d.awaitsImage) return `I am waiting for the new ${t}.`;
         return `${t} is on its way.`;
       case "Understood":
         return d.start ? `I am starting ${t}.` : s.taken ? `${t} needs another name.` : `Who is ${t} for?`;
@@ -142,6 +143,10 @@
           {#if d.url}<a class="b p" href={d.url} target="_blank" rel="noopener noreferrer">Open it<Icon name="go" size={14} /></a>{/if}
           {#if d.app}<a class="b" href={itemPath("/apps", d.app)}>Its page</a>{/if}
         </div>
+      {/if}
+      <!-- A release's image is often built after its tag (E-637). -->
+      {#if d.awaitsImage && !ended(d)}
+        <p class="img">Its version <b>{d.awaitsImage.split(":").at(-1)}</b> is out, but the image is still being built. I look every minute for up to an hour; until then {s.title} stays on its version.</p>
       {/if}
       {#if d.adapts}
         <div class="own">
@@ -290,6 +295,13 @@
     padding: 0 20px;
     gap: 6px;
     text-decoration: none;
+  }
+  .img {
+    margin: var(--s4) 0 0;
+    font-size: var(--t-sm);
+    line-height: 1.45;
+    color: var(--t2);
+    text-align: center;
   }
   .own {
     display: flex;

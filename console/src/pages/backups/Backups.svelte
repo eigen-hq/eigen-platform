@@ -164,7 +164,7 @@
   const tested = $derived(d ? tests(d.apps) : []);
   const held = $derived((d?.apps ?? []).filter((a) => backedUp(a) && a.restoreTestHeld));
   const flops = $derived(tested.filter((t) => !t.passed));
-  const next = $derived(d ? planned({ apps: d.apps, catalog: [], changes: [], nodes: [] }).find((p) => p.kind === "test")?.at : undefined);
+  const next = $derived(d ? planned({ apps: d.apps, changes: [], nodes: [] }).find((p) => p.kind === "test")?.at : undefined);
   const proof = $derived(tested.find((t) => t.passed));
   // What an app or an outside server answered never goes into a question: the agent reads it itself.
   const flopAsk = (a: App) => `The last restore test of the app ${a.name} failed. Look up why, and say what we do.`;

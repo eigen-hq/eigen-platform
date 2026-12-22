@@ -34,31 +34,10 @@ func builtHere(app *cellv1.App) bool {
 	return app.Spec.Source.Image != nil && strings.HasPrefix(app.Spec.Source.Image.Repository, cell.AppRegistry+"/")
 }
 
-// lastDeploy is the newest deploy of app that none ran again.
-func lastDeploy(app *cellv1.App, deploys []cellv1.Deploy) *cellv1.Deploy {
-	followed := map[string]bool{}
-	for i := range deploys {
-		if st := deploys[i].Spec.Start; st != nil && st.Follows != "" {
-			followed[st.Follows] = true
-		}
-	}
-	var last *cellv1.Deploy
-	for i := range deploys {
-		d := &deploys[i]
-		if st := d.Spec.Start; st == nil || st.Name != app.Name || followed[d.Name] || cmp.Or(st.AppUID, d.Status.AppUID) != string(app.UID) {
-			continue
-		}
-		if last == nil || last.CreationTimestamp.Before(&d.CreationTimestamp) {
-			last = d
-		}
-	}
-	return last
-}
-
 // adaptedOf is the last run of the changed copy app is built from, nil for
 // an app that runs as its project makes it.
 func adaptedOf(app *cellv1.App, deploys []cellv1.Deploy) *cellv1.Deploy {
-	d := lastDeploy(app, deploys)
+	d := cell.LastDeploy(app, deploys)
 	if d == nil || d.Spec.Adapts == nil || d.Spec.Adapts.Off && !builtHere(app) {
 		return nil
 	}
@@ -380,7 +359,7 @@ func (s *Server) projectKnown(app *cellv1.App, deploys []cellv1.Deploy) (project
 	if app.Spec.Source.Image == nil {
 		return "", "It comes as a Helm chart, which several images belong to: the cell builds one image from one repository."
 	}
-	if d := lastDeploy(app, deploys); d != nil && d.Spec.Input.Kind == "git" && builtHere(app) {
+	if d := cell.LastDeploy(app, deploys); d != nil && d.Spec.Input.Kind == "git" && builtHere(app) {
 		return d.Spec.Input.URL, ""
 	}
 	if builtHere(app) {
@@ -840,7 +819,7 @@ func (s *Server) setAdaptation(w http.ResponseWriter, r *http.Request, c *Caller
 			return err
 		}
 		if d == nil && in.Path == "" {
-			if p := lastDeploy(app, deploys); p != nil && p.Spec.Input.Kind == "git" {
+			if p := cell.LastDeploy(app, deploys); p != nil && p.Spec.Input.Kind == "git" {
 				in.Path = p.Spec.Input.Path
 			}
 		}
@@ -896,7 +875,7 @@ func (s *Server) setAdaptation(w http.ResponseWriter, r *http.Request, c *Caller
 		start.Mode, start.Owner = "personal", app.Spec.Owner
 	}
 	imageOnly := !builtHere(app)
-	if last := lastDeploy(app, deploys); last != nil {
+	if last := cell.LastDeploy(app, deploys); last != nil {
 		if start, err = s.followUp(ctx, last, c.Username, c.ID); err != nil {
 			return err
 		}

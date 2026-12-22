@@ -15,6 +15,7 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -66,20 +67,36 @@ func Records(ctx context.Context, dns Resolver, s Server) []Record {
 		vals, err := dns.LookupTXT(ctx, r.Name)
 		return record(r.Type, r.Name, r.Value, slices.ContainsFunc(vals, ok), err)
 	}
-	names, ptrErr := dns.LookupAddr(ctx, s.Address)
-	addrs, hostErr := dns.LookupHost(ctx, s.Host)
-	mxs, mxErr := dns.LookupMX(ctx, s.Domain)
-	return []Record{
-		txt(w[0], func(v string) bool { return SPFNames(v, s.Address) }),
-		txt(w[1], func(v string) bool { return strings.Contains(strings.ReplaceAll(v, " ", ""), "p="+s.DKIM) }),
-		txt(w[2], func(v string) bool { return strings.HasPrefix(v, "v=DMARC1") }),
-		record(w[3].Type, s.Host, s.Address, slices.ContainsFunc(addrs, func(v string) bool {
-			p, err := netip.ParseAddr(v)
-			return err == nil && p.String() == netip.MustParseAddr(s.Address).String()
-		}), hostErr),
-		record("PTR", s.Address, s.Host, slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(strings.TrimSuffix(n, "."), s.Host) }), ptrErr),
-		record("MX", s.Domain, w[5].Value, slices.ContainsFunc(mxs, func(m *net.MX) bool { return strings.EqualFold(strings.TrimSuffix(m.Host, "."), s.Host) }), mxErr),
+	// All at once: a resolver that does not answer holds up one lookup's
+	// time, not six.
+	out := make([]Record, len(w))
+	var all sync.WaitGroup
+	for i, look := range []func() Record{
+		func() Record { return txt(w[0], func(v string) bool { return SPFNames(v, s.Address) }) },
+		func() Record {
+			return txt(w[1], func(v string) bool { return strings.Contains(strings.ReplaceAll(v, " ", ""), "p="+s.DKIM) })
+		},
+		func() Record { return txt(w[2], func(v string) bool { return strings.HasPrefix(v, "v=DMARC1") }) },
+		func() Record {
+			addrs, err := dns.LookupHost(ctx, s.Host)
+			return record(w[3].Type, s.Host, s.Address, slices.ContainsFunc(addrs, func(v string) bool {
+				p, err := netip.ParseAddr(v)
+				return err == nil && p.String() == netip.MustParseAddr(s.Address).String()
+			}), err)
+		},
+		func() Record {
+			names, err := dns.LookupAddr(ctx, s.Address)
+			return record("PTR", s.Address, s.Host, slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(strings.TrimSuffix(n, "."), s.Host) }), err)
+		},
+		func() Record {
+			mxs, err := dns.LookupMX(ctx, s.Domain)
+			return record("MX", s.Domain, w[5].Value, slices.ContainsFunc(mxs, func(m *net.MX) bool { return strings.EqualFold(strings.TrimSuffix(m.Host, "."), s.Host) }), err)
+		},
+	} {
+		all.Go(func() { out[i] = look() })
 	}
+	all.Wait()
+	return out
 }
 
 // Wanted are the records Records looks up, with the values to set, in its
@@ -339,9 +356,9 @@ const (
 
 // Check checks s now; prev is the report before, whose Seen carries over
 // while the domain and address stay.
-func Check(ctx context.Context, dns Resolver, fetch Fetch, s Server, prev Report, now time.Time) Report {
+func Check(ctx context.Context, dns, lists Resolver, fetch Fetch, s Server, prev Report, now time.Time) Report {
 	r := Report{Checked: now, Domain: s.Domain, Address: s.Address, Records: Records(ctx, dns, s),
-		Lists: Zones(s.Lists), Blocklists: Blocklists(ctx, dns, s), Policy: MTASTS(ctx, dns, fetch, s), Seen: []string{}}
+		Lists: Zones(s.Lists), Blocklists: Blocklists(ctx, lists, s), Policy: MTASTS(ctx, dns, fetch, s), Seen: []string{}}
 	r.Receives = r.Records[len(r.Records)-1].Set
 	if prev.Domain == s.Domain && prev.Address == s.Address {
 		r.Seen = append(r.Seen, prev.Seen...)

@@ -14,15 +14,15 @@ export const versionOf = (c: Change) => String(obj(c.patch).version ?? "");
 /** When a change ran, or was asked for while it has not. */
 export const whenOf = (c: Change) => c.finishedAt ?? c.startedAt ?? c.createdAt;
 
-/** Apps whose catalog version they do not run, without an update asked or running. Own apps, copies and adapted apps follow their own source. */
-export function behind(apps: S["App"][], catalog: S["CatalogEntry"][], changes: Change[]): Behind[] {
+/** Apps the catalog has a newer version for, without an update asked or running. Only an app from the catalog has one (E-636); own apps and copies follow their own source. */
+export function behind(apps: S["App"][], changes: Change[]): Behind[] {
   return apps.flatMap((a) => {
-    if (a.adapted || a.owner || a.copyOf) return [];
-    const e = catalog.find((x) => x.name === a.name);
+    if (a.owner || a.copyOf || !a.catalog?.newer) return [];
+    const to = a.catalog.version;
     const mine = changes.filter((c) => c.app === a.name && isVersion(c));
-    if (!e || e.version === a.version || mine.some(open)) return [];
-    const tried = mine.some((c) => versionOf(c) === e.version && (c.phase === "RolledBack" || c.phase === "Failed"));
-    return [{ app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to: e.version, auto: obj(a.spec).autoUpdate === true, tried }];
+    if (mine.some(open)) return [];
+    const tried = mine.some((c) => versionOf(c) === to && (c.phase === "RolledBack" || c.phase === "Failed"));
+    return [{ app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to, auto: obj(a.spec).autoUpdate === true, tried }];
   });
 }
 

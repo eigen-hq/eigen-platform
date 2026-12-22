@@ -144,11 +144,49 @@ func (r *DeployReconciler) read(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 // registryTrouble fails the deploy for an answer asking again does not
 // change, and asks again for a while otherwise.
 func (r *DeployReconciler) registryTrouble(d *cellv1.Deploy, err error) (ctrl.Result, error) {
-	if errors.Is(err, oci.ErrPermanent) || r.now().Sub(d.CreationTimestamp.Time) > registryPatience {
+	if r.awaitsImage(d, err) {
+		r.to(d, cellv1.DeployReading, awaitsText(d))
+		return ctrl.Result{RequeueAfter: imageWait}, nil
+	}
+	patience := registryPatience
+	if d.Status.AwaitsImage != "" {
+		patience = imagePatience
+	}
+	if errors.Is(err, oci.ErrPermanent) || r.now().Sub(d.CreationTimestamp.Time) > patience {
+		if d.Status.AwaitsImage != "" {
+			return r.fail(d, missesText(d))
+		}
 		return r.fail(d, "The image does not resolve: "+err.Error())
 	}
 	r.to(d, cellv1.DeployReading, "Asking the registry again: "+err.Error())
 	return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
+}
+
+// awaitsImage notes the image a run of what the app follows does not find
+// in its registry, and says whether the run waits for it: a release's image
+// is often built after its tag (E-637).
+func (r *DeployReconciler) awaitsImage(d *cellv1.Deploy, err error) bool {
+	var m *oci.Missing
+	if !errors.As(err, &m) {
+		if errors.Is(err, oci.ErrPermanent) {
+			d.Status.AwaitsImage = ""
+		}
+		return false
+	}
+	if d.Spec.Updates == nil || d.Spec.Start == nil || d.Spec.Start.AppUID == "" {
+		return false
+	}
+	d.Status.AwaitsImage = m.Repository + ":" + m.Tag
+	return d.Spec.Updates.Follow == cellv1.FollowReleases && r.now().Sub(d.CreationTimestamp.Time) <= imagePatience
+}
+
+func awaitsText(d *cellv1.Deploy) string {
+	return "Waits for the image " + d.Status.AwaitsImage + " to be built: its registry does not have it yet."
+}
+
+func missesText(d *cellv1.Deploy) string {
+	return cell.Failure{What: "The image " + d.Status.AwaitsImage + " is not in its registry", State: "The app stays on the version it runs",
+		Next: "Check in the repository that its build ran. The platform looks for the image again for a day; after that, update the app from its source once the image is there"}.String()
 }
 
 // digest pins the images of s by digest and places the app by them
@@ -364,5 +402,6 @@ func (r *DeployReconciler) pin(ctx context.Context, d *cellv1.Deploy, name strin
 		res, _ := r.registryTrouble(d, err)
 		return d.Status.Summary, res, nil
 	}
+	d.Status.AwaitsImage = ""
 	return "", ctrl.Result{}, nil
 }

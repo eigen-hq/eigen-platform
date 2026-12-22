@@ -474,6 +474,12 @@ type DeployStatus struct {
 	Manifest *apiextensionsv1.JSON `json:"manifest,omitempty"`
 	// Image is the built or resolved image, repository:tag@digest.
 	Image string `json:"image,omitempty"`
+	// AwaitsImage is the image, repository:tag, that a run of what the app
+	// follows (E-363) needs and its registry does not have yet, as while a
+	// new release is still being built (E-637). It stays on a run that
+	// failed for it: the commit watch takes the version again.
+	// +optional
+	AwaitsImage string `json:"awaitsImage,omitempty"`
 	// Task is the packer's task, when the rules could not finish it.
 	Task string `json:"task,omitempty"`
 	// Change is the latest change the deploy recorded.
