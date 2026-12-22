@@ -311,9 +311,9 @@ export class AppPage {
       return { text: on ? `${this.title}'s content comes into Knowledge in a few minutes.` : `${this.title}'s content leaves Knowledge in a few minutes.` };
     });
   // Its setup in a deploy's words (E-361), and where it runs (E-350).
-  setup = (x: S["DeploySetup"]) =>
+  setup = (x: S["DeploySetup"], values?: Record<string, string>) =>
     this.act(async () => {
-      const done = this.outcome(must(await api.PUT("/v0/apps/{name}/setup", { ...this.#at(), body: { setup: x, reason: "changed its setup in the console" } })));
+      const done = this.outcome(must(await api.PUT("/v0/apps/{name}/setup", { ...this.#at(), body: { setup: x, reason: "changed its setup in the console", ...(values ? { values } : {}) } })));
       this.close();
       return done;
     });

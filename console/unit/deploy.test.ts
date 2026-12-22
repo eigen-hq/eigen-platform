@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { again, deployState, draftOf, draftProblems, failure, fileKind, given, linkKind, madeBy, missing, parseEnv, phases, receipt, secretName, setupFrom, startable, takesCredentials, uniqueServices, uploadProblem, type Deploy, type Setup } from "../src/lib/deploy.ts";
+import { again, deployState, draftOf, hide, draftProblems, failure, fileKind, given, linkKind, madeBy, missing, parseEnv, phases, receipt, secretName, setupFrom, startable, takesCredentials, uniqueServices, uploadProblem, type Deploy, type Setup } from "../src/lib/deploy.ts";
 
 const deploy = (more: Partial<Deploy>): Deploy => ({
   name: "d",
@@ -159,4 +159,12 @@ test("an update of an app with changes of its own is put together, built and tri
   assert.equal(deployState(misfit).label, "Does not fit");
   assert.equal(failure(misfit, phases(misfit)[0]), "Your changes do not fit");
   assert.equal(madeBy([{ ...own, adapts: { ...own.adapts!, off: true } }], "u1"), undefined, "back on the original, it has no source here");
+});
+
+test("any setting becomes a secret, whatever its name, and the setup says both (E-800)", () => {
+  const found: Setup = { settings: [{ name: "HOSTING_ACCESS", value: "web42" }, { name: "TZ", value: "UTC" }] };
+  const d = draftOf(found, false);
+  hide(d, 0);
+  assert.deepEqual(d.settings.map((s) => s.name), ["TZ"]);
+  assert.deepEqual(setupFrom(found, d, false), { settings: [{ name: "HOSTING_ACCESS", remove: true }], secrets: [{ name: "HOSTING_ACCESS" }] }, "the value is no part of the setup");
 });

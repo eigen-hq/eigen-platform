@@ -243,7 +243,8 @@ export type Draft = {
   hosts: { subdomain: string; kind: "http" | "tcp"; port: string }[];
   storage: { path: string; size: string }[];
   settings: { name: string; value: string }[];
-  secrets: { name: string; description: string }[];
+  /** value: what a person enters for a new one on a running app (E-800); was: the setting it comes from, whose value it keeps. */
+  secrets: { name: string; description: string; value?: string; was?: boolean }[];
 };
 
 /** A size in GiB, as people type it, from a Kubernetes quantity. */
@@ -280,6 +281,11 @@ const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const SECRET_WORDS = /(secret|credential|creds|passw|passphrase|pwd|token|salt|authorization|header[-_]?value|(api|access|auth|priv(ate)?|client|service|account|db|database|app|master|encryption|signing|session|jwt|hmac)[-_]?key|(\b|[_.-])pass\b)/i;
 /** A setting of this name holds a secret: the API takes it only as a secret, entered after the start (E-257). */
 export const secretName = (name: string) => SECRET_WORDS.test(name) || /[a-z]Pass\b/.test(name);
+/** The setting at i becomes a secret, whatever its name (E-800). On a running app its value moves along. */
+export function hide(d: Draft, i: number) {
+  const [s] = d.settings.splice(i, 1);
+  if (s && !d.secrets.some((x) => x.name === s.name)) d.secrets.push({ name: s.name, description: "", value: "", was: !!s.value });
+}
 const SUBDOMAIN = /^[a-z]([a-z0-9-]*[a-z0-9])?$/;
 const portOK = (s: string) => /^\d+$/.test(s) && +s >= 1 && +s <= 65535;
 

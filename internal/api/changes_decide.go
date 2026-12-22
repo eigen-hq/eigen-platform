@@ -90,7 +90,7 @@ func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeReq
 		// The app as the operator will make it, merged and read as it does.
 		// A port or host it opens reaches past the departments: an admin
 		// decides.
-		spec, err := checkPatch(a, cr.Spec.Patch.Raw)
+		spec, err := checkPatch(a, cr.Spec.Patch.Raw, credentialsIn(cr.Spec.Patch)...)
 		return err == nil && within(spec.Access.Groups) && !cellv1.OpensPorts(a.Name, a.Spec.Access, spec.Access) &&
 			!cellv1.GrantsPlatformAPI(a.Spec.Access, spec.Access) && cellv1.GrantsAppTools(a.Spec.Access, spec.Access) == "" &&
 			!cellv1.AddsSFU(&a.Spec, spec) && !cellv1.AddsMailboxes(&a.Spec, spec) && !cellv1.AddsTraces(&a.Spec, spec) && !cellv1.WidensReach(&a.Spec, spec) &&
@@ -327,11 +327,29 @@ func (s *Server) editing(ctx context.Context, name string, patch json.RawMessage
 		return nil, err
 	}
 	// The edited change runs on the app as it is now in any case (apply).
-	req := updateRequest{Patch: patch}
+	req := updateRequest{Patch: patch, held: credentialsIn(cr.Spec.Patch)}
 	if _, err := s.prepareUpdate(ctx, app, &req); err != nil {
 		return nil, err
 	}
 	return &changeEdit{patch: req.Patch, reason: req.Reason, app: app}, nil
+}
+
+// credentialsIn are the secrets patch declares: the change was recorded with
+// their values in the cell (E-800), so an edit of it may keep them.
+func credentialsIn(patch *apiextensionsv1.JSON) []string {
+	var p struct {
+		Needs struct {
+			Credentials []cellv1.Credential `json:"credentials"`
+		} `json:"needs"`
+	}
+	if patch == nil || json.Unmarshal(patch.Raw, &p) != nil {
+		return nil
+	}
+	var out []string
+	for _, c := range p.Needs.Credentials {
+		out = append(out, c.Name)
+	}
+	return out
 }
 
 // notEditable says why cr's patch cannot be edited before the yes, nil
