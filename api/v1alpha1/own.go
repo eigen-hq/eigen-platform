@@ -224,7 +224,7 @@ func (s *AppSpec) Refuse(keys []string) {
 // Asks are the wishes of spec the person who started the deploy has not
 // decided, after taking out the ones they refused. What they switched on
 // themselves, and what the app they update reaches already (cur), is
-// decided; what their assistant switched on is not.
+// decided; what an app switched on for them is not.
 func (d *DeploySpec) Asks(spec *AppSpec, cur *AppSpec) []Wish {
 	spec.Refuse(d.Answers.Refused)
 	var has []Wish

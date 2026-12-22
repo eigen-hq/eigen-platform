@@ -99,12 +99,12 @@ func TestTodos(t *testing.T) {
 	}
 
 	// While the agent works, a person's word waits for its next model call;
-	// an assistant only reads.
+	// an app does not answer for them.
 	answer := func(token, id string, req map[string]any) (int, any) {
 		return h.do("POST", "/v0/tasks/"+agentWork+"/todos/"+id+"/answer", token, req)
 	}
-	if code, _ := answer("assistant", "1", map[string]any{"outcome": "done"}); code != 403 {
-		t.Errorf("an assistant answers a to-do: %d", code)
+	if code, _ := answer("app:notes", "1", map[string]any{"outcome": "done"}); code != 403 {
+		t.Errorf("an app answers a to-do: %d", code)
 	}
 	if code, body := answer("admin", "2", map[string]any{"outcome": "declined", "reason": "We leave that provider."}); code != 200 || field(body, "state") != "declined" {
 		t.Fatalf("declined: %d %v", code, body)

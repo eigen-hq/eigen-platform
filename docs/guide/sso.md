@@ -33,7 +33,7 @@ Note: the console shows the secret only once. To get another, remove the service
 
 - Taking a person out of a group, or moving a team out of its department, ends their tokens at services that let in that group, as an edit does.
 - Support accounts from outside never open these services (Guide: Let outside support in).
-- Auditors read the list. Agents and your own assistant cannot change it.
+- Auditors read the list. Your assistant and the agents change it when you ask. The secret of a new service goes to you alone, by a link.
 
 ## If it does not work
 

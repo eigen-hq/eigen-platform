@@ -149,6 +149,18 @@
   let removing = $state("");
   const remove = (folder: string) => act(`rm:${folder}`, async () => (must(await api.DELETE("/v0/exports/{folder}", { params: { path: { folder } } })), (removing = ""), await load()));
 
+  // An export no cell can bring in says what it is still good for, before anyone tries.
+  type Left = S["Exports"]["leftovers"][number];
+  const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const leftTitle = (l: Left) => (l.completed ? `Export of ${dayOf(l.completed)}` : l.state === "unreadable" ? "A damaged export" : "An unfinished export");
+  const leftNote = (l: Left) =>
+    ({
+      old: "From an early version of the platform. You can download it, but no cell can bring it in: its apps could not open their data. Export everything again for one that can.",
+      newer: "From a newer version of the platform than this cell runs. Update this cell and it can come in.",
+      unfinished: "It stopped halfway, or another cell is writing it right now. If none is, delete it.",
+      unreadable: "The list of what it holds cannot be read. Delete it and export again.",
+    })[l.state];
+
   // Bringing a cell here: look inside first, then everything at once. A
   // source is an export's folder, or "backups", a lost cell's.
   const BACKUPS = "backups";
@@ -285,13 +297,13 @@
       {@render failure(`dl:${x.folder}`, "downloading the export")}{@render failure(`rm:${x.folder}`, "deleting the export")}
     {/each}
     {#each list.leftovers as l, i (i)}
-      <Row icon="warn" title="An unfinished folder" note={`${sentenceOf(l.why)} Delete it unless another cell writes an export into this target right now.`}>
-        {#snippet trail()}{#if removing !== l.folder}<button class="b" onclick={() => (removing = l.folder)}>Delete</button>{/if}{/snippet}
+      <Row icon="files" title={leftTitle(l)} note={leftNote(l)}>
+        {#snippet trail()}{#if l.state === "old" || l.state === "newer"}<button class="b" disabled={doing === `dl:${l.folder}`} onclick={() => download(l.folder)}>{doing === `dl:${l.folder}` ? "Downloading …" : "Download"}</button>{/if}{#if removing !== l.folder}<button class="b" onclick={() => (removing = l.folder)}>Delete</button>{/if}{/snippet}
       </Row>
       {#if removing === l.folder}
-        <div class="pline0 ask"><span class="cap2">{l.folder} goes for good.</span><button class="b p" disabled={doing === `rm:${l.folder}`} onclick={() => remove(l.folder)}>Delete it</button><button class="b" onclick={() => (removing = "")}>Cancel</button></div>
+        <div class="pline0 ask"><span class="cap2">It goes from the backup target for good.</span><button class="b p" disabled={doing === `rm:${l.folder}`} onclick={() => remove(l.folder)}>Delete it</button><button class="b" onclick={() => (removing = "")}>Cancel</button></div>
       {/if}
-      {@render failure(`rm:${l.folder}`, "deleting the folder")}
+      {@render failure(`dl:${l.folder}`, "downloading the export")}{@render failure(`rm:${l.folder}`, "deleting the export")}
     {/each}
   </section>
   {/if}

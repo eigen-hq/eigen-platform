@@ -48,7 +48,7 @@ func TestPreferences(t *testing.T) {
 		{"admin", map[string]any{"length": "tiny", "words": "plain", "quietFrom": 1, "quietUntil": 2, "emergency": "mail"}, 400},
 		{"admin", map[string]any{"length": "short", "words": "plain", "quietFrom": 1, "quietUntil": 2, "emergency": "call"}, 400},
 		{"admin", map[string]any{"length": "short", "words": "plain", "quietFrom": 24, "quietUntil": 2, "emergency": "mail"}, 400},
-		{"assistant", set, 403},
+		{"assistant", set, 200},
 		{"agent", set, 403},
 	} {
 		if code, body := h.do("PUT", "/v0/me/preferences", c.token, c.body); code != c.code {

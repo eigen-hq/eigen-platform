@@ -33,14 +33,14 @@ func exportsStore(t *backupTarget) *s3.Client {
 func readExportIndex(ctx context.Context, t *backupTarget, folder string) (*cell.ExportIndex, bool, error) {
 	raw, err := exportsStore(t).ReadAll(ctx, folder, "export.json", 16<<20)
 	if errors.Is(err, s3.ErrNotFound) {
-		return nil, true, fmt.Errorf("export %s is not in the backup target, or did not complete (no export.json)", folder)
+		return nil, true, fmt.Errorf("the export %s was deleted from where the backups go, or never finished", folder)
 	}
 	if err != nil {
 		return nil, false, err
 	}
 	x, err := cell.ReadExportIndex(raw)
 	if err != nil {
-		return nil, true, fmt.Errorf("export.json of %s: %w", folder, err)
+		return nil, true, fmt.Errorf("the export %s cannot be used: %w", folder, err)
 	}
 	return x, true, nil
 }

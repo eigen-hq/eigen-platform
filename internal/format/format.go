@@ -320,10 +320,11 @@ func put(m map[string]any, path []string, v any) {
 }
 
 // Newer is the error for a document of a format this cell does not know.
+// Its text says nothing of the number: a person acts on the version.
 type Newer struct{ Format int }
 
 func (e Newer) Error() string {
-	return fmt.Sprintf("it was made by a newer cell (format %d, this cell reads up to %d): update this cell first", e.Format, Current)
+	return "it is from a newer version of the platform than this cell runs: update this cell first"
 }
 
 // App reads an App as a file holds it, YAML or JSON, written by this or an

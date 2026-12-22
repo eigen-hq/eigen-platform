@@ -365,8 +365,8 @@ type DeployStart struct {
 	// Setup is what the person chose for the app (E-255).
 	// +optional
 	Setup *DeploySetup `json:"setup,omitempty"`
-	// Assistant is true when the person's assistant started it, not they
-	// themselves: what its setup switched on is asked again (E-491).
+	// Assistant is true when an app started it for the person, not they
+	// or their assistant: what its setup switched on is asked again (E-491).
 	// +optional
 	Assistant bool `json:"assistant,omitempty"`
 	// ImageOnly updates the app's image and nothing else of it: an app

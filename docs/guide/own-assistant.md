@@ -68,6 +68,6 @@ Admins see **Everyone's assistants** on the same page: who switched theirs on, i
 
 ## Details
 
-The operations: `getMyAssistant` reads your assistant, `switchOnAssistant` starts the sign-in, `finishAssistantSignin` takes the sign-in back and installs it, `updateMyAssistant` pauses it and sets its limit and quiet hours, `removeMyAssistant` removes it. For admins, `listAssistants` and `setAssistantSettings`. An assistant cannot call these.
+The operations: `getMyAssistant` reads your assistant, `switchOnAssistant` starts the sign-in, `finishAssistantSignin` takes the sign-in back and installs it, `updateMyAssistant` pauses it and sets its limit and quiet hours, `removeMyAssistant` removes it. For admins, `listAssistants` and `setAssistantSettings`. An assistant calls all of them for you but the last step of the sign-in; removing one needs your yes to exactly that.
 
 Its copy is an app named `assistant-` followed by your user name, in the cell's sandbox. It reaches only the cell's AI models, its MCP address, the sign-in and the mail server; nothing on the internet. Its memory is backed up every night like the company's apps and updated in the update window, and it never expires like personal apps do. Its spend counts apart from your own apps' limit. Its sign-in is a client of its own at the identity, `cell-assistant-` followed by the app's name, which removing it deletes.

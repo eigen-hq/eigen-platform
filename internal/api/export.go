@@ -164,7 +164,51 @@ type exportsView struct {
 // written. Only an admin who knows deletes it.
 type leftoverExport struct {
 	Folder string `json:"folder"`
-	Why    string `json:"why"`
+	// State is why no cell brings it in: "unfinished", "old" (from an early
+	// release), "newer" (this cell must update first) or "unreadable".
+	State string `json:"state"`
+	Why   string `json:"why"`
+	// Cell and Completed are whose it is and from when, where it says so.
+	Cell      string     `json:"cell,omitempty"`
+	Completed *time.Time `json:"completed,omitempty"`
+}
+
+// noExport is the failure of a folder that holds no finished export.
+func noExport(folder string) *Error {
+	return &Error{Status: http.StatusNotFound, Code: "export-missing", Msg: "This export is not there",
+		Detail: "Its folder " + folder + " was deleted, or the export never finished.",
+		Next:   []Step{{Text: "Make a new export", Operation: "createExport"}}}
+}
+
+func exportRunning(folder string) *Error {
+	return &Error{Status: http.StatusConflict, Code: "export-running", Msg: "An export is still being written",
+		Detail: "Only one runs at a time, so each is complete in itself.", Next: []Step{{Text: "Wait until it is done; its progress shows under Backups.", Operation: "listExports"}}, Raw: "folder " + folder}
+}
+
+// exportRefused is the failure of an export this cell cannot bring in, x as
+// far as it could be read.
+func exportRefused(folder string, x *cell.ExportIndex, err error) *Error {
+	made := "It"
+	if x != nil && !x.Completed.IsZero() {
+		made = "It is from " + x.Completed.UTC().Format("2 January 2006") + " and"
+	}
+	again := Step{Text: "On the server it came from, open Backups and press Export everything. The new export shows up here by itself."}
+	files := Step{Text: "Only need the files? Download it: it holds everything except those keys.", Operation: "downloadExport"}
+	switch newer := (format.Newer{}); {
+	case errors.Is(err, cell.ErrOldExport):
+		return &Error{Status: http.StatusConflict, Code: "export-too-old", Msg: "This export is too old to bring in",
+			Detail: made + " was made by an early version of the platform, which did not save the apps' keys yet. Without its key, an app cannot open its own data.",
+			Next:   []Step{again, files}, Raw: "folder " + folder}
+	case errors.As(err, &newer):
+		return &Error{Status: http.StatusConflict, Code: "export-too-new", Msg: "Update this cell first, then bring the export in",
+			Detail: made + " was made by a newer version of the platform than this cell runs, so parts of it are unknown here.",
+			Next:   []Step{{Text: "Update this cell, then look inside the export again."}}, Raw: fmt.Sprintf("folder %s, format %d; this cell reads up to %d", folder, newer.Format, format.Current)}
+	case errors.Is(err, cell.ErrUnfinishedExport):
+		return &Error{Status: http.StatusConflict, Code: "export-unfinished", Msg: "This export was never finished",
+			Detail: "Parts of it are missing, so it would bring in only half of the company's data.", Next: []Step{again}, Raw: "folder " + folder}
+	}
+	return &Error{Status: http.StatusConflict, Code: "export-unreadable", Msg: "This export is damaged",
+		Detail: "The file that lists what it holds cannot be read.", Next: []Step{again}, Raw: fmt.Sprintf("folder %s: %v", folder, err)}
 }
 
 func (s *Server) listExports(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -220,11 +264,23 @@ func (s *Server) foundExports(ctx context.Context, mine map[string]bool) ([]foun
 		}
 		x, err := readIndex(ctx, st, f)
 		if errors.Is(err, s3.ErrNotFound) {
-			left = append(left, leftoverExport{Folder: f, Why: "It holds no export.json: an export deleted halfway, one that never finished, or another cell's still being written."})
+			left = append(left, leftoverExport{Folder: f, State: "unfinished", Why: "It was never finished or was deleted halfway, or another cell is writing it right now."})
 			continue
 		}
 		if err != nil {
-			left = append(left, leftoverExport{Folder: f, Why: "Its export.json does not read as a complete export: " + err.Error()})
+			var e *Error
+			if !errors.As(err, &e) {
+				if x == nil {
+					return nil, nil, err // the target did not answer: that says nothing about the export
+				}
+				e = exportRefused(f, x, err)
+			}
+			l := leftoverExport{Folder: f, State: map[string]string{"export-too-old": "old", "export-too-new": "newer", "export-unfinished": "unfinished"}[e.Code], Why: e.Detail}
+			l.State = cmp.Or(l.State, "unreadable")
+			if x != nil && !x.Completed.IsZero() {
+				l.Cell, l.Completed = x.Cell, &x.Completed
+			}
+			left = append(left, l)
 			continue
 		}
 		e := foundExport{Folder: f, Cell: x.Cell, Completed: x.Completed, Apps: len(x.Apps)}
@@ -254,7 +310,7 @@ func readIndex(ctx context.Context, st *s3.Client, folder string) (*cell.ExportI
 	}
 	x, err := cell.ReadExportIndex(raw)
 	if x == nil {
-		return nil, errorf(http.StatusConflict, "export.json of %s: %v", folder, err)
+		return nil, exportRefused(folder, nil, err)
 	}
 	return x, err
 }
@@ -317,7 +373,7 @@ func (s *Server) startExport(ctx context.Context, by, reason string, final bool)
 	}
 	for _, ex := range list.Items {
 		if p := ex.Status.Phase; p != cellv1.RunCompleted && p != cellv1.RunFailed {
-			return nil, errorf(http.StatusConflict, "export %s is still being written; wait until it ends", ex.Spec.Folder)
+			return nil, exportRunning(ex.Spec.Folder)
 		}
 	}
 	paused := false
@@ -400,11 +456,14 @@ func (s *Server) downloadExport(w http.ResponseWriter, r *http.Request, _ *Calle
 	if err != nil {
 		return err
 	}
-	if _, err := readIndex(r.Context(), st, folder); err != nil {
-		if errors.Is(err, s3.ErrNotFound) {
-			return errorf(http.StatusNotFound, "export %s is not complete, or not in the backup target", folder)
-		}
-		return errorf(http.StatusConflict, "export %s: %v", folder, err)
+	// Any finished export downloads, also one of a release no cell brings in
+	// any more: whoever wants their files gets them. export.json is the last
+	// file an export writes.
+	switch _, err := st.ReadAll(r.Context(), folder, "export.json", 16<<20); {
+	case errors.Is(err, s3.ErrNotFound):
+		return noExport(folder)
+	case err != nil:
+		return upstream(http.StatusBadGateway, err, "The place your backups go to did not hand over this export")
 	}
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+folder+`.zip"`)
@@ -469,7 +528,7 @@ func (s *Server) deleteExport(w http.ResponseWriter, r *http.Request, _ *Caller)
 		return err
 	}
 	if ex != nil && ex.Status.Phase != cellv1.RunCompleted && ex.Status.Phase != cellv1.RunFailed {
-		return errorf(http.StatusConflict, "export %s is still being written; wait until it ends", folder)
+		return exportRunning(folder)
 	}
 	st, err := s.exportsStore(r.Context())
 	if err != nil {

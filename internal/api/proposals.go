@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -429,6 +430,29 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	if p.Sent != nil {
 		return errorf(http.StatusConflict, "the call of step %d went out of the cell and does not go again: reply to tell the agent", p.Step)
+	}
+	// An assistant approves for its person; what only they enter, they enter
+	// themselves, with a link (E-710).
+	if c.Via != "" && len(req.Credentials) > 0 {
+		return errorf(http.StatusForbidden, "only the person enters %s: approve without it, and they get a link", strings.Join(slices.Sorted(maps.Keys(req.Credentials)), ", "))
+	}
+	if c.Via != "" && len(p.Credentials) > 0 {
+		op, err := callableOf("approveProposal")
+		if err != nil {
+			return err
+		}
+		enter := make([]string, 0, len(p.Credentials))
+		for _, f := range p.Credentials {
+			enter = append(enter, "credentials."+f)
+		}
+		actionDetail(ctx, "a link for the person to enter "+strings.Join(p.Credentials, ", "))
+		return s.handOff(w, r, op, planOperation{Operation: op.ID, Path: strs{"name": t.Name}, Body: map[string]json.RawMessage{"step": json.RawMessage(strconv.Itoa(int(p.Step)))}},
+			enter, handoff{Account: c.ID, By: c.Via})
+	}
+	if why := forGood(p); why != "" {
+		if err := saidYes(ctx, c, why); err != nil {
+			return err
+		}
 	}
 	// Checked before anything of the plan runs.
 	trusted, err := s.trustingSteps(ctx, c, p, req.Trust)

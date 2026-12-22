@@ -71,10 +71,10 @@ func (s *Server) getMyPreferences(w http.ResponseWriter, r *http.Request, c *Cal
 }
 
 // setMyPreferences keeps the caller's preferences on their account; their
-// next task, mail and warning follow them. Not for assistants: how a
-// person is spoken to is theirs to say.
+// next task, mail and warning follow them. Not for apps: how a person is
+// spoken to is theirs to say.
 func (s *Server) setMyPreferences(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	if c.Via != "" {
+	if c.Via == ViaApp {
 		return errorf(http.StatusForbidden, "a person sets their preferences themselves")
 	}
 	var p cell.Preferences

@@ -161,7 +161,7 @@ func TestQuarantine(t *testing.T) {
 	}
 
 	fileAt, mailAt := "/v0/quarantine/"+f["id"].(string), "/v0/quarantine/"+m["id"].(string)
-	for _, token := range []string{"agent", "assistant", "auditor", "app:cloud"} {
+	for _, token := range []string{"agent", "auditor", "app:cloud"} {
 		if code, _ := h.do("POST", fileAt+"/release", token, nil); code != http.StatusForbidden {
 			t.Errorf("%s releases: %d", token, code)
 		}
@@ -199,8 +199,8 @@ func TestQuarantine(t *testing.T) {
 		t.Errorf("unknown: %d", code)
 	}
 
-	if code, _ := h.do("PUT", "/v0/malware/scanner", "assistant", map[string]any{"mode": "off"}); code != http.StatusForbidden {
-		t.Errorf("an assistant switches it off: %d", code)
+	if code, _ := h.do("PUT", "/v0/malware/scanner", "app:cloud", map[string]any{"mode": "off"}); code != http.StatusForbidden {
+		t.Errorf("an app switches it off: %d", code)
 	}
 	if code, out := h.do("PUT", "/v0/malware/scanner", "admin", map[string]any{"mode": "off"}); code != http.StatusOK || field(out, "scanner", "mode") != "off" {
 		t.Errorf("off: %d %v", code, out)

@@ -186,7 +186,7 @@ function start(by: string, domain: string): S["MoveRun"] {
 }
 
 // A folder an export deleted halfway left behind (E-520).
-let leftovers = [{ folder: "example.com-2026-12-12-060211", why: "It holds no export.json: an export deleted halfway, one that never finished, or another cell's still being written." }];
+let leftovers = [{ folder: "example.com-2026-12-12-060211", state: "unfinished", why: "It was never finished or was deleted halfway, or another cell is writing it right now." }, { folder: "example.com-2026-11-20-220129", state: "old", why: "It was made by an early version of the platform, which did not save the apps' keys yet.", cell: "example.com", completed: "2026-11-20T22:14:00Z" }];
 
 /** Answers /v0/exports and /v0/move-in. */
 export function moves(c: Cell, domain: string, method: string, a: string, b: string | undefined, d: string | undefined, body: Record<string, unknown>, me: string): unknown {

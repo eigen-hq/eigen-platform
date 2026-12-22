@@ -143,7 +143,7 @@ func TestMoveThatDoesNotGoOn(t *testing.T) {
 	}{
 		"another pod runs it": {change: func(v *moveShared) { v.At = time.Now() }},
 		"the third restart":   {change: func(v *moveShared) { v.Run.Resumed = moveResumes }, ended: true, says: "restarted 4 times"},
-		"the export is gone":  {change: func(*moveShared) {}, s3: func(f *fakeS3) { clear(f.buckets) }, ended: true, says: "is not in the backup target"},
+		"the export is gone":  {change: func(*moveShared) {}, s3: func(f *fakeS3) { clear(f.buckets) }, ended: true, says: "This export is not there. Its folder"},
 	} {
 		h, s3, _ := halfMoved(t, c.change)
 		if c.s3 != nil {

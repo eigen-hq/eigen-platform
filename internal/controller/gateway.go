@@ -350,7 +350,9 @@ func exchanged(app *cellv1.App) bool {
 
 // assistantContract is the API contract cut down to the operations it
 // marks for assistants (x-assistant), without servers: the gateway calls
-// the API's in-cluster address.
+// the API's in-cluster address. Every other operation goes through
+// callOperation (E-710). A credential only the person enters is no
+// argument of a tool.
 func assistantContract() (string, error) {
 	var doc map[string]any
 	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
@@ -377,8 +379,34 @@ func assistantContract() (string, error) {
 			delete(paths, path)
 		}
 	}
+	dropCredentials(doc)
 	out, err := yaml.Marshal(doc)
 	return string(out), err
+}
+
+// dropCredentials takes the fields only a person enters (x-credential) out
+// of every schema in v.
+func dropCredentials(v any) {
+	switch v := v.(type) {
+	case map[string]any:
+		if props, ok := v["properties"].(map[string]any); ok {
+			for name, p := range props {
+				if m, _ := p.(map[string]any); m["x-credential"] == true {
+					delete(props, name)
+					if req, ok := v["required"].([]any); ok {
+						v["required"] = slices.DeleteFunc(req, func(r any) bool { return r == name })
+					}
+				}
+			}
+		}
+		for _, x := range v {
+			dropCredentials(x)
+		}
+	case []any:
+		for _, x := range v {
+			dropCredentials(x)
+		}
+	}
 }
 
 // takesFile tells whether an operation's body is anything but JSON.
