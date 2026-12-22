@@ -4,7 +4,8 @@
   // and one tap to change it. Their mailbox in the cell takes over at once;
   // an address elsewhere is theirs once they type the code mailed to it.
   import { ApiError } from "../../lib/api/client";
-  import { digits, atMailbox, mailLogo, same, setMailAddress, type MailAddress } from "../../lib/mailaddress";
+  import { digits, atMailbox, mailService, same, setMailAddress, type MailAddress } from "../../lib/mailaddress";
+  import { mark } from "../../lib/logos";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -98,7 +99,7 @@
       </li>
     {/if}
     {#if outside}
-      {@const logo = mailLogo(outside)}
+      {@const logo = mark([mailService(outside)])}
       <li class="on" data-at="out">
         {#if logo}<AppIcon title={outside} mark={logo} size={40} />{:else}<span class="ic"><Icon name="mail" size={20} /></span>{/if}
         <span class="nm"><b>{outside}</b><small>Mail goes here</small></span>

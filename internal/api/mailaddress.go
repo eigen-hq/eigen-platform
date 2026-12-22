@@ -136,7 +136,7 @@ func (s *Server) setMyMailAddress(w http.ResponseWriter, r *http.Request, c *Cal
 		return err
 	}
 	if req.Address == nil {
-		return errorf(http.StatusBadRequest, "address: the new mail address, or empty to take yours away")
+		return errorf(http.StatusBadRequest, "No address came with this | An empty one takes yours out. | Say which address I should write to. | raw: address is missing")
 	}
 	unlock, err := s.lock(r.Context(), lockMail)
 	if err != nil {

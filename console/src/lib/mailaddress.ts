@@ -1,8 +1,7 @@
 // Where the platform writes the person (E-780), shared by the settings card,
 // its sheet and the agent's offer.
-import { api, must } from "./api/client";
+import { api, must } from "./api/client.ts";
 import type { components } from "./api/schema";
-import { mark, type Mark } from "./logos";
 
 export type MailAddress = components["schemas"]["MyMailAddress"];
 
@@ -20,11 +19,8 @@ const PROVIDERS: [RegExp, string][] = [
   [/@(proton\.me|protonmail\.com|pm\.me)$/i, "protonmail"],
   [/@gmx\.[a-z.]+$/i, "gmx"],
 ];
-/** The logo of the mail service people know an address by; none for any other. */
-export function mailLogo(address: string): Mark | undefined {
-  const key = PROVIDERS.find(([is]) => is.test(address))?.[1];
-  return key ? mark([key]) : undefined;
-}
+/** The mail service people know an address by, as its logo is called; "" for any other. */
+export const mailService = (address: string) => PROVIDERS.find(([is]) => is.test(address))?.[1] ?? "";
 
 /** What one types of a code: digits, at most six. */
 export const digits = (s: string) => s.replace(/\D/g, "").slice(0, 6);

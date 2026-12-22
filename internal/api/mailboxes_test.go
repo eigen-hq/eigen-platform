@@ -1087,22 +1087,6 @@ func sharedMailboxes() *corev1.ConfigMap {
 	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.SharedMailboxes}}
 }
 
-// recordOwner records uid as the person m was made for.
-func recordOwner(t *testing.T, h *harness, m stalwart.Mailbox, uid string) {
-	t.Helper()
-	cm := mailboxOwners()
-	if err := h.server.Kube.Get(context.Background(), client.ObjectKeyFromObject(cm), cm); err != nil {
-		t.Fatal(err)
-	}
-	if cm.Data == nil {
-		cm.Data = map[string]string{}
-	}
-	cm.Data[m.Name] = ownerRecord(m, uid)
-	if err := h.server.Kube.Update(context.Background(), cm); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestAdminMail(t *testing.T) {
 	h := newHarness(t)
 	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}

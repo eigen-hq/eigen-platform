@@ -5,7 +5,7 @@
   // emergency also comes by mail in the quiet hours.
   import type { components } from "../../lib/api/schema";
   import { mark } from "../../lib/logos";
-  import { atMailbox, mailLogo, type MailAddress } from "../../lib/mailaddress";
+  import { atMailbox, mailService, type MailAddress } from "../../lib/mailaddress";
   import type { Mine, Preferences } from "../../lib/prefs.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -25,7 +25,7 @@
     ...(list.length || !admin ? [] : [{ from: "me", to: "more", state: "rest" } as Wire]),
   ]);
   const places = $derived((mail.address ? 1 : 0) + list.length);
-  const logo = $derived(mailLogo(mail.address));
+  const logo = $derived(mark([mailService(mail.address)]));
 </script>
 
 <Section
