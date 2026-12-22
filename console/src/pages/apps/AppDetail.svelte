@@ -96,7 +96,7 @@
     </div>
   {/if}
   {#if app.firstSignIn.pending && (s.admin || s.mine) && app.url && !app.cutOff}
-    <div class="dwrap dtop"><section class="dsec need"><SignIn {app} title={t} onsetup={s.finishSetup} /></section></div>
+    <div class="dwrap dtop"><section class="dsec need"><SignIn {s} /></section></div>
   {/if}
 
   <div class="dwrap dtop"><Picture {s} /></div>

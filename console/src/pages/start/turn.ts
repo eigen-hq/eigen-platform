@@ -40,6 +40,8 @@ export function turn(c: Change, changes: Change[], app: App | undefined, when: (
       return to(done ? "What it held then" : "What it holds now", c.at ? `As on ${when(c.at)}` : "As in the backup", [done ? "What it held then is in a safety backup" : "What it holds now stays in a safety backup", ...(c.at ? ["The app's files stay as they are"] : [])]);
     case "restart":
       return to("Runs", "Starts afresh", ["Settings and data stay as they are"]);
+    case "password":
+      return to("The old password", "A new one", ["It shows on the app's page, under Sign-in"]);
     case "isolate":
       return to("On the network", "Cut off", ["Its data stays as it is"]);
     case "reconnect":

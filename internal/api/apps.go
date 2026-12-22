@@ -153,10 +153,12 @@ func (s *Server) pauses(ctx context.Context, apps ...*cellv1.App) ([]cellv1.Chan
 }
 
 // signInSummary is the way an app hands over its first admin login, and
-// whether it waits for its setup (E-420).
+// whether it waits for its setup (E-420). Reset: the manifest names the
+// command that sets a new password (E-635).
 type signInSummary struct {
 	Way     string `json:"way"`
 	Pending bool   `json:"pending"`
+	Reset   bool   `json:"reset"`
 }
 
 type appCredential struct {
@@ -224,7 +226,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 		v.ExpiresAt = &e.Time
 	}
 	if f := a.Spec.FirstSignIn; f != nil {
-		v.FirstSignIn.Way = f.Way
+		v.FirstSignIn.Way, v.FirstSignIn.Reset = f.Way, len(f.Reset) > 0
 	}
 	v.FirstSignIn.Pending = a.Spec.Guarded()
 	v.CutOff = a.CutOff()

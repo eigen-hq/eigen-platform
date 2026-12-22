@@ -201,7 +201,12 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err := (&controller.ChangeReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, Command: command}).SetupWithManager(mgr); err != nil {
+	// A new password for an app's admin goes in on the command's input (E-635).
+	commandInput, err := controller.PodCommandInput(mgr.GetConfig())
+	if err != nil {
+		return err
+	}
+	if err := (&controller.ChangeReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, Command: command, CommandInput: commandInput}).SetupWithManager(mgr); err != nil {
 		return err
 	}
 	builder := &controller.Builder{BuildKit: os.Getenv("BUILDKIT_IMAGE"), Railpack: os.Getenv("RAILPACK_IMAGE"), Source: os.Getenv("SOURCE_IMAGE"), Scanner: os.Getenv("OSV_SCANNER_IMAGE"),

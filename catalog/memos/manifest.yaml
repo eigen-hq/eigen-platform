@@ -93,6 +93,15 @@ spec:
     way: password
     secret: admin
     login: admin
+    # A new password for it (E-635): Memos applies its config file with one
+    # write to the admin's account, the password from standard input.
+    reset:
+      - sh
+      - -c
+      - >-
+        read -r ADMIN_PASSWORD && export ADMIN_PASSWORD && d=$(mktemp -d) &&
+        sed "1s/^{/{\"lifecycle\":[{\"resource\":\"users\/admin\",\"writeOnlyVersion\":$(date +%s)}],/" /etc/memos/config/cell.json >"$d/cell.json" &&
+        /usr/local/memos/memos config apply --config-dir "$d"; r=$?; rm -rf "$d"; exit $r
   access:
     subdomain: notes
     port: 5230

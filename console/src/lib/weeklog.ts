@@ -30,6 +30,8 @@ export function areas(c: Change): Area[] {
   switch (c.action) {
     case "restore":
       return ["backup"];
+    case "password":
+      return ["access"];
     case "isolate":
     case "reconnect":
       return ["sec"];

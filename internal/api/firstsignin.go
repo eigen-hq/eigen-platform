@@ -1,6 +1,8 @@
 package api
 
 import (
+	"cmp"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -25,6 +27,16 @@ type signInView struct {
 	Problem string             `json:"problem,omitempty"`
 }
 
+// holdsSignIn tells whether the caller may read how the app's admin signs
+// in, and make a new password for it: people only, an admin or the owner of
+// a personal app; never an agent, an assistant or support.
+func holdsSignIn(ctx context.Context, c *Caller, app *cellv1.App) bool {
+	if withholds(c) || agentOf(ctx) != nil {
+		return false
+	}
+	return c.Role == RoleAdmin && !forViewer(c) || app.Spec.Owner != "" && app.Spec.Owner == c.Username
+}
+
 // firstSignIn is what the operator took over of the app's first sign-in
 // (E-420): a password, a token it printed, a file's or a chart's value.
 // For people only, an admin or the owner of a personal app: an agent, an
@@ -34,8 +46,7 @@ func (s *Server) firstSignIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
-	admin := c.Role == RoleAdmin && !forViewer(c)
-	if withholds(c) || agentOf(r.Context()) != nil || !admin && (app.Spec.Owner == "" || app.Spec.Owner != c.Username) {
+	if !holdsSignIn(r.Context(), c, app) {
 		return errorf(http.StatusForbidden, "only an admin or the app's owner reads how to sign in to app %s the first time", app.Name)
 	}
 	out := signInView{Pending: app.Spec.Guarded(), Values: []cell.SignInValue{}}
@@ -77,4 +88,25 @@ func (s *Server) finishSetup(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Risk: "low",
 		Reason: "setup done: open the app to the people its access names", Patch: &apiextensionsv1.JSON{Raw: patch}})
+}
+
+// newPassword makes a new password for the app's admin (E-635), for whoever
+// lost it: the operator runs the command the manifest names and keeps what it
+// made where firstSignIn reads it. The change never carries the password.
+func (s *Server) newPassword(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	app, err := s.app(r.Context(), r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	if !holdsSignIn(r.Context(), c, app) {
+		return errorf(http.StatusForbidden, "only an admin or the app's owner makes a new admin password for app %s", app.Name)
+	}
+	if f := app.Spec.FirstSignIn; f == nil || len(f.Reset) == 0 {
+		title := cmp.Or(app.Spec.Title, app.Name)
+		return &Error{Status: http.StatusConflict, Code: "no-password-command", Msg: "nobody told the platform yet how " + title + " sets a new admin password",
+			Detail: "Every app has its own way, and the manifest of " + title + " names none.",
+			Next:   []Step{{Text: "Ask an agent: it looks the way up in the app's own documentation and proposes it for the manifest.", Operation: "createTask"}}}
+	}
+	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "password", Risk: "low",
+		Reason: "a new password for its admin"})
 }

@@ -79,7 +79,8 @@ spec:
                   back (E-463); command runs one of the app's admin commands (E-531);
                   direct reaches the app's files or database past the app, the last
                   resort in an emergency (E-536); call records an agent's call inside
-                  the app that a rule an admin gave the app let run by itself (E-608).
+                  the app that a rule an admin gave the app let run by itself (E-608);
+                  password gives the app's own admin a new password (E-635).
                 enum:
                 - update
                 - install
@@ -91,6 +92,7 @@ spec:
                 - command
                 - direct
                 - call
+                - password
                 type: string
               app:
                 type: string
@@ -482,7 +484,7 @@ spec:
                 && oldSelf.deleteData)
             - message: install and update need a patch
               rule: self.action in ['remove', 'restore', 'restart', 'isolate', 'reconnect',
-                'command', 'direct', 'call'] || has(self.patch)
+                'command', 'direct', 'call', 'password'] || has(self.patch)
             - message: a direct access names what it reaches, and only a direct access
                 does
               rule: (self.action == 'direct') == has(self.direct)
@@ -503,10 +505,10 @@ spec:
             - message: call is immutable
               rule: has(self.call) == has(oldSelf.call) && (!has(self.call) || self.call
                 == oldSelf.call)
-            - message: restart, isolate, reconnect, command, direct and call take
-                no patch
+            - message: restart, isolate, reconnect, command, direct, call and password
+                take no patch
               rule: '!(self.action in [''restart'', ''isolate'', ''reconnect'', ''command'',
-                ''direct'', ''call'']) || !has(self.patch)'
+                ''direct'', ''call'', ''password'']) || !has(self.patch)'
             - message: backup is only for action restore
               rule: self.action == 'restore' || !has(self.backup)
             - message: at is immutable

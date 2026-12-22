@@ -40,6 +40,8 @@ const (
 	signInFileEvery = time.Minute
 	// signInFileMax is the most of a file read as a password.
 	signInFileMax = 4 << 10
+	// signInReset is the source of a password the platform set (E-635).
+	signInReset = "reset"
 )
 
 // signInData is what templates see as {{ .firstSignIn.* }}: the person who
@@ -62,6 +64,11 @@ func (r *AppReconciler) ensureFirstSignIn(ctx context.Context, app *cellv1.App, 
 		if err := json.Unmarshal(raw, &st); err != nil {
 			return fmt.Errorf("secret %s: %w", cell.SignInSecret, err)
 		}
+	}
+	// A password the platform set since is the only one that counts: what
+	// the manifest, the logs and the app's files still say is the old one.
+	if slices.ContainsFunc(st.Values, func(v cell.SignInValue) bool { return v.Source == signInReset }) {
+		return nil
 	}
 	was, err := json.Marshal(st)
 	if err != nil {

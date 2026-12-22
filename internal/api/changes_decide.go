@@ -94,7 +94,7 @@ func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeReq
 		return err == nil && within(spec.Access.Groups) && !cellv1.OpensPorts(a.Name, a.Spec.Access, spec.Access) &&
 			!cellv1.GrantsPlatformAPI(a.Spec.Access, spec.Access) && cellv1.GrantsAppTools(a.Spec.Access, spec.Access) == "" &&
 			!cellv1.AddsSFU(&a.Spec, spec) && !cellv1.AddsMailboxes(&a.Spec, spec) && !cellv1.WidensReach(&a.Spec, spec) &&
-			!cellv1.AddsCommandRules(&a.Spec, spec)
+			!cellv1.AddsCommandRules(&a.Spec, spec) && !cellv1.SetsReset(&a.Spec, spec)
 	}, scope, nil
 }
 
@@ -618,9 +618,10 @@ func (s *Server) undoRestore(ctx context.Context, cr *cellv1.ChangeRequest, app 
 		return cellv1.ChangeRequestSpec{}, err
 	}
 	for _, later := range all.Items {
-		// A restart or a cut off network changes neither spec nor data.
+		// A restart or a cut off network changes neither spec nor data; the
+		// backup from before brings the admin password of its time along.
 		if later.Name == cr.Name || later.Spec.App != app.Name || later.Status.StartedAt == nil || later.Status.StartedAt.Before(cr.Status.FinishedAt) ||
-			slices.Contains([]string{"restart", "isolate", "reconnect"}, later.Spec.Action) {
+			slices.Contains([]string{"restart", "isolate", "reconnect", "password"}, later.Spec.Action) {
 			continue
 		}
 		return refuse(fmt.Sprintf("%s changed after restore %s", title, cr.Name),

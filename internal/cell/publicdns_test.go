@@ -10,7 +10,7 @@ import (
 )
 
 // Public DNS is asked, not the cluster's: a resolver that fails leaves the
-// question to the next, one that knows no such record ends it (E-635).
+// question to the next, one that knows no such record ends it (E-638).
 func TestPublicDNS(t *testing.T) {
 	serve := func(h dns.HandlerFunc) string {
 		pc, err := net.ListenPacket("udp", "127.0.0.1:0")

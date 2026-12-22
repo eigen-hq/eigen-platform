@@ -56,6 +56,8 @@ type ChangeReconciler struct {
 	ResticImage string
 	// Command runs an app's admin command in its container (E-531).
 	Command Run
+	// CommandInput runs one that takes a new password on its input (E-635).
+	CommandInput RunInput
 	// SQL runs direct SQL in an app's MariaDB or MySQL (E-603); nil means
 	// on the server itself.
 	SQL SQLRun
@@ -318,8 +320,8 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		}
 		// A restart neither backs up nor restores: it needs no target; nor
 		// does a personal app, which has no backups (E-189), nor a command
-		// that only reads or adds (E-531).
-		if action != actionRestart && !app.Spec.OwnTrial() && !quietCommand(&cr) {
+		// that only reads or adds (E-531), nor a new admin password (E-635).
+		if action != actionRestart && action != actionPassword && !app.Spec.OwnTrial() && !quietCommand(&cr) {
 			if why, err := acquireGateway(ctx, r, apiReader(r.Reader, r), lockUser); err != nil || why != "" {
 				if err != nil {
 					return ctrl.Result{}, err
@@ -371,6 +373,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 				if ok && cellv1.AddsCommandRules(&now.Spec, &spec) {
 					return end(cellv1.RunFailed, "the change lets commands run in app "+app.Name+" without anyone deciding, which "+cr.Spec.Approval.By+", who approved, may not grant: propose the change again for an admin")
 				}
+				if ok && cellv1.SetsReset(&now.Spec, &spec) {
+					return end(cellv1.RunFailed, "the change sets the command that gets app "+app.Name+"'s new admin password, which "+cr.Spec.Approval.By+", who approved, may not grant: propose the change again for an admin")
+				}
 				if ok && cellv1.AddsMailboxes(&now.Spec, &spec) {
 					return end(cellv1.RunFailed, "the change lets app "+app.Name+" read and send people's mail, which "+cr.Spec.Approval.By+", who approved, may not grant: propose the change again for an admin")
 				}
@@ -402,6 +407,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		cr.Status.StartedAt, cr.Status.AppUID = ptr(metav1.NewTime(r.now())), string(app.UID)
 		if action == actionRestart {
 			return set(cellv1.RunRunning, "restarting the app", time.Second)
+		}
+		if action == actionPassword {
+			return set(cellv1.RunRunning, "making a new admin password", time.Second)
 		}
 		if quietCommand(&cr) {
 			return set(cellv1.RunRunning, "running "+cr.Spec.Command.Says(), time.Second)
@@ -450,6 +458,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 	if action == actionRestart {
 		return r.restart(ctx, &cr, &app, set, end)
+	}
+	if action == actionPassword {
+		return r.newPassword(ctx, &cr, &app, end)
 	}
 	if quietCommand(&cr) {
 		return r.command(ctx, &cr, &app, set, end)
@@ -815,6 +826,8 @@ const (
 	// actionCall records an agent's call inside the app that a rule let
 	// run by itself (E-608).
 	actionCall = "call"
+	// actionPassword gives the app's own admin a new password (E-635).
+	actionPassword = "password"
 	// commandSettle is how long a command that changes or deletes waits
 	// before the health check: two of the app's probes.
 	commandSettle = time.Minute

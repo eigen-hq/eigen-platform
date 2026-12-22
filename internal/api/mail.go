@@ -87,7 +87,7 @@ func (s *Server) resolver() Resolver {
 }
 
 // publicDNS answers as receivers of the cell's mail see it: the cluster DNS
-// answers the names the cell serves itself (E-635).
+// answers the names the cell serves itself (E-638).
 func (s *Server) publicDNS(ctx context.Context) (Resolver, error) {
 	if s.DNS != nil {
 		return s.DNS, nil

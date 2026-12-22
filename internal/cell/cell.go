@@ -167,7 +167,7 @@ type Config struct {
 	NamesURL string
 	// PublicResolvers are DNS resolvers on the internet, host:port, which
 	// say whether a device's name is public (E-538) and what receivers of
-	// the cell's mail see (E-635).
+	// the cell's mail see (E-638).
 	PublicResolvers []string
 }
 

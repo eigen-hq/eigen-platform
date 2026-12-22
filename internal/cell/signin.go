@@ -38,10 +38,11 @@ type SignInValue struct {
 	PrintedValue
 	// Login goes with the value, where the app names one.
 	Login string `json:"login,omitempty"`
-	// Source is the way it came: password, log, file, secret, command or
-	// default.
+	// Source is the way it came: password, log, file, secret, command,
+	// default, or reset for a password the platform set since (E-635).
 	Source string `json:"source"`
-	// Where it came from: a pod and container, a file, a Secret and key.
+	// Where it came from: a pod and container, a file, a Secret and key, or
+	// the change that set it.
 	Where string `json:"where,omitempty"`
 }
 

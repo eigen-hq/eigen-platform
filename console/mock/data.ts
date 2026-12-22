@@ -160,7 +160,7 @@ export function cell(now: number, domain: string): Cell {
     aliases: [],
     data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off" },
     spec: { title, version, source, access: { subdomain: name, auth: { mode: "oidc" } } },
-    firstSignIn: { way: "", pending: false },
+    firstSignIn: { way: "", reset: false, pending: false },
     without: [],
     credentials: [],
     platformApi: [],
@@ -193,7 +193,7 @@ export function cell(now: number, domain: string): Cell {
 
   const apps = [
     app("forgejo", "Forgejo", "15.0.11", forgejoSource, ["engineering"], {
-      firstSignIn: { way: "cell", pending: false },
+      firstSignIn: { way: "cell", reset: false, pending: false },
       spec: {
         title: "Forgejo",
         version: "15.0.11",
@@ -239,7 +239,7 @@ export function cell(now: number, domain: string): Cell {
     // On the company's own domains (E-330, E-441): its address live, the
     // other names live, waiting for DNS, failing to get a certificate.
     app("nextcloud", "Nextcloud", "33.0.2", nextcloudSource, [], {
-      firstSignIn: { way: "password", pending: false },
+      firstSignIn: { way: "password", reset: true, pending: false },
       commandRules: [
         { like: "/var/www/html/occ group:list --output=json", user: "www-data", effect: "read" },
         { like: "/var/www/html/occ group:adduser editors <any>", user: "www-data", effect: "change" },
@@ -288,7 +288,7 @@ export function cell(now: number, domain: string): Cell {
       ],
     }),
     app("memos", "Memos", "0.28.1", { image: { repository: "ghcr.io/usememos/memos" } }, [], {
-      firstSignIn: { way: "file", pending: false },
+      firstSignIn: { way: "file", reset: true, pending: false },
       restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the data came back, but the app does not start with it: app stopped 16 times, last with exit code 1" },
       spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, mcp: { path: "/mcp" }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com", platformApi: ["listMyApps", "whoami"] } },
       platformApi: [myApps, whoami],
@@ -298,7 +298,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
       // The platform made its admin with Django's createsuperuser (E-420).
-      firstSignIn: { way: "command", pending: false },
+      firstSignIn: { way: "command", reset: false, pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
       appTools: [{ app: "memos", title: "Memos", groups: ["finance"], tools: true }],
       domain: {
@@ -316,7 +316,7 @@ export function cell(now: number, domain: string): Cell {
     // state of it (knowledgeStates).
     app("bookstack", "BookStack", "26.09.3", { image: { repository: "lscr.io/linuxserver/bookstack" } }, ["engineering"], {
       url: `https://wiki.${domain}`,
-      firstSignIn: { way: "cell", pending: false },
+      firstSignIn: { way: "cell", reset: false, pending: false },
       restoreTest: { at: at(8 * DAY), backup: "bookstack-nightly-8", passed: true, message: "the copy came up healthy" },
       restoreTestHeld: { at: at(3 * HOUR), message: "a copy of it needs 14 GiB of disk on one machine, and the most any has free for it is 9.2 GiB" },
       spec: { title: "BookStack", version: "26.09.3", source: { image: { repository: "lscr.io/linuxserver/bookstack" } }, needs: { database: { engine: "mariadb", size: "2Gi" }, volumes: [{ name: "config", size: "2Gi", mountPath: "/config" }], context: true }, connector: { name: "bookstack", secret: "connector" }, mcp: { path: "/mcp" }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
@@ -346,7 +346,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     app("vaultwarden", "Vaultwarden", "1.36.0", { image: { repository: "ghcr.io/dani-garcia/vaultwarden" } }, [], {
       // Its first admin claims it at the web setup: admins only until done (E-420).
-      firstSignIn: { way: "wizard", pending: true },
+      firstSignIn: { way: "wizard", reset: false, pending: true },
       phase: "NeedsAttention",
       // Waits for its mail login (E-341).
       spec: { title: "Vaultwarden", version: "1.36.0", source: { image: { repository: "ghcr.io/dani-garcia/vaultwarden" } }, needs: { mail: true }, access: { subdomain: "vaultwarden", auth: { mode: "oidc" } } },
@@ -419,11 +419,11 @@ export function cell(now: number, domain: string): Cell {
     // Sign-in (E-610).
     app("roster", "Roster", "b81c3d2", { image: { repository: `registry.cell-system/apps/roster` } }, [], {
       usedFor: "Shifts",
-      firstSignIn: { way: "log", pending: false },
+      firstSignIn: { way: "log", reset: false, pending: false },
       spec: { title: "Roster", usedFor: "Shifts", version: "b81c3d2", source: { image: { repository: `registry.cell-system/apps/roster` } }, access: { subdomain: "roster", auth: { mode: "none" } } },
     }),
     app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["people"], {
-      firstSignIn: { way: "", pending: true },
+      firstSignIn: { way: "", reset: false, pending: true },
       spec: {
         title: "Handbook",
         version: "3f7d2e1",
