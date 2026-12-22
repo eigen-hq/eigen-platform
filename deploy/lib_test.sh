@@ -833,16 +833,59 @@ g push -q origin v9.9.9
 mkdir -p "$rel/published" "$rel/pubtmp"
 live() { printf '#!/bin/sh\nprintf "%%s\\n" %q\n' "signers='$1'" >"$rel/bin/curl"; }
 live "$(grep -v '^#' "$rel/repo/deploy/release-signers")"
-printf '#!/bin/sh\necho "$*" >"%s/gh-args"\nfor a; do [ -f "$a" ] && cp "$a" "%s/published/"; done\nexit 0\n' "$rel" "$rel" >"$rel/bin/gh"
+printf '#!/bin/sh\n[ "$1" != api ] || { printf "%%s\\thttps://x/run\\n" "${TESTED:-success}"; exit; }\necho "$*" >"%s/gh-args"\nfor a; do [ -f "$a" ] && cp "$a" "%s/published/"; done\nexit 0\n' "$rel" "$rel" >"$rel/bin/gh"
 chmod +x "$rel/bin/curl" "$rel/bin/gh"
 out=$(PATH=$rel/bin:$PATH TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
 check "release.sh publishes a tagged release and cleans up" "0:release create v9.9.9:5:written notes:" \
   "$rc:$(grep -o 'release create v9.9.9' "$rel/gh-args"):$(find "$rel/published" -type f | wc -l | tr -d ' '):$(cat "$rel/published/notes.md"):$(ls "$rel/pubtmp")"
+check "release.sh publishes for our own production first" 1 "$(grep -c -- --prerelease "$rel/gh-args")"
+rm "$rel/gh-args"
+out=$(PATH=$rel/bin:$PATH TESTED=failure TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
+check "release.sh publishes nothing whose update test failed" "1:1:no" "$rc:$(grep -c 'the update test failed: https://x/run' <<<"$out"):$([ -e "$rel/gh-args" ] && echo yes || echo no)"
+out=$(PATH=$rel/bin:$PATH URGENT='closes a hole' TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
+check "release.sh marks an urgent release, signed" "0:closes a hole:1" "$rc:$(cat "$rel/published/cell-v9.9.9.urgent"):$(grep -c 'cell-v9.9.9.urgent' "$rel/published/SHA256SUMS")"
 rm "$rel/gh-args"
 live "$(signer "$rel/other.pub")"
 out=$(PATH=$rel/bin:$PATH TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
 check "release.sh publishes nothing the live installer would refuse" "1:1:no:" "$rc:$(grep -c 'another release key' <<<"$out"):$([ -e "$rel/gh-args" ] && echo yes || echo no):$(ls "$rel/pubtmp")"
 unset -f live
+
+# promote (E-710): GitHub's marks follow what the address says of a release.
+# promoted <verdict of v0.7.0> <of v0.10.0> [v0.10.0 is a pre-release] prints
+# what it changed; v0.10.0 is the newest, v0.7.0 and v0.6.0 came before it.
+pro=$tmp/promote
+mkdir -p "$pro/bin"
+cat >"$pro/bin/gh" <<'GH'
+#!/usr/bin/env bash
+case "$*" in
+  *PATCH*) echo "$4 ${*:5}" >>"$PRO/did" ;;
+  *releases/latest*) if [ "$PRE" = true ]; then echo v0.7.0; else echo v0.10.0; fi ;;
+  *) jq -c "$4" <<<'[{"id":10,"tag_name":"v0.10.0","draft":false,"prerelease":'"$PRE"',"assets":[{"name":"cell-v0.10.0.urgent"}]},
+    {"id":7,"tag_name":"v0.7.0","draft":false,"prerelease":false,"assets":[]},{"id":8,"tag_name":"v0.8.0","draft":false,"prerelease":true,"assets":[]},
+    {"id":9,"tag_name":"v0.9.0-rc1","draft":false,"prerelease":true,"assets":[]},{"id":11,"tag_name":"v0.11.0","draft":true,"prerelease":true,"assets":[]}]' ;;
+esac
+GH
+cat >"$pro/bin/curl" <<'CURL'
+#!/usr/bin/env bash
+case "${*: -1}" in
+  https://v.example/v0.7.0) v=$V7 ;;
+  "https://v.example/v0.10.0?urgent=1" | https://v.example/v0.10.0) v=$V10 ;;
+  *) exit 6 ;;
+esac
+[ -n "$v" ] || exit 22
+echo '{"verdict":"'"$v"'","why":"because"}'
+CURL
+chmod +x "$pro/bin/gh" "$pro/bin/curl"
+promoted() {
+  : >"$pro/did"
+  PATH=$pro/bin:$PATH PRO=$pro V7=$1 V10=$2 PRE=${3:-true} RELEASE_VERDICT=https://v.example "$here/release.sh" promote >"$pro/out" 2>&1 || echo "exit $?"
+  sed -E 's|repos/\{owner\}/\{repo\}/releases/||; s/-F prerelease=//; s/-f make_latest=//' "$pro/did" | paste -sd, -
+}
+check "a release our production likes goes to everyone" "10 false true" "$(promoted go go)"
+check "one that still runs its day changes nothing" "" "$(promoted go wait)"
+check "no answer changes nothing" ":2" "$(promoted "" ""):$(grep -c '::warning::' "$pro/out")"
+check "the latest that went wrong is taken back for the one before" "7 false true,10 true false" "$(promoted go stop false)"
+check "nothing before it: the latest stays" ":1" "$(promoted stop wait):$(grep -c 'no release before it' "$pro/out")"
 
 check "get.sh carries the key of deploy/release-signers" "$(grep -v '^#' "$here/release-signers")" "$(sed -n "s/^signers='\(.*\)'$/\1/p" "$here/../get.sh")"
 source <(sed -n '/^fail()/p; /^sha256()/p; /^release()/,/^}/p' "$here/../get.sh")

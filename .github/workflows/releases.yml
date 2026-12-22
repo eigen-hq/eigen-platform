@@ -1,0 +1,24 @@
+# Who gets a release (E-710): make release publishes it as a pre-release,
+# which only our own production takes. Every hour this asks how it does there
+# and makes it the latest for everyone, or takes the latest back when it went
+# wrong somewhere. No answer changes nothing.
+name: releases
+on:
+  schedule:
+    - cron: '43 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: releases
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Give the newest release to everyone, or take it back
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERDICT: https://eigen-platform.com/api/releases
+        run: deploy/release.sh promote
