@@ -4307,6 +4307,30 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/ai/report:
+    get:
+      operationId: getAIReport
+      x-agent: true
+      description: |
+        How the agents' work went over the last days (E-772): what it was
+        for (`purposes`: ask is people's questions and requests, diagnose
+        the search for a cause, package new software, request what staff
+        asked for, alert an app's odd behavior), how much of it helped, what
+        people thought of the answers, what it cost, and the newest tasks
+        that did not help with the reason (`missed`). For "is the AI worth
+        it?", "what do we use it for?" and "what goes wrong?". Every number
+        is the platform's own; say it as it comes. An agent working on one
+        app reads only that app's.
+      parameters:
+        - {name: days, in: query, schema: {type: integer, minimum: 1, maximum: 90, default: 30}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The report., content: {application/json: {schema: {$ref: "#/components/schemas/AIReport"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/models/spend:
     get:
       operationId: getModelsSpend
@@ -14210,6 +14234,54 @@ components:
             knowledge: {type: number, description: "What the search of the knowledge spent at a provider, as the gateway counted it (E-483)."}
             knowledgeReached: {type: boolean, description: "The search is at its budget, or has one and uses a model without a price: it finds words alone."}
             knowledgeNearly: {type: boolean, description: The search spent 80 percent or more of its budget.}
+    AIReport:
+      type: object
+      additionalProperties: false
+      required: [since, days, currency, tasks, helped, failed, stopped, open, up, down, spent, tokens, seconds, unpriced, purposes, missed]
+      properties:
+        since: {type: string, format: date-time}
+        days: {type: integer}
+        currency: {type: string}
+        tasks: {type: integer, description: "The tasks begun; one an agent asked another agent for counts with the task it asked from."}
+        helped: {type: integer, description: "Came to an end, and nobody rated it down."}
+        failed: {type: integer}
+        stopped: {type: integer, description: "A person stopped it."}
+        open: {type: integer, description: "Still under way, or waiting for a person."}
+        up: {type: integer, description: "Answers people rated up (rateAnswer)."}
+        down: {type: integer}
+        spent: {type: number, description: "At the prices set now."}
+        tokens: {type: integer, format: int64}
+        seconds: {type: integer, description: "Half of the ended tasks took at most this long; 0 without one."}
+        unpriced: {type: array, items: {type: string}, description: "Models used that have no price: their tokens are not in spent."}
+        purposes: {type: array, items: {$ref: "#/components/schemas/AIPurpose"}, description: "By kind of work, the most frequent first."}
+        missed: {type: array, items: {$ref: "#/components/schemas/AIMissed"}, description: "The newest 20 that failed or that someone rated down."}
+    AIPurpose:
+      type: object
+      additionalProperties: false
+      required: [kind, tasks, helped, failed, stopped, open, up, down, spent, tokens, seconds]
+      properties:
+        kind: {type: string, enum: [diagnose, package, ask, request, alert]}
+        tasks: {type: integer, description: "The tasks begun; one an agent asked another agent for counts with the task it asked from."}
+        helped: {type: integer, description: "Came to an end, and nobody rated it down."}
+        failed: {type: integer}
+        stopped: {type: integer, description: "A person stopped it."}
+        open: {type: integer, description: "Still under way, or waiting for a person."}
+        up: {type: integer, description: "Answers people rated up (rateAnswer)."}
+        down: {type: integer}
+        spent: {type: number, description: "At the prices set now."}
+        tokens: {type: integer, format: int64}
+        seconds: {type: integer, description: "Half of the ended tasks took at most this long; 0 without one."}
+    AIMissed:
+      type: object
+      additionalProperties: false
+      required: [task, kind, app, at, why, said]
+      properties:
+        task: {type: string, description: "Read it with getTask."}
+        kind: {type: string, enum: [diagnose, package, ask, request, alert]}
+        app: {type: string, description: "Empty for one about the cell."}
+        at: {type: string, format: date-time}
+        why: {type: string, enum: [failed, down], description: "down: someone said the answer did not help."}
+        said: {type: string, description: "What the person said about it, else how its result begins; empty where the caller may not read it."}
     ModelsSpend:
       type: object
       additionalProperties: false

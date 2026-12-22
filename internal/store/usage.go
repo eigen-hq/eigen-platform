@@ -59,6 +59,45 @@ func (d *DB) Spent(ctx context.Context, since time.Time) ([]Spend, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Spend])
 }
 
+// TaskUsage is what a task (its UID) used of a model.
+type TaskUsage struct {
+	Task, Model   string
+	Input, Output int64
+}
+
+// UsageByTask is what each task used of each model since a time, by task
+// and model.
+func (d *DB) UsageByTask(ctx context.Context, since time.Time) ([]TaskUsage, error) {
+	if err := d.migrate(ctx); err != nil {
+		return nil, err
+	}
+	rows, err := d.pool.Query(ctx, `select task, model, sum(input_tokens)::bigint, sum(output_tokens)::bigint
+		from model_usage where at >= $1 group by task, model order by task, model`, since)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[TaskUsage])
+}
+
+func (m *Memory) UsageByTask(_ context.Context, since time.Time) ([]TaskUsage, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []TaskUsage{}
+	for _, u := range m.usage {
+		if u.At.Before(since) {
+			continue
+		}
+		i := slices.IndexFunc(out, func(x TaskUsage) bool { return x.Task == u.Task && x.Model == u.Model })
+		if i < 0 {
+			out, i = append(out, TaskUsage{Task: u.Task, Model: u.Model}), len(out)
+		}
+		out[i].Input += u.Input
+		out[i].Output += u.Output
+	}
+	slices.SortFunc(out, func(a, b TaskUsage) int { return cmp.Or(cmp.Compare(a.Task, b.Task), cmp.Compare(a.Model, b.Model)) })
+	return out, nil
+}
+
 func (m *Memory) RecordUsage(_ context.Context, u Usage) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
