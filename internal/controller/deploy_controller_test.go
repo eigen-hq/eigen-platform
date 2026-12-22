@@ -626,7 +626,7 @@ func TestDeployFollowPinsImage(t *testing.T) {
 	}
 }
 
-// A release's image is often built after its tag (E-634): the run waits an
+// A release's image is often built after its tag (E-637): the run waits an
 // hour for it, longer than for a registry that fails, and notes it for the
 // commit watch. A typo in a first install fails at once, as before.
 func TestDeployAwaitsReleaseImage(t *testing.T) {

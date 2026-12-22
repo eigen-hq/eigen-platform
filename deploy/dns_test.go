@@ -54,18 +54,18 @@ printf '%s' "$dns"`).CombinedOutput()
 }
 
 // The cell answers only the addresses of the hosts it serves: the MX and
-// SPF of a domain an app answers on come from public DNS (E-635). The block
-// for every other type comes after the one with the view.
+// SPF of a domain an app answers on come from public DNS (E-634). The block
+// for them comes before the one with the hosts, which has no view.
 func TestServedHostsAnswerAddressesOnly(t *testing.T) {
 	blocks := regexp.MustCompile(`(?s)\n    cell\.example:53 \{\n(.*?)\n    \}`).FindAllStringSubmatch(clusterDNS(t), -1)
 	if len(blocks) != 4 {
 		t.Fatalf("%d blocks for the cell's domain", len(blocks))
 	}
-	served, rest := blocks[2][1], blocks[3][1]
-	if !strings.Contains(served, "hosts /etc/coredns/custom/served.hosts") || !strings.Contains(served, "expr type() in ['A', 'AAAA', 'HTTPS']") {
-		t.Errorf("served hosts:\n%s", served)
+	records, served := blocks[2][1], blocks[3][1]
+	if !strings.Contains(records, "expr !(type() in ['A', 'AAAA', 'HTTPS', 'SVCB'])") || strings.Contains(records, "hosts ") || !strings.Contains(records, "forward . /etc/resolv.conf") {
+		t.Errorf("every other type:\n%s", records)
 	}
-	if strings.Contains(rest, "hosts ") || strings.Contains(rest, "view ") || !strings.Contains(rest, "forward . /etc/resolv.conf") {
-		t.Errorf("every other type:\n%s", rest)
+	if strings.Contains(served, "view ") || !strings.Contains(served, "hosts /etc/coredns/custom/served.hosts") {
+		t.Errorf("served hosts:\n%s", served)
 	}
 }

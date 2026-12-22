@@ -428,9 +428,8 @@ done
 # The hosts the cell serves answer with the ingress, every other name of
 # the domain as public DNS says (E-538): the operator writes them into key
 # served.hosts, which CoreDNS reads every 5 seconds and this file leaves to it.
-# Only their addresses (HTTPS records name some too): the hosts plugin says
-# "no such record" to any other type, also for the MX and SPF public DNS has
-# at a domain an app answers on, so those go outside (E-635).
+# The hosts plugin answers a host it knows with nothing for any other type,
+# so what is no address (MX, TXT) asks public DNS in a block before it (E-634).
 served_hosts=served.hosts
 dns=$(kubectl apply -f - <<EOF
 apiVersion: v1
@@ -482,20 +481,20 @@ data:
       }
     }
     $CELL_DOMAIN:53 {
-      view served {
-        expr type() in ['A', 'AAAA', 'HTTPS']
+      view records {
+        expr !(type() in ['A', 'AAAA', 'HTTPS', 'SVCB'])
       }
+      errors
+      forward . /etc/resolv.conf
+      cache 30
+    }
+    $CELL_DOMAIN:53 {
       errors
       hosts /etc/coredns/custom/$served_hosts {
         ttl 30
         no_reverse
         fallthrough
       }
-      forward . /etc/resolv.conf
-      cache 30
-    }
-    $CELL_DOMAIN:53 {
-      errors
       forward . /etc/resolv.conf
       cache 30
     }$ptr$copies

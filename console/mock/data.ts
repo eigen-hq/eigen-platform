@@ -1951,7 +1951,7 @@ export function cell(now: number, domain: string): Cell {
       revision: 1,
       malware: checked(388, { at: at(12 * DAY), index: at(12 * DAY + 5 * HOUR) }),
     }),
-    // Its next release, tagged before its image was built (E-634).
+    // Its next release, tagged before its image was built (E-637).
     deploy("polls-r8k1", { kind: "git", url: "https://github.com/example/polls", ref: "v1.4.0" }, "Reading", 6 * MIN, [["Reading", 6 * MIN]], {
       summary: "Waits for the image ghcr.io/example/polls:1.4.0 to be built: its registry does not have it yet.",
       awaitsImage: "ghcr.io/example/polls:1.4.0",

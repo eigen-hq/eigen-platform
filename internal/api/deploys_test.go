@@ -466,7 +466,7 @@ func TestWatchCommits(t *testing.T) {
 		d.Spec.Input.URL, d.Spec.Input.Ref, d.Status.Source.Commit = srv.URL+"/o/a", ref, commit
 		return following(d, cellv1.FollowCommits, "")
 	}
-	// A run whose release had no image in the registry yet (E-634).
+	// A run whose release had no image in the registry yet (E-637).
 	missed := func(name, base, app string, age time.Duration) *cellv1.Deploy {
 		d := failedEarly(following(git(name, "v1.2.0", app, ""), cellv1.FollowReleases, "v1.2.0"), base, "u"+app[1:], age)
 		d.Status.Source, d.Status.AwaitsImage = &cellv1.DeploySource{Commit: newest}, "ghcr.io/o/a:1.2.0"

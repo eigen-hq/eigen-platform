@@ -54,7 +54,7 @@ const (
 	// does.
 	registryPatience = 5 * time.Minute
 	// imagePatience is how long a run of a release waits for its image:
-	// the tag comes first, and what it starts builds the image (E-634).
+	// the tag comes first, and what it starts builds the image (E-637).
 	imagePatience = time.Hour
 	imageWait     = time.Minute
 	// packerWait is how often a deploy looks at its packer's task, which
