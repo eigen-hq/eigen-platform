@@ -9870,6 +9870,7 @@ components:
         - tables: Build lists and simple tools on a database without code.
         - automation: Let one system start work in another by itself.
         - ai-assistant: Ask a language model questions and work with it on texts.
+        - ai-quality: See what an AI did for each answer, score the answers and compare versions.
         - photos: Keep pictures and videos, sort them and show them.
         - design: Draw screens, graphics and print.
         - code: Keep source code, with its history and reviews.
@@ -9914,6 +9915,7 @@ components:
         - tables
         - automation
         - ai-assistant
+        - ai-quality
         - photos
         - design
         - code
