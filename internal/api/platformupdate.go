@@ -145,11 +145,11 @@ func (q *platformUpdateRequest) fits() error {
 	q.Reason = strings.TrimSpace(q.Reason)
 	switch {
 	case q.Do != "now" && q.Do != "later" && q.Do != "hold" && q.Do != "auto":
-		return errorf(http.StatusBadRequest, "do is now, later, hold or auto")
+		return errorf(http.StatusBadRequest, "That is no choice for the platform's update | It can run now, come later, stay on this version or come by itself again. | Pick one of the four (setPlatformUpdate) | raw: do is now, later, hold or auto, not %q", q.Do)
 	case q.Do == "later" && (q.Windows < 1 || q.Windows > 30), q.Do != "later" && q.Windows != 0:
-		return errorf(http.StatusBadRequest, "windows is 1 to 30, and only for later")
+		return errorf(http.StatusBadRequest, "An update can wait for 1 to 30 windows | After that a cell would miss too many fixes. To stay longer, hold this version. | Pick how long it waits (setPlatformUpdate) | raw: windows is %d with do %q", q.Windows, q.Do)
 	case len([]rune(q.Reason)) > 200:
-		return errorf(http.StatusBadRequest, "reason is at most 200 characters")
+		return errorf(http.StatusBadRequest, "The reason is too long | It holds up to 200 characters, so everyone can read it at a glance. | Say it shorter (setPlatformUpdate)")
 	}
 	return nil
 }
@@ -188,16 +188,16 @@ func (s *Server) setPlatformUpdate(w http.ResponseWriter, r *http.Request, c *Ca
 		return err
 	}
 	if v.State == "byHand" {
-		return errorf(http.StatusConflict, "%s", v.Says)
+		return errorf(http.StatusConflict, "This cell does not update by itself | It runs a build of its own, so the platform's releases do not come to it. | Whoever installed it updates it the same way")
 	}
 	if v.State == "running" && q.Do != "auto" {
-		return errorf(http.StatusConflict, "the platform updates itself right now, so this comes too late")
+		return errorf(http.StatusConflict, "The platform updates itself right now | It has begun, so it can no longer be moved. Your apps keep running, and if it does not work the version before comes back. | Look again in half an hour (getPlatformUpdate)")
 	}
 	wish := cell.PlatformUpdateWish{By: c.Username, Reason: q.Reason, At: now}
 	switch q.Do {
 	case "now":
 		if v.Latest == "" {
-			return errorf(http.StatusConflict, "the platform runs %s, the newest release for this cell", v.Version)
+			return errorf(http.StatusConflict, "The platform is up to date | It runs %s, the newest version for this cell. The next one comes by itself. | See what it brought (getPlatformUpdateNotes)", v.Version)
 		}
 		// What an admin set before stands: this is one update.
 		wish = u.Wish
@@ -248,7 +248,7 @@ func (s *Server) getPlatformUpdateNotes(w http.ResponseWriter, r *http.Request, 
 		version = cmp.Or(v.Latest, v.Version)
 	}
 	if len(version) > 40 {
-		return errorf(http.StatusBadRequest, "version is at most 40 characters")
+		return errorf(http.StatusBadRequest, "There is no such version | A version looks like v0.5.0. | See which one runs here (getPlatformUpdate) | raw: version has %d characters", len(version))
 	}
 	n := updateNotes{Version: version, Lines: []string{}}
 	if err := readNotes(r.Context(), &n, cfg.Releases); err != nil {

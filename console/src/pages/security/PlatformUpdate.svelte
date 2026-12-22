@@ -7,7 +7,7 @@
   import { day } from "../../lib/time";
   import { runsIn } from "../../lib/updates";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
   import Section from "../../ds/page/Section.svelte";
   import UpdateTrack, { type At } from "../../ds/viz/UpdateTrack.svelte";
   import NotNow from "./NotNow.svelte";
@@ -71,9 +71,9 @@
 
 <Section icon="cloud" title="The platform itself" {statement} {caption} wide need={it.state === "stuck"}>
   {#if next || it.state === "running"}<UpdateTrack app={{ title: "The platform", mark: { path: SIGN, hex: "1f2126" } }} from={plain(it.version)} to={next || "new"} {at} />{/if}
-  {#if said}<p class="said" role="status"><Icon name="check" size={14} /><span>{said}</span></p>{/if}
+  {#if said && (it.state === "waits" || it.state === "running")}<Notice kind="wait">{said}</Notice>{/if}
   {#if !moving}{@render failure()}{/if}
-  {#if it.error && it.state !== "running"}<p class="said"><Icon name="cloud" size={14} /><span>I could not look for a new version. I try again within the hour.</span></p>{/if}
+  {#if it.error && it.state !== "running"}<Notice kind="note">I could not look for a new version. I try again within the hour.</Notice>{/if}
   <div class="pact">
     {#if admin && it.state !== "running" && it.state !== "byHand"}
       {#if it.state === "window"}
@@ -103,14 +103,6 @@
   .pact {
     flex-wrap: wrap;
     margin-top: var(--s3);
-  }
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin: var(--s3) 0 0;
-    font-size: var(--t-sm);
-    color: var(--t2);
   }
   .tfail {
     margin: 8px 0;
