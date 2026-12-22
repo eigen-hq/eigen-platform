@@ -48,6 +48,7 @@ func TestCatalogRenders(t *testing.T) {
 			"malwareScan": map[string]any{"host": "scan", "icapPort": "1344"},
 			"turn":        map[string]any{"host": "turn", "port": "3478", "tlsHost": "turn.cell.test", "iceServers": "[]", "secretName": "turn"},
 			"adminKey":    map[string]any{"secretName": cell.AppAdminKeySecret},
+			"traces":      map[string]any{"secretName": cell.AppTracesSecret},
 		}
 		out, err := cell.Render(app.Spec.Source, data)
 		if err != nil {

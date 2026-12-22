@@ -35,7 +35,7 @@ export function asked(t: string): Id[] {
 
 const catalogJobs: Record<string, Id[]> = {
   bookstack: ["wiki"], etherpad: ["notes"], forgejo: ["code", "builds", "issues", "packages"], hedgedoc: ["notes"], memos: ["notes"],
-  nextcloud: ["calendar", "contacts", "file-storage"], "uptime-kuma": ["monitoring"], umami: ["analytics"], vikunja: ["projects"],
+  nextcloud: ["calendar", "contacts", "file-storage"], "uptime-kuma": ["monitoring"], umami: ["analytics"], langfuse: ["ai-quality"], vikunja: ["projects"],
   office: ["mail", "video-calls", "file-storage", "office-editing"],
 };
 export const jobsOf = (entry: string) => jobs(...(catalogJobs[entry] ?? []));
