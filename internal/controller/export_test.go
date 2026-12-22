@@ -41,7 +41,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 case $cmd in
-  copy|sync) mkdir -p "$b"; [ "$cmd" = copy ] || find "$b" -mindepth 1 -delete; cp -R "$a/." "$b/" ;;
+  copy|sync) [ -d "$a" ] || exit 3; mkdir -p "$b"; [ "$cmd" = copy ] || find "$b" -mindepth 1 -delete; cp -R "$a/." "$b/" ;;
   copyto) mkdir -p "$(dirname "$b")"; cp "$a" "$b" ;;
   size) echo "{\"count\":$(find "$a" -type f | wc -l | tr -d ' '),\"bytes\":1}" ;;
   lsf) [ -d "$a" ] ;;
@@ -150,6 +150,13 @@ func TestExportImportScripts(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(filepath.Join(tmp, "dump.sql")); string(b) != "CREATE TABLE notes();" {
 		t.Errorf("staged dump %q", b)
+	}
+
+	// A bucket that was empty left no folder in the export:
+	// the app comes back with an empty one.
+	t.Setenv("BUCKET", "notes")
+	if log := run(importScript); log != "[]\n" {
+		t.Errorf("import of an empty bucket says %q", log)
 	}
 
 	// A dump that fails says why, not which tables it was locking.
