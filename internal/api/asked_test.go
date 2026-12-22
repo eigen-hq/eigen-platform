@@ -42,7 +42,8 @@ func TestAskedFor(t *testing.T) {
 		}
 		by, _ := field(body, "approval", "by").(string)
 		why, _ := field(body, "whyYou").(string)
-		if by != "" && cr.Spec.AskedFor != h.asked {
+		// It keeps the whole sentence, whatever part the agent quoted.
+		if whole, _ := asking([]string{asks}, h.asked); by != "" && cr.Spec.AskedFor != whole {
 			t.Errorf("the change keeps %q", cr.Spec.AskedFor)
 		}
 		if err := h.kube.Delete(ctx, &cr); err != nil {
@@ -80,9 +81,6 @@ func TestAskedFor(t *testing.T) {
 		t.Errorf("words nobody wrote: %d %v", code, body)
 	}
 
-	// The same words in an assistant's task, or of someone who is no admin,
-	// are no yes.
-	h.asked = "open notes to marketing"
 	set := func(edit func(*cellv1.Task)) {
 		t.Helper()
 		var task cellv1.Task
@@ -90,10 +88,26 @@ func TestAskedFor(t *testing.T) {
 			t.Fatal(err)
 		}
 		edit(&task)
+		status := task.Status
 		if err := h.kube.Update(ctx, &task); err != nil {
 			t.Fatal(err)
 		}
+		task.Status = status
+		if err := h.kube.Status().Update(ctx, &task); err != nil {
+			t.Fatal(err)
+		}
 	}
+
+	// Nor do words count that they took back since (E-691).
+	h.asked = "open notes to marketing"
+	set(func(t *cellv1.Task) { t.Status.Said = []string{"No, leave it as it is."} })
+	if code, body := h.do("PATCH", "/v0/apps/notes", "agent", map[string]any{"patch": groups("staff", "marketing")}); code != 400 || field(body, "code") != "not-clear" {
+		t.Errorf("words taken back: %d %v", code, body)
+	}
+	set(func(t *cellv1.Task) { t.Status.Said = nil })
+
+	// The same words in an assistant's task, or of someone who is no admin,
+	// are no yes.
 	set(func(t *cellv1.Task) { t.Spec.App, t.Annotations[assistantAnnotation] = "notes", "true" })
 	if by, _ := change("notes", groups("staff", "marketing")); by != "" {
 		t.Errorf("an assistant's words: %q", by)
@@ -179,6 +193,79 @@ func TestMentions(t *testing.T) {
 	} {
 		if mentions(c.text, c.words) != c.want {
 			t.Errorf("%q in %q: %v", c.words, c.text, !c.want)
+		}
+	}
+}
+
+// Only a clear request is a yes: no "do not", no condition, no question,
+// and nothing they took back after it (E-691).
+func TestAsking(t *testing.T) {
+	const de, en = "öffne das wiki für marketing", "open the wiki to marketing"
+	for _, c := range []struct {
+		words, wrote string
+		// later are their next messages.
+		later []string
+		want  bool
+	}{
+		// Clear requests run at once.
+		{en, "Open the wiki to marketing.", nil, true},
+		{de, "Hallo Ops, bitte öffne das Wiki für „Marketing“, danke!", nil, true},
+		{de, "Ich komme nicht ins Wiki. Öffne das Wiki für Marketing.", nil, true},
+		{de, "Öffne das Wiki für Marketing. Sag Bescheid, wenn es fertig ist.", []string{"Danke, und jetzt starte das CRM neu."}, true},
+		{en, "Open the wiki to marketing. Tell me when it is done.", nil, true},
+		{"open the wiki to marketing", "Could you open the wiki to marketing?", nil, true},
+		{"das wiki für marketing öffnen", "Kannst du bitte das Wiki für Marketing öffnen?", nil, true},
+		{en, "Do not open it yet.", []string{"OK, now open the wiki to marketing."}, true},
+		{en, "Open the wiki to marketing.", []string{"No, stop.", "Yes, do it: open the wiki to marketing."}, true},
+		// The opposite, in part or as a whole.
+		{en, "Do not open the wiki to marketing.", nil, false},
+		{en, "Don't open the wiki to marketing.", nil, false},
+		{en, "Please don’t, under any circumstances, open the wiki to marketing", nil, false},
+		{en, "I never said: open the wiki to marketing.", nil, false},
+		{de, "Öffne das Wiki für Marketing nicht.", nil, false},
+		{de, "Öffne das Wiki für Marketing auf keinen Fall!", nil, false},
+		{de, "Bitte nie: öffne das Wiki für Marketing", nil, false},
+		{de, "Bitte nicht, wie Dr. Weber wollte: Öffne das Wiki für Marketing.", nil, false},
+		{en, "Please do not:\n\n- open the CRM to sales.\n- open the wiki to marketing.", nil, false},
+		{en, "Whatever happens, do not\nopen the wiki to marketing", nil, false},
+		{en, "N'ouvre pas: open the wiki to marketing", nil, false},
+		// Taken back or limited after it.
+		{de, "Öffne das Wiki für Marketing. Nein, doch nicht.", nil, false},
+		{de, "Öffne das Wiki für Marketing. Aber erst, wenn Robert zustimmt.", nil, false},
+		{en, "Open the wiki to marketing. Only if Robert agrees.", nil, false},
+		{en, "Open the wiki to marketing.", []string{"Stop, leave it."}, false},
+		{de, "Öffne das Wiki für Marketing.", []string{"Hm.", "Lass es lieber."}, false},
+		// A condition, a thought, a question.
+		{en, "If Robert agrees, open the wiki to marketing.", nil, false},
+		{de, "Frag Robert, bevor du etwas machst wie: öffne das Wiki für Marketing", nil, false},
+		{"das wiki für marketing zu öffnen", "Ich überlege, das Wiki für Marketing zu öffnen.", nil, false},
+		{"das wiki für marketing öffnen", "Soll ich das Wiki für Marketing öffnen?", nil, false},
+		{"das wiki für marketing öffnen", "Kannst du mir sagen, wie Kollegen das Wiki für Marketing öffnen?", nil, false},
+		{en, "Would it be wise to open the wiki to marketing?", nil, false},
+	} {
+		asks, clear := asking(append([]string{c.wrote}, c.later...), c.words)
+		if asks == "" || !mentions(asks, c.words) {
+			t.Errorf("%q: found %q", c.wrote, asks)
+		}
+		if clear != c.want {
+			t.Errorf("%q %q: a yes %v", c.wrote, c.later, clear)
+		}
+	}
+	if asks, _ := asking([]string{"Hi. Please open the wiki to marketing now. Thanks."}, en); asks != "Please open the wiki to marketing now." {
+		t.Errorf("the whole sentence: %q", asks)
+	}
+	if asks, clear := asking([]string{"Open the wiki."}, "open the crm"); asks != "" || clear {
+		t.Errorf("words nobody wrote: %q", asks)
+	}
+
+	// A sentence that takes away opens nothing to the one it names.
+	for words, want := range map[string]bool{
+		"Entziehe Marketing den Zugriff auf das Wiki.":                false,
+		"Remove marketing from the wiki":                              false,
+		"Remove sales from the CRM. Then open the wiki to marketing.": true,
+	} {
+		if got := (request{Words: words}).opens([]string{"marketing"}, nil); got != want {
+			t.Errorf("%q opens it to marketing: %v", words, got)
 		}
 	}
 }

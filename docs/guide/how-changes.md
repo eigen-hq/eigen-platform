@@ -41,6 +41,8 @@ Your request is the yes. Tell an agent "open the wiki to marketing" or "remove t
 
 The platform looks for your words in what you wrote yourself, and for the app, group, person or address in them. What an agent read in a log, a mail or on a page never counts as your request. It must be something you may do yourself, so only an admin's request counts.
 
+It has to be a clear yes. "Do not open the wiki to marketing", "open it once Robert agrees" and "should we open it?" open nothing, and neither does a request you took back or limited in a later sentence or message. The agent then asks you once, or the change waits for you. Say it again in one clear sentence, such as "open the wiki to marketing", and it happens. The platform knows these words in German and English; in another language it may miss a "no".
+
 ## What you set stays
 
 What a person set is yours: a version to hold, a size, a place, who may open an app. No agent changes it on its own idea, and nothing takes it back unnoticed. When it gets in the way, the agent recommends one change and you decide. Ask for another value, and it does that.
