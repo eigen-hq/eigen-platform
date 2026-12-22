@@ -691,9 +691,10 @@ function pendingUpdates(c: Cell, viewer: boolean): S["PendingUpdate"][] {
   const now = Date.now();
   return c.apps.flatMap((a) => {
     const e = c.catalog.find((x) => x.name === a.name);
+    const to = e?.follows?.version ?? e?.version;
     const spec = a.spec as { autoUpdate?: boolean };
-    if (!e || e.version === a.version || a.owner || a.copyOf || c.changes.some((x) => x.app === a.name && (x.phase === "WaitingForApproval" || x.phase === "Running" || x.phase === "Pending"))) return [];
-    const u: S["PendingUpdate"] = { app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to: e.version, state: spec.autoUpdate ? "window" : "holds" };
+    if (!to || to === a.version || a.owner || a.copyOf || c.changes.some((x) => x.app === a.name && (x.phase === "WaitingForApproval" || x.phase === "Running" || x.phase === "Pending"))) return [];
+    const u: S["PendingUpdate"] = { app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to, state: spec.autoUpdate ? "window" : "holds" };
     const p = postponed[a.name];
     if (u.state === "window") {
       u.runsAt = new Date(nextOpen(c.updateSettings, p && Date.parse(p.until) > now ? Date.parse(p.until) : now)).toISOString();
@@ -1007,6 +1008,41 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       };
       c.deploys.unshift(deploy);
       if (b === "vikunja") again(c, deploy, () => tell({ type: "MODIFIED", kind: "Deploy", name: deploy.name }));
+      return deploy;
+    }
+    // Its own repository instead of the catalog (E-641): read, built, then the person's yes.
+    case "PUT apps/:name/source": {
+      const app = find(c.apps, b!, "app");
+      const r = body as S["SourceRequest"];
+      const follow = r.follow ?? "releases";
+      if (r.url.includes("empty")) throw new Refused(400, "follow: the repository has no releases (version tags such as v1.4.0): follow its commits instead");
+      if (c.deploys.some((x) => x.start?.name === b && x.start.switch === "Now" && !["Ready", "Failed", "Cancelled"].includes(x.stage))) throw new Refused(409, `app ${b} is being switched already`);
+      const major = Number(app.version.split(".")[0]);
+      const ref = r.ref ?? (follow === "releases" ? `v${major}.99.0` : "main");
+      const deploy: Cell["deploys"][number] = {
+        name: `${b}-${Math.random().toString(36).slice(2, 6)}`, input: { kind: "git", url: r.url, ref }, requester: { kind: "Human", name: me.username }, cancelled: false, revision: 0,
+        stage: "Reading", summary: "", manifest: null, history: [{ stage: "Reading", at: now }], createdAt: now, credentials: [],
+        start: { by: me.username, at: now, name: b!, mode: "company", appUID: app.uid, switch: "Now" }, ...(follow === "hold" ? {} : { updates: { follow, ...(r.apply ? { apply: r.apply } : {}), ...(follow === "releases" ? { since: ref } : {}) } }),
+      };
+      c.deploys.unshift(deploy);
+      const step = (after: number, stage: typeof deploy.stage, more: () => void = () => {}) =>
+        setTimeout(() => {
+          deploy.stage = stage;
+          deploy.history.push({ stage, at: new Date().toISOString() });
+          more();
+          tell({ type: "MODIFIED", kind: "Deploy", name: deploy.name });
+        }, after);
+      step(1500, "Build", () => (deploy.detected = { kind: "manifest", path: "cell.yaml" }));
+      step(4000, "WaitingForApproval", () => {
+        const change: S["ChangeRequest"] = {
+          name: `${deploy.name}-update`, app: b!, action: "update", requester: { kind: "Human", name: me.username }, risk: "medium", createdAt: new Date().toISOString(), startedAt: null, finishedAt: null,
+          reason: `Takes ${b} from its repository ${r.url} at ${ref} from now on. Its data, settings, addresses and who may open it stay. It then ${follow === "releases" ? "follows each new release" : follow === "commits" ? "follows every new commit" : "holds its version"}.`,
+          patch: { version: ref.replace(/^v/, ""), source: { image: { repository: `registry.cell/${b}` } } }, approval: { required: true, at: null }, phase: "WaitingForApproval", checks: [], mayDecide: true, revision: `${b}-uid/1`,
+          checkedFrom: null, rollback: { kind: "restore", loses: ["database", "volume:data"] }, platformApi: [], editable: false,
+        };
+        c.changes.unshift(change);
+        deploy.change = change.name;
+      });
       return deploy;
     }
     case "DELETE apps/:name/adaptation":

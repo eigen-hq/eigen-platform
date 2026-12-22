@@ -27,6 +27,7 @@
   import Place from "./Placement.svelte";
   import Purpose from "./Purpose.svelte";
   import Reach from "./reach/Reach.svelte";
+  import Repo from "./Repo.svelte";
   import Setup from "./Setup.svelte";
   import SignIn from "./SignIn.svelte";
   import Source from "./Source.svelte";
@@ -75,6 +76,7 @@
     mail: [`Mail of ${t}`, "mail", ""],
     calls: [`Calls of ${t}`, "phone", "wide"],
     source: [`Where ${t} comes from`, "files", "mid"],
+    repo: [`${t} from its repository`, "log", "mid"],
     change: [`Change what ${t} can do`, "wrench", "wide"],
     holes: [`Known holes in ${t}`, "bug", "mid"],
     container: [inside ? (inside.c.name === s.name ? `Inside ${t}` : `${inside.c.name} of ${t}`) : t, "server", "wide"],
@@ -89,6 +91,7 @@
       {:else if s.peek === "address"}<Addresses {app} admin={s.admin} changes={s.changes} ask={s.patch} act={s.act} outcome={s.outcome} bind:asking={s.asking} copy={s.copy} copied={s.copied} wantsCalls={s.wantsCalls} block={s.block} />
       {:else if s.peek === "devices"}<Devices {s} />
       {:else if s.peek === "update"}<Update {s} />
+      {:else if s.peek === "repo"}<Repo {s} />
       {:else if s.peek === "usedFor"}<UsedFor {s} />
       {:else if s.peek === "keys"}<Keys {app} may={s.admin && !app.copyOf && (!app.owner || s.mine)} onsaved={s.reload.run} />
       {:else if s.peek === "models"}<Models {app} admin={s.admin} me={s.me} changes={s.changes} act={s.act} outcome={s.outcome} bind:asking={s.asking} />

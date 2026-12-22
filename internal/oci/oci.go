@@ -256,6 +256,8 @@ type session struct {
 type response struct {
 	body  []byte
 	media string
+	// link is its Link header: the next page of a list.
+	link string
 }
 
 func (c *session) manifest(ctx context.Context, ref string) ([]byte, string, string, error) {
@@ -316,7 +318,7 @@ func (c *session) get(ctx context.Context, path, accept string) (*response, erro
 		case len(body) > maxManifest:
 			return nil, fmt.Errorf("%w: %s is larger than %d bytes", ErrPermanent, path, maxManifest)
 		}
-		return &response{body: body, media: res.Header.Get("Content-Type")}, nil
+		return &response{body: body, media: res.Header.Get("Content-Type"), link: res.Header.Get("Link")}, nil
 	}
 }
 

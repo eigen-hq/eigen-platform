@@ -29,7 +29,7 @@ export type Attack = { app: string; since: string; until: string; by?: string; w
 /** A part opened one click deeper; a way outside carries its name in `way`. */
 export type Peek =
   | "" | "access" | "address" | "devices" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "outside" | "way" | "door" | "purpose" | "knowledge" | "placement"
-  | "store" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "mail" | "calls" | "container" | "change" | "source" | "holes";
+  | "store" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "mail" | "calls" | "container" | "repo" | "change" | "source" | "holes";
 
 /** The first sentence of a long reason or message, as a sentence: the rest is one click deeper. */
 export const first = (t: string) => {
@@ -414,10 +414,13 @@ export class AppPage {
   /* Its version. */
   // A database on its own has its engine where an app has a version.
   runs = $derived(!this.app ? "" : this.block ? this.engine : this.app.runningVersion || this.app.version);
-  offered = $derived(this.app && !this.app.adapted ? (this.catalog.find((e) => e.name === this.name)?.version ?? "") : "");
+  entry = $derived(this.catalog.find((e) => e.name === this.name));
+  offered = $derived(this.app && !this.app.adapted ? (this.entry?.follows?.version ?? this.entry?.version ?? "") : "");
   newer = $derived(this.offered && this.offered !== this.app?.version ? this.offered : "");
   source = $derived(this.app ? madeBy(this.deploys, this.app.uid) : undefined);
   gitSource = $derived(this.source?.input.kind === "git" && this.source.start && !this.app?.adapted ? this.source : undefined);
+  /** It runs an image of its own that a repository could take over (E-641). */
+  switchable = $derived(!!this.app && this.admin && this.imageApp && !this.app.adapted && !this.app.copyOf && (!this.app.owner || this.mine));
   following = $derived<"hold" | "commits" | "releases">(this.gitSource?.updates?.follow ?? "hold");
   applies = $derived(this.gitSource?.updates?.apply ?? this.cellSource);
   autoUpdate = $derived(this.spec.autoUpdate === true);

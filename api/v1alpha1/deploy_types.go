@@ -373,12 +373,25 @@ type DeployStart struct {
 	// pointed at a changed copy of its source (E-498) keeps all it has.
 	// +optional
 	ImageOnly bool `json:"imageOnly,omitempty"`
+	// Switch says the app came from elsewhere before (E-641). Now: this run
+	// changes its source, and the app keeps its data, settings, addresses
+	// and rights. Done: an earlier run did; later ones still keep the data
+	// where the app has it.
+	// +kubebuilder:validation:Enum=Now;Done
+	// +optional
+	Switch string `json:"switch,omitempty"`
 	// Note is what the person who ran it again tells the packer: what to
 	// do differently this time.
 	// +kubebuilder:validation:MaxLength=2000
 	// +optional
 	Note string `json:"note,omitempty"`
 }
+
+// Where an app stands with a switch of its source (E-641).
+const (
+	SwitchNow  = "Now"
+	SwitchDone = "Done"
+)
 
 // Answers are the keys of the wishes the owner of an own app decided
 // (Wish, E-491). They come after the start, which itself never changes.

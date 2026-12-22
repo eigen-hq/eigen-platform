@@ -53,6 +53,14 @@ var (
 	// AnnotationSource on a catalog entry is the address of the project's
 	// repository, where it publishes its releases (E-562).
 	AnnotationSource = GroupVersion.Group + "/source"
+	// AnnotationFollows on a catalog entry says which releases of its image
+	// cells take by themselves (E-640): releases (every one), minor (within
+	// the entry's major version) or patch (within its minor version). None:
+	// only the entry's own version.
+	AnnotationFollows = GroupVersion.Group + "/follows"
+	// AnnotationFollowsAfter is how many days a release is out before a cell
+	// takes it by itself (E-640), counted from when the cell first saw it.
+	AnnotationFollowsAfter = GroupVersion.Group + "/follows-after-days"
 	// AnnotationPerPerson "true" on a catalog entry: it runs one copy per
 	// person who switches theirs on, never for the company (E-502).
 	AnnotationPerPerson = GroupVersion.Group + "/per-person"

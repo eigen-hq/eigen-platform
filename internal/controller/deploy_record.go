@@ -27,14 +27,14 @@ import (
 // personal deploy's start decided it (E-190); a company deploy's waits for
 // an admin (E-194).
 func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int32, raw []byte) (ctrl.Result, error) {
-	st := d.Spec.Start
+	st, onlyImage := d.Spec.Start, takesImage(d)
 	var spec cellv1.AppSpec
 	if err := json.Unmarshal(raw, &spec); err != nil {
 		return r.fail(d, "The manifest does not read: "+err.Error())
 	}
 	// Only the API's copy makes a copy of an app (E-318).
 	spec.CopyOf = nil
-	if st.ImageOnly {
+	if onlyImage {
 		var app cellv1.App
 		if err := r.Get(ctx, client.ObjectKey{Name: st.Name}, &app); err != nil {
 			if apierrors.IsNotFound(err) {
@@ -47,7 +47,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	// The person's setup goes into the found manifest and the packer's,
 	// not into one a person wrote by hand, and before the personal profile
 	// (E-255).
-	if by := d.Spec.ManifestBy; !st.ImageOnly && (rev == 0 || by == nil || by.Kind != "Human") {
+	if by := d.Spec.ManifestBy; !onlyImage && (rev == 0 || by == nil || by.Kind != "Human") {
 		// What the scan says for sure goes into the rules' manifest of a
 		// build's install first, so the person sees and changes it (E-355).
 		if rev == 0 && builds(d) && st.AppUID == "" {
@@ -77,7 +77,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		st.Setup.Apply(&spec)
 	}
 	var left []string
-	if !st.ImageOnly {
+	if !onlyImage {
 		left = st.Settle(&spec)
 	}
 	// An own app runs images from outside the cell or its own build, never
@@ -110,7 +110,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	}
 	// The port the start names goes into the first manifest: the found
 	// one, or for a Compose file the packer's first.
-	if !st.ImageOnly && st.Port != 0 && (rev == 0 || rev == 1 && d.Status.Task != "") {
+	if !onlyImage && st.Port != 0 && (rev == 0 || rev == 1 && d.Status.Task != "") {
 		spec.Access.Port = st.Port
 	}
 	if spec.Access.Port == 0 && st.AppUID != "" {
@@ -236,6 +236,8 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	}
 	// The ports the app holds after the change, and before it.
 	newAccess, oldAccess := spec.Access, cellv1.Access{}
+	// What of the app's data stays larger than the source asks.
+	var kept []string
 	var app cellv1.App
 	err = r.Get(ctx, client.ObjectKey{Name: st.Name}, &app)
 	switch {
@@ -269,11 +271,14 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		oldAccess = app.Spec.Access
 		from := live
 		again := st.AppUID != ""
-		if again && !st.ImageOnly {
+		if again && !onlyImage {
 			// Run again: only what changed since the manifest last put in
 			// place, d's own or the app's last deploy's, so what people set
 			// on the app since stays (E-195).
 			base, err := r.base(ctx, d)
+			if err == nil && st.Switch == cellv1.SwitchNow {
+				base, err = r.switchBase(ctx, &app, base, desired)
+			}
 			if err != nil {
 				return ctrl.Result{}, err
 			}
@@ -300,11 +305,11 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		clashes := func(ports []cellv1.Port, p cellv1.Port) bool {
 			return slices.ContainsFunc(ports, func(h cellv1.Port) bool { return h.Name == p.Name || portKey(h) == portKey(p) })
 		}
-		kept := slices.DeleteFunc(slices.Clone(spec.Access.Ports), func(p cellv1.Port) bool {
+		opens := slices.DeleteFunc(slices.Clone(spec.Access.Ports), func(p cellv1.Port) bool {
 			return clashes(oldAccess.Ports, p) && !clashes(was.Access.Ports, p)
 		})
-		if len(kept) != len(spec.Access.Ports) {
-			spec.Access.Ports = kept
+		if len(opens) != len(spec.Access.Ports) {
+			spec.Access.Ports = opens
 			newAccess = spec.Access
 			if desired, err = json.Marshal(spec); err != nil {
 				return ctrl.Result{}, err
@@ -318,9 +323,19 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 			return r.unchanged(ctx, d, "Nothing changed.", desired)
 		}
 		if again {
-			merged, why, err := keepEdits(from, live, desired)
+			merge := keepEdits
+			if st.Switch == cellv1.SwitchNow {
+				merge = switchEdits
+			}
+			merged, why, err := merge(from, live, desired)
 			if err != nil {
 				return ctrl.Result{}, err
+			}
+			if why == "" {
+				merged, kept, why, err = keepData(merged, &app.Spec, st.Switch)
+				if err != nil {
+					return ctrl.Result{}, err
+				}
 			}
 			if why != "" {
 				return r.fail(d, "App "+st.Name+": "+why+". Change the app itself, or remove it and deploy again.")
@@ -416,6 +431,12 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 				return r.fail(d, fmt.Sprintf("Domain %s is taken by app %s.", dom, a.Name))
 			}
 		}
+	}
+	if st.Switch == cellv1.SwitchNow && cr.Spec.Action == actionUpdate {
+		cr.Spec.Reason = switchReason(d, onlyImage)
+	}
+	if len(kept) > 0 {
+		cr.Spec.Reason += " Keeps " + cell.AndList(kept) + "."
 	}
 	cr.Spec.Reason += portsNote(st.Name, oldAccess, newAccess)
 	if app.Spec.Needs.SFU == nil && spec.Needs.SFU != nil {

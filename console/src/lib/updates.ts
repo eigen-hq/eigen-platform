@@ -5,6 +5,7 @@
 import type { components } from "./api/schema";
 import { obj, open, type Change } from "./change.ts";
 import type { Behind } from "./layers.ts";
+import { ago } from "./time.ts";
 
 type S = components["schemas"];
 
@@ -14,15 +15,39 @@ export const versionOf = (c: Change) => String(obj(c.patch).version ?? "");
 /** When a change ran, or was asked for while it has not. */
 export const whenOf = (c: Change) => c.finishedAt ?? c.startedAt ?? c.createdAt;
 
+/** The version an installed app takes: the catalog's own, or a later release the cell found (E-640). */
+export const offers = (e: S["CatalogEntry"]) => e.follows?.version ?? e.version;
+
+/** How an entry's apps get new versions, in a person's words; null for one that waits for the catalog alone and says nothing. */
+export function releases(e: S["CatalogEntry"] | undefined, auto: boolean, now = Date.now()) {
+  if (!e) return null;
+  const f = e.follows;
+  if (!f) return { title: "From the catalog", note: "Its new versions come with updates of the platform." };
+  const line = e.version.replace(/^v/, "").split(".");
+  const which = f.rule === "releases" ? "Every release" : f.rule === "minor" ? `Every release of version ${line[0]}` : `Every release of ${line.slice(0, 2).join(".")}`;
+  const out = f.afterDays ? `, once it is out for ${f.afterDays === 1 ? "a day" : `${f.afterDays} days`}` : ", as soon as it is out";
+  const looked = f.lookedAt ? `I looked ${ago(f.lookedAt, now)}.` : "I look every hour.";
+  const day = f.from && new Date(f.from).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const known = f.waiting || f.version;
+  return {
+    title: "From its project",
+    note: `${which}${out}. ${looked}`,
+    waiting: f.waiting ? { title: `${f.waiting} is out`, note: auto ? `I give it time to prove itself and take it from ${day}. You can take it now below.` : "It holds its version, so nothing happens until you take it below." } : undefined,
+    beyond: f.newest && f.newest !== known && f.newest !== e.version ? { title: `${f.newest} is out as well`, note: "A bigger step. It comes with the catalog, once its way over is checked." } : undefined,
+    unread: f.unread ? `I ask again within the hour. ${f.unread}` : undefined,
+  };
+}
+
 /** Apps whose catalog version they do not run, without an update asked or running. Own apps, copies and adapted apps follow their own source. */
 export function behind(apps: S["App"][], catalog: S["CatalogEntry"][], changes: Change[]): Behind[] {
   return apps.flatMap((a) => {
     if (a.adapted || a.owner || a.copyOf) return [];
     const e = catalog.find((x) => x.name === a.name);
     const mine = changes.filter((c) => c.app === a.name && isVersion(c));
-    if (!e || e.version === a.version || mine.some(open)) return [];
-    const tried = mine.some((c) => versionOf(c) === e.version && (c.phase === "RolledBack" || c.phase === "Failed"));
-    return [{ app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to: e.version, auto: obj(a.spec).autoUpdate === true, tried }];
+    const to = e && offers(e);
+    if (!to || to === a.version || mine.some(open)) return [];
+    const tried = mine.some((c) => versionOf(c) === to && (c.phase === "RolledBack" || c.phase === "Failed"));
+    return [{ app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to, auto: obj(a.spec).autoUpdate === true, tried }];
   });
 }
 

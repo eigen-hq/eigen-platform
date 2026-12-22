@@ -19,7 +19,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
-	"github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/vulns"
@@ -213,7 +212,7 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 	if err := errors.Join(c.Client.List(ctx, &apps), c.Reader.List(ctx, &pods)); err != nil {
 		return err
 	}
-	entries, err := catalog.Entries(c.Catalog)
+	entries, err := followedEntries(ctx, c.Reader, c.Catalog, now)
 	if err != nil {
 		return err
 	}

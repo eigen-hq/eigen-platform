@@ -93,9 +93,9 @@
       case "WaitingForYou":
         return n ? `${t} needs ${n === 1 ? "a value" : `${n} values`} from you.` : d.asks?.length ? `${t} wants to reach outside.` : "I have a question for you.";
       case "WaitingForApproval":
-        return s.own ? (takes ? `${takes} with your changes is ready.` : "Your changed copy is ready.") : `${t} is ready to install.`;
+        return s.own ? (takes ? `${takes} with your changes is ready.` : "Your changed copy is ready.") : d.start?.switch === "Now" ? `${t} is ready to switch.` : s.update ? `${t} is ready to update.` : `${t} is ready to install.`;
       case "Start":
-        return s.own ? `I am updating ${t}.` : `I am installing ${t}.`;
+        return s.update ? `I am updating ${t}.` : `I am installing ${t}.`;
       case "Try":
         return `I am trying ${t} on a copy.`;
       case "Check":
@@ -172,7 +172,7 @@
     {:else if s.adjusting && d.start && d.stage === "WaitingForApproval"}
       <Setup {d} {me} logo={s.logo} users={s.users} groups={s.groups} {cell} busy={s.busy} taken={s.taken} current={d.start} oncancel={() => (s.adjusting = false)} onstart={s.adjust} />
     {/if}
-    {#if !ended(d) && !d.start?.follows}
+    {#if !ended(d) && !d.start?.follows && !s.update}
       <Here ids={d.purpose?.capabilities.map((j) => j.capability) ?? []} text={d.input.url ?? d.proposedName ?? ""} except={d.start?.name ?? d.app} />
     {/if}
 
@@ -219,7 +219,7 @@
       />
     </section>
     <AskBand title="Something about {s.title}?" sub="" placeholder="Ask about {s.title} …" about="the deploy {d.name} of {s.title}" suggest={d.stage === "Failed" ? ["Why did it fail?", "What can I change to make it run?"] : ["What does it need from the cell?", "Who can open it once it runs?"]} />
-    {#if latest}<Last text="{(s.own && UPDATES[latest.stage]) || WORDS[latest.stage] || latest.stage}, {ago(latest.at)}" href={d.change ? itemPath("/changes", d.change) : "/changes"} label={s.title} />{/if}
+    {#if latest}<Last text="{(s.update && UPDATES[latest.stage]) || WORDS[latest.stage] || latest.stage}, {ago(latest.at)}" href={d.change ? itemPath("/changes", d.change) : "/changes"} label={s.title} />{/if}
   </div>
 {/if}
 

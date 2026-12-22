@@ -11,6 +11,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/capability"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Every entry reads as the API reads it, under its folder's name.
@@ -33,6 +34,11 @@ func TestManifests(t *testing.T) {
 		}
 		if app.Annotations[cellv1.AnnotationDescription] == "" || app.Annotations[cellv1.AnnotationCategory] == "" {
 			t.Errorf("%s: the catalog shows a description and a category", f)
+		}
+		// Who maintains an entry decides how far it follows its releases, for
+		// each that updates by itself (E-640).
+		if rule, err := cell.FollowRuleOf(&app); err != nil || app.Spec.AutoUpdate != (rule.Follows != "") {
+			t.Errorf("%s: follows %q: %v", f, rule.Follows, err)
 		}
 		// A manifest never lets commands run by themselves: an admin's yes
 		// on one does (E-531).

@@ -12,6 +12,8 @@ metadata:
     cell.internal/description: Plan work in lists, boards and timelines, and see who does what by when.
     cell.internal/source: https://github.com/go-vikunja/vikunja
     cell.internal/category: Teamwork
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
     cell.internal/capabilities: projects
 spec:
   title: Vikunja

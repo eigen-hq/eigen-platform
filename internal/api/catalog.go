@@ -1,11 +1,13 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	yamlv3 "go.yaml.in/yaml/v3"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -13,6 +15,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // oneYAMLDocument returns the single document of a YAML file as JSON. A
@@ -83,8 +86,11 @@ type catalogEntry struct {
 	Capabilities []job `json:"capabilities"`
 	// PerPerson: each person switches their own copy on, under Your
 	// assistant; nobody installs it for the company (E-502).
-	PerPerson bool            `json:"perPerson,omitempty"`
-	Manifest  json.RawMessage `json:"manifest,omitempty"`
+	PerPerson bool `json:"perPerson,omitempty"`
+	// Follows is how its installed apps get new versions (E-640), absent for
+	// one that takes only the catalog's own.
+	Follows  *catalogFollows `json:"follows,omitempty"`
+	Manifest json.RawMessage `json:"manifest,omitempty"`
 }
 
 func viewEntry(a *cellv1.App, full bool) (catalogEntry, error) {
@@ -115,8 +121,71 @@ func viewEntry(a *cellv1.App, full bool) (catalogEntry, error) {
 	return e, nil
 }
 
-func (s *Server) listCatalog(w http.ResponseWriter, _ *http.Request, _ *Caller) error {
+// catalogFollows is how far an entry follows the releases of its image and
+// what the cell found at its registry.
+type catalogFollows struct {
+	// Rule: releases, minor or patch; AfterDays how long a release is out
+	// before the cell takes it by itself.
+	Rule      string `json:"rule"`
+	AfterDays int    `json:"afterDays"`
+	Image     string `json:"image"`
+	// Version is the newest an installed app takes now: the entry's own, or
+	// a later release.
+	Version string `json:"version"`
+	// Waiting is a newer release that is not out long enough yet, and From
+	// when the cell takes it.
+	Waiting string     `json:"waiting,omitempty"`
+	From    *time.Time `json:"from,omitempty"`
+	// Newest is the newest version out, also one the rule leaves to the
+	// catalog. Absent, as LookedAt, before the first look: the cell looks
+	// only for apps it runs.
+	Newest   string     `json:"newest,omitempty"`
+	LookedAt *time.Time `json:"lookedAt,omitempty"`
+	// Unread says why the last look failed.
+	Unread string `json:"unread,omitempty"`
+}
+
+func viewFollows(a *cellv1.App, f cell.Followed, now time.Time) (*catalogFollows, error) {
+	rule, err := cell.FollowRuleOf(a)
+	if err != nil || rule.Follows == "" {
+		return nil, err
+	}
+	v := &catalogFollows{Rule: rule.Follows, AfterDays: int(rule.After.Hours() / 24), Image: a.Spec.Source.Image.Repository, Version: a.Spec.Version, Newest: f.Newest, Unread: f.Error}
+	if !f.LookedAt.IsZero() {
+		v.LookedAt = &f.LookedAt
+	}
+	if r := rule.Ready(a, f, now); r != nil {
+		v.Version = r.Version
+	}
+	if n := len(f.Releases); n > 0 {
+		if last := f.Releases[n-1]; rule.Takes(a.Spec.Version, last.Version) && cell.NewerVersion(last.Version, v.Version) {
+			from := last.SeenAt.Add(rule.After)
+			v.Waiting, v.From = last.Version, &from
+		}
+	}
+	return v, nil
+}
+
+// updatesFrom are the catalog's entries at the newest version the cell's
+// apps may take at now (E-640). New installs take the entry's own.
+func (s *Server) updatesFrom(ctx context.Context, now time.Time) ([]cellv1.App, error) {
 	apps, err := s.catalog()
+	if err != nil {
+		return nil, err
+	}
+	found, err := cell.ReadReleases(ctx, s.Kube)
+	if err != nil {
+		return nil, err
+	}
+	return cell.WithReleases(apps, found, now), nil
+}
+
+func (s *Server) listCatalog(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	apps, err := s.catalog()
+	if err != nil {
+		return err
+	}
+	found, err := cell.ReadReleases(r.Context(), s.Kube)
 	if err != nil {
 		return err
 	}
@@ -124,6 +193,9 @@ func (s *Server) listCatalog(w http.ResponseWriter, _ *http.Request, _ *Caller) 
 	for i := range apps {
 		e, err := viewEntry(&apps[i], false)
 		if err != nil {
+			return err
+		}
+		if e.Follows, err = viewFollows(&apps[i], found[apps[i].Name], time.Now()); err != nil {
 			return err
 		}
 		out = append(out, e)
@@ -139,6 +211,13 @@ func (s *Server) getCatalogEntry(w http.ResponseWriter, r *http.Request, _ *Call
 	}
 	e, err := viewEntry(app, true)
 	if err != nil {
+		return err
+	}
+	found, err := cell.ReadReleases(r.Context(), s.Kube)
+	if err != nil {
+		return err
+	}
+	if e.Follows, err = viewFollows(app, found[app.Name], time.Now()); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, e)

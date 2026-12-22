@@ -490,6 +490,16 @@ export function cell(now: number, domain: string): Cell {
     entry("vikunja", "Vikunja", "Teamwork", "Plan work in lists, boards and timelines, and see who does what by when.", "2.8.0", "tasks", { bucket: true, downloads: [{ name: "Vikunja", platform: "android", url: "https://play.google.com/store/apps/details?id=io.vikunja.app" }] }),
   ];
 
+  // What the cell found at the registries of the images it runs (E-640).
+  const follows: Record<string, S["CatalogEntry"]["follows"]> = {
+    bookstack: { rule: "minor", afterDays: 3, image: "lscr.io/linuxserver/bookstack", version: "26.09.3", waiting: "26.12.1", from: at(-2 * DAY), newest: "26.12.1", lookedAt: at(20 * MIN) },
+    etherpad: { rule: "minor", afterDays: 3, image: "docker.io/etherpad/etherpad", version: "3.3.22", lookedAt: at(20 * MIN) },
+    nextcloud: { rule: "patch", afterDays: 3, image: "docker.io/library/nextcloud", version: "34.0.6", newest: "35.0.4", lookedAt: at(20 * MIN) },
+    vikunja: { rule: "minor", afterDays: 3, image: "docker.io/vikunja/vikunja", version: "2.8.0", newest: "2.8.0", lookedAt: at(3 * HOUR), unread: "docker.io: too many requests, it answers again later (429)" },
+    umami: { rule: "minor", afterDays: 3, image: "docker.io/umamisoftware/umami", version: "3.5.1" },
+  };
+  for (const e of catalog) if (follows[e.name]) e.follows = follows[e.name];
+
   // The short word for what each app is for (E-562).
   const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", paperless: "Scans" };
   for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];

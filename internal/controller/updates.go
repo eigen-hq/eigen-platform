@@ -15,12 +15,12 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
-	"github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// Updater updates apps to the catalog's version of their image while the
-// cell's update window is open (E-380): an app that asks for it
+// Updater updates apps to the newest version the catalog lets them take while
+// the cell's update window is open (E-380): the entry's own, or a release of
+// its image the entry's rule follows (E-640, look). In the window an app that asks for it
 // (autoUpdate), runs Ready with nothing else under way, is no personal app,
 // copy or chart, and whose image the catalog has in a newer version gets an
 // update of its version and digest, decided policy:updates, which the change
@@ -33,12 +33,18 @@ type Updater struct {
 	// Reader reads the window uncached.
 	Reader  client.Reader
 	Catalog fs.FS
+	// Tags and Resolve ask the images' registries; nil: the public ones.
+	Tags    func(ctx context.Context, repo string) ([]string, error)
+	Resolve cell.Resolve
 }
 
 func (u *Updater) Start(ctx context.Context) error {
 	t := time.NewTicker(5 * time.Minute)
 	defer t.Stop()
 	for {
+		if err := u.look(ctx, time.Now()); err != nil {
+			ctrl.Log.Error(err, "looking for new releases of the catalog's apps")
+		}
 		if err := u.Update(ctx, time.Now()); err != nil {
 			ctrl.Log.Error(err, "updating apps from the catalog")
 		}
@@ -56,7 +62,7 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 	if err != nil || !w.Open(now) {
 		return err
 	}
-	entries, err := catalog.Entries(u.Catalog)
+	entries, err := followedEntries(ctx, u.Reader, u.Catalog, now)
 	if err != nil {
 		return err
 	}
@@ -104,7 +110,7 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.T
 		Spec: cellv1.ChangeRequestSpec{
 			App: app.Name, Action: actionUpdate, Risk: "medium", Patch: &apiextensionsv1.JSON{Raw: patch},
 			Requester: cellv1.Requester{Kind: "Operator", Name: operatorName},
-			Reason: fmt.Sprintf("Update %s from %s to %s, the catalog's version of its image, in the cell's update window (E-380). "+
+			Reason: fmt.Sprintf("Update %s from %s to %s, the newest version of its image the catalog lets it take, in the cell's update window (E-380). "+
 				"It backs the app up first and rolls back with that backup if the app is not healthy.", app.Name, app.Spec.Version, v),
 			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyUpdates, At: ptr(metav1.NewTime(now)),
 				AppUID: string(app.UID)},

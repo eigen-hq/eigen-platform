@@ -15,6 +15,8 @@ metadata:
     cell.internal/source: https://github.com/louislam/uptime-kuma
     cell.internal/source-not-built: Its image needs steps of the project before the recipe runs, so the cell cannot build a changed copy by itself.
     cell.internal/category: Websites and IT
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
     cell.internal/capabilities: monitoring
 spec:
   title: Uptime Kuma

@@ -1,0 +1,111 @@
+package api
+
+import (
+	"cmp"
+	"net/http"
+	"strings"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+type sourceRequest struct {
+	URL    string `json:"url"`
+	Ref    string `json:"ref"`
+	Path   string `json:"path"`
+	Follow string `json:"follow"`
+	Apply  string `json:"apply"`
+}
+
+// switchSource takes an installed app from a repository from now on (E-641):
+// one update, which keeps what the app has.
+func (s *Server) switchSource(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var req sourceRequest
+	if err := readJSON(r, &req); err != nil {
+		return err
+	}
+	ctx := r.Context()
+	app, deploys, err := s.appDeploys(ctx, r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	switch {
+	case app.Spec.Owner != "" && app.Spec.Owner != c.Username:
+		return errorf(http.StatusForbidden, "app %s is %s's: only they change its source", app.Name, app.Spec.Owner)
+	case app.Spec.CopyOf != nil:
+		return errorf(http.StatusConflict, "app %s is a copy to try things on: change the app itself", app.Name)
+	case app.Spec.Source.Image == nil || app.Spec.IsAssistant():
+		return errorf(http.StatusConflict, "app %s runs no image of its own that a repository could take over: it is a Helm chart, a database or a person's assistant", app.Name)
+	case adaptedOf(app, deploys) != nil:
+		return errorf(http.StatusConflict, "app %s runs a changed copy of its source: go back to the original first", app.Name)
+	case req.Apply != "" && req.Apply != cell.SourceApply && req.Apply != cell.SourceWait:
+		return errorf(http.StatusBadRequest, "apply: apply or wait")
+	}
+	follow := cmp.Or(req.Follow, cellv1.FollowReleases)
+	if follow != "hold" && follow != cellv1.FollowReleases && follow != cellv1.FollowCommits {
+		return errorf(http.StatusBadRequest, "follow: releases, commits or hold")
+	}
+	in, err := gitInput(req.URL, req.Ref, req.Path)
+	if err != nil {
+		return err
+	}
+	last := lastDeploy(app, deploys)
+	if last != nil && last.Status.Stage == cellv1.DeployReady && last.Spec.Input.Kind == "git" && last.Spec.Input.Path == in.Path &&
+		cell.GitRepo(last.Spec.Input.URL) == cell.GitRepo(in.URL) {
+		return errorf(http.StatusConflict, "app %s comes from this repository already: say what it follows with its updates (setDeployUpdates on %s)", app.Name, last.Name)
+	}
+	refs, err := s.refs(ctx, in.URL)
+	if err != nil {
+		return unreadable("url", err)
+	}
+	if usesAccess(c) {
+		if a := s.adaptsFound(ctx, in.URL); a != nil {
+			return errorf(http.StatusConflict, "url: this is a changed copy of %s. Point the app at it as a changed copy (setAdaptation), so your changes stay with the project's updates", a.Project)
+		}
+	}
+	var updates *cellv1.DeployUpdates
+	switch follow {
+	case cellv1.FollowReleases:
+		tag, _ := newestRelease(refs)
+		if tag == "" {
+			return errorf(http.StatusBadRequest, "follow: the repository has no releases (version tags such as v1.4.0): follow its commits instead")
+		}
+		in.Ref = cmp.Or(in.Ref, tag)
+		updates = &cellv1.DeployUpdates{Follow: follow, Apply: req.Apply, Since: tag}
+		if release(in.Ref) != "" {
+			updates.Since = in.Ref
+		}
+	case cellv1.FollowCommits:
+		if !isBranch(refs, in.Ref) {
+			return errorf(http.StatusBadRequest, "follow: %s is no branch, so it gets no new commits: name a branch, or follow the releases", in.Ref)
+		}
+		updates = &cellv1.DeployUpdates{Follow: follow, Apply: req.Apply}
+	}
+	if resolveRef(refs, in.Ref) == "" && !commitID.MatchString(in.Ref) {
+		return errorf(http.StatusBadRequest, "ref: the repository has no branch, tag or commit %s", cmp.Or(in.Ref, "of its own yet"))
+	}
+	// The app's data is from the version it runs: an older one may not read
+	// it, and the way back would be a restore.
+	if v := release(in.Ref); v != "" && cell.NewerVersion(app.Spec.Version, strings.TrimPrefix(in.Ref, "v")) {
+		return errorf(http.StatusConflict, "%s %s runs and the repository's release is %s, which is older: its data may not go back. Take a newer release, or a branch", app.Name, app.Spec.Version, in.Ref)
+	}
+	meta, start := metav1.ObjectMeta{GenerateName: "deploy-"}, &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(s.now()),
+		Name: app.Name, Mode: "company", AppUID: string(app.UID)}
+	if app.Spec.Owner != "" {
+		start.Mode, start.Owner = "personal", app.Spec.Owner
+	}
+	if last != nil {
+		if start, err = s.followUp(ctx, last, c.Username, c.ID); err != nil {
+			return err
+		}
+		meta = metav1.ObjectMeta{Name: followName(last)}
+	} else if other, err := s.deployHolding(ctx, app.Name, ""); err != nil {
+		return err
+	} else if other != "" {
+		return nameInUse(other, app.Name)
+	}
+	start.Switch, start.ImageOnly, start.Port = cellv1.SwitchNow, false, 0
+	return s.newDeploy(w, r, c, meta, cellv1.DeploySpec{Input: in, Start: start, Updates: updates})
+}

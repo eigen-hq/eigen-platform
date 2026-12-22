@@ -81,7 +81,7 @@ func (s *Server) pendingUpdates(ctx context.Context, now time.Time, only string)
 	if err := s.Kube.List(ctx, &changes); err != nil {
 		return nil, err
 	}
-	entries, err := s.catalog()
+	entries, err := s.updatesFrom(ctx, now)
 	if err != nil {
 		return nil, err
 	}

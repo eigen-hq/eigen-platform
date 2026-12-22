@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { head, layers, names, signInsSaid, type Parts } from "../src/lib/layers.ts";
-import { behind, runsIn, stuck, timeline } from "../src/lib/updates.ts";
+import { behind, releases, runsIn, stuck, timeline } from "../src/lib/updates.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -91,4 +91,18 @@ test("a postponed update comes in its own night and every update says when it ru
   assert.equal(runsIn(at(15, 1), now), "tonight at 01:00");
   assert.equal(runsIn(at(16, 1), now), "Tue night at 01:00");
   assert.equal(runsIn(at(14, 12), now), "now, the window is open");
+});
+
+test("an app takes a later release of its image, and the page says what waits and what is a bigger step", () => {
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  const entry = { name: "wiki", version: "26.09.3", follows: { rule: "minor", afterDays: 3, image: "ghcr.io/o/wiki", version: "26.10.0", waiting: "26.11.0", from: "2026-12-24T12:00:00Z", newest: "27.0.0", lookedAt: "2026-12-22T11:40:00Z" } } as S["CatalogEntry"];
+  const app = { name: "wiki", title: "Wiki", version: "26.09.3", spec: { autoUpdate: true } } as unknown as S["App"];
+  assert.deepEqual(behind([app], [entry], []).map((b) => [b.to, b.auto]), [["26.10.0", true]]);
+  assert.deepEqual(behind([{ ...app, version: "26.10.0" }], [entry], []), []);
+  const r = releases(entry, true, now)!;
+  assert.equal(r.note, "Every release of version 26, once it is out for 3 days. I looked 20 min ago.");
+  assert.match(r.waiting!.note, /24 Dec/);
+  assert.match(releases(entry, false, now)!.waiting!.note, /holds its version/);
+  assert.equal(r.beyond!.title, "27.0.0 is out as well");
+  assert.equal(releases({ ...entry, follows: undefined }, true)!.title, "From the catalog");
 });

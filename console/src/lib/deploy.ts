@@ -77,11 +77,13 @@ export const deployState = (d: Deploy) => {
   if (d.malware?.open && !ended(d)) return { label: "Stopped", tone: "bad" as const };
   const [label, tone] = stages[d.stage];
   if (d.stage === "Failed" && d.fit && d.fit.result !== "Fits") return { label: "Does not fit", tone };
-  return { label: (ownUpdate(d) && UPDATES[d.stage]) || label, tone };
+  return { label: (updating(d) && UPDATES[d.stage]) || label, tone };
 };
 
 /** An update of an app that keeps the company's changes (E-497): the app runs already, so nothing is installed. */
 export const ownUpdate = (d: Deploy) => !!d.adapts && !!d.start?.appUID;
+/** It updates an app that runs: nothing is installed. */
+export const updating = (d: Deploy) => !!d.start?.appUID;
 export const UPDATES: Partial<Record<string, string>> = { Build: "Building", WaitingForApproval: "Ready to update", Start: "Updating" };
 
 /** The deploy ended: it neither runs nor waits for anyone. */
@@ -142,6 +144,8 @@ export function given(d: Deploy): string {
 export function madeBy(deploys: Deploy[], uid: string) {
   let d = deploys.find((x) => (x.appUID || x.start?.appUID) === uid);
   for (let next; d && (next = deploys.find((x) => x.start?.follows === d!.name)); ) d = next;
+  // A switch to a repository that has not gone through is no source yet (E-641).
+  if (d?.start?.switch === "Now" && d.stage !== "Ready" && !d.start.follows) return undefined;
   return d?.adapts?.off ? undefined : d; // back on the published original (E-498)
 }
 
@@ -525,7 +529,7 @@ export const failure = (d: Deploy, phase?: Phase) => MISFIT[d.fit?.result ?? ""]
 /** The deploy's phases and where each stands: the latest entry's phase is the one now; Failed and Cancelled end the one before them. */
 export function phases(d: Deploy): Phase[] {
   const own = ownUpdate(d);
-  const all = PHASES.filter((p) => (own ? p.key !== "understand" : p.key !== "try")).map((p) => (own ? { ...p, ...OWN[p.key], agent: p.agent && !!d.task } : p));
+  const all = PHASES.filter((p) => (own ? p.key !== "understand" : p.key !== "try")).map((p) => (own ? { ...p, ...OWN[p.key], agent: p.agent && !!d.task } : updating(d) && p.key === "install" ? { ...p, ...OWN.install } : p));
   const out: Phase[] = all.map((p) => ({ ...p, state: "todo", entries: [], runs: 0 }));
   const at = (k: PhaseKey) => out.find((p) => p.key === k)!;
   let now: PhaseKey = "read";

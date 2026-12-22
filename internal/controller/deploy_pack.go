@@ -21,7 +21,7 @@ import (
 // start runs what the person started: the packer for a Compose file, the
 // install of the found manifest otherwise.
 func (r *DeployReconciler) start(ctx context.Context, d *cellv1.Deploy) (ctrl.Result, error) {
-	if same, err := r.sameCommit(ctx, d); err != nil || same {
+	if same, err := r.sameCommit(ctx, d); err != nil || same && d.Spec.Start.Switch != cellv1.SwitchNow {
 		if err != nil {
 			return ctrl.Result{}, err
 		}
@@ -32,6 +32,9 @@ func (r *DeployReconciler) start(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	}
 	if d.Spec.Adapts != nil {
 		return r.fail(d, "The cell finds nothing to build in your copy, so your changes would not reach the app: it needs a Dockerfile, or the files of a language the cell builds. "+stays(d))
+	}
+	if d.Spec.Start.Switch != "" && takesImage(d) {
+		return r.fail(d, "The cell finds nothing in this repository it can run "+d.Spec.Start.Name+" from: it needs a "+manifestFile+" or a Dockerfile, or the files of a language the cell builds. "+stays(d))
 	}
 	// The packer takes a Compose file, and a source rules could not place.
 	unknown := d.Status.Detected != nil && d.Status.Detected.Kind == "unknown"

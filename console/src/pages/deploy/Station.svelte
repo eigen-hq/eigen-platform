@@ -12,7 +12,7 @@
 
   let { s, phase, onwork, onclose }: { s: Install; phase: Phase; onwork: () => void; onclose: () => void } = $props();
   const d = $derived(s.d!);
-  const word = (stage: string) => (s.own && UPDATES[stage]) || WORDS[stage] || stage;
+  const word = (stage: string) => (s.update && UPDATES[stage]) || WORDS[stage] || stage;
   const STATE: Record<Phase["state"], string> = { done: "Done", live: "Now", you: "Waits for you", failed: "Failed", stopped: "Cancelled", todo: "To come", skipped: "Not needed" };
 </script>
 

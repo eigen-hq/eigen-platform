@@ -118,6 +118,11 @@ func (s *Server) watchCommits(ctx context.Context) error {
 			st != cellv1.DeployReady && st != cellv1.DeployFailed {
 			continue
 		}
+		// A switch of the app's source that did not go through, as one an
+		// admin refused, is asked for again by a person alone (E-641).
+		if d.Spec.Start.Switch == cellv1.SwitchNow && st != cellv1.DeployReady {
+			continue
+		}
 		commit, what, adapts := "", "", d.Spec.Adapts
 		var err error
 		if adapts == nil {

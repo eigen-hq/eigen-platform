@@ -12,6 +12,7 @@ metadata:
     cell.internal/description: Presentations, files, documents, PDFs, mail and pages for the whole team, with one AI.
     cell.internal/source: https://github.com/eigen-hq/eigen-office
     cell.internal/category: Files and documents
+    cell.internal/follows: releases
     cell.internal/capabilities: mail, video-calls, file-storage, office-editing
 spec:
   title: Eigen Office

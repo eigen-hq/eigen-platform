@@ -16,6 +16,8 @@ metadata:
     cell.internal/description: See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.
     cell.internal/source: https://github.com/umami-software/umami
     cell.internal/category: Websites and IT
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
     cell.internal/capabilities: analytics
 spec:
   title: Umami
