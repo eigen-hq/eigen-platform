@@ -431,7 +431,7 @@ func (s *Server) listBookings(w http.ResponseWriter, r *http.Request, _ *Caller)
 // and answers its page, where somebody buys it. It costs nothing by itself.
 func (s *Server) bookMachine(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
-	// What it must bring at least, for something that has no room (E-790).
+	// What it must bring at least, for something that has no room (E-791).
 	var least struct {
 		Memory int64 `json:"memory"`
 		Disk   int64 `json:"disk"`
@@ -517,10 +517,10 @@ func (s *Server) seller(ctx context.Context) (*hostClient, error) {
 		return nil, err
 	}
 	if h == nil {
-		return nil, errorf(http.StatusConflict, "nobody hosts this cell who sells machines to it: add one of your own instead")
+		return nil, errorf(http.StatusConflict, "Machines cannot be bought here | This cell runs on your own servers, without a host. | Add a machine of your own (listNodes)")
 	}
 	if s.Join == nil {
-		return nil, errorf(http.StatusConflict, "this cell takes no more machines (it runs on one machine only)")
+		return nil, errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it to a new server: Backups, Take it along.")
 	}
 	return h, nil
 }
@@ -610,7 +610,7 @@ func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) err
 	if err != nil {
 		return err
 	}
-	// An install somebody said yes to waits for room (E-790): no spike that
+	// An install somebody said yes to waits for room (E-791): no spike that
 	// passes. One machine for each, so none too small brings another.
 	waiting, waits, err := s.waitingNeed(ctx, func(c cellv1.ChangeRequest) bool {
 		for _, m := range b.machines {

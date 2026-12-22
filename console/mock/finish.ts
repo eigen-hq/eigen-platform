@@ -27,9 +27,9 @@ export function handoff(method: string, id: string, body: Record<string, unknown
   const h = all.find((x) => x.id === id);
   if (!h) throw new Refused(404, "This link does not work for you", { code: "link-ended", detail: "It ended, it was made for someone else, or it is not complete. A link works for one day and only for the person it was made for.", next: [{ text: "Ask your assistant or the agent for a new one." }] });
   if (method === "GET") return h;
-  if (h.done) throw new Refused(409, "this is done already");
+  if (h.done) throw new Refused(409, "This is done already | Someone was faster. | Nothing to do here.");
   const given = Object.values((body.enter ?? {}) as Record<string, string>).filter(Boolean);
-  if (h.enter.length && !given.length) throw new Refused(400, `enter ${h.enter.join(", ")} first`);
+  if (h.enter.length && !given.length) throw new Refused(400, `One thing is missing | ${h.enter.join(", ")} is still empty. | Enter it first.`);
   if (given.includes("wrong")) throw new Refused(422, "The server did not take the password", { code: "refused", detail: "smtp.fastmail.com answered that the login or the password is wrong.", next: [{ text: "Check the password and enter it again." }] });
   h.done = new Date().toISOString();
   return answers[id] ?? {};

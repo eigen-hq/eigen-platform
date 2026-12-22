@@ -39,6 +39,7 @@
   import Holes from "./Holes.svelte";
   import LayerMore from "./LayerMore.svelte";
   import Protection from "./Protection.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { admin }: PageProps = $props();
   type S = components["schemas"];
@@ -241,7 +242,7 @@
 </script>
 
 {#snippet failure(key: string)}{#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
-{#snippet asking(about: string, hello: string)}{#if ask.can}<button type="button" class="b q" onclick={() => ask.open("", about, false, hello)}><Icon name="chat" size={14} />Ask</button>{/if}{/snippet}
+{#snippet asking(about: string, hello: string)}{#if ask.can}<button type="button" class="b q askq" aria-label="Ask" onclick={() => ask.open("", about, false, hello)}><Icon name="chat" size={14} /><span>Ask</span></button>{/if}{/snippet}
 
 {#if !loaded}
   <Waiting title="Looking at your protection" />
@@ -256,7 +257,7 @@
         {#snippet lead()}<AppIcon title={a.title} mark={logo(a.app)} state="need" size={32} />{/snippet}
       </Row>
       {#if done[a.name]}
-        <p class="said"><Icon name="check" size={14} />{done[a.name]}</p>
+        <Notice>{done[a.name]}</Notice>
       {:else}
         {@render failure(a.name)}
         {#if sure === a.name}
@@ -406,7 +407,7 @@
     {:else}
       {#if !lost.bans}<p class="says">Nobody is kept out right now. An address that attacks is refused for 4 hours and then forgotten.</p>{/if}
     {/each}
-    {#each Object.entries(done).filter(([k]) => k.startsWith("ban/") || k.startsWith("check/")) as [k, text] (k)}<p class="said"><Icon name="check" size={14} />{text}</p>{/each}
+    {#each Object.entries(done).filter(([k]) => k.startsWith("ban/") || k.startsWith("check/")) as [k, text] (k)}<Notice>{text}</Notice>{/each}
     {#each attacked as u (u.app)}
       <Row title="{u.title} checks its visitors" note="{u.why}{u.until ? ` · until ${clock24(u.until)}` : ''}" >
         {#snippet lead()}<AppIcon title={u.title} mark={logo(u.app)} size={32} />{/snippet}

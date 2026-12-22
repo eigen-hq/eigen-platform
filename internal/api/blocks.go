@@ -254,7 +254,9 @@ func (s *Server) checkBlocks(ctx context.Context, t *cellv1.Task, blocks []cellv
 				return bad("block %s: step %d reads change %s of app %s; the task is about %s", b.ID, b.Step, cr.Name, cr.Spec.App, t.Spec.App)
 			}
 		default:
-			if app := read.Params["name"]; app != t.Spec.App {
+			// A task about the cell shows any app it read: the call itself
+			// was checked (E-780).
+			if app := read.Params["name"]; t.Spec.App != "" && app != t.Spec.App {
 				return bad("block %s: step %d reads app %s; the task is about %s", b.ID, b.Step, app, t.Spec.App)
 			}
 		}

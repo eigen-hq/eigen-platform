@@ -16,7 +16,7 @@ import (
 )
 
 // ModelRoom tells, every 30 seconds, what memory each machine has for new
-// copies of a model (E-281) and for new apps (E-790): what it offers pods and
+// copies of a model (E-281) and for new apps (E-791): what it offers pods and
 // what the pods on it ask for, the numbers the scheduler places a pod by.
 type ModelRoom struct {
 	Client client.Client

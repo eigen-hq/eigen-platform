@@ -215,14 +215,6 @@ func storageOf(s *cellv1.AppSpec) int64 {
 	return n
 }
 
-func memoryOf(s *cellv1.AppSpec) int64 {
-	var n int64
-	for _, p := range s.PodsMemory() {
-		n += p
-	}
-	return n
-}
-
 func size(b int64) string {
 	if b < 1<<30 {
 		return fmt.Sprintf("%d MB", b>>20)
@@ -457,7 +449,7 @@ func (n *requestsNow) groupOf(id string) ([]*cellv1.Request, error) {
 			return n.group(&n.reqs[i]), nil
 		}
 	}
-	return nil, errorf(http.StatusNotFound, "no request %q", id)
+	return nil, errorf(http.StatusNotFound, "This request is not there any more | It was taken back, or the link is old. | Look at your open requests. | raw: %q", id)
 }
 
 // stateOf is where a group stands: a question to one of them holds it, then
@@ -708,7 +700,7 @@ func (s *Server) deployOf(ctx context.Context, g []*cellv1.Request) (*cellv1.Dep
 	return nil, nil
 }
 
-// fits says whether the machines have room for an app (E-790).
+// fits says whether the machines have room for an app (E-791).
 func (d *requestDesk) fits(spec *cellv1.AppSpec) *requestRoom {
 	if d.room == nil {
 		return nil
@@ -866,7 +858,7 @@ func (s *Server) decideRequest(w http.ResponseWriter, r *http.Request, c *Caller
 		return err
 	}
 	if !g[0].Open() {
-		return errorf(http.StatusConflict, "request %s is %s already", id, stateOf(g))
+		return errorf(http.StatusConflict, "This was decided already | Someone was faster. | Look at it again. | raw: request %s is %s", id, stateOf(g))
 	}
 	switch req.Outcome {
 	case "yes":
@@ -888,7 +880,7 @@ func (s *Server) decideRequest(w http.ResponseWriter, r *http.Request, c *Caller
 		}
 		_, err = s.changeRequest(ctx, id, func(q *cellv1.Request) error {
 			if !q.Open() {
-				return errorf(http.StatusConflict, "request %s is %s", q.Name, q.Status.State)
+				return errorf(http.StatusConflict, "This is not possible any more | The request moved on. | Look at it again. | raw: request %s is %s", q.Name, q.Status.State)
 			}
 			q.Status.State = cellv1.RequestQuestion
 			return say(q, cellv1.RequestMessage{At: now, By: c.Username, Admin: true, Text: text})
@@ -939,9 +931,9 @@ func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, 
 	case p == nil:
 		return errorf(http.StatusConflict, "nobody knows yet what %s would be: send instead with an app of the catalog, one that runs, or where it comes from", g[0].Name)
 	case req.Revision != revisionOfRequest(g, p):
-		return errorf(http.StatusConflict, "request %s changed since you looked at it: look at it again", g[0].Name)
+		return errorf(http.StatusConflict, "This request changed since you looked at it | Your decision might mean something else now. | Look at it again, then decide. | raw: request %s", g[0].Name)
 	case p.Reading:
-		return errorf(http.StatusConflict, "the platform still reads %s: try again in a moment", p.Source.URL)
+		return errorf(http.StatusConflict, "I am still reading %s | That takes a few seconds. | Try again in a moment.", p.Source.URL)
 	}
 	access := slices.Clone(req.Access)
 	for _, a := range p.Access {
@@ -966,7 +958,7 @@ func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, 
 		err = s.letIn(ctx, c, g, t.App, access, dec)
 	case wayCatalog:
 		if d.apps[p.App] != nil {
-			return errorf(http.StatusConflict, "an app named %s runs already", p.App)
+			return errorf(http.StatusConflict, "There is already an app of this name | %s runs here, and each app needs a name of its own. | Pick another name.", p.App)
 		}
 		if err = s.whoOpens(ctx, g, p.App, t.Entry.Spec.Access.Groups, access, dec); err != nil {
 			return err
@@ -1035,7 +1027,7 @@ func (s *Server) instead(d *requestDesk, in *insteadBody) (target, error) {
 	case in.App != "" && in.Catalog == "" && in.Source == nil:
 		a := d.apps[in.App]
 		if a == nil || !mapped(a) {
-			return target{}, errorf(http.StatusNotFound, "no company app %q", in.App)
+			return target{}, errorf(http.StatusNotFound, "There is no such company app | %q was removed, or belongs to one person. | See what runs under Apps (listApps)", in.App)
 		}
 		return target{Way: wayAccess, App: a}, nil
 	case in.Source != nil && in.Catalog == "" && in.App == "":
@@ -1054,11 +1046,11 @@ func checkSource(src *cellv1.RequestSource) error {
 	switch src.Kind {
 	case "git":
 		if u, err := url.Parse(src.URL); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
-			return errorf(http.StatusBadRequest, "source: an https link to a Git repository")
+			return errorf(http.StatusBadRequest, "This is no link to a repository | It starts with https://. | Copy it from the page of the repository.")
 		}
 	case "image":
 		if src.URL == "" || src.Ref != "" || strings.ContainsAny(src.URL, " \t\r\n") || strings.Contains(src.URL, "://") {
-			return errorf(http.StatusBadRequest, "source: an image such as ghcr.io/owner/app:1.2")
+			return errorf(http.StatusBadRequest, "This is no app image | It looks like ghcr.io/owner/app:1.2. | Copy it from the project's page.")
 		}
 	default:
 		return errorf(http.StatusBadRequest, "source: kind git or image")
@@ -1078,7 +1070,7 @@ func wantedGroups(access, keep []string) ([]string, error) {
 			}
 		case a == "everyone":
 			if len(access) > 1 {
-				return nil, errorf(http.StatusBadRequest, "access: everyone goes alone")
+				return nil, errorf(http.StatusBadRequest, "Everyone already includes all groups | A group beside it changes nothing. | Choose everyone, or the groups.")
 			}
 			return keep, nil
 		case a != "people":
@@ -1185,7 +1177,7 @@ func (s *Server) letIn(ctx context.Context, c *Caller, g []*cellv1.Request, app 
 	if slices.Contains(rest, "everyone") {
 		dec.Groups = []string{}
 		if len(access) > 1 {
-			return errorf(http.StatusBadRequest, "access: everyone goes alone")
+			return errorf(http.StatusBadRequest, "Everyone already includes all groups | A group beside it changes nothing. | Choose everyone, or the groups.")
 		}
 	} else {
 		if err := s.whoOpens(ctx, g, app.Name, has, rest, dec); err != nil {

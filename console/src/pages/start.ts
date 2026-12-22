@@ -5,7 +5,7 @@ import type { components } from "../lib/api/schema";
 import type { AppState } from "../ds/AppIcon.svelte";
 import type { IconName } from "../ds/icons";
 import { ended, headline, type Change } from "../lib/change.ts";
-import { initials } from "../lib/team.ts";
+import { initials, staffOf } from "../lib/team.ts";
 import { what, type Finding } from "../lib/finding.ts";
 import { isDown, isUp, lastBackup } from "../lib/home.ts";
 import { misfits } from "../lib/adapted.ts";
@@ -23,6 +23,8 @@ export type Data = {
   apps: S["App"][];
   changes: Change[];
   backups?: S["Backup"][];
+  /** The apps whose backups are not as they should be. */
+  gaps?: S["BackupGap"][];
   users?: S["User"][];
   agents?: S["Agent"][];
   databases?: S["Database"][];
@@ -111,7 +113,7 @@ function apps(d: Data, markOf: MarkOf): TileModel {
   return {
     key: "apps", title: "Apps", icon: "apps", kind: "apps", page: "/apps",
     hero: String(d.apps.length), unit: d.apps.length === 1 ? "app" : "apps",
-    caption: d.apps.length ? parts.join(", ") : "None yet: tell me what you need",
+    caption: d.apps.length ? parts.join(", ") : "None yet",
     state: n("need") ? "bad" : working ? "warn" : undefined,
     flag: n("need") ? "Needs you" : n("work") ? "Agent repairing" : n("new") ? "Agent setting up" : undefined,
     visual: { kind: "apps", more: Math.max(0, lie.length - fit), apps: lie.slice(0, fit).map(({ a, s }) => ({ title: a.usedFor || a.title || a.name, mark: markOf(a), state: s, href: `/apps/${encodeURIComponent(a.name)}` })) },
@@ -152,8 +154,8 @@ function backup(d: Data, markOf: MarkOf): TileModel | null {
   if (!d.backups) return null;
   const last = lastBackup(d.backups), now = Date.now();
   const when = last ? (localDay(Date.parse(last.at)) === localDay(now) ? "Today" : localDay(Date.parse(last.at)) === localDay(now - DAY) ? "Yesterday" : new Date(last.at).toLocaleDateString("en", { weekday: "long" })) : "Never";
-  // A person's own app and a copy from a backup are not backed up (E-189, E-318).
-  const none = d.apps.filter((a) => !a.owner && !a.copyOf && !a.lastBackup);
+  // The API knows which apps have something to back up (E-189, E-318); one without data never waits for a backup.
+  const none = (d.gaps ?? []).filter((g) => g.state === "none");
   return {
     key: "backup", title: "Backups", icon: "backup", page: "/backups",
     hero: when, unit: last ? time(last.at) : undefined,
@@ -182,7 +184,7 @@ function security(d: Data): TileModel | null {
 
 function team(d: Data): TileModel | null {
   if (!d.users) return null;
-  const people = d.users.filter((u) => !u.machine), agents = (d.agents ?? []).filter((a) => !a.paused);
+  const people = staffOf(d.users), agents = (d.agents ?? []).filter((a) => !a.paused);
   const away = new Set(d.security?.dormant ?? []);
   return {
     key: "team", title: "Team", icon: "team", page: "/team",

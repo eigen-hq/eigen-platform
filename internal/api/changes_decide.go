@@ -164,7 +164,7 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 		case decision == "Approved" && cr.Spec.Approval.Decision == decision && cr.Spec.Approval.ByID != "" && cr.Spec.Approval.ByID == c.ID && checks == nil && edit == nil:
 			return nil // their yes stands, a second one adds nothing (E-692)
 		case decision == "Rejected" && cr.Status.Code == cellv1.CodeNoRoom && cr.Status.Phase == cellv1.RunPending:
-			// An install that waits for room can be let go (E-790).
+			// An install that waits for room can be let go (E-791).
 		case cr.Spec.Approval.Decision != "":
 			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change was already decided",
 				Detail:   fmt.Sprintf("%s %s it, so your decision changes nothing.", cr.Spec.Approval.By, strings.ToLower(string(cr.Spec.Approval.Decision))),
@@ -264,7 +264,7 @@ func (s *Server) approveChange(w http.ResponseWriter, r *http.Request, c *Caller
 // gives it, in their own name, on a command that offers one.
 func (s *Server) trusting(ctx context.Context, c *Caller, name string, open []int32) (*cellv1.CommandRule, error) {
 	if c.Role != RoleAdmin || c.Via == ViaApp {
-		return nil, errorf(http.StatusForbidden, "only an admin lets commands run by themselves in an app, and only themself")
+		return nil, errorf(http.StatusForbidden, "This needs an admin in person | It lets agents act in an app without asking. | Ask an admin.")
 	}
 	cr, err := s.change(ctx, name)
 	if err != nil {
@@ -478,7 +478,7 @@ func (s *Server) approving(ctx context.Context, c *Caller, mine func(*cellv1.Cha
 			}
 			switch {
 			case other.Spec.Approval.Decision == "Approved":
-				return errorf(http.StatusConflict, "change %s, another option of the same answer, was approved already: the options exclude each other", other.Name)
+				return errorf(http.StatusConflict, "Another way was chosen already | Only one of these can happen. | Look at what was chosen (listChanges) | raw: change %s", other.Name)
 			case other.Spec.Approval.Decision != "" || other.Status.FinishedAt != nil:
 				return nil
 			}
@@ -507,7 +507,7 @@ func (s *Server) rejectChange(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	reason := strings.TrimSpace(req.Reason)
 	if n := utf8.RuneCountInString(reason); n > maxRejectReason {
-		return errorf(http.StatusBadRequest, "the reason has %d characters, at most %d", n, maxRejectReason)
+		return errorf(http.StatusBadRequest, "This is too long | It has %d characters, and %d is the most. | Say it shorter.", n, maxRejectReason)
 	}
 	return s.decide(w, r, c, "Rejected", reason, nil, nil, nil)
 }
@@ -549,7 +549,7 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 			Evidence: "/v0/changes/" + cr.Name}
 	default:
 		if app.Generation != cr.Status.AppliedGeneration || cr.Status.AppUID != "" && cr.Status.AppUID != string(app.UID) {
-			return errorf(http.StatusConflict, "app %s changed after change %s: undo the later changes first, newest first", app.Name, cr.Name)
+			return errorf(http.StatusConflict, "Something newer builds on this change | %s was changed again after it. | Undo the newer changes first, starting with the last (listChanges) | raw: change %s", app.Name, cr.Name)
 		}
 		cur, err := json.Marshal(app.Spec)
 		if err != nil {

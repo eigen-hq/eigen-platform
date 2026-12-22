@@ -1,5 +1,5 @@
 // Package room is the one rule on whether the cell's machines have room for
-// what somebody wants to run (E-790): an app from anywhere, or a service of
+// what somebody wants to run (E-791): an app from anywhere, or a service of
 // the cell. It says no only to what the scheduler could not place, and always
 // why. The operator asks it before it installs, the API before it takes an
 // install and for whoever plans one.

@@ -18,7 +18,7 @@ import (
 )
 
 // An install that does not fit is refused with why and what makes room, or
-// waits when that is wanted (E-790); the question alone changes nothing.
+// waits when that is wanted (E-791); the question alone changes nothing.
 func TestRoomForInstall(t *testing.T) {
 	const gi = int64(1) << 30
 	ready := machine("m1", "amd64")

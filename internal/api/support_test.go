@@ -165,7 +165,7 @@ func TestSupportAccess(t *testing.T) {
 	if code, _ := h.do("POST", "/v0/users/sam/unlock", "admin", nil); code != 409 {
 		t.Errorf("restoring a removed support account: %d", code)
 	}
-	if code, body := h.do("POST", "/v0/support", "admin", map[string]any{"reason": "x"}); code != 409 || !strings.Contains(fmt.Sprint(body), "delete them now") {
+	if code, body := h.do("POST", "/v0/support", "admin", map[string]any{"reason": "x"}); code != 409 || !strings.Contains(fmt.Sprint(body), "Delete it now") {
 		t.Errorf("letting a removed support account in: %d %v", code, body)
 	}
 	u.Removed = nil

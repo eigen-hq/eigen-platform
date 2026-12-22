@@ -42,7 +42,7 @@
   }: { change: Change; changes: Change[]; tasks: S["Task"][]; app?: S["App"]; title: (app: string) => string; admin: boolean; busy: boolean; tried?: { error: unknown; again: () => void }; up: Snippet; onundo: () => void; ondecided: () => void } = $props();
 
   const name = $derived(title(c.app));
-  // An install that waits for room can be called off (E-790).
+  // An install that waits for room can be called off (E-791).
   let letting = $state(false);
   let notLet = $state<unknown>(null);
   async function letGo() {

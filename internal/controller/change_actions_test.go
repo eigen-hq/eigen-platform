@@ -96,7 +96,7 @@ func TestInstallAndRemoveChanges(t *testing.T) {
 	}
 
 	approvedChange(t, "install-inst-again", cellv1.ChangeRequestSpec{App: "inst", Action: "install", Patch: rawJSON(t, plainSpec("inst"))})
-	if again := changePhase(t, "install-inst-again", cellv1.RunFailed); !strings.Contains(again.Status.Message, "already installed") {
+	if again := changePhase(t, "install-inst-again", cellv1.RunFailed); !strings.Contains(again.Status.Message, "already an app called") {
 		t.Errorf("second install: %s", again.Status.Message)
 	}
 
@@ -123,7 +123,7 @@ func TestInstallAndRemoveChanges(t *testing.T) {
 	if err := k8s.Create(ctx, stale); err != nil {
 		t.Fatal(err)
 	}
-	if got := changePhase(t, "update-inst-stale", cellv1.RunFailed); !strings.Contains(got.Status.Message, "changed after") || got.Status.PreviousSpec != nil || got.Status.Backup != "" {
+	if got := changePhase(t, "update-inst-stale", cellv1.RunFailed); !strings.Contains(got.Status.Message, "Someone changed") || got.Status.PreviousSpec != nil || got.Status.Backup != "" {
 		t.Errorf("stale update: %s", got.Status.Message)
 	}
 	// Nor one made for another app under the name, at the same generation.
@@ -135,7 +135,7 @@ func TestInstallAndRemoveChanges(t *testing.T) {
 	if err := k8s.Create(ctx, other); err != nil {
 		t.Fatal(err)
 	}
-	if got := changePhase(t, "update-inst-other", cellv1.RunFailed); !strings.Contains(got.Status.Message, "not the one") || got.Status.PreviousSpec != nil || got.Status.Backup != "" {
+	if got := changePhase(t, "update-inst-other", cellv1.RunFailed); !strings.Contains(got.Status.Message, "from before") || got.Status.PreviousSpec != nil || got.Status.Backup != "" {
 		t.Errorf("other app's update: %s", got.Status.Message)
 	}
 	// Nor does one whose snapshot an edit of the app overtook before the
@@ -165,7 +165,7 @@ func TestInstallAndRemoveChanges(t *testing.T) {
 		moved.Spec.Approval.Decision, moved.Spec.Approval.By = "Approved", "bob"
 		return k8s.Update(ctx, moved)
 	})
-	if got := changePhase(t, "update-inst-moved", cellv1.RunFailed); !strings.Contains(got.Status.Message, "changed after") {
+	if got := changePhase(t, "update-inst-moved", cellv1.RunFailed); !strings.Contains(got.Status.Message, "Someone changed") {
 		t.Errorf("overtaken update: %s", got.Status.Message)
 	}
 	if err := k8s.Get(ctx, client.ObjectKey{Name: "inst"}, &app); err != nil || app.Spec.Version != "1.0" || app.Spec.Health.TimeoutSeconds != 90 {
@@ -198,7 +198,7 @@ func TestInstallAndRemoveChanges(t *testing.T) {
 		equal.Spec.Approval.Decision, equal.Spec.Approval.By = "Approved", "bob"
 		return k8s.Update(ctx, equal)
 	})
-	if got := changePhase(t, "update-inst-equal", cellv1.RunFailed); !strings.Contains(got.Status.Message, "changed after") {
+	if got := changePhase(t, "update-inst-equal", cellv1.RunFailed); !strings.Contains(got.Status.Message, "Someone changed") {
 		t.Errorf("another writer's equal spec: %s", got.Status.Message)
 	}
 
@@ -596,7 +596,7 @@ func TestHostCollision(t *testing.T) {
 }
 
 // An install without room waits and says so, and starts by itself once a
-// machine has the room (E-790).
+// machine has the room (E-791).
 func TestInstallWaitsForRoom(t *testing.T) {
 	ctx := context.Background()
 	spec := plainSpec("big")
@@ -656,7 +656,7 @@ func TestInstallWaitsForCache(t *testing.T) {
 		t.Fatalf("install before the cache shows its app: %s %q", got.Status.Phase, got.Status.Message)
 	}
 	now = start.Add(2 * time.Minute)
-	if got := step(); got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Message, "disappeared") {
+	if got := step(); got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Message, "was removed while it ran") {
 		t.Fatalf("install whose app stays gone: %s %q", got.Status.Phase, got.Status.Message)
 	}
 }
@@ -1138,7 +1138,7 @@ func TestRestoreChangeSnapshotGone(t *testing.T) {
 		t.Errorf("restore failed at %s (replicas %v): %s", rs.Status.Step, rs.Status.Replicas, rs.Status.Message)
 	}
 	cr := changePhase(t, "restore-lapse", cellv1.RunFailed)
-	if !strings.HasPrefix(cr.Status.Message, "restore failed: ") {
+	if !strings.HasPrefix(cr.Status.Message, "The backup did not come back. ") {
 		t.Errorf("change log %q", cr.Status.Message)
 	}
 	if err := k8s.Get(ctx, client.ObjectKey{Name: "restore-lapse-rollback"}, &cellv1.Restore{}); !apierrors.IsNotFound(err) {
@@ -1426,14 +1426,14 @@ func TestApprovalWithinScope(t *testing.T) {
 			return nil
 		})
 	}
-	const outside = "no longer open only to the departments of lena"
+	const outside = "by now than the departments of lena"
 	refused(approved("scoped-other", "restart", "", app.UID, "finance"), outside)
 	refused(approved("scoped-widen", "update", `{"access":{"groups":["sales","finance"]}}`, app.UID, "sales"), outside)
-	refused(approved("scoped-port", "update", `{"access":{"ports":[{"name":"rtc","port":17882,"protocol":"UDP"}]}}`, app.UID, "sales"), "opens a port or a host of app scoped")
+	refused(approved("scoped-port", "update", `{"access":{"ports":[{"name":"rtc","port":17882,"protocol":"UDP"}]}}`, app.UID, "sales"), "It opens scoped further")
 	// What the app calls of the platform for people widens only by an admin (E-445).
-	refused(approved("scoped-platform", "update", `{"access":{"platformApi":["listMyApps"]}}`, app.UID, "sales"), "lets app scoped call more of the platform for people")
+	refused(approved("scoped-platform", "update", `{"access":{"platformApi":["listMyApps"]}}`, app.UID, "sales"), "scoped could do more in the platform for people")
 	// So does which other apps' tools it uses for people (E-529).
-	refused(approved("scoped-tools", "update", `{"access":{"appTools":[{"app":"crm","groups":["sales"]}]}}`, app.UID, "sales"), "lets app scoped use the tools of crm for more people")
+	refused(approved("scoped-tools", "update", `{"access":{"appTools":[{"app":"crm","groups":["sales"]}]}}`, app.UID, "sales"), "scoped could use crm for more people")
 	update(func(a *cellv1.App) { a.Spec.Version = "1.1" })
 	approved("scoped-in", "restart", "", app.UID, "sales", "sales-east")
 	eventually(t, func() error {
@@ -1459,7 +1459,7 @@ func TestApprovalWithinScope(t *testing.T) {
 	if again.UID == decided {
 		t.Fatal("the app kept its UID")
 	}
-	refused(approved("scoped-replaced", "restart", "", decided, "sales"), "was installed again after lena approved")
+	refused(approved("scoped-replaced", "restart", "", decided, "sales"), "installed again after lena said yes")
 
 	// An admin's approval pins nothing; a deploy's update still changes
 	// only the app the deploy pins (E-195).
@@ -1485,7 +1485,7 @@ func TestApprovalWithinScope(t *testing.T) {
 	if err := k8s.Create(ctx, pinned); err != nil {
 		t.Fatal(err)
 	}
-	refused(pinned, "is not the one deploy dep-scoped updates")
+	refused(pinned, "from before")
 }
 
 // A restart is a change without backup or rollback: every Deployment and

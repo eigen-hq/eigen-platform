@@ -96,7 +96,7 @@ func (s *Server) addDBClient(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !dbClientName.MatchString(req.Name) {
-		return errorf(http.StatusBadRequest, "name %q: lowercase letters, digits and dashes, starting with a letter, at most 30", req.Name)
+		return errorf(http.StatusBadRequest, "%q does not work as a name | It takes small letters, digits and dashes, 30 at most, a letter first. | Try one like office-1.", req.Name)
 	}
 	app, err := s.app(r.Context(), r.PathValue("name"))
 	if err != nil {
@@ -104,16 +104,16 @@ func (s *Server) addDBClient(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	switch db := app.Spec.Needs.Database; {
 	case app.Spec.CopyOf != nil:
-		return errorf(http.StatusBadRequest, "%s is a copy: its database stays inside the cell, so the original's data never changes through it", app.Name)
+		return errorf(http.StatusBadRequest, "The database of a copy stays inside | %s is there to try things on. | Open the one of the original instead.", app.Name)
 	case db == nil:
-		return errorf(http.StatusBadRequest, "%s has no database", app.Name)
+		return errorf(http.StatusBadRequest, "%s has no database | So there is nothing to open. | Its page shows where it keeps its data.", app.Name)
 	case app.Spec.Owner != "" && app.Spec.Owner != c.Username:
-		return errorf(http.StatusForbidden, "%s is %s's personal app: only its owner opens its database", app.Name, app.Spec.Owner)
+		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and nobody else looks into its data. | Ask them.", app.Name, app.Spec.Owner)
 	case app.Spec.Owner != "" && req.Public:
-		return errorf(http.StatusBadRequest, "a personal app's database opens only to its owner's devices in the cell's network, not to the internet: make it a company app for that")
+		return errorf(http.StatusBadRequest, "A personal app stays off the internet | Its database opens only to its owner's own computers. | Make it a company app if it must be reached from outside.")
 	case db.Engine == "mysql" && len(cell.DatabaseClientUser(req.Name)) > 32:
 		// Its login outside_<name> must fit; MariaDB and Postgres take more.
-		return errorf(http.StatusBadRequest, "MySQL takes logins of at most 32 characters, outside_ and the client's name: give the client a name of at most 24 characters")
+		return errorf(http.StatusBadRequest, "This name is too long | The database takes 24 characters at most. | Pick a shorter one.")
 	}
 	data, err := s.dbClients(r.Context())
 	if err != nil {
@@ -121,7 +121,7 @@ func (s *Server) addDBClient(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	key := cell.DatabaseClientKey(app.Name, req.Name)
 	if _, ok := data[key]; ok {
-		return errorf(http.StatusConflict, "%s has a client %q: remove it first to make a new one", app.Name, req.Name)
+		return errorf(http.StatusConflict, "There is already an access of this name | %s has one called %q. | Pick another name, or remove the old one first.", app.Name, req.Name)
 	}
 	password := rand.Text()
 	// The password first: the operator acts on the client list.
@@ -149,7 +149,7 @@ func (s *Server) removeDBClient(w http.ResponseWriter, r *http.Request, _ *Calle
 		return err
 	}
 	if _, ok := data[key]; !ok {
-		return errorf(http.StatusNotFound, "no client %q of %s", r.PathValue("client"), r.PathValue("name"))
+		return errorf(http.StatusNotFound, "This access is not there any more | %q of %s was removed already. | Nothing to do here.", r.PathValue("client"), r.PathValue("name"))
 	}
 	// A merge patch removes a key with null; the login goes first.
 	if err := s.patchDBClients(r.Context(), key, nil); err != nil {

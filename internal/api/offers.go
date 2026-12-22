@@ -233,7 +233,7 @@ func (s *Server) askOffered(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	if !known {
 		if o.Models, err = s.listModels(r.Context(), p); err != nil {
-			return errorf(http.StatusBadRequest, "model provider check failed: %v", err)
+			return errorf(http.StatusBadRequest, "The AI provider does not take this | The cell tried it and got no answer it could use. | Check the key and the model. | raw: %v", err)
 		}
 	}
 	v, err := s.offeredView(view, o)

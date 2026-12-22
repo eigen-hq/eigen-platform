@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -198,11 +199,11 @@ func TestUpdateAgent(t *testing.T) {
 		t.Errorf("whoami: %d %v", code, body)
 	}
 	// Another provider would not know the agents' models.
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"name": "anthropic", "provider": "openai", "baseUrl": "https://llm.test/v1", "model": "m1", "apiKey": "k"}); code != 400 || !strings.Contains(field(body, "error").(string), "agents ops, packer") {
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"name": "anthropic", "provider": "openai", "baseUrl": "https://llm.test/v1", "model": "m1", "apiKey": "k"}); code != 400 || !strings.Contains(fmt.Sprint(body), "ops, packer") {
 		t.Errorf("provider change with agents' models: %d %v", code, body)
 	}
 	// Nor would another server behind the same API.
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"provider": "anthropic", "baseUrl": "https://proxy.test", "model": "m1", "apiKey": "k"}); code != 400 || !strings.Contains(field(body, "error").(string), "agents ops, packer") {
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"provider": "anthropic", "baseUrl": "https://proxy.test", "model": "m1", "apiKey": "k"}); code != 400 || !strings.Contains(fmt.Sprint(body), "ops, packer") {
 		t.Errorf("address change with agents' models: %d %v", code, body)
 	}
 	// A shared bound needs a price for every model an agent uses.

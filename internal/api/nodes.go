@@ -289,7 +289,7 @@ func (s *Server) describeMachine(w http.ResponseWriter, r *http.Request, _ *Call
 	}
 	var node corev1.Node
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &node); apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "no machine %q", name)
+		return errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", name)
 	} else if err != nil {
 		return err
 	}
@@ -305,7 +305,7 @@ func (s *Server) describeMachine(w http.ResponseWriter, r *http.Request, _ *Call
 		m.Trusted = *req.Trusted
 	}
 	if errs := validation.IsValidLabelValue(m.Site); len(errs) > 0 {
-		return errorf(http.StatusBadRequest, "site %q: a short name of letters, digits, '-', '_' and '.', starting and ending with a letter or digit, at most 63 characters", m.Site)
+		return errorf(http.StatusBadRequest, "%q does not work as a place | Letters, digits, dashes and dots, 63 at most, no spaces. | Try one like berlin.", m.Site)
 	}
 	on, err := s.running(ctx)
 	if err != nil {
@@ -322,7 +322,7 @@ func (s *Server) describeMachine(w http.ResponseWriter, r *http.Request, _ *Call
 			return err
 		}
 		if !cell.Allows(&app.Spec, &node, m) {
-			return errorf(http.StatusConflict, "%s runs on %s and could not stay: %s. Change where %s runs first", name, node.Name, why(&app.Spec, m), name)
+			return errorf(http.StatusConflict, "%s cannot stay where it is | It runs on %s: %s. | Change where %s runs first.", name, node.Name, why(&app.Spec, m), name)
 		}
 	}
 	if err := cell.PutMachine(ctx, s.Kube, name, m); err != nil {
@@ -346,7 +346,7 @@ func (s *Server) planMachine(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	now := time.Now()
 	if !req.Until.After(now) || req.Until.Sub(now) > cell.MaxPlanned {
-		return errorf(http.StatusBadRequest, "until: a time in the next 24 hours; planned work ends by itself so a forgotten one does not switch the healing off for good")
+		return errorf(http.StatusBadRequest, "This is too long | For at most 24 hours, so nobody forgets that the cell repairs nothing meanwhile. | Pick an earlier end.")
 	}
 	until := req.Until.UTC().Truncate(time.Second)
 	actionDetail(r.Context(), "until "+until.Format(cell.Stamp))
@@ -366,7 +366,7 @@ func (s *Server) setPlanned(w http.ResponseWriter, r *http.Request, window *cell
 	name := r.PathValue("name")
 	var node corev1.Node
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &node); apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "no machine %q", name)
+		return errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", name)
 	} else if err != nil {
 		return err
 	}
@@ -514,16 +514,16 @@ func (s *Server) declareGone(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	switch {
 	case node == nil:
-		return errorf(http.StatusNotFound, "no machine %q", name)
+		return errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", name)
 	case node.Role == "server":
-		return errorf(http.StatusConflict, "%s is the cell's server: the cell does not run without it", name)
+		return errorf(http.StatusConflict, "This machine cannot go | %s is the one the cell runs on. | To change servers, move the whole cell: Backups, Take it along.", name)
 	case node.Ready:
-		return errorf(http.StatusConflict, "%s is ready: only a machine that is away can be declared gone", name)
+		return errorf(http.StatusConflict, "%s is there and works | Only a machine that no longer answers can be given up. | To take it out, remove it: its apps move first.", name)
 	case s.now().Sub(node.Since) < goneAfter:
-		return errorf(http.StatusConflict, "%s is away only since %s: wait until it is away for %s", name,
+		return errorf(http.StatusConflict, "Too early to give this machine up | %s is away only since %s and may come back. | Wait until it has been away for %s.", name,
 			node.Since.Format(time.RFC3339), goneAfter)
 	case !others:
-		return errorf(http.StatusConflict, "no other machine is ready to take the apps of %s", name)
+		return errorf(http.StatusConflict, "The apps have nowhere to go | %s is the only machine that can run them right now. | Add a machine first (listNodes)", name)
 	}
 	if err := s.patchConfig(ctx, cell.MachinesGone, map[string]string{name: fmt.Sprintf("%d %s", s.now().Unix(), c.Username)}); err != nil {
 		return err
@@ -537,7 +537,7 @@ func (s *Server) declareGone(w http.ResponseWriter, r *http.Request, c *Caller) 
 // allows no longer), and the command that joins a machine with it.
 func (s *Server) createJoin(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if s.Join == nil {
-		return errorf(http.StatusConflict, "this cell takes no more machines (it runs on one machine only)")
+		return errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it to a new server: Backups, Take it along.")
 	}
 	key, expires, err := s.newJoinKey(r.Context(), "machine join, created by "+c.Username)
 	if err != nil {
@@ -581,7 +581,7 @@ func (s *Server) newJoinKey(ctx context.Context, why string) (string, time.Time,
 // stops it for good) and it can ask for the password and the key.
 func (s *Server) joinScript(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if s.Join == nil {
-		return errorf(http.StatusConflict, "this cell takes no more machines (it runs on one machine only)")
+		return errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it to a new server: Backups, Take it along.")
 	}
 	// A machine joins with IPv6 when the cell's pods have it (E-432,
 	// E-435): all but a cell installed with CELL_IPV6=0.

@@ -21,14 +21,6 @@ Before you start: you need an admin role.
 
 Result: the card shows "Being set up", then **Open**. Within a few minutes the app is among Your apps with its address.
 
-## When there is no room for it
-
-The cell checks before it installs. An app your machines have no room for is not installed, and the answer says how much it needs, how much is free and what makes room, the best way first: book one more machine or connect a server of your own (Guide: Add a machine), or pause an app nobody needs right now.
-
-You need not come back for it: press **Let it wait**, and it installs by itself once there is room, such as when a machine you booked is there. The change log shows it as "Waits for room"; open it and press **Do not install it** to call it off. On a hosted plan with a budget the cell books the machine for it by itself.
-
-To know before you decide, ask the agent, such as "do we have room for Nextcloud?".
-
 ## Ask an agent to install
 
 Press the agent in the bottom right corner of the console and write what you need, for example "install a wiki" or "we need a tool for tasks". The agent looks in the catalog first, and a catalog app installs by itself. The change log shows it, and removing the app is its undo. For anything else the agent proposes the app's official image or repository: approve it in the task, and it goes on as in Guide: Bring your own app.

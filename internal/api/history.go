@@ -356,7 +356,7 @@ func (s *Server) getSignIns(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	events, err := s.Identity.SignIns(ctx, clients, ds[0])
 	if err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "The identity does not answer")
+		return upstream(http.StatusServiceUnavailable, err, "The sign-in service does not answer")
 	}
 	v := signInsView{Since: ds[0], Days: make([]signInDay, len(ds)), Today: []appSignIns{}}
 	people := make([]map[string]bool, len(ds))

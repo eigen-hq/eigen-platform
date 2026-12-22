@@ -173,7 +173,7 @@ func (p *Provisioner) record(ctx context.Context, app *cellv1.App, people int, f
 		Message: fmt.Sprintf("%d people may use it, as the identity has them", people), ObservedGeneration: app.Generation}
 	if failed != nil {
 		c.Status, c.Reason = metav1.ConditionFalse, "PeopleNotUpToDate"
-		c.Message = "the platform could not bring the app's people up to date; it tries again every minute: " + failed.Error()
+		c.Message = "The app does not know its newest people yet. The platform tries again every minute. " + failed.Error()
 	}
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		var cur cellv1.App

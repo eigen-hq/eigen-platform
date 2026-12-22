@@ -294,7 +294,7 @@ func (s *Server) getSimilarContext(w http.ResponseWriter, r *http.Request, c *Ca
 		return err
 	}
 	if es = s.checked(ctx, es, as); len(es) == 0 {
-		return errorf(http.StatusNotFound, "no entry %d that %s may read", id, c.Username)
+		return errorf(http.StatusNotFound, "This entry is not there, or not for you | Only those it is shared with can read it. | Ask whoever sent you the link. | raw: entry %d, %s", id, c.Username)
 	}
 	out := []relation{}
 	m := s.meaning.Load()

@@ -10,6 +10,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Gates from "./Gates.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type Protection = components["schemas"]["Protection"];
   let { protection, admin, only, onchanged }: { protection: Protection; admin: boolean; /** Only these, such as the limits for mail. */ only?: Guard["key"][]; onchanged: (p: Protection) => void } = $props();
@@ -77,7 +78,7 @@
 {#snippet outcome(k: string)}
   {#if failed?.key === k}<Failure error={failed.error} onretry={failed.again} />{/if}
   {#if done?.key === k}
-    <p class="did" role="status"><Icon name="check" size={14} /><span>{done.said}</span>{#if done.back}{@const back = done.back}<button type="button" class="lk" disabled={busy === k} onclick={() => put(k, back, "Put back as it was.")}>Undo</button>{/if}</p>
+    <Notice>{done.said} {#if done.back}{@const back = done.back}<button type="button" class="lk" disabled={busy === k} onclick={() => put(k, back, "Put back as it was.")}>Undo</button>{/if}</Notice>
   {/if}
 {/snippet}
 
@@ -131,14 +132,6 @@
   .cfm {
     margin-bottom: 10px;
     background: var(--bg-page);
-  }
-  .did {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 4px 0 10px;
-    font-size: var(--t-sm);
-    color: var(--t2);
   }
   .more {
     display: grid;

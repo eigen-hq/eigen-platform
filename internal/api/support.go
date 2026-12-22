@@ -148,7 +148,7 @@ func (s *Server) supportAccount(ctx context.Context, name string) (keycloak.User
 	}
 	i := slices.IndexFunc(all, func(u keycloak.User) bool { return strings.EqualFold(u.Username, name) })
 	if i < 0 {
-		return keycloak.User{}, errorf(http.StatusNotFound, "%s is no support account: add them to the group %s first", name, GroupSupport)
+		return keycloak.User{}, errorf(http.StatusNotFound, "%s is not from support | Only support accounts get in this way. | An admin adds them to the group %s first.", name, GroupSupport)
 	}
 	return all[i], nil
 }
@@ -179,7 +179,7 @@ type supportRequest struct {
 func (q *supportRequest) check() error {
 	q.Reason = strings.TrimSpace(q.Reason)
 	if q.Reason == "" {
-		return errorf(http.StatusBadRequest, "reason: say what support should look at")
+		return errorf(http.StatusBadRequest, "One sentence is missing | Support should know where to look. | Say in a few words what it is about.")
 	}
 	if q.Level == "" {
 		q.Level = SupportLook
@@ -207,7 +207,7 @@ func proposeSupport(body []byte) (any, []string, error) {
 
 func (s *Server) grantSupport(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if !s.SupportGate.Load() {
-		return errorf(http.StatusServiceUnavailable, "the identity does not yet keep support to the console: try again in a minute")
+		return errorf(http.StatusServiceUnavailable, "The sign-in is still getting ready | Support would get further than it should right now. | Try again in a minute.")
 	}
 	var q supportRequest
 	if err := readJSON(r, &q); err != nil {
@@ -221,10 +221,10 @@ func (s *Server) grantSupport(w http.ResponseWriter, r *http.Request, c *Caller)
 		return err
 	}
 	if strings.EqualFold(u.Username, c.Username) {
-		return errorf(http.StatusForbidden, "%s may not let themselves in", c.Username)
+		return errorf(http.StatusForbidden, "You cannot let yourself in | Someone else has to agree, so %s cannot do it alone. | Ask another admin.", c.Username)
 	}
 	if u.Removed != nil {
-		return errorf(http.StatusConflict, "%s is removed: to have them back, delete them now and add them again", u.Username)
+		return errorf(http.StatusConflict, "%s was removed | Their account waits to be deleted. | Delete it now and add them again.", u.Username)
 	}
 	now := s.now().UTC().Truncate(time.Second)
 	g := keycloak.SupportGrant{Level: q.Level, Since: now, Until: now.Add(time.Duration(q.Minutes) * time.Minute), Reason: q.Reason, By: c.Username}
@@ -253,7 +253,7 @@ func (s *Server) supportInvite(ctx context.Context, u keycloak.User, until time.
 	case u.Email == "":
 		return "no invite went out: " + u.Username + " has no address; invite them from People for a one-time password"
 	}
-	inv, err := s.invite(ctx, u.Username, until.Sub(s.now()), false)
+	inv, err := s.invite(ctx, u.Username, until.Sub(s.now()))
 	switch {
 	case err != nil:
 		return "the invite failed: " + err.Error() + "; invite them from People"
@@ -266,7 +266,7 @@ func (s *Server) supportInvite(ctx context.Context, u keycloak.User, until time.
 
 func (s *Server) endSupport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if r.PathValue("name") == "" {
-		return errorf(http.StatusBadRequest, "name the support account")
+		return errorf(http.StatusBadRequest, "Nobody is chosen yet | Support comes in with an account of its own. | Pick one.")
 	}
 	u, err := s.supportAccount(r.Context(), r.PathValue("name"))
 	if err != nil {

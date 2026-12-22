@@ -69,7 +69,7 @@ func (s *Server) tellPods(ctx context.Context, msg string) {
 
 // dbDown answers a call the platform database did not answer for.
 func dbDown(err error) error {
-	return upstream(http.StatusServiceUnavailable, err, "The platform database does not answer")
+	return upstream(http.StatusServiceUnavailable, err, "The cell's own database does not answer")
 }
 
 // What the pods tell each other.

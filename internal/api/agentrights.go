@@ -72,10 +72,31 @@ func pathApp(call string) bool {
 // (E-531), and work inside an app as the person the task is for, who sees
 // there only what they may (E-535), and the app's own page: its setup and
 // state, which the list of apps shows a task about the cell for every app
-// (E-602). Its logs, files and the rest stay with a task about it.
+// (E-602). How it runs has a rule of its own (readsInside); its files and
+// the rest stay with a task about it.
 func (t taskRef) cellWide(call string) bool {
 	return t.App == "" && slices.Contains([]string{"GET /v0/apps/{name}", "POST /v0/apps/{name}/commands", "POST /v0/apps/{name}/help",
 		"GET /v0/apps/{name}/tools", "POST /v0/apps/{name}/tools/{tool}", "GET /v0/apps/{name}/api", "POST /v0/apps/{name}/api"}, call)
+}
+
+// insideReads are the reads of how one app runs that a person's task about
+// the whole cell makes too (E-780): "why is it slow today" names no app.
+var insideReads = map[string]bool{"GET /v0/apps/{name}/pods": true, "GET /v0/apps/{name}/logs": true,
+	"GET /v0/apps/{name}/events": true, "GET /v0/apps/{name}/usage": true, "GET /v0/apps/{name}/backups": true}
+
+// readsInside tells whether task, about the whole cell, reads how app runs
+// with call: only the company's apps, never a person's own, and only for a
+// person, whose role forRequester checks next. The operator's tasks stay
+// with what they are about (E-780).
+func (s *Server) readsInside(ctx context.Context, task taskRef, call, app string) (bool, error) {
+	if task.App != "" || task.Requester.Kind != "Human" || !insideReads[call] {
+		return false, nil
+	}
+	var a cellv1.App
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: app}, &a); err != nil {
+		return false, client.IgnoreNotFound(err)
+	}
+	return a.Spec.Owner == "", nil
 }
 
 // holds tells whether the agent was given this call's tool about app.
@@ -303,7 +324,7 @@ func (s *Server) mayAskFor(ctx context.Context, key string, op operation, app st
 		if on, err := s.webOn(ctx); err != nil {
 			return err
 		} else if !on {
-			return errorf(http.StatusConflict, "web access is off for every agent: an admin turns it on in the settings")
+			return errorf(http.StatusConflict, "Agents may not go online here | An admin switched that off for all of them. | An admin switches it on under AI.")
 		}
 	}
 	asked := task
@@ -345,7 +366,7 @@ func (s *Server) answerRight(w http.ResponseWriter, r *http.Request, c *Caller) 
 	defer release()
 	return s.oneRight(w, r, name, func(t *cellv1.Task, x *cellv1.TaskRight) error {
 		if x.State != cellv1.RightOpen {
-			return errorf(http.StatusConflict, "request %d does not wait any more (%s)", x.ID, x.State)
+			return errorf(http.StatusConflict, "This was decided already | Nothing waits here. | Look at it again. | raw: request %d, %s", x.ID, x.State)
 		}
 		if err := onlyRequester(r.Context(), c, t); err != nil {
 			return err
@@ -390,7 +411,7 @@ func (s *Server) agentOfTask(ctx context.Context, t *cellv1.Task) (*cellv1.Agent
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &a); client.IgnoreNotFound(err) != nil {
 		return nil, err
 	} else if err != nil || string(a.UID) != uid || !a.DeletionTimestamp.IsZero() {
-		return nil, errorf(http.StatusConflict, "the agent of task %s is gone", t.Name)
+		return nil, errorf(http.StatusConflict, "This agent does not exist any more | It was removed, so nobody goes on with this. | Ask again; another agent takes it. | raw: task %s", t.Name)
 	}
 	return &a, nil
 }
@@ -430,10 +451,10 @@ func (s *Server) setRights(ctx context.Context, a *cellv1.Agent, rights []cellv1
 func (s *Server) takeRight(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	return s.oneRight(w, r, r.PathValue("name"), func(_ *cellv1.Task, x *cellv1.TaskRight) error {
 		if x.State == cellv1.RightAlways {
-			return errorf(http.StatusConflict, "this right holds in every task of the agent: take it back from the agent")
+			return errorf(http.StatusConflict, "This right belongs to the agent itself | It counts everywhere, not only here. | Take it back on the agent's page under AI.")
 		}
 		if x.State != cellv1.RightTask {
-			return errorf(http.StatusConflict, "request %d gives no right now (%s)", x.ID, x.State)
+			return errorf(http.StatusConflict, "This right does not count any more | It was taken back or ran out. | Ask again if it is still needed. | raw: request %d, %s", x.ID, x.State)
 		}
 		now := metav1.NewTime(s.now())
 		x.State, x.By, x.At = cellv1.RightTaken, c.Username, &now
@@ -448,7 +469,7 @@ func (s *Server) takeAgentRight(w http.ResponseWriter, r *http.Request, _ *Calle
 	var a cellv1.Agent
 	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		if err := s.Kube.Get(r.Context(), client.ObjectKey{Name: r.PathValue("name")}, &a); apierrors.IsNotFound(err) {
-			return errorf(http.StatusNotFound, "there is no agent %s", r.PathValue("name"))
+			return errorf(http.StatusNotFound, "There is no such agent | %s was removed or renamed. | See who is there under AI.", r.PathValue("name"))
 		} else if err != nil {
 			return err
 		}

@@ -6,8 +6,8 @@
   import type { IconName } from "../../../ds/icons";
   import Wires from "../../../ds/viz/Wires.svelte";
 
-  let { at, room = false }: { /** 0: asked, 1: being set up, 2: it answers. */ at: 0 | 1 | 2; /** It waits for room (E-790). */ room?: boolean } = $props();
-  const STEPS = $derived<{ icon: IconName; title: string }[]>([{ icon: "check", title: "Asked" }, room ? { icon: "server", title: "Waits for room" } : { icon: "tools", title: "Setting up" }, { icon: "globe", title: "Answers" }]);
+  let { at }: { /** 0: asked, 1: being set up, 2: it answers. */ at: 0 | 1 | 2 } = $props();
+  const STEPS: { icon: IconName; title: string }[] = [{ icon: "check", title: "Asked" }, { icon: "tools", title: "Setting up" }, { icon: "globe", title: "Answers" }];
 </script>
 
 <ol aria-label="How far the install is">

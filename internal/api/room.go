@@ -17,7 +17,7 @@ import (
 )
 
 // Whether something fits before anyone installs it, and what makes room when
-// it does not (E-790). internal/room holds the rule; the operator asks it
+// it does not (E-791). internal/room holds the rule; the operator asks it
 // again when the install starts.
 
 // roomWay is one way to make room, the recommended first.
@@ -237,7 +237,7 @@ func lacks(fits []room.Fit) (need *health.Addition, disk bool) {
 	return need, disk
 }
 
-// roomForInstall refuses an install that does not fit (E-790), with why and
+// roomForInstall refuses an install that does not fit (E-791), with why and
 // what makes room.
 func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.AppSpec) error {
 	m, err := s.roomNow(ctx)

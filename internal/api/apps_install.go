@@ -43,7 +43,7 @@ type installRequest struct {
 	// outside the cell by their logins (E-370).
 	Database *cellv1.Database `json:"database"`
 	// WhenRoom: where it does not fit it waits, and installs by itself once
-	// there is room (E-790).
+	// there is room (E-791).
 	WhenRoom bool `json:"whenRoom"`
 }
 
@@ -131,7 +131,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return err
 		}
 		if entry.Annotations[cellv1.AnnotationPerPerson] == "true" {
-			return errorf(http.StatusConflict, "%s runs one copy per person: each person switches theirs on under Your assistant (POST /v0/me/assistant)", entry.Spec.Title)
+			return errorf(http.StatusConflict, "Everyone has their own copy of %s | So none is installed for all. | Each person switches theirs on under Your assistant. | raw: POST /v0/me/assistant", entry.Spec.Title)
 		}
 		spec = entry.Spec
 		if name == "" {
@@ -165,7 +165,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	if !appName.MatchString(name) || strings.HasPrefix(name, "cell-") {
-		return errorf(http.StatusBadRequest, "app name %q: lowercase letters, digits and dashes, at most 40, starting with a letter, not with cell- (the platform's)", name)
+		return errorf(http.StatusBadRequest, "%q does not work as a name | It becomes part of the address: small letters, digits and dashes, 40 at most, a letter first. | Try one like my-app. | raw: not with cell-, the platform's", name)
 	}
 	if _, err := s.app(r.Context(), name); err == nil {
 		return nameTaken(name)
@@ -196,7 +196,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		for _, d := range list.Items {
 			ended := d.Spec.Cancelled || d.Status.Stage == cellv1.DeployCancelled || d.Status.Stage == cellv1.DeployFailed || d.Status.Stage == cellv1.DeployReady
 			if st := d.Spec.Start; st != nil && st.Name == name && st.Owner == "" && !ended {
-				return errorf(http.StatusConflict, "needs.credentials: deploy %s installs %s: finish or cancel it first", d.Name, name)
+				return errorf(http.StatusConflict, "Another install of this app is under way | %[2]s is being installed. | Finish it, or stop it first. | raw: deploy %[1]s", d.Name, name)
 			}
 		}
 	}
@@ -271,7 +271,7 @@ func (s *Server) subdomainFree(ctx context.Context, app string, subs ...string) 
 		}
 		for _, sub := range a.Spec.Access.Subdomains() {
 			if slices.Contains(subs, sub) {
-				return errorf(http.StatusConflict, "subdomain %s is taken by app %s", sub, a.Name)
+				return errorf(http.StatusConflict, "This address is taken | %s leads to the app %s. | Pick another one.", sub, a.Name)
 			}
 		}
 	}
@@ -294,7 +294,7 @@ func (s *Server) domainFree(ctx context.Context, app, domain string) error {
 	}
 	for _, a := range apps.Items {
 		if a.Name != app && slices.Contains(a.Spec.Access.Domains(), domain) {
-			return errorf(http.StatusConflict, "domain %s is taken by app %s", domain, a.Name)
+			return errorf(http.StatusConflict, "This address is taken | %s leads to the app %s. | Pick another one, or free it there first.", domain, a.Name)
 		}
 	}
 	return nil

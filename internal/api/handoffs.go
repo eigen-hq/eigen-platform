@@ -172,7 +172,7 @@ func (s *Server) finishMyHandoff(w http.ResponseWriter, r *http.Request, c *Call
 		return err
 	}
 	if h.Done != nil {
-		return errorf(http.StatusConflict, "this is done already")
+		return errorf(http.StatusConflict, "This is done already | Someone was faster. | Nothing to do here.")
 	}
 	op, err := callableOf(h.Call.Operation)
 	if err != nil {
@@ -195,7 +195,7 @@ func (s *Server) finishMyHandoff(w http.ResponseWriter, r *http.Request, c *Call
 	if raw, err = s.shared().TakeState(ctx, name); err != nil {
 		return dbDown(err)
 	} else if len(raw) == 0 {
-		return errorf(http.StatusConflict, "this is running already")
+		return errorf(http.StatusConflict, "This is running already | It started a moment ago. | Wait until it is done; it shows here.")
 	}
 	defer func() {
 		if err := s.keepHandoff(context.WithoutCancel(ctx), h); err != nil {
@@ -262,7 +262,7 @@ func (h handoff) with(entered map[string]string) (planOperation, error) {
 		call.Body[field] = raw
 	}
 	if len(h.Enter) > 0 && given == 0 {
-		return call, errorf(http.StatusBadRequest, "enter %s first", strings.Join(h.Enter, ", "))
+		return call, errorf(http.StatusBadRequest, "One thing is missing | %s is still empty. | Enter it first.", strings.Join(h.Enter, ", "))
 	}
 	for field, values := range groups {
 		raw, err := json.Marshal(values)

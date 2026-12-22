@@ -26,6 +26,7 @@
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Last from "../../ds/page/Last.svelte";
@@ -283,6 +284,19 @@
 
   <div class="dgrid top">
     <Offers {offers} about="Apps" />
+    {#if !apps.length && !arriving.length}
+      <First
+        stops={[
+          { key: "pick", title: admin ? "You pick an app" : "An admin picks an app", note: "for files, invoices, chat, passwords", marks: [{ title: "Vaultwarden", mark: mark(["vaultwarden"]) }, { title: "Paperless-ngx", mark: mark(["paperless-ngx"]) }, { title: "Nextcloud", mark: mark(["nextcloud"]) }] },
+          { key: "set", title: "I set it up", note: "in a few minutes, in your cell", icon: "tools", empty: true },
+          { key: "run", title: "Everyone signs in", note: "one account for all of them", icon: "team", empty: true },
+          { key: "care", title: "I look after it", note: "updates, backups, repairs", icon: "shield", empty: true },
+        ]}
+        label="{admin ? "You pick" : "An admin picks"} an app, I set it up, everyone signs in with one account, and I look after it from then on."
+        title={admin ? "What does your company need first?" : "Your apps will stand here"}
+        why={admin ? "Try as many as you like. What you do not need, I take away again." : "As soon as an admin adds one, you open it from here with the account you have."}
+      >{#if admin}<div class="start"><a class="b p" href="/catalog">Find an app</a><button type="button" class="b" onclick={() => (adding = true)}>Bring your own</button></div>{/if}</First>
+    {:else}
     <section class="dsec wide">
       <div class="ch bar">
         <span class="ct"><Icon name="apps" /><span>{plural(apps.length, "app")}{#if map && apps.length > 1}, most used first{/if}</span></span>
@@ -299,8 +313,10 @@
         <Wall apps={lie} {tasks} use={useOf} {week} {arriving} {find} {admin} onown={() => (adding = true)} />
       {/if}
     </section>
+    {/if}
 
-    <AskBand title="Something not working?" sub="Tell me, I fix it." placeholder="What is not working?" about="Apps" suggest={["Why is an app slow today?", "Which app fits for invoices?"]} />
+    {#if !apps.length && admin}<AskBand title="Not sure what you need?" sub="" placeholder="What does your company do?" about="Apps" suggest={["We need shared files and calendars", "Which app fits for invoices?"]} />
+    {:else}<AskBand title="Something not working?" sub="Tell me, I fix it." placeholder="What is not working?" about="Apps" suggest={["Why is an app slow today?", "Which app fits for invoices?"]} />{/if}
 
     {#if used}<UseCard apps={lie} use={useOf} {admin} changing={pauseOpen} onpause={setPaused} />{/if}
 
@@ -317,7 +333,7 @@
     {#if admin && apps.length}<MalwareLine {apps} />{/if}
 
     {#if own?.apps.length}
-      <Section icon="user" title="People's own apps" wide={(Number(used) + Number(known.length > 0) + Number(adaptedApps.length > 0) + 1) % 2 === 0} statement="{plural(own.apps.length, 'app')} of their own">
+      <Section icon="user" title="People's own apps" statement="{plural(own.apps.length, 'app')} of their own">
         {#snippet link()}<button class="lk" onclick={() => (owning = true)}>Open ›</button>{/snippet}
         <Owners apps={own.apps} />
       </Section>
@@ -350,6 +366,11 @@
 {/if}
 
 <style>
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
   .missed {
     margin: var(--s3) var(--pad) 0;
     font-size: var(--t-sm);

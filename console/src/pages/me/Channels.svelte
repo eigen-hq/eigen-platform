@@ -9,8 +9,9 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
-  let { admin }: { admin: boolean } = $props();
+  let { admin, mail, onmail }: { admin: boolean; /** Where their own mail goes. */ mail?: string; onmail: () => void } = $props();
 
   type Channel = components["schemas"]["Channel"];
   let channels = $state<Channel[] | null>(null);
@@ -91,12 +92,14 @@
     });
 </script>
 
-{#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
+{#if said}<Notice>{said}</Notice>{/if}
 {#if failed}<Failure error={failed} doing="reading the channels" onretry={load} />{/if}
 
 {#if channels}
   <div class="rows">
-    <Row icon="mail" title="Mail" note="always" />
+    <Row icon="mail" title="Your mail" note={mail || "no address yet"}>
+      {#snippet trail()}<button class="b" onclick={onmail}>{mail ? "Change" : "Add it"}</button>{/snippet}
+    </Row>
     {#each channels as c (c.name)}
       <Row title={c.name} note={serviceName(c.service)}>
         {#snippet lead()}<AppIcon title={serviceName(c.service)} mark={mark([c.service])} size={32} />{/snippet}
@@ -140,13 +143,6 @@
 {/if}
 
 <style>
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    margin: 0 0 var(--s3);
-    font-size: var(--t-sm);
-  }
   .rows {
     margin-bottom: var(--s3);
   }

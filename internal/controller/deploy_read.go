@@ -195,7 +195,7 @@ func (r *DeployReconciler) digest(ctx context.Context, name string, s *cellv1.Ap
 }
 
 // room says why the cell has no room for a new app of spec, or "" (E-360,
-// E-601, E-790). Without a machine it may run on, placement says why
+// E-601, E-791). Without a machine it may run on, placement says why
 // elsewhere.
 func (r *DeployReconciler) room(ctx context.Context, name string, spec *cellv1.AppSpec) (string, error) {
 	f, err := roomFor(ctx, r.Reader, name, spec)
@@ -224,9 +224,6 @@ func roomFor(ctx context.Context, rd client.Reader, name string, spec *cellv1.Ap
 	}
 	return m.Judge(room.Wish{Name: name, Title: spec.Title, Spec: spec})[0], nil
 }
-
-// gib says an amount of memory in GiB, as people buy it.
-func gib(b int64) string { return fmt.Sprintf("%.1f GiB", float64(b)/(1<<30)) }
 
 // imageNames renders the image names of s as app name runs them: the
 // app's repository and tag, every further container's repository and tag.

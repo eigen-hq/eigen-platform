@@ -131,7 +131,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 				return nil, identityError(err)
 			}
 		default:
-			return nil, errorf(http.StatusForbidden, "%s is %s's assistant: it changes only on Your assistant", target.Name, target.Spec.Owner)
+			return nil, errorf(http.StatusForbidden, "This is someone's own assistant | %s belongs to %s. | Only they change it, under Your assistant.", target.Name, target.Spec.Owner)
 		}
 	} else if err == nil && target.Spec.Paused && !whilePaused(spec) {
 		return nil, pausedError(&target)
@@ -490,7 +490,7 @@ func (s *Server) fromCatalog(cr cellv1.ChangeRequestSpec) (bool, error) {
 // copyFits tells whether an install's spec is a copy (only copyApp makes
 // one, of the app its task is about) of the app's newest backup, as an
 // older one may hold what people deleted since, whose volumes, database and
-// pods the machines have room for (E-601, E-790): a copy waits for room rather than take it. A chart's
+// pods the machines have room for (E-601, E-791): a copy waits for room rather than take it. A chart's
 // volumes show only once it runs: a person decides.
 func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (bool, error) {
 	var spec cellv1.AppSpec

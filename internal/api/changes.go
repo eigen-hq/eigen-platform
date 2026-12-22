@@ -385,7 +385,7 @@ func (s *Server) change(ctx context.Context, name string) (*cellv1.ChangeRequest
 	var cr cellv1.ChangeRequest
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &cr); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, errorf(http.StatusNotFound, "no change %q", name)
+			return nil, errorf(http.StatusNotFound, "This change is not there | The link is old, or it was never made. | See what changed (listChanges) | raw: %q", name)
 		}
 		return nil, err
 	}

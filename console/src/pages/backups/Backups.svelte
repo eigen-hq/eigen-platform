@@ -48,6 +48,7 @@
   import PlaceSheet from "./PlaceSheet.svelte";
   import TargetSheet from "./TargetSheet.svelte";
   import { parts } from "./shared";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -111,7 +112,11 @@
 
   const title = (app: string) => d?.apps.find((a) => a.name === app)?.title || app;
   const logo = (a: App) => mark(logoKeys(a));
-  const h = $derived(d ? head(d) : null);
+  const h = $derived.by(() => {
+    if (!d) return null;
+    const x = head(d);
+    return !admin && d.target && !d.target.configured ? { ...x, sub: "As soon as an admin chooses a place outside the cell, I back up everything every night." } : x;
+  });
   $effect(() => dots.set("/backups", h?.dot === "bad" ? "bad" : h?.acting ? "warn" : undefined));
 
   // The nights, and the one picked: by default the newest.
@@ -263,7 +268,7 @@
 
 {#snippet appLead(a: App)}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{/snippet}
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
-{#snippet done(key: string)}{#if did[key]}<p class="did" role="status"><Ok text="Done" /><span>{did[key]}</span></p>{/if}{/snippet}
+{#snippet done(key: string)}{#if did[key]}<Notice>{did[key]}</Notice>{/if}{/snippet}
 
 {#if failed && !d}
   <Unread what="your backups" error={failed} onretry={() => load()} />
@@ -332,7 +337,7 @@
           ["Backups go to", target?.configured ? `${kindTitle(target)}: ${target.where ?? ""}` : "nowhere yet"],
           ["Kept", d.settings ? `${d.settings.retentionDays} days; each app's newest ${d.settings.keepCopies} longer` : "unknown"],
           ["Last check of the target", target?.recheck ? `${target.recheck.state}, ${ago(target.recheck.at)}` : "none yet"],
-          ["Backed up", `${plural(d.apps.filter(backedUp).length, "app")}; personal apps and copies keep none`],
+          ["Backed up", `${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "app")}; personal apps and copies keep none`],
         ]}
       />
     </Section>
@@ -483,14 +488,5 @@
   }
   .tf {
     padding: 8px 0;
-  }
-  .did {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 8px;
-    margin: var(--s3) 0 0;
-    font-size: var(--t-sm);
-    color: var(--t2);
   }
 </style>

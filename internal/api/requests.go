@@ -36,7 +36,7 @@ const (
 // aPerson refuses callers who are no person of the company.
 func aPerson(c *Caller) error {
 	if c.Role == RoleAgent || c.Support != "" || c.ID == "" {
-		return errorf(http.StatusForbidden, "only people of the company ask for software: %s is none", c.Username)
+		return errorf(http.StatusForbidden, "Only people of the company ask for software | %s is not one of them. | Ask from your own account.", c.Username)
 	}
 	return nil
 }
@@ -327,7 +327,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		}
 	case "groups":
 		if len(spec.Groups) == 0 {
-			return errorf(http.StatusBadRequest, "groups: name at least one; findSoftware lists those you may name")
+			return errorf(http.StatusBadRequest, "Nobody is chosen yet | An app needs at least one group that opens it. | Choose one. | raw: findSoftware lists those you may name")
 		}
 		for _, g := range spec.Groups {
 			if !ofCompany(g) || !slices.Contains(c.Groups, g) {
@@ -339,7 +339,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	if spec.Until != "" {
 		if d, err := time.Parse(time.DateOnly, spec.Until); err != nil || d.AddDate(0, 0, 2).Before(s.now()) {
-			return errorf(http.StatusBadRequest, "until: a day to come, such as 2027-01-31")
+			return errorf(http.StatusBadRequest, "This day is over | It should be one to come. | Pick a later day.")
 		}
 	}
 	now, err := s.requestsNow(ctx)
@@ -352,7 +352,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 	switch a := now.apps[req.App]; req.Kind {
 	case cellv1.RequestApp:
 		if spec.What == "" && spec.Product == "" && req.Catalog == "" {
-			return errorf(http.StatusBadRequest, "what: say what you want to do, in a few words")
+			return errorf(http.StatusBadRequest, "Say what you need it for | Then the right thing comes back. | A few words are enough.")
 		}
 		if req.Catalog != "" {
 			e, err := s.catalogEntry(req.Catalog)
@@ -366,31 +366,31 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 					return err
 				}
 				if ok {
-					return errorf(http.StatusConflict, "you can open %s already: %s", titleOf(a), a.Status.URL)
+					return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", titleOf(a), a.Status.URL)
 				}
 				if nameable(a) {
-					return errorf(http.StatusConflict, "%s runs already, and you may not open it yet: ask with kind access and app %s", titleOf(a), a.Name)
+					return errorf(http.StatusConflict, "%s runs here already | You only cannot open it yet. | Ask for access to it instead of a new app. | raw: ask with kind access and app %s", titleOf(a), a.Name)
 				}
 			}
 		}
 	case cellv1.RequestAccess:
 		if a == nil {
-			return errorf(http.StatusNotFound, "no app %q to ask access to", req.App)
+			return errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", req.App)
 		}
 		ok, err := s.opens(ctx, c.Username, a)
 		if err != nil {
 			return err
 		}
 		if ok {
-			return errorf(http.StatusConflict, "you can open %s already: %s", titleOf(a), a.Status.URL)
+			return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", titleOf(a), a.Status.URL)
 		}
 		if !nameable(a) {
-			return errorf(http.StatusNotFound, "no app %q to ask access to", req.App)
+			return errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", req.App)
 		}
 		spec.App, spec.AppUID = a.Name, string(a.UID)
 	case cellv1.RequestShare:
 		if a == nil || a.Spec.Owner != c.Username || !a.DeletionTimestamp.IsZero() {
-			return errorf(http.StatusNotFound, "you have no app %q of your own; listMyApps marks those that are with personal", req.App)
+			return errorf(http.StatusNotFound, "You have no such app of your own | %q belongs to someone else, or is gone. | See what is yours under Your own apps. | raw: listMyApps marks yours with personal", req.App)
 		}
 		if spec.For == "me" {
 			return errorf(http.StatusBadRequest, "for: groups or everyone; %s is yours already", titleOf(a))
@@ -419,14 +419,14 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 			continue
 		}
 		if now.target(o).key(o) == key && !strings.HasPrefix(key, "own/") {
-			return errorf(http.StatusConflict, "you asked for that already: request %s is %s", o.Name, o.Status.State)
+			return errorf(http.StatusConflict, "You asked for this already | Your request is on its way. | Look at it under your requests. | raw: request %s is %s", o.Name, o.Status.State)
 		}
 		if o.Open() {
 			open++
 		}
 	}
 	if open >= maxOpenRequests {
-		return errorf(http.StatusConflict, "%d of your requests are open, the most one person has: add to one, or take one back first", open)
+		return errorf(http.StatusConflict, "You have %d requests open already | That is the most one person can have at a time. | Add this to one of them, or take one back first.", open)
 	}
 	if err := s.Kube.Create(ctx, q); err != nil {
 		if apierrors.IsInvalid(err) {
@@ -521,7 +521,7 @@ func (n *requestsNow) myOwn(c *Caller, id string) (*cellv1.Request, error) {
 			return q, nil
 		}
 	}
-	return nil, errorf(http.StatusNotFound, "you have no request %q", id)
+	return nil, errorf(http.StatusNotFound, "You have no such request | It was taken back, or belongs to someone else. | Look at your open requests. | raw: %q", id)
 }
 
 func (s *Server) getMyRequest(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -585,7 +585,7 @@ func (s *Server) onMine(w http.ResponseWriter, r *http.Request, c *Caller, chang
 	}
 	if _, err := s.changeRequest(ctx, r.PathValue("id"), func(q *cellv1.Request) error {
 		if !q.Open() {
-			return errorf(http.StatusConflict, "request %s is %s: nothing to add or take back", q.Name, q.Status.State)
+			return errorf(http.StatusConflict, "This request is closed | Nothing can be added or taken back. | Make a new one if something is still open. | raw: request %s is %s", q.Name, q.Status.State)
 		}
 		return change(q)
 	}); err != nil {
@@ -606,7 +606,7 @@ func requestText(s string) (string, error) {
 
 func say(q *cellv1.Request, m cellv1.RequestMessage) error {
 	if len(q.Status.Messages) >= maxRequestMessages {
-		return errorf(http.StatusConflict, "request %s holds %d messages, the most it takes", q.Name, maxRequestMessages)
+		return errorf(http.StatusConflict, "This conversation is full | A request holds %[2]d messages at most. | Make a new request for what is still open. | raw: request %[1]s", q.Name, maxRequestMessages)
 	}
 	q.Status.Messages = append(q.Status.Messages, m)
 	return nil
@@ -637,7 +637,7 @@ func (s *Server) onRequest(ctx context.Context, id string, change func(*cellv1.R
 	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: id}, &q); err != nil {
 			if apierrors.IsNotFound(err) {
-				return errorf(http.StatusNotFound, "no request %q", id)
+				return errorf(http.StatusNotFound, "This request is not there any more | It was taken back, or the link is old. | Look at your open requests. | raw: %q", id)
 			}
 			return err
 		}

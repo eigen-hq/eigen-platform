@@ -49,10 +49,10 @@ func (s *Server) speak(w http.ResponseWriter, r *http.Request, _ *Caller) error 
 	}
 	text := strings.TrimSpace(in.Text)
 	if text == "" {
-		return errorf(http.StatusBadRequest, "the text is empty")
+		return errorf(http.StatusBadRequest, "Nothing is written yet | I need a few words. | Tell me what this is about.")
 	}
 	if n := utf8.RuneCountInString(text); n > maxSpeech {
-		return errorf(http.StatusRequestEntityTooLarge, "the text has %d characters; at most %d are read aloud", n, maxSpeech)
+		return errorf(http.StatusRequestEntityTooLarge, "This is too long to read aloud | It has %d characters, and %d is the most. | Read it on the screen instead.", n, maxSpeech)
 	}
 	addr := s.TTS
 	if addr == "" {
@@ -251,7 +251,7 @@ func Voice(addr string) http.Handler {
 		wav, err := openAISpeech(r, addr)
 		if err != nil {
 			// The OpenAI error shape, which the apps' SDKs read.
-			writeJSON(w, err.Status, map[string]any{"error": map[string]string{"message": err.Msg, "type": "invalid_request_error"}})
+			writeJSON(w, err.Status, map[string]any{"error": map[string]string{"message": err.Error(), "type": "invalid_request_error"}})
 			return
 		}
 		sendWAV(w, wav)
@@ -276,7 +276,7 @@ func openAISpeech(r *http.Request, addr string) (*os.File, *Error) {
 	text := strings.TrimSpace(in.Input)
 	switch {
 	case text == "":
-		return nil, errorf(http.StatusBadRequest, "input is empty")
+		return nil, errorf(http.StatusBadRequest, "Nothing is written yet | I need a few words to start. | Tell me what this is about.")
 	case utf8.RuneCountInString(text) > maxSpeech:
 		return nil, errorf(http.StatusRequestEntityTooLarge, "input has more than %d characters", maxSpeech)
 	case in.ResponseFormat != "" && in.ResponseFormat != "wav":

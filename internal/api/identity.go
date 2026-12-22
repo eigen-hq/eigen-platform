@@ -26,21 +26,32 @@ import (
 func identityError(err error) error {
 	var ke *keycloak.Error
 	if errors.As(err, &ke) && ke.Status < 500 {
-		return errorf(ke.Status, "identity: %s", ke.Body)
+		return errorf(ke.Status, "The sign-in service did not accept this | Something in it does not fit its rules. | Check what you entered. | raw: %s", ke.Body)
 	}
-	if errors.Is(err, keycloak.ErrNotFound) {
-		return errorf(http.StatusNotFound, "%v", err)
-	}
-	if errors.Is(err, keycloak.ErrSuperuser) {
-		return errorf(http.StatusForbidden, "%v", err)
-	}
-	if errors.Is(err, keycloak.ErrInvalidName) || errors.Is(err, keycloak.ErrNotPerson) || errors.Is(err, keycloak.ErrPerson) || errors.Is(err, keycloak.ErrWeakPassword) {
-		return errorf(http.StatusBadRequest, "%v", err)
-	}
-	if errors.Is(err, keycloak.ErrReserved) || errors.Is(err, keycloak.ErrExists) || errors.Is(err, keycloak.ErrLocked) || errors.Is(err, keycloak.ErrStructure) {
-		return errorf(http.StatusConflict, "%v", err)
+	for _, k := range identityRefusals {
+		if errors.Is(err, k.err) {
+			return errorf(k.status, k.says+" | raw: %v", err)
+		}
 	}
 	return err
+}
+
+// identityRefusals is what the sign-in service refuses, as people read it.
+var identityRefusals = []struct {
+	err    error
+	status int
+	says   string
+}{
+	{keycloak.ErrNotFound, http.StatusNotFound, "This account or group is not there any more | It was renamed or removed. | See who is there (listUsers)"},
+	{keycloak.ErrSuperuser, http.StatusForbidden, "This account cannot be changed here | It holds the highest rights over the sign-in itself. | Change it in the sign-in service, under Apps."},
+	{keycloak.ErrInvalidName, http.StatusBadRequest, "This name does not work | It has characters nobody can see. | Type it again instead of pasting it."},
+	{keycloak.ErrNotPerson, http.StatusBadRequest, "This account belongs to a program | Only people can do this. | Pick a person (listUsers)"},
+	{keycloak.ErrPerson, http.StatusBadRequest, "People have no app password for this | They sign in with their own password and second factor. | Make an account for the program instead."},
+	{keycloak.ErrWeakPassword, http.StatusBadRequest, "This password is too short | Someone could guess it. | Take a longer one; three or four words are easy to remember."},
+	{keycloak.ErrReserved, http.StatusConflict, "This name is reserved | The platform needs it itself. | Pick another one."},
+	{keycloak.ErrExists, http.StatusConflict, "This name is taken | There is one of this name already. | Pick another one."},
+	{keycloak.ErrLocked, http.StatusConflict, "This account is locked | So it cannot do this. | Unlock it under Team first (listUsers)"},
+	{keycloak.ErrStructure, http.StatusConflict, "Teams and departments do not fit like this | A team belongs to one department, and a department stands by itself. A department with teams stays one. | Move its teams first."},
 }
 
 type userView struct {
@@ -180,15 +191,15 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		return err
 	}
 	if req.Username == "" || req.Name == "" {
-		return errorf(http.StatusBadRequest, "username and name are required")
+		return errorf(http.StatusBadRequest, "Name or username is missing | Both are needed for an account. | Fill in both.")
 	}
 	if req.Machine && req.Password != "" {
-		return errorf(http.StatusBadRequest, "a machine account signs in with an app password, not a password of its own")
+		return errorf(http.StatusBadRequest, "Programs have no password of their own | They sign in with an app password. | Make one for it instead.")
 	}
 	// Checked before the owner check: the identity provider trims and
 	// folds what it stores, so " ada " would become ada there.
 	if !userName.MatchString(req.Username) {
-		return errorf(http.StatusBadRequest, "username %q: 2 to 63 lowercase letters, digits, dots, dashes and underscores, starting with a letter or digit", req.Username)
+		return errorf(http.StatusBadRequest, "%q does not work as a username | Small letters, digits, dots, dashes and underscores, 2 to 63 of them. | Try one like anna.weber.", req.Username)
 	}
 	// A removed person keeps their name until they are deleted (E-271).
 	users, err := s.Identity.ListUsers(r.Context())
@@ -270,15 +281,26 @@ func (s *Server) giveAddresses(ctx context.Context) error {
 	for _, addr := range shared {
 		senders = append(senders, addr)
 	}
-	// A person with a mailbox here is reached at it.
+	// A person with a mailbox here is reached and mailed at it, one an
+	// earlier person of the name left is not theirs.
 	var boxes []string
 	if o != nil && s.Mailboxes != nil {
 		list, err := s.Mailboxes.List(ctx)
 		if err != nil {
 			return mailboxError(err)
 		}
+		users, err := s.Identity.ListUsers(ctx)
+		if err != nil {
+			return identityError(err)
+		}
+		owners, err := s.mailboxOwners(ctx)
+		if err != nil {
+			return err
+		}
 		for _, m := range list {
-			boxes = append(boxes, m.Name)
+			if _, ok := owner(users, owners, m); ok {
+				boxes = append(boxes, m.Name)
+			}
 		}
 	}
 	return s.Identity.GiveAddresses(ctx, d, senders, boxes)
@@ -658,8 +680,8 @@ func (s *Server) deleteRemovedOne(ctx context.Context, name string) error {
 }
 
 // updateUser changes a person's name or mail address; a field left out
-// stays, an empty address takes it away (KeepAddresses gives them their
-// address on the cell).
+// stays, an empty address takes it away: their mailbox on the cell takes its
+// place, else KeepAddresses gives them an address apps know them by.
 func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	var req struct {
 		Name  *string `json:"name"`
@@ -669,19 +691,10 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		return err
 	}
 	if req.Name == nil && req.Email == nil {
-		return errorf(http.StatusBadRequest, "change the name or the mail address")
+		return errorf(http.StatusBadRequest, "Nothing changed yet | Name and mail are as before. | Change one of them, then save.")
 	}
-	if req.Email != nil && *req.Email != "" {
-		var apps cellv1.AppList
-		if err := s.Kube.List(r.Context(), &apps); err != nil {
-			return err
-		}
-		for _, a := range apps.Items {
-			if err := notAppMail(&a, *req.Email); err != nil {
-				return err
-			}
-		}
-		if err := s.notSharedMail(r.Context(), "", *req.Email); err != nil {
+	if req.Email != nil {
+		if err := s.notAPersons(r.Context(), *req.Email); err != nil {
 			return err
 		}
 	}
@@ -690,19 +703,58 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		return err
 	}
 	defer unlock()
-	u, err := s.Identity.UpdateUser(r.Context(), r.PathValue("name"), req.Name, req.Email)
-	if err != nil {
+	name := r.PathValue("name")
+	if err := s.Identity.CheckPerson(r.Context(), name); err != nil {
 		return identityError(err)
+	}
+	box := ""
+	if req.Email != nil {
+		if box, err = s.mailboxOf(r.Context(), name); err != nil {
+			return err
+		}
+		if box != "" && *req.Email != "" && !strings.EqualFold(strings.TrimSpace(*req.Email), box) {
+			box = ""
+		}
+	}
+	var u keycloak.User
+	if box != "" {
+		if u, err = s.Identity.SetAddress(r.Context(), name, box, true, nil); err != nil {
+			return identityError(err)
+		}
+		req.Email = nil
+	}
+	if req.Name != nil || req.Email != nil {
+		if u, err = s.Identity.UpdateUser(r.Context(), name, req.Name, req.Email); err != nil {
+			return identityError(err)
+		}
 	}
 	writeJSON(w, http.StatusOK, viewUser(u))
 	return nil
+}
+
+// notAPersons refuses an address whose mail goes to an app or to everyone
+// who reads a shared mailbox.
+func (s *Server) notAPersons(ctx context.Context, email string) error {
+	if email == "" {
+		return nil
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	for _, a := range apps.Items {
+		if err := notAppMail(&a, email); err != nil {
+			return err
+		}
+	}
+	return s.notSharedMail(ctx, "", email)
 }
 
 // notAppMail refuses a person's address that is an app's sender (E-341):
 // the app's login reads the mail to it, password links included.
 func notAppMail(a *cellv1.App, email string) error {
 	if m := a.Status.Mail; m != nil && email != "" && strings.EqualFold(m.Address, email) {
-		return errorf(http.StatusConflict, "%s is the address the app %s sends from, and its mail goes to that app: give the person another address", email, a.Name)
+		return errorf(http.StatusConflict, "This address belongs to an app | %s is where the app %s sends from, and answers go back to it. | Give the person another address.", email, a.Name)
 	}
 	return nil
 }
@@ -711,7 +763,7 @@ func notAppMail(a *cellv1.App, email string) error {
 // second factor; another admin can.
 func notYourself(name string, c *Caller, what string) error {
 	if name == c.Username {
-		return errorf(http.StatusBadRequest, "you cannot %s yourself; another admin can", what)
+		return errorf(http.StatusBadRequest, "You cannot %s yourself | So nobody locks themselves out. | Ask another admin.", what)
 	}
 	return nil
 }
@@ -774,7 +826,7 @@ func (s *Server) unlockUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	// A support account opens only through support access (E-392).
 	if _, err := s.supportAccount(r.Context(), name); err == nil {
-		return errorf(http.StatusConflict, "%s is a support account: let them in through support access, for a while", name)
+		return errorf(http.StatusConflict, "%s is a support account | Support gets in for a while, not for good. | Let them in under Support, for as long as you need them.", name)
 	} else if apiErr := (*Error)(nil); !errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound {
 		return err
 	}
@@ -949,7 +1001,7 @@ func (s *Server) setLoginPolicy(w http.ResponseWriter, r *http.Request, _ *Calle
 		return errorf(http.StatusBadRequest, "secondFactorRequired and passwordMinLength are required")
 	}
 	if n := *req.PasswordMinLength; n < 8 || n > 128 {
-		return errorf(http.StatusBadRequest, "passwordMinLength: 8 to 128")
+		return errorf(http.StatusBadRequest, "This length does not work | A password has 8 to 128 characters here. | Pick a number in between.")
 	}
 	p, err := s.Identity.SetLoginPolicy(r.Context(), keycloak.LoginPolicy{SecondFactorRequired: *req.SecondFactorRequired, PasswordMinLength: *req.PasswordMinLength})
 	if err != nil {
@@ -969,7 +1021,7 @@ func (s *Server) createUserToken(w http.ResponseWriter, r *http.Request, _ *Call
 		return identityError(err)
 	}
 	if i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, name) }); i >= 0 && slices.Contains(users[i].Groups, GroupAgents) {
-		return errorf(http.StatusConflict, "%s is an agent's account: the platform keeps its password", name)
+		return errorf(http.StatusConflict, "%s belongs to an agent | The platform keeps its password itself, so there is none to set. | Nothing to do here.", name)
 	}
 	token, err := s.Identity.CreateAppPassword(r.Context(), name)
 	if err != nil {
@@ -1003,7 +1055,7 @@ func viewGroup(g keycloak.Group) groupView {
 // department as parent, nothing else has one. "group" is a plain group.
 func groupKind(kind, parent string) (string, error) {
 	if (kind == keycloak.KindTeam) != (parent != "") {
-		return "", errorf(http.StatusBadRequest, "a team has its department as parent, nothing else has one")
+		return "", errorf(http.StatusBadRequest, "Only teams belong to a department | This is not a team. | Make it a team, or leave the department out.")
 	}
 	switch kind {
 	case keycloak.KindDepartment, keycloak.KindTeam:
