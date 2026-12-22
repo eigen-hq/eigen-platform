@@ -1,4 +1,4 @@
-// What a failure says to a person (E-519, E-720), worked out from what the
+// What a failure says to a person (E-519, E-730), worked out from what the
 // API or the operator answered. Pure, so it is tested.
 import type { components } from "./api/schema";
 

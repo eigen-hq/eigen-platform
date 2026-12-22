@@ -51,23 +51,10 @@ var sfuPods = map[string]string{"app.kubernetes.io/name": sfuName}
 // sfuSub is the subdomain browsers reach the app's call server at.
 func sfuSub(app *cellv1.App) string { return "sfu-" + app.Name }
 
-// sfuMediaPorts are the call server's ports on the cell's address, as the
-// ports of access.ports (E-214) open them: none until a port was picked.
-func sfuMediaPorts(app *cellv1.App) []cellv1.Port {
-	st := app.Status.SFU
-	if app.Spec.Needs.SFU == nil || st == nil || st.TCPPort == 0 {
-		return nil
-	}
-	return []cellv1.Port{
-		{Name: "sfu-tcp", Description: "Call server media over TCP", Port: st.TCPPort, Protocol: corev1.ProtocolTCP, Service: sfuName},
-		{Name: "sfu-udp", Description: "Call server media over UDP", Port: st.UDPPort, Protocol: corev1.ProtocolUDP, Service: sfuName},
-	}
-}
-
 // portsOf are the app's ports on the cell's address: those it declares
 // and its call server's.
 func portsOf(app *cellv1.App) []cellv1.Port {
-	return append(append([]cellv1.Port{}, app.Spec.Access.Ports...), sfuMediaPorts(app)...)
+	return app.Ports(sfuName)
 }
 
 // pickSFUPort keeps the app's media port, or picks the lowest one free for
@@ -141,8 +128,9 @@ func (r *AppReconciler) ensureSFUKeys(ctx context.Context, app *cellv1.App, cfg 
 }
 
 // sfuReach says how far callers get to the media ports, in the admin's
-// words: the cell's address decides it, no outside check (E-448).
-func sfuReach(cfg cell.Config, port int32) (reach, msg string) {
+// words: the cell's address decides it, no outside check (E-448). host names
+// whoever opens the ports at its own firewall (E-720), empty for nobody.
+func sfuReach(cfg cell.Config, port int32, host string) (reach, msg string) {
 	ports := fmt.Sprintf("TCP %d and UDP %d", port, port)
 	switch {
 	case cfg.Address == "":
@@ -151,6 +139,9 @@ func sfuReach(cfg cell.Config, port int32) (reach, msg string) {
 		return cellv1.ReachNetwork, fmt.Sprintf("The cell's address %s is inside a private network: people there and on the cell's network for devices join calls, nobody from the internet. To let everyone in, forward %s from a public address to %s.", cfg.PublicAddress, ports, cfg.Address)
 	case cfg.PublicAddress != cfg.Address:
 		return cellv1.ReachRouter, fmt.Sprintf("A router forwards %s to the cell at %s. Forward %s to %s too, or callers from the internet do not get through.", cfg.PublicAddress, cfg.Address, ports, cfg.Address)
+	}
+	if host != "" {
+		return cellv1.ReachInternet, fmt.Sprintf("Callers reach the call server at %s. %s lets %s through its firewall by itself.", cfg.PublicAddress, host, ports)
 	}
 	return cellv1.ReachInternet, fmt.Sprintf("Callers reach the call server at %s. If your provider runs a firewall in front of the machine, open %s there too.", cfg.PublicAddress, ports)
 }
@@ -213,7 +204,17 @@ func (r *AppReconciler) ensureSFU(ctx context.Context, app *cellv1.App, cfg cell
 		return "", err
 	}
 	st.Image, st.Ready, st.Address = image, rolledOut(&d), cfg.PublicAddress
-	st.Reach, st.Message = sfuReach(cfg, st.TCPPort)
+	var hosting corev1.ConfigMap
+	if err := r.Get(ctx, system(cell.HostingProfile), &hosting); client.IgnoreNotFound(err) != nil {
+		return "", err
+	}
+	// A profile that cannot be read says so on Organization, not here.
+	h, _ := cell.ReadHosting(hosting.Data)
+	opens := ""
+	if h.BookingURL != "" {
+		opens = h.PlanName // it opens the ports of apps (E-720)
+	}
+	st.Reach, st.Message = sfuReach(cfg, st.TCPPort, opens)
 	if !st.Ready {
 		return "call server: starting", nil
 	}

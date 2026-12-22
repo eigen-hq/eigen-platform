@@ -3017,6 +3017,9 @@ export function mock(): Plugin {
         if (!state) {
           domain = (req.headers.host ?? "localhost").replace(/:\d+$/, "").replace(/^console\./, "");
           state = say(adapt(cell(Date.now(), domain), Date.now(), domain));
+          // A host that has not let one of Meet's ports through yet (E-720).
+          const late = process.env.MOCK_HOSTED && state.apps.find((a) => a.name === "meet")?.ports.find((p) => p.name === "rtc-tcp");
+          if (late) Object.assign(late, { state: "Waiting", address: undefined, message: "Example Hosting opens it at its firewall, which takes a few minutes" });
           if (process.env.MOCK_SCANNER) scanner(state.quarantine.scanner, process.env.MOCK_SCANNER);
           if (process.env.MOCK_NEW) newCell(state, process.env.MOCK_NEW, me.username);
           // The guide's sections, as the API writes them into the index at start.

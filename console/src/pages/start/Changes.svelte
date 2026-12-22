@@ -27,6 +27,7 @@
   import Mascot from "../../ds/Mascot.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -164,7 +165,7 @@
         key: `bulk/${bulk.map((c) => c.name).join()}`,
         say: `${Word(bulk.length)} updates wait for the same yes.`,
         why: `${new Intl.ListFormat("en").format(bulk.map((c) => title(c.app)))}. Each backs up first and goes back by itself if the app does not come up.`,
-        yes: `Yes to all ${word(bulk.length)}`,
+        yes: bulk.length === 2 ? "Yes to both" : `Yes to all ${word(bulk.length)}`,
         run: async () => {
           const list = [...bulk];
           try {
@@ -350,19 +351,19 @@
     {@const c = current}
     <OneChange change={c} changes={changes ?? []} {tasks} app={byName.get(c.app)} {title} {admin} busy={busy === c.name} tried={tried[c.name]} {up} onundo={() => undo(c, true)} ondecided={() => load()} />
   {:else if failed}
-    <div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>
+    <Unread what="this change" error={failed} onretry={() => load()} />
   {:else if changes}
     <Head title="I cannot find this change." sub="It may be older than the log keeps.">{@render up()}</Head>
   {:else}
     <Reading title="Looking at this change" />
   {/if}
 {:else}
-  {#if changes || failed}
+  {#if changes}
     <Head title={head.title} sub={head.sub} dot={asks ? "bad" : wrong ? "warn" : ""} about="Changes" />
-  {:else}
+  {:else if !failed}
     <Reading title="Looking at your changes" />
   {/if}
-  {#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>{/if}
+  {#if failed}<Unread what="your changes" error={failed} stale={!!changes} onretry={() => load()} />{/if}
   {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
   <Waiting changes={mine} requests={wanted} {title} onload={() => load()} />

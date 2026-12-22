@@ -14,7 +14,7 @@ import (
 )
 
 // oldTexts is how many texts of errorf still say everything in one
-// sentence. It only falls: a new text has its three parts (E-720).
+// sentence. It only falls: a new text has its three parts (E-730).
 const oldTexts = 556
 
 // machineWords never reach a person outside the technical text.
@@ -24,7 +24,7 @@ var stepNamed = regexp.MustCompile(` \(([a-z]\w+)\)$`)
 
 // Every failure the API writes answers what happened, why and what to do,
 // in words a person knows; the test reads them from the source, so a new
-// one cannot slip past (E-720).
+// one cannot slip past (E-730).
 func TestMessagesReadLikeAPerson(t *testing.T) {
 	spec, err := os.ReadFile("../../api/openapi.yaml")
 	if err != nil {

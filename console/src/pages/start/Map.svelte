@@ -11,16 +11,18 @@
   import { Word } from "../../lib/soul";
   import { plural } from "../../lib/text";
   import { visit } from "../../lib/visit";
-  import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import CellMap from "../../ds/viz/CellMap.svelte";
+  import LivingCell, { type CellPerson } from "../../ds/viz/LivingCell.svelte";
   import { appBadge } from "../start";
   import type { PageProps } from "../page";
 
@@ -33,6 +35,8 @@
   let graph = $state<S["ContextGraph"]>();
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
+  /** Who is in the cell already, while no app is. */
+  let people = $state<CellPerson[]>([]);
 
   // All asked at once; the map stands as soon as the apps are known, and the rest joins it (E-584).
   async function load(from = api) {
@@ -52,6 +56,8 @@
     } catch (e) {
       failed = e;
     }
+    // Someone who may not read the people sees the cell without them.
+    if (apps && !apps.length) people = (await from.GET("/v0/users").then(must).catch(() => [])).filter((u) => u.active && !!u.name).map((u) => ({ id: u.username, name: u.name, in: true }));
     await Promise.all(rest);
     missed = lost;
   }
@@ -162,11 +168,11 @@
   const chips = $derived(m ? [["", "Everything"], ["login", "Sign-in"], ...m.services.map((s) => [s.key, s.title])] : []);
 
   const head = $derived.by(() => {
-    if (!m) return { title: "Your cell", sub: "", dot: "" as const };
+    if (!m) return { title: "", sub: "", dot: "" as const };
     const n = m.apps.length, open = m.gate.open;
     return {
       title: !n ? "No app runs yet." : down.length === 1 ? `${down[0]!.title} needs a look.` : down.length ? `${Word(down.length)} apps need a look.` : "Everything is connected.",
-      sub: n ? [`${plural(n, "app")}, one sign-in.`, open && `${plural(open, "app")} ${open === 1 ? "opens" : "open"} without the sign-in.`].filter(Boolean).join(" ") : "",
+      sub: n ? [`${plural(n, "app")}, one sign-in.`, open && `${plural(open, "app")} ${open === 1 ? "opens" : "open"} without the sign-in.`].filter(Boolean).join(" ") : "This is your cell. It is ready for you.",
       dot: down.length ? ("bad" as const) : open ? ("warn" as const) : ("" as const),
     };
   });
@@ -174,9 +180,9 @@
 
 {#snippet end(e: { app?: string; icon?: IconName; logo?: string[]; text?: string })}{@const known = e.logo && mark(e.logo)}{#if e.app}<AppIcon title={title(e.app)} mark={markOf(e.app)} size={22} />{:else if known}<AppIcon title={e.text ?? ""} mark={known} size={22} />{:else if e.icon}<span class="mt neu"><Icon name={e.icon} size={13} /></span>{/if}{/snippet}
 
-{#if m || failed}<Head title={head.title} sub={head.sub} dot={head.dot} about="Map" />{:else}<Waiting title="Drawing your cell" />{/if}
+{#if m}<Head title={head.title} sub={head.sub} dot={head.dot} about="Map" />{:else if !failed}<Waiting title="Drawing your cell" />{/if}
 
-{#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>{/if}
+{#if failed}<Unread what="your cell" error={failed} stale={!!m} onretry={() => load()} />{/if}
 
 {#if m && m.apps.length}
   <div class="dgrid of"><Offers {offers} about="Map" max={1} /></div>
@@ -218,7 +224,13 @@
     <AskBand title="Questions about how it fits?" placeholder="What do you want to know?" about="/map" suggest={["What breaks if I remove the shared database?", "Which app talks to the internet?"]} />
   </div>
 {:else if apps}
-  <div class="dwrap dtop"><button type="button" class="lk" onclick={() => onnavigate("/catalog")}>Find an app in the catalog ›</button></div>
+  <div class="dgrid of">
+    <First title="Your first app lands in here" why="Then you see at a glance who gets in, which apps work together and what leaves your cell. I draw it, you only look." label={`Your cell, still without an app${people.length ? `, with ${plural(people.length, "person", "people")} in it` : ""}.`}>
+      {#snippet picture()}<LivingCell apps={[]} {people} mood="happy" awake label="" />{/snippet}
+      <a class="b p" href="/catalog">Find the first app</a>
+    </First>
+    <AskBand title="Not sure what you need?" placeholder="What does your company do?" about="Map" suggest={["We need shared files and calendars", "What do companies like ours start with?"]} />
+  </div>
 {/if}
 
 <style>

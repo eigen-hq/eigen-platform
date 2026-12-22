@@ -18,6 +18,7 @@
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -233,7 +234,9 @@
   {:else}<span class="mt neu" style:width="{size}px" style:height="{size}px"><Icon name={kind === "guide" ? "book" : "team"} size={Math.round(size * 0.55)} /></span>{/if}
 {/snippet}
 
-{#if graph || failed}<Head title={head.title} sub={head.sub} />{:else}<Waiting title="Reading what your company knows" />{/if}
+{#if graph}<Head title={head.title} sub={head.sub} />{:else if !failed}<Waiting title="Reading what your company knows" />{/if}
+
+{#if failed}<Unread what="what your company knows" error={failed} stale={!!graph} onretry={() => load()} />{/if}
 
 <div class="dwrap dtop kq">
   <label class="find">
@@ -244,7 +247,6 @@
   {#if how}<button type="button" class="lk how" class:bad={!!search?.problem} onclick={() => (choosing = true)}>{how}</button>{/if}
 </div>
 
-{#if failed}<div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>{/if}
 {#if searchFailed}<div class="dwrap dtop"><Failure error={searchFailed} doing="the search" /></div>{/if}
 
 <div class="dgrid of"><Offers offers={proposals} about="Knowledge" max={1} /></div>

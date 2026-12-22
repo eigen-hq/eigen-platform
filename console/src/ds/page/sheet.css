@@ -29,7 +29,7 @@
 .frm small{font-size:var(--t-cap);color:var(--mute);line-height:1.35}
 .frm small.bad,.frm .bad{color:var(--bad)}
 .frm .tick{display:flex;align-items:center;gap:8px;font-size:var(--t-sm);color:var(--ink)}
-.frm .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.frm .two{align-items:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .frm .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .frm .b{height:32px;padding:0 14px;font:inherit;font-size:var(--t-sm);font-weight:500;border:0;border-radius:var(--r-pill);background:var(--bg-page);color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .frm .b.p{background:var(--primary);color:var(--on-primary)}

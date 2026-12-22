@@ -9361,7 +9361,7 @@ components:
               state:
                 type: string
                 enum: [Open, Internal, Waiting, Blocked]
-                description: "Open: reachable on address. Internal: reachable only inside the cell (it has no outside address). Waiting: the cell has not opened it yet. Blocked: it cannot open; message says why."
+                description: "Open: reachable on address. Internal: reachable only inside the cell (it has no outside address). Waiting: the cell has not opened it yet, or on a hosted cell its host does not let it through its firewall yet (E-720); message says which. Blocked: it cannot open; message says why."
               address: {type: string, description: "The outside address it is open on (with the port of access.ports); only when Open."}
               message: {type: string}
         hosts:

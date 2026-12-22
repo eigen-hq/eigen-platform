@@ -16,6 +16,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -112,8 +113,7 @@
 </script>
 
 {#if failed && !d}
-  <Head title="Who may do what" />
-  <div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>
+  <Unread what="who may do what" error={failed} onretry={() => load()} />
 {:else if !d}
   <Waiting title="Looking at who may do what" />
 {:else}

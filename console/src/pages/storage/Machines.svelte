@@ -14,7 +14,6 @@
   import { machineName } from "../../lib/text";
   import { ago } from "../../lib/time";
   import { visit } from "../../lib/visit";
-  import Failure from "../../lib/ui/Failure.svelte";
   import { areas } from "../../lib/weeklog";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -23,6 +22,7 @@
   import Num from "../../ds/Num.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -165,7 +165,7 @@
     const spare = d.cap?.spare;
     const names = (spare?.apps ?? []).map((a) => d!.apps.find((x) => x.name === a)?.title || a).join(" and ");
     return [
-      away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I start its apps on the others, and bring data that lived only there back from the backups.", yes: "Go on without it", open: () => show(away.name) },
+      away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I also bring back what lived only there, from the newest backups.", yes: "Go on without it", open: () => show(away.name) },
       full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is filling up.`, why: diskSay(full), yes: "See what can go", href: "/storage#clean" },
       !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.`, yes: "Add a machine", ...more },
       // Short with every machine running: within a budget the cell books by itself (E-661).
@@ -189,14 +189,15 @@
   {/if}
 {/snippet}
 
-{#if failed}
-  <div class="head"><Failure error={failed} doing="reading the machines" onretry={() => load()} /></div>
+{#if failed && !d}
+  <Unread what="your machines" error={failed} onretry={() => load()} />
 {:else if !d || !h}
   <Waiting title="Looking at your machines" />
 {:else}
   <Head title={h.title} sub={h.sub} dot={h.dot} acting={h.acting} about="Machines">
     {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
+  {#if failed}<Unread what="your machines" error={failed} stale onretry={() => load()} />{/if}
 
   <div class="dgrid top">
     <Offers {offers} about="Machines" />
@@ -258,9 +259,6 @@
   }
   .own span {
     flex: 1 1 220px;
-  }
-  .head {
-    padding: calc(var(--s8) + var(--s4)) var(--pad) 0;
   }
   .top {
     margin-top: var(--s8);
@@ -361,11 +359,6 @@
   @media (prefers-reduced-motion: no-preference) {
     .slot.wait .mt {
       animation: breathe 1.4s ease-in-out infinite alternate;
-    }
-  }
-  @media (max-width: 720px) {
-    .head {
-      padding: var(--s6) var(--s4) 0;
     }
   }
 </style>

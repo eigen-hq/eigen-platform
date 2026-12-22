@@ -22,6 +22,7 @@
   import Mascot from "../../ds/Mascot.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
@@ -220,7 +221,7 @@
 </script>
 
 {#if failed && !d}
-  <div class="pad"><Failure error={failed} doing="reading what the agents do" onretry={reload.run} /></div>
+  <Unread what="what the agents do" error={failed} onretry={reload.run} />
 {:else if !d || !head}
   <Waiting title={open ? "Opening the conversation" : "Looking at your team"} />
 {:else if open}
@@ -310,9 +311,6 @@
       line-clamp: 2;
       overflow: hidden;
     }
-  }
-  .pad {
-    padding: var(--s8) var(--pad) 0;
   }
   .missed {
     margin: var(--s3) 0 0;

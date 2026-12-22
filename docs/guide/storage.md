@@ -43,7 +43,7 @@ The machines clear program images and finished jobs by themselves.
 
 ## When it gets tight
 
-When the room lasts less than two weeks, or the disks are 85 percent full, **Two ways to more room** shows at the top. Before that, **More room** under **How it grows** opens them. They stand side by side, each with what it costs and, while the disks fill, **How long the room lasts after it**:
+When the room lasts less than two weeks, or the disks are 85 percent full, **Two ways to more room** shows at the top. Before that, **More room** under **How it grows** opens them. They stand side by side, each with what it costs and, while the disks fill, **The room then lasts**:
 
 - **Another machine**: its disk adds to the cell's. On a hosted plan it shows the price a month and the disk your host names, and **Open your plan** leads to your plan's page; without a price from the host the cell says it knows none. Elsewhere **Add a machine** leads to Machines (Guide: Add a machine).
 - **Clean up**: costs nothing and frees what **Clean up** lists. **Show them** leads there. With nothing to clean up, **Look for me** asks an agent what nobody needs any more, and it asks you before anything goes.

@@ -1133,7 +1133,7 @@ func (e *Error) Error() string {
 }
 
 // errorf is a failure in one line, its parts in the order a person asks
-// (E-720): "What happened | Why | What to do (operationId) | raw: technical
+// (E-730): "What happened | Why | What to do (operationId) | raw: technical
 // text". Ids of tasks, deploys and the like, status codes and an upstream's
 // words belong into raw. What only a program can cause may stay one sentence
 // that names the field.

@@ -105,7 +105,12 @@
   // The layers whose source did not answer: unknown, never "protected".
   const FROM: Record<Key, string[]> = { second: ["security", "users"], edge: ["protection"], sensor: ["sensor"], files: ["quarantine"], packages: ["malware"], holes: ["vulns"], updates: ["apps", "changes"] };
   const unknown = $derived((Object.keys(FROM) as Key[]).filter((k) => FROM[k].some((p) => lost[p])));
-  const hd = $derived(head(ls, unknown.length, admin));
+  // The head counts what the red card below it holds.
+  const asks = $derived((sensor?.alerts ?? []).filter(needsYou).length + (malware?.apps ?? []).filter((a) => (a.malware?.open ?? 0) > 0).length);
+  const hd = $derived.by(() => {
+    const h = head(ls, unknown.length, admin);
+    return h.dot === "bad" && asks > 1 ? { ...h, sub: `${Word(asks)} things wait for you.` } : h;
+  });
   const sorting = $derived((sensor?.alerts ?? []).filter((a) => a.state === "sorting"));
   const acting = $derived.by(() => hd.dot !== "bad" && sorting.length > 0 && !waiting.length && !infected.length);
   $effect(() => dots.set("/security", hd.dot === "bad" ? "bad" : acting ? "warn" : undefined));
@@ -321,9 +326,10 @@
           {/if}
         </div>
       {/if}
-      {#each unknown as k (k)}
-        {#each FROM[k].filter((p) => lost[p]) as p (p)}<div class="tfail"><Failure error={lost[p]} doing="reading {LABEL[k].toLowerCase()}" onretry={() => load()} /></div>{/each}
-      {/each}
+      {#if unknown.length}
+        <div class="ds-b"><b>{unknown.length === ORDER.length ? "I could not check any layer" : `I could not check ${unknown.length === 1 ? "one layer" : `${Word(unknown.length).toLowerCase()} layers`}`}</b><span>{names(unknown.map((k) => LABEL[k]))}</span></div>
+        <div class="tfail"><Failure error={lost[FROM[unknown[0]!].find((p) => lost[p])!]} doing="reading {unknown.map((k) => LABEL[k].toLowerCase()).join(', ')}" onretry={() => load()} /></div>
+      {/if}
     </section>
   </div>
 

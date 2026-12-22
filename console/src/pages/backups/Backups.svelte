@@ -24,6 +24,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -265,14 +266,15 @@
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
 {#snippet done(key: string)}{#if did[key]}<Notice>{did[key]}</Notice>{/if}{/snippet}
 
-{#if failed}
-  <div class="head"><Failure error={failed} doing="reading the backups" onretry={() => load()} /></div>
+{#if failed && !d}
+  <Unread what="your backups" error={failed} onretry={() => load()} />
 {:else if !d || !h}
   <Waiting title="Looking at your backups" />
 {:else}
   <Head title={h.title} sub={h.sub} dot={h.dot} acting={h.acting} about="Backups">
     {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
+  {#if failed}<Unread what="your backups" error={failed} stale onretry={() => load()} />{/if}
 
   <div class="dgrid top">
     <Offers {offers} about="Backups" />
@@ -298,13 +300,15 @@
 
     <AskBand title="Lost something?" placeholder="What should come back?" about="Backups" suggest={["Someone deleted something yesterday", "An app shows old data since today", "What happens if the cell is lost?"]} />
 
-    {#if admin}
+    {#if admin && !d.backups.length}
+      <Section icon="undo" title="Bring something back" statement="From the first backup on" caption="A file, an app or everything: you say what is missing, I bring it back." wide />
+    {:else if admin}
       <BringBack apps={d.apps} backups={d.backups} changes={d.changes} day={picked < 0 ? undefined : night?.at} configured={!!target?.configured} bind:kind bind:chosen onload={() => load()} onmove={() => (sheet = "move")} />
     {:else}
       <Section icon="undo" title="Bring something back" statement="An admin does it for you" wide />
     {/if}
 
-    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next).replace(/^on /, "on ")}` : "Not tried yet" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Bringing back works"} need={flops.length > 0}>
+    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next).replace(/^on /, "on ")}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Bringing back works"} caption={tested.length ? "" : "Once a week I bring a copy of each app back in secret and see whether it starts."} need={flops.length > 0}>
       {#if tested.length}<RestoreTests tests={tested.map((t) => ({ title: t.app.title || t.app.name, at: t.at, passed: t.passed, mark: logo(t.app) }))} {next} />{/if}
       {#each flops.slice(0, 3) as t (t.app.name)}
         <Row title={t.app.title || t.app.name} note={plainOf(t.message) || "The copy did not come up."}>
@@ -351,7 +355,7 @@
           {#if ready}<button class="b" disabled={fetching === ready.folder} onclick={() => download(ready.folder)}>{fetching === ready.folder ? "Downloading …" : "Download"}</button>{/if}
           {#if !writing}<button class="b p" disabled={doing === "export"} onclick={startExport}>Export now</button>{/if}
         </div>
-        <div class="pline0 end"><span class="cap2">The whole cell</span><button class="b" onclick={() => ((outFor = "move"), (sheet = "out"))}>Move to a new server</button><button class="b" onclick={() => ((outFor = "leave"), (sheet = "out"))}>Leave for good</button></div>
+        <div class="pline0 end go"><span class="cap2">The whole cell</span><button class="b" onclick={() => ((outFor = "move"), (sheet = "out"))}>Move to a new server</button><button class="b" onclick={() => ((outFor = "leave"), (sheet = "out"))}>Leave for good</button></div>
         {#if ready}{@render failure(`dl:${ready.folder}`)}{/if}{@render failure("export")}{@render failure("every")}{@render done("export")}
       </Section>
     {/if}
@@ -401,8 +405,11 @@
 {/if}
 
 <style>
-  .head {
-    padding: calc(var(--s8) + var(--s4)) var(--pad) 0;
+  /* On a phone the label stands over its two ways. */
+  @container sec (max-width: 420px) {
+    .go .cap2 {
+      flex-basis: 100%;
+    }
   }
   .top {
     margin-top: var(--s8);
@@ -477,10 +484,5 @@
   }
   .tf {
     padding: 8px 0;
-  }
-  @media (max-width: 720px) {
-    .head {
-      padding: var(--s6) var(--s4) 0;
-    }
   }
 </style>

@@ -14,12 +14,12 @@
   import { visit } from "../../lib/visit";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
-  import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -134,8 +134,7 @@
 </script>
 
 {#if failed && !catalog}
-  <Head title="Catalog" />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading the catalog" onretry={() => load()} /></div>
+  <Unread what="the catalog" error={failed} onretry={() => load()} />
 {:else if !catalog || !head}
   <Waiting title="Looking at the shelf" />
 {:else}

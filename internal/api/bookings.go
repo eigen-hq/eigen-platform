@@ -46,6 +46,8 @@ const (
 	// budgetKey holds the budget as the host said it last, ownKey how far the
 	// cell is with booking a machine by itself.
 	budgetKey, ownKey = "budget", "own"
+	// portsKey holds the ports of apps the host was told (E-720).
+	portsKey = "ports"
 	// askedKept is how long a booking nobody bought is remembered.
 	askedKept = 7 * 24 * time.Hour
 	// lookRarely is how often the cell looks while no machine is on its way,
@@ -157,6 +159,7 @@ type bookings struct {
 	host     hostContact
 	budget   *hostBudget
 	own      ownBooking
+	ports    *hostPorts
 }
 
 // bookingsKey is what each key of BookingsConfig holds: one of these.
@@ -166,6 +169,7 @@ type bookingsKey struct {
 	Host    *hostContact `json:"host,omitempty"`
 	Budget  *hostBudget  `json:"budget,omitempty"`
 	Own     *ownBooking  `json:"own,omitempty"`
+	Ports   *hostPorts   `json:"ports,omitempty"`
 }
 
 func (k bookingsKey) String() string {
@@ -191,6 +195,8 @@ func readBookings(data map[string]string) (*bookings, error) {
 			b.budget = v.Budget
 		case v.Own != nil:
 			b.own = *v.Own
+		case v.Ports != nil:
+			b.ports = v.Ports
 		}
 	}
 	return b, nil
@@ -212,6 +218,9 @@ func (b *bookings) data() map[string]string {
 	}
 	if b.own != (ownBooking{}) {
 		out[ownKey] = bookingsKey{Own: &b.own}.String()
+	}
+	if b.ports != nil {
+		out[portsKey] = bookingsKey{Ports: b.ports}.String()
 	}
 	return out
 }
@@ -637,8 +646,9 @@ func (s *Server) KeepBookings(ctx context.Context, every time.Duration) {
 	}
 }
 
-// bookingRounds are when the cell last looked at its host, and at its room.
-type bookingRounds struct{ looked, judged time.Time }
+// bookingRounds are when the cell last looked at its host, at its room, and
+// told the host the ports of its apps.
+type bookingRounds struct{ looked, judged, ports time.Time }
 
 func (s *Server) keepBookings(ctx context.Context, last *bookingRounds) error {
 	h, err := s.host(ctx)
@@ -666,7 +676,7 @@ func (s *Server) keepBookings(ctx context.Context, last *bookingRounds) error {
 	}
 	// A pass writes what it knows also when a step of it failed: a key that
 	// went out must not go out again.
-	return errors.Join(err, s.bringIn(ctx, h, b), s.writeBookings(ctx, before, b))
+	return errors.Join(err, s.tellPorts(ctx, h, b, &last.ports), s.bringIn(ctx, h, b), s.writeBookings(ctx, before, b))
 }
 
 // moving: a machine may be bought any moment, or is on its way.

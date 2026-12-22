@@ -21,6 +21,7 @@
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Seg from "../../ds/page/Seg.svelte";
@@ -227,8 +228,7 @@
 </script>
 
 {#if failed && !rows}
-  <Head title="Audit log" sub="I could not read the record." dot="bad" />
-  <div class="dwrap top"><Failure error={failed} doing="reading the audit log" onretry={() => load()} /></div>
+  <Unread what="the audit log" error={failed} onretry={() => load()} />
 {:else if !head}
   <Waiting title="Reading the record" />
 {:else}

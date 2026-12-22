@@ -27,6 +27,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -244,8 +245,7 @@
 {#if props.open}
   {#key props.open}<AppDetail {...props} name={props.open.split("/")[0]!} />{/key}
 {:else if failed && !apps}
-  <Head title="Your apps" />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading your apps" onretry={() => load()} /></div>
+  <Unread what="your apps" error={failed} onretry={() => load()} />
 {:else if !apps || !head}
   <Waiting title="Looking at your apps" />
 {:else}
