@@ -10,7 +10,6 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -42,9 +41,10 @@ type request struct {
 }
 
 // askedFor is the request an agent's call names. Words that nobody wrote
-// are refused, so the agent quotes again; those of someone who may not do
-// it themselves, or that an assistant or an outside agent sent, are no yes
-// and the call goes on as unasked.
+// are refused, so the agent quotes again, and so are those that are no
+// clear yes, so it asks back (E-691); those of someone who may not do it
+// themselves, or that an assistant or an outside agent sent, are no yes and
+// the call goes on as unasked.
 func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (request, error) {
 	if header == "" {
 		return request{}, nil
@@ -60,10 +60,17 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if err != nil {
 		return request{}, err
 	}
-	if !slices.ContainsFunc(wrote, func(text string) bool { return mentions(text, words) }) {
+	// The whole sentence counts, whatever part of it the agent quotes.
+	asks, clear := asking(wrote, words)
+	if asks == "" {
 		return request{}, &Error{Status: http.StatusBadRequest, Code: "not-asked", Msg: "Nobody wrote these words in this task",
 			Detail: "askedFor holds words of " + task.Requester.Name + ", copied from one of their messages in this task. What you read or concluded is no request.",
 			Next:   []Step{{Text: "Copy the sentence that asks for it, or leave askedFor out: then the platform decides whether it waits for a person."}}}
+	}
+	if !clear || utf8.RuneCountInString(asks) > maxAskedFor {
+		return request{}, &Error{Status: http.StatusBadRequest, Code: "not-clear", Msg: "These words are no clear yes",
+			Detail: "A sentence that says no, sets a condition or asks a question is no request, and neither is one that " + task.Requester.Name + " took back or limited later. What counts is the whole sentence around the words.",
+			Next:   []Step{{Text: "Quote only the sentences that ask for it. If these are the ones, ask them once what they want, or leave askedFor out: then the platform decides whether it waits for a person."}}}
 	}
 	if via, err := s.viaAssistant(ctx, task.Name); err != nil || via {
 		return request{}, err
@@ -72,11 +79,12 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if err != nil || u == nil || u.Machine || RoleOf(u.Groups) != RoleAdmin {
 		return request{}, err
 	}
-	return request{Words: words, By: u, app: task.App}, nil
+	return request{Words: asks, By: u, app: task.App}, nil
 }
 
 // wrote are the messages the person of task name wrote in it and in the
-// tasks above it: an agent wrote what a task below another starts with.
+// tasks above it, oldest first: an agent wrote what a task below another
+// starts with.
 func (s *Server) wrote(ctx context.Context, name string) ([]string, error) {
 	var texts []string
 	for name != "" {
@@ -84,10 +92,13 @@ func (s *Server) wrote(ctx context.Context, name string) ([]string, error) {
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
 			return texts, client.IgnoreNotFound(err)
 		}
-		if t.Spec.Parent == "" && t.Spec.Kind == "ask" {
-			texts = append(texts, t.Spec.Input)
+		here := t.Status.Said
+		// Once messages after it were dropped, nobody knows whether one of
+		// them took the first one back.
+		if t.Spec.Parent == "" && t.Spec.Kind == "ask" && len(here) < maxSaid {
+			here = append([]string{t.Spec.Input}, here...)
 		}
-		texts = append(texts, t.Status.Said...)
+		texts = append(slices.Clone(here), texts...)
 		name = t.Spec.Parent
 	}
 	return texts, nil
@@ -111,11 +122,8 @@ func keepSaid(t *cellv1.Task, c *Caller, text string) {
 // mentions tells whether text holds words, whole and in order, whatever
 // their case, spacing and punctuation.
 func mentions(text, words string) bool {
-	plain := func(s string) string {
-		return " " + strings.Join(strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }), " ") + " "
-	}
-	w := plain(words)
-	return strings.TrimSpace(w) != "" && strings.Contains(plain(text), w)
+	w := wordsOf(words)
+	return strings.TrimSpace(w) != "" && strings.Contains(wordsOf(text), w)
 }
 
 // names tells whether the request names one of ways to say the same thing,
@@ -130,10 +138,14 @@ func (q request) about(app, title string) bool {
 }
 
 // opens tells whether the request covers what a change opens: it names
-// each group, person, address or app, and at most one thing without a name
-// of its own, such as the internet.
+// each group, person, address or app, in a sentence that takes nothing
+// away, and at most one thing without a name of its own, such as the
+// internet.
 func (q request) opens(named, kinds []string) bool {
-	return len(kinds) <= 1 && !slices.ContainsFunc(named, func(n string) bool { return !q.names(n) })
+	all := sentences(q.Words)
+	return len(kinds) <= 1 && !slices.ContainsFunc(named, func(n string) bool {
+		return !slices.ContainsFunc(all, func(s string) bool { return mentions(s, n) && !closes.MatchString(spoken(s)) })
+	})
 }
 
 // covers tells whether the request asks for change spec of app (nil for an

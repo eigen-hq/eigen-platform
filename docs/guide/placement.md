@@ -18,9 +18,9 @@ Before you start: you need an admin role, and machines with their **Site** and *
 3. Under **Runs in**, keep **Any site** or pick one of your sites. The app then runs and keeps its data only there.
 4. If the app holds sensitive data, pick **Sensitive: trusted machines only** under **Its data**: it then runs only on trusted machines, never beside personal apps.
 5. Read the line under it: whether the app stays or moves, and how much data is copied.
-6. Press **Ask to move it**.
+6. Press **Move it**.
 
-Result: the move waits under Changes, `https://console.{{domain}}/changes`, until an admin approves it (or a manager, for an app open only to their departments). When an agent moves it, to a machine with room or because you asked, it starts at once; an app you gave a site stays there. Once approved, the cell backs the app up, starts it on the right machine and copies its data there. The app is down about a minute; a large volume takes longer.
+Result: the move starts at once, also when an agent moves it, to a machine with room or because you asked; an app you gave a site stays there. The cell backs the app up, starts it on the right machine and copies its data there. The app is down about a minute; a large volume takes longer.
 
 Tip: both together say, for example, "the HR app stays in Germany and on trusted machines": site `germany` and sensitive.
 
@@ -30,7 +30,6 @@ An app's data has one copy, on the machine it runs on, and backups cover the los
 
 1. On the app's page, under **Backup and data**, press the machine its data lies on.
 2. Press **Keep a second copy**, then "Yes, keep a second copy".
-3. Approve the change under Changes, like a move.
 
 Result: the state shows Copying, then On. The data takes twice the disk, and writes get a little slower. **Drop the second copy** undoes it.
 
@@ -42,7 +41,7 @@ Result: the state shows Copying, then On. The data takes twice the disk, and wri
 
 ## If it does not work
 
-- **Ask to move it** is disabled, and the page says "No ready machine fits this": no ready machine matches the site, trust or processor type. Set a site or trust on a machine, add a machine, or change the choice.
+- **Move it** is disabled, and the page says "No ready machine fits this": no ready machine matches the site, trust or processor type. Set a site or trust on a machine, add a machine, or change the choice.
 - Setting a machine's site or trust is refused: an app running there could no longer stay under its own rules. Change where that app runs first.
 - The move waits a long time: an admin or manager has not decided yet. Overview shows it as waiting.
 - An app is stuck waiting after a move: no ready machine it may run on has room. The top of Machines says whether the room is enough, and which machine to add.

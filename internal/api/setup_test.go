@@ -45,7 +45,7 @@ func TestAppSetup(t *testing.T) {
 	}
 	code, body = h.do("PUT", "/v0/apps/notes/setup", "admin", map[string]any{"setup": map[string]any{
 		"cache": map[string]any{"use": true}, "settings": []any{map[string]any{"name": "TZ", "value": "Europe/Berlin"}}}})
-	if code != 202 || field(body, "action") != "update" || field(body, "approval", "decision") != nil {
+	if code != 202 || field(body, "action") != "update" || field(body, "approval", "by") != "admin-user" {
 		t.Fatalf("company app: %d %v", code, body)
 	}
 	p := patch(field(body, "name").(string))

@@ -154,7 +154,7 @@
     <Door {arrivals} app={{ title: s.title, mark: s.mark }} part={shown ? (parts.find(([k]) => k === shown)?.[1] ?? "") : ""} names={s.names} checked={!!s.attack} picked={from} onpick={(o) => (from = o.key)} />
     {#if refused}<Failure error={refused} doing="trying rules for who gets in to {s.title}" />{/if}
     {#if differs}
-      <div class="bar" role="status"><span><b>A draft.</b> Nothing changed yet.</span><span class="ax-acts"><button class="b p" disabled={s.asking || !!refused} onclick={save}>Propose</button><button class="b" onclick={() => ((draft = null), (edit = null))}>Never mind</button></span></div>
+      <div class="bar" role="status"><span><b>A draft.</b> Nothing changed yet.</span><span class="ax-acts"><button class="b p" disabled={s.asking || !!refused} onclick={save}>{s.verb}</button><button class="b" onclick={() => ((draft = null), (edit = null))}>Never mind</button></span></div>
     {/if}
 
     <h3 class="ax-h">Ask the door</h3>

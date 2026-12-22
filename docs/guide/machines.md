@@ -53,6 +53,17 @@ Result: the line in **Room for more** says up to how much the cell books. All bo
 
 To end it, press **Change**, then **Stop booking by myself**. What is booked stays until you remove it.
 
+## What runs only while there is room
+
+Your apps get the memory first. Three services of the cell run only where memory is left for them: **Malware scan** (files and mail), **Voice input** (the microphone in the ask box) and **Read aloud** (my answers, spoken). On a small server some of them wait. That is no fault, and everything else works.
+
+1. Open Machines and look at **Runs while there is room**. Each of the three says whether it runs, waits or is switched off, and what you go without meanwhile.
+2. A waiting one starts by itself once a machine has room with a fifth of its memory to spare: after you add a machine, or remove an app nobody needs.
+3. To have it at once, press **Turn on anyway**, read what it means for your apps, and press **Turn it on anyway**. It shows only where a machine has the memory at all.
+4. To do without it, press **Switch off** (or **Go without it** while it waits). **Switch on** brings it back.
+
+Result: within a minute or two the row says how it is. What you chose stays, also after an update: only you change it. What you did not choose the cell decides: when the apps on a machine need the room, voice input and reading aloud stop and wait again.
+
 ## Say where it stands
 
 1. Tap the machine.
@@ -64,6 +75,9 @@ To end it, press **Change**, then **Stop booking by myself**. What is booked sta
 Result: nothing moves. Apps use the two facts when you choose where they run (Guide: Choose where an app runs).
 
 ## Good to know
+
+- When memory is short, the malware scan goes before voice input, and voice input before reading aloud. On a server of 8 GB alone, none of the three may find room; from 16 GB on, all three run beside a handful of apps.
+- Agents and people's assistants read this with `listExtras`. An admin sets it (`setExtra`; the malware scan with `setMalwareScanner`).
 
 - A join key is secret and works for one machine, for one hour. To add several machines, add them one after another, each with a new key.
 - Agents tell you which machine to add, but adding one stays with you, because it costs money. With a budget the cell does it by itself, one machine at a time.

@@ -24,7 +24,6 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
-	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // scanEngine names ClamAV's Deployment, ConfigMap, volume and Service
@@ -52,6 +51,8 @@ type Scanner struct {
 	Image, Front string
 	HTTP         *http.Client
 	Logs         Logs
+	// Extras get the room the scanner leaves.
+	Extras *Extras
 	// Status is the front's status page; tests set it.
 	Status string
 }
@@ -62,6 +63,9 @@ func (s *Scanner) Start(ctx context.Context) error {
 	for {
 		if err := s.Sync(ctx); err != nil {
 			ctrl.Log.Error(err, "running the malware scanner")
+		}
+		if err := s.Extras.Sync(ctx); err != nil {
+			ctrl.Log.Error(err, "running the extras")
 		}
 		select {
 		case <-ctx.Done():
@@ -156,33 +160,19 @@ func (s *Scanner) Sync(ctx context.Context) error {
 	return err
 }
 
-// room is whether a machine has the memory the engine asks for and the cell
-// keeps the fifth free it needs for a spike or a move (E-357). It notes the
-// most memory one machine has left.
+// room is whether a machine has the memory the engine asks for (pick). The
+// extras make way for it.
 func (s *Scanner) room(ctx context.Context, pods []corev1.Pod, st *cell.ScanState) (bool, error) {
 	var nodes corev1.NodeList
 	if err := s.Reader.List(ctx, &nodes); err != nil {
 		return false, err
 	}
-	var size, asked int64
-	for _, m := range machineRoom(nodes.Items, pods) {
-		if !m.Open {
-			continue
-		}
-		size, asked = size+m.Memory, asked+m.Requested
-		if free := m.Memory - m.Requested; free > st.Free || st.Machine == "" {
-			st.Free, st.Machine = max(0, free), m.Name
-		}
+	mode, err := extraModes(ctx, s.Client)
+	if err != nil {
+		return false, err
 	}
-	if st.Free < st.Need {
-		st.Why = "no machine has that much left"
-		return false, nil
-	}
-	if float64(asked+st.Need) > health.Busy*float64(size) {
-		st.Why = "the cell would keep less than a fifth of its memory free, which it needs when an app gets busy or moves to another machine"
-		return false, nil
-	}
-	return true, nil
+	_, st.Machine, st.Free, st.Why = pick(machineRoom(nodes.Items, withoutExtras(pods, mode)), st.Need)
+	return st.Why == "", nil
 }
 
 // run brings the two parts up or down. Scaled to nothing, not removed, as
@@ -266,6 +256,20 @@ func (s *Scanner) why(ctx context.Context, pods []corev1.Pod, st *cell.ScanState
 			return "no machine can run it: " + c.Message
 		}
 	}
+	if why := podWhy(p); why != "" {
+		return why
+	}
+	if st.Signatures == "" {
+		if e := s.updateError(ctx, pods); e != "" {
+			return "it cannot download its signatures: " + e
+		}
+		return "it downloads its signatures, which takes a few minutes the first time"
+	}
+	return "it starts"
+}
+
+// podWhy is why a pod on a machine does not run, "" when it says nothing.
+func podWhy(p *corev1.Pod) string {
 	for _, c := range p.Status.ContainerStatuses {
 		if w := c.State.Waiting; w != nil && (w.Reason == "ErrImagePull" || w.Reason == "ImagePullBackOff") {
 			return "its image cannot be downloaded"
@@ -276,13 +280,7 @@ func (s *Scanner) why(ctx context.Context, pods []corev1.Pod, st *cell.ScanState
 			}
 		}
 	}
-	if st.Signatures == "" {
-		if e := s.updateError(ctx, pods); e != "" {
-			return "it cannot download its signatures: " + e
-		}
-		return "it downloads its signatures, which takes a few minutes the first time"
-	}
-	return "it starts"
+	return ""
 }
 
 // updateError is why the last update of the signatures failed, "" when it

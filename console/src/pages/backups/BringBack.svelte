@@ -23,7 +23,7 @@
   import ChangedFiles from "../../ds/viz/ChangedFiles.svelte";
   import TimeLine from "../../ds/viz/TimeLine.svelte";
   import { backedUp, broughtAs, copyable, plainOf, quoted, restorable, sentenceOf, when } from "./backups";
-  import { decided, waits } from "./shared";
+  import { waits } from "./shared";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -106,19 +106,19 @@
   const restore = (a: App, x: Backup) =>
     act(`app:${x.name}`, async () => {
       const w = when(x.completedAt ?? x.createdAt);
-      const c = await decided(must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, reason: `brought back to the backup of ${w}, asked on the Backups page` } })));
+      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, reason: `brought back to the backup of ${w}, asked on the Backups page` } }));
       asked({ key: `app:${x.name}`, what: "app", app: a, text: w }, c);
     });
   const copy = (a: App, x: Backup) =>
     act(`copy:${x.name}`, async () => {
       const w = when(x.completedAt ?? x.createdAt);
-      const c = await decided(must(await api.POST("/v0/apps/{name}/copy", { params: { path: { name: a.name } }, body: { backup: x.name, reason: `a look into the backup of ${w}, asked on the Backups page` } })));
+      const c = must(await api.POST("/v0/apps/{name}/copy", { params: { path: { name: a.name } }, body: { backup: x.name, reason: `a look into the backup of ${w}, asked on the Backups page` } }));
       asked({ key: `copy:${x.name}`, what: "copy", app: a, text: w }, c);
     });
   const bringFile = (a: App, x: Backup, f: Changed) =>
     act(`file:${x.name}:${f.path}`, async () => {
       const w = when(x.completedAt ?? x.createdAt);
-      const c = await decided(must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, path: f.path, reason: `bring back one file as it was ${w}, asked on the Backups page` } })));
+      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, path: f.path, reason: `bring back one file as it was ${w}, asked on the Backups page` } }));
       asked({ key: `file:${x.name}:${f.path}`, what: "file", app: a, text: w, file: f }, c);
     });
   const undo = (r: Run) =>

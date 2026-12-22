@@ -72,6 +72,7 @@ listChanges name
 listDatabases name
 listDeployFiles name
 listDevices name
+listExtras name
 listGroups name
 listInbox name
 listMCPServers name

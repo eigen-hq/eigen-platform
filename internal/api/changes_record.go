@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strconv"
@@ -31,19 +32,21 @@ import (
 // before the agent proposes no more in it.
 const maxFailedChanges = 3
 
-// record writes a ChangeRequest for the caller. A person decides it in a
-// call of its own, unless a policy decides it here: a person's own change
-// to their personal app (E-190), or an agent's change the operator can
-// undo (E-95, E-205). A change pinned to an app runs on that app as it was
-// read, or not at all.
+// record writes a ChangeRequest for the caller and answers it. What the
+// caller may decide themselves is decided with it (E-692); a policy decides
+// a person's own change to their personal app (E-190) and an agent's change
+// the operator can undo (E-95, E-205). The rest waits for someone who may.
+// A change pinned to an app runs on that app as it was read, or not at all.
 func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, spec cellv1.ChangeRequestSpec, pin ...*cellv1.App) error {
 	cr, err := s.newChange(ctx, c, spec, pin...)
 	if err != nil {
 		return err
 	}
+	if cr, err = s.approveOwn(ctx, c, cr); err != nil {
+		return err
+	}
 	v := changeForAgent(c, viewChange(cr))
-	// A person who confirmed it on a page approves it at once (E-559): the
-	// answer names the app as it is now, which the approval names (E-247).
+	// An approval names the app as it is now (E-247).
 	if c.Role != RoleAgent && cr.Spec.Approval.Decision == "" {
 		app, err := s.appNow(ctx, cr.Spec.App)
 		if err != nil {
@@ -53,6 +56,29 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 	}
 	writeJSON(w, http.StatusAccepted, v)
 	return nil
+}
+
+// approveOwn approves cr, which c just asked for, when c is a person who
+// may decide it: who asks for what they may approve is not asked again
+// (E-692). It stays undecided for everyone else. What a person's assistant
+// or an app sends for them is not their own yes.
+func (s *Server) approveOwn(ctx context.Context, c *Caller, cr *cellv1.ChangeRequest) (*cellv1.ChangeRequest, error) {
+	if c.Role == RoleAgent || c.Via != "" || cr.Spec.Approval.Decision != "" {
+		return cr, nil
+	}
+	mine, _, err := s.decider(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	app, err := s.appOrNil(ctx, c, cr.Spec.App)
+	if err != nil || !mine(cr, app) {
+		return cr, err
+	}
+	if err := s.approveAs(ctx, c, cr.Name); err != nil {
+		// The change stands and waits, so its answer says that.
+		slog.WarnContext(ctx, "a person's own change waits for a yes", "change", cr.Name, "error", err)
+	}
+	return s.change(ctx, cr.Name)
 }
 
 // whilePaused tells whether a change runs on a paused app (E-569): its

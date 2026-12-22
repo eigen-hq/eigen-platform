@@ -20,7 +20,7 @@ When an app is slow, stops answering or fails an update, its page says what is w
 
 1. Press **Show for technicians** at the end of the page, then **Restart** and "Yes, restart". Or write "restart it" in the ask box.
 
-Result: new containers start; settings and data stay. The page says "Running now", or "Sent for approval" when someone must approve it first.
+Result: new containers start; settings and data stay. The page says "Running now".
 
 ## Let the ops agent find out why
 

@@ -222,15 +222,20 @@ func (a *apiClient) working(t *testing.T, admin *apiClient, app string) *apiClie
 	return &apiClient{tc: a.tc, username: a.username, password: a.password, task: task, attempt: attempt}
 }
 
-// propose sends a proposal, has admin approve it and returns its name.
+// propose sends a proposal, has admin approve it unless they asked for it
+// themselves (E-692), and returns its name.
 func (a *apiClient) propose(t *testing.T, admin *apiClient, method, path string, in any) string {
 	t.Helper()
 	cr := a.do(t, method, path, in, http.StatusAccepted)
 	name := field(cr, "name").(string)
-	if field(cr, "approval", "decision") != nil {
+	switch by := field(cr, "approval", "by"); {
+	case a == admin && by != admin.username:
+		t.Fatalf("change %s waits for the admin who asked for it: %v", name, cr)
+	case a != admin && by != nil:
 		t.Fatalf("change %s recorded with a decision: %v", name, cr)
+	case a != admin:
+		admin.approve(t, name)
 	}
-	admin.approve(t, name)
 	return name
 }
 

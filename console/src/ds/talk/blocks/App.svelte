@@ -10,7 +10,7 @@
   import AppIcon, { type AppState } from "../../AppIcon.svelte";
   import Row from "../../page/Row.svelte";
   import Frame from "./Frame.svelte";
-  import { Act, decided, isAdmin, missing, Reading, waits, type Props } from "./read.svelte";
+  import { Act, isAdmin, missing, Reading, waits, type Props } from "./read.svelte";
 
   type S = components["schemas"];
   let { b, onhide }: Props = $props();
@@ -30,7 +30,7 @@
 
   const setUp = (e: S["CatalogEntry"]) =>
     act.run("install", async () => {
-      const c = await decided(must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "set up from an agent's answer in the console" } })));
+      const c = must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "set up from an agent's answer in the console" } }));
       return waits(c) ? "Asked for. It waits for a yes under Changes." : `${e.title || e.name} is being set up. It is ready in a few minutes, with sign-in and backups.`;
     });
   // The badge on its tile, as Start draws it.

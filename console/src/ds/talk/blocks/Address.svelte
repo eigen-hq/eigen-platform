@@ -11,7 +11,7 @@
   import AppIcon from "../../AppIcon.svelte";
   import Row from "../../page/Row.svelte";
   import Frame from "./Frame.svelte";
-  import { Act, decided, isAdmin, maybe, Reading, waits, type Props } from "./read.svelte";
+  import { Act, isAdmin, maybe, Reading, waits, type Props } from "./read.svelte";
 
   type App = components["schemas"]["App"];
   let { b, onhide }: Props = $props();
@@ -27,7 +27,7 @@
 
   const set = (a: App, to: Reach) =>
     act.run("reach", async () => {
-      const c = await decided(must(await api.PUT("/v0/apps/{name}/reach", { params: { path: { name: a.name } }, body: { reach: to, reason: `${a.title || a.name}: ${short[to].toLowerCase()}, from an agent's answer in the console` } })));
+      const c = must(await api.PUT("/v0/apps/{name}/reach", { params: { path: { name: a.name } }, body: { reach: to, reason: `${a.title || a.name}: ${short[to].toLowerCase()}, from an agent's answer in the console` } }));
       return waits(c) ? "Asked for. It waits for a yes under Changes." : `${reachLine(to)}, from now on.`;
     });
 </script>

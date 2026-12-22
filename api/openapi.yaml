@@ -6,7 +6,9 @@ info:
     The only door into a cell for the UI, the CLI and agents. Everything
     that changes an app (install, update, access, restore, restart, remove)
     becomes a change request; the list of them is the change log. A change
-    waits until an admin approves it in a call of its own, then runs as
+    an admin asks for themselves is approved with the request (E-692), one
+    an agent asks for when it needs no person (E-690); any other waits
+    until an admin approves it in a call of its own. It then runs as
     backup, change, health check and, if the app does not become healthy,
     rollback. A restart keeps spec and data, so it has no backup and no
     rollback.
@@ -55,8 +57,11 @@ info:
     What the platform can undo applies itself (E-690). An operation marked
     `x-asked-for` also takes the header `X-Cell-Asked-For`: the person's
     own words that ask for the call, URL-encoded, at most 1000 characters.
-    When an active admin wrote them in the task (400 `not-asked` when
-    nobody did) and they name what the call opens or is about (the app, a
+    The whole sentences around them count. When an active admin wrote them
+    in the task (400 `not-asked` when nobody did), they are a clear yes
+    (400 `not-clear` when they say no, set a condition or ask a question,
+    or when the person took them back or limited them later, E-691) and
+    they name what the call opens or is about (the app, a
     group, a person, an address), their request is the yes and the call
     does not wait for another.
     Operations marked `x-agent` are the agents' tools: each becomes a tool
@@ -588,7 +593,7 @@ paths:
       description: >-
         Proposes a copy of the app restored from one of its backups (the
         newest completed one if none is named) at an address of its own:
-        an install of app <name>-copy (E-318). A person approves it; an
+        an install of app <name>-copy (E-318). An admin's starts at once; an
         agent's applies itself in a task about the app while the machines
         have room for the copy and the app runs no chart (E-460). The copy
         has the data, the generated secrets and the entered credentials of
@@ -667,8 +672,8 @@ paths:
         and send what differs; an entry marked remove takes it away. It
         becomes a merge patch on the manifest and goes through the app's
         approval like PATCH /v0/apps/{name}: a personal app's owner decides
-        their own, a company app waits for an admin unless it can be undone
-        (E-95). How the app signs people in itself stays as installed (409
+        their own and an admin any (E-692), an agent's waits for an admin
+        unless it can be undone (E-95). How the app signs people in itself stays as installed (409
         login-fixed); the cell's sign-in in front of it and the limit to the
         company network are its reach (setReach). A personal app keeps the cell's login, no ports, names or
         models. A new secret comes with a deploy, whose page takes its value.
@@ -1199,9 +1204,8 @@ paths:
         (a department's teams included; no groups: everyone who may open
         both apps). Use case: "the invoice app may read the CRM's
         customers, for Sales only" is `[{"app": "crm", "groups":
-        ["sales"]}]` on the invoice app. A new app or wider groups waits
-        for an admin; taking one away or narrowing it a manager of the
-        app's departments may approve too. 400 with what to do when the
+        ["sales"]}]` on the invoice app. An admin's call decides it; an
+        agent's waits for an admin. 400 with what to do when the
         app has no sign-in of its own, names itself, an app that is not
         there or offers no tools (MCP), or a group the cell lacks.
       requestBody:
@@ -1275,8 +1279,7 @@ paths:
       operationId: takeBackCommandRule
       description: |
         Takes back a rule that lets commands run by themselves in the app
-        (E-531): commands like it wait for a person again. A change, which
-        the admin approves like any other.
+        (E-531): commands like it wait for a person again. A change.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4682,7 +4685,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: finishSetup
-      description: "Marks the app's setup done (E-420): it stops waiting with the cell's admins, and the people its access names reach it. A change, which an admin approves."
+      description: "Marks the app's setup done (E-420): it stops waiting with the cell's admins, and the people its access names reach it. A change."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4695,7 +4698,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: newAdminPassword
-      description: "Makes a new password for the app's admin (E-635), for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/{name}/first-sign-in, never in the change itself. No backup and no rollback: the old password stops working once the command ran, and stays when it failed. For an admin, who approves it, or the owner of a personal app; agents, assistants and support never. 409 while the manifest names no command: an agent finds the app's way in its docs."
+      description: "Makes a new password for the app's admin (E-635), for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/{name}/first-sign-in, never in the change itself. No backup and no rollback: the old password stops working once the command ran, and stays when it failed. For an admin or the owner of a personal app; agents, assistants and support never. 409 while the manifest names no command: an agent finds the app's way in its docs."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4764,7 +4767,7 @@ paths:
         app or the cell. The operator creates diagnose tasks by itself when
         an app needs attention, and one about the cell (no app) per
         incident of the cell's health (E-212). What an agent wants changed it proposes as a
-        change, which an admin approves.
+        change, which waits for an admin when it needs a person (E-690).
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/TaskRequest"}}}
@@ -5276,6 +5279,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "413": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/transcriptions:
     post:
       operationId: transcribe
@@ -5283,8 +5287,9 @@ paths:
         Turns a spoken request into text with the speech model in the cell
         (E-162). The recording goes to no model provider and is not kept.
         The model finds the language itself. 502 when the speech model
-        does not answer or fails; 503 (code speech-waits) while it waits
-        for a machine with room, with how much it needs (E-611).
+        does not answer or fails; 503 while it does not run (E-700): code
+        voice-input-waits (for a machine with room, with how much it
+        needs), voice-input-off or voice-input-starts.
       requestBody:
         required: true
         description: The recording, as the browser records it (WebM, Ogg, MP4, WAV and other formats ffmpeg reads), up to 25 MiB.
@@ -5681,6 +5686,9 @@ paths:
     post:
       operationId: approveChange
       description: |
+        Approves a change that waits. What the caller asked for themselves
+        and may decide is approved already (E-692); their second yes
+        answers with the change as it is.
         Approves the change for the revision of its app the caller saw: the
         change's `revision`, "" for an install (E-247). 400 without one, 409
         when the app changed since; the change then runs only on that
@@ -5926,6 +5934,53 @@ paths:
         "200": {description: The cell's room., content: {application/json: {schema: {$ref: "#/components/schemas/Capacity"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/extras:
+    get:
+      operationId: listExtras
+      x-agent: true
+      description: |
+        What the cell runs only where memory is left for it (E-700), in the
+        order it gets the room: the malware scan of files and mail, voice
+        input, and reading answers aloud. Each starts by itself once a
+        machine keeps a fifth of its memory free with it, and stops when the
+        apps need the room. For "why can I not speak to you" and "what does
+        this cell go without": the phase, what it needs and why it waits.
+        `on` and `off` are an admin's explicit wish: never work around it.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The extras., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Extra"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/extras/{name}:
+    put:
+      operationId: setExtra
+      description: |
+        Whether voice input or reading aloud runs (E-700): `auto` (the
+        default) while a machine has the room, `on` also where it gets
+        tight, which takes memory the apps may need, `off` never. It lasts:
+        neither an update nor the room changes it. The malware scan is set
+        with `setMalwareScanner`.
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, enum: [voice-input, read-aloud]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mode]
+              properties:
+                mode: {type: string, enum: [auto, "on", "off"]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: "The extras; the operator follows within a minute.", content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Extra"}}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/hosting:
     get:
       operationId: hosting
@@ -6092,7 +6147,7 @@ paths:
         its volumes, its database and its bucket go for good. Its backups
         stay, so it can come back from the newest; the change's reason says
         when that was done, or that no backup holds it, since none is taken
-        first. Always waits for an admin's approval, and fails if an app of
+        first. An agent's always waits for an admin's approval; it fails if an app of
         the name is installed again before it runs. 409 while an app of
         that name is installed, 404 when no removed app of that name left
         data. An agent on a task about the cell may propose it.
@@ -8658,7 +8713,7 @@ components:
         Retry-After: {description: Seconds to wait before trying again., schema: {type: integer, minimum: 1}}
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     Change:
-      description: The change was recorded and waits for approval; follow it at /v0/changes/{name}.
+      description: The change was recorded; approval.decision says whether it runs or waits for a yes. Follow it at /v0/changes/{name}.
       content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}
     RuleCall:
       description: "An agent's call that a rule an admin gave the app covers (E-608): the change that runs it (E-618), backing the app up first, then sending the call as the task's person and checking the app's health. The agent hears how it went when the change ends."
@@ -10003,6 +10058,33 @@ components:
       properties:
         scanner: {$ref: "#/components/schemas/MalwareScanner"}
         finds: {type: array, items: {$ref: "#/components/schemas/Find"}, description: "The last 500."}
+    Extra:
+      type: object
+      additionalProperties: false
+      description: "A service that runs only where memory is left for it (E-700)."
+      required: [name, mode, phase, apps]
+      properties:
+        name: {type: string, enum: [malware-scan, voice-input, read-aloud]}
+        mode: {type: string, enum: [auto, "on", "off"], description: "The admin's setting."}
+        phase:
+          type: string
+          enum: ["off", idle, noRoom, starting, "on", down]
+          description: "idle: nothing uses it (the malware scan only); noRoom: it waits for memory and starts by itself; down: it ran and does not answer."
+        since: {type: string, format: date-time}
+        need: {type: integer, format: int64, description: The memory it asks for.}
+        free: {type: integer, format: int64, description: "The most memory one machine has left, while it waits."}
+        machine: {type: string, description: That machine.}
+        why: {type: string, description: "Why it does not run."}
+        apps:
+          type: array
+          description: The apps that use it.
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title]
+            properties:
+              app: {type: string}
+              title: {type: string}
     MalwareScanner:
       type: object
       additionalProperties: false
@@ -11250,7 +11332,7 @@ components:
         restore: {type: string, description: Restore used for a rollback or restore.}
         task: {type: string, description: Task an agent proposed the change in.}
         mayDecide: {type: boolean, description: "The caller may approve or reject it now: an admin, or a manager for an update, restart or restore of an app open only to their departments."}
-        revision: {type: string, description: "For one who may decide, and in the answer to a person who just recorded the change (E-564): the app as it is now, which an approval names (E-247). Absent when there is no app yet."}
+        revision: {type: string, description: "For one who may decide, also in the answer to who just recorded a change that waits (E-564): the app as it is now, which an approval names (E-247). Absent when there is no app yet."}
         checks:
           type: array
           description: The change's checks with their results, in order.
