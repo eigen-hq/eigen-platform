@@ -1,6 +1,7 @@
 package keycloak
 
 import (
+	"encoding/json"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -80,6 +81,43 @@ type User struct {
 	Preferences cell.Preferences
 	// Invite is the last invite the platform sent; nil for none (E-563).
 	Invite *InviteNote
+	// Leave is when the person's access closes by itself; nil for no date
+	// (E-627).
+	Leave *Leave
+}
+
+// Leave is a removal on a set date (E-627). It stays on the account until
+// the last step is done, so an API that ends in between goes on with it.
+type Leave struct {
+	At time.Time `json:"at"`
+	// Mailbox is what happens to the mail: MailboxStays, MailboxGoes, or
+	// MailboxShared with Reader, who reads it on.
+	Mailbox string `json:"mailbox"`
+	Reader  string `json:"reader,omitempty"`
+	// By is the admin who decided it.
+	By string `json:"by"`
+	// Closed: the access is closed, only the mailbox is left to do.
+	Closed bool `json:"closed,omitempty"`
+	// Failed is what did not work at the last try (cell.Failure's text).
+	Failed string `json:"failed,omitempty"`
+}
+
+// What a Leave does with the mailbox.
+const (
+	MailboxStays  = "stays"
+	MailboxGoes   = "goes"
+	MailboxShared = "shared"
+)
+
+// leaveAttr keeps a Leave as JSON.
+const leaveAttr = "cell-leave"
+
+func (u kuser) leave() *Leave {
+	var l Leave
+	if json.Unmarshal([]byte(first(u.Attributes[leaveAttr])), &l) != nil || l.At.IsZero() {
+		return nil
+	}
+	return &l
 }
 
 // InviteNote is when the last invite went out, until when a mailed link
@@ -157,7 +195,7 @@ func (u kuser) machine() bool {
 func (u kuser) view(groups []string, superuser bool, last *time.Time) User {
 	return User{Username: u.Username, Name: strings.TrimSpace(u.FirstName + " " + u.LastName), Email: u.entered(), Address: u.Email, UID: u.ID,
 		Groups: groups, Active: u.Enabled, LastLogin: last, Joined: time.UnixMilli(u.Created).UTC(), Superuser: superuser, Machine: u.machine(), Removed: u.removed(),
-		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support(), Preferences: u.preferences(), Invite: u.invite()}
+		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support(), Preferences: u.preferences(), Invite: u.invite(), Leave: u.leave()}
 }
 
 // removedAttr marks a removed person with the time of the removal; an
