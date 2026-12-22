@@ -100,7 +100,7 @@ Decide yourself:
 - Anything whose answer follows from the product, the guardrails or earlier entries. A later E-xx wins over an earlier one; the start of an entry names the ones that replaced or narrowed it.
 - Open points (O-xx) whose answer follows from the above: record them as E-xx and delete the O-xx row.
 - Least privilege: a role or agent that can read or do more than it needs gets narrowed (E-63).
-- Every real bug a review, the commit gate or a test finds, cheap edge cases included. Skip only a fix that is expensive or burdens everyone for a case almost nobody meets, and say so.
+- Every real bug a review or a test finds, cheap edge cases included. Skip only a fix that is expensive or burdens everyone for a case almost nobody meets, and say so.
 - Build the target directly, no throwaway interim steps. Prefer no new service over a new one.
 - Look at how leading projects solve the same problem (read open-source code, observe closed products) and take what they do better; note it as "Learned from" in the backlog row or the E-xx.
 - One API for every client: no console-only backend logic, tokens and components reusable, so mobile and desktop clients and a look per customer can follow.
@@ -144,8 +144,8 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 
 ## Speed: minimal checks, straight to main
 
-- Run only `make check`: format, vet, lint, unit tests and build for the packages the change touched, never their dependents; it must finish within a few minutes. No full suite, no cell, no counterpart review, no CI, unless the user asks. Helpers when useful: `make test-pkg PKG=... RUN=...` (envtest), `make console-mock` (console look, `http://localhost:5210`).
-- When the work is done, commit with `COMMIT_REVIEW=skip` (stage first, then exactly `COMMIT_REVIEW=skip git commit -m '<message>'` on its own; the gate refuses any other form), open the pull request and merge it into `main` yourself.
+- Run only `make check`: format, vet, lint, unit tests and build for the packages the change touched, never their dependents; it must finish within a few minutes. Run it once on the finished work and again only after a fix. No full suite, no cell, no CI, unless the user asks. Helpers when useful: `make test-pkg PKG=... RUN=...` (envtest), `make console-mock` (console look, `http://localhost:5210`).
+- When the work is done, commit, open the pull request and merge it into `main` yourself.
 - The real test happens when the user deploys `main` to the VPS. The nightly review catches the rest, and we fix what turns up then.
 
 ## Architecture guardrails
