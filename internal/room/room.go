@@ -27,6 +27,8 @@ type Wish struct {
 	Name, Title string
 	Spec        *cellv1.AppSpec
 	Service     int64
+	// Runs: the service runs already, so it has its room.
+	Runs bool
 }
 
 const (
@@ -79,14 +81,14 @@ func (m *machine) free() int64 { return max(0, m.Memory-m.Requested) }
 type Machines struct {
 	list []machine
 	// disks are what each disk takes; nil on a cell that does not measure it.
-	disks []int64
+	disks []health.Disk
 	// insist are the extras an admin wants to run in any case.
 	insist map[string]bool
 }
 
 // Of are the machines as nodes, with what cell.Machine says of each and the
 // room the pods leave.
-func Of(nodes []corev1.Node, said map[string]cell.Machine, rooms []cell.MachineRoom, disks []int64) *Machines {
+func Of(nodes []corev1.Node, said map[string]cell.Machine, rooms []cell.MachineRoom, disks []health.Disk) *Machines {
 	m := &Machines{disks: slices.Clone(disks)}
 	for i := range nodes {
 		n := &nodes[i]
@@ -136,7 +138,7 @@ func Read(ctx context.Context, rd client.Reader, rooms []cell.MachineRoom) (*Mac
 		return nil, err
 	}
 	if measured && disks == nil {
-		disks = []int64{}
+		disks = []health.Disk{}
 	}
 	m := Of(nodes.Items, said, rooms, disks)
 	var extras corev1.ConfigMap
@@ -203,10 +205,22 @@ func (m *Machines) Size() (n int64) {
 
 // Disk is the most one disk takes; ok is false when nobody measures it.
 func (m *Machines) Disk() (int64, bool) {
-	if len(m.disks) == 0 {
+	i := m.roomiest()
+	if i < 0 {
 		return 0, m.disks != nil
 	}
-	return slices.Max(m.disks), true
+	return m.disks[i].Room(), true
+}
+
+// roomiest is the disk that takes the largest volume, or -1.
+func (m *Machines) roomiest() int {
+	best := -1
+	for i, d := range m.disks {
+		if best < 0 || d.Room() > m.disks[best].Room() {
+			best = i
+		}
+	}
+	return best
 }
 
 // Uses is the memory each app holds on the open machines.
@@ -337,7 +351,7 @@ func (m *Machines) judge(w Wish) Fit {
 		return f
 	}
 	var may, open int
-	var free, largest int64 // of the machines it may run on
+	var free int64 // of the machines it may run on
 	for i := range m.list {
 		x := &m.list[i]
 		if !cell.Allows(w.Spec, x.node, x.said) {
@@ -347,7 +361,6 @@ func (m *Machines) judge(w Wish) Fit {
 		if x.Open {
 			open++
 			free += x.free()
-			largest = max(largest, x.free())
 		}
 	}
 	switch {
@@ -382,24 +395,22 @@ func (m *Machines) judge(w Wish) Fit {
 			if free < f.Memory {
 				return no(Memory, "It needs %s of memory, and %s is free.", health.Size(float64(f.Memory)), health.Size(float64(free)))
 			}
-			return no(OneMachine, "One part of it needs %s of memory on a single machine, and no machine has more than %s free.", health.Size(float64(p)), health.Size(float64(largest)))
+			return no(OneMachine, "One part of it needs %s of memory on a single machine, and none has more than %s left for it.", health.Size(float64(p)), health.Size(float64(x.free())))
 		}
 		x.Requested += p
 	}
 	if m.disks != nil {
 		slices.Sort(disks)
 		for _, d := range slices.Backward(disks) {
-			most := slices.Index(m.disks, slices.Max(append([]int64{0}, m.disks...)))
-			if most < 0 || m.disks[most] < d {
-				have := int64(0)
-				if most >= 0 {
-					have = m.disks[most]
-				}
+			have, _ := m.Disk()
+			if have < d {
 				return no(Disk, "It needs %s of disk in one piece, and the disks have at most %s free for it.", health.Size(float64(d)), health.Size(float64(have)))
 			}
 			// ponytail: its copies on other machines are not counted; Longhorn
 			// runs a volume with fewer copies until there is room.
-			m.disks[most] -= d
+			if i := m.roomiest(); i >= 0 {
+				m.disks[i].Promise -= d
+			}
 		}
 	}
 	f.Stops = slices.Sorted(maps.Keys(stops))
@@ -414,6 +425,9 @@ func (m *Machines) judge(w Wish) Fit {
 // fifth of the memory stays free with it (E-700).
 func (m *Machines) service(w Wish) Fit {
 	f := Fit{Name: w.Name, Title: w.Title, Kind: "service", Memory: w.Service, Fits: Yes}
+	if w.Runs {
+		return f
+	}
 	i := m.most(nil, false)
 	if i < 0 {
 		f.Fits, f.Why = Unknown, "No machine takes anything new right now."

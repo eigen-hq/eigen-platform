@@ -496,17 +496,24 @@ func diskParts(ctx context.Context, rd client.Reader, machine string, nodes []co
 func Room(ctx context.Context, rd client.Reader) (room int64, ok bool, err error) {
 	disks, ok, err := Disks(ctx, rd)
 	for _, d := range disks {
-		room = max(room, d)
+		room = max(room, d.Room())
 	}
 	return room, ok, err
 }
+
+// Disk is what one disk takes in new volumes: each has to fit into Free, and
+// together they stay within Promise.
+type Disk struct{ Free, Promise int64 }
+
+// Room is the largest volume the disk takes.
+func (d Disk) Room() int64 { return max(0, min(d.Free, d.Promise)) }
 
 // Disks are what each disk takes in new volumes, from Longhorn's view of its
 // disks and the two limits its scheduler checks: the free space stays above
 // 25 % (its default), and what volumes ask for together stays within twice
 // the disk less its reserve (over-provisioning 200 %, set in
 // deploy/base/storage-longhorn.yaml, E-487). ok as in Room.
-func Disks(ctx context.Context, rd client.Reader) (room []int64, ok bool, err error) {
+func Disks(ctx context.Context, rd client.Reader) (room []Disk, ok bool, err error) {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "NodeList"})
 	if err := rd.List(ctx, list, client.InNamespace("longhorn-system")); err != nil {
@@ -521,7 +528,7 @@ func Disks(ctx context.Context, rd client.Reader) (room []int64, ok bool, err er
 			m, _ := d.(map[string]any)
 			size := number(m["storageMaximum"])
 			reserved, _, _ := unstructured.NestedFieldNoCopy(n.Object, "spec", "disks", name, "storageReserved")
-			room = append(room, max(0, min(number(m["storageAvailable"])-size/4, 2*(size-number(reserved))-number(m["storageScheduled"]))))
+			room = append(room, Disk{number(m["storageAvailable"]) - size/4, 2*(size-number(reserved)) - number(m["storageScheduled"])})
 		}
 	}
 	return room, len(list.Items) > 0, nil

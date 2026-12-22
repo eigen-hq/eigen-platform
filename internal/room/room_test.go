@@ -12,6 +12,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 const gib = int64(1) << 30
@@ -38,6 +39,9 @@ func TestJudge(t *testing.T) {
 	two := []cell.MachineRoom{{Name: "a", Memory: 4 * gib, Requested: 2 * gib}, {Name: "b", Memory: 4 * gib, Requested: 2 * gib}}
 	big := app("256Mi")
 	big.Needs.Volumes = []cellv1.Volume{{Name: "files", Size: resource.MustParse("30Gi")}}
+	files := app("256Mi")
+	files.Needs.Volumes = []cellv1.Volume{{Name: "a", Size: resource.MustParse("15Gi")}, {Name: "b", Size: resource.MustParse("15Gi")}}
+	uneven := []cell.MachineRoom{{Name: "a", Memory: 4 * gib, Requested: 2 * gib}, {Name: "b", Memory: 4 * gib, Requested: 3 * gib}}
 	arm := app("256Mi")
 	arm.Architectures = []cellv1.Architecture{"arm64"}
 	chart := func(values string) *cellv1.AppSpec {
@@ -59,10 +63,14 @@ func TestJudge(t *testing.T) {
 		{"fits and gets tight", small, Wish{Spec: app("512Mi")}, Yes, "", "", nil, true},
 		{"too little in all", small, Wish{Spec: app("2Gi")}, No, Memory, "It needs 2 GB of memory, and 1 GB is free.", nil, false},
 		{"two pods on two machines", two, Wish{Spec: app("1800Mi", "1800Mi")}, Yes, "", "", nil, true},
-		{"no single machine", two, Wish{Spec: app("3Gi")}, No, OneMachine, "One part of it needs 3 GB of memory on a single machine, and no machine has more than 2 GB free.", nil, false},
+		{"no single machine", two, Wish{Spec: app("3Gi")}, No, OneMachine, "One part of it needs 3 GB of memory on a single machine, and none has more than 2 GB left for it.", nil, false},
 		{"an extra makes way", speech, Wish{Spec: app("1536Mi")}, Yes, "", "", []string{"voice-input"}, true},
 		{"but not for a copy", speech, Wish{Spec: trial}, No, Memory, "", nil, false},
 		{"disk", two, Wish{Spec: big}, No, Disk, "It needs 30 GB of disk in one piece, and the disks have at most 20 GB free for it.", nil, false},
+		{"two volumes on one disk's free space", two, Wish{Spec: files}, Yes, "", "", nil, false},
+		{"the second pod finds the first one's room taken", uneven, Wish{Spec: app("1536Mi", "1536Mi")}, No, OneMachine, "none has more than 1 GB left for it", nil, false},
+		{"a chart's part that is off", two, Wish{Spec: chart(`{"db":{"enabled":false,"resources":{"requests":{"memory":"3Gi"}}}}`)}, Unknown, "", "", nil, false},
+		{"a service that runs", small, Wish{Name: "malware-scan", Service: 2 * gib, Runs: true}, Yes, "", "", nil, false},
 		{"another processor", two, Wish{Spec: arm}, No, Placement, "None of the cell's machines", nil, false},
 		{"a chart", two, Wish{Spec: chart(`{"web":{"resources":{"requests":{"memory":"256Mi"}}}}`)}, Unknown, "", "known only then", nil, false},
 		{"a chart that says too much", two, Wish{Spec: chart(`{"db":{"resources":{"requests":{"memory":"3Gi"}}},"n":[1]}`)}, No, OneMachine, "", nil, false},
@@ -73,7 +81,7 @@ func TestJudge(t *testing.T) {
 		for _, r := range c.rooms {
 			nodes = append(nodes, node(r.Name, "4Gi"))
 		}
-		m := Of(nodes, nil, c.rooms, []int64{20 * gib, 5 * gib})
+		m := Of(nodes, nil, c.rooms, []health.Disk{{Free: 20 * gib, Promise: 100 * gib}, {Free: 5 * gib, Promise: 100 * gib}})
 		before := m.Free()
 		f := m.Judge(c.wish)[0]
 		if f.Fits != c.fits || f.Code != c.code || !strings.Contains(f.Why, c.why) || !slices.Equal(f.Stops, c.stops) || f.Tight != c.tight {

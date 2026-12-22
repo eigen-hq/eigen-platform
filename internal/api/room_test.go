@@ -91,6 +91,13 @@ func TestRoomForInstall(t *testing.T) {
 	if err != nil || need == nil || need.Memory != 5*gi || why != "Traces waits for room." {
 		t.Errorf("waiting: %+v %q %v", need, why, err)
 	}
+	if code, body = h.do("POST", "/v0/apps", "admin", map[string]any{"name": "traces", "manifest": big, "whenRoom": true}); code != 409 || field(body, "code") != "already-waits" {
+		t.Errorf("waiting twice: %d %v", code, body)
+	}
+	big["architectures"] = []string{"arm64"}
+	if code, body = h.do("POST", "/v0/apps", "admin", map[string]any{"name": "other", "manifest": big, "whenRoom": true}); code != 409 {
+		t.Errorf("waiting for a machine it can run on: %d %v", code, body)
+	}
 	if code, body = h.do("POST", "/v0/changes/"+name+"/reject", "admin", nil); code != 200 {
 		t.Errorf("letting it go: %d %v", code, body)
 	}
