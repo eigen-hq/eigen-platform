@@ -1131,7 +1131,12 @@ for c in "CELL_PLAN_NAME|CELL_PLAN_NAME=x" "CELL_PLAN_URL|CELL_PLAN_NAME=x CELL_
   "CELL_RESULT_URL|CELL_RESULT_URL=http://203.0.113.5/cells" "CELL_RESULT_URL|CELL_RESULT_URL=http://10.example.com/cells" "CELL_ADMIN_EMAIL|$relay CELL_ADMIN_EMAIL=a@example.com CELL_SUPPORT_EMAIL=A@example.com" "ok|CELL_RESULT_URL=http://10.0.0.5:8080/cells" \
   "ok|$store CELL_MOVE_IN=newest" "ok|$store CELL_MOVE_IN=acme.example-2026-12-21-0920" "CELL_MOVE_IN|CELL_MOVE_IN=newest" "CELL_MOVE_IN|$store CELL_MOVE_IN=../other" \
   "ok|$store CELL_PLAN_BACKUPS=true CELL_PLAN_NAME=x CELL_PLAN_URL=https://hosting.example" "CELL_PLAN_BACKUPS|$store CELL_PLAN_BACKUPS=true" "CELL_PLAN_BACKUPS|CELL_PLAN_BACKUPS=yes" \
-  "ok|CELL_HOSTING=none" "CELL_HOSTING|CELL_HOSTING=none CELL_PLAN_NAME=x CELL_PLAN_URL=https://hosting.example" "CELL_HOSTING|CELL_HOSTING=gone"; do
+  "ok|CELL_HOSTING=none" "CELL_HOSTING|CELL_HOSTING=none CELL_PLAN_NAME=x CELL_PLAN_URL=https://hosting.example" "CELL_HOSTING|CELL_HOSTING=gone" \
+  "ok|CELL_PLAN_NAME=x CELL_PLAN_URL=https://hosting.example CELL_BOOKING_URL=https://hosting.example/api CELL_BOOKING_TOKEN=0123456789abcdef0123" \
+  "CELL_BOOKING_URL|CELL_BOOKING_URL=https://hosting.example/api CELL_BOOKING_TOKEN=0123456789abcdef0123" \
+  "CELL_BOOKING_URL|CELL_PLAN_NAME=x CELL_PLAN_URL=https://hosting.example CELL_BOOKING_URL=https://hosting.example/api" \
+  "CELL_BOOKING_URL|CELL_PLAN_NAME=x CELL_PLAN_URL=https://hosting.example CELL_BOOKING_URL=http://hosting.example CELL_BOOKING_TOKEN=0123456789abcdef0123" \
+  "CELL_BOOKING_TOKEN|CELL_PLAN_NAME=x CELL_PLAN_URL=https://hosting.example CELL_BOOKING_URL=https://hosting.example/api CELL_BOOKING_TOKEN=short"; do
   IFS='|' read -r want given <<<"$c"
   check "settings_ok: $given" "$want" "$(ok_with $given)"
 done

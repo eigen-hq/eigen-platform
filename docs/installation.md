@@ -163,6 +163,9 @@ write_files:
       # Only if you host the cell for a customer: the hosting profile
       CELL_PLAN_NAME=Example Hosting
       CELL_PLAN_URL=https://example.com/account
+      # and, if it may book more machines with you
+      CELL_BOOKING_URL=https://example.com/api/cell
+      CELL_BOOKING_TOKEN=<token of this cell>
       CELL_SUPPORT_NAME=Example Hosting support
       CELL_SUPPORT_EMAIL=support@example.com
       # Where the cell reports how far it is
@@ -242,6 +245,27 @@ The new cell can bring everything in from the old one while it installs (E-650).
 | First person | `CELL_ADMIN_EMAIL` with the address they had on the old cell. Their account comes along and keeps everything; not an address on the cell's own mail server, whose mailbox opens only after the first sign-in |
 
 The installation waits up to 10 minutes until the people are in and is `ready` once the first person is invited. If the export is missing or too old, it fails with `retry: true` and the reason, and nobody is invited: run it again once the export is there. After `ready` the apps come in one by one. Then everyone else gets their invite, and the admins a mail that says what came, what is missing and who needs a one-time password.
+
+### Let a cell book machines
+
+A cell that runs short asks its host for one more machine: an admin presses **Add a machine**, or the cell does it itself within a budget somebody set (E-660, E-661). The cell always asks and the host only answers, so the host needs no access to the cell. With `CELL_BOOKING_URL` and `CELL_BOOKING_TOKEN` set, the cell makes these calls below that address, with JSON both ways and `Authorization: Bearer <token>`. Sizes of memory and disk are in bytes, prices a month with a currency of ISO 4217.
+
+| Call | What the cell sends | What the host answers |
+|---|---|---|
+| `POST /bookings` | `need` (`memory`, `cpu`, `disk`: the least the machine should bring, 0 for no matter) and `return` (the page of the console to lead back to) | 201 with `id`, `url`, `expiresAt` and `machine` (`memory`, `cpu`, `disk`, `price`, `currency`): the machine you recommend. `url` is your page where somebody buys it, https and on the same host as `CELL_PLAN_URL` |
+| `POST /bookings` | `need`, `request` (a name for this order) and `withinBudget: true` | 201 as above without `url`, and the machine is bought. 409 when it is beyond the budget or there is none. The same `request` again is the same order, never a second one |
+| `POST /budget` | `return` | 201 with `id`, `url`, `expiresAt`: your page where somebody sets the budget |
+| `DELETE /budget` | | Any 2xx: the budget is over. What was bought stays |
+| `GET /machines` | | `machines`, each with `id`, `booking`, `name`, `state`, `memory`, `cpu`, `disk`, `price`, `currency` and, where something is wrong, `problem` (one sentence for people). Where you have them: `offer` (a machine to compare with, as `machine` above), `files` (what the plan includes for files, such as `500Gi`) and `budget` (`limit`, `used`, `currency`) |
+| `PUT /machines/<id>/join` | `script`, `key`, `expiresAt` | Any 2xx. Start the machine now, and run on it, as root: `export CELL_JOIN_KEY=<key>; curl -fsSL <script> \| bash` |
+| `PUT /machines/<id>/state` | `state`: `joining`, `joined` or `left` | Any 2xx, also for a state you know already. From `joining` on, never start it anew. After `left`, delete it and stop charging |
+
+The states of a machine: `booked` (bought, and waiting for the key), `starting` (you have the key and set it up), `failed` (you look after it) and `ended` (nobody pays for it any more). `name` is the machine's host name and becomes its name in the cell, so it has to be new there. A start that failed goes back to `booked`, and the cell sends a fresh key once the old one is nearly over.
+
+- The cell takes in only machines of a booking it asked for, one after another. A key works for one machine and one hour.
+- The new machine and the first one reach each other on TCP 6443 and 5001 and UDP 51820, open to each other only ([Ports](#ports)).
+- The cell asks every 15 seconds while something is on its way, otherwise once an hour.
+- A machine that only stopped answering is never reported as `left`. Do not delete one for another reason: its data goes with it.
 
 ### Hand a hosted cell over
 
@@ -379,6 +403,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_MAIL_PORT`, `CELL_MAIL_TLS` | Its port; `true` when it speaks TLS from the start, `false` for STARTTLS | 587 with STARTTLS; port 465 with TLS from the start |
 | `CELL_PLAN_NAME`, `CELL_PLAN_URL` | Hosting profile: who manages the cell's plan, and the https address where; the console links there. Kept until set anew, empty for none | none: the console shows nothing of a plan |
 | `CELL_PLAN_BACKUPS` | Hosting profile: `true` when the backup target of `CELL_BACKUP_S3_*` belongs to the plan and ends with it. The company is then asked for a target of its own before it moves (E-651). Kept until set anew, `false` for not | not |
+| `CELL_BOOKING_URL`, `CELL_BOOKING_TOKEN` | Hosting profile: where the cell asks its host for one more machine, and the token it shows there, of at least 20 characters and for this cell alone ([Let a cell book machines](#let-a-cell-book-machines)). Kept until set anew, `CELL_BOOKING_URL` empty for none | none: **Add a machine** leads to `CELL_PLAN_URL` |
 | `CELL_HOSTING` | `none` hands a hosted cell over: the hosting profile, what was booked and the support account go (E-651) | the profile stays |
 | `CELL_SUPPORT_EMAIL`, `CELL_SUPPORT_NAME` | Hosting profile: the support account the cell makes once, locked until an admin lets it in | none |
 | `CELL_RESULT_URL`, `CELL_RESULT_TOKEN` | Where the installation reports how far it is, and the token it sends with it | none, only the file on the machine |
@@ -386,6 +411,8 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_LLM_API_KEY` | Anthropic key for the model gateway; set, it replaces the providers on every run with one named `anthropic` (E-280) | without it: an admin sets a provider in the console (Organization, Models); until then agent tasks wait |
 
 A host that names a price writes it into the hosting profile, ConfigMap `cell-hosting` in `cell-system`, next to the plan (E-564): `machinePrice` (what one more machine costs a month, such as `9.00`), `machineCurrency` (ISO 4217, such as `EUR`) and `machineDisk` (the disk it brings, such as `160Gi`), all three or none, and only with `CELL_PLAN_URL`. Written with `kubectl patch`, they stay through later runs of the installer. The console shows that price where it compares the ways to more room; without it, it shows none.
+
+A cell with `CELL_BOOKING_URL` reads these three and `fileStorage` from its host instead, and writes them itself.
 
 A host also says there how much room for files the plan includes (E-642): `fileStorage`, such as `500Gi`, the total its cell may keep in the shared storage. Without it the cell takes half of the disk, and never more than 70 % of it, whatever the plan says.
 

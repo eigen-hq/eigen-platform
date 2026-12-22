@@ -4,6 +4,7 @@
   // where it stands, and letting it go.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
+  import { money } from "../../lib/deploy";
   import { onMachine, plannedLine, what } from "../../lib/health";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf as big } from "../../lib/room";
@@ -23,7 +24,7 @@
 
   type S = components["schemas"];
   type Node = S["Node"];
-  let { m, nodes, apps, cap, health, usage, admin, onload, onclose }: { m: Node; nodes: Node[]; apps: S["App"][]; cap?: S["Capacity"]; health: S["CellHealth"] | null; usage?: S["Usage"]; admin: boolean; onload: () => Promise<void>; onclose: () => void } = $props();
+  let { m, nodes, apps, cap, health, usage, admin, booked, plan, onload, onclose }: { m: Node; nodes: Node[]; apps: S["App"][]; cap?: S["Capacity"]; health: S["CellHealth"] | null; usage?: S["Usage"]; admin: boolean; /** It came from the host, who takes it back (E-660). */ booked?: S["Bookings"]["machines"][number]; plan?: S["Hosting"]["plan"]; onload: () => Promise<void>; onclose: () => void } = $props();
 
   const title = (app: string) => apps.find((a) => a.name === app)?.title || app;
   const sites = $derived([...new Set(nodes.flatMap((n) => (n.site ? [n.site] : [])))]);
@@ -154,6 +155,7 @@
             {#each removal.apps as a (a.name)}{@const x = apps.find((y) => y.name === a.name)}
               <Row title={title(a.name)} note={a.to.length ? `goes to ${a.to.map(machineName).join(" or ")}` : "has nowhere to go yet"}>{#snippet lead()}<AppIcon title={title(a.name)} mark={x ? mark(logoKeys(x)) : undefined} size={28} />{/snippet}</Row>
             {/each}
+            {#if booked}<Row icon="check" title="Its cost ends" note={`Once it is empty, ${plan?.name ?? "your host"} hears of it, deletes it and stops charging the ${money(booked.price, booked.currency)} a month.`} />{/if}
             {#each removal.risks as r (r)}<Row icon="warn" title="Note" note={r} />{/each}
             <div class="pact"><button class="b p" disabled={doing === "remove"} onclick={remove}>Empty it and let it go</button><button class="b" onclick={() => (removal = null)}>Cancel</button></div>
           {/if}
@@ -180,7 +182,7 @@
     {/if}
   {/if}
 
-  <Tech cells={[["Name", m.name], ["Address", m.address6 ? `${m.address}, ${m.address6}` : m.address], ["System", m.os], ["Kubernetes", m.version], ["Architecture", m.arch], ["Joined", new Date(m.joined).toLocaleDateString()]]} />
+  <Tech cells={[["Name", m.name], ["Address", m.address6 ? `${m.address}, ${m.address6}` : m.address], ["System", m.os], ["Kubernetes", m.version], ["Architecture", m.arch], ["Joined", new Date(m.joined).toLocaleDateString()], ...(booked ? [["Booked by", booked.itself ? "the platform, within the budget" : (booked.by ?? "somebody")] as [string, string], ["Costs", `${money(booked.price, booked.currency)} a month`] as [string, string]] : [])]} />
 </Sheet>
 
 <style>

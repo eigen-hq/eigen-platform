@@ -73,6 +73,9 @@
 #                      who supports it. Kept until set anew, empty for none
 #   CELL_PLAN_BACKUPS  true: the backup target of CELL_BACKUP_S3_* is part of
 #                      the plan and ends with it (E-651)
+#   CELL_BOOKING_URL, CELL_BOOKING_TOKEN
+#                      where the cell asks its host for one more machine, and
+#                      what it shows there (E-660)
 #   CELL_HOSTING       none: the host hands the cell over; its profile and its
 #                      support account go (E-651)
 set -euo pipefail
@@ -597,7 +600,7 @@ if [ "${CELL_HOSTING:-}" = none ]; then
 else
   [ "${CELL_PLAN_BACKUPS:-}" != true ] || CELL_PLAN_BACKUPS="${CELL_BACKUP_S3_ENDPOINT%/}/$CELL_BACKUP_S3_BUCKET"
   [ "${CELL_PLAN_BACKUPS:-}" != false ] || CELL_PLAN_BACKUPS=""
-  for kv in planName=CELL_PLAN_NAME planURL=CELL_PLAN_URL planBackups=CELL_PLAN_BACKUPS supportName=CELL_SUPPORT_NAME supportEmail=CELL_SUPPORT_EMAIL; do
+  for kv in planName=CELL_PLAN_NAME planURL=CELL_PLAN_URL planBackups=CELL_PLAN_BACKUPS bookingURL=CELL_BOOKING_URL supportName=CELL_SUPPORT_NAME supportEmail=CELL_SUPPORT_EMAIL; do
     key=${kv%%=*} var=${kv#*=}
     if [ -n "${!var+set}" ]; then value=${!var}; else value=$(config_value cell-system cell-hosting "$key"); fi
     [ -z "$value" ] || profile+=("$key=$value")
@@ -608,6 +611,10 @@ if [ "${#profile[@]}" -gt 0 ]; then
 else
   kubectl -n cell-system delete configmap cell-hosting --ignore-not-found >/dev/null
 fi
+# What the cell shows its host when it asks for one more machine (E-660), and
+# where the API keeps how far each one is.
+[ -z "${CELL_BOOKING_TOKEN:-}" ] || data_manifest cell-system cell-hosting bookingToken="$CELL_BOOKING_TOKEN" | apply_secret >/dev/null
+kubectl -n cell-system get configmap cell-bookings >/dev/null 2>&1 || kubectl -n cell-system create configmap cell-bookings >/dev/null
 
 # Only a cell whose mail leaves from its own public address has its own mail
 # server (E-122): receivers check that address (SPF, PTR). It is the route's

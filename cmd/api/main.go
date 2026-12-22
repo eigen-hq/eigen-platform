@@ -377,6 +377,8 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		// The hosting profile's support account (E-473) and the first person's
 		// invite (E-474); without either it has nothing to do.
 		go platform.KeepHosting(ctx, 15*time.Second)
+		// The machines booked at the host come in by themselves (E-660).
+		go platform.KeepBookings(ctx, 15*time.Second)
 		// postmaster@ and abuse@ reach the admins (E-273).
 		go platform.KeepAdminMail(ctx, time.Minute)
 		// Everyone who may open an app has an address there (E-540).

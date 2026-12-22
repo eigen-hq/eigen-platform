@@ -22,6 +22,7 @@ import (
 func TestFormats(t *testing.T) {
 	var guard mailGuardState
 	for kind, v := range map[string]any{
+		"ConfigMap/cell-bookings/*":            bookingsKey{},
 		"ConfigMap/cell-budget/budget.json":    Budget{},
 		"ConfigMap/cell-capabilities/*":        saidJobs{},
 		"ConfigMap/cell-database-clients/*":    cell.DatabaseClient{},

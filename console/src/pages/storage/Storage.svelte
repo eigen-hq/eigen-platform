@@ -176,8 +176,8 @@
         cost: offer ? `${money(offer.price, offer.currency)} a month` : plan ? `${plan.name} names its price` : "no price known",
         days: machineDays,
         longest,
-        note: `${offer ? `Brings ${big(offer.disk)} of disk` : add ? `Needs at least ${big(add)} of disk` : "Its disk adds to the cell's"}; ${plan ? `${plan.name} provides it.` : "it joins in a few minutes."}`,
-        go: plan ? { label: "Open your plan", href: plan.url } : admin ? { label: "Add a machine", href: "/machines", p: true } : undefined,
+        note: `${offer ? `Brings ${big(offer.disk)} of disk` : add ? `Needs at least ${big(add)} of disk` : "Its disk adds to the cell's"}; ${plan?.books ? "it joins by itself." : plan ? `${plan.name} provides it.` : "it joins in a few minutes."}`,
+        go: plan && !plan.books ? { label: "Open your plan", href: plan.url } : admin ? { label: "Add a machine", href: "/machines", p: true } : undefined,
       },
       {
         icon: "files",

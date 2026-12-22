@@ -65,8 +65,11 @@ type Capacity struct {
 	// Add is the least a machine added should bring; absent with ResourceRoom.
 	Add *Addition `json:"add,omitempty"`
 	// Spare names the machine whose loss the others could not absorb.
-	Spare   *Spare   `json:"spare,omitempty"`
-	Reasons []string `json:"reasons"`
+	Spare *Spare `json:"spare,omitempty"`
+	// Short is Add without what only a machine's failure would take: what the
+	// cell needs with every machine running. Nil when it runs short of nothing.
+	Short   *Addition `json:"-"`
+	Reasons []string  `json:"reasons"`
 }
 
 type Addition struct {
@@ -144,6 +147,9 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 		if short := upGiB(need - free); short > 0 && (v.Spare == nil || short > v.Spare.Short) {
 			v.Spare = &Spare{Machine: m.Name, Apps: slices.Sorted(maps.Keys(m.AppMem)), Short: short}
 		}
+	}
+	if short := add; short != (Addition{}) {
+		v.Short = &short
 	}
 	if v.Spare != nil {
 		add.Memory = max(add.Memory, v.Spare.Short)
