@@ -33,6 +33,7 @@
     copied,
     wantsCalls,
     block,
+    hostOpens,
   }: {
     app: App;
     admin: boolean;
@@ -47,6 +48,8 @@
     wantsCalls: boolean;
     /** A database on its own: no web address. */
     block: boolean;
+    /** The cell's host lets open ports through its firewall by itself (E-720). */
+    hostOpens: boolean;
   } = $props();
 
   const title = $derived(app.title || app.name);
@@ -347,7 +350,7 @@
       {/each}
     </div>
     {#if app.certificate}<p class="ax-note">{app.certificate.ready ? `${title} encrypts its own connections with a certificate for ${andList(app.certificate.names)}, renewed by itself.` : `${title} waits for its certificate${app.certificate.message ? `: ${app.certificate.message}` : ""}.`}</p>{/if}
-    {#if rows.some((r) => r.state === "Open")}<p class="ax-note">A firewall your provider runs in front of the machine must let open ports through too.</p>{/if}
+    {#if !hostOpens && rows.some((r) => r.state === "Open")}<p class="ax-note">A firewall your provider runs in front of the machine must let open ports through too.</p>{/if}
     {#if rows.some((r) => r.address)}<Tech cells={distinct(rows.filter((r) => r.address).map((r) => [r.description || r.name, `${r.address}:${r.port}/${r.protocol.toLowerCase()} (${r.name})`] as [string, string]))} />{/if}
   {:else}
     <p class="ax-note">{wantsCalls ? "Only its call server" : "None open"}</p>
