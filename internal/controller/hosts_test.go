@@ -99,9 +99,7 @@ func TestAppHosts(t *testing.T) {
 	d := kubelet(t, "app-office", "office")
 	// The app's own service carries the port of a host it reaches.
 	var web corev1.Service
-	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-office", Name: "office"}, &web); err != nil {
-		t.Fatal(err)
-	}
+	eventually(t, func() error { return k8s.Get(ctx, client.ObjectKey{Namespace: "app-office", Name: "office"}, &web) })
 	if !slices.ContainsFunc(web.Spec.Ports, func(p corev1.ServicePort) bool { return p.Port == 5349 }) {
 		t.Errorf("service ports %+v", web.Spec.Ports)
 	}

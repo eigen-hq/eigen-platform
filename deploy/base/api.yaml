@@ -216,6 +216,33 @@ subjects:
     name: cell-api
     namespace: cell-system
 ---
+# The cell's name at the naming service, which an admin takes along to a new
+# server (E-651).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cell-api-name
+  namespace: cert-manager
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-names]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cell-api-name
+  namespace: cert-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cell-api-name
+subjects:
+  - kind: ServiceAccount
+    name: cell-api
+    namespace: cell-system
+---
 # Join keys for new machines: bootstrap tokens in kube-system. The API only
 # creates them, and only as join keys (policy cell-api-join-keys below).
 apiVersion: rbac.authorization.k8s.io/v1
@@ -431,11 +458,11 @@ rules:
     resources: [deployments]
     resourceNames: [cell-crowdsec]
     verbs: [patch]
-  # The hosting profile (E-473) and the first person (E-474), from the
-  # installer: the API writes how far it is with them.
+  # The hosting profile (E-473), the first person (E-474) and the move a new
+  # cell brings in by itself (E-650), from the installer: the API writes how far it is with them.
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-hosting, cell-first-admin, cell-bookings]
+    resourceNames: [cell-hosting, cell-first-admin, cell-move-in, cell-bookings]
     verbs: [get, patch]
   # What the cell shows its host when it asks for a machine (E-660).
   - apiGroups: [""]

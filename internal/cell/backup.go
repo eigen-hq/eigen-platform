@@ -373,6 +373,13 @@ const NamesDNS = "cell-names-dns"
 // address6) and when (at), and why it did not take one since (error, E-449).
 const NamesAddressStatus = "cell-names-address"
 
+// NamesSecret, in NamesSecretNamespace, holds the cell's name at the naming
+// service: its url, the name's label and the token that points it.
+const (
+	NamesSecret          = "cell-names"
+	NamesSecretNamespace = "cert-manager"
+)
+
 // NamesHeld is the key in NamesAddressStatus with the time since when
 // another server holds the cell's name: the cell moved there (E-632).
 const NamesHeld = "held"

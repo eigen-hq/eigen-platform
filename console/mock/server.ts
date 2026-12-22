@@ -783,7 +783,12 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   }
   if (method === "GET" && a === "move-out") {
     if (role !== "admin") throw new Refused(403, "admins only");
-    return outPlan(c, domain, query.get("for") === "leave");
+    return outPlan(c, domain, query.get("for") === "leave", !!process.env.MOCK_HOSTED);
+  }
+  if (method === "POST" && a === "move-out" && b === "name") {
+    if (role !== "admin") throw new Refused(403, "admins only");
+    if (!process.env.MOCK_HOSTED) throw new Refused(409, `${domain} is a domain of the company's own: point its DNS record at the new server, there is no name to take along`);
+    return { file: `CELL_NAMES_URL=https://names.example\nCELL_NAMES_LABEL=${domain.split(".")[0]}\nCELL_NAMES_DOMAIN=${domain}\nCELL_NAMES_TOKEN=${"0".repeat(64)}\n` };
   }
   if (method === "POST" && a === "tasks" && d === "todos" && f === "answer") {
     const task = find(c.tasks, b!, "task");

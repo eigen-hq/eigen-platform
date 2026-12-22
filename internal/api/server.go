@@ -740,6 +740,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/exports/{folder}/download", RoleAdmin, s.downloadExport},
 		// Moving the whole cell, or leaving for good (E-616).
 		{"GET", "/v0/move-out", RoleAdmin, s.moveOutPlan},
+		{"POST", "/v0/move-out/name", RoleAdmin, s.moveOutName},
 		{"GET", "/v0/move-in", RoleAdmin, s.getMoveIn},
 		{"POST", "/v0/move-in", RoleAdmin, s.startMoveIn},
 		{"POST", "/v0/move-in/check", RoleAdmin, s.checkMoveIn},

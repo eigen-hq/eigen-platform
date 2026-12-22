@@ -128,13 +128,14 @@ func (s *Server) upsertSecret(ctx context.Context, ns, name string, data map[str
 	return err
 }
 
-// KeepHosting makes the support account of the hosting profile and invites
-// the first person. The installer waits for the invite, so a pass comes
-// every few seconds; it reads two ConfigMaps and, with nothing to do,
+// KeepHosting makes the support account of the hosting profile, invites the
+// first person and brings in the cell an installation asked for. The
+// installer waits for these, so a pass comes every few seconds; it reads
+// three ConfigMaps and, with nothing to do,
 // nothing else.
 func (s *Server) KeepHosting(ctx context.Context, every time.Duration) {
 	for {
-		if err := errors.Join(s.profileSupport(ctx), s.inviteFirst(ctx)); err != nil && ctx.Err() == nil {
+		if err := errors.Join(s.profileSupport(ctx), s.inviteFirst(ctx), s.askedMove(ctx)); err != nil && ctx.Err() == nil {
 			s.log().Error("the hosting profile or the first invite", "error", err)
 		}
 		select {
@@ -152,6 +153,9 @@ func (s *Server) profileSupport(ctx context.Context) error {
 	cm, err := s.systemConfig(ctx, cell.HostingProfile)
 	if err != nil || cm == nil {
 		return err
+	}
+	if cm.Data[cell.HostingOver] != "" {
+		return s.endHosting(ctx, cm.Data)
 	}
 	h, err := cell.ReadHosting(cm.Data)
 	if err != nil || h.SupportEmail == "" || cm.Data[cell.HostingSupport] != "" {
@@ -177,6 +181,30 @@ func (s *Server) profileSupport(ctx context.Context) error {
 		}
 	}
 	return s.patchConfig(ctx, cell.HostingProfile, map[string]string{cell.HostingSupport: u.Username})
+}
+
+// endHosting takes the host out of a cell it handed over (E-651): the
+// support account it came with goes, then all of the profile.
+func (s *Server) endHosting(ctx context.Context, data map[string]string) error {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return err
+	}
+	name := data[cell.HostingSupport]
+	// Only while it is the support account: an admin may have made the
+	// person one of their own since.
+	if slices.ContainsFunc(users, func(u keycloak.User) bool {
+		return name != "" && u.Username == name && slices.Contains(u.Groups, GroupSupport)
+	}) {
+		if err := s.asOperator(ctx, "deleteUser", "user/"+name, "the host handed the cell over", func() error { return s.Identity.RemoveUser(ctx, name) }); err != nil {
+			return err
+		}
+	}
+	gone := map[string]any{}
+	for k := range data {
+		gone[k] = nil
+	}
+	return s.patchConfig(ctx, cell.HostingProfile, gone)
 }
 
 // inviteFirst gives the first person an admin account and mails them the
@@ -243,6 +271,21 @@ func (s *Server) tryFirst(ctx context.Context, f *cell.FirstAdmin, asked bool) e
 		}
 	}
 	f.Username = u.Username
+	if ok && asked && !slices.Contains(u.Groups, GroupAdmins) {
+		// Here from a move (E-650), and named the first admin.
+		if err := s.asOperator(ctx, "changeGroupMembers", "user/"+u.Username, "first person of the cell", func() error {
+			_, err := s.Identity.ChangeGroupMembers(ctx, GroupAdmins, []string{u.Username}, nil)
+			return err
+		}); err != nil {
+			return err
+		}
+	}
+	if o, err := s.ownMail(ctx); err != nil {
+		return err
+	} else if _, d, _ := strings.Cut(f.Email, "@"); o != nil && strings.EqualFold(d, o.domain) {
+		// The invite would lie in a mailbox that opens only after it.
+		return fmt.Errorf("%s is an address on the cell's own mail server, which they open only once signed in: name one elsewhere", f.Email)
+	}
 	m, err := s.Identity.GetMail(ctx)
 	if err != nil {
 		return err

@@ -6,9 +6,11 @@ import (
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // The plan walks from the final export to the end of this cell, and says
@@ -67,12 +69,20 @@ func TestMoveOutPlan(t *testing.T) {
 	// with names.env, and the plan ends at the host.
 	p = outPlan(outFacts{domain: "acme-x1y2z3.cells.example", named: true, plan: &planView{Name: "Example Hosting", URL: "https://example.com/account"},
 		export: export, machines: []string{"server-1"}, installer: "https://get.example", now: now.Add(48 * time.Hour)})
-	if want := []string{"export:next", "server:later", "address:later", "install:later", "bring:later", "end:later", "plan:later"}; !slices.Equal(ids(p), want) {
-		t.Errorf("steps %v, want %v: an export of two days ago is no final one", ids(p), want)
+	if want := []string{"export:next", "server:later", "address:later", "install:later", "bring:later", "plan:later"}; !slices.Equal(ids(p), want) {
+		t.Errorf("steps %v, want %v: an export of two days ago is no final one, and the host ends its own servers", ids(p), want)
 	}
-	if a := step(p, "address"); !strings.Contains(a.Says, "/etc/cell/names.env") || step(p, "install").Command != "curl -fsSL https://get.example | bash" {
+	if a := step(p, "address"); a.Command != "sudo install -D -m 600 names.env /etc/cell/names.env" || step(p, "install").Command != "curl -fsSL https://get.example | bash" {
 		t.Errorf("address %+v, install %q", a, step(p, "install").Command)
 	}
+	// The host's own storage ends with the plan: a target of the company's
+	// own comes before the export (E-651).
+	p = outPlan(outFacts{domain: "acme.example", plan: &planView{Name: "Example Hosting", URL: "https://example.com/account"}, hostsTo: true, now: now})
+	if want := []string{"target:next", "export:later", "server:later", "address:later", "install:later", "bring:later", "plan:later"}; !slices.Equal(ids(p), want) ||
+		!strings.Contains(p.Risks[0], "lost with your plan at Example Hosting") {
+		t.Errorf("steps %v, want %v, risks %q", ids(p), want, p.Risks)
+	}
+	p = outPlan(outFacts{domain: "acme-x1y2z3.cells.example", named: true, export: export, now: now})
 	if a := step(p, "address"); !strings.Contains(a.Says, "this one leaves it alone") || slices.ContainsFunc(p.Risks, func(r string) bool { return strings.Contains(r, "points its name back") }) {
 		t.Errorf("address %q, risks %q: the name does not come back", a.Says, p.Risks)
 	}
@@ -89,5 +99,26 @@ func TestMoveOutPlan(t *testing.T) {
 	}
 	if r := strings.Join(p.Risks, " "); !strings.Contains(r, "cannot be undone") || !strings.Contains(r, "Paperless-ngx") {
 		t.Errorf("risks %q", r)
+	}
+}
+
+// An admin takes the cell's name along as the file the installer reads; no
+// one else gets it, and a domain of the company's own has none (E-651).
+func TestMoveOutName(t *testing.T) {
+	names := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.NamesSecretNamespace, Name: cell.NamesSecret},
+		Data: map[string][]byte{"url": []byte("https://names.example"), "label": []byte("acme-x1y2z3"), "token": []byte("t0ken")}}
+	h := newHarness(t, names, config("cell-config", map[string]string{"domain": "acme.example"}))
+	if code, _ := h.do("POST", "/v0/move-out/name", "viewer", nil); code != 403 {
+		t.Errorf("not an admin: %d", code)
+	}
+	code, body := h.do("POST", "/v0/move-out/name", "admin", nil)
+	if code != 409 {
+		t.Errorf("a domain of its own: %d %v", code, body)
+	}
+	cm := config("cell-config", map[string]string{"domain": "acme-x1y2z3.cells.example", "wildcard": "true"})
+	h = newHarness(t, names, cm)
+	code, body = h.do("POST", "/v0/move-out/name", "admin", nil)
+	if want := "CELL_NAMES_URL=https://names.example\nCELL_NAMES_LABEL=acme-x1y2z3\nCELL_NAMES_DOMAIN=" + cm.Data["domain"] + "\nCELL_NAMES_TOKEN=t0ken\n"; code != 200 || field(body, "file") != want {
+		t.Errorf("the name: %d %v, want %q", code, body, want)
 	}
 }

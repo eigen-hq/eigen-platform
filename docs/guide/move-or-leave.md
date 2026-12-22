@@ -23,12 +23,22 @@ You can also ask in the ask box, for example "we want to move to a new server, w
 
 1. Take the final export. Press **Export now** in the first step. Tell people to stop working: what they change after it stays behind. From this moment on, mail from outside waits at its senders: the cell's own mail server answers them "try again later", so no mail stays behind here. The step is done once an export from the last day is complete.
 2. Get the new server ready, as for the first installation (see the installation guide): Ubuntu 24.04, at least as much memory and disk as the cell has now, and the ports open.
-3. Point the address at the new server. With a domain of your own, set the record `*.<your domain>` to the new server's address at your DNS provider. With a name from the naming service, copy `/etc/cell/names.env` from the old server to the new one instead (root only): the installation takes the name over, and the old cell leaves it alone from then on. Once the address leads to the new server, the old console is away.
-4. Install the cell on the new server with the command the step shows (**Copy**), or let your host install a cell with your address. Give it the same backup target in its console under Backups.
+3. Point the address at the new server. With a domain of your own, set the record `*.<your domain>` to the new server's address at your DNS provider. With a name from the naming service, press **Download names.env** in this step instead and put the file on the new server as `/etc/cell/names.env` (the step shows the command), or give its lines to the host that installs the cell for you: the installation takes the name over, and the old cell leaves it alone from then on. Whoever has this file decides where your address leads, so give it to nobody else. Once the address leads to the new server, the old console is away.
+4. Install the cell on the new server with the command the step shows (**Copy**), or let your host install a cell with your address. Give it the same backup target in its console under Backups. A host can also have the new cell bring everything in while it installs (`CELL_MOVE_IN`, see the installation guide): then the next step happens by itself, everyone gets their invite by mail, and the admins get a mail that says what came and what is missing.
 5. Bring everything in, in the new console: Backups, **Bring a cell here**, your export, **Bring it all in**, then **Send the invites** (Guide: Take everything out, or move to another cell). Each app ends with its receipt. The mail that waited arrives by itself, mostly within hours.
 6. End the cell here. On each old machine, in the order the step shows (the joined ones first, the server last), run `sudo cell-remove`. Each ends with its proof that nothing of the cell is left there.
 
 Result: the cell runs on the new server under the same address, with every app and its data, the people with their accounts and groups, the mailboxes, the knowledge and the settings. People wait about as long as the plan says, from the final export until the new cell runs.
+
+## When somebody hosts the cell for you
+
+The plan is the same, with three differences:
+
+- Where your backups lie in the host's storage, the plan starts with a backup target of your own: that storage ends with your plan, and the final export with it. Press **Choose a place of your own**, and the step goes away once the backups go there.
+- You need no access to the server. The cell's name, if it has one from the naming service, is a file you download in the plan.
+- Instead of removing the cell yourself, you end the plan at your host in the last step. The host then deletes the cell with its servers. If a machine of your own joined the cell, run `sudo cell-remove` on it before.
+
+If you take over the server with the cell on it and only the host leaves, the host runs the installation once more with `CELL_HOSTING=none`. Its plan and its support account are then gone from the cell, and the run lists what may still belong to the host: SSH keys on the machine, the backup target and the mail server's login. Replace those that are not yours.
 
 ## Stay after all
 
@@ -72,5 +82,5 @@ Warning: on the cell's server it ends the whole cell for good, and data on that 
 - Passwords and second factors never leave a cell: on the new cell each person sets new ones from an invite, and apps know everyone as before.
 - Mail from outside waits at the sender's mail server from the final export on, which tries again for a few days, some for only one, and arrives once the address leads to the new cell. Your people's mail apps still send and read on the old cell; what they send after the export goes out, but its copy stays there. After a day of waiting, the health check mails the admins, so nobody forgets it.
 - In its first week a new cell also answers "try again later" for addresses it does not have, instead of sending such mail back: its people may still be on their way. After that week, mail to an unknown address goes back to its sender as usual.
-- Where the cell is hosted for you, the plan ends with ending your plan at your host; the host's support account never moves with the cell.
+- The host's support account never moves with the cell.
 - The kernel limits the cell raised (network buffers, file watches) go back to the system's at the machine's next restart.

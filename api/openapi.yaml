@@ -6525,7 +6525,9 @@ paths:
         steps from the final export to the end of this cell, each with who
         does it (`where`) and, outside the cell, what to type. The cell
         ends on each machine with `sudo cell-remove`, which proves that
-        nothing of it is left (E-615). mailPaused says since when mail from
+        nothing of it is left (E-615); a cell somebody hosts ends with its
+        plan, at the host, and where its backup target is part of that plan
+        a target of the company's own comes first (E-651). mailPaused says since when mail from
         outside waits at its senders, which begins with the final export
         (E-630). Reading it changes nothing. Admins only.
       parameters:
@@ -6537,6 +6539,31 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/move-out/name:
+    post:
+      operationId: moveOutName
+      description: |
+        The cell's name from the naming service as the file names.env, which
+        the new server needs as /etc/cell/names.env before the cell is
+        installed there, so the address stays (E-651). Whoever holds it
+        points the name: hand it only to whom installs the new cell. Admins
+        only, on record; a cell on a domain of the company's own answers 409.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The file.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [file]
+                properties:
+                  file: {type: string, description: What names.env holds.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/move-in:
     get:
       operationId: getMoveIn
@@ -6546,7 +6573,10 @@ paths:
         own parts, each app from its install and the restore of its data,
         and the people it brought in who have not signed in yet. A restart
         of the platform in the middle does not end it: the move goes on by
-        itself where it stood and brings nothing in twice (E-631).
+        itself where it stood and brings nothing in twice (E-631). `by` is
+        "the installation" for one a new cell began by itself (E-650): it
+        invites everyone a mail reaches once the apps are in, and waiting
+        then lists who needs a one-time password from an admin.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -11263,7 +11293,7 @@ components:
             additionalProperties: false
             required: [id, title, says, where, state]
             properties:
-              id: {type: string, enum: [export, server, address, install, bring, keep, mail, end, plan]}
+              id: {type: string, enum: [target, export, server, address, install, bring, keep, mail, end, plan]}
               title: {type: string}
               says: {type: string}
               where: {type: string, enum: [here, dns, new, machines, host], description: "Who does it: this cell, the company's DNS provider, the new server or cell, each machine of this cell, or where the plan is managed."}
