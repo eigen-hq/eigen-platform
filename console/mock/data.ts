@@ -236,7 +236,7 @@ export function cell(now: number, domain: string): Cell {
         { name: "media", state: "Open", address: "203.0.113.7" },
         { name: "rtc-tcp", state: "Open", address: "203.0.113.7" },
         { name: "turns", state: "Blocked", message: "the cell's machine listens on port 5349/tcp itself: opened, the app would take its traffic; pick another port" },
-        { name: "whip", state: "Waiting", message: "waiting for service meet-ingress" },
+        { name: "whip", state: "Waiting", message: "waiting for another part of the app" },
       ],
     }),
     // A second copy of its data on another machine (E-244).
@@ -257,7 +257,7 @@ export function cell(now: number, domain: string): Cell {
       // last look and keeps its last address.
       officeNames: [
         { name: "dc1.office.lan", addresses: ["192.168.1.5"] },
-        { name: "scans.office.lan", addresses: ["192.168.1.41"], message: "scans.office.lan does not resolve now: the app reaches it where it was last" },
+        { name: "scans.office.lan", addresses: ["192.168.1.41"], message: "scans.office.lan cannot be found right now. The app keeps using the address it had last." },
       ],
       // Sends mail with a login of its own (E-341).
       mail: { address: "nextcloud@example.com", sends: true },
@@ -446,7 +446,7 @@ export function cell(now: number, domain: string): Cell {
       },
       without: [
         { need: "mail", message: "Sends no mail: this cell has no mail server of its own" },
-        { need: "turn", message: "No call relay: this cell runs no TURN server (only a cell with an address of its own does)" },
+        { need: "turn", message: "Calls may not connect for people outside the office. This cell has no address of its own on the internet, which a relay for calls needs." },
         { need: "credential", name: "UNSPLASH_ACCESS_KEY", message: "No stock photos from Unsplash: UNSPLASH_ACCESS_KEY is not set" },
         { need: "credential", name: "BFL_API_KEY", message: "No generated pictures: BFL_API_KEY is not set" },
       ],
@@ -2609,7 +2609,7 @@ export function cell(now: number, domain: string): Cell {
           copy: { state: "copied", started: at(8 * HOUR + 50 * MIN), ended: at(8 * HOUR + 46 * MIN), copied: at(8 * HOUR + 46 * MIN), holds: at(8 * HOUR + 50 * MIN), bytes: 41.2 * 2 ** 30, current: true } },
         { name: "helsinki", title: "Second provider, Helsinki", where: `https://hel1.your-objectstorage.com/cell-copies/${domain}`, endpoint: "https://hel1.your-objectstorage.com", region: "hel1", bucket: "cell-copies", accessKey: "MOCKHELKEY", root: `cell-copies/${domain}`, added: at(12 * DAY), by: "anna",
           // Its key expired three days ago (E-570): one copy fewer than set.
-          copy: { state: "failed", started: at(40 * MIN), ended: at(38 * MIN), message: "the place refused the key: InvalidAccessKeyId", copied: at(3 * DAY + 8 * HOUR + 39 * MIN), holds: at(3 * DAY + 8 * HOUR + 49 * MIN), bytes: 41.2 * 2 ** 30, current: false, behind: at(2 * DAY + 5 * HOUR) },
+          copy: { state: "failed", started: at(40 * MIN), ended: at(38 * MIN), message: "the place refused the key", copied: at(3 * DAY + 8 * HOUR + 39 * MIN), holds: at(3 * DAY + 8 * HOUR + 49 * MIN), bytes: 41.2 * 2 ** 30, current: false, behind: at(2 * DAY + 5 * HOUR) },
           late: at(2 * DAY + 5 * HOUR) },
       ],
     },

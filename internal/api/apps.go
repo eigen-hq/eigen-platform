@@ -256,7 +256,7 @@ func (s *Server) app(ctx context.Context, name string) (*cellv1.App, error) {
 	var a cellv1.App
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &a); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, errorf(http.StatusNotFound, "no app %q", name)
+			return nil, errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", name)
 		}
 		return nil, err
 	}
@@ -276,8 +276,9 @@ func forViewer(c *Caller) bool {
 // viewAppFor is a as c reads it. What an agent reads reaches the model
 // provider: a secret's value in the spec stays back (E-103), and updateApp
 // puts it back from the app.
-func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
+func viewAppFor(c *Caller, a *cellv1.App, f *hostFirewall) (appView, error) {
 	v, err := viewApp(a)
+	f.on(a, v.Ports)
 	if err == nil && c.Role == RoleAgent {
 		v.Spec = cell.WithholdJSON(v.Spec)
 		// The setup in the words of the spec the agent reads.
@@ -318,9 +319,10 @@ func viewAppFor(c *Caller, a *cellv1.App) (appView, error) {
 }
 
 // listed says whether the app list shows a: not a person's assistant (E-506),
+// not a restore test's copy, which nobody opens and which goes by itself (E-275),
 // and only the task's app for an agent scoped to one (only, from agentApp).
 func listed(a *cellv1.App, only string) bool {
-	return (only == "" || a.Name == only) && !a.Spec.IsAssistant()
+	return (only == "" || a.Name == only) && !a.Spec.IsAssistant() && !a.Hidden()
 }
 
 // catalogVersion is the catalog's version of an app.
@@ -376,6 +378,10 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err != nil {
 		return err
 	}
+	firewall, err := s.firewall(r.Context())
+	if err != nil {
+		return err
+	}
 	out := []appView{}
 	for i := range list.Items {
 		a := &list.Items[i]
@@ -383,7 +389,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		if !listed(a, only) {
 			continue
 		}
-		v, err := viewAppFor(c, a)
+		v, err := viewAppFor(c, a, firewall)
 		if err != nil {
 			return err
 		}
@@ -411,7 +417,11 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	if err != nil {
 		return err
 	}
-	v, err := viewAppFor(c, a)
+	firewall, err := s.firewall(r.Context())
+	if err != nil {
+		return err
+	}
+	v, err := viewAppFor(c, a, firewall)
 	if err != nil {
 		return err
 	}
@@ -493,7 +503,7 @@ func (s *Server) removeApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 			}
 		}
 		if len(users) > 0 {
-			return errorf(http.StatusConflict, "database %s is used by %s: remove them or give them another database first", app.Name, strings.Join(users, ", "))
+			return errorf(http.StatusConflict, "This database is in use | %s belongs to %s. | Remove them or give them another database first.", app.Name, strings.Join(users, ", "))
 		}
 	}
 	reason := q.Get("reason")

@@ -97,11 +97,11 @@ func TestActionRecordKeepsRefusals(t *testing.T) {
 			t.Errorf("refusal: %+v", a)
 		}
 	}
-	if viewer.Actor != "viewer-user" || viewer.ActorKind != store.ByPerson || !strings.Contains(viewer.Detail, "needs role") ||
+	if viewer.Actor != "viewer-user" || viewer.ActorKind != store.ByPerson || !strings.Contains(viewer.Detail, "takes the role") ||
 		!slices.Equal(viewer.Targets, []string{"app/notes"}) {
 		t.Errorf("viewer: %+v", viewer)
 	}
-	if none.Actor != "none-user" || !strings.Contains(none.Detail, "ask an admin") {
+	if none.Actor != "none-user" || !strings.Contains(none.Detail, "Ask an admin") {
 		t.Errorf("none: %+v", none)
 	}
 	if agent.ActorKind != store.ByAgent || agent.Task != agentWork || !strings.Contains(agent.Detail, "not wiki") ||
@@ -157,7 +157,7 @@ func TestActionRecord(t *testing.T) {
 		!slices.Equal(created.Targets, []string{"user/bob", "group/staff"}) || created.Outcome != store.Succeeded || created.EndedAt == nil {
 		t.Errorf("created: %+v", created)
 	}
-	if failed.Outcome != store.Failed || !strings.Contains(failed.Detail, "required") || !slices.Equal(failed.Targets, []string{"cell"}) {
+	if failed.Outcome != store.Failed || !strings.Contains(failed.Detail, "is missing") || !slices.Equal(failed.Targets, []string{"cell"}) {
 		t.Errorf("failed: %+v", failed)
 	}
 	if restart.ActorKind != store.ByAgent || restart.Actor != opsAccount || restart.Action != "restartApp" || restart.Task != agentWork ||

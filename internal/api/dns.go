@@ -80,7 +80,7 @@ func (q *dnsZoneRequest) check() error {
 func zoneName(raw string) (string, error) {
 	z, err := mailDomainName(raw)
 	if err != nil {
-		return "", errorf(http.StatusBadRequest, "zone: a domain such as example.com")
+		return "", errorf(http.StatusBadRequest, "This is no domain | It looks like example.com, without https:// and without a path. | Check it for a typo.")
 	}
 	return z, nil
 }
@@ -154,7 +154,7 @@ func (s *Server) setDNSZone(w http.ResponseWriter, r *http.Request, c *Caller) e
 		q.Secret = zones[i].Secret
 	}
 	if q.Secret == "" {
-		return errorf(http.StatusBadRequest, "secret: the key's secret in base64, as your DNS shows it")
+		return errorf(http.StatusBadRequest, "This key is not complete | It is a long word that often ends in =. | Copy it again from your DNS.")
 	}
 	z := dnszone.Zone{Zone: zone, Server: q.Server, KeyName: q.KeyName, Algorithm: q.Algorithm, Secret: q.Secret, Connected: s.now()}
 	at, cancel := context.WithTimeout(r.Context(), 30*time.Second)
@@ -280,7 +280,7 @@ func (s *Server) applyDNSAnswer(w http.ResponseWriter, r *http.Request, pick fun
 	if len(failed) > 0 {
 		return &Error{Status: http.StatusBadGateway, Code: "dns-update-failed", Msg: fmt.Sprintf("The cell could not set %d of the records", len(failed)),
 			Detail: failed[0], Evidence: "/v0/dns", Raw: strings.Join(failed, "\n"),
-			Next: []Step{{Text: "Try again.", Operation: "setDNSRecords"}, {Text: "If it fails again, ask the ops agent."}}}
+			Next: []Step{{Text: "Try again.", Operation: "setDNSRecords"}, {Text: "If it stays like this, let the Ops agent look into it."}}}
 	}
 	return s.getDNS(w, r, nil)
 }

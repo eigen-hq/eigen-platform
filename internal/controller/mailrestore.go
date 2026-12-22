@@ -43,7 +43,7 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 		case cr.Spec.Approval.Required && cr.Spec.Approval.Decision != "Approved":
 			return set(cellv1.RunWaitingForApproval, "waiting for approval", 0)
 		case cr.Spec.Action != actionRestore:
-			return end(cellv1.RunFailed, "the mail server takes only a restore")
+			return end(cellv1.RunFailed, "This does not work with the mail server. Only bringing it back from a backup does.")
 		}
 		if _, ok := cell.MailCopyTime(copyName); !ok {
 			return end(cellv1.RunFailed, copyName+" is no copy of the mail server")
@@ -70,7 +70,7 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 	var server appsv1.Deployment
 	if err := r.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}, &server); err != nil {
 		if apierrors.IsNotFound(err) {
-			return end(cellv1.RunFailed, "the cell has no own mail server")
+			return end(cellv1.RunFailed, "This cell sends its mail through another server. So there is none to bring back.")
 		}
 		return ctrl.Result{}, err
 	}
@@ -126,10 +126,10 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 		}
 		switch {
 		case !worked:
-			return end(cellv1.RunFailed, "rolling back failed, the mail server starts on what its volume holds: "+msg)
+			return end(cellv1.RunFailed, "Going back did not work. The mail server starts with what it has now. "+msg)
 		case cr.Status.AppliedAt == nil:
 			_, _, why, _ := ran(restore, true)
-			return end(cellv1.RunFailed, "restoring "+copyName+" failed, the mail server runs on its store as before: "+why)
+			return end(cellv1.RunFailed, "The mail did not come back from this copy. The mail server runs as before. "+why)
 		}
 		return end(cellv1.RunRolledBack, "the mail server did not become ready on "+copyName+" within "+cell.Took(mailHealthWait)+"; it runs on its store from before the restore")
 	}

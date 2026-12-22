@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -26,9 +27,9 @@ func TestSecondCopy(t *testing.T) {
 	on := map[string]any{"patch": map[string]any{"secondCopy": true}}
 	h := newHarness(t, notes, plain, own, empty, node("m1"))
 	for _, c := range []struct{ app, want string }{
-		{"plain", "Longhorn"}, {"diary", "personal app"}, {"web", "nothing to copy"}, {"notes", "the cell has 1"},
+		{"plain", "one machine's own disk"}, {"diary", "Personal apps"}, {"web", "nothing to copy"}, {"notes", "fit now: 1"},
 	} {
-		if code, body := h.do("PATCH", "/v0/apps/"+c.app, "admin", on); code != 409 || !strings.Contains(field(body, "error").(string), c.want) {
+		if code, body := h.do("PATCH", "/v0/apps/"+c.app, "admin", on); code != 409 || !strings.Contains(fmt.Sprint(body), c.want) {
 			t.Errorf("%s: %d %v", c.app, code, body)
 		}
 	}

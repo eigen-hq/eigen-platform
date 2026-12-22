@@ -63,7 +63,7 @@ func checkPlace(container, user string) error {
 		return errorf(http.StatusBadRequest, "container %q: a container name of the app's pods", container)
 	}
 	if user != "" && !osUser.MatchString(user) {
-		return errorf(http.StatusBadRequest, "user %q: a user of the container, such as www-data", user)
+		return errorf(http.StatusBadRequest, "%q is no user inside the app | It looks like www-data. | The app's documentation names it.", user)
 	}
 	return nil
 }

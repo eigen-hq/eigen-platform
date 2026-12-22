@@ -4,11 +4,13 @@
   // mailboxes as the people they belong to; how other mail servers see the
   // cell; its address; and the nights one can go back to. The counts per
   // day (E-566) are the cell's own mail server's, never a mail's content.
-  import { api, ApiError, applied, must } from "../../lib/api/client";
+  import { api, ApiError, applied, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes, headline } from "../../lib/change";
   import { Doing } from "../../lib/doing.svelte";
+  import { hostLogo } from "../../lib/boundary";
   import { names } from "../../lib/layers";
+  import { mark } from "../../lib/logos";
   import { delivery, initials, ownLimits, senderDays, sharedUse, withoutMailbox } from "../../lib/mailview";
   import { settingsOf } from "../../lib/protections";
   import { plural } from "../../lib/text";
@@ -20,6 +22,7 @@
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -47,8 +50,10 @@
   import NewShared from "./mail/NewShared.svelte";
   import Records from "./mail/Records.svelte";
   import Relay from "./mail/Relay.svelte";
+  import RelayForm from "./mail/RelayForm.svelte";
   import Sender from "./mail/Sender.svelte";
   import Shared from "./mail/Shared.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   type Part<T> = { v?: T; err?: unknown };
@@ -64,6 +69,10 @@
   let quarantine = $state<Part<S["Quarantine"]>>({});
   let changes = $state<Part<S["ChangeRequest"][]>>({});
   let protection = $state<Part<S["Protection"]>>({});
+
+  const admin = signedIn()?.role === "admin";
+  let at = $state<S["Setup"]["steps"][number]["found"]>();
+  const mine = $derived(users.v?.find((u) => u.username === signedIn()?.username)?.email ?? "");
 
   // A part the person may not read stays away; any other failure is said in its place.
   async function part<T>(on: boolean, read: () => Promise<{ data?: T; error?: unknown; response: Response }>): Promise<Part<T>> {
@@ -96,6 +105,8 @@
     ]);
     // The head says what matters most of all of it, so it comes with the rest; only the limits, the slowest, join later.
     mail = m;
+    // Nothing goes out yet: where the company's mail is today, so an address and its password are all there is to ask (E-680).
+    if (!m.configured && !own) at = (await part(true, () => from.GET("/v0/setup"))).v?.steps.find((s) => s.id === "mail")?.found;
     protection = await limits;
   }
 
@@ -137,7 +148,7 @@
     const n = boxList.length;
     if (held.length) return { title: held.length === 1 ? "A sender waits for you." : `${Word(held.length)} senders wait for you.`, sub: `${held.map((h) => called(h.address)).join(", ")} sent far more than usual, so I stopped it.`, dot: "bad" as const };
     if (server?.pausedSince) return { title: "Mail from outside waits.", sub: "Its senders keep it and try again.", dot: "warn" as const };
-    if (!mail.configured && !server) return { title: "No mail goes out yet.", sub: "You hand over invites as links.", dot: "warn" as const };
+    if (!mail.configured && !server) return { title: "I cannot send mail yet.", sub: "Until then you hand over each invite yourself, and warnings stay in here.", dot: "warn" as const };
     if (!server) return { title: "Mail goes out.", sub: `Through ${mail.host}.`, dot: "" as const };
     if (!mail.own) return { title: "Your mail server is almost ready.", sub: "Its records come first.", dot: "warn" as const };
     if (del?.tone === "warn") return { title: "Mail needs a look.", sub: `${del.statement}.`, dot: "warn" as const };
@@ -245,8 +256,22 @@
         {#if senders.err}<Failure error={senders.err} onretry={() => load()} />
         {:else if days.length}<MailTide days={days.map((d) => ({ label: utcDay(d.day), received: d.received, spam: d.spam, sent: d.sent, bounced: d.bounced }))} />{/if}
       </section>
-    {:else}
+    {:else if mail?.configured}
       {@render sending(true)}
+    {:else if mail}
+      <First
+        stops={[
+          { key: "cell", title: "Your cell", note: "has something to say", agent: true },
+          { key: "server", title: at?.at ?? "Your mail provider", note: "carries it", icon: "mail", marks: at && mark(hostLogo(at.server ?? at.at)) ? [{ title: at.at, mark: mark(hostLogo(at.server ?? at.at)) }] : undefined, empty: true },
+          { key: "team", title: "Your people", note: "invites, new passwords, warnings", icon: "team" },
+        ]}
+        label="Your cell sends through your mail provider to your people: invites, new passwords and warnings."
+        title="Lend me a mailbox to send from"
+        why={admin ? "Your own is fine to begin with. I try the login first and only send what the cell has to say." : "An admin connects one here. Then invites and warnings arrive by mail."}
+      >
+        {#if admin}{#key at}<RelayForm {mail} address={mine} found={at} ondone={() => load()} />{/key}
+          <p class="small how">{at?.server ? "" : "Your provider lists server and port under SMTP. "}<a class="lk" href="/guide/mail">Show me how ›</a></p>{/if}
+      </First>
     {/if}
   </div>
 
@@ -292,7 +317,7 @@
       <Section icon="team" title="Mailboxes" statement={!boxes.v ? "Mailboxes" : without.length ? `${plural(without.length, "person has", "people have")} none yet` : "Everyone has one"}>
         {#snippet link()}{#if without.length}<button class="lk" onclick={() => (sheet = { of: "add" })}>Add ›</button>{/if}{/snippet}
         {#if boxes.err}<Failure error={boxes.err} onretry={() => load()} />{/if}
-        {#if boxNote}<p class="said">{boxNote}</p>{/if}
+        {#if boxNote}<Notice>{boxNote}</Notice>{/if}
         <Folk
           who={[
             ...[...boxList].sort((x, y) => y.used - x.used).map((m) => ({ key: m.name, name: m.description || m.name, note: m.person === "active" ? (m.used ? bytes(m.used) : "empty") : m.person === "locked" ? "locked" : "person gone", dim: m.person !== "active" })),
@@ -338,7 +363,8 @@
       </Section>
     {/if}
 
-    <AskBand title="Missing a mail?" sub="" placeholder="Which mail is missing?" about="Mail" suggest={["A customer did not get my mail", "A mail does not arrive", "We need a shared address"]} />
+    {#if mail?.configured || server}<AskBand title="Missing a mail?" sub="" placeholder="Which mail is missing?" about="Mail" suggest={["A customer did not get my mail", "A mail does not arrive", "We need a shared address"]} />
+    {:else}<AskBand title="Not sure which mailbox?" sub="" placeholder="Where is your mail today?" about="Mail" suggest={["We use Microsoft 365", "We use Google Workspace", "We have no company mail yet"]} />{/if}
 
     {#if latest}<Last text="Latest here: {headline(latest, 'the mailboxes')}, {ago(latest.createdAt)}" label="addresses and mail" did={changes.v} />{/if}
   </div>
@@ -365,7 +391,7 @@
           <button class="b" onclick={() => (sheet = { of: "relay" })}>{m.configured && !m.own ? "Change" : "Another server"}</button>
         {/snippet}
       </Row>
-      {#if sendNote}<p class="said">{sendNote}</p>{/if}
+      {#if sendNote}<Notice>{sendNote}</Notice>{/if}
       {#if server && !m.own}<p class="small">I check port 25 first: many hosting providers block it.</p>{/if}
       {@render failure("relay")}
       {#if m.configured}

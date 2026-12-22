@@ -121,7 +121,7 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
     return { answer: offers };
   }
   if (method === "POST" && a === "tasks" && d === "handover") {
-    if (me.role !== "admin") throw new Refused(403, "admins hand a task over");
+    if (me.role !== "admin") throw new Refused(403, "Only an admin passes this on | It may hold things not everyone sees. | Ask an admin.");
     if (!c.tasks.some((t) => t.name === b)) throw new Refused(404, `task ${b}: not found`);
     const to = body.to;
     if (to === "support") {

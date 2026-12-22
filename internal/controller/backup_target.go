@@ -140,7 +140,7 @@ func (r *BackupTargetReconciler) Reconcile(ctx context.Context, _ ctrl.Request) 
 		for _, c := range []**cell.BackupCheck{&check, &placeCheck} {
 			if *c != nil && (*c).State == cell.CheckRunning {
 				ended := **c
-				ended.State, ended.Message, ended.At = cell.CheckFailed, "the request went away before the check ended; ask again", r.now().UTC().Truncate(time.Millisecond)
+				ended.State, ended.Message, ended.At = cell.CheckFailed, "This check was stopped halfway. Try again.", r.now().UTC().Truncate(time.Millisecond)
 				*c = &ended
 				if err := r.deleteJob(ctx, checkJobName); err != nil {
 					return ctrl.Result{}, err
@@ -258,7 +258,7 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	}
 	at, err := time.Parse(time.RFC3339Nano, string(req.Data["requestedAt"]))
 	if err != nil {
-		return ended(cell.CheckFailed, "the request has no valid time; ask again")
+		return ended(cell.CheckFailed, "This check could not start. Try again.")
 	}
 	running.At = at
 	if invalid == nil && place != "" {

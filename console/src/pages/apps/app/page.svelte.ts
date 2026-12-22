@@ -58,6 +58,8 @@ export class AppPage {
   get admin() { return this.#p.admin; }
   get me() { return this.#p.me.username; }
   get onnavigate() { return this.#p.onnavigate; }
+  /** The cell's host opens the ports of apps at its firewall (E-720). */
+  get hostOpens() { return !!this.#p.plan?.books; }
   /** Reads what lies around an app: who gets in, what leaves it. */
   get sees() { return this.#p.admin || this.#p.role === "auditor"; }
 

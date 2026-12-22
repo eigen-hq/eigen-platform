@@ -2940,7 +2940,7 @@ paths:
     get:
       operationId: listUsers
       x-agent: true
-      description: "The cell's people and machine accounts: username, name, mail address, groups, whether they are active and when they last signed in. To change them, propose a plan (runPlan)."
+      description: "The cell's people and machine accounts: username, name, mail address, groups, whether they are active and when they last signed in. The people of the company are the entries without machine and without deleteAt (removed). To change them, propose a plan (runPlan)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -9406,7 +9406,7 @@ components:
               state:
                 type: string
                 enum: [Open, Internal, Waiting, Blocked]
-                description: "Open: reachable on address. Internal: reachable only inside the cell (it has no outside address). Waiting: the cell has not opened it yet. Blocked: it cannot open; message says why."
+                description: "Open: reachable on address. Internal: reachable only inside the cell (it has no outside address). Waiting: the cell has not opened it yet, or on a hosted cell its host does not let it through its firewall yet (E-720); message says which. Blocked: it cannot open; message says why."
               address: {type: string, description: "The outside address it is open on (with the port of access.ports); only when Open."}
               message: {type: string}
         hosts:

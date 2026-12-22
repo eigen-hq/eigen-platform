@@ -60,7 +60,7 @@ func (s *Server) setOwnPolicy(w http.ResponseWriter, r *http.Request, _ *Caller)
 		return err
 	}
 	if req.Who == "everyone" && len(p.Missing) > 0 {
-		return errorf(http.StatusConflict, "everyone may start own apps once the cell has every wall they need; missing: %s", strings.Join(p.Missing, "; "))
+		return errorf(http.StatusConflict, "Not everyone can start own apps yet | They need protection around them that is still missing: %s. | An admin switches it on under Machines (setExtra)", strings.Join(p.Missing, "; "))
 	}
 	if err := s.patchConfig(r.Context(), cell.OwnAppsPolicy, map[string]string{"who": req.Who}); err != nil {
 		return err

@@ -43,3 +43,9 @@ own.limit number
 own.over any
 own.request string
 own.short any
+ports object
+ports.asked array
+ports.asked[] string
+ports.open array
+ports.open[] string
+ports.since any

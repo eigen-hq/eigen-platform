@@ -96,10 +96,10 @@ func (s *Server) newestExport(ctx context.Context) (string, error) {
 	}
 	i := slices.IndexFunc(found, func(e foundExport) bool { return strings.EqualFold(e.Cell, s.Domain) })
 	if i < 0 {
-		return "", errorf(http.StatusNotFound, "the backup target holds no complete export of %s: take the final export on the old cell first, or name the export's folder", s.Domain)
+		return "", errorf(http.StatusNotFound, "There is no export to bring in | The place for backups holds none of %s that was finished. | Make the final export on the old cell first.", s.Domain)
 	}
 	if e := found[i]; s.now().Sub(e.Completed) > freshExport {
-		return "", errorf(http.StatusConflict, "the newest complete export of %s is from %s: take the final export on the old cell first, or name the folder %s to bring in that one", s.Domain, e.Completed.UTC().Format(cell.Stamp), e.Folder)
+		return "", errorf(http.StatusConflict, "The newest export is old | The last one of %s is from %s, and what people did since would be missing. | Make the final export on the old cell first. To bring in the old one anyway, name its folder: %s.", s.Domain, e.Completed.UTC().Format(cell.Stamp), e.Folder)
 	}
 	return found[i].Folder, nil
 }

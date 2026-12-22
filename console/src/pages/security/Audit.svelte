@@ -8,6 +8,7 @@
   import type { components } from "../../lib/api/schema";
   import { needs, readAsk, type Span } from "../../lib/auditask";
   import { auditCsv, failed as notDone, fits, said, who, type Filter } from "../../lib/audit";
+  import { deed } from "../../lib/deed";
   import { grouped, headOf, targetWord, top } from "../../lib/auditview";
   import { download } from "../../lib/csv";
   import { logoKeys, mark } from "../../lib/logos";
@@ -20,6 +21,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
+  import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -134,12 +136,11 @@
   const tryThis = (text: string) => ((q = text), asked());
 
   const head = $derived(rows ? headOf(rows, Number(days), !!next) : null);
-  const nameOf = (key: string) => (key === "#operator" ? "Operator" : key === "#machine" ? "Machines" : (names[key] ?? key.replace(/^ops$/, "Ops")));
+  /** Nothing in the period at all: what this page will do stands here instead of empty cards. */
+  const none = $derived(!!rows && !rows.length && !next);
+  const nameOf = (key: string) => (key === "#operator" ? "The platform" : key === "#machine" ? "Machines" : (names[key] ?? key.replace(/^admin$/, "Admin account").replace(/^ops$/, "Ops")));
   const person = (a: Action) => (a.actorKind === "person" ? (names[a.actor] ?? a.actor) : who(a));
   const inWords = (t: string) => targetWord(t, (k, n) => (k === "app" ? titles[n] : k === "user" ? names[n] : k === "group" ? ROLES.find((r) => r.group === n)?.label.replace(/$/, "s") : undefined));
-  const things = (a: Action) => a.targets.filter((t) => !t.startsWith("change/"));
-  // The first line names what people know; a change's id and the detail are one click deeper.
-  const onWhat = (a: Action) => things(a).map(inWords).join(", ") || (a.targets.length ? "a change" : "the cell");
 
   // The picture's columns: a day each, or a week each for 90 days. The last one ends now.
   const cols = $derived.by(() => {
@@ -174,7 +175,7 @@
     ["all", "All"],
     ["person", "People"],
     ["agent", "Agents"],
-    ["operator", "Operator"],
+    ["operator", "The platform"],
     ["machine", "Machines"],
     ["failed", "Did not go through"],
     ["security", "Security"],
@@ -214,7 +215,7 @@
     // One operation that failed again and again on one app that exists: any
     // other name in a target is what somebody typed, and no text for the agent.
     const stuck = grouped(list.filter((a) => notDone(a) && appOf(a)), (a) => `${a.action}|${appOf(a)!.name}`).find(([, l]) => l.length >= 3);
-    const stuckSays = stuck && `"${said(stuck[1][0]!.action)}" on ${titles[appOf(stuck[1][0]!)!.name]} did not go through ${stuck[1].length} times.`;
+    const stuckSays = stuck && `${person(stuck[1][0]!)} ${deed(stuck[1], inWords)}, and it did not go through.`;
     return [
       !!stuck && !!stuckSays && ask.can && {
         key: `stuck:${stuck[0]}`,
@@ -235,11 +236,25 @@
   <Head title={head.title} sub={head.sub} />
 {/if}
 
+{#if none}
+  <div class="dgrid top">
+    <First
+      stops={[
+        { key: "do", title: "Someone changes something", note: "a person, an agent or the platform", icon: "team" },
+        { key: "log", title: "I write it down", note: "who, what and when", icon: "log", empty: true },
+        { key: "ask", title: "You ask", note: "\"Who opened this app to everyone?\"", icon: "chat", empty: true },
+      ]}
+      label="Someone changes something, I write down who, what and when, and you ask about it later."
+      title="Nothing gets lost here"
+      why="Every change in your cell is kept, and nobody can alter the record. You never have to fill it in."
+    >{#if days !== "90"}<button class="b" onclick={() => (days = "90")}>Look at the last 90 days</button>{/if}</First>
+  </div>
+{:else}
 <div class="dwrap top col">
   <form class="dsec find" onsubmit={asked}>
     <Icon name="search" size={20} />
     <input bind:value={q} type="text" autocomplete="off" enterkeyhint="search" placeholder="What did Jonas change last week?" aria-label="Ask the log who did what" />
-    <button class="b p" disabled={!q.trim()}>Find it</button>
+    <button class="b p" disabled={!q.trim()} aria-label="Find it"><span>Find it</span><i><Icon name="arrow" size={16} /></i></button>
     {#if missed}<p role="status">Name a person, an app or a day.</p>
     {:else if !narrowed}<p>{#each ["What did the agents do today?", "What did not go through this week?", "Who changed admin rights this month?"] as t (t)}<button type="button" onclick={() => tryThis(t)}>{t}</button>{/each}</p>{/if}
   </form>
@@ -253,7 +268,7 @@
       {#if card.length}
         <PunchCard rows={card} {cols} who={actor} {col} label="Who did something when, over the last {days} days{next ? ', the newest read so far' : ''}" onpick={pickDot} />
         {#if all.length > ROWS}<div class="pline0"><button class="lk" onclick={() => (everyone = !everyone)}>{everyone ? "Only the busiest" : `All ${all.length} ›`}</button></div>{/if}
-      {:else}<p class="small">Nothing happened in the last {days} days.</p>{/if}
+      {/if}
       <div class="flt" role="group" aria-label="Which actions">
         {#each KINDS as [k, t] (k)}{#if k === "all" || rows.some((a) => fits(a, k))}<button type="button" class:on={kind === k} aria-pressed={kind === k} onclick={() => (kind = k)}>{t}</button>{/if}{/each}
       </div>
@@ -279,13 +294,16 @@
   </div>
   {#if exportFailed}<div class="dwrap"><Failure error={exportFailed} doing="exporting the audit log" onretry={exportCsv} /></div>{/if}
   <div class="dwrap col">
-    {#if shown.length}<DayStory actions={shown} {row} {nameOf} {onWhat} {appOf} {titles} onopen={(a) => (open = a)} />
+    {#if shown.length}<DayStory actions={shown} {row} {nameOf} word={inWords} {appOf} {titles} onopen={(a) => (open = a)} />
     {:else}
       <section class="dsec"><p class="small">Nothing {narrowed ? "that fits " : ""}in the last {days} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button class="lk" onclick={clear}>Show everything</button>{/if}</p></section>
     {/if}
     {#if next}<div class="pline0 end"><button class="b" onclick={loadMore} disabled={more}>{more ? "Reading …" : "Show older"}</button></div>{/if}
     {#if failed}<Failure error={failed} doing="reading older actions" onretry={loadMore} />{/if}
   </div>
+{/if}
+
+
 {/if}
 
 <div class="dgrid">
@@ -310,6 +328,9 @@
     display: inline-flex;
     justify-content: center;
     padding: 0 16px;
+  }
+  .find > .b i {
+    display: none;
   }
   .find input {
     min-width: 0;
@@ -409,6 +430,10 @@
   .dgrid {
     margin-top: var(--s3);
   }
+  .dgrid.top {
+    margin-top: var(--s8);
+    padding-bottom: 0;
+  }
   .mid {
     padding-bottom: 0;
     margin-bottom: 0;
@@ -417,15 +442,18 @@
     scroll-margin-top: 76px;
   }
   @media (max-width: 720px) {
-    .find {
-      grid-template-columns: auto minmax(0, 1fr);
-    }
     .find input {
       font-size: var(--t-lead);
     }
     .find > .b {
-      grid-column: 1 / -1;
-      justify-self: start;
+      width: 36px;
+      padding: 0;
+    }
+    .find > .b span {
+      display: none;
+    }
+    .find > .b i {
+      display: grid;
     }
     .ch {
       flex-wrap: wrap;

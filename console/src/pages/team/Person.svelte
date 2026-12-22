@@ -20,6 +20,7 @@
   import type { TeamData } from "./data";
   import Goodbye from "./Goodbye.svelte";
   import Secret from "./Secret.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { u, d, admin, me, onchanged, onnavigate }: { u: User; d: TeamData; admin: boolean; me: string; onchanged: () => Promise<void>; onnavigate: (href: string) => void } = $props();
 
@@ -189,7 +190,7 @@
 {#if leaving}
   <Goodbye {u} {d} {box} {onchanged} {onnavigate} onback={() => (leaving = false)} />
 {:else}
-  {#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
+  {#if said}<Notice>{said}</Notice>{/if}
   {#if secret}<Secret {...secret} />{/if}
   {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
 

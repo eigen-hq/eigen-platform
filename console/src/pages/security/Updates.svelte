@@ -38,6 +38,7 @@
   import ReleaseNotes from "./ReleaseNotes.svelte";
   import UpdateWindow from "./UpdateWindow.svelte";
   import WhoDecides from "./WhoDecides.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { admin }: PageProps = $props();
   type S = components["schemas"];
@@ -225,7 +226,7 @@
 </script>
 
 {#snippet failure(key: string)}{#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
-{#snippet said(key: string)}{#if done[key]}<p class="said" role="status"><Icon name="check" size={14} /><span>{done[key]}</span></p>{/if}{/snippet}
+{#snippet said(key: string)}{#if done[key]}<Notice>{done[key]}</Notice>{/if}{/snippet}
 
 {#if !loaded}
   <Waiting title="Looking at your updates" />
@@ -388,14 +389,6 @@
   }
   .sel .pact .b:not(.p, .q) {
     background: var(--surface);
-  }
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin: 8px 0 0;
-    font-size: var(--t-sm);
-    color: var(--t2);
   }
   .tfail {
     margin: 8px 0;

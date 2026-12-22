@@ -1,6 +1,6 @@
 // People's computers (E-623): the list, the switch, and one that joins
 // twelve seconds after its line was made. MOCK_DEVICES=off starts as a
-// fresh cell does.
+// fresh cell does, MOCK_DEVICES=new right after it was switched on.
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -27,6 +27,8 @@ let devices: S["Device"][] = [
   { id: "d4", person: "lea", state: "unknown", issues: [], joined: at(20 * DAY), seen: at(9 * 60_000), name: "lea-book", vendor: "HP", model: "EliteBook 840 G11", serial: "5CG4330ZQT", os: "Ubuntu", version: "24.04.3 LTS (Noble Numbat)", updated: at(5 * DAY), restart: false, size: 512 * GB, free: 220 * GB },
   { id: "d5", person: "paul", state: "quiet", issues: [], joined: at(120 * DAY), seen: at(31 * DAY), name: "paul-latitude", vendor: "Dell Inc.", model: "Latitude 7450", serial: "9QW1R73", os: "Ubuntu", version: "22.04.5 LTS (Jammy Jellyfish)", encrypted: true, updated: at(33 * DAY), restart: false, size: 256 * GB, free: 90 * GB },
 ];
+
+if (process.env.MOCK_DEVICES) devices = [];
 
 /** A computer comes in and tells about itself a little later. */
 function arrive() {
