@@ -4,7 +4,9 @@
   // its words. The first question becomes a task about this place; the next
   // ones go on in it.
   import Talk from "../talk/Talk.svelte";
+  import { boundTo } from "../../lib/item";
   import { ask } from "../../shell/ask.svelte";
+  import { placeOf } from "../../shell/nav";
 
   let {
     title,
@@ -24,11 +26,13 @@
   } = $props();
 
   let task = $state("");
+  // The page's item, or the area under the name the console gives it.
+  const item = $derived(task ? undefined : (boundTo(location.pathname, about) ?? boundTo(location.pathname, placeOf(location.pathname)?.label ?? about, true)));
 </script>
 
 {#if ask.can}
   <section class="dsec dask" class:open={!!task}>
     <div class="da-h"><b>{title}</b>{#if sub}<small>{sub}</small>{/if}</div>
-    <Talk bind:task at="band" admin face {placeholder} {suggest} about={`the console page ${about}`} />
+    <Talk bind:task at="band" admin face {placeholder} {suggest} about={`the console page ${about}`} {item} />
   </section>
 {/if}

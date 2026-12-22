@@ -13,7 +13,7 @@ Before you start: only admins ask today; everyone else asks an admin. The agents
 
 ## Ask
 
-1. Press the agent in the bottom right corner of any page, or open Agents, `https://console.{{domain}}/agents`, and write in **Something for the agents?** at its foot: the answer shows right there. To ask about one app, use the ask box on that app's page.
+1. Press the agent in the bottom right corner of any page, or open Agents, `https://console.{{domain}}/agents`, and write in **Something for the agents?** at its foot: the answer shows right there. To ask about one app, use the ask box on that app's page; to ask about a machine, a person, a database, a backup or a finding, open it first.
 2. Write what you want, for example "why is the wiki slow?" or "set up backups to my Hetzner bucket". Or press the microphone and speak.
 3. Optional: attach files with the paper clip, or drop them on the box.
 4. Press Enter or the arrow to send it. The box says "Ops is on it".
@@ -102,6 +102,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 
 ## Details
 
+- An ask is about what you have open: the box in the corner says so above your words (**About anna**), and the agent reads that item before it starts, instead of guessing it from the question. Press the cross on it to ask about the whole cell. The task links back to the item. What an ask is about never lets an agent read or do more than it may.
 - The ask box at the end of an app's page asks about that app: Ops then reads its state, containers, logs and changes, and answers right there. Questions take up to 4000 characters; Enter sends, Shift+Enter makes a new line.
 - Effort: **Quick** takes up to 15 steps and says what it left out, **Normal** up to 25, **Thorough** up to 40, looking for a second piece of evidence for a cause and checking each change. A reply keeps the task's effort.
 - **Model for this task**, in the options, shows once the cell has more than one model. **Usual model** is the agent's own model, else the cell's. **Fast model, for short work** answers sooner and costs less; take it for a lookup, not to find a cause. While a budget bounds agents, the chosen model needs a price or the ask is refused.

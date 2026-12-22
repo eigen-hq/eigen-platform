@@ -142,7 +142,7 @@
   </div>
 </div>
 
-{#if role === "admin"}<Dock admin />{/if}
+{#if role === "admin"}<Dock admin {path} />{/if}
 {#if search}<Search {role} onclose={() => (search = false)} />{/if}
 {#if look.open}<Appearance onclose={() => (look.open = false)} />{/if}
 

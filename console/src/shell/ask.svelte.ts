@@ -1,7 +1,10 @@
 // One way to hand something to the agent from anywhere (E-552): the search,
 // a tile, a to-do. The dock in the corner opens with the words and, if
-// given, what they are about.
-let request = $state<{ text: string; about?: string; send: boolean; hello?: string; n: number } | null>(null);
+// given, what they are about. The page it was asked on says which item of
+// the cell that is (E-628).
+import { boundTo, type Bound } from "../lib/item";
+
+let request = $state<{ text: string; about?: string; item?: Bound; send: boolean; hello?: string; n: number } | null>(null);
 let can = $state(false);
 let n = 0;
 
@@ -18,11 +21,11 @@ export const ask = {
   },
   /** Opens the dock with a draft; send sends it at once. With an empty draft, hello says what it is about; it is shown, never sent. */
   open(text = "", about?: string, send = false, hello?: string) {
-    request = { text, about, send, hello, n: ++n };
+    request = { text, about, item: about ? boundTo(location.pathname, about, true) : undefined, send, hello, n: ++n };
   },
-  /** Closes a sheet, then opens the dock. The words are read before the sheet's item is gone. */
+  /** Closes a sheet, then opens the dock. The words and the address are read before the sheet's item is gone. */
   after(close: () => void, ...args: [text?: string, about?: string, send?: boolean]) {
-    close();
     this.open(...args);
+    close();
   },
 };

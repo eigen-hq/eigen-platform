@@ -17,6 +17,7 @@
   import { canSpeak, listen, type Listening } from "../../lib/voice";
   import Failure from "../../lib/ui/Failure.svelte";
   import Files from "../../lib/ui/Files.svelte";
+  import type { Bound } from "../../lib/item";
   import Prose from "../../lib/ui/Prose.svelte";
   import Icon from "../Icon.svelte";
   import Mascot from "../Mascot.svelte";
@@ -34,6 +35,7 @@
     first = "",
     suggest = [],
     about = "",
+    item,
     placeholder = "Ask me or give me a task …",
     face = false,
     admin = false,
@@ -50,6 +52,8 @@
     suggest?: string[];
     /** Where the person asks from, sent with the first message. */
     about?: string;
+    /** The item of the cell the first message is about (E-628): the agent reads it before it starts. */
+    item?: Bound;
     placeholder?: string;
     /** The agent's face in the box, where no other face is in sight. */
     face?: boolean;
@@ -134,6 +138,10 @@
       })
       .catch((e: unknown) => console.error("the models did not load; the agent's own answers", e));
   });
+  // In the dock the box says what the question is about, and lets go of it.
+  let dropped = $state.raw<Bound>();
+  const bound = $derived(item === dropped ? undefined : item);
+  const words = $derived(about && !dropped ? about : "");
   let sending = $state(false);
   // What was sent before the task existed, and why it did not go.
   let pending = $state("");
@@ -170,7 +178,7 @@
         await f?.load();
       } else {
         pending = text;
-        const made = must(await api.POST("/v0/tasks", { body: { kind: "ask", input: about ? `${text}\n\n(Asked about ${about})` : text, effort: depth, ...(model && { model }), ...extra } }));
+        const made = must(await api.POST("/v0/tasks", { body: { kind: "ask", input: words && !bound ? `${text}\n\n(Asked about ${words})` : text, ...bound, effort: depth, ...(model && { model }), ...extra } }));
         task = made.name;
       }
       files = [];
@@ -451,8 +459,9 @@
           <input bind:this={picker} type="file" multiple {accept} class="vh" tabindex="-1" aria-hidden="true" onchange={(e) => (add(e.currentTarget.files), (e.currentTarget.value = ""))} />
         </div>
       {/if}
-      {#if files.length}
+      {#if files.length || (bound && !task && at === "dock")}
         <div class="tk-files">
+          {#if bound && !task && at === "dock"}<span class="chip">About {bound.about.title}<button type="button" aria-label="Not about {bound.about.title}" onclick={() => ((dropped = item), input?.focus())}><Icon name="x" size={12} /></button></span>{/if}
           {#each files as x, i (i)}
             <span class="chip" class:bad={!!x.error} title={x.error}>{x.file.name}{x.error ? ": not sent" : x.id ? "" : " …"}<button type="button" aria-label="Remove {x.file.name}" onclick={() => files.splice(i, 1)}><Icon name="x" size={12} /></button></span>
           {/each}
