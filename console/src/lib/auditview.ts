@@ -3,23 +3,21 @@
 // and where each target of an action leads.
 import type { components } from "./api/schema";
 import { failed } from "./audit.ts";
+import { Word } from "./soul.ts";
 import { plural } from "./text.ts";
 
 type Action = components["schemas"]["Action"];
 
 /** The head: how many actions, by whom, and how many did not go through. `more`: older pages are not read yet. */
 export function headOf(actions: Action[], days: number, more: boolean): { title: string; sub: string } {
-  const n = actions.length;
-  if (!n && !more) return { title: `Nothing changed in the last ${days} days.`, sub: "" };
+  const n = actions.length, span = `the last ${days} days`;
+  if (!n && !more) return { title: "Nothing changed yet.", sub: `Not in ${span}.` };
   const bad = actions.filter(failed).length;
   const sec = actions.filter((a) => a.security).length;
-  const sub = [
-    bad ? `${bad} did not go through.` : "",
-    sec ? `${sec} touched security.` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return { title: `${more ? "More than " : ""}${plural(n, "action")} in the last ${days} days.`, sub };
+  return {
+    title: bad ? `${Word(bad)} of ${more ? "more than " : ""}${plural(n, "action")} did not go through.` : more ? `More than ${plural(n, "action")}, and all went through.` : n === 1 ? "One action, and it went through." : n === 2 ? "Both actions went through." : `All ${n} actions went through.`,
+    sub: `In ${span}.${sec ? ` ${Word(sec)} touched security.` : ""}`,
+  };
 }
 
 /** The values most often seen, the most first: who acted, or what was acted on. */
@@ -53,5 +51,6 @@ export function targetWord(t: string, title: (kind: string, name: string) => str
   const name = t.slice(i + 1);
   const known = title(kind, name);
   if (known) return known;
-  return `${{ app: "app", change: "change", node: "machine", user: "person", group: "group" }[kind] ?? kind} ${name}`;
+  if (kind === "user" || kind === "deploy") return name;
+  return `${{ app: "app", change: "change", node: "machine", group: "the group", agent: "the agent" }[kind] ?? kind} ${name}`;
 }

@@ -1,11 +1,12 @@
 <script lang="ts">
   // Audit evidence (E-607): what the platform can prove to an auditor about
-  // a period, as a ring of its parts, covered, to fix or not yet. The part
-  // picked opens below with its numbers, what to fix (each with the page
-  // that fixes it), the controls it supports and the files that hold it.
-  // One button makes the package to hand over.
+  // a period, as a ring of its parts, covered, to fix or not yet, and
+  // the package to hand over. Below it what is worth fixing first, of all
+  // parts. A part opens with its numbers, the controls it supports and the
+  // files that hold it.
   import { api, must } from "../../lib/api/client";
   import { downloadEvidence, headOf, ICONS, labelFor, lead, ownPeriod, periodWords, shortPrint, sinceDays, SPANS, stateWord, type Span, type Summary } from "../../lib/evidence";
+  import { Word } from "../../lib/layers";
   import { newest, STALE } from "../../lib/newest";
   import { day } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -14,6 +15,9 @@
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import Section from "../../ds/page/Section.svelte";
+  import Sheet from "../../ds/Sheet.svelte";
+  import Tech from "../../ds/page/Tech.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
@@ -56,8 +60,10 @@
 
   const hd = $derived(got ? headOf(got) : null);
   let picked = $state("");
-  // The first part with something to fix opens by itself: that is the work.
-  const sel = $derived(got?.sections.find((x) => x.key === picked) ?? got?.sections.find((x) => x.gaps.length) ?? got?.sections[0]);
+  const sel = $derived(got?.sections.find((x) => x.key === picked));
+  const gaps = $derived((got?.sections ?? []).flatMap((x) => x.gaps.map((g) => ({ ...g, part: x }))));
+  let all = $state(false);
+  const FEW = 5;
   const words = $derived(got ? periodWords(got, day) : "");
 
   let making = $state(false);
@@ -111,11 +117,11 @@
             {#each got.sections as x (x.key)}
               {@const f = lead(x)}
               <li>
-                <button type="button" class="part {x.state}" class:on={sel?.key === x.key} aria-pressed={sel?.key === x.key} onclick={() => (picked = x.key)}>
+                <button type="button" class="part {x.state}" onclick={() => (picked = x.key)}>
                   <Icon name={ICONS[x.key]} size={16} />
                   <b>{x.title}</b>
                   <span class="pill">{stateWord(x)}</span>
-                  {#if f}<small>{f.count} {labelFor(f)}</small>{/if}
+                  <small>{f?.count ? `${f.count} ${labelFor(f)}` : "nothing to show for this time yet"}</small>
                 </button>
               </li>
             {/each}
@@ -131,43 +137,44 @@
           </p>
         {/if}
         {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="making the package" onretry={make} /></div>{/if}
-        {#if sel}
-          {#key sel.key}
-            <div class="detail">
-              <p class="says">{sel.says}</p>
-              <p class="holds"><Icon name={sel.holds === "period" ? "log" : "eye"} size={14} />{sel.holds === "period" ? `Covers ${words}.` : "Shows how it stands now; the period's changes are listed with it."}</p>
-              {#if sel.facts.length > 1}
-                <div class="facts">
-                  {#each sel.facts as f (f.label)}<div><strong>{f.count}</strong><small>{labelFor(f)}</small></div>{/each}
-                </div>
-              {/if}
-              {#if sel.gaps.length}
-                <div class="fix" role="group" aria-label="To fix before you hand it over">
-                  {#each sel.gaps as g (g.text)}
-                    <Row icon={ICONS[sel.key]} title={g.text}>
-                      {#snippet trail()}
-                        <a class="b sm" href={g.page}>Fix it</a>
-                        {#if ask.can}<button type="button" class="b sm q" onclick={() => ask.open(`Please fix this before I hand our audit evidence over: ${g.text}`, "Audit evidence", false)}><Icon name="chat" size={14} />Ask the agent</button>{/if}
-                      {/snippet}
-                    </Row>
-                  {/each}
-                </div>
-              {:else if sel.state === "missing"}
-                <p class="none">Nothing to fix here: the platform cannot record it yet. Tell your auditor how you cover it today.</p>
-              {/if}
-              {#if sel.controls.length}<p class="tags"><span>Supports</span>{#each sel.controls as c (c)}<i>{c}</i>{/each}</p>{/if}
-              {#if sel.files.length}<p class="tags"><span>In the package</span>{#each sel.files as f (f)}<code>{f}</code>{/each}</p>{/if}
-            </div>
-          {/key}
-        {/if}
       {/if}
     </section>
   </div>
 {/if}
 
 <div class="dgrid">
+  {#if gaps.length}
+    <Section icon="tools" title="Before you hand it over" statement={gaps.length === 1 ? "One thing your auditor will ask about" : `${Word(gaps.length)} things your auditor will ask about`} wide>
+      {#snippet link()}{#if ask.can}<button type="button" class="b p" onclick={() => ask.open(`Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}`, "Audit evidence", false)}>{gaps.length === 1 ? "Fix it with me" : "Fix them with me"}</button>{/if}{/snippet}
+      {#each all ? gaps : gaps.slice(0, FEW) as g (g.part.key + g.text)}
+        <Row icon={ICONS[g.part.key]} title={g.text} note={g.part.title}>
+          {#snippet trail()}<a class="b" href={g.page}>Look at it</a>{/snippet}
+        </Row>
+      {/each}
+      {#if gaps.length > FEW}<div class="pline0"><button type="button" class="lk" onclick={() => (all = !all)}>{all ? "Only the first" : `${gaps.length - FEW} more ›`}</button></div>{/if}
+    </Section>
+  {/if}
   <AskBand title="A question from your auditor?" placeholder="What does your auditor want to know?" about="Audit evidence" suggest={["Who approved the changes last month?", "When was each backup last restored?", "Who are our admins?"]} />
 </div>
+
+{#if sel}
+  {#key sel.key}
+    <Sheet title={sel.title} icon={ICONS[sel.key]} about="Audit evidence: {sel.title}" onclose={() => (picked = "")}>
+      <p class="holds"><Icon name={sel.holds === "period" ? "log" : "eye"} size={14} />{sel.holds === "period" ? `Covers ${words}.` : "Shows how it stands now, with the changes of the period."}</p>
+      <div class="facts">
+        {#each sel.facts as f (f.label)}<div class:nil={!f.count}><strong>{f.count}</strong><small>{labelFor(f)}</small></div>{/each}
+      </div>
+      {#if sel.gaps.length}
+        <div class="pcard">
+          {#each sel.gaps as g (g.text)}<Row icon="warn" title={g.text}>{#snippet trail()}<a class="b" href={g.page}>Look at it</a>{/snippet}</Row>{/each}
+        </div>
+      {:else if sel.state === "missing"}
+        <p class="sh-p">Nothing to fix here: the platform cannot record it yet. Tell your auditor how you cover it today.</p>
+      {:else}<p class="sh-p">Nothing to fix here.</p>{/if}
+      <Tech cells={[...(sel.controls.length ? [["Supports", sel.controls.join(", ")] as [string, string]] : []), ...(sel.files.length ? [["In the package", sel.files.join(", ")] as [string, string]] : [])]} />
+    </Sheet>
+  {/key}
+{/if}
 
 <style>
   .proof .own {
@@ -229,8 +236,7 @@
     cursor: pointer;
     transition: background var(--d1) var(--ease);
   }
-  .part:hover,
-  .part.on {
+  .part:hover {
     background: var(--tint-ink);
   }
   .part:focus-visible {
@@ -269,31 +275,22 @@
     color: var(--warn-ink);
     background: color-mix(in oklab, var(--warn) 14%, var(--surface));
   }
-  .detail {
-    margin-top: var(--s5);
-    padding-top: var(--s5);
-    border-top: 1px solid var(--line);
-    animation: rise 0.35s var(--ease) both;
-  }
-  .says {
-    margin: 0;
-    font-size: var(--t-lead);
-    line-height: 1.4;
-    max-width: 70ch;
-  }
   .holds {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin: 6px 0 0;
-    font-size: var(--t-cap);
+    margin: 0;
+    font-size: var(--t-sm);
     color: var(--mute);
   }
   .facts {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-    margin-top: var(--s4);
+    margin: var(--s4) 0;
+  }
+  .nil strong {
+    color: var(--mute);
   }
   .facts div {
     background: var(--bg-page);
@@ -310,15 +307,6 @@
     color: var(--mute);
     font-size: var(--t-cap);
   }
-  .fix {
-    margin-top: var(--s4);
-    padding: 4px 12px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-  }
-  .fix .b.q {
-    color: var(--ink);
-  }
   /* Five periods do not fit one line on the smallest phones. */
   .proof .ch {
     height: auto;
@@ -327,31 +315,6 @@
   }
   .proof .ch :global(.seg2) {
     flex-wrap: wrap;
-  }
-  .none {
-    margin: var(--s4) 0 0;
-    color: var(--t2);
-    font-size: var(--t-sm);
-  }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin: var(--s4) 0 0;
-    font-size: var(--t-cap);
-  }
-  .tags span {
-    color: var(--mute);
-    margin-right: 2px;
-  }
-  .tags i,
-  .tags code {
-    font-style: normal;
-    background: var(--bg-page);
-    border-radius: var(--r-pill);
-    padding: 2px 8px;
-    color: var(--t2);
   }
   .hand {
     display: flex;
@@ -386,11 +349,6 @@
     }
     .parts {
       width: 100%;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .detail {
-      animation: none;
     }
   }
 </style>

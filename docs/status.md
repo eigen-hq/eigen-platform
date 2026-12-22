@@ -531,7 +531,7 @@ Status 2026-12-19: Svelte console served by `cell-api` (E-39), PKCE login (E-40,
 | Knowledge: search and share with groups, single people (E-161) or everyone (E-147) | `npm run check` (`unit/mock.test.ts`); `TestConsoleLogin` (`knowledge.spec.ts`) | passed on the mock (2026-12-01), e2e not yet: daily run |
 | Outside agents drawer for admins (E-146) | `npm run check`; `make console-mock` | passed on the mock (2026-12-01) |
 | Outside tools drawer for admins: MCP servers, their tools and read-only marks (E-163) | `npm run check`; `make console-mock` | passed on the mock (2026-12-01) |
-| Devices: whose computer each one is, encrypted, up to date, room; a line that adds one's own (E-623) | `npm run check` (`unit/devices.test.ts`); `make a11y`; `make console-mock` | passed on the mock and against a local cell (2026-12-22) |
+| Devices: everyone in the company with their computer or its outline, a question that lights up whose is not encrypted, up to date or has no room, one's own explained as a picture; a line that adds one's own (E-623, E-740) | `npm run check` (`unit/devices.test.ts`); `make a11y`; `make console-mock` | passed on the mock and against a local cell (2026-12-22) |
 
 ## Risks
 
