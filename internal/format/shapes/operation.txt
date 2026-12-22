@@ -23,6 +23,7 @@ deleteNote name
 editAppFile name
 findAppApi name
 findOperation name
+getAIReport name
 getAccess name
 getAdaptation name
 getAgentTask name
