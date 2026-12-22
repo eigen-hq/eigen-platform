@@ -233,7 +233,7 @@ func TestLoginProxyDomain(t *testing.T) {
 		switch o := o.(type) {
 		case *appsv1.Deployment:
 			args := o.Spec.Template.Spec.Containers[0].Args
-			if !slices.Contains(args, "--whitelist-domain=x.cell") || !slices.Contains(args, "--whitelist-domain=x.example.com") ||
+			if !slices.Contains(args, "--whitelist-domain=x.cell") || !slices.Contains(args, "--whitelist-domain=x.example.com") || !slices.Contains(args, "--cookie-name=__Host-login") ||
 				slices.ContainsFunc(args, func(a string) bool { return strings.HasPrefix(a, "--redirect-url") }) {
 				t.Errorf("args %v", args)
 			}

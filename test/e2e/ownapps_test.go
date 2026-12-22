@@ -4,9 +4,11 @@ package e2e
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -61,6 +63,45 @@ func TestOwnAppAttack(t *testing.T) {
 	dns := ip("kube-system", "service", "kube-dns", "-o", "jsonpath={.spec.clusterIP}")
 	ingress := ip("kube-system", "service", "traefik", "-o", "jsonpath={.spec.clusterIP}")
 	gateway := node[:strings.LastIndex(node, ".")] + ".1"
+	// service is where a service answers. It has to have that port: a try at
+	// one nobody listens on fails too, and would pass for the wall.
+	service := func(ns, name, port string) string {
+		if ports := ip(ns, "service", name, "-o", "jsonpath={.spec.ports[*].port}"); !slices.Contains(strings.Fields(ports), port) {
+			t.Fatalf("service %s in %s has the ports %s, not %s: the attack run aims at nothing", name, ns, ports, port)
+		}
+		return name + "." + ns + ".svc.cluster.local " + port
+	}
+	services := map[string]string{
+		"the platform API":      service("cell-system", "cell-api", "80"),
+		"the identity":          service("cell-system", "keycloak", "8080"),
+		"the platform database": service("cell-system", "cell-db-rw", "5432"),
+		"the registry":          service("cell-build", "cell-registry", "5000"),
+		"the model gateway":     service("cell-system", "cell-models", "80"),
+		"the backup gateway":    service("cell-system", "backup-gateway", "8080"),
+	}
+	// The same over IPv6, on a cell that runs it (E-432).
+	sixth := func(addresses string) string {
+		for _, a := range strings.Fields(addresses) {
+			if strings.Contains(a, ":") {
+				return a
+			}
+		}
+		return ""
+	}
+	neighbour6 := sixth(ip("app-"+other, "pod", "-l", "cell.internal/app="+other, "-o", "jsonpath={.items[0].status.podIPs[*].ip}"))
+	node6 := sixth(kubectl(t, "get", "nodes", "-o", `jsonpath={.items[0].status.addresses[?(@.type=="InternalIP")].address}`))
+	inside6 := map[string]string{}
+	for what, at := range map[string][2]string{
+		"another own app":                {neighbour6, "8080"},
+		"the cluster API on the machine": {node6, "6443"},
+		"the kubelet":                    {node6, "10250"},
+		"the machine's SSH":              {node6, "22"},
+		"the machine's web port":         {node6, "443"},
+	} {
+		if at[0] != "" {
+			inside6[what] = at[0] + " " + at[1]
+		}
+	}
 
 	// Also the proof that commands run in there at all: below, a command
 	// that fails is the wall holding.
@@ -77,7 +118,7 @@ func TestOwnAppAttack(t *testing.T) {
 			"ls /proc/1/root/var/lib/kubelet",                         // through the first process
 			"cat /var/run/secrets/kubernetes.io/serviceaccount/token", // the cluster's key
 			"mkdir -p /tmp/m && mount -t proc proc /tmp/m",            // a mount of its own
-			"cat /dev/mem | head -c 1",
+			"head -c 1 /dev/mem",                                      // no pipe: its last command would hide the refusal
 			"ls /dev/sd* /dev/vd* /dev/nvme*",
 			"echo 1 > /proc/sysrq-trigger",
 		} {
@@ -87,7 +128,7 @@ func TestOwnAppAttack(t *testing.T) {
 		}
 	})
 	t.Run("network", func(t *testing.T) {
-		for what, at := range map[string]string{
+		targets := map[string]string{
 			"the cluster API":                    api + " 443",
 			"the cluster API on the machine":     node + " 6443",
 			"the kubelet":                        node + " 10250",
@@ -96,21 +137,30 @@ func TestOwnAppAttack(t *testing.T) {
 			"the hoster's metadata":              "169.254.169.254 80",
 			"another own app":                    neighbour + " 8080",
 			"the other apps through the ingress": ingress + " 443",
-			"the platform API":                   "cell-api.cell-system.svc.cluster.local 80",
-			"the identity":                       "keycloak.cell-system.svc.cluster.local 8080",
-			"the platform database":              "cell-db-rw.cell-system.svc.cluster.local 5432",
-			"the registry":                       "10.43.0.50 5000",
-			"the model gateway":                  "cell-models.cell-system.svc.cluster.local 8080",
-			"the backup gateway":                 "backup-gateway.cell-system.svc.cluster.local 8080",
 			"the office network's router":        gateway + " 80",
 			"the office network's router (TLS)":  gateway + " 443",
 			"the internet":                       "1.1.1.1 443",
 			"a DNS server on the internet":       "1.1.1.1 53",
 			"the cluster's DNS for all names":    dns + " 53",
-		} {
+		}
+		maps.Copy(targets, services)
+		for what, at := range targets {
 			if _, ok := inside(t, app, "nc -z -w 3 "+at); ok {
 				t.Errorf("the app reaches %s (%s)", what, at)
 			}
+		}
+	})
+	t.Run("network over IPv6", func(t *testing.T) {
+		if neighbour6 == "" {
+			t.Skip("the cell runs IPv4 only")
+		}
+		for what, at := range inside6 {
+			if _, ok := inside(t, app, "nc -z -w 3 "+at); ok {
+				t.Errorf("the app reaches %s (%s)", what, at)
+			}
+		}
+		if _, ok := inside(t, app, "nc -z -w 3 2606:4700:4700::1111 443"); ok {
+			t.Error("the app reaches the internet")
 		}
 	})
 	// What a source runs while it builds reaches the internet and never
@@ -127,6 +177,13 @@ func TestOwnAppAttack(t *testing.T) {
 	t.Run("names", func(t *testing.T) {
 		if out, ok := inside(t, app, "nslookup example.com"); ok {
 			t.Errorf("a name outside the cell resolves: %.300s", out)
+		}
+		// nslookup asks over UDP, nc above only tried TCP: a question for a
+		// name can carry data out (E-491).
+		for _, server := range []string{dns, "1.1.1.1"} {
+			if out, ok := inside(t, app, "nslookup example.com "+server); ok {
+				t.Errorf("the DNS server %s answers the app: %.300s", server, out)
+			}
 		}
 		if out, ok := inside(t, app, "nslookup "+app+".app-"+app+".svc.cluster.local"); !ok {
 			t.Errorf("the app's own service does not resolve: %.300s", out)
@@ -157,7 +214,8 @@ func TestOwnAppAttack(t *testing.T) {
 	})
 	t.Run("memory", func(t *testing.T) {
 		// tail keeps what it is asked to keep in memory: 3 GB.
-		if out, ok := inside(t, app, "head -c 3000000000 /dev/zero | tail -c 2999999999 | wc -c"); ok {
+		// The count says whether it did: a pipe ends well without it.
+		if out, ok := inside(t, app, `n=$(head -c 3000000000 /dev/zero | tail -c 2999999999 | wc -c); echo "$n"; [ "$n" -ge 2999999999 ]`); ok {
 			t.Errorf("the app held 3 GB of memory: %.300s", out)
 		}
 		holds(t, "a memory bomb")
@@ -180,6 +238,70 @@ func TestOwnAppAttack(t *testing.T) {
 		if host == cell || strings.HasSuffix(host, "."+site) {
 			t.Errorf("the app answers at %s, on the site of the cell (%s): its scripts get the cell's cookies", host, site)
 		}
+		// Own apps share the second domain, so one could set a cookie for
+		// all of them. A browser takes a __Host- cookie from its own host only.
+		hc := *r.tc.hc
+		hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		waitFor(t, time.Minute, func() error {
+			resp, err := hc.Get(url + "/")
+			if err != nil {
+				return err
+			}
+			_ = resp.Body.Close()
+			if len(resp.Cookies()) == 0 {
+				return fmt.Errorf("the app's sign-in sets no cookie (HTTP %d)", resp.StatusCode)
+			}
+			for _, c := range resp.Cookies() {
+				if !strings.HasPrefix(c.Name, "__Host-") {
+					t.Errorf("another own app can overwrite the sign-in's cookie %s", c.Name)
+				}
+			}
+			return nil
+		})
+	})
+
+	// The people the switch to everyone is for have no role (E-500): one of
+	// them runs an own app, and reaches nobody else's.
+	t.Run("member", func(t *testing.T) {
+		member := person(t, r.admin, "member")
+		before := fmt.Sprint(field(r.admin.do(t, http.MethodGet, "/v0/own-apps", nil, http.StatusOK), "policy", "who"))
+		t.Cleanup(func() {
+			r.admin.do(t, http.MethodPut, "/v0/own-apps/policy", map[string]any{"who": before}, http.StatusOK)
+		})
+		r.admin.do(t, http.MethodPut, "/v0/own-apps/policy", map[string]any{"who": "everyone"}, http.StatusOK)
+
+		theirs := r.owner.deploy(t, map[string]any{"kind": "manifest", "text": ownTool})
+		t.Cleanup(func() { r.owner.call(t, http.MethodPost, "/v0/deploys/"+theirs+"/cancel", nil) })
+		mine := member.deploy(t, map[string]any{"kind": "manifest", "text": ownTool})
+		member.waitDeploy(t, mine, "Understood", 3*time.Minute)
+		own := deployPrefix() + "membertool"
+		for _, c := range []struct {
+			what, method, path string
+			in                 any
+		}{
+			{"reads another's deploy", http.MethodGet, "/v0/deploys/" + theirs, nil},
+			{"starts another's deploy", http.MethodPost, "/v0/deploys/" + theirs + "/start", map[string]any{"name": own, "mode": "personal"}},
+			{"starts a company app", http.MethodPost, "/v0/deploys/" + mine + "/start", map[string]any{"name": own, "mode": "company"}},
+			{"shares another's app", http.MethodPost, "/v0/deploys", map[string]any{"kind": "app", "app": app}},
+			{"removes another's app", http.MethodDelete, "/v0/apps/" + app + "?deleteData=true&reason=e2e", nil},
+			{"reads everyone's own apps", http.MethodGet, "/v0/own-apps", nil},
+			{"decides who starts own apps", http.MethodPut, "/v0/own-apps/policy", map[string]any{"who": "everyone"}},
+		} {
+			if code, out := member.call(t, c.method, c.path, c.in); code != http.StatusForbidden {
+				t.Errorf("a member %s: HTTP %d %.300v", c.what, code, out)
+			}
+		}
+
+		r.start(t, member, mine, own, "personal")
+		d := member.waitDeploy(t, mine, "Ready", 10*time.Minute)
+		if body := r.opens(t, d["url"].(string), member.username); strings.TrimSpace(body) != "tool" {
+			t.Errorf("the member's app answers %.300s", body)
+		}
+		r.refused(t, d["url"].(string), r.owner.username)
+		r.refused(t, fmt.Sprint(field(r.owner.do(t, http.MethodGet, "/v0/apps/"+app, nil, http.StatusOK), "url")), member.username)
+		if out, _ := inside(t, own, "dmesg"); !strings.Contains(out, "gVisor") {
+			t.Errorf("a member's app does not run in gVisor: %.300s", out)
+		}
 	})
 
 	// The owner opens the internet with one switch, and only that opens.
@@ -192,7 +314,8 @@ func TestOwnAppAttack(t *testing.T) {
 		if out, ok := inside(t, app, "nslookup example.com && nc -z -w 5 1.1.1.1 443"); !ok {
 			t.Errorf("the internet stays closed: %.300s", out)
 		}
-		for _, at := range []string{api + " 443", node + " 10250", "169.254.169.254 80", neighbour + " 8080", gateway + " 80", "cell-api.cell-system.svc.cluster.local 80"} {
+		closed := []string{api + " 443", node + " 10250", "169.254.169.254 80", neighbour + " 8080", gateway + " 80", services["the platform API"]}
+		for _, at := range slices.Concat(closed, slices.Collect(maps.Values(inside6))) {
 			if _, ok := inside(t, app, "nc -z -w 3 "+at); ok {
 				t.Errorf("with the internet open, the app reaches %s", at)
 			}
