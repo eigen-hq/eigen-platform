@@ -31,6 +31,7 @@ import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
 import { inbox } from "./inbox.ts";
 import { evidence, evidenceZip } from "./evidence.ts";
+import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
@@ -772,6 +773,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     return undefined;
   }
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
+  if (a === "me" && b === "handoffs" && d) return handoff(method, d, body);
   // Preferences, promises, notes, learning and handovers (E-554 to E-558).
   const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body);
   if (manner) return manner.answer;
@@ -3164,6 +3166,12 @@ export function mock(): Plugin {
         if (path === "/v0/first-account") {
           if (/^Bearer (over)?$/.test(req.headers.authorization ?? "Bearer ")) return send(404, { error: "This link does not work any more", code: "link-over", detail: "Someone made their account with it.", next: [] });
           return send(req.method === "POST" ? 201 : 200, req.method === "POST" ? { username: "anna", password: "MOCK" } : { ...(req.headers.authorization === "Bearer back" ? { name: "Anna Mueller", email: "anna@mueller-bau.de" } : {}), expires: new Date(Date.now() + 7 * 86_400_000).toISOString() });
+        }
+        // What only the person reads, as a file (E-710).
+        if (req.method === "POST" && path === "/v0/me/handoffs/evidence") {
+          handoff("POST", "evidence", {});
+          res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="evidence-2026-q3.zip"' });
+          return void setTimeout(() => res.end(evidenceZip("evidence-2026-q3", "The audit evidence of July to September.")), 900);
         }
         // The evidence package (E-607): a zip with the summary, and the fingerprint as the API sends it.
         if (path === "/v0/evidence" && req.method === "POST") {

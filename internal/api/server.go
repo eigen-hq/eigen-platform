@@ -832,6 +832,11 @@ func (s *Server) routes() []route {
 		// An own app writes with its key, not as a caller (E-239).
 		{"POST", "/v0/apps/{name}/documents", "", s.putAppDocuments},
 		{"GET", "/v0/apps/{name}/documents", "", s.listAppDocuments},
+		// Anything the API does, for whoever works through words (E-710).
+		{"GET", "/v0/operations", RoleNone, s.findOperation},
+		{"POST", callPath, RoleNone, s.callOperation},
+		{"GET", "/v0/me/handoffs/{id}", RoleNone, s.getMyHandoff},
+		{"POST", "/v0/me/handoffs/{id}", RoleNone, s.finishMyHandoff},
 		{"POST", "/v0/context", RoleNone, s.createContextEntry},
 		{"GET", "/v0/context/{id}", RoleNone, s.getContextEntry},
 		{"PUT", "/v0/context/{id}", RoleNone, s.updateContextEntry},
@@ -891,28 +896,15 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				s.fail(w, r, err)
 				return
 			}
-			// A support account without a running grant calls nothing but
-			// whoami (E-405), not even what is open to everyone signed in.
-			noGrant := c.Support != "" && c.Role == RoleNone && rt.method+" "+rt.path != "GET /v0/whoami"
-			if got, ok := rank[c.Role]; noGrant || (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] && !supportMay(c.Role, rt) && !s.memberMay(r, c, rt) && !s.ownerMay(r, c, rt) {
-				if c.Support != "" {
-					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s may not call %s %s as support (%s)", c.Username, rt.method, rt.path, c.Support))
-					return
-				}
-				if why := s.memberWhy(r, c, rt); why != "" {
-					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s", why))
-					return
-				}
-				if c.Role == RoleNone {
-					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s is in none of the groups %s: ask an admin for access", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", ")))
-					return
-				}
-				s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "needs role %s, you are %s", rt.role, c.Role))
+			if err := s.roleMay(r, c, rt); err != nil {
+				s.refuse(rt, w, r, c, err)
 				return
 			}
-			if c.Via == ViaAssistant && !forAssistants(rt) {
-				s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "an assistant may not call %s %s: do it in the console", rt.method, rt.path))
-				return
+			if c.Via == ViaAssistant {
+				if err := directly(r.Context(), rt); err != nil {
+					s.refuse(rt, w, r, c, err)
+					return
+				}
 			}
 			if c.Via == ViaApp {
 				if err := s.appMay(r.Context(), c.App, rt); err != nil {
@@ -1036,7 +1028,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			}
 		}
 		// Support's reads are recorded too (E-392).
-		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && !unrecorded[rt.method+" "+rt.path] {
+		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && (!unrecorded[rt.method+" "+rt.path] || c != nil && c.Role == RoleAgent && rt.path == callPath) {
 			s.act(run, w, r, c)
 			return
 		}
@@ -1044,6 +1036,28 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			s.fail(w, r, err)
 		}
 	}
+}
+
+// roleMay refuses a call c's role does not reach.
+func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
+	call := rt.method + " " + rt.path
+	// A support account without a running grant calls nothing but whoami
+	// (E-405), not even what is open to everyone signed in.
+	noGrant := c.Support != "" && c.Role == RoleNone && call != "GET /v0/whoami"
+	got, ok := rank[c.Role]
+	if !noGrant && (ok && got >= rank[rt.role] || granted[c.Role][call] || supportMay(c.Role, rt) || s.memberMay(r, c, rt) || s.ownerMay(r, c, rt)) {
+		return nil
+	}
+	if c.Support != "" {
+		return errorf(http.StatusForbidden, "%s may not call %s as support (%s)", c.Username, call, c.Support)
+	}
+	if why := s.memberWhy(r, c, rt); why != "" {
+		return errorf(http.StatusForbidden, "%s", why)
+	}
+	if c.Role == RoleNone {
+		return errorf(http.StatusForbidden, "%s is in none of the groups %s: ask an admin for access", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", "))
+	}
+	return errorf(http.StatusForbidden, "needs role %s, you are %s", rt.role, c.Role)
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {

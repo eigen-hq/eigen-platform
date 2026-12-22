@@ -89,7 +89,7 @@ Under **What is yours**: **Your assistant**, **Your own apps**, how the console 
 
 ## Details
 
-- Your own app keys: `listMyAppKeys`, `setMyAppKey` and `removeMyAppKey`. Only you set one, signed in yourself: no assistant and no app does. A key for an app that takes a login of its own with it keeps both.
+- Your own app keys: `listMyAppKeys`, `setMyAppKey` and `removeMyAppKey`. Only you enter one: an assistant or an agent gives you a link for it, and no app can. A key for an app that takes a login of its own with it keeps both.
 - The operations: `getMyPreferences` and `setMyPreferences`; `listMyPromises`, `releasePromise` and `restorePromise` (admins see everyone's with `listPromises`); `handOver`; `listMyNotes`, `forgetMyNote` and `restoreMyNote`; for admins `createNote`, `listLearning` and `decideLearning`.
 - Agents keep promises with `createPromise`: due within 30 days, at most 10 open in a conversation. One that works or waits for your answer is woken once it is free.
 - Notes about you are kept by your account, not your name: someone who later gets the same username does not see them.

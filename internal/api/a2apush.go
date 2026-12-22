@@ -348,6 +348,10 @@ func (s *Server) push(ctx context.Context, t *cellv1.Task, sent pushSent) {
 		_, n, _ := runOf(p.TaskID)
 		v, kept := runView(t, n)
 		if kept {
+			if v, err = s.a2aView(ctx, t, n); err != nil {
+				s.log().Error("a2a push: decisions unread", "task", t.Name, "error", err)
+				return
+			}
 			if l, ok := last[key]; !ok || l.state != v.Status.State || !reflect.DeepEqual(l.config, p) {
 				if s.keptPush(ctx, t.Name, p) {
 					s.deliver(ctx, p, v)

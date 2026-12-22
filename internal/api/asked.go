@@ -43,8 +43,8 @@ type request struct {
 // askedFor is the request an agent's call names. Words that nobody wrote
 // are refused, so the agent quotes again, and so are those that are no
 // clear yes, so it asks back (E-691); those of someone who may not do it
-// themselves, or that an assistant or an outside agent sent, are no yes and
-// the call goes on as unasked.
+// themselves, or that an app sent, are no yes and the call goes on as
+// unasked.
 func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (request, error) {
 	if header == "" {
 		return request{}, nil
@@ -72,7 +72,7 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 			Detail: "A sentence that says no, sets a condition or asks a question is no request, and neither is one that " + task.Requester.Name + " took back or limited later. What counts is the whole sentence around the words.",
 			Next:   []Step{{Text: "Quote only the sentences that ask for it. If these are the ones, ask them once what they want, or leave askedFor out: then the platform decides whether it waits for a person."}}}
 	}
-	if via, err := s.viaAssistant(ctx, task.Name); err != nil || via {
+	if via, err := s.viaApp(ctx, task.Name); err != nil || via {
 		return request{}, err
 	}
 	u, err := s.requesterOf(ctx, task.Requester)
@@ -108,9 +108,10 @@ func (s *Server) wrote(ctx context.Context, name string) ([]string, error) {
 // request in.
 const maxSaid = 10
 
-// keepSaid keeps what the task's person wrote themselves.
+// keepSaid keeps what the task's person wrote, themselves or through their
+// assistant or outside agent, which may approve for them too (E-710).
 func keepSaid(t *cellv1.Task, c *Caller, text string) {
-	if c.Via != "" || c.Role == RoleAgent || t.Spec.Requester.Kind != "Human" || c.ID == "" || c.ID != t.Spec.Requester.ID {
+	if c.Via == ViaApp || c.Role == RoleAgent || t.Spec.Requester.Kind != "Human" || c.ID == "" || c.ID != t.Spec.Requester.ID {
 		return
 	}
 	t.Status.Said = append(t.Status.Said, text)
@@ -305,6 +306,11 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 				if ok && err == nil {
 					ok, err = person(u, added[u])
 				}
+			}
+		case st.Operation != nil:
+			ok, err = s.operationAsked(ctx, q, st.Operation)
+			if op, e := callableOf(st.Operation.Operation); e == nil && op.changes {
+				kind = "update"
 			}
 		case st.Person != nil:
 			ok = q.names(st.Person.Username, st.Person.Name) && (st.Person.Email == "" || q.names(st.Person.Email))

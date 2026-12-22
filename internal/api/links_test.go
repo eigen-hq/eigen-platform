@@ -207,7 +207,7 @@ func TestContextLinksReaders(t *testing.T) {
 	if code, _ := link("PUT", "viewer", minutes, minutes); code != 400 {
 		t.Errorf("to itself: %d", code)
 	}
-	for _, token := range []string{"agent", "assistant"} {
+	for _, token := range []string{"agent"} {
 		if code, _ := link("PUT", token, minutes, l.ids["Invoice"]); code != 403 {
 			t.Errorf("%s connects: %d", token, code)
 		}

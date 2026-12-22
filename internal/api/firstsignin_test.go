@@ -84,7 +84,7 @@ func TestNewPassword(t *testing.T) {
 	for _, c := range []struct {
 		token, app string
 		want       int
-	}{{"none", "notes", 403}, {"viewer", "notes", 403}, {"agent", "notes", 403}, {"assistant", "notes", 403},
+	}{{"none", "notes", 403}, {"viewer", "notes", 403}, {"agent", "notes", 403},
 		{"admin", "plain", 409}, {"admin", "notes", 202}, {"none", "mine", 202}} {
 		code, body := h.do("POST", "/v0/apps/"+c.app+"/first-sign-in/password", c.token, nil)
 		if code != c.want {
