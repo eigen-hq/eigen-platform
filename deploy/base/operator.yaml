@@ -721,6 +721,7 @@ spec:
             httpGet: {path: /readyz, port: health}
           livenessProbe:
             httpGet: {path: /healthz, port: health}
+            timeoutSeconds: 10 # a busy machine is no hang (E-622)
           resources:
             # What it uses steadily (test cell, 2026-12-16): the kubelet stops a pod
             # past its request first, whatever its priority (E-601).

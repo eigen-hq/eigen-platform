@@ -31,6 +31,28 @@ func TestPlatformContainersHoldNoRights(t *testing.T) {
 	}
 }
 
+// TestBusyMachineRestartsNoSignIn pins E-622: the sign-in, the operator and
+// the API have more than the default second to say that they live, on every
+// machine. A busy one answers later, and a restart makes it busier.
+func TestBusyMachineRestartsNoSignIn(t *testing.T) {
+	for _, file := range []string{"identity.yaml", "operator.yaml", "api.yaml"} {
+		found := false
+		for _, d := range deployments(t, file) {
+			for _, c := range d.Spec.Template.Spec.Containers {
+				if p := c.LivenessProbe; p != nil {
+					found = true
+					if p.TimeoutSeconds < 10 {
+						t.Errorf("%s/%s/%s: %d s to answer the liveness probe", file, d.Name, c.Name, p.TimeoutSeconds)
+					}
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s: no liveness probe", file)
+		}
+	}
+}
+
 // TestOnlyFetchReachesSSH pins E-499: Git over SSH is the fetch Jobs' alone.
 // A build and its BuildKit run the source's own steps, which must not reach
 // SSH anywhere, the cell's own machines included.
