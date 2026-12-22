@@ -20,7 +20,7 @@
   import type { PageProps } from "../page";
   import AddDevice from "./AddDevice.svelte";
   import DeviceSheet from "./DeviceSheet.svelte";
-  import { head, mailTo, noteOf, signs, titleOf, type Code, type Device, type Devices } from "./devices";
+  import { head, joinOf, mailTo, noteOf, signs, titleOf, type Code, type Device, type Devices } from "./devices";
 
   let { role, admin, me }: PageProps = $props();
   const mine = $derived(role !== "admin" && role !== "auditor");
@@ -56,10 +56,10 @@
     adding = true;
     if (code) return;
     joined = undefined;
-    before = (d?.devices ?? []).map((x) => x.id);
+    before = (d?.devices ?? []).map(joinOf);
   }
   $effect(() => {
-    const x = code && d?.devices.find((y) => y.person === me.username && !before.includes(y.id));
+    const x = code && d?.devices.find((y) => y.person === me.username && !before.includes(joinOf(y)));
     if (!x) return;
     joined = x;
     code = null;
@@ -136,7 +136,7 @@
           {#each sorted as x, i (x.id)}
             <li class="cp {x.state}" style:--i={i}>
               <Laptop state={x.state} os={x.os} />
-              <button type="button" class="open" onclick={() => (opened = x.id)}><b>{mine ? titleOf(x) : whose(x)}</b><small>{noteOf(x, ago)}</small></button>
+              <button type="button" class="pick" onclick={() => (opened = x.id)}><b>{mine ? titleOf(x) : whose(x)}</b><small>{noteOf(x, ago)}</small></button>
               {#if x.state !== "waiting"}
                 <span class="signs" role="img" aria-label={signs(x).map((s) => s.say).join(", ")}>{#each signs(x) as s (s.key)}<span class={s.tone} title={s.say}><Icon name={s.icon} size={15} /></span>{/each}</span>
               {/if}
@@ -171,7 +171,7 @@
 {/if}
 
 {#if shown && d}
-  <DeviceSheet d={shown} {mine} who={whose(shown)} email={person(shown.person)?.email} removeCommand={d.removeCommand} removable={mine || admin} onclose={() => (opened = "")} onremoved={() => ((opened = ""), reload.run())} />
+  <DeviceSheet d={shown} mine={mine || shown.person === me.username} who={whose(shown)} email={person(shown.person)?.email} removeCommand={d.removeCommand} removable={mine || admin || shown.person === me.username} onclose={() => (opened = "")} onremoved={() => ((opened = ""), reload.run())} />
 {/if}
 {#if adding}<AddDevice bind:code {joined} onclose={() => (adding = false)} onshow={(id) => ((adding = false), (opened = id))} />{/if}
 
@@ -230,7 +230,7 @@
   .cp:hover {
     translate: 0 -3px;
   }
-  .open {
+  .pick {
     display: grid;
     gap: 2px;
     max-width: 100%;
@@ -241,30 +241,30 @@
     text-align: center;
     cursor: pointer;
   }
-  .open::after {
+  .pick::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: var(--r-lg);
   }
-  .open:focus-visible {
+  .pick:focus-visible {
     outline: 0;
   }
-  .open:focus-visible::after {
+  .pick:focus-visible::after {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  .open b {
+  .pick b {
     font-size: var(--t-body);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-  .open small {
+  .pick small {
     font-size: var(--t-cap);
     line-height: 1.35;
     color: var(--mute);
   }
-  .attention .open small {
+  .attention .pick small {
     color: var(--warn-ink);
   }
   .signs {

@@ -11,7 +11,7 @@
   import Laptop from "../../ds/viz/Laptop.svelte";
   import { mailTo, makeOf, signs, systemOf, titleOf, type Device } from "./devices";
 
-  let { d, mine, who, email, removeCommand, removable, onclose, onremoved }: { d: Device; /** Read as its own person, not as who oversees all. */ mine: boolean; who: string; email?: string; removeCommand: string; removable: boolean; onclose: () => void; onremoved: () => void } = $props();
+  let { d, mine, who, email, removeCommand, removable, onclose, onremoved }: { d: Device; /** The reader's own computer. */ mine: boolean; who: string; email?: string; removeCommand: string; removable: boolean; onclose: () => void; onremoved: () => void } = $props();
 
   const says = $derived(
     d.state === "waiting" ? "It joined; its first report comes within a minute." :

@@ -2,7 +2,7 @@
 // what a computer could not tell is neither well nor a warning.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { head, mailTo, signs, systemOf, type Device } from "../src/pages/team/devices.ts";
+import { head, joinOf, mailTo, signs, systemOf, type Device } from "../src/pages/team/devices.ts";
 
 const at = "2026-12-22T00:00:00Z";
 const pc = (x: Partial<Device> = {}): Device => ({ id: "1", person: "mira", state: "good", issues: [], joined: at, seen: at, name: "mira-pc", encrypted: true, updated: at, restart: false, size: 100e9, free: 60e9, ...x });
@@ -29,3 +29,8 @@ test("the mail to its person says what to do", () => {
 });
 
 test("a system is named without its code name", () => assert.equal(systemOf(pc({ os: "Ubuntu", version: "24.04.3 LTS (Noble Numbat)" })), "Ubuntu 24.04.3 LTS"));
+
+test("a computer that joins again counts as one more join", () => {
+  assert.equal(joinOf(pc()), joinOf(pc({ state: "quiet" })));
+  assert.notEqual(joinOf(pc()), joinOf(pc({ joined: "2026-12-22T01:00:00Z" })));
+});

@@ -333,6 +333,12 @@ func (s *Server) enrollDevice(w http.ResponseWriter, r *http.Request, _ *Caller)
 		answer["node_key"] = key
 		_, err = s.Devices.JoinDevice(r.Context(), code, strings.ToLower(rand.Text()), host, hashOf(key))
 	}
+	if errors.Is(err, store.ErrNoDeviceCode) && host != "" {
+		// osquery's own no. It keeps asking, also on a computer somebody
+		// removed, and repeated 403s would get its whole office banned.
+		writeJSON(w, http.StatusOK, map[string]any{"node_invalid": true})
+		return nil
+	}
 	if errors.Is(err, store.ErrNoDeviceCode) {
 		return errorf(http.StatusForbidden, "this code was used, ran out or never was")
 	}

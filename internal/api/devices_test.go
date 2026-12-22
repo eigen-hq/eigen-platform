@@ -74,16 +74,21 @@ func TestDevices(t *testing.T) {
 	if code, body := h.do("POST", "/v0/devices/enroll", "", map[string]any{"enroll_secret": m[1]}); code != 200 || field(body, "node_key") != nil {
 		t.Errorf("the check of a code: %d %v", code, body)
 	}
-	if code, _ := enroll("nope", "u-1"); code != 403 {
-		t.Errorf("a wrong code: %d", code)
+	// A computer's failed try is no 403: it repeats, and the cell bans an
+	// address that collects them. Only the script's check is one.
+	if code, body := enroll("nope", "u-1"); code != 200 || field(body, "node_invalid") != true || field(body, "node_key") != nil {
+		t.Errorf("a wrong code: %d %v", code, body)
 	}
 	_, body = enroll(m[1], "U-1")
 	key, _ := field(body, "node_key").(string)
 	if len(key) < 20 {
 		t.Fatalf("enroll: %v", body)
 	}
-	if code, _ := enroll(m[1], "u-2"); code != 403 {
-		t.Errorf("the code a second time: %d", code)
+	if code, body := enroll(m[1], "u-2"); code != 200 || field(body, "node_invalid") != true || field(body, "node_key") != nil {
+		t.Errorf("the code a second time: %d %v", code, body)
+	}
+	if code, _ := h.do("POST", "/v0/devices/enroll", "", map[string]any{"enroll_secret": m[1]}); code != 403 {
+		t.Errorf("the check of a used code: %d", code)
 	}
 
 	// It is there at once, waiting for its first report. Only

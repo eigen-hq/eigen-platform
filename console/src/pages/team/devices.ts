@@ -18,6 +18,9 @@ export const titleOf = (d: Device) => d.name || "New computer";
 export const systemOf = (d: Device) => [d.os, d.version?.replace(/\s*\(.*\)$/, "")].filter(Boolean).join(" ");
 export const makeOf = (d: Device) => [d.vendor, d.model].filter(Boolean).join(" ");
 
+/** One join: a computer that joins again keeps its id. */
+export const joinOf = (d: Device) => `${d.id} ${d.joined}`;
+
 /** The line over the page. mine: the reader's own computers only. */
 export function head(all: Device[], mine: boolean): { title: string; dot: "" | "warn" } {
   const n = (s: Device["state"]) => all.filter((d) => d.state === s).length;

@@ -2102,7 +2102,8 @@ paths:
       description: |
         For the computer, not for people: osquery's enrollment call. Trades
         a code (`enroll_secret`) for the computer's key (`node_key`). Without
-        a `host_identifier` it only says whether the code still works.
+        a `host_identifier` it only says whether the code still works: 403
+        when not. A computer with such a code gets `node_invalid`.
       requestBody:
         required: true
         content:
@@ -2117,13 +2118,14 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
-          description: The key.
+          description: The key, or that the code does not work.
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   node_key: {type: string}
+                  node_invalid: {type: boolean}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
   /v0/devices/log:
