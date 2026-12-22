@@ -570,7 +570,12 @@ case $changed in *unchanged*) ;; *) kubectl -n cell-build rollout restart deploy
 wait_ready Registry cell-build 10 cell-registry
 
 step "Operator"
-kubectl apply --server-side -f "$here/crd/" >/dev/null
+# What the cell stores comes into this release's format before its CRDs:
+# the API server hides a field its CRD no longer names (E-670).
+progress "the cell's data"
+bring_format
+# The step before may have opened the CRDs' schemas: these are what counts.
+kubectl apply --server-side --force-conflicts -f "$here/crd/" >/dev/null
 apply operator.yaml
 apply host-ports.yaml
 # The object storage the operator starts for the first app with a bucket (E-300).

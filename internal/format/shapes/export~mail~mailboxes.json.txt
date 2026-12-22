@@ -1,0 +1,10 @@
+bytes integer
+folders array
+folders[] object
+folders[].bytes integer
+folders[].file string
+folders[].messages integer
+folders[].name string
+folders[].role string
+messages integer
+username string

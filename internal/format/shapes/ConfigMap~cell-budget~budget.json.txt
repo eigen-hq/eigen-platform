@@ -1,0 +1,16 @@
+agents object
+agents{} number
+apps object
+apps{} number
+currency string
+departments object
+departments{} number
+keys object
+keys{} number
+knowledge number
+monthly number
+ownApps number
+prices object
+prices{} object
+prices{}.input number
+prices{}.output number

@@ -1,0 +1,6 @@
+{} object
+{}.at any
+{}.by string
+{}.day integer
+{}.hour integer
+{}.why string

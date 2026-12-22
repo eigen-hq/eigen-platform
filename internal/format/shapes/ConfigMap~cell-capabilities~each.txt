@@ -1,0 +1,5 @@
+at any
+by string
+capabilities array
+capabilities[] string
+uid string

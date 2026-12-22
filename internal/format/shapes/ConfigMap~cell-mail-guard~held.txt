@@ -1,0 +1,6 @@
+{} object
+{}.at any
+{}.by string
+{}.evidence array
+{}.evidence[] string
+{}.why string

@@ -1,0 +1,13 @@
+app string
+body string
+created any
+file string
+id integer
+owner string
+ownerId string
+readers array
+readers[] string
+ref string
+reviewBy string
+title string
+updated any

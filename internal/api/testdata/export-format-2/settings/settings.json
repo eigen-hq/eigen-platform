@@ -1,0 +1,17 @@
+{
+  "backups": {
+    "retentionDays": 30,
+    "keepCopies": 3
+  },
+  "updates": {
+    "start": 1,
+    "hours": 4,
+    "timeZone": "",
+    "sourceUpdates": "wait"
+  },
+  "loginPolicy": {
+    "secondFactorRequired": false,
+    "passwordMinLength": 12
+  },
+  "mailDomain": "example.org"
+}

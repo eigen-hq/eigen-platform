@@ -16,10 +16,10 @@ import (
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/s3"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -346,17 +346,16 @@ func (s *Server) readMoveSource(ctx context.Context, folder string) (*moveSource
 		if err != nil {
 			return err
 		}
-		if err := json.Unmarshal(raw, out); err != nil {
+		// An older cell's export in today's form (E-670).
+		if raw, err = format.JSON("export/"+key, raw); err == nil {
+			err = json.Unmarshal(raw, out)
+		}
+		if err != nil {
 			return errorf(http.StatusConflict, "%s of export %s: %v", key, folder, err)
 		}
 		return nil
 	}
-	var groups []struct {
-		Name    string   `json:"name"`
-		Members []string `json:"members"`
-		Kind    string   `json:"kind,omitempty"`
-		Parent  string   `json:"parent,omitempty"`
-	}
+	var groups []exportGroup
 	for key, out := range map[string]any{"people/people.json": &src.people, "people/groups.json": &groups, "mail/mailboxes.json": &src.boxes,
 		"knowledge/entries.json": &src.knowledge, "settings/settings.json": &src.settings} {
 		if err := read(key, out); err != nil {
@@ -375,11 +374,11 @@ func (s *Server) readMoveSource(ctx context.Context, folder string) (*moveSource
 		if err != nil {
 			return nil, fmt.Errorf("the manifest of %s in export %s: %w", a.Name, folder, err)
 		}
-		var app cellv1.App
-		if err := yaml.UnmarshalStrict(raw, &app); err != nil {
+		app, err := format.App(raw)
+		if err != nil {
 			return nil, errorf(http.StatusConflict, "the manifest of %s in export %s: %v", a.Name, folder, err)
 		}
-		src.apps[a.Name] = &app
+		src.apps[a.Name] = app
 	}
 	return src, nil
 }

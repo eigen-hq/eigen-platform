@@ -1,0 +1,216 @@
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: bookstack
+  annotations:
+    cell.internal/description: A wiki for your team, with shelves, books and pages that everyone can read and edit.
+    cell.internal/source: https://github.com/BookStackApp/BookStack
+    cell.internal/source-not-built: Its image is made by another project than its source, so the cell cannot build a changed copy by itself.
+    cell.internal/category: Writing and knowledge
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: wiki
+spec:
+  title: BookStack
+  usedFor: Wiki
+  version: "26.09.3"
+  autoUpdate: true
+  digests:
+    "26.09.3": sha256:b78cfdc9035b4edc0195901fdf655591ddfce7245ebd5e282af5fdbef2fe1220
+  source:
+    image:
+      repository: ghcr.io/linuxserver/bookstack
+      command: ["/bin/sh", "-c", "export APP_KEY=\"$$(printf %s \"$APP_KEY_SEED\" | cut -c1-32)\"; exec /init"]
+      env:
+        - name: APP_KEY_SEED
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.appkey }}"
+              key: password
+        - name: APP_URL
+          value: "{{ .access.url }}"
+        - name: APP_PROXIES
+          value: "*"
+        - name: DB_HOST
+          value: "{{ .database.host }}"
+        - name: DB_PORT
+          value: "{{ .database.port }}"
+        - name: DB_DATABASE
+          value: "{{ .database.name }}"
+        - name: DB_USERNAME
+          value: "{{ .database.user }}"
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: DISABLE_EXTERNAL_SERVICES
+          value: "true"
+        - name: APP_THEME
+          value: cell
+        - name: CELL_CONNECTOR_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.connector }}"
+              key: password
+        - name: AUTH_METHOD
+          value: oidc
+        - name: AUTH_AUTO_INITIATE
+          value: "true"
+        - name: OIDC_NAME
+          value: Cell account
+        - name: OIDC_DISPLAY_NAME_CLAIMS
+          value: name
+        - name: OIDC_ISSUER
+          value: "{{ .auth.issuer }}"
+        - name: OIDC_ISSUER_DISCOVER
+          value: "true"
+        - name: OIDC_CLIENT_ID
+          value: "{{ .auth.clientId }}"
+        - name: OIDC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .auth.secretName }}"
+              key: clientSecret
+        - name: OIDC_USER_TO_GROUPS
+          value: "true"
+        - name: OIDC_GROUPS_CLAIM
+          value: groups
+        - name: OIDC_REMOVE_FROM_GROUPS
+          value: "true"
+      files:
+        - path: /custom-cont-init.d/50-cell-roles.sh
+          executable: true
+          content: |
+            set -eu
+            install -D -m 644 /cell/functions.php /config/www/themes/cell/functions.php
+            db() { mariadb -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" -p"$DB_PASSWORD" "$DB_DATABASE"; }
+            db <<'SQL'
+            INSERT INTO settings (setting_key, value, type, created_at, updated_at)
+              SELECT 'registration-role', id, 'string', NOW(), NOW() FROM roles WHERE display_name = 'Editor' LIMIT 1
+              ON DUPLICATE KEY UPDATE value = VALUES(value);
+            UPDATE roles SET external_auth_id = 'cell-admins' WHERE system_name = 'admin';
+            SQL
+            hash=$(php -r 'echo password_hash(getenv("CELL_CONNECTOR_SECRET"), PASSWORD_BCRYPT);')
+            db <<SQL
+            SET SESSION sql_mode = '';
+            INSERT INTO roles (display_name, description, external_auth_id, created_at, updated_at)
+              SELECT 'Knowledge of the cell', 'Reads pages for the cell''s Knowledge; changes nothing', 'cell-connector', NOW(), NOW()
+              WHERE NOT EXISTS (SELECT 1 FROM roles WHERE external_auth_id = 'cell-connector');
+            INSERT IGNORE INTO permission_role (permission_id, role_id)
+              SELECT p.id, r.id FROM role_permissions p, roles r WHERE p.name = 'access-api' AND r.external_auth_id = 'cell-connector';
+            INSERT INTO users (name, email, password, external_auth_id, slug, email_confirmed, created_at, updated_at)
+              SELECT 'Knowledge of the cell', 'cell-connector@cell.invalid', '', 'cell-connector', 'cell-connector', 1, NOW(), NOW()
+              WHERE NOT EXISTS (SELECT 1 FROM users WHERE external_auth_id = 'cell-connector');
+            INSERT IGNORE INTO role_user (user_id, role_id)
+              SELECT u.id, r.id FROM users u, roles r WHERE u.external_auth_id = 'cell-connector' AND r.external_auth_id = 'cell-connector';
+            INSERT INTO api_tokens (name, token_id, secret, user_id, expires_at, created_at, updated_at)
+              SELECT 'Knowledge of the cell', 'cell-connector', '$hash', id, '2999-12-31', NOW(), NOW() FROM users WHERE external_auth_id = 'cell-connector'
+              ON DUPLICATE KEY UPDATE secret = VALUES(secret), user_id = VALUES(user_id), expires_at = VALUES(expires_at);
+            SQL
+        - path: /cell/functions.php
+          content: |
+            <?php
+
+            // The cell's connector to Knowledge (E-479).
+
+            use BookStack\Access\GroupSyncService;
+            use BookStack\Entities\Models\Book;
+            use BookStack\Entities\Models\Chapter;
+            use BookStack\Entities\Models\Page;
+            use BookStack\Facades\Theme;
+            use BookStack\Permissions\PermissionApplicator;
+            use BookStack\Theming\ThemeEvents;
+            use BookStack\Users\Models\Role;
+            use BookStack\Users\Models\User;
+            use Illuminate\Database\Eloquent\Builder;
+            use Illuminate\Http\Request;
+            use Illuminate\Routing\Router;
+
+            // Its account sees every book, chapter and page, also those kept
+            // to some roles. Its role lets it change none.
+            Theme::listen(ThemeEvents::APP_BOOT, function ($app) {
+                if (!str_starts_with(request()->header('Authorization', ''), 'Token cell-connector:')) {
+                    return;
+                }
+                $app->singleton(PermissionApplicator::class, fn () => new class () extends PermissionApplicator {
+                    public function restrictEntityQuery(Builder $query): Builder
+                    {
+                        $all = $this->currentUser()->external_auth_id === 'cell-connector';
+
+                        return $all ? $query : parent::restrictEntityQuery($query);
+                    }
+                });
+            });
+
+            // Which of some pages a person sees, asked with the connector's
+            // secret; to anyone else the address does not exist.
+            Theme::listen(ThemeEvents::ROUTES_REGISTER_WEB, function (Router $router) {
+                $router->post('/cell/may-read', function (Request $request) {
+                    $secret = getenv('CELL_CONNECTOR_SECRET');
+                    abort_unless($secret && hash_equals("Bearer $secret", $request->header('Authorization', '')), 404);
+                    // The sub of the person's tokens. The account BookStack
+                    // comes with has none: an empty one must not find it.
+                    $id = (string) $request->json('id');
+                    abort_if($id === '', 400);
+                    $person = User::query()->where('external_auth_id', '=', $id)->first();
+                    // With the roles their next sign-in gives them, by
+                    // BookStack's own matching: they may not have signed in
+                    // here yet, or left a group since.
+                    $groups = (array) $request->json('groups', []);
+                    $roles = (fn () => $this->matchGroupsToSystemsRoles($groups))->call(app(GroupSyncService::class));
+                    $roles->push((int) setting('registration-role'));
+                    $next = $person ? clone $person : new User();
+                    $next->setRelation('roles', Role::query()->whereIn('id', $roles)->get());
+                    // What they see here now and still do after that.
+                    $sees = array_map(fn ($as) => new PermissionApplicator($as), array_filter([$person, $next]));
+                    $may = [];
+                    foreach (['page' => Page::class, 'chapter' => Chapter::class, 'book' => Book::class] as $type => $class) {
+                        $asked = [];
+                        foreach ((array) $request->json('ids', []) as $one) {
+                            if (preg_match("#^$type/([0-9]+)$#", (string) $one, $m)) {
+                                $asked[] = (int) $m[1];
+                            }
+                        }
+                        $query = $class::query()->whereIn('id', $asked);
+                        foreach ($sees as $one) {
+                            $query = $one->restrictEntityQuery($query);
+                        }
+                        foreach ($query->pluck('id') as $found) {
+                            $may[] = "$type/$found";
+                        }
+                    }
+
+                    return response()->json(['ids' => $may]);
+                })->withoutMiddleware('web');
+            });
+      resources:
+        requests: {memory: 128Mi}
+        limits: {memory: 768Mi}
+  needs:
+    database:
+      engine: mariadb
+      size: 2Gi
+    volumes:
+      - name: config
+        size: 2Gi
+        mountPath: /config
+    secrets:
+      - appkey
+      - connector
+    context: true
+  connector:
+    name: bookstack
+    secret: connector
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: wiki
+    port: 80
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /oidc/callback
+  health:
+    path: /status
+    timeoutSeconds: 600

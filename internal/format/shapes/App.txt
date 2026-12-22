@@ -1,0 +1,616 @@
+spec object
+spec.access object required
+spec.access.aliases array
+spec.access.aliases[] string
+spec.access.appTools array
+spec.access.appTools[] object
+spec.access.appTools[].app string required
+spec.access.appTools[].groups array
+spec.access.appTools[].groups[] string
+spec.access.auth object required
+spec.access.auth.adminKey object
+spec.access.auth.adminKey.prefix string
+spec.access.auth.adminKey.scheme string enum=Bearer|Token|token
+spec.access.auth.backchannelLogout object
+spec.access.auth.backchannelLogout.path string required
+spec.access.auth.backchannelLogout.sessionRequired boolean
+spec.access.auth.mode string enum=none|oidc|proxy required
+spec.access.auth.redirectPaths array
+spec.access.auth.redirectPaths[] string
+spec.access.auth.secretKeys object
+spec.access.auth.secretKeys.clientId string
+spec.access.auth.secretKeys.clientSecret string
+spec.access.clients array
+spec.access.clients[] object
+spec.access.clients[].name string required
+spec.access.clients[].redirectUris array required
+spec.access.clients[].redirectUris[] string
+spec.access.domain string
+spec.access.groups array
+spec.access.groups[] string
+spec.access.hosts array
+spec.access.hosts[] object
+spec.access.hosts[].domain string
+spec.access.hosts[].kind string enum=http|tcp
+spec.access.hosts[].name string required
+spec.access.hosts[].port integer
+spec.access.hosts[].service string
+spec.access.hosts[].subdomain string required
+spec.access.limits array
+spec.access.limits[] object
+spec.access.limits[].maxBody any
+spec.access.limits[].path string required
+spec.access.limits[].perDay integer
+spec.access.limits[].perMinute integer
+spec.access.limits[].why string
+spec.access.platformApi array
+spec.access.platformApi[] string
+spec.access.platformEvents object
+spec.access.platformEvents.path string required
+spec.access.port integer required
+spec.access.ports array
+spec.access.ports[] object
+spec.access.ports[].description string
+spec.access.ports[].name string required
+spec.access.ports[].port integer required
+spec.access.ports[].protocol string enum=TCP|UDP
+spec.access.ports[].service string
+spec.access.ports[].targetPort integer
+spec.access.reach string enum=anyone|network|signedIn
+spec.access.service string
+spec.access.subdomain string required
+spec.architectures array
+spec.architectures[] string enum=amd64|arm64
+spec.assistant object
+spec.assistant.limit string
+spec.assistant.paused boolean
+spec.assistant.quietFrom string
+spec.assistant.quietTo string
+spec.autoUpdate boolean
+spec.backup object
+spec.backup.hooks array
+spec.backup.hooks[] object
+spec.backup.hooks[].command array required
+spec.backup.hooks[].command[] string
+spec.backup.hooks[].container string required
+spec.backup.hooks[].name string required
+spec.backup.hooks[].onError string enum=continue|fail
+spec.backup.hooks[].timeoutSeconds integer
+spec.backup.hooks[].when string enum=after|before required
+spec.backup.keepCopies integer
+spec.backup.keepDays integer
+spec.backup.schedule string enum=daily|hourly|none|weekly
+spec.commandRules array
+spec.commandRules[] object
+spec.commandRules[].argv array
+spec.commandRules[].argv[] string
+spec.commandRules[].call object
+spec.commandRules[].call.arguments string
+spec.commandRules[].call.body string
+spec.commandRules[].call.headers object
+spec.commandRules[].call.headers{} string
+spec.commandRules[].call.method string enum=PATCH|POST|PUT
+spec.commandRules[].call.path string
+spec.commandRules[].call.tool string
+spec.commandRules[].container string
+spec.commandRules[].effect string enum=add|change|delete|read required
+spec.commandRules[].open array
+spec.commandRules[].open[] integer
+spec.commandRules[].places array
+spec.commandRules[].places[] string
+spec.commandRules[].user string
+spec.connector object
+spec.connector.name string enum=bookstack required
+spec.connector.off boolean
+spec.connector.secret string required
+spec.contextCheck object
+spec.contextCheck.path string required
+spec.contextCheck.port integer
+spec.copyOf object
+spec.copyOf.app string required
+spec.copyOf.backup string required
+spec.copyOf.trial boolean
+spec.digests object
+spec.digests{} string
+spec.downloads array
+spec.downloads[] object
+spec.downloads[].name string required
+spec.downloads[].platform string enum=android|desktop|ios required
+spec.downloads[].url string required
+spec.firstSignIn object
+spec.firstSignIn.command array
+spec.firstSignIn.command[] string
+spec.firstSignIn.container string
+spec.firstSignIn.login string
+spec.firstSignIn.password string
+spec.firstSignIn.path string
+spec.firstSignIn.pending boolean
+spec.firstSignIn.reset array
+spec.firstSignIn.reset[] string
+spec.firstSignIn.secret string
+spec.firstSignIn.way string enum=cell|command|default|file|log|password|secret|wizard
+spec.health object
+spec.health.path string
+spec.health.timeoutSeconds integer
+spec.mcp object
+spec.mcp.path string required
+spec.needs object
+spec.needs.bandwidth integer
+spec.needs.bucket boolean
+spec.needs.bucketPublic boolean
+spec.needs.cache object
+spec.needs.cache.memory any
+spec.needs.certificate boolean
+spec.needs.context boolean
+spec.needs.credentials array
+spec.needs.credentials[] object
+spec.needs.credentials[].description string
+spec.needs.credentials[].name string required
+spec.needs.credentials[].optional boolean
+spec.needs.credentials[].without string
+spec.needs.database object
+spec.needs.database.copyOf object
+spec.needs.database.copyOf.app string required
+spec.needs.database.copyOf.backup string required
+spec.needs.database.engine string enum=mariadb|mysql|postgres required
+spec.needs.database.memory any
+spec.needs.database.size any
+spec.needs.internet boolean
+spec.needs.mail boolean
+spec.needs.mailboxes boolean
+spec.needs.malwareScan boolean
+spec.needs.models array
+spec.needs.models[] object
+spec.needs.models[].model string
+spec.needs.models[].name string required
+spec.needs.optional array
+spec.needs.optional[] string enum=mail|turn
+spec.needs.outbound array
+spec.needs.outbound[] object
+spec.needs.outbound[].address string
+spec.needs.outbound[].port integer required
+spec.needs.outbound[].protocol string enum=TCP|UDP
+spec.needs.outbound[].purpose string
+spec.needs.secrets array
+spec.needs.secrets[] string
+spec.needs.sfu object
+spec.needs.sfu.webhookPath string
+spec.needs.sharedDatabase string
+spec.needs.speech boolean
+spec.needs.turn boolean
+spec.needs.volumes array
+spec.needs.volumes[] object
+spec.needs.volumes[].mountPath string
+spec.needs.volumes[].name string required
+spec.needs.volumes[].size any required
+spec.owner string
+spec.paused boolean
+spec.placement object
+spec.placement.sensitive boolean
+spec.placement.site string
+spec.provisioning object
+spec.provisioning.scim object required
+spec.provisioning.scim.path string required
+spec.provisioning.scim.secret string required
+spec.rules array
+spec.rules[] object
+spec.rules[].direction string enum=in|out
+spec.rules[].effect string enum=allow|check|deny|limit|signIn required
+spec.rules[].except array
+spec.rules[].except[] object
+spec.rules[].except[].addresses array
+spec.rules[].except[].addresses[] string
+spec.rules[].except[].apps boolean
+spec.rules[].except[].countries array
+spec.rules[].except[].countries[] string
+spec.rules[].except[].groups array
+spec.rules[].except[].groups[] string
+spec.rules[].except[].internet boolean
+spec.rules[].except[].mesh boolean
+spec.rules[].except[].names array
+spec.rules[].except[].names[] string
+spec.rules[].except[].network boolean
+spec.rules[].except[].people array
+spec.rules[].except[].people[] string
+spec.rules[].except[].places array
+spec.rules[].except[].places[] string
+spec.rules[].except[].ports array
+spec.rules[].except[].ports[] object
+spec.rules[].except[].ports[].port integer required
+spec.rules[].except[].ports[].protocol string enum=TCP|UDP
+spec.rules[].except[].signedIn boolean
+spec.rules[].limit object
+spec.rules[].limit.maxBody any
+spec.rules[].limit.perDay integer
+spec.rules[].limit.perMinute integer
+spec.rules[].name string required
+spec.rules[].path string
+spec.rules[].port string
+spec.rules[].when array
+spec.rules[].when[] object
+spec.rules[].when[].addresses array
+spec.rules[].when[].addresses[] string
+spec.rules[].when[].apps boolean
+spec.rules[].when[].countries array
+spec.rules[].when[].countries[] string
+spec.rules[].when[].groups array
+spec.rules[].when[].groups[] string
+spec.rules[].when[].internet boolean
+spec.rules[].when[].mesh boolean
+spec.rules[].when[].names array
+spec.rules[].when[].names[] string
+spec.rules[].when[].network boolean
+spec.rules[].when[].people array
+spec.rules[].when[].people[] string
+spec.rules[].when[].places array
+spec.rules[].when[].places[] string
+spec.rules[].when[].ports array
+spec.rules[].when[].ports[] object
+spec.rules[].when[].ports[].port integer required
+spec.rules[].when[].ports[].protocol string enum=TCP|UDP
+spec.rules[].when[].signedIn boolean
+spec.rules[].why string
+spec.safeConfig object
+spec.safeConfig.env array
+spec.safeConfig.env[] string
+spec.safeConfig.files array
+spec.safeConfig.files[] string
+spec.secondCopy boolean
+spec.source object required
+spec.source.helm object
+spec.source.helm.chart string required
+spec.source.helm.repo string required
+spec.source.helm.values any
+spec.source.helm.version string required
+spec.source.image object
+spec.source.image.args array
+spec.source.image.args[] string
+spec.source.image.command array
+spec.source.image.command[] string
+spec.source.image.containers array
+spec.source.image.containers[] object
+spec.source.image.containers[].args array
+spec.source.image.containers[].args[] string
+spec.source.image.containers[].command array
+spec.source.image.containers[].command[] string
+spec.source.image.containers[].env array
+spec.source.image.containers[].env[] object
+spec.source.image.containers[].env[].name string required
+spec.source.image.containers[].env[].value string
+spec.source.image.containers[].env[].valueFrom object
+spec.source.image.containers[].env[].valueFrom.configMapKeyRef object
+spec.source.image.containers[].env[].valueFrom.configMapKeyRef.key string required
+spec.source.image.containers[].env[].valueFrom.configMapKeyRef.name string
+spec.source.image.containers[].env[].valueFrom.configMapKeyRef.optional boolean
+spec.source.image.containers[].env[].valueFrom.fieldRef object
+spec.source.image.containers[].env[].valueFrom.fieldRef.apiVersion string
+spec.source.image.containers[].env[].valueFrom.fieldRef.fieldPath string required
+spec.source.image.containers[].env[].valueFrom.fileKeyRef object
+spec.source.image.containers[].env[].valueFrom.fileKeyRef.key string required
+spec.source.image.containers[].env[].valueFrom.fileKeyRef.optional boolean
+spec.source.image.containers[].env[].valueFrom.fileKeyRef.path string required
+spec.source.image.containers[].env[].valueFrom.fileKeyRef.volumeName string required
+spec.source.image.containers[].env[].valueFrom.resourceFieldRef object
+spec.source.image.containers[].env[].valueFrom.resourceFieldRef.containerName string
+spec.source.image.containers[].env[].valueFrom.resourceFieldRef.divisor any
+spec.source.image.containers[].env[].valueFrom.resourceFieldRef.resource string required
+spec.source.image.containers[].env[].valueFrom.secretKeyRef object
+spec.source.image.containers[].env[].valueFrom.secretKeyRef.key string required
+spec.source.image.containers[].env[].valueFrom.secretKeyRef.name string
+spec.source.image.containers[].env[].valueFrom.secretKeyRef.optional boolean
+spec.source.image.containers[].mounts array
+spec.source.image.containers[].mounts[] object
+spec.source.image.containers[].mounts[].path string required
+spec.source.image.containers[].mounts[].volume string required
+spec.source.image.containers[].name string required
+spec.source.image.containers[].probes object
+spec.source.image.containers[].probes.live object
+spec.source.image.containers[].probes.live.command array
+spec.source.image.containers[].probes.live.command[] string
+spec.source.image.containers[].probes.live.failureThreshold integer
+spec.source.image.containers[].probes.live.path string
+spec.source.image.containers[].probes.live.periodSeconds integer
+spec.source.image.containers[].probes.live.port integer
+spec.source.image.containers[].probes.live.tcp boolean
+spec.source.image.containers[].probes.live.timeoutSeconds integer
+spec.source.image.containers[].probes.ready object
+spec.source.image.containers[].probes.ready.command array
+spec.source.image.containers[].probes.ready.command[] string
+spec.source.image.containers[].probes.ready.failureThreshold integer
+spec.source.image.containers[].probes.ready.path string
+spec.source.image.containers[].probes.ready.periodSeconds integer
+spec.source.image.containers[].probes.ready.port integer
+spec.source.image.containers[].probes.ready.tcp boolean
+spec.source.image.containers[].probes.ready.timeoutSeconds integer
+spec.source.image.containers[].probes.start object
+spec.source.image.containers[].probes.start.command array
+spec.source.image.containers[].probes.start.command[] string
+spec.source.image.containers[].probes.start.failureThreshold integer
+spec.source.image.containers[].probes.start.path string
+spec.source.image.containers[].probes.start.periodSeconds integer
+spec.source.image.containers[].probes.start.port integer
+spec.source.image.containers[].probes.start.tcp boolean
+spec.source.image.containers[].probes.start.timeoutSeconds integer
+spec.source.image.containers[].repository string
+spec.source.image.containers[].resources object
+spec.source.image.containers[].resources.claims array
+spec.source.image.containers[].resources.claims[] object
+spec.source.image.containers[].resources.claims[].name string required
+spec.source.image.containers[].resources.claims[].request string
+spec.source.image.containers[].resources.limits object
+spec.source.image.containers[].resources.limits{} any
+spec.source.image.containers[].resources.requests object
+spec.source.image.containers[].resources.requests{} any
+spec.source.image.containers[].tag string
+spec.source.image.env array
+spec.source.image.env[] object
+spec.source.image.env[].name string required
+spec.source.image.env[].value string
+spec.source.image.env[].valueFrom object
+spec.source.image.env[].valueFrom.configMapKeyRef object
+spec.source.image.env[].valueFrom.configMapKeyRef.key string required
+spec.source.image.env[].valueFrom.configMapKeyRef.name string
+spec.source.image.env[].valueFrom.configMapKeyRef.optional boolean
+spec.source.image.env[].valueFrom.fieldRef object
+spec.source.image.env[].valueFrom.fieldRef.apiVersion string
+spec.source.image.env[].valueFrom.fieldRef.fieldPath string required
+spec.source.image.env[].valueFrom.fileKeyRef object
+spec.source.image.env[].valueFrom.fileKeyRef.key string required
+spec.source.image.env[].valueFrom.fileKeyRef.optional boolean
+spec.source.image.env[].valueFrom.fileKeyRef.path string required
+spec.source.image.env[].valueFrom.fileKeyRef.volumeName string required
+spec.source.image.env[].valueFrom.resourceFieldRef object
+spec.source.image.env[].valueFrom.resourceFieldRef.containerName string
+spec.source.image.env[].valueFrom.resourceFieldRef.divisor any
+spec.source.image.env[].valueFrom.resourceFieldRef.resource string required
+spec.source.image.env[].valueFrom.secretKeyRef object
+spec.source.image.env[].valueFrom.secretKeyRef.key string required
+spec.source.image.env[].valueFrom.secretKeyRef.name string
+spec.source.image.env[].valueFrom.secretKeyRef.optional boolean
+spec.source.image.files array
+spec.source.image.files[] object
+spec.source.image.files[].content string required
+spec.source.image.files[].executable boolean
+spec.source.image.files[].path string required
+spec.source.image.probes object
+spec.source.image.probes.live object
+spec.source.image.probes.live.command array
+spec.source.image.probes.live.command[] string
+spec.source.image.probes.live.failureThreshold integer
+spec.source.image.probes.live.path string
+spec.source.image.probes.live.periodSeconds integer
+spec.source.image.probes.live.port integer
+spec.source.image.probes.live.tcp boolean
+spec.source.image.probes.live.timeoutSeconds integer
+spec.source.image.probes.ready object
+spec.source.image.probes.ready.command array
+spec.source.image.probes.ready.command[] string
+spec.source.image.probes.ready.failureThreshold integer
+spec.source.image.probes.ready.path string
+spec.source.image.probes.ready.periodSeconds integer
+spec.source.image.probes.ready.port integer
+spec.source.image.probes.ready.tcp boolean
+spec.source.image.probes.ready.timeoutSeconds integer
+spec.source.image.probes.start object
+spec.source.image.probes.start.command array
+spec.source.image.probes.start.command[] string
+spec.source.image.probes.start.failureThreshold integer
+spec.source.image.probes.start.path string
+spec.source.image.probes.start.periodSeconds integer
+spec.source.image.probes.start.port integer
+spec.source.image.probes.start.tcp boolean
+spec.source.image.probes.start.timeoutSeconds integer
+spec.source.image.repository string required
+spec.source.image.resources object
+spec.source.image.resources.claims array
+spec.source.image.resources.claims[] object
+spec.source.image.resources.claims[].name string required
+spec.source.image.resources.claims[].request string
+spec.source.image.resources.limits object
+spec.source.image.resources.limits{} any
+spec.source.image.resources.requests object
+spec.source.image.resources.requests{} any
+spec.source.image.tag string
+spec.title string
+spec.usedFor string
+spec.version string required
+status object
+status.aliases array
+status.aliases[] object
+status.aliases[].answers array
+status.aliases[].answers[] string
+status.aliases[].detail string
+status.aliases[].message string
+status.aliases[].name string required
+status.aliases[].record object
+status.aliases[].record.name string required
+status.aliases[].record.type string required
+status.aliases[].record.value string required
+status.aliases[].record6 object
+status.aliases[].record6.name string required
+status.aliases[].record6.type string required
+status.aliases[].record6.value string required
+status.aliases[].state string enum=Issuing|Live|Waiting required
+status.archives array
+status.archives[] object
+status.archives[].name string required
+status.archives[].since string required
+status.certificate object
+status.certificate.message string
+status.certificate.names array required
+status.certificate.names[] string
+status.certificate.ready boolean required
+status.certificate.secretName string required
+status.clients array
+status.clients[] object
+status.clients[].clientId string required
+status.clients[].issuer string required
+status.clients[].name string required
+status.conditions array
+status.conditions[] object
+status.conditions[].lastTransitionTime string required
+status.conditions[].message string required
+status.conditions[].observedGeneration integer
+status.conditions[].reason string required
+status.conditions[].status string enum=False|True|Unknown required
+status.conditions[].type string required
+status.data object
+status.data.copied integer required
+status.data.machines array
+status.data.machines[] string
+status.data.secondCopy string required
+status.data.size any required
+status.data.volumes integer required
+status.domain object
+status.domain.answers array
+status.domain.answers[] string
+status.domain.detail string
+status.domain.message string
+status.domain.name string required
+status.domain.record object
+status.domain.record.name string required
+status.domain.record.type string required
+status.domain.record.value string required
+status.domain.record6 object
+status.domain.record6.name string required
+status.domain.record6.type string required
+status.domain.record6.value string required
+status.domain.state string enum=Issuing|Live|Waiting required
+status.expiresAt string
+status.expiryWarned string
+status.hosts array
+status.hosts[] object
+status.hosts[].address string required
+status.hosts[].domain object
+status.hosts[].domain.answers array
+status.hosts[].domain.answers[] string
+status.hosts[].domain.detail string
+status.hosts[].domain.message string
+status.hosts[].domain.name string required
+status.hosts[].domain.record object
+status.hosts[].domain.record.name string required
+status.hosts[].domain.record.type string required
+status.hosts[].domain.record.value string required
+status.hosts[].domain.record6 object
+status.hosts[].domain.record6.name string required
+status.hosts[].domain.record6.type string required
+status.hosts[].domain.record6.value string required
+status.hosts[].domain.state string enum=Issuing|Live|Waiting required
+status.hosts[].name string required
+status.lastBackup object
+status.lastBackup.at string required
+status.lastBackup.name string required
+status.mail object
+status.mail.address string required
+status.mail.relay string
+status.mail.sends boolean required
+status.mailboxes object
+status.mailboxes.host string required
+status.malware object
+status.malware.at string required
+status.malware.changed boolean
+status.malware.falseAlarm boolean
+status.malware.found array
+status.malware.found[] object
+status.malware.found[].does string required
+status.malware.found[].ecosystem string required
+status.malware.found[].files array
+status.malware.found[].files[] string
+status.malware.found[].id string required
+status.malware.found[].image string
+status.malware.found[].name string required
+status.malware.found[].version string
+status.malware.index string
+status.malware.packages integer required
+status.malware.replaced string
+status.malware.replacing string enum=asking|failed|working
+status.malware.revision integer
+status.malware.source string
+status.malware.unread array
+status.malware.unread[] object
+status.malware.unread[].what string required
+status.malware.unread[].why string required
+status.mcpEndpoint string
+status.observedGeneration integer
+status.officeNames array
+status.officeNames[] object
+status.officeNames[].addresses array
+status.officeNames[].addresses[] string
+status.officeNames[].message string
+status.officeNames[].name string required
+status.outside object
+status.outside.mesh string
+status.outside.message string
+status.outside.port integer
+status.outside.public string
+status.outside.state string required
+status.pausedBy string
+status.phase string enum=Installing|NeedsAttention|Paused|Ready|Removing|Restoring|RollingBack|Updating
+status.ports array
+status.ports[] object
+status.ports[].address string
+status.ports[].message string
+status.ports[].name string required
+status.ports[].state string required
+status.restartChecked string
+status.restoreTest object
+status.restoreTest.at string required
+status.restoreTest.backup string required
+status.restoreTest.message string
+status.restoreTest.passed boolean required
+status.restoreTestHeld object
+status.restoreTestHeld.at string required
+status.restoreTestHeld.message string required
+status.sfu object
+status.sfu.address string
+status.sfu.image string
+status.sfu.message string
+status.sfu.reach string
+status.sfu.ready boolean required
+status.sfu.tcpPort integer
+status.sfu.udpPort integer
+status.sfu.url string required
+status.sfu.webhook string
+status.stopped object
+status.stopped{} integer
+status.url string
+status.version string
+status.vulnerabilities object
+status.vulnerabilities.at string required
+status.vulnerabilities.counts object
+status.vulnerabilities.counts.critical integer
+status.vulnerabilities.counts.high integer
+status.vulnerabilities.counts.low integer
+status.vulnerabilities.counts.medium integer
+status.vulnerabilities.counts.unknown integer
+status.vulnerabilities.database string
+status.vulnerabilities.fixable object
+status.vulnerabilities.fixable.critical integer
+status.vulnerabilities.fixable.high integer
+status.vulnerabilities.fixable.low integer
+status.vulnerabilities.fixable.medium integer
+status.vulnerabilities.fixable.unknown integer
+status.vulnerabilities.images array
+status.vulnerabilities.images[] object
+status.vulnerabilities.images[].counts object
+status.vulnerabilities.images[].counts.critical integer
+status.vulnerabilities.images[].counts.high integer
+status.vulnerabilities.images[].counts.low integer
+status.vulnerabilities.images[].counts.medium integer
+status.vulnerabilities.images[].counts.unknown integer
+status.vulnerabilities.images[].fixable object
+status.vulnerabilities.images[].fixable.critical integer
+status.vulnerabilities.images[].fixable.high integer
+status.vulnerabilities.images[].fixable.low integer
+status.vulnerabilities.images[].fixable.medium integer
+status.vulnerabilities.images[].fixable.unknown integer
+status.vulnerabilities.images[].image string required
+status.vulnerabilities.images[].os string
+status.vulnerabilities.images[].unread string
+status.vulnerabilities.update string
+status.without array
+status.without[] object
+status.without[].message string required
+status.without[].name string
+status.without[].need string enum=credential|mail|turn required
+status.workloadGeneration integer

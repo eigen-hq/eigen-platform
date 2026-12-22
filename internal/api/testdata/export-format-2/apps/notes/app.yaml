@@ -1,0 +1,22 @@
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: notes
+spec:
+  access:
+    auth:
+      mode: oidc
+      secretKeys: {}
+    port: 80
+    subdomain: notes
+  backup: {}
+  health: {}
+  needs: {}
+  placement: {}
+  safeConfig: {}
+  source:
+    image:
+      repository: example/notes
+      resources: {}
+  title: Notes
+  version: "1.0"

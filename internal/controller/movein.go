@@ -2,7 +2,6 @@ package controller
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -39,14 +38,11 @@ func readExportIndex(ctx context.Context, t *backupTarget, folder string) (*cell
 	if err != nil {
 		return nil, false, err
 	}
-	var x cell.ExportIndex
-	if err := json.Unmarshal(raw, &x); err != nil {
+	x, err := cell.ReadExportIndex(raw)
+	if err != nil {
 		return nil, true, fmt.Errorf("export.json of %s: %w", folder, err)
 	}
-	if err := x.Check(); err != nil {
-		return nil, true, fmt.Errorf("export %s: %w", folder, err)
-	}
-	return &x, true, nil
+	return x, true, nil
 }
 
 // fromExport resolves what the app's part of the export holds.

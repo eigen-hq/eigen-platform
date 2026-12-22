@@ -1,0 +1,141 @@
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: nextcloud
+  annotations:
+    cell.internal/description: Store and share files, calendars and contacts, and reach them from every computer and phone.
+    cell.internal/source: https://github.com/nextcloud/server
+    cell.internal/source-not-built: Its image is put together in another repository than its source, so the cell cannot build a changed copy by itself.
+    cell.internal/category: Files and documents
+    cell.internal/follows: patch
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: calendar, contacts, file-storage
+spec:
+  title: Nextcloud
+  usedFor: Files
+  version: "34.0.6"
+  autoUpdate: true
+  digests:
+    "34.0.6": sha256:143c5910670b7364debbbbe99a82924d96dfe0a5fcc00c2c8639b366ffc4916c
+  source:
+    image:
+      repository: nextcloud
+      tag: "{{ .app.version }}-apache"
+      env:
+        - name: POSTGRES_HOST
+          value: "{{ .database.host }}"
+        - name: POSTGRES_DB
+          value: "{{ .database.name }}"
+        - name: POSTGRES_USER
+          value: "{{ .database.user }}"
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: NEXTCLOUD_ADMIN_USER
+          value: admin
+        - name: NEXTCLOUD_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.admin }}"
+              key: password
+        - name: NEXTCLOUD_TRUSTED_DOMAINS
+          value: "{{ .access.host }}"
+        - name: OVERWRITEPROTOCOL
+          value: https
+        - name: OVERWRITEHOST
+          value: "{{ .access.host }}"
+        - name: OVERWRITECLIURL
+          value: "{{ .access.url }}"
+        - name: TRUSTED_PROXIES
+          value: 10.0.0.0/8
+        - name: OIDC_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .auth.secretName }}"
+              key: clientId
+        - name: OIDC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .auth.secretName }}"
+              key: clientSecret
+        - name: OIDC_DISCOVERY_URL
+          value: "{{ .auth.discoveryUrl }}"
+        - name: SCAN_HOST
+          value: "{{ .malwareScan.host }}"
+        - name: SCAN_PORT
+          value: "{{ .malwareScan.icapPort }}"
+      files:
+        - path: /docker-entrypoint-hooks.d/before-starting/50-cell-login.sh
+          executable: true
+          content: |
+            set -eu
+            occ() { php /var/www/html/occ "$@"; }
+            occ config:system:set allow_local_remote_servers --value=true --type=boolean
+            occ config:system:set updatechecker --value=false --type=boolean
+            occ app:disable nextcloud_announcements
+            if [ -s /etc/cell/ca.crt ]; then
+              occ security:certificates:import /etc/cell/ca.crt
+            fi
+            occ app:list --output=json | grep -q '"user_oidc"' || occ app:install user_oidc
+            occ app:enable user_oidc
+            occ user_oidc:provider cell \
+              --clientid="$OIDC_CLIENT_ID" --clientsecret="$OIDC_CLIENT_SECRET" \
+              --discoveryuri="$OIDC_DISCOVERY_URL" --scope="openid email profile" \
+              --unique-uid=0 --mapping-uid=preferred_username \
+              --mapping-display-name=name --mapping-email=email \
+              --check-bearer=1 --bearer-provisioning=1
+            occ config:app:set user_oidc allow_multiple_user_backends --value=0
+            occ app:list --output=json | grep -q '"files_antivirus"' || occ app:install files_antivirus
+            occ app:enable files_antivirus
+            av() { occ config:app:set files_antivirus "$@" >/dev/null; }
+            av av_mode --value=icap
+            av av_host --value="$SCAN_HOST"
+            av av_port --value="$SCAN_PORT" --type=integer
+            av av_icap_request_service --value=scan
+            av av_icap_response_header --value=X-Virus-ID
+            av av_icap_mode --value=reqmod
+            av av_infected_action --value=delete
+            av av_stream_max_length --value=104857600 --type=integer
+  needs:
+    database:
+      engine: postgres
+      size: 2Gi
+    volumes:
+      - name: data
+        size: 10Gi
+        mountPath: /var/www/html
+    malwareScan: true
+    secrets:
+      - admin
+  firstSignIn:
+    way: password
+    secret: admin
+    login: admin
+    reset:
+      - sh
+      - -c
+      - >-
+        read -r OC_PASS && export OC_PASS && exec runuser -u www-data --
+        php /var/www/html/occ user:resetpassword --password-from-env admin
+  access:
+    subdomain: cloud
+    port: 80
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /apps/user_oidc/code
+  health:
+    path: /status.php
+    timeoutSeconds: 900
+  downloads:
+    - name: Nextcloud Files
+      platform: desktop
+      url: https://nextcloud.com/install/#desktop-files
+    - name: Nextcloud
+      platform: ios
+      url: https://apps.apple.com/app/nextcloud/id1125420102
+    - name: Nextcloud
+      platform: android
+      url: https://play.google.com/store/apps/details?id=com.nextcloud.client
