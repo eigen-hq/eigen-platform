@@ -67,6 +67,9 @@ type ownServerView struct {
 	// mailbox, or bounce for want of one (strayMail).
 	Taken   []string `json:"taken,omitempty"`
 	Missing []string `json:"missing,omitempty"`
+	// PausedSince is when the server began to answer other servers "try
+	// again later" (E-630), absent while it takes mail.
+	PausedSince *time.Time `json:"pausedSince,omitempty"`
 }
 
 type dnsRecord = mailcheck.Record
@@ -160,7 +163,12 @@ func (s *Server) mailHealth(ctx context.Context, o *ownMail) (*mailHealthView, e
 // ownMail is the cell's own mail server from ConfigMap cell.OwnMail, nil
 // on a cell without one. domain is the mail domain: the admin's own
 // (key cell.OwnMailDomain, E-340), else the cell domain.
-type ownMail struct{ domain, cellDomain, address, selector, dkim string }
+type ownMail struct {
+	domain, cellDomain, address, selector, dkim string
+	// created is when the installer set the server up; paused, if set,
+	// since when it puts other servers' mail off (E-630).
+	created, paused time.Time
+}
 
 func (s *Server) ownMail(ctx context.Context) (*ownMail, error) {
 	var cm corev1.ConfigMap
@@ -171,7 +179,8 @@ func (s *Server) ownMail(ctx context.Context) (*ownMail, error) {
 	if err != nil {
 		return nil, err
 	}
-	o := &ownMail{cm.Data[cell.OwnMailDomain], cm.Data["domain"], cm.Data["address"], cm.Data["selector"], cm.Data["dkim"]}
+	o := &ownMail{domain: cm.Data[cell.OwnMailDomain], cellDomain: cm.Data["domain"], address: cm.Data["address"],
+		selector: cm.Data["selector"], dkim: cm.Data["dkim"], created: cm.CreationTimestamp.Time}
 	if o.domain == "" {
 		o.domain = o.cellDomain
 	}
@@ -181,6 +190,11 @@ func (s *Server) ownMail(ctx context.Context) (*ownMail, error) {
 	}
 	if !ip.IsGlobalUnicast() || ip.IsPrivate() {
 		return nil, fmt.Errorf("configmap %s: %s is no public address; receivers would never match it", cell.OwnMail, o.address)
+	}
+	if t := cm.Data[cell.OwnMailPaused]; t != "" {
+		if o.paused, err = time.Parse(time.RFC3339, t); err != nil {
+			return nil, fmt.Errorf("configmap %s: %s: %w", cell.OwnMail, cell.OwnMailPaused, err)
+		}
 	}
 	return o, nil
 }
@@ -200,8 +214,12 @@ func (o *ownMail) on(d string) *ownMail {
 
 func (o *ownMail) view(ctx context.Context, dns Resolver) *ownServerView {
 	rs := o.records(ctx, dns)
-	return &ownServerView{From: o.from(), Domain: o.domain, CellDomain: o.cellDomain, Host: o.host(), Records: rs,
+	v := &ownServerView{From: o.from(), Domain: o.domain, CellDomain: o.cellDomain, Host: o.host(), Records: rs,
 		Proven: slices.ContainsFunc(rs, func(r dnsRecord) bool { return r.Name == o.selector+"._domainkey."+o.domain && r.Set })}
+	if !o.paused.IsZero() {
+		v.PausedSince = &o.paused
+	}
+	return v
 }
 
 // server is the own server as DNS should name it.
@@ -419,6 +437,7 @@ func (s *Server) SyncMailDomain(ctx context.Context) error {
 		return err
 	}
 	s.Mailboxes.SetDomain(o.domain)
+	s.Mailboxes.SetLater(o.later(s.now()))
 	var sec corev1.Secret
 	err = s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, &sec)
 	if client.IgnoreNotFound(err) != nil {

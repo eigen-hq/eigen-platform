@@ -45,10 +45,15 @@ type Client struct {
 	// none.
 	Issuer, Audience string
 	HTTP             *http.Client
+	// SMTP is where other servers deliver (PutsOff); empty means port 25
+	// of URL's host.
+	SMTP string
 
-	mu    sync.Mutex // guards Domain, relay, zone, scanner, reputation, access and the blob paths
+	mu    sync.Mutex // guards Domain, relay, zone, later, scanner, reputation, access and the blob paths
 	relay *Relay
 	zone  *time.Location
+	// later is the mail from other servers put off (SetLater).
+	later Later
 	// scanner is the milter every mail goes through (SetScanner).
 	scanner string
 	// reputation are the lists the spam filter asks, repKey their key

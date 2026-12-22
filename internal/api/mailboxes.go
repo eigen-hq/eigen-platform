@@ -49,6 +49,10 @@ type Mailboxes interface {
 	SetRelay(r *stalwart.Relay)
 	// SetScanner has every mail checked by the milter at addr (E-470).
 	SetScanner(addr string)
+	// SetLater says which mail of other servers Setup has the server put
+	// off, and PutsOff whether it does (E-630).
+	SetLater(l stalwart.Later)
+	PutsOff(ctx context.Context) (bool, error)
 	Setup(ctx context.Context) error
 	// Shared mailboxes (E-573).
 	ListShared(ctx context.Context) ([]stalwart.Shared, error)

@@ -80,12 +80,12 @@ func settled(t *testing.T) map[string][]map[string]any {
 		"NetworkListener":     {{"name": Internal}, {"name": Apps}},
 		"MtaRoute":            {{"id": "m", "name": "mx", "@type": "Mx", "ipLookupStrategy": "v4Only"}},
 		"MtaOutboundStrategy": {{"route": strategy(false)}},
-		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve(nil), "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil, nil), "isActive": true}},
+		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve(nil), "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil, nil), "isActive": true}, {"id": "l", "name": laterScript, "contents": laterSieve, "isActive": true}},
 		"Certificate":         {{"id": "c", "certificate": map[string]any{"filePath": tlsCert}}},
 		"SystemSettings":      {{"defaultHostname": "mail.example.org", "defaultDomainId": "b", "defaultCertificateId": "c"}},
 	}
 	// A cell with no zone: the copy at 02:30 UTC.
-	for _, r := range slices.Concat(rules, []rule{copySchedule(time.Date(2026, 12, 8, 2, 30, 0, 0, time.UTC))}) {
+	for _, r := range slices.Concat(rules, []rule{rcptScript(LaterNone), copySchedule(time.Date(2026, 12, 8, 2, 30, 0, 0, time.UTC))}) {
 		var v any
 		if err := json.Unmarshal([]byte(r.value), &v); err != nil {
 			t.Fatal(err)

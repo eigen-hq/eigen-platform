@@ -143,12 +143,18 @@ type cellRequest struct {
 	// Address6 is the cell's IPv6 address, empty while it has none
 	// (E-435): its names get AAAA records beside their A records.
 	Address6 string `json:"address6,omitempty"`
+	// Last is the time (At) of the newest answer the caller got: with it,
+	// the call does not take the names back from a server that told its
+	// address since (E-632). A new server has none, and takes them over.
+	Last time.Time `json:"last,omitzero"`
 }
 
 type cellResponse struct {
 	Label  string `json:"label"`
 	Domain string `json:"domain"`
-	Token  string `json:"token"`
+	Token  string `json:"token,omitempty"`
+	// At is when the service noted the address, by its own clock.
+	At time.Time `json:"at"`
 }
 
 // register makes a new label for a cell and points it and its wildcard at
@@ -189,12 +195,13 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		if taken != nil {
 			continue
 		}
-		if err := s.tell(r.Context(), label, addr, addr6, []string{label, "*." + label}); err != nil {
+		at, err := s.tell(r.Context(), label, addr, addr6, []string{label, "*." + label})
+		if err != nil {
 			s.internal(w, err)
 			return
 		}
 		s.log().Info("registered", "label", label)
-		writeJSON(w, http.StatusCreated, cellResponse{Label: label, Domain: label + "." + s.Zone, Token: s.Token(label)})
+		writeJSON(w, http.StatusCreated, cellResponse{Label: label, Domain: label + "." + s.Zone, Token: s.Token(label), At: at})
 		return
 	}
 	fail(w, http.StatusConflict, "no free label found, try again")
@@ -203,7 +210,8 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 // move points a cell's names at its addresses now: each cell calls it once
 // a day (E-449). A cell without names is one the zone lost or one that was
 // silent for long, as only a registered label has a token: it gets them
-// again.
+// again. Two servers hold the token of a cell that moved: the names stay
+// with the one that came last (E-632).
 func (s *Server) move(w http.ResponseWriter, r *http.Request) {
 	label := r.PathValue("label")
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -236,11 +244,51 @@ func (s *Server) move(w http.ResponseWriter, r *http.Request) {
 		s.log().Info("back in the zone", "label", label)
 		owned = []string{label, "*." + label}
 	}
-	if err := s.tell(r.Context(), label, addr, addr6, owned); err != nil {
+	if !req.Last.IsZero() {
+		since, err := s.takenOver(r.Context(), label, addr, addr6, req.Last, all[label])
+		if err != nil {
+			s.internal(w, err)
+			return
+		}
+		if !since.IsZero() {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "another server holds this name", "at": since.Format(time.RFC3339)})
+			return
+		}
+	}
+	at, err := s.tell(r.Context(), label, addr, addr6, owned)
+	if err != nil {
 		s.internal(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, cellResponse{Label: label, Domain: label + "." + s.Zone})
+	writeJSON(w, http.StatusOK, cellResponse{Label: label, Domain: label + "." + s.Zone, At: at})
+}
+
+// takenOver is when another server took the label's names, which point at
+// held, over from a caller at addr that was last heard at last; zero while
+// they are the caller's.
+func (s *Server) takenOver(ctx context.Context, label, addr, addr6 string, last time.Time, held []string) (time.Time, error) {
+	if len(held) == 0 {
+		return time.Time{}, nil
+	}
+	held6, err := s.DNS.Get(ctx, label, "AAAA")
+	if err != nil {
+		return time.Time{}, err
+	}
+	mark, err := s.DNS.Get(ctx, marker(label), "TXT")
+	if err != nil {
+		return time.Time{}, err
+	}
+	at, ok := toldAt(mark)
+	if !ok || !at.After(last) || strings.Join(held, "") == addr && strings.Join(held6, "") == addr6 {
+		return time.Time{}, nil
+	}
+	return at, nil
+}
+
+// toldAt reads the time in a marker's record set.
+func toldAt(values []string) (time.Time, bool) {
+	at, err := time.Parse(time.RFC3339, strings.Trim(strings.Join(values, ""), `"`))
+	return at, err == nil
 }
 
 // namesOf are the names in all that belong to a label: itself and every
@@ -257,16 +305,18 @@ func namesOf(all map[string][]string, label string) []string {
 
 // tell points a cell's names at its addresses and then marks it: a marker
 // without names says the cell was taken out, not lost.
-func (s *Server) tell(ctx context.Context, label, addr, addr6 string, names []string) error {
+func (s *Server) tell(ctx context.Context, label, addr, addr6 string, names []string) (time.Time, error) {
 	if err := s.point(ctx, label, addr, addr6, names); err != nil {
-		return err
+		return time.Time{}, err
 	}
 	return s.mark(ctx, label)
 }
 
-// mark notes that the label's cell told its address now.
-func (s *Server) mark(ctx context.Context, label string) error {
-	return s.DNS.Set(ctx, label, marker(label), "TXT", []string{`"` + s.now().UTC().Format(time.RFC3339) + `"`}, addressTTL)
+// mark notes that the label's cell told its address now, and answers when
+// that is.
+func (s *Server) mark(ctx context.Context, label string) (time.Time, error) {
+	at := s.now().UTC().Truncate(time.Second)
+	return at, s.DNS.Set(ctx, label, marker(label), "TXT", []string{`"` + at.Format(time.RFC3339) + `"`}, addressTTL)
 }
 
 func (s *Server) now() time.Time {
@@ -294,8 +344,8 @@ func (s *Server) Sweep(ctx context.Context) error {
 	var newest time.Time
 	for name, values := range records["TXT"] {
 		label, ok := strings.CutPrefix(name, marker(""))
-		at, err := time.Parse(time.RFC3339, strings.Trim(strings.Join(values, ""), `"`))
-		if !ok || err != nil {
+		at, read := toldAt(values)
+		if !ok || !read {
 			continue
 		}
 		if told[label] = at; at.After(newest) {
@@ -313,7 +363,7 @@ func (s *Server) Sweep(ctx context.Context) error {
 		at, marked := told[label]
 		if !marked {
 			// Its time starts now; a blocked label needs the marker too.
-			if err := s.mark(ctx, label); err != nil {
+			if _, err := s.mark(ctx, label); err != nil {
 				return err
 			}
 			at = now

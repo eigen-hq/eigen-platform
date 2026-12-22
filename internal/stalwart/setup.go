@@ -49,7 +49,6 @@ type rule struct {
 var rules = []rule{
 	{"MtaStageAuth", "saslMechanisms", `{"match":{"0":{"if":"listener == 'apps'","then":"[login]"},"1":{"if":"is_tls","then":"[plain, login, oauthbearer, xoauth2]"}},"else":"false"}`},
 	{"MtaStageAuth", "require", `{"match":{"0":{"if":"listener == 'internal'","then":"false"}},"else":"local_port != 25"}`},
-	{"MtaStageRcpt", "script", `{"match":{},"else":"'` + noReplyScript + `'"}`},
 	{"MtaStageRcpt", "allowRelaying", `{"match":{"0":{"if":"listener == 'internal'","then":"true"}},"else":"!is_empty(authenticated_as)"}`},
 	{"MtaStageData", "dkimSignDomain", `{"match":{"0":{"if":"is_local_domain(sender_domain) && (!is_empty(authenticated_as) || listener == 'internal')","then":"sender_domain"}},"else":"false"}`},
 	{"MtaStageData", "script", `{"match":{"0":{"if":"!is_empty(authenticated_as)","then":"'` + fromScript + `'"},"1":{"if":"listener != 'internal'","then":"'` + assistantInScript + `'"}},"else":"false"}`},
@@ -185,7 +184,18 @@ func (c *Client) Setup(ctx context.Context) error {
 		c.settled = false
 	}
 
-	for _, r := range slices.Concat(rules, []rule{copySchedule(c.copyAt(time.Now()))}) {
+	// Before the rules: they name the scripts.
+	changed, err := c.ensureMailScripts(ctx)
+	if err != nil {
+		return err
+	}
+	if changed {
+		c.settled = false
+	}
+	c.mu.Lock()
+	later := c.later
+	c.mu.Unlock()
+	for _, r := range slices.Concat(rules, []rule{rcptScript(later), copySchedule(c.copyAt(time.Now()))}) {
 		var cur map[string]any
 		if err := c.singleton(ctx, r.typ, []string{r.prop}, &cur); err != nil {
 			return err
@@ -214,13 +224,6 @@ func (c *Client) Setup(ctx context.Context) error {
 	if off, err := c.ensureOutside(ctx); err != nil {
 		return fmt.Errorf("the spam filter's outside lists: %w", err)
 	} else if off {
-		c.settled = false
-	}
-	changed, err := c.ensureMailScripts(ctx)
-	if err != nil {
-		return err
-	}
-	if changed {
 		c.settled = false
 	}
 

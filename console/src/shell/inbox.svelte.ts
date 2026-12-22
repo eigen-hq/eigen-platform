@@ -52,6 +52,7 @@ const CALLS: Record<string, (p: Record<string, string>, body: Record<string, unk
   decideAlert: async (p, b) => must(await api.POST("/v0/alerts/{name}/decide", { params: { path: { name: p.name! } }, body: { verdict: b.verdict as "harmless" | "malicious" } })),
   releaseMailSender: async (p) => must(await api.POST("/v0/mail/senders/{address}/release", { params: { path: { address: p.address! } } })),
   lockMailSender: async (p) => must(await api.POST("/v0/mail/senders/{address}/lock", { params: { path: { address: p.address! } } })),
+  takeMailAgain: async () => must(await api.DELETE("/v0/mail/pause")),
   setUnderAttack: async (p, b) => must(await api.PUT("/v0/apps/{name}/under-attack", { params: { path: { name: p.name! } }, body: b as { on: boolean; minutes?: number } })),
 };
 
@@ -69,6 +70,7 @@ export function whole(i: Item): string {
     case "alert":
       return `/malware/${e(p.name ?? "")}`;
     case "hold":
+    case "pause":
       return "/mail";
     case "attack":
       return i.app ? `/apps/${e(i.app)}` : "/security";

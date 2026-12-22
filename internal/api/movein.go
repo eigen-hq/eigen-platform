@@ -33,15 +33,21 @@ import (
 
 // moving is the move this pod runs (E-508). It holds lockMoving while it
 // runs, and every API pod reads it from the shared state (moveNow, E-620),
-// written as each step starts and ends and at most once a second between.
+// written as each step starts and ends, at most once a second between, and
+// at least every moveBeat, so a pod sees when the one that ran it is gone
+// and goes on with it (KeepMoving, E-631).
 type moving struct {
 	mu  sync.Mutex
 	run *moveRun
-	// people are the usernames the move made.
-	people []string
+	// people are the usernames the move makes, boxes the mailboxes whose
+	// mail came whole, byID the account of who started it.
+	people, boxes []string
+	byID          string
 	// put writes it for every pod; putAt is when it last did.
 	put   func(moveShared)
 	putAt time.Time
+	// quiet is the At of a stopped move this pod saw last (goOnMoving).
+	quiet time.Time
 }
 
 // moveShared is the move as every pod reads it.
@@ -49,10 +55,26 @@ type moveShared struct {
 	Run    *moveRun  `json:"run"`
 	Apps   []moveApp `json:"apps"`
 	People []string  `json:"people"`
+	Boxes  []string  `json:"boxes"`
+	ByID   string    `json:"byId"`
+	// At is when the pod that runs it last wrote it.
+	At time.Time `json:"at"`
 }
 
-// moveState names it in the shared state.
-const moveState = "move"
+// stopped tells a move whose pod is gone: it did not end, and nobody
+// writes it any more.
+func (v *moveShared) stopped() bool { return v.Run.Ended == nil && time.Since(v.At) > moveQuiet }
+
+const (
+	// moveState names it in the shared state.
+	moveState = "move"
+	moveBeat  = 10 * time.Second
+	// moveQuiet is a few beats: the lock alone does not tell, it goes with
+	// the connection to the platform database while the pod still runs.
+	moveQuiet = time.Minute
+	// moveResumes is how often a move goes on by itself.
+	moveResumes = 3
+)
 
 // publish writes the move for every pod, now or once a second has passed.
 // Callers hold mu.
@@ -63,7 +85,7 @@ func (m *moving) publish(now bool) {
 	m.putAt = time.Now()
 	r := *m.run
 	r.Steps = slices.Clone(r.Steps)
-	m.put(moveShared{Run: &r, Apps: slices.Clone(r.Apps), People: slices.Clone(m.people)})
+	m.put(moveShared{Run: &r, Apps: slices.Clone(r.Apps), People: slices.Clone(m.people), Boxes: slices.Clone(m.boxes), ByID: m.byID, At: m.putAt.UTC()})
 }
 
 func (m *moving) flush() {
@@ -72,8 +94,38 @@ func (m *moving) flush() {
 	m.publish(true)
 }
 
+// putMove writes v for every pod.
+func (s *Server) putMove(v moveShared) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	raw, err := json.Marshal(v)
+	if err == nil {
+		err = s.shared().PutState(ctx, moveState, raw)
+	}
+	if err != nil {
+		s.log().Warn("the other API pods do not see how far the move got", "error", err)
+	}
+}
+
+// lastMove is the move as last written, nil before the first.
+func (s *Server) lastMove(ctx context.Context) (*moveShared, error) {
+	raw, err := s.shared().State(ctx, moveState)
+	if err != nil {
+		return nil, dbDown(err)
+	}
+	if raw == nil {
+		return nil, nil
+	}
+	var v moveShared
+	if err := json.Unmarshal(raw, &v); err != nil || v.Run == nil {
+		return nil, err
+	}
+	v.Run.Apps = v.Apps
+	return &v, nil
+}
+
 // moveNow is the move under way, or the last one, and the people it made.
-// One that runs nowhere any more, its pod gone, ended there.
+// One whose pod is gone says that it goes on by itself.
 func (s *Server) moveNow(ctx context.Context) (*moveRun, []string, error) {
 	s.moving.mu.Lock()
 	if run := s.moving.run; run != nil && run.Ended == nil {
@@ -83,35 +135,119 @@ func (s *Server) moveNow(ctx context.Context) (*moveRun, []string, error) {
 		return &r, slices.Clone(s.moving.people), nil
 	}
 	s.moving.mu.Unlock()
-	raw, err := s.shared().State(ctx, moveState)
-	if err != nil {
-		return nil, nil, dbDown(err)
-	}
-	if raw == nil {
-		return nil, nil, nil
-	}
-	var v moveShared
-	if err := json.Unmarshal(raw, &v); err != nil || v.Run == nil {
+	v, err := s.lastMove(ctx)
+	if err != nil || v == nil {
 		return nil, nil, err
 	}
-	v.Run.Apps = v.Apps
-	if v.Run.Ended == nil {
-		unlock, free, err := s.tryLock(ctx, lockMoving)
-		if err != nil {
-			return nil, nil, err
-		}
-		if free {
-			unlock()
-			now := s.now()
-			v.Run.Ended, v.Run.Phase = &now, string(cellv1.RunFailed)
-			for i := range v.Run.Steps {
-				if st := &v.Run.Steps[i]; st.Phase == string(cellv1.RunRunning) || st.Phase == string(cellv1.RunPending) {
-					st.Phase, st.Message = string(cellv1.RunFailed), "The platform's API stopped while it ran: start the move again, and it takes what is not here yet."
-				}
-			}
+	if v.stopped() {
+		if st := v.Run.current(); st != nil && st.Message == "" {
+			st.Message = "The platform restarted in the middle of this: it goes on by itself within two minutes."
 		}
 	}
 	return v.Run, v.People, nil
+}
+
+// KeepMoving goes on with a move whose pod is gone, an API restart in the
+// middle of it (E-631).
+func (s *Server) KeepMoving(ctx context.Context, every time.Duration) {
+	for {
+		if err := s.goOnMoving(ctx); err != nil && ctx.Err() == nil {
+			s.log().Warn("the move that stopped does not go on yet", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(every):
+		}
+	}
+}
+
+// goOnMoving takes a stopped move up where it stands: steps that ended
+// stay, the one it stopped in runs again and takes what is not here yet.
+func (s *Server) goOnMoving(ctx context.Context) error {
+	s.moving.mu.Lock()
+	here := s.moving.run != nil && s.moving.run.Ended == nil
+	s.moving.mu.Unlock()
+	if here {
+		return nil
+	}
+	v, err := s.lastMove(ctx)
+	if err != nil || v == nil || !v.stopped() {
+		return err
+	}
+	if !v.At.Equal(s.moving.quiet) {
+		// Seen twice, a beat apart: when the platform database itself was
+		// away, the pod that runs the move writes again first.
+		s.moving.quiet = v.At
+		return nil
+	}
+	unlock, free, err := s.tryLock(ctx, lockMoving)
+	if err != nil || !free {
+		return err
+	}
+	defer unlock()
+	// Read again: another pod may have ended it in between.
+	v, err = s.lastMove(ctx)
+	if err != nil || v == nil || !v.stopped() {
+		return err
+	}
+	run := v.Run
+	stop := func(why string) {
+		now := s.now()
+		run.Ended, run.Phase = &now, string(cellv1.RunFailed)
+		for i := range run.Steps {
+			if st := &run.Steps[i]; st.open() {
+				st.Phase, st.Message = string(cellv1.RunFailed), why
+			}
+		}
+		s.putMove(*v)
+	}
+	if run.Resumed >= moveResumes {
+		stop(fmt.Sprintf("The platform restarted %d times in the middle of this move, so it stopped here. Start it again: it takes only what is not here yet.", run.Resumed+1))
+		return nil
+	}
+	var src *moveSource
+	if run.Folder == cell.MovedInBackups {
+		src, err = s.readBackupSource(ctx)
+		if none := (*Error)(nil); errors.As(err, &none) && none.Status == http.StatusNotFound {
+			// It started every app already.
+			src, err = &moveSource{folder: run.Folder, index: &cell.ExportIndex{}}, nil
+		}
+	} else {
+		src, err = s.readMoveSource(ctx, run.Folder)
+	}
+	var p *movePreview
+	if err == nil {
+		p, err = s.movePlan(ctx, src)
+	}
+	if refused := (*Error)(nil); errors.As(err, &refused) && refused.Status < http.StatusInternalServerError {
+		stop("The platform restarted in the middle of this move, and it cannot go on: " + refused.Msg)
+		return nil
+	} else if err != nil {
+		// The backup target or the sign-in is away: it stays as it stands,
+		// and the next pass tries again.
+		if st := run.current(); st != nil {
+			if why := "The platform restarted in the middle of this, and it goes on once this works again: " + err.Error(); st.Message != why {
+				st.Message = why
+				s.putMove(*v)
+			}
+		}
+		return err
+	}
+	run.Resumed++
+	p.Apps = run.Apps
+	s.log().Info("the move goes on after a restart", "folder", run.Folder, "times", run.Resumed)
+	s.holdMove(v)
+	s.moveIn(context.WithoutCancel(ctx), src, p, &Caller{ID: v.ByID, Username: run.By})
+	return nil
+}
+
+// holdMove makes v the move this pod runs. The caller holds lockMoving.
+func (s *Server) holdMove(v *moveShared) {
+	s.moving.mu.Lock()
+	defer s.moving.mu.Unlock()
+	s.moving.run, s.moving.people, s.moving.boxes, s.moving.byID, s.moving.put = v.Run, v.People, v.Boxes, v.ByID, s.putMove
+	s.moving.publish(true)
 }
 
 type moveRun struct {
@@ -123,8 +259,18 @@ type moveRun struct {
 	// Phase is Running, Completed or Failed.
 	Phase string     `json:"phase"`
 	Steps []moveStep `json:"steps"`
+	// Resumed is how often it went on by itself after a restart.
+	Resumed int `json:"resumed,omitempty"`
 	// Apps are the apps of the plan the move started with.
 	Apps []moveApp `json:"-"`
+}
+
+// current is the step the move is in or comes to next, nil after the last.
+func (r *moveRun) current() *moveStep {
+	if i := slices.IndexFunc(r.Steps, moveStep.open); i >= 0 {
+		return &r.Steps[i]
+	}
+	return nil
 }
 
 // moveStep is one part of the move: groups, people, settings, knowledge,
@@ -135,6 +281,11 @@ type moveStep struct {
 	Message string `json:"message,omitempty"`
 	Done    int64  `json:"done"`
 	Total   int64  `json:"total"`
+}
+
+// open tells a step that did not end.
+func (s moveStep) open() bool {
+	return s.Phase == string(cellv1.RunPending) || s.Phase == string(cellv1.RunRunning)
 }
 
 func (m *moving) step(name string, change func(s *moveStep)) {
@@ -177,9 +328,13 @@ func (s *Server) readMoveSource(ctx context.Context, folder string) (*moveSource
 		return nil, err
 	}
 	x, err := readIndex(ctx, st, folder)
-	if errors.Is(err, s3.ErrNotFound) {
+	broken := (*Error)(nil)
+	switch {
+	case errors.Is(err, s3.ErrNotFound):
 		return nil, errorf(http.StatusNotFound, "export %s is not in the backup target, or did not complete: it has no export.json", folder)
-	} else if err != nil {
+	case err != nil && x == nil && !errors.As(err, &broken):
+		return nil, upstream(http.StatusBadGateway, err, "the backup target did not hand over export %s", folder)
+	case err != nil:
 		return nil, errorf(http.StatusConflict, "%v", err)
 	}
 	src := &moveSource{st: st, folder: folder, index: x, apps: map[string]*cellv1.App{}}
@@ -517,19 +672,23 @@ func (s *Server) startMoveIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return err
 	}
-	if !free {
-		what := "An export"
-		if run, _, err := s.moveNow(r.Context()); err == nil && run != nil {
-			what = moveName(run.Folder)
-		}
-		return errorf(http.StatusConflict, "%s is being brought in; wait until it ends", what)
-	}
 	started := false
 	defer func() {
-		if !started {
+		if free && !started {
 			unlock()
 		}
 	}()
+	last, err := s.lastMove(r.Context())
+	if err != nil {
+		return err
+	}
+	if !free || last != nil && last.Run.Ended == nil && !last.stopped() {
+		what := "An export"
+		if last != nil && last.Run.Ended == nil {
+			what = moveName(last.Run.Folder)
+		}
+		return errorf(http.StatusConflict, "%s is being brought in; wait until it ends", what)
+	}
 	src, err := s.moveSource(r.Context(), req)
 	if err != nil {
 		return err
@@ -547,21 +706,13 @@ func (s *Server) startMoveIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 	for _, name := range steps {
 		run.Steps = append(run.Steps, moveStep{Name: name, Phase: string(cellv1.RunPending)})
 	}
-	s.moving.mu.Lock()
-	s.moving.run, s.moving.people = run, nil
-	s.moving.put = func(v moveShared) {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		raw, err := json.Marshal(v)
-		if err == nil {
-			err = s.shared().PutState(ctx, moveState, raw)
-		}
-		if err != nil {
-			s.log().Warn("the other API pods do not see how far the move got", "error", err)
-		}
+	v := &moveShared{Run: run, ByID: c.ID}
+	if last != nil && last.Run.Folder == src.folder {
+		// The same export again: whom it made still wait for their invite,
+		// and mail it brought stays deleted where its owner deleted it.
+		v.People, v.Boxes = last.People, last.Boxes
 	}
-	s.moving.publish(true)
-	s.moving.mu.Unlock()
+	s.holdMove(v)
 	affects(r.Context(), "export/"+src.folder)
 	actionDetail(r.Context(), fmt.Sprintf("from %s: %d apps, %d people", src.index.Cell, len(p.Apps), p.People.New))
 	started = true
@@ -578,7 +729,7 @@ func (s *Server) startMoveIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 }
 
 // moveIn brings everything of src in, step by step; a step that fails is
-// marked and the others go on.
+// marked and the others go on. Steps that ended before a restart stay.
 func (s *Server) moveIn(ctx context.Context, src *moveSource, p *movePreview, c *Caller) {
 	steps := []struct {
 		name string
@@ -587,12 +738,30 @@ func (s *Server) moveIn(ctx context.Context, src *moveSource, p *movePreview, c 
 		{"groups", s.moveGroups}, {"people", s.movePeople}, {"settings", s.moveSettings},
 		{"knowledge", s.moveKnowledge}, {"mail", s.moveMail}, {"apps", s.moveApps},
 	}
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		for {
+			select {
+			case <-done:
+				return
+			case <-time.After(moveBeat):
+				s.moving.flush()
+			}
+		}
+	}()
 	failed := false
 	for _, st := range steps {
-		if src.fromBackups() && st.name != "apps" {
+		runs := false
+		s.moving.step(st.name, func(m *moveStep) {
+			failed = failed || m.Phase == string(cellv1.RunFailed)
+			if runs = m.open(); runs {
+				m.Phase, m.Message, m.Done = string(cellv1.RunRunning), "", 0
+			}
+		})
+		if !runs {
 			continue
 		}
-		s.moving.step(st.name, func(m *moveStep) { m.Phase = string(cellv1.RunRunning) })
 		s.moving.flush()
 		err := st.run(ctx, src, p, c)
 		s.moving.step(st.name, func(m *moveStep) {
@@ -652,32 +821,45 @@ func boolInt(b bool) int {
 // the account id apps know them by and their groups; they get no
 // password: the invites let each set their own.
 func (s *Server) movePeople(ctx context.Context, src *moveSource, p *movePreview, _ *Caller) error {
-	s.moving.step("people", func(m *moveStep) { m.Total = int64(p.People.New) })
+	here := func(x exportPerson) bool { return slices.Contains(p.People.Here, x.Username) }
+	var bring []exportPerson
+	// Their names are written before the first is made: after a restart
+	// that tells who this move made from who was here before it.
+	s.moving.mu.Lock()
+	for _, x := range src.people {
+		made := slices.Contains(s.moving.people, x.Username)
+		if x.Machine || here(x) && (!made || s.moving.run.Resumed == 0) {
+			continue
+		}
+		bring = append(bring, x)
+		if !made {
+			s.moving.people = append(s.moving.people, x.Username)
+		}
+	}
+	s.moving.publish(true)
+	s.moving.mu.Unlock()
+	s.moving.step("people", func(m *moveStep) { m.Total = int64(len(bring)) })
 	groups, err := s.Identity.ListGroups(ctx)
 	if err != nil {
 		return err
 	}
 	var failed []string
-	for _, x := range src.people {
-		if x.Machine || slices.Contains(p.People.Here, x.Username) {
-			continue
-		}
+	for _, x := range bring {
 		in := slices.DeleteFunc(slices.Clone(x.Groups), func(g string) bool {
 			return !slices.ContainsFunc(groups, func(h keycloak.Group) bool { return h.Name == g })
 		})
 		u := keycloak.User{Username: x.Username, Name: x.Name, Email: x.Email, Groups: in, UID: x.ID}
-		if _, err := s.Identity.CreateUser(ctx, u, ""); err != nil {
-			failed = append(failed, x.Username+" ("+err.Error()+")")
-			continue
+		if !here(x) {
+			if _, err := s.Identity.CreateUser(ctx, u, ""); err != nil {
+				failed = append(failed, x.Username+" ("+err.Error()+")")
+				continue
+			}
 		}
 		if x.Locked {
 			if _, err := s.Identity.LockUser(ctx, x.Username); err != nil {
 				failed = append(failed, x.Username+" ("+err.Error()+")")
 			}
 		}
-		s.moving.mu.Lock()
-		s.moving.people = append(s.moving.people, x.Username)
-		s.moving.mu.Unlock()
 		s.moving.step("people", func(m *moveStep) { m.Done++ })
 	}
 	if len(failed) > 0 {
@@ -778,9 +960,9 @@ func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePrev
 	return nil
 }
 
-// moveMail makes each person's mailbox and imports their folders; a
-// folder that holds mail here already is left alone, so a second move
-// adds nothing twice.
+// moveMail makes each person's mailbox and imports what their folders do
+// not hold yet, so a move that runs again adds nothing twice, and mail that
+// arrived here meanwhile keeps nothing old out (E-631).
 func (s *Server) moveMail(ctx context.Context, src *moveSource, p *movePreview, _ *Caller) error {
 	if len(src.boxes) == 0 {
 		return nil
@@ -796,8 +978,21 @@ func (s *Server) moveMail(ctx context.Context, src *moveSource, p *movePreview, 
 	}
 	var failed []string
 	for _, b := range src.boxes {
+		// Only this move writes boxes, so it reads them without mu.
+		whole := slices.Contains(s.moving.boxes, b.Username)
+		if whole && slices.ContainsFunc(have, func(m stalwart.Mailbox) bool { return m.Name == b.Username }) {
+			s.moving.step("mail", func(m *moveStep) { m.Done += b.Messages })
+			continue
+		}
 		if err := s.moveMailbox(ctx, src, archive, have, b); err != nil {
 			failed = append(failed, b.Username+" ("+err.Error()+")")
+			continue
+		}
+		if !whole {
+			s.moving.mu.Lock()
+			s.moving.boxes = append(s.moving.boxes, b.Username)
+			s.moving.publish(true)
+			s.moving.mu.Unlock()
 		}
 	}
 	s.syncMailboxes(ctx)
@@ -808,7 +1003,11 @@ func (s *Server) moveMail(ctx context.Context, src *moveSource, p *movePreview, 
 }
 
 func (s *Server) moveMailbox(ctx context.Context, src *moveSource, archive MailArchive, have []stalwart.Mailbox, b cell.ExportMailbox) error {
-	if !slices.ContainsFunc(have, func(m stalwart.Mailbox) bool { return m.Name == b.Username }) {
+	at := slices.IndexFunc(have, func(m stalwart.Mailbox) bool { return m.Name == b.Username })
+	// A mailbox this move made just before a restart may lack the note
+	// whose it is.
+	fresh := at >= 0 && !have[at].Created.Before(s.moving.run.Started.Truncate(time.Second))
+	if at < 0 || fresh {
 		// Also a locked person's: the move locked them, their mail comes.
 		users, err := s.Identity.ListUsers(ctx)
 		if err != nil {
@@ -818,7 +1017,12 @@ func (s *Server) moveMailbox(ctx context.Context, src *moveSource, archive MailA
 		if i < 0 {
 			return fmt.Errorf("no person %s here", b.Username)
 		}
-		if _, err := s.newMailbox(ctx, b.Username, users[i]); err != nil {
+		if fresh {
+			err = s.patchConfig(ctx, cell.MailboxOwners, map[string]string{b.Username: ownerRecord(have[at], users[i].UID)})
+		} else {
+			_, err = s.newMailbox(ctx, b.Username, users[i])
+		}
+		if err != nil {
 			return err
 		}
 	}
@@ -836,11 +1040,11 @@ func (s *Server) moveMailbox(ctx context.Context, src *moveSource, archive MailA
 		if i := slices.IndexFunc(folders, func(x stalwart.Folder) bool { return f.Role != "" && x.Role == f.Role }); i >= 0 {
 			path = folders[i].Path
 		}
-		if i := slices.IndexFunc(folders, func(x stalwart.Folder) bool { return x.Path == path }); i >= 0 && folders[i].Total > 0 {
-			s.moving.step("mail", func(m *moveStep) { m.Done += f.Messages })
-			continue
-		}
 		id, err := archive.EnsureFolder(ctx, account, path, f.Role)
+		if err != nil {
+			return fmt.Errorf("folder %s: %w", f.Name, err)
+		}
+		held, err := archive.Held(ctx, account, id)
 		if err != nil {
 			return fmt.Errorf("folder %s: %w", f.Name, err)
 		}
@@ -849,7 +1053,9 @@ func (s *Server) moveMailbox(ctx context.Context, src *moveSource, archive MailA
 			return fmt.Errorf("folder %s: %w", f.Name, err)
 		}
 		err = stalwart.ReadMbox(body, func(m stalwart.Message, raw []byte) error {
-			if err := archive.Import(ctx, account, id, m, raw); err != nil {
+			if k := stalwart.KeyOf(m, raw); held[k] > 0 {
+				held[k]--
+			} else if err := archive.Import(ctx, account, id, m, raw); err != nil {
 				return err
 			}
 			s.moving.step("mail", func(m *moveStep) { m.Done++ })
@@ -872,13 +1078,30 @@ func (s *Server) moveApps(ctx context.Context, src *moveSource, p *movePreview, 
 			bring = append(bring, a.Name)
 		}
 	}
-	slices.SortStableFunc(bring, func(a, b string) int {
-		return boolInt(src.apps[a].Spec.Needs.Database == nil) - boolInt(src.apps[b].Spec.Needs.Database == nil)
-	})
+	last := func(name string) int {
+		app := src.apps[name]
+		return boolInt(app == nil || app.Spec.Needs.Database == nil)
+	}
+	slices.SortStableFunc(bring, func(a, b string) int { return last(a) - last(b) })
 	s.moving.step("apps", func(m *moveStep) { m.Total = int64(len(bring)) })
+	var changes cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &changes, client.MatchingLabels{cellv1.LabelMovedIn: src.folder}); err != nil {
+		return err
+	}
 	var failed []string
 	for _, name := range bring {
-		if err := s.bringApp(ctx, src, name, c); err != nil {
+		// This move recorded its install before a restart, or an earlier one
+		// did and it still runs: that one goes on.
+		at := slices.IndexFunc(changes.Items, func(cr cellv1.ChangeRequest) bool {
+			return cr.Spec.App == name && (!cr.CreationTimestamp.Time.Before(s.moving.run.Started.Truncate(time.Second)) || !cr.Status.Phase.Ended())
+		})
+		var err error
+		if at < 0 {
+			err = s.bringApp(ctx, src, name, c)
+		} else if cr := &changes.Items[at]; cr.Spec.Approval.Decision == "" {
+			_, err = s.approveNew(ctx, cr.Name, c, movedReason(src))
+		}
+		if err != nil {
 			failed = append(failed, name+" ("+err.Error()+")")
 			continue
 		}
@@ -893,7 +1116,11 @@ func (s *Server) moveApps(ctx context.Context, src *moveSource, p *movePreview, 
 // bringApp records the app's install, marked as brought in from the
 // export, and decides it: the admin who started the move decided it then.
 func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *Caller) error {
-	spec := src.apps[name].Spec
+	app := src.apps[name]
+	if app == nil {
+		return errors.New("its backups are not in the backup target any more")
+	}
+	spec := app.Spec
 	// As an install from a manifest: the export is the company's own, and
 	// still the same rules hold.
 	switch {
@@ -935,8 +1162,13 @@ func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *
 	if err := s.Kube.Create(ctx, cr); err != nil {
 		return err
 	}
-	_, err = s.approveNew(ctx, cr.Name, c, "brought in with the move from "+cmp.Or(src.index.Cell, "a lost cell's backups"))
+	_, err = s.approveNew(ctx, cr.Name, c, movedReason(src))
 	return err
+}
+
+// movedReason is why an app's install of a move is approved.
+func movedReason(src *moveSource) string {
+	return "brought in with the move from " + cmp.Or(src.index.Cell, "a lost cell's backups")
 }
 
 type moveInvite struct {
@@ -956,7 +1188,7 @@ func (s *Server) sendMoveInvites(w http.ResponseWriter, r *http.Request, _ *Call
 		return err
 	}
 	if len(v.Waiting) == 0 {
-		return errorf(http.StatusConflict, "everyone the move brought in has signed in already, or no move ran since the platform last started")
+		return errorf(http.StatusConflict, "everyone the move brought in has signed in already, or no move brought people into this cell")
 	}
 	out := []moveInvite{}
 	for _, name := range v.Waiting {

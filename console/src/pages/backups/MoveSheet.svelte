@@ -163,6 +163,7 @@
       preview = null;
       await load();
     });
+  const bringAgain = (folder: string) => act("again:move", async () => (must(await api.POST("/v0/move-in", { body: source(folder) })), await load()));
   const appState = { bring: "comes with its data", here: "stays as it is", skip: "cannot come" } as const;
   // An app of a move as connected steps: install, keys, files, database, start, open.
   const trackWords: Record<string, string> = { install: "Install", keys: "Keys", files: "Files", database: "Database", start: "Start", open: "Opens" };
@@ -297,9 +298,10 @@
     <h3 class="cap2">Bring a cell here</h3>
     {#if move?.run}
       {@const run = move.run}
-      <Row icon="out" title={moving ? `Bringing ${runName(run)} here` : run.phase === "Failed" || gapsIn ? `${upper(runName(run))} came in, with gaps` : `${upper(runName(run))} ${run.folder === BACKUPS ? "are" : "is"} here`} note={`Started ${ago(run.started)} by ${run.by}${run.folder === BACKUPS ? ", each app from its newest backup with its keys" : ""}`}>
-        {#snippet trail()}{@render tag(moving ? "Running" : run.phase === "Failed" || gapsIn ? "Failed" : "Completed")}{/snippet}
+      <Row icon="out" title={moving ? `Bringing ${runName(run)} here` : run.phase === "Failed" || gapsIn ? `${upper(runName(run))} came in, with gaps` : `${upper(runName(run))} ${run.folder === BACKUPS ? "are" : "is"} here`} note={`Started ${ago(run.started)} by ${run.by}${run.folder === BACKUPS ? ", each app from its newest backup with its keys" : ""}${run.resumed ? ", went on by itself after a restart" : ""}`}>
+        {#snippet trail()}{#if run.phase === "Failed" && !moving}<button class="b p" disabled={!!doing} onclick={() => bringAgain(run.folder)}>Start it again</button>{/if}{@render tag(moving ? "Running" : run.phase === "Failed" || gapsIn ? "Failed" : "Completed")}{/snippet}
       </Row>
+      {@render failure("again:move", "starting the move again")}
       {#each run.steps.filter((s) => s.name !== "apps") as st, i (i)}
         <Row icon={partNames[st.name]?.[1] ?? "files"} title={partNames[st.name]?.[0] ?? st.name} note={st.message || (st.total ? `${st.done.toLocaleString()} of ${st.total.toLocaleString()}` : st.phase === "Completed" ? "nothing to bring" : "")}>
           {#snippet trail()}{@render tag(st.phase)}{/snippet}

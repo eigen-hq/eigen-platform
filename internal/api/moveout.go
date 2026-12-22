@@ -42,6 +42,9 @@ type moveOutPlan struct {
 	// export until the new cell runs, or, leaving, the final export. 0
 	// until an export measured how long one takes.
 	Quiet int `json:"quiet"`
+	// MailPaused is since when mail from outside waits at its senders
+	// (E-630), absent while this cell takes it.
+	MailPaused *time.Time `json:"mailPaused,omitempty"`
 	// Notice is what people notice, Risks what is at risk, each a sentence.
 	Notice []string            `json:"notice"`
 	Risks  []string            `json:"risks"`
@@ -97,7 +100,8 @@ type outFacts struct {
 	leave     bool
 	domain    string
 	named     bool
-	mail      string // the own mail server's domain, "" without one
+	mail      string    // the own mail server's domain, "" without one
+	paused    time.Time // since when it puts mail off, zero while it takes it
 	plan      *planView
 	export    *cellv1.Export // the newest complete one
 	failed    []string       // apps the newest export holds no complete copy of
@@ -135,7 +139,7 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 	if o, err := s.ownMail(ctx); err != nil {
 		return f, err
 	} else if o != nil {
-		f.mail = o.domain
+		f.mail, f.paused = o.domain, o.paused
 	}
 	if cm, err := s.systemConfig(ctx, cell.HostingProfile); err != nil {
 		return f, err
@@ -234,7 +238,9 @@ func outPlan(f outFacts) moveOutPlan {
 			exportMin = minutesUp(x.Status.CompletedAt.Sub(x.Status.StartedAt.Time))
 		}
 		p.Takes.Export = &moveOutExport{Folder: x.Spec.Folder, Completed: x.Status.CompletedAt.UTC(), Minutes: exportMin}
-		fresh = f.now.Sub(x.Status.CompletedAt.Time) < freshExport
+		// Mail that came after an export without the pause is not in it.
+		fresh = f.now.Sub(x.Status.CompletedAt.Time) < freshExport &&
+			(f.mail == "" || !f.paused.IsZero() && !x.CreationTimestamp.Time.Before(f.paused))
 		bringMin = 2 + int(p.Takes.Bytes/copyRate/60)
 	}
 	if exportMin > 0 {
@@ -247,9 +253,16 @@ func outPlan(f outFacts) moveOutPlan {
 	// The final export, the first step of both.
 	exp := moveOutStep{ID: "export", Title: "Take the final export", Where: "here", Minutes: exportMin,
 		Says: "Everything goes into your backup target in open formats. Tell people to stop working now: what they change after it stays behind."}
+	if f.mail != "" {
+		exp.Says += " From then on mail from outside waits at its senders, so none is lost."
+	}
 	if fresh {
 		exp.State = "done"
 		exp.Says = "Your export from " + f.export.Status.CompletedAt.UTC().Format(cell.Stamp) + " is complete. What people changed since stays behind: export again right before you go on."
+	}
+	if !f.paused.IsZero() {
+		p.MailPaused = &f.paused
+		exp.Says += " Mail from outside waits at its senders since " + f.paused.UTC().Format(cell.Stamp) + "; they try again for a few days. If you stay after all, take mail again."
 	}
 	p.Steps = append(p.Steps, exp)
 
@@ -266,12 +279,12 @@ func outPlan(f outFacts) moveOutPlan {
 			Says: "It stays in your backup target under exports/. Download gives it as one zip. Its README says what is where, and each app's kubernetes.yaml how it runs without us."})
 		if f.mail != "" {
 			p.Steps = append(p.Steps, moveOutStep{ID: "mail", Title: "Point your mail elsewhere", Where: "dns",
-				Says: "Set the MX record of " + f.mail + " to your new mail provider first, and bring the mailboxes there from the export's mail folder."})
+				Says: "Set the MX record of " + f.mail + " to your new mail provider within a day or two: what waits at its senders arrives there. Then bring the mailboxes there from the export's mail folder."})
 		}
 		p.Steps = append(p.Steps, end)
 		p.Notice = append(p.Notice, "Sign-in, every app, the agents and this console end for "+people+".")
 		if f.mail != "" {
-			p.Notice = append(p.Notice, "Mail to "+f.mail+" no longer reaches you here once the cell is gone; senders get it back after a few days.")
+			p.Notice = append(p.Notice, "Mail to "+f.mail+" waits at its senders from the final export on and arrives at your new mail provider once the MX record names it; without one, senders get it back after a few days.")
 		}
 		if f.named {
 			p.Notice = append(p.Notice, "The address "+f.domain+" ends with the cell.")
@@ -287,7 +300,7 @@ func outPlan(f outFacts) moveOutPlan {
 			Says:    "As root on the new server, or let your host install a cell for " + f.domain + ". Give it the same backup target in its console under Backups."}
 		if f.named {
 			addr = moveOutStep{ID: "address", Where: "new", Title: "Give the new server this cell's name",
-				Says:    "Copy /etc/cell/names.env from this server to the new one, root's alone, before you install there. The name moves with it, and this console is away from then on.",
+				Says:    "Copy /etc/cell/names.env from this server to the new one, root's alone, before you install there. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away.",
 				Command: "sudo install -D -m 600 names.env /etc/cell/names.env"}
 			install.Command = "curl -fsSL " + f.installer + " | bash"
 		}
@@ -305,7 +318,7 @@ func outPlan(f outFacts) moveOutPlan {
 		}
 		p.Notice = append(p.Notice, "Each of the "+people+" sets a new password and second factor from an invite; accounts, groups and data stay as they are.")
 		if f.mail != "" {
-			p.Notice = append(p.Notice, "Mail to "+f.mail+" arrives at the new cell once its address points there.")
+			p.Notice = append(p.Notice, "Mail to "+f.mail+" sent during the move waits at its senders and arrives at the new cell by itself, within hours of its address pointing there.")
 		}
 		if f.named {
 			p.Notice = append(p.Notice, "The address "+f.domain+" stays, when the new server gets this cell's name.")
@@ -314,11 +327,7 @@ func outPlan(f outFacts) moveOutPlan {
 		}
 		p.Risks = append(p.Risks, "What people change after the final export stays behind.")
 		if f.mail != "" {
-			// ponytail: the old cell still takes mail until the switch; a "try later" answer on port 25 is in the backlog.
-			p.Risks = append(p.Risks, "Mail that reaches this cell between the final export and the switch stays behind here: keep that time short.")
-		}
-		if f.named {
-			p.Risks = append(p.Risks, "This cell points its name back to itself once a day: end it the day you move.")
+			p.Risks = append(p.Risks, "Senders keep trying for a few days, some for only one: point "+f.domain+" at the new server within a day of the final export.")
 		}
 	}
 	if len(f.failed) > 0 {

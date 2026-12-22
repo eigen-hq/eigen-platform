@@ -212,7 +212,7 @@ if [ -n "${CELL_MAIL_HOST:-}" ]; then
 fi
 
 # An address from the naming service (E-55): registered once, kept in
-# /etc/cell/names.env (root only); every run points it at this cell.
+# /etc/cell/names.env (root only); an install points it at this cell.
 names=/etc/cell/names.env foundpublic=""
 # The operator sends the same each day (internal/controller/namesaddress.go).
 names_at="\"address\":\"${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}"
@@ -246,7 +246,14 @@ if [ -f "$names" ]; then
   export CELL_NAMES_URL CELL_NAMES_LABEL CELL_NAMES_TOKEN CELL_DOMAIN=$CELL_NAMES_DOMAIN CELL_TLS=names
   step "Cell address $CELL_DOMAIN"
   foundpublic=$(seen_ip4 "$CELL_NAMES_URL")
-  curl -fsS -o /dev/null -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_TOKEN") -H 'Content-Type: application/json' \
+  # From its first day on the operator tells the address: it knows whether the
+  # cell moved, and leaves the name to the new server then (E-632).
+  told=""
+  if [ -f /etc/rancher/k3s/k3s.yaml ]; then
+    told=$(KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n cell-system get configmap cell-names-address \
+      --ignore-not-found --request-timeout=10s -o 'jsonpath={.data.at}') || told=unknown
+  fi
+  [ -n "$told" ] || curl -fsS -o /dev/null -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_TOKEN") -H 'Content-Type: application/json' \
     -d "{$names_at}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
 fi
 K3S_VERSION=$K3S_VERSION K3S_INSTALL_SHA256=$K3S_INSTALL_SHA256 K3S_SHA256_AMD64=$K3S_SHA256_AMD64 K3S_SHA256_ARM64=$K3S_SHA256_ARM64 GVISOR_VERSION=$GVISOR_VERSION GVISOR_SHA256_AMD64=$GVISOR_SHA256_AMD64 GVISOR_SHA256_ARM64=$GVISOR_SHA256_ARM64 "$here/node.sh"

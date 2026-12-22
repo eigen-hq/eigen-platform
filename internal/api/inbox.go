@@ -138,7 +138,7 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, erro
 		sources = append(sources,
 			func(ctx context.Context, add func(inboxItem)) error { return s.waitingRequests(ctx, model, add) },
 			func(ctx context.Context, add func(inboxItem)) error { return s.waitingInTasks(ctx, c, who, add) },
-			s.waitingAlerts, s.waitingHolds, s.waitingAttacks)
+			s.waitingAlerts, s.waitingHolds, s.waitingMail, s.waitingAttacks)
 	}
 	var mu sync.Mutex
 	var out []inboxItem

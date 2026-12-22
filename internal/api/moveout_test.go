@@ -17,7 +17,7 @@ func TestMoveOutPlan(t *testing.T) {
 	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
 	done := metav1.NewTime(now.Add(-2 * time.Hour))
 	began := metav1.NewTime(done.Add(-40 * time.Minute))
-	export := &cellv1.Export{Spec: cellv1.ExportSpec{Folder: "acme.example-2026-12-21-0920"}, Status: cellv1.ExportStatus{
+	export := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{CreationTimestamp: began}, Spec: cellv1.ExportSpec{Folder: "acme.example-2026-12-21-0920"}, Status: cellv1.ExportStatus{
 		Phase: cellv1.RunCompleted, StartedAt: &began, CompletedAt: &done,
 		Apps:  []cellv1.ExportedApp{{Name: "nextcloud", Bytes: 30 << 30}, {Name: "memos", Bytes: 1 << 20}},
 		Parts: []cellv1.ExportPart{{Name: "people", Count: 12}, {Name: "mail", Count: 11, Bytes: 2 << 30}},
@@ -33,7 +33,7 @@ func TestMoveOutPlan(t *testing.T) {
 	}
 
 	// A company with its own domain moves to a new server.
-	p := outPlan(outFacts{domain: "acme.example", mail: "acme.example", export: export, apps: 5, people: 3,
+	p := outPlan(outFacts{domain: "acme.example", mail: "acme.example", paused: began.Time, export: export, apps: 5, people: 3,
 		machines: []string{"office-box", "server-1"}, installer: "https://get.example", now: now})
 	if want := []string{"export:done", "server:next", "address:later", "install:later", "bring:later", "end:later"}; !slices.Equal(ids(p), want) {
 		t.Errorf("steps %v, want %v", ids(p), want)
@@ -54,8 +54,13 @@ func TestMoveOutPlan(t *testing.T) {
 	if n := strings.Join(p.Notice, " "); !strings.Contains(n, "about 1 hour 20 minutes") || !strings.Contains(n, "12 people") || strings.Contains(n, "waits at the sender") {
 		t.Errorf("notice %q", n)
 	}
-	if !slices.ContainsFunc(p.Risks, func(r string) bool { return strings.Contains(r, "Mail that reaches this cell") }) {
-		t.Errorf("risks %q: mail during the switch stays behind", p.Risks)
+	if p.MailPaused == nil || !p.MailPaused.Equal(began.Time) || !strings.Contains(step(p, "export").Says, "take mail again") {
+		t.Errorf("paused %v, export %q: the plan says that mail waits, and the way back", p.MailPaused, step(p, "export").Says)
+	}
+	// An export from before the pause lacks the mail that came since.
+	p = outPlan(outFacts{domain: "acme.example", mail: "acme.example", export: export, installer: "https://get.example", now: now})
+	if p.Steps[0].State != "next" || p.MailPaused != nil {
+		t.Errorf("export %+v: without the pause it is no final one", p.Steps[0])
 	}
 
 	// A hosted cell with a name from the naming service: the name moves
@@ -68,8 +73,8 @@ func TestMoveOutPlan(t *testing.T) {
 	if a := step(p, "address"); !strings.Contains(a.Says, "/etc/cell/names.env") || step(p, "install").Command != "curl -fsSL https://get.example | bash" {
 		t.Errorf("address %+v, install %q", a, step(p, "install").Command)
 	}
-	if !slices.ContainsFunc(p.Risks, func(r string) bool { return strings.Contains(r, "points its name back") }) {
-		t.Errorf("risks %q", p.Risks)
+	if a := step(p, "address"); !strings.Contains(a.Says, "this one leaves it alone") || slices.ContainsFunc(p.Risks, func(r string) bool { return strings.Contains(r, "points its name back") }) {
+		t.Errorf("address %q, risks %q: the name does not come back", a.Says, p.Risks)
 	}
 
 	// Leaving, before any export: the export measures the time, mail goes

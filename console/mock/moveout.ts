@@ -154,6 +154,8 @@ function start(by: string, domain: string): S["MoveRun"] {
   const steps: S["MoveRun"]["steps"] = (["groups", "people", "settings", "knowledge", "mail", "apps"] as const).map((name) => ({ name, phase: "Pending", done: 0, total: 0 }));
   const r: S["MoveRun"] = { folder: other.folder, from: other.cell, by, started: at(0), phase: "Running", steps };
   const totals = [3, 8, 3, 17, 42_180, 2];
+  // The platform restarts while the mail comes in, and the move goes on (E-631).
+  setTimeout(() => (r.resumed = 1), 8000);
   let i = 0;
   const tick = setInterval(() => {
     const st = r.steps[i];
@@ -198,6 +200,9 @@ export function moves(c: Cell, domain: string, method: string, a: string, b: str
       if (exports.some((x) => x.phase === "Running")) throw new Refused(409, `export ${exports[0]!.folder} is still being written; wait until it ends`);
       const x = write(c, domain);
       exports.unshift(x);
+      // The final export: from now on mail from outside waits at its senders (E-630).
+      const own = c.mail.ownServer;
+      if (body.final && own) c.mail = { ...c.mail, ownServer: { ...own, pausedSince: own.pausedSince ?? x.started } };
       return x;
     }
     case "PUT exports/schedule":
@@ -260,13 +265,19 @@ export function outPlan(c: Cell, domain: string, leave: boolean): S["MoveOutPlan
     exportMin = Math.ceil((Date.parse(x.completed!) - Date.parse(x.started!)) / MIN);
     takes.export = { folder: x.folder, completed: x.completed!, minutes: exportMin };
   }
-  const fresh = !!x && Date.now() - Date.parse(x.completed!) < DAY;
+  const mail = c.mail.ownServer?.domain ?? "", paused = c.mail.ownServer?.pausedSince;
+  const fresh = !!x && Date.now() - Date.parse(x.completed!) < DAY && (!mail || (!!paused && x.started! >= paused));
+  const utc = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
   const bring = 2 + Math.floor(takes.bytes / (30 * MB) / 60);
   const machines = [...c.nodes.filter((n) => n.role !== "server").map((n) => n.name).sort(), ...c.nodes.filter((n) => n.role === "server").map((n) => n.name)];
   const steps: S["MoveOutPlan"]["steps"] = [
     {
       id: "export", title: "Take the final export", where: "here", minutes: exportMin, state: fresh ? "done" : "later",
-      says: fresh ? `Your export from ${x!.completed!.slice(0, 16).replace("T", " ")} UTC is complete. What people changed since stays behind: export again right before you go on.` : "Everything goes into your backup target in open formats. Tell people to stop working now: what they change after it stays behind.",
+      says:
+        (fresh
+          ? `Your export from ${utc(x!.completed!)} is complete. What people changed since stays behind: export again right before you go on.`
+          : `Everything goes into your backup target in open formats. Tell people to stop working now: what they change after it stays behind.${mail ? " From then on mail from outside waits at its senders, so none is lost." : ""}`) +
+        (paused ? ` Mail from outside waits at its senders since ${utc(paused)}; they try again for a few days. If you stay after all, take mail again.` : ""),
     },
   ];
   const end = { id: "end" as const, where: "machines" as const, state: "later" as const, command: "sudo cell-remove", machines, minutes: machines.length,
@@ -276,10 +287,10 @@ export function outPlan(c: Cell, domain: string, leave: boolean): S["MoveOutPlan
   if (leave) {
     steps.push(
       { id: "keep", title: "Keep the export where you want it", where: "here", state: "later", says: "It stays in your backup target under exports/. Download gives it as one zip. Its README says what is where, and each app's kubernetes.yaml how it runs without us." },
-      { id: "mail", title: "Point your mail elsewhere", where: "dns", state: "later", says: `Set the MX record of ${domain} to your new mail provider first, and bring the mailboxes there from the export's mail folder.` },
+      ...(mail ? [{ id: "mail" as const, title: "Point your mail elsewhere", where: "dns" as const, state: "later" as const, says: `Set the MX record of ${mail} to your new mail provider within a day or two: what waits at its senders arrives there. Then bring the mailboxes there from the export's mail folder.` }] : []),
       { ...end, title: "Remove the cell from your servers" },
     );
-    notice = [`Sign-in, every app, the agents and this console end for ${people}.`, `Mail to ${domain} no longer reaches you here once the cell is gone; senders get it back after a few days.`];
+    notice = [`Sign-in, every app, the agents and this console end for ${people}.`, ...(mail ? [`Mail to ${mail} waits at its senders from the final export on and arrives at your new mail provider once the MX record names it; without one, senders get it back after a few days.`] : [])];
     risks = ["Removing the cell cannot be undone: afterwards only the export is left.", "What people change after the final export is lost."];
   } else {
     steps.push(
@@ -295,12 +306,12 @@ export function outPlan(c: Cell, domain: string, leave: boolean): S["MoveOutPlan
         ? `From the final export until the new cell runs, about ${quiet < 60 ? `${quiet} minutes` : `${Math.floor(quiet / 60)} hour${quiet >= 120 ? "s" : ""} ${quiet % 60} minutes`}: apps, sign-in and this console are away.`
         : "Apps, sign-in and this console are away from the final export until the new cell runs; the export measures how long.",
       `Each of the ${people} sets a new password and second factor from an invite; accounts, groups and data stay as they are.`,
-      `Mail to ${domain} arrives at the new cell once its address points there.`,
+      ...(mail ? [`Mail to ${mail} sent during the move waits at its senders and arrives at the new cell by itself, within hours of its address pointing there.`] : []),
       `The address ${domain} stays; only its DNS record changes.`,
     ];
-    risks = ["What people change after the final export stays behind.", "Mail that reaches this cell between the final export and the switch stays behind here: keep that time short."];
+    risks = ["What people change after the final export stays behind.", ...(mail ? [`Senders keep trying for a few days, some for only one: point ${domain} at the new server within a day of the final export.`] : [])];
   }
   const next = steps.findIndex((s) => s.state !== "done");
   if (next >= 0) steps[next]!.state = "next";
-  return { for: leave ? "leave" : "move", domain, named: false, takes, quiet: exportMin ? exportMin + (leave ? 0 : 20 + bring) : 0, notice, risks, left: left(domain), steps };
+  return { for: leave ? "leave" : "move", domain, named: false, takes, quiet: exportMin ? exportMin + (leave ? 0 : 20 + bring) : 0, mailPaused: paused, notice, risks, left: left(domain), steps };
 }

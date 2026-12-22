@@ -274,7 +274,7 @@
   // An item in the person's words: the question, why, and who asks.
   function say(i: Item): { q: string; why: string; lead: Row["lead"] } {
     const c = changeOf(i);
-    const lead: Row["lead"] = i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" ? { icon: "mail" } : { agent: true };
+    const lead: Row["lead"] = i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
     if (c) return { q: named(c, title(c.app)), why: c.reason || safety(c), lead };
     const t = todoOf(i);
     if (t) return { q: t.title, why: `${t.why}${t.who ? ` For ${t.who}.` : ""}`, lead };
@@ -363,7 +363,7 @@
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit" });
   // A person's change names who asks; what an agent proposes is a recommendation (E-589).
   const kind = (i: Item) => (i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : KIND[i.kind]);
-  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", attack: "Protection" };
+  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", pause: "Mail waits", attack: "Protection" };
   const primary = (a: Answer) => ["yes", "task", "done", "malicious", "release", "off"].includes(a.answer);
 
   function go(href: string) {

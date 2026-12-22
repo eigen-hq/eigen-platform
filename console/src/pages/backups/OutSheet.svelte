@@ -44,16 +44,23 @@
     return () => clearInterval(t);
   });
 
-  let tried = $state<unknown>(null);
-  async function exportNow() {
+  let tried = $state<{ error: unknown; doing: string; again: () => void } | null>(null);
+  let busy = $state(false);
+  async function act(doing: string, run: () => Promise<unknown>) {
+    busy = true;
     tried = null;
     try {
-      must(await api.POST("/v0/exports"));
+      await run();
+    } catch (error) {
+      tried = { error, doing, again: () => act(doing, run) };
+    } finally {
+      busy = false;
       await load();
-    } catch (e) {
-      tried = e;
     }
   }
+  // The final export: from here on mail from outside waits at its senders (E-630).
+  const exportNow = () => act("starting the export", async () => must(await api.POST("/v0/exports", { body: { final: true } })));
+  const takeAgain = () => act("taking mail again", async () => must(await api.DELETE("/v0/mail/pause")));
   let copied = $state("");
   async function copy(text: string) {
     try {
@@ -99,13 +106,12 @@
     {#each plan.steps as s, i (s.id)}
       <Step n={i + 1} title={s.title} note={s.says} state={s.state === "next" ? "now" : s.state} always>
         <div class="who"><Icon name={icons[s.where] ?? "out"} size={13} />{s.where === "here" ? "This cell" : s.where === "dns" ? "Your DNS provider" : s.where === "new" ? "The new server" : s.where === "host" ? (plan.plan?.name ?? "Your host") : "Each machine"}{#if s.minutes}<span>· about {hours(s.minutes)}</span>{/if}</div>
-        {#if s.id === "export" && s.state !== "done"}
-          <div class="acts"><button class="b p" disabled={writing} onclick={exportNow}>{writing ? "Exporting …" : "Export now"}</button></div>
-          {#if tried}<div class="tf"><Failure error={tried} doing="starting the export" onretry={exportNow} /></div>{/if}
-        {:else if s.id === "export" && writing}
-          <div class="acts"><button class="b" disabled>Exporting …</button></div>
-        {:else if s.id === "export"}
-          <div class="acts"><button class="b" onclick={exportNow}>Export again</button></div>
+        {#if s.id === "export"}
+          <div class="acts">
+            <button class="b" class:p={s.state !== "done"} disabled={writing || busy} onclick={exportNow}>{writing ? "Exporting …" : s.state === "done" ? "Export again" : "Export now"}</button>
+            {#if plan.mailPaused}<button class="b" disabled={busy} onclick={takeAgain}>Take mail again</button>{/if}
+          </div>
+          {#if tried}<div class="tf"><Failure error={tried.error} doing={tried.doing} onretry={tried.again} /></div>{/if}
         {/if}
         {#if s.command}
           <div class="code"><code>{s.command}</code><button class="b" onclick={() => copy(s.command ?? "")}><Icon name={copied === s.command ? "check" : "copy"} />{copied === s.command ? "Copied" : copied === `failed:${s.command}` ? "Copy failed" : "Copy"}</button></div>

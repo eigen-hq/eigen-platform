@@ -3458,6 +3458,22 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/mail/pause:
+    delete:
+      operationId: takeMailAgain
+      description: |
+        The cell stays after all, or its move is off (E-630): its own mail
+        server takes mail from outside again. What waited at its senders
+        since the final export (createExport with `final`) arrives by itself
+        with their next try, within hours. 409 on a cell without its own mail
+        server. Nothing to undo is no error.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: The mail server takes mail again.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/mail/domain:
     get:
       operationId: getMailDomain
@@ -4688,8 +4704,9 @@ paths:
       description: |
         Everything that waits for you to decide or do in the cell, in one
         list and one count (E-532): changes to approve, what staff asked for,
-        an agent's question, proposal, request for a right or to-do, and an
-        alert of the sensor to judge. Each item says what it is about, who
+        an agent's question, proposal, request for a right or to-do, an
+        alert of the sensor to judge, and mail from outside that waits at
+        its senders for the cell's move. Each item says what it is about, who
         asked and when, the call that opens it and the calls that answer it,
         with their body as far as the platform knows it and the fields you
         still give (input). count is the items that wait now; later holds
@@ -6053,6 +6070,21 @@ paths:
         where. Apps keep running; each stops for no longer than its backup
         hooks take. 409: the cell has no backup target, or an export is
         being written.
+        `final: true` is the last export before a move or before leaving
+        (E-630): first the cell's own mail server starts to answer mail from
+        outside with "try again later" on port 25, so senders keep it and
+        bring it to the new server by themselves, and nothing arrives after
+        the mailboxes were read. The export starts only once the server
+        really answers so (502 otherwise). It stays so, for the admins to
+        see in the inbox, until `takeMailAgain`.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                final: {type: boolean, default: false, description: "The last export before a move or before leaving: mail from outside waits at its senders from now on."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -6146,8 +6178,9 @@ paths:
         steps from the final export to the end of this cell, each with who
         does it (`where`) and, outside the cell, what to type. The cell
         ends on each machine with `sudo cell-remove`, which proves that
-        nothing of it is left (E-615). Reading it changes nothing. Admins
-        only.
+        nothing of it is left (E-615). mailPaused says since when mail from
+        outside waits at its senders, which begins with the final export
+        (E-630). Reading it changes nothing. Admins only.
       parameters:
         - {name: for, in: query, schema: {type: string, enum: [move, leave], default: move}, description: "move: to a new server, the company's own, a host's, or from a host to the company's own; leave: for good."}
       responses:
@@ -6164,7 +6197,9 @@ paths:
       description: |
         How far the move into this cell got (E-508): each step of the cell's
         own parts, each app from its install and the restore of its data,
-        and the people it brought in who have not signed in yet.
+        and the people it brought in who have not signed in yet. A restart
+        of the platform in the middle does not end it: the move goes on by
+        itself where it stood and brings nothing in twice (E-631).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -6180,7 +6215,9 @@ paths:
         manifest and filled from its part of the export. An app of a name
         that runs here already stays as it is. Starting it is the admin's
         decision on each app's install. Check it first with
-        `POST /v0/move-in/check`; once it ran, send the invites. With
+        `POST /v0/move-in/check`; once it ran, send the invites. It goes on
+        by itself after a restart of the platform; starting the same export
+        again takes only what is not here yet (E-631). With
         `backups: true` it brings back a lost cell's apps instead, each
         from its newest backup that holds its keys (E-522): the apps alone,
         without people, mail, knowledge or settings.
@@ -10746,6 +10783,7 @@ components:
         for: {type: string, enum: [move, leave]}
         domain: {type: string}
         named: {type: boolean, description: "The address is a name from the naming service (E-55), which the cell's server holds, not a domain of the company's own."}
+        mailPaused: {type: string, format: date-time, description: "Since when mail from outside waits at its senders (E-630); absent while the cell takes mail. takeMailAgain ends it."}
         plan:
           type: object
           additionalProperties: false
@@ -10892,6 +10930,7 @@ components:
         started: {type: string, format: date-time}
         ended: {type: string, format: date-time}
         phase: {type: string, enum: [Running, Completed, Failed]}
+        resumed: {type: integer, description: "How often a restart of the platform interrupted it and it went on by itself; absent for never."}
         steps:
           type: array
           items:
@@ -10907,7 +10946,7 @@ components:
       type: object
       required: [run, apps, waiting]
       properties:
-        run: {allOf: [{$ref: "#/components/schemas/MoveRun"}], nullable: true, description: The move since the platform last started; null for none.}
+        run: {allOf: [{$ref: "#/components/schemas/MoveRun"}], nullable: true, description: The last move into this cell; null for none.}
         apps: {type: array, items: {$ref: "#/components/schemas/MoveApp"}}
         waiting: {type: array, items: {type: string}, description: People the move brought in who have not signed in yet.}
     BackupSettings:
@@ -11393,7 +11432,7 @@ components:
       required: [id, kind, title, by, at, actions]
       properties:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
-        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack]}
+        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, pause]}
         title: {type: string, description: "What it is about, in plain words."}
         why: {type: string, description: "Why it was asked, when that is known."}
         app: {type: string, description: "The app it is about; none for the cell."}
@@ -12379,6 +12418,7 @@ components:
         cellDomain: {type: string}
         host: {type: string, description: "The server's name, on the cell domain whatever the mail domain; mail apps and MX name it."}
         proven: {type: boolean, description: "DNS answers with the DKIM key under the mail domain: the domain is the company's, and receivers can trust its mail."}
+        pausedSince: {type: string, format: date-time, description: "Since when mail from outside waits at its senders, because the cell moves or ends (E-630); absent while the server takes mail. takeMailAgain ends it."}
         health:
           type: object
           additionalProperties: false

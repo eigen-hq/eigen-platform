@@ -47,7 +47,9 @@ func TestNamesAddress(t *testing.T) {
 	ctx := context.Background()
 	const label = "acme-abc123"
 	dns := zone{}
-	service := &names.Server{Zone: "cells.test", Secret: []byte("s"), DNS: dns}
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	clock := func() time.Time { return now }
+	service := &names.Server{Zone: "cells.test", Secret: []byte("s"), DNS: dns, Now: clock}
 	calls, down := 0, false
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
@@ -59,13 +61,12 @@ func TestNamesAddress(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	config := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"},
 		Data: map[string]string{"domain": label + ".cells.test", "tls": "acme", "address": "10.0.0.5", "publicAddress": "192.0.2.5", "address6": "2001:db8::5"}}
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cert-manager", Name: "cell-names"},
 		Data: map[string][]byte{"url": []byte(srv.URL), "label": []byte(label), "token": []byte(service.Token(label))}}
 	c := fake.NewClientBuilder().WithObjects(config, secret).Build()
-	n := &NamesAddress{Client: c, HTTP: srv.Client(), Now: func() time.Time { return now }}
+	n := &NamesAddress{Client: c, HTTP: srv.Client(), Now: clock}
 	run := func(wantCalls int, fails bool, why string) map[string]string {
 		t.Helper()
 		calls = 0
@@ -122,6 +123,37 @@ func TestNamesAddress(t *testing.T) {
 	}
 	points("192.0.2.6", "")
 	run(0, false, "once it worked")
+
+	// The cell moves: its new server takes the name over, and this one
+	// leaves it there until an admin drops what it knows (E-632).
+	now = now.Add(24 * time.Hour)
+	take, err := http.NewRequest(http.MethodPut, srv.URL+"/v0/cells/"+label, strings.NewReader(`{"address": "198.51.100.9"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	take.Header.Set("Authorization", "Bearer "+service.Token(label))
+	took, err := srv.Client().Do(take)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := took.Body.Close(); err != nil || took.StatusCode != http.StatusOK {
+		t.Fatalf("the new server: %s %v", took.Status, err)
+	}
+	moved := now.Format(time.RFC3339)
+	now = now.Add(time.Hour)
+	if st := run(1, false, "after the move"); st[cell.NamesHeld] != moved || st["error"] != "" || st["address"] != "192.0.2.6" {
+		t.Errorf("status after the move: %v", st)
+	}
+	points("198.51.100.9", "")
+	run(1, false, "and at the next tick")
+	points("198.51.100.9", "")
+	if err := c.Delete(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.NamesAddressStatus}}); err != nil {
+		t.Fatal(err)
+	}
+	if st := run(1, false, "they stay after all"); st[cell.NamesHeld] != "" {
+		t.Errorf("status after they stayed: %v", st)
+	}
+	points("192.0.2.6", "")
 
 	secret.Data["token"] = []byte("wrong")
 	if err := c.Update(ctx, secret); err != nil {
