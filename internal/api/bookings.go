@@ -440,7 +440,7 @@ func (s *Server) bookMachine(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if least.Memory < 0 || least.Disk < 0 {
-		return errorf(http.StatusBadRequest, "memory and disk: bytes, 0 for no matter")
+		return errorf(http.StatusBadRequest, "This size makes no sense for a machine | Memory and disk cannot be less than nothing. | Leave them out, and the cell says what it needs. | raw: memory and disk in bytes")
 	}
 	h, err := s.seller(ctx)
 	if err != nil {
@@ -612,7 +612,11 @@ func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) err
 	}
 	// An install somebody said yes to waits for room (E-791): no spike that
 	// passes. One machine for each, so none too small brings another.
+	// Only for what a person said yes to: a rule's yes spends no money.
 	waiting, waits, err := s.waitingNeed(ctx, func(c cellv1.ChangeRequest) bool {
+		if strings.HasPrefix(c.Spec.Approval.By, "policy:") {
+			return true
+		}
 		for _, m := range b.machines {
 			if m.Itself && m.Since.After(c.CreationTimestamp.Time) {
 				return true
