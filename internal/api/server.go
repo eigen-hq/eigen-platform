@@ -685,6 +685,9 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/tasks/{name}/items", RoleAgent, s.listItems},
 		{"GET", "/v0/tasks/{name}/attachments/{id}", RoleAgent, s.getAttachment},
 		{"POST", "/v0/tasks/{name}/items", RoleAgent, s.appendItems},
+		// What a person thinks of an answer (E-771).
+		{"PUT", "/v0/tasks/{name}/ratings/{at}", RoleAdmin, s.rateAnswer},
+		{"DELETE", "/v0/tasks/{name}/ratings/{at}", RoleAdmin, s.removeRating},
 		{"GET", "/v0/tasks/{name}/stream", RoleAgent, s.taskStream},
 		{"POST", "/v0/tasks/{name}/progress", RoleAgent, s.postProgress},
 		{"GET", "/v0/notes", RoleAdmin, s.listNotes},
