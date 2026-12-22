@@ -148,7 +148,7 @@ func deviceView(d store.Device, now time.Time) DeviceView {
 // devicesOn is the admin's switch; off until someone sets it.
 func (s *Server) devicesOn(ctx context.Context) (bool, error) {
 	if s.Devices == nil {
-		return false, errorf(http.StatusServiceUnavailable, "the platform database is not set up")
+		return false, errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	cm, err := s.systemConfig(ctx, cell.Devices)
 	return cm != nil && cm.Data[cell.DevicesKey] == "true", err
@@ -207,14 +207,14 @@ func (s *Server) switchDevices(w http.ResponseWriter, r *http.Request, c *Caller
 // command line, unlike a machine's join key (E-64).
 func (s *Server) createDeviceCode(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if c.Via == ViaApp || c.Support != "" {
-		return errorf(http.StatusForbidden, "a person joins their computer themselves, in the console")
+		return errorf(http.StatusForbidden, "Everyone adds their own computer | So it is sure whose it is. | Open Your account on that computer.")
 	}
 	on, err := s.devicesOn(r.Context())
 	if err != nil {
 		return err
 	}
 	if !on {
-		return errorf(http.StatusConflict, "devices are switched off; an admin switches them on")
+		return errorf(http.StatusConflict, "Computers are switched off for this cell | So none can be added. | An admin switches them on under Team, Computers.")
 	}
 	code, until := randomToken(20), s.now().UTC().Add(deviceCodeLasts)
 	if err := s.Devices.AddDeviceCode(r.Context(), hashOf(code), c.ID, c.Username, until); err != nil {
@@ -235,11 +235,11 @@ func (s *Server) removeDevice(w http.ResponseWriter, r *http.Request, _ *Caller)
 
 func (s *Server) dropDevice(w http.ResponseWriter, r *http.Request, personID string) error {
 	if s.Devices == nil {
-		return errorf(http.StatusServiceUnavailable, "the platform database is not set up")
+		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	d, err := s.Devices.RemoveDevice(r.Context(), r.PathValue("id"), personID)
 	if errors.Is(err, store.ErrNoDevice) {
-		return errorf(http.StatusNotFound, "there is no such device")
+		return errorf(http.StatusNotFound, "This computer is not there any more | It was removed already. | See what is there under Team, Computers.")
 	}
 	if err != nil {
 		return err
@@ -322,7 +322,7 @@ func (s *Server) enrollDevice(w http.ResponseWriter, r *http.Request, _ *Caller)
 		return err
 	}
 	if !on {
-		return errorf(http.StatusConflict, "devices are switched off")
+		return errorf(http.StatusConflict, "Computers are switched off for this cell | So none can be added. | An admin switches them on under Team, Computers.")
 	}
 	code, host := hashOf(strings.TrimSpace(req.Secret)), strings.ToLower(plain(req.Host))
 	answer := map[string]any{}
@@ -340,7 +340,7 @@ func (s *Server) enrollDevice(w http.ResponseWriter, r *http.Request, _ *Caller)
 		return nil
 	}
 	if errors.Is(err, store.ErrNoDeviceCode) {
-		return errorf(http.StatusForbidden, "this code was used, ran out or never was")
+		return errorf(http.StatusForbidden, "This code does not work any more | It was used, or it ran out. | Ask for a new one.")
 	}
 	if err != nil {
 		return err

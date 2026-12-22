@@ -130,7 +130,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 				return nil, identityError(err)
 			}
 		default:
-			return nil, errorf(http.StatusForbidden, "%s is %s's assistant: it changes only on Your assistant", target.Name, target.Spec.Owner)
+			return nil, errorf(http.StatusForbidden, "This is someone's own assistant | %s belongs to %s. | Only they change it, under Your assistant.", target.Name, target.Spec.Owner)
 		}
 	} else if err == nil && target.Spec.Paused && !whilePaused(spec) {
 		return nil, pausedError(&target)

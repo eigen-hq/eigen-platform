@@ -6,13 +6,14 @@
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "../../Icon.svelte";
   import type { Act, Reading } from "./read.svelte";
+  import Notice from "../../../lib/ui/Notice.svelte";
 
   let { r, gone, act, doing, children }: { r: Reading<T>; gone: string; act?: Act; doing: string; children: Snippet<[T]> } = $props();
 </script>
 
 {#if r.data !== undefined}
   {@render children(r.data)}
-  {#if act?.said}<p class="said" role="status"><Icon name="check" size={14} />{act.said}</p>{/if}
+  {#if act?.said}<Notice>{act.said}</Notice>{/if}
   {#if act?.failed}<div class="fail"><Failure error={act.failed.error} {doing} onretry={act.failed.again} /></div>{/if}
 {:else if r.gone}
   <p class="gone">{gone}</p>
@@ -23,7 +24,6 @@
 {/if}
 
 <style>
-  .said,
   .gone {
     display: flex;
     align-items: center;
@@ -32,9 +32,6 @@
     font-size: var(--t-cap);
     line-height: 1.35;
     color: var(--mute);
-  }
-  .said {
-    color: var(--ink);
   }
   .gone {
     padding: 8px 0;

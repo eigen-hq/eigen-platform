@@ -52,14 +52,14 @@ func (s *Server) notesFor(ctx context.Context, app, person string) ([]store.Note
 	}
 	notes, err := s.Notes.Notes(ctx, read, false)
 	if err != nil {
-		return nil, upstream(http.StatusServiceUnavailable, err, "The notes do not answer")
+		return nil, upstream(http.StatusServiceUnavailable, err, "The notes cannot be read right now")
 	}
 	return notes, nil
 }
 
 func (s *Server) notes() (Notes, error) {
 	if s.Notes == nil {
-		return nil, errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return nil, errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	return s.Notes, nil
 }
@@ -102,7 +102,7 @@ func noteText(text string) (string, error) {
 func noteID(r *http.Request) (int64, error) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
-		return 0, errorf(http.StatusNotFound, "no note %q", r.PathValue("id"))
+		return 0, errorf(http.StatusNotFound, "This note is not there any more | Someone deleted it. | Nothing to do here. | raw: %q", r.PathValue("id"))
 	}
 	return id, nil
 }
@@ -149,7 +149,7 @@ func (s *Server) agentMay(ctx context.Context, task taskRef) func(store.Note) er
 func notOthers(c *Caller) func(store.Note) error {
 	return func(n store.Note) error {
 		if n.Scope.Kind == store.ScopePerson && n.Scope.Name != c.ID {
-			return errorf(http.StatusNotFound, "there is no note %d", n.ID)
+			return errorf(http.StatusNotFound, "This note is not there any more | It was deleted. | Nothing to do here. | raw: note %d", n.ID)
 		}
 		return nil
 	}

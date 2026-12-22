@@ -251,6 +251,7 @@ Status 2026-11-19: `cell-api` (E-29), approvals through the API (E-30), `ChangeR
 | Access | `make e2e`, `TestAccessGroups` | passed |
 | OpenAPI file up to date | `make test` | passed |
 | Every failure in one shape (E-519): API errors with code, cause, next steps and evidence; change, backup and agent task failures as sentences with the state they left; the console's failure box with Try again and Ask an agent | the API test harness fails on an error without a code (`go test ./internal/api`), `TestUnhealthy`, `TestPlainManifestErrors`; `make console-mock` at /changes/office-f4k2-r0 and /backups | passed |
+| Messages people understand (E-730): what happened, why and what to do from the API for people and agents alike; the failure with the agent's face and Fix it with me in place, news as one line, no warning triangle | `go test ./internal/api -run TestMessagesReadLikeAPerson`; `npm run check` (`unit/failure.test.ts`); `make console-mock` | passed locally (2026-12-22) |
 | Control logic | `make test` | passed |
 | System mail and invites (E-79) | `go test ./internal/api` `TestMailAndInvites`; `go test ./internal/keycloak` `TestLive` (against a Keycloak); `go test ./deploy`; `npm run check` (`unit/row.test.ts`) | unit tests passed (2026-11-26); test cell (2026-11-26) and console as admin (2026-11-26, v0.3.1-13) passed; not yet: a public mail provider |
 | Model gateway and provider settings (E-80) | `go test ./internal/controller` `TestModelsConfig`, `TestEnsureAgentAccount`; `go test ./internal/api` `TestSetModels`, `TestCheckModels`; `go test ./internal/agent` `TestNoProvider`; `npm run check`; local gateway run | passed (2026-11-26); test cell (2026-11-27) with Anthropic and Haiku 5.5: diagnose task Succeeded in 7 API steps; not yet: parsed mode forwarding Anthropic beta headers, prompt caching and effort; an OpenAI-compatible provider (daily run) |
@@ -309,6 +310,7 @@ Status 2026-11-19: agent service (E-32), own model and key (E-33), `Task` resour
 | API creates no apps | `make e2e`, `TestAPICannotCreateApps` | passed |
 | Agent | `make test` (scripted model) | passed |
 | Own model client (E-94) | `go test ./internal/agent` `TestPackage`, `TestCutTurn`, `TestDiagnose`, `TestTokenLimit`; `go test ./internal/controller -run TestModels` | passed locally; test cell (2026-11-27, Haiku 5.5): scenarios A and B passed; not yet: an OpenAI-compatible model |
+| What an agent reads from a list starts with its number of entries, counted by the platform; a list too long keeps every entry and loses its largest fields | `go test ./internal/agent -run TestForModel` | passed locally (2026-12-22) |
 | Tools from the API contract (E-96) | `go test ./internal/agent` `TestOperations`, `TestRequest`, `TestDiagnose`, `TestPackage` | passed locally; test cell (2026-11-27, Haiku 5.5): scenarios A and B passed |
 | Agents as accounts (E-97) | `go test ./internal/controller -run TestAgent`, `TestAgentTaskFinishedMeanwhile`, `TestAgentTasksAfterListFailure`; `go test ./internal/keycloak` `TestLive` (against a Keycloak); `go test ./internal/api -run TestAgentSpec`; `go test ./internal/agent -run TestAgentSpec` | passed locally; test cell (2026-11-27): *ops* and *packer* ran scenarios A and B in `make e2e`; not yet: model usage per agent in the console |
 | Transcripts in the platform database (E-98) | `go test ./internal/api -run TestTranscripts`; `go test ./internal/agent` `TestTranscriptPosts`; `make e2e` `TestAgentRepairsApp`; `npm run check` | passed locally; test cell (2026-11-27) |
@@ -531,7 +533,7 @@ Status 2026-12-19: Svelte console served by `cell-api` (E-39), PKCE login (E-40,
 | Knowledge: search and share with groups, single people (E-161) or everyone (E-147) | `npm run check` (`unit/mock.test.ts`); `TestConsoleLogin` (`knowledge.spec.ts`) | passed on the mock (2026-12-01), e2e not yet: daily run |
 | Outside agents drawer for admins (E-146) | `npm run check`; `make console-mock` | passed on the mock (2026-12-01) |
 | Outside tools drawer for admins: MCP servers, their tools and read-only marks (E-163) | `npm run check`; `make console-mock` | passed on the mock (2026-12-01) |
-| Devices: whose computer each one is, encrypted, up to date, room; a line that adds one's own (E-623) | `npm run check` (`unit/devices.test.ts`); `make a11y`; `make console-mock` | passed on the mock and against a local cell (2026-12-22) |
+| Devices: everyone in the company with their computer or its outline, a question that lights up whose is not encrypted, up to date or has no room, one's own explained as a picture; a line that adds one's own (E-623, E-740) | `npm run check` (`unit/devices.test.ts`); `make a11y`; `make console-mock` | passed on the mock and against a local cell (2026-12-22) |
 
 ## Risks
 

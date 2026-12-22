@@ -99,14 +99,14 @@ func (s *Server) addModelKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !cell.LocalModelName.MatchString(req.Name) {
-		return errorf(http.StatusBadRequest, "name %q: lowercase letters, digits and dashes, starting with a letter, at most 40", req.Name)
+		return errorf(http.StatusBadRequest, "%q does not work as a name | It takes small letters, digits and dashes, 40 at most, a letter first. | Try one like office-1.", req.Name)
 	}
 	data, err := s.modelKeys(r.Context())
 	if err != nil {
 		return err
 	}
 	if _, ok := data[req.Name]; ok {
-		return errorf(http.StatusConflict, "a key %q exists: remove it first to make a new one", req.Name)
+		return errorf(http.StatusConflict, "There is already a key of this name | It is called %q. | Pick another name, or remove the old one first.", req.Name)
 	}
 	key := "cell-" + rand.Text() + rand.Text()
 	sum := sha256.Sum256([]byte(key))
@@ -130,7 +130,7 @@ func (s *Server) removeModelKey(w http.ResponseWriter, r *http.Request, _ *Calle
 		return err
 	}
 	if _, ok := data[name]; !ok {
-		return errorf(http.StatusNotFound, "no key %q", name)
+		return errorf(http.StatusNotFound, "This key is not there any more | %q was removed already. | Nothing to do here.", name)
 	}
 	// A merge patch removes a key with null.
 	if err := s.patchModelKey(r.Context(), name, nil); err != nil {

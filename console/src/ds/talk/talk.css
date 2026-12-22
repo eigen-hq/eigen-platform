@@ -142,11 +142,6 @@
 .tk-say:hover {
   color: var(--ink);
 }
-.tk-fail {
-  margin: 0;
-  font-size: var(--t-cap);
-  color: var(--bad);
-}
 
 /* Under the words: what it understood, how its change went, the options. */
 .tk-u,

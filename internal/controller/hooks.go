@@ -180,7 +180,7 @@ func runHooks(ctx context.Context, c client.Reader, exec Exec, app *cellv1.App, 
 			if wait {
 				return "", true, nil
 			}
-			res.Phase, res.Message = hookSkipped, "no pod of the app runs container "+h.Container
+			res.Phase, res.Message = hookSkipped, "skipped: this part of the app does not run"
 		} else {
 			timeout := time.Duration(cmp.Or(h.TimeoutSeconds, 60)) * time.Second
 			hctx, cancel := context.WithTimeout(ctx, timeout)
@@ -190,7 +190,7 @@ func runHooks(ctx context.Context, c client.Reader, exec Exec, app *cellv1.App, 
 			switch {
 			case err == nil:
 			case late:
-				res.Phase, res.Message = hookFailed, "did not end within "+timeout.String()
+				res.Phase, res.Message = hookFailed, "did not end within "+cell.Took(timeout)
 			default:
 				res.Phase, res.Message = hookFailed, err.Error()
 			}

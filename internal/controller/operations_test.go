@@ -1376,7 +1376,7 @@ func TestRestoreWaitsForFluxToPause(t *testing.T) {
 	completeJob(t, "app-atlas", jobName("lookup", "atlas-r"), `[{"id":"snap-a","tags":["backup=a","keys=recorded","claims=recorded"]}]`)
 	eventually(t, func() error {
 		rs := restorePhase(t, "atlas-r", cellv1.RunRunning)
-		if rs.Status.Message != "waiting for Flux to pause the Helm release" {
+		if rs.Status.Message != "pausing the app's updates" {
 			return fmt.Errorf("restore at %s: %s", rs.Status.Step, rs.Status.Message)
 		}
 		return nil
@@ -1690,7 +1690,7 @@ func TestRestoreStopsAppJobs(t *testing.T) {
 		}
 		return cj.Spec.Suspend != nil && *cj.Spec.Suspend
 	}
-	if stopped, err := r.stop(ctx, rs, ns); err != nil || stopped || rs.Status.Message != "waiting for job cleanup to finish" {
+	if stopped, err := r.stop(ctx, rs, ns); err != nil || stopped || rs.Status.Message != "waiting for a running step of the app to finish" {
 		t.Fatalf("stopped while the app's job runs: %v %v %q", stopped, err, rs.Status.Message)
 	}
 	if !suspended("nightly") {
@@ -1797,7 +1797,7 @@ func TestRestoreWaitsForBackupCredentials(t *testing.T) {
 	}
 	waiting := func(when string) {
 		t.Helper()
-		if got := step(); got.Status.Phase != cellv1.RunPending || got.Status.Message != "waiting for the app's backup credentials" {
+		if got := step(); got.Status.Phase != cellv1.RunPending || got.Status.Message != "getting the key to the app's backups" {
 			t.Fatalf("%s: %s %q", when, got.Status.Phase, got.Status.Message)
 		}
 		var a cellv1.App
@@ -2227,7 +2227,7 @@ func TestRemovalCancelsChangeBackup(t *testing.T) {
 	if err := k8s.Status().Update(ctx, pod); err != nil {
 		t.Fatal(err)
 	}
-	if c := changePhase(t, "stave-update", cellv1.RunFailed); !strings.Contains(c.Status.Message, "was removed while the change ran") {
+	if c := changePhase(t, "stave-update", cellv1.RunFailed); !strings.Contains(c.Status.Message, "was removed while this ran") {
 		t.Errorf("change failed with %q", c.Status.Message)
 	}
 	gone(t, app)

@@ -31,7 +31,7 @@ func (s *Server) appMay(ctx context.Context, name string, rt route) error {
 	var app cellv1.App
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &app); err != nil {
 		if apierrors.IsNotFound(err) {
-			return errorf(http.StatusForbidden, "the token is from client %s, which is no app of the cell: sign in to the console or an assistant instead", name)
+			return errorf(http.StatusForbidden, "This sign-in does not count here | It comes from a program the cell does not know. | Sign in to the console, or connect your assistant. | raw: client %s", name)
 		}
 		return err
 	}

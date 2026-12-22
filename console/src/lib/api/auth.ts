@@ -63,7 +63,7 @@ function depart(where: () => Promise<{ url: URL; keep?: () => void; named?: bool
 
 async function login(): Promise<Login> {
   const res = await fetch("/v0/login");
-  if (!res.ok) throw new LoginError(`The console cannot find its login (HTTP ${res.status}).`);
+  if (!res.ok) throw new LoginError(`The sign-in does not answer. The cell may be starting. Try again in a minute. Details: HTTP ${res.status} from /config`);
   return (await res.json()) as Login;
 }
 
@@ -99,7 +99,7 @@ async function renew(mine: string): Promise<string | undefined> {
     renewal = undefined; // the session ended: the identity decides whether to ask
     return undefined;
   }
-  if (!res.ok || !body.access_token) throw new LoginError(`The identity did not renew the login (HTTP ${res.status}).`);
+  if (!res.ok || !body.access_token) throw new LoginError(`You were signed out. It has been a while. Sign in again. Details: HTTP ${res.status} at the renewal`);
   return keep(body, mine);
 }
 
@@ -165,8 +165,8 @@ export async function finishSignIn(): Promise<boolean> {
   const pending = load<Pending>(PENDING);
   sessionStorage.removeItem(PENDING);
   history.replaceState(null, "", pending?.back ?? "/");
-  if (error) throw new LoginError(params.get("error_description") || `The identity refused the login (${error}).`);
-  if (!pending || params.get("state") !== pending.state) throw new LoginError("This login was not started here. Sign in again.");
+  if (error) throw new LoginError(params.get("error_description") || `The sign-in did not work. The sign-in service said no. Try again. Details: ${error}`);
+  if (!pending || params.get("state") !== pending.state) throw new LoginError("This sign-in is too old. It was started in another window, or a while ago. Sign in again.");
   const l = await login();
   const res = await fetch(l.tokenEndpoint, {
     method: "POST",
@@ -175,7 +175,7 @@ export async function finishSignIn(): Promise<boolean> {
     }),
   });
   const body = (await res.json().catch(() => ({}))) as Answer;
-  if (!res.ok || !body.access_token) throw new LoginError(body.error_description || `The identity gave no token (HTTP ${res.status}).`);
+  if (!res.ok || !body.access_token) throw new LoginError(body.error_description || `The sign-in did not work. The last step of it failed. Try again. Details: HTTP ${res.status} without a token`);
   keep(body);
   return true;
 }

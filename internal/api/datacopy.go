@@ -73,7 +73,7 @@ func (s *Server) listDataSources(w http.ResponseWriter, r *http.Request, c *Call
 		return err
 	}
 	if app.Spec.Owner == "" || app.Spec.Owner != c.Username && c.Role != RoleAdmin {
-		return errorf(http.StatusForbidden, "app %s is not your own app", app.Name)
+		return errorf(http.StatusForbidden, "This is not your own app | %s belongs to someone else or to everyone. | See yours under Your own apps.", app.Name)
 	}
 	out, err := s.dataSources(r)
 	if err != nil {
@@ -95,9 +95,9 @@ func (s *Server) askDataCopy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	switch db := app.Spec.Needs.Database; {
 	case app.Spec.Owner == "" || app.Spec.Owner != c.Username:
-		return errorf(http.StatusForbidden, "app %s is not your own app: only its owner asks for a copy of company data", app.Name)
+		return errorf(http.StatusForbidden, "This is not your own app | %s belongs to someone else, and only they ask for company data in it. | Ask them.", app.Name)
 	case db != nil && db.Engine != "postgres":
-		return errorf(http.StatusConflict, "app %s has a %s database: a copy of company data comes as PostgreSQL", app.Name, db.Engine)
+		return errorf(http.StatusConflict, "Company data cannot come into this app | %s keeps its data in %s, and the copy comes for PostgreSQL. | Use an app or a version that works with PostgreSQL.", app.Name, db.Engine)
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
@@ -112,7 +112,7 @@ func (s *Server) askDataCopy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	src := sources[i]
 	if !src.Fits {
-		return errorf(http.StatusConflict, "a full copy of %s takes %s, more than any machine's disks have left: free room or add a disk first", src.Title, src.Size)
+		return errorf(http.StatusConflict, "There is no room for a full copy | A copy of %s takes %s, more than any machine has left. | Free some room, or add a disk (listNodes)", src.Title, src.Size)
 	}
 	db := cellv1.Database{Engine: "postgres", Size: resource.MustParse(src.Size), CopyOf: &cellv1.DataCopy{App: src.App, Backup: src.Backup}}
 	if cur := app.Spec.Needs.Database; cur != nil {

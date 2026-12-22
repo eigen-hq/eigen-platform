@@ -20,6 +20,7 @@
   import Tech from "../../ds/page/Tech.svelte";
   import Piles from "../../ds/viz/Piles.svelte";
   import { waits } from "../backups/shared";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { p, b, admin, appMark, part, onchanged, onapp, onclose }: { p: Place; b: Boundary; admin: boolean; appMark: (name: string) => Mark | undefined; /** What a part of the platform is called. */ part: (name: string) => string; onchanged: () => unknown; onapp: (name: string) => void; onclose: () => void } = $props();
 
@@ -68,7 +69,7 @@
           <button class="b" onclick={() => (closing = "")}>Keep it</button>
         </div>
       {:else if said}
-        <p class="did" role="status"><Icon name="check" size={14} /><span>{said}</span>{#if said.startsWith("Closed")}<button class="lk" disabled={doing.busy === a.name} onclick={() => internet(a, true)}>Undo</button>{/if}</p>
+        <Notice>{said} {#if said.startsWith("Closed")}<button class="lk" disabled={doing.busy === a.name} onclick={() => internet(a, true)}>Undo</button>{/if}</Notice>
       {:else if admin}
         <div class="do">
           <button class="b" class:p={h.new} disabled={doing.busy === a.name} onclick={() => expect(a, !h.expected)}>{h.expected ? "Not expected" : "It's expected"}</button>
@@ -123,13 +124,5 @@
   }
   .cfm {
     margin-bottom: 12px;
-  }
-  .did {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin: 0;
-    padding: 0 0 12px 44px;
-    font-size: var(--t-sm);
   }
 </style>

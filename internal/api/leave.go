@@ -130,7 +130,7 @@ func (s *Server) leaveFits(r *http.Request, name string, q leaveRequest) (u, rea
 	}
 	u, ok := userNamed(users, name)
 	if !ok {
-		return u, reader, errorf(http.StatusNotFound, "no person %q", name)
+		return u, reader, errorf(http.StatusNotFound, "Nobody here has this name | %q left, or was renamed. | See who is there (listUsers)", name)
 	}
 	if u.Removed != nil {
 		return u, reader, &Error{Status: http.StatusConflict, Code: "leave-removed", Msg: cmp.Or(u.Name, name) + " is removed already",
@@ -170,7 +170,7 @@ func userNamed(users []keycloak.User, name string) (keycloak.User, bool) {
 func (s *Server) mailReader(ctx context.Context, mb Mailboxes, users []keycloak.User, name, reader string) (keycloak.User, error) {
 	u, ok := userNamed(users, reader)
 	if !ok || u.UID == "" || reader == name {
-		return u, errorf(http.StatusNotFound, "reader: there is no other person %q", reader)
+		return u, errorf(http.StatusNotFound, "Nobody else here has this name | %q is not known, or it is you. | Pick someone from Team (listUsers)", reader)
 	}
 	if !u.Active {
 		return u, &Error{Status: http.StatusConflict, Code: "reader-locked", Msg: cmp.Or(u.Name, reader) + " cannot sign in",
@@ -394,7 +394,7 @@ func (s *Server) handOverMail(ctx context.Context, u keycloak.User, l *keycloak.
 		return "", err
 	}
 	if to.UID != l.ReaderID {
-		return "", errorf(http.StatusConflict, "%s, who was to read it, is gone; another person has the username %s now", l.Reader, l.Reader)
+		return "", errorf(http.StatusConflict, "The person this was meant for is gone | %s left, and someone else is called %s now. | Choose who should read it.", l.Reader, l.Reader)
 	}
 	if !shared {
 		ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)

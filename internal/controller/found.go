@@ -208,7 +208,7 @@ func (f *BackupFinder) collect(ctx context.Context, cm *corev1.ConfigMap, found 
 		if err != nil {
 			return err
 		}
-		next.Error = cell.TimedOut("The look into the backup target", findWait, cmp.Or(why, "restic did not finish reading the backups"),
+		next.Error = cell.TimedOut("The look into the backup target", findWait, cmp.Or(why, "reading the backups took too long"),
 			"The list shows what the look before found", "It looks again within 6 hours, or press Look again").String()
 		return end(next)
 	}

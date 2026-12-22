@@ -103,7 +103,7 @@ func TestProvisionApp(t *testing.T) {
 	if err := p.record(ctx, app, 0, errors.New("HTTP 401")); err != nil {
 		t.Fatal(err)
 	}
-	if c := condition(); c == nil || c.Status != metav1.ConditionFalse || c.Reason != "PeopleNotUpToDate" || !strings.HasSuffix(c.Message, ": HTTP 401") {
+	if c := condition(); c == nil || c.Status != metav1.ConditionFalse || c.Reason != "PeopleNotUpToDate" || !strings.HasSuffix(c.Message, "every minute. HTTP 401") {
 		t.Errorf("failed: %+v", c)
 	}
 }

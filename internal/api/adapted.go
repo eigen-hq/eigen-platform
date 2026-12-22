@@ -692,7 +692,7 @@ func mayReadAdaptation(ctx context.Context, c *Caller, app *cellv1.App, d *cellv
 		d != nil && d.Spec.Adapts.KeeperID != "" && d.Spec.Adapts.KeeperID == c.ID {
 		return nil
 	}
-	return errorf(http.StatusForbidden, "only an admin or whoever looks after the changes of app %s reads them", app.Name)
+	return errorf(http.StatusForbidden, "These changes are not for everyone | Only an admin and whoever looks after %s read them. | Ask one of them.", app.Name)
 }
 
 func (s *Server) appDeploys(ctx context.Context, name string) (*cellv1.App, []cellv1.Deploy, error) {
@@ -746,7 +746,7 @@ func (s *Server) keeper(ctx context.Context, username string) (id string, err er
 			return u.UID, nil
 		}
 	}
-	return "", errorf(http.StatusBadRequest, "keeper: the cell has no active account %q", username)
+	return "", errorf(http.StatusBadRequest, "%q cannot look after this | There is no such account, or it is locked. | Pick someone from Team (listUsers)", username)
 }
 
 // setAdaptation points an app at a changed copy of its source (E-498): the
@@ -764,10 +764,10 @@ func (s *Server) setAdaptation(w http.ResponseWriter, r *http.Request, c *Caller
 		return err
 	}
 	if app.Spec.Owner != "" && app.Spec.Owner != c.Username {
-		return errorf(http.StatusForbidden, "app %s is %s's: only they change its source", app.Name, app.Spec.Owner)
+		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they change where it comes from. | Ask them.", app.Name, app.Spec.Owner)
 	}
 	if app.Spec.CopyOf != nil {
-		return errorf(http.StatusConflict, "app %s is a copy to try things on: change the app itself", app.Name)
+		return errorf(http.StatusConflict, "This is only a copy | %s is there to try things on. | Change the original instead.", app.Name)
 	}
 	d := adaptedOf(app, deploys)
 	a := &cellv1.DeployAdapts{Keeper: c.Username, KeeperID: c.ID}
@@ -783,7 +783,7 @@ func (s *Server) setAdaptation(w http.ResponseWriter, r *http.Request, c *Caller
 	moved := req.URL != "" || req.Project != "" || req.Branch != nil || req.Base != nil
 	switch {
 	case d == nil && req.URL == "":
-		return errorf(http.StatusBadRequest, "url: the repository with your changed copy")
+		return errorf(http.StatusBadRequest, "The link is missing | It leads to the repository with your changed copy. | Copy it from its page.")
 	case d != nil && !moved:
 		// Who looks after it changes in place.
 		err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
@@ -808,7 +808,7 @@ func (s *Server) setAdaptation(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	known, why := s.projectKnown(app, deploys)
 	if why != "" && d == nil {
-		return errorf(http.StatusConflict, "app %s cannot run from a changed copy: %s", app.Name, why)
+		return errorf(http.StatusConflict, "%s cannot run from a changed copy | %s. | Keep it as its makers build it.", app.Name, why)
 	}
 	in := cellv1.DeployInput{Kind: "git"}
 	if d != nil {
@@ -829,7 +829,7 @@ func (s *Server) setAdaptation(w http.ResponseWriter, r *http.Request, c *Caller
 		return unreadable("url", err)
 	}
 	if resolveRef(copied, in.Ref) == "" && !commitID.MatchString(in.Ref) {
-		return errorf(http.StatusBadRequest, "ref: the copy has no branch, tag or commit %s", cmp.Or(in.Ref, "of its own yet: push something to it first"))
+		return errorf(http.StatusBadRequest, "Your copy has no version %s | It was renamed, or there is a typo. | Look at the repository for its name.", cmp.Or(in.Ref, "of its own yet: push something to it first"))
 	}
 	if d != nil {
 		known = a.Project
@@ -837,7 +837,7 @@ func (s *Server) setAdaptation(w http.ResponseWriter, r *http.Request, c *Caller
 	raw := cmp.Or(strings.TrimSpace(req.Project), known)
 	if raw == "" {
 		if raw = s.projectOf(ctx, in.URL); raw == "" {
-			return errorf(http.StatusBadRequest, "project: nobody says which project this is a copy of: name its repository")
+			return errorf(http.StatusBadRequest, "The original is missing | Nothing says which project this is a copy of. | Enter the link of the original.")
 		}
 	}
 	project, err := projectInput(raw, in.URL)
@@ -851,12 +851,12 @@ func (s *Server) setAdaptation(w http.ResponseWriter, r *http.Request, c *Caller
 	a.Project = project.URL
 	if req.Base != nil {
 		if a.Base = strings.TrimSpace(*req.Base); a.Base != "" && resolveRef(refs, a.Base) == "" && !commitID.MatchString(a.Base) {
-			return errorf(http.StatusBadRequest, "base: the project has no version %s", a.Base)
+			return errorf(http.StatusBadRequest, "The project has no version %s | It was renamed, or there is a typo. | Look at the project's releases.", a.Base)
 		}
 	}
 	if req.Branch != nil {
 		if a.Branch = strings.TrimSpace(*req.Branch); a.Branch != "" && refs["refs/heads/"+a.Branch] == "" {
-			return errorf(http.StatusBadRequest, "branch: the project has no branch %s", a.Branch)
+			return errorf(http.StatusBadRequest, "There is no branch %s | It was renamed, or there is a typo. | Look at the repository for its name.", a.Branch)
 		}
 		a.Take, a.Through = refs["refs/heads/"+a.Branch], nil
 	}
@@ -904,9 +904,9 @@ func runningTag(app *cellv1.App, refs map[string]string) string {
 // unreadable says that the cell cannot read a repository, and what helps.
 func unreadable(field string, err error) error {
 	if errors.Is(err, errPrivate) {
-		return errorf(http.StatusConflict, "%s: the cell may not read the repository: it is private, or the link is wrong. Give the cell read access first", field)
+		return errorf(http.StatusConflict, "The cell cannot read this repository | It is private, or the link is wrong. | Check the link, or give the cell read access to it first. | raw: %s", field)
 	}
-	return upstream(http.StatusBadGateway, err, "%s: the repository does not answer", field)
+	return upstream(http.StatusBadGateway, fmt.Errorf("%s: %w", field, err), "The repository does not answer")
 }
 
 // gitInput reads a link to a repository or to a page of it, with the branch
@@ -925,7 +925,7 @@ func gitInput(link, ref, dir string) (in cellv1.DeployInput, err error) {
 	}
 	in = cellv1.DeployInput{Kind: "git", URL: u.String(), Ref: ref}
 	if ref != "" && (!gitRef.MatchString(ref) || strings.HasPrefix(ref, "-")) {
-		return in, errorf(http.StatusBadRequest, "ref: a branch, tag or commit")
+		return in, errorf(http.StatusBadRequest, "This version does not exist there | It is the name of a branch, a release or a change in the repository. | Check it for a typo.")
 	}
 	in.Path, err = folder(dir)
 	return in, err
@@ -936,7 +936,7 @@ func gitInput(link, ref, dir string) (in cellv1.DeployInput, err error) {
 func projectInput(link, copied string) (cellv1.DeployInput, error) {
 	in, err := gitInput(link, "", "")
 	if err == nil && cell.GitRepo(in.URL) == cell.GitRepo(copied) {
-		err = errorf(http.StatusBadRequest, "url: this is the project itself. Make a copy of it first, change that, and name the copy here")
+		err = errorf(http.StatusBadRequest, "This is the original, not your copy | You cannot change it, only a copy of it. | Copy it on its page first, change that, and enter its link here.")
 	}
 	return in, err
 }
@@ -951,14 +951,14 @@ func (s *Server) removeAdaptation(w http.ResponseWriter, r *http.Request, c *Cal
 		return err
 	}
 	if app.Spec.Owner != "" && app.Spec.Owner != c.Username {
-		return errorf(http.StatusForbidden, "app %s is %s's: only they change its source", app.Name, app.Spec.Owner)
+		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they change where it comes from. | Ask them.", app.Name, app.Spec.Owner)
 	}
 	d := adaptedOf(app, deploys)
 	if d == nil {
-		return errorf(http.StatusConflict, "app %s runs as its project makes it", app.Name)
+		return errorf(http.StatusConflict, "%s runs unchanged | There are no changes of yours to take back. | Nothing to do here.", app.Name)
 	}
 	if st := d.Status.Stage; st != cellv1.DeployReady && st != cellv1.DeployFailed && st != cellv1.DeployCancelled {
-		return errorf(http.StatusConflict, "deploy %s still runs: stop it first, or wait until it ends", d.Name)
+		return errorf(http.StatusConflict, "It is still being installed | Two at once would get in each other's way. | Wait until it is done, or stop it first. | raw: deploy %s", d.Name)
 	}
 	a, byName := d.Spec.Adapts, deploysByName(deploys)
 	on := runsOn(ranBefore(d, byName))

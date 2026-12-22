@@ -129,7 +129,7 @@ func (s *Server) appVulns(r *http.Request, check *cellv1.VulnCheck, min string) 
 			continue
 		}
 		if err != nil {
-			return nil, upstream(http.StatusBadGateway, err, "The report of %s could not be read from the cell's registry", img.Image)
+			return nil, upstream(http.StatusBadGateway, err, "The report of %s cannot be read right now", img.Image)
 		}
 		var rep vulns.Report
 		err = json.NewDecoder(f).Decode(&rep)

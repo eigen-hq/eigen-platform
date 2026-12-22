@@ -9,6 +9,7 @@
   import Icon from "../../ds/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Clock from "../../ds/viz/Clock.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { name, zone, admin, onchanged }: { name?: string; zone?: string; admin: boolean; onchanged: () => Promise<void> } = $props();
   let form = $state<string | null>(null);
@@ -66,7 +67,7 @@
         </svelte:element>
       {/if}
     </div>
-    {#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
+    {#if said}<Notice>{said}</Notice>{/if}
     {#if failed}<Failure error={failed} />{/if}
   </Section>
 {/if}
@@ -179,12 +180,5 @@
   .zone small {
     font-size: var(--t-sm);
     color: var(--mute);
-  }
-  .said {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: var(--s3) 0 0;
-    font-size: var(--t-sm);
   }
 </style>

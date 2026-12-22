@@ -186,7 +186,7 @@ func TestCallChange(t *testing.T) {
 		{"refused", "c-pre", ago(time.Minute), map[string]string{cellv1.AnnotationCallOutcome: `{"status":404,"failure":"Nextcloud answered 404"}`}, true, cellv1.RunFailed, "Backup c-pre holds"},
 		{"not-sent", "c-pre", ago(time.Minute), map[string]string{cellv1.AnnotationCallOutcome: `{"notSent":true,"failure":"no sign-in"}`}, true, cellv1.RunFailed, "Nothing changed"},
 		{"garbled", "c-pre", ago(time.Minute), map[string]string{cellv1.AnnotationCallOutcome: "{"}, true, cellv1.RunFailed, "may have run"},
-		{"went", "c-pre", ago(time.Minute), map[string]string{cellv1.AnnotationCallOutcome: `{"status":200}`}, true, cellv1.RunRunning, "answered 200; waiting for the health check"},
+		{"went", "c-pre", ago(time.Minute), map[string]string{cellv1.AnnotationCallOutcome: `{"status":200}`}, true, cellv1.RunRunning, "took it; checking that everything works"},
 	} {
 		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: c.name, Annotations: c.ann},
 			Spec:   cellv1.ChangeRequestSpec{App: "nextcloud", Action: actionCall, Call: &call},

@@ -63,7 +63,7 @@ func TestProposals(t *testing.T) {
 	if code != 400 || strings.Contains(fmt.Sprint(body), secret) || !strings.Contains(fmt.Sprint(body), "password: a credential only a person enters") {
 		t.Errorf("credential from the agent: %d %v", code, body)
 	}
-	if code, body := h.do("PUT", "/v0/mail", "agent", map[string]any{"host": "smtp.example.com", "from": "not an address"}); code != 400 || !strings.Contains(fmt.Sprint(body), "from:") {
+	if code, body := h.do("PUT", "/v0/mail", "agent", map[string]any{"host": "smtp.example.com", "from": "not an address"}); code != 400 || !strings.Contains(fmt.Sprint(body), "no address to send from") {
 		t.Errorf("checked as proposed: %d %v", code, body)
 	}
 	code, body = h.do("PUT", "/v0/mail", "agent", map[string]any{"host": "smtp.example.com", "username": "cell", "from": "cell@example.com"})
@@ -88,7 +88,7 @@ func TestProposals(t *testing.T) {
 		t.Helper()
 		return h.do("POST", "/v0/tasks/work/proposal/approve", token, map[string]any{"step": step, "credentials": creds})
 	}
-	if code, body := approve("admin", step, nil); code != 409 || !strings.Contains(fmt.Sprint(body), "when the agent has answered or asked") {
+	if code, body := approve("admin", step, nil); code != 409 || !strings.Contains(fmt.Sprint(body), "until it has answered or asks you") {
 		t.Errorf("while the agent runs: %d %v", code, body)
 	}
 	phase(cellv1.RunWaitingForInput)
