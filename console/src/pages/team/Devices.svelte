@@ -1,8 +1,10 @@
 <script lang="ts">
-  // People's computers (E-623): who has which, and whether each is healthy,
-  // up to date and encrypted. Admins and auditors see everyone's; everybody
-  // else sees their own and adds one here. Off until an admin switches it on.
-  // What a computer tells stands on the page, as the API words it.
+  // People's computers (E-623, E-720): is every one safe? Before anyone
+  // joined, a computer explained says what one gets, with the one button
+  // that starts it. After, the whole company sits side by side, each person
+  // with their computer or its outline; a question on top lights up whose
+  // computer answers it. Everybody else than admins and auditors sees their
+  // own, explained. What a computer tells, word for word, is one click deeper.
   import { api, must } from "../../lib/api/client";
   import { nameOf, peopleOf, type User } from "../../lib/team";
   import { ago } from "../../lib/time";
@@ -11,16 +13,20 @@
   import { dots } from "../../shell/dots.svelte";
   import { moment } from "../../shell/moment.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
-  import Section from "../../ds/page/Section.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
-  import Folk from "../../ds/viz/Folk.svelte";
+  import Sheet from "../../ds/Sheet.svelte";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Anatomy from "../../ds/viz/Anatomy.svelte";
   import Laptop from "../../ds/viz/Laptop.svelte";
   import type { PageProps } from "../page";
   import AddDevice from "./AddDevice.svelte";
   import DeviceSheet from "./DeviceSheet.svelte";
-  import { head, joinOf, mailTo, noteOf, signs, titleOf, type Code, type Device, type Devices } from "./devices";
+  import { head, inviteMail, joinOf, lenses, mailTo, noteOf, partsOf, PRIVATE, PROMISE, signs, titleOf, type Code, type Device, type Devices, type Lens } from "./devices";
+  import { mark } from "../../lib/logos";
 
   let { role, admin, me }: PageProps = $props();
   const mine = $derived(role !== "admin" && role !== "auditor");
@@ -66,13 +72,17 @@
     moment.show("happy", `${titleOf(x)} joined.`);
   });
 
-  const h = $derived(!d ? null : d.enabled ? head(d.devices, mine) : { title: "Devices are switched off.", dot: "" as const });
+  const h = $derived(!d ? null : d.enabled ? head(d.devices, mine) : { title: "Is every computer safe?", dot: "" as const });
   $effect(() => dots.set("/devices", h?.dot || undefined));
   const people = $derived(peopleOf(users).filter((u) => u.active && !u.machine));
   const person = (name: string) => users.find((u) => u.username === name);
   const whose = (x: Device) => (person(x.person) ? nameOf(person(x.person)!) : x.person);
   const without = $derived(people.filter((u) => !d?.devices.some((x) => x.person === u.username)));
-  const sub = $derived(!d?.enabled ? "" : !mine && people.length ? `${people.length - without.length} of ${people.length} people have a computer here` : "");
+  const sub = $derived(
+    !d?.enabled ? (admin ? "Nobody can say, until the computers tell it themselves. That takes one click here and a minute per person." : "An admin switches this on. Then you add yours in about a minute.")
+    : !d.devices.length ? (mine ? "Add it in about a minute, and see at one look that it is safe." : "The computers can tell now. Each person adds their own in about a minute.")
+    : !mine && without.length ? `${people.length - without.length} of ${people.length} people have a computer here` : "",
+  );
   // What needs a hand first, then by person.
   const RANK = { attention: 0, quiet: 1, unknown: 2, waiting: 3, good: 4 };
   const sorted = $derived([...(d?.devices ?? [])].sort((x, y) => RANK[x.state] - RANK[y.state] || whose(x).localeCompare(whose(y))));
@@ -90,6 +100,19 @@
     }),
   );
 
+
+  // One question for all of them at once; whose computer answers it lights up.
+  const asked = $derived(lenses(d?.devices ?? []));
+  let lens = $state<Lens | "">("");
+  const answers = (x: Device) => (x.state === "waiting" ? undefined : signs(x).find((s) => s.key === lens));
+  const invited = $derived(without.filter((u) => u.email && u.username !== me.username));
+  const link = `${location.origin}/devices`;
+  // A large company: those without a computer are a face each only as far as they fit.
+  const FEW = 11;
+  const outlines = $derived(d?.enabled && !mine ? without.filter((u) => u.username !== me.username).slice(0, FEW) : []);
+  const SYSTEMS = ["Ubuntu", "Debian", "Fedora"];
+  let words = $state(false);
+
   let turning = $state(false);
   let turned = $state<{ error: unknown; on: boolean } | null>(null);
   let sure = $state(false);
@@ -100,6 +123,7 @@
       d = must(await api.PUT("/v0/devices/switch", { body: { enabled: on } }));
       sure = false;
       if (on) moment.show("happy", "Computers can join now.");
+      else words = false;
     } catch (error) {
       turned = { error, on };
     } finally {
@@ -110,63 +134,102 @@
 
 {#snippet missed()}{#if turned}<div class="tf"><Failure error={turned.error} doing={turned.on ? "switching devices on" : "switching devices off"} onretry={() => turn(turned!.on)} /></div>{/if}{/snippet}
 
-{#if failed}
-  <div class="head"><Failure error={failed} doing="reading the computers" onretry={() => load()} /></div>
+{#snippet never()}
+  <div class="never">
+    <span class="cap">Never leaves the computer</span>
+    <ul>{#each PRIVATE as p (p.label)}<li><span class="no"><Icon name={p.icon} size={16} /></span>{p.label}</li>{/each}</ul>
+  </div>
+{/snippet}
+
+{#if failed && !d}
+  <Unread what={mine ? "your computers" : "the computers"} error={failed} onretry={() => load()} />
 {:else if !d || !h}
   <Waiting title={mine ? "Looking for your computer" : "Looking at the computers"} />
 {:else}
-  <Head title={h.title} {sub} dot={h.dot} about="Devices" />
+  <Head title={h.title} {sub} dot={d.enabled && d.devices.length ? h.dot : "none"} about="Devices" />
+  {#if failed}<Unread what={mine ? "your computers" : "the computers"} error={failed} stale onretry={() => load()} />{/if}
 
   <div class="dgrid top">
-    {#if !d.enabled}
-      <section class="dsec wide off">
-        <Laptop state="off" size={180} />
-        <div>
-          <h2>{d.devices.length ? "Nothing new comes in right now" : "See every computer at one look"}</h2>
-          <p>{admin ? "People add their own computers. Each then says whether it is encrypted, up to date and has room left, and nothing else." : "An admin switches this on. Until then no computer joins."}</p>
-          {#if admin}<button class="b p" disabled={turning} onclick={() => turn(true)}>Switch devices on</button>{@render missed()}{/if}
+    <Offers {offers} about="Devices" />
+
+    {#if !d.enabled || !d.devices.length}
+      <section class="dsec wide hero">
+        <Anatomy state="good" face parts={PROMISE} first="encryption" label="What a computer tells once it joined" />
+        <div class="go">
+          {#if d.enabled}
+            <button class="b p big" onclick={add}>Add your computer</button>
+            {#if !mine && invited.length}<a class="b big" href={inviteMail(invited.map((u) => u.email!), link)}><Icon name="mail" size={16} />Invite everyone</a>{/if}
+          {:else if admin}
+            <button class="b p big" disabled={turning} onclick={() => turn(true)}>{turning ? "One moment …" : d.devices.length ? "Switch devices on again" : "Switch it on"}</button>
+          {/if}
+        </div>
+        {@render missed()}
+        <div class="foot">
+          {@render never()}
+          <div class="join">
+            <span class="cap">Can join today</span>
+            <ul>{#each SYSTEMS as s (s)}<li><AppIcon title={s} mark={mark([s.toLowerCase()])} size={28} />{s}</li>{/each}</ul>
+          </div>
         </div>
       </section>
     {/if}
-    <Offers {offers} about="Devices" />
 
-    {#if d.enabled || d.devices.length}
-      <section class="dsec wide" class:still={!d.enabled} aria-label={mine ? "Your computers" : "Everyone's computers"}>
+    {#if mine && d.enabled}
+      {#each sorted as x (x.id)}
+        <section class="dsec wide own">
+          <div class="oh"><b>{x.state === "waiting" ? "Your new computer" : titleOf(x)}</b><button type="button" class="lk" onclick={() => (opened = x.id)}>{x.issues.length ? "What to do ›" : "Open ›"}</button></div>
+          {#if x.state === "waiting"}<div class="wait"><Laptop state="waiting" size={200} /><small>It joined. Its first word comes within a minute.</small></div>
+          {:else}<Anatomy state={x.state} os={x.os} parts={partsOf(x, ago)} label="What {titleOf(x)} told" />{/if}
+        </section>
+      {/each}
+      {#if d.devices.length}<div class="more"><button type="button" class="b" onclick={add}><Icon name="plus" size={14} />Add another computer</button></div>{/if}
+    {:else if d.enabled || d.devices.length}
+      <section class="dsec wide" class:still={!d.enabled} aria-label="Everyone's computers">
+        {#if d.devices.length}
+          <div class="lens" role="group" aria-label="Show whose computer is">
+            {#each asked as a (a.key)}
+              <button type="button" class="q" class:on={lens === a.key} aria-pressed={lens === a.key} onclick={() => (lens = lens === a.key ? "" : a.key)}>
+                <span class="beads" aria-hidden="true">{#each sorted.filter((x) => x.state !== "waiting").slice(0, 24) as x (x.id)}<i class={signs(x).find((s) => s.key === a.key)?.tone}></i>{/each}</span>
+                <span><b>{a.label}</b><small class:warn={a.warn > 0}>{a.ok === a.of ? (a.of === 1 ? "yes" : `all ${a.of}`) : `${a.ok} of ${a.of}`}</small></span>
+              </button>
+            {/each}
+          </div>
+        {/if}
         <ul class="desk">
           {#each sorted as x, i (x.id)}
-            <li class="cp {x.state}" style:--i={i}>
-              <Laptop state={x.state} os={x.os} />
-              <button type="button" class="pick" onclick={() => (opened = x.id)}><b>{mine ? titleOf(x) : whose(x)}</b><small>{noteOf(x, ago)}</small></button>
-              {#if x.state !== "waiting"}
-                <span class="signs" role="img" aria-label={signs(x).map((s) => s.say).join(", ")}>{#each signs(x) as s (s.key)}<span class={s.tone} title={s.say}><Icon name={s.icon} size={15} /></span>{/each}</span>
-              {/if}
+            {@const s = lens ? answers(x) : undefined}
+            <li class="cp {x.state}" class:dim={lens && s?.tone !== "warn" && s?.tone !== "open"} style:--i={i}>
+              <Laptop state={!lens ? x.state : s?.tone === "ok" ? "good" : s?.tone === "warn" ? "attention" : "unknown"} os={x.os} />
+              <button type="button" class="pick" onclick={() => (opened = x.id)}><b>{whose(x)}</b><small class={lens ? s?.tone : ""}>{lens ? (s?.say ?? "No word yet") : noteOf(x, ago)}</small></button>
             </li>
           {/each}
-          {#if d.enabled}
-            <li class="slot"><button type="button" onclick={add}><Icon name="plus" size={20} /><b>{d.devices.some((x) => x.person === me.username) ? "Add another of yours" : "Add your computer"}</b><small>One line, about a minute</small></button></li>
+          {#each outlines as u (u.username)}
+            <li class="cp gone" class:dim={lens}>
+              <Laptop state="none" />
+              {#if admin && u.email}<a class="pick" href={inviteMail([u.email], link)}><b>{nameOf(u)}</b><small class="lkc">Invite</small></a>
+              {:else}<span class="pick"><b>{nameOf(u)}</b><small>None yet</small></span>{/if}
+            </li>
+          {/each}
+          {#if without.length - outlines.length > 1}<li class="cp gone"><span class="n">+{without.length - outlines.length}</span><span class="pick"><b>more people</b><small>None yet</small></span></li>{/if}
+          {#if d.enabled && d.devices.length}
+            <li class="slot"><button type="button" onclick={add}><span class="plus"><Icon name="plus" size={20} /></span><b>{d.devices.some((x) => x.person === me.username) ? "Another of yours" : "Add your computer"}</b><small>About a minute</small></button></li>
           {/if}
         </ul>
+        {#if d.enabled && admin && invited.length > 1 && d.devices.length}
+          <div class="all"><a class="b" href={inviteMail(invited.map((u) => u.email!), link)}><Icon name="mail" size={14} />Invite the {invited.length} without one</a></div>
+        {/if}
       </section>
     {/if}
 
-    {#if d.enabled && !mine && without.length}
-      <Section icon="team" title="No computer here yet" statement="{without.length} of {people.length} people">
-        <Folk who={without.map((u) => ({ key: u.username, name: nameOf(u), dim: true, href: `/team/${encodeURIComponent(u.username)}` }))} />
-        <p class="small">Each adds their own, signed in on it: Settings, Your computers.</p>
-      </Section>
+    {#if d.enabled && d.devices.length}
+      <section class="dsec wide strip">
+        {@render never()}
+        <button type="button" class="lk" onclick={() => (words = true)}>What a computer tells ›</button>
+      </section>
     {/if}
-
-    <Section icon="eye" title="What a computer tells" statement="This, and nothing else">
-      <dl class="tells">{#each d.reports as r (r.what)}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
-      <p class="small">No files, no websites, no programs, no place. The question is fixed on the computer; nobody can ask it another one from here.</p>
-      {#if admin && d.enabled}
-        {#if sure}
-          <p class="small">What computers send is thrown away then. The list stays as it is.</p>
-          <div class="acts"><button class="b warn" disabled={turning} onclick={() => turn(false)}>Switch off</button><button class="b" onclick={() => (sure = false)}>Keep it on</button></div>
-          {@render missed()}
-        {:else}<button type="button" class="lk sm" onclick={() => (sure = true)}>Switch devices off</button>{/if}
-      {/if}
-    </Section>
+    {#if d.enabled || d.devices.length}
+      <AskBand title={mine ? "Something wrong with your computer?" : "Is a computer lost, slow or old?"} placeholder={mine ? "My disk is full" : "Whose computer is not encrypted?"} about="Devices" suggest={mine ? ["How do I install updates?", "What does encrypted mean?"] : ["Which computer needs attention first?", "Someone is leaving, what has to come back?", "How do I encrypt a laptop?"]} />
+    {/if}
   </div>
 {/if}
 
@@ -174,38 +237,199 @@
   <DeviceSheet d={shown} mine={mine || shown.person === me.username} who={whose(shown)} email={person(shown.person)?.email} removeCommand={d.removeCommand} removable={mine || admin || shown.person === me.username} onclose={() => (opened = "")} onremoved={() => ((opened = ""), reload.run())} />
 {/if}
 {#if adding}<AddDevice bind:code {joined} onclose={() => (adding = false)} onshow={(id) => ((adding = false), (opened = id))} />{/if}
+{#if words && d}
+  <Sheet title="What a computer tells" icon="eye" mid onclose={() => (words = false)}>
+    <Anatomy state="good" face parts={PROMISE} first="encryption" label="What a computer tells" />
+    <h3 class="sh">Word for word</h3>
+    <dl class="tells">{#each d.reports as r (r.what)}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
+    <p class="small">Once a minute, this and nothing else.</p>
+    {#if admin && d.enabled}
+      <h3 class="sh">Stop it</h3>
+      {#if sure}
+        <p class="small">Nothing comes in any more. The computers stay in the list as they are, and you can switch it on again at any time.</p>
+        <div class="acts"><button class="b warn" disabled={turning} onclick={() => turn(false)}>Switch off</button><button class="b" onclick={() => (sure = false)}>Keep it on</button></div>
+        {@render missed()}
+      {:else}<button type="button" class="b" onclick={() => (sure = true)}>Switch devices off</button>{/if}
+    {/if}
+  </Sheet>
+{/if}
 
 <style>
-  .head {
-    padding: calc(var(--s8) + var(--s4)) var(--pad) 0;
-  }
   .top {
     margin-top: var(--s8);
   }
-  .off {
+  .hero {
+    padding: var(--s8) var(--s6) var(--s5);
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: var(--s6);
+  }
+  .go:empty {
+    display: none;
+  }
+  .hero .b.big {
+    height: var(--h-l);
+    padding: 0 22px;
+    gap: 8px;
+    font-size: var(--t-body);
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s5) var(--s8);
+    margin-top: var(--s8);
+    padding-top: var(--s5);
+    border-top: 1px solid var(--hl);
+  }
+  .cap {
+    display: block;
+    margin-bottom: 10px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .never ul,
+  .join ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .never li,
+  .join li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--t-sm);
+    font-weight: 500;
+  }
+  .no {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--bg-page);
+    color: var(--mute);
+  }
+  .strip {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--s5) var(--s8);
+    justify-content: space-between;
+    gap: var(--s4) var(--s8);
   }
-  .off > div {
-    flex: 1 1 280px;
-    min-width: 0;
+  .strip .never {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px var(--s5);
   }
-  .off h2 {
+  .strip .cap {
     margin: 0;
+  }
+  .strip .lk {
+    background: none;
+    padding: 0;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    color: var(--link);
+  }
+  .oh {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: var(--s4);
+  }
+  .oh b {
     font-size: var(--t-title);
     font-weight: 600;
-    letter-spacing: var(--tr-s);
+    letter-spacing: var(--tr-t);
   }
-  .off p {
-    max-width: 52ch;
-    margin: 6px 0 var(--s4);
-    color: var(--t2);
+  .oh .lk {
+    background: none;
+    font-size: var(--t-sm);
+    color: var(--link);
+  }
+  .wait {
+    display: grid;
+    justify-items: center;
+    gap: var(--s4);
+    padding: var(--s6) 0;
+  }
+  .more {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+  }
+  .lens {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s3);
+    margin-bottom: var(--s5);
+  }
+  .q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    gap: 8px var(--s4);
+    min-width: 0;
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--hl);
+    text-align: left;
+    transition: background var(--d1) var(--ease), box-shadow var(--d1) var(--ease);
+  }
+  .q:hover {
+    background: var(--tint-ink);
+  }
+  .q.on {
+    background: var(--bg-page);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .q b {
+    display: block;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .q small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .q small.warn {
+    color: var(--warn-ink);
+  }
+  .beads {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .beads i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  .beads .warn {
+    background: var(--warn);
+    box-shadow: 0 0 8px color-mix(in oklch, var(--warn) 60%, transparent);
+  }
+  .beads .open {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--hl3);
   }
   .desk {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(46%, 168px), 1fr));
     gap: var(--s3);
     margin: 0;
     padding: 0;
@@ -225,23 +449,39 @@
     border-radius: var(--r-lg);
     background: var(--bg-page);
     text-align: center;
-    transition: translate var(--d2) var(--ease);
+    transition: translate var(--d2) var(--ease), opacity var(--d2) var(--ease);
   }
   .cp:hover {
     translate: 0 -3px;
+  }
+  .cp.dim {
+    opacity: 0.45;
+  }
+  .gone {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--hl);
+  }
+  .n {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 148 / 85;
+    width: 100%;
+    max-width: 148px;
+    font-size: var(--t-num);
+    font-weight: 600;
+    color: var(--mute);
   }
   .pick {
     display: grid;
     gap: 2px;
     max-width: 100%;
     padding: 0;
-    border: 0;
     background: none;
     color: inherit;
     text-align: center;
-    cursor: pointer;
+    text-decoration: none;
   }
-  .pick::after {
+  :is(a, button).pick::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -259,57 +499,55 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
+  .gone .pick b {
+    color: var(--t2);
+    font-weight: 500;
+  }
   .pick small {
     font-size: var(--t-cap);
     line-height: 1.35;
     color: var(--mute);
   }
-  .attention .pick small {
+  .pick .lkc {
+    color: var(--link);
+  }
+  .attention .pick small:not(.ok, .open),
+  .pick small.warn {
     color: var(--warn-ink);
-  }
-  .signs {
-    display: flex;
-    gap: 14px;
-    color: var(--mute);
-  }
-  .signs span {
-    display: grid;
-    opacity: 0.55;
-  }
-  .signs .ok {
-    color: var(--ok);
-    opacity: 1;
-  }
-  .signs .warn {
-    color: var(--warn);
-    opacity: 1;
   }
   .slot button {
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 4px;
+    gap: 2px;
     width: 100%;
     height: 100%;
-    min-height: 200px;
-    padding: var(--s4);
-    border: 0;
+    min-height: 168px;
+    padding: var(--s4) var(--s3);
     border-radius: var(--r-lg);
-    background: color-mix(in oklch, var(--ink) 3%, transparent);
-    color: inherit;
-    cursor: pointer;
+    background: var(--tint-ink);
     transition: background var(--d1) var(--ease);
   }
   .slot button:hover {
-    background: var(--tint-ink);
+    background: var(--tint2);
+  }
+  .plus {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 10px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--on-primary);
   }
   .slot b {
-    margin-top: 6px;
     font-size: var(--t-body);
     font-weight: 600;
   }
   .slot small,
-  .small {
+  .small,
+  .wait small {
     font-size: var(--t-cap);
     line-height: 1.4;
     color: var(--mute);
@@ -317,10 +555,23 @@
   .small {
     margin: var(--s3) 0;
   }
+  .all {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--s4);
+  }
+  .all .b {
+    gap: 6px;
+  }
+  .sh {
+    margin: var(--s6) 0 var(--s3);
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
   .tells {
     display: grid;
     gap: var(--s3);
-    margin: var(--s4) 0 0;
+    margin: 0;
   }
   .tells dt {
     font-size: var(--t-sm);
@@ -336,6 +587,16 @@
     gap: 8px;
   }
   .tf {
-    margin-top: var(--s3);
+    margin-top: var(--s4);
+  }
+  @container sec (max-width: 560px) {
+    .q {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      padding: 10px 12px;
+    }
+    .beads {
+      justify-content: flex-start;
+    }
   }
 </style>

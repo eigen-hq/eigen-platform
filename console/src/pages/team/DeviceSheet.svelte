@@ -8,8 +8,9 @@
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import Anatomy from "../../ds/viz/Anatomy.svelte";
   import Laptop from "../../ds/viz/Laptop.svelte";
-  import { mailTo, makeOf, signs, systemOf, titleOf, type Device } from "./devices";
+  import { mailTo, makeOf, partsOf, systemOf, titleOf, type Device } from "./devices";
 
   let { d, mine, who, email, removeCommand, removable, onclose, onremoved }: { d: Device; /** The reader's own computer. */ mine: boolean; who: string; email?: string; removeCommand: string; removable: boolean; onclose: () => void; onremoved: () => void } = $props();
 
@@ -20,6 +21,8 @@
     d.issues.length ? "" : "All is well: encrypted, up to date and with room left.",
   );
   const facts = $derived(([["Person", who], ["Model", makeOf(d)], ["Serial number", d.serial], ["System", systemOf(d)], ["Last update", d.updated && ago(d.updated)], ["Last heard", d.state === "waiting" ? "" : ago(d.seen)], ["Joined", ago(d.joined)]] as [string, string | undefined][]).filter((f): f is [string, string] => !!f[1]));
+
+  const ICON = { encryption: "lock", updates: "up", restart: "reset", room: "db" } as const;
 
   let sure = $state(false);
   let busy = $state(false);
@@ -40,18 +43,13 @@
 </script>
 
 <Sheet title={titleOf(d)} icon="desktop" mid {onclose}>
-  <div class="pic"><Laptop state={d.state} os={d.os} size={200} /></div>
+  <div class="pic">{#if d.state === "waiting"}<Laptop state="waiting" size={200} />{:else}<Anatomy state={d.state} os={d.os} parts={partsOf(d, ago)} label="What it told" />{/if}</div>
   {#if says}<p class="says">{says}</p>{/if}
-  {#each d.issues as i (i.key)}<Row title={i.say} note={i.do}>{#snippet lead()}<span class="mt" style="--c:var(--warn)"><Icon name="warn" /></span>{/snippet}</Row>{/each}
+  {#each d.issues as i (i.key)}<Row title={i.say} note={i.do}>{#snippet lead()}<span class="todo"><Icon name={ICON[i.key]} size={18} /></span>{/snippet}</Row>{/each}
   {#if d.issues.length && email && !mine}
     <div class="act"><a class="b p" href={mailTo(d, email, who.split(/\s+/)[0]!)}><Icon name="mail" size={14} />Write to {who.split(/\s+/)[0]}</a></div>
   {/if}
 
-  {#if d.state !== "waiting"}
-    <ul class="signs">
-      {#each signs(d) as s (s.key)}<li class={s.tone}><Icon name={s.icon} size={18} /><b>{s.label}</b><small>{s.say}</small></li>{/each}
-    </ul>
-  {/if}
   <Tech cells={facts} />
 
   {#if removable}
@@ -70,11 +68,7 @@
 <style>
   .pic {
     display: grid;
-    justify-items: center;
-    margin-bottom: var(--s4);
-    padding: var(--s5) var(--s4);
-    border-radius: var(--r-lg);
-    background: var(--bg-page);
+    margin-bottom: var(--s5);
   }
   .says {
     margin: 0 0 var(--s3);
@@ -86,37 +80,13 @@
     gap: 8px;
     margin-top: var(--s3);
   }
-  .signs {
+  .todo {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin: var(--s4) 0;
-    padding: 0;
-    list-style: none;
-  }
-  .signs li {
-    display: grid;
-    align-content: start;
-    gap: 2px;
-    padding: 14px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    color: var(--mute);
-  }
-  .signs b {
-    margin-top: 6px;
-    font-size: var(--t-sm);
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .signs small {
-    font-size: var(--t-cap);
-    line-height: 1.35;
-  }
-  .signs .ok :global(svg) {
-    color: var(--ok);
-  }
-  .signs .warn :global(svg) {
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--warn) 18%, transparent);
     color: var(--warn);
   }
   .sh {
