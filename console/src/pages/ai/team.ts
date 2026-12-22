@@ -24,6 +24,20 @@ const JOB: Record<string, [says: string, icon: IconName, short: string]> = {
 export const signs = (a: Agent): { icon: IconName; word: string }[] => kinds(a).map((k) => ({ icon: signOf(k), word: JOB[k]?.[2] ?? k }));
 /** The sign of a kind of task. */
 export const signOf = (kind: string): IconName => JOB[kind]?.[1] ?? "robot";
+const FOR: Record<string, string> = { ask: "Your questions", diagnose: "Finding causes", package: "New apps", request: "What staff ask for", alert: "Alarms" };
+/** What a kind of task is for, as a person names it. */
+export const purpose = (kind: string) => FOR[kind] ?? "Other work";
+type Score = { tasks: number; helped: number; stopped: number; open: number };
+/** How many tasks ended without helping: failed, or rated down. */
+export const missedOf = (r: Score) => r.tasks - r.open - r.stopped - r.helped;
+/** How the work went, in a few words. */
+export function wentWell(r: Score): string {
+  const n = r.tasks - r.open - r.stopped, bad = missedOf(r);
+  if (!n) return "Too early to say";
+  if (!bad) return n === 1 ? "One task, and it helped" : `All ${n} tasks helped`;
+  if (bad === n) return n === 1 ? "The one task did not help" : `None of ${n} tasks helped`;
+  return `${r.helped} of ${n} tasks helped`;
+}
 /** What it does, in its own words. */
 export function job(a: Agent): string {
   const k = kinds(a);

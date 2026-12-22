@@ -154,6 +154,9 @@ func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish,
 	out := []roomWay{}
 	need, disk := lacks(fits)
 	if need == nil {
+		if s.Join != nil && slices.ContainsFunc(fits, func(f room.Fit) bool { return f.Code == room.Placement }) {
+			out = append(out, roomWay{Kind: "connect", Text: "Connect a server it can run on", Operation: "createJoin"})
+		}
 		return out, nil
 	}
 	size := health.Size(float64(need.Memory)) + " of memory"

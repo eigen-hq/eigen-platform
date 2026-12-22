@@ -31,7 +31,7 @@
   const says = (x: Task) => plain(x.answer?.summary || x.result || "").split("\n")[0]!;
   const hits = $derived.by(() => {
     const w = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return w.length ? tasks.filter((x) => { const t = `${line(x, title(x.app))} ${x.input} ${says(x)} ${agentName(x) ?? ""}`.toLowerCase(); return w.every((y) => t.includes(y)); }) : null;
+    return w.length ? tasks.filter((x) => { const t = `${line(x, title(x.app))} ${x.name} ${x.input} ${says(x)} ${agentName(x) ?? ""}`.toLowerCase(); return w.every((y) => t.includes(y)); }) : null;
   });
   const icon = (app: string) => {
     const a = apps.find((x) => x.name === app);

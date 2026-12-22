@@ -622,6 +622,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/models/offered", RoleAdmin, s.askOffered},
 		{"GET", "/v0/models/budget", RoleAdmin, s.getBudget},
 		{"GET", "/v0/models/spend", RoleAgent, s.getModelsSpend},
+		// How the agents' work went (E-772).
+		{"GET", "/v0/ai/report", RoleAgent, s.getAIReport},
 		{"GET", "/v0/models/tokens", RoleAgent, s.getModelsTokens},
 		{"PUT", "/v0/models/budget", RoleAdmin, s.setBudget},
 		{"GET", "/v0/models/cell", RoleAgent, s.listLocalModels},

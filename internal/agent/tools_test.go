@@ -94,7 +94,7 @@ func TestOperations(t *testing.T) {
 	}
 	want := []string{
 		"appEvents", "appLogs", "appUsage", "askAgent", "callAppApi", "callAppTool", "callMCPTool", "callOperation", "capacity", "cellHealth", "checkOutsidePorts", "checkPackages", "checkReach", "checkTodo",
-		"copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createPromise", "createTodo", "deleteNote", "editAppFile", "findAppApi", "findOperation", "getAccess", "getAdaptation", "getAgentTask",
+		"copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createPromise", "createTodo", "deleteNote", "editAppFile", "findAppApi", "findOperation", "getAIReport", "getAccess", "getAdaptation", "getAgentTask",
 		"getAlert", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDNS", "getDeploy", "getEvidence", "getGroupRemoval", "getMail", "getMailDomain", "getMalware",
 		"getModelRoom", "getModels", "getModelsSpend", "getModelsTokens", "getProtection", "getQuarantine", "getReachRules", "getRemoteTask", "getSetup", "getSignIns", "getStorage", "getVulnerabilities", "getWiring", "grantSupport", "handOver", "holdMailSender", "hosting",
 		"installApp", "judgeRoom", "keepBackup", "listAllBackups", "listAppFiles", "listAppTools", "listApps", "listBackupGaps", "listBackups", "listBans", "listBookings", "listCatalog", "listCellModels", "listCertificates", "listChanges",

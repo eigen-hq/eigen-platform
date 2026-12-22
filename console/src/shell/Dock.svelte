@@ -8,12 +8,17 @@
   import Icon from "../ds/Icon.svelte";
   import Mascot from "../ds/Mascot.svelte";
   import type { Mood } from "../ds/mascot";
+  import Earlier from "../ds/talk/Earlier.svelte";
+  import { running, type Followed } from "../ds/talk/follow.svelte";
   import Talk from "../ds/talk/Talk.svelte";
+  import Where from "../ds/talk/Where.svelte";
   import { api, must, signedIn } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { boundTo, type Bound } from "../lib/item";
+  import type { Task } from "../lib/task";
   import { sentence } from "../lib/soul";
   import { firstName } from "../lib/team";
+  import Failure from "../lib/ui/Failure.svelte";
   import Learn from "../pages/me/Learn.svelte";
   import { learning } from "../pages/me/learning.svelte";
   import { ask } from "./ask.svelte";
@@ -24,7 +29,11 @@
   let { admin = false }: { admin?: boolean } = $props();
 
   let open = $state(false);
-  let task = $state("");
+  // The conversation goes on after a reload, as it does from page to page.
+  const KEPT = `cell.talk.${signedIn()?.username ?? ""}`;
+  let task = $state(sessionStorage.getItem(KEPT) ?? "");
+  $effect(() => (task ? sessionStorage.setItem(KEPT, task) : sessionStorage.removeItem(KEPT)));
+  let followed = $state.raw<Followed | null>(null);
   let about = $state<string>();
   let hello = $state<string>();
   let asked = $state.raw<Bound>();
@@ -47,12 +56,43 @@
       .catch((e: unknown) => console.error("the person's name did not load; the dock greets without it", e));
   });
 
+  // The person's own conversations, to go on with one: read as the dock opens.
+  let list = $state(false);
+  let talks = $state<Task[]>([]);
+  let titles = $state(new Map<string, string>());
+  let listFailed = $state<unknown>(null);
+  async function readTalks() {
+    try {
+      const [t, a] = await Promise.all([api.GET("/v0/tasks").then(must), api.GET("/v0/apps").then(must)]);
+      const who = signedIn()?.username;
+      talks = t.filter((x) => x.kind === "ask" && !x.parent && x.requester.kind === "Human" && x.requester.name === who).sort((x, y) => (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt));
+      titles = new Map(a.map((x) => [x.name, x.title || x.name]));
+      listFailed = null;
+    } catch (e) {
+      listFailed = e;
+    }
+  }
+  $effect(() => {
+    if (open && (list || !task)) void readTalks();
+  });
+  const title = (app: string) => titles.get(app) ?? sentence(app);
+  function resume(name: string) {
+    task = name;
+    about = hello = undefined;
+    list = false;
+    open = true;
+    sticks = true;
+    if (!matchMedia("(pointer: coarse)").matches) void tick().then(() => talk?.focus());
+  }
+
   // Something elsewhere asked to talk: open with its words.
   let seen = 0;
   $effect(() => {
     const r = ask.request;
     if (!r || r.n === seen) return;
     seen = r.n;
+    list = false;
+    if (r.task) return resume(r.task);
     about = r.about;
     asked = r.item;
     hello = r.hello;
@@ -72,6 +112,7 @@
 
   async function toggle() {
     moment.clear();
+    list = false;
     open = !open;
     // What an earlier question was about ends with it.
     if (open && !task) about = hello = undefined;
@@ -87,20 +128,31 @@
   }
   function fresh() {
     task = "";
+    list = false;
     about = hello = undefined;
     idea = null;
     void tick().then(() => talk?.focus());
   }
 
-  // The newest words are at the bottom of the conversation.
+  // The newest words are at the bottom: the view goes along while the agent
+  // works, and stays where the person scrolled or opened something to read.
   let log = $state<HTMLElement>();
+  let sticks = true;
+  let ran = 0;
   $effect(() => {
     if (!log) return;
-    const down = () => log?.scrollTo({ top: log.scrollHeight });
+    const el = log;
+    const at = () => (sticks = el.scrollHeight - el.scrollTop - el.clientHeight < 60);
+    const down = () => {
+      const t = followed?.t;
+      if (!task || !t || running(t)) ran = Date.now();
+      if (sticks && Date.now() - ran < 1500) el.scrollTo({ top: el.scrollHeight });
+    };
     const watch = new MutationObserver(down);
-    watch.observe(log, { childList: true, subtree: true, characterData: true });
+    watch.observe(el, { childList: true, subtree: true, characterData: true });
+    el.addEventListener("scroll", at, { passive: true });
     down();
-    return () => watch.disconnect();
+    return () => (watch.disconnect(), el.removeEventListener("scroll", at));
   });
 
   const SUGGEST = ["Is everything running?", "Something is wrong with the mail", "We need a tool for invoices", "Someone new starts on Monday"];
@@ -109,13 +161,14 @@
 <svelte:window onkeydown={(e) => e.key === "Escape" && open && (open = false)} />
 
 {#snippet first()}
-  {#if task}
-    <div class="top"><button type="button" class="b sm q" onclick={fresh}>New conversation</button></div>
-  {/if}
   {#if idea}
     <div class="said"><Mascot mood="ask" size={24} /><p>Before you ask: I noticed something. {sentence(idea.text)}</p></div>
     <Learn offer={idea} quiet />
   {/if}
+{/snippet}
+
+{#snippet goOn()}
+  {#if !about}<Earlier tasks={talks} {title} brief onpick={resume} />{/if}
 {/snippet}
 
 <div class="dock" class:open>
@@ -124,29 +177,52 @@
     <div class="veil" onclick={toggle}></div>
     <div class="panel" role="dialog" aria-label="Conversation with the agent" tabindex="-1" bind:this={log} use:dialog={true}>
       <header>
-        <Mascot {mood} size={28} />
-        {#if task}<button type="button" class="b sm" onclick={fresh}>New conversation</button>{/if}
-        <button type="button" class="x" aria-label="Close the conversation" onclick={toggle}><Icon name="x" size={14} /></button>
+        {#if list}
+          <button type="button" class="x" aria-label="Back to the conversation" title="Back" onclick={() => (list = false)}><Icon name="back" size={16} /></button>
+          <b class="hi">Earlier conversations</b>
+        {:else if task && followed?.t}
+          <Where f={followed} />
+        {:else if task}
+          <b class="hi">One moment</b>
+        {:else}
+          <span class="face"><Mascot {mood} size={28} /></span>
+          <b class="hi">Hello{name ? ` ${name}` : ""}.</b>
+        {/if}
+        <span class="tools">
+          {#if task && !list}<a class="x page" href="/agents/{encodeURIComponent(task)}" aria-label="Open as a page" title="Open as a page" onclick={() => (open = false)}><Icon name="full" size={16} /></a>{/if}
+          {#if !list && (talks.length || task)}<button type="button" class="x" aria-label="Earlier conversations" title="Earlier conversations" onclick={() => (list = true)}><Icon name="backup" size={16} /></button>{/if}
+          {#if task || list}<button type="button" class="x" aria-label="New conversation" title="New conversation" onclick={fresh}><Icon name="write" size={16} /></button>{/if}
+          <button type="button" class="x" aria-label="Close the conversation" onclick={toggle}><Icon name="x" size={14} /></button>
+        </span>
       </header>
-      <Talk
-        bind:this={talk}
-        bind:task
-        bind:mood={talkMood}
-        at="dock"
-        {admin}
-        about={about ?? ""}
-        {item}
-        first={hello ?? `Hello${name ? ` ${name}` : ""}. Ask me anything about your IT, or give me a task. It does not have to be exact.`}
-        suggest={about || item ? [] : SUGGEST}
-        before={first}
-      />
+      {#if list}
+        <div class="past">
+          {#if listFailed}<Failure error={listFailed} doing="reading your conversations" onretry={readTalks} />{:else}<Earlier tasks={talks} {title} onpick={resume} />{/if}
+          <p class="all"><a class="lk" href="/agents" onclick={() => (open = false)}>Everything the agents did ›</a></p>
+        </div>
+      {:else}
+        <Talk
+          bind:this={talk}
+          bind:task
+          bind:followed
+          bind:mood={talkMood}
+          at="dock"
+          {admin}
+          about={about ?? ""}
+          {item}
+          first={hello ?? "Ask me anything about your IT, or give me a task. It does not have to be exact."}
+          suggest={about || item ? [] : SUGGEST}
+          before={first}
+          after={goOn}
+        />
+      {/if}
     </div>
   {/if}
   <div class="call">
     <span class="live" role="status">
       {#if !open && moment.now?.say}
         {#key moment.now.n}
-          {#if moment.now.href}<a class="bub" href={moment.now.href} onclick={() => moment.clear()}>{moment.now.say} ›</a>{:else}<span class="bub">{moment.now.say}</span>{/if}
+          {#if moment.now.task}{@const t = moment.now.task}<button type="button" class="bub" onclick={() => (moment.clear(), resume(t))}>{moment.now.say} ›</button>{:else if moment.now.href}<a class="bub" href={moment.now.href} onclick={() => moment.clear()}>{moment.now.say} ›</a>{:else}<span class="bub">{moment.now.say}</span>{/if}
         {/key}
       {/if}
     </span>
@@ -186,7 +262,7 @@
     padding: var(--s4);
     border-radius: var(--r-lg);
     background: var(--bg-page);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-lg), 0 0 0 1px var(--hl);
     outline: 0;
     animation: popin 0.3s var(--ease) both;
     transform-origin: 100% 100%;
@@ -199,13 +275,60 @@
     background: var(--bg-page);
   }
   .veil,
-  header {
+  .face {
     display: none;
   }
-  .top {
+  /* What it is about and the ways on stay in sight while one reads. */
+  header {
+    position: sticky;
+    top: calc(-1 * var(--s4));
+    z-index: 2;
     display: flex;
-    justify-content: flex-end;
-    margin: -8px -8px 0 0;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    margin: calc(-1 * var(--s4)) calc(-1 * var(--s4)) 0;
+    padding: var(--s4) var(--s4) 12px;
+    background: var(--bg-page);
+  }
+  header > :global(.wh) {
+    flex: 1;
+  }
+  .hi {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--t-lead);
+    font-weight: 600;
+  }
+  .tools {
+    display: flex;
+    gap: 2px;
+    margin-right: -6px;
+  }
+  .x {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--t2);
+    transition: background var(--d1) var(--ease), color var(--d1) var(--ease);
+  }
+  .x:hover {
+    background: var(--tint2);
+    color: var(--ink);
+  }
+  .past {
+    display: grid;
+    gap: 16px;
+    animation: tkin 0.25s var(--ease) both;
+  }
+  .all {
+    margin: 0;
+    font-size: var(--t-sm);
   }
   .said {
     display: grid;
@@ -294,6 +417,8 @@
     font-weight: 500;
     line-height: 1.35;
     text-decoration: none;
+    text-align: left;
+    border-width: 0;
     box-shadow: var(--shadow-lg);
     animation: popin 0.35s var(--ease) both;
     transform-origin: 100% 100%;
@@ -321,8 +446,7 @@
       z-index: 58;
       align-items: flex-end;
     }
-    .open .call,
-    .top {
+    .open .call {
       display: none;
     }
     .veil {
@@ -355,25 +479,24 @@
       padding-bottom: var(--foot);
     }
     header {
-      display: flex;
-      align-items: center;
-      gap: var(--s3);
-      position: sticky;
+      flex: none;
       top: 0;
-      z-index: 1;
-      padding: var(--s4) 0 var(--s3);
-      background: var(--bg-page);
+      margin-top: 0;
+    }
+    /* The room goes to the state and the number; the sheet is as wide as the page. */
+    header > :global(.wh) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    header > :global(.wh > :first-child),
+    .page {
+      display: none;
+    }
+    .face {
+      display: grid;
     }
     .x {
-      flex: none;
-      width: 32px;
-      height: 32px;
-      margin-left: auto;
-      border: 0;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: var(--surface);
+      width: 40px;
+      height: 40px;
     }
   }
 </style>
