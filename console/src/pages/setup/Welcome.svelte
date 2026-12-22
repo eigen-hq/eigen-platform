@@ -73,9 +73,10 @@
     {#if failed}<Failure error={failed} doing="opening the link" onretry={look} />{:else}<h1 class="agentv" aria-busy="true">Waking up your cell</h1>{/if}
   {:else if kind === "over"}
     <section class="scene" role="alert">
+      <p class="over">Nothing is broken.</p>
       <h1>This link does not work any more.</h1>
       <p class="why">{why} If you have an account, sign in with it.</p>
-      <div class="act"><button class="b p big" onclick={() => location.assign("/")}>Sign in<Icon name="go" size={14} /></button></div>
+      <div class="act"><button class="b p big" onclick={() => location.assign("/")}>Sign in<Icon name="arrow" size={14} /></button></div>
       <p class="note">No account yet? Run the installation again on the server. As long as nobody has come in, it shows a new link.</p>
     </section>
   {:else}
@@ -83,49 +84,15 @@
       <p class="over">{back ? "You were here before." : `${cell} is up, and it is yours.`}</p>
       <h1>{back ? `Welcome back, ${first}.` : "Who are you?"}</h1>
       <p class="why">{back ? "Your account is here. You go on where you left it." : "I make you an account of your own. It runs this cell, and opens every app in it."}</p>
-      <form onsubmit={come}>
-        <label>Your name<!-- svelte-ignore a11y_autofocus --><input bind:value={name} required maxlength="100" autocomplete="name" autofocus={!back} disabled={inside} /></label>
-        <label>Your mail address<input type="email" bind:value={email} required maxlength="200" autocomplete="email" spellcheck="false" disabled={inside} /></label>
-        <div class="act"><button class="b p big" disabled={busy}>{inside ? `Come in, ${first}` : busy ? "Making your account …" : back ? "Go on" : "Make my account"}<Icon name="go" size={14} /></button></div>
+      <form class="dsec frm" onsubmit={come}>
+        <div class="two">
+          <label>Your name<!-- svelte-ignore a11y_autofocus --><input bind:value={name} required maxlength="100" autocomplete="name" autofocus={!back} disabled={inside} /></label>
+          <label>Your mail address<input type="email" bind:value={email} required maxlength="200" autocomplete="email" spellcheck="false" disabled={inside} /></label>
+        </div>
+        <div class="act"><button class="b p big" disabled={busy}>{#if inside}Come in, {first}{:else if busy}Making your account …{:else}{back ? "Go on" : "Make my account"}<Icon name="arrow" size={14} />{/if}</button></div>
       </form>
       <p class="note">Next you link an authenticator app on your phone and choose a password. That takes a minute.</p>
       {#if failed}<Failure error={failed} doing="making the first account" />{/if}
     </section>
   {/if}
 </Frame>
-
-<style>
-  form {
-    display: grid;
-    gap: var(--s4);
-    margin-top: var(--s5);
-    max-width: 440px;
-  }
-  form .act {
-    margin-top: var(--s2);
-  }
-  label {
-    display: grid;
-    gap: 6px;
-    font-size: var(--t-sm);
-    font-weight: 600;
-  }
-  input {
-    width: 100%;
-    min-width: 0;
-    height: 48px;
-    padding: 0 16px;
-    border: 0;
-    border-radius: var(--r-md);
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--line);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--t-lead);
-    font-weight: 500;
-    transition: box-shadow var(--d2) var(--ease);
-  }
-  input:focus {
-    box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--g2) 70%, var(--hl)), 0 18px 60px -30px var(--g2);
-  }
-</style>

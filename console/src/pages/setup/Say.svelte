@@ -57,9 +57,9 @@
   /* The mirror is as tall as the text; the field lies on it, letter on letter. */
   .say {
     position: relative;
-    min-height: 3.9em;
-    font-size: clamp(20px, 2.1vw, 27px);
-    line-height: 1.36;
+    min-height: 4.2em;
+    font-size: var(--t-title);
+    line-height: 1.4;
     letter-spacing: var(--tr-s);
   }
   .mirror,
@@ -77,7 +77,7 @@
   }
   .mirror {
     color: transparent;
-    min-height: 3.9em;
+    min-height: 4.2em;
     pointer-events: none;
   }
   textarea {
@@ -100,13 +100,11 @@
   }
   mark {
     color: transparent;
-    background: var(--grad) 0 100% / 100% 3px no-repeat;
-    border-radius: 2px;
     animation: under 0.5s var(--ease) both;
   }
   @keyframes under {
     from {
-      background-size: 0 3px;
+      background-size: 0 2px;
     }
   }
   @media (max-width: 720px) {

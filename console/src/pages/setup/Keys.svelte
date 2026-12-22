@@ -98,15 +98,16 @@
   <p class="why">{words.why}</p>
 
   {#key at}
-    <div class="card">
+    <div class="dsec">
       {#if step.state === "done"}
-        <p class="ok"><Icon name="check" size={16} />{words.has} <a class="lk" href={words.page}>Look at it ›</a></p>
+        <p class="ok"><Icon name="check" size={16} /><span>{words.has} <a class="lk" href={words.page}>Look at it ›</a></span></p>
       {:else if at === "models"}
-        <ProviderForm first asks save={saveModel} />
-        <p class="tip"><Icon name="key" size={14} />No key yet? <a class="lk" href="/guide/models" target="_blank">How to get one ›</a></p>
+        <ProviderForm first asks save={saveModel}>
+          {#snippet tip()}<p class="tip"><Icon name="key" size={14} /><span>No key yet? <a class="lk" href="/guide/models" target="_blank">How to get one ›</a></span></p>{/snippet}
+        </ProviderForm>
       {:else if at === "backups"}
         {#if target}<TargetSheet {target} admin asks onchanged={targetChanged} />{/if}
-        <p class="tip"><Icon name="cloud" size={14} />No storage yet? <a class="lk" href="/guide/backups" target="_blank">Which one to take ›</a></p>
+        <p class="tip"><Icon name="cloud" size={14} /><span>No storage yet? <a class="lk" href="/guide/backups" target="_blank">Which one to take ›</a></span></p>
       {:else if mail}
         {#if mail.ownServer && !mail.configured}
           <p class="ok">Your cell runs its own mail server. I can send with it right away.</p>
@@ -115,17 +116,17 @@
         {:else}
           <RelayForm {mail} {address} found={step.found} ondone={mailed} />
         {/if}
-        {#if !step.found?.server}<p class="tip"><Icon name="info" size={14} />Your mail provider shows server and port under SMTP. <a class="lk" href="/guide/mail" target="_blank">Show me how ›</a></p>{/if}
+        {#if !step.found?.server}<p class="tip"><Icon name="info" size={14} /><span>Your mail provider shows server and port under SMTP. <a class="lk" href="/guide/mail" target="_blank">Show me how ›</a></span></p>{/if}
       {/if}
       {#if failed}<Failure error={failed} doing="the first setup" onretry={() => need(at)} />{/if}
     </div>
   {/key}
 
   <div class="act">
-    {#if step.state === "done"}<button class="b p" onclick={() => go("", at!)}>Go on</button>
-    {:else if at === "backups" && checking}<button class="b" onclick={() => go("I check that place and tell you if it does not work.", "backups")}>Go on while I check</button>
+    {#if step.state === "done"}<button class="b p big" onclick={() => go("", at!)}>Go on</button>
+    {:else if at === "backups" && checking}<button class="b big" onclick={() => go("I check that place and tell you if it does not work.", "backups")}>Go on while I check</button>
     {:else}
-      <button class="b" disabled={!!busy} onclick={() => put("later")}>Later</button>
+      <button class="b big" disabled={!!busy} onclick={() => put("later")}>Later</button>
       {#if words.skip}<button class="lk" disabled={!!busy} onclick={() => put("skipped")}>{words.skip}</button>{/if}
     {/if}
     {#if thinks && ask.can && isKey(at)}<button class="lk ask" onclick={() => ask.open("", `the setup question "${words.question}"`, false, words.question)}><Icon name="chat" size={14} />Ask me about this</button>{/if}
@@ -134,27 +135,34 @@
 {/if}
 
 <style>
-  .card {
-    margin-top: var(--s5);
-    padding: var(--s5);
-    border-radius: var(--r-lg);
-    background: var(--surface);
+  .dsec {
     animation: rise 0.45s var(--ease) both;
   }
   .ok,
   .tip {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
+    align-items: flex-start;
+    gap: 8px;
     margin: 0;
     font-size: var(--t-sm);
+    line-height: 20px;
+  }
+  .ok > :global(svg),
+  .tip > :global(svg) {
+    flex: none;
+    height: 20px;
+  }
+  .ok > :global(svg) {
+    color: var(--ok);
   }
   .tip {
     margin-top: var(--s4);
     padding-top: var(--s4);
     border-top: 1px solid var(--hl);
     color: var(--mute);
+  }
+  :global(.frm) .tip {
+    margin-top: 4px;
   }
   details {
     margin-top: var(--s4);

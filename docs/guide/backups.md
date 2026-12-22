@@ -38,7 +38,7 @@ One place outside the cell is enough to survive a lost machine. A second place a
 Before you start: an S3 bucket in another place than the target, with an access key that may read, write and delete in it. Another provider or location works, and so does a machine in your office that runs an S3 server.
 
 1. Under **Copies** on Backups, press **Add a place**.
-2. Under **What do you call it?** give it a name people recognize, such as Office NAS. Pick **Hetzner Object Storage** and its **Location**, or **Another S3 service** and its **Endpoint**; then the **Bucket**, **Access key** and **Secret key**. For a machine in your office reached over plain `http`, tick that it is on your own network.
+2. Under **What do you call it?** give it a name people recognize, such as Office NAS. Pick **Hetzner Object Storage** and its **Location**, or **Another service** and its **Endpoint**; then the **Bucket**, **Access key** and **Secret key**. For a machine in your office reached over plain `http`, tick that it is on your own network.
 3. Press **Check and add**. The cell checks the place as it checks a target, then keeps it. The backup target stays as it is.
 
 Result: the picture under **Copies** shows the place next to the target. Once the backups of a night are done, the cell copies them to every place, and each place shows a check with the time of its last complete copy. Press a place to see what it holds, or **Remove this place** to stop the copies; what it holds stays there.
@@ -52,7 +52,7 @@ If the cell is lost, install the new cell with your backup key and one of the pl
 
 ## Details
 
-- What each kind asks for: S3 with **Hetzner Object Storage** (its **Location**) or **Another S3 service** (its **Endpoint** and an optional region); SFTP with **Hetzner Storage Box** (a user such as `u123456`) or **Another SFTP server** (host, port, user), signing in with a password or a private key without a passphrase whose public key is already on the server; WebDAV with the server type (**Nextcloud**, **ownCloud** or **Another**); SMB with **Port** (445) and an optional **Domain** such as `WORKGROUP`.
+- What each kind asks for: S3 with **Hetzner Object Storage** (its **Location**) or **Another service** (its **Endpoint** and an optional region); SFTP with **Hetzner Storage Box** (a user such as `u123456`) or **Another SFTP server** (host, port, user), signing in with a password or a private key without a passphrase whose public key is already on the server; WebDAV with the server type (**Nextcloud**, **ownCloud** or **Another**); SMB with **Port** (445) and an optional **Domain** such as `WORKGROUP`.
 - Every kind takes an optional folder. Empty means a folder named after the cell's domain, so several cells can share one bucket.
 - Plain `http` without TLS is refused unless you tick that it is on a private network on purpose, and then only to a private address.
 - SFTP trusts the server's host key it reads at the check, and only that one (`Trusts host key` on the page). Compare its fingerprint with the one your provider shows.

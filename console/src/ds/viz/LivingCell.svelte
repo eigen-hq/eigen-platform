@@ -19,11 +19,16 @@
   let { apps, people = [], mood = "neutral", awake = false, copy = false, line = "", label }: { apps: CellApp[]; people?: CellPerson[]; mood?: Mood; /** The agent has a model to think with. */ awake?: boolean; /** Its data is copied to another place. */ copy?: boolean; /** What goes on, in the middle under the agent. */ line?: string; label: string } = $props();
 
   let stage = $state<HTMLElement>(), canvas = $state<HTMLCanvasElement>();
-  let w = $state(0);
-  const small = $derived(w < 420);
+  let w = $state(0), h = $state(0);
+  const small = $derived(Math.min(w, h) < 420);
   // Names need room between the icons; without it the page beside it says them.
   const named = $derived(!small && apps.length < 9);
   const size = $derived((small ? 38 : 60) - Math.max(0, apps.length - 6) * 2);
+  // A picture of a full house, not of each one: past a dozen a number stands for the rest.
+  const most = $derived(small ? 6 : 12);
+  const crowd = (list: CellPerson[], id: string) => (list.length <= most ? list : [...list.slice(0, most - 1), { id, name: `+${list.length - most + 1}`, in: list[0]!.in }]);
+  const seen = $derived([...crowd(people.filter((p) => p.in), "more in"), ...crowd(people.filter((p) => !p.in), "more out")]);
+  const face = (name: string) => (name.startsWith("+") ? name : initials(name));
   let life: ReturnType<typeof living> | undefined;
   $effect(() => {
     if (!canvas || !stage) return;
@@ -35,7 +40,7 @@
   });
   function give() {
     life?.set(
-      [...apps.map((a) => ({ id: `a-${a.id}`, phase: a.phase, size })), ...people.map((p) => ({ id: `p-${p.id}`, phase: p.in ? ("ready" as const) : ("out" as const), size: small ? 28 : 36 }))],
+      [...apps.map((a) => ({ id: `a-${a.id}`, phase: a.phase, size })), ...seen.map((p) => ({ id: `p-${p.id}`, phase: p.in ? ("ready" as const) : ("out" as const), size: small ? 28 : 36, who: true }))],
       { awake, copy },
     );
   }
@@ -55,14 +60,14 @@
   export const beat = (force?: number) => life?.beat(force);
 </script>
 
-<div class="lc" bind:this={stage} bind:clientWidth={w} role="img" aria-label={label}>
+<div class="lc" bind:this={stage} bind:clientWidth={w} bind:clientHeight={h} role="img" aria-label={label}>
   <canvas bind:this={canvas}></canvas>
   <span class="core" class:awake><Mascot {mood} size={small ? 36 : 56} ring={awake} /></span>
   {#if line}<span class="line" class:small>{line}</span>{/if}
   {#each shown as a (a.id)}
     <span class="thing app" data-body="a-{a.id}"><AppIcon title={a.title} mark={a.mark} {size} state={a.failed ? "need" : a.phase === "work" ? "new" : ""} />{#if named}<small>{a.name}</small>{/if}</span>
   {/each}
-  {#each people as p (p.id)}<span class="thing who" data-body="p-{p.id}" data-i={initials(p.name)}></span>{/each}
+  {#each seen as p (p.id)}<span class="thing who" data-body="p-{p.id}" data-i={face(p.name)}></span>{/each}
 </div>
 
 <style>
@@ -134,7 +139,7 @@
     font-size: var(--t-cap);
     font-weight: 600;
   }
-  @container (max-width: 419px) {
+  @container (max-width: 419px) or (max-height: 419px) {
     .who {
       width: 28px;
       height: 28px;

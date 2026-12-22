@@ -53,9 +53,11 @@
     }
     text = "";
     busy = false;
+    scrollTo({ top: 0 }); // where they come in, and what is next
     void setup.load().catch(() => {}); // the end says what is still open; it looks again by itself
   }
   const hand = $derived(sent.filter((s) => !s.mailed && !s.failed));
+  const byMail = $derived(sent.filter((s) => s.mailed));
   const refused = $derived(sent.filter((s) => s.failed));
 
   let copied = $state("");
@@ -91,28 +93,28 @@
   <p class="over" role="status">{said || "Before the others come:"}</p>
   <h1 bind:this={title} tabindex="-1">Who are you?</h1>
   <p class="why">You are signed in with the account the installation made. Make one in your own name: it runs the cell too, and the record then says who did what.</p>
-  <div class="card">
+  <div class="dsec">
     <Invite d={team} setup="you" onchanged={async () => { mine = true; await on.readPeople(); }}>
       {#snippet next()}<p class="note">Sign out here and come back with your own account. The setup goes on where you left it.</p><div class="act"><button class="b p" onclick={() => signOut().catch((e) => (failed = e))}>Sign out now</button><button class="b" onclick={() => (skip = true)}>Go on for now</button></div>{/snippet}
     </Invite>
   </div>
-  {#if !mine}<div class="act"><button class="b" onclick={() => (skip = true)}>Later</button></div><p class="note">Until then, nobody can tell later who changed what.</p>{/if}
+  {#if !mine}<div class="act"><button class="b big" onclick={() => (skip = true)}>Later</button></div><p class="note">Until then, nobody can tell later who changed what.</p>{/if}
 {:else}
-  {#if said && !sent.length}<p class="over" role="status"><Icon name="check" size={14} />{said}</p>{/if}
+  <p class="over" role="status">{#if said && !sent.length}<Icon name="check" size={14} />{said}{:else if !sent.length}Now the people.{:else if joined.length}<Icon name="check" size={14} />{joined.length === 1 ? "The invite is ready." : "The invites are ready."}{:else}Nobody is in yet.{/if}</p>
   <h1 bind:this={title} tabindex="-1">{sent.length && !coming.length ? (!joined.length ? "That did not go through." : joined.length > 3 ? `${joined.length} people can come in.` : `${listed(joined.map(called))} can come in.`) : `Who works at ${company || "your company"}?`}</h1>
   <p class="why">{sent.length ? "Name the next ones, or go on. You add people at any time." : "Paste everyone at once, as they stand in a mail or a list. Each signs in once for every app."}</p>
 
   <form onsubmit={(e) => (e.preventDefault(), invite(coming))}>
     <label class="vh" for="names">Names or mail addresses</label>
     <!-- svelte-ignore a11y_autofocus -->
-    <textarea id="names" bind:value={text} rows={sent.length ? 2 : 4} placeholder={sent.length ? "Someone else?" : "Jana Mueller <jana@example.com>\ntom@example.com\nLea Brandt"} spellcheck="false" autofocus></textarea>
+    <div class="names tell"><textarea id="names" bind:value={text} rows={Math.min(12, Math.max(sent.length ? 2 : 4, text.split("\n").length))} placeholder={sent.length ? "Someone else?" : "Jana Mueller <jana@example.com>\ntom@example.com\nLea Brandt"} spellcheck="false" autofocus></textarea></div>
     {#if all.length}
       <ul class="who">
         {#each all as g (g.username)}
           <li class:here={g.here}>
             <span class="f" data-i={initials(g.name)} aria-hidden="true"></span>
             <span class="n"><b>{g.name}</b><small>{g.here ? "is here already" : (g.email || `signs in as ${g.username}`)}</small></span>
-            {#if !g.here}<button type="button" class="star" aria-pressed={runs.includes(g.username)} onclick={() => star(g.username)}><Icon name="key" size={13} />{runs.includes(g.username) ? "Runs the cell with you" : "Let them run it too"}</button>{/if}
+            {#if !g.here}<button type="button" class="star" aria-pressed={runs.includes(g.username)} onclick={() => star(g.username)}><Icon name={runs.includes(g.username) ? "check" : "key"} size={12} />Runs the cell too</button>{/if}
           </li>
         {/each}
       </ul>
@@ -123,10 +125,10 @@
     {/if}
   </form>
 
-  {#if sent.some((s) => s.mailed)}<p class="done"><Icon name="mail" size={15} />{listed(sent.filter((s) => s.mailed).map(called))}: the invite is in their mail and works for seven days.</p>{/if}
+  {#if byMail.length}<p class="done"><Icon name="mail" size={16} /><span>{byMail.length > 3 ? `${byMail.length} invites are in their mail and work` : `${listed(byMail.map(called))}: the invite is in their mail and works`} for seven days.</span></p>{/if}
   {#if hand.length}
-    <div class="card">
-      <p class="lead"><b>Hand {hand.length === 1 ? "this" : "these"} over yourself.</b> I cannot send mail to {hand.length === 1 ? "this person" : "them"} yet. Each password works once and shows only now.</p>
+    <div class="dsec">
+      <p class="lead"><b>Hand {hand.length === 1 ? "this" : "these"} over yourself.</b> I cannot send mail to {hand.length === 1 ? "this person" : "them"} yet. {hand.length === 1 ? "The" : "Each"} password works once and shows only now.</p>
       <ul class="hand">
         {#each hand as s (s.username)}
           <li><span class="n"><b>{s.name}</b><small>{s.username}</small></span><code>{s.password}</code><button type="button" class="b sm" onclick={() => copy(s)}><Icon name={copied === s.username ? "check" : "copy"} size={13} />{copied === s.username ? "Copied" : copied === `!${s.username}` ? "Select it instead" : "Copy a message"}</button></li>
@@ -137,9 +139,9 @@
   {#each refused as s (s.username)}<Failure error={s.failed} doing="inviting {s.name}" onretry={() => invite([s])} />{/each}
 
   <div class="act">
-    {#if joined.length}<button class="b" class:p={!coming.length} disabled={busy} onclick={onnext}>Go on</button>
+    {#if joined.length}<button class="b big" class:p={!coming.length} disabled={busy} onclick={onnext}>Go on</button>
     {:else if !coming.length}
-      <button class="b" disabled={busy} onclick={() => put("later")}>Later</button>
+      <button class="b big" disabled={busy} onclick={() => put("later")}>Later</button>
       <button class="lk" disabled={busy} onclick={() => put("skipped")}>I work alone</button>
     {/if}
   </div>
@@ -150,26 +152,23 @@
   form {
     margin-top: var(--s5);
   }
+  /* The edge is the box's, so a long list ends before it, not on it. */
+  .names {
+    padding: var(--s4) var(--s5);
+    cursor: text;
+  }
   textarea {
     display: block;
     width: 100%;
-    padding: var(--s4) var(--s5);
+    padding: 0;
     border: 0;
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--hl);
+    background: none;
     font-size: var(--t-lead);
     line-height: 1.6;
-    resize: vertical;
-    outline: 0;
-    transition: box-shadow var(--d2) var(--ease);
+    resize: none;
   }
-  :global(:root[data-lv]) textarea {
-    background: var(--shade);
-  }
-  textarea:focus {
+  textarea:focus-visible {
     outline: 0;
-    box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--g2) 70%, var(--hl)), 0 18px 60px -30px var(--g2);
   }
   .who,
   .hand {
@@ -227,27 +226,26 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 30px;
+    height: var(--h-s);
     padding: 0 12px;
     border: 0;
     border-radius: var(--r-pill);
     background: transparent;
-    color: var(--mute);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--t2);
     font-size: var(--t-cap);
+    white-space: nowrap;
   }
   .star:hover {
-    box-shadow: inset 0 0 0 1px var(--line);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
     color: var(--ink);
   }
   .star[aria-pressed="true"] {
     background: var(--ink);
+    box-shadow: none;
     color: var(--bg-page);
   }
-  .card {
-    margin-top: var(--s5);
-    padding: var(--s5);
-    border-radius: var(--r-lg);
-    background: var(--surface);
+  .dsec {
     animation: rise 0.45s var(--ease) both;
   }
   .lead {
@@ -260,17 +258,22 @@
     color: var(--ink);
   }
   code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-mono);
     font-size: var(--t-sm);
     user-select: all;
   }
   .done {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     margin: var(--s4) 0 0;
     font-size: var(--t-sm);
+    line-height: 20px;
     color: var(--t2);
+  }
+  .done > :global(svg) {
+    flex: none;
+    height: 20px;
   }
   @media (max-width: 720px) {
     .hand li {

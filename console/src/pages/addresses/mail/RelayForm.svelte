@@ -36,7 +36,7 @@
       <label>Your mail address<input type="email" bind:value={f.from} oninput={() => (f.username = f.from)} required placeholder="it@example.com" autocomplete="email" /></label>
       <label>Your mail password<input type="password" bind:value={f.password} required autocomplete="current-password" /></label>
     </div>
-    <p class="srv">{#if known}<AppIcon title={f.host} mark={known} size={20} />{/if}Your mail is at {found!.at}, so I send through {f.host}. <button type="button" class="lk" onclick={() => (all = true)}>Another server</button></p>
+    <p class="srv">{#if known}<AppIcon title={f.host} mark={known} size={20} />{/if}<span>Your mail is at {found!.at}, so I send through {f.host}. <button type="button" class="lk" onclick={() => (all = true)}>Another server</button></span></p>
   {:else}
   <div class="two">
     <label>Server<span class="host"><input bind:value={f.host} required placeholder="smtp.example.com" autocomplete="off" />{#if known}<AppIcon title={f.host} mark={known} size={24} />{/if}</span></label>
@@ -63,11 +63,11 @@
   }
   .srv {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
+    align-items: flex-start;
+    gap: 8px;
     margin: 0;
     font-size: var(--t-sm);
+    line-height: 20px;
     color: var(--mute);
   }
   .host {

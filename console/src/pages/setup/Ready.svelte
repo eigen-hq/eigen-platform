@@ -38,7 +38,7 @@
 <h1 bind:this={title} tabindex="-1">{company || "Your company"} is ready to work.</h1>
 
 {#if apps.length}
-  <ul class="apps">
+  <ul class="apps" class:few={apps.length < 3}>
     {#each apps as { name, app }, i (name)}
       {@const up = app?.phase === "Ready"}
       <li style:--i={i}>
@@ -73,11 +73,14 @@
 <style>
   .apps {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
     gap: 8px;
     margin: var(--s5) 0 0;
     padding: 0;
     list-style: none;
+  }
+  .few {
+    grid-template-columns: repeat(auto-fit, minmax(104px, 196px));
   }
   .apps li {
     animation: rise 0.5s var(--ease) both;
@@ -101,7 +104,7 @@
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .app b {
-    margin-top: 6px;
+    margin-top: 8px;
     font-size: var(--t-sm);
   }
   .app small {
@@ -119,7 +122,7 @@
   }
   .does,
   .waits {
-    margin: 6px 0 0;
+    margin: 4px 0 0;
     padding: 0;
     list-style: none;
     font-size: var(--t-body);

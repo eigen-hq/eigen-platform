@@ -9,6 +9,7 @@
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import CopyTo from "./CopyTo.svelte";
+  import Kinds from "../../ds/page/Kinds.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
@@ -104,10 +105,10 @@
   {:else}
     <form class:asks onsubmit={submit}>
       <span class="cap2">{asks ? "Where do you have room?" : "Kind"}</span>
-      <Seg bind:value={form.protocol} options={protocols.map((p) => [p.id, asks ? p.plain : p.title] as [typeof p.id, string])} label="Kind" />
-      {#if !asks}<p class="hint">{protocols.find((p) => p.id === form.protocol)?.hint}</p>{/if}
+      <Kinds bind:value={form.protocol} options={protocols.map((p) => ({ v: p.id, title: asks ? p.plain : p.title, note: asks && p.id === "s3" ? "I recommend this one: it is away from your machine" : p.hint, ...("logo" in p ? { logos: [p.logo] } : { icon: p.icon }) }))} label="Kind" />
       {#if form.protocol === "s3"}
-        <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another S3 service"]]} label="Provider" />
+        <span class="cap2">Provider</span>
+        <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another service"]]} label="Provider" />
         {#if form.provider === "hetzner"}
           <span class="cap2">Location</span>
           <Seg bind:value={form.region} options={hetznerRegions.map((r) => [r.id, r.city] as [string, string])} label="Location" />
@@ -122,6 +123,7 @@
           <label>Secret key<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
         </div>
       {:else if form.protocol === "sftp"}
+        <span class="cap2">Server</span>
         <Seg bind:value={form.server} options={[["storagebox", "Hetzner Storage Box", "hetzner"], ["other", "Another SFTP server"]]} label="Server" />
         {#if form.server === "storagebox"}
           <label>Storage Box user<input bind:value={form.user} required pattern={"u[0-9]+(-sub[0-9]+)?"} placeholder="u123456" autocomplete="off" spellcheck="false" /></label>
@@ -148,6 +150,7 @@
         <p class="hint">At the check I read the server's host key and from then on trust only that one. Compare its fingerprint with the one your provider shows.</p>
       {:else if form.protocol === "webdav"}
         <label>URL<input type="url" bind:value={form.url} required placeholder="https://cloud.example.com/remote.php/dav/files/backup/" autocomplete="off" spellcheck="false" /></label>
+        <span class="cap2">Server</span>
         <Seg bind:value={form.vendor} options={[["nextcloud", "Nextcloud"], ["owncloud", "ownCloud"], ["other", "Another"]]} label="Server" />
         <label>User<input bind:value={form.user} required autocomplete="off" spellcheck="false" /></label>
         <label>Password<input type="password" bind:value={form.password} required autocomplete="new-password" /></label>
@@ -210,9 +213,15 @@
   label {
     display: grid;
     gap: 4px;
+    font-size: var(--t-cap);
     color: var(--mute);
   }
   label small {
+    font-size: var(--t-cap);
+  }
+  /* What a switch is about stands as close to it as a label to its field. */
+  .cap2 {
+    margin-bottom: -8px;
     font-size: var(--t-cap);
   }
   input:not([type="checkbox"]),
@@ -221,15 +230,15 @@
     min-width: 0;
     min-height: 36px;
     padding: 0 12px;
+    font-size: var(--t-sm);
     border-radius: var(--r-md);
     border: 1px solid var(--line);
     background: var(--bg-page);
     color: var(--ink);
-    font: inherit;
   }
   textarea {
     padding: 8px 12px;
-    font-family: var(--mono);
+    font-family: var(--font-mono);
     font-size: var(--t-cap);
   }
   .two {
@@ -243,13 +252,16 @@
     gap: 8px;
     color: var(--ink);
   }
-  /* On a phone the kinds take a second line instead of leaving the form. */
+  /* A switch is as wide as what it offers; on a phone it takes a second line. */
   form :global(.seg2) {
     flex-wrap: wrap;
+    justify-self: start;
+    max-width: 100%;
     border-radius: calc(var(--h-m) / 2);
+    background: var(--bg-page);
   }
   .mono {
-    font-family: var(--mono);
+    font-family: var(--font-mono);
     font-size: var(--t-cap);
   }
 </style>
