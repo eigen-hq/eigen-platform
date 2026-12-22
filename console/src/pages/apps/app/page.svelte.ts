@@ -75,7 +75,6 @@ export class AppPage {
   sensor = $state<S["Sensor"]>();
   // What moves slowly, read again once a change of the app moved.
   nodes = $state<S["Node"][]>([]);
-  catalog = $state<S["CatalogEntry"][]>([]);
   others = $state<S["App"][]>([]);
   plans = $state<S["PendingUpdate"][]>([]);
   places = $state<S["BackupTarget"]["places"]>();
@@ -170,7 +169,6 @@ export class AppPage {
     if (!a) return;
     this.missedSlow = await this.#read([
       ["machines", true, async () => (this.nodes = must(await from.GET("/v0/nodes")))],
-      ["catalog", true, async () => (this.catalog = must(await from.GET("/v0/catalog")))],
       ["the other apps", true, async () => (this.others = must(await from.GET("/v0/apps")))],
       ["planned updates", true, async () => (this.plans = must(await from.GET("/v0/updates")).filter((u) => u.app === name))],
       ["where backups go", true, async () => (this.places = must(await from.GET("/v0/backup-target")).places)],
@@ -414,9 +412,11 @@ export class AppPage {
   /* Its version. */
   // A database on its own has its engine where an app has a version.
   runs = $derived(!this.app ? "" : this.block ? this.engine : this.app.runningVersion || this.app.version);
-  entry = $derived(this.catalog.find((e) => e.name === this.name));
-  offered = $derived(this.app && !this.app.adapted ? (this.entry?.follows?.version ?? this.entry?.version ?? "") : "");
-  newer = $derived(this.offered && this.offered !== this.app?.version ? this.offered : "");
+  // The catalog's version, for an app that comes from the catalog alone (E-636).
+  offered = $derived(this.app?.catalog?.version ?? "");
+  /** A release that is out and not taken yet: not long enough out, for what gives it time (E-640). */
+  soon = $derived(this.app?.catalog?.follows?.waiting ?? "");
+  newer = $derived(this.app?.catalog?.newer ? this.app.catalog.version : "");
   source = $derived(this.app ? madeBy(this.deploys, this.app.uid) : undefined);
   gitSource = $derived(this.source?.input.kind === "git" && this.source.start && !this.app?.adapted ? this.source : undefined);
   /** It runs an image of its own that a repository could take over (E-641). */

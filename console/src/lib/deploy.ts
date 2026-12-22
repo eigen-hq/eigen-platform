@@ -75,6 +75,7 @@ const stages: Record<Deploy["stage"], [string, Tone]> = {
 export const deployState = (d: Deploy) => {
   // A malicious package holds it (E-463), started or not.
   if (d.malware?.open && !ended(d)) return { label: "Stopped", tone: "bad" as const };
+  if (d.awaitsImage && !ended(d)) return { label: "Waits for its image", tone: "wait" as const };
   const [label, tone] = stages[d.stage];
   if (d.stage === "Failed" && d.fit && d.fit.result !== "Fits") return { label: "Does not fit", tone };
   return { label: (updating(d) && UPDATES[d.stage]) || label, tone };

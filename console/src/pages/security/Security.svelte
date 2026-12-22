@@ -56,7 +56,6 @@
   let vulns = $state<S["Vulnerabilities"]>();
   let signIns = $state<S["SignIns"]>();
   let apps = $state<S["App"][]>();
-  let catalog = $state<S["CatalogEntry"][]>();
   let changes = $state<S["ChangeRequest"][]>();
   let actions = $state<S["Action"][]>();
   let lost = $state<Record<string, unknown>>({});
@@ -86,7 +85,6 @@
       part("vulns", from.GET("/v0/vulnerabilities").then(must), (v) => (vulns = v)),
       part("signIns", from.GET("/v0/sign-ins").then(must), (v) => (signIns = v)),
       part("apps", from.GET("/v0/apps").then(must), (v) => (apps = v)),
-      part("catalog", from.GET("/v0/catalog").then(must), (v) => (catalog = v)),
       part("changes", from.GET("/v0/changes").then(must), (v) => (changes = v)),
       part("actions", from.GET("/v0/actions", { params: { query: { limit: 200 } } }).then(must), (v) => (actions = v?.actions)),
     ]);
@@ -99,12 +97,12 @@
     return () => (clearInterval(t), reload.stop());
   });
 
-  const lagging = $derived(apps && catalog && changes ? behind(apps, catalog, changes) : undefined);
+  const lagging = $derived(apps && changes ? behind(apps, changes) : undefined);
   const ls = $derived(
     layers({ security, users, policy, protection, sensor: sensor && { machines: sensor.machines, watched: sensor.watched, alerts: sensor.alerts }, quarantine, malware, vulns, behind: lagging, admin }),
   );
   // The layers whose source did not answer: unknown, never "protected".
-  const FROM: Record<Key, string[]> = { second: ["security", "users"], edge: ["protection"], sensor: ["sensor"], files: ["quarantine"], packages: ["malware"], holes: ["vulns"], updates: ["apps", "catalog", "changes"] };
+  const FROM: Record<Key, string[]> = { second: ["security", "users"], edge: ["protection"], sensor: ["sensor"], files: ["quarantine"], packages: ["malware"], holes: ["vulns"], updates: ["apps", "changes"] };
   const unknown = $derived((Object.keys(FROM) as Key[]).filter((k) => FROM[k].some((p) => lost[p])));
   const hd = $derived(head(ls, unknown.length, admin));
   const sorting = $derived((sensor?.alerts ?? []).filter((a) => a.state === "sorting"));

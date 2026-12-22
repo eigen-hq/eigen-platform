@@ -104,6 +104,9 @@ type appView struct {
 	// Adapted is set for an app that runs a changed copy of its project
 	// (E-497); not for viewers.
 	Adapted *adaptedSummary `json:"adapted,omitempty"`
+	// Catalog is what the catalog has of an app that comes from it
+	// (E-636), absent for one from anywhere else.
+	Catalog *catalogVersion `json:"catalog,omitempty"`
 	// Paused is set while an admin keeps the app paused (E-569).
 	Paused *pauseView `json:"paused,omitempty"`
 }
@@ -318,6 +321,23 @@ func listed(a *cellv1.App, only string) bool {
 	return (only == "" || a.Name == only) && !a.Spec.IsAssistant()
 }
 
+// catalogVersion is the catalog's version of an app.
+type catalogVersion struct {
+	Version string `json:"version"`
+	// Newer: it is newer than the one the app runs, so an update.
+	Newer bool `json:"newer"`
+	// Follows is how it gets new versions between the catalog's (E-640).
+	Follows *catalogFollows `json:"follows,omitempty"`
+}
+
+func catalogVersionOf(a *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App, follows map[string]*catalogFollows) *catalogVersion {
+	e := cell.CatalogOf(a, deploys, entries)
+	if e == nil {
+		return nil
+	}
+	return &catalogVersion{Version: e.Spec.Version, Newer: cell.NewerVersion(e.Spec.Version, a.Spec.Version), Follows: follows[e.Name]}
+}
+
 func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	only := ""
 	if err := agentApp(r.Context(), c, &only); err != nil {
@@ -339,10 +359,12 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		return err
 	}
 	var deploys cellv1.DeployList
-	if !forViewer(c) {
-		if err := s.Kube.List(r.Context(), &deploys); err != nil {
-			return err
-		}
+	if err := s.Kube.List(r.Context(), &deploys); err != nil {
+		return err
+	}
+	entries, follows, err := s.updatesFrom(r.Context(), time.Now())
+	if err != nil {
+		return err
 	}
 	all := make([]*cellv1.App, len(list.Items))
 	for i := range list.Items {
@@ -369,7 +391,10 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		if asks != nil && (v.Purpose == nil || !asks(a, v.Purpose.Capabilities)) {
 			continue
 		}
-		v.Adapted = s.adaptedSummary(a, deploys.Items)
+		if !forViewer(c) {
+			v.Adapted = s.adaptedSummary(a, deploys.Items)
+		}
+		v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
 		v.AppTools, v.UsedBy = appToolsOf(a, list.Items)
 		v.Paused = pausedOf(c, a, changes)
 		out = append(out, v)
@@ -415,6 +440,11 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	if !forViewer(c) && a.Status.Malware != nil {
 		v.Malware = appMalware(a, deploys.Items)
 	}
+	entries, follows, err := s.updatesFrom(r.Context(), time.Now())
+	if err != nil {
+		return err
+	}
+	v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
 	if !forViewer(c) {
 		v.Vulnerabilities = a.Status.Vulnerabilities
 	}

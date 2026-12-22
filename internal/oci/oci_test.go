@@ -94,6 +94,8 @@ func TestResolve(t *testing.T) {
 	}
 	if _, err := res.Resolve(context.Background(), host+"/o/none:1"); !errors.Is(err, ErrPermanent) {
 		t.Errorf("missing image: %v", err)
+	} else if m := (*Missing)(nil); !errors.As(err, &m) || m.Tag != "1" || m.Repository != host+"/o/none" {
+		t.Errorf("missing image: %#v", err)
 	}
 }
 

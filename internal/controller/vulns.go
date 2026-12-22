@@ -207,9 +207,10 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 			}
 		}
 	}
+	var deploys cellv1.DeployList
 	var apps cellv1.AppList
 	var pods corev1.PodList
-	if err := errors.Join(c.Client.List(ctx, &apps), c.Reader.List(ctx, &pods)); err != nil {
+	if err := errors.Join(c.Client.List(ctx, &apps), c.Client.List(ctx, &deploys), c.Reader.List(ctx, &pods)); err != nil {
 		return err
 	}
 	entries, err := followedEntries(ctx, c.Reader, c.Catalog, now)
@@ -264,7 +265,7 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 		update := ""
 		if a := app.DeepCopy(); a.Spec.Source.Image != nil {
 			a.Spec.AutoUpdate, a.Status.Phase = true, cellv1.PhaseReady
-			if e := cell.CatalogUpdate(a, entries); e != nil {
+			if e := cell.CatalogUpdate(a, deploys.Items, entries); e != nil {
 				update = e.Spec.Version
 			}
 		}

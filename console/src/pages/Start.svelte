@@ -104,13 +104,13 @@
       },
       // Planned work an admin set, or any that holds a failure (E-421).
       planned: nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(h, n.name).length)).map((n) => ({ machine: machineName(n.name), line: plannedLine(n.planned!), apps: n.apps })),
-    } as Parts & Data & { alerts?: components["schemas"]["Sensor"]; catalog?: components["schemas"]["CatalogEntry"][] };
+    } as Parts & Data & { alerts?: components["schemas"]["Sensor"] };
     // The layers of protection by the same rule as the Security page, once all of them are known.
-    if (!due.some((k) => LAYERS.includes(k))) layered = next.security && layers({ ...next, sensor: next.alerts, behind: next.catalog && behind(next.apps, next.catalog, next.changes), admin });
+    if (!due.some((k) => LAYERS.includes(k))) layered = next.security && layers({ ...next, sensor: next.alerts, behind: behind(next.apps, next.changes), admin });
     next.layers = layered;
     d = next;
   }
-  const LAYERS = ["security", "protection", "alerts", "malware", "vulns", "policy", "catalog"];
+  const LAYERS = ["security", "protection", "alerts", "malware", "vulns", "policy"];
   let layered: Data["layers"];
   async function load(from = api) {
     try {
@@ -136,7 +136,6 @@
         ["malware", oversees, () => from.GET("/v0/malware")],
         ["vulns", oversees, () => from.GET("/v0/vulnerabilities")],
         ["policy", oversees, () => from.GET("/v0/login-policy")],
-        ["catalog", oversees, () => from.GET("/v0/catalog")],
       ];
       const on = parts.filter(([, may]) => may), lost: string[] = [];
       due = on.map(([k]) => k);

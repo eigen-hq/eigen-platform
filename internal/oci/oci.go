@@ -64,6 +64,16 @@ const (
 	accept      = mediaIndex + ", " + mediaList + ", application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"
 )
 
+// Missing says the registry has no such tag: permanent, unless the image of
+// a new release is still being built (E-634).
+type Missing struct{ Repository, Tag string }
+
+func (m *Missing) Error() string {
+	return fmt.Sprintf("%v: %s has no tag %s", ErrPermanent, m.Repository, m.Tag)
+}
+
+func (m *Missing) Unwrap() error { return ErrPermanent }
+
 type ref struct{ host, api, repo, tag, digest string }
 
 // parse splits [registry/]path[:tag][@digest] the way Docker does:
@@ -309,6 +319,8 @@ func (c *session) get(ctx context.Context, path, accept string) (*response, erro
 			continue
 		case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden:
 			return nil, fmt.Errorf("%w: %s/%s needs credentials: only public images for now", ErrPermanent, c.ref.host, c.ref.repo)
+		case res.StatusCode == http.StatusNotFound && c.ref.digest == "" && path == "manifests/"+c.ref.tag:
+			return nil, &Missing{Repository: c.ref.host + "/" + c.ref.repo, Tag: c.ref.tag}
 		case res.StatusCode == http.StatusNotFound:
 			return nil, fmt.Errorf("%w: %s/%s has no %s", ErrPermanent, c.ref.host, c.ref.repo, path)
 		case res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= 500:

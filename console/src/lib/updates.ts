@@ -15,11 +15,8 @@ export const versionOf = (c: Change) => String(obj(c.patch).version ?? "");
 /** When a change ran, or was asked for while it has not. */
 export const whenOf = (c: Change) => c.finishedAt ?? c.startedAt ?? c.createdAt;
 
-/** The version an installed app takes: the catalog's own, or a later release the cell found (E-640). */
-export const offers = (e: S["CatalogEntry"]) => e.follows?.version ?? e.version;
-
-/** How an entry's apps get new versions, in a person's words; null for one that waits for the catalog alone and says nothing. */
-export function releases(e: S["CatalogEntry"] | undefined, auto: boolean, now = Date.now()) {
+/** How an app from the catalog gets new versions, in a person's words; null for one from elsewhere. */
+export function releases(e: S["App"]["catalog"], auto: boolean, now = Date.now()) {
   if (!e) return null;
   const f = e.follows;
   if (!f) return { title: "From the catalog", note: "Its new versions come with updates of the platform." };
@@ -33,19 +30,18 @@ export function releases(e: S["CatalogEntry"] | undefined, auto: boolean, now = 
     title: "From its project",
     note: `${which}${out}. ${looked}`,
     waiting: f.waiting ? { title: `${f.waiting} is out`, note: auto ? `I give it time to prove itself and take it from ${day}. You can take it now below.` : "It holds its version, so nothing happens until you take it below." } : undefined,
-    beyond: f.newest && f.newest !== known && f.newest !== e.version ? { title: `${f.newest} is out as well`, note: "A bigger step. It comes with the catalog, once its way over is checked." } : undefined,
+    beyond: f.newest && f.newest !== known ? { title: `${f.newest} is out as well`, note: "A bigger step. It comes with the catalog, once its way over is checked." } : undefined,
     unread: f.unread ? `I ask again within the hour. ${f.unread}` : undefined,
   };
 }
 
-/** Apps whose catalog version they do not run, without an update asked or running. Own apps, copies and adapted apps follow their own source. */
-export function behind(apps: S["App"][], catalog: S["CatalogEntry"][], changes: Change[]): Behind[] {
+/** Apps the catalog has a newer version for, without an update asked or running. Only an app from the catalog has one (E-636); own apps and copies follow their own source. */
+export function behind(apps: S["App"][], changes: Change[]): Behind[] {
   return apps.flatMap((a) => {
-    if (a.adapted || a.owner || a.copyOf) return [];
-    const e = catalog.find((x) => x.name === a.name);
+    if (a.owner || a.copyOf || !a.catalog?.newer) return [];
+    const to = a.catalog.version;
     const mine = changes.filter((c) => c.app === a.name && isVersion(c));
-    const to = e && offers(e);
-    if (!to || to === a.version || mine.some(open)) return [];
+    if (mine.some(open)) return [];
     const tried = mine.some((c) => versionOf(c) === to && (c.phase === "RolledBack" || c.phase === "Failed"));
     return [{ app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to, auto: obj(a.spec).autoUpdate === true, tried }];
   });

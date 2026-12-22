@@ -1961,6 +1961,15 @@ export function cell(now: number, domain: string): Cell {
       revision: 1,
       malware: checked(388, { at: at(12 * DAY), index: at(12 * DAY + 5 * HOUR) }),
     }),
+    // Its next release, tagged before its image was built (E-634).
+    deploy("polls-r8k1", { kind: "git", url: "https://github.com/example/polls", ref: "v1.4.0" }, "Reading", 6 * MIN, [["Reading", 6 * MIN]], {
+      summary: "Waits for the image ghcr.io/example/polls:1.4.0 to be built: its registry does not have it yet.",
+      awaitsImage: "ghcr.io/example/polls:1.4.0",
+      requester: { kind: "Operator", name: "commit watch" },
+      commit: "5be1f09c22",
+      start: { ...started("polls", 6 * MIN), follows: "polls-h2v7", appUID: "uid-polls" },
+      updates: { follow: "releases", since: "v1.4.0" },
+    }),
     // eigen Office, the company's own office suite, at each point a person meets.
     deploy("office-b7m1", office, "Build", 5 * MIN, [["Reading", 5 * MIN], ["Understood", 5 * MIN - 20_000], ["Build", 4 * MIN, "The packer reads the Compose file."]], {
       ...officeRead("office-b7m1"),

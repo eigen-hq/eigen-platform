@@ -49,13 +49,14 @@ const change = (name: string, app: string, phase: S["ChangeRequest"]["phase"], a
   ({ name, app, action: "update", phase, patch, createdAt: at, finishedAt: phase === "Succeeded" || phase === "RolledBack" ? at : null, startedAt: null }) as S["ChangeRequest"];
 
 test("an app is behind the catalog unless an update is asked, and own apps follow their source", () => {
-  const app = (name: string, version: string, more: Partial<S["App"]> = {}) => ({ name, version, spec: { autoUpdate: name === "wiki" }, ...more }) as S["App"];
-  const catalog = [{ name: "wiki", version: "3" }, { name: "files", version: "5" }, { name: "mine", version: "9" }] as S["CatalogEntry"][];
-  const apps = [app("wiki", "2"), app("files", "4"), app("mine", "1", { owner: "anna" })];
-  assert.deepEqual(behind(apps, catalog, []).map((b) => [b.app, b.to, b.auto]), [["wiki", "3", true], ["files", "5", false]]);
-  assert.deepEqual(behind(apps, catalog, [change("f1", "files", "WaitingForApproval", "2026-12-14T08:00:00Z")]).map((b) => b.app), ["wiki"]);
+  const app = (name: string, version: string, to?: S["App"]["catalog"], more: Partial<S["App"]> = {}) => ({ name, version, catalog: to, spec: { autoUpdate: name === "wiki" }, ...more }) as S["App"];
+  const to = (version: string, newer = true) => ({ version, newer });
+  // "office" runs a newer version than the catalog, "tool" comes from its repository (E-636).
+  const apps = [app("wiki", "2", to("3")), app("files", "4", to("5")), app("mine", "1", to("9"), { owner: "anna" }), app("office", "0.1.6", to("0.1.5", false)), app("tool", "1")];
+  assert.deepEqual(behind(apps, []).map((b) => [b.app, b.to, b.auto]), [["wiki", "3", true], ["files", "5", false]]);
+  assert.deepEqual(behind(apps, [change("f1", "files", "WaitingForApproval", "2026-12-14T08:00:00Z")]).map((b) => b.app), ["wiki"]);
   // A catalog version that went back once is not tried again by itself.
-  assert.deepEqual(behind(apps, catalog, [change("w1", "wiki", "RolledBack", "2026-12-13T03:00:00Z", { version: "3" })]).map((b) => [b.app, b.tried]), [["wiki", true], ["files", false]]);
+  assert.deepEqual(behind(apps, [change("w1", "wiki", "RolledBack", "2026-12-13T03:00:00Z", { version: "3" })]).map((b) => [b.app, b.tried]), [["wiki", true], ["files", false]]);
 });
 
 test("a rolled-back update stays stuck until a later one works; a memory change is no version update", () => {
@@ -93,16 +94,14 @@ test("a postponed update comes in its own night and every update says when it ru
   assert.equal(runsIn(at(14, 12), now), "now, the window is open");
 });
 
-test("an app takes a later release of its image, and the page says what waits and what is a bigger step", () => {
+test("an app says where its versions come from, what waits and what is a bigger step", () => {
   const now = Date.parse("2026-12-22T12:00:00Z");
-  const entry = { name: "wiki", version: "26.09.3", follows: { rule: "minor", afterDays: 3, image: "ghcr.io/o/wiki", version: "26.10.0", waiting: "26.11.0", from: "2026-12-24T12:00:00Z", newest: "27.0.0", lookedAt: "2026-12-22T11:40:00Z" } } as S["CatalogEntry"];
-  const app = { name: "wiki", title: "Wiki", version: "26.09.3", spec: { autoUpdate: true } } as unknown as S["App"];
-  assert.deepEqual(behind([app], [entry], []).map((b) => [b.to, b.auto]), [["26.10.0", true]]);
-  assert.deepEqual(behind([{ ...app, version: "26.10.0" }], [entry], []), []);
+  const entry: S["App"]["catalog"] = { version: "26.10.0", newer: false, follows: { rule: "minor", afterDays: 3, image: "ghcr.io/o/wiki", version: "26.10.0", waiting: "26.11.0", from: "2026-12-24T12:00:00Z", newest: "27.0.0", lookedAt: "2026-12-22T11:40:00Z" } };
   const r = releases(entry, true, now)!;
   assert.equal(r.note, "Every release of version 26, once it is out for 3 days. I looked 20 min ago.");
   assert.match(r.waiting!.note, /24 Dec/);
   assert.match(releases(entry, false, now)!.waiting!.note, /holds its version/);
   assert.equal(r.beyond!.title, "27.0.0 is out as well");
-  assert.equal(releases({ ...entry, follows: undefined }, true)!.title, "From the catalog");
+  assert.equal(releases({ version: "1", newer: false }, true)!.title, "From the catalog");
+  assert.equal(releases(undefined, true), null);
 });

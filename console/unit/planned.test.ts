@@ -26,7 +26,7 @@ test("plans backups from the schedule, restore tests from the weekly rule, and l
     app("hourly", { lastBackup: { name: "b", at: new Date(now).toISOString() }, spec: { backup: { schedule: "none" } } }),
     app("nodata"),
   ];
-  const plans = planned({ apps, catalog: [], changes: [], nodes: [], now });
+  const plans = planned({ apps, changes: [], nodes: [], now });
   const backups = plans.filter((p) => p.kind === "backup");
   assert.equal(backups.length, 1);
   assert.equal(backups[0]!.title, "Backups of 2 apps");
@@ -38,11 +38,10 @@ test("plans backups from the schedule, restore tests from the weekly rule, and l
 });
 
 test("plans an update for the window and a machine's planned work", () => {
-  const apps = [app("wiki", { version: "1", spec: { autoUpdate: true } })];
-  const catalog = [{ name: "wiki", version: "2" }] as S["CatalogEntry"][];
+  const apps = [app("wiki", { version: "1", catalog: { version: "2", newer: true }, spec: { autoUpdate: true } })];
   const nodes = [{ name: "m3", planned: { kind: "window", until: new Date(now + 3600e3).toISOString(), by: "anna" } }] as S["Node"][];
   const window = { start: 1, hours: 4, timeZone: "Europe/Berlin", sourceUpdates: "wait" } as S["UpdateSettings"];
-  const plans = planned({ apps, catalog, changes: [], window, nodes, now });
+  const plans = planned({ apps, changes: [], window, nodes, now });
   assert.deepEqual(plans.map((p) => p.title), ["Planned work on m3", "Update wiki to 2"]);
   assert.equal(plans[1]!.at, "2026-12-15T00:00:00.000Z");
 });

@@ -51,7 +51,7 @@ func (s *Server) switchSource(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	last := lastDeploy(app, deploys)
+	last := cell.LastDeploy(app, deploys)
 	if last != nil && last.Status.Stage == cellv1.DeployReady && last.Spec.Input.Kind == "git" && last.Spec.Input.Path == in.Path &&
 		cell.GitRepo(last.Spec.Input.URL) == cell.GitRepo(in.URL) {
 		return errorf(http.StatusConflict, "app %s comes from this repository already: say what it follows with its updates (setDeployUpdates on %s)", app.Name, last.Name)

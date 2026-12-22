@@ -35,7 +35,7 @@ export type Plan = {
   app?: string;
 };
 
-export type Input = { apps: S["App"][]; catalog: S["CatalogEntry"][]; changes: Change[]; window?: S["UpdateSettings"]; nodes: S["Node"][]; now?: number };
+export type Input = { apps: S["App"][]; changes: Change[]; window?: S["UpdateSettings"]; nodes: S["Node"][]; now?: number };
 
 /** Groups the plans of one kind that fall on one day into one, titled by how many. */
 function perDay(list: { at: number; app: string }[], kind: Plan["kind"], one: (a: string) => string, many: (n: number) => string, note: string, href: string): Plan[] {
@@ -48,12 +48,12 @@ function perDay(list: { at: number; app: string }[], kind: Plan["kind"], one: (a
 }
 
 /** The plans of the next seven days, soonest first. */
-export function planned({ apps, catalog, changes, window, nodes, now = Date.now() }: Input): Plan[] {
+export function planned({ apps, changes, window, nodes, now = Date.now() }: Input): Plan[] {
   const end = now + WEEK;
   const out: Plan[] = [];
   if (window) {
     const next = nextOpen(window.start, window.hours, window.timeZone, new Date(now));
-    for (const b of behind(apps, catalog, changes).filter((x) => x.auto && !x.tried))
+    for (const b of behind(apps, changes).filter((x) => x.auto && !x.tried))
       out.push({
         key: `update/${b.app}`,
         at: next.at.toISOString(),

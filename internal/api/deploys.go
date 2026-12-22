@@ -55,7 +55,9 @@ type deployView struct {
 	Source    string                 `json:"source,omitempty"`
 	Job       string                 `json:"job,omitempty"`
 	Image     string                 `json:"image,omitempty"`
-	Manifest  json.RawMessage        `json:"manifest"`
+	// AwaitsImage is the image it waits for or failed for (E-634).
+	AwaitsImage string          `json:"awaitsImage,omitempty"`
+	Manifest    json.RawMessage `json:"manifest"`
 	// Found is the manifest in the setup's words, where a person starts
 	// from (E-255).
 	Found *cellv1.DeploySetup `json:"found,omitempty"`
@@ -101,7 +103,7 @@ func viewDeploy(d *cellv1.Deploy) deployView {
 		Input:     deployInputView{Kind: in.Kind, URL: in.URL, Ref: in.Ref, Path: in.Path, Text: in.Text, Catalog: in.Catalog, App: in.App, File: in.File},
 		Cancelled: d.Spec.Cancelled, Updates: d.Spec.Updates, Revision: d.Spec.Revision,
 		Stage: d.Status.Stage, Summary: d.Status.Summary, Question: d.Status.Question, Asks: d.Status.Asks, Proposed: d.Status.Name,
-		Detected: d.Status.Detected, Image: d.Status.Image, Manifest: json.RawMessage("null"),
+		Detected: d.Status.Detected, Image: d.Status.Image, AwaitsImage: d.Status.AwaitsImage, Manifest: json.RawMessage("null"),
 		Task: d.Status.Task, Job: d.Status.Job, Change: d.Status.Change, App: d.Status.App, AppUID: d.Status.AppUID, URL: d.Status.URL,
 		History: d.Status.History, CreatedAt: d.CreationTimestamp.Time, Credentials: d.Status.Credentials,
 		Malware: deployMalware(d),

@@ -42,7 +42,6 @@
 
   let changes = $state<Change[]>();
   let apps = $state<S["App"][]>();
-  let catalog = $state<S["CatalogEntry"][]>();
   let win = $state<S["UpdateSettings"]>();
   let plans = $state<S["PendingUpdate"][]>();
   let lost = $state<Record<string, unknown>>({});
@@ -62,7 +61,6 @@
     await Promise.all([
       part("changes", from.GET("/v0/changes").then(must), (v) => (changes = v)),
       part("apps", from.GET("/v0/apps").then(must), (v) => (apps = v)),
-      part("catalog", from.GET("/v0/catalog").then(must), (v) => (catalog = v)),
       part("window", from.GET("/v0/update-settings").then(must), (v) => (win = v)),
       part("plans", from.GET("/v0/updates").then(must), (v) => (plans = v)),
     ]);
@@ -88,7 +86,7 @@
   const versions = $derived((changes ?? []).filter(isVersion));
   const running = $derived(versions.filter((c) => c.phase === "Running" || c.phase === "Pending"));
   const mine = $derived(versions.filter((c) => c.phase === "WaitingForApproval" && c.mayDecide));
-  const held = $derived(apps && catalog && changes ? behind(apps, catalog, changes) : []);
+  const held = $derived(apps && changes ? behind(apps, changes) : []);
   const due = $derived(held.filter((b) => b.auto && !b.tried));
   const holding = $derived(held.filter((b) => !b.auto || b.tried));
   const failedOnes = $derived(changes ? stuck(changes) : []);
@@ -157,7 +155,7 @@
   // The apps the catalog updates: own apps, copies and charts follow their own source.
   const governed = $derived(
     (apps ?? [])
-      .filter((a) => !a.owner && !a.copyOf && !a.adapted && catalog?.some((e) => e.name === a.name) && (!obj(obj(a.spec).source).helm || held.some((b) => b.app === a.name)))
+      .filter((a) => !a.owner && !a.copyOf && a.catalog && (!obj(obj(a.spec).source).helm || held.some((b) => b.app === a.name)))
       .map((a) => ({ app: a.name, ...logo(a.name), auto: obj(a.spec).autoUpdate === true })),
   );
 
@@ -261,7 +259,7 @@
         <UpdateRoad {...road} mine={admin} bind:selected={() => sel?.id, (v) => (picked = v)} app={logo} clock={clockIn(win?.timeZone ?? "")} when={(i) => (i.at ? day(i.at) : "")} />
         {#if sel}{#key sel.id}<div class="sel">{@render detail(sel)}</div>{/key}{/if}
       {/if}
-      {#if lost.apps || lost.catalog || lost.plans}<Failure error={lost.apps ?? lost.catalog ?? lost.plans} doing="reading which apps are behind the catalog" onretry={() => load()} />{/if}
+      {#if lost.apps || lost.plans}<Failure error={lost.apps ?? lost.plans} doing="reading which apps are behind the catalog" onretry={() => load()} />{/if}
     </section>
   </div>
 

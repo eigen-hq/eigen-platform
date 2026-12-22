@@ -127,6 +127,9 @@ spec:
 		field(body, "follows", "version") != "2.1.0" || field(body, "follows", "waiting") != "2.2.0" || field(body, "follows", "newest") != "3.0.0" || field(body, "follows", "from") == nil {
 		t.Errorf("the entry: %d %v", code, body)
 	}
+	if code, body := h.do("GET", "/v0/apps/files", "viewer", nil); code != 200 || field(body, "catalog", "version") != "2.1.0" || field(body, "catalog", "newer") != true || field(body, "catalog", "follows", "waiting") != "2.2.0" {
+		t.Errorf("the app: %d %v", code, body)
+	}
 	plans, err := h.server.pendingUpdates(context.Background(), now, "")
 	if err != nil || len(plans) != 1 {
 		t.Fatalf("updates: %v %v", plans, err)

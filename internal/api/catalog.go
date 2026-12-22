@@ -167,17 +167,24 @@ func viewFollows(a *cellv1.App, f cell.Followed, now time.Time) (*catalogFollows
 }
 
 // updatesFrom are the catalog's entries at the newest version the cell's
-// apps may take at now (E-640). New installs take the entry's own.
-func (s *Server) updatesFrom(ctx context.Context, now time.Time) ([]cellv1.App, error) {
+// apps may take at now (E-640), and how each follows its releases, by name.
+// New installs take the entry's own.
+func (s *Server) updatesFrom(ctx context.Context, now time.Time) ([]cellv1.App, map[string]*catalogFollows, error) {
 	apps, err := s.catalog()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	found, err := cell.ReadReleases(ctx, s.Kube)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return cell.WithReleases(apps, found, now), nil
+	follows := map[string]*catalogFollows{}
+	for i := range apps {
+		if follows[apps[i].Name], err = viewFollows(&apps[i], found[apps[i].Name], now); err != nil {
+			return nil, nil, err
+		}
+	}
+	return cell.WithReleases(apps, found, now), follows, nil
 }
 
 func (s *Server) listCatalog(w http.ResponseWriter, r *http.Request, _ *Caller) error {

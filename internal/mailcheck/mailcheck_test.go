@@ -72,7 +72,7 @@ func TestBlocklists(t *testing.T) {
 	}
 	s := srv
 	s.Lists, s.Key = []cell.ReputationList{{Zone: "zen.spamhaus.org"}, {Zone: "bl.spamcop.net"}, {Zone: "dbl.dq.spamhaus.net", Domains: true, Keyed: true}, {Zone: "list.example.net"}}, "secretkey1"
-	r := Check(context.Background(), dns, nil, s, Report{}, time.Now())
+	r := Check(context.Background(), dns, dns, nil, s, Report{}, time.Now())
 	got := map[string]string{}
 	for _, l := range r.Blocklists {
 		got[l.Zone+" "+l.Of] = l.State + " " + l.Code + " " + l.Lookup
@@ -94,7 +94,7 @@ func TestBlocklists(t *testing.T) {
 	if r, _ := reversed("2001:db8::1"); r != "1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2" {
 		t.Errorf("IPv6: %s", r)
 	}
-	if r := Check(context.Background(), dns, nil, srv, Report{}, time.Now()); len(r.Blocklists) != 0 || len(r.Lists) != 0 {
+	if r := Check(context.Background(), dns, dns, nil, srv, Report{}, time.Now()); len(r.Blocklists) != 0 || len(r.Lists) != 0 {
 		t.Errorf("none switched on: %v %v", r.Lists, r.Blocklists)
 	}
 }
@@ -136,18 +136,18 @@ func TestMTASTS(t *testing.T) {
 func TestCheckSeen(t *testing.T) {
 	dns := fakeDNS{"mail._domainkey.example.com": {"v=DKIM1; k=rsa; p=KEY"}, "mx:example.com": {"mail.cell.example.org."}}
 	now := time.Date(2026, 12, 5, 3, 0, 0, 0, time.UTC)
-	first := Check(context.Background(), dns, nil, srv, Report{}, now)
+	first := Check(context.Background(), dns, dns, nil, srv, Report{}, now)
 	if !first.Receives || len(first.Gone()) != 0 || !slices.Equal(first.Seen, []string{"MX example.com", "TXT mail._domainkey.example.com"}) {
 		t.Fatalf("first: %+v", first)
 	}
 	delete(dns, "mail._domainkey.example.com")
-	second := Check(context.Background(), dns, nil, srv, first, now.Add(24*time.Hour))
+	second := Check(context.Background(), dns, dns, nil, srv, first, now.Add(24*time.Hour))
 	if g := second.Gone(); len(g) != 1 || g[0].Name != "mail._domainkey.example.com" {
 		t.Errorf("gone: %v", g)
 	}
 	other := srv
 	other.Domain = "example.net"
-	if r := Check(context.Background(), dns, nil, other, second, now); len(r.Gone()) != 0 {
+	if r := Check(context.Background(), dns, dns, nil, other, second, now); len(r.Gone()) != 0 {
 		t.Errorf("another domain: %v", r.Gone())
 	}
 }

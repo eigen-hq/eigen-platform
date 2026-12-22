@@ -22,7 +22,7 @@ import (
 // the cell's update window is open (E-380): the entry's own, or a release of
 // its image the entry's rule follows (E-640, look). In the window an app that asks for it
 // (autoUpdate), runs Ready with nothing else under way, is no personal app,
-// copy or chart, and whose image the catalog has in a newer version gets an
+// copy or chart, comes from the catalog (E-636), and whose image the catalog has in a newer version gets an
 // update of its version and digest, decided policy:updates, which the change
 // controller checks again before it runs (byPolicy). The change backs the
 // app up first and changes nothing when that fails; it rolls back with the
@@ -68,7 +68,11 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 	}
 	var apps cellv1.AppList
 	var changes cellv1.ChangeRequestList
+	var deploys cellv1.DeployList
 	if err := u.Client.List(ctx, &apps); err != nil {
+		return err
+	}
+	if err := u.Client.List(ctx, &deploys); err != nil {
 		return err
 	}
 	if err := u.Client.List(ctx, &changes); err != nil {
@@ -83,7 +87,7 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 		if p, ok := postponed[app.Name]; ok && now.Before(p.Until) {
 			continue
 		}
-		entry := cell.CatalogUpdate(app, entries)
+		entry := cell.CatalogUpdate(app, deploys.Items, entries)
 		if entry == nil || !cell.UpdateDue(app, entry.Spec.Version, changes.Items) {
 			continue
 		}

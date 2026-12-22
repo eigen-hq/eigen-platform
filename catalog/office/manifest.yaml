@@ -1,7 +1,7 @@
 # Eigen Office (AGPL-3.0, eigen-hq/eigen-office): presentations, files,
 # documents, PDFs, mail and pages, with the cell's models. Taken from the
-# repository's cell.yaml, which stays its truth: a new release there means a
-# new version and digest here. Accounts come from the cell (OIDC, SCIM,
+# repository's cell.yaml, which stays its truth. Cells take its releases by
+# themselves (E-640); a new setting in it needs a change here. Accounts come from the cell (OIDC, SCIM,
 # back-channel logout, first sign-in by the cell); mail and TURN are optional
 # and arrive once the cell has them.
 apiVersion: cell.internal/v1alpha1

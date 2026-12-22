@@ -1,6 +1,6 @@
 ---
 title: "Keep apps up to date"
-summary: "Choose when apps update at night, hold an app at its version, update by hand, take new builds of your own apps, and undo an update."
+summary: "Choose when apps update at night, hold an app at its version, update by hand, move an app to its repository, take new builds of your own apps, and undo an update."
 area: Apps
 order: 8
 icon: restart
@@ -42,7 +42,9 @@ Result: **Update window** draws the hours on a clock, with the place they count 
 
 ## Which apps update by themselves
 
-An app installed from the catalog takes each newer catalog version, one update a night. New versions arrive with new releases of the platform. Apps you brought yourself, personal apps and copies do not. A version that rolled back is not tried again: you decide. Under **Who decides** an admin taps an app to move it between **By itself** and **Ask me first**, or sets all at once with **All by themselves** or **Ask me for all**. Once a day the admins get a mail of what applied itself.
+An app installed from the catalog takes new versions by itself, one update a night. The cell asks once an hour whether the project has published one, and takes it once it has been out for a few days, so that a bad release is found before it reaches you. A bigger step, such as a new major version, comes with an update of the platform, once its way over is checked. **Versions** on the app's page says under **Where new versions come from** which rule the app has, what is out and when it comes.
+
+Apps you brought yourself, personal apps and copies do not do this. A version that rolled back is not tried again: you decide. Under **Who decides** an admin taps an app to move it between **By itself** and **Ask me first**, or sets all at once with **All by themselves** or **Ask me for all**. Once a day the admins get a mail of what applied itself.
 
 ## Hold an app at its version
 
@@ -57,15 +59,27 @@ The line above shows the versions the app had and the one that is out. An app fr
 ## Update by hand
 
 1. On the app's page, under **Version**, press **Update now** under the version that is out; when it needs a yes, it waits under Changes. For another one, press **Versions**.
-2. Type **The version it should run**, or press the one from the catalog.
+2. Type **The version it should run**, or press the one from the catalog, offered when the app came from there and it is newer. One marked "without the wait" is out, but not long enough for the cell to take it by itself.
 3. Press **Ask for the update**. It runs once someone approves it in Changes.
+
+## Take an app from its own repository
+
+For a program your team makes, or to get its versions straight from the source. It works for an app from the catalog, from an image or from another repository.
+
+1. On the app's page, under **Version**, press **Versions**, then **Switch** next to **Follow its repository instead**.
+2. Enter the link of the repository. When it is private, the page asks for a token or shows a key to add there.
+3. Choose **Each new release** or **Every new commit**, and whether later versions **Wait for an admin** or **Apply by themselves**.
+4. Press **Prepare the switch**. The cell reads and builds it; nothing changes yet.
+5. Read what changes and press **Switch**. Only admins can.
+
+Result: the app runs from its repository, with its data, settings, address and the people who may use it as before. A backup is made first, and the app goes back by itself if the new one does not start. From then on the catalog no longer updates it, and there is no switch back to the catalog yet. To take back the switch itself, press **Hold this one** on the app's page, then undo the update.
 
 ## New builds of your own apps
 
 An app you deployed from a repository keeps its version until you take what is new:
 
 - **Update from source**, under **Versions** on its page, reads the repository again and prepares the update.
-- **Updates from its repository** follows the repository: **Each new release** or **Every new commit** instead of **Hold this version**.
+- **Updates from its repository** follows the repository: **Each new release** or **Every new commit** instead of **Hold this version**. A release often appears before its image is built: the cell then waits up to an hour, tries again for a day, and the app stays on its version meanwhile.
 - **New builds of your own apps** on Updates, behind **Change** on **Update window**, decides for every such app whether its new build then waits: **Wait for an admin** (the default) or **Apply by themselves**. An app's own choice on its page wins.
 
 An app you changed in a copy of its source takes the project's new versions with your changes on them (Guide: Run your own version of an app).
@@ -89,8 +103,12 @@ Result: a new update puts back the settings the update replaced, with a backup f
 - An update rolled back: the app was not healthy with the new version. The change says why, and the ops agent looks into it (Guide: Fix an app that has a problem).
 - Undo is refused: undo the later changes of the app first, newest first.
 
+- The switch to a repository is refused because its release is older than what runs: take a newer release, or follow its commits. When the repository wants another kind of database, the data cannot move: ask whoever makes the app.
+
 ## Details
 
+- Releases of a catalog app are the version tags at its image's registry; pre-releases, variants and builds named by a date do not count, and the image must be there for every kind of machine the catalog names. `GET /v0/apps/{name}` lists the rule, the newest version and the one that waits under `catalog.follows`. Only the version changes; a release that needs a new setting comes with the catalog. An app that comes as a chart, such as Forgejo, gets new versions with the catalog alone.
+- `PUT /v0/apps/{name}/source` moves an app to a repository. With an app manifest (`cell.yaml`) in it, new settings come along and what people changed stays; without one only the image changes. A volume or database never gets smaller: when the repository asks for less, the larger size stays. An admin's own assistant can ask for the switch too; it waits for the yes.
 - The list under `GET /v0/updates` has every waiting update with its state (window, postponed, holds or went back) and the moment it may start; `GET /v0/updates/{name}/notes` reads the release notes; `PUT` and `DELETE /v0/updates/{name}/postponement` move an update and take that back. A postponement lasts to the end of the last window skipped. It sits in the cell's update settings and does not stop an update someone asks for by hand.
 - Window: 01:00 for 4 hours on a new cell; 1 to 24 hours from a whole hour, following daylight saving. The cell checks every 5 minutes whether an app is due. Its time zone comes from the first admin's browser; one that reports UTC leaves it unset until an admin picks one.
 - Times are kept in UTC and shown in each reader's own time. Console pages use your browser's time, with UTC beside a time in a warning or a log entry. Mails and warning channels use the cell's time zone with UTC beside it, such as "2026-12-19 03:12 EST (08:12 UTC)"; the warning before a personal app is removed names the day there.

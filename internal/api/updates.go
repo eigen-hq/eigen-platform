@@ -75,13 +75,17 @@ type pendingUpdate struct {
 func (s *Server) pendingUpdates(ctx context.Context, now time.Time, only string) ([]pendingUpdate, error) {
 	var apps cellv1.AppList
 	var changes cellv1.ChangeRequestList
+	var deploys cellv1.DeployList
 	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	if err := s.Kube.List(ctx, &deploys); err != nil {
 		return nil, err
 	}
 	if err := s.Kube.List(ctx, &changes); err != nil {
 		return nil, err
 	}
-	entries, err := s.updatesFrom(ctx, now)
+	entries, _, err := s.updatesFrom(ctx, now)
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +106,7 @@ func (s *Server) pendingUpdates(ctx context.Context, now time.Time, only string)
 		held := !a.Spec.AutoUpdate
 		// The entry it would take if it asked for it and were healthy.
 		a.Spec.AutoUpdate, a.Status.Phase = true, cellv1.PhaseReady
-		e := cell.CatalogUpdate(a, entries)
+		e := cell.CatalogUpdate(a, deploys.Items, entries)
 		if e == nil {
 			continue
 		}

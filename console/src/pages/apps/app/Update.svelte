@@ -17,7 +17,7 @@
   let next = $state(untrack(() => s.newer || (s.app?.version ?? "")));
   let failed = $state<unknown>(null);
   // What the cell found at the registry of its image (E-640).
-  const from = $derived(s.offered && !git && !app.owner && !app.copyOf ? releases(s.entry, s.autoUpdate) : null);
+  const from = $derived(!app.owner && !app.copyOf ? releases(app.catalog, s.autoUpdate) : null);
   async function ask() {
     const v = next.trim();
     if (s.asking || !v) return;
@@ -76,7 +76,7 @@
 <form class="ax-form" onsubmit={(e) => (e.preventDefault(), ask())}>
   <label class="ax-fl">The version it should run<input bind:value={next} autocomplete="off" spellcheck="false" /></label>
   {#if s.newer && next.trim() !== s.newer}<span class="ax-chips"><button type="button" onclick={() => (next = s.newer)}>{s.newer}, the newest</button></span>
-  {:else if from?.waiting && next.trim() !== s.entry?.follows?.waiting}<span class="ax-chips"><button type="button" onclick={() => (next = s.entry!.follows!.waiting!)}>{from.waiting.title.replace(" is out", "")}, without the wait</button></span>{/if}
+  {:else if s.soon && next.trim() !== s.soon}<span class="ax-chips"><button type="button" onclick={() => (next = s.soon)}>{s.soon}, without the wait</button></span>{/if}
   {#if s.updating}<p class="ax-note">An update of {s.title} is already on its way.</p>{/if}
   {#if failed}<Failure error={failed} doing="asking for version {next} of {s.title}" />{/if}
   <div class="ax-acts"><button class="b p" type="submit" disabled={!next.trim() || next.trim() === app.version || !!s.updating || s.asking}>Ask for the update</button><small class="ax-note in">Backed up first, rolled back if it fails</small></div>

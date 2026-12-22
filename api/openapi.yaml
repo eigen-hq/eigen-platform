@@ -8939,6 +8939,15 @@ components:
         vulnerabilities: {$ref: "#/components/schemas/VulnCheck"}
         purpose: {$ref: "#/components/schemas/AppPurpose"}
         adapted: {$ref: "#/components/schemas/AdaptedSummary"}
+        catalog:
+          type: object
+          additionalProperties: false
+          description: "What the catalog has of an app that comes from it (E-636). Absent for one from a repository, an image, a file or a manifest of its own, whose source decides its versions."
+          required: [version, newer]
+          properties:
+            version: {type: string, description: "The newest version the app takes: the catalog's own, or a later release of its image (E-640)."}
+            newer: {type: boolean, description: "It is newer than the app's version, so an update."}
+            follows: {$ref: "#/components/schemas/CatalogFollows"}
         knowledge: {$ref: "#/components/schemas/AppKnowledge"}
         paused:
           type: object
@@ -10768,6 +10777,7 @@ components:
         adapts: {$ref: "#/components/schemas/DeployAdapts"}
         fit: {$ref: "#/components/schemas/DeployFit"}
         image: {type: string, description: "The built or resolved image, pinned by digest."}
+        awaitsImage: {type: string, description: "The image, repository:tag, that a run of a followed release or commit needs and its registry does not have yet (E-634). While the stage is not Failed the run waits up to an hour for it to be built; on a failed run the platform takes the version again, for a day."}
         manifest: {type: object, nullable: true, additionalProperties: true, description: The App spec that is installed.}
         found: {$ref: "#/components/schemas/DeploySetup"}
         services:

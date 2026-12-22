@@ -214,6 +214,7 @@ func (s *Server) followed(ctx context.Context, d *cellv1.Deploy, byName map[stri
 	if err != nil {
 		return "", "", err
 	}
+	again := s.imageMissed(d, byName)
 	switch updates.Follow {
 	case cellv1.FollowCommits:
 		if commitID.MatchString(in.Ref) {
@@ -222,15 +223,40 @@ func (s *Server) followed(ctx context.Context, d *cellv1.Deploy, byName map[stri
 		commit, what = resolveRef(refs, in.Ref), "commit "
 	case cellv1.FollowReleases:
 		tag, c := newestRelease(refs)
-		if tag == "" || semver.Compare(release(tag), release(updates.Since)) <= 0 {
+		if newer := semver.Compare(release(tag), release(updates.Since)); tag == "" || newer < 0 || newer == 0 && !again {
 			return "", "", nil
 		}
 		commit, what, in.Ref, updates.Since = c, "release "+tag+", commit ", tag, tag
 	}
-	if commit == "" || commit == known {
+	if commit == "" || commit == known && !again {
 		return "", "", nil
 	}
 	return commit, what, nil
+}
+
+// imagePersistence is how long the watch takes a version again whose image
+// is not in its registry: one missing a day later does not come by itself.
+const imagePersistence = 24 * time.Hour
+
+// imageMissed says whether d failed because the image of its version was
+// not in its registry, so the version is not taken yet (E-634): the watch
+// tries it again an hour after d began, for a day from its first try.
+func (s *Server) imageMissed(d *cellv1.Deploy, byName map[string]*cellv1.Deploy) bool {
+	missed := func(d *cellv1.Deploy) bool {
+		return d != nil && d.Spec.Start != nil && d.Status.Stage == cellv1.DeployFailed && d.Status.AwaitsImage != ""
+	}
+	if !missed(d) || s.now().Sub(d.CreationTimestamp.Time) < time.Hour {
+		return false
+	}
+	first := d
+	for range len(byName) {
+		p := byName[first.Spec.Start.Follows]
+		if !missed(p) || p.Status.AwaitsImage != d.Status.AwaitsImage {
+			break
+		}
+		first = p
+	}
+	return s.now().Sub(first.CreationTimestamp.Time) < imagePersistence
 }
 
 // lastCommit is the commit d read, else that of the deploy it follows,
