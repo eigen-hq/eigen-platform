@@ -58,12 +58,16 @@
   .st b {
     grid-row: 2;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
     font-size: var(--t-cap);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     color: var(--mute);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
   }
   .st:first-of-type b,
   .st b.new {
