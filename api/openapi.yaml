@@ -55,8 +55,11 @@ info:
     What the platform can undo applies itself (E-690). An operation marked
     `x-asked-for` also takes the header `X-Cell-Asked-For`: the person's
     own words that ask for the call, URL-encoded, at most 1000 characters.
-    When an active admin wrote them in the task (400 `not-asked` when
-    nobody did) and they name what the call opens or is about (the app, a
+    The whole sentences around them count. When an active admin wrote them
+    in the task (400 `not-asked` when nobody did), they are a clear yes
+    (400 `not-clear` when they say no, set a condition or ask a question,
+    or when the person took them back or limited them later, E-691) and
+    they name what the call opens or is about (the app, a
     group, a person, an address), their request is the yes and the call
     does not wait for another.
     Operations marked `x-agent` are the agents' tools: each becomes a tool
