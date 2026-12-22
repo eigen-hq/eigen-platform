@@ -101,7 +101,7 @@ func mib(s string) int64 {
 
 // The gateway's auth proxy gives an app's key its plain directory and the
 // "<app>.db" key the encrypted database archive, keyed by the backup
-// password alone (E-67), with its bucket always there, and refuses any
+// password alone (E-67) beside the app's own bucket (E-642), both always there, and refuses any
 // other key id. It writes nothing: the key is checked after it ran.
 func TestGatewayProxy(t *testing.T) {
 	raw, err := os.ReadFile("../../deploy/base/backup-gateway.yaml")
@@ -152,8 +152,9 @@ func TestGatewayProxy(t *testing.T) {
 	}
 	db, err := proxy("notes.db")
 	upstream := func(root string) string {
-		return `"postgres=:crypt,remote='target:` + root + `/apps/notes/crypt',password='obscured-` + sum("crypt:notes:pw") +
-			"',password2='obscured-" + sum("crypt-salt:notes:pw") + `':postgres"`
+		crypt := `:crypt,remote='target:` + root + `/apps/notes/crypt',password='obscured-` + sum("crypt:notes:pw") +
+			"',password2='obscured-" + sum("crypt-salt:notes:pw") + "'"
+		return `"postgres=` + crypt + `:postgres" "bucket=` + crypt + `:bucket"`
 	}
 	if err != nil || db["type"] != "combine" || db["upstreams"] != upstream("bucket/cell") || db["_secret_access_key"] != gk.appSecret("notes.db") {
 		t.Errorf("database key: %v %v", db, err)

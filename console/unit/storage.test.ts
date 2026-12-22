@@ -1,7 +1,7 @@
 // Unit checks of what fills the disks and how long room lasts after a way to more (E-564), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lastsWith, partsOf, span } from "../src/pages/storage/storage.ts";
+import { fileFill, fileSteps, lastsWith, nextStep, partsOf, span } from "../src/pages/storage/storage.ts";
 
 const GB = 2 ** 30;
 const fill = { pct: 50, used: 100 * GB, size: 200 * GB, growth: 1 * GB, days: 100 };
@@ -23,4 +23,15 @@ test("room lasts longer by what a way frees or adds", () => {
   assert.ok(Number.isNaN(lastsWith(fill, undefined)));
   assert.equal(span(150, 300), 50);
   assert.equal(span(2000, 3000), 100);
+});
+
+test("the room for files says what really fits, and its sizes are round", () => {
+  const gb = 2 ** 30;
+  assert.deepEqual(fileFill({ limit: 100 * gb, used: 40 * gb, free: 60 * gb }), { pct: 40, warn: false, text: "60 GB are free." });
+  assert.equal(fileFill({ limit: 100 * gb, used: 95 * gb, free: 5 * gb }).warn, true);
+  assert.match(fileFill({ limit: 100 * gb, used: 40 * gb, free: 10 * gb }).text, /filling up with other things/);
+  assert.match(fileFill({ limit: 100 * gb, used: 40 * gb, free: 0 }).text, /disk is too full/);
+  assert.deepEqual(fileSteps(120 * gb).slice(-3), [75 * gb, 100 * gb, 120 * gb]);
+  assert.equal(nextStep(fileSteps(120 * gb), 60 * gb, 1), 75 * gb);
+  assert.equal(nextStep(fileSteps(120 * gb), 60 * gb, -1), 50 * gb);
 });

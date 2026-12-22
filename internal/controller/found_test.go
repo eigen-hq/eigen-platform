@@ -26,7 +26,7 @@ func TestReadFound(t *testing.T) {
 	log := strings.Join([]string{
 		"app notes",
 		`snapshots [{"id":"a1","time":"2026-12-10T02:00:05Z","tags":["backup=notes-20261210-020000","keys=recorded"],"summary":{"total_bytes_processed":2048}},` +
-			`{"id":"a2","time":"2026-12-11T02:00:05Z","tags":["backup=notes-20261211-020000","keys=recorded","db-backup=b1","bucket=recorded"],"summary":{"total_bytes_processed":4096}}]`,
+			`{"id":"a2","time":"2026-12-11T02:00:05Z","tags":["backup=notes-20261211-020000","keys=recorded","db-backup=b1","bucket=20261211t020000z"],"summary":{"total_bytes_processed":4096}}]`,
 		"manifest " + base64.StdEncoding.EncodeToString([]byte(manifest)),
 		"app ledger",
 		"error Fatal: wrong password or no key found",

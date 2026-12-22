@@ -203,7 +203,7 @@ func TestBucketApp(t *testing.T) {
 		return nil
 	})
 
-	// Backup: rclone copies the bucket into the snapshot first.
+	// Backup: rclone copies the bucket to the target first (E-642).
 	if err := k8s.Create(ctx, &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "pail-b1"}, Spec: cellv1.BackupSpec{App: "pail"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -212,10 +212,10 @@ func TestBucketApp(t *testing.T) {
 		return k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: jobName("backup", "pail-b1")}, &job)
 	})
 	init := job.Spec.Template.Spec.InitContainers
-	if len(init) != 1 || init[0].Image != "rclone:test" || !strings.HasSuffix(strings.Join(init[0].Command, " "), "rclone sync bucket:$(BUCKET) "+bucketStage) {
+	if len(init) != 2 || !slices.Contains(init[0].Command, bucketOldestScript) || init[1].Image != "rclone:test" || !slices.Contains(init[1].Command, bucketBackupScript) {
 		t.Fatalf("backup init containers %+v", init)
 	}
-	raw, _ := json.Marshal([]map[string]any{{"id": "snap-p", "tags": []string{"backup=pail-b1", "claims=recorded", "keys=recorded", "bucket=recorded"}}})
+	raw, _ := json.Marshal([]map[string]any{{"id": "snap-p", "tags": []string{"backup=pail-b1", "claims=recorded", "keys=recorded", "bucket=20261205t101112z"}}})
 	completeJob(t, ns, jobName("backup", "pail-b1"), string(raw))
 	var b cellv1.Backup
 	eventually(t, func() error {
@@ -231,7 +231,7 @@ func TestBucketApp(t *testing.T) {
 		t.Errorf("backup status %+v", b.Status)
 	}
 
-	// Restore: restic fills the stage, then rclone makes the bucket match.
+	// Restore: restic brings the list, then rclone makes the bucket match.
 	if err := k8s.Create(ctx, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "pail-r1"}, Spec: cellv1.RestoreSpec{App: "pail", Backup: "pail-b1"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +241,7 @@ func TestBucketApp(t *testing.T) {
 	})
 	spec := job.Spec.Template.Spec
 	if len(spec.InitContainers) != 1 || spec.InitContainers[0].Name != "restic" || len(spec.Containers) != 1 ||
-		!strings.HasSuffix(strings.Join(spec.Containers[0].Command, " "), "rclone sync "+bucketStage+" bucket:$(BUCKET)") {
+		!slices.Contains(spec.Containers[0].Command, bucketRestoreScript) {
 		t.Fatalf("restore job init %+v, containers %+v", spec.InitContainers, spec.Containers)
 	}
 	completeJob(t, ns, jobName("restore", "pail-r1"), "")
@@ -284,7 +284,7 @@ func TestBucketEnsuredOnce(t *testing.T) {
 		Data: map[string][]byte{"bucket": []byte("app-foo-abc123"), "accessKeyId": []byte("GK" + strings.Repeat("0", 24)), "secretAccessKey": []byte(strings.Repeat("0", 64))}}
 	admin := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: block.Namespace, Name: bucketBlock},
 		Data: map[string][]byte{"rpcSecret": []byte(strings.Repeat("0", 64)), "adminToken": []byte("token")}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), block, sec, admin), Buckets: f, Now: func() time.Time { return now }}
+	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), block, sec, admin, plainCell()), Buckets: f, Now: func() time.Time { return now }}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "foo"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Bucket: true, BucketPublic: true}}}
 	for i, step := range []struct {
 		origins []string
@@ -306,10 +306,15 @@ func TestBucketEnsuredOnce(t *testing.T) {
 	}
 }
 
+// plainCell is a cell without Longhorn.
+func plainCell() *corev1.ConfigMap {
+	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.test"}}
+}
+
 // A personal app gets no bucket yet: it waits and says why.
 func TestPersonalAppBucket(t *testing.T) {
 	mine := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "mine"}, Spec: cellv1.AppSpec{Owner: "alice", Needs: cellv1.Needs{Bucket: true}}}
-	r := &AppReconciler{Client: fake.NewClientBuilder().Build(), Buckets: store}
+	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), plainCell()), Buckets: store}
 	if _, wait, err := r.ensureBucket(context.Background(), mine, cell.Config{Domain: "cell.test"}, nil); err != nil || strings.Contains(wait, "personal") {
 		t.Errorf("wait %q, err %v", wait, err)
 	}
@@ -375,7 +380,7 @@ func TestBucketBlockRollsBack(t *testing.T) {
 	running := bucketDeployment("garage:1", "garage:1", "")
 	running.Generation = 1
 	running.Status = appsv1.DeploymentStatus{ObservedGeneration: 1, Replicas: 1, UpdatedReplicas: 1, AvailableReplicas: 1}
-	c := fakeClient(k8s.Scheme(), running)
+	c := fakeClient(k8s.Scheme(), running, plainCell())
 	r := &AppReconciler{Client: c, Buckets: f}
 	image := func() (string, map[string]string) {
 		var d appsv1.Deployment

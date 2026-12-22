@@ -319,6 +319,9 @@ func run() error {
 	if err := mgr.Add(&controller.RestoreTester{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}); err != nil {
 		return err
 	}
+	if err := mgr.Add(&controller.FileRoom{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}); err != nil {
+		return err
+	}
 	if err := mgr.Add(&controller.MailHealth{Client: mgr.GetClient()}); err != nil {
 		return err
 	}

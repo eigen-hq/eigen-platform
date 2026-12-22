@@ -353,7 +353,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		job.Spec.Template.Spec.Containers[0].Env = append(job.Spec.Template.Spec.Containers[0].Env, corev1.EnvVar{Name: "MANIFEST", Value: string(manifest)})
 	}
 	if app.Spec.Needs.Bucket && app.Spec.Owner == "" {
-		withBucket(job, r.RcloneImage, false)
+		withBucket(job, r.ResticImage, r.RcloneImage, false, 0)
 	}
 	if app.MySQL() {
 		withDump(job, &app, false)
@@ -420,7 +420,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	// What the snapshot holds, not what the app has now.
 	b.Status.VolumesSnapshot, b.Status.Claims = snap.ID, snap.tags("claim")
 	b.Status.ClaimsRecorded = snap.tag("claims") == "recorded"
-	b.Status.Bucket = snap.tag("bucket") == "recorded"
+	b.Status.Bucket = snap.tag("bucket") != ""
 	b.Status.Dump = snap.tag("dump")
 	b.Status.Keys = snap.tag("keys") == "recorded"
 	msg := fmt.Sprintf("%d volumes", len(b.Status.Claims))

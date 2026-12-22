@@ -441,7 +441,7 @@ done
 claims=""
 for c in $CLAIMS; do claims="$claims --tag claim=$c"; done
 copy=0
-[ -z "${BUCKET:-}" ] || claims="$claims --tag bucket=recorded"
+[ -z "${BUCKET:-}" ] || claims="$claims --tag bucket=$(cat /data/.bucket/at)"
 [ -z "${DUMP:-}" ] || claims="$claims --tag dump=$DUMP"
 restic backup --host "$APP" --tag "backup=$BACKUP" --tag "db-server=$DB_SERVER" --tag "db-backup=$DB_BACKUP" --tag claims=recorded --tag keys=recorded $claims /data 2> /tmp/backup.err || copy=$?
 if [ "$copy" -ne 0 ]; then

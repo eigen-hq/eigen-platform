@@ -723,6 +723,18 @@ let leftovers: S["Storage"]["leftovers"] = [
   { app: "survey", size: 3 * 2 ** 30 },
 ];
 
+// The room for files (E-642): 0 sizes itself.
+let fileLimit = 0;
+function fileRoom(): NonNullable<S["Storage"]["files"]> {
+  const gb = 2 ** 30;
+  const disk = 320 * gb;
+  const apps = [{ app: "nextcloud", bytes: 21 * gb }, { app: "forgejo", bytes: 6 * gb }];
+  const used = apps.reduce((s, a) => s + a.bytes, 0);
+  const max = disk * 0.7;
+  const limit = Math.min(fileLimit || disk / 2, max);
+  return { limit, auto: disk / 2, max, used, free: Math.max(0, limit - used), own: fileLimit > 0, plan: false, disk, machine: "cell-1", apps };
+}
+
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   const parts = path.split("/");
   // The API has no route with an empty part or past /v0/<a>/<b>/<d>/<e>/<f>: /v0/context/7/ is none.
@@ -1474,7 +1486,12 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
           return { app: a.name, files: Math.round(roomOf(a.data!.size) * (0.7 - i * 0.08) * copies), database: Math.round(db * copies) };
         })
         .sort((x, y) => y.files + y.database - (x.files + x.database));
-      return { measured: true, apps, leftovers };
+      return { measured: true, apps, leftovers, files: fileRoom() };
+    }
+    case "PUT storage/:name": {
+      if (role !== "admin") throw new Refused(403, "admins only");
+      fileLimit = Number(body.limit);
+      return fileRoom();
     }
     case "DELETE leftovers/:name": {
       if (role !== "admin" && role !== "agent") throw new Refused(403, "admins only");

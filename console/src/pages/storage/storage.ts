@@ -71,3 +71,24 @@ export const lastsWith = (f: Fill, more: number | undefined) => (more ? daysLeft
 
 /** A bar's share for how long room lasts: years fill it. */
 export const span = (days: number, longest: number) => (Number.isFinite(longest) && longest > 0 ? (100 * Math.min(days, 730)) / Math.min(longest, 730) : 100);
+
+/** How full the room for files is (E-642), of what really fits: a disk that others filled leaves less than the limit. */
+export function fileFill(r: Pick<S["FileRoom"], "limit" | "used" | "free">): { pct: number; warn: boolean; text: string } {
+  const fits = r.used + r.free;
+  const pct = fits > 0 ? Math.min(100, Math.round((100 * r.used) / fits)) : 100;
+  const tightDisk = fits < r.limit * 0.98;
+  if (r.free <= 0) return { pct: 100, warn: true, text: r.used < r.limit ? "The disk is too full for more. Your apps can read files, but save nothing new." : "It is full. Your apps can read files, but save nothing new." };
+  if (tightDisk) return { pct, warn: true, text: `Only ${big(r.free)} more fit: the disk is filling up with other things.` };
+  return { pct, warn: pct >= 90, text: pct >= 90 ? `Only ${big(r.free)} are left.` : `${big(r.free)} are free.` };
+}
+
+/** Sizes to choose from up to the most the disk takes: round numbers, then the most itself. */
+export function fileSteps(max: number): number[] {
+  const gb = 2 ** 30;
+  const out: number[] = [];
+  for (let unit = gb; unit < max; unit *= 1024) for (const n of [1, 2, 5, 10, 20, 35, 50, 75, 100, 150, 200, 300, 400, 500, 750]) if (n * unit < max && n * unit > (out.at(-1) ?? 0)) out.push(n * unit);
+  return [...out, max];
+}
+
+/** The next size up or down from v. */
+export const nextStep = (steps: number[], v: number, dir: 1 | -1) => (dir > 0 ? (steps.find((x) => x > v) ?? v) : (steps.findLast((x) => x < v) ?? v));

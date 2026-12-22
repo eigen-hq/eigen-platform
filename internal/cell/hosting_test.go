@@ -17,6 +17,10 @@ func TestReadHosting(t *testing.T) {
 	if h, err := ReadHosting(good); err != nil || h.Machine != (MachineOffer{Price: 9.5, Currency: "EUR", Disk: 160 << 30}) {
 		t.Errorf("an offer of one more machine: %+v %v", h.Machine, err)
 	}
+	good["fileStorage"] = "500Gi"
+	if h, err := ReadHosting(good); err != nil || h.Files != 500<<30 {
+		t.Errorf("a plan with room for files: %+v %v", h, err)
+	}
 	if h, err := ReadHosting(nil); err != nil || h != (Hosting{}) {
 		t.Errorf("an empty profile: %+v %v", h, err)
 	}
@@ -35,6 +39,7 @@ func TestReadHosting(t *testing.T) {
 		"a price without a disk":     {"planName": "x", "planURL": "https://hosting.example", "machinePrice": "9", "machineCurrency": "EUR"},
 		"a price in words":           {"planName": "x", "planURL": "https://hosting.example", "machinePrice": "nine", "machineCurrency": "EUR", "machineDisk": "160Gi"},
 		"a currency sign":            {"planName": "x", "planURL": "https://hosting.example", "machinePrice": "9", "machineCurrency": "€", "machineDisk": "160Gi"},
+		"files without a size":       {"fileStorage": "a lot"},
 		"a disk without a size":      {"planName": "x", "planURL": "https://hosting.example", "machinePrice": "9", "machineCurrency": "EUR", "machineDisk": "big"},
 	} {
 		if _, err := ReadHosting(data); err == nil {

@@ -11,7 +11,6 @@ import (
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
-	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -31,18 +30,15 @@ import (
 
 // The cell's object storage (E-300): one Garage in cell-system, started by
 // the operator when the first app needs a bucket. Its Service, ConfigMap,
-// volume and NetworkPolicy are in deploy/base/bucket.yaml; the operator
-// applies the Deployment and makes the Secret with its RPC secret and
-// admin token. Each app gets a bucket and a key of its own, kept in the
-// app's Secret cell-bucket.
+// NetworkPolicy and the settings of its room are in deploy/base/bucket.yaml;
+// the operator makes its volume (E-642), applies the Deployment and makes
+// the Secret with its RPC secret and admin token. Each app gets a bucket
+// and a key of its own, kept in the app's Secret cell-bucket.
 const (
 	bucketBlock     = "cell-s3"
 	bucketSecret    = "cell-bucket"
 	bucketS3Port    = 3900
 	bucketAdminPort = 3903
-	// bucketStage is where a backup or restore job holds the objects; a
-	// claim name never starts with a dot.
-	bucketStage = resticDataRoot + "/.bucket"
 )
 
 var (
@@ -338,6 +334,9 @@ func (r *AppReconciler) ensureBucketBlock(ctx context.Context) (string, string, 
 			return "", "", fmt.Errorf("snapshot before the update: %w", err)
 		}
 	}
+	if err := ensureFileClaim(ctx, r.Client, apiReader(r.Reader, r)); err != nil {
+		return "", "", fmt.Errorf("the volume of the object storage: %w", err)
+	}
 	applied, err := r.apply(ctx, bucketDeployment(want, healthy, failed))
 	if err != nil {
 		return "", "", err
@@ -442,37 +441,4 @@ func bucketDeployment(image, healthy, failed string) *appsv1.Deployment {
 			},
 		},
 	}
-}
-
-// withBucket stages the app's bucket in a backup or restore job: a backup
-// copies the objects into /data/.bucket before restic runs; a restore lets
-// restic fill it, then makes the bucket hold exactly those objects. rclone
-// reaches the bucket with the app's own key.
-// ponytail: the objects pass through the node's disk (emptyDir) once per
-// run; a bucket larger than the node's free disk needs a streaming copy.
-func withBucket(job *batchv1.Job, rcloneImage string, restore bool) {
-	from := func(key string) *corev1.EnvVarSource {
-		return &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: bucketSecret}, Key: key}}
-	}
-	args := []string{"sync", "bucket:$(BUCKET)", bucketStage}
-	if restore {
-		args = []string{"sync", bucketStage, "bucket:$(BUCKET)"}
-	}
-	stageIn(job, "bucket", bucketStage, corev1.EnvVar{Name: "BUCKET", ValueFrom: from("bucket")}, corev1.Container{
-		Name:    "bucket",
-		Image:   rcloneImage,
-		Command: []string{"rclone"},
-		Args:    args,
-		Env: []corev1.EnvVar{
-			{Name: "BUCKET", ValueFrom: from("bucket")},
-			{Name: "RCLONE_CONFIG_BUCKET_TYPE", Value: "s3"},
-			{Name: "RCLONE_CONFIG_BUCKET_PROVIDER", Value: "Other"},
-			{Name: "RCLONE_CONFIG_BUCKET_ENDPOINT", Value: bucketURL},
-			{Name: "RCLONE_CONFIG_BUCKET_REGION", Value: gatewayRegion},
-			{Name: "RCLONE_CONFIG_BUCKET_FORCE_PATH_STYLE", Value: "true"},
-			{Name: "RCLONE_CONFIG_BUCKET_NO_CHECK_BUCKET", Value: "true"},
-			{Name: "RCLONE_CONFIG_BUCKET_ACCESS_KEY_ID", ValueFrom: from("accessKeyId")},
-			{Name: "RCLONE_CONFIG_BUCKET_SECRET_ACCESS_KEY", ValueFrom: from("secretAccessKey")},
-		},
-	}, restore)
 }

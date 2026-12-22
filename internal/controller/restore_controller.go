@@ -513,8 +513,19 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 			if pgDump {
 				withPostgresDump(job, &app, true)
 			}
-			if bucket {
-				withBucket(job, r.RcloneImage, true)
+			switch {
+			case bucket && rs.Spec.Export != "":
+				main := &job.Spec.Template.Spec.Containers[0]
+				if i := len(job.Spec.Template.Spec.InitContainers); i > 0 {
+					main = &job.Spec.Template.Spec.InitContainers[i-1]
+				}
+				main.Env = append(main.Env, bucketRemote()...)
+			case bucket:
+				sample := int64(0)
+				if app.Labels[cellv1.LabelRestoreTest] != "" {
+					sample = bucketSample
+				}
+				withBucket(job, r.ResticImage, r.RcloneImage, true, sample)
 			}
 			if dump {
 				// The server the dump goes to runs: a rollback may bring the
@@ -775,7 +786,7 @@ func (r *RestoreReconciler) lookup(ctx context.Context, rs *cellv1.Restore, app 
 		return nil, true, fmt.Errorf("volume snapshot of backup %q of %s: %w", name, app.Name, err)
 	}
 	resolved := &cellv1.ResolvedBackup{Backup: snap.tag("backup"), VolumesSnapshot: snap.ID,
-		Claims: snap.tags("claim"), ClaimsRecorded: snap.tag("claims") == "recorded", Bucket: snap.tag("bucket") == "recorded",
+		Claims: snap.tags("claim"), ClaimsRecorded: snap.tag("claims") == "recorded", Bucket: snap.tag("bucket") != "",
 		Dump: snap.tag("dump"), Keys: snap.tag("keys") == "recorded"}
 	if sn := snap.tag("db-server"); sn != "" {
 		resolved.Database = &cellv1.DatabaseBackup{ServerName: sn, BackupID: snap.tag("db-backup")}
