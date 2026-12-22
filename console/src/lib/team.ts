@@ -2,6 +2,7 @@
 // person sits, which apps they open, and what stands out about them. Pure,
 // so every fact on the pages is the API's and the logic is tested.
 import type { components } from "./api/schema";
+import { localTimes, whenAt } from "./time.ts";
 
 type S = components["schemas"];
 export type User = S["User"];
@@ -49,11 +50,17 @@ function newMark(u: User): Mark {
 }
 
 /** What stands out about a person, worst first; none when all is well. */
-export type Mark = { kind: "removed" | "locked" | "new" | "factor" | "away" | "mail"; text: string; short: string; tone: "sleep" | "idle" | "warn" };
+export type Mark = { kind: "leave" | "removed" | "locked" | "new" | "factor" | "away" | "mail"; text: string; short: string; tone: "sleep" | "idle" | "warn" };
 const DAY = 864e5;
 export function marks(u: User, sec?: { noSecondFactor: string[]; dormant: string[]; dormantAfterDays: number }, now = Date.now(), mailOpen: string[] = []): Mark[] {
   // Shut out while the mail server was away: until it answers, mail is the one door still open.
   if (mailOpen.includes(u.username)) return [...marks(u, sec, now), { kind: "mail", text: "their mail passwords work until the mail server answers again", short: "mail still open", tone: "warn" }];
+  // A set date stands before what the person is, and a leave that did not go through before anything else.
+  if (u.leave) {
+    const { leave, ...rest } = u;
+    const m: Mark = leave.failed ? { kind: "leave", text: localTimes(leave.failed), short: "leave not complete", tone: "warn" } : { kind: "leave", text: `leaves ${whenAt(leave.at, now)}`, short: `leaves ${whenAt(leave.at, now)}`, tone: "idle" };
+    return [m, ...marks(rest, sec, now)];
+  }
   if (u.deleteAt) return [{ kind: "removed", text: `removed, deleted on ${new Date(u.deleteAt).toLocaleDateString("en", { month: "long", day: "numeric" })}`, short: "removed", tone: "sleep" }];
   if (!u.active) return [{ kind: "locked", text: "locked, cannot sign in", short: "locked", tone: "sleep" }];
   const out: Mark[] = [];

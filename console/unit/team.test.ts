@@ -61,3 +61,12 @@ test("agents ask first for a kind when any of them does; a switch keeps their ot
   assert.deepEqual(withKind(["restart"], "update", true), ["restart", "update"]);
   assert.deepEqual(withKind(["restart", "update"], "restart", false), ["update"]);
 });
+
+test("a set date stands first, and one that did not go through asks for a hand", () => {
+  const leave = (more = {}) => ({ leave: { at: "2026-12-31T17:00:00Z", mailbox: "stays", by: "anna", ...more } });
+  const ahead = marks(user("lea", [], leave()), sec, now);
+  assert.deepEqual(ahead.map((m) => [m.kind, m.tone]), [["leave", "idle"], ["factor", "warn"]]);
+  assert.match(ahead[0]!.short, /^leaves Thu 31 Dec /);
+  const failed = marks(user("lea", [], { ...leave({ failed: "The mailbox of Lea is not handed over: no answer." }), active: false, deleteAt: "2027-01-20T17:00:00Z" }), sec, now);
+  assert.deepEqual(failed.map((m) => [m.kind, m.tone]), [["leave", "warn"], ["removed", "sleep"]]);
+});

@@ -230,7 +230,7 @@
   });
 
   // The latest thing that touched security, from the record.
-  const SEC = /^(setProtection|liftBan|decideAlert|setLoginPolicy|setMalwareScanner|releaseFind|deleteFind|lockUser|unlockUser|resetAuthenticators|holdMailSender|releaseMailSender|lockMailSender|warnAdmins)$/;
+  const SEC = /^(setProtection|liftBan|decideAlert|setLoginPolicy|setMalwareScanner|releaseFind|deleteFind|lockUser|unlockUser|setLeave|cancelLeave|leave|resetAuthenticators|holdMailSender|releaseMailSender|lockMailSender|warnAdmins)$/;
   const secured = $derived((actions ?? []).filter((a) => a.security || SEC.test(a.action)));
   const latest = $derived(secured[0]);
   // What the platform and its agents did here by themselves, as Last counts it.

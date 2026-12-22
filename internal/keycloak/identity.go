@@ -1,9 +1,9 @@
 package keycloak
 
 import (
-	"encoding/json"
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -96,6 +96,10 @@ type Leave struct {
 	Reader  string `json:"reader,omitempty"`
 	// By is the admin who decided it.
 	By string `json:"by"`
+	// ReaderID and ByID are their accounts: until the date comes, someone
+	// else may get the name of one who left.
+	ReaderID string `json:"readerID,omitempty"`
+	ByID     string `json:"byID,omitempty"`
 	// Closed: the access is closed, only the mailbox is left to do.
 	Closed bool `json:"closed,omitempty"`
 	// Failed is what did not work at the last try (cell.Failure's text).

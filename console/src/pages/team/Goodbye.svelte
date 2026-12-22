@@ -2,7 +2,9 @@
   // Someone leaves (E-552, E-577): everything that hangs on them as lines,
   // and for what could get lost one question each, who reads their mail on
   // and which of their own apps the company keeps. Then one tap: out at
-  // once, gone after 20 days, and until then one tap brings them back.
+  // once, gone after 20 days, and until then one tap brings them back. With
+  // a day and time set, the platform does the same by itself then (E-627).
+  import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { made } from "../../lib/deploy";
@@ -10,6 +12,7 @@
   import { itemPath } from "../../lib/route";
   import { bytes } from "../../lib/change";
   import { appsOf, firstName, initials, nameOf, peopleOf, type User } from "../../lib/team";
+  import { closings, fieldTime, whenAt } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -23,7 +26,19 @@
   // People read a shared mailbox with the login of their own.
   const readers = $derived(peopleOf(d.users).filter((x) => x.username !== u.username && x.active && d.boxes?.mailboxes.some((m) => m.name === x.username)));
 
-  let mail = $state<"stays" | "goes" | string>("stays");
+  // A leave that is set already opens as it stands.
+  const set = untrack(() => u.leave);
+  const opened = Date.now();
+  const picks = closings(opened);
+  let at = $state(set ? Date.parse(set.at) : 0); // 0 is now
+  let other = $state(!!set && !picks.includes(Date.parse(set.at)));
+  const late = $derived(!!at && !(at > Date.now()) || Number.isNaN(at));
+  function choose(t: number) {
+    at = t;
+    other = false;
+  }
+
+  let mail = $state<"stays" | "goes" | string>(set?.mailbox === "shared" ? `to/${set.reader}` : (set?.mailbox ?? "stays"));
   const reader = $derived(readers.find((x) => `to/${x.username}` === mail));
   let busy = $state("");
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
@@ -54,6 +69,14 @@
       moment.show("happy");
       await onchanged();
     });
+  const plan = () =>
+    run("leave", async () => {
+      const mailbox = box && reader ? { mailbox: "shared" as const, reader: reader.username } : { mailbox: box && mail === "goes" ? ("goes" as const) : ("stays" as const) };
+      must(await api.PUT("/v0/users/{name}/leave", { ...path(), body: { at: new Date(at).toISOString(), ...mailbox } }));
+      moment.show("happy");
+      await onchanged();
+      onback();
+    });
   const back = () =>
     run("back", async () => {
       must(await api.POST("/v0/users/{name}/unlock", path()));
@@ -68,9 +91,23 @@
 <div class="bye" class:done>
   <span class="face"><i>{initials(nameOf(u))}</i><b>{done ? `${first} is out` : `${first} is leaving`}</b></span>
   <ul>
+    {#if !done}
+      <li>
+        <span class="wr"></span>
+        <span class="it">
+          <b><Icon name="clock" size={16} />When</b>
+          <span class="pk" role="group" aria-label="When {first} leaves">
+            <button type="button" class:on={!at && !other} aria-pressed={!at && !other} disabled={!!busy} onclick={() => choose(0)}>Now</button>
+            {#each picks as t (t)}<button type="button" class:on={at === t && !other} aria-pressed={at === t && !other} disabled={!!busy} onclick={() => choose(t)}>{whenAt(t, opened)}</button>{/each}
+            <button type="button" class:on={other} aria-pressed={other} disabled={!!busy} onclick={() => ((other = true), (at ||= picks[0]!))}>Another time</button>
+          </span>
+          {#if other}<input class="in" type="datetime-local" value={fieldTime(untrack(() => at))} min={fieldTime(opened)} disabled={!!busy} aria-label="Day and time" aria-invalid={late} oninput={(e) => (at = Date.parse(e.currentTarget.value))} />{/if}
+        </span>
+      </li>
+    {/if}
     <li>
       <span class="wr cut"></span>
-      <span class="it"><span class="ap">{#each opens.slice(0, 7) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if opens.length > 7}<em>+{opens.length - 7}</em>{/if}</span><small>Closed at once</small></span>
+      <span class="it"><span class="ap">{#each opens.slice(0, 7) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if opens.length > 7}<em>+{opens.length - 7}</em>{/if}</span><small>{at ? "All closed at that moment" : "Closed at once"}</small></span>
     </li>
     {#if box}
       <li>
@@ -98,6 +135,8 @@
 </div>
 {#if done}
   <div class="acts"><button class="b" disabled={!!busy} onclick={back}><Icon name="undo" size={14} />Bring {first} back</button><small>20 days to change your mind.</small></div>
+{:else if at || other}
+  <div class="acts"><button class="b p" disabled={!!busy || late} onclick={plan}>{busy === "leave" ? "Setting the date …" : "Set the date"}</button><button class="b" disabled={!!busy} onclick={onback}>Not yet</button><small role="status">{late ? (Number.isNaN(at) ? "Choose a day and a time." : "That time is over.") : `Closes by itself ${whenAt(at)}, gone 20 days later.${own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} then, for good.` : ""}`}</small></div>
 {:else}
   <div class="acts"><button class="b p" disabled={!!busy} onclick={leave}>{busy === "leave" ? "Saying goodbye …" : `Remove ${first}`}</button><button class="b" disabled={!!busy} onclick={onback}>Not yet</button><small>Out at once, gone after 20 days.{own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} now, for good.` : ""}</small></div>
 {/if}
@@ -222,6 +261,18 @@
   .pk .bad {
     background: var(--bad);
     color: var(--white);
+  }
+  .in {
+    justify-self: start;
+    max-width: 100%;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-sm);
   }
   .fa {
     display: grid;

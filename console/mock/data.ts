@@ -2,6 +2,7 @@
 // work and a change that waits. Typed from the API description, so a change
 // to the API that the fixtures do not follow fails `npm run check`.
 import type { components } from "../src/lib/api/schema";
+import { closings } from "../src/lib/time.ts";
 import type { Known } from "./knowledge.ts";
 import { OFFICE_REPO, officeFound, officeScan, officeServices } from "./office.ts";
 import { vulnScans, type Scan } from "./vulns.ts";
@@ -1797,7 +1798,7 @@ export function cell(now: number, domain: string): Cell {
     { username: "jonas", name: "Jonas Keller", email: "jonas@example.com", groups: ["cell-admins", "finance"], active: true, lastLogin: at(DAY) },
     { username: "mira", name: "Mira Schulz", email: "mira@example.com", groups: ["engineering"], active: true, lastLogin: at(3 * HOUR) },
     { username: "tom", name: "Tom Brandt", email: "tom@example.com", groups: ["engineering"], active: false, lastLogin: at(40 * DAY), deleteAt: at(-12 * DAY) },
-    { username: "lea", name: "Lea Hoffmann", email: "lea@example.com", groups: ["finance"], active: true, lastLogin: at(5 * HOUR) },
+    { username: "lea", name: "Lea Hoffmann", email: "lea@example.com", groups: ["finance"], active: true, lastLogin: at(5 * HOUR), leave: { at: new Date(closings().at(-1)!).toISOString(), mailbox: "shared", reader: "jonas", by: "jonas" } },
     { username: "paul", name: "Paul Richter", groups: ["cell-viewers"], active: true },
     { username: "nina", name: "Nina Koch", email: "nina@example.com", groups: ["finance"], active: true, invite: { state: "pending", sentAt: at(2 * DAY), expires: at(-5 * DAY), by: "anna" } },
     { username: "erik", name: "Erik Sommer", email: "erik@example.com", groups: ["engineering"], active: true, invite: { state: "expired", sentAt: at(9 * DAY), expires: at(2 * DAY), by: "jonas" } },

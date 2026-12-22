@@ -80,7 +80,7 @@ func (s *Server) setLeave(w http.ResponseWriter, r *http.Request, c *Caller) err
 		return err
 	}
 	defer unlock()
-	u, err := s.leaveFits(r, name, q)
+	u, reader, err := s.leaveFits(r, name, q)
 	if err != nil {
 		return err
 	}
@@ -92,7 +92,8 @@ func (s *Server) setLeave(w http.ResponseWriter, r *http.Request, c *Caller) err
 		return s.keepProposal(w, r, "setLeave", raw, nil)
 	}
 	was := u.Leave
-	u, err = s.Identity.SetLeave(ctx, name, &keycloak.Leave{At: q.At.UTC().Truncate(time.Second), Mailbox: q.Mailbox, Reader: q.Reader, By: c.Username})
+	u, err = s.Identity.SetLeave(ctx, name, &keycloak.Leave{At: q.At.UTC().Truncate(time.Second), Mailbox: q.Mailbox,
+		Reader: q.Reader, ReaderID: reader.UID, By: c.Username, ByID: c.ID})
 	if err != nil {
 		return identityError(err)
 	}
@@ -106,53 +107,54 @@ func (s *Server) setLeave(w http.ResponseWriter, r *http.Request, c *Caller) err
 }
 
 // leaveFits checks a leave before it is set, so that what can be known
-// today does not fail on the evening it runs.
-func (s *Server) leaveFits(r *http.Request, name string, q leaveRequest) (keycloak.User, error) {
+// today does not fail on the evening it runs. It gives the person and who
+// reads their mailbox on, if anyone.
+func (s *Server) leaveFits(r *http.Request, name string, q leaveRequest) (u, reader keycloak.User, err error) {
 	ctx := r.Context()
 	if err := s.mayChange(r, name); err != nil {
-		return keycloak.User{}, err
+		return u, reader, err
 	}
 	switch now := s.now(); {
 	case q.At.IsZero():
-		return keycloak.User{}, errorf(http.StatusBadRequest, "at: say when, as a time like 2027-01-29T17:00:00Z")
+		return u, reader, errorf(http.StatusBadRequest, "at: say when, as a time like 2027-01-29T17:00:00Z")
 	case !q.At.After(now):
-		return keycloak.User{}, &Error{Status: http.StatusBadRequest, Code: "leave-past", Msg: "That time is over",
+		return u, reader, &Error{Status: http.StatusBadRequest, Code: "leave-past", Msg: "That time is over",
 			Detail: q.At.UTC().Format(cell.Stamp) + " lies in the past.",
 			Next:   []Step{{Text: "Choose a later time, or remove the person now.", Operation: "removeUser"}}}
 	case q.At.After(now.Add(leaveFar)):
-		return keycloak.User{}, errorf(http.StatusBadRequest, "at: %s is more than two years away; is the year right?", q.At.UTC().Format(cell.Stamp))
+		return u, reader, errorf(http.StatusBadRequest, "at: %s is more than two years away; is the year right?", q.At.UTC().Format(cell.Stamp))
 	}
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
-		return keycloak.User{}, identityError(err)
+		return u, reader, identityError(err)
 	}
 	u, ok := userNamed(users, name)
 	if !ok {
-		return u, errorf(http.StatusNotFound, "no person %q", name)
+		return u, reader, errorf(http.StatusNotFound, "no person %q", name)
 	}
 	if u.Removed != nil {
-		return u, &Error{Status: http.StatusConflict, Code: "leave-removed", Msg: cmp.Or(u.Name, name) + " is removed already",
+		return u, reader, &Error{Status: http.StatusConflict, Code: "leave-removed", Msg: cmp.Or(u.Name, name) + " is removed already",
 			Detail: "Their access is closed.", Next: []Step{{Text: "Bring them back first if they go later.", Operation: "unlockUser"}}}
 	}
 	switch q.Mailbox {
 	case keycloak.MailboxStays, keycloak.MailboxGoes, keycloak.MailboxShared:
 	default:
-		return u, errorf(http.StatusBadRequest, "mailbox: stays, goes or shared")
+		return u, reader, errorf(http.StatusBadRequest, "mailbox: stays, goes or shared")
 	}
 	if (q.Mailbox == keycloak.MailboxShared) != (q.Reader != "") {
-		return u, errorf(http.StatusBadRequest, "reader: the person who reads a shared mailbox, and only then")
+		return u, reader, errorf(http.StatusBadRequest, "reader: the person who reads a shared mailbox, and only then")
 	}
 	if q.Mailbox == keycloak.MailboxStays {
-		return u, nil
+		return u, reader, nil
 	}
 	mb, _, err := s.mailServer(ctx)
 	if err != nil {
-		return u, err
+		return u, reader, err
 	}
 	if q.Mailbox == keycloak.MailboxShared {
-		_, err = s.mailReader(ctx, mb, users, name, q.Reader)
+		reader, err = s.mailReader(ctx, mb, users, name, q.Reader)
 	}
-	return u, err
+	return u, reader, err
 }
 
 func userNamed(users []keycloak.User, name string) (keycloak.User, bool) {
@@ -334,7 +336,7 @@ func (s *Server) carryOutLeave(ctx context.Context, u keycloak.User, l *keycloak
 	}
 	// The removal is the decision of the admin who set the date.
 	by := &Caller{Username: operator, Role: RoleAdmin}
-	if a, ok := userNamed(users, l.By); ok {
+	if a, ok := userNamed(users, l.By); ok && a.UID == l.ByID {
 		by = &Caller{ID: a.UID, Username: a.Username, Role: RoleAdmin}
 	}
 	apps, _, appsErr := s.takeOwnApps(ctx, by, u.Username)
@@ -349,7 +351,7 @@ func (s *Server) carryOutLeave(ctx context.Context, u keycloak.User, l *keycloak
 		return "", &cell.Failure{What: "The own apps of " + who + " are not removed", Why: failureText(appsErr), State: "Their access is closed", Next: "The platform tries again every minute"}
 	}
 	if l.Mailbox == keycloak.MailboxShared {
-		says, err := s.handOverMail(ctx, u, l.Reader, users)
+		says, err := s.handOverMail(ctx, u, l, users)
 		if err != nil {
 			return "", &cell.Failure{What: "The mailbox of " + who + " is not handed over", Why: failureText(err), State: "Their access is closed and no mail is lost",
 				Next: "The platform tries again every minute; you can also choose who reads it on Mail"}
@@ -361,7 +363,7 @@ func (s *Server) carryOutLeave(ctx context.Context, u keycloak.User, l *keycloak
 
 // handOverMail makes the mailbox a shared one that reader reads. The reader
 // is checked first: until someone can read it, it stays as it is.
-func (s *Server) handOverMail(ctx context.Context, u keycloak.User, reader string, users []keycloak.User) (string, error) {
+func (s *Server) handOverMail(ctx context.Context, u keycloak.User, l *keycloak.Leave, users []keycloak.User) (string, error) {
 	mb, _, err := s.mailServer(ctx)
 	if err != nil {
 		return "", err
@@ -383,9 +385,12 @@ func (s *Server) handOverMail(ctx context.Context, u keycloak.User, reader strin
 			return "they had no mailbox to hand over", nil
 		}
 	}
-	to, err := s.mailReader(ctx, mb, users, u.Username, reader)
+	to, err := s.mailReader(ctx, mb, users, u.Username, l.Reader)
 	if err != nil {
 		return "", err
+	}
+	if to.UID != l.ReaderID {
+		return "", errorf(http.StatusConflict, "%s, who was to read it, is gone; another person has the username %s now", l.Reader, l.Reader)
 	}
 	if !shared {
 		ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
