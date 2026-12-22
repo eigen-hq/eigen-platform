@@ -61,6 +61,7 @@ func TestSetupPlanOf(t *testing.T) {
 		{"", nil, 4 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite(basic:office-editing)"},
 		{"", nil, 1 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite!(basic:office-editing)"},
 		{"We share files and write invoices", nil, 4 << 30, "drive(said:file-storage) -invoices"},
+		{"We write invoices", nil, 4 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite(basic:office-editing) -invoices"},
 		{"We are carpenters and lose track of tasks", []string{"notes"}, 4 << 30, "board(said:projects) pad(picked:notes) drive(trade:file-storage,trade:calendar)"},
 	} {
 		if got := show(planOf(shelf, capability.Needs(c.about), c.picked, c.free)); got != c.want {
@@ -87,6 +88,7 @@ func TestSetupPlan(t *testing.T) {
 	}
 
 	var asked string
+	names := `{"id":"wiki","words":["SHARE PLANS","made up"]},{"id":"nonsense","words":[]},{"id":"calendar","words":[]}`
 	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Model string `json:"model"`
@@ -94,7 +96,7 @@ func TestSetupPlan(t *testing.T) {
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &in)
 		asked = in.Model
-		answer, _ := json.Marshal("Here:\n```json\n" + `{"jobs":[{"id":"wiki","words":["SHARE PLANS","made up"]},{"id":"nonsense","words":[]},{"id":"calendar","words":[]}]}` + "\n```")
+		answer, _ := json.Marshal("Here:\n```json\n" + `{"jobs":[` + names + `]}` + "\n```")
 		_, _ = fmt.Fprintf(w, `{"choices":[{"message":{"content":%s}}]}`, answer)
 	}))
 	defer gateway.Close()
@@ -110,6 +112,14 @@ func TestSetupPlan(t *testing.T) {
 	said, _ := json.Marshal(field(body, "apps"))
 	if field(body, "read") != "model" || asked != "acme/small" || !strings.Contains(string(said), `"share plans"`) || strings.Contains(string(said), "made up") {
 		t.Errorf("read %v with %q: %s", field(body, "read"), asked, said)
+	}
+	// A model that names only what no app does leaves nobody without one.
+	names = `{"id":"erp","words":["sell"]},{"id":"absences","words":[]}`
+	for about, because := range map[string]string{"Wir backen nachts Brot und verkaufen es in drei Filialen.": "trade", "We do things and sell them.": "basic"} {
+		_, body = h.do("POST", "/v0/setup/plan", "admin", map[string]any{"about": about})
+		if said, _ = json.Marshal(field(body, "apps")); field(body, "read") != "model" || !strings.Contains(string(said), `"because":"`+because+`"`) {
+			t.Errorf("%q: read %v: %s", about, field(body, "read"), said)
+		}
 	}
 	gateway.Close()
 	if code, body = h.do("POST", "/v0/setup/plan", "admin", map[string]any{"about": about}); code != 200 || field(body, "read") != "rule" {
