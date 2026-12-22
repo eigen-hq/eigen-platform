@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { components } from "../src/lib/api/schema";
 import { jobsWords } from "./capabilities.ts";
-import { machines } from "./care.ts";
 import type { Cell } from "./data.ts";
+import { asks, memoryOf, serves } from "./room.ts";
 
 type S = components["schemas"];
 type Id = S["Capability"];
@@ -46,20 +46,11 @@ export function needs(text: string): Need[] {
   return said;
 }
 
-const MB = 1024 ** 2;
-const asks: Record<string, number> = { bookstack: 128, etherpad: 128, forgejo: 320, nextcloud: 512, office: 1024, "uptime-kuma": 128, umami: 256, memos: 64, vikunja: 64, hedgedoc: 192 };
-
-/** The memory the machines have and what is left of it. MOCK_ROOM=small is a small server; one more machine brings 16 GB. */
-export function memoryOf(c: Cell): { size: number; free: number } {
-  const [size, free] = process.env.MOCK_ROOM === "small" ? [7.6, 1.2] : [15.6, 9.4], more = machines(c.nodes).length > c.nodes.length ? 15.6 : 0;
-  return { size: (size + more) * 1024 * MB, free: (free + more) * 1024 * MB };
-}
-
 /** What of the cell itself goes with the apps (servicesOf in internal/api/setupplan.go). */
 function servicesOf(apps: S["SetupPlan"]["apps"], extras: S["Extra"][], free: number): S["SetupPlan"]["services"] {
   let left = free - apps.reduce((n, a) => n + (a.fits ? a.memory : 0), 0);
   return extras.flatMap((x) => {
-    const memory = { "malware-scan": 1536, "voice-input": 1024, "read-aloud": 256 }[x.name] * MB, fits = memory <= left;
+    const memory = serves[x.name].memory, fits = memory <= left;
     if (x.name === "malware-scan" && !apps.some((a) => a.name === "nextcloud")) return [];
     const recommended = x.mode !== "off" && (x.name === "malware-scan" || (x.name === "voice-input" && fits));
     if (fits && recommended) left -= memory;

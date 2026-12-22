@@ -1,12 +1,13 @@
 // Whether what somebody wants has room on the machines, and what helps when
 // it has none: the API's one rule (POST /v0/room), said in the setup, in the
 // catalog and after an install in the same words. Pure, for the tests.
+import type { components } from "./api/schema";
 import { listed } from "./onboard.ts";
 import { sizeOf } from "./room.ts";
 
-export type Fit = { name: string; title: string; kind: "app" | "service"; memory?: number; disk?: number; fits: "yes" | "no" | "unknown"; tight?: boolean; stops?: string[]; code?: "memory" | "one-machine" | "disk" | "placement"; why?: string };
-export type Way = { kind: "book" | "connect" | "remove" | "switchOff"; text: string; operation: string; target?: string; memory?: number; price?: number; currency?: string };
-export type Room = { free: { memory: number; disk?: number }; wishes: Fit[]; ways: Way[] };
+export type Room = components["schemas"]["RoomCheck"];
+export type Fit = Room["wishes"][number];
+export type Way = Room["ways"][number];
 
 export const waiting = (r: Room | undefined) => (r?.wishes ?? []).filter((w) => w.fits === "no");
 /** What the others take that have room. */
@@ -30,3 +31,6 @@ export function why(r: Room): string {
   const need = waits.reduce((n, w) => n + (w.memory ?? 0), 0), left = Math.max(0, r.free.memory - takes(r));
   return `Together they need ${sizeOf(need)} of memory; ${sizeOf(left)} ${takes(r) ? "would be left beside the rest" : "are free"}.`;
 }
+
+/** An install that stays noted until a machine has room for it. */
+export const waitsForRoom = (c: { action: string; phase: string; message?: string }) => c.action === "install" && !["Succeeded", "Failed", "Rejected", "RolledBack"].includes(c.phase) && !!c.message?.startsWith("waits for room");

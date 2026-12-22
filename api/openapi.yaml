@@ -7071,7 +7071,7 @@ paths:
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
-        "200": {description: How each fits., content: {application/json: {schema: {$ref: "#/components/schemas/Room"}}}}
+        "200": {description: How each fits., content: {application/json: {schema: {$ref: "#/components/schemas/RoomCheck"}}}}
   /v0/update-settings:
     get:
       operationId: getUpdateSettings
@@ -12014,7 +12014,7 @@ components:
                   server: {type: string, description: "The server a mailbox there sends through, where known."}
                   port: {type: integer}
                   note: {type: string, description: What to know before sending through it.}
-    Room:
+    RoomCheck:
       type: object
       additionalProperties: false
       required: [free, wishes, ways]
