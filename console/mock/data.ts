@@ -1615,7 +1615,7 @@ export function cell(now: number, domain: string): Cell {
       requester: { kind: "Operator", name: "operator" },
       input: "outline answers slowly since its update",
       result:
-        "The agent stopped after 15 steps, the most a Quick task gets, before it had an answer. What it found so far is in its steps. Reply to let it go on, or ask again in a narrower task.",
+        "The agent stopped after 60 steps, the most a task gets, before it had an answer. What it found so far is in its steps. Reply to let it go on, or ask again in a narrower task.",
       steps: [
         { at: at(3 * HOUR - 30_000), call: "GET /v0/apps/outline" },
         { at: at(3 * HOUR - 60_000), call: "GET /v0/apps/outline/usage" },

@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test console console-mock console-browser perf perf-live a11y detection release mail-image platform-image catalog-malware
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test console console-mock console-browser perf perf-live a11y detection release mail-image platform-image catalog-malware evals
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -52,6 +52,9 @@ status: ## Show the state of the cell base services
 
 console: ## Install the console's pinned packages and type-check it
 	cd console && npm ci --no-audit --no-fund && npm run check
+
+evals: ## Score the agents on everyday IT tasks with a real model, costs tokens (ARGS="-only vague -runs 1"; docs/agents.md, Evals)
+	go run ./test/evals $(ARGS)
 
 detection: ## Replay requests against the cell's detection in Docker: whom it catches (30 s)
 	test/detection.sh

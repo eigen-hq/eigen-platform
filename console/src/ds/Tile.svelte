@@ -19,6 +19,7 @@
     state: look,
     flag,
     kind = "",
+    wide = false,
     index = 0,
     onopen,
     visual,
@@ -36,6 +37,8 @@
     /** What the flag in the corner says (the agent works, it needs you). */
     flag?: string;
     kind?: "" | "apps" | "door";
+    /** Takes two columns, so that its row has no hole. */
+    wide?: boolean;
     index?: number;
     onopen: () => void;
     visual?: Snippet;
@@ -59,6 +62,7 @@
 <div
   bind:this={el}
   class="cw {kind} {look ?? ''}"
+  class:wide
   style:--i={index}
   onclick={onopen}
   onpointermove={light}
@@ -283,6 +287,11 @@
   .cw.apps {
     grid-column: span 2;
     grid-row: span 2;
+  }
+  @container sheet (min-width: 1002px) {
+    .cw.wide {
+      grid-column: span 2;
+    }
   }
   /* A door to another view: words left, a quiet miniature right. */
   .cw.door {
