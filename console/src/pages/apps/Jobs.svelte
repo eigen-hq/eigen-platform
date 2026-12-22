@@ -222,7 +222,7 @@
         </div>
       </section>
     {/if}
-    <AskBand title="Not sure which to keep?" sub="" placeholder="What do you want to know?" about="What your apps do" suggest={[...map.overlaps.slice(0, 1).map((o) => `Which app should we use for ${jobTitle(o.capabilities[0]!).toLowerCase()}?`), "Do we have an app for invoices?"]} />
+    <AskBand title={map.apps.length ? "Not sure which to keep?" : "Not sure what you need?"} sub="" placeholder="What do you want to know?" about="What your apps do" suggest={[...map.overlaps.slice(0, 1).map((o) => `Which app should we use for ${jobTitle(o.capabilities[0]!).toLowerCase()}?`), "Do we have an app for invoices?"]} />
   </div>
 {/if}
 
