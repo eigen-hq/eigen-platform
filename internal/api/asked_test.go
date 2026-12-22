@@ -113,9 +113,10 @@ func TestAskedFor(t *testing.T) {
 func TestPlanAsked(t *testing.T) {
 	ctx := context.Background()
 	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
-		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Set up Finance as a department and put Anna Berg in it", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Set up Finance as a department and put Anna Berg in it. Open the CRM to Finance", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
-	h := newHarness(t, job)
+	crm := installed("crm", "oidc")
+	h := newHarness(t, job, crm)
 	h.agentTask, h.asked = "job", job.Spec.Input
 	mem := &store.Memory{}
 	h.server.Transcripts, h.server.Actions = mem, mem
@@ -129,6 +130,7 @@ func TestPlanAsked(t *testing.T) {
 		return map[string]any{"summary": "Finance", "steps": []any{
 			map[string]any{"group": map[string]any{"name": "Finance", "kind": "department"}},
 			map[string]any{"members": map[string]any{"group": "Finance", "add": who}},
+			map[string]any{"access": map[string]any{"app": "crm", "groups": []string{"Finance"}}, "why": "Finance works in the CRM"},
 		}}
 	}
 	if code, body := h.do("POST", "/v0/plans", "agent", plan("anna", "ben")); code != 202 || len(ident.groups["Finance"]) != 0 {
@@ -136,6 +138,32 @@ func TestPlanAsked(t *testing.T) {
 	}
 	if code, body := h.do("POST", "/v0/plans", "agent", plan("anna")); code != 200 || len(ident.groups["Finance"]) != 1 || field(nth(field(body, "steps"), 1), "outcome") != "done" {
 		t.Errorf("the plan asked for: %d %v %v", code, body, ident.groups)
+	}
+	// The change it started is the person's, with their words.
+	started := func() cellv1.ChangeRequest {
+		t.Helper()
+		var changes cellv1.ChangeRequestList
+		if err := h.kube.List(ctx, &changes); err != nil || len(changes.Items) != 1 {
+			t.Fatalf("changes: %v %+v", err, changes.Items)
+		}
+		return changes.Items[0]
+	}
+	first := started()
+	if s := first.Spec; s.AskedFor != h.asked || s.Task != "job" || s.Requester.Name != "admin-user" || s.Approval.Decision != "Approved" {
+		t.Errorf("the plan's change: %+v", s)
+	}
+	// In a task only they read, the words stay there.
+	if err := h.kube.Delete(ctx, &first); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.server.taint(ctx, "job"); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("POST", "/v0/plans", "agent", plan("anna")); code != 200 {
+		t.Fatalf("the plan in a private task: %d %v", code, body)
+	}
+	if got := started().Spec.AskedFor; got != "in task job, which only admin-user reads" {
+		t.Errorf("a private task's words: %q", got)
 	}
 }
 

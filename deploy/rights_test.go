@@ -11,6 +11,8 @@ import (
 
 	rbacv1 "k8s.io/api/rbac/v1"
 	"sigs.k8s.io/yaml"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // The rights of the operator and the API (E-70), pinned: what they may do
@@ -265,5 +267,18 @@ func TestRightsAllowlistRejectsBroadRights(t *testing.T) {
 		if !slices.Contains(got, want) {
 			t.Errorf("want the finding %q, got %q", want, got)
 		}
+	}
+}
+
+// The API reads what the nightly scan found (E-606).
+func TestAPIReadsVulnerabilities(t *testing.T) {
+	m, err := load("base/api.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(m.roles["cell-system/cell-api-models"].Rules, func(r rbacv1.PolicyRule) bool {
+		return slices.Contains(r.Resources, "configmaps") && slices.Contains(r.ResourceNames, cell.VulnStatus) && slices.Contains(r.Verbs, "get")
+	}) {
+		t.Errorf("cell-api may not read ConfigMap %s", cell.VulnStatus)
 	}
 }

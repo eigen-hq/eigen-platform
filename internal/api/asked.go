@@ -234,8 +234,14 @@ func (q request) says() string {
 	return fmt.Sprintf("%s asked for it: %q", q.By.Username, q.Words)
 }
 
+// askedInPrivate stands for the words on a change others read, where they
+// stay in the task (E-236).
+func (t taskRef) askedInPrivate() string {
+	return "in task " + t.Name + ", which only " + t.Requester.Name + " reads"
+}
+
 // asAsked is ctx for what runs as the person who asked: the changes it
-// starts are the task's, whose agent hears how they end.
+// starts are the task's, whose agent hears how they end, and keep the words.
 func (s *Server) asAsked(ctx context.Context) context.Context {
 	return context.WithValue(ctx, proposalTaskKey{}, taskOf(ctx).Name)
 }

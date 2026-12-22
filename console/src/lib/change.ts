@@ -335,6 +335,8 @@ export function people(c: Change): string {
   const asked = c.requester.kind === "Agent" ? `proposed by ${c.requester.name}` : `asked for by ${c.requester.name}`;
   const d = c.approval.decision;
   if (d === "Approved" && c.approval.by === "policy:autonomy") return c.askedFor ? `done by ${c.requester.name} because it was asked to` : `${asked}, approved automatically (undoable)`;
+  // A plan's step, or a setting, that ran as the person who asked for it (E-690).
+  if (d === "Approved" && c.askedFor && c.requester.kind === "Human") return `done by an agent because ${c.requester.name} asked for it`;
   // A new build from the repository the app follows (E-385).
   if (d === "Approved" && c.approval.by === "policy:source") return `${asked}, a new build that applied by itself (undoable)`;
   // The nightly check found a malicious package in it, or that this was a
