@@ -1,6 +1,6 @@
 ---
 title: "Open a port for an app"
-summary: "Open a port for an app that speaks more than the web, such as calls, a game server or a Git client, and know what to open in your firewall."
+summary: "Open a port for an app that speaks more than the web, such as calls, a game server or a Git client, and know whether a firewall in front of the cell has to follow."
 area: Apps
 order: 10
 icon: server
@@ -22,9 +22,9 @@ Each row shows what the port is for, its protocol (TCP or UDP) and number, and i
 2. Type the **Port**, choose UDP or TCP, and say **What it is for**. Press "Add to the list".
 3. If the app listens on another port inside, open "Name, and the port or service inside" and fill in **Port inside**.
 4. Press **Save**. Only an admin opens a port.
-5. Open the same port at your provider's firewall too: the cell cannot do that for you.
+5. Does your company run the server itself? Then open the same port at your provider's firewall too: the cell cannot do that for you. When somebody hosts the cell for you, you do nothing: the cell tells them, and they let the port through.
 
-Result: once the change ran, the row turns Open. Give clients the address and port.
+Result: once the change ran, the row turns Open. On a hosted cell it says Opening for a few minutes, until the host lets the port through. Give clients the address and port.
 
 ## Calls
 
@@ -35,7 +35,7 @@ A call of more than about 8 people needs a call server: browsers can no longer s
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
 2. In the picture of what belongs to it, press **Calls**.
 3. The picture that opens shows callers, the call server and the app, and whether the line between callers and the server is whole.
-4. The sentence under it says how far callers get, from the cell's address, and what to do: open the two ports at your provider's firewall, forward them on the router in front of the cell, or nothing. The rows below show where browsers connect and the media ports for UDP and TCP with their state.
+4. The sentence under it says how far callers get, from the cell's address, and what to do: nothing on a hosted cell, open the two ports at your provider's firewall, or forward them on the router in front of the cell. The rows below show where browsers connect and the media ports for UDP and TCP with their state.
 
 The overview shows the call server on the machine it runs on, with a dot that turns orange while it does not answer.
 
@@ -46,6 +46,8 @@ Some apps encrypt their own connections on their ports, such as a mail, chat or 
 Result: under **Ports besides the web** a line says which names the certificate is valid for: the app's address on the cell and every domain of your own that is live. The cell renews it by itself and restarts the app then. Until the first one is issued, the app waits and the line says why.
 
 ## What to open in the firewall
+
+Only when your company runs the server itself. On a cell somebody hosts for you, the host keeps all of this open.
 
 At your provider's firewall for the machine that holds the cell's address, allow inbound:
 
@@ -62,6 +64,7 @@ Do not open 6443, 5001 or 51820 to the internet: they are for the cell's machine
 ## If it does not work
 
 - A port is Blocked: read the row's message. Another app or the machine itself holds the port; choose another number or stop the other listener.
+- A port on a hosted cell stays Opening for more than half an hour: the row says since when the host is late. The cell keeps asking; write to the host's support.
 - A port is Open and a client still cannot connect: your provider's firewall, or a router in front, does not pass it.
 - Calls connect but have no sound or video: the call ports (3478, 49152 to 49407) are not open at your provider.
 - Large calls fail while small ones work: the call server's media ports are not open at your provider or not forwarded on your router. **Calls** on the app's page says which ports and where to open them. Ask the agent from the app's page if it still fails.
@@ -71,7 +74,7 @@ Do not open 6443, 5001 or 51820 to the internet: they are for the cell's machine
 
 ## Details
 
-- States: Open; Inside the cell (only reachable inside, at `port-<name>.app-<app>:<port>`); Opening; Blocked (the machine listens there, another app has it, it would skip the sign-in in front of the app's web port, or the app's service already uses that name); Asked for (waits for approval); Closing.
+- States: Open; Inside the cell (only reachable inside, at `port-<name>.app-<app>:<port>`); Opening; Blocked (the machine listens there, another app has it, it would skip the sign-in in front of the app's web port, or the app's service already uses that name); Asked for (waits for approval); Closing. On a hosted cell a port is Opening until the host lets it through.
 - A port has a name, suggested such as `udp-7882`: at most 15 characters, lowercase letters, digits and dashes. **Service** picks the service of a chart app with several. A change that only closes a port or describes it again follows the app's usual approval.
 - At most 16 ports per app, no ranges. The drawer's list is the whole list and a change replaces it, so the console takes no second port change while one waits. A port is reserved once per cell and protocol.
 - An app cannot take the ports of the cell's own services (TCP 25, 80, 443, 465, 993 and 3478; UDP 3478, 41478 and 49152 to 49407) or of the machines (30000 to 32767, SSH, the cluster). Ports a manifest declares are checked before anyone approves them.

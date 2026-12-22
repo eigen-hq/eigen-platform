@@ -32,6 +32,10 @@ type fakeHost struct {
 	// got are the calls that change something, keys left out.
 	got []string
 	key string
+	// ports are what the cell says its apps have open, through the ones the
+	// firewall lets through; "404" is a host without one.
+	ports   []string
+	through string
 }
 
 func newFakeHost(t *testing.T) *fakeHost {
@@ -59,6 +63,17 @@ func newFakeHost(t *testing.T) *fakeHost {
 			}
 			w.WriteHeader(http.StatusCreated)
 			_, _ = w.Write([]byte(`{"id":"b1","expiresAt":"` + time.Now().Add(time.Hour).UTC().Format(time.RFC3339) + `","machine":` + f.offer + `}`))
+		case r.Method == "PUT" && p == "/ports":
+			if f.through == "404" {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			said := []string{}
+			for _, v := range in["ports"].([]any) {
+				said = append(said, v.(string))
+			}
+			f.ports = append(f.ports, strings.Join(said, " "))
+			_, _ = w.Write([]byte(`{"open":[` + f.through + `]}`))
 		case r.Method == "POST" && p == "/budget":
 			w.WriteHeader(http.StatusCreated)
 			_, _ = w.Write([]byte(`{"id":"b9","url":"` + f.URL + `/buy?b=b9","expiresAt":"` + time.Now().Add(time.Hour).UTC().Format(time.RFC3339) + `"}`))
