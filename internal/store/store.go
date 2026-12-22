@@ -313,6 +313,23 @@ var migrations = []string{
 		name text primary key,
 		value jsonb not null,
 		at timestamptz not null default now())`,
+	// People's computers (E-623): key and code are hashes.
+	`create table devices (
+		id text primary key,
+		person text not null,
+		person_id text not null,
+		host text not null,
+		key text not null unique,
+		joined_at timestamptz not null default now(),
+		seen_at timestamptz not null default now(),
+		report jsonb,
+		reported_at timestamptz,
+		unique (person_id, host));
+	create table device_codes (
+		code text primary key,
+		person_id text not null,
+		person text not null,
+		until timestamptz not null)`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
@@ -809,6 +826,8 @@ type Memory struct {
 	sizes   []DatabaseSize
 	// promises are what agents promised (E-555).
 	promises []Promise
+	// devices are people's computers (E-623).
+	devices memDevices
 	// expected are the names marked expected, by app.
 	expected map[string][]string
 	files    []memFile

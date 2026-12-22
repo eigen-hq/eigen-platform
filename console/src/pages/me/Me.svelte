@@ -191,7 +191,7 @@
 
   <div class="dh"><span class="ct"><Icon name="user" /><span>What is yours</span></span></div>
   <div class="dgrid">
-    <Yours />
+    <Yours {role} />
     <AppKeys />
     <Looks />
     {#if role !== "none"}<CellFacts company={d.company?.name} domain={cell} zone={mine?.timeZone} {host} support={d.support} {admin} {oversees} onsupport={() => (sheet = "support")} />{/if}

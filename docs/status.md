@@ -284,6 +284,7 @@ Status 2026-11-19: `cell-api` (E-29), approvals through the API (E-30), `ChangeR
 | Mail health beyond DNS: once a day the blocklists (Spamhaus ZEN and DBL, SpamCop), DNS records that went missing and an MTA-STS policy naming other servers; the admins get one warning per change, the console says it in states with the certificate's end (E-342) | `go test ./internal/mailcheck`; `go test ./internal/health -run TestMailWarnings`; `make test-pkg PKG=./internal/controller RUN=TestMailHealth`; `go test ./internal/api -run TestMailHealthView`; `npm run check` (`unit/mailhealth.test.ts`); `make console-mock` (Organization, System mail) in both tones | passed locally (2026-12-05); not yet on a cell |
 | Containers on Ubuntu 26.04 machines (E-83) | `deploy/lib_test.sh`; test cell (2026-11-26) | passed (2026-11-26); not yet: a fresh join of such a machine |
 | The 26.04 AppArmor step at every boot before k3s, for a machine upgraded between two platform updates (E-83) | `deploy/lib_test.sh` | passed (2026-12-08); not yet: a 24.04 to 26.04 upgrade on the test cell |
+| Linux computers join with one line and report through osquery, off until an admin switches it on (E-623) | `go test ./internal/api -run Device`; `make db-test`; throwaway Ubuntu 24.04 and Fedora 45 VMs joined a local cell, reported and were removed | passed (2026-12-22, ARM only); not yet: an x86 computer |
 
 ### Ops agent
 
@@ -509,6 +510,7 @@ Status 2026-12-19: Svelte console served by `cell-api` (E-39), PKCE login (E-40,
 | Knowledge: search and share with groups, single people (E-161) or everyone (E-147) | `npm run check` (`unit/mock.test.ts`); `TestConsoleLogin` (`knowledge.spec.ts`) | passed on the mock (2026-12-01), e2e not yet: daily run |
 | Outside agents drawer for admins (E-146) | `npm run check`; `make console-mock` | passed on the mock (2026-12-01) |
 | Outside tools drawer for admins: MCP servers, their tools and read-only marks (E-163) | `npm run check`; `make console-mock` | passed on the mock (2026-12-01) |
+| Devices: whose computer each one is, encrypted, up to date, room; a line that adds one's own (E-623) | `npm run check` (`unit/devices.test.ts`); `make a11y`; `make console-mock` | passed on the mock and against a local cell (2026-12-22) |
 
 ## Risks
 

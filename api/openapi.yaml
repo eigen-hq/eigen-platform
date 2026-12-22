@@ -1978,6 +1978,174 @@ paths:
         "200": {description: The check., content: {application/json: {schema: {$ref: "#/components/schemas/Malware"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/devices:
+    get:
+      operationId: listDevices
+      x-agent: true
+      x-assistant: true
+      description: |
+        The company's computers (E-623): whose each one is, what it reports
+        about itself and what is to do on it. `reports` says in words what a
+        computer reports; the cell knows nothing else about it. Empty with
+        `enabled` false until an admin switches devices on. A `state` of unknown
+        means the computer could not tell everything, not that something is
+        wrong.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The devices., content: {application/json: {schema: {$ref: "#/components/schemas/Devices"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/devices/switch:
+    put:
+      operationId: switchDevices
+      description: |
+        Lets people's computers join and report, or stops both. Off keeps
+        the list as it was and takes in nothing new.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled]
+              properties:
+                enabled: {type: boolean}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The devices., content: {application/json: {schema: {$ref: "#/components/schemas/Devices"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/devices/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
+    delete:
+      operationId: removeDevice
+      description: |
+        Takes a computer off the list with everything it reported. Its key
+        stops working at once; what was installed on it stays there until
+        someone runs `removeCommand` on it.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Removed.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/me/devices:
+    get:
+      operationId: listMyDevices
+      x-assistant: true
+      description: The caller's own computers, with what each one reports about itself (E-623).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The devices., content: {application/json: {schema: {$ref: "#/components/schemas/Devices"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/me/devices/codes:
+    post:
+      operationId: createDeviceCode
+      description: |
+        The line that joins one computer as the caller's own. The code in it
+        works once and for an hour. Only for a person in the console, never
+        for an assistant.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The line and how long it works.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [command, expiresAt]
+                properties:
+                  command: {type: string}
+                  expiresAt: {type: string, format: date-time}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/me/devices/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
+    delete:
+      operationId: removeMyDevice
+      description: Takes one of the caller's own computers off the list with everything it reported.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Removed.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/devices/join.sh:
+    get:
+      operationId: deviceJoinScript
+      security: []
+      description: |
+        The script the join line runs on a computer. No login: it holds
+        nothing secret. It installs osquery with the one question the
+        Devices page needs; the cell cannot ask another one later. With
+        `remove` it takes it off.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: A bash script., content: {text/x-shellscript: {schema: {type: string}}}}
+  /v0/devices/enroll:
+    post:
+      operationId: enrollDevice
+      security: []
+      description: |
+        For the computer, not for people: osquery's enrollment call. Trades
+        a code (`enroll_secret`) for the computer's key (`node_key`). Without
+        a `host_identifier` it only says whether the code still works.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enroll_secret]
+              properties:
+                enroll_secret: {type: string}
+                host_identifier: {type: string}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The key.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  node_key: {type: string}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/devices/log:
+    post:
+      operationId: reportDevice
+      security: []
+      description: |
+        For the computer, not for people: osquery's log call, with what the
+        computer reports. Only the values listDevices answers are kept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [node_key]
+              properties:
+                node_key: {type: string}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Taken., content: {application/json: {schema: {type: object}}}}
   /v0/vulnerabilities:
     get:
       operationId: getVulnerabilities
@@ -8968,6 +9136,62 @@ components:
         entries: {type: integer}
         stale: {type: boolean, description: "Older than 3 days, or none: what was reported since goes unnoticed."}
         error: {type: string, description: Why the last refresh failed.}
+    Devices:
+      type: object
+      additionalProperties: false
+      required: [enabled, devices, reports, removeCommand]
+      properties:
+        enabled: {type: boolean, description: Whether computers may join and report.}
+        devices: {type: array, items: {$ref: "#/components/schemas/Device"}}
+        reports:
+          type: array
+          description: Everything a computer reports, in words, and what for.
+          items:
+            type: object
+            additionalProperties: false
+            required: [what, why]
+            properties:
+              what: {type: string}
+              why: {type: string}
+        removeCommand: {type: string, description: The line that takes the reporting off a computer again.}
+    Device:
+      type: object
+      additionalProperties: false
+      description: A person's computer. What it could not tell is left out.
+      required: [id, person, state, issues, joined, seen]
+      properties:
+        id: {type: string}
+        person: {type: string, description: The username of the person it belongs to.}
+        state:
+          type: string
+          enum: [good, attention, unknown, quiet, waiting]
+          description: |
+            good; attention (`issues` says what to do); unknown (it could not
+            tell whether its disk is encrypted or when it was updated); quiet
+            (not heard of for two weeks); waiting (joined, no report yet).
+        issues:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, say, do]
+            properties:
+              key: {type: string, enum: [encryption, updates, restart, room]}
+              say: {type: string}
+              do: {type: string, description: What to do on the computer.}
+        joined: {type: string, format: date-time}
+        seen: {type: string, format: date-time, description: When it was last heard of.}
+        name: {type: string}
+        vendor: {type: string}
+        model: {type: string}
+        serial: {type: string}
+        os: {type: string}
+        version: {type: string}
+        encrypted: {type: boolean}
+        updated: {type: string, format: date-time, description: When the system was last updated.}
+        restart: {type: boolean, description: Whether an update waits for a restart.}
+        size: {type: integer, format: int64, description: The disk in bytes.}
+        free: {type: integer, format: int64, description: What is free of it in bytes.}
     Malware:
       type: object
       additionalProperties: false

@@ -291,7 +291,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	platform.Identity, platform.Authenticate, platform.Exchange = identity, tokens.Check, tokens
 	platform.Catalog, platform.OpenAPI, platform.Login, platform.Console, platform.Join = catalog.FS, api.OpenAPI, login, console, join
 	platform.A2A = &cellapi.A2A{URL: "https://" + cellCfg.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
-	platform.Promises = db
+	platform.Promises, platform.Devices, platform.APIHost = db, db, cellCfg.Host("api")
 	platform.Transcripts, platform.Notes, platform.Usage, platform.Actions, platform.ContextIndex, platform.Attachments, platform.Finds, platform.Lookups, platform.Traffic = db, db, db, db, db, db, db, db, db
 	platform.ModelKey = cell.PlatformModelKey(secret)
 	// The detection at the edge (E-541), on a cell reachable from the
