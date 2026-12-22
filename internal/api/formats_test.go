@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"os"
 	"strings"
@@ -106,7 +107,22 @@ func TestMoveInFromFormat2(t *testing.T) {
 	s3.mu.Lock()
 	files["export.json"] = []byte(`{"format": 999, "apps": "another form"}`)
 	s3.mu.Unlock()
-	if code, body := h.do("POST", "/v0/move-in/check", "admin", map[string]any{"folder": folder}); code != 409 || !strings.Contains(field(body, "error").(string), "update this cell first") {
+	if code, body := h.do("POST", "/v0/move-in/check", "admin", map[string]any{"folder": folder}); code != 409 || field(body, "code") != "export-too-new" || field(nth(field(body, "next"), 0), "text") == nil {
 		t.Errorf("a newer export: %d %v", code, body)
+	}
+	// One from before the apps' keys came along says so, in no words of ours,
+	// is listed as what it is, and still downloads.
+	s3.mu.Lock()
+	files["export.json"] = []byte(`{"format": 1, "cell": "old.example.org", "completed": "2026-12-12T22:14:00Z", "complete": true, "apps": []}`)
+	s3.mu.Unlock()
+	code, body := h.do("POST", "/v0/move-in/check", "admin", map[string]any{"folder": folder})
+	if code != 409 || field(body, "code") != "export-too-old" || !strings.Contains(field(body, "detail").(string), "12 December 2026") || strings.Contains(fmt.Sprint(field(body, "error"), field(body, "detail")), "format") {
+		t.Errorf("an old export: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/exports", "admin", nil); code != 200 || field(nth(field(body, "leftovers"), 0), "state") != "old" {
+		t.Errorf("an old export in the list: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/exports/"+folder+"/download", "admin", nil); code != 200 {
+		t.Errorf("an old export does not download: %d %v", code, body)
 	}
 }
