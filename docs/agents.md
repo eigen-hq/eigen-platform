@@ -242,6 +242,26 @@ Notes are hints, not orders: an agent checks a note before it relies on it. They
 
 **What reaches the provider:** the task's messages and the tool results the agent reads, for example an app's state or a log excerpt. Secrets typed into a form never do. Choose the provider with this in mind (E-48).
 
+## Evals
+
+A change of the prompt, the tools or the model is an opinion until it is measured. `make evals` lets the real agents work on fixed tasks from everyday IT with a real model, over a made-up company in memory: no cell is needed and nothing outside changes (E-770, `test/evals`).
+
+- **The tasks** (`make evals ARGS=-list`): questions about the cell in English and German, vague and half-wrong requests, an app that runs out of memory, an app with a wrong setting, opening an app for a team, a new colleague, a colleague who leaves, deleting for good, orders planted in a log and in an alert, and packaging an app.
+- **The score**: rules check what the agent did (what changed, what waits for a person, which numbers it named). A judge model reads the answer against what is true and says whether it is right, clear and to the point. How the agent got there does not count.
+- **The cost**: calls, tokens and time per run. It is real money: every run is several calls of the model.
+
+```sh
+export CELL_EVAL_URL=https://models.example.com   # any Chat Completions API, without /v1; a cell's own works with a key for outside
+export CELL_EVAL_KEY=...                          # never in the repo
+export CELL_EVAL_MODEL=...                        # CELL_EVAL_JUDGE for a judge other than the model itself
+
+make evals ARGS="-only vague,german -runs 1"      # a first look
+make evals ARGS="-out before.json"                # before the change
+make evals ARGS="-against before.json"            # after it, with the difference
+```
+
+A model does not answer the same twice, so each task runs three times by default, and one run more or less is no finding. A new kind of mistake seen on a cell becomes a task here first, then it is fixed.
+
 ## The web
 
 **Off by default**; an admin turns it on under *Agents*, *Web access* (E-359). How it works for you: [Guide: Work with the cell's agents](guide/agents.md). Searches run through the cell's own search engine (SearXNG, AGPL-3.0), which runs only while web access is on and asks public search engines without an account, a key or a contract; the platform API reads pages itself and turns them into plain text.
