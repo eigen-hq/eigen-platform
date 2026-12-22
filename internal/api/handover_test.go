@@ -51,9 +51,9 @@ func TestHandOver(t *testing.T) {
 	if code != 200 || field(body, "names").([]any)[0] != "Jonas Kraemer" || len(sent) != 1 {
 		t.Fatalf("to admins: %d %v %v", code, body, sent)
 	}
-	if !strings.HasPrefix(sent[0][0], "jonas@example.org admin-user needs a person: Something is wrong with the mails (") ||
-		!strings.Contains(sent[0][1], "What the agent understood: A mail did not arrive.") || !strings.Contains(sent[0][1], "- ruledOut: No mail bounced today") ||
-		!strings.Contains(sent[0][1], "Note from admin-user: She needs it today.") || !strings.Contains(sent[0][1], "/agents/ask-mail") {
+	if !strings.HasPrefix(sent[0][0], "jonas@example.org admin-user needs your help: Something is wrong with the mails") ||
+		!strings.Contains(sent[0][1], "How the agent understood it: A mail did not arrive.") || !strings.Contains(sent[0][1], "- Not the reason: No mail bounced today") ||
+		!strings.Contains(sent[0][1], "admin-user adds: She needs it today.") || !strings.Contains(sent[0][1], "/agents/ask-mail") {
 		t.Errorf("the mail: %q", sent[0])
 	}
 	if code, body := hand("admin", map[string]any{"to": "support"}); code != 409 || field(body, "code") != "no-support" {
@@ -63,7 +63,7 @@ func TestHandOver(t *testing.T) {
 		t.Fatal(err)
 	}
 	if code, body := hand("admin", map[string]any{"to": "support"}); code != 200 || field(body, "names").([]any)[0] != "Example support" ||
-		!strings.HasPrefix(sent[1][0], "help@hosting.example ") || !strings.Contains(sent[1][1], "once an admin of the cell lets you in") {
+		!strings.HasPrefix(sent[1][0], "help@hosting.example ") || !strings.Contains(sent[1][1], "ask an admin of the cell to let you in") {
 		t.Errorf("to support: %d %v %v", code, body, sent[1:])
 	}
 	// The task's own agent says what it checked: mid-run the answer is
@@ -77,7 +77,7 @@ func TestHandOver(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, body = hand("agent", map[string]any{"to": "admins", "understood": "Mail to one customer does not arrive.", "checked": []string{"Test mail out arrived (step 2)"}})
-	if code != 200 || len(sent) != 3 || !strings.Contains(sent[2][1], "What the agent understood: Mail to one customer does not arrive.") ||
+	if code != 200 || len(sent) != 3 || !strings.Contains(sent[2][1], "How the agent understood it: Mail to one customer does not arrive.") ||
 		!strings.Contains(sent[2][1], "- Test mail out arrived (step 2)") {
 		t.Errorf("the agent's handover: %d %v %q", code, body, sent[2:])
 	}

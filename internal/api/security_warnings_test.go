@@ -52,8 +52,8 @@ func TestSecurityWarnings(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if len(sent) != 2 || !strings.HasPrefix(sent[0], "ann@example.org|Security: Admin role changed by an agent (added bob) (") ||
-		!strings.Contains(sent[0], "Task: people-1") || !strings.Contains(sent[1], "|Security: Second factor of bob reset by a person (") {
+	if len(sent) != 2 || !strings.HasPrefix(sent[0], "ann@example.org|Did you know? The list of admins was changed by an agent (added bob)|") ||
+		!strings.Contains(sent[0], "task people-1") || !strings.Contains(sent[1], "|Did you know? The second step to sign in was reset for bob by a person|") {
 		t.Fatalf("mails: %q", sent)
 	}
 	list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10})
@@ -61,7 +61,7 @@ func TestSecurityWarnings(t *testing.T) {
 		t.Fatalf("marks: %v %+v", err, list)
 	}
 	code, body := h.do("GET", "/v0/actions", "admin", nil)
-	if code != 200 || !strings.Contains(fmt.Sprint(body), "security:Admin role changed by an agent (added bob)") {
+	if code != 200 || !strings.Contains(fmt.Sprint(body), "security:The list of admins was changed by an agent (added bob)") {
 		t.Fatalf("audit log: %d %v", code, body)
 	}
 
@@ -80,9 +80,9 @@ func TestSecurityWarnings(t *testing.T) {
 		}
 	}
 	all := strings.Join(sent, "\n")
-	if len(sent) != 4 || !strings.Contains(all, "Recording of changes in the identity was found off and turned on again") || !strings.Contains(all, "Admin role changed by a person (added bob, in the identity's own admin console)") ||
-		!strings.Contains(all, "Rights to administer the identity granted to bob by a person") || !strings.Contains(all, "Who: an admin of the identity (person)") ||
-		!strings.Contains(all, "Second factor of ann reset by a person") {
+	if len(sent) != 4 || !strings.Contains(all, "The record of who changes sign-ins was off, and the cell turned it on again") || !strings.Contains(all, "The list of admins was changed by a person (added bob, in the identity's own admin console)") ||
+		!strings.Contains(all, "bob may now manage how everyone signs in, allowed by a person") || !strings.Contains(all, "It was done by an admin of the identity on ") ||
+		!strings.Contains(all, "The second step to sign in was reset for ann by a person") {
 		t.Fatalf("mails of the identity's changes: %q", sent)
 	}
 }

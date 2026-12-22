@@ -16,6 +16,8 @@ When something needs a person, the cell tells the admins once per incident, neve
 
 Result: every member of the admins group with a mail address gets one mail when an app or the cell needs attention, a change failed, a warning needs a person, a machine rebooted itself, or a security event happened, such as an admin added or removed.
 
+Every mail and message is built the same way: what happened, what it means for your people, what the cell already did, and what is left for you, with one button to the right page. What only a technician needs is in small print at the end.
+
 ## Send warnings to chat
 
 1. Open Settings, `https://console.{{domain}}/me`, and under **When I get in touch** press **Channels**. Settings also says where your own warnings go.
@@ -55,5 +57,5 @@ Result: the service warns you when the cell is down and cannot warn you itself. 
 - Other services: any service with a webhook takes its https address and gets the title and message as JSON. Telegram: `telegram://BOT_TOKEN@telegram?chats=@channel`. Matrix: `matrix://USER:PASSWORD@HOST?rooms=!ROOM:HOST`. Mattermost: `mattermost://HOST/WEBHOOK_TOKEN`. ntfy on your own server: `ntfy://HOST/TOPIC`. Gotify: `gotify://HOST/APP_TOKEN`. Pushover: `pushover://shoutrrr:API_TOKEN@USER_KEY/`. PagerDuty: `pagerduty:///INTEGRATION_KEY`. Also on the list: Rocket.Chat, Zulip, Pushbullet, Signal, Opsgenie, IFTTT.
 - The address holds the service's token, so the cell keeps it as a secret and never shows it again. **Send a test** tries a channel later; **Remove** deletes it. Scripts use `listChannels`, `setChannel`, `testChannel` and `removeChannel`.
 - A security mail says who did it, a person or an agent; a second factor reset counts too. Every reboot of a machine by itself is mailed. A cell without a mail server sends warnings to channels alone.
-- The daily mail lists each change: when, what, which agent and why, how it ended, with links. It goes by mail only, never to a channel.
+- The daily mail lists each change: what was done to which app, by which agent, when and why, and how it ended, with a link to all changes. It goes by mail only, never to a channel.
 - The public health address answers `ok` (healthy), `planned` (planned work on a machine explains a failure, which counts once the work ended; Guide: Plan work on a machine) or `degraded` (a problem is confirmed under the apps), all three with HTTP 200, or `down` with HTTP 503 when the cell stopped checking itself. No answer at all means the cell, its address or the network to it is down: treat it as down. The call is `publicHealth`.

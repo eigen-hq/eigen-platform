@@ -196,63 +196,61 @@ func (r *AlertReconciler) tell(ctx context.Context, app *cellv1.App, a *cellv1.A
 func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg cell.Config) (subject, body string) {
 	title := cmp.Or(app.Spec.Title, app.Name)
 	rule := cell.RuleText(a.Spec.Rule)
-	var b strings.Builder
-	fmt.Fprintf(&b, "What %s did:\n%s\n\n%s", title, rule.Did, cell.AlertSeen(a))
-	if a.Status.Count > 1 {
-		fmt.Fprintf(&b, "Seen %d times since %s.\n", a.Status.Count, a.Status.FirstAt.UTC().Format(cell.Stamp))
-	}
-	fmt.Fprintf(&b, "\nWhy that matters:\n%s\n\nWhat the platform did:\n", rule.Why)
-	link := fmt.Sprintf("https://%s/malware/%s", cfg.Host("console"), a.Name)
+	l := cell.Letter{See: "Look at it and decide", Link: fmt.Sprintf("https://%s/malware/%s", cfg.Host("console"), a.Name), Raw: cell.AlertSeen(a), Domain: cfg.Domain}
+	did := "The cell has done nothing yet: the app runs as before, and you decide."
 	switch {
 	case a.Status.Cut != "" && cr != nil && cr.Status.RolledOutAt == nil && finished(cr.Status.Phase):
-		subject = title + " " + rule.Short + " and could not be cut off"
-		fmt.Fprintf(&b, "It tried to cut the app off from the network and could not: %s. Remove the app or look at it now.\n", cr.Status.Message)
+		subject = title + " " + rule.Short + " and still runs: please act now"
+		did = "The cell tried to cut the app off and could not, so it still runs. Please remove it now, or let someone who knows it look at it right away."
+		l.Raw += "Why it could not be cut off: " + cr.Status.Message
 	case a.Status.Cut != "":
 		subject = title + " is cut off: it " + rule.Short
-		b.WriteString("It cut the app off from the network, so it sends nothing out and nobody opens it.")
+		did = "The cell cut the app off at once: it sends nothing out, and nobody can open it. "
 		switch {
-		case cr != nil && cr.Status.Backup != "" && cr.Status.Phase == cellv1.RunSucceeded:
-			b.WriteString(" " + strings.TrimPrefix(cr.Status.Message, "cut off from the network; ") + ".")
 		case !app.Backed():
-			b.WriteString(" The app has no backups; its data stays as it is.")
+			did += "Its data stays as it is; the app has no backups."
+		case cr != nil && cr.Status.Backup != "" && cr.Status.Phase == cellv1.RunSucceeded:
+			did += "Its data is kept, and there is a backup of how it is now."
 		default:
-			b.WriteString(" It takes a backup of the app's data as it is now.")
+			did += "Its data is kept, and a backup of how it is now is made."
 		}
-		b.WriteString("\n")
 	default:
 		subject = title + " " + rule.Short + ": is that its work?"
-		b.WriteString("Nothing yet: the app runs as before, and an admin decides.\n")
 	}
+	often := ""
+	if a.Status.Count > 1 {
+		often = fmt.Sprintf(" The cell saw it %d times since %s.", a.Status.Count, a.Status.FirstAt.UTC().Format(cell.Stamp))
+	}
+	agent := "The agent could not tell whether this is an attack: " + a.Status.Reason
 	switch a.Status.Verdict {
 	case "":
-		b.WriteString("\nThe agent has not looked at it yet; its view will be on the app's page.\n")
+		agent = "The agent has not looked at it yet. What it thinks will be on the page below."
 	case cellv1.VerdictHarmless:
-		fmt.Fprintf(&b, "\nThe agent thinks it is the app's work, not an attack:\n%s\n", a.Status.Reason)
+		agent = "The agent thinks this is the app's normal work, not an attack: " + a.Status.Reason
 	case cellv1.VerdictMalicious:
-		fmt.Fprintf(&b, "\nThe agent thinks it is an attack:\n%s\n", a.Status.Reason)
-	default:
-		fmt.Fprintf(&b, "\nThe agent could not tell:\n%s\n", a.Status.Reason)
+		agent = "The agent thinks this is an attack: " + a.Status.Reason
 	}
-	b.WriteString("\nWhat to do next:\n")
+	todo := "What to do:\n\n"
 	if a.Status.Cut != "" {
-		b.WriteString("- If the app does this for its work: open the alert and press Let it run again, or Allow it for good so the sensor does not stop it for this again.\n")
-		exposed := cell.ExposedBy(app)
-		then := ""
-		if len(exposed) > 0 {
-			then = " Then change what it could read:"
-		}
+		todo += "- The app does this for its work? Open the alert and press Let it run again, or Allow it for good, so it is not stopped for this again.\n"
+		no := "- It does not, or you are not sure? "
 		if app.Backed() {
-			fmt.Fprintf(&b, "- If not: restore a backup from before it started, update the app, or remove it.%s\n", then)
+			no += "Bring back a backup from before it started, update the app, or remove it."
 		} else {
-			fmt.Fprintf(&b, "- If not: update the app or remove it.%s\n", then)
+			no += "Update the app or remove it."
 		}
+		exposed := cell.ExposedBy(app)
+		if len(exposed) > 0 {
+			no += " Then change what it could read:"
+		}
+		todo += no
 		for _, e := range exposed {
-			fmt.Fprintf(&b, "  - %s. %s\n", strings.TrimSuffix(e.What, "."), e.Do)
+			todo += fmt.Sprintf("\n  - %s: %s", strings.TrimSuffix(e.What, "."), e.Do)
 		}
 	} else {
-		b.WriteString("- If the app does this for its work: open the alert and press It is harmless, or Allow it for good.\n")
-		b.WriteString("- If not: press Cut it off there, then decide how it comes back.\n")
+		todo += "- The app does this for its work? Open the alert and press It is harmless, or Allow it for good.\n" +
+			"- It does not, or you are not sure? Press Cut it off there. Nothing is lost by that, and you can put it back any time."
 	}
-	fmt.Fprintf(&b, "- The alert: %s\n", link)
-	return subject, b.String()
+	l.Say = []string{title + " did something apps rarely do. " + rule.Did + often, rule.Why, did, agent, todo}
+	return subject, l.Text()
 }

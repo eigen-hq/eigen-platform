@@ -801,6 +801,10 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	cfg, err := cell.LoadConfig(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
 	send := s.Send
 	if send == nil {
 		send = func(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
@@ -831,9 +835,11 @@ func (s *Server) warnBudget(ctx context.Context) error {
 		if len(lines) == 0 {
 			continue
 		}
-		body := "Model spend is close to its budget (80 percent or more):\n\n" + strings.Join(lines, "\n") +
-			"\n\nAt the budget, agent tasks wait, keys from outside stop and the search of the knowledge finds words alone until next month or a higher budget. Change it on the AI page of the console.\n"
-		if err := send(ctx, m, []string{u.Email}, "A model budget is nearly used", body); err != nil {
+		body := cell.Letter{Say: []string{"An AI budget for this month is nearly used up:\n\n- " + strings.Join(lines, "\n- "),
+			"Everything still works. Once a budget is used up, agents, apps and tools that use it pause until next month, and the search of the knowledge finds exact words only.",
+			"Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget."},
+			See: "See what the AI was used for and change the budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
+		if err := send(ctx, m, []string{u.Email}, "An AI budget is nearly used up", body); err != nil {
 			failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))
 			continue
 		}

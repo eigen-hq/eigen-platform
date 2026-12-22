@@ -47,7 +47,7 @@ func TestChannels(t *testing.T) {
 	}
 	fail = nil
 	if code, body := h.do("PUT", "/v0/channels/ops", "admin", hook); code != 200 || field(body, "service") != "slack" ||
-		len(sent) != 1 || sent[0] != "slack://hook:T1-B2-secret@webhook|Test from the cell example.org" {
+		len(sent) != 1 || sent[0] != "slack://hook:T1-B2-secret@webhook|It works: your cell reaches you here" {
 		t.Fatalf("add: %d %v %q", code, body, sent)
 	}
 	if code, body := h.do("GET", "/v0/channels", "admin", nil); code != 200 || !strings.Contains(fmt.Sprint(body), "ops") ||
@@ -93,7 +93,7 @@ func TestChannels(t *testing.T) {
 		t.Fatal(err)
 	}
 	marks, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10})
-	if len(got) != 1 || !strings.HasPrefix(got[0]["title"], "Security: Second factor of bob reset") ||
+	if len(got) != 1 || !strings.HasPrefix(got[0]["title"], "Did you know? The second step to sign in was reset for bob") ||
 		err != nil || len(marks) != 1 || !strings.HasPrefix(marks[0].Detail, "sent to 1 channels: ") {
 		t.Fatalf("%v %v %+v", got, err, marks)
 	}
