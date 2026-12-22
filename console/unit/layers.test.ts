@@ -51,7 +51,7 @@ const change = (name: string, app: string, phase: S["ChangeRequest"]["phase"], a
 test("an app is behind the catalog unless an update is asked, and own apps follow their source", () => {
   const app = (name: string, version: string, to?: S["App"]["catalog"], more: Partial<S["App"]> = {}) => ({ name, version, catalog: to, spec: { autoUpdate: name === "wiki" }, ...more }) as S["App"];
   const to = (version: string, newer = true) => ({ version, newer });
-  // "office" runs a newer version than the catalog, "tool" comes from its repository (E-633).
+  // "office" runs a newer version than the catalog, "tool" comes from its repository (E-636).
   const apps = [app("wiki", "2", to("3")), app("files", "4", to("5")), app("mine", "1", to("9"), { owner: "anna" }), app("office", "0.1.6", to("0.1.5", false)), app("tool", "1")];
   assert.deepEqual(behind(apps, []).map((b) => [b.app, b.to, b.auto]), [["wiki", "3", true], ["files", "5", false]]);
   assert.deepEqual(behind(apps, [change("f1", "files", "WaitingForApproval", "2026-12-14T08:00:00Z")]).map((b) => b.app), ["wiki"]);

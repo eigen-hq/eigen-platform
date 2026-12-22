@@ -117,7 +117,7 @@ func TestSkipWindows(t *testing.T) {
 
 // Only an app from the catalog has its versions from there: one from a
 // repository keeps to it, also when its image and name are the catalog's
-// (E-633).
+// (E-636).
 func TestCatalogOf(t *testing.T) {
 	image := func(repo string) cellv1.Source { return cellv1.Source{Image: &cellv1.ImageSource{Repository: repo}} }
 	entries := []cellv1.App{

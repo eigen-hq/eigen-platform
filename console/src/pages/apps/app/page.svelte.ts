@@ -412,7 +412,7 @@ export class AppPage {
   /* Its version. */
   // A database on its own has its engine where an app has a version.
   runs = $derived(!this.app ? "" : this.block ? this.engine : this.app.runningVersion || this.app.version);
-  // The catalog's version, for an app that comes from the catalog alone (E-633).
+  // The catalog's version, for an app that comes from the catalog alone (E-636).
   offered = $derived(this.app?.catalog?.version ?? "");
   newer = $derived(this.app?.catalog?.newer ? this.app.catalog.version : "");
   source = $derived(this.app ? madeBy(this.deploys, this.app.uid) : undefined);

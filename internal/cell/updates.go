@@ -174,7 +174,7 @@ func LastDeploy(app *cellv1.App, deploys []cellv1.Deploy) *cellv1.Deploy {
 
 // fromCatalog says whether app has its versions from the catalog: it was
 // installed from it, not from a repository, an image, a file or a manifest
-// of its own, whose deploy decides its versions (E-633). A run that did not
+// of its own, whose deploy decides its versions (E-636). A run that did not
 // end well moved the app nowhere: the one before it counts.
 func fromCatalog(app *cellv1.App, deploys []cellv1.Deploy) bool {
 	d := LastDeploy(app, deploys)
@@ -199,7 +199,7 @@ func fromCatalog(app *cellv1.App, deploys []cellv1.Deploy) bool {
 }
 
 // CatalogOf is the catalog entry app has its versions from, nil for an app
-// from anywhere else (E-633): the same image tagged the same way, or the
+// from anywhere else (E-636): the same image tagged the same way, or the
 // same chart, whatever the app is called; its own name first.
 func CatalogOf(app *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App) *cellv1.App {
 	var found *cellv1.App

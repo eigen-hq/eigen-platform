@@ -105,7 +105,7 @@ type appView struct {
 	// (E-497); not for viewers.
 	Adapted *adaptedSummary `json:"adapted,omitempty"`
 	// Catalog is what the catalog has of an app that comes from it
-	// (E-633), absent for one from anywhere else.
+	// (E-636), absent for one from anywhere else.
 	Catalog *catalogVersion `json:"catalog,omitempty"`
 	// Paused is set while an admin keeps the app paused (E-569).
 	Paused *pauseView `json:"paused,omitempty"`

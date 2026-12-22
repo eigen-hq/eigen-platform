@@ -687,7 +687,7 @@ function skipWindows(w: S["UpdateSettings"], t: number, n: number): number {
   }
   return t;
 }
-/** What the catalog has of an app that comes from it, not from a repository, an image or a file (E-633). */
+/** What the catalog has of an app that comes from it, not from a repository, an image or a file (E-636). */
 function catalogOf(c: Cell, a: S["App"]): S["App"]["catalog"] {
   const e = c.catalog.find((x) => x.name === a.name);
   if (!e || adaptedOf(a.name) || c.deploys.some((d) => (d.appUID ?? d.start?.appUID) === a.uid && d.input.kind !== "catalog")) return undefined;

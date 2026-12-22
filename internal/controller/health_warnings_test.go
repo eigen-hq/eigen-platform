@@ -55,6 +55,28 @@ func TestBackupWarningGoesToAgent(t *testing.T) {
 		!strings.Contains(tasks.Items[0].Spec.Input, "c has no working backup: the last backup failed, also when tried again: restic: no answer") {
 		t.Fatalf("tasks: %v %+v", err, tasks.Items)
 	}
+	// The next tries, running and failed for another reason, stay with that
+	// task (E-633).
+	next := failed.DeepCopy()
+	next.ObjectMeta = metav1.ObjectMeta{Name: "c-2", CreationTimestamp: metav1.NewTime(t0.Add(time.Minute))}
+	next.Status = cellv1.BackupStatus{Phase: cellv1.RunRunning}
+	if err := c.Create(ctx, next); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Check(ctx, t0.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	ended := metav1.NewTime(t0.Add(3 * time.Minute))
+	next.Status = cellv1.BackupStatus{Phase: cellv1.RunFailed, Message: "no room", CompletedAt: &ended}
+	if err := c.Update(ctx, next); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Check(ctx, t0.Add(4*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.List(ctx, &tasks); err != nil || len(tasks.Items) != 1 || len(mails) != 0 {
+		t.Fatalf("after another try: %v, %d tasks, mails %q", err, len(tasks.Items), mails)
+	}
 }
 
 // A default warning goes to the ops agent once per incident (E-260, E-460):

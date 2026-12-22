@@ -14,7 +14,7 @@ export const versionOf = (c: Change) => String(obj(c.patch).version ?? "");
 /** When a change ran, or was asked for while it has not. */
 export const whenOf = (c: Change) => c.finishedAt ?? c.startedAt ?? c.createdAt;
 
-/** Apps the catalog has a newer version for, without an update asked or running. Only an app from the catalog has one (E-633); own apps and copies follow their own source. */
+/** Apps the catalog has a newer version for, without an update asked or running. Only an app from the catalog has one (E-636); own apps and copies follow their own source. */
 export function behind(apps: S["App"][], changes: Change[]): Behind[] {
   return apps.flatMap((a) => {
     if (a.owner || a.copyOf || !a.catalog?.newer) return [];

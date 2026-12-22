@@ -8905,7 +8905,7 @@ components:
         catalog:
           type: object
           additionalProperties: false
-          description: "What the catalog has of an app that comes from it (E-633). Absent for one from a repository, an image, a file or a manifest of its own, whose source decides its versions."
+          description: "What the catalog has of an app that comes from it (E-636). Absent for one from a repository, an image, a file or a manifest of its own, whose source decides its versions."
           required: [version, newer]
           properties:
             version: {type: string, description: "The catalog's version of the app."}

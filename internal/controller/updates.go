@@ -22,7 +22,7 @@ import (
 // Updater updates apps to the catalog's version of their image while the
 // cell's update window is open (E-380): an app that asks for it
 // (autoUpdate), runs Ready with nothing else under way, is no personal app,
-// copy or chart, comes from the catalog (E-633), and whose image the catalog has in a newer version gets an
+// copy or chart, comes from the catalog (E-636), and whose image the catalog has in a newer version gets an
 // update of its version and digest, decided policy:updates, which the change
 // controller checks again before it runs (byPolicy). The change backs the
 // app up first and changes nothing when that fails; it rolls back with the

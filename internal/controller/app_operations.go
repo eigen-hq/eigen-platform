@@ -379,10 +379,13 @@ func (r *AppReconciler) scheduleBackup(ctx context.Context, app *cellv1.App, tar
 	if !healthy || target == nil || !app.Backed() || interval == 0 {
 		return nil
 	}
-	reason := "scheduled"
-	if newest != nil && newest.Status.Phase == cellv1.RunFailed && newest.Spec.Reason != cellv1.BackupRetry &&
-		newest.Status.CompletedAt != nil && now.Sub(newest.Status.CompletedAt.Time) >= cellv1.BackupRetryAfter {
-		reason = cellv1.BackupRetry // once (E-265)
+	reason, wait := "scheduled", cellv1.BackupRetryAfter
+	if newest != nil && newest.Spec.Reason == cellv1.BackupRetry {
+		wait = cellv1.BackupRetryEvery
+	}
+	if newest != nil && newest.Status.Phase == cellv1.RunFailed &&
+		newest.Status.CompletedAt != nil && now.Sub(newest.Status.CompletedAt.Time) >= wait {
+		reason = cellv1.BackupRetry // until one works (E-265, E-633)
 	} else if newest != nil && now.Sub(newest.CreationTimestamp.Time) < interval {
 		return nil
 	}
