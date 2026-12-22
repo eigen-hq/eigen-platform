@@ -6124,6 +6124,16 @@ paths:
         and works until `expiresAt`. 409: nobody hosts the cell who sells
         machines to it, or it takes no more machines; add one with
         `createJoin`. 502: the host does not answer.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                memory: {type: integer, format: int64, description: "Bytes it has to have at least."}
+                disk: {type: integer, format: int64}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -11491,6 +11501,7 @@ components:
         name: {type: string}
         app: {type: string}
         action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, password, command, direct, call]}
+        waitsFor: {type: string, enum: [no-room]}
         askedFor: {type: string, description: "The words of the person who asked an agent for it, as they wrote them: their request was the yes (E-690)."}
         whyYou: {type: string, description: "Why an agent's change waits for a person, as the rest of the sentence after because (E-690)."}
         call:
@@ -12017,8 +12028,15 @@ components:
     RoomCheck:
       type: object
       additionalProperties: false
-      required: [free, wishes, ways]
+      required: [size, free, wishes, ways]
       properties:
+        size:
+          type: object
+          additionalProperties: false
+          required: [memory]
+          properties:
+            memory: {type: integer, format: int64}
+            disk: {type: integer, format: int64}
         free:
           type: object
           additionalProperties: false
@@ -12041,7 +12059,7 @@ components:
               fits: {type: string, enum: ["yes", "no", unknown]}
               tight: {type: boolean}
               stops: {type: array, items: {type: string}}
-              code: {type: string, enum: [memory, one-machine, disk, placement]}
+              code: {type: string, enum: [memory, one-machine, spare, disk, placement]}
               why: {type: string}
         ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}}
     RoomWay:
@@ -12049,11 +12067,12 @@ components:
       additionalProperties: false
       required: [kind, text, operation]
       properties:
-        kind: {type: string, enum: [book, connect, remove, switchOff]}
+        kind: {type: string, enum: [book, connect, pause, switchOff, clean]}
         text: {type: string}
         operation: {type: string}
         target: {type: string}
         memory: {type: integer, format: int64}
+        disk: {type: integer, format: int64}
         price: {type: number}
         currency: {type: string}
     SetupPlan:

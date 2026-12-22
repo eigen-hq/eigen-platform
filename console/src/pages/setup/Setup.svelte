@@ -49,6 +49,9 @@
   let been = $state<Scene[]>([]);
   const thinks = $derived(on.steps.find((s) => s.id === "models")?.state === "done");
 
+  // Without an AI nobody answers a question yet.
+  $effect(() => void (ask.can = thinks));
+
   async function load() {
     try {
       await on.load();
@@ -65,9 +68,8 @@
   }
   onMount(() => {
     void load();
-    ask.can = true;
     // What is on its way comes up while they go on; the setup itself changes elsewhere too.
-    const near = setInterval(() => document.hidden || (on.coming.length > on.up.length && on.readApps().catch(() => {})), 3000);
+    const near = setInterval(() => document.hidden || ((on.coming.length > on.up.length || Object.keys(on.held).length) && on.readApps().catch(() => {})), 3000);
     const far = setInterval(() => document.hidden || setup.load().catch(() => {}), 10_000);
     return () => (clearInterval(near), clearInterval(far));
   });
@@ -145,7 +147,7 @@
   const apps = $derived.by((): CellApp[] => {
     const out: CellApp[] = on.here.map((a) => ({ id: a.name, name: a.usedFor || a.title || a.name, title: a.title || a.name, mark: logo(a.name, a.spec), phase: a.phase === "Ready" ? "ready" : "work" }));
     const add = (id: string, phase: CellApp["phase"], failed = false) => void (out.some((a) => a.id === id) || out.push({ id, name: on.titleOf(id), title: on.entry(id)?.title ?? id, mark: logo(id), phase, failed }));
-    for (const n of on.asked) add(n, on.held.includes(n) ? "out" : on.refused[n] ? "in" : "work", !!on.refused[n]);
+    for (const n of on.asked) add(n, on.held[n] ? "out" : on.refused[n] ? "in" : "work", !!on.refused[n]);
     if (scene === "hello" || scene === "plan") for (const a of on.wanted) if (!on.plan?.guess || scene === "plan") add(a.name, on.chosen.includes(a) ? "in" : "out");
     return out;
   });
@@ -227,10 +229,15 @@
       {/key}
     {/if}
 </Frame>
-<GrowSheet {grow} />
+<div class="over-all"><GrowSheet {grow} /></div>
 {#if thinks}<Dock admin />{/if}
 
 <style>
+  /* No side bar here for a sheet to keep clear of. */
+  .over-all {
+    --nav-w: 0px;
+    display: contents;
+  }
   ol {
     display: flex;
     gap: 6px;

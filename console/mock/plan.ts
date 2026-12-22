@@ -79,7 +79,7 @@ export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }, extras: S["E
   let left = free, rest = open;
   for (;;) {
     const does = (e: S["CatalogEntry"]) => rest.filter((n) => e.capabilities.some((j) => j.capability === n.capability));
-    const memory = (e: S["CatalogEntry"]) => (asks[e.name] ?? 128) * MB;
+    const memory = (e: S["CatalogEntry"]) => asks(e.name);
     const best = entries.filter((e) => does(e).length).sort((a, b) => does(b).length - does(a).length || memory(a) - memory(b) || a.name.localeCompare(b.name))[0];
     if (!best) break;
     const fits = memory(best) <= left;

@@ -762,9 +762,9 @@ function fileRoom(): NonNullable<S["Storage"]["files"]> {
 
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   // What waited for room starts by itself once there is some.
-  for (const w of c.changes.filter((x) => x.phase === "Pending" && x.message?.startsWith("waits for room"))) {
+  for (const w of c.changes.filter((x) => x.waitsFor === "no-room")) {
     if (weigh(c, { apps: [{ catalog: w.app }] }).wishes[0]!.fits === "no") continue;
-    Object.assign(w, { phase: "WaitingForApproval", message: undefined });
+    Object.assign(w, { phase: "WaitingForApproval", message: undefined, waitsFor: undefined });
     respond(c, "POST", `/v0/changes/${w.name}/approve`, new URLSearchParams(), { revision: w.revision ?? "" });
   }
   const out = respond(c, method, path, query, body);
@@ -1524,7 +1524,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return bookings();
     case "POST bookings":
       if (role !== "admin") throw new Refused(403, "admins only");
-      return book(me.username, "Memory is 86 % promised to apps, and a cell should stay under 80 %.");
+      return book(me.username, body.memory ? "What you picked needs more memory than is free." : "Memory is 86 % promised to apps, and a cell should stay under 80 %.");
     case "POST bookings/:name":
       if (role !== "admin") throw new Refused(403, "admins only");
       return askBudget(me.username);
@@ -2682,7 +2682,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         mayDecide: true,
         checkedFrom: null,
         rollback: { kind: "none" },
-        ...(fit.fits === "no" ? { phase: "Pending" as const, message: `waits for room: ${fit.why}`, approval: { required: true, decision: "Approved" as const, by: me.username, at: now } } : {}),
+        ...(fit.fits === "no" ? { phase: "Pending" as const, waitsFor: "no-room" as const, message: `Waits for room. ${fit.why}`, approval: { required: true, decision: "Approved" as const, by: me.username, at: now } } : {}),
       };
       c.changes.unshift(change);
       return change;
@@ -2731,7 +2731,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST changes/:name/reject": {
       const change = find(c.changes, b!, "change");
       const approved = d === "approve";
-      if (change.phase !== "WaitingForApproval" && (approved || !change.message?.startsWith("waits for room"))) throw new Refused(409, `${b} does not wait for a decision.`);
+      if (change.phase !== "WaitingForApproval" && (approved || !change.waitsFor)) throw new Refused(409, `${b} does not wait for a decision.`);
       if (approved && typeof body.revision !== "string") throw new Refused(400, `an approval names the revision of app ${change.app} it saw: send the change's revision`);
       // Meet changes under its port change, so approving it is refused.
       if (approved && (body.revision !== (change.revision ?? "") || change.name === "meet-ports-4hd2"))
@@ -2755,6 +2755,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const reason = approved ? "" : String(body.reason ?? "").trim();
       change.approval = { ...change.approval, decision: approved ? "Approved" : "Rejected", by: me.username, at: now, ...(reason ? { reason } : {}) };
       change.phase = approved ? "Succeeded" : "Rejected";
+      delete change.waitsFor;
       change.startedAt = approved ? now : null;
       change.finishedAt = now;
       if (approved) took(c, change);

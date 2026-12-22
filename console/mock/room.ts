@@ -1,6 +1,6 @@
 // Room on the machines, for the mock: the API's one rule (POST /v0/room),
 // what an install without room gets, and the installs that wait for it.
-// MOCK_ROOM=small is a small server where not everything fits; one more
+// MOCK_ROOM=1.2 is a small server of 8 GB with so many free; one more
 // machine, joined or booked, brings 16 GB.
 import type { components } from "../src/lib/api/schema";
 import { machines } from "./care.ts";
@@ -16,7 +16,7 @@ export const serves: Record<S["Extra"]["name"], { title: string; memory: number 
   "voice-input": { title: "Voice input", memory: GB },
   "read-aloud": { title: "Read aloud", memory: GB / 4 },
 };
-const small = process.env.MOCK_ROOM === "small";
+const small = Number(process.env.MOCK_ROOM);
 const before = new Set<string>();
 
 /** The memory the machines have and what is left of it. */
@@ -25,14 +25,14 @@ export function memoryOf(c: Cell): { size: number; free: number } {
   const more = machines(c.nodes).length > c.nodes.length ? 15.6 * GB : 0;
   const took = c.apps.reduce((n, a) => n + (before.has(a.name) ? 0 : asks(a.name)), 0);
   const all = c.nodes.filter((n) => n.ready && !n.leaving).reduce((n, x) => n + x.memory, 0);
-  const [size, free] = small ? [7.6 * GB, 1.2 * GB] : c.sample ? [15.6 * GB, 9.4 * GB] : [all, 0.45 * all];
+  const [size, free] = small ? [7.6 * GB, small * GB] : c.sample ? [15.6 * GB, 9.4 * GB] : [all, 0.45 * all];
   return { size: size + more, free: Math.max(0, free + more - took) };
 }
 
 export const big = (b: number) => (b >= GB ? `${+(b / GB).toFixed(1)} GB` : `${Math.round(b / MB)} MB`);
 
 export function weigh(c: Cell, body: Body): S["RoomCheck"] {
-  const { free } = memoryOf(c);
+  const { size, free } = memoryOf(c);
   let left = free;
   const wishes = [
     ...(body.apps ?? []).map((a) => {
@@ -41,17 +41,17 @@ export function weigh(c: Cell, body: Body): S["RoomCheck"] {
     }),
     ...(body.services ?? []).map((name) => ({ name, kind: "service" as const, ...serves[name as S["Extra"]["name"]] })),
   ].map((w): S["RoomCheck"]["wishes"][number] => {
-    if (w.memory > left) return { ...w, fits: "no", code: "memory", why: `It needs ${big(w.memory)} of memory; ${big(left)} ${left < free ? "would be left beside the rest" : left ? "are free" : "is free"}.` };
+    if (w.memory > left) return { ...w, fits: "no", code: "memory", why: `It needs ${big(w.memory)} of memory, and ${left < free ? "beside the rest " : ""}only ${big(left)} are ${left < free ? "left" : "free"}.` };
     left -= w.memory;
     return { ...w, fits: "yes" };
   });
-  return { free: { memory: free }, wishes, ways: wishes.some((w) => w.fits === "no") ? ways(c) : [] };
+  return { size: { memory: size }, free: { memory: free }, wishes, ways: wishes.some((w) => w.fits === "no") ? ways(c) : [] };
 }
 
 export function ways(c: Cell): S["RoomWay"][] {
-  const most = c.apps.filter((a) => !a.owner && a.phase === "Paused")[0];
+  const idle = c.apps.filter((a) => !a.owner && a.phase === "Ready" && a.name !== "nextcloud")[0];
   return [
     process.env.MOCK_HOSTED ? { kind: "book", text: "Book one more machine", operation: "bookMachine", memory: 16 * GB, price: 59, currency: "EUR" } : { kind: "connect", text: "Connect one more server", operation: "addNode", memory: 16 * GB },
-    ...(most ? [{ kind: "remove" as const, text: `Remove ${most.title || most.name}`, operation: "removeApp", target: most.name, memory: asks(most.name) }] : []),
+    ...(idle ? [{ kind: "pause" as const, text: `Pause ${idle.title || idle.name}`, operation: "updateApp", target: idle.name, memory: asks(idle.name) }] : []),
   ];
 }

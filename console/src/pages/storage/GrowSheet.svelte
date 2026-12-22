@@ -10,6 +10,6 @@
 </script>
 
 {#if grow.open}
-  {#if grow.plan?.books}<BookMachine plan={grow.plan} booked={grow.booked} failed={grow.failed ?? undefined} onclose={close} onshow={close} />
+  {#if grow.plan?.books}<BookMachine need={grow.need} plan={grow.plan} booked={grow.booked} failed={grow.failed ?? undefined} onclose={close} onshow={close} />
   {:else}<AddMachine cap={grow.cap} bind:join={grow.join} joined={grow.joined} onclose={close} onshow={close} />{/if}
 {/if}

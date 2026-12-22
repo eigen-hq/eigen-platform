@@ -74,12 +74,6 @@ export function because(a: PlanApp): string {
   return "Nearly every company needs it.";
 }
 
-/** Which of the chosen apps have room, in their order. */
-export function room(chosen: { name: string; memory: number }[], free: number): Set<string> {
-  let left = free;
-  return new Set(chosen.filter((a) => a.memory <= left && ((left -= a.memory), true)).map((a) => a.name));
-}
-
 export type Guest = { name: string; email: string; username: string; /** The cell has them already. */ here: boolean };
 /**
  * The people in a text: one per line, or with commas between them, names,

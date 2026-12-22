@@ -4,9 +4,9 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { api, must } from "../../lib/api/client";
 import type { components, paths } from "../../lib/api/schema";
-import { asksFor } from "../../lib/catalog";
 import { newest, STALE } from "../../lib/newest";
-import { callOf, room, spoken, type Plan, type PlanApp, type PlanService } from "../../lib/onboard";
+import { waiting, waitsForRoom, type RoomCheck } from "../../lib/fits";
+import { callOf, spoken, type Plan, type PlanApp, type PlanService } from "../../lib/onboard";
 import type { StepId } from "../../lib/setup";
 import { browserZone, isUTC } from "../../lib/zone";
 import { setup } from "../../shell/setup.svelte";
@@ -36,8 +36,10 @@ export class Onboard {
   zone = $state("");
   /** Asked for here, in order, and what was refused. */
   asked = $state<string[]>([]);
-  /** Of those, the ones no machine has room for yet: they start by themselves once one has. */
-  held = $state<string[]>([]);
+  /** Installs that are noted until a machine has room for them, by app: they start by themselves then. */
+  held = $state.raw<Record<string, string>>({});
+  /** The one rule on all they want, or on what waits: whether each has room, and what helps. */
+  weighed = $state.raw<RoomCheck>();
   refused = $state<Record<string, unknown>>({});
   loaded = $state(false);
 
@@ -49,11 +51,12 @@ export class Onboard {
   takes = (s: PlanService) => this.flipped.get(s.name) ?? s.recommended;
   /** What they want: the apps first, then what the cell brings itself. */
   readonly wanted = $derived(this.list.filter((a) => !this.out.has(a.name)));
-  readonly #fits = $derived(room([...this.wanted, ...this.services.filter(this.takes).map((s) => ({ name: `cell/${s.name}`, memory: s.memory ?? 0 }))], this.plan?.free ?? 0));
+  /** No room for it, by the last answer; until there is one, as the plan says. */
+  readonly #tight = $derived(new Set(this.weighed ? waiting(this.weighed).map((w) => `${w.kind}/${w.name}`) : [...this.list.filter((a) => !a.fits).map((a) => `app/${a.name}`), ...this.services.filter((x) => !x.fits).map((x) => `service/${x.name}`)]));
   /** What gets set up right away, and what waits for more room. */
-  readonly chosen = $derived(this.wanted.filter((a) => this.#fits.has(a.name)));
-  readonly waiting = $derived(this.wanted.filter((a) => !this.#fits.has(a.name)));
-  tight = (s: PlanService) => this.takes(s) && !this.#fits.has(`cell/${s.name}`);
+  readonly chosen = $derived(this.wanted.filter((a) => !this.#tight.has(`app/${a.name}`)));
+  readonly waiting = $derived(this.wanted.filter((a) => this.#tight.has(`app/${a.name}`)));
+  tight = (s: PlanService) => this.takes(s) && this.#tight.has(`service/${s.name}`);
   readonly here = $derived(this.apps.filter((a) => !a.owner));
   /** The jobs the shelf can do, the most asked for first: what one may tap instead of typing. */
   readonly jobs = $derived.by(() => {
@@ -62,7 +65,7 @@ export class Onboard {
     const rank = (id: string) => (first.indexOf(id) + 1 || 99);
     return [...all].map(([id, title]) => ({ id, title })).sort((a, b) => rank(a.id) - rank(b.id) || a.title.localeCompare(b.title));
   });
-  readonly coming = $derived(this.asked.filter((n) => !this.refused[n] && !this.held.includes(n)));
+  readonly coming = $derived(this.asked.filter((n) => !this.refused[n] && !this.held[n]));
   readonly up = $derived(this.coming.filter((n) => this.isUp(n)));
   isUp = (name: string) => this.apps.find((a) => a.name === name)?.phase === "Ready";
   entry = (name: string) => this.catalog.find((e) => e.name === name);
@@ -84,8 +87,32 @@ export class Onboard {
     this.loaded = true;
     if (this.about || this.picked.length) void this.look().catch(() => {});
   }
-  readApps = async () => void (this.apps = must(await api.GET("/v0/apps")));
+  readApps = async () => {
+    const [apps, changes] = await Promise.all([api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must)]);
+    [this.apps, this.held] = [apps, Object.fromEntries(changes.filter(waitsForRoom).map((c) => [c.app, c.name]))];
+  };
   readPeople = async () => void ([this.users, this.groups] = await Promise.all([api.GET("/v0/users").then(must), api.GET("/v0/groups").then(must)]));
+
+  #room = newest();
+  #last: [string[], PlanService["name"][]] = [[], []];
+  /** Asks the one rule whether these have room, in their order. */
+  async weigh(apps: string[], services: PlanService["name"][]) {
+    this.#last = [apps, services];
+    if (!apps.length && !services.length) {
+      void this.#room(Promise.resolve());
+      this.weighed = undefined;
+      return;
+    }
+    try {
+      const r = await this.#room(api.POST("/v0/room", { body: { apps: apps.map((catalog) => ({ catalog })), services } }));
+      if (r === STALE) return;
+      const x = must(r);
+      // Said as the setup calls them, what an app is for; and nobody is told to stop what they just asked for.
+      this.weighed = { ...x, wishes: x.wishes.map((w) => (w.kind === "app" ? { ...w, title: this.titleOf(w.name) } : w)), ways: x.ways.filter((w) => w.kind !== "pause" || !this.asked.includes(w.target ?? "")) };
+    } catch (e) {
+      console.error("the room was not weighed", e); // the plan's own word stands, and the install looks again
+    }
+  }
 
   #latest = newest();
   /** Reads what is typed so far, by the rule alone: it answers while one types. */
@@ -109,24 +136,18 @@ export class Onboard {
       this.reading = false;
     }
   }
-  /** One more machine is in the cell: before the yes the plan is weighed again, after it the cell starts what waited. */
-  grown = () => (this.asked.length ? this.readApps() : this.plan ? this.read() : Promise.resolve()).catch(() => {});
+  /** One more machine is in the cell, or something made room. */
+  grown = () => Promise.all([this.readApps().catch(() => {}), this.weigh(...this.#last)]);
   #take(p: Plan) {
     this.plan = p;
     this.more = this.more.filter((a) => !p.apps.some((b) => b.name === a.name));
   }
 
-  /** From the shelf into the plan; what it asks for is in its manifest. */
-  async add(e: S["CatalogEntry"]) {
+  /** From the shelf into the plan. */
+  add(e: S["CatalogEntry"]) {
     this.out.delete(e.name);
     if (this.list.some((a) => a.name === e.name)) return;
-    let memory = 0;
-    try {
-      memory = asksFor(must(await api.GET("/v0/catalog/{name}", { params: { path: { name: e.name } } })).manifest);
-    } catch {
-      // The install itself looks at the room again.
-    }
-    if (!this.list.some((a) => a.name === e.name)) this.more = [...this.more, { name: e.name, title: e.title, usedFor: e.usedFor, memory: memory || 128 * 2 ** 20, fits: true, for: e.capabilities.slice(0, 1).map((j) => ({ ...j, words: [], because: "picked" as const })) }];
+    this.more = [...this.more, { name: e.name, title: e.title, usedFor: e.usedFor, memory: 0, fits: true, for: e.capabilities.slice(0, 1).map((j) => ({ ...j, words: [], because: "picked" as const })) }];
   }
 
   keep = async (body: Kept) => setup.set(must(await api.PATCH("/v0/setup", { body })));
@@ -145,8 +166,9 @@ export class Onboard {
       await api.POST("/v0/context", { body: { title: `What ${name || "the company"} does`, body: about, readers: ["*"] } }).then(must).catch((e: unknown) => console.error("what the company does was not kept", e));
     }
     void this.serve();
-    this.held = this.waiting.map((a) => a.name);
-    void this.install(this.wanted.map((a) => a.name));
+    // Asked for before and left out now.
+    await this.drop(Object.keys(this.held).filter((n) => this.out.has(n)));
+    void this.install(this.wanted.map((a) => a.name).filter((n) => !this.held[n] && !this.here.some((a) => a.name === n)));
   }
   /** Switches the cell's own services as the page showed them; one that finds no room starts once there is some. */
   async serve() {
@@ -161,11 +183,20 @@ export class Onboard {
     for (const name of names) {
       delete this.refused[name];
       try {
-        must(await api.POST("/v0/apps", { body: { catalog: name, reason: "picked in the first setup" } }));
+        must(await api.POST("/v0/apps", { body: { catalog: name, reason: "picked in the first setup", whenRoom: true } }));
       } catch (e) {
         this.refused[name] = e;
       }
     }
     await Promise.all([this.readApps(), setup.load()]).catch(() => {}); // the next look tries again
+  }
+  /** Takes back what waits for room. */
+  async drop(names: string[]) {
+    if (!names.length) return;
+    for (const n of names) {
+      must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: this.held[n]! } }, body: {} }));
+      this.asked = this.asked.filter((x) => x !== n);
+    }
+    await this.readApps();
   }
 }

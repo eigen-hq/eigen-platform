@@ -16,6 +16,8 @@ export class Grow {
   failed = $state.raw<unknown>(null);
   join = $state.raw<S["Join"] | null>(null);
   joined = $state.raw<S["Node"]>();
+  /** What it has to have at least, in bytes, where somebody knows. */
+  need = $state.raw<{ memory?: number; disk?: number }>({});
   /** Its sheet stands open. */
   open = $state(false);
   loaded = $state(false);
@@ -41,7 +43,8 @@ export class Grow {
     });
   }
 
-  async start() {
+  async start(need: { memory?: number; disk?: number } = {}) {
+    this.need = { memory: need.memory, disk: need.disk };
     this.open = true;
     if (this.plan?.books || this.join) return;
     this.joined = undefined;

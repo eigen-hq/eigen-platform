@@ -30,6 +30,8 @@ const PAGES: Record<string, [href: string, label: string]> = {
   listChanges: ["/changes", "See the changes"],
   approveChange: ["/changes", "Decide on it"],
   listNodes: ["/machines", "See the machines"],
+  bookMachine: ["/machines", "Add a machine"],
+  createJoin: ["/machines", "Add a machine"],
   listExtras: ["/machines", "See what is switched on"],
   setExtra: ["/machines", "Switch it on"],
   listCatalog: ["/catalog", "Open the catalog"],

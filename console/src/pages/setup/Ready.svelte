@@ -1,12 +1,13 @@
 <script lang="ts">
   // The cell is theirs (E-680): the apps to open first, what it does by
   // itself from now on, and what is still open, each one a tap away.
+  import { untrack } from "svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import { api } from "../../lib/api/client";
-  import { EXTRAS, waits as waitsForRoom, type Extra } from "../../lib/extras";
-  import { andList } from "../../lib/deploy";
+  import { waits as waitsForRoom, type Extra } from "../../lib/extras";
+  import { waiting } from "../../lib/fits";
   import { open as stillOpen } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { againOn, type StepId } from "../../lib/setup";
@@ -24,19 +25,36 @@
   const apps = $derived([...on.coming.map((n) => ({ name: n, app: on.here.find((a) => a.name === n) })), ...on.here.filter((a) => !on.asked.includes(a.name)).map((a) => ({ name: a.name, app: a }))]);
   const building = $derived(apps.filter((a) => a.app?.phase !== "Ready").length);
   const refused = $derived(Object.keys(on.refused));
-  // What waits for memory (E-700): said once here, so nobody misses it later.
+  // What was asked for and waits for room (E-700, E-750): said once here, with the way to more.
   let extras = $state<Extra[]>([]);
   void api.GET("/v0/extras").then((r) => (extras = r.data ?? []), () => {});
-  const tight = $derived(extras.filter(waitsForRoom));
+  const held = $derived(Object.keys(on.held));
+  $effect(() => {
+    const [apps, services] = [held, extras.filter(waitsForRoom).map((x) => x.name)];
+    untrack(() => void on.weigh(apps, services));
+  });
+  const short = $derived(waiting(on.weighed).length > 0);
+  let dropping = $state(false);
+  let undropped = $state<unknown>(null);
+  async function drop() {
+    dropping = true;
+    undropped = null;
+    try {
+      await on.drop(held);
+    } catch (e) {
+      undropped = e;
+    } finally {
+      dropping = false;
+    }
+  }
   const does = $derived<[IconName, string][]>([
     ...(has("backups") ? [["backup", "Every day I copy your apps to a safe place, and test that they come back."] as [IconName, string]] : []),
     ["up", `At night${on.zone ? `, ${city(on.zone)} time,` : ""} I bring updates. If one goes wrong, I undo it.`],
     has("models") ? ["wrench", "If something breaks, I find out why and repair it. You read what I did in the morning."] : ["wrench", "If an app stops, I start it again."],
-    ...(tight.length ? [["server", `Your apps get this server's memory first. ${andList(tight.map((x, i) => (i ? EXTRAS[x.name].title.toLowerCase() : EXTRAS[x.name].title)))} ${tight.length === 1 ? "starts" : "start"} by ${tight.length === 1 ? "itself" : "themselves"} once there is more, such as with a second machine.`] as [IconName, string]] : []),
   ]);
 </script>
 
-<p class="over">{building ? `${building === 1 ? "One app is" : `${building} apps are`} still on the way. You need not wait.` : "Everything runs."}</p>
+<p class="over">{building ? `${building === 1 ? "One app is" : `${building} apps are`} still on the way. You need not wait.` : held.length ? "Everything that has room runs." : "Everything runs."}</p>
 <h1 bind:this={title} tabindex="-1">{company || "Your company"} is ready to work.</h1>
 
 {#if apps.length}
@@ -54,6 +72,8 @@
   </ul>
 {/if}
 {#each refused as n (n)}<Failure error={on.refused[n]} doing="installing {on.titleOf(n)}" onretry={() => on.install([n])} />{/each}
+{#if on.weighed && (short || grow.arriving && held.length)}<div class="nr"><NoRoom room={on.weighed} {grow} without="Until then the rest works without {waiting(on.weighed).length === 1 ? 'it' : 'them'}." onfreed={on.grown} ondrop={held.length ? drop : undefined} busy={dropping} /></div>{/if}
+{#if undropped}<Failure error={undropped} doing="taking it back" onretry={drop} />{/if}
 
 <h2>From now on</h2>
 <ul class="does">{#each does as [icon, t] (t)}<li><Icon name={icon} size={16} />{t}</li>{/each}</ul>
@@ -115,6 +135,9 @@
     gap: 3px;
     font-size: var(--t-cap);
     color: var(--mute);
+  }
+  .nr {
+    margin-top: var(--s5);
   }
   h2 {
     margin: var(--s6) 0 0;

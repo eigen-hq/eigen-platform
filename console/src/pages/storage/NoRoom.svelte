@@ -1,110 +1,92 @@
 <script lang="ts">
   // What the machines have no room for, said before anyone presses anything:
   // how much is missing, the way out the platform recommends, and what
-  // happens without it. The same in the setup, the catalog and an install.
+  // happens without it. The same in the setup, the catalog and after an
+  // install, as a message like every other (Message).
   import { api, must } from "../../lib/api/client";
   import { Doing } from "../../lib/doing.svelte";
   import { money } from "../../lib/deploy";
-  import { roomless, takes, waiting, why, type Room, type Way } from "../../lib/fits";
-  import { listed } from "../../lib/onboard";
+  import { named, roomless, takes, waiting, why, type RoomCheck, type Way } from "../../lib/fits";
   import { sizeOf } from "../../lib/room";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Message from "../../lib/ui/Message.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import type { Grow } from "./grow.svelte";
 
-  let { room, size, grow, without, card = true, onfreed }: {
-    room: Room;
-    /** The memory of all machines. */
-    size: number;
+  let { room, grow, without, onfreed, onwait, ondrop, busy = false }: {
+    room: RoomCheck;
     grow: Grow;
     /** What happens without any of the ways. */
     without: string;
-    /** On a card of its own; a sheet is one already. */
-    card?: boolean;
     /** Something made room: weigh it again. */
     onfreed: () => unknown;
+    /** Notes it, to start by itself once there is room. */
+    onwait?: () => void;
+    /** Takes back what is noted already. */
+    ondrop?: () => void;
+    /** One of the two is under way. */
+    busy?: boolean;
   } = $props();
   const waits = $derived(waiting(room));
-  const names = $derived(listed(waits.map((w) => w.title)));
+  const names = $derived(named(waits)), one = $derived(waits.length === 1);
+  const size = $derived(room.size.memory);
   const used = $derived(Math.max(0, size - room.free.memory)), rest = $derived(takes(room));
   const pct = (n: number) => (size ? (100 * n) / size : 0);
   const more = $derived(room.ways.find((w) => w.kind === "book" || w.kind === "connect"));
   // At most two others: a list of ways is a question, not an answer.
   const others = $derived(room.ways.filter((w) => w !== more).slice(0, 2));
+  const page = (w: Way) => (w.kind === "clean" ? "/storage" : w.kind === "pause" ? `/apps/${encodeURIComponent(w.target ?? "")}` : "");
   const d = new Doing(() => onfreed());
   const off = (w: Way) => d.act(w.target!, async () => {
-    must(await api.PUT("/v0/extras/{name}", { params: { path: { name: w.target as "voice-input" } }, body: { mode: "off" } }));
+    if (w.target === "malware-scan") must(await api.PUT("/v0/malware/scanner", { body: { mode: "off" } }));
+    else must(await api.PUT("/v0/extras/{name}", { params: { path: { name: w.target as "voice-input" } }, body: { mode: "off" } }));
     return "";
   });
 </script>
 
-<div class="nr" class:dsec={card} role="status">
-  {#if grow.arriving}
-    <b>One more machine is on its way.</b>
-    <p>{names} {waits.length === 1 ? "starts" : "start"} as soon as it is here{grow.coming ? ", in about ten minutes" : ""}. You need not wait for it.</p>
-    <div class="ac"><button type="button" class="b" onclick={() => grow.start()}>See how far it is</button></div>
-  {:else}
-    <b>{roomless(waits)}</b>
-    <p>{why(room)} {without}</p>
-    {#if size && waits.some((w) => w.code !== "disk" && w.code !== "placement")}<div class="br"><Bar pct={pct(used + rest)} mark={rest ? pct(used) : undefined} label="{sizeOf(used + rest)} of {sizeOf(size)} memory in use" /></div>{/if}
-    {#if room.ways.length}
-      <div class="ac">
+{#snippet later()}
+  {#if onwait}<button type="button" class="b" disabled={busy} onclick={onwait}>{grow.arriving ? "Install it then" : "Install it once there is room"}</button>{/if}
+  {#if ondrop}<button type="button" class="b" disabled={busy} onclick={ondrop}>Go without {one ? "it" : "them"}</button>{/if}
+{/snippet}
+
+{#if grow.arriving}
+  <Message title="One more machine is on its way." mood="listen" busy>
+    {#snippet says()}<p>{onwait ? `${names} fits on it.` : `${names} ${one ? "starts" : "start"} by ${one ? "itself" : "themselves"} as soon as it is here.`} {grow.coming ? "That takes about ten minutes, and you need not wait for it." : "I look out for it."}</p>{/snippet}
+    {#snippet way()}<div class="acts"><button type="button" class="b" onclick={() => grow.start()}>See how far it is</button>{@render later()}</div>{/snippet}
+  </Message>
+{:else}
+  <Message title={roomless(waits)} mood="ask">
+    {#snippet says()}
+      <p>{why(room)} {without}</p>
+      {#if size && waits.some((w) => w.code !== "disk" && w.code !== "placement")}<div class="br"><Bar pct={pct(used + rest)} mark={rest ? pct(used) : undefined} label="{sizeOf(used + rest)} of {sizeOf(size)} memory in use" /></div>{/if}
+    {/snippet}
+    {#snippet way()}
+      <div class="acts">
         {#if more}
-          {#if grow.href}<a class="b" href={grow.href} target="_blank" rel="noopener">Add a machine<Icon name="out" size={14} /></a>
-          {:else}<button type="button" class="b" onclick={() => grow.start()}><Icon name="plus" size={14} />Add a machine</button>{/if}
-          {#if more.price && more.currency}<small>{money(more.price, more.currency)} a month</small>{/if}
+          {#if grow.href}<a class="b p" href={grow.href} target="_blank" rel="noopener">Add a machine<Icon name="out" size={14} /></a>
+          {:else}<button type="button" class="b p" onclick={() => grow.start(more)}>Add a machine</button>{/if}
         {/if}
-        {#each others as w (w.operation + w.target)}
-          {#if w.kind === "remove"}<a class="lk" href="/apps/{encodeURIComponent(w.target ?? '')}">{w.text} ›</a>
-          {:else if w.kind === "switchOff"}<button type="button" class="lk" disabled={d.busy === w.target} onclick={() => off(w)}>{w.text}</button>{/if}
-        {/each}
+        {@render later()}
       </div>
-      {#each others as w (w.operation + w.target)}{#if w.target && d.tried[w.target]}<Failure error={d.tried[w.target]!.error} doing="making room" onretry={d.tried[w.target]!.again} />{/if}{/each}
-    {/if}
-  {/if}
-</div>
+      {#if more?.price && more.currency}<p class="cost">One with {sizeOf(more.memory ?? 0)} costs {money(more.price, more.currency)} a month. You see everything before you pay.</p>
+      {:else if more?.kind === "connect"}<p class="cost">Any server with Ubuntu{more.memory ? ` and at least ${sizeOf(more.memory)} of memory` : ""} will do, rented or your own. It joins with one line.</p>{/if}
+      {#each others as w (w.operation + w.target)}
+        <p class="cost">Or make room: {#if page(w)}<a class="lk" href={page(w)}>{w.text}</a>{:else}<button type="button" class="lk" disabled={d.busy === w.target} onclick={() => off(w)}>{w.text}</button>{/if}{w.memory ? `, which gives back ${sizeOf(w.memory)}` : ""}.</p>
+        {#if w.target && d.tried[w.target]}<Failure error={d.tried[w.target]!.error} doing="making room" onretry={d.tried[w.target]!.again} />{/if}
+      {/each}
+    {/snippet}
+  </Message>
+{/if}
 
 <style>
-  .nr:not(.dsec) {
-    padding: var(--s4);
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-  }
-  .nr > b {
-    display: block;
-    font-size: var(--t-lead);
-    font-weight: 600;
-    line-height: 1.3;
-    text-wrap: balance;
-  }
-  p {
-    margin: 4px 0 0;
-    max-width: 56ch;
-    font-size: var(--t-sm);
-    line-height: 1.45;
-    color: var(--t2);
-    text-wrap: pretty;
-  }
   .br {
-    margin-top: var(--s4);
+    margin: 6px 0 2px;
   }
-  .ac {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    margin-top: var(--s4);
-  }
-  .ac .b {
+  .b {
     gap: 6px;
   }
-  .ac .lk {
+  .cost {
     font-size: var(--t-sm);
-  }
-  small {
-    font-size: var(--t-sm);
-    color: var(--mute);
-    font-variant-numeric: tabular-nums;
   }
 </style>

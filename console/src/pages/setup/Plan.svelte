@@ -9,6 +9,7 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import { EXTRAS } from "../../lib/extras";
+  import { takes, waiting } from "../../lib/fits";
   import { because, callOf, listed, quoted, understood } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf } from "../../lib/room";
@@ -24,8 +25,16 @@
   const logo = (name: string) => mark(logoKeys({ name, spec: on.entry(name)?.manifest }));
   const says = (name: string) => on.entry(name)?.description ?? "";
   const taken = $derived(on.services.filter(on.takes));
-  const now = $derived([...on.chosen, ...taken.filter((s) => !on.tight(s))].reduce((n, a) => n + (a.memory ?? 0), 0));
-  const waits = $derived([...on.waiting.map((a) => ({ name: callOf(a), memory: a.memory })), ...taken.filter(on.tight).map((s) => ({ name: s.title, memory: s.memory ?? 0 }))]);
+  // All of it is weighed by the one rule, again with every change to it.
+  $effect(() => {
+    const apps = on.wanted.map((a) => a.name).filter((n) => !on.here.some((a) => a.name === n)), services = taken.map((s) => s.name);
+    untrack(() => void on.weigh(apps, services));
+  });
+  const room = $derived(on.weighed);
+  const now = $derived(takes(room));
+  const waits = $derived(waiting(room).length > 0);
+  const one = $derived(waiting(room).length === 1);
+  const how = $derived(new Map((room?.wishes ?? []).map((w) => [`${w.kind}/${w.name}`, w])));
   const mail = $derived(on.steps.find((s) => s.id === "mail")?.found);
   let shelf = $state(false);
   const rest = $derived(on.catalog.filter((e) => !e.perPerson && !on.list.some((a) => a.name === e.name) && !on.here.some((a) => a.name === e.name)).sort((a, b) => callOf(a).localeCompare(callOf(b))));
@@ -45,7 +54,7 @@
       <AppIcon title={a.title} mark={logo(a.name)} size={44} />
       <div>
         <b>{callOf(a)}{#if callOf(a) !== a.title}<small>{a.title}</small>{/if}</b>
-        <span>{inside ? because(a) : "Left out."}{#if tight} <i>It waits for room.</i>{/if}</span>
+        <span>{inside ? because(a) : "Left out."}{#if tight && inside}{" "}<i>It waits for room.</i>{:else if inside && how.get(`app/${a.name}`)?.fits === "unknown"}{" "}<i>How much room it takes shows once it runs.</i>{/if}</span>
         {#if inside && says(a.name)}<em>{says(a.name)}</em>{/if}
       </div>
       {#if inside}<button type="button" class="x" aria-label="Leave out {callOf(a)}" title="Leave it out" onclick={() => on.out.add(a.name)}><Icon name="x" size={14} /></button>
@@ -86,24 +95,24 @@
       {@const yes = on.takes(s)}
       <li class:off={!yes}>
         <span class="none"><Icon name={EXTRAS[s.name].icon} size={18} /></span>
-        <div><b>{s.title}</b><span>{s.says}{#if on.tight(s)} <i>It waits for room.</i>{/if}</span><em>{s.why}</em></div>
+        <div><b>{s.title}</b><span>{s.says}{#if on.tight(s)}{" "}<i>It waits for room.</i>{/if}</span><em>{s.why}</em></div>
         <Switch on={yes} label={s.title} onflip={() => on.flipped.set(s.name, !yes)} />
       </li>
     {/each}
   </ul>
 {/if}
 
-{#if waits.length}<NoRoom {waits} size={plan.size} used={plan.size - plan.free} takes={now} {grow} without={on.chosen.length ? "I set up the rest now, and what waits starts by itself once there is room." : "It starts by itself once there is room."} />{/if}
+{#if waits && room}<div class="nr"><NoRoom {room} {grow} without={on.chosen.length ? `I set up the rest now; ${one ? "this starts by itself" : "these start by themselves"} once there is room.` : `${one ? "It starts by itself" : "They start by themselves"} once there is room.`} onfreed={on.grown} /></div>{/if}
 
 <ul class="always" aria-label="What comes with every cell">
   {#each ALWAYS as [icon, t] (t)}<li><Icon name={icon} size={14} />{t}</li>{/each}
 </ul>
 
 <div class="act">
-  <button class="b p big" disabled={busy || !on.wanted.length} onclick={onyes}>{busy ? "Starting …" : waits.length && on.chosen.length ? "Set up what fits" : on.chosen.length > 1 ? "Set it all up" : "Set it up"}</button>
+  <button class="b p big" disabled={busy || !on.wanted.length} onclick={onyes}>{busy ? "Starting …" : waits && on.chosen.length ? "Set up what fits" : on.chosen.length > 1 ? "Set it all up" : "Set it up"}</button>
   <button class="b big" disabled={busy} onclick={onback}>{on.about.trim() ? "Change what I said" : "Say what we do"}</button>
 </div>
-<p class="note">{on.chosen.length ? `Takes a few minutes and ${sizeOf(now)} of ${sizeOf(plan.free)} free memory. You can change all of it at any time.` : on.wanted.length ? "Nothing starts before there is room." : "Put one back, or add something else."}</p>
+<p class="note">{on.chosen.length ? `Takes a few minutes${now && room ? ` and ${sizeOf(now)} of ${sizeOf(room.free.memory)} free memory` : ""}. You can change all of it at any time.` : on.wanted.length ? "Nothing starts before there is room." : "Put one back, or add something else."}</p>
 
 <style>
   /* A long story does not push the plan away; the way back shows all of it. */
@@ -173,6 +182,9 @@
     font-size: var(--t-sm);
     font-weight: 600;
     color: var(--mute);
+  }
+  .nr {
+    margin-top: var(--s5);
   }
   .with {
     margin-top: 4px;
