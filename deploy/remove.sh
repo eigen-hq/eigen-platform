@@ -83,6 +83,19 @@ remove_role() {
   else echo none; fi
 }
 
+# remove_purgeable prints the packages the cell added whose purge takes
+# nothing else: one that software of the machine's own came to need stays.
+remove_purgeable() {
+  local p
+  while read -r p; do
+    apt-get -s purge "$p" 2>/dev/null | awk -v list="$REMOVE_PACKAGES_FILE" '
+      BEGIN { while ((getline l <list) > 0) ours[l] = 1 }
+      $1 == "Purg" || $1 == "Remv" { sub(/:.*/, "", $2); if (!($2 in ours)) other = 1 }
+      END { exit other }' && echo "$p"
+  done <"$REMOVE_PACKAGES_FILE"
+  return 0
+}
+
 # remove_run takes everything off, in the order that keeps each step from
 # hanging on the one before: the cell's own services, Kubernetes with its
 # containers, mounts and network, Longhorn's sessions and data, the system's
@@ -130,6 +143,9 @@ remove_run() {
     [ "$(readlink "/etc/systemd/system/$u")" != /dev/null ] || systemctl unmask -q "$u"
   done
   if [ -s "${REMOVE_PACKAGES_FILE:-/nonexistent}" ]; then
+    f=$(remove_purgeable)
+    REMOVE_KEPT=$(comm -23 "$REMOVE_PACKAGES_FILE" <(echo "$f") | paste -sd' ')
+    printf '%s' "${f:+$f$'\n'}" >"$REMOVE_PACKAGES_FILE"
     # shellcheck disable=SC2046 # one package a line
     DEBIAN_FRONTEND=noninteractive apt-get purge -yq $(cat "$REMOVE_PACKAGES_FILE") >/dev/null 2>&1
   fi
@@ -202,12 +218,14 @@ remove_main() {
   printf '\n  ✓ Nothing of the cell is left on this machine (%ss)\n\n' "$((SECONDS - started))"
   printf "  Removed     %s, the cell's services, firewall\n              rules, kernel settings, packages it added and its files\n" "$what"
   printf "  Checked     files, services, firewall, network links, mounts, processes,\n              storage sessions, packages and users: none of the cell's is left\n"
-  printf "  Kept        the machine's own packages and users; kernel limits the cell\n              raised and empty firewall chains go at the next restart\n\n"
+  printf "  Kept        the machine's own packages and users; kernel limits the cell\n              raised and empty firewall chains go at the next restart\n"
+  [ -z "${REMOVE_KEPT:-}" ] || printf "              %s: the machine's own software needs them\n" "$REMOVE_KEPT"
+  printf '\n'
 }
 
 # remove_script prints cell-remove.
 remove_script() {
   printf '#!/usr/bin/env bash\n# Takes the cell off this machine and leaves nothing of it (E-615), written by node.sh.\nset -uo pipefail\n'
-  declare -f remove_paths remove_lines remove_mounts remove_orphan_mount remove_leftovers remove_role remove_run remove_main
+  declare -f remove_paths remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_run remove_main
   printf 'remove_main "$@"\n'
 }

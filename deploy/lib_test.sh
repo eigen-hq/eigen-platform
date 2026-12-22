@@ -1155,6 +1155,20 @@ sed -i.bak '/^# cell: longhorn$/,/^}$/d' "$r/etc/multipath.conf"
 rm -f "$r"/etc/*/*.bak "$r"/etc/*.bak
 touch "$r/usr/local/bin/kubectl"
 check "cell-remove leaves the machine's own things alone" "" "$(REMOVE_ROOT=$r remove_leftovers)"
+# A package the cell added that the machine's own software came to need
+# stays, with what it pulled in; the rest goes.
+apt-get() { # -s purge <package>: what a purge would take
+  case $3 in
+    git) printf 'Purg git [1]\nPurg owners-tool [1]\n' ;;
+    git-man) printf 'Purg git-man [1]\nPurg git [1]\nPurg owners-tool [1]\n' ;;
+    nfs-common) printf 'Purg nfs-common [1]\n' ;;
+    rpcbind) printf 'Purg nfs-common [1]\nPurg rpcbind:amd64 [1]\n' ;;
+  esac
+}
+REMOVE_PACKAGES_FILE=$tmp/packages
+printf 'git\ngit-man\nnfs-common\nrpcbind\n' >"$REMOVE_PACKAGES_FILE"
+check "cell-remove purges no package the machine's own software needs" $'nfs-common\nrpcbind' "$(remove_purgeable)"
+unset -f apt-get; unset REMOVE_PACKAGES_FILE
 check "cell-remove is a whole program" 0 "$(remove_script | bash -n && echo 0)"
 # Every file node.sh puts on a machine is one cell-remove takes off: a new
 # one without a line in remove_paths fails here, not first on a machine.
