@@ -35,7 +35,8 @@ They sign in again with the password and second factor they had. App passwords a
 
 ## Good to know
 
-- An invite needs an email to go by mail. If the person has none, press **Change name or mail address** on their sheet, add it, then send the link. The same form changes the name; the username stays.
+- An invite needs an email to go by mail. If the person has none, press **Add** beside **Mail goes to** on their sheet, type it, then send the link. The same form changes the name; the username stays. When their mail goes to a mailbox on the cell, they get a one-time password instead of a link: the mailbox opens only once they are signed in.
+- Everyone changes their own mail address in Settings (Guide: Tell the agents how you like it).
 - After ten wrong passwords in a row the sign-in blocks for a while. That is no lock: it lifts by itself.
 
 ## If it does not work
@@ -53,6 +54,6 @@ They sign in again with the password and second factor they had. App passwords a
 
 - You cannot unlock, sign out or reset the second factor of yourself, a machine account, an agent's account or a superuser: another admin does it.
 - A person with no authenticator device shows "missing" under **Second factor**, or "at the next sign-in" when the cell requires one, with no **Lost it**: there is nothing to reset.
-- **Change name or mail address** saves only what you changed, so two admins editing one person do not undo each other. An empty email takes the address away: invites then show a one-time password, and apps know the person by an address the cell gives them, `firstname.lastname@{{domain}}`.
+- **Change name or mail address** saves only what you changed, so two admins editing one person do not undo each other. An empty email takes the address away. With a mailbox on the cell, their mail goes there from then on; without one, apps know the person by an address the cell gives them, `firstname.lastname@{{domain}}`, and nobody mails them. Either way, invites then show a one-time password.
 - If the mail server does not answer at that moment, their mail passwords end once it does. Until then Team shows the person under **Stands out** with "mail still open".
 - Every one of these steps is in the audit log (Guide: Read the audit log). A reset of a second factor also mails the admins.
