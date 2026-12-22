@@ -12786,7 +12786,7 @@ components:
         kind: {type: string, enum: [diagnose, package, ask]}
         app: {type: string, description: "The app to diagnose, the name of the app to package, or the app an ask is about (optional for ask)."}
         input: {type: string, maxLength: 65536, description: "package: the Compose file. ask: the request in plain words, at most 4000 characters; an ask without an app sees the cell (apps, machines, changes) but not the inside of an app; it proposes no app change, only a setting of the cell (backup target, mail, model provider; E-202)."}
-        effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons, how many model calls it gets (15, 25, 40) and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}
+        effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}
         model: {type: string, maxLength: 200, description: "The model the task asks for, by its name in the model gateway: <provider>/<model> of a provider set (GET /v0/models), or a model the cell runs (cell-<name>), or fast, the cell's model for short, simple work. Absent: the agent's own model, else the cell's. While a budget bounds the agents it needs a price (E-280)."}
         attachments: {$ref: "#/components/schemas/AttachmentIDs"}
         about: {$ref: "#/components/schemas/TaskAbout"}

@@ -1,0 +1,13 @@
+---
+when: "Doing something inside an app for a person: its tools, API and commands"
+tools: [listAppTools, callAppTool, findAppApi, callAppApi, readAppHelp, runAppCommand, setAppTools, setMyAppKey, listDeployFiles, runPlan]
+---
+Work inside an app runs as the person your task is for, with their rights there. The platform signs in for them.
+
+Best first: the app's own tools (listAppTools), its API (findAppApi, or its docs), then its CLI (readAppHelp, runAppCommand), which runs as the app's admin and so belongs to an admin's job. Your notes of the app may know the way already.
+
+- Reads and tools that only add run at once. Send other calls all the same: the platform runs them, or answers `propose-step`. That, and every DELETE, goes as a step (`call` or `tool`) into one plan for the whole job, written so the person sees which records it touches.
+- A command is one program and its arguments, as the docs and the help say: no shell and no inline code.
+- Your receipt names what the app made or changed from its output, never from what you expected.
+- When the app does not take the person's sign-in, pass on the next step of the error. A key they make in the app they give to the platform, never into the conversation.
+- Keep what worked as a note of the app: the path and user of its CLI, the commands, where its API description is.
