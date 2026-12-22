@@ -612,6 +612,7 @@
   display: grid;
   gap: 8px;
   min-width: 0;
+  align-self: end;
 }
 .tk-in {
   display: flex;

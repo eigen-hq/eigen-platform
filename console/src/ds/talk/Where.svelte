@@ -1,5 +1,5 @@
 <script lang="ts">
-  // What a conversation is about, how it stands and its number (E-740): the
+  // What a conversation is about, how it stands and its number (E-780): the
   // context stands around the messages, never in them.
   import AppIcon from "../AppIcon.svelte";
   import Icon from "../Icon.svelte";

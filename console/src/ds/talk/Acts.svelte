@@ -1,5 +1,5 @@
 <script lang="ts">
-  // What one does with an answer (E-740): copy it, hear it. Small and in one
+  // What one does with an answer (E-780): copy it, hear it. Small and in one
   // line, so the words above stay the answer.
   import { api, must } from "../../lib/api/client";
   import { plain } from "../../lib/prose";

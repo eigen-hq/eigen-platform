@@ -1,4 +1,4 @@
-// What a person said, without what the agent's model reads around it (E-740).
+// What a person said, without what the agent's model reads around it (E-780).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { newsOf, said } from "../src/lib/said.ts";

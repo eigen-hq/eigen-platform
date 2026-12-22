@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The agent at work, as one watches a colleague (E-740): what is behind
+  // The agent at work, as one watches a colleague (E-780): what is behind
   // it, what it is at right now, and since when. Only the last steps stay in
   // sight; the rest is a count, and all of it is under "How I got there".
   import Icon from "../Icon.svelte";

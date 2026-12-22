@@ -458,7 +458,7 @@ type TaskAnswer struct {
 	// +kubebuilder:validation:items:MaxLength=200
 	Unchecked []string `json:"unchecked,omitempty"`
 	// FollowUps are what the person may want next, in their words: each is
-	// one tap in the conversation (E-740).
+	// one tap in the conversation (E-780).
 	// +optional
 	// +kubebuilder:validation:MaxItems=3
 	// +kubebuilder:validation:items:MinLength=1

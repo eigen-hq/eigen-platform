@@ -1,4 +1,4 @@
-// The agent of the mock in a conversation (E-740): what it does step by step
+// The agent of the mock in a conversation (E-780): what it does step by step
 // and how it ends, so one can ask, watch, answer and go on as on a real cell.
 // The transcript opens with the words the agent's model reads, as the agent
 // writes them: the console must never show those to a person.
