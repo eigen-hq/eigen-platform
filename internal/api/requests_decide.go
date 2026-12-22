@@ -24,8 +24,8 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
-	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 // The admin's side of what staff ask for (E-496): the requests for the same
@@ -215,14 +215,6 @@ func storageOf(s *cellv1.AppSpec) int64 {
 	return n
 }
 
-func memoryOf(s *cellv1.AppSpec) int64 {
-	var n int64
-	for _, p := range s.PodsMemory() {
-		n += p
-	}
-	return n
-}
-
 func size(b int64) string {
 	if b < 1<<30 {
 		return fmt.Sprintf("%d MB", b>>20)
@@ -359,7 +351,7 @@ type requestDesk struct {
 	*requestsNow
 	jobs   func(*cellv1.App) readJobs
 	groups []keycloak.Group
-	room   *health.Capacity
+	room   *room.Machines
 }
 
 func (s *Server) desk(ctx context.Context) (*requestDesk, error) {
@@ -377,7 +369,7 @@ func (s *Server) desk(ctx context.Context) (*requestDesk, error) {
 	if d.groups, err = s.Identity.ListGroups(ctx); err != nil {
 		return nil, identityError(err)
 	}
-	if d.room, err = s.judge(ctx); err != nil {
+	if d.room, err = s.roomNow(ctx); err != nil {
 		return nil, err
 	}
 	return d, nil
@@ -708,30 +700,31 @@ func (s *Server) deployOf(ctx context.Context, g []*cellv1.Request) (*cellv1.Dep
 	return nil, nil
 }
 
-// fits weighs what an app asks for against what the cell has free.
+// fits says whether the machines have room for an app (E-791).
 func (d *requestDesk) fits(spec *cellv1.AppSpec) *requestRoom {
-	if d.room == nil || d.room.Memory.Size == 0 {
+	if d.room == nil {
 		return nil
 	}
-	mem, disk := memoryOf(spec), storageOf(spec)
-	free := int64(max(0, d.room.Memory.Size-d.room.Memory.Reserved))
-	if mem > free {
-		return &requestRoom{Says: fmt.Sprintf("There is no room: it needs %s of memory, and %s is free. Add a machine, or remove an app nobody needs.", size(mem), size(free))}
+	f := d.room.Clone().Judge(room.Wish{Spec: spec})[0]
+	switch {
+	case f.Fits == room.No:
+		return &requestRoom{Says: "There is no room. " + f.Why}
+	case f.Fits == room.Unknown && f.Why == "":
+		return nil
+	case f.Fits == room.Unknown:
+		return &requestRoom{Fits: true, Says: f.Why}
 	}
-	says := "It fits."
-	if mem > 0 {
-		says = fmt.Sprintf("It fits: %s of memory of %s free", size(mem), size(free))
+	var needs []string
+	if f.Memory > 0 {
+		needs = append(needs, fmt.Sprintf("%s of memory of %s free", size(f.Memory), size(d.room.Free())))
 	}
-	if x := d.room.Disk; x != nil && disk > 0 {
-		left := max(0, int64(float64(x.Size)*0.75)-x.Used)
-		if disk > left {
-			return &requestRoom{Says: fmt.Sprintf("There is no room: it needs %s of disk, and %s is free. Add a machine, or remove what nobody needs.", size(disk), size(left))}
-		}
-		if mem > 0 {
-			says += fmt.Sprintf(", %s of disk of %s", size(disk), size(left))
-		}
+	if free, ok := d.room.Disk(); ok && f.Disk > 0 {
+		needs = append(needs, fmt.Sprintf("%s of disk of %s", size(f.Disk), size(free)))
 	}
-	return &requestRoom{Fits: true, Says: strings.TrimSuffix(says, ".") + "."}
+	if len(needs) == 0 {
+		return &requestRoom{Fits: true, Says: "It fits."}
+	}
+	return &requestRoom{Fits: true, Says: "It fits: " + strings.Join(needs, ", ") + "."}
 }
 
 // access are the ways to let the people of g in: into app, or into a new
@@ -971,7 +964,8 @@ func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, 
 			return err
 		}
 		var ch struct{ Name, Revision string }
-		body := map[string]any{"catalog": t.Entry.Name, "reason": requestReason(g), "groups": append([]string{}, dec.Groups...)}
+		body := map[string]any{"catalog": t.Entry.Name, "reason": requestReason(g), "groups": append([]string{}, dec.Groups...),
+			"whenRoom": true} // the request said whether it fits (E-791)
 		if err = s.as(ctx, c, s.installApp, nil, body, &ch); err == nil {
 			dec.Change = ch.Name
 			err = s.approveAs(ctx, c, ch.Name)

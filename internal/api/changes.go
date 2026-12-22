@@ -105,13 +105,15 @@ type changeView struct {
 	Approval   approvalView    `json:"approval"`
 	Phase      string          `json:"phase"`
 	Message    string          `json:"message,omitempty"`
-	CreatedAt  time.Time       `json:"createdAt"`
-	StartedAt  *time.Time      `json:"startedAt"`
-	FinishedAt *time.Time      `json:"finishedAt"`
-	Backup     string          `json:"backup,omitempty"`
-	Restore    string          `json:"restore,omitempty"`
-	Task       string          `json:"task,omitempty"`
-	MayDecide  bool            `json:"mayDecide"`
+	// WaitsFor: no-room, an install that starts once the machines have room.
+	WaitsFor   string     `json:"waitsFor,omitempty"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	StartedAt  *time.Time `json:"startedAt"`
+	FinishedAt *time.Time `json:"finishedAt"`
+	Backup     string     `json:"backup,omitempty"`
+	Restore    string     `json:"restore,omitempty"`
+	Task       string     `json:"task,omitempty"`
+	MayDecide  bool       `json:"mayDecide"`
 	// Revision is the app as it is now, for one who may decide: their
 	// approval names it (E-247).
 	Revision string `json:"revision,omitempty"`
@@ -242,7 +244,7 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 		Restores:  cr.Spec.Backup, Path: cr.Spec.Path, At: timePtr(cr.Spec.At), DeleteData: cr.Spec.DeleteData, Patch: json.RawMessage("null"),
 		Approval: approvalView{Required: cr.Spec.Approval.Required, Decision: cr.Spec.Approval.Decision,
 			By: cr.Spec.Approval.By, At: timePtr(cr.Spec.Approval.At), Reason: cr.Spec.Approval.Reason},
-		Phase: string(cr.Status.Phase), Message: cr.Status.Message, CreatedAt: cr.CreationTimestamp.Time,
+		Phase: string(cr.Status.Phase), Message: cr.Status.Message, WaitsFor: cr.Status.Code, CreatedAt: cr.CreationTimestamp.Time,
 		StartedAt: timePtr(cr.Status.StartedAt), FinishedAt: timePtr(cr.Status.FinishedAt),
 		Backup: cr.Status.Backup, Restore: cr.Status.Restore, Task: cr.Spec.Task,
 		Checks: []checkView{}, CheckedFrom: timePtr(cr.Status.CheckedFrom),

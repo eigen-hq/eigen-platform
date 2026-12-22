@@ -726,7 +726,7 @@ func (s *Server) knowledgeSearch(ctx context.Context) (knowledgeSearch, error) {
 	if err != nil {
 		return v, err
 	}
-	for _, m := range room(machines, 0, cell.LocalModelPrefix+cell.SearchModel).Machines {
+	for _, m := range copiesRoom(machines, 0, cell.LocalModelPrefix+cell.SearchModel).Machines {
 		if m.Open && (v.Machine == "" || m.Free > v.Free) {
 			v.Free, v.Machine = m.Free, m.Name
 		}

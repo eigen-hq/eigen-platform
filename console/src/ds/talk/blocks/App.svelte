@@ -2,7 +2,7 @@
   // An app (E-560, the design's Programm): how it stands, opening its page;
   // one from the catalog that is not set up yet, with Set up as in the
   // catalog. Pausing an app follows once the platform can pause one.
-  import { api, must } from "../../../lib/api/client";
+  import { api, ApiError, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { appState } from "../../../lib/home";
   import { logoKeys, mark } from "../../../lib/logos";
@@ -28,11 +28,12 @@
   }, () => onhide());
   const act = new Act(r.run);
 
-  const setUp = (e: S["CatalogEntry"]) =>
+  const setUp = (e: S["CatalogEntry"], whenRoom = false) =>
     act.run("install", async () => {
-      const c = must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "set up from an agent's answer in the console" } }));
-      return waits(c) ? "Asked for. It waits for a yes under Changes." : `${e.title || e.name} is being set up. It is ready in a few minutes, with sign-in and backups.`;
+      const c = must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "set up from an agent's answer in the console", ...(whenRoom ? { whenRoom } : {}) } }));
+      return whenRoom && !waits(c) ? `${e.title || e.name} installs by itself once there is room.` : waits(c) ? "Asked for. It waits for a yes under Changes." : `${e.title || e.name} is being set up. It is ready in a few minutes, with sign-in and backups.`;
     });
+  const noRoom = $derived(act.failed?.error instanceof ApiError && act.failed.error.problem.code === "no-room");
   // The badge on its tile, as Start draws it.
   const badge = (a: S["App"]): AppState =>
     a.phase === "Installing" ? "new" : a.phase === "Updating" || a.phase === "RollingBack" || a.phase === "Restoring" ? "upd" : appState(a).tone === "bad" ? "need" : "";
@@ -51,7 +52,7 @@
       <Row title={e.title || e.name} note={e.description || "from the catalog, not set up yet"}>
         {#snippet lead()}<AppIcon title={e.title || e.name} mark={mark(logoKeys(e))} size={32} />{/snippet}
         {#snippet trail()}
-          {#if admin}<button type="button" class="b sm p" disabled={!!act.busy} onclick={() => setUp(e)}>Set up</button>{/if}
+          {#if admin}<button type="button" class="b sm p" disabled={!!act.busy} onclick={() => setUp(e, noRoom)}>{noRoom ? "Let it wait" : "Set up"}</button>{/if}
         {/snippet}
       </Row>
     {/if}

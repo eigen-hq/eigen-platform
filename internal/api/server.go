@@ -731,6 +731,7 @@ func (s *Server) routes() []route {
 		{"DELETE", "/v0/nodes/{name}/planned", RoleAdmin, s.endPlanned},
 		{"GET", "/v0/nodes/{name}/removal", RoleViewer, s.removalPlanOf},
 		{"GET", "/v0/capacity", RoleViewer, s.capacity},
+		{"POST", "/v0/room", RoleViewer, s.judgeRoom},
 		{"GET", "/v0/extras", RoleViewer, s.listExtras},
 		{"PUT", "/v0/extras/{name}", RoleAdmin, s.setExtra},
 		{"GET", "/v0/hosting", RoleViewer, s.hosting},
@@ -1129,6 +1130,8 @@ type Error struct {
 	Raw string
 	// Retry is how long a refused caller waits (Retry-After); 0 for none.
 	Retry time.Duration
+	// Ways are what makes room, on no-room (E-791).
+	Ways []roomWay
 }
 
 // Step is a next step: text, and the operation that does it if one does.
@@ -1247,19 +1250,20 @@ func codeOf(e *Error) string {
 
 // errorBody is an error as the API answers it (Error in openapi.yaml).
 type errorBody struct {
-	Error    string `json:"error"`
-	Code     string `json:"code"`
-	Detail   string `json:"detail,omitempty"`
-	Next     []Step `json:"next,omitempty"`
-	Evidence string `json:"evidence,omitempty"`
-	Raw      string `json:"raw,omitempty"`
+	Error    string    `json:"error"`
+	Code     string    `json:"code"`
+	Detail   string    `json:"detail,omitempty"`
+	Next     []Step    `json:"next,omitempty"`
+	Evidence string    `json:"evidence,omitempty"`
+	Raw      string    `json:"raw,omitempty"`
+	Ways     []roomWay `json:"ways,omitempty"`
 }
 
 func writeError(w http.ResponseWriter, e *Error) {
 	if e.Retry > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.Retry.Seconds()))))
 	}
-	writeJSON(w, e.Status, errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw})
+	writeJSON(w, e.Status, errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw, Ways: e.Ways})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

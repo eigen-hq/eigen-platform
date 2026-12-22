@@ -24,6 +24,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 // --- changes to apps -------------------------------------------------------
@@ -182,7 +183,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 			// let run, whose failure is mostly the app refusing a wrong id:
 			// it must not keep the app's next update from applying itself
 			// (E-608). Its backup and health check are its own (E-618).
-			if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" {
+			// An install that waits for room changed nothing yet, maybe for
+			// days (E-791).
+			if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" || cr.Status.Phase == cellv1.RunPending && cr.Status.Code == cellv1.CodeNoRoom {
 				continue
 			}
 			if f := cr.Status.FinishedAt; cr.Spec.App == spec.App && f != nil && cr.Status.Phase != cellv1.RunRejected && (last == nil || last.Status.FinishedAt.Before(f)) {
@@ -488,9 +491,8 @@ func (s *Server) fromCatalog(cr cellv1.ChangeRequestSpec) (bool, error) {
 
 // copyFits tells whether an install's spec is a copy (only copyApp makes
 // one, of the app its task is about) of the app's newest backup, as an
-// older one may hold what people deleted since, whose volumes and database fit on the
-// machines' disks and whose largest pod fits in what a machine has
-// unreserved (E-601): a copy waits for room rather than take it. A chart's
+// older one may hold what people deleted since, whose volumes, database and
+// pods the machines have room for (E-601, E-791): a copy waits for room rather than take it. A chart's
 // volumes show only once it runs: a person decides.
 func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (bool, error) {
 	var spec cellv1.AppSpec
@@ -504,23 +506,12 @@ func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (boo
 	if i := slices.IndexFunc(backups, func(b backupView) bool { return b.Phase == string(cellv1.RunCompleted) }); i < 0 || backups[i].Name != spec.CopyOf.Backup {
 		return false, nil
 	}
-	var need int64
-	for _, v := range spec.Needs.Volumes {
-		need += v.Size.Value()
+	m, err := s.roomNow(ctx)
+	if err != nil {
+		return false, err
 	}
-	if d := spec.Needs.Database; d != nil {
-		size := d.Room()
-		need += size.Value()
-	}
-	if pods := spec.PodsMemory(); len(pods) > 0 {
-		machines, err := s.modelRoom(ctx)
-		if err != nil || roomFor(machines, slices.Max(pods)) != "" {
-			return false, err
-		}
-	}
-	// ok is false without Longhorn: a local cell, whose disk nobody measures.
-	room, ok, err := health.Room(ctx, s.Kube)
-	return err == nil && (!ok || need <= room), err
+	f := m.Judge(room.Wish{Spec: &spec})[0]
+	return f.Fits == room.Yes || f.Fits == room.Unknown && f.Why == "", nil
 }
 
 // changeForAgent is v as c reads it: what an agent reads reaches the model

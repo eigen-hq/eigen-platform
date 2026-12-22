@@ -240,6 +240,13 @@ paths:
         tag, a private registry) or runs on none of the cell's machines; 502
         when a registry does not answer: nothing is recorded, try again. A
         catalog entry is pinned and checked already and is not read again.
+
+        409 `no-room` when the machines have no room for it (E-791): `ways`
+        says what makes room, the recommended first, and nothing is
+        recorded. Tell the person the reason and the ways; when they want
+        the app anyway, call again with `whenRoom`: the install waits and
+        starts by itself once there is room. 409 `no-machine` when none of
+        the machines can run it at all.
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/InstallRequest"}}}
       responses:
@@ -6125,6 +6132,45 @@ paths:
         "200": {description: The cell's room., content: {application/json: {schema: {$ref: "#/components/schemas/Capacity"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/room:
+    post:
+      operationId: judgeRoom
+      x-assistant: true
+      x-agent: true
+      description: |
+        Whether apps and services fit on the machines before anyone installs
+        them (E-791), judged in their order, each with the room the ones
+        before it leave: apps of the catalog or by manifest, then services
+        of GET /v0/extras. For "can we also run X" and before you recommend
+        an app. What does not fit says why, and `ways` says what makes room.
+        It changes nothing; installApp applies the same rule.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                apps:
+                  type: array
+                  description: Each with catalog or manifest.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      catalog: {type: string, description: An entry of GET /v0/catalog.}
+                      name: {type: string}
+                      manifest: {type: object, additionalProperties: true, description: An app manifest (App spec) that is not in the catalog.}
+                services: {type: array, items: {type: string}, description: "Names of GET /v0/extras, such as voice-input."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What fits., content: {application/json: {schema: {$ref: "#/components/schemas/RoomCheck"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/extras:
     get:
       operationId: listExtras
@@ -6228,7 +6274,18 @@ paths:
         (E-660). It costs nothing until then. The page is outside the cell
         and works until `expiresAt`. 409: nobody hosts the cell who sells
         machines to it, or it takes no more machines; add one with
-        `createJoin`. 502: the host does not answer.
+        `createJoin`. 502: the host does not answer. The host recommends a
+        machine that also takes the installs that wait for room, and one of
+        at least the size in the body (`ways` of a `no-room`, E-791).
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                memory: {type: integer, format: int64, minimum: 0, description: "Bytes it must bring at least."}
+                disk: {type: integer, format: int64, minimum: 0, description: "Bytes it must bring at least."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -9168,6 +9225,59 @@ components:
               operation: {type: string, description: The operationId of this API that does the step.}
         evidence: {type: string, description: "The API path of the record that holds the proof, such as /v0/changes/{name}."}
         raw: {type: string, description: "The technical text: an upstream's answer, a Go error. For the one who debugs it."}
+        ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}, description: "On `no-room`: what makes room, the recommended first (E-791)."}
+    RoomWay:
+      type: object
+      additionalProperties: false
+      required: [kind, text, operation]
+      description: "One way to make room (E-791)."
+      properties:
+        kind: {type: string, enum: [book, connect, pause, switchOff, clean], description: "book: one more machine from the cell's host. connect: a server of the company's own. pause: an app nobody needs right now, its data stays. switchOff: a service an admin set to run in any case. clean: what fills the disks."}
+        text: {type: string}
+        operation: {type: string, description: "The operationId that does it: for pause updateApp with `paused`, for switchOff setExtra."}
+        target: {type: string, description: "The app or service it does it to."}
+        memory: {type: integer, format: int64, description: "Bytes: what a new machine must bring at least, or what the way frees."}
+        disk: {type: integer, format: int64, description: "Bytes a new machine must bring at least."}
+        price: {type: number, description: "A month, about, where the host named one; the booking says the exact one."}
+        currency: {type: string}
+    RoomFit:
+      type: object
+      additionalProperties: false
+      required: [name, kind, memory, fits]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        kind: {type: string, enum: [app, service]}
+        memory: {type: integer, format: int64, description: "Bytes it needs; for an app from a chart at least."}
+        disk: {type: integer, format: int64}
+        fits: {type: string, enum: ["yes", "no", unknown], description: "no: the machines could not run it. unknown: it shows only once it runs; it may be installed."}
+        tight: {type: boolean, description: "It fits, and leaves less than a fifth of the memory free."}
+        stops: {type: array, items: {type: string}, description: "Services of GET /v0/extras that make way for it and come back once there is room."}
+        code: {type: string, enum: [memory, one-machine, disk, placement, spare], description: "Why not. memory: the machines together have too little. one-machine: no single one has enough. placement: none of them is one it may run on. spare: a service leaves a fifth of the memory free for the apps."}
+        why: {type: string}
+    RoomCheck:
+      type: object
+      additionalProperties: false
+      required: [size, free, wishes, ways]
+      properties:
+        size:
+          type: object
+          additionalProperties: false
+          required: [memory]
+          description: "What the machines have in all, in bytes (disk absent where nobody measures it)."
+          properties:
+            memory: {type: integer, format: int64}
+            disk: {type: integer, format: int64}
+        free:
+          type: object
+          additionalProperties: false
+          required: [memory]
+          description: "What is left before any of it, in bytes: memory of all machines, and the most one disk takes (absent where nobody measures it)."
+          properties:
+            memory: {type: integer, format: int64}
+            disk: {type: integer, format: int64}
+        wishes: {type: array, items: {$ref: "#/components/schemas/RoomFit"}, description: "The apps in their order, then the services."}
+        ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}, description: "What makes room for all that does not fit, the recommended first; empty when everything fits."}
     Login:
       type: object
       additionalProperties: false
@@ -10581,6 +10691,7 @@ components:
         subdomain: {type: string}
         groups: {type: array, items: {type: string}, description: Groups who may use the app (empty means everyone).}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
+        whenRoom: {type: boolean, description: "Where the machines have no room for it, the install waits (`waitsFor` of the change) and starts by itself once there is some, instead of 409 `no-room`."}
         checks:
           type: array
           maxItems: 8
@@ -11654,6 +11765,7 @@ components:
           enum: ["", Pending, WaitingForApproval, Running, Succeeded, RolledBack, Failed, Rejected]
           description: Empty right after the change was recorded.
         message: {type: string}
+        waitsFor: {type: string, enum: [no-room], description: "no-room: an approved install that starts by itself once the machines have room (E-791); `rejectChange` lets it go. message says how much is missing."}
         createdAt: {type: string, format: date-time}
         startedAt: {type: string, format: date-time, nullable: true}
         finishedAt: {type: string, format: date-time, nullable: true}
