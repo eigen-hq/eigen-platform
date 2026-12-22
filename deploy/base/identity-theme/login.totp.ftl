@@ -27,8 +27,10 @@
             <div class="field">
                 <label for="totp" class="label">${msg("loginTotpStep3")}</label>
                 <div class="wrap">
-                    <input type="text" id="totp" name="totp" autocomplete="one-time-code" class="input" inputmode="numeric" maxlength="6" dir="ltr"
-                           aria-invalid="<#if messagesPerField.existsError('totp')>true</#if>">
+                    <div class="code">
+                        <input type="text" id="totp" name="totp" class="input" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]*" autocorrect="off" autocapitalize="off" spellcheck="false" dir="ltr"
+                               aria-invalid="<#if messagesPerField.existsError('totp')>true</#if>">
+                    </div>
                     <#if messagesPerField.existsError('totp')>
                         <span id="input-error-otp-code" class="field-error" aria-live="polite">${kcSanitize(messagesPerField.get('totp'))?no_esc}</span>
                     </#if>
@@ -55,5 +57,6 @@
                 <#if isAppInitiatedAction??><button type="submit" class="btn btn-secondary" id="cancelTOTPBtn" name="cancel-aia" value="true">${msg("doCancel")}</button></#if>
             </div>
         </form>
+        <script type="module" src="${url.resourcesPath}/js/code.js?v=${properties.cellVersion}"></script>
     </#if>
 </@layout.registrationLayout>
