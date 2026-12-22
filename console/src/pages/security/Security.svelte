@@ -242,7 +242,7 @@
 </script>
 
 {#snippet failure(key: string)}{#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
-{#snippet asking(about: string, hello: string)}{#if ask.can}<button type="button" class="b q" onclick={() => ask.open("", about, false, hello)}><Icon name="chat" size={14} />Ask</button>{/if}{/snippet}
+{#snippet asking(about: string, hello: string)}{#if ask.can}<button type="button" class="b q askq" aria-label="Ask" onclick={() => ask.open("", about, false, hello)}><Icon name="chat" size={14} /><span>Ask</span></button>{/if}{/snippet}
 
 {#if !loaded}
   <Waiting title="Looking at your protection" />

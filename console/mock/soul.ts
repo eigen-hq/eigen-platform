@@ -34,7 +34,7 @@ function offersOf(c: Cell, now: number): S["LearningOffer"][] {
 
 const mine = (c: Cell, me: Me) => c.notes.filter((n) => n.scope.kind === "person" && n.scope.name === `id-${me.username}`);
 
-// Where the person's mail goes (E-780). The code is always 123456.
+// Where the person's mail goes (E-785). The code is always 123456.
 let next: { address: string; code?: string; until: number } | undefined;
 function mailAddress(c: Cell, me: Me, method: string, body: Record<string, unknown>, now: number): S["MyMailAddress"] {
   const u = c.users.find((x) => x.username === me.username);

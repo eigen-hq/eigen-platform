@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Where the platform reaches the person (E-267, E-556, E-780): threads
+  // Where the platform reaches the person (E-267, E-556, E-785): threads
   // from the agent to their mail, which a tap changes, and for admins to
   // every channel, by logo. The switch with the moon says whether an
   // emergency also comes by mail in the quiet hours.

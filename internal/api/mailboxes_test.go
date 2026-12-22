@@ -355,7 +355,7 @@ func TestMailboxes(t *testing.T) {
 	}
 
 	// An invite goes into no mailbox on the cell, their own neither: it
-	// opens with the sign-in the invite is for (E-780).
+	// opens with the sign-in the invite is for (E-785).
 	f.setMail(keycloak.Mail{Host: "mail"})
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "bob", "name": "Bob", "email": "Alice@Example.org"})
 	for address, mailed := range map[string]bool{"Alice@Example.org": false, "Bob@example.ORG": false, "bob@example.com": true} {

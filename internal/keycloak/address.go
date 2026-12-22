@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// A person's own mail address (E-780).
+// A person's own mail address (E-785).
 
 // NewAddress is an address a person asked for: with Code (a hash) it waits
 // for the code mailed to it, without one they may take it as it is, since it

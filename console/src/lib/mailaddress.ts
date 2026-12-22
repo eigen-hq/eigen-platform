@@ -1,4 +1,4 @@
-// Where the platform writes the person (E-780), shared by the settings card,
+// Where the platform writes the person (E-785), shared by the settings card,
 // its sheet and the agent's offer.
 import { api, must } from "./api/client.ts";
 import type { components } from "./api/schema";

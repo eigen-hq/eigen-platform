@@ -48,14 +48,14 @@ var ErrPerson = errors.New("a person signs in with their own password and second
 
 type User struct {
 	// Email is where the platform mails the person: the address they were
-	// given, else their mailbox on the cell (E-780), "" for neither.
+	// given, else their mailbox on the cell (E-785), "" for neither.
 	// Address is the one apps see: Email, else the person's address on the
 	// cell (E-540).
 	Username, Name, Email, Address string
 	// AtMailbox: Email follows their mailbox on the cell.
 	AtMailbox bool
 	// NewAddress is an address the person wants and has not confirmed yet,
-	// or the one they may go back to; nil for none (E-780).
+	// or the one they may go back to; nil for none (E-785).
 	NewAddress *NewAddress
 	// UID is the account's fixed id, the sub of its tokens; a later
 	// account of the same username gets another.
@@ -166,7 +166,7 @@ const machineAttr = "cell-machine"
 
 // addressAttr marks an address the platform gave a person who has none
 // (E-540): apps see it. With atMailbox it is their mailbox on the cell, and
-// the platform mails them there (E-780); with "true" it mails nobody.
+// the platform mails them there (E-785); with "true" it mails nobody.
 const (
 	addressAttr = "cell-address"
 	atMailbox   = "mailbox"
@@ -564,7 +564,7 @@ func (c *Client) CreateUser(ctx context.Context, u User, password string) (User,
 // (E-540), as mail systems' address policies do: firstname.lastname@domain
 // from their name, umlauts written out, a number added when it is taken
 // (peter.otto2@). A person with a mailbox in mailboxes gets its address,
-// <username>@domain, and is mailed there (E-780). A given address keeps its
+// <username>@domain, and is mailed there (E-785). A given address keeps its
 // local part and moves when the mail domain changes. Machine and support
 // accounts get none; an address the person entered stays. taken holds
 // addresses that are not a person's (an app's sender, postmaster@).

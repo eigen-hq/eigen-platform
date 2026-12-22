@@ -195,7 +195,7 @@ type Identity interface {
 	AdminChanges(ctx context.Context, since time.Time) ([]keycloak.AdminChange, error)
 	// SetPreferences keeps a person's preferences on their account (E-554).
 	SetPreferences(ctx context.Context, username string, p cell.Preferences) (keycloak.User, error)
-	// A person's own mail address (E-780).
+	// A person's own mail address (E-785).
 	SetAddress(ctx context.Context, username, address string, mailbox bool, next *keycloak.NewAddress) (keycloak.User, error)
 	SetNewAddress(ctx context.Context, username string, next *keycloak.NewAddress) (keycloak.User, error)
 }
@@ -688,6 +688,9 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/tasks/{name}/items", RoleAgent, s.listItems},
 		{"GET", "/v0/tasks/{name}/attachments/{id}", RoleAgent, s.getAttachment},
 		{"POST", "/v0/tasks/{name}/items", RoleAgent, s.appendItems},
+		// What a person thinks of an answer (E-771).
+		{"PUT", "/v0/tasks/{name}/ratings/{at}", RoleAdmin, s.rateAnswer},
+		{"DELETE", "/v0/tasks/{name}/ratings/{at}", RoleAdmin, s.removeRating},
 		{"GET", "/v0/tasks/{name}/stream", RoleAgent, s.taskStream},
 		{"POST", "/v0/tasks/{name}/progress", RoleAgent, s.postProgress},
 		{"GET", "/v0/notes", RoleAdmin, s.listNotes},
@@ -947,7 +950,8 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				// Checked on every call, after it is recorded: an agent whose
 				// spec an admin narrows stops at its next call. It reads and
 				// changes only the app its task is about: what one app's logs
-				// say must not end up in another's.
+				// say must not end up in another's. A person's task about the
+				// whole cell reads how each company app runs (E-780).
 				a, task := agentOf(ctx), taskOf(ctx)
 				op, err := operationOf(rt)
 				if err != nil {
@@ -983,9 +987,13 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				}
 				if err == nil && pathApp(rt.method+" "+rt.path) && !task.cellWide(rt.method+" "+rt.path) && r.PathValue("name") != task.App {
 					// Or its copy (E-319), which it reads and changes too, one an
-					// admin gave it (E-462), or one they named (E-690).
-					_, err = s.changeTarget(r.Context(), cellv1.ChangeRequestSpec{App: r.PathValue("name")}, task)
-					err = askable(a, task, err)
+					// admin gave it (E-462), one they named (E-690), or how a
+					// company app runs, for a task about the whole cell (E-780).
+					var inside bool
+					if inside, err = s.readsInside(r.Context(), task, rt.method+" "+rt.path, r.PathValue("name")); err == nil && !inside {
+						_, err = s.changeTarget(r.Context(), cellv1.ChangeRequestSpec{App: r.PathValue("name")}, task)
+						err = askable(a, task, err)
+					}
 				}
 				if err == nil && strings.HasPrefix(rt.path, "/v0/deploys/{name}") {
 					err = s.deployOfTask(r.Context(), r.PathValue("name"))

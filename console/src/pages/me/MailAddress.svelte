@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Where I write you (E-780), one click deeper from Settings: the places a
+  // Where I write you (E-785), one click deeper from Settings: the places a
   // person's mail can go, the one it goes to on the thread from the agent,
   // and one tap to change it. Their mailbox in the cell takes over at once;
   // an address elsewhere is theirs once they type the code mailed to it.

@@ -69,7 +69,7 @@ Result: the agent checks it, closes the to-do and goes on with the task. If some
 
 ## Give an agent a right it lacks
 
-When an agent needs something it may not do, such as reading another app's logs, it asks. The request is as a card on Start and on its task: what it wants to do, why, and the right it lacks.
+When an agent needs something it may not do, such as reading another app's logs while it works on one app, it asks. The request is as a card on Start and on its task: what it wants to do, why, and the right it lacks.
 
 1. Press **Yes, for this** to allow it until the task ends, **Always** to allow it in every task, or **No**.
 
@@ -102,7 +102,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 
 ## Details
 
-- An ask is about what you have open: the box in the corner says so above your words, for example "About anna", and the agent reads that item before it starts, instead of guessing it from the question. Press the cross on it to ask about the whole cell. The task links back to the item. What an ask is about never lets an agent read or do more than it may.
+- An ask is about what you have open: the box in the corner says so above your words, for example "About anna", and the agent reads that item before it starts, instead of guessing it from the question. Press the cross on it to ask about the whole cell: then the agent looks into any of the company's apps by itself, its logs, containers, usage and backups, when the question needs it. It changes nothing by looking, and a person's own app stays closed. The task links back to the item. What an ask is about never lets an agent read or do more than it may.
 - The ask box at the end of an app's page asks about that app: Ops then reads its state, containers, logs and changes, and answers right there. Questions take up to 4000 characters; Enter sends, Shift+Enter makes a new line.
 - Effort: **Quick** makes only the steps the answer needs and says what it left out, **Normal** lets the agent judge how much to check, **Thorough** looks for a second piece of evidence for a cause. None of them is a limit; a run that goes in circles stops after 60 steps. A reply keeps the task's effort.
 - **Model for this task**, in the options, shows once the cell has more than one model. **Usual model** is the agent's own model, else the cell's. **Fast model, for short work** answers sooner and costs less; take it for a lookup, not to find a cause. While a budget bounds agents, the chosen model needs a price or the ask is refused.

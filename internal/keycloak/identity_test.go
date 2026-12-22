@@ -195,7 +195,7 @@ func TestGiveAddresses(t *testing.T) {
 	if v := jw.view(nil, false, nil); v.Email != "" || v.Address != "juergen.weiss@cell.test" {
 		t.Errorf("jw: email %q, address %q", v.Email, v.Address)
 	}
-	// Mail goes to a mailbox on the cell (E-780), and nowhere once it is gone.
+	// Mail goes to a mailbox on the cell (E-785), and nowhere once it is gone.
 	mo := func() User {
 		raw, _ := json.Marshal(users["9"])
 		var k kuser

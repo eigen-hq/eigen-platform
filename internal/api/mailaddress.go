@@ -20,7 +20,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
-// A person changes and takes away their own mail address (E-780): their
+// A person changes and takes away their own mail address (E-785): their
 // mailbox on the cell at once, an address elsewhere once they typed the code
 // mailed to it. Apps know people by their address, so nobody takes one they
 // cannot read.

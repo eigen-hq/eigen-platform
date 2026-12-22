@@ -258,7 +258,7 @@ func TestCreateTask(t *testing.T) {
 	if code != 201 || !strings.HasPrefix(field(body, "name").(string), "notes-ask-") {
 		t.Errorf("ask about an app: %d %v", code, body)
 	}
-	// An ask about the cell sees the cell, not the inside of an app.
+	// An ask about the cell sees the cell and how its apps run (E-780).
 	code, body = h.do("POST", "/v0/tasks", "admin", map[string]any{"kind": "ask", "input": "which machine is fullest?"})
 	if code != 201 || field(body, "app") != "" || !strings.HasPrefix(field(body, "name").(string), "ask-") {
 		t.Fatalf("ask about the cell: %d %v", code, body)
@@ -271,8 +271,8 @@ func TestCreateTask(t *testing.T) {
 	if code, _ := h.do("GET", "/v0/apps", "agent", nil); code != 200 {
 		t.Errorf("ask lists apps: %d", code)
 	}
-	if code, _ := h.do("GET", "/v0/apps/notes/logs", "agent", nil); code != 403 {
-		t.Errorf("ask about the cell reads an app's logs: %d", code)
+	if code, _ := h.do("GET", "/v0/apps/notes/pods", "agent", nil); code != 200 {
+		t.Errorf("ask about the cell reads an app's containers: %d", code)
 	}
 	if code, _ := h.do("PATCH", "/v0/apps/notes", "agent", map[string]any{"patch": map[string]any{"version": "2"}, "reason": "x"}); code != 403 {
 		t.Errorf("ask about the cell proposes a change: %d", code)

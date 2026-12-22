@@ -16,7 +16,7 @@ import (
 
 // A person takes their private address out and is mailed at their mailbox,
 // goes back within the hour, and takes an address elsewhere only with the
-// code mailed to it (E-780).
+// code mailed to it (E-785).
 func TestMyMailAddress(t *testing.T) {
 	h := newHarness(t)
 	f := h.server.Identity.(*fakeIdentity)

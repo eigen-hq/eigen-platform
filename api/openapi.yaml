@@ -3012,7 +3012,7 @@ paths:
       description: |
         Changes a person's name or mail address; a field left out stays,
         an empty address takes it away: a person with a mailbox in the
-        cell is mailed there from then on (E-780), anyone else nowhere
+        cell is mailed there from then on (E-785), anyone else nowhere
         (invites then are a one-time password). Everyone changes their own
         with setMyMailAddress.
         Superusers (managed in the identity itself) and service accounts
@@ -3062,7 +3062,7 @@ paths:
         is also the reset of someone who lost their password; a locked
         account gets none (409) until it is unlocked. A person whose address
         is on the cell's own mail server gets the one-time password too: a
-        mailbox here opens only once they can sign in (E-780).
+        mailbox here opens only once they can sign in (E-785).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -5268,6 +5268,37 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/tasks/{name}/ratings/{at}:
+    parameters:
+      - {$ref: "#/components/parameters/task"}
+      - {name: at, in: path, required: true, schema: {type: integer, minimum: 0}, description: "The answer's position in the transcript (seq in listTaskItems)."}
+    put:
+      operationId: rateAnswer
+      description: "Says whether an answer of an agent helped (E-771), with a word on why. Each person has one rating per answer; the last counts, and removeRating takes it back. getTask shows the caller's own."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/RatingRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Kept.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeRating
+      description: "Takes the caller's rating of an answer back (E-771); without one nothing changes."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Gone.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/tasks/{name}/stream:
     parameters: [{$ref: "#/components/parameters/task"}]
     get:
@@ -5616,7 +5647,7 @@ paths:
   /v0/me/mail-address:
     get:
       operationId: getMyMailAddress
-      description: "Where the platform mails the caller (E-780): warnings, answers to their requests, links to a new password. mailbox is their own mailbox in the cell, if they have one; apps is the address apps know them by. Not for agents."
+      description: "Where the platform mails the caller (E-785): warnings, answers to their requests, links to a new password. mailbox is their own mailbox in the cell, if they have one; apps is the address apps know them by. Not for agents."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -5627,7 +5658,7 @@ paths:
     put:
       operationId: setMyMailAddress
       description: >-
-        Changes or takes away the caller's own mail address (E-780): "write to
+        Changes or takes away the caller's own mail address (E-785): "write to
         my company mailbox instead", "take my private mail out". Their mailbox
         in the cell (mailbox in getMyMailAddress) takes effect at once. Any
         other address gets a six-digit code by mail first and the answer is
@@ -12117,7 +12148,7 @@ components:
       properties:
         username: {type: string}
         name: {type: string}
-        email: {type: string, description: "Where the platform mails the person: the address they were given, else their mailbox in the cell (E-780)."}
+        email: {type: string, description: "Where the platform mails the person: the address they were given, else their mailbox in the cell (E-785)."}
         address: {type: string, description: "The address apps know the person by: email, else one the cell gives them, firstname.lastname@<mail domain>, numbered when taken, or their mailbox's address (E-540). Left out for machine accounts and until the platform gave it, within a minute."}
         groups: {type: array, items: {type: string}}
         active: {type: boolean, description: False while the account is locked.}
@@ -12733,6 +12764,7 @@ components:
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167); absent is high."}
         model: {type: string, description: "The model the task asks for (E-280); absent for its agent's."}
         attachments: {type: array, items: {$ref: "#/components/schemas/TaskAttachment"}, description: "The files the person sent with the task (E-209)."}
+        ratings: {type: array, items: {$ref: "#/components/schemas/Rating"}, description: "What the caller thinks of its answers (E-771); only on a single task."}
         todos: {type: array, items: {$ref: "#/components/schemas/Todo"}, description: "What only a person can do for the task (E-461), oldest first, also what ended."}
         rights: {type: array, items: {$ref: "#/components/schemas/TaskRight"}, description: "The rights the agent asked an admin for in the task (E-462), oldest first, with the answers."}
         finding: {type: string, description: "The warning of the cell's health checks that opened the task (E-460), as the id of a finding in cellHealth, for example disk/m2; absent for any other task."}
@@ -12834,7 +12866,7 @@ components:
       properties:
         kind: {type: string, enum: [diagnose, package, ask]}
         app: {type: string, description: "The app to diagnose, the name of the app to package, or the app an ask is about (optional for ask)."}
-        input: {type: string, maxLength: 65536, description: "package: the Compose file. ask: the request in plain words, at most 4000 characters; an ask without an app sees the cell (apps, machines, changes) but not the inside of an app; it proposes no app change, only a setting of the cell (backup target, mail, model provider; E-202)."}
+        input: {type: string, maxLength: 65536, description: "package: the Compose file. ask: the request in plain words, at most 4000 characters; an ask without an app sees the cell (apps, machines, changes) and how each company app runs (containers, logs, events, usage, backups; E-780), but no app's files and not a person's own app; it proposes no app change, only a setting of the cell (backup target, mail, model provider; E-202)."}
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}
         model: {type: string, maxLength: 200, description: "The model the task asks for, by its name in the model gateway: <provider>/<model> of a provider set (GET /v0/models), or a model the cell runs (cell-<name>), or fast, the cell's model for short, simple work. Absent: the agent's own model, else the cell's. While a budget bounds the agents it needs a price (E-280)."}
         attachments: {$ref: "#/components/schemas/AttachmentIDs"}
@@ -12932,6 +12964,21 @@ components:
         output: {type: string, description: Of a function_call_output.}
         text: {type: string, description: Of reasoning.}
         signature: {type: string, description: "Of reasoning, opaque."}
+    Rating:
+      type: object
+      additionalProperties: false
+      required: [at, rating, comment]
+      properties:
+        at: {type: integer, description: "The answer's position in the transcript."}
+        rating: {type: string, enum: [up, down]}
+        comment: {type: string}
+    RatingRequest:
+      type: object
+      additionalProperties: false
+      required: [rating]
+      properties:
+        rating: {type: string, enum: [up, down]}
+        comment: {type: string, maxLength: 1000, description: "What was good or missing, in the person's words."}
     TranscriptEntry:
       type: object
       additionalProperties: false
@@ -13099,7 +13146,7 @@ components:
     MyMailAddress:
       type: object
       additionalProperties: false
-      description: "Where the platform mails a person, and where it could (E-780)."
+      description: "Where the platform mails a person, and where it could (E-785)."
       required: [address, sendsMail, makesMailboxes]
       properties:
         address: {type: string, description: "Where mail goes now; empty for nowhere. Equal to mailbox when it goes to their mailbox in the cell."}
@@ -13322,7 +13369,7 @@ components:
                 type: string
                 enum: [UsageChart, AppState, Containers, LogExcerpt, Events, Change, MailServer, Guide, App, Person, Password, People, Access, Restore, Database, Databases, Address, Update, Storage, Copies, Budget, Changes, Proof]
                 description: "What draws the block. Evidence, with step (the step must have read it): UsageChart: appUsage or nodeUsage, as processor and memory charts with the changes of the span. AppState: getApp, the app's state and its conditions. Containers: listPods, each container's state, restarts and use against its limits. LogExcerpt: appLogs, the log lines. Events: appEvents, what the cluster said. Change: getChange, the change, how it ended and its checks. MailServer: getMail or getMailDomain, the own mail server's states in plain words (trusted by receivers, mail for the domain arrives, blocklists, MTA-STS, certificate) and its DNS records, each set or missing. Guide: getContextEntry of a section of the platform's guide (kind guide), the how-to as the person's steps with this cell's values to copy, the console page that does the step and, where the platform can tell, how it stands now (E-412). Things of the cell, with subject and no step: App (subject: an app, or a catalog app not set up yet): its state, and Set up for a catalog app. Person (subject: a username, never a machine account nor the asker's own): how their account stands, with Lock or Unlock. Password (subject: a username, never a machine account nor the asker's own): their last invite and a link to set a new password, to send them. People (subject: a group): who is in it. Access (subject: an app, and person or group: who): whether they open the app, with Give access and Take back. Restore (subject: an app): its backups, to pick a night and bring the app back. Database (subject: an app): its database, to pick a time and bring it back. Databases (no subject): every database and its size. Address (subject: an app): where it answers, until when it is encrypted, and from where people may open it, to switch. Update (subject: an app): the version waiting for it and when it comes, with Update now and Postpone. Storage (no subject): how full the cell's disks are and how long they last. Copies (no subject): where the backups are kept outside the cell and whether each place holds them all (E-565). Budget (no subject): what the agents may spend on models a month, what they spent and on which models, to change. Changes (subject: the time since when, RFC 3339): the changes since then, with Undo where one can be undone. Proof (subject: the start of the period, RFC 3339; a task about the whole cell): what the platform can prove to an auditor since then, covered and to fix, with Download for the evidence package (E-607). Change also takes a change's name as subject instead of a step, with Undo."
-              step: {type: integer, minimum: 1, description: "Evidence only: the step whose reading the block shows; every tool result starts with its step number, [step N]. It reads the app the task is about."}
+              step: {type: integer, minimum: 1, description: "Evidence only: the step whose reading the block shows; every tool result starts with its step number, [step N]. It reads the app the task is about, or any app in a task about the whole cell."}
               subject: {type: string, maxLength: 253, description: "Things of the cell only: what the block shows, as the component says: an app's name, a person's username, a group's name, a change's name, or for Changes a time in RFC 3339."}
               person: {type: string, maxLength: 253, description: "Access only: the username of the person it is about."}
               group: {type: string, maxLength: 253, description: "Access only, instead of person: the group it is about."}

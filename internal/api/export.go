@@ -861,7 +861,7 @@ func (s *Server) exportPeople(w *partWriter) error {
 		if u.Removed != nil || u.Support != nil || slices.Contains(u.Groups, GroupSupport) {
 			continue
 		}
-		// An address that follows their mailbox comes back with it (E-780).
+		// An address that follows their mailbox comes back with it (E-785).
 		if u.AtMailbox {
 			u.Email = ""
 		}

@@ -800,7 +800,7 @@ func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 // gives a one-time password where the cell sends no mail or no mail reaches
 // them: they have no address, or theirs is on the cell's own mail server. A
 // mailbox here opens with the sign-in the invite is for, and its mail
-// passwords end with a lost second factor (E-780).
+// passwords end with a lost second factor (E-785).
 func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (keycloak.Invite, error) {
 	o, err := s.ownMail(ctx)
 	if err != nil {
