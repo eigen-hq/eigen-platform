@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -29,6 +30,8 @@ type Wish struct {
 	Service     int64
 	// Runs: the service runs already, so it has its room.
 	Runs bool
+	// Mail: the cell's own mail server, which starts when first used (E-797).
+	Mail bool
 }
 
 const (
@@ -46,6 +49,9 @@ const (
 	// OneMachine: together they have enough, no single one does.
 	OneMachine = "one-machine"
 	Disk       = "disk"
+	// FirstMachine: the cell's own mail server has no room on the first
+	// machine, the only one it runs on; one more machine does not help.
+	FirstMachine = "first-machine"
 	// Placement: it may run on none of the cell's machines.
 	Placement = "placement"
 	// Spare: a service of the cell leaves a fifth of the memory free.
@@ -84,6 +90,9 @@ type Machines struct {
 	disks []health.Disk
 	// insist are the extras an admin wants to run in any case.
 	insist map[string]bool
+	// mail is the memory the cell's own mail server takes once it starts, 0
+	// while it runs or the cell has none.
+	mail int64
 }
 
 // Of are the machines as nodes, with what cell.Machine says of each and the
@@ -148,6 +157,15 @@ func Read(ctx context.Context, rd client.Reader, rooms []cell.MachineRoom) (*Mac
 	m.insist = map[string]bool{}
 	for name, mode := range extras.Data {
 		m.insist[name] = mode == cell.ScanOn
+	}
+	var own corev1.ConfigMap
+	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, &own); client.IgnoreNotFound(err) != nil {
+		return nil, err
+	}
+	if raw := own.Data[cell.OwnMailAsleep]; raw != "" {
+		if m.mail, err = strconv.ParseInt(raw, 10, 64); err != nil {
+			return nil, fmt.Errorf("ConfigMap %s: %s: %w", cell.OwnMail, cell.OwnMailAsleep, err)
+		}
 	}
 	here := map[string]bool{}
 	for _, a := range apps.Items {
@@ -262,7 +280,7 @@ func (m *Machines) Without(name string) *Machines {
 
 // Clone is a copy to try something on.
 func (m *Machines) Clone() *Machines {
-	c := &Machines{list: slices.Clone(m.list), disks: slices.Clone(m.disks), insist: m.insist}
+	c := &Machines{list: slices.Clone(m.list), disks: slices.Clone(m.disks), insist: m.insist, mail: m.mail}
 	for i := range c.list {
 		c.list[i].Extras = maps.Clone(c.list[i].Extras)
 	}
@@ -335,6 +353,15 @@ func (m *Machines) Judge(wishes ...Wish) []Fit {
 }
 
 func (m *Machines) judge(w Wish) Fit {
+	if w.Mail {
+		f := Fit{Name: w.Name, Title: w.Title, Kind: "service", Memory: m.mail, Fits: Yes}
+		if stops, why := m.startMail(); why != "" {
+			f.Fits, f.Code, f.Why = No, FirstMachine, why
+		} else {
+			f.Stops = stops
+		}
+		return f
+	}
 	if w.Spec == nil {
 		return m.service(w)
 	}
@@ -374,6 +401,15 @@ func (m *Machines) judge(w Wish) Fit {
 	}
 	slices.Sort(pods)
 	stops := map[string]bool{}
+	if w.Spec.UsesMail() {
+		away, why := m.startMail()
+		if why != "" {
+			return no(FirstMachine, "It needs the cell's mail server. %s", why)
+		}
+		for _, name := range away {
+			stops[name] = true
+		}
+	}
 	for _, p := range slices.Backward(pods) {
 		i := m.most(w.Spec, false)
 		// The scheduler stops nothing for a copy: it has their priority (E-601).
@@ -393,9 +429,9 @@ func (m *Machines) judge(w Wish) Fit {
 		}
 		if x.free() < p {
 			if free < f.Memory {
-				return no(Memory, "It needs %s of memory, and %s is free.", health.Size(float64(f.Memory)), health.Size(float64(free)))
+				return no(Memory, "It needs %s of memory, and %s is free.", health.Size(float64(f.Memory)), health.Left(float64(free)))
 			}
-			return no(OneMachine, "One part of it needs %s of memory on a single machine, and none has more than %s left for it.", health.Size(float64(p)), health.Size(float64(x.free())))
+			return no(OneMachine, "One part of it needs %s of memory on a single machine, and none has more than %s left for it.", health.Size(float64(p)), health.Left(float64(x.free())))
 		}
 		x.Requested += p
 	}
@@ -404,7 +440,7 @@ func (m *Machines) judge(w Wish) Fit {
 		for _, d := range slices.Backward(disks) {
 			have, _ := m.Disk()
 			if have < d {
-				return no(Disk, "It needs %s of disk in one piece, and the disks have at most %s free for it.", health.Size(float64(d)), health.Size(float64(have)))
+				return no(Disk, "It needs %s of disk in one piece, and the disks have at most %s free for it.", health.Size(float64(d)), health.Left(float64(have)))
 			}
 			// ponytail: its copies on other machines are not counted; Longhorn
 			// runs a volume with fewer copies until there is room.
@@ -421,6 +457,32 @@ func (m *Machines) judge(w Wish) Fit {
 	return f
 }
 
+// startMail takes the room of the cell's own mail server, if it does not run
+// yet: its ports are the first machine's, and extras make way for it. why
+// says why it cannot start.
+func (m *Machines) startMail() (stops []string, why string) {
+	i := slices.IndexFunc(m.list, func(x machine) bool {
+		_, first := x.node.Labels["node-role.kubernetes.io/control-plane"]
+		return first
+	})
+	if m.mail == 0 || i < 0 {
+		return nil, ""
+	}
+	x := &m.list[i]
+	for _, name := range slices.Sorted(maps.Keys(x.Extras)) {
+		if x.free() < m.mail && !m.insist[name] {
+			x.Requested -= x.Extras[name]
+			delete(x.Extras, name)
+			stops = append(stops, name)
+		}
+	}
+	if x.free() < m.mail {
+		return nil, fmt.Sprintf("The mail server starts when somebody needs it and takes %s of memory on the first machine, which has %s free.", health.Size(float64(m.mail)), health.Left(float64(x.free())))
+	}
+	x.Requested, m.mail = x.Requested+m.mail, 0
+	return stops, ""
+}
+
 // service judges a service the cell can do without: it runs only where a
 // fifth of the memory stays free with it (E-700).
 func (m *Machines) service(w Wish) Fit {
@@ -435,7 +497,7 @@ func (m *Machines) service(w Wish) Fit {
 	}
 	x := &m.list[i]
 	if have := x.free(); have < w.Service {
-		f.Fits, f.Code, f.Why = No, Memory, fmt.Sprintf("It needs %s of memory, and no machine has more than %s free.", health.Size(float64(w.Service)), health.Size(float64(have)))
+		f.Fits, f.Code, f.Why = No, Memory, fmt.Sprintf("It needs %s of memory, and no machine has more than %s free.", health.Size(float64(w.Service)), health.Left(float64(have)))
 		return f
 	}
 	x.Requested += w.Service

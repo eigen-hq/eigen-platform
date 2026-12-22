@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -359,7 +360,9 @@ func (s *Server) guardMail(ctx context.Context, p cell.Protection, g *guard) err
 		return err
 	}
 	if l := limitsOf(p, st.Held); g.limits == nil || !reflect.DeepEqual(l, *g.limits) {
-		if err := mg.SetLimits(ctx, l); err != nil {
+		if err := mg.SetLimits(ctx, l); errors.Is(err, stalwart.ErrAsleep) {
+			return nil // it sends nothing; the first pass once it runs sets them
+		} else if err != nil {
 			return err
 		}
 		g.limits = &l
@@ -410,7 +413,10 @@ func (s *Server) syncMailLimits(ctx context.Context, held map[string]mailHold) e
 	if err != nil {
 		return err
 	}
-	return mg.SetLimits(ctx, limitsOf(p, held))
+	if err := mg.SetLimits(ctx, limitsOf(p, held)); !errors.Is(err, stalwart.ErrAsleep) {
+		return err
+	}
+	return nil // the guard's pass sets them once it runs
 }
 
 type senderToday struct {

@@ -52,7 +52,7 @@ function servicesOf(apps: S["SetupPlan"]["apps"], extras: S["Extra"][], { size, 
   return extras.flatMap((x) => {
     const memory = serves[x.name].memory, fits = left - memory >= size / 5;
     if (x.name === "malware-scan" && !apps.some((a) => a.name === "nextcloud")) return [];
-    const recommended = x.mode !== "off" && (x.name === "malware-scan" || (x.name === "voice-input" && fits));
+    const recommended = !(x.mode === "off" && x.chosen) && (x.name === "malware-scan" || (x.name === "voice-input" && fits));
     if (fits && recommended) left -= memory;
     return [{ name: x.name, memory, fits, recommended, ...{
       "malware-scan": { title: "Malware scan", says: "Checks each file before anyone opens it.", why: "Files come in from outside, and one bad one is enough." },

@@ -227,7 +227,7 @@ func TestGuardClosesHostsAndPorts(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = k8s.Delete(ctx, app) })
 	kubelet(t, "app-claim", "claim")
-	portState(t, "claim", "media", "Waiting", "setup done")
+	portState(t, "claim", "media", "Waiting", "setup is done")
 	if _, err := get(ctx, gvkRouteTCP, "app-claim", hostRoutes); !apierrors.IsNotFound(err) {
 		t.Errorf("a tcp host is routed while the app waits for its setup: %v", err)
 	}

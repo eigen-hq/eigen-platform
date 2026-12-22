@@ -14,7 +14,7 @@ Before you start: you need an admin role and the cell's own mail server (Guide: 
 ## Make a mailbox
 
 1. Open Mail, `https://console.{{domain}}/mail`. Under **Mailboxes**, each person without a mailbox shows with **Add one**.
-2. Press **Add one** for the person. Their mailbox opens.
+2. Press **Add one** for the person. Their mailbox opens. The very first one starts the cell's mail server, which takes up to five minutes; a note on the page says so, and the mailbox is made by itself then.
 3. Enter where the password is used, for example `Phone`, and press **Make one**.
 4. Press **Copy** and put the password into the device now: the console shows it only this once.
 5. In the mail app, add an account by hand (IMAP):
@@ -70,6 +70,7 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 
 - An app of the cell shows no mailbox: the person has no mailbox here, or **Mail** in the picture on the app's page says under **People's mail** why it reaches none. Make the mailbox, and the person signs in to the app again.
 
+- "There is no room for the mail server yet": the first machine has too little memory left for it. The message says how much is missing and what makes room.
 - Mail to a mailbox does not arrive: the MX record is not set, inbound port 25 is closed, or the mailbox does not exist. The sender's bounce says which.
 - A mail app says "login failed": use the full address as login and a mail password from the mailbox, not the cell password. If the person was locked or the password removed, make a new one.
 - A mail app cannot connect at all: port 465 (sending) or 993 (reading) is closed in a firewall, or `mail.{{domain}}` does not point to the server. Test from another computer (Details).

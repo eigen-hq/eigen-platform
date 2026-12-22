@@ -97,8 +97,15 @@ func TestExtras(t *testing.T) {
 		return p
 	}
 
-	// One small machine: the bytes are there, the fifth is not.
+	// Nobody asked for them (E-797).
 	st := sync()
+	if st[cell.VoiceInput].Phase != cell.ScanPhaseOff || st[cell.ReadAloud].Phase != cell.ScanPhaseOff || at("cell-speech") != "-" || at("cell-tts") != "-" {
+		t.Fatalf("nobody chose them: %+v", st)
+	}
+	mode(cell.VoiceInput, cell.ScanAuto)
+	mode(cell.ReadAloud, cell.ScanAuto)
+	// One small machine: the bytes are there, the fifth is not.
+	st = sync()
 	if v := st[cell.VoiceInput]; v.Phase != cell.ScanPhaseNoRoom || v.Need != 1<<30 || v.Free != 1117<<20 || v.Machine != "first" || !strings.Contains(v.Why, "a fifth") || at("cell-speech") != "-" || at("cell-tts") != "-" {
 		t.Fatalf("one small machine: %+v", st)
 	}

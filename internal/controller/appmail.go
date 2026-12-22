@@ -200,7 +200,7 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 		switch {
 		case errors.Is(err, stalwart.ErrTaken):
 			return without(fmt.Sprintf("%s@%s is a person's mailbox or kept for the mail server: the app needs another name to send mail", app.Name, domain))
-		case errors.Is(err, stalwart.ErrNotReady):
+		case errors.Is(err, stalwart.ErrNotReady), errors.Is(err, stalwart.ErrDown):
 			return nil, err.Error(), nil
 		case err != nil:
 			return nil, "", fmt.Errorf("the cell's mail server did not make the app's mail login %s@%s (%w); "+

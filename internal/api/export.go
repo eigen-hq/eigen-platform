@@ -51,6 +51,8 @@ const scheduledKept = 4
 // MailArchive reads and writes people's mail (E-507, E-508); implemented
 // by *stalwart.Client.
 type MailArchive interface {
+	// AppsPortOpen tells whether a new server is past its first setup.
+	AppsPortOpen(ctx context.Context) bool
 	AccountID(ctx context.Context, name string) (string, error)
 	Folders(ctx context.Context, accountID string) ([]stalwart.Folder, error)
 	EachMessage(ctx context.Context, accountID, folderID string, fn func(m stalwart.Message, raw []byte) error) error

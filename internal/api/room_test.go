@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -56,6 +58,15 @@ func TestRoomForInstall(t *testing.T) {
 	}
 	if code, _ := h.do("POST", "/v0/room", "viewer", map[string]any{"services": []string{"moon"}}); code != 400 {
 		t.Errorf("an unknown service: %d", code)
+	}
+	// What the install refuses, the question refuses too: a field in the
+	// wrong place would say it fits.
+	wrong := maps.Clone(big)
+	wrong["resources"] = map[string]any{"requests": map[string]any{"memory": "40Gi"}}
+	for path, body := range map[string]any{"/v0/room": map[string]any{"apps": []any{map[string]any{"name": "traces", "manifest": wrong}}}, "/v0/apps": map[string]any{"name": "traces", "manifest": wrong}} {
+		if code, out := h.do("POST", path, "admin", body); code != 400 || !strings.Contains(fmt.Sprint(out), "resources") {
+			t.Errorf("%s with a field in the wrong place: %d %v", path, code, out)
+		}
 	}
 
 	before := changesOf(t, h)

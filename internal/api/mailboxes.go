@@ -106,8 +106,10 @@ func mailboxError(err error) error {
 		return errorf(http.StatusNotFound, "This mail password is not there any more | It was removed already. | Nothing to do here.")
 	case errors.Is(err, stalwart.ErrExists):
 		return errorf(http.StatusConflict, "There is already such a mailbox | Each address has one. | Open the one that is there (getMail)")
-	case errors.Is(err, stalwart.ErrNotReady):
-		return errorf(http.StatusServiceUnavailable, "The mail server is still starting | It was set up only just now. | Try again in a minute. | raw: %v", err)
+	case errors.Is(err, stalwart.ErrNotReady), errors.Is(err, stalwart.ErrDown), errors.Is(err, stalwart.ErrAsleep):
+		return mailStarts(err)
+	case errors.Is(err, stalwart.ErrSilent):
+		return errorf(http.StatusBadGateway, "The mail server does not answer | It should run, but takes no connection. Mail and mailboxes are kept. | Have Ops look into it. | raw: %v", err)
 	}
 	return err
 }
@@ -264,6 +266,9 @@ func (s *Server) syncAdminMail(ctx context.Context) error {
 	o, err := s.ownMail(ctx)
 	if err != nil || o == nil {
 		return err
+	}
+	if o.asleep > 0 {
+		return nil // it has no store to answer from; a restore's check waits for one
 	}
 	// Read before the list: a restore's check noted later is for a server
 	// that is stopped by then, whose store this list is not (E-276).
@@ -444,6 +449,9 @@ func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 		if l, d, ok := strings.Cut(x.Email, "@"); ok && x.Username != name && strings.ToLower(l) == name && strings.EqualFold(d, o.domain) {
 			return errorf(http.StatusConflict, "This address belongs to someone else | %s is the address of %s, and their mail would land in this mailbox. | Give %s another address first.", x.Email, x.Username, x.Username)
 		}
+	}
+	if err := s.startMail(r.Context(), o); err != nil {
+		return err
 	}
 	// Once made, the mailbox gets its note or goes again, also when the
 	// caller leaves.
@@ -723,16 +731,29 @@ func (s *Server) revokeMail(ctx context.Context, name, done string) (bool, error
 		}
 		return false, nil
 	}
-	var pods corev1.PodList
-	if perr := s.Kube.List(ctx, &pods, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": cell.OwnMailApp}); perr != nil {
+	pod, perr := s.mailPod(ctx)
+	if perr != nil {
 		return false, errorf(http.StatusBadGateway, "The mail passwords may still work for a moment | %s, but the mail server does not answer right now. The cell takes them back once it does. | Look again in a few minutes. | raw: %v; %v", done, err, perr)
 	}
-	for _, p := range pods.Items {
-		if p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
-			return false, upstream(http.StatusBadGateway, err, "%s; the mail server runs but does not answer, so the mail passwords still work until it does; the platform keeps trying", done)
-		}
+	if pod != nil {
+		return false, upstream(http.StatusBadGateway, err, "%s; the mail server runs but does not answer, so the mail passwords still work until it does; the platform keeps trying", done)
 	}
 	return true, nil
+}
+
+// mailPod is the mail server's pod, whether it answers or not; nil without
+// one.
+func (s *Server) mailPod(ctx context.Context) (*corev1.Pod, error) {
+	var pods corev1.PodList
+	if err := s.Kube.List(ctx, &pods, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": cell.OwnMailApp}); err != nil {
+		return nil, err
+	}
+	for i := range pods.Items {
+		if p := &pods.Items[i]; p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
+			return p, nil
+		}
+	}
+	return nil, nil
 }
 
 // detached keeps a change to a person and their mail passwords going when

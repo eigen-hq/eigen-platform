@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"slices"
-	"strconv"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -17,6 +16,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // Models the cell runs (E-230): an admin adds, changes and removes them;
@@ -280,7 +280,7 @@ func roomFor(machines []cell.MachineRoom, need int64) string {
 	case best < 0:
 		return "a copy needs " + gib(need) + "; no machine takes new copies now"
 	}
-	return fmt.Sprintf("a copy needs %s; the most a machine has free is %s (%s)", gib(need), gib(max(best, 0)), at)
+	return fmt.Sprintf("a copy needs %s; the most a machine has free is %s (%s)", gib(need), health.Left(float64(max(best, 0))), at)
 }
 
 // mostFree is the most memory an open machine has free and its name; -1
@@ -297,7 +297,7 @@ func mostFree(machines []cell.MachineRoom) (int64, string) {
 
 // gib writes bytes in GiB, to a tenth.
 func gib(n int64) string {
-	return strconv.FormatFloat(float64(n)/(1<<30), 'f', 1, 64) + " GiB"
+	return health.Size(float64(n))
 }
 
 // cellModelProposal is a model the cell runs that an agent proposes

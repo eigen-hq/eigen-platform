@@ -13,6 +13,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // extraView is a service that runs only where memory is left for it
@@ -20,8 +21,10 @@ import (
 type extraView struct {
 	Name string `json:"name"`
 	// Mode is the admin's setting.
-	Mode    string     `json:"mode"`
-	Phase   string     `json:"phase"`
+	Mode  string `json:"mode"`
+	Phase string `json:"phase"`
+	// Chosen: an admin set the mode; else it follows from the apps.
+	Chosen  bool       `json:"chosen,omitempty"`
 	Since   *time.Time `json:"since,omitempty"`
 	Need    int64      `json:"need,omitempty"`
 	Free    int64      `json:"free,omitempty"`
@@ -74,18 +77,29 @@ func (s *Server) extras(ctx context.Context) ([]extraView, error) {
 		}
 	}
 	view := func(name, mode string, st cell.ExtraState, apps []scannerApp) extraView {
-		v := extraView{Name: name, Mode: cmp.Or(mode, cell.ScanAuto), Phase: st.Phase, Need: st.Need, Free: st.Free, Machine: st.Machine, Why: st.Why, Apps: apps}
+		v := extraView{Name: name, Mode: mode, Phase: st.Phase, Need: st.Need, Free: st.Free, Machine: st.Machine, Why: st.Why, Apps: apps}
 		if !st.Since.IsZero() {
 			v.Since = &st.Since
 		}
 		return v
 	}
-	out := []extraView{view(cell.MalwareScan, settings[cell.Scan].Data[cell.ScanKey],
-		cell.ExtraState{Phase: cmp.Or(scan.Phase, cell.ScanPhaseIdle), Since: scan.Since, Need: scan.Need, Free: scan.Free, Machine: scan.Machine, Why: scan.Why}, scans)}
+	out := make([]extraView, 0, 1+len(cell.ExtraServices))
+	v := view(cell.MalwareScan, cmp.Or(settings[cell.Scan].Data[cell.ScanKey], cell.ScanAuto),
+		cell.ExtraState{Phase: cmp.Or(scan.Phase, cell.ScanPhaseIdle), Since: scan.Since, Need: scan.Need, Free: scan.Free, Machine: scan.Machine, Why: scan.Why}, scans)
+	v.Chosen = settings[cell.Scan].Data[cell.ScanKey] != ""
+	out = append(out, v)
 	for _, x := range cell.ExtraServices {
 		st := states[x.Name]
-		st.Phase = cmp.Or(st.Phase, cell.ScanPhaseStarting)
-		out = append(out, view(x.Name, settings[cell.Extras].Data[x.Name], st, speaks))
+		mode := cell.ExtraMode(settings[cell.Extras].Data[x.Name], len(speaks) > 0)
+		if st.Phase == "" { // the operator has not looked yet
+			st.Phase = cell.ScanPhaseStarting
+			if mode == cell.ScanOff {
+				st.Phase = cell.ScanPhaseOff
+			}
+		}
+		v := view(x.Name, mode, st, speaks)
+		v.Chosen = settings[cell.Extras].Data[x.Name] != ""
+		out = append(out, v)
 	}
 	return out, nil
 }
@@ -131,13 +145,13 @@ func (s *Server) extraAway(ctx context.Context, name, what, until string) *Error
 	}
 	switch st.Phase {
 	case cell.ScanPhaseOff:
-		return &Error{Status: http.StatusServiceUnavailable, Code: name + "-off", Msg: what + " is switched off",
-			Detail: "An admin switched it off for this cell. " + until,
+		return &Error{Status: http.StatusServiceUnavailable, Code: name + "-off", Msg: what + " is off in this cell",
+			Detail: "It runs once an admin switches it on. " + until,
 			Next:   []Step{{Text: "Switch it on under Machines", Operation: "setExtra"}}}
 	case cell.ScanPhaseNoRoom:
 		return &Error{Status: http.StatusServiceUnavailable, Code: name + "-waits", Msg: what + " waits for a machine with room",
 			Detail: fmt.Sprintf("It needs %s of memory, and %s; the most a machine has free is %s (%s). It starts by itself once there is room: add a machine, or remove an app nobody needs. %s",
-				gib(st.Need), st.Why, gib(st.Free), st.Machine, until),
+				gib(st.Need), st.Why, health.Left(float64(st.Free)), st.Machine, until),
 			Next: []Step{{Text: "See what helps under Machines", Operation: "listExtras"}}}
 	case cell.ScanPhaseStarting:
 		why := "It is ready in a few minutes."

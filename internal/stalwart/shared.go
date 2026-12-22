@@ -79,6 +79,9 @@ func (g account) shared(people []account) Shared {
 // ListShared returns the shared mailboxes by name.
 func (c *Client) ListShared(ctx context.Context) ([]Shared, error) {
 	_, groups, people, err := c.groups(ctx)
+	if errors.Is(err, ErrAsleep) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -124,6 +127,9 @@ func (c *Client) sharedNamed(ctx context.Context, name string) (Shared, error) {
 // lose it at once.
 func (c *Client) RemoveShared(ctx context.Context, name string) error {
 	_, groups, people, err := c.groups(ctx)
+	if errors.Is(err, ErrAsleep) {
+		return ErrNotFound // it holds none
+	}
 	if err != nil {
 		return err
 	}
@@ -252,6 +258,9 @@ func (c *Client) SetShared(ctx context.Context, access map[string]SharedAccess) 
 // reloads the settings when the rule changed (noReply).
 func (c *Client) applyShared(ctx context.Context) error {
 	_, groups, people, err := c.groups(ctx)
+	if errors.Is(err, ErrAsleep) {
+		return nil // Setup applies it once the server runs
+	}
 	if err != nil {
 		return err
 	}

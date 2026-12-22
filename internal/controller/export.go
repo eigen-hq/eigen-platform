@@ -463,9 +463,10 @@ func exportJob(app *cellv1.App, image, name string, claims []string) *batchv1.Jo
 
 func copyJob(app *cellv1.App, image, name, script string, claims []string, readOnly bool) *batchv1.Job {
 	c := corev1.Container{
-		Name:    exportMain,
-		Image:   image,
-		Command: []string{"sh", "-c", script},
+		Name:      exportMain,
+		Image:     image,
+		Command:   []string{"sh", "-c", script},
+		Resources: ownWork,
 		Env: append(gatewayRemote(exportSecret, "id", "secret"),
 			corev1.EnvVar{Name: "APP", Value: app.Name},
 			corev1.EnvVar{Name: "CLAIMS", Value: strings.Join(claims, " ")},

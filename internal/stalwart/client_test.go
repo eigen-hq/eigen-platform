@@ -645,3 +645,39 @@ func TestReloadIdentity(t *testing.T) {
 		t.Errorf("%d reloads, want 2: until the server knows the identity", reloads)
 	}
 }
+
+// A server nobody listens at is asleep only if the platform says so (E-797):
+// then it holds nothing, but what has to be set is due once it runs.
+func TestAsleep(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	srv.Close()
+	asleep := true
+	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: http.DefaultClient, Asleep: func(context.Context) bool { return asleep }}
+	ctx := context.Background()
+	if l, err := c.List(ctx); err != nil || len(l) != 0 {
+		t.Errorf("list: %v %v", l, err)
+	}
+	if failed := c.RevokePasswords(ctx, "jane"); len(failed) != 0 {
+		t.Errorf("revoke: %v", failed)
+	}
+	if err := c.SetLimits(ctx, Limits{Hour: 100}); !errors.Is(err, ErrAsleep) {
+		t.Errorf("limits it did not take: %v", err)
+	}
+	if _, err := c.Create(ctx, "jane", "Jane"); !errors.Is(err, ErrAsleep) {
+		t.Errorf("create: %v", err)
+	}
+	if err := c.Remove(ctx, "jane"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("remove: %v", err)
+	}
+	asleep = false
+	if _, err := c.List(ctx); !errors.Is(err, ErrDown) {
+		t.Errorf("list while it starts: %v", err)
+	}
+	if failed := c.RevokePasswords(ctx, "jane"); !errors.Is(failed["jane"], ErrDown) {
+		t.Errorf("revoke while it starts: %v", failed)
+	}
+	c.Starting = func(context.Context) bool { return false }
+	if _, err := c.List(ctx); !errors.Is(err, ErrSilent) || errors.Is(err, ErrDown) {
+		t.Errorf("list long after it started: %v", err)
+	}
+}

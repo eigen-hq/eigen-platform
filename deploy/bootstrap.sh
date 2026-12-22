@@ -663,7 +663,7 @@ else
   # Its public ports (25, 465, 993) are on the address its mail leaves with.
   export CELL_MAIL_IP=$mail_ip
   own_cert mail
-  apply mail.yaml
+  apply_stopped mail.yaml mail
   wait_ready "Mail server" cell-system 10 mail
 fi
 
@@ -831,7 +831,7 @@ print(json.loads(base64.b64decode(d[p])).get("ControlURL", "") if p in d else ""
   fi
   export COTURN_VERSION TURN_EXTERNAL_IP TURN_ARGS6
   own_cert turn
-  apply turn.yaml
+  apply_stopped turn.yaml cell-turn
   wait_ready "TURN server" cell-system 10 cell-turn
 fi
 
@@ -870,8 +870,8 @@ ensure_secret cell-system cell-sensor Opaque key="$(rand)"
 out=$(render sensor.yaml | kubectl apply -f -)
 # Falco reads its rules only at start.
 if configured "$out" configmap/cell-sensor-falco; then kubectl -n cell-system rollout restart daemonset/cell-sensor >/dev/null; fi
-# Not waited for: speech in and out in the console work once they are up.
-apply speech.yaml
+# Both run once an admin or an app wants them and there is room (E-700).
+apply_stopped speech.yaml cell-speech cell-tts
 apply agent.yaml
 # Up only once the operator made the agents' accounts and Deployments and
 # the gateway's configuration (Secrets cell-agent-<name>, cell-models), which

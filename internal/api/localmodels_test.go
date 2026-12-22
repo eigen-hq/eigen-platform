@@ -95,7 +95,7 @@ func TestModelRoom(t *testing.T) {
 	}
 	code, got = h.do("GET", "/v0/models/cell", "agent", nil)
 	list, _ := got.([]any)
-	if code != 200 || len(list) != 1 || field(list[0], "room") != "a copy needs 10.0 GiB; the most a machine has free is 6.0 GiB (b)" {
+	if code != 200 || len(list) != 1 || field(list[0], "room") != "a copy needs 10 GB; the most a machine has free is 6 GB (b)" {
 		t.Errorf("why it waits: %d %v", code, got)
 	}
 }

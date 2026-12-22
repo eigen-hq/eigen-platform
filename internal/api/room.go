@@ -90,8 +90,8 @@ func (s *Server) judgeRoom(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			wishes = append(wishes, room.Wish{Name: cmp.Or(a.Name, e.Name), Title: e.Spec.Title, Spec: &e.Spec})
 		default:
 			var spec cellv1.AppSpec
-			if err := json.Unmarshal(a.Manifest, &spec); err != nil {
-				return errorf(http.StatusBadRequest, "The description of this app cannot be read | It does not have the form the platform knows. | Check it, or take the app from the catalog. | raw: manifest: %v", err)
+			if err := readManifest(a.Manifest, &spec); err != nil {
+				return err
 			}
 			wishes = append(wishes, room.Wish{Name: a.Name, Title: spec.Title, Spec: &spec})
 		}
@@ -157,17 +157,18 @@ var extraTitles = map[string]string{cell.VoiceInput: "Voice input", cell.ReadAlo
 func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish, fits []room.Fit) ([]roomWay, error) {
 	out := []roomWay{}
 	need, disk := lacks(fits)
-	if need == nil {
+	first := slices.ContainsFunc(fits, func(f room.Fit) bool { return f.Code == room.FirstMachine })
+	if need == nil && !first {
 		if s.Join != nil && slices.ContainsFunc(fits, func(f room.Fit) bool { return f.Code == room.Placement }) {
 			out = append(out, roomWay{Kind: "connect", Text: "Connect a server it can run on", Operation: "createJoin"})
 		}
 		return out, nil
 	}
-	size := health.Size(float64(need.Memory)) + " of memory"
-	if disk {
-		size += " and " + health.Size(float64(need.Disk)) + " of disk"
-	}
-	if s.Join != nil {
+	if need != nil && s.Join != nil {
+		size := health.Size(float64(need.Memory)) + " of memory"
+		if disk {
+			size += " and " + health.Size(float64(need.Disk)) + " of disk"
+		}
 		h, err := s.host(ctx)
 		if err != nil {
 			return nil, err
@@ -228,7 +229,7 @@ const machineItself = 1 << 30
 func lacks(fits []room.Fit) (need *health.Addition, disk bool) {
 	var memory, space int64
 	for _, f := range fits {
-		if f.Fits != room.No || f.Code == room.Placement {
+		if f.Fits != room.No || f.Code == room.Placement || f.Code == room.FirstMachine {
 			continue
 		}
 		memory, space, disk = memory+f.Memory, space+f.Disk, disk || f.Code == room.Disk
@@ -279,11 +280,17 @@ func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.A
 	if err != nil {
 		return err
 	}
-	e := &Error{Status: http.StatusConflict, Code: cellv1.CodeNoRoom, Msg: "There is no room for " + wish.Title + " yet", Detail: f.Why + " Nothing was installed.", Ways: ways}
+	e := noRoom("There is no room for "+wish.Title+" yet", f.Why+" Nothing was installed.", ways)
+	e.Next = append(e.Next, Step{Text: "Or let it wait: it installs by itself once there is room.", Operation: "installApp"})
+	return e
+}
+
+// noRoom is the refusal of what does not fit, with what makes room.
+func noRoom(msg, why string, ways []roomWay) *Error {
+	e := &Error{Status: http.StatusConflict, Code: cellv1.CodeNoRoom, Msg: msg, Detail: why, Ways: ways}
 	for _, w := range ways {
 		e.Next = append(e.Next, Step{Text: w.Text + ".", Operation: w.Operation})
 	}
-	e.Next = append(e.Next, Step{Text: "Or let it wait: it installs by itself once there is room.", Operation: "installApp"})
 	return e
 }
 
@@ -310,7 +317,7 @@ func (s *Server) waitingNeed(ctx context.Context, helped func(cellv1.ChangeReque
 	}
 	var names []string
 	for _, f := range fits {
-		if f.Fits == room.No {
+		if f.Fits == room.No && f.Code != room.FirstMachine {
 			names = append(names, cmp.Or(f.Title, f.Name))
 		}
 	}

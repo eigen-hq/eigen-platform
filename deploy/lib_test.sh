@@ -1070,6 +1070,7 @@ case "$*" in
 esac
 SH
 printf '#!/bin/sh\n[ ! -e "$up/nonet" ] && printf https://example.invalid/releases/tag/v0.7.0\n' >"$up/bin/curl"
+command -v flock >/dev/null || printf '#!/bin/sh\nexit 0\n' >"$up/bin/flock" # macOS has none
 chmod +x "$up/bin/"* "$up/opt/cell/deploy/install.sh"
 export up
 # asks <version> [minutes ago] [state] [wish]: what the operator wrote.
@@ -1474,5 +1475,17 @@ uncovered=$(grep -oE '^ *put +"?/[^ "$]+' "$(dirname "$0")/node.sh" | sed -E 's/
   [ -n "$covered" ] || echo "$f"
 done)
 check "cell-remove takes off every file node.sh puts" "" "$uncovered"
+
+# What runs only once something uses it comes stopped the first time; an
+# update leaves it as it is (E-797).
+render() { echo "kind: Deployment"; }
+stopped() { # <what kubectl finds>: the scale call apply_stopped makes
+  : >"$FAKE_LOG"
+  FAKE=$1 apply_stopped mail.yaml mail turn 2>/dev/null || true
+  grep -o 'scale deployment.*' "$FAKE_LOG" || true
+}
+check "a new cell's mail server and call server come stopped" "scale deployment mail turn --replicas=0" "$(stopped none)"
+check "an update leaves them as they are" "" "$(stopped value)"
+source "$here/lib.sh"
 
 [ "$fails" -eq 0 ]

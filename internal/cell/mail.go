@@ -43,6 +43,21 @@ const OwnMailDomain = "mailDomain"
 // since the final export of a cell on the move. The API writes it.
 const OwnMailPaused = "pausedSince"
 
+// The own mail server runs only while something uses it (E-797). Keys of
+// ConfigMap OwnMail: OwnMailAsleep, the operator's, is the memory in bytes
+// the server takes once it starts, there while it is stopped;
+// OwnMailWanted, the API's, is when somebody last asked for it (RFC 3339),
+// which counts as use for OwnMailWish.
+const (
+	OwnMailAsleep = "asleep"
+	OwnMailWanted = "wantedAt"
+	OwnMailWish   = 30 * time.Minute
+)
+
+// MailAwake is the annotation of the own mail server's Deployment with when
+// it last started after a stop: nothing of it was due before.
+const MailAwake = "cell.internal/awake-since"
+
 // MailboxOwners records whom each mailbox of the own mail server was made
 // for (E-208); only the API writes it.
 const MailboxOwners = "cell-mailboxes"

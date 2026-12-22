@@ -3,10 +3,13 @@ package controller
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
@@ -42,19 +45,31 @@ var idleServices = []struct {
 // lets the removal of a removed app's data finish first.
 type IdleReconciler struct {
 	client.Client
+	// Reader reads Secrets uncached (E-70).
+	Reader client.Reader
+	// Mail is the cell's own mail server, nil on a cell without one.
+	Mail MailHeld
+}
+
+// MailHeld is what the own mail server keeps for people; *stalwart.Client.
+type MailHeld interface {
+	HoldsMail(ctx context.Context) (bool, error)
 }
 
 func (r *IdleReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	one := handler.EnqueueRequestsFromMapFunc(func(context.Context, client.Object) []reconcile.Request {
 		return []reconcile.Request{{NamespacedName: system("idle")}}
 	})
-	names := make([]string, 0, len(idleServices))
+	names := []string{cell.OwnMailApp}
 	for _, s := range idleServices {
 		names = append(names, s.name)
 	}
 	return ctrl.NewControllerManagedBy(mgr).Named("idle").
 		For(&appsv1.Deployment{}, named(names...)).
 		Watches(&cellv1.App{}, one).
+		// What else uses the mail server (mailUsed).
+		Watches(&corev1.ConfigMap{}, one, named(cell.OwnMail, cell.MailboxOwners, cell.SharedMailboxes)).
+		Watches(&corev1.Secret{}, one, named(cell.MailSettings)).
 		Complete(reconcile.Func(func(ctx context.Context, _ reconcile.Request) (reconcile.Result, error) {
 			return r.sync(ctx, time.Now())
 		}))
@@ -105,7 +120,142 @@ func (r *IdleReconciler) sync(ctx context.Context, now time.Time) (ctrl.Result, 
 			}
 		}
 	}
+	mail, err := r.syncMail(ctx, apps.Items, now)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if mail > 0 {
+		next = shortest(next, mail)
+	}
 	return ctrl.Result{RequeueAfter: next}, nil
+}
+
+// syncMail runs the cell's own mail server only while something uses it
+// (E-797), and returns when to look again. Mail from outside cannot wake it,
+// so it stops only once it says itself that it holds no mailbox and no mail
+// still to be delivered. The records of whom a mailbox was made for do not
+// count: they outlive it, for a restore.
+func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now time.Time) (time.Duration, error) {
+	var own corev1.ConfigMap
+	var d appsv1.Deployment
+	for o, name := range map[client.Object]string{&own: cell.OwnMail, &d: cell.OwnMailApp} {
+		if err := r.Get(ctx, system(name), o); err != nil {
+			return 0, client.IgnoreNotFound(err) // the cell runs none
+		}
+	}
+	paused := d.Spec.Replicas != nil && *d.Spec.Replicas == 0
+	if !paused {
+		if err := r.mailAsleep(ctx, &own, ""); err != nil {
+			return 0, err
+		}
+	}
+	// A restore stops and starts the server itself (E-276).
+	var changes cellv1.ChangeRequestList
+	if err := r.List(ctx, &changes); err != nil {
+		return 0, err
+	}
+	for _, c := range changes.Items {
+		if c.Spec.App == cell.MailBackupKey && c.Status.Phase == cellv1.RunRunning {
+			return time.Minute, nil
+		}
+	}
+	used, until, err := r.mailUsed(ctx, apps, own.Data, now)
+	if err != nil {
+		return 0, err
+	}
+	if paused && !used && own.Data[cell.OwnMailAsleep] == "" {
+		// Somebody else stopped it: with mailboxes it runs again.
+		var owners corev1.ConfigMap
+		if err := r.Get(ctx, system(cell.MailboxOwners), &owners); client.IgnoreNotFound(err) != nil {
+			return 0, err
+		}
+		used = len(owners.Data) > 0
+	}
+	since, marked := d.Annotations[idleSince]
+	switch {
+	case used:
+		if paused {
+			ctrl.LoggerFrom(ctx).Info("starting the mail server")
+			if err := patchService(ctx, r.Client, d.Name, fmt.Sprintf(`{"metadata":{"annotations":{%q:null,%q:%q}},"spec":{"replicas":1}}`,
+				idleSince, cell.MailAwake, now.UTC().Format(time.RFC3339))); err != nil {
+				return 0, err
+			}
+		} else if marked {
+			if err := patchService(ctx, r.Client, d.Name, fmt.Sprintf(`{"metadata":{"annotations":{%q:null}}}`, idleSince)); err != nil {
+				return 0, err
+			}
+		}
+		return until, r.mailAsleep(ctx, &own, "")
+	case paused:
+		return 0, r.mailAsleep(ctx, &own, strconv.FormatInt(podMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), 10))
+	case !marked:
+		return idleGrace, patchService(ctx, r.Client, d.Name, fmt.Sprintf(`{"metadata":{"annotations":{%q:%q}}}`, idleSince, now.UTC().Format(time.RFC3339)))
+	}
+	if at, err := time.Parse(time.RFC3339, since); err == nil && at.Add(idleGrace).After(now) {
+		return at.Add(idleGrace).Sub(now), nil
+	}
+	if r.Mail == nil {
+		return 0, nil
+	}
+	holds, err := r.Mail.HoldsMail(ctx)
+	if err != nil {
+		ctrl.LoggerFrom(ctx).Info("the mail server stays: it does not say whether it holds mail", "error", err)
+	}
+	if err != nil || holds {
+		return time.Hour, nil // mail may be at stake
+	}
+	ctrl.LoggerFrom(ctx).Info("stopping the mail server: nothing uses it")
+	if err := r.mailAsleep(ctx, &own, strconv.FormatInt(podMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), 10)); err != nil {
+		return 0, err
+	}
+	return 0, patchService(ctx, r.Client, d.Name, `{"spec":{"replicas":0}}`)
+}
+
+// mailUsed tells whether anything but a person's mailbox, which only the
+// server knows of, uses the cell's own mail server; until is
+// when that ends by itself, as with somebody who only asked for it.
+func (r *IdleReconciler) mailUsed(ctx context.Context, apps []cellv1.App, own map[string]string, now time.Time) (used bool, until time.Duration, err error) {
+	if own[cell.OwnMailDomain] != "" || own[cell.OwnMailPaused] != "" {
+		return true, 0, nil
+	}
+	for i := range apps {
+		if apps[i].Spec.UsesMail() || apps[i].Status.Mail != nil {
+			return true, 0, nil
+		}
+	}
+	var shared corev1.ConfigMap
+	if err := r.Get(ctx, system(cell.SharedMailboxes), &shared); client.IgnoreNotFound(err) != nil {
+		return false, 0, err
+	}
+	if len(shared.Data) > 0 {
+		return true, 0, nil
+	}
+	var sends corev1.Secret
+	if err := r.Reader.Get(ctx, system(cell.MailSettings), &sends); client.IgnoreNotFound(err) != nil {
+		return false, 0, err
+	}
+	if string(sends.Data["host"]) == cell.OwnMailHost {
+		return true, 0, nil
+	}
+	if at, err := time.Parse(time.RFC3339, own[cell.OwnMailWanted]); err == nil && at.Add(cell.OwnMailWish).After(now) {
+		return true, at.Add(cell.OwnMailWish).Sub(now), nil
+	}
+	return false, 0, nil
+}
+
+// mailAsleep notes for the API and the room rule that the mail server is
+// stopped and what memory it takes once it starts; "" while it runs.
+func (r *IdleReconciler) mailAsleep(ctx context.Context, own *corev1.ConfigMap, need string) error {
+	if own.Data[cell.OwnMailAsleep] == need {
+		return nil
+	}
+	val := "null"
+	if need != "" {
+		val = strconv.Quote(need)
+	}
+	// Only on what this pass read: somebody who asked for the server
+	// meanwhile (OwnMailWanted) comes first.
+	return client.IgnoreNotFound(r.Patch(ctx, own, client.RawPatch(types.MergePatchType, []byte(fmt.Sprintf(`{"metadata":{"resourceVersion":%q},"data":{%q:%s}}`, own.ResourceVersion, cell.OwnMailAsleep, val)))))
 }
 
 // wake runs a paused shared service again and clears its idle mark.

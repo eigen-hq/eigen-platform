@@ -149,9 +149,19 @@ function scanner(s: S["MalwareScanner"], phase: string) {
 // would squeeze in, and reading aloud finds no room at all.
 const GiB = 1024 ** 3;
 const extras: S["Extra"][] = (["voice-input", "read-aloud"] as const).map((name) => ({
-  name, mode: "auto", phase: "on", apps: [], need: name === "voice-input" ? GiB : GiB / 4,
+  ...(process.env.MOCK_NEW ? { name, mode: "off" as const, phase: "off" as const } : { name, mode: "auto" as const, phase: "on" as const, chosen: true }),
+  apps: [], need: name === "voice-input" ? GiB : GiB / 4,
   ...(process.env.MOCK_EXTRAS === "tight" ? { phase: "noRoom" as const, machine: "m1", free: name === "voice-input" ? 1.1 * GiB : 0.1 * GiB, why: "" } : {}),
 }));
+/** The cell's own mail server starts with its first use (E-797), here in twelve seconds. */
+let mailUp = 0;
+function startMail(c: Cell): void {
+  const own = c.mail.ownServer;
+  if (!own?.asleep) return;
+  mailUp ||= Date.now() + 12_000;
+  if (Date.now() < mailUp) throw new Refused(503, "The mail server is starting", { code: "mail-starts", detail: "It runs only once somebody needs it. The first start takes up to five minutes, later ones less than one.", next: [{ text: "Try again in a minute." }] });
+  c.mail = { ...c.mail, ownServer: { ...own, asleep: undefined } };
+}
 const listExtras = (c: Cell): S["Extra"][] => {
   const q = c.quarantine.scanner;
   return [{ name: "malware-scan", mode: q.mode, phase: q.phase, apps: q.apps, need: q.need, free: q.free, machine: q.machine, why: q.why }, ...extras];
@@ -1581,6 +1591,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const x = extras.find((e) => e.name === b);
       if (!x) throw new Refused(404, `no extra "${b}": voice-input or read-aloud`);
       const mode = (x.mode = body.mode as S["Extra"]["mode"]);
+      x.chosen = true;
       // The operator follows a little later.
       setTimeout(() => {
         if (x.mode !== mode) return;
@@ -1794,6 +1805,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PUT mail": {
       if (body.own === true) {
         if (!c.mail.ownServer) throw new Refused(409, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)");
+        startMail(c);
         c.mail = { ...c.mail, configured: true, own: true, from: c.mail.ownServer.from, host: undefined, port: undefined, username: undefined };
         return c.mail;
       }
@@ -2620,6 +2632,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const u = c.users.find((x) => x.username === b);
       if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
       if (c.mailboxes.mailboxes.some((m) => m.name === b)) throw new Refused(409, "There is already such a mailbox | Each address has one. | Open the one that is there (getMail)");
+      startMail(c);
       const m = { name: b!, address: `${b}@${c.mailboxes.domain}`, description: u.name, created: now, used: 0, person: "active" as const, passwords: [],
         apps: c.apps.filter((a) => (a.spec as { needs?: { mailboxes?: boolean } }).needs?.mailboxes).map((a) => ({ name: a.name, title: a.title })) };
       c.mailboxes.mailboxes = [...c.mailboxes.mailboxes, m].sort((x, y) => x.name.localeCompare(y.name));
@@ -2638,6 +2651,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (c.users.some((u) => u.username === name))
         throw new Refused(409, `${name}@${c.mailboxes.domain} belongs to ${name}`, { code: "person-has-address", detail: "Their own mailbox has, or would get, this address." });
       if (c.mailboxes.mailboxes.some((m) => m.name === name) || c.mailboxes.shared.some((m) => m.name === name)) throw new Refused(409, `${name}@${c.mailboxes.domain} is taken`);
+      startMail(c);
       const v = { name, address: `${name}@${c.mailboxes.domain}`, description: String(body.description ?? name), created: now, used: 0, people: [] };
       c.mailboxes.shared = [...c.mailboxes.shared, v].sort((x, y) => x.name.localeCompare(y.name));
       return v;

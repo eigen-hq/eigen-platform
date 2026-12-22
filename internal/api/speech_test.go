@@ -105,7 +105,7 @@ func TestExtras(t *testing.T) {
 	h.server.Speech, h.server.TTS = closed.URL, strings.TrimPrefix(closed.URL, "http://")
 
 	code, out := h.record("admin", "audio/webm", []byte("opus frames"))
-	if code != 503 || out["code"] != "voice-input-waits" || out["detail"] != "It needs 1.0 GiB of memory, and no machine has that much left; the most a machine has free is 0.3 GiB (m1). It starts by itself once there is room: add a machine, or remove an app nobody needs. Until then, type your question." {
+	if code != 503 || out["code"] != "voice-input-waits" || out["detail"] != "It needs 1 GB of memory, and no machine has that much left; the most a machine has free is 307 MB (m1). It starts by itself once there is room: add a machine, or remove an app nobody needs. Until then, type your question." {
 		t.Fatalf("waiting: %d %v", code, out)
 	}
 	if code, out := h.do("POST", "/v0/speech", "admin", map[string]any{"text": "Hello"}); code != 503 || field(out, "code") != "read-aloud-off" {
@@ -120,7 +120,16 @@ func TestExtras(t *testing.T) {
 		}
 	}
 	list, err := h.server.extras(t.Context())
-	if err != nil || len(list) != 3 || list[0].Name != cell.MalwareScan || list[0].Phase != "idle" || list[1].Mode != "on" || list[2].Mode != "auto" {
+	if err != nil || len(list) != 3 || list[0].Name != cell.MalwareScan || list[0].Phase != "idle" || list[1].Mode != "on" || list[2].Mode != "off" || !list[1].Chosen || list[2].Chosen {
 		t.Errorf("the list: %+v %v", list, err)
+	}
+	// An app that speaks brings both, without anyone switching them on (E-797).
+	phone := installed("phone", "oidc")
+	phone.Spec.Needs.Speech = true
+	if err := h.server.Kube.Create(t.Context(), phone); err != nil {
+		t.Fatal(err)
+	}
+	if list, err = h.server.extras(t.Context()); err != nil || list[1].Mode != "on" || list[2].Mode != "auto" || list[2].Chosen {
+		t.Errorf("with an app that needs them: %+v %v", list, err)
 	}
 }

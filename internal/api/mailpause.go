@@ -41,8 +41,8 @@ func (s *Server) pauseMail(ctx context.Context) (bool, error) {
 	}
 	defer unlock()
 	o, err := s.ownMail(ctx)
-	if err != nil || o == nil || s.Mailboxes == nil {
-		return false, err
+	if err != nil || o == nil || s.Mailboxes == nil || o.asleep > 0 {
+		return false, err // none that takes mail
 	}
 	began := o.paused.IsZero()
 	if began {

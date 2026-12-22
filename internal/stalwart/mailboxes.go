@@ -85,6 +85,9 @@ func (c *Client) accounts(ctx context.Context) ([]account, error) {
 
 func (c *Client) account(ctx context.Context, name string) (account, error) {
 	as, err := c.accounts(ctx)
+	if errors.Is(err, ErrAsleep) {
+		return account{}, ErrNotFound // it holds none
+	}
 	if err != nil {
 		return account{}, err
 	}
@@ -99,6 +102,9 @@ func (c *Client) account(ctx context.Context, name string) (account, error) {
 // List returns the mailboxes by name.
 func (c *Client) List(ctx context.Context) ([]Mailbox, error) {
 	as, err := c.accounts(ctx)
+	if errors.Is(err, ErrAsleep) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -193,6 +199,9 @@ func (c *Client) RemovePassword(ctx context.Context, name, id string) error {
 func (c *Client) RevokePasswords(ctx context.Context, names ...string) map[string]error {
 	failed := map[string]error{}
 	as, err := c.accounts(ctx)
+	if errors.Is(err, ErrAsleep) {
+		return failed
+	}
 	if err != nil {
 		for _, name := range names {
 			failed[name] = err
@@ -270,6 +279,9 @@ func (c *Client) mailingList(ctx context.Context, domain, name string) (*mailing
 // Abuse), sorted; none while the list is not there.
 func (c *Client) AdminMail(ctx context.Context, name string) ([]string, error) {
 	domain, err := c.domainID(ctx)
+	if errors.Is(err, ErrAsleep) {
+		err = nil
+	}
 	if err != nil || domain == "" {
 		return []string{}, err
 	}
@@ -292,6 +304,9 @@ func (c *Client) AdminMail(ctx context.Context, name string) ([]string, error) {
 // instead of keeping it for nobody.
 func (c *Client) SetAdminMail(ctx context.Context, name string, to []string) error {
 	domain, err := c.domainID(ctx)
+	if errors.Is(err, ErrAsleep) && len(to) == 0 {
+		return nil
+	}
 	if err != nil {
 		return err
 	}

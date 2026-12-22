@@ -97,21 +97,24 @@ func TestSetupPlanServices(t *testing.T) {
 	for _, c := range []struct {
 		apps []planApp
 		off  string
-		free int64 // beside the apps; a fifth of the 8 GB stays free
-		want string
+		// chosen: an admin switched it off; else nobody asked for it yet.
+		chosen bool
+		free   int64 // beside the apps; a fifth of the 8 GB stays free
+		want   string
 	}{
-		{files, "", 6 << 30, "malware-scan+ voice-input+ read-aloud"},
-		{files, "", 4 << 30, "malware-scan+ voice-input! read-aloud"},
-		{files, "", 2 << 30, "malware-scan+! voice-input! read-aloud"},
-		{files, "", 1 << 30, "malware-scan+! voice-input! read-aloud!"},
-		{files, cell.VoiceInput, 6 << 30, "malware-scan+ voice-input read-aloud"},
-		{[]planApp{{Name: "board"}}, "", 4 << 30, "voice-input+ read-aloud"},
+		{files, "", false, 6 << 30, "malware-scan+ voice-input+ read-aloud"},
+		{files, "", false, 4 << 30, "malware-scan+ voice-input! read-aloud"},
+		{files, "", false, 2 << 30, "malware-scan+! voice-input! read-aloud"},
+		{files, "", false, 1 << 30, "malware-scan+! voice-input! read-aloud!"},
+		{files, cell.VoiceInput, true, 6 << 30, "malware-scan+ voice-input read-aloud"},
+		{files, cell.VoiceInput, false, 6 << 30, "malware-scan+ voice-input+ read-aloud"},
+		{[]planApp{{Name: "board"}}, "", false, 4 << 30, "voice-input+ read-aloud"},
 	} {
 		var out []string
 		all := slices.Clone(extras)
 		for i := range all {
 			if all[i].Name == c.off {
-				all[i].Mode = cell.ScanOff
+				all[i].Mode, all[i].Chosen = cell.ScanOff, c.chosen
 			}
 		}
 		for _, v := range servicesOf(c.apps, all, roomOf(c.free)) {

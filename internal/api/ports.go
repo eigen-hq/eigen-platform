@@ -32,7 +32,7 @@ func (s *Server) checkOutsidePorts(w http.ResponseWriter, r *http.Request, _ *Ca
 		return err
 	}
 	mail, up := "", false
-	if o != nil {
+	if o != nil && o.asleep == 0 {
 		// Inside the cell: does the mail server take its port?
 		mail = o.address
 		var d net.Dialer
