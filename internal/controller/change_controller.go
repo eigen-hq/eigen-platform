@@ -84,7 +84,20 @@ func (r *ChangeReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Complete(r)
 }
 
-// changesOf maps an app to its running changes.
+// copiedFrom is the app an install would make a copy of (E-318), "" for
+// any other change.
+func copiedFrom(cr *cellv1.ChangeRequest) string {
+	var spec struct {
+		CopyOf cellv1.CopyOf `json:"copyOf"`
+	}
+	if cr.Spec.Action != actionInstall || cr.Spec.Patch == nil || json.Unmarshal(cr.Spec.Patch.Raw, &spec) != nil {
+		return ""
+	}
+	return spec.CopyOf.App
+}
+
+// changesOf maps an app to its running changes, and to those that would
+// copy it.
 func (r *ChangeReconciler) changesOf(ctx context.Context, o client.Object) []reconcile.Request {
 	var changes cellv1.ChangeRequestList
 	if err := r.List(ctx, &changes); err != nil {
@@ -92,7 +105,7 @@ func (r *ChangeReconciler) changesOf(ctx context.Context, o client.Object) []rec
 	}
 	var reqs []reconcile.Request
 	for _, cr := range changes.Items {
-		if cr.Spec.App == o.GetName() && !finished(cr.Status.Phase) {
+		if !finished(cr.Status.Phase) && (cr.Spec.App == o.GetName() || copiedFrom(&cr) == o.GetName()) {
 			reqs = append(reqs, reconcile.Request{NamespacedName: client.ObjectKey{Name: cr.Name}})
 		}
 	}
@@ -251,6 +264,13 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return r.reconnect(ctx, &cr, &app, set, end)
 	}
 	if cr.Status.Phase != cellv1.RunRunning {
+		if from := copiedFrom(&cr); from != "" {
+			if err := r.Get(ctx, client.ObjectKey{Name: from}, &cellv1.App{}); apierrors.IsNotFound(err) {
+				return end(cellv1.RunFailed, "app "+from+", which it copies, was removed")
+			} else if err != nil {
+				return ctrl.Result{}, err
+			}
+		}
 		switch {
 		case removing:
 			return end(cellv1.RunFailed, "app "+app.Name+" is being removed")

@@ -230,7 +230,7 @@ func needsPerson(t *cellv1.Task, changes []cellv1.ChangeRequest) string {
 	switch {
 	case t.Status.Phase == cellv1.RunWaitingForInput:
 		return "The agent asks you: " + oneLine(t.Status.Result, 400)
-	case t.Status.Proposal != nil && t.Status.Phase != cellv1.RunRunning:
+	case t.Status.Proposed() != nil && t.Status.Phase != cellv1.RunRunning:
 		return "The agent proposed a setting, which waits for your approval."
 	}
 	for _, x := range t.Status.Rights {

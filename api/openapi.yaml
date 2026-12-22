@@ -2774,8 +2774,9 @@ paths:
         judge or whenever they see it otherwise. `malicious` cuts the app off
         from the network now (no visitor, no internet, no other app, and a
         backup when it has backups; it comes back with reconnectApp),
-        `harmless` keeps the alert with the reason. The agent's verdict no
-        longer changes it. To let the app do it for good, use
+        `harmless` keeps the alert with the reason, also for an app that was
+        removed since (409 for `malicious` then: delete the data it left with
+        removeLeftover). The agent's verdict no longer changes it. To let the app do it for good, use
         setSensorAllowed. People decide this in the console; an agent, an
         assistant or an app is refused (403).
       requestBody:
@@ -5049,7 +5050,9 @@ paths:
         asked and when, the call that opens it and the calls that answer it,
         with their body as far as the platform knows it and the fields you
         still give (input). count is the items that wait now; later holds
-        those you put off (snoozeInbox) until their time. Admins see all;
+        those you put off (snoozeInbox) until their time. What was asked
+        about an app ends once the app is removed; its task, change or alert
+        still shows it. Admins see all;
         a manager the changes of their departments' apps; anyone else
         nothing. An agent gets the list of the person its task works for,
         in a task about one app only that app's, never what staff wrote,
@@ -9977,8 +9980,8 @@ components:
         lastAt: {type: string, format: date-time}
         state:
           type: string
-          enum: [sorting, cut, unsure, harmless, back, allowed]
-          description: "sorting: the agent looks; cut: the app is cut off for it; unsure: an admin decides; harmless: sorted out with the reason; back: an admin put the app back; allowed: the app may do it for good."
+          enum: [sorting, cut, unsure, harmless, back, allowed, left, removed]
+          description: "sorting: the agent looks; cut: the app is cut off for it; unsure: an admin decides; harmless: sorted out with the reason; back: an admin put the app back; allowed: the app may do it for good; left: the app was removed and its data is still in the cell, which an admin deletes (removeLeftover) or judges harmless; removed: the app is gone and nothing is left to decide."
         verdict: {type: string, enum: [harmless, malicious, unsure]}
         reason: {type: string}
         sortedAt: {type: string, format: date-time}
@@ -12207,7 +12210,7 @@ components:
       required: [answer, label, operation]
       description: "An answer to an item: one call of this API."
       properties:
-        answer: {type: string, enum: ["yes", "no", reply, task, always, done, declined, harmless, malicious, release, lock, "off", day], description: "What the answer says."}
+        answer: {type: string, enum: ["yes", "no", reply, task, always, done, declined, harmless, malicious, delete, release, lock, "off", day], description: "What the answer says."}
         label: {type: string, description: "The answer in a word or two, for a button."}
         operation: {type: string}
         params: {type: object, additionalProperties: {type: string}}
@@ -12372,6 +12375,7 @@ components:
           properties:
             by: {type: string}
             at: {type: string, format: date-time}
+            why: {type: string, description: "Why the platform ended it by itself, such as the app it is about was removed."}
         stepCount: {type: integer, description: "How many API calls the agent made in the task, over all its runs (E-245)."}
         lastStep:
           allOf: [{$ref: "#/components/schemas/TaskStep"}]
@@ -12465,6 +12469,7 @@ components:
         at: {type: string, format: date-time}
         sent: {type: string, format: date-time, description: "When the approved call went out of the cell (E-203). It does not go again; the agent did not hear of it, and a person's reply tells it."}
         outcome: {type: string, description: "What the sent call answered, or how it failed, for the person who tells the agent."}
+        ended: {type: string, description: "Why the platform withdrew it by itself, such as the app it is about was removed: it stays to read, and approving it is refused."}
     TaskProposalApproval:
       type: object
       additionalProperties: false

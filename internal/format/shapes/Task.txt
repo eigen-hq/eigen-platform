@@ -83,6 +83,7 @@ status.proposal.approvingUntil string
 status.proposal.at string required
 status.proposal.credentials array
 status.proposal.credentials[] string
+status.proposal.ended string
 status.proposal.operation string enum=callMCPTool|createDeploy|grantSupport|runPlan|setBackupTarget|setCellModel|setDNSRecords|setDNSZone|setMail|setMailDomain|setModels|setMyAppKey|setPlace|setProtection|setSenderLimit required
 status.proposal.outcome string
 status.proposal.sent string
@@ -142,6 +143,7 @@ status.startedAt string
 status.stopped object
 status.stopped.at string required
 status.stopped.by string required
+status.stopped.why string
 status.todos array
 status.todos[] object
 status.todos[].at string

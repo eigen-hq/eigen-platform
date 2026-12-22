@@ -376,8 +376,9 @@ type taskView struct {
 }
 
 type stopView struct {
-	By string    `json:"by"`
-	At time.Time `json:"at"`
+	By  string    `json:"by"`
+	At  time.Time `json:"at"`
+	Why string    `json:"why,omitempty"`
 }
 
 type replyView struct {
@@ -407,7 +408,7 @@ func viewTask(t *cellv1.Task) taskView {
 		v.Queued = append(v.Queued, replyView{By: r.By, At: r.At.Time, Text: r.Text, Attachments: r.Attachments})
 	}
 	if st := t.Status.Stopped; st != nil {
-		v.Stopped = &stopView{By: st.By, At: st.At.Time}
+		v.Stopped = &stopView{By: st.By, At: st.At.Time, Why: st.Why}
 	}
 	return v
 }
@@ -1358,7 +1359,7 @@ func (s *Server) replyTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if req.Proposal != nil {
 		// Another person may have answered it, and the agent proposed anew.
 		check = func(t *cellv1.Task) error {
-			if p := t.Status.Proposal; p == nil || p.Step != *req.Proposal {
+			if p := t.Status.Proposed(); p == nil || p.Step != *req.Proposal {
 				return errorf(http.StatusConflict, "task %s holds no proposal of step %d now: look at it again", t.Name, *req.Proposal)
 			} else if p.Sent != nil {
 				return errorf(http.StatusConflict, "the call of step %d went out of the cell and cannot be rejected: reply to tell the agent", p.Step)

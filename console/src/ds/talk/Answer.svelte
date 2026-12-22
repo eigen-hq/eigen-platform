@@ -259,7 +259,7 @@
         {#each planSteps(p) as st, i (i)}
           <li>
             <span>{@render words(st.says ?? "")}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
-            {#if st.offer && admin && !closed && !p.sent}
+            {#if st.offer && admin && !closed && !p.sent && !p.ended}
               {@const k = `${p.step}/${i + 1}`}
               {@const first = st.offer.open ?? []}
               {#if st.offer.never}
@@ -279,7 +279,7 @@
           </li>
         {/each}
       </ol>
-      <p class="cap">The steps run in this order, as you, and stop at the first that fails.</p>
+      {#if !p.ended}<p class="cap">The steps run in this order, as you, and stop at the first that fails.</p>{/if}
     {:else}
       <dl class="tk-dl">
         {#each Object.entries(p.values).filter(([k, v]) => shownValue(p, k, v)) as [k, v] (k)}
@@ -287,11 +287,11 @@
         {/each}
       </dl>
     {/if}
-    {#if p.operation === "setCellModel" && room?.step === p.step && !p.sent}
+    {#if p.operation === "setCellModel" && room?.step === p.step && !p.sent && !p.ended}
       <p class="cap">Where a copy fits now</p>
       <ModelRoom room={room.room} asked={typeof p.values.replicas === "number" ? p.values.replicas : 1} />
     {/if}
-    {#if p.credentials.length && !closed && !kept && !p.sent}
+    {#if p.credentials.length && !closed && !kept && !p.sent && !p.ended}
       <div class="tk-creds">
         {#each p.credentials as k (k)}
           <label>
@@ -311,12 +311,14 @@
     {#if p.sent}
       <p class="cap">The call went out and does not go again. I hear what came back with your next reply.</p>
       {#if p.outcome}<dl class="tk-dl"><div><dt>outcome</dt><dd class="mono">{p.outcome}</dd></div></dl>{/if}
+    {:else if p.ended}
+      <p class="cap">I took this back: {p.ended}. Nothing is left to decide.</p>
     {:else if call}
       <p class="cap">The call goes once, with the cell's token for that server. It may change things outside the cell, which the cell cannot undo.</p>
     {/if}
     {#if closed}
       <p class="cap">Only {t.requester.name} decides this: the task read what only they read.</p>
-    {:else if !p.sent}
+    {:else if !p.sent && !p.ended}
       {#if kept}<p class="cap">The task read what only {t.requester.name} reads, so this call does not go out. Say no to tell me.</p>{/if}
       <div class="btns">
         {#if !kept}<button type="button" class="b sm p" disabled={!!busy || running(t)} onclick={() => decideProposal(p, true)}>{busy === key ? "Applying" : "Yes, apply it"}</button>{/if}

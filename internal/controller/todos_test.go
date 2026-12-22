@@ -120,3 +120,85 @@ func TestDoneTodosEnd(t *testing.T) {
 		}
 	}
 }
+
+// What a task asked about an app ends once the app is removed, and stays on
+// the task to read; what it asks after the removal, and a to-do, which may
+// matter without the app, do not end by a rule.
+func TestRemovedAppsAskNothing(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Second)
+	ago := func(d time.Duration) metav1.Time { return metav1.NewTime(now.Add(-d)) }
+	removal := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "whoami-remove"}, Spec: cellv1.ChangeRequestSpec{App: "whoami", Action: actionRemove},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, AppliedAt: ptr(ago(2 * time.Hour))}}
+	wiki := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}}
+	ops := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "ops-1"}, Spec: cellv1.AgentSpec{Kinds: []string{"ask"}, Apps: []string{"*"}}}
+	model := func(at metav1.Time) *cellv1.TaskProposal {
+		return &cellv1.TaskProposal{Operation: "setCellModel", Values: `{"name":"small"}`, Step: 1, At: at}
+	}
+	plan := func(steps string) *cellv1.TaskProposal {
+		return &cellv1.TaskProposal{Operation: "runPlan", Values: `{"steps":[{"group":{"name":"Sales"}},` + steps + `]}`, Step: 1, At: ago(3 * time.Hour)}
+	}
+	right := []cellv1.TaskRight{{ID: 1, Right: cellv1.Right{Tool: "appLogs", App: "whoami"}, What: "w", Why: "w", State: cellv1.RightOpen, AskedAt: ago(3 * time.Hour)}}
+	todo := []cellv1.TaskTodo{{ID: 1, Title: "Change the password at the provider", Why: "w", Who: "you", Steps: []string{"s"}, State: cellv1.TodoOpen}}
+	for name, tc := range map[string]struct {
+		app      string
+		phase    cellv1.RunPhase
+		finished metav1.Time
+		proposal *cellv1.TaskProposal
+		rights   []cellv1.TaskRight
+		todos    []cellv1.TaskTodo
+		want     string
+	}{
+		"a proposal":                    {"whoami", cellv1.RunSucceeded, ago(3 * time.Hour), model(ago(3 * time.Hour)), nil, nil, "Succeeded withdrawn"},
+		"a proposal it waits for":       {"whoami", cellv1.RunWaitingForInput, ago(3 * time.Hour), model(ago(3 * time.Hour)), nil, nil, "Succeeded withdrawn"},
+		"one made after the removal":    {"whoami", cellv1.RunSucceeded, ago(time.Hour), model(ago(time.Hour)), nil, nil, "Succeeded proposed"},
+		"one about an app that runs":    {"wiki", cellv1.RunSucceeded, ago(3 * time.Hour), model(ago(3 * time.Hour)), nil, nil, "Succeeded proposed"},
+		"one about an app not here yet": {"notes", cellv1.RunSucceeded, ago(3 * time.Hour), model(ago(3 * time.Hour)), nil, nil, "Succeeded proposed"},
+		"while the agent works":         {"whoami", cellv1.RunRunning, ago(3 * time.Hour), model(ago(3 * time.Hour)), nil, nil, "Running proposed"},
+		"a plan with a step in it":      {"", cellv1.RunSucceeded, ago(3 * time.Hour), plan(`{"command":{"app":"wiki"}},{"access":{"app":"whoami"}}`), nil, nil, "Succeeded withdrawn"},
+		"a plan for others":             {"", cellv1.RunSucceeded, ago(3 * time.Hour), plan(`{"call":{"app":"wiki"}}`), nil, nil, "Succeeded proposed"},
+		"a question":                    {"whoami", cellv1.RunWaitingForInput, ago(3 * time.Hour), nil, nil, nil, "Failed settled"},
+		"a question after the removal":  {"whoami", cellv1.RunWaitingForInput, ago(time.Hour), nil, nil, nil, "WaitingForInput"},
+		"a right":                       {"", cellv1.RunSucceeded, ago(3 * time.Hour), nil, right, nil, "Succeeded right ended"},
+		"a to-do: the agent looks":      {"whoami", cellv1.RunSucceeded, ago(3 * time.Hour), nil, nil, todo, "Pending to-do open"},
+		"a to-do: it looked":            {"whoami", cellv1.RunSucceeded, ago(time.Hour), nil, nil, todo, "Succeeded to-do open"},
+		"a question and a to-do":        {"whoami", cellv1.RunWaitingForInput, ago(3 * time.Hour), nil, nil, todo, "Pending to-do open"},
+	} {
+		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "t", CreationTimestamp: ago(4 * time.Hour)},
+			Spec: cellv1.TaskSpec{Kind: "ask", App: tc.app, Requester: cellv1.Requester{Kind: "Human", Name: "anna"}},
+			Status: cellv1.TaskStatus{Phase: tc.phase, FinishedAt: &tc.finished, Assignee: cell.AgentAccount("ops", "ops-1"), Result: "what I propose",
+				Proposal: tc.proposal, Rights: tc.rights, Todos: tc.todos}}
+		c := fakeClient(healthScheme(), task.DeepCopy(), ops.DeepCopy(), wiki.DeepCopy(), removal.DeepCopy())
+		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
+		for range 3 { // what one look writes, the next finds settled
+			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: "t"}}); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+		}
+		var x cellv1.Task
+		if err := c.Get(ctx, client.ObjectKey{Name: "t"}, &x); err != nil {
+			t.Fatal(err)
+		}
+		got := string(x.Status.Phase)
+		if p := x.Status.Proposal; p != nil && p.Ended == "the app whoami was removed" {
+			got += " withdrawn"
+		} else if p != nil {
+			got += " proposed"
+		}
+		if s := x.Status.Stopped; s != nil && s.Why == "the app whoami was removed" {
+			got += " settled"
+		}
+		for _, y := range x.Status.Rights {
+			got += " right " + y.State
+		}
+		for _, d := range x.Status.Todos {
+			got += " to-do " + d.State
+		}
+		if got != tc.want || x.Status.Result != "what I propose" {
+			t.Errorf("%s: %s, want %s (%q)", name, got, tc.want, x.Status.Result)
+		}
+		if strings.HasPrefix(tc.want, "Pending") && (x.Status.Reply == nil || !strings.HasPrefix(x.Status.Reply.Text, "The app whoami was removed from the cell.")) {
+			t.Errorf("%s: %+v", name, x.Status.Reply)
+		}
+	}
+}

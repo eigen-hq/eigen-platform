@@ -28,6 +28,15 @@ Starting a command line or running a program it downloaded is part of the work o
 1. Open the alert and read what Ops checked. **Answer Ops, or see what it checked** opens its conversation.
 2. Press **Cut it off** if you do not trust it, **It is harmless** if you know why the app does it, or **Allow it for good** when it does this for its work.
 
+## The app is removed since
+
+Nothing of a removed app runs, but its data stays in the cell until you delete it. If someone got in, what they left in the data comes back when you install the app again. So an alert nobody judged keeps waiting for as long as the data is there.
+
+1. Open the alert and press **Delete its data**, then **Delete it for good**. Its backups stay.
+2. If you know why the app did it, press **It is harmless** and keep the data.
+
+Result: the alert leaves Start. It stays to read on **Malware protection**.
+
 ## Allow something for good
 
 **Allow it for good** lets one app do one kind of thing from now on, such as Forgejo starting a command line for every push. The sensor keeps no alert of it for that app, and other apps are watched as before. The apps you allowed something are listed under **Allowed for good** on the same page; **Take it back** watches them again. An app you install again starts watched.

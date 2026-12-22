@@ -481,7 +481,7 @@ func (s *Server) waitingInTasks(ctx context.Context, c, who *Caller, add func(in
 		by := inboxBy{Kind: "agent", Name: cmp.Or(agent, "An agent")}
 		task := ref("", "name", t.Name)
 		open := refp("getTask", "name", t.Name)
-		if p := t.Status.Proposal; p != nil && p.Sent == nil && ended && (p.ApprovingUntil == nil || !p.ApprovingUntil.After(s.now())) {
+		if p := t.Status.Proposed(); p != nil && p.Sent == nil && ended && (p.ApprovingUntil == nil || !p.ApprovingUntil.After(s.now())) {
 			step := int(p.Step)
 			var input []string
 			if len(p.Credentials) > 0 {
@@ -547,6 +547,7 @@ func summaryOf(t *cellv1.Task) string {
 
 // waitingAlerts are the sensor's alerts an admin has to judge (E-517): the
 // agent was unsure, or the sensor cut the app off, and nobody decided yet.
+// One of a removed app waits as long as the app's data is in the cell.
 func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 	var alerts cellv1.AlertList
 	if err := s.Kube.List(ctx, &alerts); err != nil {
@@ -571,21 +572,30 @@ func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 	if err != nil {
 		return err
 	}
+	left, err := s.dataLeft(ctx, alerts.Items, byName)
+	if err != nil {
+		return err
+	}
 	for i := range alerts.Items {
 		a := &alerts.Items[i]
-		v := viewAlert(a, byName[a.Spec.App], allowed, applied)
-		if a.Status.Decided != nil || v.State != "unsure" && v.State != "cut" {
+		v := viewAlert(a, byName[a.Spec.App], allowed, applied, left)
+		if a.Status.Decided != nil || v.State != "unsure" && v.State != "cut" && v.State != "left" {
 			continue
 		}
 		name := ref("decideAlert", "name", a.Name)
+		why, does := v.Text.Why, act("malicious", "Cut it off", name, map[string]any{"verdict": cellv1.VerdictMalicious})
+		if v.State == "left" {
+			why = "The app was removed, and its data is still in the cell. " + why
+			does = act("delete", "Delete its data", ref("removeLeftover", "name", a.Spec.App), nil)
+		}
 		at := a.CreationTimestamp.UTC()
 		if v.LastAt != nil {
 			at = *v.LastAt
 		}
-		add(inboxItem{ID: "alert:" + a.Name, Kind: "alert", Title: v.Title + ": " + cmp.Or(v.Text.Short, a.Spec.Rule), Why: v.Text.Why, App: a.Spec.App,
+		add(inboxItem{ID: "alert:" + a.Name, Kind: "alert", Title: v.Title + ": " + cmp.Or(v.Text.Short, a.Spec.Rule), Why: why, App: a.Spec.App,
 			By: inboxBy{Kind: "operator", Name: "Sensor"}, At: at, Open: refp("getAlert", "name", a.Name),
 			Actions: []inboxAction{
-				act("malicious", "Cut it off", name, map[string]any{"verdict": cellv1.VerdictMalicious}),
+				does,
 				act("harmless", "It is harmless", name, map[string]any{"verdict": cellv1.VerdictHarmless}),
 			}})
 	}
