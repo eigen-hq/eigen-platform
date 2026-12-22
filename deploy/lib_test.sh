@@ -935,7 +935,37 @@ mv "$rel/sig" "$pub/SHA256SUMS.sig"
 check "a release under another name is refused" "1:no" "$(cp -R "$pub" "$pub/../v9.9.10" && mv "$pub/../v9.9.10/cell-v9.9.9.tar.gz" "$pub/../v9.9.10/cell-v9.9.10.tar.gz" && installs v9.9.10)"
 signers=$(signer "$rel/other.pub")
 check "a release signed with another key is refused" "1:no:1" "$(installs v9.9.9):$(grep -c 'does not match the release key' "$rel/out")"
-unset -f curl fail
+
+# Which release a run takes (E-750): v9.9.9 is the latest, v9.10.0 is only in
+# the feed, v9.11.0 is a tag whose release is not signed yet.
+source <(sed -n '/^setting()/,/^}/p; /^pick()/,/^}/p' "$here/../get.sh")
+eval "had_$(declare -f curl)"
+curl() {
+  case "$*" in *releases/latest) [ ! -e "$rel/nonet" ] || return 6; printf https://github.com/test/cell/releases/tag/v9.9.9 ;; *) had_curl "$@" ;; esac
+}
+for v in v9.9.9 v9.11.0 v9.10.0; do printf '<entry><link rel="alternate" type="text/html" href="https://github.com/test/cell/releases/tag/%s"/></entry>\n' "$v"; done >"$rel/srv/test/cell/releases.atom"
+mkdir -p "$rel/srv/test/cell/releases/download/v9.10.0" "$rel/opt"
+touch "$rel/srv/test/cell/releases/download/v9.10.0/SHA256SUMS.sig"
+# picks <release that runs> <saved settings> [NAME=value ...]
+picks() {
+  if [ -n "$1" ]; then echo "$1" >"$rel/opt/VERSION"; else rm -f "$rel/opt/VERSION"; fi
+  printf '%b' "$2" >"$rel/install.env"
+  shift 2
+  (unset "${!CELL_@}"; [ $# -eq 0 ] || export "$@"; dir=$rel/opt settings=$rel/install.env; pick) 2>"$rel/out" || echo "exit $?"
+}
+check "a new cell gets the latest release" v9.9.9 "$(picks "" "")"
+check "an older one too" v9.9.9 "$(picks v9.9.8 "CELL_UPDATES=\n")"
+check "never one older than it runs" "v9.10.0:1" "$(picks v9.10.0 ""):$(grep -c 'runs v9.10.0, which is newer than v9.9.9' "$rel/out")"
+check "unless somebody names it" v9.9.8 "$(picks v9.10.0 "" CELL_VERSION=v9.9.8)"
+check "a cell that takes releases early gets the newest signed one" "v9.10.0 v9.10.0" "$(picks v9.9.9 "CELL_UPDATES=early\n") $(picks "" "" CELL_UPDATES=early)"
+printf 'CELL_UPDATES="early"\r\n' >"$rel/cell.env"
+check "also when only its settings file says so" v9.10.0 "$(picks "" "" CELL_SETTINGS_FILE="$rel/cell.env")"
+check "this run's word wins over the saved one" v9.9.9 "$(picks "" "CELL_UPDATES=early\n" CELL_UPDATES=default)"
+rm "$rel/srv/test/cell/releases.atom"
+touch "$rel/nonet"
+check "without an answer nothing is picked" "exit 1 exit 1" "$(picks v9.9.9 "") $(picks v9.9.9 "CELL_UPDATES=early\n")"
+check "a cell of another repository stays with it" "own/cell" "$(echo CELL_REPO=own/cell >"$rel/install.env"; unset CELL_REPO; settings=$rel/install.env; setting CELL_REPO)"
+unset -f curl had_curl fail setting pick picks
 
 # get.sh's update (E-180), with fake releases in $upd: release <dir> <version>
 # <exit> [command] makes one whose installer notes its run in $upd/runs, runs

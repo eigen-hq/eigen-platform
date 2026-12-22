@@ -40,7 +40,8 @@ func AppData(name string, s *cellv1.AppSpec) map[string]any {
 // digest of its version, a further container's by a digest after its tag.
 // A digest s holds already is checked, not replaced. A tag may hold the
 // app's placeholders ({{ .app.version }}); one it cannot fill is an error
-// asking again does not change. The images' platforms decide where the app
+// asking again does not change, and one that names the version stays a tag,
+// so that container moves along when the app's version does. The images' platforms decide where the app
 // runs (E-360): its architectures are those all of them run on, within
 // what the manifest names; a PlaceError when none of the cell's machines
 // (read from nodes) is one of them.
@@ -104,6 +105,7 @@ func PinImages(ctx context.Context, nodes client.Reader, resolve Resolve, name s
 		if c.Tag == "" {
 			continue // the app's image
 		}
+		follows := versionInTag.MatchString(c.Tag)
 		tag, err := fill(c.Tag)
 		if err != nil {
 			return err
@@ -115,6 +117,11 @@ func PinImages(ctx context.Context, nodes client.Reader, resolve Resolve, name s
 		dg, err := look(repo + ":" + tag)
 		if err != nil {
 			return err
+		}
+		// A tag that names the app's version stays one: an update changes the
+		// version alone, and this container has to come along (E-775).
+		if follows {
+			continue
 		}
 		if !PinnedTag.MatchString(tag) {
 			tag += "@" + dg
