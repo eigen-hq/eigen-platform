@@ -17,7 +17,7 @@
 </script>
 
 <div class="br">
-  <Wires wires={WAYS.map((w) => ({ from: w.key, to: "own" }))} />
+  <Wires mid wires={WAYS.map((w) => ({ from: w.key, to: "own" }))} />
   <div class="ways">
     {#each WAYS as w, i (w.key)}<button type="button" data-at={w.key} style:--j={i} onclick={() => onpick(w.what)}><span>{#if w.logo}<Mark mark={w.logo} size={24} />{:else}<Icon name={w.icon} size={22} />{/if}</span><b>{w.title}</b></button>{/each}
   </div>

@@ -17,8 +17,8 @@
     const [x1, y1] = point(a), [x2, y2] = point(b);
     return `M ${x1!.toFixed(2)} ${y1!.toFixed(2)} A ${R} ${R} 0 ${b - a > 180 ? 1 : 0} 1 ${x2!.toFixed(2)} ${y2!.toFixed(2)}`;
   };
-  const covered = $derived(parts.filter((p) => p.state !== "missing").length);
-  const said = $derived(`${covered} of ${parts.length} parts covered. ${parts.map((p) => `${p.title}: ${p.state === "covered" ? "covered" : p.state === "gaps" ? `${p.gaps} to fix` : "not covered yet"}`).join(". ")}.`);
+  const covered = $derived(parts.filter((p) => p.state === "covered").length);
+  const said = $derived(`${covered} of ${parts.length} parts complete. ${parts.map((p) => `${p.title}: ${p.state === "covered" ? "complete" : p.state === "gaps" ? `${p.gaps} to fix` : "not recorded yet"}`).join(". ")}.`);
 </script>
 
 <svg class="ring" viewBox="0 0 200 200" width={size} height={size} role="img" aria-label={said}>
@@ -35,7 +35,7 @@
     {/each}
   </g>
   <text class="n" x="100" y="102" text-anchor="middle" aria-hidden="true">{covered}<tspan class="of" dx="2">/{parts.length}</tspan></text>
-  <text class="cap" x="100" y="126" text-anchor="middle" aria-hidden="true">covered</text>
+  <text class="cap" x="100" y="126" text-anchor="middle" aria-hidden="true">complete</text>
 </svg>
 
 <style>

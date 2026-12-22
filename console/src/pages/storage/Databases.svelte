@@ -18,6 +18,7 @@
   import Icon from "../../ds/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -148,14 +149,15 @@
 
 {#snippet lead(name: string)}{#if name !== "rest"}<AppIcon title={named({ app: name })} mark={logo(name)} size={20} />{/if}{/snippet}
 
-{#if failed}
-  <div class="head"><Failure error={failed} doing="reading the databases" onretry={() => load()} /></div>
+{#if failed && !d}
+  <Unread what="your databases" error={failed} onretry={() => load()} />
 {:else if !d || !head}
   <Waiting title="Looking at your databases" />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={head.dot} about="Databases">
     {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
+  {#if failed}<Unread what="your databases" error={failed} stale onretry={() => load()} />{/if}
 
   <div class="dgrid top">
     <Offers {offers} about="Databases" />
@@ -232,9 +234,6 @@
 {/if}
 
 <style>
-  .head {
-    padding: calc(var(--s8) + var(--s4)) var(--pad) 0;
-  }
   .top {
     margin-top: var(--s8);
   }
@@ -323,10 +322,5 @@
   }
   .tf {
     padding: 4px 0 8px;
-  }
-  @media (max-width: 720px) {
-    .head {
-      padding: var(--s6) var(--s4) 0;
-    }
   }
 </style>

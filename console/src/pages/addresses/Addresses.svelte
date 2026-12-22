@@ -24,6 +24,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
@@ -221,8 +222,7 @@
 {/snippet}
 
 {#if failed && !apps}
-  <Head title="I could not read your addresses." sub="" />
-  <div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>
+  <Unread what="your addresses" error={failed} onretry={() => load()} />
 {:else if !head}
   <Waiting title="Looking at your addresses" />
 {:else}
@@ -235,7 +235,7 @@
       {/each}
       {#if doing.said.records}<Row icon="check" title="Done" note={doing.said.records}>{#snippet trail()}<button class="b" onclick={() => delete doing.said.records}>Close</button>{/snippet}</Row>{/if}
       {#if decide.length}
-        <div class="pact">
+        <div class="pact in">
           <button class="b p" disabled={doing.busy === "records"} onclick={() => setRecords(decide)}>{decide.length === 1 ? "Change it" : "Change them"}</button>
           {#if ask.can}<button class="b" onclick={() => ask.open(`About the DNS change of ${decide.map((r) => r.name).join(", ")}: `, "Addresses")}>Ask first</button>{/if}
         </div>
@@ -303,7 +303,7 @@
     <Section
       icon="net"
       title="Domain"
-      statement={dns.err ? "I could not read the DNS" : domains.length ? `I keep ${domains.join(" and ")} in order` : dns.v ? "Your domain's records are set by hand" : "Domain"}
+      statement={dns.err ? "I could not read the DNS" : decide.length ? `${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your yes` : domains.length ? `I keep ${domains.join(" and ")} in order` : dns.v ? "Your domain's records are set by hand" : "Domain"}
       wide
       need={decide.length > 0}
     >
@@ -393,6 +393,10 @@
 {/if}
 
 <style>
+  /* The answers stand under the words of their row. */
+  .pact.in {
+    margin-left: 44px;
+  }
   .top {
     margin-top: var(--s8);
   }

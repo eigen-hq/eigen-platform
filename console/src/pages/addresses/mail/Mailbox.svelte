@@ -74,7 +74,7 @@
   <div class="ap-h">
     <div class="ap-s">
       <span class="ap-n">{box.description || box.name}</span>
-      <span class="ap-z"><span class="zs {box.person === 'active' ? '' : 'off'}"><i></i>{box.person === "active" ? "In use" : box.person === "locked" ? "Locked" : "Person gone"}</span><span>{bytes(box.used)} of mail, since {day(box.created)}</span></span>
+      <span class="ap-z"><span class="zs {box.person === 'active' ? '' : 'off'}"><i></i>{box.person === "active" ? "In use" : box.person === "locked" ? "Locked" : "Person gone"}</span><span>{box.used ? `${bytes(box.used)} of mail` : "no mail yet"}, since {day(box.created).replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase())}</span></span>
     </div>
   </div>
   {#if box.person !== "active"}<p class="sh-p">{box.person === "locked" ? "No mail password until an admin unlocks them." : "Their mail stays until you remove the mailbox."}</p>{/if}
@@ -101,17 +101,16 @@
     </form>
   {/if}
   {@render failure("pw")}{@render failure("copy")}
-  <h3 class="sh-h">Share</h3>
+  <h3 class="sh-h">The mailbox</h3>
   {#if asking === "share"}
     <div class="cfm"><span>Its mail stays. Nobody signs in as {box.name} any more.</span><button class="b p" disabled={doing.busy === "box"} onclick={share}>Turn it into a shared mailbox</button><button class="b" onclick={() => (asking = "")}>Keep it</button></div>
   {:else}
-    <div class="ap-a"><button class="b" onclick={() => (asking = "share")}>Turn into a shared mailbox</button></div>
+    <div class="pcard"><Row icon="team" title="For several people" note="like info@ or invoices@; nobody signs in as {box.name} any more">{#snippet trail()}<button class="b" onclick={() => (asking = "share")}>Share it</button>{/snippet}</Row></div>
   {/if}
-  <h3 class="sh-h">Remove</h3>
   {#if asking === "remove"}
     <div class="cfm"><span>{bytes(box.used)} of mail goes with it, for good. Mail to {box.address} bounces after.</span><button class="b p" disabled={doing.busy === "box"} onclick={remove}>Remove</button><button class="b" onclick={() => (asking = "")}>Keep it</button></div>
   {:else}
-    <div class="ap-a"><button class="b" onclick={() => (asking = "remove")}>Remove the mailbox</button></div>
+    <div class="pcard"><Row icon="x" title="No longer needed" note={box.used ? "its mail goes with it" : "it is empty"}>{#snippet trail()}<button class="b" onclick={() => (asking = "remove")}>Remove it</button>{/snippet}</Row></div>
   {/if}
   {@render failure("box")}
 </Sheet>

@@ -50,7 +50,7 @@ export type Data = {
 export type Lead = { app: { title: string; mark?: Mark; state: AppState } } | { face: string } | { icon: IconName } | { agent: true; sorry?: boolean };
 export type Row = { lead: Lead; name: string; note: string; trail?: string; tone?: "ok" | "warn" | "bad" | "mute"; href?: string; /** A heading above the row where a new part of the list starts. */ section?: string };
 export type Visual =
-  | { kind: "apps"; apps: { title: string; mark?: Mark; state: AppState; href: string }[] }
+  | { kind: "apps"; /** Apps that did not fit. */ more: number; apps: { title: string; mark?: Mark; state: AppState; href: string }[] }
   | { kind: "nights"; nights: { state: "ok" | "late" | "miss"; label: string }[] }
   | { kind: "arcs"; layers: Layer[] }
   | { kind: "faces"; people: { initials: string; name: string }[]; agents: string[] }
@@ -102,16 +102,19 @@ export type MarkOf = (a: S["App"]) => Mark | undefined;
 function apps(d: Data, markOf: MarkOf): TileModel {
   const st = d.apps.map((a) => appBadge(a, d.tasks));
   const n = (s: AppState) => st.filter((x) => x === s).length;
-  const running = d.apps.filter((a) => isUp(a)).length;
+  const running = d.apps.filter((a, i) => isUp(a) && !st[i]).length;
   const parts = [`${running} running`, n("sleep") && `${n("sleep")} paused`, n("upd") && `${n("upd")} updating`, n("new") && `${n("new")} being set up`, n("work") && `${n("work")} being repaired`, n("need") && `${n("need")} ${n("need") === 1 ? "needs" : "need"} you`].filter(Boolean);
   const working = n("work") || n("new");
+  // What wants a look comes first; the rest keeps its order, and a last tile counts what did not fit.
+  const lie = d.apps.map((a, i) => ({ a, s: st[i]! })).sort((x, y) => Number(y.s === "need" || y.s === "work") - Number(x.s === "need" || x.s === "work"));
+  const fit = lie.length > 21 ? 20 : 21;
   return {
     key: "apps", title: "Apps", icon: "apps", kind: "apps", page: "/apps",
     hero: String(d.apps.length), unit: d.apps.length === 1 ? "app" : "apps",
     caption: d.apps.length ? parts.join(", ") : "None yet: tell me what you need",
     state: n("need") ? "bad" : working ? "warn" : undefined,
     flag: n("need") ? "Needs you" : n("work") ? "Agent repairing" : n("new") ? "Agent setting up" : undefined,
-    visual: { kind: "apps", apps: d.apps.slice(0, 12).map((a, i) => ({ title: a.usedFor || a.title || a.name, mark: markOf(a), state: st[i]!, href: `/apps/${encodeURIComponent(a.name)}` })) },
+    visual: { kind: "apps", more: Math.max(0, lie.length - fit), apps: lie.slice(0, fit).map(({ a, s }) => ({ title: a.usedFor || a.title || a.name, mark: markOf(a), state: s, href: `/apps/${encodeURIComponent(a.name)}` })) },
     peek: {
       wide: true,
       suggest: [
