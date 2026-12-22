@@ -283,8 +283,10 @@ func (s *Server) runLeave(ctx context.Context, name string) error {
 	outcome, key := store.Succeeded, fmt.Sprintf("leave/%s/%d/", u.UID, l.At.Unix())
 	if failed != nil {
 		outcome, detail = store.Failed, failed.String()
-		if l.Failed != detail || l.Closed != u.Leave.Closed {
-			l.Failed = detail
+		// The identity keeps 2048 characters of the note; the record has it all.
+		short := strings.ToValidUTF8(detail[:min(len(detail), 600)], "")
+		if l.Failed != short || l.Closed != u.Leave.Closed {
+			l.Failed = short
 			if _, err := s.Identity.SetLeave(ctx, name, &l); err != nil {
 				return err
 			}
