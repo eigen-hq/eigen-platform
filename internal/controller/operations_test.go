@@ -275,7 +275,7 @@ func TestChangeRequests(t *testing.T) {
 			ObjectMeta: metav1.ObjectMeta{Name: name},
 			Spec: cellv1.ChangeRequestSpec{
 				App: "ledger", Requester: cellv1.Requester{Kind: "Human", Name: "alice"}, Reason: "update",
-				Patch:    &apiextensionsv1.JSON{Raw: []byte(fmt.Sprintf(`{"version":%q}`, version))},
+				Patch:    &apiextensionsv1.JSON{Raw: []byte(fmt.Sprintf(`{"version":%q,"title":"Our books"}`, version))},
 				Approval: cellv1.Approval{Required: true},
 			},
 		}
@@ -304,6 +304,10 @@ func TestChangeRequests(t *testing.T) {
 		_ = k8s.Get(ctx, client.ObjectKey{Name: "ledger"}, &a)
 		if a.Spec.Version != "1.1" || a.Status.Phase != cellv1.PhaseUpdating {
 			return fmt.Errorf("app %s %s", a.Spec.Version, a.Status.Phase)
+		}
+		// What the person set is theirs from now on (E-690).
+		if got := a.Chosen(); !slices.Equal(got, []string{"title"}) {
+			return fmt.Errorf("chosen: %v", got)
 		}
 		return nil
 	})
