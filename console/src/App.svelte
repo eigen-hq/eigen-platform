@@ -28,7 +28,7 @@
 
   const cell = location.hostname.replace(/^console\./, "");
 
-  let screen = $state<{ kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; me: Caller }>({ kind: "loading" });
+  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "error"; message: string } | { kind: "ready"; me: Caller }>({ kind: "loading" });
   let path = $state(location.pathname);
   // The first part of the path picks the view; the rest is the view's (for
   // example /apps/<name> opens that app).
@@ -134,7 +134,7 @@
     const idle = setTimeout(async () => {
       warm();
       for (const [at, p] of Object.entries(PAGES)) if (!p.for || p.for.includes(role)) await bring(at);
-      for (const at in OTHERS) await bring(at);
+      for (const at in OTHERS) if (at !== "/welcome") await bring(at);
       await draw();
     }, 5000);
     return () => {
@@ -208,6 +208,11 @@
       e.preventDefault();
       navigate(a.pathname + a.hash, a);
     });
+    // The link of a new cell (E-681): nobody has an account to sign in with yet.
+    if (path === "/welcome") {
+      screen = { kind: "new", token: location.hash.slice(1) };
+      return;
+    }
     (async () => {
       try {
         await finishSignIn();
@@ -262,13 +267,14 @@
   // The pages that take something else, or are for everyone.
   const START = new Code(() => import("./pages/Start.svelte"));
   const SETUP = new Code(() => import("./pages/setup/Setup.svelte"));
+  const WELCOME = new Code(() => import("./pages/setup/Welcome.svelte"));
   const ME = new Code(() => import("./pages/me/Me.svelte"));
   const ASSISTANT = new Code(() => import("./pages/me/Assistant.svelte"));
   const GUIDE = new Code(() => import("./pages/guide/Guide.svelte"));
   const OWN = new Code(() => import("./pages/own/OwnApps.svelte"));
   const DEVICES = new Code(() => import("./pages/team/Devices.svelte"));
   const KNOWLEDGE = new Code(() => import("./pages/start/Knowledge.svelte"));
-  const OTHERS: Record<string, Code> = { "/": START, "/setup": SETUP, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/devices": DEVICES, "/knowledge": KNOWLEDGE };
+  const OTHERS: Record<string, Code> = { "/": START, "/setup": SETUP, "/welcome": WELCOME, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/devices": DEVICES, "/knowledge": KNOWLEDGE };
   /** Brings the code of the page at a path; nothing for an address that leads nowhere. */
   const bring = (to: string) => {
     const at = route(moved(to)).section;
@@ -281,12 +287,15 @@
 
 {#if screen.kind === "loading"}
   <div class="notice" role="status"><Mascot mood="hello" size={48} /><p>Signing you in …</p></div>
+{:else if screen.kind === "new"}
+  {@const { token } = screen}
+  <Page of={WELCOME}>{#snippet children(P)}<P {cell} {token} />{/snippet}</Page>
 {:else if screen.kind === "error"}
   <div class="notice" role="alert">
     <Mascot mood="worry" size={48} />
     <h1>I could not open the console.</h1>
     <p>{screen.message}</p>
-    <button class="b p" onclick={() => leave(signIn)}>Sign in again</button>
+    <button class="b p" onclick={() => leave(() => signIn())}>Sign in again</button>
   </div>
 {:else if admin && (section === "/setup" || (section === "/" && setup.opens))}
   <!-- The first setup has the screen to itself (E-680). -->

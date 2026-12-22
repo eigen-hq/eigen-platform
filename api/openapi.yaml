@@ -115,6 +115,41 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The login., content: {application/json: {schema: {$ref: "#/components/schemas/Login"}}}}
+  /v0/first-account:
+    get:
+      operationId: getFirstAccount
+      security: []
+      description: |
+        Whether the link a new cell's installation ended with (E-681) still
+        makes the first account. The call shows the token from the link as
+        its bearer token. The link works for 7 days, and only until someone
+        runs the cell in their own name; then the answer is 404 with code
+        link-over. `name` and `email` are of the account made with it
+        already, whose password nobody chose yet.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The link works., content: {application/json: {schema: {$ref: "#/components/schemas/FirstAccount"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: makeFirstAccount
+      security: []
+      description: |
+        Makes the account of the person who holds that link: it runs the
+        cell (cell-admins) and gets a one-time password, which the first
+        sign-in replaces with one of their own. Called again before that
+        sign-in it takes the same account, or makes it anew when the name
+        or the address was corrected.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/FirstAccountRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The account., content: {application/json: {schema: {$ref: "#/components/schemas/FirstAccountMade"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/whoami:
     get:
       operationId: whoami
@@ -8770,6 +8805,28 @@ components:
         clientId: {type: string}
         redirectUri: {type: string}
         scope: {type: string}
+    FirstAccount:
+      type: object
+      additionalProperties: false
+      required: [expires]
+      properties:
+        name: {type: string}
+        email: {type: string}
+        expires: {type: string, format: date-time}
+    FirstAccountRequest:
+      type: object
+      additionalProperties: false
+      required: [name, email]
+      properties:
+        name: {type: string}
+        email: {type: string}
+    FirstAccountMade:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username: {type: string}
+        password: {type: string, description: "Works once: the sign-in asks for one of their own."}
     Caller:
       type: object
       additionalProperties: false

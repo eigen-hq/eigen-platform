@@ -300,7 +300,12 @@ fi
 step "Identity (Keycloak $KEYCLOAK_VERSION)"
 ensure_secret cell-system identity-db-credentials kubernetes.io/basic-auth \
   username=keycloak password="$(rand)"
-# The first admin's password, replaced at the first sign-in, and the secret
+# A new cell gets a link from which the first person makes an account of
+# their own (E-681); install.sh shows it. Before the built-in account, so a
+# run cut off between the two still leaves one.
+firstpw=$(secret_value cell-system identity-admin password)
+[ -n "$firstpw" ] || ensure_secret cell-system cell-first-link Opaque token="$(rand)"
+# The built-in admin's password, replaced at the first sign-in, and the secret
 # of the platform's own client (E-77), each created once.
 ensure_secret cell-system identity-admin Opaque password="$(rand)"
 ensure_secret cell-system identity-platform Opaque token="$(rand)"

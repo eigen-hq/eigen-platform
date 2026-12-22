@@ -88,24 +88,25 @@ At the end, this appears:
   ✓ Cell ready in 18m 40s
 
   Console     https://console.cell.example.com
-  User        admin
-  Password    3f9c...
-              Shown only now. The first sign-in replaces it.
+  Your link   https://console.cell.example.com/welcome#3f9c...
+              Open it to make your own account. It works for 7 days, until you are in.
   Backups     not set up yet: add a target in the console under Backups
   Backup key  9a1b...
               Shown only now. Keep it outside the cell: a restore into a new cell needs it.
 ```
 
-Write down both values, for example in a password manager. They appear only this once.
+Write down the backup key, for example in a password manager. It appears only this once.
 
 > **Important:** Without the backup key, no backup can be restored into a new cell.
 
 ## 3. Sign in
 
-1. Open `https://console.cell.example.com`.
-2. Sign in as `admin` with the password from step 2.
-3. Choose your own password, then set up the second factor with an authenticator app. The sign-in page asks for both the first time.
-4. The console opens with the [setup](guide/start.md): say what your company does, and the cell sets up the apps that fit. Meanwhile it asks for the logins it needs from you (AI, backups, mail), for an account in your own name, and for your people.
+1. Open the link from step 2, on this computer or on any other.
+2. Say who you are: your name and your mail address. The cell makes an account in your name, which runs the cell.
+3. Set up the second factor with an authenticator app on your phone, and choose your password. The sign-in page asks for both this first time.
+4. The console opens with the [setup](guide/start.md): say what your company does, and the cell sets up the apps that fit. Meanwhile it asks for the logins it needs from you (AI, backups, mail), and for your people.
+
+The link is like a key to the empty cell: give it to nobody else. It works until someone has signed in who runs the cell, so a closed tab or a wrong mail address is no harm: open it again. After that it opens nothing. If it ran out or got lost, run the installation again: it shows a new one.
 
 ## 4. Set up backups
 
@@ -229,7 +230,7 @@ The command ends with 0 (`ready`), 2 (`failed` with `retry: false`) or another n
 
 ### The first person
 
-`CELL_ADMIN_EMAIL` gets an account with the admin role and the invite, as the last step, so the link leads to a cell that works. The username is the part before the @. The link works for 7 days; while they have not signed in, the cell sends a new one when the old one ends, four in all. To send one again, or to another address, run the command again with `CELL_ADMIN_EMAIL` set. The account `admin` that every cell has stays as it is: its one-time password lies in the cell, only root on the machine can read it (see [below](#if-something-goes-wrong)), and nobody needs it.
+`CELL_ADMIN_EMAIL` gets an account with the admin role and the invite, as the last step, so the link leads to a cell that works. The username is the part before the @. The link works for 7 days; while they have not signed in, the cell sends a new one when the old one ends, four in all. To send one again, or to another address, run the command again with `CELL_ADMIN_EMAIL` set. If the mail does not arrive, the link for the first account makes the same one: it lies in the cell, only root on the machine can read it (see [below](#if-something-goes-wrong)), and it is gone once they are in.
 
 From here on the cell runs itself. Nothing of the installation keeps an access to it.
 
@@ -336,7 +337,8 @@ If an error occurs, the installation shows the failed step, the reason and the l
 | SSH connection dropped during the run | The run goes on. Follow it with `sudo tail -f /var/log/cell-install.log`. A second run started meanwhile stops with "another installation is running". |
 | New machine does not appear | It is not in the private network of the first machine, or, over public addresses, the firewall blocks the ports between the machines. |
 | Mail or the backup target do not work | See [Guide: Mail and mailboxes](guide/mail.md) and [Guide: Backups and restore](guide/backups.md). |
-| Initial password not written down, or the output was no terminal | On the server: `sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' \| base64 -d` (valid until the first sign-in replaces it) |
+| The link for the first account is lost, ran out, or the output was no terminal | Run the installation again: it shows a new one while nobody runs the cell in their own name. To read the one the cell has: `sudo k3s kubectl -n cell-system get secret cell-first-link -o jsonpath='{.data.link}' \| base64 -d` |
+| Nobody who runs the cell can sign in any more | Every cell has a built-in account `admin` as the way back in. Its one-time password, valid until its first sign-in replaces it: `sudo k3s kubectl -n cell-system get secret identity-admin -o jsonpath='{.data.password}' \| base64 -d`. Then invite yourself again under **Team** and sign out |
 | The first start fails (Kubernetes or its network does not come up) | The cell was set up with IPv6 and keeps that on every run. Remove Kubernetes with `sudo /usr/local/bin/k3s-uninstall.sh`, then run the installation again with `CELL_IPV6=0` for a cell with IPv4 only. |
 | `IPv6 is switched off in this machine's kernel` or `on this machine` | The cell runs IPv6 inside, also without an IPv6 address. Switch it on as the message says, or install with `CELL_IPV6=0`. |
 | `*.cell.example.com AAAA points to ...` or `has an AAAA record, but this machine has no IPv6 address` | Set the AAAA record to the address the message names, or remove it. Let's Encrypt checks over IPv6 first, so a wrong record stops the certificates. |
@@ -397,7 +399,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_NAMES_BLOCKED` | Only there: the names (`acme-x1y2z3`, separated by spaces) it takes away from their cells for good (E-453). Kept until set anew, empty for none | none |
 | `CELL_NAMES_PORT_CONTROL` | Only on the cell that runs the naming service: host:port of a server known to take port 25, such as any mail provider's MX. It proves the checker of cells' ports gets out on 25 itself; without it a port 25 that does not answer counts as unknown (E-538) | none |
 | `CELL_COMPANY_NAME` | The company's name, which apps show (E-544). Set only while the cell has none, so a name an admin changed in the console stays | none: apps use their own |
-| `CELL_ADMIN_EMAIL`, `CELL_ADMIN_NAME` | The first person: gets an account with the admin role and the invite. Needs a mail server | none: `admin` with the password shown at the end |
+| `CELL_ADMIN_EMAIL`, `CELL_ADMIN_NAME` | The first person: gets an account with the admin role and the invite. Needs a mail server | none: whoever opens the link shown at the end |
 | `CELL_MAIL_HOST`, `CELL_MAIL_FROM` | The mail server the cell sends through, and the address its mails come from; checked before anything is installed. Set, it replaces the one set in the console | none, set it up in the console |
 | `CELL_MAIL_USERNAME`, `CELL_MAIL_PASSWORD` | The login there | none |
 | `CELL_MAIL_PORT`, `CELL_MAIL_TLS` | Its port; `true` when it speaks TLS from the start, `false` for STARTTLS | 587 with STARTTLS; port 465 with TLS from the start |

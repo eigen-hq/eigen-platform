@@ -5,9 +5,7 @@
   // they are set up, the cell asks for the few logins only a person has, and
   // for the people. What it can find out or decide by itself is never asked.
   import { onMount, untrack } from "svelte";
-  import { alive, moves } from "../../ds/alive";
   import Icon from "../../ds/Icon.svelte";
-  import Mark from "../../ds/Mark.svelte";
   import type { Mood } from "../../ds/mascot";
   import LivingCell, { type CellApp, type CellPerson } from "../../ds/viz/LivingCell.svelte";
   import { api, must, type Caller } from "../../lib/api/client";
@@ -18,12 +16,12 @@
   import { firstName } from "../../lib/team";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Aurora from "../../shell/Aurora.svelte";
   import { ask } from "../../shell/ask.svelte";
   import Dock from "../../shell/Dock.svelte";
   import { setup } from "../../shell/setup.svelte";
   import MoveSheet from "../backups/MoveSheet.svelte";
   import TargetSheet from "../backups/TargetSheet.svelte";
+  import Frame from "./Frame.svelte";
   import Hello from "./Hello.svelte";
   import Keys from "./Keys.svelte";
   import { Onboard } from "./onboard.svelte";
@@ -175,10 +173,8 @@
 
 <svelte:window onhashchange={hashed} />
 
-<div class="ob" class:live={moves()} data-scene={scene}>
-  <Aurora mood="ok" />
-  <header>
-    <span class="brand"><Mark size={24} />Eigen</span>
+<Frame {scene}>
+  {#snippet way()}
     {#if scene && scene !== "move"}
       <nav aria-label="The way through the setup">
         <ol>
@@ -191,13 +187,8 @@
         </ol>
       </nav>
     {/if}
-  </header>
-
-  <aside>
-    <div class="pic"><LivingCell bind:this={pic} {apps} {people} {mood} awake={thinks} copy={has("backups")} {line} {label} /></div>
-  </aside>
-
-  <main use:alive>
+  {/snippet}
+  {#snippet picture()}<LivingCell bind:this={pic} {apps} {people} {mood} awake={thinks} copy={has("backups")} {line} {label} />{/snippet}
     {#if !scene}
       {#if failed}<Failure error={failed} doing="reading the setup" onretry={load} />{:else}<h1 class="agentv" aria-busy="true">Waking up your cell</h1>{/if}
     {:else}
@@ -228,38 +219,10 @@
         </section>
       {/key}
     {/if}
-  </main>
-</div>
+</Frame>
 {#if thinks}<Dock admin />{/if}
 
 <style>
-  .ob {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    grid-template: auto 1fr / minmax(0, 1.08fr) minmax(0, 1fr);
-    min-height: 100dvh;
-    background: var(--bg-page);
-    overflow-x: clip;
-  }
-  header {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: var(--s8);
-    padding: var(--s5) var(--pad);
-  }
-  .ob > :global(.aur) {
-    border-radius: 0;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: var(--t-lead);
-    font-weight: 700;
-    letter-spacing: var(--tr-t);
-  }
   nav {
     flex: 1;
     max-width: 640px;
@@ -308,105 +271,11 @@
     color: var(--ink);
     font-weight: 600;
   }
-  main {
-    grid-area: 2 / 1;
-    container: sheet / inline-size;
-    align-self: center;
-    justify-self: end;
-    width: 100%;
-    max-width: 660px;
-    padding: var(--s4) var(--pad) calc(var(--s8) * 2);
-  }
-  aside {
-    grid-area: 2 / 2;
-    position: sticky;
-    top: 0;
-    align-self: start;
-    display: grid;
-    height: calc(100dvh - 90px);
-    padding: 0 var(--pad) var(--s5) 0;
-  }
-  .pic {
-    min-height: 0;
-  }
-
-  /* What every scene is made of. */
-  .live .scene > :global(*) {
-    animation: rise 0.55s var(--ease) both;
-  }
-  .live .scene > :global(:nth-child(2)) {
-    animation-delay: 60ms;
-  }
-  .live .scene > :global(:nth-child(3)) {
-    animation-delay: 120ms;
-  }
-  .live .scene > :global(:nth-child(n + 4)) {
-    animation-delay: 180ms;
-  }
-  .ob :global(h1) {
-    margin: 0;
-    font-size: clamp(30px, 3.5vw, 48px);
-    font-weight: 700;
-    line-height: 1.06;
-    letter-spacing: var(--tr-d);
-    text-wrap: balance;
-    outline: 0;
-  }
-  .ob :global(.over) {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 10px;
-    font-size: var(--t-lead);
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--mute);
-  }
-  .ob :global(.why) {
-    margin: var(--s3) 0 0;
-    max-width: 56ch;
-    font-size: var(--t-lead);
-    line-height: 1.5;
-    color: var(--t2);
-    text-wrap: pretty;
-  }
-  .ob :global(.act) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    margin-top: var(--s5);
-  }
-  .ob :global(.act .lk) {
-    font-size: var(--t-sm);
-  }
-  .ob :global(.b:not(.p)) {
-    background: var(--surface);
-  }
-  .ob :global(.big) {
-    height: 44px;
-    padding: 0 22px;
-    font-size: var(--t-body);
-  }
-  .ob :global(.note) {
-    margin: var(--s3) 0 0;
-    font-size: var(--t-sm);
-    line-height: 1.45;
-    color: var(--mute);
-    text-wrap: pretty;
-  }
   .sheet {
     margin-top: var(--s5);
   }
 
   @media (max-width: 980px) {
-    .ob {
-      grid-template: auto auto 1fr / minmax(0, 1fr);
-    }
-    header {
-      padding: var(--s4);
-      gap: var(--s5);
-    }
     /* No room for the words; the lines keep their names for who hears them. */
     li span {
       position: absolute;
@@ -418,18 +287,6 @@
     }
     li button {
       padding: 14px 0;
-    }
-    aside {
-      grid-area: 2 / 1;
-      position: relative;
-      height: 250px;
-      padding: 0 var(--s4);
-    }
-    main {
-      grid-area: 3 / 1;
-      align-self: start;
-      justify-self: center;
-      padding: var(--s4) var(--s4) calc(var(--s8) * 2 + 40px);
     }
   }
 </style>

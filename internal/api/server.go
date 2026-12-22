@@ -392,6 +392,7 @@ type Server struct {
 	// FetchDocument reads an assistant's client document; nil reads it from
 	// the internet (E-438). Tests set it.
 	FetchDocument func(ctx context.Context, address string) ([]byte, error)
+	firstAccount  sync.Mutex
 	metaMu        sync.Mutex
 	meta          *metadata
 	// RateLimits turns the rate limits on (E-437): the cell does, a test
@@ -433,6 +434,9 @@ func (s *Server) routes() []route {
 		{"GET", "/readyz", "", s.healthz},
 		{"GET", "/openapi.yaml", "", s.openapi},
 		{"GET", "/v0/login", "", s.getLogin},
+		// Whoever holds the link the installation ended with (E-681).
+		{"GET", "/v0/first-account", "", s.getFirstAccount},
+		{"POST", "/v0/first-account", "", s.makeFirstAccount},
 		{"GET", "/v0/whoami", RoleNone, s.whoami},
 		{"GET", "/v0/catalog", RoleViewer, s.listCatalog},
 		{"GET", "/v0/catalog/{name}", RoleViewer, s.getCatalogEntry},

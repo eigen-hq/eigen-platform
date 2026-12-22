@@ -76,6 +76,34 @@
 
         <#nested "form">
 
+        <#if pageId = "login" && !wrong>
+        <script>
+            // The person whom the link of a new cell made an account for
+            // (E-681): the console brings its one-time password along after
+            // the #, and the next page asks for one of their own. Only from
+            // the console's address, so no other page signs anyone in here;
+            // sent beside the fields, so no browser offers to keep it.
+            (function (first) {
+                if (!first) return;
+                history.replaceState(null, "", location.pathname + location.search);
+                var fields = document.getElementById("kc-form-login"), name = document.getElementById("username");
+                if (!fields || !name || !name.value || document.referrer !== location.origin.replace("//auth.", "//console.") + "/") return;
+                document.getElementById("kc-page-title").textContent = "${msg("cellComeIn")}";
+                fields.hidden = true;
+                var send = document.createElement("form");
+                send.method = "post";
+                send.action = fields.action;
+                [["username", name.value], ["password", first[1]]].forEach(function (f) {
+                    var i = document.createElement("input");
+                    i.type = "hidden"; i.name = f[0]; i.value = f[1];
+                    send.appendChild(i);
+                });
+                document.body.appendChild(send);
+                send.submit();
+            })(/^#first=([A-Za-z0-9]+)$/.exec(location.hash));
+        </script>
+        </#if>
+
         <#if auth?has_content && auth.showTryAnotherWayLink()>
             <form id="kc-select-try-another-way-form" action="${url.loginAction}" method="post">
                 <input type="hidden" name="tryAnotherWay" value="on">

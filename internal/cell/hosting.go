@@ -87,7 +87,7 @@ func ReadHosting(data map[string]string) (Hosting, error) {
 		return Hosting{}, fmt.Errorf("configmap %s: "+format, append([]any{HostingProfile}, a...)...)
 	}
 	for k, v := range map[string]string{"planName": h.PlanName, "supportName": h.SupportName} {
-		if !plainName(v) {
+		if !PlainName(v) {
 			return bad("%s %q is no name", k, v)
 		}
 	}
@@ -146,7 +146,8 @@ func ReadHosting(data map[string]string) (Hosting, error) {
 	return h, nil
 }
 
-func plainName(s string) bool {
+// PlainName reports whether s can stand as a name in a mail and on a page.
+func PlainName(s string) bool {
 	return len(s) <= 320 && !strings.ContainsAny(s, "<>") && strings.IndexFunc(s, unicode.IsControl) < 0
 }
 
@@ -160,6 +161,20 @@ func PlainAddress(s string) bool {
 // gets the first invite (E-474). The installer writes email, name and
 // asked, the API the rest.
 const FirstAdminConfig = "cell-first-admin"
+
+// FirstLink is the Secret in SystemNamespace behind the link a new cell's
+// installation ends with (E-681): whoever holds it makes the first account
+// of their own. The installer writes FirstLinkToken and link, the address
+// with the token in it; the API adds FirstLinkMade and removes the Secret
+// once someone runs the cell in their own name. The link works FirstLinkValid
+// from the Secret's creation.
+const (
+	FirstLink      = "cell-first-link"
+	FirstLinkToken = "token"
+	// FirstLinkMade is the username of the account made with the link.
+	FirstLinkMade  = "username"
+	FirstLinkValid = 7 * 24 * time.Hour
+)
 
 // FirstAdmin is the cell's first person: who, and how their invite goes.
 type FirstAdmin struct {
@@ -182,7 +197,7 @@ type FirstAdmin struct {
 func ReadFirstAdmin(data map[string]string) (FirstAdmin, error) {
 	f := FirstAdmin{Email: data["email"], Name: data["name"], Asked: data["asked"], Answered: data["answered"], Username: data["username"],
 		Done: data["done"] == "true", Error: data["error"]}
-	if !PlainAddress(f.Email) || !plainName(f.Name) {
+	if !PlainAddress(f.Email) || !PlainName(f.Name) {
 		return FirstAdmin{}, fmt.Errorf("configmap %s: email needs a mail address, name a name", FirstAdminConfig)
 	}
 	if v := data["expires"]; v != "" {

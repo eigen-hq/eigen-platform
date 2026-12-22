@@ -36,6 +36,9 @@ const client = (fetch: (r: Request) => Promise<Response>) => {
 export const api = client((r) => read(r));
 export type Api = typeof api;
 
+/** The API for who has no account yet: the link they hold is their token (E-681). */
+export const linked = (token: string) => createClient<paths>({ baseUrl: location.origin, headers: { Authorization: `Bearer ${token}` } });
+
 /**
  * The same API for a page that opens: first answers with what is kept in
  * memory, then asks again only for what of it was old (old() says whether
