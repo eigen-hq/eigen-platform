@@ -5713,7 +5713,7 @@ paths:
         Turns a spoken request into text with the speech model in the cell
         (E-162). The recording goes to no model provider and is not kept.
         The model finds the language itself. 502 when the speech model
-        does not answer or fails; 503 while it does not run (E-750): code
+        does not answer or fails; 503 while it does not run (E-700): code
         voice-input-waits (for a machine with room, with how much it
         needs), voice-input-off or voice-input-starts.
       requestBody:
@@ -10876,7 +10876,7 @@ components:
     Extra:
       type: object
       additionalProperties: false
-      description: "A service that runs only where memory is left for it (E-750)."
+      description: "A service that runs only where memory is left for it (E-700)."
       required: [name, mode, phase, apps]
       properties:
         name: {type: string, enum: [malware-scan, voice-input, read-aloud]}
