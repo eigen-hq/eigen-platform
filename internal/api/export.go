@@ -26,6 +26,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/s3"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -251,11 +252,11 @@ func readIndex(ctx context.Context, st *s3.Client, folder string) (*cell.ExportI
 	if err != nil {
 		return nil, err
 	}
-	var x cell.ExportIndex
-	if err := json.Unmarshal(raw, &x); err != nil {
+	x, err := cell.ReadExportIndex(raw)
+	if x == nil {
 		return nil, errorf(http.StatusConflict, "export.json of %s: %v", folder, err)
 	}
-	return &x, x.Check()
+	return x, err
 }
 
 func (s *Server) exportEvery(ctx context.Context) (string, error) {
@@ -773,6 +774,14 @@ type exportPerson struct {
 	ID string `json:"id"`
 }
 
+// exportGroup is a group in groups.json.
+type exportGroup struct {
+	Name    string   `json:"name"`
+	Members []string `json:"members"`
+	Kind    string   `json:"kind,omitempty"`
+	Parent  string   `json:"parent,omitempty"`
+}
+
 func yes(b bool) string {
 	if b {
 		return "yes"
@@ -827,15 +836,9 @@ func (s *Server) exportGroups(w *partWriter) error {
 	if err := w.csv("people/groups.csv", rows); err != nil {
 		return err
 	}
-	type group struct {
-		Name    string   `json:"name"`
-		Members []string `json:"members"`
-		Kind    string   `json:"kind,omitempty"`
-		Parent  string   `json:"parent,omitempty"`
-	}
-	out := make([]group, 0, len(groups))
+	out := make([]exportGroup, 0, len(groups))
 	for _, g := range groups {
-		out = append(out, group(g))
+		out = append(out, exportGroup(g))
 	}
 	return w.json("people/groups.json", out)
 }
@@ -1068,7 +1071,7 @@ func (s *Server) endExport(ctx context.Context, st *s3.Client, ex *cellv1.Export
 		}
 	}
 	now := s.now()
-	x := cell.ExportIndex{Format: cell.ExportFormat, Cell: s.Domain, Folder: ex.Spec.Folder, By: ex.Spec.By,
+	x := cell.ExportIndex{Format: format.Current, Cell: s.Domain, Folder: ex.Spec.Folder, By: ex.Spec.By,
 		Completed: now, Complete: len(failed) == 0, Apps: apps, Parts: ex.Status.Parts, Left: left}
 	if t := ex.Status.StartedAt; t != nil {
 		x.Started = t.Time

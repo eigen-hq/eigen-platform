@@ -1,0 +1,87 @@
+{
+  "format": 2,
+  "cell": "example.org",
+  "folder": "example.org-2026-11-19-120500",
+  "started": "2026-11-19T12:05:00Z",
+  "completed": "2026-11-19T12:05:00Z",
+  "by": "admin-user",
+  "complete": true,
+  "apps": [
+    {
+      "name": "notes",
+      "title": "Notes",
+      "phase": "Completed",
+      "volumes": [
+        "data"
+      ],
+      "files": 3,
+      "bytes": 4096
+    }
+  ],
+  "parts": [
+    {
+      "name": "manifests",
+      "phase": "Completed",
+      "count": 1,
+      "bytes": 388
+    },
+    {
+      "name": "people",
+      "phase": "Completed",
+      "count": 3,
+      "bytes": 631
+    },
+    {
+      "name": "groups",
+      "phase": "Completed",
+      "count": 2,
+      "bytes": 218
+    },
+    {
+      "name": "settings",
+      "phase": "Completed",
+      "count": 5,
+      "bytes": 286
+    },
+    {
+      "name": "knowledge",
+      "phase": "Completed",
+      "count": 1,
+      "bytes": 474
+    },
+    {
+      "name": "mail",
+      "phase": "Completed",
+      "count": 1,
+      "messages": 2,
+      "bytes": 526
+    }
+  ],
+  "left": [
+    {
+      "what": "Every person's password and second factor",
+      "why": "nothing that signs in leaves a cell",
+      "todo": "On the new cell, press Send the invites: each person sets a new password and second factor"
+    },
+    {
+      "what": "The backup target and the backup key",
+      "why": "they belong to where this cell keeps its backups",
+      "todo": "Install the new cell with the same backup target to bring this export in; its backups then start anew"
+    },
+    {
+      "what": "Personal apps: mine (ada)",
+      "why": "each belongs to its person, who tries it alone",
+      "todo": "Each person installs theirs again on the new cell"
+    },
+    {
+      "what": "App passwords of mail programs",
+      "why": "they are passwords",
+      "todo": "Each person makes new ones under their account on the new cell"
+    },
+    {
+      "what": "DNS records of example.org",
+      "why": "they point at this cell's address",
+      "todo": "Point them at the new cell: its Mail page and each app's page show every record"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+kind string
+members array
+members[] string
+name string
+parent string

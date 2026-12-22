@@ -1,0 +1,15 @@
+[
+  {
+    "name": "cell-admins",
+    "members": [
+      "admin"
+    ]
+  },
+  {
+    "name": "sales",
+    "members": [
+      "ada",
+      "bob"
+    ]
+  }
+]

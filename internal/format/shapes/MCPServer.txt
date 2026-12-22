@@ -1,0 +1,7 @@
+spec object
+spec.agents array
+spec.agents[] string
+spec.description string
+spec.endpoint string
+spec.readOnly array
+spec.readOnly[] string

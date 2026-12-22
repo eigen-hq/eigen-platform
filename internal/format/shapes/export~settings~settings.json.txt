@@ -1,0 +1,13 @@
+backups object
+backups.keepCopies integer
+backups.retentionDays integer
+exportEvery string
+loginPolicy object
+loginPolicy.passwordMinLength integer
+loginPolicy.secondFactorRequired boolean
+mailDomain string
+updates object
+updates.hours integer
+updates.sourceUpdates string
+updates.start integer
+updates.timeZone string

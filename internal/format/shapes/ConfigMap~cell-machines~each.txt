@@ -1,0 +1,6 @@
+leaving string
+planned object
+planned.by string
+planned.until any
+site string
+trusted boolean

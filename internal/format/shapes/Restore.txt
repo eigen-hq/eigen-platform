@@ -1,0 +1,85 @@
+spec object
+spec.app string required
+spec.at string
+spec.backup string
+spec.change string
+spec.export string
+spec.machine string
+status object
+status.appStartedAt string
+status.appUID string
+status.blocked boolean
+status.completedAt string
+status.hooks array
+status.hooks[] object
+status.hooks[].at string required
+status.hooks[].message string
+status.hooks[].name string required
+status.hooks[].phase string required
+status.hooks[].when string required
+status.lost array
+status.lostDatabase boolean
+status.lost[] object
+status.lost[].annotations object
+status.lost[].annotations{} string
+status.lost[].labels object
+status.lost[].labels{} string
+status.lost[].name string required
+status.lost[].ownerReferences array
+status.lost[].ownerReferences[] object
+status.lost[].ownerReferences[].apiVersion string required
+status.lost[].ownerReferences[].blockOwnerDeletion boolean
+status.lost[].ownerReferences[].controller boolean
+status.lost[].ownerReferences[].kind string required
+status.lost[].ownerReferences[].name string required
+status.lost[].ownerReferences[].uid string required
+status.lost[].spec object required
+status.lost[].spec.accessModes array
+status.lost[].spec.accessModes[] string
+status.lost[].spec.dataSource object
+status.lost[].spec.dataSource.apiGroup string
+status.lost[].spec.dataSource.kind string required
+status.lost[].spec.dataSource.name string required
+status.lost[].spec.dataSourceRef object
+status.lost[].spec.dataSourceRef.apiGroup string
+status.lost[].spec.dataSourceRef.kind string required
+status.lost[].spec.dataSourceRef.name string required
+status.lost[].spec.dataSourceRef.namespace string
+status.lost[].spec.resources object
+status.lost[].spec.resources.limits object
+status.lost[].spec.resources.limits{} any
+status.lost[].spec.resources.requests object
+status.lost[].spec.resources.requests{} any
+status.lost[].spec.selector object
+status.lost[].spec.selector.matchExpressions array
+status.lost[].spec.selector.matchExpressions[] object
+status.lost[].spec.selector.matchExpressions[].key string required
+status.lost[].spec.selector.matchExpressions[].operator string required
+status.lost[].spec.selector.matchExpressions[].values array
+status.lost[].spec.selector.matchExpressions[].values[] string
+status.lost[].spec.selector.matchLabels object
+status.lost[].spec.selector.matchLabels{} string
+status.lost[].spec.storageClassName string
+status.lost[].spec.volumeAttributesClassName string
+status.lost[].spec.volumeMode string
+status.lost[].spec.volumeName string
+status.lost[].uid string required
+status.message string
+status.phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput
+status.prepareFrom string
+status.replicas object
+status.replicas{} integer
+status.resolved object
+status.resolved.backup string required
+status.resolved.bucket boolean
+status.resolved.claims array
+status.resolved.claimsRecorded boolean
+status.resolved.claims[] string
+status.resolved.database object
+status.resolved.database.backupId string
+status.resolved.database.serverName string required
+status.resolved.dump string
+status.resolved.keys boolean
+status.resolved.volumesSnapshot string
+status.startedAt string
+status.step string

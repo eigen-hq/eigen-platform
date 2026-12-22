@@ -1,0 +1,57 @@
+spec object
+spec.app string
+spec.appUID string
+spec.catalog string
+spec.for string enum=everyone|groups|me required
+spec.groups array
+spec.groups[] string
+spec.kind string enum=access|app|share required
+spec.person object required
+spec.person.id string
+spec.person.kind string enum=Agent|Human|Operator required
+spec.person.name string required
+spec.product string
+spec.until string
+spec.via string
+spec.what string
+status object
+status.app string
+status.changedAt string
+status.decision object
+status.decision.app string
+status.decision.at string required
+status.decision.by string required
+status.decision.byID string required
+status.decision.change string
+status.decision.gets array
+status.decision.gets[] string
+status.decision.group string
+status.decision.groups array
+status.decision.groups[] string
+status.decision.way string enum=access|catalog|share|source
+status.deploy string
+status.failed string
+status.found object
+status.found.at string required
+status.found.by string required
+status.found.catalog string
+status.found.concerns array
+status.found.concerns[] string
+status.found.source object
+status.found.source.kind string enum=git|image required
+status.found.source.ref string
+status.found.source.url string required
+status.found.summary string required
+status.heard object
+status.heard{} string
+status.mailed string
+status.messages array
+status.messages[] object
+status.messages[].admin boolean
+status.messages[].at string required
+status.messages[].by string required
+status.messages[].text string required
+status.state string enum=approved|declined|looking|question|ready|sent|setup|withdrawn
+status.task string
+status.told boolean
+status.why string

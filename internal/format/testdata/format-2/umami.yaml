@@ -1,0 +1,329 @@
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: umami
+  annotations:
+    cell.internal/description: See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.
+    cell.internal/source: https://github.com/umami-software/umami
+    cell.internal/category: Websites and IT
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: analytics
+spec:
+  title: Umami
+  usedFor: Visitor analytics
+  version: "3.5.1"
+  autoUpdate: true
+  digests:
+    "3.5.1": sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0
+  source:
+    image:
+      repository: ghcr.io/umami-software/umami
+      command: [sh, /cell/start.sh]
+      env:
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: DATABASE_URL
+          value: "postgresql://{{ .database.user }}:$(DB_PASSWORD)@{{ .database.host }}:{{ .database.port }}/{{ .database.name }}?sslmode=require&uselibpqcompat=true"
+        - name: APP_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.session }}"
+              key: password
+        - name: CELL_TWO_FACTOR
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.twofactor }}"
+              key: password
+        - name: CELL_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.admin }}"
+              key: password
+        - name: CELL_ISSUER
+          value: "{{ .auth.issuer }}"
+        - name: CELL_CLIENT_ID
+          value: "{{ .auth.clientId }}"
+        - name: CELL_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .auth.secretName }}"
+              key: clientSecret
+        - name: CELL_ADMIN_KEY
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .adminKey.secretName }}"
+              key: key
+        - name: CLIENT_IP_HEADER
+          value: x-real-ip
+        - name: DISABLE_TELEMETRY
+          value: "1"
+        - name: DISABLE_UPDATES
+          value: "1"
+        - name: CHECKPOINT_DISABLE
+          value: "1"
+        - name: MCP_ENABLED
+          value: "1"
+      files:
+        - path: /cell/start.sh
+          content: |
+            set -u
+            geo=/app/cell-geo
+            release=https://github.com/sapics/ip-location-db/releases/download
+            want=$(curl -fsSL --max-time 30 "$release/checksum/iptoasn-country.mmdb.sha256" | cut -d' ' -f1)
+            if [ -n "$want" ] && [ "$want" != "$(cat "$geo/countries.sha256" 2>/dev/null)" ]; then
+              if curl -fsSL --max-time 300 -o "$geo/countries.new" "$release/latest/iptoasn-country.mmdb" &&
+                [ "$(sha256sum "$geo/countries.new" | cut -d' ' -f1)" = "$want" ]; then
+                mv "$geo/countries.new" "$geo/countries.mmdb" && echo "$want" > "$geo/countries.sha256"
+                echo "cell: country data $want"
+              else
+                rm -f "$geo/countries.new"
+                echo "cell: the country data did not arrive whole; keeping what is there" >&2
+              fi
+            fi
+            if [ ! -s "$geo/countries.mmdb" ]; then
+              echo "cell: no country data yet, and Umami counts no visit without it: github.com did not answer; trying again in 30 s" >&2
+              sleep 30
+              exit 1
+            fi
+            export GEOLITE_DB_PATH="$geo/countries.mmdb"
+            TWO_FACTOR_ENCRYPTION_KEY=$(printf %s "$CELL_TWO_FACTOR" | sha256sum | cut -d' ' -f1)
+            export TWO_FACTOR_ENCRYPTION_KEY
+            export PATH="$PWD/node_modules/.bin:$PATH"
+            if ! node scripts/check-db.js || ! node /cell/setup.js; then
+              echo "cell: Umami stays stopped until its admin has the cell's password; trying again in 30 s" >&2
+              sleep 30
+              exit 1
+            fi
+            exec node /cell/signin.js
+        - path: /cell/setup.js
+          content: |
+            // The cell's setup of Umami (E-596), at each start before its
+            // server, after its migrations:
+            // - its admin gets the password the cell made, while it still has
+            //   Umami's well-known default (admin, umami);
+            // - the key the cell made for that admin joins the admin's keys as
+            //   "Cell agents", so the cell's agents work in Umami for the cell's
+            //   admins; an earlier key of that name goes.
+            // Umami makes its keys itself, so this one goes straight into its
+            // table, hashed as Umami hashes them (SHA-512, hex). The password
+            // takes bcrypt from pgcrypto, which Umami's first migration adds.
+            // It fails, and start.sh keeps Umami stopped, while any account
+            // still has the default password; the key alone never stops it.
+            const crypto = require("node:crypto");
+            const defaultAdmin = "41e2b680-648e-4b09-bcd7-3e2b10c06264";
+            const defaultHash = "$2b$10$BUli0c.muyCW1ErNJc3jL.vFRFtFJWrT8/GcR4A.sUdCznaXiqFXa";
+            (async () => {
+              // Umami's own Postgres driver, the one its Prisma adapter uses.
+              const adapter = require.resolve("@prisma/adapter-pg", { paths: [process.cwd()] });
+              const pg = require(require.resolve("pg", { paths: [adapter] }));
+              const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+              await db.connect();
+              try {
+                const pw = await db.query(
+                  `UPDATE "user" SET password = crypt($1, gen_salt('bf', 10)), updated_at = now()
+                   WHERE user_id = $2 AND password = $3`,
+                  [process.env.CELL_ADMIN_PASSWORD, defaultAdmin, defaultHash]);
+                if (pw.rowCount) console.log("cell: Umami's admin has the password the cell made");
+                const left = await db.query(`SELECT 1 FROM "user" WHERE password = $1`, [defaultHash]);
+                if (left.rowCount) throw new Error("an account still has Umami's default password");
+                try {
+                  const key = process.env.CELL_ADMIN_KEY;
+                  const hash = crypto.createHash("sha512").update(key).digest("hex");
+                  await db.query(`DELETE FROM api_key WHERE name = 'Cell agents' AND key_hash <> $1`, [hash]);
+                  const k = await db.query(
+                    `INSERT INTO api_key (api_key_id, user_id, name, key_hash, key_prefix)
+                     SELECT gen_random_uuid(), user_id, 'Cell agents', $1, $2 FROM "user"
+                     WHERE role = 'admin' AND deleted_at IS NULL ORDER BY created_at LIMIT 1
+                     ON CONFLICT (key_hash) DO NOTHING`,
+                    [hash, key.slice(0, 14)]);
+                  if (k.rowCount) console.log("cell: the cell's agents have a key of Umami's admin");
+                } catch (e) {
+                  console.error("cell: the cell's agents got no key of Umami's admin:", e.message);
+                }
+              } finally {
+                await db.end();
+              }
+            })().catch((e) => {
+              console.error("cell: Umami's admin keeps its default password:", e.message);
+              process.exitCode = 1;
+            });
+        - path: /cell/signin.js
+          content: |
+            // The cell's sign-in for Umami (E-610). Umami has no sign-in with outside
+            // accounts, so this small server stands in front of it in its container:
+            // every request goes on to Umami unchanged (its counting script and its API
+            // take every visitor), and Umami's login page becomes the cell's sign-in
+            // (OpenID Connect, code with PKCE). The cell's admins land in Umami's admin
+            // account, the one whose key the cell's agents use, so they see what the
+            // agents set up; anyone else an admin lets in gets an account of their own
+            // that only views. The session comes from Umami's own login, never minted
+            // here, and reaches the browser in a page, never in an address. Signing out
+            // in Umami signs out of the cell; Umami's own login stays at /login?own.
+            const http = require("node:http");
+            const crypto = require("node:crypto");
+            const { spawn } = require("node:child_process");
+
+            const inner = 3001;
+            const umami = `http://127.0.0.1:${inner}`;
+            const { CELL_ISSUER: issuer, CELL_CLIENT_ID: clientId, CELL_CLIENT_SECRET: clientSecret } = process.env;
+
+            const app = spawn("sh", ["scripts/start-docker.sh"], { stdio: "inherit", env: { ...process.env, PORT: String(inner) } });
+            app.on("exit", (code) => process.exit(code ?? 1));
+            for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => app.kill(sig));
+
+            const b64 = (buf) => buf.toString("base64url");
+            const origin = (req) => `https://${req.headers.host}`;
+            const back = (req) => `${origin(req)}/cell/callback`;
+            const cookie = (name, value, age, path = "/") => `${name}=${value}; Path=${path}; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
+            const cookies = (req) => Object.fromEntries((req.headers.cookie || "").split(/; */).filter(Boolean).map((c) => [c.slice(0, c.indexOf("=")), c.slice(c.indexOf("=") + 1)]));
+            const redirect = (res, to, set = []) => res.writeHead(302, { location: to, "set-cookie": set, "cache-control": "no-store" }).end();
+
+            let config;
+            async function discover() {
+              if (!config) {
+                const r = await fetch(`${issuer}/.well-known/openid-configuration`);
+                if (!r.ok) throw new Error(`the cell's sign-in did not answer (${r.status})`);
+                config = await r.json();
+              }
+              return config;
+            }
+
+            async function start(req, res) {
+              const c = await discover();
+              const from = req.headers.referer ? new URL(req.headers.referer).pathname : "";
+              if (from === "/logout" && c.end_session_endpoint) {
+                const q = new URLSearchParams({ client_id: clientId, post_logout_redirect_uri: `${origin(req)}/` });
+                return redirect(res, `${c.end_session_endpoint}?${q}`);
+              }
+              // Signed in a moment ago and back here: Umami did not take the session.
+              if (cookies(req).cell_handed) throw new Error("Umami did not take the session the cell handed over");
+              const state = b64(crypto.randomBytes(24)), verifier = b64(crypto.randomBytes(32)), nonce = b64(crypto.randomBytes(16));
+              const q = new URLSearchParams({
+                response_type: "code", client_id: clientId, redirect_uri: back(req), scope: "openid profile", state, nonce,
+                code_challenge: b64(crypto.createHash("sha256").update(verifier).digest()), code_challenge_method: "S256",
+              });
+              redirect(res, `${c.authorization_endpoint}?${q}`, [cookie("cell_signin", `${state}.${verifier}.${nonce}`, 600, "/cell")]);
+            }
+
+            async function callback(req, res, url) {
+              const [state, verifier, nonce] = (cookies(req).cell_signin || "").split(".");
+              if (url.searchParams.get("error")) throw new Error(`the cell's sign-in said: ${url.searchParams.get("error_description") || url.searchParams.get("error")}`);
+              if (!state || url.searchParams.get("state") !== state) throw new Error("the sign-in came back without the mark it left with; it may have taken longer than 10 minutes");
+              const c = await discover();
+              const r = await fetch(c.token_endpoint, {
+                method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({ grant_type: "authorization_code", code: url.searchParams.get("code") || "", redirect_uri: back(req), code_verifier: verifier, client_id: clientId, client_secret: clientSecret }),
+              });
+              const t = await r.json().catch(() => ({}));
+              if (!r.ok || !t.id_token) throw new Error(`the cell's sign-in refused the code: ${t.error_description || t.error || r.status}`);
+              // Straight from the identity over TLS, so its signature needs no check
+              // (OpenID Connect Core 3.1.3.7); who it is for and the nonce do.
+              const claims = JSON.parse(Buffer.from(t.id_token.split(".")[1], "base64url"));
+              if (claims.iss !== c.issuer || ![].concat(claims.aud).includes(clientId) || claims.nonce !== nonce) throw new Error("the cell's sign-in answered for another sign-in");
+              const token = (claims.groups || []).includes("cell-admins") ? await admin() : await viewer(claims);
+              const page = `<!doctype html><meta charset="utf-8"><title>Umami</title><script>localStorage.setItem("umami.auth",${JSON.stringify(JSON.stringify(token)).replace(/</g, "\\u003c")});location.replace("/")</script>`;
+              res.writeHead(200, {
+                "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
+                "set-cookie": [cookie("cell_signin", "", 0, "/cell"), cookie("cell_handed", "1", 30)],
+              }).end(page);
+            }
+
+            // Umami's own login: its session token, or null for a wrong password.
+            async function login(username, password) {
+              const r = await fetch(`${umami}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username, password }) });
+              const b = await r.json().catch(() => ({}));
+              if (b.requiresTwoFactor) throw new Error(`Umami's account ${username} asks for its own second factor, which the cell's sign-in cannot give`);
+              if (r.status >= 500) throw new Error(`Umami answered ${r.status}`);
+              return r.ok && b.token ? b.token : null;
+            }
+
+            async function admin() {
+              const token = await login("admin", process.env.CELL_ADMIN_PASSWORD);
+              if (!token) throw new Error("Umami's admin no longer takes the password the cell made: it was changed in Umami");
+              return token;
+            }
+
+            // Anyone else signs in to an account of their own that only views, with a
+            // password only this server knows, made from their identity.
+            async function viewer(claims) {
+              const username = claims.preferred_username;
+              const password = crypto.createHmac("sha256", process.env.APP_SECRET).update(`cell:${claims.sub}`).digest("hex");
+              const token = await login(username, password);
+              if (token) return token;
+              const r = await fetch(`${umami}/api/users`, {
+                method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${await admin()}` },
+                body: JSON.stringify({ username, password, role: "view-only" }),
+              });
+              if (!r.ok) throw new Error(`Umami made no account for ${username}: ${(await r.json().catch(() => ({}))).error?.message || r.status}`);
+              console.log(`cell: Umami has an account for ${username} now, which only views`);
+              return (await login(username, password)) ?? Promise.reject(new Error(`Umami's new account ${username} did not take its password`));
+            }
+
+            function failed(res, why) {
+              const esc = (s) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+              res.writeHead(502, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "set-cookie": [cookie("cell_handed", "", 0)] }).end(
+                `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Umami</title>
+            <style>body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:15vh auto;padding:0 1.5rem;color:#1d2433}@media(prefers-color-scheme:dark){body{background:#12151c;color:#e6e9ef}a{color:#8ab4ff}}</style>
+            <h1>Umami could not sign you in with your cell account</h1><p>${esc(why)}.</p>
+            <p><a href="/login">Try again</a> · <a href="/login?own">Use Umami's own login</a></p>`);
+            }
+
+            function pass(req, res) {
+              const up = http.request(`${umami}${req.url}`, { method: req.method, headers: req.headers }, (r) => {
+                res.writeHead(r.statusCode, r.statusMessage, r.rawHeaders);
+                r.pipe(res);
+              });
+              up.on("error", (e) => (res.headersSent ? res.destroy(e) : res.writeHead(502).end()));
+              res.on("close", () => up.destroy());
+              req.pipe(up);
+            }
+
+            http.createServer(async (req, res) => {
+              const url = new URL(req.url, "http://cell");
+              try {
+                if (req.method === "GET" && url.pathname === "/login" && !url.searchParams.has("own")) return await start(req, res);
+                if (req.method === "GET" && url.pathname === "/cell/callback") return await callback(req, res, url);
+              } catch (e) {
+                console.error("cell: sign-in to Umami failed:", e.message);
+                return failed(res, e.message);
+              }
+              pass(req, res);
+            }).listen(3000);
+      resources:
+        requests: {memory: 256Mi}
+        limits: {memory: 1Gi}
+  needs:
+    database:
+      engine: postgres
+      size: 2Gi
+    volumes:
+      - name: geo
+        size: 256Mi
+        mountPath: /app/cell-geo
+    secrets:
+      - session
+      - twofactor
+      - admin
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: insights
+    port: 3000
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /cell/callback
+      adminKey:
+        scheme: Bearer
+        prefix: umami_
+    groups:
+      - cell-admins
+  mcp:
+    path: /mcp
+  health:
+    path: /api/heartbeat
+    timeoutSeconds: 300

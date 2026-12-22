@@ -1,0 +1,17 @@
+spec object
+spec.embeddings boolean
+spec.file string required
+spec.replicas integer
+spec.resources object
+spec.resources.claims array
+spec.resources.claims[] object
+spec.resources.claims[].name string required
+spec.resources.claims[].request string
+spec.resources.limits object
+spec.resources.limits{} any
+spec.resources.requests object
+spec.resources.requests{} any
+spec.storage any
+status object
+status.ready integer
+status.waiting string

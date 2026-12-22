@@ -57,6 +57,30 @@ EOF
 }
 apply() { render "$1" | kubectl apply -f - >/dev/null; }
 
+# bring_format runs base/format.yaml to its end, takes away what the release
+# no longer runs, and the job with its rights again. The change policies let
+# the job through, so this release's come first; a new cell has none to pass.
+bring_format() {
+  local end out="" failed=0 kind ns name
+  ! kubectl get crd apps.cell.internal >/dev/null 2>&1 || apply change-approval.yaml
+  kubectl -n cell-system delete job cell-format --ignore-not-found >/dev/null
+  apply format.yaml
+  end=$(($(date +%s) + 900))
+  while :; do
+    out=$(kubectl -n cell-system get job cell-format -o jsonpath='{range .status.conditions[?(@.status=="True")]}{.type} {end}' 2>/dev/null) || out=""
+    case $out in *Complete*) break ;; *Failed*) failed=1 && break ;; esac
+    [ "$(date +%s)" -lt "$end" ] || { failed=1 && break; }
+    sleep 1
+  done
+  out=$(kubectl -n cell-system logs job/cell-format --tail=200 2>&1) || true
+  render format.yaml | kubectl delete --ignore-not-found -f - >/dev/null
+  [ "$failed" = 0 ] || die "the cell's data did not come into this release's format: $out"
+  while read -r kind ns name; do
+    [ "$ns" != - ] || ns=default # kubectl ignores it for what has no namespace
+    kubectl -n "$ns" delete "$kind" "$name" --ignore-not-found >/dev/null || note "$kind $name of an earlier release is still there"
+  done < <(sed -n 's/^gone //p' <<<"$out")
+}
+
 # retry covers webhooks and CRDs that need a moment after install.
 retry() {
   local n=1
@@ -209,15 +233,20 @@ cert_failed() {
 
 rand() { openssl rand -hex 24; }
 
+# Saved settings that got another name, "OLD=NEW ..." (E-670): one here for
+# every Rename(Settings, ...) in internal/format/steps.go; a test compares.
+renamed_settings=""
+
 # load_settings exports the settings saved in file $1 that this run does not
 # set. An email given to this run without CELL_TLS asks for Let's Encrypt,
 # also over a saved self-signed choice from a first run without email. An
 # empty setting counts as not set, so a saved router address or second
 # domain is cleared with none (E-525).
 load_settings() {
-  local key value tls=${CELL_TLS:-} email=${CELL_ACME_EMAIL:-}
+  local key value was tls=${CELL_TLS:-} email=${CELL_ACME_EMAIL:-}
   if [ -f "$1" ]; then
     while IFS='=' read -r key value; do
+      for was in $renamed_settings; do [ "$key" != "${was%%=*}" ] || key=${was#*=}; done
       [ -n "${!key:-}" ] || export "$key=$value"
     done <"$1"
   fi

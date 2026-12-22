@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -11,10 +12,10 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 )
 
 // A lost cell's backups (E-522): the operator lists the apps whose backups
@@ -136,7 +137,7 @@ func (s *Server) readBackupSource(ctx context.Context) (*moveSource, error) {
 	if len(f.Apps) == 0 {
 		return nil, errorf(http.StatusNotFound, "this backup target holds no backups of apps that do not run here")
 	}
-	x := &cell.ExportIndex{Format: cell.ExportFormat, Folder: cell.MovedInBackups, Complete: true, Left: backupsLeft()}
+	x := &cell.ExportIndex{Format: format.Current, Folder: cell.MovedInBackups, Complete: true, Left: backupsLeft()}
 	src := &moveSource{folder: cell.MovedInBackups, index: x, apps: map[string]*cellv1.App{}, backups: map[string]string{}}
 	for _, a := range f.Apps {
 		e := cellv1.ExportedApp{Name: a.Name, Title: cmp.Or(a.Title, a.Name), Phase: cellv1.RunCompleted}
@@ -181,9 +182,12 @@ func (s *Server) readBackupSource(ctx context.Context) (*moveSource, error) {
 // manifest is what says whose app it was.
 func (s *Server) foundManifest(a cell.FoundApp) (*cellv1.App, string) {
 	if a.Manifest != "" {
-		var app cellv1.App
-		if err := yaml.UnmarshalStrict([]byte(a.Manifest), &app); err == nil && app.Name == a.Name {
-			return &app, ""
+		app, err := format.App([]byte(a.Manifest))
+		if err == nil && app.Name == a.Name {
+			return app, ""
+		}
+		if errors.As(err, new(format.Newer)) {
+			return nil, err.Error()
 		}
 	}
 	return nil, "its backups do not say how it was installed: install it again under the same name, then bring back its backup on its page"

@@ -1,0 +1,23 @@
+spec object
+spec.apps array required
+spec.apps[] string
+spec.askFirst array
+spec.askFirst[] string enum=call|restart|update
+spec.instructions string
+spec.kinds array required
+spec.kinds[] string enum=alert|ask|diagnose|package|request
+spec.maxTasks integer
+spec.model string
+spec.paused boolean
+spec.rights array
+spec.rights[] object
+spec.rights[].app string
+spec.rights[].at string required
+spec.rights[].by string required
+spec.rights[].tool string required
+spec.tools array required
+spec.tools[] string
+spec.withoutKinds array
+spec.withoutKinds[] string enum=alert|ask|diagnose|package|request
+spec.withoutTools array
+spec.withoutTools[] string

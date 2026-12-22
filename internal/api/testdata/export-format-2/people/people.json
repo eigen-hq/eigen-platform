@@ -1,0 +1,33 @@
+[
+  {
+    "username": "admin-user",
+    "name": "",
+    "groups": [
+      "cell-admins"
+    ],
+    "admin": true,
+    "locked": false,
+    "id": "uid-admin-user"
+  },
+  {
+    "username": "ada",
+    "name": "Ada L",
+    "email": "ada@example.org",
+    "groups": [
+      "sales"
+    ],
+    "admin": false,
+    "locked": false,
+    "id": "uid-ada"
+  },
+  {
+    "username": "bob",
+    "name": "Bob",
+    "groups": [
+      "sales"
+    ],
+    "admin": false,
+    "locked": true,
+    "id": "uid-bob"
+  }
+]

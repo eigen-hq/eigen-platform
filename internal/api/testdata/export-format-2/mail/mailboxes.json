@@ -1,0 +1,22 @@
+[
+  {
+    "username": "ada",
+    "folders": [
+      {
+        "name": "Inbox",
+        "file": "Inbox.mbox",
+        "role": "inbox",
+        "messages": 1,
+        "bytes": 85
+      },
+      {
+        "name": "Projects/2026",
+        "file": "Projects/2026.mbox",
+        "messages": 1,
+        "bytes": 76
+      }
+    ],
+    "messages": 2,
+    "bytes": 161
+  }
+]

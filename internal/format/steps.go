@@ -1,0 +1,13 @@
+package format
+
+// steps are how a cell's stored data came to today's form, one per change
+// that is more than an addition: format First+n is the data after steps[n-1].
+// Add at the end only and never edit or remove one that is in main; a cell
+// or an export may be as old as the first. `make check` says when a step is
+// missing and what it can look like:
+//
+//	{Rename("App", "spec.needs.db", "spec.needs.database")},
+//	{Drop("App", "spec.legacy"), Default("Deploy", "spec.source.kind", "git")},
+//	{Value("App", "spec.access.reach", "internal", "company")},
+//	{Drop(Base, "Deployment/cell-system/cell-old")},
+var steps = [][]Change{}
