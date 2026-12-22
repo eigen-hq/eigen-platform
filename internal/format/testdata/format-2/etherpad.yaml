@@ -1,0 +1,68 @@
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: etherpad
+  annotations:
+    cell.internal/description: Write documents together in real time, everyone's text in their own color, with chat beside it.
+    cell.internal/source: https://github.com/ether/etherpad
+    cell.internal/category: Writing and knowledge
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: notes
+spec:
+  title: Etherpad
+  usedFor: Shared text
+  version: "3.3.22"
+  autoUpdate: true
+  digests:
+    "3.3.22": sha256:a6c5adbdf315beac5062e01059fd3021f2f790bfaf1669372a72bb300527b323
+  source:
+    image:
+      repository: etherpad/etherpad
+      env:
+        - name: DB_TYPE
+          value: postgres
+        - name: DB_HOST
+          value: "{{ .database.host }}"
+        - name: DB_PORT
+          value: "{{ .database.port }}"
+        - name: DB_NAME
+          value: "{{ .database.name }}"
+        - name: DB_USER
+          value: "{{ .database.user }}"
+        - name: DB_PASS
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: PGSSLMODE
+          value: no-verify
+        - name: TRUST_PROXY
+          value: "true"
+        - name: PUBLIC_URL
+          value: "{{ .access.url }}"
+        - name: UPDATES_TIER
+          value: "off"
+        - name: PRIVACY_UPDATE_CHECK
+          value: "false"
+        - name: PRIVACY_PLUGIN_CATALOG
+          value: "false"
+        - name: DEFAULT_PAD_TEXT
+          value: ""
+      resources:
+        requests: {memory: 128Mi}
+        limits: {memory: 768Mi}
+  needs:
+    database:
+      engine: postgres
+      size: 2Gi
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: pad
+    port: 9001
+    auth:
+      mode: proxy
+  health:
+    path: /health
+    timeoutSeconds: 300

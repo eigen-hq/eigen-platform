@@ -1,0 +1,143 @@
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: office
+  annotations:
+    cell.internal/description: Presentations, files, documents, PDFs, mail and pages for the whole team, with one AI.
+    cell.internal/source: https://github.com/eigen-hq/eigen-office
+    cell.internal/category: Files and documents
+    cell.internal/follows: releases
+    cell.internal/capabilities: mail, video-calls, file-storage, office-editing
+spec:
+  title: Eigen Office
+  usedFor: Office
+  version: '0.1.5'
+  digests:
+    '0.1.5': sha256:c38d177510835b174f49ed2d81c717693f65179e1af7a841d5d36543c111e974
+  autoUpdate: true
+  architectures: [amd64, arm64]
+  source:
+    image:
+      repository: ghcr.io/eigen-hq/eigen-office
+      env:
+        - name: OFFICE_URL
+          value: '{{ .access.url }}'
+        - name: TRUST_PROXY
+          value: 'true'
+        - name: DATABASE_URL
+          value: 'postgresql://{{ .database.user }}@{{ .database.host }}:{{ .database.port }}/{{ .database.name }}?sslmode=require'
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: '{{ .database.secretName }}'
+              key: password
+        - name: OIDC_MANAGED
+          value: 'true'
+        - name: EIGEN_PLATFORM
+          value: 'true'
+        - name: OIDC_ADMIN_GROUP
+          value: cell-admins
+        - name: OIDC_ISSUER
+          value: '{{ .auth.issuer }}'
+        - name: OIDC_CLIENT_ID
+          value: '{{ .auth.clientId }}'
+        - name: OIDC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: '{{ .auth.secretName }}'
+              key: clientSecret
+        - name: MCP_TOKEN_CLIENT
+          value: '{{ .auth.gatewayClientId }}'
+        - name: OIDC_LABEL
+          value: Sign in with your company account
+        - name: SCIM_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: '{{ .secrets.scim }}'
+              key: password
+        - name: SMTP_URL
+          value: 'smtp://{{ .mail.host }}:{{ .mail.port }}'
+        - name: SMTP_USER
+          value: '{{ .mail.username }}'
+        - name: SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: '{{ .mail.secretName }}'
+              key: password
+        - name: MAIL_FROM
+          value: 'Eigen Office <{{ .mail.from }}>'
+        - name: AI_GATEWAY_OPENAI_URL
+          value: '{{ .models.openaiUrl }}'
+        - name: AI_GATEWAY_MODEL
+          value: '{{ .models.names.default }}'
+        - name: AI_GATEWAY_KEY
+          valueFrom:
+            secretKeyRef:
+              name: '{{ .models.secretName }}'
+              key: apiKey
+        - name: CALL_ICE_SERVERS
+          value: '{{ .turn.iceServers }}'
+        - name: CALL_TURN_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: '{{ .turn.secretName }}'
+              key: secret
+      resources:
+        requests: { cpu: 500m, memory: 1Gi }
+        limits: { memory: 4Gi }
+  needs:
+    database:
+      engine: postgres
+      size: 5Gi
+    volumes:
+      - name: data
+        size: 20Gi
+        mountPath: /data
+    secrets:
+      - scim
+    mail: true
+    models:
+      - name: default
+    turn: true
+    optional: [mail, turn]
+    credentials:
+      - name: UNSPLASH_ACCESS_KEY
+        description: Access key of an Unsplash app, for stock photos in Slider and Writer.
+        optional: true
+        without: No stock photos
+      - name: PEXELS_API_KEY
+        description: Pexels API key, for stock photos when no Unsplash key is set.
+        optional: true
+        without: No stock photos
+      - name: BFL_API_KEY
+        description: Black Forest Labs API key, for generating pictures with the AI.
+        optional: true
+        without: No generated pictures
+    outbound:
+      - { port: 993, purpose: IMAP of people's mail providers }
+      - { port: 465, purpose: SMTP of people's mail providers }
+      - { port: 587, purpose: SMTP submission of people's mail providers }
+  firstSignIn:
+    way: cell
+  provisioning:
+    scim:
+      path: /api/scim/v2
+      secret: scim
+  access:
+    subdomain: office
+    port: 8787
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /api/auth/oidc/callback
+      backchannelLogout:
+        path: /api/auth/oidc/backchannel-logout
+  mcp:
+    path: /api/mcp
+  health:
+    path: /api/health
+    timeoutSeconds: 600
+  downloads:
+    - name: Eigen Office
+      platform: desktop
+      url: https://github.com/eigen-hq/eigen-office/releases/latest

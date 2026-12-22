@@ -18,6 +18,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
@@ -48,7 +49,7 @@ func halfMoved(t *testing.T, change func(*moveShared)) (*harness, *fakeS3, *move
 		}
 	}
 	s3.buckets[folder] = map[string][]byte{
-		"export.json": put(cell.ExportIndex{Format: cell.ExportFormat, Cell: "old.example.org", Folder: folder, Complete: true,
+		"export.json": put(cell.ExportIndex{Format: format.Current, Cell: "old.example.org", Folder: folder, Complete: true,
 			Apps: []cellv1.ExportedApp{{Name: "notes", Title: "Notes", Phase: cellv1.RunCompleted}}}),
 		"people/people.json":  put([]exportPerson{{Username: "ada", ID: "uid-ada"}, {Username: "bob", ID: "uid-bob", Locked: true}, {Username: "admin-user", ID: "uid-x", Locked: true}}),
 		"apps/notes/app.yaml": manifest,

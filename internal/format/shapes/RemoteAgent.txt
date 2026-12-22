@@ -1,0 +1,5 @@
+spec object
+spec.agents array
+spec.agents[] string
+spec.description string
+spec.url string required

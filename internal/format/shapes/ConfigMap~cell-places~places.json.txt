@@ -1,0 +1,4 @@
+addresses array
+addresses[] string
+name string
+why string

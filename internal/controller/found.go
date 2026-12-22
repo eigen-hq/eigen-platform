@@ -21,10 +21,10 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
@@ -330,9 +330,9 @@ func readFound(log []byte) ([]cell.FoundApp, error) {
 			if err != nil {
 				return nil, fmt.Errorf("the manifest of %s: %w", a.Name, err)
 			}
-			var app cellv1.App
-			if yaml.Unmarshal(raw, &app) == nil {
-				a.Manifest, a.Title = string(raw), app.Spec.Title
+			a.Manifest = string(raw)
+			if app, err := format.App(raw); err == nil {
+				a.Title = app.Spec.Title
 			}
 		case kind == "error":
 			a.Error = foundError(rest)

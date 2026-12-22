@@ -1,0 +1,25 @@
+spec object
+spec.app string required
+spec.appUID string required
+spec.command string
+spec.connection string
+spec.file string
+spec.parent string
+spec.pod string
+spec.program string required
+spec.rule string enum=fan-out|miner|new-program|reverse-shell|secrets|shell required
+spec.sandboxed boolean
+status object
+status.count integer
+status.cut string
+status.decided object
+status.decided.at string required
+status.decided.by string required
+status.decided.byID string
+status.firstAt string
+status.lastAt string
+status.reason string
+status.sortedAt string
+status.task string
+status.toldAt string
+status.verdict string enum=harmless|malicious|unsure

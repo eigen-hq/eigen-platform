@@ -1,0 +1,87 @@
+spec object
+spec.accepts array
+spec.accepts[] string
+spec.action string enum=call|command|direct|install|isolate|password|reconnect|remove|restart|restore|update
+spec.app string required
+spec.approval object
+spec.approval.appUID string
+spec.approval.at string
+spec.approval.by string
+spec.approval.byID string
+spec.approval.decision string enum=Approved|Rejected
+spec.approval.reason string
+spec.approval.required boolean
+spec.approval.scope array
+spec.approval.scope[] string
+spec.at string
+spec.backup string
+spec.call object
+spec.call.arguments string
+spec.call.body string
+spec.call.headers object
+spec.call.headers{} string
+spec.call.method string enum=PATCH|POST|PUT
+spec.call.path string
+spec.call.tool string
+spec.checks array
+spec.checks[] object
+spec.checks[].for integer required
+spec.checks[].kind string enum=cpuBelow|logLineGone|memoryBelow|noRestarts|responseTimeBelow required
+spec.checks[].max integer
+spec.checks[].text string
+spec.command object
+spec.command.argv array
+spec.command.argv[] string
+spec.command.container string
+spec.command.effect string enum=add|change|delete|read required
+spec.command.help array
+spec.command.help[] string
+spec.command.trusted boolean
+spec.command.user string
+spec.deleteData boolean
+spec.direct object
+spec.direct.edits array
+spec.direct.edits[] object
+spec.direct.edits[].new string required
+spec.direct.edits[].old string required
+spec.direct.kind string enum=edit|list|query|read|sql required
+spec.direct.path string
+spec.direct.sql string
+spec.manifest any
+spec.patch any
+spec.path string
+spec.proposed any
+spec.reason string
+spec.replace any
+spec.requester object required
+spec.requester.id string
+spec.requester.kind string enum=Agent|Human|Operator required
+spec.requester.name string required
+spec.risk string enum=high|low|medium
+spec.task string
+status object
+status.answered string
+status.appUID string
+status.appliedAt string
+status.appliedGeneration integer
+status.backup string
+status.baseGeneration integer
+status.checkedFrom string
+status.checks array
+status.checks[] object
+status.checks[].at string
+status.checks[].before integer
+status.checks[].message string
+status.checks[].observed integer
+status.checks[].state string enum=Ended|Failed|Inconclusive|Passed
+status.finishedAt string
+status.followedBy string enum=Deploy|Diagnose|Task
+status.healthFrom string
+status.message string
+status.output string
+status.phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput
+status.previousSpec any
+status.restore string
+status.rolledOutAt string
+status.startedAt string
+status.told string

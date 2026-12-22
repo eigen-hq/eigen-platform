@@ -1,0 +1,5 @@
+{} object
+{}.bounced object
+{}.bounced{} integer
+{}.sent object
+{}.sent{} integer

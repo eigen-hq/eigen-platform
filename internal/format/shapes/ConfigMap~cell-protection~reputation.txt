@@ -1,0 +1,3 @@
+domains boolean
+keyed boolean
+zone string

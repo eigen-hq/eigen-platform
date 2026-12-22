@@ -15,13 +15,15 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 )
 
 // parseManifest reads an App file, or a bare App spec, strictly: a field
 // the App does not know is a mistake to show, not to drop. The owner is
 // the deploy's to set.
 func parseManifest(text string) (*cellv1.AppSpec, string, error) {
-	js, err := yaml.YAMLToJSON([]byte(text))
+	// A manifest written for an earlier release still works (E-670).
+	js, err := format.AppJSON([]byte(text))
 	if err != nil {
 		return nil, "", err
 	}
