@@ -15,10 +15,9 @@
   import Thread from "../../../ds/viz/Thread.svelte";
 
   type Held = { address: string; at?: string; why: string; by?: string; evidence?: string[] };
-  let { held, onchanged, onlimit }: { held: Held[]; onchanged: () => unknown; /** Give a sender a limit of its own. */ onlimit: (address: string) => void } = $props();
+  let { held, called, onchanged, onlimit }: { held: Held[]; /** A sender's name as people know it. */ called: (address: string) => string; onchanged: () => unknown; /** Give a sender a limit of its own. */ onlimit: (address: string) => void } = $props();
 
   const doing = new Doing(() => onchanged());
-  const local = (a: string) => a.split("@")[0] ?? a;
   let locking = $state("");
   let settled = $state<{ address: string; says: string; released: boolean }[]>([]);
   const settle = (address: string, released: boolean) =>
@@ -34,20 +33,20 @@
 {#if held.length || settled.length}
   <Need>
     {#each settled as d (d.address)}
-      <Row icon="check" title={d.address} note={d.says}>
+      <Row icon="check" title={called(d.address)} note={d.says}>
         {#snippet trail()}{#if d.released}<button class="b" onclick={() => onlimit(d.address)}>Give it a limit of its own</button>{/if}<button class="b" onclick={() => (settled = settled.filter((x) => x !== d))}>Close</button>{/snippet}
       </Row>
     {/each}
     {#each held as h (h.address)}
       {@const k = `s/${h.address}`}
       <div class="hold">
-        <span class="fa" data-i={initials(local(h.address))}></span>
+        <span class="fa" data-i={initials(called(h.address))}></span>
         <span class="ln"><Thread state="cut" /></span>
         <span class="pile" aria-hidden="true"><Icon name="mail" size={18} /></span>
-        <span class="nm"><b>{local(h.address)}</b><small>{h.why ? `${h.why.replace(/\.$/, "")}, ` : ""}{ago(h.at)}</small></span>
+        <span class="nm"><b>{called(h.address)}</b><small>{h.why ? `${h.why.replace(/\.$/, "")}, ` : ""}{ago(h.at)}</small></span>
         <span class="acts">
           <button class="b" disabled={doing.busy === k} onclick={() => settle(h.address, true)}>Let it send</button>
-          <button class="b" disabled={doing.busy === k} onclick={() => (locking = locking === h.address ? "" : h.address)}>Lock the mailbox</button>
+          <button class="b p" disabled={doing.busy === k} onclick={() => (locking = locking === h.address ? "" : h.address)}>Lock the mailbox</button>
           {#if ask.can}<button class="b" onclick={() => ask.open(`About the held sender ${h.address}: `, "Mail")}>Ask</button>{/if}
         </span>
       </div>

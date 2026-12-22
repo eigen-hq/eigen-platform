@@ -104,6 +104,7 @@
     if (mine.length) return { title: mine.length === 1 ? "An update waits for your OK." : `${Word(mine.length)} updates wait for your OK.`, sub: mine.map((m) => title(m.app)).join(", "), dot: "bad" as const, acting: false };
     const f = failedOnes[0];
     if (f) return { title: failedOnes.length === 1 ? `${title(f.app)} stayed on its version.` : `${Word(failedOnes.length)} updates did not work.`, sub: `${versionOf(f)} did not pass its check. Nothing is lost.`, dot: "warn" as const, acting: false };
+    if (lost.changes || lost.apps) return { title: "I could not check for updates.", sub: "Nothing is lost. What runs keeps running on its version.", dot: "warn" as const, acting: false };
     if (due.length) return { title: "Everything is up to date.", sub: `${due.length === 1 ? "One update comes" : `${Word(due.length)} updates come`} ${when}.`, dot: "" as const, acting: false };
     if (holding.length) return { title: holding.length === 1 ? `${holding[0]!.title} holds its version.` : `${Word(holding.length)} apps hold their version.`, sub: holding.length === 1 ? `${holding[0]!.to} is out.` : "Newer ones are out.", dot: "" as const, acting: false };
     return { title: "Everything is up to date.", sub: `I look again ${when}.`, dot: "" as const, acting: false };
@@ -262,7 +263,7 @@
         <UpdateRoad {...road} mine={admin} bind:selected={() => sel?.id, (v) => (picked = v)} app={logo} clock={clockIn(win?.timeZone ?? "")} when={(i) => (i.at ? day(i.at) : "")} />
         {#if sel}{#key sel.id}<div class="sel">{@render detail(sel)}</div>{/key}{/if}
       {/if}
-      {#if lost.apps || lost.plans}<Failure error={lost.apps ?? lost.plans} doing="reading which apps are behind the catalog" onretry={() => load()} />{/if}
+      {#if !lost.changes && (lost.apps || lost.plans)}<Failure error={lost.apps ?? lost.plans} doing="reading which apps are behind the catalog" onretry={() => load()} />{/if}
     </section>
   </div>
 

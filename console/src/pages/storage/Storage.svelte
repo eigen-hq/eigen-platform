@@ -21,6 +21,7 @@
   import type { IconName } from "../../ds/icons";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
@@ -201,7 +202,7 @@
       <div class="opc-o">
         <div class="opc-h"><span class="mt neu"><Icon name={w.icon} /></span><span class="nm">{w.title}<small>{w.cost}</small></span></div>
         {#if Number.isFinite(w.days)}
-          <span class="cap2">How long the room lasts after it</span>
+          <span class="cap2">The room then lasts</span>
           <div class="opc-b"><Bar pct={span(w.days, w.longest)} label="With it the room lasts {lasts(w.days) || 'years'}" /></div>
           <span class="lasts">{w.days >= 730 ? "Years" : lasts(w.days)[0]!.toUpperCase() + lasts(w.days).slice(1)}</span>
         {/if}
@@ -213,14 +214,15 @@
   </div>
 {/snippet}
 
-{#if failed}
-  <div class="head"><Failure error={failed} doing="reading the storage" onretry={() => load()} /></div>
+{#if failed && !d}
+  <Unread what="your storage" error={failed} onretry={() => load()} />
 {:else if !d || !h}
   <Waiting title="Looking at your storage" />
 {:else}
   <Head title={h.title} sub={h.sub} dot={h.dot} acting={h.acting} about="Storage">
     {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
+  {#if failed}<Unread what="your storage" error={failed} stale onretry={() => load()} />{/if}
 
   {#if short && fill}
     <Need title={admin ? undefined : "Waits for an admin"}>
@@ -293,7 +295,7 @@
     {#if d.use?.files}
       {@const files = d.use.files}
       {@const f = fileFill(files)}
-      <Section wide icon="files" title="Room for files" statement={files.used ? `${big(files.used)} of ${big(files.limit)} used` : `${big(files.limit)}, still empty`} caption="Documents, uploads and recordings your apps keep in the shared storage. {files.used ? f.text : 'It takes room only as files come in.'}">
+      <Section wide icon="files" title="Room for files" statement={files.used ? `${big(files.used)} of ${big(files.limit)} used` : `${big(files.limit)}, still empty`} caption="Documents, uploads and recordings your apps keep in the shared storage. {files.used ? f.text.replace(/(\d) /, '$1\u00a0') : 'It takes room only as files come in.'}">
         {#snippet link()}<button class="lk" onclick={() => (opened = "files")}>{admin ? "Change" : "Open"} ›</button>{/snippet}
         <Bar pct={f.pct} warn={f.warn} label="{f.pct} % of the room for files is used" />
       </Section>
@@ -340,9 +342,6 @@
 {/if}
 
 <style>
-  .head {
-    padding: calc(var(--s8) + var(--s4)) var(--pad) 0;
-  }
   .missed {
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);
@@ -488,11 +487,6 @@
   @container sec (max-width: 520px) {
     .opc {
       grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  @media (max-width: 720px) {
-    .head {
-      padding: var(--s6) var(--s4) 0;
     }
   }
 </style>

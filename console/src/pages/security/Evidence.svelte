@@ -5,7 +5,7 @@
   // that fixes it), the controls it supports and the files that hold it.
   // One button makes the package to hand over.
   import { api, must } from "../../lib/api/client";
-  import { downloadEvidence, headOf, ICONS, lead, ownPeriod, periodWords, shortPrint, sinceDays, SPANS, stateWord, type Span, type Summary } from "../../lib/evidence";
+  import { downloadEvidence, headOf, ICONS, labelFor, lead, ownPeriod, periodWords, shortPrint, sinceDays, SPANS, stateWord, type Span, type Summary } from "../../lib/evidence";
   import { newest, STALE } from "../../lib/newest";
   import { day } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -14,6 +14,8 @@
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import Row from "../../ds/page/Row.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import ProofRing from "../../ds/viz/ProofRing.svelte";
   import type { PageProps } from "../page";
@@ -77,90 +79,91 @@
   }
 </script>
 
-{#if !got && !failed}
+{#if !got && failed}
+  <Unread what="what the cell can prove" error={failed} doing="gathering the evidence" onretry={load} />
+{:else if !hd}
   <Waiting title="Gathering what the cell can prove" />
-{:else if hd}
-  <Head title={hd.title} sub={hd.sub} dot={hd.gaps ? "warn" : ""} about="Audit evidence" />
 {:else}
-  <Head title="I could not gather the proof." sub="" about="Audit evidence" />
+  <Head title={hd.title} sub={hd.sub} dot={hd.gaps ? "warn" : ""} about="Audit evidence" />
 {/if}
 
-<div class="dwrap top">
-  <section class="dsec proof" aria-busy={reading}>
-    <div class="ch">
-      <span class="ct"><Icon name="shield" /><span>What you can prove</span></span>
-      <Seg bind:value={span} options={SPANS} label="Period" />
-    </div>
-    {#if span === "own"}
-      <div class="own">
-        <label>From <input type="date" bind:value={from} max={to} /></label>
-        <label>To <input type="date" bind:value={to} min={from} max={today} /></label>
-        {#if !period}<span class="bad">The end comes before the start.</span>{/if}
+{#if got || !failed}
+  <div class="dwrap dtop">
+    <section class="dsec proof" aria-busy={reading}>
+      <div class="ch">
+        <span class="ct"><Icon name="shield" /><span>What you can prove</span></span>
+        <Seg bind:value={span} options={SPANS} label="Period" />
       </div>
-    {/if}
-    {#if failed}
-      <div class="fail"><Failure error={failed} doing="gathering the evidence of {words || 'the period'}" onretry={load} /></div>
-    {/if}
-    {#if got}
-      <div class="pic" class:dim={reading}>
-        <ProofRing parts={got.sections.map((x) => ({ key: x.key, title: x.title, state: x.state, gaps: x.gaps.length }))} picked={sel?.key} />
-        <ul class="parts" aria-label="The parts of the proof">
-          {#each got.sections as x (x.key)}
-            {@const f = lead(x)}
-            <li>
-              <button type="button" class="part {x.state}" class:on={sel?.key === x.key} aria-pressed={sel?.key === x.key} onclick={() => (picked = x.key)}>
-                <Icon name={ICONS[x.key]} size={16} />
-                <b>{x.title}</b>
-                <span class="pill">{stateWord(x)}</span>
-                {#if f}<small>{f.count} {f.label}</small>{/if}
-              </button>
-            </li>
-          {/each}
-        </ul>
-      </div>
-      <div class="hand">
-        <button type="button" class="b p" disabled={making || !period} onclick={make}><Icon name="out" size={14} />{making ? "Making the package" : "Download the proof"}</button>
-        <span>A summary to print, the data for the auditor's tools and a fingerprint, {words}.</span>
-      </div>
-      {#if made}
-        <p class="said" role="status">
-          <Icon name="check" size={14} /><span>Saved <b>{made.file}</b>. {#if made.fingerprint}Its fingerprint <code title={made.fingerprint}>{shortPrint(made.fingerprint)}</code> is in the <a class="lk" href="/audit">audit log</a>, so the cell can show it is unaltered.{/if}</span>
-        </p>
+      {#if span === "own"}
+        <div class="own">
+          <label>From <input type="date" bind:value={from} max={to} /></label>
+          <label>To <input type="date" bind:value={to} min={from} max={today} /></label>
+          {#if !period}<span class="bad">The end comes before the start.</span>{/if}
+        </div>
       {/if}
-      {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="making the package" onretry={make} /></div>{/if}
-      {#if sel}
-        {#key sel.key}
-          <div class="detail">
-            <p class="says">{sel.says}</p>
-            <p class="holds"><Icon name={sel.holds === "period" ? "log" : "eye"} size={14} />{sel.holds === "period" ? `Covers ${words}.` : "Shows how it stands now; the period's changes are listed with it."}</p>
-            {#if sel.facts.length > 1}
-              <div class="facts">
-                {#each sel.facts as f (f.label)}<div><strong>{f.count}</strong><small>{f.label}</small></div>{/each}
-              </div>
-            {/if}
-            {#if sel.gaps.length}
-              <ul class="fix" aria-label="To fix before you hand it over">
-                {#each sel.gaps as g (g.text)}
-                  <li>
-                    <span>{g.text}</span>
-                    <span class="go">
-                      <a class="b" href={g.page}>Fix it</a>
-                      {#if ask.can}<button type="button" class="b q" onclick={() => ask.open(`Please fix this before I hand our audit evidence over: ${g.text}`, "Audit evidence", false)}><Icon name="chat" size={14} />Ask the agent</button>{/if}
-                    </span>
-                  </li>
-                {/each}
-              </ul>
-            {:else if sel.state === "missing"}
-              <p class="none">Nothing to fix here: the platform cannot record it yet. Tell your auditor how you cover it today.</p>
-            {/if}
-            {#if sel.controls.length}<p class="tags"><span>Supports</span>{#each sel.controls as c (c)}<i>{c}</i>{/each}</p>{/if}
-            {#if sel.files.length}<p class="tags"><span>In the package</span>{#each sel.files as f (f)}<code>{f}</code>{/each}</p>{/if}
-          </div>
-        {/key}
+      {#if failed}
+        <div class="fail"><Failure error={failed} doing="gathering the evidence of {words || 'the period'}" onretry={load} /></div>
       {/if}
-    {/if}
-  </section>
-</div>
+      {#if got}
+        <div class="pic" class:dim={reading}>
+          <ProofRing parts={got.sections.map((x) => ({ key: x.key, title: x.title, state: x.state, gaps: x.gaps.length }))} picked={sel?.key} />
+          <ul class="parts" aria-label="The parts of the proof">
+            {#each got.sections as x (x.key)}
+              {@const f = lead(x)}
+              <li>
+                <button type="button" class="part {x.state}" class:on={sel?.key === x.key} aria-pressed={sel?.key === x.key} onclick={() => (picked = x.key)}>
+                  <Icon name={ICONS[x.key]} size={16} />
+                  <b>{x.title}</b>
+                  <span class="pill">{stateWord(x)}</span>
+                  {#if f}<small>{f.count} {labelFor(f)}</small>{/if}
+                </button>
+              </li>
+            {/each}
+          </ul>
+        </div>
+        <div class="hand">
+          <button type="button" class="b p" disabled={making || !period} onclick={make}><Icon name="out" size={14} />{making ? "Making the package" : "Download the proof"}</button>
+          <span>A summary to print, the data for the auditor's tools and a fingerprint, {words}.</span>
+        </div>
+        {#if made}
+          <p class="said" role="status">
+            <Icon name="check" size={14} /><span>Saved <b>{made.file}</b>. {#if made.fingerprint}Its fingerprint <code title={made.fingerprint}>{shortPrint(made.fingerprint)}</code> is in the <a class="lk" href="/audit">audit log</a>, so the cell can show it is unaltered.{/if}</span>
+          </p>
+        {/if}
+        {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="making the package" onretry={make} /></div>{/if}
+        {#if sel}
+          {#key sel.key}
+            <div class="detail">
+              <p class="says">{sel.says}</p>
+              <p class="holds"><Icon name={sel.holds === "period" ? "log" : "eye"} size={14} />{sel.holds === "period" ? `Covers ${words}.` : "Shows how it stands now; the period's changes are listed with it."}</p>
+              {#if sel.facts.length > 1}
+                <div class="facts">
+                  {#each sel.facts as f (f.label)}<div><strong>{f.count}</strong><small>{labelFor(f)}</small></div>{/each}
+                </div>
+              {/if}
+              {#if sel.gaps.length}
+                <div class="fix" role="group" aria-label="To fix before you hand it over">
+                  {#each sel.gaps as g (g.text)}
+                    <Row icon={ICONS[sel.key]} title={g.text}>
+                      {#snippet trail()}
+                        <a class="b sm" href={g.page}>Fix it</a>
+                        {#if ask.can}<button type="button" class="b sm q" onclick={() => ask.open(`Please fix this before I hand our audit evidence over: ${g.text}`, "Audit evidence", false)}><Icon name="chat" size={14} />Ask the agent</button>{/if}
+                      {/snippet}
+                    </Row>
+                  {/each}
+                </div>
+              {:else if sel.state === "missing"}
+                <p class="none">Nothing to fix here: the platform cannot record it yet. Tell your auditor how you cover it today.</p>
+              {/if}
+              {#if sel.controls.length}<p class="tags"><span>Supports</span>{#each sel.controls as c (c)}<i>{c}</i>{/each}</p>{/if}
+              {#if sel.files.length}<p class="tags"><span>In the package</span>{#each sel.files as f (f)}<code>{f}</code>{/each}</p>{/if}
+            </div>
+          {/key}
+        {/if}
+      {/if}
+    </section>
+  </div>
+{/if}
 
 <div class="dgrid">
   <AskBand title="A question from your auditor?" placeholder="What does your auditor want to know?" about="Audit evidence" suggest={["Who approved the changes last month?", "When was each backup last restored?", "Who are our admins?"]} />
@@ -308,31 +311,12 @@
     font-size: var(--t-cap);
   }
   .fix {
-    list-style: none;
-    margin: var(--s4) 0 0;
-    padding: 0;
-    display: grid;
-    gap: 6px;
+    margin-top: var(--s4);
+    padding: 4px 12px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
   }
-  .fix li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    border-left: 2px solid var(--warn);
-    border-radius: 0 var(--r-md) var(--r-md) 0;
-    background: color-mix(in oklab, var(--warn) 8%, transparent);
-  }
-  .fix li > span:first-child {
-    flex: 1 1 220px;
-    min-width: 0;
-  }
-  .go {
-    display: flex;
-    gap: 6px;
-  }
-  .go .b.q {
+  .fix .b.q {
     color: var(--ink);
   }
   /* Five periods do not fit one line on the smallest phones. */

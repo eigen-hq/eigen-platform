@@ -54,7 +54,7 @@
   <header>
     <span class="t">{#if lead}{@render lead()}{:else}<Icon name={icon} size={18} />{/if}<span>{title}</span></span>
     <span class="r">
-      {#if page}<a class="lk" href={page} onclick={onclose}>Open page ›</a>{/if}
+      {#if page}<a class="lk" href={page} onclick={onclose}>{page.startsWith("/guide") ? "In the guide" : "Open page"} ›</a>{/if}
       <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </span>
   </header>

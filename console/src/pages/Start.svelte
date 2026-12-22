@@ -388,6 +388,7 @@
       {#each v.apps as a, i (i)}
         <a class="ca" href={a.href} style:--j={i} onclick={(e) => e.stopPropagation()} title={a.title}><AppIcon title={a.title} mark={a.mark} state={a.state} /><span>{a.title}</span></a>
       {/each}
+      {#if v.more}<a class="ca" href="/apps" onclick={(e) => e.stopPropagation()} aria-label="{v.more} more apps"><span class="cmo">+{v.more}</span><span>more</span></a>{/if}
     </div>
   {:else if v.kind === "nights"}<Nights nights={v.nights} />
   {:else if v.kind === "arcs"}<Arcs layers={v.layers} />
@@ -913,6 +914,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .ca .cmo {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 13px;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: var(--t-body);
   }
   .cadd {
     width: 28px;

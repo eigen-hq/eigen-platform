@@ -76,12 +76,12 @@
 
 {#if lost}
   <Head title={ended ? "This link has ended." : "I could not open this."} sub={ended ? "It works for one day, and only for the person it was made for. Nothing was changed." : ""} dot="warn" />
-  <div class="dgrid"><section class="dsec wide">{#if ended}<div class="ds-b first"><b>Ask for a new one</b><span>Tell your assistant, or the agent that sent it, that the link ended. It makes you another.</span></div><div class="go"><a class="b" href="/">To the start</a></div>{:else}<Failure error={lost} doing="opening a link to finish something" onretry={load} />{/if}</section></div>
+  <div class="dgrid top"><section class="dsec wide">{#if ended}<div class="ds-b first"><b>Ask for a new one</b><span>Tell your assistant, or the agent that sent it, that the link ended. It makes you another.</span></div><div class="go"><a class="b" href="/">To the start</a></div>{:else}<Failure error={lost} doing="opening a link to finish something" onretry={load} />{/if}</section></div>
 {:else if !h}
   <Waiting title="Looking what is left to do" icon="key" />
 {:else if got || h.done}
   <Head title={got?.facts.length ? "Here it is, only for you." : "Done."} sub={got?.file ? `${got.file} is in your downloads.` : agent ? "The agent knows and goes on." : "Tell your assistant that you are done, and it goes on."} />
-  <div class="dgrid">
+  <div class="dgrid top">
     <section class="dsec wide">
       <div class="ds-b first"><b>{job.title}</b>{#if !got && h.done}<span>You finished this {ago(h.done)}.{h.reads ? " What came back was shown once and is not kept here." : ""}</span>{/if}</div>
       {#if got?.facts.length}
@@ -99,8 +99,8 @@
   </div>
 {:else}
   <Head title={h.enter.length ? "Only you enter this." : "This part is yours."} sub="{who} prepared it {ago(h.at)}. {h.enter.length ? 'What you type goes to the cell; no AI sees it.' : 'What comes back is for you; no AI sees it.'}" />
-  <div class="dgrid">
-    <section class="dsec wide two">
+  <div class="dgrid top">
+    <section class="dsec wide" class:two={h.enter.length > 0}>
       <div class="what">
         <div class="ds-b first"><b>{job.title}</b>{#if h.needsYes}<span class="yes"><Icon name="warn" size={14} />Take a moment: {h.needsYes}.</span>{/if}</div>
         {#if facts.length}
@@ -125,6 +125,9 @@
 {/if}
 
 <style>
+  .top {
+    margin-top: var(--s8);
+  }
   .two {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

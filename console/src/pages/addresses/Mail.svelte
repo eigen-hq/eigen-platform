@@ -21,6 +21,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
@@ -125,11 +126,16 @@
   const latest = $derived((changes.v ?? []).filter((c) => c.app === "cell-mail").sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]);
   const first = (n: string) => n.split(" ")[0] ?? n;
   const local = (a: string) => a.split("@")[0] ?? a;
+  /** Who sends, as people know them: a person's first name, an app's title, the cell itself. */
+  const called = (a: string) => {
+    const l = local(a), u = users.v?.find((x) => x.username === l);
+    return u?.name.split(/\s+/)[0] || (l === "cell" ? "The cell" : (boxList.flatMap((b) => b.apps).find((x) => x.name === l)?.title ?? l.charAt(0).toUpperCase() + l.slice(1)));
+  };
 
   const head = $derived.by(() => {
     if (!mail) return null;
     const n = boxList.length;
-    if (held.length) return { title: held.length === 1 ? "A sender waits for you." : `${Word(held.length)} senders wait for you.`, sub: held.map((h) => local(h.address)).join(", "), dot: "bad" as const };
+    if (held.length) return { title: held.length === 1 ? "A sender waits for you." : `${Word(held.length)} senders wait for you.`, sub: `${held.map((h) => called(h.address)).join(", ")} sent far more than usual, so I stopped it.`, dot: "bad" as const };
     if (server?.pausedSince) return { title: "Mail from outside waits.", sub: "Its senders keep it and try again.", dot: "warn" as const };
     if (!mail.configured && !server) return { title: "No mail goes out yet.", sub: "You hand over invites as links.", dot: "warn" as const };
     if (!server) return { title: "Mail goes out.", sub: `Through ${mail.host}.`, dot: "" as const };
@@ -190,7 +196,7 @@
           };
         },
       },
-      !!full && { key: `limit:${full.address}`, say: `${local(full.address)} has almost used up today's mails.`, why: `The rest waits past ${s.day?.toLocaleString("en")} a day.`, yes: "Give it more", open: () => (sheet = { of: "sender", id: full.address }) },
+      !!full && { key: `limit:${full.address}`, say: `${called(full.address)} has almost used up today's mails.`, why: `The rest waits past ${s.day?.toLocaleString("en")} a day.`, yes: "Give it more", open: () => (sheet = { of: "sender", id: full.address }) },
       mx && without.length > 0 && {
         key: `boxes:${without.map((u) => u.username).join(",")}`,
         say: `${names(without.map((u) => first(u.name || u.username)))} ${without.length === 1 ? "has" : "have"} no mailbox yet.`,
@@ -216,14 +222,13 @@
 {#snippet failure(key: string)}{#if doing.tried[key]}<div class="tfail"><Failure error={doing.tried[key].error} onretry={doing.tried[key].again} /></div>{/if}{/snippet}
 
 {#if failed && !mail}
-  <Head title="I could not read your mail settings." sub="" />
-  <div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>
+  <Unread what="your mail settings" error={failed} onretry={() => load()} />
 {:else if !head}
   <Waiting title="Looking at your mail" />
 {:else}
   <Head title={head.title} sub={head.sub} dot={head.dot} about="Mail" />
 
-  <Held {held} onchanged={() => load()} onlimit={(id) => (sheet = { of: "sender", id })} />
+  <Held {held} {called} onchanged={() => load()} onlimit={(id) => (sheet = { of: "sender", id })} />
   {#if server?.pausedSince}
     <Need>
       <Row icon="mail" title="Mail from outside waits at its senders" note={`Since the final export, ${ago(server.pausedSince)}. It arrives at the new server; if you stay, it comes here.`}>
@@ -251,12 +256,12 @@
     {#if server && senders.v}
       {@const s = senders.v}
       {@const most = Math.max(1, ...today.map((t) => Math.max(t.sent, t.usual)))}
-      <Section icon="out" title="Who sends" statement={today.length ? `${local(today[0]!.address)} sent the most today` : "Nobody sent mail today"}>
+      <Section icon="out" title="Who sends" statement={today.length ? `${called(today[0]!.address)} sent the most today` : "Nobody sent mail today"}>
         {#snippet link()}{#if today.length}<span class="cap2 us"><i></i>usual day</span>{/if}{/snippet}
         {#if today.length}
-          <MailBars label="Who sent the most today" rows={today.slice(0, 6).map((t) => ({ key: t.address, face: initials(local(t.address)), label: local(t.address), pct: (t.sent / most) * 100, usual: (t.usual / most) * 100, num: String(t.sent) }))} onopen={(a) => (sheet = { of: "sender", id: a })} />
+          <MailBars label="Who sent the most today" rows={today.slice(0, 6).map((t) => ({ key: t.address, face: initials(called(t.address)), label: called(t.address), pct: (t.sent / most) * 100, usual: (t.usual / most) * 100, num: String(t.sent) }))} onopen={(a) => (sheet = { of: "sender", id: a })} />
         {/if}
-        {#if own.length}<div class="chips"><span>A limit of its own:</span>{#each own as o (o.address)}<button type="button" onclick={() => (sheet = { of: "sender", id: o.address })}>{local(o.address)} <b>{o.day ? `${o.day.toLocaleString("en")} a day` : `${o.hour.toLocaleString("en")} an hour`}</b></button>{/each}</div>{/if}
+        {#if own.length}<div class="chips"><span>A limit of its own:</span>{#each own as o (o.address)}<button type="button" onclick={() => (sheet = { of: "sender", id: o.address })}>{called(o.address)} <b>{o.day ? `${o.day.toLocaleString("en")} a day` : `${o.hour.toLocaleString("en")} an hour`}</b></button>{/each}</div>{/if}
         <div class="pline0 end">
           <button class="lk" onclick={() => (sheet = { of: "sender" })}>Another sender ›</button>
           {#if protection.v}<button class="lk" onclick={() => (sheet = { of: "limits" })}>{s.hour || s.day ? `Everyone: ${[s.hour && `${s.hour} an hour`, s.day && `${s.day} a day`].filter(Boolean).join(", ")} ›` : "Nobody has a limit ›"}</button>{/if}

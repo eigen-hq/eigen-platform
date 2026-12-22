@@ -24,6 +24,7 @@
   import AskBand from "../../ds/page/AskBand.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
@@ -215,8 +216,7 @@
 </script>
 
 {#if failed && !d}
-  <Head title="Your team" />
-  <div class="dwrap dtop"><Failure error={failed} onretry={() => load()} /></div>
+  <Unread what="your team" error={failed} onretry={() => load()} />
 {:else if !d || !head}
   <Waiting title="Looking at your team" />
 {:else}

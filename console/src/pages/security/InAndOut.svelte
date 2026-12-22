@@ -14,7 +14,6 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
-  import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -23,6 +22,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
@@ -207,8 +207,7 @@
 {/snippet}
 
 {#if failed && !b}
-  <Head title="In and out" sub="I could not read who gets in and what leaves." dot="bad" />
-  <div class="dwrap top"><Failure error={failed} doing="reading who gets in and what leaves" onretry={() => load()} /></div>
+  <Unread what="who gets in and what leaves" error={failed} onretry={() => load()} />
 {:else if !b || !head}
   <Waiting title="Looking at who comes and goes" />
 {:else}
@@ -234,7 +233,7 @@
   <div class="dgrid">
     <Offers {offers} about="In and out" />
 
-    <Section icon="team" title="Who opens your apps" statement={unused ? `${unused === 1 ? "One app" : `${Word(unused)} apps`} nobody opened` : "Every app is in use"}>
+    <Section icon="team" title="Who opens your apps" statement={unused ? `${unused === 1 ? "One app" : `${Word(unused)} apps`} nobody opened` : sortedApps.length ? "Every app is in use" : "Once an app runs, you see who uses it"}>
       {#snippet link()}<span class="cap2">in 30 days</span>{/snippet}
       {@render appTiles(sortedApps.slice(0, 8))}
       {#if sortedApps.length > 8}<div class="pline0 end"><button class="lk" onclick={() => (shown = "all-apps")}>All {sortedApps.length} apps ›</button></div>{/if}
@@ -253,7 +252,7 @@
       {/each}
     </Section>
 
-    <Section icon="net" title="The internet" statement={net?.count ? `${plural(net.count, "place")}${net.fresh.length ? `, ${net.fresh.length} new` : ""}` : b.lookups.since ? "Nothing went out" : "Recorded from now on"} wide>
+    <Section icon="net" title="The internet" statement={net?.count ? `${plural(net.count, "place")}${net.fresh.length ? `, ${net.fresh.length} new` : ""}` : all.length ? "Only the platform itself went out" : b.lookups.since ? "Nothing went out" : "Recorded from now on"} wide>
       {#snippet link()}<span class="cap2">in 7 days</span>{/snippet}
       {#if all.length}
         {@const most = Math.max(...all.map((p) => p.lookups + p.refused), 1)}

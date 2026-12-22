@@ -19,6 +19,7 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import Head from "../../ds/page/Head.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Asks from "../deploy/Asks.svelte";
   import Creds from "../deploy/Creds.svelte";
@@ -117,8 +118,7 @@
 </script>
 
 {#if !view && failed}
-  <Head title="Your own apps did not open." />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading your own apps" onretry={() => load()} /></div>
+  <Unread what="your own apps" error={failed} onretry={() => load()} />
 {:else if !view}
   <Waiting title="Looking at your own apps" />
 {:else}

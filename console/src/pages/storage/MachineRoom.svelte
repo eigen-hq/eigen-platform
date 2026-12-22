@@ -67,7 +67,7 @@
             <div class="seat">
               {#each n.apps.slice(0, nodes.length === 1 ? 24 : 8) as a, k (a)}<a href="/apps/{encodeURIComponent(a)}" aria-label={title(a)} style:--k={k}><AppIcon title={title(a)} mark={logo(a)} size={nodes.length === 1 ? 44 : 36} /></a>{/each}
               {#if n.apps.length > (nodes.length === 1 ? 24 : 8)}<button type="button" class="more" onclick={() => onopen(n.name)}>+{n.apps.length - (nodes.length === 1 ? 24 : 8)}</button>{/if}
-              {#if !n.apps.length}<span class="empty">{down(n) || n.gone ? "Its apps run on the others" : n.role === "server" ? "Only the cell itself" : "Free for new apps"}</span>{/if}
+              {#if !n.apps.length}<span class="empty">{n.gone ? "Its apps run on the others" : down(n) ? "Nothing runs here while it is away" : n.role === "server" ? "Only the cell itself" : "Free for new apps"}</span>{/if}
             </div>
             {#if n.leaving}
               <div class="out"><span><Thread /></span><span>{n.leaving.data ? `${big(n.leaving.data)} still to move to the others` : "Almost empty"}</span></div>

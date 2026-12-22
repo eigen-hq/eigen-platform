@@ -26,7 +26,7 @@
   import Strands from "./Strands.svelte";
   import type { Strand } from "./strings";
 
-  let { wires }: { wires: Wire[] } = $props();
+  let { wires, mid = false }: { wires: Wire[]; /** Each line leaves and meets at the middle, where several run together into one thing. */ mid?: boolean } = $props();
   type Box = { l: number; t: number; r: number; b: number; group: Element | null };
   let el = $state<HTMLElement>(), w = $state(0), at = $state.raw(new Map<string, Box>());
 
@@ -49,6 +49,7 @@
 
   // Where two sides face each other: straight across if they do, else from the nearest point to the other's middle.
   function face(a0: number, a1: number, b0: number, b1: number): [number, number] {
+    if (mid) return [(a0 + a1) / 2, (b0 + b1) / 2];
     const pa = Math.min(16, (a1 - a0) / 2), pb = Math.min(16, (b1 - b0) / 2), lo = Math.max(a0 + pa, b0 + pb), hi = Math.min(a1 - pa, b1 - pb);
     if (lo <= hi) return [(lo + hi) / 2, (lo + hi) / 2];
     const m = (b0 + b1) / 2;

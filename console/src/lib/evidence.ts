@@ -33,24 +33,26 @@ export const ICONS: Record<Section["key"], IconName> = { changes: "log", audit: 
 /** The answer at the top: the proof is ready, what is not covered, and how much to fix. */
 export function headOf(s: Summary) {
   const gaps = s.sections.reduce((n, x) => n + x.gaps.length, 0);
-  const covered = s.sections.filter((x) => x.state !== "missing").length;
+  const done = s.sections.filter((x) => x.state === "covered").length;
   const missing = s.sections.filter((x) => x.state === "missing").map((x) => x.title.toLowerCase());
   return {
     title: gaps ? `Your proof is ready, with ${gaps === 1 ? "one thing" : `${Word(gaps).toLowerCase()} things`} to fix.` : "Your proof is ready.",
-    sub: `${Word(covered)} of ${Word(s.sections.length).toLowerCase()} parts covered${missing.length ? `. Not covered yet: ${missing.join(", ")}` : ""}.`,
+    sub: `${Word(done)} of ${Word(s.sections.length).toLowerCase()} parts ${done === 1 ? "is" : "are"} complete${missing.length ? `. Not recorded yet: ${missing.join(", ")}` : ""}.`,
     gaps,
-    covered,
   };
 }
 
 /** A period in words, such as "Tue 22 Sept to today". */
 export const periodWords = (s: Summary, day: (iso: string) => string) => `${day(s.since)} to ${day(s.until).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase())}`;
 
-/** The pill of a part: covered, how many to fix, or not yet. */
-export const stateWord = (x: Section) => (x.state === "covered" ? "Covered" : x.state === "gaps" ? `${x.gaps.length} to fix` : "Not yet");
+/** The pill of a part: complete, how many to fix, or not yet. */
+export const stateWord = (x: Section) => (x.state === "covered" ? "Complete" : x.state === "gaps" ? `${x.gaps.length} to fix` : "Not yet");
 
 /** The fact a part is known by, its first number. */
 export const lead = (x: Section) => x.facts[0];
+
+/** A fact's label for its number: "backups failed" of one is "backup failed". */
+export const labelFor = (f: { count: number; label: string }) => (f.count !== 1 || /^(unused|without|waiting|rolled)/.test(f.label) ? f.label : f.label.replace(/^people\b/, "person").replace(/\b([a-z]{2,})s\b/, "$1"));
 
 /** Makes the package and hands it to the browser to save; answers its file name and fingerprint. */
 export async function downloadEvidence(since: string, until?: string): Promise<{ file: string; fingerprint: string }> {
