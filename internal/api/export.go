@@ -66,7 +66,7 @@ func (s *Server) exportsStore(ctx context.Context) (*s3.Client, error) {
 	var sec corev1.Secret
 	err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ExportsKeySecret}, &sec)
 	if apierrors.IsNotFound(err) {
-		return nil, errorf(http.StatusConflict, "the cell has no backup target: an export is written there. Set one under Backups first")
+		return nil, errorf(http.StatusConflict, "There is no place for backups yet | An export is written there, beside them. | Choose where backups go (setBackupTarget)")
 	}
 	if err != nil {
 		return nil, err
@@ -343,7 +343,7 @@ func (s *Server) setExportSchedule(w http.ResponseWriter, r *http.Request, _ *Ca
 		if t, err := s.backupTarget(r.Context()); err != nil {
 			return err
 		} else if !t.Configured {
-			return errorf(http.StatusConflict, "the cell has no backup target: an export is written there. Set one under Backups first")
+			return errorf(http.StatusConflict, "There is no place for backups yet | An export is written there, beside them. | Choose where backups go (setBackupTarget)")
 		}
 	}
 	patch, err := json.Marshal(map[string]any{"data": map[string]string{exportEveryKey: req.Every}})
@@ -365,7 +365,7 @@ func (s *Server) startExport(ctx context.Context, by, reason string, final bool)
 	if t, err := s.backupTarget(ctx); err != nil {
 		return nil, err
 	} else if !t.Configured {
-		return nil, errorf(http.StatusConflict, "the cell has no backup target: an export is written there. Set one under Backups first")
+		return nil, errorf(http.StatusConflict, "There is no place for backups yet | An export is written there, beside them. | Choose where backups go (setBackupTarget)")
 	}
 	var list cellv1.ExportList
 	if err := s.Kube.List(ctx, &list); err != nil {
@@ -393,7 +393,7 @@ func (s *Server) startExport(ctx context.Context, by, reason string, final bool)
 			}
 		}
 		if apierrors.IsAlreadyExists(err) {
-			return nil, errorf(http.StatusConflict, "an export started this second; wait a moment")
+			return nil, errorf(http.StatusConflict, "An export just started | Only one runs at a time. | Wait until it is done; it shows here.")
 		}
 		return nil, err
 	}
@@ -439,7 +439,7 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	if ex == nil {
-		return errorf(http.StatusNotFound, "no export %s of this cell", r.PathValue("folder"))
+		return errorf(http.StatusNotFound, "This export is not there any more | It was deleted, or belongs to another cell. | Make a new one (createExport) | raw: folder %s", r.PathValue("folder"))
 	}
 	writeJSON(w, http.StatusOK, viewExport(ex))
 	return nil
@@ -537,7 +537,7 @@ func (s *Server) deleteExport(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if run, _, err := s.moveNow(r.Context()); err != nil {
 		return err
 	} else if run != nil && run.Ended == nil && run.Folder == folder {
-		return errorf(http.StatusConflict, "export %s is being brought in", folder)
+		return errorf(http.StatusConflict, "This export is being brought in right now | Deleting it would stop the move halfway. | Wait until everything is in. | raw: folder %s", folder)
 	}
 	affects(r.Context(), "export/"+folder)
 	if ex != nil {

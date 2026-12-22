@@ -232,7 +232,7 @@ func (s *Server) oneShared(ctx context.Context, mb Mailboxes, name string) (shar
 	if i := slices.IndexFunc(all, func(v sharedView) bool { return v.Name == name }); i >= 0 {
 		return all[i], nil
 	}
-	return sharedView{}, errorf(http.StatusNotFound, "no shared mailbox %q", name)
+	return sharedView{}, errorf(http.StatusNotFound, "This shared mailbox is not there any more | %q was removed or renamed. | See what is there (getMail)", name)
 }
 
 // sharedName checks a new shared mailbox's name: a plain address that is
@@ -242,7 +242,7 @@ func (s *Server) sharedName(ctx context.Context, name, domain string) error {
 		return errorf(http.StatusBadRequest, "%q is no plain mail address: use lowercase letters, digits and . _ -, such as contact", name)
 	}
 	if slices.Contains(stalwart.Reserved, name) {
-		return errorf(http.StatusConflict, "%s@ is kept for the mail server itself", name)
+		return errorf(http.StatusConflict, "This address is reserved | The mail server needs %s@ itself. | Pick another one.", name)
 	}
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
@@ -296,7 +296,7 @@ func (s *Server) createSharedMailbox(w http.ResponseWriter, r *http.Request, _ *
 	defer cancel()
 	if _, err := mb.CreateShared(ctx, req.Name, req.Description); err != nil {
 		if errors.Is(err, stalwart.ErrExists) {
-			return errorf(http.StatusConflict, "%s@%s is taken: by a mailbox, a shared mailbox or an app's address", req.Name, o.domain)
+			return errorf(http.StatusConflict, "This address is taken | %s@%s belongs to a mailbox, a shared mailbox or an app. | Pick another one.", req.Name, o.domain)
 		}
 		return mailboxError(err)
 	}
@@ -353,7 +353,7 @@ func (s *Server) share(ctx context.Context, mb Mailboxes, name, description stri
 	}
 	i := slices.IndexFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == name })
 	if i < 0 {
-		return errorf(http.StatusNotFound, "%s has no mailbox", name)
+		return errorf(http.StatusNotFound, "%s has no mailbox here | It was removed, or never made. | An admin makes one under Mail (getMail)", name)
 	}
 	description = cmp.Or(strings.TrimSpace(description), boxes[i].Description, name)
 	if len(description) > 100 {
@@ -395,7 +395,7 @@ func (s *Server) removeSharedMailbox(w http.ResponseWriter, r *http.Request, _ *
 	defer unlock()
 	if err := mb.RemoveShared(r.Context(), name); err != nil {
 		if errors.Is(err, stalwart.ErrNotFound) {
-			return errorf(http.StatusNotFound, "no shared mailbox %q", name)
+			return errorf(http.StatusNotFound, "This shared mailbox is not there any more | %q was removed or renamed. | See what is there (getMail)", name)
 		}
 		return mailboxError(err)
 	}
@@ -425,7 +425,7 @@ func (s *Server) setSharedPerson(w http.ResponseWriter, r *http.Request, _ *Call
 func (s *Server) removeSharedPerson(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	return s.changeShared(w, r, func(people map[string]string, u keycloak.User) error {
 		if _, ok := people[u.UID]; !ok {
-			return errorf(http.StatusNotFound, "%s does not use the shared mailbox", u.Username)
+			return errorf(http.StatusNotFound, "%s does not use this mailbox | So there is nothing to take away. | Look at its people again.", u.Username)
 		}
 		delete(people, u.UID)
 		return nil
@@ -452,7 +452,7 @@ func (s *Server) changeShared(w http.ResponseWriter, r *http.Request, change fun
 	}
 	people, ok := records[name]
 	if !ok {
-		return errorf(http.StatusNotFound, "no shared mailbox %q", name)
+		return errorf(http.StatusNotFound, "This shared mailbox is not there any more | %q was removed or renamed. | See what is there (getMail)", name)
 	}
 	users, err := s.Identity.ListUsers(r.Context())
 	if err != nil {
@@ -460,7 +460,7 @@ func (s *Server) changeShared(w http.ResponseWriter, r *http.Request, change fun
 	}
 	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == username })
 	if i < 0 || users[i].UID == "" {
-		return errorf(http.StatusNotFound, "no person %q", username)
+		return errorf(http.StatusNotFound, "Nobody here has this name | %q left, or was renamed. | See who is there (listUsers)", username)
 	}
 	u := users[i]
 	// Only a newcomer needs a mailbox of their own now: someone already in
@@ -496,7 +496,7 @@ func (s *Server) changeShared(w http.ResponseWriter, r *http.Request, change fun
 // mailbox of their own, whose login opens it.
 func (s *Server) maySeeShared(ctx context.Context, mb Mailboxes, u keycloak.User) error {
 	if u.Superuser || u.Machine {
-		return errorf(http.StatusForbidden, "%s is a superuser or machine account; those get no mail", u.Username)
+		return errorf(http.StatusForbidden, "This account gets no mail | %s belongs to the system or a program. | Pick a person.", u.Username)
 	}
 	boxes, err := mb.List(ctx)
 	if err != nil {

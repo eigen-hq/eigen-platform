@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/netip"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -877,12 +878,12 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 		if rt.role != "" {
 			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 			if !ok || token == "" {
-				writeError(w, errorf(http.StatusUnauthorized, "missing bearer token"))
+				writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
 				return
 			}
 			var err error
 			if c, err = s.Authenticate(r.Context(), token); err != nil {
-				writeError(w, errorf(http.StatusUnauthorized, "invalid token: %v", err))
+				writeError(w, errorf(http.StatusUnauthorized, "Your sign-in ran out | That happens after a while without use. | Sign in again. | raw: %v", err))
 				return
 			}
 			c.Token = token
@@ -904,10 +905,10 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					return
 				}
 				if c.Role == RoleNone {
-					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s is in none of the groups %s: ask an admin for access", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", ")))
+					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "You cannot open this yet | %s is in none of the groups that can: %s. | Ask an admin for access.", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", ")))
 					return
 				}
-				s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "needs role %s, you are %s", rt.role, c.Role))
+				s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "You cannot do this | It takes the role %s, and yours is %s. | Ask an admin to do it, or for the role.", rt.role, c.Role))
 				return
 			}
 			if c.Via == ViaAssistant && !forAssistants(rt) {
@@ -1108,10 +1109,45 @@ type Step struct {
 	Operation string `json:"operation,omitempty"`
 }
 
-func (e *Error) Error() string { return e.Msg }
+// Error is all of it but the technical text, for whoever passes it on as
+// one text.
+func (e *Error) Error() string {
+	if e.Detail == "" && len(e.Next) == 0 {
+		return e.Msg
+	}
+	return failureText(e)
+}
 
+// errorf is a failure in one line, its parts in the order a person asks
+// (E-710): "What happened | Why | What to do (operationId) | raw: technical
+// text". Ids of tasks, deploys and the like, status codes and an upstream's
+// words belong into raw. What only a program can cause may stay one sentence
+// that names the field.
 func errorf(status int, format string, args ...any) *Error {
-	return &Error{Status: status, Msg: fmt.Sprintf(format, args...)}
+	e := &Error{Status: status}
+	parts := strings.SplitN(fmt.Sprintf(format, args...), " | ", strings.Count(format, " | ")+1)
+	e.Msg = parts[0]
+	for _, p := range parts[1:] {
+		if raw, ok := strings.CutPrefix(p, "raw: "); ok {
+			e.Raw = raw
+		} else if e.Detail == "" {
+			// A cause that came in as an argument may start small and end in two stops.
+			e.Detail = strings.ToUpper(p[:1]) + strings.ReplaceAll(p[1:], "..", ".")
+		} else {
+			e.Next = append(e.Next, stepOf(p))
+		}
+	}
+	return e
+}
+
+var stepOperation = regexp.MustCompile(` \(([a-z][A-Za-z]+)\)$`)
+
+// stepOf reads a step that may end in the operation that does it.
+func stepOf(text string) Step {
+	if m := stepOperation.FindStringSubmatchIndex(text); m != nil {
+		return Step{Text: text[:m[0]] + ".", Operation: text[m[2]:m[3]]}
+	}
+	return Step{Text: text}
 }
 
 // upstream is a request that a part of the cell or an outside service

@@ -38,9 +38,9 @@ func (s *Server) allowDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		st := d.Spec.Start
 		switch {
 		case st == nil || len(d.Status.Asks) == 0 || d.Spec.Cancelled:
-			return errorf(http.StatusConflict, "deploy %s asks for nothing now", d.Name)
+			return errorf(http.StatusConflict, "Nothing is asked here any more | Someone answered already, or it went on by itself. | Look at the install again. | raw: deploy %s", d.Name)
 		case st.Owner != c.Username:
-			return errorf(http.StatusForbidden, "app %s is %s's: only they say what it may reach", st.Name, st.Owner)
+			return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they say what it may reach. | Ask them.", st.Name, st.Owner)
 		}
 		asked := func(k string) bool {
 			return slices.ContainsFunc(d.Status.Asks, func(a cellv1.Wish) bool { return a.Key == k })
@@ -89,7 +89,7 @@ func (s *Server) listWishes(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	if app.Spec.Owner != c.Username && c.Role != RoleAdmin {
-		return errorf(http.StatusForbidden, "app %s is not yours", app.Name)
+		return errorf(http.StatusForbidden, "This is not your app | %s belongs to someone else or to everyone. | See yours under Your own apps.", app.Name)
 	}
 	out := []wishView{}
 	// An assistant's log can hold what its person told it (E-505).

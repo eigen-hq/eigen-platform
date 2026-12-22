@@ -354,7 +354,7 @@ func (s *Server) findAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	if ok, err := s.mayUse(ctx, p.Username, app); err != nil || !ok {
 		if err == nil {
-			err = errorf(http.StatusForbidden, "%s may not open app %s", p.Username, app.Name)
+			err = errorf(http.StatusForbidden, "You cannot open this app | %s has no access to %s. | Ask an admin for it.", p.Username, app.Name)
 		}
 		return err
 	}

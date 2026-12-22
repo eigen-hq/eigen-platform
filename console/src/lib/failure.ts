@@ -1,0 +1,93 @@
+// What a failure says to a person (E-519, E-710), worked out from what the
+// API or the operator answered. Pure, so it is tested.
+import type { components } from "./api/schema";
+
+export type Problem = components["schemas"]["Error"];
+export type Way = { text: string; href?: string; label?: string };
+export type Said = {
+  /** What happened, one line. */
+  title: string;
+  /** Why, in plain words. */
+  why?: string;
+  /** Whether something broke on our side, or it is a no that has its reason. */
+  broke: boolean;
+  /** Whether the same call can work the next time. */
+  again: boolean;
+  /** What to do, the recommended one first. */
+  ways: Way[];
+  /** The technical text, for whoever wants it. */
+  raw?: string;
+};
+
+// The page where the operation of a next step is done, and what its button says.
+const PAGES: Record<string, [href: string, label: string]> = {
+  setBackupTarget: ["/backups", "Choose where backups go"],
+  getBackupTarget: ["/backups", "See where backups go"],
+  listBackups: ["/backups", "See the backups"],
+  createBackup: ["/backups", "Open Backups"],
+  createExport: ["/backups", "Make a new export"],
+  listExports: ["/backups", "Open Backups"],
+  listChanges: ["/changes", "See the changes"],
+  approveChange: ["/changes", "Decide on it"],
+  listNodes: ["/machines", "See the machines"],
+  listExtras: ["/machines", "See what is switched on"],
+  setExtra: ["/machines", "Switch it on"],
+  listCatalog: ["/catalog", "Open the catalog"],
+  listApps: ["/apps", "See your apps"],
+  listUsers: ["/team", "Open Team"],
+  createUser: ["/team", "Open Team"],
+  setModelsBudget: ["/ai", "Change the budget"],
+  setModelProvider: ["/ai", "Connect a model"],
+  getModels: ["/ai", "Open AI"],
+  setMail: ["/mail", "Set up mail"],
+  getMail: ["/mail", "Open Mail"],
+  listUpdates: ["/updates", "See the updates"],
+};
+
+const BROKE = new Set(["internal", "upstream", "unavailable", "timeout", "unknown"]);
+// Words only a program says. A message made of them is evidence, not an answer.
+const TECH = /\b\w*(Error|Exception)\b|dial tcp|context (deadline|canceled)|connection re(fused|set)|unmarshal|\bHTTP \d{3}\b|\b(EOF|nil|null|undefined)\b|Failed to fetch|\bx509\b|unexpected (token|end)|(: [^:]+){3}/;
+
+const upper = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : t);
+const stop = (t: string) => (/[.!?…]$/.test(t) ? t : `${t}.`);
+
+/** A failure in sentences, as the operator writes them (cell.Failure): the
+ * first is the headline, the rest why and what to do, and what follows
+ * "Details:" the upstream's own text. */
+export function parse(text: string): Problem {
+  const [said = "", raw] = text.split(/ Details: (.*)$/s);
+  const cut = said.search(/[.?!] (?=[A-Z])/);
+  return cut < 0 ? { error: said, code: "", raw } : { error: said.slice(0, cut + 1), detail: said.slice(cut + 2), code: "", raw };
+}
+
+const isRetry = (t: string) => /^(please )?(try|export|run it|start it) again\b/i.test(t);
+const isAsk = (t: string) => /\bask (the )?(ops|an agent)\b/i.test(t);
+
+/** The person's reading of a problem. doing names what was tried ("downloading the export"); can says which buttons stand beside it. */
+export function said(p: Problem, doing = "", can: { retry?: boolean; ask?: boolean } = {}): Said {
+  let title = p.error.trim().replace(/\.$/, "");
+  let why = p.detail?.trim();
+  let raw = p.raw?.trim();
+  if (!title || TECH.test(title)) {
+    // The text is for a program: say what was tried, keep it as evidence.
+    raw = [title, raw].filter(Boolean).join("\n");
+    title = doing ? `${upper(doing)} did not work` : "This did not work";
+  }
+  if (why && TECH.test(why)) {
+    raw = [why, raw].filter(Boolean).join("\n");
+    why = undefined;
+  }
+  if (why && (can.retry || can.ask)) why = why.replace(/\s*(?:(?:Try|Export|Back up) again|Ask Ops)(?:,? or ask Ops)?\.?$/i, "").trim() || undefined;
+  const all = p.next ?? [];
+  const ways = all
+    // The buttons say these already.
+    .filter((s) => !(can.retry && isRetry(s.text)) && !(can.ask && isAsk(s.text)))
+    .map((s) => {
+      const at = s.operation ? PAGES[s.operation] : undefined;
+      return { text: stop(upper(s.text.trim())), href: at?.[0], label: at?.[1] };
+    });
+  const broke = BROKE.has(p.code) || !p.code;
+  // A specific no stays a no, unless it says that trying again helps.
+  const again = broke || ["conflict", "rate-limited", "invalid"].includes(p.code) || all.some((s) => /\b(again|wait)\b/i.test(s.text));
+  return { title: upper(title), why: why && stop(upper(why)), broke, again, ways, raw: raw || undefined };
+}

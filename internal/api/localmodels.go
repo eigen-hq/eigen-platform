@@ -155,7 +155,7 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 	case apierrors.IsInvalid(err):
 		return errorf(http.StatusBadRequest, "%v", err)
 	case apierrors.IsConflict(err) || apierrors.IsAlreadyExists(err):
-		return errorf(http.StatusConflict, "model %s changed meanwhile; try again", name)
+		return errorf(http.StatusConflict, "Someone changed this at the same time | %s looks different by now. | Try again.", name)
 	case err != nil:
 		return err
 	}
@@ -182,7 +182,7 @@ func (s *Server) removeLocalModel(w http.ResponseWriter, r *http.Request, _ *Cal
 	m.Name = name
 	err := s.Kube.Delete(r.Context(), m)
 	if apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "no model %q", name)
+		return errorf(http.StatusNotFound, "This model is not there | %q was removed or renamed. | See what is there (getModels)", name)
 	}
 	if err != nil {
 		return err

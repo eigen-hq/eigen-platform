@@ -192,7 +192,7 @@ func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return errorf(http.StatusBadGateway, "the cell's search engine answered %d", resp.StatusCode)
+		return errorf(http.StatusBadGateway, "The search on the web did not work just now | The cell's search engine sent an error. | Try again in a minute. | raw: HTTP %d", resp.StatusCode)
 	}
 	var got struct {
 		Results []webResult `json:"results"`

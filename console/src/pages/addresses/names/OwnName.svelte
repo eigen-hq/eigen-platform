@@ -14,6 +14,7 @@
   import Sheet from "../../../ds/Sheet.svelte";
   import { waits } from "../../backups/shared";
   import Way from "./Way.svelte";
+  import Notice from "../../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   let { apps, dns, cell, onchanged, onclose }: { apps: S["App"][]; dns?: S["DNS"]; cell: string; onchanged: () => Promise<unknown>; onclose: () => void } = $props();
@@ -116,7 +117,7 @@
       {:else if st.state === "Live"}
         <p class="sh-p"><a class="lk" href="https://{asked}" target="_blank" rel="noreferrer">Open it ›</a></p>
       {/if}
-      {#if doing.said.record}<p class="did" role="status"><Icon name="check" size={14} /><span>{doing.said.record}</span></p>{/if}
+      {#if doing.said.record}<Notice>{doing.said.record}</Notice>{/if}
       {#if st.message && st.state !== "Live"}<p class="q">{st.message}</p>{/if}
       <div class="dsec in"><Way a={{ ...a, host: asked, own: st, aliases: [] }} small /></div>
     {/if}
@@ -212,13 +213,6 @@
     margin: 8px 0 0;
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  .did {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin: 8px 0 0;
-    font-size: var(--t-sm);
   }
   .in {
     margin-top: var(--s4);

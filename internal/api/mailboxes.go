@@ -103,9 +103,9 @@ type mailboxView struct {
 func mailboxError(err error) error {
 	switch {
 	case errors.Is(err, stalwart.ErrNotFound):
-		return errorf(http.StatusNotFound, "no such mailbox or password")
+		return errorf(http.StatusNotFound, "This mail password is not there any more | It was removed already. | Nothing to do here.")
 	case errors.Is(err, stalwart.ErrExists):
-		return errorf(http.StatusConflict, "the mailbox exists already")
+		return errorf(http.StatusConflict, "There is already such a mailbox | Each address has one. | Open the one that is there (getMail)")
 	case errors.Is(err, stalwart.ErrNotReady):
 		return errorf(http.StatusServiceUnavailable, "%v", err)
 	}
@@ -119,7 +119,7 @@ func (s *Server) mailServer(ctx context.Context) (Mailboxes, *ownMail, error) {
 		return nil, nil, err
 	}
 	if s.Mailboxes == nil || o == nil {
-		return nil, nil, errorf(http.StatusConflict, "the cell has no own mail server")
+		return nil, nil, errorf(http.StatusConflict, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)")
 	}
 	return s.Mailboxes, o, nil
 }
@@ -135,11 +135,11 @@ func (s *Server) person(ctx context.Context, name string) (keycloak.User, error)
 	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == name })
 	switch {
 	case i < 0:
-		return keycloak.User{}, errorf(http.StatusNotFound, "no person %q", name)
+		return keycloak.User{}, errorf(http.StatusNotFound, "Nobody here has this name | %q left, or was renamed. | See who is there (listUsers)", name)
 	case users[i].Superuser || users[i].Machine:
-		return keycloak.User{}, errorf(http.StatusForbidden, "%s is a superuser or machine account; those get no mailbox", name)
+		return keycloak.User{}, errorf(http.StatusForbidden, "This account gets no mailbox | %s belongs to the system or a program. | Pick a person.", name)
 	case !users[i].Active:
-		return keycloak.User{}, errorf(http.StatusConflict, "%s is locked", name)
+		return keycloak.User{}, errorf(http.StatusConflict, "%s is locked | A locked account cannot do this. | Unlock it under Team first.", name)
 	}
 	return users[i], nil
 }
@@ -428,7 +428,7 @@ func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 		return errorf(http.StatusBadRequest, "%q is no plain mail address; a mailbox needs a username of lowercase letters, digits and . _ -", name)
 	}
 	if slices.Contains(stalwart.Reserved, name) {
-		return errorf(http.StatusConflict, "%s@ is kept for the mail server itself", name)
+		return errorf(http.StatusConflict, "This address is reserved | The mail server needs %s@ itself. | Pick another one.", name)
 	}
 	u, err := s.person(r.Context(), name)
 	if err != nil {
@@ -442,7 +442,7 @@ func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 	}
 	for _, x := range users {
 		if l, d, ok := strings.Cut(x.Email, "@"); ok && x.Username != name && strings.ToLower(l) == name && strings.EqualFold(d, o.domain) {
-			return errorf(http.StatusConflict, "%s is the address of %s, whose mail would land in this mailbox: give %s another address first", x.Email, x.Username, x.Username)
+			return errorf(http.StatusConflict, "This address belongs to someone else | %s is the address of %s, and their mail would land in this mailbox. | Give %s another address first.", x.Email, x.Username, x.Username)
 		}
 	}
 	// Once made, the mailbox gets its note or goes again, also when the
@@ -636,7 +636,7 @@ func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 		return upstream(http.StatusBadGateway, err, "Whose mail passwords wait to be revoked is unknown")
 	}
 	if slices.Contains(held, name) {
-		return errorf(http.StatusConflict, "the mail passwords of %s wait to be revoked; try again once the mail server has revoked them", name)
+		return errorf(http.StatusConflict, "Old mail passwords are still being switched off | Until then %s could be read with them. | Try again in a few minutes.", name)
 	}
 	list, err := mb.List(r.Context())
 	if err != nil {
@@ -648,7 +648,7 @@ func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 			return err
 		}
 		if _, ok := owner([]keycloak.User{u}, owners, list[i]); !ok {
-			return errorf(http.StatusConflict, "%s@ holds the mail of an earlier person of that name; remove the mailbox first", name)
+			return errorf(http.StatusConflict, "This mailbox still holds someone else's mail | %s@ belonged to an earlier person of that name. | Remove that mailbox first, or pick another name.", name)
 		}
 	}
 	p, secret, err := mb.AddPassword(r.Context(), name, req.Description)

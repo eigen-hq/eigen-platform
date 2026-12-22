@@ -491,10 +491,10 @@ func (s *Server) seller(ctx context.Context) (*hostClient, error) {
 		return nil, err
 	}
 	if h == nil {
-		return nil, errorf(http.StatusConflict, "nobody hosts this cell who sells machines to it: add one of your own instead")
+		return nil, errorf(http.StatusConflict, "Machines cannot be bought here | This cell runs on your own servers, without a host. | Add a machine of your own (listNodes)")
 	}
 	if s.Join == nil {
-		return nil, errorf(http.StatusConflict, "this cell takes no more machines (it runs on one machine only)")
+		return nil, errorf(http.StatusConflict, "This cell runs on one machine only | It was set up that way, so no second one can join. | To grow, move it to a new server: Backups, Take it along.")
 	}
 	return h, nil
 }

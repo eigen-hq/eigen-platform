@@ -158,7 +158,7 @@ var rfc3339 = regexp.MustCompile(`^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]
 
 func (s *Server) contextIndex() (ContextIndex, error) {
 	if s.ContextIndex == nil {
-		return nil, errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return nil, errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	return s.ContextIndex, nil
 }
@@ -219,7 +219,7 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 		return q, as, nil
 	}
 	if c.ID == "" {
-		return store.ContextQuery{}, nil, errorf(http.StatusForbidden, "%s has no account id", c.Username)
+		return store.ContextQuery{}, nil, errorf(http.StatusForbidden, "This account cannot do this | %s was not made by the cell's sign-in. | Sign out and in again.", c.Username)
 	}
 	p, err := s.principals(ctx, c.ID, c.Groups)
 	return store.ContextQuery{User: c.ID, Principals: p}, &asker{ID: c.ID, User: c.Username, Groups: c.Groups, reads: p}, err
@@ -249,7 +249,7 @@ func mine(e store.ContextEntry, c *Caller) bool { return e.OwnerID == c.ID && e.
 func entryID(r *http.Request) (int64, error) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
-		return 0, errorf(http.StatusNotFound, "no entry %q", r.PathValue("id"))
+		return 0, errorf(http.StatusNotFound, "This entry is not there any more | Someone deleted it, or the link is old. | Search for it under Knowledge. | raw: %q", r.PathValue("id"))
 	}
 	return id, nil
 }
@@ -326,7 +326,7 @@ func (s *Server) getContextEntry(w http.ResponseWriter, r *http.Request, c *Call
 		return err
 	}
 	if es = s.checked(r.Context(), es, as); len(es) == 0 {
-		return errorf(http.StatusNotFound, "no entry %d that %s may read", id, c.Username)
+		return errorf(http.StatusNotFound, "This entry is not there, or not for you | Only those it is shared with can read it. | Ask whoever sent you the link. | raw: entry %d, %s", id, c.Username)
 	}
 	es[0].Mine = mine(es[0], c)
 	if err := s.name(r.Context(), es); err != nil {
@@ -370,7 +370,7 @@ func entry(req contextRequest, c *Caller) (store.ContextEntry, error) {
 		e.Readers = []string{}
 	}
 	if c.ID == "" {
-		return e, errorf(http.StatusForbidden, "%s has no account id", c.Username)
+		return e, errorf(http.StatusForbidden, "This account cannot do this | %s was not made by the cell's sign-in. | Sign out and in again.", c.Username)
 	}
 	if n := utf8.RuneCountInString(e.Title); n == 0 || n > maxEntryTitle || strings.ContainsFunc(e.Title, func(ch rune) bool { return ch < 0x20 }) {
 		return e, errorf(http.StatusBadRequest, "title: 1 to %d characters on one line", maxEntryTitle)

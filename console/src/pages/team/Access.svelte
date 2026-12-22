@@ -29,6 +29,7 @@
   import Roles from "./Roles.svelte";
   import SignIn from "./SignIn.svelte";
   import Sso from "./Sso.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { admin, me, open, onnavigate }: PageProps = $props();
 
@@ -118,7 +119,7 @@
 {:else}
   <Head title={some ? `${plural(all, "app")} for everyone, ${some} for some.` : apps.length ? "Everyone may open every app." : "No app to open yet."} />
   {#if failed}<div class="dwrap note"><Failure error={failed} onretry={() => load()} /></div>{/if}
-  {#if removedSaid}<p class="dwrap said" role="status"><Icon name="check" size={14} />{removedSaid}</p>{/if}
+  {#if removedSaid}<div class="dwrap"><Notice>{removedSaid}</Notice></div>{/if}
   {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
   <div class="dh">
@@ -158,13 +159,6 @@
 {/if}
 
 <style>
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin: var(--s3) 0 0;
-    font-size: var(--t-sm);
-  }
   .missed {
     margin: var(--s3) 0 0;
     font-size: var(--t-sm);

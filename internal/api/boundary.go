@@ -786,7 +786,7 @@ func hostOf(address string) string {
 // (E-512): they are no longer shown as new.
 func (s *Server) setExpectedHosts(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if s.Lookups == nil {
-		return errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	a, err := s.app(r.Context(), r.PathValue("name"))
 	if err != nil {

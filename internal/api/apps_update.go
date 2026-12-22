@@ -98,7 +98,7 @@ func (s *Server) setAppSetup(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if string(patch) == "{}" {
-		return errorf(http.StatusConflict, "app %s has this setup already", app.Name)
+		return errorf(http.StatusConflict, "Nothing to change | %s is set up like this already. | Change something first, then save.", app.Name)
 	}
 	// The patch holds whole lists (ports, settings, storage) as they are
 	// now: on a changed app it would drop what another change added.
@@ -196,7 +196,7 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 			}
 			// Only the status may have moved: the patch was built on this spec.
 			if next.UID != app.UID || next.Generation != app.Generation {
-				return errorf(http.StatusConflict, "app %s changed meanwhile: load it again", app.Name)
+				return errorf(http.StatusConflict, "Someone changed this app at the same time | %s looks different by now. | Open it again, then save.", app.Name)
 			}
 		}
 		return err
@@ -262,9 +262,9 @@ func (s *Server) pinImages(ctx context.Context, name string, spec *cellv1.AppSpe
 	case errors.As(err, &p):
 		return errorf(http.StatusConflict, "%s Nothing changed.", p.Why)
 	case errors.Is(err, oci.ErrPermanent):
-		return errorf(http.StatusConflict, "The registry has no image for %s that the cell can read. %s; nothing changed. (%v)", what, check, err)
+		return errorf(http.StatusConflict, "The cell cannot fetch %s | %s. Nothing changed: it runs as before. | Check the version's name. | raw: %v", what, check, err)
 	}
-	return errorf(http.StatusBadGateway, "The registry did not answer for %s: nothing changed, try again in a minute. (%v)", what, err)
+	return errorf(http.StatusBadGateway, "The place %s comes from did not answer | Nothing changed: it runs as before. | Try again in a minute. | raw: %v", what, err)
 }
 
 // withPins adds to patch what pinning made of asked in pinned: the
@@ -300,7 +300,7 @@ func growsOnly(app *cellv1.App, spec *cellv1.AppSpec) error {
 		return errorf(http.StatusBadRequest, "volumes and databases only grow, a smaller one would lose data: keep %s", strings.Join(shrunk, ", "))
 	}
 	if grown := cellv1.Grown(app.Spec, *spec); len(grown) > 0 && app.Status.Data == nil {
-		return errorf(http.StatusConflict, "app %s keeps its data on one machine's own disk, which cannot grow: growing needs a cell with Longhorn storage", app.Name)
+		return errorf(http.StatusConflict, "This disk cannot grow | %s keeps its data on one machine's own disk. | An admin can switch on shared storage under Machines (setExtra)", app.Name)
 	}
 	return nil
 }
@@ -311,20 +311,20 @@ func growsOnly(app *cellv1.App, spec *cellv1.AppSpec) error {
 // change's reason, so whoever approves or reads the change log sees it.
 func (s *Server) secondCopy(ctx context.Context, app *cellv1.App, spec *cellv1.AppSpec, reason string) (string, error) {
 	if app.Spec.Owner != "" {
-		return "", errorf(http.StatusConflict, "app %s is a personal app: it keeps one copy of its data", app.Name)
+		return "", errorf(http.StatusConflict, "Personal apps keep one copy of their data | %s belongs to one person. | Make it a company app first; then it can have a second copy.", app.Name)
 	}
 	if app.Status.Data == nil {
-		return "", errorf(http.StatusConflict, "app %s keeps its data on one machine's own disk: a second copy needs a cell with Longhorn storage", app.Name)
+		return "", errorf(http.StatusConflict, "A second copy is not possible yet | %s keeps its data on one machine's own disk. | An admin can switch on shared storage under Machines (setExtra)", app.Name)
 	}
 	if app.Status.Data.Volumes == 0 {
-		return "", errorf(http.StatusConflict, "app %s keeps no data on volumes: there is nothing to copy", app.Name)
+		return "", errorf(http.StatusConflict, "There is nothing to copy | %s keeps no files. | Install it a second time instead.", app.Name)
 	}
 	n, err := cell.Machines(ctx, s.Kube, spec)
 	if err != nil {
 		return "", err
 	}
 	if n < 2 {
-		return "", errorf(http.StatusConflict, "a second copy of %s needs two ready machines that can run it, the cell has %d: join another machine first", app.Name, n)
+		return "", errorf(http.StatusConflict, "A second copy needs a second machine | It protects %s when a machine fails, so it must lie on another one. Machines that fit now: %d. | Add a machine first (listNodes)", app.Name, n)
 	}
 	return fmt.Sprintf("%s (second copy: another %s of disk on a second machine, every write goes to both)", reason, app.Status.Data.Size.String()), nil
 }
@@ -349,9 +349,9 @@ func (s *Server) placementFits(ctx context.Context, app *cellv1.App, spec *cellv
 	}
 	switch {
 	case n == 0:
-		return "", errorf(http.StatusConflict, "no ready machine may run %s there: it needs %s. Set a machine's site or trust on the Machines page first", app.Name, where)
+		return "", errorf(http.StatusConflict, "No machine fits this choice | %s needs %s. | Say under Machines where a machine stands or that you trust it (listNodes)", app.Name, where)
 	case spec.SecondCopy && n < 2:
-		return "", errorf(http.StatusConflict, "%s keeps a second copy of its data, which needs two such machines; the cell has one with %s", app.Name, where)
+		return "", errorf(http.StatusConflict, "Two machines are needed for this | %s keeps a second copy of its data on another machine, and only one here fits: %s. | Add a machine, or give up the second copy first (listNodes)", app.Name, where)
 	}
 	on, err := s.running(ctx)
 	if err != nil {

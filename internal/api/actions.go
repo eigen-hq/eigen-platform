@@ -313,7 +313,7 @@ type actionPage struct {
 
 func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if s.Actions == nil {
-		return errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	q := r.URL.Query()
 	f := store.ActionFilter{Limit: 200}

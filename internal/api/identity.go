@@ -702,7 +702,7 @@ func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 // the app's login reads the mail to it, password links included.
 func notAppMail(a *cellv1.App, email string) error {
 	if m := a.Status.Mail; m != nil && email != "" && strings.EqualFold(m.Address, email) {
-		return errorf(http.StatusConflict, "%s is the address the app %s sends from, and its mail goes to that app: give the person another address", email, a.Name)
+		return errorf(http.StatusConflict, "This address belongs to an app | %s is where the app %s sends from, and answers go back to it. | Give the person another address.", email, a.Name)
 	}
 	return nil
 }
@@ -774,7 +774,7 @@ func (s *Server) unlockUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	// A support account opens only through support access (E-392).
 	if _, err := s.supportAccount(r.Context(), name); err == nil {
-		return errorf(http.StatusConflict, "%s is a support account: let them in through support access, for a while", name)
+		return errorf(http.StatusConflict, "%s is a support account | Support gets in for a while, not for good. | Let them in under Support, for as long as you need them.", name)
 	} else if apiErr := (*Error)(nil); !errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound {
 		return err
 	}
@@ -969,7 +969,7 @@ func (s *Server) createUserToken(w http.ResponseWriter, r *http.Request, _ *Call
 		return identityError(err)
 	}
 	if i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, name) }); i >= 0 && slices.Contains(users[i].Groups, GroupAgents) {
-		return errorf(http.StatusConflict, "%s is an agent's account: the platform keeps its password", name)
+		return errorf(http.StatusConflict, "%s belongs to an agent | The platform keeps its password itself, so there is none to set. | Nothing to do here.", name)
 	}
 	token, err := s.Identity.CreateAppPassword(r.Context(), name)
 	if err != nil {

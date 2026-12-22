@@ -45,7 +45,7 @@ var sniffed = []string{"image/png", "image/jpeg", "image/gif", "image/webp", "ap
 
 func (s *Server) attachments() (Attachments, error) {
 	if s.Attachments == nil {
-		return nil, errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return nil, errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	return s.Attachments, nil
 }
@@ -92,7 +92,7 @@ func (s *Server) uploadAttachment(w http.ResponseWriter, r *http.Request, c *Cal
 	}
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxFile))
 	if errors.As(err, new(*http.MaxBytesError)) {
-		return errorf(http.StatusRequestEntityTooLarge, "a file has at most %d MiB", maxFile>>20)
+		return errorf(http.StatusRequestEntityTooLarge, "This file is too large | %d MB is the most. | Send a smaller one, or a part of it.", maxFile>>20)
 	}
 	if err != nil {
 		return errorf(http.StatusBadRequest, "file: %v", err)
@@ -105,11 +105,11 @@ func (s *Server) uploadAttachment(w http.ResponseWriter, r *http.Request, c *Cal
 		return errorf(http.StatusUnsupportedMediaType, "an agent reads images (PNG, JPEG, GIF, WebP), PDFs and UTF-8 text")
 	}
 	if kind == "text/plain" && len(data) > maxTextFile {
-		return errorf(http.StatusRequestEntityTooLarge, "a text file has at most %d KiB: the model reads it whole", maxTextFile>>10)
+		return errorf(http.StatusRequestEntityTooLarge, "This text is too long | The agent reads all of it, and %d KB is the most. | Send only the part that matters.", maxTextFile>>10)
 	}
 	a := store.Attachment{ID: strings.ToLower(rand.Text()), Uploader: c.Username, Name: fileName(r.URL.Query().Get("name")), MediaType: kind}
 	if err := as.PutAttachment(r.Context(), a, data, fileRoom); errors.Is(err, store.ErrNoRoom) {
-		return errorf(http.StatusInsufficientStorage, "%v (%d MiB): a file goes after 30 days, one no task names after a day", err, fileRoom>>20)
+		return errorf(http.StatusInsufficientStorage, "There is no room for more files | %v (%d MB). Files go by themselves: after 30 days, or a day when nobody uses them. | Try a smaller file, or try again tomorrow.", err, fileRoom>>20)
 	} else if err != nil {
 		return err
 	}

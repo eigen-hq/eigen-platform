@@ -413,7 +413,7 @@ func (s *Server) writeModels(w http.ResponseWriter, r *http.Request, data map[st
 	defer unlock()
 	err = s.Kube.Patch(r.Context(), secret, client.RawPatch(types.MergePatchType, patch))
 	if version != "" && (apierrors.IsConflict(err) || apierrors.IsNotFound(err)) {
-		return errorf(http.StatusConflict, "the model providers changed meanwhile: open them again, and give a key again")
+		return errorf(http.StatusConflict, "Someone changed the models at the same time | You see an older state. | Open them again, then enter the key once more.")
 	}
 	if apierrors.IsNotFound(err) {
 		secret.Type = corev1.SecretTypeOpaque
@@ -458,7 +458,7 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	}
 	i := slices.IndexFunc(before.Providers, func(x cell.ProviderView) bool { return x.Name == name })
 	if i < 0 {
-		return errorf(http.StatusNotFound, "there is no provider %s", name)
+		return errorf(http.StatusNotFound, "This provider is not connected | %s was removed or renamed. | See what is connected (getModels)", name)
 	}
 	next := before.Settings()
 	next.Providers = slices.Delete(next.Providers, i, i+1)
@@ -574,7 +574,7 @@ func (s *Server) gatewayTokens(ctx context.Context) (map[series]sums, error) {
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return nil, errorf(http.StatusServiceUnavailable, "the model gateway answered %d", res.StatusCode)
+		return nil, errorf(http.StatusServiceUnavailable, "The AI does not answer right now | The part of the cell that talks to the models sent an error. | Try again in a minute. | raw: HTTP %d", res.StatusCode)
 	}
 	ts, err := tokenSeries(io.LimitReader(res.Body, 8<<20))
 	if err != nil {

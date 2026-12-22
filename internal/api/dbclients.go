@@ -108,7 +108,7 @@ func (s *Server) addDBClient(w http.ResponseWriter, r *http.Request, c *Caller) 
 	case db == nil:
 		return errorf(http.StatusBadRequest, "%s has no database", app.Name)
 	case app.Spec.Owner != "" && app.Spec.Owner != c.Username:
-		return errorf(http.StatusForbidden, "%s is %s's personal app: only its owner opens its database", app.Name, app.Spec.Owner)
+		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and nobody else looks into its data. | Ask them.", app.Name, app.Spec.Owner)
 	case app.Spec.Owner != "" && req.Public:
 		return errorf(http.StatusBadRequest, "a personal app's database opens only to its owner's devices in the cell's network, not to the internet: make it a company app for that")
 	case db.Engine == "mysql" && len(cell.DatabaseClientUser(req.Name)) > 32:
@@ -121,7 +121,7 @@ func (s *Server) addDBClient(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	key := cell.DatabaseClientKey(app.Name, req.Name)
 	if _, ok := data[key]; ok {
-		return errorf(http.StatusConflict, "%s has a client %q: remove it first to make a new one", app.Name, req.Name)
+		return errorf(http.StatusConflict, "There is already an access of this name | %s has one called %q. | Pick another name, or remove the old one first.", app.Name, req.Name)
 	}
 	password := rand.Text()
 	// The password first: the operator acts on the client list.
@@ -149,7 +149,7 @@ func (s *Server) removeDBClient(w http.ResponseWriter, r *http.Request, _ *Calle
 		return err
 	}
 	if _, ok := data[key]; !ok {
-		return errorf(http.StatusNotFound, "no client %q of %s", r.PathValue("client"), r.PathValue("name"))
+		return errorf(http.StatusNotFound, "This access is not there any more | %q of %s was removed already. | Nothing to do here.", r.PathValue("client"), r.PathValue("name"))
 	}
 	// A merge patch removes a key with null; the login goes first.
 	if err := s.patchDBClients(r.Context(), key, nil); err != nil {

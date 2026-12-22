@@ -12,6 +12,7 @@
   import Icon from "../../ds/Icon.svelte";
   import type { TeamData } from "./data";
   import RemoveGroup from "./RemoveGroup.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { g, d, admin, me, onchanged, oncreated, onopen, onremoved }: { g?: Group; d: TeamData; admin: boolean; me?: string; onchanged: () => Promise<void>; oncreated?: (name: string) => void; onopen?: (name: string) => void; onremoved?: (said: string) => void } = $props();
 
@@ -79,7 +80,7 @@
   const changed = $derived(!!g && (kind !== g.kind || (kind === "team" && parent !== (g.parent ?? ""))));
 </script>
 
-{#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
+{#if said}<Notice>{said}</Notice>{/if}
 {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
 
 {#if !g}

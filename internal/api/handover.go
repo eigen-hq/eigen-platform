@@ -33,7 +33,7 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 		return errorf(http.StatusForbidden, "an agent hands over its own task only")
 	}
 	if agentOf(ctx) == nil && c.Role != RoleAdmin {
-		return errorf(http.StatusForbidden, "admins hand a task over")
+		return errorf(http.StatusForbidden, "Only an admin passes this on | It may hold things not everyone sees. | Ask an admin.")
 	}
 	var req struct {
 		To         string   `json:"to"`

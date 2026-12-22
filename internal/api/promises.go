@@ -29,7 +29,7 @@ const promiseAhead = 30 * 24 * time.Hour
 
 func (s *Server) promises() (Promises, error) {
 	if s.Promises == nil {
-		return nil, errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return nil, errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	return s.Promises, nil
 }
@@ -152,7 +152,7 @@ func (s *Server) endPromise(from, to string) func(http.ResponseWriter, *http.Req
 		}
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id <= 0 {
-			return errorf(http.StatusNotFound, "no promise %q", r.PathValue("id"))
+			return errorf(http.StatusNotFound, "This promise is not open any more | It was kept or let go. | Nothing to do here. | raw: %q", r.PathValue("id"))
 		}
 		out, err := ps.EndPromise(r.Context(), id, from, to, c.Username, "", func(p store.Promise) error {
 			if c.Role != RoleAdmin && (c.ID == "" || p.PersonID != c.ID) {

@@ -47,6 +47,7 @@
   import PlaceSheet from "./PlaceSheet.svelte";
   import TargetSheet from "./TargetSheet.svelte";
   import { parts } from "./shared";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -262,7 +263,7 @@
 
 {#snippet appLead(a: App)}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{/snippet}
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
-{#snippet done(key: string)}{#if did[key]}<p class="did" role="status"><Ok text="Done" /><span>{did[key]}</span></p>{/if}{/snippet}
+{#snippet done(key: string)}{#if did[key]}<Notice>{did[key]}</Notice>{/if}{/snippet}
 
 {#if failed}
   <div class="head"><Failure error={failed} doing="reading the backups" onretry={() => load()} /></div>
@@ -476,15 +477,6 @@
   }
   .tf {
     padding: 8px 0;
-  }
-  .did {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 8px;
-    margin: var(--s3) 0 0;
-    font-size: var(--t-sm);
-    color: var(--t2);
   }
   @media (max-width: 720px) {
     .head {

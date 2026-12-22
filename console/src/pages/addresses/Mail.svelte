@@ -48,6 +48,7 @@
   import Relay from "./mail/Relay.svelte";
   import Sender from "./mail/Sender.svelte";
   import Shared from "./mail/Shared.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   type Part<T> = { v?: T; err?: unknown };
@@ -287,7 +288,7 @@
       <Section icon="team" title="Mailboxes" statement={!boxes.v ? "Mailboxes" : without.length ? `${plural(without.length, "person has", "people have")} none yet` : "Everyone has one"}>
         {#snippet link()}{#if without.length}<button class="lk" onclick={() => (sheet = { of: "add" })}>Add ›</button>{/if}{/snippet}
         {#if boxes.err}<Failure error={boxes.err} onretry={() => load()} />{/if}
-        {#if boxNote}<p class="said">{boxNote}</p>{/if}
+        {#if boxNote}<Notice>{boxNote}</Notice>{/if}
         <Folk
           who={[
             ...[...boxList].sort((x, y) => y.used - x.used).map((m) => ({ key: m.name, name: m.description || m.name, note: m.person === "active" ? (m.used ? bytes(m.used) : "empty") : m.person === "locked" ? "locked" : "person gone", dim: m.person !== "active" })),
@@ -360,7 +361,7 @@
           <button class="b" onclick={() => (sheet = { of: "relay" })}>{m.configured && !m.own ? "Change" : "Another server"}</button>
         {/snippet}
       </Row>
-      {#if sendNote}<p class="said">{sendNote}</p>{/if}
+      {#if sendNote}<Notice>{sendNote}</Notice>{/if}
       {#if server && !m.own}<p class="small">I check port 25 first: many hosting providers block it.</p>{/if}
       {@render failure("relay")}
       {#if m.configured}

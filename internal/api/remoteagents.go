@@ -166,7 +166,7 @@ func (s *Server) setRemoteAgent(w http.ResponseWriter, r *http.Request, _ *Calle
 		err = s.Kube.Create(ctx, &ra)
 	}
 	if apierrors.IsConflict(err) || apierrors.IsAlreadyExists(err) {
-		return errorf(http.StatusConflict, "remote agent %s changed meanwhile; try again", name)
+		return errorf(http.StatusConflict, "Someone changed this at the same time | %s looks different by now. | Try again.", name)
 	}
 	if err != nil {
 		return err
@@ -256,7 +256,7 @@ func (s *Server) removeRemoteAgent(w http.ResponseWriter, r *http.Request, _ *Ca
 	}
 	err = s.Kube.Delete(r.Context(), &cellv1.RemoteAgent{ObjectMeta: metav1.ObjectMeta{Name: name}})
 	if apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "no remote agent %q", name)
+		return errorf(http.StatusNotFound, "This outside agent is not there any more | %q was removed or renamed. | See what is there under AI.", name)
 	}
 	if err != nil {
 		return err
@@ -275,7 +275,7 @@ func (s *Server) remote(ctx context.Context, name string) (*cellv1.RemoteAgent, 
 	}
 	// An agent not listed learns nothing of it, as in the list.
 	if err != nil || !ra.DeletionTimestamp.IsZero() || !allowed(ctx, ra.Spec.Allows) {
-		return nil, remoteCred{}, errorf(http.StatusNotFound, "no remote agent %q", name)
+		return nil, remoteCred{}, errorf(http.StatusNotFound, "This outside agent is not there any more | %q was removed or renamed. | See what is there under AI.", name)
 	}
 	c, err := s.credFor(ctx, name, ra.Spec.URL)
 	if err != nil {
@@ -377,21 +377,21 @@ func (s *Server) remoteCall(ctx context.Context, ra *cellv1.RemoteAgent, c remot
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return nil, errorf(http.StatusBadGateway, "remote agent %s answered HTTP %d", ra.Name, resp.StatusCode)
+		return nil, errorf(http.StatusBadGateway, "The outside agent %s did not answer properly | Its server sent an error. | Try again in a minute. | raw: HTTP %d", ra.Name, resp.StatusCode)
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20+1))
 	if err != nil {
 		return nil, upstream(http.StatusBadGateway, err, "Remote agent %s did not answer as an agent should", ra.Name)
 	}
 	if len(raw) > 1<<20 {
-		return nil, errorf(http.StatusBadGateway, "remote agent %s answered more than 1 MiB", ra.Name)
+		return nil, errorf(http.StatusBadGateway, "The outside agent %s sent more than the cell takes in | An answer may be 1 MB at most. | Ask it for less at once.", ra.Name)
 	}
 	var out struct {
 		Result json.RawMessage `json:"result"`
 		Error  *rpcError       `json:"error"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil || out.Error == nil && len(out.Result) == 0 {
-		return nil, errorf(http.StatusBadGateway, "remote agent %s gave no JSON-RPC answer", ra.Name)
+		return nil, errorf(http.StatusBadGateway, "At this address no outside agent answers | The server of %s is there, but it does not speak A2A, the language agents talk to each other in. | Check its address under AI, Outside agents.", ra.Name)
 	}
 	if e := out.Error; e != nil {
 		msg := strings.ToValidUTF8(e.Message, "")
@@ -474,7 +474,7 @@ func (s *Server) sendRemoteMessage(w http.ResponseWriter, r *http.Request, _ *Ca
 		// A direct answer is final: there is no task to read later.
 		run = remoteRun{ContextID: sent.Message.ContextID, State: "TASK_STATE_COMPLETED", Text: texts(sent.Message.Parts)}
 	default:
-		return errorf(http.StatusBadGateway, "remote agent %s answered neither a task nor a message", ra.Name)
+		return errorf(http.StatusBadGateway, "The outside agent %s sent an answer nobody can read | It does not follow A2A, the language agents talk to each other in. | Check its address, or ask its maker.", ra.Name)
 	}
 	var mine []string
 	if run.ID != "" {

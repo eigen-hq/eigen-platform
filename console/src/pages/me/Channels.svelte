@@ -9,6 +9,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { admin }: { admin: boolean } = $props();
 
@@ -91,7 +92,7 @@
     });
 </script>
 
-{#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
+{#if said}<Notice>{said}</Notice>{/if}
 {#if failed}<Failure error={failed} doing="reading the channels" onretry={load} />{/if}
 
 {#if channels}
@@ -140,13 +141,6 @@
 {/if}
 
 <style>
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    margin: 0 0 var(--s3);
-    font-size: var(--t-sm);
-  }
   .rows {
     margin-bottom: var(--s3);
   }

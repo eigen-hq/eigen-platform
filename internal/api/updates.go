@@ -179,7 +179,7 @@ func (s *Server) postponeUpdate(w http.ResponseWriter, r *http.Request, c *Calle
 	}
 	i := slices.IndexFunc(list, func(u pendingUpdate) bool { return u.App == name })
 	if i < 0 || list[i].RunsAt == nil {
-		return errorf(http.StatusConflict, "no update of %q waits for the update window, so there is nothing to move", name)
+		return errorf(http.StatusConflict, "No update waits here | %q is up to date, or its update runs already. | Nothing to do here (listUpdates)", name)
 	}
 	win, err := cell.ReadUpdateWindow(r.Context(), s.Kube)
 	if err != nil {
@@ -195,7 +195,7 @@ func (s *Server) postponeUpdate(w http.ResponseWriter, r *http.Request, c *Calle
 		return err
 	}
 	if i = slices.IndexFunc(list, func(u pendingUpdate) bool { return u.App == name }); i < 0 {
-		return errorf(http.StatusConflict, "the update of %q is gone", name)
+		return errorf(http.StatusConflict, "This update is not there any more | %q got it already, or a newer one took its place. | See what waits now (listUpdates)", name)
 	}
 	writeJSON(w, http.StatusOK, list[i])
 	return nil

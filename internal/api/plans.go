@@ -283,10 +283,10 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 		}
 		i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, p.Username) })
 		if i >= 0 && users[i].Removed != nil {
-			return "", errorf(http.StatusConflict, "%s was removed; an admin restores them in People first", p.Username)
+			return "", errorf(http.StatusConflict, "%s was removed | They need their account back first. | An admin brings them back under Team (listUsers)", p.Username)
 		}
 		if i >= 0 && users[i].Machine {
-			return "", errorf(http.StatusForbidden, "%s is a machine account, which an admin manages", p.Username)
+			return "", errorf(http.StatusForbidden, "This account belongs to a program | %s is not a person. | An admin looks after it under Team.", p.Username)
 		}
 		if p.Invite {
 			if err := s.mailsInvites(ctx, p.Username, p.Email); err != nil {
@@ -566,7 +566,7 @@ func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepRes
 		}
 		i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == m.Group })
 		if i < 0 {
-			return errorf(http.StatusNotFound, "group %s does not exist", m.Group)
+			return errorf(http.StatusNotFound, "There is no such group | %s was renamed or removed. | Pick one from Team (listUsers)", m.Group)
 		}
 		has := groups[i].Members
 		add := slices.DeleteFunc(slices.Clone(m.Add), func(u string) bool { return slices.Contains(has, u) })
@@ -663,7 +663,7 @@ func (s *Server) runPerson(ctx context.Context, c *Caller, p *planPerson, r *ste
 	if i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, p.Username) }); i >= 0 {
 		u := users[i]
 		if u.Removed != nil || u.Machine {
-			return errorf(http.StatusConflict, "%s was removed or is a machine account; an admin decides in People", u.Username)
+			return errorf(http.StatusConflict, "This account cannot be used for that | %s was removed, or belongs to a program. | An admin decides on it under Team (listUsers)", u.Username)
 		}
 		if err := accountDiffers(p, &u); err != nil {
 			return err
@@ -692,7 +692,7 @@ func (s *Server) runPerson(ctx context.Context, c *Caller, p *planPerson, r *ste
 		return err
 	}
 	if !inv.Mailed {
-		return errorf(http.StatusConflict, "the account of %s is made, but the invite did not go by mail: an admin invites %s from People", p.Username, p.Username)
+		return errorf(http.StatusConflict, "The account is there, only the invite is not | The mail to %s did not go out. | Invite %s again under Team (listUsers)", p.Username, p.Username)
 	}
 	return nil
 }

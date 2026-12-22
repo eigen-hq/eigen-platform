@@ -193,7 +193,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		for _, d := range list.Items {
 			ended := d.Spec.Cancelled || d.Status.Stage == cellv1.DeployCancelled || d.Status.Stage == cellv1.DeployFailed || d.Status.Stage == cellv1.DeployReady
 			if st := d.Spec.Start; st != nil && st.Name == name && st.Owner == "" && !ended {
-				return errorf(http.StatusConflict, "needs.credentials: deploy %s installs %s: finish or cancel it first", d.Name, name)
+				return errorf(http.StatusConflict, "Another install of this app is under way | %[2]s is being installed. | Finish it, or stop it first. | raw: deploy %[1]s", d.Name, name)
 			}
 		}
 	}
@@ -263,7 +263,7 @@ func (s *Server) subdomainFree(ctx context.Context, app string, subs ...string) 
 		}
 		for _, sub := range a.Spec.Access.Subdomains() {
 			if slices.Contains(subs, sub) {
-				return errorf(http.StatusConflict, "subdomain %s is taken by app %s", sub, a.Name)
+				return errorf(http.StatusConflict, "This address is taken | %s leads to the app %s. | Pick another one.", sub, a.Name)
 			}
 		}
 	}
@@ -286,7 +286,7 @@ func (s *Server) domainFree(ctx context.Context, app, domain string) error {
 	}
 	for _, a := range apps.Items {
 		if a.Name != app && slices.Contains(a.Spec.Access.Domains(), domain) {
-			return errorf(http.StatusConflict, "domain %s is taken by app %s", domain, a.Name)
+			return errorf(http.StatusConflict, "This address is taken | %s leads to the app %s. | Pick another one, or free it there first.", domain, a.Name)
 		}
 	}
 	return nil

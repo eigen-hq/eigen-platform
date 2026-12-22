@@ -234,7 +234,7 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		// Sharing is the owner's act, or an admin's (E-500): the deploy
 		// reads the app's whole manifest.
 		if a.Spec.Owner != c.Username && c.Role != RoleAdmin {
-			return errorf(http.StatusForbidden, "app %s is %s's: only they or an admin share it", a.Name, a.Spec.Owner)
+			return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s. | They or an admin can share it.", a.Name, a.Spec.Owner)
 		}
 		in.App, in.AppUID = a.Name, string(a.UID)
 	case "upload":
@@ -287,9 +287,9 @@ func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, me
 		case apierrors.IsInvalid(err):
 			return errorf(http.StatusBadRequest, "%v", err)
 		case apierrors.IsAlreadyExists(err) && start != nil && start.Follows != "":
-			return errorf(http.StatusConflict, "deploy %s ran deploy %s again already: run that one", d.Name, start.Follows)
+			return errorf(http.StatusConflict, "This was started again already | There is a newer try. | Go on with the newer one. | raw: deploy %s for deploy %s", d.Name, start.Follows)
 		case apierrors.IsAlreadyExists(err):
-			return errorf(http.StatusConflict, "deploy %s exists already", d.Name)
+			return errorf(http.StatusConflict, "There is already an install of this name | %s is on its way or done. | Open it, or pick another name.", d.Name)
 		}
 		return err
 	}
@@ -310,7 +310,7 @@ const maxUpload = 100 << 20
 // deploy of them; the operator unpacks and reads them as a repository.
 func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "this cell has no builder")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
 	}
 	q := r.URL.Query()
 	in := cellv1.DeployInput{Kind: "upload"}
@@ -472,13 +472,13 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 	st := old.Spec.Start
 	switch stage := old.Status.Stage; {
 	case st == nil && stage != cellv1.DeployFailed && stage != cellv1.DeployCancelled:
-		return nil, errorf(http.StatusConflict, "deploy %s was never started: start it", old.Name)
+		return nil, errorf(http.StatusConflict, "This was never started | So there is nothing to repeat. | Start it. | raw: deploy %s", old.Name)
 	case st == nil:
 		return nil, nil
 	case stage != cellv1.DeployReady && stage != cellv1.DeployFailed && stage != cellv1.DeployCancelled:
-		return nil, errorf(http.StatusConflict, "deploy %s still runs: wait until it ends", old.Name)
+		return nil, errorf(http.StatusConflict, "It is still being installed | Two at once would get in each other's way. | Wait until it is done. | raw: deploy %s", old.Name)
 	case st.Mode == "personal" && by != st.Owner:
-		return nil, errorf(http.StatusForbidden, "app %s is %s's: only they run its deploy again", st.Name, st.Owner)
+		return nil, errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they start it again. | Ask them.", st.Name, st.Owner)
 	}
 	var list cellv1.DeployList
 	if err := s.Kube.List(ctx, &list); err != nil {
@@ -486,7 +486,7 @@ func (s *Server) followUp(ctx context.Context, old *cellv1.Deploy, by, byID stri
 	}
 	for _, d := range list.Items {
 		if d.Spec.Start != nil && d.Spec.Start.Follows == old.Name {
-			return nil, errorf(http.StatusConflict, "deploy %s ran deploy %s again already: run that one", d.Name, old.Name)
+			return nil, errorf(http.StatusConflict, "This was started again already | There is a newer try. | Go on with the newer one. | raw: deploy %s for deploy %s", d.Name, old.Name)
 		}
 	}
 	other, err := s.deployHolding(ctx, st.Name, "")
@@ -548,7 +548,7 @@ func (s *Server) deploy(ctx context.Context, name string) (*cellv1.Deploy, error
 	var d cellv1.Deploy
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &d); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, errorf(http.StatusNotFound, "no deploy %q", name)
+			return nil, errorf(http.StatusNotFound, "This install is not there any more | The link is old, or it was cleared away. | See what is being installed under Apps (listApps) | raw: %q", name)
 		}
 		return nil, err
 	}
@@ -862,7 +862,7 @@ func (s *Server) getDeployTree(w http.ResponseWriter, r *http.Request, _ *Caller
 		return errorf(http.StatusConflict, "deploy %s fetched no source", d.Name)
 	}
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "the cell has no builder")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
 	}
 	out := struct {
 		Files     []treeEntry `json:"files"`
@@ -919,7 +919,7 @@ func (s *Server) listDeployFiles(w http.ResponseWriter, r *http.Request, _ *Call
 		return errorf(http.StatusConflict, "deploy %s fetched no source", d.Name)
 	}
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "the cell has no builder")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
 	}
 	p := path.Clean("/" + r.URL.Query().Get("path"))
 	out := deployFiles{Path: strings.TrimPrefix(p, "/")}
@@ -1081,15 +1081,15 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 		}
 		switch {
 		case d.Spec.Start != nil:
-			return errorf(http.StatusConflict, "deploy %s was started by %s", d.Name, d.Spec.Start.By)
+			return errorf(http.StatusConflict, "This is someone else's install | %[2]s started it. | Ask them, or an admin. | raw: deploy %[1]s", d.Name, d.Spec.Start.By)
 		case d.Spec.Cancelled:
-			return errorf(http.StatusConflict, "deploy %s was cancelled", d.Name)
+			return errorf(http.StatusConflict, "This install was stopped | So it does not go on. | Start it again from its page. | raw: deploy %s", d.Name)
 		case d.Status.Stage == cellv1.DeployFailed:
-			return errorf(http.StatusConflict, "deploy %s failed: %s", d.Name, d.Status.Summary)
+			return errorf(http.StatusConflict, "This install did not work | %[2]s. | Start it again once the cause is fixed. | raw: deploy %[1]s", d.Name, d.Status.Summary)
 		case d.Status.Stage != cellv1.DeployUnderstood:
-			return errorf(http.StatusConflict, "deploy %s is still being read: start it once it says what it found", d.Name)
+			return errorf(http.StatusConflict, "I am still reading it | I do not know yet what it needs. | Start it once it says what I found. | raw: deploy %s", d.Name)
 		case len(d.Status.Malware.Open(d.Accepts())) > 0:
-			return errorf(http.StatusConflict, "deploy %s brings %s, known as malicious: have the agent replace it, or an admin decides in the console that it is a false alarm",
+			return errorf(http.StatusConflict, "I will not install this | It brings %[2]s, which is known to be malicious. | Let me replace it, or have an admin decide that it is a false alarm. | raw: deploy %[1]s",
 				d.Name, d.Status.Malware.Open(d.Accepts())[0].Name)
 		}
 		if err := s.startFits(r.Context(), c, d, &req, d.Name); err != nil {
@@ -1158,7 +1158,7 @@ func (s *Server) startFits(ctx context.Context, c *Caller, d *cellv1.Deploy, req
 		return errorf(http.StatusBadRequest, "sharing app %s makes a company app: mode company", d.Spec.Input.App)
 	}
 	if req.Mode != "personal" && c.Role != RoleAdmin {
-		return errorf(http.StatusForbidden, "only admins start company apps: yours starts as your own app (mode personal)")
+		return errorf(http.StatusForbidden, "Only an admin adds apps for everyone | You can try it for yourself first. | Start it as your own app. | raw: mode personal")
 	}
 	if req.Mode == "personal" {
 		if err := s.ownAppsLeft(ctx, c.Username, req.Name); err != nil {
@@ -1232,12 +1232,12 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	case st == nil:
 		return errorf(http.StatusConflict, "deploy %s is not started: start it with this setup", old.Name)
 	case st.Mode == "personal" && c.Username != st.Owner:
-		return errorf(http.StatusForbidden, "app %s is %s's: only they change its deploy", st.Name, st.Owner)
+		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they change it. | Ask them.", st.Name, st.Owner)
 	case st.AppUID != "" || st.Follows != "":
-		return errorf(http.StatusConflict, "deploy %s updates app %s: run it again from the app's page", old.Name, st.Name)
+		return errorf(http.StatusConflict, "This belongs to an app that runs | It is an update of %[2]s. | Start it again on the app's page. | raw: deploy %[1]s", old.Name, st.Name)
 	case old.Spec.Cancelled || old.Status.AppUID != "" || old.Status.Stage == cellv1.DeployFailed || old.Status.Stage == cellv1.DeployCancelled || old.Status.Stage == cellv1.DeployReady ||
 		old.Status.Stage == cellv1.DeployStartStage || old.Status.Stage == cellv1.DeployCheck:
-		return errorf(http.StatusConflict, "deploy %s is past its install: %s", old.Name, old.Status.Summary)
+		return errorf(http.StatusConflict, "It is too late to change this | The install is through: %[2]s. | Change the app on its page. | raw: deploy %[1]s", old.Name, old.Status.Summary)
 	}
 	if req.Groups == nil && req.Mode == "company" {
 		req.Groups = old.Spec.Start.Groups
@@ -1331,7 +1331,7 @@ func (s *Server) mayStartPersonal(ctx context.Context, c *Caller, mode string) e
 		return nil
 	}
 	if mode == "company" {
-		return errorf(http.StatusForbidden, "a company app needs an admin")
+		return errorf(http.StatusForbidden, "Only an admin adds apps for everyone | You can try it for yourself first. | Start it as your own app, or ask an admin.")
 	}
 	if p, err := s.ownPolicy(ctx); err != nil || p.Who != "everyone" {
 		return cmp.Or(err, error(errorf(http.StatusForbidden, "%s", onlyAdminsStart)))
@@ -1354,7 +1354,7 @@ func (s *Server) cancelDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 		switch d.Status.Stage {
 		case cellv1.DeployReady, cellv1.DeployFailed:
-			return errorf(http.StatusConflict, "deploy %s ended: %s", d.Name, d.Status.Stage)
+			return errorf(http.StatusConflict, "This install is over already | %[2]s. | Start it again from its page. | raw: deploy %[1]s", d.Name, d.Status.Stage)
 		}
 		d.Spec.Cancelled, d.Spec.CancelledBy = true, c.Username
 		return s.Kube.Update(r.Context(), d)
@@ -1392,11 +1392,11 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 	case d.Spec.Input.Kind != "git":
 		return errorf(http.StatusBadRequest, "deploy %s is not from a Git repository: run it again to update it", d.Name)
 	case st == nil:
-		return errorf(http.StatusConflict, "deploy %s is not started: start it first", d.Name)
+		return errorf(http.StatusConflict, "This install does not run yet | Nobody started it. | Start it first. | raw: deploy %s", d.Name)
 	case st.Mode == "personal" && c.Username != st.Owner:
-		return errorf(http.StatusForbidden, "app %s is %s's: only they change its updates", st.Name, st.Owner)
+		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they decide on its updates. | Ask them.", st.Name, st.Owner)
 	case d.Spec.Cancelled:
-		return errorf(http.StatusConflict, "deploy %s was cancelled", d.Name)
+		return errorf(http.StatusConflict, "This install was stopped | So it does not go on. | Start it again from its page. | raw: deploy %s", d.Name)
 	}
 	var list cellv1.DeployList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
@@ -1404,7 +1404,7 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 	}
 	for _, x := range list.Items {
 		if x.Spec.Start != nil && x.Spec.Start.Follows == d.Name {
-			return errorf(http.StatusConflict, "deploy %s ran deploy %s again: change that one", x.Name, d.Name)
+			return errorf(http.StatusConflict, "There is a newer try of this | Changes belong there. | Change the newer one. | raw: deploy %s for deploy %s", x.Name, d.Name)
 		}
 	}
 	var updates *cellv1.DeployUpdates
@@ -1472,9 +1472,9 @@ func (s *Server) setDeployCredentials(w http.ResponseWriter, r *http.Request, c 
 	st := d.Spec.Start
 	switch {
 	case st == nil || d.Spec.Cancelled || d.Status.Stage == cellv1.DeployCancelled:
-		return errorf(http.StatusConflict, "deploy %s is not started or is cancelled", d.Name)
+		return errorf(http.StatusConflict, "This install does not run | It was stopped, or nobody started it. | Start it from its page. | raw: deploy %s", d.Name)
 	case st.Mode == "personal" && c.Username != st.Owner:
-		return errorf(http.StatusForbidden, "app %s is %s's: only they enter its credentials", st.Name, st.Owner)
+		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they enter its keys. | Ask them.", st.Name, st.Owner)
 	case len(req.Values) == 0:
 		return errorf(http.StatusBadRequest, "give values")
 	}
@@ -1496,7 +1496,7 @@ func (s *Server) setDeployCredentials(w http.ResponseWriter, r *http.Request, c 
 	case !apierrors.IsNotFound(err):
 		return err
 	case st.AppUID != "" || d.Status.Stage == cellv1.DeployReady || d.Status.Stage == cellv1.DeployFailed:
-		return errorf(http.StatusConflict, "app %s is removed: deploy it again", st.Name)
+		return errorf(http.StatusConflict, "%s was removed | So there is nothing to change. | Install it again; its last backup can come back with it.", st.Name)
 	}
 	// A credential belongs to the app's newest deploy that did not fail and
 	// asks for it: an older page still changes one the newer leaves out. One
@@ -1544,7 +1544,7 @@ func (s *Server) setDeployCredentials(w http.ResponseWriter, r *http.Request, c 
 			return errorf(http.StatusBadRequest, "app %s asks for no credential %q", st.Name, name)
 		}
 		if pending && reads(name) {
-			return errorf(http.StatusConflict, "app %s reads %s already: change it once the update is applied", st.Name, name)
+			return errorf(http.StatusConflict, "An update is on its way in | %s already gets %s with it. | Change it once the update is done (listChanges)", st.Name, name)
 		}
 		if stage == cellv1.DeployFailed && !reads(name) {
 			return errorf(http.StatusConflict, "deploy %s failed and app %s reads no %s: deploy it again", d.Name, st.Name, name)
@@ -1613,11 +1613,11 @@ func (s *Server) setDeployManifest(w http.ResponseWriter, r *http.Request, c *Ca
 		}
 		switch {
 		case d.Spec.Start == nil:
-			return errorf(http.StatusConflict, "deploy %s is not started", d.Name)
+			return errorf(http.StatusConflict, "This install does not run yet | Nobody started it. | Start it from its page. | raw: deploy %s", d.Name)
 		case d.Spec.Cancelled:
-			return errorf(http.StatusConflict, "deploy %s was cancelled", d.Name)
+			return errorf(http.StatusConflict, "This install was stopped | So it does not go on. | Start it again from its page. | raw: deploy %s", d.Name)
 		case d.Status.Stage == cellv1.DeployReady || d.Status.Stage == cellv1.DeployFailed || d.Status.Stage == cellv1.DeployCancelled:
-			return errorf(http.StatusConflict, "deploy %s ended: %s", d.Name, d.Status.Stage)
+			return errorf(http.StatusConflict, "This install is over already | %[2]s. | Start it again from its page. | raw: deploy %[1]s", d.Name, d.Status.Stage)
 		case d.Spec.Revision >= cellv1.MaxDeployRevisions:
 			return errorf(http.StatusConflict, "deploy %s took %d manifests: no more, answer with what they showed", d.Name, cellv1.MaxDeployRevisions)
 		// A deploy waiting for credentials has no change yet: a manifest

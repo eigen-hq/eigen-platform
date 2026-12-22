@@ -130,7 +130,7 @@ func (s *Server) harmless(r *http.Request, c *Caller, tool string, args map[stri
 	}
 	mark, ok := tools[tool]
 	if !ok {
-		return false, mark, errorf(http.StatusNotFound, "app %s has no tool %s", app.Name, tool)
+		return false, mark, errorf(http.StatusNotFound, "%s cannot do this | It offers no tool called %s. | See on its page what agents can do with it.", app.Name, tool)
 	}
 	if mark.ReadOnly || mark.Destructive != nil && !*mark.Destructive {
 		return mark.ReadOnly, mark, nil
@@ -204,7 +204,7 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 		return nil, refusedSignIn(app, p.Username, res.StatusCode, how)
 	}
 	if res.StatusCode/100 != 2 {
-		return nil, errorf(http.StatusBadGateway, "app %s answered %d: %.200s", app.Name, res.StatusCode, data)
+		return nil, errorf(http.StatusBadGateway, "The app %s did not do this | It answered with an error of its own. | Try again in a minute. | raw: HTTP %d: %.200s", app.Name, res.StatusCode, data)
 	}
 	msg, ok := mcpMessage(res.Header.Get("Content-Type"), data)
 	if !ok {

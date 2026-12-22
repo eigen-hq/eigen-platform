@@ -51,7 +51,7 @@ type impactTarget struct {
 // actionImpact answers the impact of one action on every chart it touched.
 func (s *Server) actionImpact(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if s.Actions == nil {
-		return errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -64,7 +64,7 @@ func (s *Server) actionImpact(w http.ResponseWriter, r *http.Request, _ *Caller)
 		return upstream(http.StatusServiceUnavailable, err, "The action record cannot be read")
 	}
 	if len(found) == 0 {
-		return errorf(http.StatusNotFound, "no action %d", id)
+		return errorf(http.StatusNotFound, "There is no such entry | The record knows nothing under number %d. | Look for it in the audit log.", id)
 	}
 	a := found[0]
 	out := []impactTarget{}

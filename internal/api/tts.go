@@ -52,7 +52,7 @@ func (s *Server) speak(w http.ResponseWriter, r *http.Request, _ *Caller) error 
 		return errorf(http.StatusBadRequest, "the text is empty")
 	}
 	if n := utf8.RuneCountInString(text); n > maxSpeech {
-		return errorf(http.StatusRequestEntityTooLarge, "the text has %d characters; at most %d are read aloud", n, maxSpeech)
+		return errorf(http.StatusRequestEntityTooLarge, "This is too long to read aloud | It has %d characters, and %d is the most. | Read it on the screen instead.", n, maxSpeech)
 	}
 	addr := s.TTS
 	if addr == "" {

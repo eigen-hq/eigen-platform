@@ -15,6 +15,7 @@
   import Stepper from "../../ds/page/Stepper.svelte";
   import Switch from "../deploy/Switch.svelte";
   import type { TeamData } from "./data";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { d, admin, people, apps }: { d: TeamData; admin: boolean; people: User[]; apps: App[] } = $props();
   const p = $derived(d.policy!);
@@ -72,7 +73,7 @@
       <b>{apps.length} apps</b>{@render way(!p.secondFactorRequired)}
     </li>
   </ol>
-  {#if said}<p class="said" role="status"><Icon name="check" size={14} />{said}</p>{/if}
+  {#if said}<Notice>{said}</Notice>{/if}
 </Section>
 
 <style>
@@ -190,13 +191,6 @@
   }
   .ic {
     gap: 5px;
-  }
-  .said {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-size: var(--t-sm);
   }
   @container sec (max-width: 720px) {
     ol {

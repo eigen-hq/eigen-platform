@@ -9,6 +9,7 @@
   import Icon from "../../ds/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { admin }: { admin: boolean } = $props();
 
@@ -62,7 +63,7 @@
     try {
       const a = must(await api.POST("/v0/support", { body: { account: f.account, reason: f.reason.trim(), level: f.level, minutes: f.minutes } }));
       // Only an agent's call is a proposal (202).
-      if (!("username" in a)) throw new Error("the grant answered with a proposal");
+      if (!("username" in a)) throw new Error("This waits for an admin now. You find it under Changes.");
       // The invite's outcome, first letter up: "an invite went to ..." or why none did.
       const invite = a.invite ? ` ${a.invite.charAt(0).toUpperCase()}${a.invite.slice(1)}.` : "";
       said = { text: `${a.name || a.username} is in until ${until(a.until)}, then locked again by itself.${invite}`, bad: !!a.invite && !a.invite.startsWith("an invite went") };
@@ -91,7 +92,7 @@
   }
 </script>
 
-{#if said}<p class="said" class:bad={said.bad} role="status"><Icon name={said.bad ? "warn" : "check"} size={14} />{said.text}</p>{/if}
+{#if said}<Notice kind={said.bad ? "care" : "done"}>{said.text}</Notice>{/if}
 {#if failed}<Failure error={failed} doing="reading the support accounts" onretry={load} />{/if}
 {#if actFailed && !form}<Failure error={actFailed} doing="changing support's access" />{/if}
 
@@ -126,16 +127,6 @@
 {/if}
 
 <style>
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    margin: 0 0 var(--s3);
-    font-size: var(--t-sm);
-  }
-  .said.bad {
-    color: var(--bad);
-  }
   .none {
     margin: 0;
     font-size: var(--t-cap);

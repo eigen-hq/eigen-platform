@@ -295,7 +295,7 @@ func (s *Server) getMailDomain(w http.ResponseWriter, r *http.Request, c *Caller
 		return err
 	}
 	if o == nil {
-		return errorf(http.StatusConflict, "the cell has no own mail server")
+		return errorf(http.StatusConflict, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)")
 	}
 	d, err := mailDomainName(r.URL.Query().Get("name"))
 	if err != nil {
@@ -392,7 +392,7 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 		return err
 	}
 	if o == nil || s.Mailboxes == nil {
-		return errorf(http.StatusConflict, "the cell has no own mail server")
+		return errorf(http.StatusConflict, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)")
 	}
 	d := o.cellDomain
 	if req.Domain != "" {
@@ -410,7 +410,7 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 		v := o.on(d).view(lookup, dns)
 		cancel()
 		if !v.Proven {
-			return errorf(http.StatusConflict, "add the TXT record %s._domainkey.%s first: it shows %s is yours and lets receivers trust its mail", o.selector, d, d)
+			return errorf(http.StatusConflict, "One record is missing at your domain | Without %s._domainkey.%s nobody can tell that %s is yours, and mail from it lands in spam. | Add that TXT record where you manage your domain, then try again.", o.selector, d, d)
 		}
 	}
 	// Invites check addresses against the mail domain under this lock.
@@ -425,7 +425,7 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 			return err
 		}
 		if len(taken) > 0 {
-			return errorf(http.StatusConflict, "the cell would put the mail to %s into a mailbox that is not theirs: give them another address or their own mailbox first", strings.Join(taken, ", "))
+			return errorf(http.StatusConflict, "Their mail would go to someone else | %s leads into a mailbox that is not theirs. | Give them another address, or a mailbox of their own.", strings.Join(taken, ", "))
 		}
 	}
 	var val any = d
@@ -820,7 +820,7 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration, m
 		}
 		i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == name })
 		if i < 0 {
-			return keycloak.Invite{}, errorf(http.StatusNotFound, "no person %q", name)
+			return keycloak.Invite{}, errorf(http.StatusNotFound, "Nobody here has this name | %q left, or was renamed. | See who is there (listUsers)", name)
 		}
 		// Mail servers take local parts in any case; usernames are exact.
 		e := users[i].Email
@@ -831,10 +831,10 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration, m
 		}
 		if l, d, _ := strings.Cut(e, "@"); mail && strings.EqualFold(d, o.domain) {
 			if !mailboxName.MatchString(name) || strings.ToLower(l) != name {
-				return keycloak.Invite{}, errorf(http.StatusConflict, "%s is another mailbox on this cell; give %s their own address or one elsewhere", e, name)
+				return keycloak.Invite{}, errorf(http.StatusConflict, "This address is taken | %s is another mailbox here. | Give %s an address of their own, or one elsewhere.", e, name)
 			}
 			if s.Mailboxes == nil {
-				return keycloak.Invite{}, errorf(http.StatusConflict, "the API cannot check whose mailbox %s is; give %s an address elsewhere", e, name)
+				return keycloak.Invite{}, errorf(http.StatusConflict, "I cannot tell whose mailbox this is | %s might belong to someone else. | Give %s an address elsewhere.", e, name)
 			}
 			list, err := s.Mailboxes.List(ctx)
 			if err != nil {
@@ -846,7 +846,7 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration, m
 					return keycloak.Invite{}, err
 				}
 				if _, ok := owner(users[i:i+1], owners, list[j]); !ok {
-					return keycloak.Invite{}, errorf(http.StatusConflict, "%s holds the mail of an earlier person of that name; remove the mailbox first", e)
+					return keycloak.Invite{}, errorf(http.StatusConflict, "This mailbox still holds someone else's mail | %s belonged to an earlier person of that name. | Remove that mailbox first, or pick another name.", e)
 				}
 			}
 		}

@@ -188,7 +188,7 @@ func (s *Server) setMCPServer(w http.ResponseWriter, r *http.Request, _ *Caller)
 	// A save from an older read would undo what changed since, such as an
 	// agent's access taken away.
 	if req.Version != m.ResourceVersion {
-		return errorf(http.StatusConflict, "MCP server %s changed meanwhile: read it again and change what it says now", name)
+		return errorf(http.StatusConflict, "Someone changed this at the same time | You now see how %s stands. | Look at it again, then save.", name)
 	}
 	// Each save gets a new ID, so the resource and its version change even
 	// when only the token does. The resource first, the endpoint after:
@@ -208,7 +208,7 @@ func (s *Server) setMCPServer(w http.ResponseWriter, r *http.Request, _ *Caller)
 		err = s.Kube.Create(ctx, &m)
 	}
 	if apierrors.IsConflict(err) || apierrors.IsAlreadyExists(err) {
-		return errorf(http.StatusConflict, "MCP server %s changed meanwhile; try again", name)
+		return errorf(http.StatusConflict, "Someone changed this at the same time | %s looks different by now. | Try again.", name)
 	}
 	if err != nil {
 		return err
@@ -233,7 +233,7 @@ func (s *Server) removeMCPServer(w http.ResponseWriter, r *http.Request, _ *Call
 	}
 	err = s.Kube.Delete(r.Context(), &cellv1.MCPServer{ObjectMeta: metav1.ObjectMeta{Name: name}})
 	if apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "no MCP server %q", name)
+		return errorf(http.StatusNotFound, "This outside tool is not there any more | %q was renamed or removed. | See what is there under AI.", name)
 	}
 	if err != nil {
 		return err
@@ -252,7 +252,7 @@ func (s *Server) mcpServer(ctx context.Context, name string) (*cellv1.MCPServer,
 	}
 	// An agent not listed learns nothing of it, as in the list.
 	if err != nil || !m.DeletionTimestamp.IsZero() || !allowed(ctx, m.Spec.Allows) {
-		return nil, remoteCred{}, errorf(http.StatusNotFound, "no MCP server %q", name)
+		return nil, remoteCred{}, errorf(http.StatusNotFound, "This outside tool is not there any more | %q was renamed or removed. | See what is there under AI.", name)
 	}
 	creds, err := s.creds(ctx, mcpServersSecret)
 	if err != nil {
@@ -260,7 +260,7 @@ func (s *Server) mcpServer(ctx context.Context, name string) (*cellv1.MCPServer,
 	}
 	c, ok := creds[name]
 	if !ok || c.URL == "" || c.ID != m.Spec.Endpoint {
-		return nil, remoteCred{}, errorf(http.StatusConflict, "MCP server %s is being changed, or its change stopped halfway: try again, or an admin saves it again", name)
+		return nil, remoteCred{}, errorf(http.StatusConflict, "%s is being changed right now | Or its last change stopped halfway. | Try again in a minute. If it stays like this, an admin saves it once more.", name)
 	}
 	return &m, c, nil
 }
@@ -400,7 +400,7 @@ func mcpCall(ctx context.Context, m *cellv1.MCPServer, c remoteCred, method stri
 	switch {
 	case stateless:
 	case refused == nil && !older:
-		return nil, errorf(http.StatusBadGateway, "MCP server %s speaks none of the versions the cell does", m.Name)
+		return nil, errorf(http.StatusBadGateway, "The outside tool %s and this cell do not understand each other | It speaks a version of MCP this cell does not know. | Update that tool, or this cell if an update waits.", m.Name)
 	case refused != nil && (refused.Code == -32020 || refused.Code == -32021 || refused.Code == -32022 && !older):
 		// An error of MCP 2026-07-28 (header mismatch, capability, version)
 		// comes from a server of that version: no session helps.
@@ -424,7 +424,7 @@ func mcpCall(ctx context.Context, m *cellv1.MCPServer, c remoteCred, method stri
 			return nil, serr
 		}
 		if resp.StatusCode/100 != 2 {
-			return nil, errorf(http.StatusBadGateway, "MCP server %s answered HTTP %d to the session's start", m.Name, resp.StatusCode)
+			return nil, errorf(http.StatusBadGateway, "The outside tool %s did not let the cell in | Its server refused the first call, often because its token is wrong or ran out. | Check its address and token under AI, Outside tools. | raw: HTTP %d at the session's start", m.Name, resp.StatusCode)
 		}
 		send = func(method string, params map[string]any, _ http.Header) (json.RawMessage, *rpcError, error) {
 			return mcpRequest(ctx, m, c, session, method, params)
@@ -574,7 +574,7 @@ func mcpTools(m *cellv1.MCPServer, list func(map[string]any) (json.RawMessage, *
 		}
 		p = map[string]any{"cursor": page.NextCursor}
 	}
-	return nil, errorf(http.StatusBadGateway, "MCP server %s lists more than 20 pages of tools", m.Name)
+	return nil, errorf(http.StatusBadGateway, "The outside tool %s offers more than the cell can read | It lists more than 20 pages of tools. | Ask its maker for an address with fewer tools.", m.Name)
 }
 
 // mcpParams gives, for each x-mcp-header of a tool's input schema, the
@@ -659,7 +659,7 @@ func mcpHeaderValue(v string) string {
 // mcpRefused names the server's error code, not its text: the text may
 // echo the endpoint, which may carry a key.
 func mcpRefused(m *cellv1.MCPServer, e *rpcError) error {
-	err := errorf(http.StatusBadGateway, "MCP server %s refused: error %d", m.Name, e.Code)
+	err := errorf(http.StatusBadGateway, "The outside tool %s said no | Its server refused the call. | Check under AI, Outside tools, whether its token may do this. | raw: MCP error %d", m.Name, e.Code)
 	if e.Code < 0 { // a JSON-RPC error, not an HTTP status
 		return mcpAnswered{err}
 	}
@@ -696,7 +696,7 @@ func mcpRequest(ctx context.Context, m *cellv1.MCPServer, c remoteCred, h http.H
 	case resp.StatusCode/100 == 4:
 		return nil, &rpcError{Code: resp.StatusCode}, nil
 	case !ok:
-		return nil, nil, errorf(http.StatusBadGateway, "MCP server %s gave no MCP answer", m.Name)
+		return nil, nil, errorf(http.StatusBadGateway, "At this address no outside tool answers | The server of %s is there, but it does not speak MCP, the language agents use tools in. | Check the address: it often ends in /mcp.", m.Name)
 	}
 	return msg.Result, nil, nil
 }
@@ -714,7 +714,7 @@ func mcpOpen(ctx context.Context, m *cellv1.MCPServer, c remoteCred) (sid, versi
 		ProtocolVersion string `json:"protocolVersion"`
 	}
 	if !ok || msg.Error != nil || json.Unmarshal(msg.Result, &init) != nil || !slices.Contains(mcpVersions[1:], init.ProtocolVersion) {
-		return "", "", errorf(http.StatusBadGateway, "MCP server %s opened no session in a version the cell speaks", m.Name)
+		return "", "", errorf(http.StatusBadGateway, "The outside tool %s and this cell do not understand each other | It speaks a version of MCP this cell does not know. | Update that tool, or this cell if an update waits.", m.Name)
 	}
 	return resp.Header.Get("Mcp-Session-Id"), init.ProtocolVersion, nil
 }
@@ -769,10 +769,10 @@ func mcpSend(ctx context.Context, m *cellv1.MCPServer, c remoteCred, h http.Head
 		return nil, nil, upstream(http.StatusBadGateway, err, "MCP server %s did not answer as MCP", m.Name)
 	}
 	if len(data) > 1<<20 {
-		return nil, nil, errorf(http.StatusBadGateway, "MCP server %s answered more than 1 MiB", m.Name)
+		return nil, nil, errorf(http.StatusBadGateway, "The outside tool %s sent more than the cell takes in | An answer may be 1 MB at most. | Ask it for less at once.", m.Name)
 	}
 	if resp.StatusCode/100 != 2 && resp.StatusCode/100 != 4 {
-		return nil, nil, errorf(http.StatusBadGateway, "MCP server %s answered HTTP %d", m.Name, resp.StatusCode)
+		return nil, nil, errorf(http.StatusBadGateway, "The outside tool %s did not do this | Its server answered with an error of its own. | Try again in a minute. | raw: HTTP %d", m.Name, resp.StatusCode)
 	}
 	return resp, data, nil
 }

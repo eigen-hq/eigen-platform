@@ -88,7 +88,7 @@ func (s *Server) setMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return err
 		}
 		if !ok {
-			return errorf(http.StatusForbidden, "%s may not open %s", c.Username, titleOf(app))
+			return errorf(http.StatusForbidden, "You cannot open this | %s has no access to %s. | Ask an admin for it.", c.Username, titleOf(app))
 		}
 	}
 	if req.Scheme == "" {
@@ -130,7 +130,7 @@ func (s *Server) setMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 // removeMyAppKey takes the caller's key for an app away.
 func (s *Server) removeMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if c.ID == "" {
-		return errorf(http.StatusForbidden, "%s has no account id", c.Username)
+		return errorf(http.StatusForbidden, "This account cannot do this | %s was not made by the cell's sign-in. | Sign out and in again.", c.Username)
 	}
 	if err := s.patchAppKeys(r, appKeyName(r.PathValue("name"), c.ID), nil); err != nil {
 		return err

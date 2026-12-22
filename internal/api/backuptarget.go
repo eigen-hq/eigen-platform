@@ -117,7 +117,7 @@ func (s *Server) setBackupPlace(w http.ResponseWriter, r *http.Request, c *Calle
 	}
 	// A new bucket under an old name would carry the old one's copies.
 	if slices.ContainsFunc(t.Places, func(p cell.BackupPlace) bool { return p.Name == name }) {
-		return errorf(http.StatusConflict, "the cell has a backup place named %q already: remove it first, or pick another name", name)
+		return errorf(http.StatusConflict, "There is already a place of this name | It is called %q. | Pick another name.", name)
 	}
 	q := cell.TargetRequest{Type: cell.TargetS3, Endpoint: b.Endpoint, Region: b.Region, Bucket: b.Bucket, AccessKey: b.AccessKey, SecretKey: b.SecretKey, Prefix: b.Prefix, PrivateNetwork: b.PrivateNetwork}
 	if err := cell.CheckPlace(name, title); err != nil {
@@ -138,7 +138,7 @@ func (s *Server) removeBackupPlace(w http.ResponseWriter, r *http.Request, c *Ca
 	}
 	name := r.PathValue("name")
 	if !slices.ContainsFunc(t.Places, func(p cell.BackupPlace) bool { return p.Name == name }) {
-		return errorf(http.StatusNotFound, "the cell has no backup place %q", name)
+		return errorf(http.StatusNotFound, "This place is not there any more | %q was removed already. | Nothing to do here (getBackupTarget)", name)
 	}
 	return s.askTarget(w, r, c, cell.TargetRequest{}, map[string]string{cell.PlaceRequestKey: name, cell.PlaceRemoveKey: "true"})
 }
@@ -158,7 +158,7 @@ func (s *Server) askTarget(w http.ResponseWriter, r *http.Request, c *Caller, q 
 	}
 	err := s.Kube.Create(r.Context(), req)
 	if apierrors.IsAlreadyExists(err) {
-		return errorf(http.StatusConflict, "a backup target or place is being checked; wait for its result")
+		return errorf(http.StatusConflict, "Another place is being checked right now | One at a time, so each gets a clear result. | Wait for it: two minutes at most.")
 	}
 	if err != nil {
 		return err

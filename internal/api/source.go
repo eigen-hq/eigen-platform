@@ -33,13 +33,13 @@ func (s *Server) switchSource(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	switch {
 	case app.Spec.Owner != "" && app.Spec.Owner != c.Username:
-		return errorf(http.StatusForbidden, "app %s is %s's: only they change its source", app.Name, app.Spec.Owner)
+		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they change where it comes from. | Ask them.", app.Name, app.Spec.Owner)
 	case app.Spec.CopyOf != nil:
-		return errorf(http.StatusConflict, "app %s is a copy to try things on: change the app itself", app.Name)
+		return errorf(http.StatusConflict, "This is only a copy | %s is there to try things on. | Change the original instead.", app.Name)
 	case app.Spec.Source.Image == nil || app.Spec.IsAssistant():
-		return errorf(http.StatusConflict, "app %s runs no image of its own that a repository could take over: it is a Helm chart, a database or a person's assistant", app.Name)
+		return errorf(http.StatusConflict, "This one cannot follow a repository | %s is a package of several parts, a database or someone's assistant. | It gets its updates from where it came from.", app.Name)
 	case adaptedOf(app, deploys) != nil:
-		return errorf(http.StatusConflict, "app %s runs a changed copy of its source: go back to the original first", app.Name)
+		return errorf(http.StatusConflict, "%s runs with your changes | An update from its makers would undo them. | Go back to the original first, on its page.", app.Name)
 	case req.Apply != "" && req.Apply != cell.SourceApply && req.Apply != cell.SourceWait:
 		return errorf(http.StatusBadRequest, "apply: apply or wait")
 	}
@@ -89,7 +89,7 @@ func (s *Server) switchSource(w http.ResponseWriter, r *http.Request, c *Caller)
 	// The app's data is from the version it runs: an older one may not read
 	// it, and the way back would be a restore.
 	if v := release(in.Ref); v != "" && cell.NewerVersion(app.Spec.Version, strings.TrimPrefix(in.Ref, "v")) {
-		return errorf(http.StatusConflict, "%s %s runs and the repository's release is %s, which is older: its data may not go back. Take a newer release, or a branch", app.Name, app.Spec.Version, in.Ref)
+		return errorf(http.StatusConflict, "This version is older than the one that runs | %s runs %s, the repository offers %s. Its data may not open in an older version. | Take a newer release, or a branch.", app.Name, app.Spec.Version, in.Ref)
 	}
 	meta, start := metav1.ObjectMeta{GenerateName: "deploy-"}, &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(s.now()),
 		Name: app.Name, Mode: "company", AppUID: string(app.UID)}

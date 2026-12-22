@@ -292,7 +292,7 @@ func (s *Server) task(ctx context.Context, name string) (*cellv1.Task, error) {
 			} else if old != nil {
 				return nil, errReadOnly(name)
 			}
-			return nil, errorf(http.StatusNotFound, "no task %q", name)
+			return nil, errorf(http.StatusNotFound, "This conversation is not there any more | It was cleared away, or the link is old. | Ask again in a new one. | raw: %q", name)
 		}
 		return nil, err
 	}
@@ -763,7 +763,7 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	case resume && r.URL.Query().Get("resume") != strconv.Itoa(int(t.Status.Attempts)):
 		return errorf(http.StatusConflict, "task %s was taken up again by another process of its agent", t.Name)
 	case resume && t.Status.From == nil:
-		return errorf(http.StatusConflict, "task %s has no transcript to go on from", t.Name)
+		return errorf(http.StatusConflict, "I cannot pick this up where it stopped | Nothing was kept of how far it got. | Ask again in a new conversation. | raw: task %s", t.Name)
 	case resume && t.Status.Attempts >= maxResumes:
 		return errorf(http.StatusConflict, "task %s was taken up again %d times already", t.Name, t.Status.Attempts)
 	case !resume && t.Status.Phase != "" && t.Status.Phase != cellv1.RunPending:
@@ -1360,7 +1360,7 @@ func (s *Server) replyTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 		// Another person may have answered it, and the agent proposed anew.
 		check = func(t *cellv1.Task) error {
 			if p := t.Status.Proposed(); p == nil || p.Step != *req.Proposal {
-				return errorf(http.StatusConflict, "task %s holds no proposal of step %d now: look at it again", t.Name, *req.Proposal)
+				return errorf(http.StatusConflict, "This proposal is gone | The agent changed its plan meanwhile. | Look at it again. | raw: task %s, step %d", t.Name, *req.Proposal)
 			} else if p.Sent != nil {
 				return errorf(http.StatusConflict, "the call of step %d went out of the cell and cannot be rejected: reply to tell the agent", p.Step)
 			}
@@ -1386,7 +1386,7 @@ func (s *Server) claim(ctx context.Context, name string) (release func(), err er
 		return nil, err
 	}
 	if !ok {
-		return nil, errorf(http.StatusConflict, "task %s is being answered right now: look at it again", name)
+		return nil, errorf(http.StatusConflict, "Someone else is answering this right now | Two answers would get in each other's way. | Look at it again in a moment. | raw: task %s", name)
 	}
 	return release, nil
 }
@@ -1447,14 +1447,14 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 		case cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunWaitingForInput:
 		case cellv1.RunRunning, cellv1.RunPending, "":
 			if c.Role == RoleAgent || check != nil {
-				return errorf(http.StatusConflict, "task %s is %s: reply when the agent has answered or asked", t.Name, viewTask(t).Phase)
+				return errorf(http.StatusConflict, "The agent is still at work | It cannot take a message right now. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
 			}
 			if len(t.Status.Queued) >= cellv1.MaxQueued {
 				return errorf(http.StatusConflict, "%d messages wait for the agent of task %s already: send more when it has read them", cellv1.MaxQueued, t.Name)
 			}
 			queue = true
 		default:
-			return errorf(http.StatusConflict, "task %s is %s: reply when the agent has answered or asked", t.Name, viewTask(t).Phase)
+			return errorf(http.StatusConflict, "The agent is still at work | It cannot take a message right now. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
 		}
 		if why, err := cell.CannotGoOn(ctx, s.Kube, t); !queue && (err != nil || why != "") {
 			if err != nil {
@@ -1471,7 +1471,7 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			return err
 		}
 		if len(items) == 0 && !queue {
-			return errorf(http.StatusConflict, "task %s has no transcript to go on from: start a new task", t.Name)
+			return errorf(http.StatusConflict, "I cannot pick this up where it stopped | Nothing was kept of how far it got. | Ask again in a new conversation. | raw: task %s", t.Name)
 		}
 		files, err := s.files(ctx, c, key, ids)
 		if err != nil {
@@ -1614,7 +1614,7 @@ func (s *Server) stopOne(ctx context.Context, c *Caller, name string, check func
 			}
 		}
 		if !stoppable(t.Status.Phase) {
-			return errorf(http.StatusConflict, "task %s is %s: only a task that waits or runs can be stopped", t.Name, t.Status.Phase)
+			return errorf(http.StatusConflict, "This is over already | There is nothing left to stop. | Nothing to do here. | raw: task %s is %s", t.Name, t.Status.Phase)
 		}
 		now := metav1.NewTime(s.now())
 		t.Status.Phase, t.Status.FinishedAt, t.Status.Answer = cellv1.RunFailed, &now, nil

@@ -145,7 +145,7 @@ func (s *Server) nodeHistory(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if figs == nil {
-		return errorf(http.StatusNotFound, "no machine %q", r.PathValue("name"))
+		return errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", r.PathValue("name"))
 	}
 	return s.history(w, r, c, "node/"+r.PathValue("name"), figs, nil)
 }

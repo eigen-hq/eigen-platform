@@ -17,6 +17,7 @@
   import Waiting from "../../ds/page/Waiting.svelte";
   import ProofRing from "../../ds/viz/ProofRing.svelte";
   import type { PageProps } from "../page";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   // Admins only (the router): nothing here differs by role.
   let {}: PageProps = $props();
@@ -123,9 +124,7 @@
         <span>A summary to print, the data for the auditor's tools and a fingerprint, {words}.</span>
       </div>
       {#if made}
-        <p class="said" role="status">
-          <Icon name="check" size={14} /><span>Saved <b>{made.file}</b>. {#if made.fingerprint}Its fingerprint <code title={made.fingerprint}>{shortPrint(made.fingerprint)}</code> is in the <a class="lk" href="/audit">audit log</a>, so the cell can show it is unaltered.{/if}</span>
-        </p>
+        <Notice>Saved <b>{made.file}</b>. {#if made.fingerprint}Its fingerprint <code title={made.fingerprint}>{shortPrint(made.fingerprint)}</code> is in the <a class="lk" href="/audit">audit log</a>, so the cell can show it is unaltered.{/if}</Notice>
       {/if}
       {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="making the package" onretry={make} /></div>{/if}
       {#if sel}

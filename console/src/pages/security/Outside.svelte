@@ -15,6 +15,7 @@
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type App = components["schemas"]["App"];
   type Client = components["schemas"]["DatabaseClient"];
@@ -97,7 +98,7 @@
   }
 </script>
 
-{#if note}<p class="said" role="status"><Icon name="check" size={14} />{note}</p>{/if}
+{#if note}<Notice>{note}</Notice>{/if}
 {#if slip}<Failure error={slip.error} onretry={slip.again} />{/if}
 {#if failed}<Failure error={failed} doing="reading what connects from outside" onretry={load} />{/if}
 
@@ -155,13 +156,6 @@
 <Tech cells={[["Sign-in", `auth.${domain}`], ["Models", `models.${domain}`], ["Mail", boxes ? `${boxes.host}, IMAP ${boxes.imapPort}, SMTP ${boxes.smtpPort}` : `mail.${domain}`], ["Databases", "cell.mesh.internal"], ...(clients ?? []).map((c) => [`${c.name} logs in as`, `${c.user} at ${c.outside?.port ? `${c.public && c.outside.public ? c.outside.public : c.outside.mesh || "cell.mesh.internal"}:${c.outside.port}` : "opening"}`] as [string, string])]} />
 
 <style>
-  .said {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    margin: 0 0 var(--s3);
-    font-size: var(--t-sm);
-  }
   .apc {
     display: block;
     margin: var(--s4) 0 8px;

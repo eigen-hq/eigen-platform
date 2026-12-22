@@ -75,7 +75,7 @@ func (s *Server) testChannel(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	name := r.PathValue("name")
 	u, ok := channels[name]
 	if !ok {
-		return errorf(http.StatusNotFound, "no channel %s", name)
+		return errorf(http.StatusNotFound, "This channel is not there any more | %s was removed. | Connect it again if you want messages there.", name)
 	}
 	if err := s.sendTest(r.Context(), name, u); err != nil {
 		return err

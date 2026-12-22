@@ -6,7 +6,7 @@
   // the agent keeps what was said (E-99) and reads a message sent while it
   // works before its next step (E-218). The dock, the ask band of a page and
   // the Agents page all show it.
-  import type { Snippet } from "svelte";
+  import { setContext, type Snippet } from "svelte";
   import { api, ApiError, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { accept, MAX_FILES, upload } from "../../lib/attach";
@@ -63,6 +63,9 @@
     /** What goes first in the thread, such as something the agent noticed. */
     before?: Snippet;
   } = $props();
+
+  // A failure in here needs no button to the agent: the box is right below.
+  setContext("talk", true);
 
   const me = () => signedIn()?.username ?? "";
   const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
