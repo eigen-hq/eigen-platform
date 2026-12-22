@@ -33,10 +33,10 @@ func TestMailboxesNeedAPerson(t *testing.T) {
 	install := func(patch string) ChangeRequestSpec {
 		return ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}}
 	}
-	if install(`{"needs":{"mailboxes":true}}`).AppliesItself() {
+	if install(`{"needs":{"mailboxes":true}}`).WhyPerson(nil) == "" {
 		t.Error("an install with mailboxes applies itself")
 	}
-	if !install(`{"needs":{"mail":true}}`).AppliesItself() {
+	if install(`{"needs":{"mail":true}}`).WhyPerson(nil) != "" {
 		t.Error("an install without mailboxes waits")
 	}
 }
@@ -111,11 +111,12 @@ func TestServiceName(t *testing.T) {
 func TestHooksNeedPerson(t *testing.T) {
 	patch := &apiextensionsv1.JSON{Raw: []byte(`{"backup":{"hooks":[{"name":"x","when":"before","container":"app","command":["sh"]}]}}`)}
 	app := &App{Spec: AppSpec{Needs: Needs{Volumes: []Volume{{Name: "data"}}}}}
-	if !app.NeedsPerson(patch) {
+	hooks := ChangeRequestSpec{Action: "update", Patch: patch, AskedFor: "run this around the backup"}
+	if hooks.WhyPerson(app) == "" {
 		t.Error("an app's hooks applied themselves")
 	}
 	cp := &App{Spec: AppSpec{CopyOf: &CopyOf{App: "a"}}}
-	if (ChangeRequestSpec{Action: "update", Patch: patch}).AppliesItselfOn(cp) {
+	if hooks.WhyPerson(cp) == "" {
 		t.Error("a copy's hooks applied themselves")
 	}
 }
@@ -200,8 +201,9 @@ func TestReachNarrows(t *testing.T) {
 		a.Spec.Needs.Database = &Database{Engine: "postgres"}
 		patch := &apiextensionsv1.JSON{Raw: []byte(`{"access":{"reach":"` + c.to + `"}}`)}
 		cr := ChangeRequestSpec{Action: "update", Patch: patch}
-		if !cr.AppliesItself() || a.NeedsPerson(patch) == c.narrows {
-			t.Errorf("%s from %q to %s: applies itself %v, needs a person %v", c.mode, c.from, c.to, cr.AppliesItself(), a.NeedsPerson(patch))
+		// "anyone" on an app without a login says what it was: no change.
+		if why := cr.WhyPerson(a); (why == "") != c.narrows {
+			t.Errorf("%s from %q to %s: %q", c.mode, c.from, c.to, why)
 		}
 	}
 	if (&AppSpec{Access: Access{Auth: Auth{Mode: "proxy"}}}).Open() || !(&AppSpec{Access: Access{Reach: "anyone", Auth: Auth{Mode: "proxy"}}}).Open() {
@@ -284,7 +286,7 @@ func TestCommandRules(t *testing.T) {
 	}
 	app := &App{Spec: AppSpec{Title: "Notes"}}
 	with := `{"commandRules":[{"argv":["occ"],"effect":"read"}]}`
-	if (ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(with)}}).AppliesItself() {
+	if (ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(with)}, AskedFor: "x"}).WhyPerson(nil) == "" {
 		t.Error("an install with a rule applied itself")
 	}
 	if got := (ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(with)}}).ForAdmin(app); got == "" {
@@ -310,7 +312,7 @@ func TestCommandRules(t *testing.T) {
 func TestSetsReset(t *testing.T) {
 	reset := []string{"occ", "user:resetpassword", "admin"}
 	raw := `{"firstSignIn":{"login":"admin","reset":["occ","user:resetpassword","admin"]}}`
-	if (ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(raw)}}).AppliesItself() {
+	if (ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(raw)}, AskedFor: "x"}).WhyPerson(&App{}) == "" {
 		t.Error("a new reset command applies itself")
 	}
 	with := func(f *FirstSignIn) *AppSpec { return &AppSpec{FirstSignIn: f} }

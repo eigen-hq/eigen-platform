@@ -92,7 +92,7 @@
   <div class="sg">
     <Seg
       label="New builds of your own apps"
-      options={[["wait", "Wait for an admin"], ["apply", "Apply by themselves"]]}
+      options={[["apply", "Apply by themselves"], ["wait", "Wait for an admin"]]}
       bind:value={() => win.sourceUpdates, (v) => v !== win.sourceUpdates && !busy && void put("source", { sourceUpdates: v }, () => (v === "apply" ? "New builds of your own apps now apply by themselves." : "New builds of your own apps now wait for an admin."))}
     />
   </div>

@@ -628,6 +628,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     change("nextcloud-command-q8w2", "nextcloud", "command", "WaitingForApproval", 9 * MIN, {
       requester: { kind: "Agent", name: "ops" },
+      whyYou: "it runs a command in the app that nobody asked for",
       task: "ask-departments-q4ms",
       reason: "Anna edits the shared documents; occ's help names group:adduser <group> <user>",
       risk: "high",
@@ -637,6 +638,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     change("nextcloud-memory-7k2p", "nextcloud", "update", "WaitingForApproval", 18 * MIN, {
       requester: { kind: "Agent", name: "ops" },
+      whyYou: "a person set how much memory and processor it gets",
       reason: "It ran out of memory four times since yesterday, each time while making previews. Without more it keeps stopping while people work. m2 has 9 GB free.",
       patch: { source: { helm: { values: { resources: { limits: { memory: "1Gi" }, requests: { memory: "640Mi" } } } } } },
       approval: { required: true, at: null },
@@ -651,10 +653,10 @@ export function cell(now: number, domain: string): Cell {
         ],
       },
     }),
-    // The cell stopped Forgejo's runner when m1 ran short (E-601); a chart
-    // app's resources wait for an admin.
+    // The cell stopped Forgejo's runner when m1 ran short (E-601).
     change("forgejo-room-5w3k", "forgejo", "update", "WaitingForApproval", 7 * MIN, {
       requester: { kind: "Agent", name: "ops" },
+      whyYou: "a person set how much memory and processor it gets",
       risk: "low",
       reason: "Its build runner used 1.8 GB while it asked for 256 MB, so the cell stopped it first when m1 ran short. Asking for what it uses keeps it on a machine with room; without it, the next build stops again.",
       patch: { source: { helm: { values: { runner: { resources: { requests: { memory: "2Gi" }, limits: { memory: "3Gi" } } } } } } },
@@ -666,6 +668,7 @@ export function cell(now: number, domain: string): Cell {
     // version: the agent recommends the update (E-606).
     change("vaultwarden-update-3h9p", "vaultwarden", "update", "WaitingForApproval", 4 * HOUR, {
       requester: { kind: "Agent", name: "ops" },
+      whyYou: "a person set the version it stays at",
       risk: "low",
       reason: "Vaultwarden 1.36.0 runs OpenSSL 3.5.1, in which a crafted certificate lets an attacker run code during the handshake (CVE-2026-44120, critical), and three serious holes more that newer packages fix. Version 1.36.1 is built on newer packages. The update backs up first and goes back by itself if it fails; tonight's scan shows whether the holes are gone.",
       patch: { version: "1.36.1" },
@@ -685,6 +688,7 @@ export function cell(now: number, domain: string): Cell {
     }),
     change("paperless-room-6tq1", "paperless", "update", "WaitingForApproval", 12 * MIN, {
       requester: { kind: "Agent", name: "ops" },
+      whyYou: "a person set how much room the app has",
       reason: "Its documents fill 91 % of their room, and at this pace it is full in four days. Then no new scan is saved. m2 has 140 GB free.",
       patch: { needs: { volumes: [{ name: "media", size: "20Gi", mountPath: "/usr/src/paperless/media" }] } },
       approval: { required: true, at: null },
@@ -693,6 +697,7 @@ export function cell(now: number, domain: string): Cell {
     // Ops found the NAS the scanner app cannot reach (E-419).
     change("paperless-nas-7h3c", "paperless", "update", "WaitingForApproval", 3 * MIN, {
       requester: { kind: "Agent", name: "ops" },
+      whyYou: "nobody asked to change what the app reaches outside",
       reason: "It reads your scans from there, and no app reaches a device in your network until you agree. Without it, new scans keep waiting on the file server. It reaches only this address, on port 445.",
       patch: { needs: { outbound: [{ address: "192.168.1.20", port: 445, purpose: "Office file server" }] } },
       approval: { required: true, at: null },
@@ -753,6 +758,15 @@ export function cell(now: number, domain: string): Cell {
       ],
       checkedFrom: at(26 * HOUR - 4 * MIN),
     }),
+    // What an admin asked for applied itself, with their words (E-690).
+    change("bookstack-access-6n4d", "bookstack", "update", "Succeeded", 2 * HOUR, {
+      requester: { kind: "Agent", name: "ops" },
+      reason: "Marketing writes its campaign plans in the wiki from now on.",
+      patch: { access: { groups: ["sales", "marketing"] } },
+      askedFor: "Please open BookStack to marketing too, they plan their campaigns there",
+      approval: { required: true, decision: "Approved", by: "policy:autonomy", at: at(2 * HOUR) },
+      rollback: { kind: "spec" },
+    }),
     change("nextcloud-update-3f8a", "nextcloud", "update", "Succeeded", 4 * DAY, {
       patch: { version: "33.0.2" },
       reason: "Maintenance release.",
@@ -769,6 +783,7 @@ export function cell(now: number, domain: string): Cell {
     // The agent's restart did not help; it says so and proposes the real fix (E-109).
     change("memos-memory-4c2a", "memos", "update", "WaitingForApproval", DAY - 40 * MIN, {
       requester: { kind: "Agent", name: "ops" },
+      whyYou: "a person set how much memory and processor it gets",
       task: "memos-diagnose-r7k1",
       reason: "Memos stops answering when its 128 MiB run out while it indexes attachments. This raises the limit to 256 MiB; m1 has 10 GiB free.",
       patch: { source: { image: { resources: { limits: { memory: "256Mi" } } } } },
@@ -2507,7 +2522,7 @@ export function cell(now: number, domain: string): Cell {
     },
     backupSettings: { retentionDays: 30, keepCopies: 3 },
     // No zone yet: the first admin's console sets it from the browser (E-416).
-    updateSettings: { start: 1, hours: 4, timeZone: "", sourceUpdates: "wait" },
+    updateSettings: { start: 1, hours: 4, timeZone: "", sourceUpdates: "apply" },
     company: { name: "Mueller Bau GmbH" },
     mailBackup: (() => {
       const night = (d: number) => new Date(Math.floor((now - 3.5 * HOUR) / DAY) * DAY - d * DAY + 2.5 * HOUR);

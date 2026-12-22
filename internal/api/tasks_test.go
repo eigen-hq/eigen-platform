@@ -567,7 +567,7 @@ func TestAgentUpdatePinsRestoredValue(t *testing.T) {
 		cr.Annotations[cellv1.AnnotationAppGeneration] != fmt.Sprint(app.Generation) || cr.Annotations[cellv1.AnnotationAppUID] != string(app.UID) {
 		t.Errorf("restored and pinned: %s %v", cr.Spec.Patch.Raw, cr.Annotations)
 	}
-	if cr := update(""); cr.Annotations != nil {
+	if cr := update(""); cr.Annotations[cellv1.AnnotationAppGeneration] != "" || cr.Annotations[cellv1.AnnotationAppUID] != "" {
 		t.Errorf("nothing restored, nothing pinned: %v", cr.Annotations)
 	}
 }

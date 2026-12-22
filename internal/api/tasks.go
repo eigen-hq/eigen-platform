@@ -105,6 +105,9 @@ type taskRef struct {
 	Rights []cellv1.Right
 	Op     string
 	Reads  bool
+	// Asked is what the task's person asked for in this call's words
+	// (E-690).
+	Asked request
 }
 
 // callAnnotation names, on a child task, the key of the call that asked for
@@ -1500,6 +1503,9 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			via = ViaPlatform
 		}
 		r := cellv1.TaskReply{By: c.Username, ByID: c.ID, Via: via, At: metav1.NewTime(s.now()), Text: text, Attachments: files}
+		if words {
+			keepSaid(t, c, text)
+		}
 		if queue {
 			t.Status.Queued = append(t.Status.Queued, r)
 			return s.Kube.Status().Update(ctx, t)

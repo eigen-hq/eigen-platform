@@ -855,6 +855,15 @@ spec:
                   type: object
                 maxItems: 20
                 type: array
+              said:
+                description: |-
+                  Said are the last messages the task's person wrote themselves, past
+                  its input: the API finds in them what they asked for (E-690).
+                items:
+                  maxLength: 16384
+                  type: string
+                maxItems: 10
+                type: array
               startedAt:
                 format: date-time
                 type: string

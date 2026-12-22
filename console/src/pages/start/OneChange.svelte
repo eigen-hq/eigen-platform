@@ -117,6 +117,7 @@
   <AskBand title="Questions about this change?" placeholder="What do you want to know?" about={named(c, name)} suggest={["Why did this change run?", "What happens if I take it back?"]} />
 
   <Section icon="info" title="Why" statement={c.phase === "WaitingForApproval" ? "How it came about" : c.reason ? sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) : "No reason given"} caption={c.approval.reason ? `Declined because: ${c.approval.reason}` : c.message && !mistake && !bad ? sentence(c.message) : ""}>
+    {#if c.askedFor}<blockquote>{c.askedFor}<small>What a person wrote to {c.requester.name}</small></blockquote>{/if}
     {#if c.task && admin}<p class="small"><a class="lk" href="/agents/{encodeURIComponent(c.task)}">How the agent got there ›</a></p>{/if}
     <Tech
       cells={[
@@ -207,6 +208,19 @@
     display: inline-block;
     margin-top: var(--s2);
     font-size: var(--t-sm);
+  }
+  blockquote {
+    margin: var(--s3) 0;
+    padding: var(--s3) var(--s4);
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    overflow-wrap: anywhere;
+  }
+  blockquote small {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .pact .b {
     gap: 6px;

@@ -75,7 +75,7 @@ Result: Apps shows it in grey as "Paused", at the end of the list, with who paus
 To start it again, press **Start** on its page, or next to it under **Use**. It is back within a minute or two, checked as after an update. If it does not come up, it stays paused and the change says why.
 
 - While an app is paused, the cell answers "start it first" to an update, a restart or bringing back a backup. You can still remove it.
-- An agent may suggest pausing an app, for example when memory runs low. Its pause waits for your yes under Changes.
+- An agent pauses an app at once when you ask it to. When it suggests one itself, for example because memory runs low, the pause waits for your yes under Changes.
 - A person's own app, a copy and a database on its own cannot be paused.
 
 ## Finish the app's setup

@@ -18,8 +18,9 @@ import (
 // A plan is the operations work of one job, carried out as one (E-531):
 // departments, teams, people, who may open which app, and the apps' own
 // commands. Each step says what should be true, so a step already true
-// does nothing. An admin runs a plan at once; an agent's plan is its
-// task's proposal, which an admin approves once (E-202).
+// does nothing. An admin runs a plan at once, and so does an agent when an
+// admin asked for all of it (E-690); else an agent's plan is its task's
+// proposal, which an admin approves once (E-202).
 type plan struct {
 	Summary string     `json:"summary,omitempty"`
 	Steps   []planStep `json:"steps"`
@@ -126,6 +127,15 @@ func (s *Server) runPlan(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		return err
 	}
 	if c.Role == RoleAgent {
+		ok, err := s.planAsked(ctx, c, &p)
+		if err != nil {
+			return err
+		}
+		if q := taskOf(ctx).Asked; ok {
+			actionDetail(ctx, q.says())
+			writeJSON(w, http.StatusOK, s.runSteps(s.asAsked(ctx), q.person(), p))
+			return nil
+		}
 		raw, err := json.Marshal(p)
 		if err != nil {
 			return err
