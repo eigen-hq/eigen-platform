@@ -13303,6 +13303,7 @@ components:
             call: {type: string, maxLength: 64, description: "Names the model calls; an agent sends the same name again only when it sends the same post again."}
             model: {type: string, description: "The model the gateway named in its answers; default: the one the cell uses now."}
             inputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
+            cachedTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000, description: "The part of inputTokens the provider read from its cache, at its lower price."}
             outputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
     TaskResult:
       type: object

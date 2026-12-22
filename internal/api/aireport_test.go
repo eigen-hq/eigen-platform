@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"math"
 	"testing"
 	"time"
 
@@ -109,5 +110,17 @@ func TestAIReport(t *testing.T) {
 	h.agentTask = agentWork
 	if _, body := h.do("GET", "/v0/ai/report", "agent", nil); fmt.Sprintf("%q", missed(body)) != `["broke failed "]` {
 		t.Errorf("an agent's report: %v", body)
+	}
+}
+
+// What the provider read from its cache costs what the list says, not the
+// full input price (E-773).
+func TestCostOfCachedTokens(t *testing.T) {
+	b := Budget{Prices: map[string]Price{"claude-sonnet-5-5": {Input: 2, Output: 10}, "own-model": {Input: 2, Output: 10}}}
+	for model, want := range map[string]float64{"claude-sonnet-5-5": 0.2*2 + 0.8*0.1 + 1, "own-model": 2 + 1} {
+		p, ok := b.price(model)
+		if got := p.cost(1e6, 8e5, 1e5); !ok || math.Abs(got-want) > 1e-9 {
+			t.Errorf("%s: %v, want %v", model, got, want)
+		}
 	}
 }

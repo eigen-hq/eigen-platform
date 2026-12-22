@@ -879,6 +879,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		}
 		tr.used.Model = cmp.Or(used.Model, billed)
 		tr.used.Input += used.Input
+		tr.used.Cached += used.Cached
 		tr.used.Output += used.Output
 		text := strings.TrimSpace(reply.Text)
 		// A turn cut at the token limit or by a filter may hold half a call,

@@ -20,6 +20,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/modelprices"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -76,11 +77,15 @@ type Budget struct {
 type Price struct {
 	Input  float64 `json:"input"`
 	Output float64 `json:"output"`
+	// off is what the provider takes off the input price for a token it
+	// reads from its cache, as a share, by the release's price list.
+	off float64
 }
 
-// cost is what in input and out output tokens cost at p.
-func (p Price) cost(in, out int64) float64 {
-	return (float64(in)*p.Input + float64(out)*p.Output) / 1e6
+// cost is what in input tokens, cached of them read from the provider's
+// cache, and out output tokens cost at p.
+func (p Price) cost(in, cached, out int64) float64 {
+	return ((float64(in)-float64(cached)*p.off)*p.Input + float64(out)*p.Output) / 1e6
 }
 
 // UnmarshalJSON wants both rates: a missing one is no free one.
@@ -172,6 +177,7 @@ type tokens struct {
 	Call   string `json:"call"`
 	Model  string `json:"model"`
 	Input  int64  `json:"inputTokens"`
+	Cached int64  `json:"cachedTokens"`
 	Output int64  `json:"outputTokens"`
 }
 
@@ -313,14 +319,12 @@ func (b Budget) price(model string) (Price, bool) {
 	if strings.HasPrefix(model, cell.LocalModelPrefix) {
 		return Price{}, true
 	}
-	if p, ok := b.Prices[model]; ok {
-		return p, true
+	p, ok := b.Prices[model]
+	if m := dated.FindStringSubmatch(model); !ok && m != nil {
+		p, ok = b.Prices[m[1]]
 	}
-	if m := dated.FindStringSubmatch(model); m != nil {
-		p, ok := b.Prices[m[1]]
-		return p, ok
-	}
-	return Price{}, false
+	p.off = modelprices.CacheOff(model)
+	return p, ok
 }
 
 // answered is price for a model as a provider names it in its answer: one
@@ -390,7 +394,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 			}
 			continue
 		}
-		cost := p.cost(r.Input, r.Output)
+		cost := p.cost(r.Input, r.Cached, r.Output)
 		sp.Agents[r.Agent] += cost
 		sp.All += cost
 		for _, d := range deps {
@@ -445,7 +449,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 				m.unpricedBy[name] = l
 				continue
 			}
-			m.spent[name] += p.cost(r.Input, r.Output)
+			m.spent[name] += p.cost(r.Input, 0, r.Output)
 		}
 	}
 	sp.Reached, sp.Nearly = over(sp.All, b.Monthly), nearly(sp.All, b.Monthly)
