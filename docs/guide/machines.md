@@ -47,7 +47,7 @@ Where your host takes no bookings from the cell, **Add a machine** leads to your
 You say once how much more machines may cost a month. When the cell is short of room for an hour, it books the machine that fits, and a mail says so.
 
 1. Under Machines, in **Room for more**, press **Set a budget**.
-2. Press **Set the budget at** with your host's name, choose an amount there and confirm.
+2. Go on to your host's page, choose an amount there and confirm.
 
 Result: the line in **Room for more** says up to how much the cell books. All booked machines together never cost more than that. When the next one would be beyond it, the page says so and offers **Raise the budget**.
 
