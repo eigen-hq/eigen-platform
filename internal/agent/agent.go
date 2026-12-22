@@ -83,6 +83,8 @@ type task struct {
 	Effort    string    `json:"effort"`
 	// Attachments are the files the person sent with the task (E-209).
 	Attachments []file `json:"attachments"`
+	// About is the one item of the cell the ask is about (E-628).
+	About *cellv1.TaskAbout `json:"about"`
 	// Parent is the task whose agent asked for this one (E-165).
 	Parent string `json:"parent"`
 	// Reply is a person's reply to the agent's answer or question: the
@@ -780,7 +782,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 	effort := efforts[level]
 	prompt := promptFor(t, instructions)
 	tr := &transcript{a: a, path: "/v0/tasks/" + url.PathEscape(t.Name) + "/items"}
-	said, made, err := a.conversation(ctx, t, tr)
+	said, made, err := a.conversation(ctx, t, tr, tools)
 	if err != nil {
 		return failed(err.Error())
 	}
@@ -1065,7 +1067,7 @@ func promptFor(t task, instructions string) string {
 // brief of a new task, or the transcript and the person's reply (E-99); a
 // run taken up again after a restart is the transcript as it is (E-184).
 // The transcript holds what was said; tr goes on after it.
-func (a *Agent) conversation(ctx context.Context, t task, tr *transcript) ([]message, int, error) {
+func (a *Agent) conversation(ctx context.Context, t task, tr *transcript, tools []tool) ([]message, int, error) {
 	said, err := a.said(ctx, tr.path)
 	if err != nil {
 		return nil, 0, err
@@ -1074,6 +1076,10 @@ func (a *Agent) conversation(ctx context.Context, t task, tr *transcript) ([]mes
 	msgs, more, made, err := next(t, said)
 	if err != nil {
 		return nil, 0, err
+	}
+	if len(said) == 0 && t.About != nil {
+		// Kept in the transcript with the brief, so it is read once.
+		more[0].Text += a.item(ctx, t, tools)
 	}
 	return append(msgs, more...), made, tr.add(ctx, more...)
 }

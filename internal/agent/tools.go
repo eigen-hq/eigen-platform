@@ -343,20 +343,29 @@ const answerDescription = "End the task with your answer: the summary, what you 
 
 // call makes one API call in task and returns its body for the model.
 func (a *Agent) call(ctx context.Context, method, path, task string, in any) (string, error) {
-	code, body, h, err := a.API.do(ctx, method, path, task, in)
+	step, body, err := a.answer(ctx, method, path, task, in)
 	if err != nil {
 		return "", err
 	}
-	text := cutMiddle(string(body), maxResult)
+	return step + cutMiddle(string(body), maxResult), nil
+}
+
+// answer makes one API call in task: the line that names its step, and its
+// whole body.
+func (a *Agent) answer(ctx context.Context, method, path, task string, in any) (string, []byte, error) {
+	code, body, h, err := a.API.do(ctx, method, path, task, in)
+	if err != nil {
+		return "", nil, err
+	}
 	// After the cut, so the step stays first: the answer names it (E-100).
 	step := ""
 	if n, err := strconv.Atoi(h.Get(StepHeader)); err == nil {
 		step = "[step " + strconv.Itoa(n) + "]\n"
 	}
 	if code >= 300 {
-		return "", fmt.Errorf("%sHTTP %d: %s", step, code, text)
+		return "", nil, fmt.Errorf("%sHTTP %d: %s", step, code, cutMiddle(string(body), maxResult))
 	}
-	return step + text, nil
+	return step, body, nil
 }
 
 // cutMiddle keeps at most n bytes of s: a third of them from its start and

@@ -6,6 +6,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { ended, headline, type Change } from "../../lib/change";
+  import { pathOf } from "../../lib/item";
   import { logoKeys, mark } from "../../lib/logos";
   import { plain } from "../../lib/prose";
   import { agentName, asksAgent, looseChanges, task as line, type Task } from "../../lib/task";
@@ -21,6 +22,7 @@
   import type { Mood } from "../../ds/mascot";
   import Head from "../../ds/page/Head.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import { signOf } from "../../shell/nav";
   import { when } from "./team";
   import { cap } from "./words";
   import Work from "./Work.svelte";
@@ -57,6 +59,8 @@
   const live = $derived(!!t && running(t));
   const ans = $derived(live ? null : t?.answer);
   const app = $derived(apps.find((a) => a.name === t?.app));
+  // The item it is about (E-628), one tap away; the app itself has its own card.
+  const about = $derived(t?.about && t.about.operation !== "getApp" ? { title: t.about.title, href: pathOf(t.about) } : undefined);
   const who = $derived(t ? agentName(t) : undefined);
   const asker = $derived(!t ? "" : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${cap(t.requester.name)} asked` : `The ${cap(t.requester.name)} agent asked for it`);
   let mood = $state<Mood>("neutral");
@@ -111,7 +115,7 @@
 {:else if !t}
   <Head title="Opening the conversation …" />
 {:else}
-  <Head title={line(t, title(t.app)).replace(/^About [^:]+: /, "")} sub="{asker} {ago(t.createdAt)}{t.app ? `, about ${title(t.app)}` : ''}." acting={live} dot={story.some((x) => x.need) ? "bad" : t.phase === "Failed" && !t.stopped ? "warn" : ""} about="the task {t.name}" />
+  <Head title={line(t, title(t.app)).replace(/^About [^:]+: /, "")} sub="{asker} {ago(t.createdAt)}{about ? `, about ${about.title}` : t.app ? `, about ${title(t.app)}` : ''}." acting={live} dot={story.some((x) => x.need) ? "bad" : t.phase === "Failed" && !t.stopped ? "warn" : ""} about="the task {t.name}" />
   <p class="back pad"><a class="lk" href="/agents">‹ The agents</a></p>
   <div class="dwrap tp">
     <section class="dsec talk">
@@ -130,6 +134,7 @@
           </li>
         {/each}
       </ol>
+      {#if about?.href}<a class="app" href={about.href}><Icon name={signOf(about.href)} size={20} /><b>{about.title}</b><Icon name="arrow" size={14} /></a>{/if}
       {#if app}<a class="app" href="/apps/{encodeURIComponent(app.name)}"><AppIcon title={title(app.name)} mark={mark(logoKeys(app))} size={32} /><b>{title(app.name)}</b><Icon name="arrow" size={14} /></a>{/if}
     </aside>
   </div>

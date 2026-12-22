@@ -27,6 +27,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Tank from "../../ds/viz/Tank.svelte";
   import Trend from "../../ds/viz/Trend.svelte";
+  import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
   import { parts } from "../backups/shared";
   import AddMachine from "./AddMachine.svelte";
@@ -38,7 +39,7 @@
   type Node = S["Node"];
   type Data = { nodes: Node[]; apps: S["App"][]; cap?: S["Capacity"]; health: S["CellHealth"] | null; usage: Map<string, S["Usage"]>; trends?: S["Trends"]; changes: S["ChangeRequest"][] };
 
-  let { admin, plan }: PageProps = $props();
+  let { admin, plan, open, onnavigate }: PageProps = $props();
 
   let d = $state<Data | null>(null);
   let failed = $state<unknown>(null);
@@ -113,8 +114,9 @@
     ].map((x) => ({ ...x, held: pct(x.r.reserved, x.r.size) ?? 0, peak: x.r.peak === undefined ? undefined : (pct(x.r.peak, x.r.size) ?? 0) })),
   );
 
-  let opened = $state("");
-  const m = $derived(d?.nodes.find((n) => n.name === opened));
+  // The machine the address names is open over the page.
+  const show = (name = "") => onnavigate(name ? itemPath("/machines", name) : "/machines");
+  const m = $derived(d?.nodes.find((n) => n.name === open));
 
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
     if (!d || !admin) return [];
@@ -123,7 +125,7 @@
     const spare = d.cap?.spare;
     const names = (spare?.apps ?? []).map((a) => d!.apps.find((x) => x.name === a)?.title || a).join(" and ");
     return [
-      away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I start its apps on the others, and bring data that lived only there back from the backups.", yes: "Go on without it", open: () => (opened = away.name) },
+      away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I start its apps on the others, and bring data that lived only there back from the backups.", yes: "Go on without it", open: () => show(away.name) },
       full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is filling up.`, why: diskSay(full), yes: "See what can go", href: "/storage#clean" },
       !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.`, yes: "Add a machine", ...(plan ? { href: plan.url } : { open: add }) },
     ];
@@ -150,7 +152,7 @@
   <div class="dgrid top">
     <Offers {offers} about="Machines" />
     <section class="dsec wide">
-      <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} filling={d.nodes.filter((n) => diskFilling(onMachine(d!.health, n.name), n.name)).map((n) => n.name)} onopen={(n) => (opened = n)} add={admin ? one : undefined} />
+      <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} filling={d.nodes.filter((n) => diskFilling(onMachine(d!.health, n.name), n.name)).map((n) => n.name)} onopen={show} add={admin ? one : undefined} />
     </section>
 
     <AskBand title="Something slow?" placeholder="What would you like to know?" about="Machines" suggest={["Why was everything slow yesterday afternoon?", "Is there room for more apps?", "Which machine can go?"]} />
@@ -183,9 +185,9 @@
 {/if}
 
 {#if m && d}
-  {#key m.name}<MachineSheet {m} nodes={d.nodes} apps={d.apps} cap={d.cap} health={d.health} usage={d.usage.get(m.name)} {admin} onload={() => load()} onclose={() => (opened = "")} />{/key}
+  {#key m.name}<MachineSheet {m} nodes={d.nodes} apps={d.apps} cap={d.cap} health={d.health} usage={d.usage.get(m.name)} {admin} onload={() => load()} onclose={() => show()} />{/key}
 {/if}
-{#if adding}<AddMachine cap={d?.cap} bind:join {joined} onclose={() => (adding = false)} onshow={(n) => ((adding = false), (opened = n))} />{/if}
+{#if adding}<AddMachine cap={d?.cap} bind:join {joined} onclose={() => (adding = false)} onshow={(n) => ((adding = false), show(n))} />{/if}
 
 <style>
   .head {

@@ -170,6 +170,7 @@
 
   // Addresses of earlier consoles lead to where their content lives now.
   const moved = (p: string) => p.replace(/^\/(approvals|history)(?=\/|$)/, "/changes").replace(/^\/organization(?=\/|$)/, "/team");
+  const OVER = ["/malware", "/machines", "/databases", "/storage", "/backups", "/team", "/access"];
   let click = 0;
   // The page's code first, so the old page gives way to the new one and not
   // to a wait; after a moment it goes ahead and shows that it waits.
@@ -181,8 +182,8 @@
   }
   function navigate(href: string, from?: Element) {
     const to = moved(href);
-    // A find opens and closes over its page, which stays where it is.
-    const stays = section === "/malware" && route(to).section === "/malware";
+    // An item that opens and closes over its page: the page stays where it is.
+    const stays = OVER.includes(section) && route(to).section === section;
     const show = () => {
       history.pushState(null, "", to);
       path = location.pathname;

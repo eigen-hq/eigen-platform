@@ -35,6 +35,7 @@
   import BackupNights from "../../ds/viz/BackupNights.svelte";
   import MoonMonth from "../../ds/viz/MoonMonth.svelte";
   import RestoreTests from "../../ds/viz/RestoreTests.svelte";
+  import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
   import Along from "./Along.svelte";
   import OutSheet from "./OutSheet.svelte";
@@ -52,7 +53,7 @@
   type Backup = S["Backup"];
   type Data = { apps: App[]; backups: Backup[]; target?: S["BackupTarget"]; settings?: S["BackupSettings"]; gaps?: S["BackupGap"][]; changes?: Change[]; exports?: S["Exports"] };
 
-  let { admin }: PageProps = $props();
+  let { admin, open, onnavigate }: PageProps = $props();
 
   let d = $state<Data | null>(null);
   let failed = $state<unknown>(null);
@@ -150,10 +151,10 @@
   // What comes back, shared with the picture: an app pressed there starts it.
   let kind = $state<"" | "file" | "app" | "all">("");
   let chosen = $state("");
-  let one = $state("");
-  const oneApp = $derived(d?.apps.find((a) => a.name === one));
+  // The app the address names is open over the page.
+  const oneApp = $derived(d?.apps.find((a) => a.name === open));
   function bring(app: string, what: "file" | "app") {
-    one = "";
+    onnavigate("/backups");
     kind = what;
     chosen = app;
     document.getElementById("back")?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -282,7 +283,7 @@
         apps={d.apps.filter(backedUp).map((a) => ({ name: a.name, title: a.title || a.name, mark: logo(a), need: gaps.some((g) => g.app === a.name), twice: a.data?.secondCopy === "On" })).sort((x, y) => Number(y.need) - Number(x.need))}
         places={spots}
         onadd={admin ? () => (target?.configured ? openPlace("") : (sheet = "target")) : undefined}
-        onapp={(n) => (one = n)}
+        onapp={(n) => onnavigate(itemPath("/backups", n))}
       />
       {#if placeCheck?.state === "checking"}<p class="small pchk" role="status">Checking {placeCheck.target} before it holds a copy …</p>
       {:else if placeCheck}<div class="pchk"><Failure error={checkFailed(placeCheck.target, admin ? placeCheck.message : undefined)} doing="adding a place for the backups" />{#if admin && placeCheck.message}<p class="small why">{sentenceOf(plainOf(placeCheck.message))}</p>{/if}</div>{/if}
@@ -363,7 +364,7 @@
   {@const own = d.backups.filter((b) => b.app === oneApp.name)}
   {@const newest = own.find(restorable)}
   {@const rt = oneApp.restoreTest}
-  <Sheet title={oneApp.title || oneApp.name} icon="backup" page={`/apps/${encodeURIComponent(oneApp.name)}`} onclose={() => (one = "")}>
+  <Sheet title={oneApp.title || oneApp.name} icon="backup" page={`/apps/${encodeURIComponent(oneApp.name)}`} onclose={() => onnavigate("/backups")}>
     {#snippet lead()}{@render appLead(oneApp)}{/snippet}
     {#if own.some(running)}<p class="says">It is being backed up right now.</p>
     {:else if g && g.state !== "incomplete"}<div class="pchk"><Failure error={quoted(gapLine(g), g.message)} doing={`the backup of ${oneApp.title || oneApp.name}`} />{#if g.message}<p class="small why">{sentenceOf(plainOf(g.message))}</p>{/if}</div>

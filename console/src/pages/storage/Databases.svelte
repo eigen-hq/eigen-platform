@@ -28,6 +28,7 @@
   import DbShelf from "../../ds/viz/DbShelf.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
   import RoomBars from "../../ds/viz/RoomBars.svelte";
+  import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
   import { parts } from "../backups/shared";
   import BackTo from "./BackTo.svelte";
@@ -37,7 +38,7 @@
   type App = components["schemas"]["App"];
   type Data = { dbs: Db[]; apps: App[]; clients?: Client[]; changes?: Change[] };
 
-  let {}: PageProps = $props();
+  let { open: shown, onnavigate }: PageProps = $props();
 
   let d = $state<Data | null>(null);
   let failed = $state<unknown>(null);
@@ -97,14 +98,13 @@
   const grown = $derived(growing.reduce((s, x) => s + x.growth!, 0));
   const since = $derived(dbs.map((x) => x.growthSince).filter((x): x is string => !!x).sort()[0]);
 
-  // One database in the sheet; the card below goes back to a minute for the one picked there.
-  let opened = $state("");
+  // One database in the sheet, the one the address names; the card below goes back to a minute for the one picked there.
   let give = $state(false);
   let giving = $state(false);
-  const db = $derived(dbs.find((x) => x.app === opened));
+  const db = $derived(dbs.find((x) => x.app === shown));
   function open(name: string, tool = false) {
     give = tool;
-    opened = name;
+    onnavigate(itemPath("/databases", name));
   }
   let picked = $state("");
   const chosen = $derived(timed.find((x) => x.app === picked) ?? timed[0]);
@@ -228,7 +228,7 @@
 {/if}
 
 {#if db && d}
-  {#key db.app}<DbSheet {db} app={app(db.app)} clients={clients.filter((c) => c.app === db.app)} changes={d.changes ?? []} {give} onload={() => load()} onclose={() => (opened = "")} />{/key}
+  {#key db.app}<DbSheet {db} app={app(db.app)} clients={clients.filter((c) => c.app === db.app)} changes={d.changes ?? []} {give} onload={() => load()} onclose={() => onnavigate("/databases")} />{/key}
 {/if}
 
 <style>

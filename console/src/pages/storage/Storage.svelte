@@ -32,6 +32,7 @@
   import Sheet from "../../ds/Sheet.svelte";
   import Forecast from "../../ds/viz/Forecast.svelte";
   import Trend from "../../ds/viz/Trend.svelte";
+  import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
   import { decided, parts, waits } from "../backups/shared";
   import DiskMap from "./DiskMap.svelte";
@@ -41,7 +42,7 @@
   type App = S["App"];
   type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; use?: S["Storage"]; changes: S["ChangeRequest"][]; history: { at: number; used: number; size: number }[] };
 
-  let { admin, plan }: PageProps = $props();
+  let { admin, plan, open: shown, onnavigate }: PageProps = $props();
 
   let d = $state<Data | null>(null);
   let failed = $state<unknown>(null);
@@ -96,13 +97,14 @@
   const appOf = (name: string) => d?.apps.find((a) => a.name === name);
   const machines = $derived((d?.nodes ?? []).filter((n) => n.diskUsed !== undefined && n.disk > 0));
 
-  // One area of the block up close.
+  // One area of the block up close: an app by the address, a part of the page here.
   let opened = $state("");
-  const one = $derived(taking.find((u) => `app:${u.app}` === opened));
+  const one = $derived(taking.find((u) => u.app === shown));
   const small = $derived(fill ? taking.filter((u) => u.files + u.database < fill.used * SMALL) : []);
   function open(key: string) {
     if (key.startsWith("left:")) return clean(key);
-    opened = key;
+    if (key.startsWith("app:")) onnavigate(itemPath("/storage", key.slice(4)));
+    else opened = key;
   }
   function clean(key = "") {
     asking = admin ? key : "";
@@ -301,7 +303,7 @@
 
 {#if one}
   {@const a = appOf(one.app)}
-  <Sheet title={a?.title || one.app} icon="files" page={`/apps/${encodeURIComponent(one.app)}`} onclose={() => (opened = "")}>
+  <Sheet title={a?.title || one.app} icon="files" page={`/apps/${encodeURIComponent(one.app)}`} onclose={() => onnavigate("/storage")}>
     {#snippet lead()}{#if a}<AppIcon title={a.title || a.name} mark={logo(a)} size={32} />{:else}<Icon name="files" />{/if}{/snippet}
     <div class="ds-b first"><b>{big(one.files + one.database)}</b><span>{fill ? `${Math.max(1, Math.round((100 * (one.files + one.database)) / fill.used))} % of what is used. ` : ""}{a?.data?.secondCopy === "On" ? "It lies on two machines, so it counts twice." : ""}</span></div>
     {#if one.files}<Row icon="files" title={d?.use?.measured ? "Files" : "Set aside for files"} note={a?.data?.size && d?.use?.measured ? `${a.data.size.replace("Gi", " GB").replace("Mi", " MB")} set aside for them` : ""}>{#snippet trail()}<b class="num">{big(one.files)}</b>{/snippet}</Row>{/if}

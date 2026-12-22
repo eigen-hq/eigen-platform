@@ -76,7 +76,33 @@ type TaskSpec struct {
 	// Attachments are the files the person sent with an ask (E-209).
 	// +kubebuilder:validation:MaxItems=4
 	Attachments []TaskAttachment `json:"attachments,omitempty"`
+	// About is the one item of the cell an ask is about (E-628).
+	About *TaskAbout `json:"about,omitempty"`
 }
+
+// TaskAbout names an item of the cell as the API answers it (E-628): the
+// operation that reads it and, where that answers a list, the entry. It
+// says where the agent starts; it grants nothing.
+type TaskAbout struct {
+	// Operation is the operationId of a read agents have as a tool.
+	// +kubebuilder:validation:Pattern=`^[a-z][A-Za-z0-9]{0,63}$`
+	Operation string `json:"operation"`
+	// Params are the operation's path and query parameters.
+	// +kubebuilder:validation:MaxProperties=4
+	Params map[string]AboutValue `json:"params,omitempty"`
+	// Item is the entry of the answer that is meant, by the value of its
+	// field By (name, if empty). Without it the whole answer is.
+	Item AboutValue `json:"item,omitempty"`
+	// +kubebuilder:validation:Pattern=`^[A-Za-z]{1,40}$`
+	By string `json:"by,omitempty"`
+	// Title is the item in the words of who asked.
+	// +kubebuilder:validation:MaxLength=200
+	Title string `json:"title"`
+}
+
+// AboutValue is a name or an ID in a TaskAbout.
+// +kubebuilder:validation:MaxLength=253
+type AboutValue string
 
 // TaskRequest is the kind of a task that prepares a Request, RequestCalls
 // the operations its agent may call, whatever its tools are: what staff
