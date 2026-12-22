@@ -163,6 +163,8 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 				Evidence: "/v0/changes/" + cr.Name}
 		case decision == "Approved" && cr.Spec.Approval.Decision == decision && cr.Spec.Approval.ByID != "" && cr.Spec.Approval.ByID == c.ID && checks == nil && edit == nil:
 			return nil // their yes stands, a second one adds nothing (E-692)
+		case decision == "Rejected" && cr.Status.Code == cellv1.CodeNoRoom && cr.Status.Phase == cellv1.RunPending:
+			// An install that waits for room can be let go (E-791).
 		case cr.Spec.Approval.Decision != "":
 			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change was already decided",
 				Detail:   fmt.Sprintf("%s %s it, so your decision changes nothing.", cr.Spec.Approval.By, strings.ToLower(string(cr.Spec.Approval.Decision))),
@@ -570,20 +572,22 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	spec.Approval = cellv1.Approval{Required: true}
 	undo := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: app.Name + "-" + spec.Action + "-",
 		Annotations: map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(app.Generation, 10), cellv1.AnnotationAppUID: string(app.UID)}}, Spec: spec}
-	affects(r.Context(), "app/"+app.Name)
-	if err := s.Kube.Create(r.Context(), undo); err != nil {
+	ctx, cancel := toEnd(r.Context())
+	defer cancel()
+	affects(ctx, "app/"+app.Name)
+	if err := s.Kube.Create(ctx, undo); err != nil {
 		return err
 	}
-	affects(r.Context(), "change/"+undo.Name)
+	affects(ctx, "change/"+undo.Name)
 	// Recorded without a decision and decided in a call of its own, as
 	// admission asks of every person's decision. Should that call fail, the
 	// undo waits for an approval like any change.
 	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		if undo, err = s.change(r.Context(), undo.Name); err != nil {
+		if undo, err = s.change(ctx, undo.Name); err != nil {
 			return err
 		}
 		undo.Spec.Approval.Decision, undo.Spec.Approval.By, undo.Spec.Approval.ByID, undo.Spec.Approval.At = "Approved", c.Username, c.ID, &metav1.Time{Time: s.now()}
-		return s.Kube.Update(r.Context(), undo)
+		return s.Kube.Update(ctx, undo)
 	}); err != nil {
 		return err
 	}

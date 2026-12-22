@@ -312,10 +312,12 @@ func TestOutboundPorts(t *testing.T) {
 	}
 
 	smtp := admin.do(t, http.MethodPatch, "/v0/apps/"+app, map[string]any{"reason": "e2e", "patch": ports(995, 25)}, http.StatusAccepted)
-	if field(smtp, "approval", "decision") != nil {
-		t.Errorf("the owner opened port 25: %v", field(smtp, "approval"))
+	// Port 25 is no owner's to open: here the owner is an admin, whose own
+	// request is the yes (E-692).
+	if by := field(smtp, "approval", "by"); by != admin.username {
+		t.Errorf("port 25 opened by %v, not by an admin", by)
 	}
-	admin.do(t, http.MethodPost, "/v0/changes/"+field(smtp, "name").(string)+"/reject", nil, http.StatusOK)
+	admin.waitChange(t, field(smtp, "name").(string), 10*time.Minute, "Succeeded")
 }
 
 // An app's own container is fenced from its first instant: the network

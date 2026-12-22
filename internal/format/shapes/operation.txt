@@ -59,6 +59,7 @@ handOver name
 holdMailSender name
 hosting name
 installApp name
+judgeRoom name
 keepBackup name
 listAllBackups name
 listAppFiles name

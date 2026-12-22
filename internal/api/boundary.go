@@ -311,7 +311,7 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		problem("Changes waiting for a decision", changesErr)
 	}
 	for _, c := range changes.Items {
-		if c.Status.Phase == cellv1.RunWaitingForApproval {
+		if c.Status.Phase == cellv1.RunWaitingForApproval && c.Spec.Approval.Decision == "" {
 			waiting[c.Spec.App]++
 		}
 	}

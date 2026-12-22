@@ -21,6 +21,16 @@ Before you start: you need an admin role.
 
 Result: the card shows "Being set up", then **Open**. Within a few minutes the app is among Your apps with its address.
 
+## When an app has no room
+
+Before you press anything, the app says whether your machines have room for it. Any app can run in your cell, also a big one; it may need one more machine. When it has no room, its sheet says how much memory or disk it needs and how much is free. Then you choose:
+
+- **Add a machine** is what I recommend. Where your host sells machines, you see the size and the price first, and it costs nothing before you confirm there. Otherwise any server of your own joins (Guide: Add a machine).
+- **Install it once there is room** notes the app. It starts by itself as soon as a machine has room for it, also when you added the machine later or removed another app. Until then the catalog says "Waits for room". **Go without it** takes it back.
+- Where pausing an app you have would free enough, the sheet names that too. A paused app keeps its data.
+
+What runs already stays as it is: no app is stopped for a new one without you.
+
 ## Ask an agent to install
 
 Press the agent in the bottom right corner of the console and write what you need, for example "install a wiki" or "we need a tool for tasks". The agent looks in the catalog first, and a catalog app installs by itself. The change log shows it, and removing the app is its undo. For anything else the agent proposes the app's official image or repository: approve it in the task, and it goes on as in Guide: Bring your own app.
@@ -107,7 +117,7 @@ Result: the app restarts with it within a minute. The key goes straight into the
 
 - The card says what failed: read it and press **Try again**.
 - The address is taken: another app or deploy already uses the catalog app's name or address. Remove or rename that one first.
-- The app cannot be placed: read the message and ask the agent in the ask box what it needs. Machines are in Guide: Add a machine.
+- None of your machines can run the app: read the message and ask the agent in the ask box what it needs. Machines are in Guide: Add a machine.
 - The app's page says why it could not get a sign-in value, such as a file that is not there or a setup command that failed: press **Ask the agent**.
 - A new admin password could not be set: the one under **Sign-in** stays. Read what the app said and press **Make a new one** again, or ask the agent.
 - The password under **Sign-in** does not work after you brought the database back to an earlier minute, or in a copy of an app whose admin password you made new: press **Make a new one** there. After you bring back a whole backup, **Sign-in** shows the password of that time, and it works.

@@ -105,13 +105,15 @@ type changeView struct {
 	Approval   approvalView    `json:"approval"`
 	Phase      string          `json:"phase"`
 	Message    string          `json:"message,omitempty"`
-	CreatedAt  time.Time       `json:"createdAt"`
-	StartedAt  *time.Time      `json:"startedAt"`
-	FinishedAt *time.Time      `json:"finishedAt"`
-	Backup     string          `json:"backup,omitempty"`
-	Restore    string          `json:"restore,omitempty"`
-	Task       string          `json:"task,omitempty"`
-	MayDecide  bool            `json:"mayDecide"`
+	// WaitsFor: no-room, an install that starts once the machines have room.
+	WaitsFor   string     `json:"waitsFor,omitempty"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	StartedAt  *time.Time `json:"startedAt"`
+	FinishedAt *time.Time `json:"finishedAt"`
+	Backup     string     `json:"backup,omitempty"`
+	Restore    string     `json:"restore,omitempty"`
+	Task       string     `json:"task,omitempty"`
+	MayDecide  bool       `json:"mayDecide"`
 	// Revision is the app as it is now, for one who may decide: their
 	// approval names it (E-247).
 	Revision string `json:"revision,omitempty"`
@@ -124,6 +126,8 @@ type changeView struct {
 	// Rollback is what a rollback of the change brings back and what it
 	// loses, shown before approval (E-314).
 	Rollback *rollbackView `json:"rollback,omitempty"`
+	// Removal is what a removal takes and leaves, until it ended (E-796).
+	Removal *removalView `json:"removal,omitempty"`
 	// Tried is how the same task's change of the app's copy went (E-319):
 	// the agent tried it there first.
 	Tried *triedView `json:"tried,omitempty"`
@@ -242,12 +246,17 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 		Restores:  cr.Spec.Backup, Path: cr.Spec.Path, At: timePtr(cr.Spec.At), DeleteData: cr.Spec.DeleteData, Patch: json.RawMessage("null"),
 		Approval: approvalView{Required: cr.Spec.Approval.Required, Decision: cr.Spec.Approval.Decision,
 			By: cr.Spec.Approval.By, At: timePtr(cr.Spec.Approval.At), Reason: cr.Spec.Approval.Reason},
-		Phase: string(cr.Status.Phase), Message: cr.Status.Message, CreatedAt: cr.CreationTimestamp.Time,
+		Phase: string(cr.Status.Phase), Message: cr.Status.Message, WaitsFor: cr.Status.Code, CreatedAt: cr.CreationTimestamp.Time,
 		StartedAt: timePtr(cr.Status.StartedAt), FinishedAt: timePtr(cr.Status.FinishedAt),
 		Backup: cr.Status.Backup, Restore: cr.Status.Restore, Task: cr.Spec.Task,
 		Checks: []checkView{}, CheckedFrom: timePtr(cr.Status.CheckedFrom),
 		AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
 		Command: cr.Spec.Command, Direct: cr.Spec.Direct, Call: cr.Spec.Call, Output: cr.Status.Output,
+	}
+	// Approved, it no longer waits for a yes: the operator starts it in a
+	// moment and writes its next phase then.
+	if cr.Status.Phase == cellv1.RunWaitingForApproval && cr.Spec.Approval.Decision == "Approved" {
+		v.Phase = string(cellv1.RunPending)
 	}
 	for i, c := range cr.Spec.Checks {
 		cv := checkView{Kind: c.Kind, Max: c.Max, Text: c.Text, For: c.For}
@@ -350,7 +359,11 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 			out = append(out, v)
 			continue
 		}
-		out = append(out, viewChangeFor(c, cr, a, mine(cr, a), list.Items))
+		v := viewChangeFor(c, cr, a, mine(cr, a), list.Items)
+		if v.Removal, err = s.removal(r.Context(), cr, a); err != nil {
+			return err
+		}
+		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
 	writeJSON(w, http.StatusOK, out)
@@ -415,7 +428,11 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err := s.Kube.List(r.Context(), &all); err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, viewChangeFor(c, cr, a, mine(cr, a), all.Items))
+	v := viewChangeFor(c, cr, a, mine(cr, a), all.Items)
+	if v.Removal, err = s.removal(r.Context(), cr, a); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
 	return nil
 }
 

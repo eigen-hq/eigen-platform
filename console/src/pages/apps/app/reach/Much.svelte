@@ -5,6 +5,7 @@
   import { api, must } from "../../../../lib/api/client";
   import type { components } from "../../../../lib/api/schema";
   import { obj, open as isOpen } from "../../../../lib/change";
+  import { waits } from "../../../../lib/decide";
   import Failure from "../../../../lib/ui/Failure.svelte";
   import Icon from "../../../../ds/Icon.svelte";
   import Row from "../../../../ds/page/Row.svelte";
@@ -55,7 +56,7 @@
 </script>
 
 {#if failed}<Failure error={failed} doing="changing how much {s.title} takes and sends" />{/if}
-{#if asked}<p class="ax-says">A change of this waits for a yes.</p>{/if}
+{#if asked}<p class="ax-says">A change of this {waits(asked) ? "waits for a yes" : "is on its way"}.</p>{/if}
 {#if s.app?.url}
   <h3 class="ax-h">What one visitor may do</h3>
   <div class="ax-card">

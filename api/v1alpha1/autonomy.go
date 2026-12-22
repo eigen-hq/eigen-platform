@@ -455,6 +455,10 @@ func inWords(keys []string) string {
 	return strings.Join(says, "")
 }
 
+// ToEveryone is the kind of Widens for an app whose last group goes: it is
+// open to everyone in the cell then.
+const ToEveryone = "it opens the app to everyone"
+
 // Widens names what next opens past cur, for the API to look for in the
 // words of the person who asked (E-690): named are the values their words
 // must hold (a group, a domain, an address, a port, another app, an image),
@@ -471,7 +475,7 @@ func Widens(app string, cur, next AppSpec) (named, kinds []string) {
 		}
 	}
 	if len(cur.Access.Groups) > 0 && len(next.Access.Groups) == 0 {
-		add(&kinds, "it opens the app to everyone")
+		add(&kinds, ToEveryone)
 	}
 	for _, d := range next.Access.Domains() {
 		if !slices.Contains(cur.Access.Domains(), d) {

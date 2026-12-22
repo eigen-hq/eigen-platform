@@ -1,6 +1,7 @@
 # A change is recorded without a decision, and only the platform API
 # records the decision, once, in a call of its own. This holds for every
-# account, cluster admins included.
+# account, cluster admins included. An approved install that still waits for
+# room can be called off (E-791).
 #
 # Three policies decide by rule at creation (E-190, E-192, E-205):
 # policy:personal, a person's own change to their personal app, recorded by
@@ -73,7 +74,10 @@ spec:
       message: "a change is recorded without a decision and always needs approval; an admin decides through the platform API"
     - expression: >-
         request.operation != 'UPDATE' || object.spec.approval == oldObject.spec.approval ||
-        (variables.api && !has(oldObject.spec.approval.decision) && object.spec.approval.required)
+        (variables.api && !has(oldObject.spec.approval.decision) && object.spec.approval.required) ||
+        (variables.api && object.spec.approval.required && has(object.spec.approval.decision) && object.spec.approval.decision == 'Rejected' &&
+         oldObject.spec.action == 'install' && has(oldObject.status) && has(oldObject.status.code) && oldObject.status.code == 'no-room' &&
+         has(oldObject.status.phase) && oldObject.status.phase == 'Pending')
       message: "only the platform API records the decision on a change, once"
 ---
 apiVersion: admissionregistration.k8s.io/v1
