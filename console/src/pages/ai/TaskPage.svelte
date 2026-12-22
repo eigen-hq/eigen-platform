@@ -3,6 +3,7 @@
   // it in five stops: understood, looked, plan, did, proof. A stop shows
   // only what the platform holds; one still to come waits open. Below, what
   // the agents did before about the same thing.
+  import { byWhom, Whom } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { ended, headline, type Change } from "../../lib/change";
@@ -63,7 +64,7 @@
   // The item it is about (E-628), one tap away; the app itself has its own card.
   const about = $derived(t?.about && t.about.operation !== "getApp" ? { title: t.about.title, href: pathOf(t.about) } : undefined);
   const who = $derived(t ? agentName(t) : undefined);
-  const asker = $derived(!t ? "" : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${cap(t.requester.name)} asked` : `The ${cap(t.requester.name)} agent asked for it`);
+  const asker = $derived(!t ? "" : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${cap(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
   let mood = $state<Mood>("neutral");
 
   type Stop = { key: string; title: string; text: string; at: "done" | "now" | "next"; need?: boolean; href?: string };
@@ -104,7 +105,7 @@
     if (r) out.push({ key: "r", title: "Proof", text: r.outcome === "worked" ? "It checked after the change: it worked" : r.outcome === "didNotWork" ? "It checked after the change: it did not help" : "Too early to tell", at: "done" });
     else if (waits || on) out.push({ key: "r", title: "Proof", ...open("It checks whether it helped") });
     else if (quote) out.push({ key: "r", title: "Proof", text: `"${quote}"`, at: "done" });
-    if (t.stopped) out.push({ key: "s", title: t.stopped.why ? "Settled" : "Stopped", text: `${t.stopped.why ?? `by ${t.stopped.by}`}, ${ago(t.stopped.at)}`, at: "done" });
+    if (t.stopped) out.push({ key: "s", title: t.stopped.why ? "Settled" : "Stopped", text: `${t.stopped.why ?? `by ${byWhom(t.stopped.by)}`}, ${ago(t.stopped.at)}`, at: "done" });
     return out;
   });
   const before = $derived(t ? tasks.filter((x) => x.name !== name && (t.app ? x.app === t.app : !x.app && x.kind === t.kind)).sort((a, b) => when(b).localeCompare(when(a))) : []);

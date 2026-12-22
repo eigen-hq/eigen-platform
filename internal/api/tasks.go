@@ -457,10 +457,14 @@ func inList(v taskView) taskView {
 	return v
 }
 
-// begin is how s begins, n bytes at most and the mark of a cut.
+// begin is how s begins, n bytes at most and the mark of a cut, which falls
+// between two words unless the last one is longer than half of it.
 func begin(s string, n int) string {
 	s = strings.TrimSpace(s)
 	if short := cut(s, n); len(short) < len(s) {
+		if i := strings.LastIndexAny(short, " \t\n"); i > n/2 && !strings.ContainsAny(s[len(short):len(short)+1], " \t\n") {
+			short = strings.TrimRight(short[:i], " \t\n,;:")
+		}
 		return strings.TrimSpace(short) + "\u2026"
 	}
 	return s
@@ -1635,7 +1639,7 @@ func (s *Server) stopOne(ctx context.Context, c *Caller, name string, check func
 		}
 		now := metav1.NewTime(s.now())
 		t.Status.Phase, t.Status.FinishedAt, t.Status.Answer = cellv1.RunFailed, &now, nil
-		t.Status.Result = "Stopped by " + c.Username + "."
+		t.Status.Result = "Stopped by " + cell.Who(c.Username) + "."
 		t.Status.Stopped = &cellv1.TaskStop{By: c.Username, At: now}
 		// What people sent while it ran is stopped with it (E-218).
 		t.Status.Queued = nil

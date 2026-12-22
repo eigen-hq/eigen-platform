@@ -5,6 +5,8 @@
   // three steps, with its price where the host names one (E-564), or booked
   // at the host and joining by itself (E-660). Every
   // role reads; planned work, sites, removing and adding are the admins'.
+  import { said } from "../../lib/audit";
+  import { Whom } from "../../lib/who";
   import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -138,7 +140,7 @@
   const h = $derived(d ? head(d.nodes, d.cap, (n) => onMachine(d!.health, n.name), shares) : null);
   $effect(() => dots.set("/machines", h?.dot === "bad" ? "bad" : h?.dot === "warn" || h?.acting ? "warn" : undefined));
   const step = $derived([...(d?.usage.values() ?? [])][0]?.step ?? 300);
-  const marks = $derived([...(d?.usage.values() ?? [])].flatMap((u) => (u.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: `${a.actor}: ${a.detail || a.action}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) }))));
+  const marks = $derived([...(d?.usage.values() ?? [])].flatMap((u) => (u.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: `${Whom(a.actor, a.actorKind)}: ${a.detail || said(a.action)}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) }))));
   const shifts = $derived((d?.trends?.shifts ?? []).filter((s) => s.target.startsWith("node/") && (s.figure === "cpu" || s.figure === "memory")));
   const figure = (s: S["Trends"]["shifts"][number]) => (s.figure === "cpu" ? `processor ${+s.before.toFixed(1)} → ${+s.now.toFixed(1)} cores` : `memory ${big(s.before)} → ${big(s.now)}`);
   const oldest = $derived([...(d?.nodes ?? [])].sort((x, y) => x.joined.localeCompare(y.joined))[0]);

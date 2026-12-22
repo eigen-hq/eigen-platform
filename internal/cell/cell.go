@@ -120,6 +120,18 @@ func AgentOf(account string) (name, uid string, ok bool) {
 	return name, uid, ok && name != "" && uid != "" && account == AgentAccount(name, uid)
 }
 
+// Who names an account in a sentence a person reads: an agent by its name,
+// the operator as the platform, anyone else as they sign in.
+func Who(account string) string {
+	if name, _, ok := AgentOf(account); ok {
+		return "the " + strings.ToUpper(name[:1]) + name[1:] + " agent"
+	}
+	if account == "cell-operator" {
+		return "the platform"
+	}
+	return account
+}
+
 // CannotGoOn says why no agent could go on in task t after a reply, or
 // "": the task was not worked on by an agent, or its agent is
 // gone, being deleted, made again (another UID) or no longer takes such
@@ -173,6 +185,13 @@ type Config struct {
 	// say whether a device's name is public (E-538) and what receivers of
 	// the cell's mail see (E-638).
 	PublicResolvers []string
+	// Release is the platform's release the installer brought last; a clone's
+	// commit on a cell installed from one, which takes no releases (E-750).
+	Release string
+	// Releases is where the platform publishes them, and Early that this
+	// cell takes them before the others (CELL_UPDATES=early).
+	Releases string
+	Early    bool
 }
 
 // InstallerURL is where the public installer of the platform's releases
@@ -200,7 +219,8 @@ func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 		return Config{}, fmt.Errorf("read cell config: %w", err)
 	}
 	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Address6: cm.Data["address6"], Wildcard: cm.Data["wildcard"] == "true", AppsDomain: cm.Data["appsDomain"],
-		NamesURL: strings.TrimSuffix(cm.Data["namesUrl"], "/"), PublicResolvers: strings.FieldsFunc(cm.Data["publicResolvers"], func(r rune) bool { return r == ',' || r == ' ' })}
+		NamesURL: strings.TrimSuffix(cm.Data["namesUrl"], "/"), PublicResolvers: strings.FieldsFunc(cm.Data["publicResolvers"], func(r rune) bool { return r == ',' || r == ' ' }),
+		Release: cm.Data["release"], Releases: strings.TrimSuffix(cm.Data["releases"], "/"), Early: cm.Data["updates"] == "early"}
 	if cfg.PublicAddress == "" {
 		cfg.PublicAddress = cfg.Address
 	}

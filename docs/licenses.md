@@ -76,7 +76,9 @@ How to read the columns:
 | Country data for reach rules and Umami: IPtoASN's, as sapics/ip-location-db publishes it (`iptoasn-country.mmdb`) | GitHub release `latest`, checksum checked daily | PDDL-1.0 (the project's README) | yes | none | function: fetched only once a rule names a country (internal/api/geo.go), and by Umami's start when the published checksum changed (E-596) |
 | Platform image `cell-operator` (distroless static base) | per commit | AGPL-3.0-only; base Apache-2.0 and Debian | yes | **notices** in the image (E-551) | as its components above |
 | `cell-mail` base image | debian:trixie-slim | Debian (mixed free licenses) | yes | none extra | none known |
-| osquery, on the computers people join, never in the cell | 5.24.1 | Apache-2.0 or GPL-2.0-only, our choice Apache-2.0 (LICENSE) | yes | none: the join line fetches the project's own package from its GitHub release, we redistribute nothing | none: reports go only to the cell; the cell serves no configuration, no live queries and no file collection (E-623) |
+| `github.com/google/rpmpack`, in `cell-api`: the .rpm of the program for computers (E-830) | v0.7.1 | Apache-2.0 (LICENSE) | yes | license text goes along with the source | none (a library that writes a file) |
+| cavaliergopher/cpio, klauspost/pgzip, ulikunitz/xz, which it brings | v1.0.1, v1.2.6, v0.5.12 | BSD-3-Clause, MIT, BSD-3-Clause (LICENSE) | yes | as above | none |
+| Flathub, on the computers people join, never in the cell (E-830) | the store as it is | each app its own, shown by the store; the admin picks them | yes, as a store the admin uses | none: we redistribute no app | function: computers fetch the apps an admin chose from `dl.flathub.org`; the cell sends an admin's search words to `flathub.org`, nothing else and only then |
 
 Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), kubectl (Apache-2.0).
 
@@ -92,6 +94,8 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 | Memos | 26.11.3 | MIT | none found |
 | Nextcloud | 34.0.6 | AGPL-3.0; user_oidc and files_antivirus from its app store, AGPL | version check and news feed: **off** (E-548); its app store: at first start for the two apps the cell installs, and from its admin pages; its connectivity check when an admin opens the overview (function) |
 | Eigen Office | 0.1.5 | AGPL-3.0-only | none found (partial check) |
+| Langfuse (web and worker) | 4.103.0 | MIT without the `ee/` folders (LICENSE, read at v4.103.0); those are in the image under its Enterprise licence and stay off without a key, which the cell never sets. Images on Red Hat UBI 9 (its terms allow passing them on) | usage reports: **off** (`TELEMETRY_ENABLED=false`); update check to langfuse.com: cannot get out, the app reaches nothing outside the cell (E-775); a star counter from img.shields.io in the browser, on a card one can close (**open**: no setting for it) |
+| ClickHouse (in Langfuse's pod) | 26.3.62.3 | Apache-2.0 (LICENSE, read at v26.3.62.3-lts) | crash reports to crash.clickhouse.com, on in the image: **off** (E-775) |
 | Umami | 3.5.1 | MIT (LICENSE, read at v3.5.1) | telemetry, update check and Prisma's version check at start: **off** (E-596); MaxMind GeoLite2 City and ASN come in upstream's image and are **never loaded**: countries from the cell's open country data (below), which its start fetches from the project's GitHub release when it changed (function) |
 | Uptime Kuma | 2.5.13 | MIT | version check to uptime.kuma.pet: **off** from its first start through its own setting, which its About page can switch on again (E-553) |
 | Vikunja | 2.8.0 | AGPL-3.0-or-later | none: Sentry and Unsplash off by default |

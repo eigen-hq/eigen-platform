@@ -4,9 +4,11 @@
   // that starts it. After, the whole company sits side by side, each person
   // with their computer or its outline; a question on top lights up whose
   // computer answers it. Everybody else than admins and auditors sees their
-  // own, explained. What a computer tells, word for word, is one click deeper.
+  // own, explained. Under it what the company gives every computer and how it
+  // keeps them safe (E-830). What a computer tells and does, word for word,
+  // is one click deeper.
   import { api, must } from "../../lib/api/client";
-  import { nameOf, peopleOf, type User } from "../../lib/team";
+  import { nameOf, peopleOf, type Group, type User } from "../../lib/team";
   import { ago } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -24,8 +26,9 @@
   import Laptop from "../../ds/viz/Laptop.svelte";
   import type { PageProps } from "../page";
   import AddDevice from "./AddDevice.svelte";
+  import DeviceSetup from "./DeviceSetup.svelte";
   import DeviceSheet from "./DeviceSheet.svelte";
-  import { head, inviteMail, joinOf, lenses, mailTo, noteOf, partsOf, PRIVATE, PROMISE, signs, titleOf, type Code, type Device, type Devices, type Lens } from "./devices";
+  import { appKeys, day, head, inviteMail, joinOf, lenses, mailTo, noteOf, partsOf, PRIVATE, PROMISE, signs, speaks, titleOf, type Code, type Device, type Devices, type Lens } from "./devices";
   import { mark } from "../../lib/logos";
 
   let { role, admin, me }: PageProps = $props();
@@ -33,12 +36,14 @@
 
   let d = $state<Devices | null>(null);
   let users = $state<User[]>([]);
+  let groups = $state<Group[]>([]);
   let failed = $state<unknown>(null);
   async function load(from = api) {
     try {
-      const [v, u] = await Promise.all([mine ? from.GET("/v0/me/devices").then(must) : from.GET("/v0/devices").then(must), mine ? [] : from.GET("/v0/users").then(must)]);
+      const [v, u, g] = await Promise.all([mine ? from.GET("/v0/me/devices").then(must) : from.GET("/v0/devices").then(must), mine ? [] : from.GET("/v0/users").then(must), admin ? from.GET("/v0/groups").then(must) : []]);
       d = v;
       users = u;
+      groups = g;
       failed = null;
     } catch (e) {
       failed = e;
@@ -84,19 +89,21 @@
     : !mine && without.length ? `${people.length - without.length} of ${people.length} people have a computer here` : "",
   );
   // What needs a hand first, then by person.
-  const RANK = { attention: 0, quiet: 1, unknown: 2, waiting: 3, good: 4 };
+  const RANK = { lost: 0, closed: 1, attention: 2, quiet: 3, unknown: 4, waiting: 5, good: 6, erased: 7 };
   const sorted = $derived([...(d?.devices ?? [])].sort((x, y) => RANK[x.state] - RANK[y.state] || whose(x).localeCompare(whose(y))));
 
   let opened = $state("");
+  let losing = $state(false);
+  const open = (id: string, lost = false) => ((losing = lost), (opened = id));
   const shown = $derived(d?.devices.find((x) => x.id === opened));
 
   const offers = $derived.by((): (Offer | false | undefined)[] =>
-    !d?.enabled || !admin ? [] : sorted.filter((x) => x.state === "attention").map((x) => {
+    !d?.enabled || !admin ? [] : sorted.filter((x) => x.issues.length && (x.state === "closed" || x.state === "attention")).map((x) => {
       const u = person(x.person);
       const to = whose(x).split(/\s+/)[0]!;
       return u?.email && u.username !== me.username
-        ? { key: `device-${x.id}`, say: `${to}'s computer: ${x.issues[0]!.say}.`, why: "Only the person at the computer can do it. The mail says how.", yes: `Write to ${to}`, href: mailTo(x, u.email, to) }
-        : { key: `device-${x.id}`, say: `${titleOf(x)}: ${x.issues[0]!.say}.`, why: x.issues[0]!.do, yes: "Show me", open: () => (opened = x.id) };
+        ? { key: `device-${x.id}`, say: `${to}'s computer: ${x.issues[0]!.say}.`, why: x.state === "closed" ? "Company apps are closed on it until then. The mail says what to do." : x.closes ? `Company apps close on it on ${day(x.closes)}. The mail says what to do.` : "Only the person at the computer can do it. The mail says how.", yes: `Write to ${to}`, href: mailTo(x, u.email, to) }
+        : { key: `device-${x.id}`, say: `${titleOf(x)}: ${x.issues[0]!.say}.`, why: x.issues[0]!.do, yes: "Show me", open: () => open(x.id) };
     }),
   );
 
@@ -104,7 +111,7 @@
   // One question for all of them at once; whose computer answers it lights up.
   const asked = $derived(lenses(d?.devices ?? []));
   let lens = $state<Lens | "">("");
-  const answers = (x: Device) => (x.state === "waiting" ? undefined : signs(x).find((s) => s.key === lens));
+  const answers = (x: Device) => (!speaks(x) ? undefined : signs(x).find((s) => s.key === lens));
   const invited = $derived(without.filter((u) => u.email && u.username !== me.username));
   const link = `${location.origin}/devices`;
   // A large company: those without a computer are a face each only as far as they fit.
@@ -177,9 +184,14 @@
     {#if mine && d.enabled}
       {#each sorted as x (x.id)}
         <section class="dsec wide own">
-          <div class="oh"><b>{x.state === "waiting" ? "Your new computer" : titleOf(x)}</b><button type="button" class="lk" onclick={() => (opened = x.id)}>{x.issues.length ? "What to do ›" : "Open ›"}</button></div>
+          <div class="oh"><b>{x.state === "waiting" ? "Your new computer" : titleOf(x)}</b><span class="lks">{#if x.state !== "waiting" && x.state !== "lost" && x.state !== "erased"}<button type="button" class="lk" onclick={() => open(x.id, true)}>Lost it?</button>{/if}<button type="button" class="lk" onclick={() => open(x.id)}>{x.issues.length || x.state === "lost" ? "What to do ›" : "Open ›"}</button></span></div>
           {#if x.state === "waiting"}<div class="wait"><Laptop state="waiting" size={200} /><small>It joined. Its first word comes within a minute.</small></div>
-          {:else}<Anatomy state={x.state} os={x.os} parts={partsOf(x, ago)} label="What {titleOf(x)} told" />{/if}
+          {:else if x.state === "lost" || x.state === "erased"}<div class="wait"><Laptop state={x.state} size={200} /><small>{noteOf(x, ago)}</small></div>
+          {:else}
+            {#if x.state === "closed" || x.closes}<p class="until"><b>{x.state === "closed" ? "Company apps are closed on it." : `Company apps stay open until ${day(x.closes!)}.`}</b> {x.issues[0]?.say}. {x.issues[0]?.do}</p>{/if}
+            <Anatomy state={x.state} os={x.os} parts={partsOf(x, ago)} label="What {titleOf(x)} told" />
+            {#if x.apps.length}<div class="got"><span class="cap">From your company</span><ul>{#each x.apps as a (a.id)}<li><AppIcon title={a.name} mark={mark(appKeys(a))} size={28} />{a.name}{#if a.state !== "there"}<small>{a.state === "coming" ? "on its way" : "did not install yet"}</small>{/if}</li>{/each}</ul></div>{/if}
+          {/if}
         </section>
       {/each}
       {#if d.devices.length}<div class="more"><button type="button" class="b" onclick={add}><Icon name="plus" size={14} />Add another computer</button></div>{/if}
@@ -189,7 +201,7 @@
           <div class="lens" role="group" aria-label="Show whose computer is">
             {#each asked as a (a.key)}
               <button type="button" class="q" class:on={lens === a.key} aria-pressed={lens === a.key} onclick={() => (lens = lens === a.key ? "" : a.key)}>
-                <span class="beads" aria-hidden="true">{#each sorted.filter((x) => x.state !== "waiting").slice(0, 24) as x (x.id)}<i class={signs(x).find((s) => s.key === a.key)?.tone}></i>{/each}</span>
+                <span class="beads" aria-hidden="true">{#each sorted.filter(speaks).slice(0, 24) as x (x.id)}<i class={signs(x).find((s) => s.key === a.key)?.tone}></i>{/each}</span>
                 <span><b>{a.label}</b><small class:warn={a.warn > 0}>{a.ok === a.of ? (a.of === 1 ? "yes" : `all ${a.of}`) : `${a.ok} of ${a.of}`}</small></span>
               </button>
             {/each}
@@ -200,7 +212,7 @@
             {@const s = lens ? answers(x) : undefined}
             <li class="cp {x.state}" class:dim={lens && s?.tone !== "warn" && s?.tone !== "open"} style:--i={i}>
               <Laptop state={!lens ? x.state : s?.tone === "ok" ? "good" : s?.tone === "warn" ? "attention" : "unknown"} os={x.os} />
-              <button type="button" class="pick" onclick={() => (opened = x.id)}><b>{whose(x)}</b><small class={lens ? s?.tone : ""}>{lens ? (s?.say ?? "No word yet") : noteOf(x, ago)}</small></button>
+              <button type="button" class="pick" onclick={() => open(x.id)}><b>{whose(x)}</b><small class={lens ? s?.tone : ""}>{lens ? (s?.say ?? "No word yet") : noteOf(x, ago)}</small></button>
             </li>
           {/each}
           {#each outlines as u (u.username)}
@@ -221,14 +233,16 @@
       </section>
     {/if}
 
+    {#if d.enabled && !mine}<DeviceSetup bind:d {admin} {groups} />{/if}
+
     {#if d.enabled && d.devices.length}
       <section class="dsec wide strip">
         {@render never()}
-        <button type="button" class="lk" onclick={() => (words = true)}>What a computer tells ›</button>
+        <button type="button" class="lk" onclick={() => (words = true)}>What a computer tells and does ›</button>
       </section>
     {/if}
     {#if d.enabled || d.devices.length}
-      <AskBand title={mine ? "Something wrong with your computer?" : "Is a computer lost, slow or old?"} placeholder={mine ? "My disk is full" : "Whose computer is not encrypted?"} about="Devices" suggest={mine ? ["How do I install updates?", "What does encrypted mean?"] : ["Which computer needs attention first?", "Someone is leaving, what has to come back?", "How do I encrypt a laptop?"]} />
+      <AskBand title={mine ? "Something wrong with your computer?" : "Something about a computer?"} placeholder={mine ? "My disk is full" : "Whose computer is not encrypted?"} about="Devices" suggest={mine ? ["How do I install updates?", "What does encrypted mean?"] : ["A laptop was stolen", "Put Firefox on everyone's computer", "How do I encrypt a laptop?"]} />
     {:else if admin}
       <AskBand title="Not sure you need this?" placeholder="Which computers do you use?" about="Devices" suggest={["What happens when a laptop is stolen?", "We use Macs and Windows", "Do my people have to agree?"]} />
     {/if}
@@ -236,19 +250,22 @@
 {/if}
 
 {#if shown && d}
-  <DeviceSheet d={shown} mine={mine || shown.person === me.username} who={whose(shown)} email={person(shown.person)?.email} removeCommand={d.removeCommand} removable={mine || admin || shown.person === me.username} onclose={() => (opened = "")} onremoved={() => ((opened = ""), reload.run())} />
+  <DeviceSheet d={shown} mine={mine || shown.person === me.username} {admin} lose={losing} who={whose(shown)} email={person(shown.person)?.email} removeCommand={d.removeCommand} removable={mine || admin || shown.person === me.username} onclose={() => (opened = "")} onchanged={reload.run} onremoved={() => ((opened = ""), reload.run())} />
 {/if}
-{#if adding}<AddDevice bind:code {joined} onclose={() => (adding = false)} onshow={(id) => ((adding = false), (opened = id))} />{/if}
+{#if adding}<AddDevice bind:code {joined} onclose={() => (adding = false)} onshow={(id) => ((adding = false), open(id))} onwords={() => (words = true)} />{/if}
 {#if words && d}
-  <Sheet title="What a computer tells" icon="eye" mid onclose={() => (words = false)}>
+  <Sheet title="What a computer tells and does" icon="eye" mid onclose={() => (words = false)}>
     <Anatomy state="good" face parts={PROMISE} first="encryption" label="What a computer tells" />
-    <h3 class="sh">Word for word</h3>
+    <h3 class="sh">What it tells</h3>
     <dl class="tells">{#each d.reports as r (r.what)}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
-    <p class="small">Once a minute, this and nothing else.</p>
+    <p class="small">Once a minute, this and whether it did what follows. Nothing else.</p>
+    <h3 class="sh">What the company can do on it</h3>
+    <dl class="tells">{#each d.acts as r (r.what)}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
+    <p class="small">For this its program runs with full rights on the computer. It does nothing beyond this list.</p>
     {#if admin && d.enabled}
       <h3 class="sh">Stop it</h3>
       {#if sure}
-        <p class="small">Nothing comes in any more. The computers stay in the list as they are, and you can switch it on again at any time.</p>
+        <p class="small">Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a lost computer stays locked. You can switch it on again at any time.</p>
         <div class="acts"><button class="b warn" disabled={turning} onclick={() => turn(false)}>Switch off</button><button class="b" onclick={() => (sure = false)}>Keep it on</button></div>
         {@render missed()}
       {:else}<button type="button" class="b" onclick={() => (sure = true)}>Switch devices off</button>{/if}
@@ -295,6 +312,7 @@
     color: var(--mute);
   }
   .never ul,
+  .got ul,
   .join ul {
     display: flex;
     flex-wrap: wrap;
@@ -304,6 +322,7 @@
     list-style: none;
   }
   .never li,
+  .got li,
   .join li {
     display: flex;
     align-items: center;
@@ -353,6 +372,31 @@
     font-size: var(--t-title);
     font-weight: 600;
     letter-spacing: var(--tr-t);
+  }
+  .lks {
+    display: flex;
+    gap: var(--s4);
+  }
+  .until {
+    margin: 0 0 var(--s4);
+    max-width: 68ch;
+    font-size: var(--t-body);
+    line-height: 1.5;
+    color: var(--t2);
+  }
+  .until b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .got {
+    margin-top: var(--s5);
+    padding-top: var(--s4);
+    border-top: 1px solid var(--hl);
+  }
+  .got li small {
+    font-weight: 400;
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .oh .lk {
     background: none;
@@ -513,7 +557,7 @@
   .pick .lkc {
     color: var(--link);
   }
-  .attention .pick small:not(.ok, .open),
+  :is(.attention, .closed) .pick small:not(.ok, .open),
   .pick small.warn {
     color: var(--warn-ink);
   }

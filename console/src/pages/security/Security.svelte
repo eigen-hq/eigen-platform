@@ -5,7 +5,10 @@
   // itself it offers. Admins act, auditors read and change nothing.
   import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { said as actionSaid, who } from "../../lib/audit";
+  import { who } from "../../lib/audit";
+  import { targetWord } from "../../lib/auditview";
+  import { deedLine } from "../../lib/deed";
+  import { ROLES } from "../../lib/team";
   import { edgeToday, first, head, layers, names, signInsSaid, Word, type Key } from "../../lib/layers";
   import { logoKeys, mark } from "../../lib/logos";
   import { MALWARE } from "../../lib/malware";
@@ -120,6 +123,7 @@
     const a = apps?.find((x) => x.name === app);
     return mark(a ? logoKeys(a) : [app]);
   };
+  const inWords = (t: string) => targetWord(t, (k, n) => (k === "app" ? title(n) : k === "user" ? fullName(n) : k === "group" ? ROLES.find((r) => r.group === n)?.label.replace(/$/, "s") : undefined));
   const fullName = (u: string) => users?.find((x) => x.username === u)?.name || u;
   const page = (u: string) => `/team/${encodeURIComponent(u)}`;
 
@@ -391,7 +395,7 @@
 
     <AskBand title="Unsure about something?" sub="" placeholder="What happened?" about="Security" suggest={["Someone clicked a bad link", "What was kept out today?", "Are we safe from ransomware?"]} />
 
-    {#if latest}<Last text="Last here: {latest.security ?? `${actionSaid(latest.action)} by ${who(latest)}`}, {ago(latest.startedAt)}" href="/audit" label="security" {did} />{/if}
+    {#if latest}<Last text="Last here: {latest.security ?? `${deedLine(latest, inWords)}, by ${latest.actorKind === "person" ? fullName(latest.actor) : who(latest)}`}, {ago(latest.startedAt)}" href="/audit" label="security" {did} />{/if}
   </div>
 {/if}
 

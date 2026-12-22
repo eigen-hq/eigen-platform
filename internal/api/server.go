@@ -254,6 +254,9 @@ type Server struct {
 	Promises Promises
 	// Devices keeps people's computers (E-623); nil answers 503.
 	Devices Devices
+	// DeviceDir holds the program for people's computers per system and
+	// processor, such as linux-amd64 (E-830); empty offers none.
+	DeviceDir string
 	// APIHost is the host the API answers on (api.<domain>), for the line
 	// that joins a computer.
 	APIHost string
@@ -387,6 +390,7 @@ type Server struct {
 	rights   rights
 	apiDocs  apiDocs
 	requests requestWork
+	devices  deviceWork
 	// warning holds the budget warnings under way; lockBudget lets one at
 	// a time check, send and mark.
 	warning sync.WaitGroup
@@ -507,13 +511,27 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/malware", RoleAgent, s.getMalware},
 		{"GET", "/v0/devices", RoleAgent, s.listDevices},
 		{"PUT", "/v0/devices/switch", RoleAdmin, s.switchDevices},
+		{"PUT", "/v0/devices/settings", RoleAdmin, s.setDeviceSettings},
+		{"PUT", "/v0/devices/wifi", RoleAdmin, s.setDeviceWiFi},
+		{"DELETE", "/v0/devices/wifi", RoleAdmin, s.removeDeviceWiFi},
+		{"GET", "/v0/device-apps", RoleAgent, s.findDeviceApps},
+		{"PUT", "/v0/device-apps/{app}", RoleAdmin, s.setDeviceApp},
+		{"DELETE", "/v0/device-apps/{app}", RoleAdmin, s.removeDeviceApp},
 		{"DELETE", "/v0/devices/{id}", RoleAdmin, s.removeDevice},
+		{"PUT", "/v0/devices/{id}/lost", RoleAdmin, s.loseDevice},
+		{"DELETE", "/v0/devices/{id}/lost", RoleAdmin, s.findDevice},
+		{"POST", "/v0/devices/{id}/erase", RoleAdmin, s.eraseDevice},
+		{"PUT", "/v0/devices/{id}/allowed", RoleAdmin, s.allowDevice},
 		{"GET", "/v0/me/devices", RoleNone, s.listMyDevices},
 		{"POST", "/v0/me/devices/codes", RoleNone, s.createDeviceCode},
 		{"DELETE", "/v0/me/devices/{id}", RoleNone, s.removeMyDevice},
-		{"GET", "/v0/devices/join.sh", "", s.deviceJoinScript},
-		{"POST", "/v0/devices/enroll", "", s.enrollDevice},
-		{"POST", "/v0/devices/log", "", s.reportDevice},
+		{"PUT", "/v0/me/devices/{id}/lost", RoleNone, s.loseMyDevice},
+		{"DELETE", "/v0/me/devices/{id}/lost", RoleNone, s.findMyDevice},
+		{"GET", "/v0/devices/install.sh", "", s.deviceInstallScript},
+		{"GET", "/v0/devices/packages/{kind}/{arch}", "", s.devicePackage},
+		{"GET", "/v0/devices/program/{os}/{arch}", "", s.deviceProgramFile},
+		{"POST", "/v0/devices/join", "", s.joinDevice},
+		{"POST", "/v0/devices/report", "", s.reportDevice},
 		{"GET", "/v0/vulnerabilities", RoleAgent, s.getVulnerabilities},
 		{"POST", "/v0/malware/check", RoleViewer, s.checkPackages},
 		{"PUT", "/v0/malware/scanner", RoleAdmin, s.setScanner},
@@ -780,6 +798,9 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		// Which update waits and when it runs, what it brings, and moving it (E-562).
 		{"GET", "/v0/updates", RoleViewer, s.listUpdates},
+		{"GET", "/v0/platform-update", RoleViewer, s.getPlatformUpdate},
+		{"PUT", "/v0/platform-update", RoleAdmin, s.setPlatformUpdate},
+		{"GET", "/v0/platform-update/notes", RoleViewer, s.getPlatformUpdateNotes},
 		{"GET", "/v0/updates/{name}/notes", RoleViewer, s.getUpdateNotes},
 		{"PUT", "/v0/updates/{name}/postponement", RoleAdmin, s.postponeUpdate},
 		{"DELETE", "/v0/updates/{name}/postponement", RoleAdmin, s.resumeUpdate},

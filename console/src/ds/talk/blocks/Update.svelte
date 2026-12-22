@@ -2,6 +2,7 @@
   // An app's update (E-560, the design's Update): the version waiting for
   // it and when it runs (E-562), with Update now, Postpone and Back on plan
   // as on Updates.
+  import { byWhom } from "../../../lib/who";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { logoKeys, mark } from "../../../lib/logos";
@@ -26,7 +27,7 @@
     u.state === "window"
       ? `comes ${u.runsAt ? runsIn(u.runsAt) : "in the update window"}`
       : u.state === "postponed"
-        ? `postponed${u.postponed?.by ? ` by ${u.postponed.by}` : ""}${u.postponed?.reason ? `, ${u.postponed.reason}` : ""}; comes ${u.runsAt ? runsIn(u.runsAt) : "later"}`
+        ? `postponed${u.postponed?.by ? ` by ${byWhom(u.postponed.by)}` : ""}${u.postponed?.reason ? `, ${u.postponed.reason}` : ""}; comes ${u.runsAt ? runsIn(u.runsAt) : "later"}`
         : u.state === "holds"
           ? "held at its version: it waits for you"
           : "rolled back once: it waits for you";

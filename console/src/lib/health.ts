@@ -1,4 +1,5 @@
 // What the operator found in the layers under the apps (E-212).
+import { byWhom } from "./who.ts";
 import { api } from "./api/client";
 import type { components } from "./api/schema";
 import type { Finding } from "./finding";
@@ -41,7 +42,7 @@ type Work = components["schemas"]["PlannedWork"];
 
 /** What planned work means for the cell, in one sentence. */
 export function plannedLine(w: Work): string {
-  if (w.kind === "window") return `Until ${clock24(w.until!)}${w.by ? `, set by ${w.by}` : ""}: the cell leaves it alone and raises no alarm meanwhile.`;
+  if (w.kind === "window") return `Until ${clock24(w.until!)}${w.by ? `, set by ${byWhom(w.by)}` : ""}: the cell leaves it alone and raises no alarm meanwhile.`;
   if (w.kind === "packages") return "It updates its system: the cell leaves it alone until the update ends.";
   return "It restarts: the cell waits for it to come back.";
 }

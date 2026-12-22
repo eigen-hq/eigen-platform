@@ -412,7 +412,7 @@ func (s *Server) createExport(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 	}
 	// A browser that leaves now must not leave the mail paused alone.
-	ex, err := s.startExport(context.WithoutCancel(r.Context()), c.Username, "by "+c.Username, req.Final)
+	ex, err := s.startExport(context.WithoutCancel(r.Context()), c.Username, "by "+cell.Who(c.Username), req.Final)
 	if err != nil {
 		return err
 	}

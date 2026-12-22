@@ -1,10 +1,14 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"os/exec"
-	"regexp"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -13,199 +17,349 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/device"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// A computer joins with a person's code, as osquery 5.24.1 does it (the
-// bodies are captured ones), and shows what it reports; off, nothing joins
-// and nothing is taken in.
-func TestDevices(t *testing.T) {
-	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: cell.Devices, Namespace: cell.SystemNamespace}})
-	h.server.Now, h.server.Devices, h.server.APIHost = time.Now, &store.Memory{}, "api.x"
+// deviceTest is a cell with devices, a clock and computers that report.
+type deviceTest struct {
+	*harness
+	now   time.Time
+	mails []string
+}
 
-	list := func(path, token string) (bool, []any) {
-		t.Helper()
-		code, body := h.do("GET", path, token, nil)
-		if code != 200 {
-			t.Fatalf("%s: %d %v", path, code, body)
-		}
-		return field(body, "enabled").(bool), field(body, "devices").([]any)
+func newDeviceTest(t *testing.T) *deviceTest {
+	app := installed("notes", "oidc")
+	app.Status.URL = "https://notes.x"
+	d := &deviceTest{now: time.Date(2026, 12, 22, 9, 0, 0, 0, time.UTC), harness: newHarness(t, app,
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: cell.Devices, Namespace: cell.SystemNamespace}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: "cell-config", Namespace: cell.SystemNamespace}, Data: map[string]string{"domain": "x"}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: cell.MailSettings, Namespace: cell.SystemNamespace}, Data: map[string][]byte{"host": []byte("smtp.x"), "port": []byte("587"), "from": []byte("cell@x")}})}
+	mem := &store.Memory{}
+	mem.DeviceClock(func() time.Time { return d.now })
+	d.server.Now, d.server.Devices, d.server.APIHost = func() time.Time { return d.now }, mem, "api.x"
+	d.server.Identity.(*fakeIdentity).users = map[string]keycloak.User{
+		"admin-user":  {UID: "uid-admin-user", Username: "admin-user", Name: "Ada B", Email: "ada@x", Groups: []string{GroupAdmins}, Active: true},
+		"none-user":   {UID: "uid-none-user", Username: "none-user", Active: true},
+		"viewer-user": {UID: "uid-viewer-user", Username: "viewer-user", Active: true}}
+	d.server.Send = func(_ context.Context, _ cell.Mail, to []string, subject, _ string) error {
+		d.mails = append(d.mails, strings.Join(to, ",")+": "+subject)
+		return nil
 	}
-	enroll := func(code, host string) (int, any) {
-		return h.do("POST", "/v0/devices/enroll", "", map[string]any{"enroll_secret": code, "host_identifier": host, "platform_type": "9",
-			"host_details": map[string]any{"system_info": map[string]any{"hostname": "secret-name"}}})
-	}
-	row := map[string]any{"name": "mias\nlaptop", "vendor": "LENOVO", "model": "ThinkPad T14", "serial": "PF1", "os": "Ubuntu", "version": "24.04",
-		"encrypted": "0", "updated": "1761696000", "restart": "1", "size": "1000", "free": "50", "users": "mia,tom"}
-	report := func(key string) (int, any) {
-		return h.do("POST", "/v0/devices/log", "", map[string]any{"node_key": key, "log_type": "result", "data": []any{map[string]any{
-			"snapshot": []any{row}, "action": "snapshot", "name": "linux", "hostIdentifier": "u-1", "calendarTime": "Mon Dec 22 02:30:15 2026 UTC",
-			"unixTime": 1797904215, "epoch": 0, "counter": 0, "numerics": false}}})
-	}
+	return d
+}
 
-	// Off until an admin says otherwise.
-	if on, all := list("/v0/devices", "admin"); on || len(all) != 0 {
-		t.Errorf("a new cell: %v %v", on, all)
+func (d *deviceTest) ok(method, path, token string, body any) any {
+	d.t.Helper()
+	code, got := d.do(method, path, token, body)
+	if code/100 != 2 {
+		d.t.Fatalf("%s %s as %s: %d %v", method, path, token, code, got)
 	}
-	if code, _ := h.do("POST", "/v0/me/devices/codes", "none", nil); code != 409 {
-		t.Errorf("a code while off: %d", code)
-	}
-	if code, _ := enroll("x", "u-1"); code != 409 {
-		t.Errorf("enroll while off: %d", code)
-	}
-	for _, token := range []string{"none", "viewer", "auditor", "agent"} {
-		if code, _ := h.do("PUT", "/v0/devices/switch", token, map[string]any{"enabled": true}); code != 403 {
-			t.Errorf("%s switches devices on: %d", token, code)
-		}
-	}
-	if code, body := h.do("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true}); code != 200 || field(body, "enabled") != true {
-		t.Fatalf("switch on: %d %v", code, body)
-	}
+	return got
+}
 
-	// Only the person gets a line, for themselves.
-	if code, _ := h.do("POST", "/v0/me/devices/codes", "assistant", nil); code != 403 {
-		t.Errorf("an assistant gets a code: %d", code)
-	}
-	code, body := h.do("POST", "/v0/me/devices/codes", "none", nil)
-	m := regexp.MustCompile(`^curl -fsSL https://api\.x/v0/devices/join\.sh \| CELL_DEVICE_CODE=([a-z0-9]{20}) bash$`).FindStringSubmatch(field(body, "command").(string))
-	if code != 200 || m == nil {
-		t.Fatalf("code: %d %v", code, body)
-	}
-	if code, body := h.do("POST", "/v0/devices/enroll", "", map[string]any{"enroll_secret": m[1]}); code != 200 || field(body, "node_key") != nil {
-		t.Errorf("the check of a code: %d %v", code, body)
-	}
-	// A computer's failed try is no 403: it repeats, and the cell bans an
-	// address that collects them. Only the script's check is one.
-	if code, body := enroll("nope", "u-1"); code != 200 || field(body, "node_invalid") != true || field(body, "node_key") != nil {
-		t.Errorf("a wrong code: %d %v", code, body)
-	}
-	_, body = enroll(m[1], "U-1")
-	key, _ := field(body, "node_key").(string)
-	if len(key) < 20 {
-		t.Fatalf("enroll: %v", body)
-	}
-	if code, body := enroll(m[1], "u-2"); code != 200 || field(body, "node_invalid") != true || field(body, "node_key") != nil {
-		t.Errorf("the code a second time: %d %v", code, body)
-	}
-	if code, _ := h.do("POST", "/v0/devices/enroll", "", map[string]any{"enroll_secret": m[1]}); code != 403 {
-		t.Errorf("the check of a used code: %d", code)
-	}
-
-	// It is there at once, waiting for its first report. Only
-	// admins, auditors and agents see everyone's.
-	if code, _ := h.do("GET", "/v0/devices", "viewer", nil); code != 403 {
-		t.Errorf("a viewer sees everyone's: %d", code)
-	}
-	if _, all := list("/v0/devices", "auditor"); len(all) != 1 || field(all[0], "state") != "waiting" || field(all[0], "person") != "none-user" {
-		t.Errorf("joined: %v", all)
-	}
-	if code, _ := report(key); code != 200 {
-		t.Errorf("report: %d", code)
-	}
-	if _, body := report("wrong"); field(body, "node_invalid") != true {
-		t.Errorf("a report with a wrong key: %v", body)
-	}
-
-	_, all := list("/v0/devices", "agent")
-	d := all[0].(map[string]any)
-	if d["name"] != "mias laptop" || d["state"] != "attention" || d["encrypted"] != false || d["free"] != float64(50) || d["users"] != nil {
-		t.Errorf("reported: %v", d)
-	}
-	keys := []string{}
-	for _, i := range d["issues"].([]any) {
-		keys = append(keys, field(i, "key").(string))
-	}
-	if strings.Join(keys, " ") != "encryption updates restart room" {
-		t.Errorf("issues: %v", keys)
-	}
-
-	// Own computers only, for reading and for removing.
-	id := d["id"].(string)
-	if _, all := list("/v0/me/devices", "none"); len(all) != 1 {
-		t.Errorf("own: %v", all)
-	}
-	if _, all := list("/v0/me/devices", "viewer"); len(all) != 0 {
-		t.Errorf("another person's own: %v", all)
-	}
-	if code, _ := h.do("DELETE", "/v0/me/devices/"+id, "viewer", nil); code != 404 {
-		t.Errorf("another person removes it: %d", code)
-	}
-	if code, _ := h.do("DELETE", "/v0/devices/"+id, "viewer", nil); code != 403 {
-		t.Errorf("a viewer removes it: %d", code)
-	}
-
-	// Off: the list stays, and what the computer still
-	// says is thrown away.
-	h.do("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": false})
-	row["name"] = "later"
-	if code, _ := report(key); code != 200 {
-		t.Errorf("off: %d", code)
-	}
-	if on, all := list("/v0/devices", "admin"); on || len(all) != 1 || field(all[0], "name") != "mias laptop" {
-		t.Errorf("off keeps the list as it was: %v %v", on, all)
-	}
-	h.do("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
-	if code, _ := h.do("DELETE", "/v0/devices/"+id, "admin", nil); code != 204 {
-		t.Errorf("remove: %d", code)
-	}
-	if _, body := report(key); field(body, "node_invalid") != true {
-		t.Error("a removed computer still gets questions")
+func (d *deviceTest) refused(want int, method, path, token string, body any) {
+	d.t.Helper()
+	if code, got := d.do(method, path, token, body); code != want {
+		d.t.Errorf("%s %s as %s: %d %v, want %d", method, path, token, code, got, want)
 	}
 }
 
-// What a computer says of itself decides its state; what it could not tell
-// is never read as good or bad.
+// join adds a computer of token's person and answers its key.
+func (d *deviceTest) join(token, host string) string {
+	d.t.Helper()
+	command := field(d.ok("POST", "/v0/me/devices/codes", token, nil), "command").(string)
+	_, code, _ := strings.Cut(command, "CELL_DEVICE_CODE=")
+	key, _ := field(d.ok("POST", "/v0/devices/join", "", device.Join{Code: strings.TrimSuffix(code, " bash"), Host: host}), "key").(string)
+	if len(key) < 20 {
+		d.t.Fatal("no key")
+	}
+	return key
+}
+
+func (d *deviceTest) report(key string, r device.Report) device.Wants {
+	d.t.Helper()
+	b, _ := json.Marshal(r)
+	req := httptest.NewRequest(http.MethodPost, "/v0/devices/report", bytes.NewReader(b))
+	req.Header.Set("Device-Key", key)
+	req.Header.Set("Device-System", "linux-amd64")
+	rec := httptest.NewRecorder()
+	d.server.Handler().ServeHTTP(rec, req)
+	var w device.Wants
+	if err := json.Unmarshal(rec.Body.Bytes(), &w); rec.Code != 200 || err != nil {
+		d.t.Fatalf("report: %d %s", rec.Code, rec.Body)
+	}
+	return w
+}
+
+func (d *deviceTest) only(path, token string) map[string]any {
+	d.t.Helper()
+	all := field(d.ok("GET", path, token, nil), "devices").([]any)
+	if len(all) != 1 {
+		d.t.Fatalf("%s: %v", path, all)
+	}
+	return all[0].(map[string]any)
+}
+
+func (d *deviceTest) good() device.Report {
+	yes, no, fresh := true, false, d.now.Add(-time.Hour)
+	return device.Report{Name: "mias\nlaptop", OS: "Ubuntu", Version: "24.04", Encrypted: &yes, Updated: &fresh, Restart: &no, Size: 1000, Free: 500}
+}
+
+// A computer joins as the person who got the program, tells how it is, and
+// everyone sees what they may; off, nothing joins and nothing is kept.
+func TestDevices(t *testing.T) {
+	d := newDeviceTest(t)
+	d.refused(409, "POST", "/v0/me/devices/codes", "none", nil)
+	for _, token := range []string{"none", "viewer", "auditor", "agent"} {
+		d.refused(403, "PUT", "/v0/devices/switch", token, map[string]any{"enabled": true})
+	}
+	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
+	key := d.join("none", "h1")
+	if got := d.ok("POST", "/v0/devices/join", "", device.Join{Code: "nope", Host: "h2"}); field(got, "key") != nil {
+		t.Errorf("a wrong code: %v", got)
+	}
+	d.refused(403, "GET", "/v0/devices", "viewer", nil)
+	if c := d.only("/v0/devices", "auditor"); c["state"] != "waiting" || c["person"] != "none-user" {
+		t.Errorf("joined: %v", c)
+	}
+
+	// What is off until somebody says otherwise is not what computers do.
+	w := d.report(key, d.good())
+	if w.Off || !w.Updates || w.Screen != 10 || w.Lock != "" || w.Erase || len(w.Shut) != 0 || len(w.Apps) != 0 || w.WiFi != nil || w.Tell != nil {
+		t.Errorf("a sound computer: %+v", w)
+	}
+	if w := d.report("wrong", d.good()); !w.Off {
+		t.Errorf("a wrong key: %+v", w)
+	}
+	c := d.only("/v0/devices", "agent")
+	if c["name"] != "mias laptop" || c["state"] != "good" {
+		t.Errorf("reported: %v", c)
+	}
+
+	id := c["id"].(string)
+	d.only("/v0/me/devices", "none")
+	for _, call := range [][2]string{{"DELETE", ""}, {"PUT", "/lost"}} {
+		d.refused(404, call[0], "/v0/me/devices/"+id+call[1], "viewer", nil)
+		d.refused(403, call[0], "/v0/devices/"+id+call[1], "viewer", nil)
+	}
+
+	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": false})
+	later := d.good()
+	later.Name = "later"
+	if w := d.report(key, later); !w.Off || w.Updates {
+		t.Errorf("off: %+v", w)
+	}
+	if c := d.only("/v0/devices", "admin"); c["name"] != "mias laptop" {
+		t.Errorf("off keeps the list as it was: %v", c)
+	}
+	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
+	d.ok("DELETE", "/v0/devices/"+id, "admin", nil)
+	if w := d.report(key, d.good()); !w.Off {
+		t.Error("a removed computer still gets settings")
+	}
+}
+
+// What the company sets reaches the computers it is for, and nobody reads
+// the Wi-Fi's password again.
+func TestDeviceSettings(t *testing.T) {
+	d := newDeviceTest(t)
+	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
+	mine, other := d.join("admin", "h1"), d.join("viewer", "h2")
+	d.ok("PUT", "/v0/devices/settings", "admin", map[string]any{"screen": 5, "updates": false})
+	d.ok("PUT", "/v0/device-apps/org.videolan.VLC", "admin", map[string]any{"name": "VLC"})
+	d.ok("PUT", "/v0/device-apps/org.gimp.GIMP", "admin", map[string]any{"name": "GIMP", "groups": []string{GroupAdmins}})
+	list := d.ok("PUT", "/v0/devices/wifi", "admin", map[string]any{"name": "Office", "password": "correct horse"})
+	if b, _ := json.Marshal(list); strings.Contains(string(b), "correct horse") || field(field(list, "settings"), "wifi") != "Office" || field(field(list, "settings"), "keepOut") != true {
+		t.Errorf("the settings: %s", b)
+	}
+	if w := d.report(mine, d.good()); w.Updates || w.Screen != 5 || strings.Join(w.Apps, " ") != "org.videolan.VLC org.gimp.GIMP" || w.WiFi == nil || w.WiFi.Password != "correct horse" {
+		t.Errorf("an admin's: %+v", w)
+	}
+	if w := d.report(other, d.good()); strings.Join(w.Apps, " ") != "org.videolan.VLC" {
+		t.Errorf("one outside the group: %+v", w)
+	}
+	r := d.good()
+	r.Done = device.Done{Apps: map[string]string{"org.videolan.VLC": "", "org.gimp.GIMP": "no space", "org.secret.App": ""}, Failed: map[string]string{"wifi": "x"}}
+	d.report(mine, r)
+	b, _ := json.Marshal(d.only("/v0/me/devices", "admin"))
+	for _, want := range []string{`"state":"there"`, `"raw":"no space"`, `"take over the company's Wi-Fi"`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("without %s: %s", want, b)
+		}
+	}
+	if strings.Contains(string(b), "org.secret") {
+		t.Errorf("names a program that is not the company's: %s", b)
+	}
+	d.ok("DELETE", "/v0/device-apps/org.videolan.VLC", "admin", nil)
+	d.ok("DELETE", "/v0/devices/wifi", "admin", nil)
+	if w := d.report(other, d.good()); len(w.Apps) != 0 || w.WiFi != nil {
+		t.Errorf("taken away: %+v", w)
+	}
+	d.refused(400, "PUT", "/v0/device-apps/vlc;rm", "admin", map[string]any{"name": "x"})
+	d.refused(400, "PUT", "/v0/device-apps/org.a.B", "admin", map[string]any{"name": "x", "groups": []string{"nobody"}})
+	d.refused(400, "PUT", "/v0/devices/wifi", "admin", map[string]any{"name": "Office", "password": "short"})
+	d.refused(403, "PUT", "/v0/devices/settings", "auditor", map[string]any{"screen": 0})
+}
+
+// A computer that is not safe has its time, its person hears of it three
+// times, then company apps close on it; made safe it opens by itself.
+func TestDeviceKeepOut(t *testing.T) {
+	d := newDeviceTest(t)
+	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
+	key := d.join("admin", "h1")
+	open := d.good()
+	no := false
+	open.Encrypted = &no
+	step := func(days int, state string, shut bool, mails int) device.Wants {
+		t.Helper()
+		d.now = d.now.AddDate(0, 0, days)
+		fresh := d.now.Add(-time.Hour)
+		open.Updated = &fresh
+		d.report(key, open)
+		w := d.report(key, open) // a second report says nothing new
+		if c := d.only("/v0/devices", "admin"); c["state"] != state || len(w.Shut) > 0 != shut || len(d.mails) != mails {
+			t.Errorf("after %d days: %v, shut %v, mails %q", days, c["state"], w.Shut, d.mails)
+		}
+		return w
+	}
+	if w := step(0, "attention", false, 1); w.Tell == nil || !strings.Contains(w.Tell.Title, "Thursday, 21 January") {
+		t.Errorf("the first word: %+v", w.Tell)
+	}
+	step(20, "attention", false, 1)
+	step(8, "attention", false, 2)
+	if w := step(2, "closed", true, 3); strings.Join(w.Shut, " ") != "mail.x notes.x" || w.Lock != "" {
+		t.Errorf("closed: %+v", w)
+	}
+
+	id := d.only("/v0/devices", "admin")["id"].(string)
+	d.ok("PUT", "/v0/devices/"+id+"/allowed", "admin", map[string]any{"allowed": true})
+	step(1, "attention", false, 3)
+	d.ok("PUT", "/v0/devices/"+id+"/allowed", "admin", map[string]any{"allowed": false})
+	step(1, "attention", false, 3)
+	step(40, "closed", true, 4)
+	if w := d.report(key, d.good()); len(w.Shut) != 0 || w.Tell != nil {
+		t.Errorf("made safe: %+v", w)
+	}
+	d.ok("PUT", "/v0/devices/settings", "admin", map[string]any{"keepOut": false})
+	step(0, "attention", false, 4)
+	step(100, "attention", false, 4)
+}
+
+// A lost computer locks and its person is signed out everywhere; found, it
+// opens. Erasing takes an admin, a lost computer and its name.
+func TestDeviceLost(t *testing.T) {
+	d := newDeviceTest(t)
+	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
+	key := d.join("none", "h1")
+	d.report(key, d.good())
+	id := d.only("/v0/devices", "admin")["id"].(string)
+	d.refused(409, "POST", "/v0/devices/"+id+"/erase", "admin", map[string]any{"name": "mias laptop"})
+
+	if got := d.ok("PUT", "/v0/me/devices/"+id+"/lost", "none", nil); field(got, "state") != "lost" || field(got, "lostBy") != "none-user" {
+		t.Errorf("lost: %v", got)
+	}
+	if w := d.report(key, d.good()); !strings.Contains(w.Lock, "lost") || len(w.Shut) == 0 || w.Erase {
+		t.Errorf("a lost one: %+v", w)
+	}
+	d.refused(409, "DELETE", "/v0/devices/"+id, "admin", nil)
+	if got := d.ok("DELETE", "/v0/me/devices/"+id+"/lost", "none", nil); field(got, "state") != "good" {
+		t.Errorf("found: %v", got)
+	}
+	if w := d.report(key, d.good()); w.Lock != "" {
+		t.Errorf("found: %+v", w)
+	}
+
+	d.ok("PUT", "/v0/devices/"+id+"/lost", "admin", nil)
+	d.refused(400, "POST", "/v0/devices/"+id+"/erase", "admin", map[string]any{"name": "another"})
+	d.refused(403, "POST", "/v0/devices/"+id+"/erase", "auditor", map[string]any{"name": "mias laptop"})
+	d.ok("POST", "/v0/devices/"+id+"/erase", "admin", map[string]any{"name": "mias laptop"})
+	d.ok("DELETE", "/v0/devices/"+id+"/lost", "admin", nil)
+	if w := d.report(key, d.good()); w.Erase || w.Lock != "" {
+		t.Errorf("called off: %+v", w)
+	}
+	d.ok("PUT", "/v0/devices/"+id+"/lost", "admin", nil)
+	d.ok("POST", "/v0/devices/"+id+"/erase", "admin", map[string]any{"name": "mias laptop"})
+	if w := d.report(key, d.good()); !w.Erase {
+		t.Errorf("erase: %+v", w)
+	}
+	last := d.good()
+	last.Done.Erasing = true
+	if w := d.report(key, last); !w.Erase {
+		t.Errorf("the last word is not heard: %+v", w)
+	}
+	if c := d.only("/v0/devices", "admin"); c["state"] != "erased" {
+		t.Errorf("erased: %v", c)
+	}
+	d.refused(409, "DELETE", "/v0/devices/"+id+"/lost", "admin", nil)
+	d.ok("DELETE", "/v0/devices/"+id, "admin", nil)
+}
+
+// The program comes as what the person's system installs, with the code in
+// it; an address that ran out leads back to the page.
+func TestDevicePackage(t *testing.T) {
+	d := newDeviceTest(t)
+	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
+	d.server.DeviceDir = t.TempDir()
+	if err := os.WriteFile(filepath.Join(d.server.DeviceDir, "linux-amd64"), []byte("#!/bin/true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	get := func(path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		d.server.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		return rec
+	}
+	for _, p := range field(d.ok("POST", "/v0/me/devices/codes", "none", nil), "packages").([]any) {
+		url, _ := strings.CutPrefix(field(p, "url").(string), "https://api.x")
+		rec := get(url)
+		if field(p, "arch") == "arm64" {
+			if rec.Code != 404 {
+				t.Errorf("one the cell does not have: %d", rec.Code)
+			}
+			continue
+		}
+		head := map[any]string{"deb": "!<arch>\ndebian-binary", "rpm": "\xed\xab\xee\xdb"}[field(p, "kind")]
+		if rec.Code != 200 || !strings.HasPrefix(rec.Body.String(), head) || !strings.Contains(rec.Header().Get("Content-Disposition"), "company-computer.") {
+			t.Errorf("%s: %d %v", url, rec.Code, rec.Header())
+		}
+	}
+	if rec := get("/v0/devices/packages/deb/amd64?code=old"); rec.Code != 303 || rec.Header().Get("Location") != "https://console.x/devices" {
+		t.Errorf("an old address: %d %v", rec.Code, rec.Header())
+	}
+	if w := d.report(d.join("none", "h1"), d.good()); w.Program != hashOf("#!/bin/true\n") {
+		t.Errorf("the program it should be: %q", w.Program)
+	}
+	if got := get("/v0/devices/program/linux/amd64").Body.String(); got != "#!/bin/true\n" {
+		t.Errorf("the program: %q", got)
+	}
+	script := get("/v0/devices/install.sh").Body.String()
+	bash := exec.CommandContext(context.Background(), "bash", "-n")
+	bash.Stdin = strings.NewReader(script)
+	if out, err := bash.CombinedOutput(); err != nil || !strings.Contains(script, "\nhost=api.x\n") {
+		t.Errorf("the script: %v %s", err, out)
+	}
+}
+
+// What a computer could not tell is never read as good or bad.
 func TestDeviceState(t *testing.T) {
 	now := time.Date(2026, 12, 22, 0, 0, 0, 0, time.UTC)
 	fresh, old, yes, no := now.AddDate(0, 0, -3), now.AddDate(0, 0, -60), true, false
 	for name, c := range map[string]struct {
 		seen   time.Time
-		report *store.DeviceReport
+		report *device.Report
 		want   string
 		issues int
 	}{
-		"good":       {now, &store.DeviceReport{Encrypted: &yes, Updated: &fresh, Restart: &no, Size: 100, Free: 50}, "good", 0},
-		"not told":   {now, &store.DeviceReport{Updated: &fresh}, "unknown", 0},
-		"old":        {now, &store.DeviceReport{Encrypted: &yes, Updated: &old}, "attention", 1},
-		"quiet":      {old, &store.DeviceReport{Encrypted: &yes, Updated: &fresh}, "quiet", 0},
+		"good":       {now, &device.Report{Encrypted: &yes, Updated: &fresh, Restart: &no, Size: 100, Free: 50}, "good", 0},
+		"not told":   {now, &device.Report{Updated: &fresh}, "unknown", 0},
+		"old":        {now, &device.Report{Encrypted: &yes, Updated: &old}, "attention", 1},
+		"quiet":      {old, &device.Report{Encrypted: &yes, Updated: &fresh}, "quiet", 0},
 		"no report":  {now, nil, "waiting", 0},
 		"never came": {old, nil, "quiet", 0},
 	} {
-		if v := deviceView(store.Device{Seen: c.seen, Report: c.report}, now); v.State != c.want || len(v.Issues) != c.issues {
+		if v := deviceView(store.Device{Seen: c.seen, Report: c.report}, deviceDefaults, now); v.State != c.want || len(v.Issues) != c.issues {
 			t.Errorf("%s: %s %v", name, v.State, v.Issues)
-		}
-	}
-}
-
-// The script is one bash can read, holds the cell's address and the question
-// itself, and opens no more tables than that question reads.
-func TestDeviceJoinScript(t *testing.T) {
-	h := newHarness(t)
-	h.server.APIHost = "api.x"
-	code, body := h.do("GET", "/v0/devices/join.sh", "", nil)
-	script, _ := body.(string)
-	if code != 200 || !strings.Contains(script, "\nhost=api.x\n") || !strings.Contains(script, "\n--enable_tables="+deviceTables+"\n") ||
-		regexp.MustCompile(`CELL_DEVICE_(HOST|TABLES|CONFIG)`).MatchString(script) {
-		t.Errorf("script: %d %q", code, script)
-	}
-	var conf struct {
-		Schedule map[string]struct{ Query string }
-	}
-	_, rest, _ := strings.Cut(script, "<<'CONFIG'\n")
-	rest, _, _ = strings.Cut(rest, "\nCONFIG\n")
-	if err := json.Unmarshal([]byte(rest), &conf); err != nil || conf.Schedule["linux"].Query != deviceQueries["linux"] {
-		t.Errorf("the question on the computer: %v %q", err, rest)
-	}
-	bash := exec.CommandContext(context.Background(), "bash", "-n")
-	bash.Stdin = strings.NewReader(script)
-	if out, err := bash.CombinedOutput(); err != nil {
-		t.Errorf("bash -n: %v %s", err, out)
-	}
-	for system, query := range deviceQueries {
-		for _, m := range regexp.MustCompile(`(?:FROM|JOIN) ([a-z_]+)`).FindAllStringSubmatch(query, -1) {
-			if !strings.Contains(","+deviceTables+",", ","+m[1]+",") {
-				t.Errorf("%s asks %s, which the computer refuses", system, m[1])
-			}
 		}
 	}
 }

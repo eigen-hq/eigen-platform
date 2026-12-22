@@ -833,16 +833,59 @@ g push -q origin v9.9.9
 mkdir -p "$rel/published" "$rel/pubtmp"
 live() { printf '#!/bin/sh\nprintf "%%s\\n" %q\n' "signers='$1'" >"$rel/bin/curl"; }
 live "$(grep -v '^#' "$rel/repo/deploy/release-signers")"
-printf '#!/bin/sh\necho "$*" >"%s/gh-args"\nfor a; do [ -f "$a" ] && cp "$a" "%s/published/"; done\nexit 0\n' "$rel" "$rel" >"$rel/bin/gh"
+printf '#!/bin/sh\n[ "$1" != api ] || { printf "%%s\\thttps://x/run\\n" "${TESTED:-success}"; exit; }\necho "$*" >"%s/gh-args"\nfor a; do [ -f "$a" ] && cp "$a" "%s/published/"; done\nexit 0\n' "$rel" "$rel" >"$rel/bin/gh"
 chmod +x "$rel/bin/curl" "$rel/bin/gh"
 out=$(PATH=$rel/bin:$PATH TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
 check "release.sh publishes a tagged release and cleans up" "0:release create v9.9.9:5:written notes:" \
   "$rc:$(grep -o 'release create v9.9.9' "$rel/gh-args"):$(find "$rel/published" -type f | wc -l | tr -d ' '):$(cat "$rel/published/notes.md"):$(ls "$rel/pubtmp")"
+check "release.sh publishes for our own production first" 1 "$(grep -c -- --prerelease "$rel/gh-args")"
+rm "$rel/gh-args"
+out=$(PATH=$rel/bin:$PATH TESTED=failure TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
+check "release.sh publishes nothing whose update test failed" "1:1:no" "$rc:$(grep -c 'the update test failed: https://x/run' <<<"$out"):$([ -e "$rel/gh-args" ] && echo yes || echo no)"
+out=$(PATH=$rel/bin:$PATH URGENT='closes a hole' TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
+check "release.sh marks an urgent release, signed" "0:closes a hole:1" "$rc:$(cat "$rel/published/cell-v9.9.9.urgent"):$(grep -c 'cell-v9.9.9.urgent' "$rel/published/SHA256SUMS")"
 rm "$rel/gh-args"
 live "$(signer "$rel/other.pub")"
 out=$(PATH=$rel/bin:$PATH TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
 check "release.sh publishes nothing the live installer would refuse" "1:1:no:" "$rc:$(grep -c 'another release key' <<<"$out"):$([ -e "$rel/gh-args" ] && echo yes || echo no):$(ls "$rel/pubtmp")"
 unset -f live
+
+# promote (E-750): GitHub's marks follow what the address says of a release.
+# promoted <verdict of v0.7.0> <of v0.10.0> [v0.10.0 is a pre-release] prints
+# what it changed; v0.10.0 is the newest, v0.7.0 and v0.6.0 came before it.
+pro=$tmp/promote
+mkdir -p "$pro/bin"
+cat >"$pro/bin/gh" <<'GH'
+#!/usr/bin/env bash
+case "$*" in
+  *PATCH*) echo "$4 ${*:5}" >>"$PRO/did" ;;
+  *releases/latest*) if [ "$PRE" = true ]; then echo v0.7.0; else echo v0.10.0; fi ;;
+  *) jq -c "$4" <<<'[{"id":10,"tag_name":"v0.10.0","draft":false,"prerelease":'"$PRE"',"assets":[{"name":"cell-v0.10.0.urgent"}]},
+    {"id":7,"tag_name":"v0.7.0","draft":false,"prerelease":false,"assets":[]},{"id":8,"tag_name":"v0.8.0","draft":false,"prerelease":true,"assets":[]},
+    {"id":9,"tag_name":"v0.9.0-rc1","draft":false,"prerelease":true,"assets":[]},{"id":11,"tag_name":"v0.11.0","draft":true,"prerelease":true,"assets":[]}]' ;;
+esac
+GH
+cat >"$pro/bin/curl" <<'CURL'
+#!/usr/bin/env bash
+case "${*: -1}" in
+  https://v.example/v0.7.0) v=$V7 ;;
+  "https://v.example/v0.10.0?urgent=1" | https://v.example/v0.10.0) v=$V10 ;;
+  *) exit 6 ;;
+esac
+[ -n "$v" ] || exit 22
+echo '{"verdict":"'"$v"'","why":"because"}'
+CURL
+chmod +x "$pro/bin/gh" "$pro/bin/curl"
+promoted() {
+  : >"$pro/did"
+  PATH=$pro/bin:$PATH PRO=$pro V7=$1 V10=$2 PRE=${3:-true} RELEASE_VERDICT=https://v.example "$here/release.sh" promote >"$pro/out" 2>&1 || echo "exit $?"
+  sed -E 's|repos/\{owner\}/\{repo\}/releases/||; s/-F prerelease=//; s/-f make_latest=//' "$pro/did" | paste -sd, -
+}
+check "a release our production likes goes to everyone" "10 false true" "$(promoted go go)"
+check "one that still runs its day changes nothing" "" "$(promoted go wait)"
+check "no answer changes nothing" ":2" "$(promoted "" ""):$(grep -c '::warning::' "$pro/out")"
+check "the latest that went wrong is taken back for the one before" "7 false true,10 true false" "$(promoted go stop false)"
+check "nothing before it: the latest stays" ":1" "$(promoted stop wait):$(grep -c 'no release before it' "$pro/out")"
 
 check "get.sh carries the key of deploy/release-signers" "$(grep -v '^#' "$here/release-signers")" "$(sed -n "s/^signers='\(.*\)'$/\1/p" "$here/../get.sh")"
 source <(sed -n '/^fail()/p; /^sha256()/p; /^release()/,/^}/p' "$here/../get.sh")
@@ -892,7 +935,37 @@ mv "$rel/sig" "$pub/SHA256SUMS.sig"
 check "a release under another name is refused" "1:no" "$(cp -R "$pub" "$pub/../v9.9.10" && mv "$pub/../v9.9.10/cell-v9.9.9.tar.gz" "$pub/../v9.9.10/cell-v9.9.10.tar.gz" && installs v9.9.10)"
 signers=$(signer "$rel/other.pub")
 check "a release signed with another key is refused" "1:no:1" "$(installs v9.9.9):$(grep -c 'does not match the release key' "$rel/out")"
-unset -f curl fail
+
+# Which release a run takes (E-750): v9.9.9 is the latest, v9.10.0 is only in
+# the feed, v9.11.0 is a tag whose release is not signed yet.
+source <(sed -n '/^setting()/,/^}/p; /^pick()/,/^}/p' "$here/../get.sh")
+eval "had_$(declare -f curl)"
+curl() {
+  case "$*" in *releases/latest) [ ! -e "$rel/nonet" ] || return 6; printf https://github.com/test/cell/releases/tag/v9.9.9 ;; *) had_curl "$@" ;; esac
+}
+for v in v9.9.9 v9.11.0 v9.10.0; do printf '<entry><link rel="alternate" type="text/html" href="https://github.com/test/cell/releases/tag/%s"/></entry>\n' "$v"; done >"$rel/srv/test/cell/releases.atom"
+mkdir -p "$rel/srv/test/cell/releases/download/v9.10.0" "$rel/opt"
+touch "$rel/srv/test/cell/releases/download/v9.10.0/SHA256SUMS.sig"
+# picks <release that runs> <saved settings> [NAME=value ...]
+picks() {
+  if [ -n "$1" ]; then echo "$1" >"$rel/opt/VERSION"; else rm -f "$rel/opt/VERSION"; fi
+  printf '%b' "$2" >"$rel/install.env"
+  shift 2
+  (unset "${!CELL_@}"; [ $# -eq 0 ] || export "$@"; dir=$rel/opt settings=$rel/install.env; pick) 2>"$rel/out" || echo "exit $?"
+}
+check "a new cell gets the latest release" v9.9.9 "$(picks "" "")"
+check "an older one too" v9.9.9 "$(picks v9.9.8 "CELL_UPDATES=\n")"
+check "never one older than it runs" "v9.10.0:1" "$(picks v9.10.0 ""):$(grep -c 'runs v9.10.0, which is newer than v9.9.9' "$rel/out")"
+check "unless somebody names it" v9.9.8 "$(picks v9.10.0 "" CELL_VERSION=v9.9.8)"
+check "a cell that takes releases early gets the newest signed one" "v9.10.0 v9.10.0" "$(picks v9.9.9 "CELL_UPDATES=early\n") $(picks "" "" CELL_UPDATES=early)"
+printf 'CELL_UPDATES="early"\r\n' >"$rel/cell.env"
+check "also when only its settings file says so" v9.10.0 "$(picks "" "" CELL_SETTINGS_FILE="$rel/cell.env")"
+check "this run's word wins over the saved one" v9.9.9 "$(picks "" "CELL_UPDATES=early\n" CELL_UPDATES=default)"
+rm "$rel/srv/test/cell/releases.atom"
+touch "$rel/nonet"
+check "without an answer nothing is picked" "exit 1 exit 1" "$(picks v9.9.9 "") $(picks v9.9.9 "CELL_UPDATES=early\n")"
+check "a cell of another repository stays with it" "own/cell" "$(echo CELL_REPO=own/cell >"$rel/install.env"; unset CELL_REPO; settings=$rel/install.env; setting CELL_REPO)"
+unset -f curl had_curl fail setting pick picks
 
 # get.sh's update (E-180), with fake releases in $upd: release <dir> <version>
 # <exit> [command] makes one whose installer notes its run in $upd/runs, runs
@@ -901,6 +974,7 @@ source <(sed -n '/^say()/,/^}/p; /^run_install()/p; /^update()/,/^}/p' "$here/..
 on_terminal() { false; }
 upd=$(mktemp -d)
 settings=$upd/install.env
+result=$upd/install.json
 release() {
   mkdir -p "$1/deploy"
   echo "$2" >"$1/VERSION"
@@ -924,6 +998,9 @@ release "$upd/cell" v1 0
 check "a healthy update keeps no release before it" "0:v2:v2:cell" "$(updates v2 0)"
 check "a failed update goes back and installs the release before again" "1:v2:v3,v2:cell" "$(updates v3 1)"
 check "a failed update says where it went" "1:1:1" "$(grep -c 'the update to v3 failed: going back to v2' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/log")"
+echo '{"state": "failed"}' >"$result"
+updates v3 1 "echo broke >$result" >/dev/null
+check "a failed update keeps why" broke "$(cat "$upd/install-failed.json")"
 release "$upd/cell" v2 1
 check "going back that fails keeps the release before" "1:v2:v3,v2:cell" "$(updates v3 1)"
 check "going back that fails says so" 1 "$(grep -c 'going back to v2 failed too' "$upd/out")"
@@ -975,6 +1052,112 @@ check "the release before, installed by hand after an update that did not finish
 check "it comes back with the settings it ran with" CELL_DOMAIN=a "$(cat "$upd/seen")"
 rm -rf "$upd"
 unset -f on_terminal release say run_install update
+
+# update.sh takes the release the operator picked (E-750), on a machine below
+# $UPDATE_ROOT whose get.sh does what $up/get says.
+up=$(mktemp -d)
+mkdir -p "$up/bin" "$up/opt/cell/deploy" "$up/var/lib/cell" "$up/run"
+printf '#!/bin/sh\n. "%s/get"\n' "$up" >"$up/opt/cell/get.sh"
+printf '#!/bin/sh\necho again >>"%s/runs"\nexit $(cat "%s/again")\n' "$up" "$up" >"$up/opt/cell/deploy/install.sh"
+# The cell: get prints a ConfigMap of $up/maps, patch keeps the result.
+cat >"$up/bin/kubectl" <<'SH'
+#!/bin/sh
+case "$*" in
+  *patch*) [ ! -e "$up/away" ] || exit 1; for a; do f=$a; [ "$was" = --patch-file ] && break; was=$a; done; cat "$f" >"$up/told" ;;
+  *"get configmap cell-platform-updates"*) cat "$up/updates" ;;
+  *"get configmap cell-updates"*) echo '{"data": {"start": "0", "hours": "24"}}' ;;
+  *"get configmap cell-config"*) printf 'https://example.invalid/releases' ;;
+esac
+SH
+printf '#!/bin/sh\n[ ! -e "$up/nonet" ] && printf https://example.invalid/releases/tag/v0.7.0\n' >"$up/bin/curl"
+chmod +x "$up/bin/"* "$up/opt/cell/deploy/install.sh"
+export up
+# asks <version> [minutes ago] [state] [wish]: what the operator wrote.
+asks() {
+  python3 -c 'import datetime as d, json, sys
+now = d.datetime.now(d.timezone.utc)
+at = lambda m: (now - d.timedelta(minutes=int(m))).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+run = json.dumps({"version": sys.argv[1], "at": at(sys.argv[2])}) if sys.argv[1] else ""
+print(json.dumps({"data": {"run": run, "state": json.dumps({"looked": at(sys.argv[3])}), "wish": sys.argv[4]}}))' "$1" "${2:-1}" "${3:-5}" "${4:-}" >"$up/updates"
+}
+# upd8 runs it once and prints "<runs>|<release>|<state>:<error>".
+upd8() {
+  : >"$up/runs"
+  env -u CELL_STEP_DIR -u CELL_STEP_FILE PATH="$up/bin:$PATH" UPDATE_ROOT="$up" "$here/update.sh" >"$up/out" 2>&1 || echo "exit $?"
+  python3 -c 'import json, sys
+r = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else {}
+print(",".join(open(sys.argv[2]).read().split()), open(sys.argv[3]).read().strip(), r.get("state", "") + ":" + r.get("error", ""), sep="|")' "$up/var/lib/cell/update.json" "$up/runs" "$up/opt/cell/VERSION"
+}
+echo '{}' >"$up/var/lib/cell/update.json"
+echo v0.5.0 >"$up/opt/cell/VERSION"
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"' >"$up/get"
+asks ""
+check "without a word from the operator nothing happens" "|v0.5.0|:" "$(upd8)"
+asks v0.6.0 90
+check "what it asked for more than an hour ago is over" "|v0.5.0|:" "$(upd8)"
+asks v0.4.0
+check "an older release is never installed" "|v0.5.0|:" "$(upd8)"
+asks '../v0.6.0'
+check "only a release's name is taken" "|v0.5.0|:" "$(upd8)"
+echo dev >"$up/opt/cell/VERSION"
+asks v0.6.0
+check "a clone is left alone" "|dev|:" "$(upd8)"
+echo v0.5.0 >"$up/opt/cell/VERSION"
+check "the release asked for is installed" "v0.6.0|v0.6.0|updated:" "$(upd8)"
+check "the cell hears how it went" "updated v0.5.0 v0.6.0" "$(python3 -c 'import json, sys; r = json.loads(json.load(open(sys.argv[1]))["data"]["result"]); print(r["state"], r["from"], r["version"])' "$up/told")"
+# It does not come up: get.sh went back.
+failed() { printf 'echo "$CELL_VERSION" >>"$up/runs"; echo '"'"'{"error": {"step": "Sign-in", "message": "did not start"}}'"'"' >"$up/var/lib/cell/install-failed.json"; echo '"'"'{"state": "%s"}'"'"' >"$up/var/lib/cell/install.json"; exit 1\n' "$1" >"$up/get"; }
+failed ready
+asks v0.7.0
+check "a release that did not come up says why" "v0.7.0|v0.6.0|wentBack:Sign-in: did not start" "$(upd8)"
+check "asked once, it runs once" "|v0.6.0|wentBack:Sign-in: did not start" "$(upd8)"
+# The cell does not answer when it ends: it hears of it later.
+rm "$up/told" && touch "$up/away"
+failed failed
+asks v0.7.1
+check "a way back that failed too" "v0.7.1|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
+rm "$up/away"
+echo 1 >"$up/again"
+check "it tries again to go back" "again|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
+check "once an hour" "|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
+rm "$up/run/cell-update.tried"
+echo 0 >"$up/again"
+check "until the release before runs" "again|v0.6.0|wentBack:Sign-in: did not start" "$(upd8)"
+check "and the cell hears of it" 1 "$(grep -c wentBack "$up/told")"
+# No download: nothing changed on the machine.
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "  error: could not download"; exit 1' >"$up/get"
+asks v0.7.2
+check "a release that cannot be had" "v0.7.2|v0.6.0|notLoaded:could not download" "$(upd8)"
+# The machine went down in the middle: it goes on with the same release.
+echo '{"state": "running", "version": "v0.7.2", "from": "v0.6.0", "run": "x"}' >"$up/var/lib/cell/update.json"
+mkdir "$up/opt/cell.old"
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"; rmdir "$up/opt/cell.old"' >"$up/get"
+asks ""
+check "an update a power cut stopped goes on" "v0.7.2|v0.7.2|updated:" "$(upd8)"
+# The operator is silent: the machine looks itself, after two days.
+echo v0.6.0 >"$up/opt/cell/VERSION"
+echo '{}' >"$up/var/lib/cell/update.json"
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"' >"$up/get"
+asks "" 0 2000
+check "a day of silence is none" "|v0.6.0|:" "$(upd8)"
+asks "" 0 3000 '{"hold": true}'
+check "without the operator an admin's word still counts" "|v0.6.0|:" "$(upd8)"
+asks "" 0 3000
+check "without the operator for two days the machine takes the newest release" "v0.7.0|v0.7.0|updated:" "$(upd8)"
+rm -rf "$up"
+unset -f asks upd8 failed
+unset up
+
+# What ran before an update runs after it (E-750).
+curl() { [ -z "${FAKE_DOWN:-}" ] || [[ $* != *"$FAKE_DOWN"* ]]; }
+sleep() { :; }
+kubectl() { printf '%s\n' "files Ready" "chat ${FAKE_CHAT:-Ready}" "wiki NeedsAttention" "old ${FAKE_OLD:-Paused}"; }
+printf '%s\n' files chat old gone >"$tmp/ran-before"
+check "apps that run well are noted" "chat,files" "$(apps_ready | paste -sd, -)"
+check "a release under which everything runs again works" "0:" "$(CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 && echo 0:)"
+check "an app that ran before and does not now is named" "these apps ran before and do not now: chat:1" "$(FAKE_CHAT=NeedsAttention CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 | tr '\n' :; echo "${PIPESTATUS[0]}")"
+check "a sign-in that does not answer is named" "auth.c.x does not answer:1" "$(FAKE_DOWN=auth. CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 | tr '\n' :; echo "${PIPESTATUS[0]}")"
+unset -f curl sleep kubectl
 
 # A target named again on a live cell goes through the operator (E-69).
 # The fake cell's backup-target: one file per key in $tmp/bt.

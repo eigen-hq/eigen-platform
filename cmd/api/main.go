@@ -292,6 +292,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	platform.Catalog, platform.OpenAPI, platform.Login, platform.Console, platform.Join = catalog.FS, api.OpenAPI, login, console, join
 	platform.A2A = &cellapi.A2A{URL: "https://" + cellCfg.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
 	platform.Promises, platform.Devices, platform.APIHost = db, db, cellCfg.Host("api")
+	platform.DeviceDir = os.Getenv("DEVICE_DIR")
 	platform.Transcripts, platform.Notes, platform.Usage, platform.Actions, platform.ContextIndex, platform.Attachments, platform.Finds, platform.Lookups, platform.Traffic, platform.Traces = db, db, db, db, db, db, db, db, db, db
 	platform.ModelKey = cell.PlatformModelKey(secret)
 	// The detection at the edge (E-541), on a cell reachable from the
@@ -342,6 +343,8 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		go platform.KeepRequests(ctx, 5*time.Second)
 		// Who leaves today loses their access on time (E-627).
 		go platform.RunLeaves(ctx, time.Minute)
+		// The cell's host hears which release runs (E-750).
+		go platform.TellHost(ctx, time.Minute)
 		// What agents promised comes due (E-555).
 		go platform.KeepPromises(ctx, 30*time.Second)
 		// The calls rules let run by themselves go once their app is backed

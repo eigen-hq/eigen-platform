@@ -3,7 +3,7 @@
   // the same mark as on the charts. For admins each opens what it did to
   // the figures; auditors read the record alone (opens false).
   import type { components } from "../../../lib/api/schema";
-  import { failed, who } from "../../../lib/audit";
+  import { failed, Who } from "../../../lib/audit";
   import { targetWord } from "../../../lib/auditview";
   import { deedLine } from "../../../lib/deed";
   import { clock24, day } from "../../../lib/time";
@@ -25,7 +25,7 @@
   <h3 class="ax-h">What was done in this span</h3>
   <div class="ax-card">
     {#each shown as a (a.id)}
-      <Row title={deedLine(a, (t) => (t === target ? "it" : targetWord(t)))} note="{who(a)}, {day(a.startedAt)} {clock24(a.startedAt)}{end(a)}">
+      <Row title={deedLine(a, (t) => (t === target ? "it" : targetWord(t)))} note="{Who(a)}, {day(a.startedAt)} {clock24(a.startedAt)}{end(a)}">
         {#snippet lead()}<span class="ac-l" aria-hidden="true"><i class:agent={a.actorKind === "agent"} class:bad={failed(a)}></i></span>{/snippet}
         {#snippet trail()}{#if opens}<button class="lk" aria-expanded={open === a.id} onclick={() => (open = open === a.id ? null : a.id)}>{open === a.id ? "Close" : "What it did ›"}</button>{/if}{/snippet}
       </Row>

@@ -89,12 +89,10 @@ func (s *Server) inbox(ctx context.Context, c *Caller) (inboxView, error) {
 		if task.Requester.Kind != "Human" {
 			return out, nil
 		}
-		u, err := s.activeRequester(ctx, task.Name, task.Requester, task.For)
-		if err != nil {
+		var err error
+		if who, err = s.asker(ctx, task); err != nil {
 			return out, err
 		}
-		// A role gained since the task ran does not widen what it reads (E-234).
-		who = &Caller{ID: u.UID, Username: u.Username, Groups: capped(u.Groups, task.For), Role: cmp.Or(task.For, RoleOf(u.Groups))}
 	}
 	var items []inboxItem
 	var later *corev1.ConfigMap

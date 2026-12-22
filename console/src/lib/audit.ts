@@ -3,6 +3,7 @@
 // it runs changes neither its rows nor its file.
 import type { components } from "./api/schema";
 import { csv } from "./csv.ts";
+import { byWhom, Whom } from "./who.ts";
 
 type Action = components["schemas"]["Action"];
 type Page = components["schemas"]["ActionPage"];
@@ -36,7 +37,10 @@ export async function auditCsv(read: (since: string, before?: string) => Promise
 // unnamed call (POST /v0/...) stay as they are.
 export const said = (action: string) =>
   /^[a-z][A-Za-z]*$/.test(action) ? action.replace(/[A-Z]/g, (x) => ` ${x.toLowerCase()}`).replace(/^./, (x) => x.toUpperCase()) : action;
-export const who = (a: Action) => (a.actorKind === "operator" ? "Operator" : a.actor);
+/** Who did it, in the middle of a sentence. */
+export const who = (a: Action) => byWhom(a.actor, a.actorKind);
+/** The same on its own or at a start. */
+export const Who = (a: Action) => Whom(a.actor, a.actorKind);
 export const failed = (a: Action) => a.outcome === "failed" || a.outcome === "rolledBack";
 
 /** The markers of actions on a chart (E-311): an agent's in its color, a failed one as needing a look. */

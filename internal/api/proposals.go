@@ -83,6 +83,8 @@ var proposable = map[string]settingProposal{
 	"PUT /v0/mail/sender-limits": {op: "setSenderLimit", check: proposeSenderLimit, done: protectionDone},
 	// A place apps' reach rules name: every app that names it follows (E-545).
 	"PUT /v0/places/{place}": {op: "setPlace", request: placeApproval, done: placeDone},
+	// When the platform takes its own releases (E-750).
+	"PUT /v0/platform-update": {op: "setPlatformUpdate", check: proposePlatformUpdate, done: platformUpdateDone},
 	// A call of an outside tool not marked read-only (E-203).
 	"POST /v0/mcp-servers/{name}/tools/{tool}": {op: "callMCPTool", request: mcpApproval, done: mcpDone},
 }

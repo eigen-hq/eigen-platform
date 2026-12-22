@@ -3,6 +3,7 @@
   // (an agent's own mistakes in its voice), and taking it back. What waits
   // for an OK comes first; one change opens under /changes/<name>, what
   // staff asked for under /changes/requests/<id>.
+  import { Whom } from "../../lib/who";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { ended, headline, type Change } from "../../lib/change";
@@ -127,7 +128,7 @@
 
   const title = (app: string) => titles.get(app) ?? app;
   const byName = $derived(new Map(apps.map((a) => [a.name, a])));
-  const who = (c: Change) => (c.requester.kind === "Agent" ? `The ${c.requester.name} agent` : c.requester.kind === "Operator" ? "The platform" : c.requester.name);
+  const who = (c: Change) => Whom(c.requester.name, c.requester.kind);
   const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   // What waits: the changes this person decides, and what staff asked for.

@@ -22,7 +22,7 @@ Result: the platform installs or opens the app and lets them in. You are not ask
 ## Ask back, or say no
 
 - **Ask back**, beside a person's words in the request: write your question. The request waits until they answer, and you can still decide it.
-- **No**: write why and press **Decline**. They read it as you wrote it.
+- **No**: write why and press **Decline**. They read it as you wrote it, with the way to ask again.
 - **Point them to it**: shows when they can open an app that does this already. It writes the question for you.
 
 ## Give them something else

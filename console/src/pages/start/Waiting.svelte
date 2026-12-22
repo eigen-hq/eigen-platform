@@ -2,6 +2,7 @@
   // What waits for this person on Changes (E-577): yes, no or later right
   // here, the first few open and the rest behind a line. "Later" holds on
   // every device until tomorrow at eight (E-532) and can be taken back.
+  import { Whom } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { safety, type Change } from "../../lib/change";
@@ -71,7 +72,7 @@
       delete kept[c.name];
       return null;
     });
-  const who = (c: Change) => (c.requester.kind === "Agent" ? `The ${c.requester.name} agent` : c.requester.kind === "Operator" ? "The platform" : c.requester.name);
+  const who = (c: Change) => Whom(c.requester.name, c.requester.kind);
 </script>
 
 {#if mine.length || wanted.length}

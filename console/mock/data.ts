@@ -71,6 +71,7 @@ export type Cell = {
   health: S["CellHealth"];
   backupSettings: S["BackupSettings"];
   updateSettings: S["UpdateSettings"];
+  platformUpdate: S["PlatformUpdate"];
   company: S["Company"];
   mailBackup: S["MailBackup"];
   security: S["Security"];
@@ -486,6 +487,7 @@ export function cell(now: number, domain: string): Cell {
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
     entry("hedgedoc", "HedgeDoc", "Writing and knowledge", "Write notes, agendas and slides together in Markdown and share them with a link.", "1.12.3", "md", { storage: "2Gi" }),
+    entry("langfuse", "Langfuse", "Development", "See what an AI did for each answer, step by step, score the answers and compare a new version with the old. The cell's own agents are in it from the start.", "4.103.0", "langfuse", { storage: "10Gi", bucket: true }),
     entry("memos", "Memos", "Writing and knowledge", "Jot down quick notes, links and to-dos, keep them private or share them with your team.", "26.11.3", "notes", { storage: "2Gi" }),
     entry("nextcloud", "Nextcloud", "Files and documents", "Store and share files, calendars and contacts, and reach them from every computer and phone.", "34.0.6", "cloud", { storage: "10Gi", downloads: nextcloudApps }),
     entry("umami", "Umami", "Websites and IT", "See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.", "3.5.1", "insights", { auth: "none", storage: "256Mi" }),
@@ -504,7 +506,7 @@ export function cell(now: number, domain: string): Cell {
   for (const e of catalog) if (follows[e.name]) e.follows = follows[e.name];
 
   // The short word for what each app is for (E-562).
-  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", paperless: "Scans" };
+  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Scans" };
   for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
 
   const change = (name: string, a: string, action: S["ChangeRequest"]["action"], phase: S["ChangeRequest"]["phase"], ago: number, more: Partial<S["ChangeRequest"]> = {}): S["ChangeRequest"] => {
@@ -847,7 +849,7 @@ export function cell(now: number, domain: string): Cell {
       phase: (a.name === "paperless" && d === 2) || (a.name === "memos" && d === 0) ? "Failed" : "Completed",
       message:
         a.name === "paperless" && d === 2
-          ? "The backup of paperless stopped after 30 minutes: the backup target did not answer. The app runs as before; the backup from the night before holds its data. The platform tries again tonight."
+          ? "The backup of paperless stopped after 30 minutes: the backup target did not answer. The app runs as before; the backup from the night before holds its data. The platform tries again by itself."
           : a.name === "memos" && d === 0
             ? MEMOS_STOPPED
             : undefined,
@@ -860,6 +862,9 @@ export function cell(now: number, domain: string): Cell {
       ...(a.name === "outline" && d === 1 ? { keep: true } : {}),
     })),
   );
+  // Paperless worked when it was tried again, hours after that night (E-633).
+  const missed = backups.findIndex((b) => b.name === "paperless-nightly-2");
+  backups.splice(missed, 0, { ...backups[missed]!, name: "paperless-retry-2", reason: "retry", phase: "Completed", message: undefined, createdAt: at(2 * DAY + 2 * HOUR), completedAt: at(2 * DAY + 2 * HOUR - 6 * MIN) });
 
   const node = (name: string, more: Partial<S["Node"]>): S["Node"] => ({
     name,
@@ -2367,8 +2372,8 @@ export function cell(now: number, domain: string): Cell {
       { id: "19", actorKind: "person", actor: "admin", action: "grantIdentityRights", targets: ["user/jonas"], detail: "realm-admin, in the identity's own admin console", outcome: "succeeded", startedAt: at(12 * MIN), endedAt: at(12 * MIN), security: "Rights to administer the identity granted to jonas by a person" },
       // A security event and the mail that told the admins (E-261).
       { id: "9", actorKind: "operator", actor: "cell-operator", action: "warnAdmins", targets: ["user/jonas", "group/cell-admins"], detail: "mailed 2 admins: Admin role changed by an agent (added jonas)", outcome: "succeeded", startedAt: at(40 * MIN), endedAt: at(40 * MIN) },
-      { id: "8", actorKind: "agent", actor: "ops", action: "changeGroupMembers", targets: ["group/cell-admins", "user/jonas"], task: "people-onboard-r2k8", detail: "added jonas", outcome: "succeeded", startedAt: at(41 * MIN), endedAt: at(41 * MIN), security: "Admin role changed by an agent (added jonas)" },
-      { id: "6", actorKind: "agent", actor: "ops", action: "restartApp", targets: ["app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "succeeded", startedAt: at(40 * MIN), endedAt: at(39 * MIN) },
+      { id: "8", actorKind: "agent", actor: "cell-agent-ops.4f1c7a02-93de-4b1c-8d0f-1f7c55b0a9e3", action: "changeGroupMembers", targets: ["group/cell-admins", "user/jonas"], task: "people-onboard-r2k8", detail: "added jonas", outcome: "succeeded", startedAt: at(41 * MIN), endedAt: at(41 * MIN), security: "Admin role changed by an agent (added jonas)" },
+      { id: "6", actorKind: "agent", actor: "cell-agent-ops.4f1c7a02-93de-4b1c-8d0f-1f7c55b0a9e3", action: "restartApp", targets: ["app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "succeeded", startedAt: at(40 * MIN), endedAt: at(39 * MIN) },
       { id: "5", actorKind: "operator", actor: "cell-operator", action: "update", targets: ["app/nextcloud", "change/nextcloud-update-3f8a"], outcome: "succeeded", startedAt: at(3 * HOUR - 2 * MIN), endedAt: at(3 * HOUR - 6 * MIN) },
       { id: "7", actorKind: "machine", actor: "m3", action: "join", targets: ["node/m3"], outcome: "succeeded", startedAt: at(5 * HOUR), endedAt: at(5 * HOUR) },
       { id: "30", actorKind: "person", actor: "anna", action: "lockUser", targets: ["user/tom"], outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
@@ -2379,7 +2384,7 @@ export function cell(now: number, domain: string): Cell {
       { id: "41", actorKind: "person", actor: "anna", action: "createDeploy", targets: ["deploy/campaign-board"], detail: "via assistant", outcome: "succeeded", startedAt: at(4 * DAY), endedAt: at(4 * DAY) },
       { id: "4", actorKind: "person", actor: "anna", action: "approveChange", targets: ["change/nextcloud-update-3f8a", "app/nextcloud"], outcome: "succeeded", startedAt: at(3 * HOUR), endedAt: at(3 * HOUR) },
       { id: "3", actorKind: "operator", actor: "cell-operator", action: "backup", targets: ["app/nextcloud"], outcome: "succeeded", startedAt: at(9 * HOUR), endedAt: at(9 * HOUR - 4 * MIN) },
-      { id: "2", actorKind: "agent", actor: "ops", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },
+      { id: "2", actorKind: "agent", actor: "cell-agent-ops.4f1c7a02-93de-4b1c-8d0f-1f7c55b0a9e3", action: "createChange", targets: ["change/nextcloud-memory-7k2p", "app/nextcloud"], task: "diagnose-nextcloud-x4mq", outcome: "accepted", startedAt: at(18 * MIN), endedAt: at(18 * MIN) },
       { id: "1", actorKind: "person", actor: "paul", action: "restartApp", targets: ["app/outline"], detail: "viewers read only", outcome: "failed", startedAt: at(DAY), endedAt: at(DAY) },
       { id: "0", actorKind: "operator", actor: "cell-operator", action: "endSupport", targets: ["user/lee"], detail: "support access ended at 2026-12-06 18:00 UTC", outcome: "succeeded", startedAt: at(2 * DAY), endedAt: at(2 * DAY) },
       { id: "21", actorKind: "person", actor: "anna", action: "setModelsBudget", targets: ["cell"], outcome: "succeeded", startedAt: at(2 * DAY + 3 * HOUR), endedAt: at(2 * DAY + 3 * HOUR) },
@@ -2555,6 +2560,17 @@ export function cell(now: number, domain: string): Cell {
     backupSettings: { retentionDays: 30, keepCopies: 3 },
     // No zone yet: the first admin's console sets it from the browser (E-416).
     updateSettings: { start: 1, hours: 4, timeZone: "", sourceUpdates: "apply" },
+    platformUpdate: {
+      version: "v0.6.1",
+      latest: "v0.7.0",
+      state: "window",
+      says: "v0.7.0 comes by itself.",
+      looked: at(20 * MIN),
+      history: [
+        { version: "v0.6.1", from: "v0.6.0", state: "updated", at: at(6 * DAY) },
+        { version: "v0.6.0", from: "v0.5.0", state: "updated", at: at(19 * DAY) },
+      ],
+    },
     company: { name: "Mueller Bau GmbH" },
     mailBackup: (() => {
       const night = (d: number) => new Date(Math.floor((now - 3.5 * HOUR) / DAY) * DAY - d * DAY + 2.5 * HOUR);

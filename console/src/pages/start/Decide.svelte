@@ -5,6 +5,7 @@
   // the checks (E-313) or the change itself (E-527) before the yes, or let
   // a command run by itself from now on (E-531). Who decides is the API's
   // to say (mayDecide): anyone else reads who asked and why.
+  import { Whom } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { argvText, grants, groupsOf, onFail, triedLine, type Change } from "../../lib/change";
@@ -21,7 +22,7 @@
 
   const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const agent = $derived(c.requester.kind === "Agent");
-  const who = $derived(agent ? `The ${c.requester.name} agent` : c.requester.name);
+  const who = $derived(Whom(c.requester.name, c.requester.kind));
   const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).slice(0, 2).join("");
 
   // What the app gets, what widens its reach first (E-222); an address and its ports one click deeper (E-419).

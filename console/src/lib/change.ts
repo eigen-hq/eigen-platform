@@ -1,6 +1,7 @@
 // A change request in plain words: what it does, in which steps, and what
 // protects the app while it runs (docs/architecture.md: snapshot, change,
 // health check, rollback on failure).
+import { byWhom } from "./who.ts";
 import { reachRows, type Outbound } from "./reach.ts";
 import type { components } from "./api/schema";
 
@@ -332,9 +333,10 @@ export function ended(c: Change): { label: string; tone: "ok" | "wait" | "bad" |
 
 /** Who asked and who decided, in one line. */
 export function people(c: Change): string {
-  const asked = c.requester.kind === "Agent" ? `proposed by ${c.requester.name}` : `asked for by ${c.requester.name}`;
+  const by = byWhom(c.requester.name, c.requester.kind);
+  const asked = `${c.requester.kind === "Agent" ? "proposed" : "asked for"} by ${by}`;
   const d = c.approval.decision;
-  if (d === "Approved" && c.approval.by === "policy:autonomy") return c.askedFor ? `done by ${c.requester.name} because it was asked to` : `${asked}, approved automatically (undoable)`;
+  if (d === "Approved" && c.approval.by === "policy:autonomy") return c.askedFor ? `done by ${by} because it was asked to` : `${asked}, approved automatically (undoable)`;
   // A plan's step, or a setting, that ran as the person who asked for it (E-690).
   if (d === "Approved" && c.askedFor && c.requester.kind === "Human") return `done by an agent because ${c.requester.name} asked for it`;
   // A new build from the repository the app follows (E-385).

@@ -6,6 +6,7 @@
   // the agent keeps what was said (E-99) and reads a message sent while it
   // works before its next step (E-218). The dock, the ask band of a page and
   // the Agents page all show it.
+  import { byWhom } from "../../lib/who";
   import { setContext, type Snippet } from "svelte";
   import { api, ApiError, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -114,7 +115,7 @@
   const current = $derived(fresh ? null : latest);
   const earlier = $derived(fresh ? thread : thread.slice(0, -1));
   const closed = $derived(!!t?.replyClosed || !!t?.readOnly);
-  const stopped = (s: { by: string; why?: string }) => (s.why ? `Nothing is left to decide: ${s.why}.` : `Stopped by ${s.by}.`);
+  const stopped = (s: { by: string; why?: string }) => (s.why ? `Nothing is left to decide: ${s.why}.` : `Stopped by ${byWhom(s.by)}.`);
   const asking = $derived(!!t && t.phase === "WaitingForInput" && !f?.toAgent);
   const choices = $derived(asking && !closed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
   // What the agent does right now and what is behind it, in words.
