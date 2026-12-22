@@ -3,7 +3,8 @@
 // person's rights hide it; any other failure is named.
 import { api, ApiError, must, type Api } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
-import { said, who } from "../../lib/audit";
+import { who } from "../../lib/audit";
+import { deedLine } from "../../lib/deed";
 import { ROLES, type Agent, type App, type Group, type User } from "../../lib/team";
 import { ago } from "../../lib/time";
 
@@ -76,5 +77,5 @@ export function lastSaid(a: S["Action"] | undefined, d: TeamData): string {
     const role = ROLES.find((r) => r.group === n);
     return role ? `the ${role.label.toLowerCase()}s` : n;
   };
-  return `${said(a.action)}${a.targets.length ? ` for ${a.targets.map(named).join(", ")}` : ""}, by ${who(a)}, ${ago(a.startedAt)}`;
+  return `${deedLine(a, named)}, by ${d.users.find((u) => u.username === a.actor)?.name || who(a)}, ${ago(a.startedAt)}`;
 }
