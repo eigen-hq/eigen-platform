@@ -3,7 +3,7 @@
 // learns by itself (memory.ts). * stands for the item. A read missing here
 // only costs its page a moment; unit/memory.test.ts finds one that is gone.
 export const READS: Record<string, string[]> = {
-  "/": ["/v0/backups", "/v0/users", "/v0/agents", "/v0/databases", "/v0/capacity", "/v0/models/spend", "/v0/models/budget", "/v0/security", "/v0/mail", "/v0/context/graph", "/v0/tasks", "/v0/todos", "/v0/nodes", "/v0/quarantine", "/v0/protection", "/v0/alerts", "/v0/malware", "/v0/login-policy", "/v0/apps", "/v0/changes"],
+  "/": ["/v0/backups", "/v0/users", "/v0/agents", "/v0/databases", "/v0/capacity", "/v0/models/spend", "/v0/models/budget", "/v0/security", "/v0/mail", "/v0/context/graph", "/v0/tasks", "/v0/todos", "/v0/nodes", "/v0/quarantine", "/v0/protection", "/v0/alerts", "/v0/malware", "/v0/login-policy", "/v0/apps", "/v0/changes", "/v0/setup"],
   "/access": ["/v0/security", "/v0/login-policy", "/v0/agents", "/v0/actions?limit=200", "/v0/sso-clients", "/v0/users", "/v0/groups", "/v0/apps"],
   "/addresses": ["/v0/apps", "/v0/mail", "/v0/dns", "/v0/changes", "/v0/certificates"],
   "/agents": ["/v0/apps", "/v0/changes", "/v0/notes", "/v0/web-access", "/v0/actions?limit=200", "/v0/tasks", "/v0/agents"],
@@ -24,6 +24,7 @@ export const READS: Record<string, string[]> = {
   "/map": ["/v0/wiring?range=24h", "/v0/boundary", "/v0/context/graph", "/v0/apps"],
   "/me": ["/v0/notes", "/v0/users", "/v0/channels", "/v0/support", "/v0/company", "/v0/me/notes", "/v0/me/promises"],
   "/security": ["/v0/security", "/v0/users", "/v0/login-policy", "/v0/protection", "/v0/protection/bans", "/v0/alerts", "/v0/quarantine", "/v0/malware", "/v0/sign-ins", "/v0/apps", "/v0/changes", "/v0/actions?limit=200"],
+  "/setup": ["/v0/setup", "/v0/move-in"],
   "/storage": ["/v0/nodes", "/v0/capacity", "/v0/storage", "/v0/changes", "/v0/apps"],
   "/team": ["/v0/security", "/v0/login-policy", "/v0/agents", "/v0/requests", "/v0/actions?limit=200", "/v0/company", "/v0/update-settings", "/v0/mailboxes", "/v0/mail/revoking", "/v0/users", "/v0/groups", "/v0/apps"],
   "/updates": ["/v0/changes", "/v0/apps", "/v0/update-settings", "/v0/updates"],

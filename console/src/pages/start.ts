@@ -16,6 +16,7 @@ import { sizeOf } from "../lib/room.ts";
 import { plural } from "../lib/text.ts";
 import { ago } from "../lib/time.ts";
 import { word, Word } from "../lib/soul.ts";
+import { nextStep, WORDS } from "../lib/setup.ts";
 
 type S = components["schemas"];
 export type Data = {
@@ -36,6 +37,8 @@ export type Data = {
   tasks?: S["Task"][];
   todos?: S["Todo"][];
   quarantine?: S["Quarantine"];
+  /** What a new cell still needs from a person, once (E-652). */
+  setup?: S["Setup"];
   /** The layers of protection, as the Security page counts them. */
   layers?: Layer[];
   /** What the cell's checks found: failures, and the warnings no agent took yet. */
@@ -334,7 +337,7 @@ export function tiles(d: Data, admin: boolean, markOf: MarkOf): TileModel[] {
 export type Wait = { key: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string };
 
 /** What waits for you and is no item of the inbox: an app cut off, own
- * changes that do not fit, the malware scanner. Each is answered on its page. */
+ * changes that do not fit, the malware scanner, the next step of the setup. Each is answered on its page. */
 export function waits(d: Data, admin: boolean): Wait[] {
   const t = title(d);
   const cut = admin ? d.apps.filter((a) => a.cutOff).map((a): Wait => ({
@@ -358,7 +361,12 @@ export function waits(d: Data, admin: boolean): Wait[] {
         href: !noRoom && !q.scanner.old && held.length === 1 ? `${MALWARE}/${encodeURIComponent(held[0]!.id)}` : MALWARE, go: "See what to do",
       }]
     : [];
-  return [...cut, ...scanner, ...misfit];
+  // The setup (E-652): only its next step, so what is left never fills the page.
+  const next = admin && d.setup ? nextStep(d.setup.steps) : undefined;
+  const set: Wait[] = next
+    ? [{ key: `setup/${next}`, lead: { icon: WORDS[next].icon }, head: "Your cell's setup", question: WORDS[next].question, sub: WORDS[next].without, href: `/setup#${next}`, go: "Answer it" }]
+    : [];
+  return [...cut, ...scanner, ...misfit, ...set];
 }
 
 /** What happened since the person was last here (E-552, the soul): the

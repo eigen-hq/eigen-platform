@@ -286,7 +286,7 @@ known_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAME
   CELL_BACKUP_S3_PRIVATE_NETWORK CELL_BACKUP_PREFIX CELL_BACKUP_PASSWORD CELL_LLM_API_KEY CELL_AGENT_MODEL
   CELL_COMPANY_NAME CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
   CELL_NAMES_ZONE CELL_NAMES_COPIES CELL_NAMES_BLOCKED CELL_NAMES_PORT_CONTROL
-  CELL_PLAN_NAME CELL_PLAN_URL CELL_PLAN_BACKUPS CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_HOSTING CELL_RESULT_URL CELL_RESULT_TOKEN
+  CELL_PLAN_NAME CELL_PLAN_URL CELL_PLAN_BACKUPS CELL_BOOKING_URL CELL_BOOKING_TOKEN CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_HOSTING CELL_RESULT_URL CELL_RESULT_TOKEN
   CELL_MOVE_IN CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN "
 
 # settings_file exports the settings in file $1 that this run does not set
@@ -351,6 +351,12 @@ settings_ok() {
     [ -n "${CELL_PLAN_NAME:-}" ] && [ -n "${CELL_PLAN_URL:-}" ] || refuse "CELL_PLAN_NAME and CELL_PLAN_URL belong together: who manages the plan, and where"
     web_address_ok "$CELL_PLAN_URL" || refuse "CELL_PLAN_URL is an https address, such as https://example.com/account"
   fi
+  if [ -n "${CELL_BOOKING_URL:-}${CELL_BOOKING_TOKEN:-}" ]; then
+    [ -n "${CELL_BOOKING_URL:-}" ] && [ -n "${CELL_BOOKING_TOKEN:-}" ] && [ -n "${CELL_PLAN_URL:-}" ] ||
+      refuse "CELL_BOOKING_URL, CELL_BOOKING_TOKEN and CELL_PLAN_URL belong together: where the cell asks for one more machine, what it shows there, and where its plan is"
+    web_address_ok "$CELL_BOOKING_URL" && [[ $CELL_BOOKING_URL != *\?* ]] || refuse "CELL_BOOKING_URL is an https address, such as https://example.com/api/cell"
+    [[ $CELL_BOOKING_TOKEN =~ ^[A-Za-z0-9._~+/=-]{20,}$ ]] || refuse "CELL_BOOKING_TOKEN is a token of at least 20 letters, digits and ._~+/=-"
+  fi
   case ${CELL_PLAN_BACKUPS:-} in
     "" | false) ;;
     true) [ -n "${CELL_BACKUP_S3_ENDPOINT:-}" ] && [ -n "${CELL_PLAN_URL:-}" ] || refuse "CELL_PLAN_BACKUPS=true says that the backup target is part of the plan: it needs CELL_BACKUP_S3_* and CELL_PLAN_URL" ;;
@@ -358,7 +364,7 @@ settings_ok() {
   esac
   case ${CELL_HOSTING:-} in
     "") ;;
-    none) [ -z "${CELL_PLAN_NAME:-}${CELL_PLAN_URL:-}${CELL_SUPPORT_EMAIL:-}" ] || refuse "CELL_HOSTING=none takes the hosting profile away: leave out CELL_PLAN_* and CELL_SUPPORT_*" ;;
+    none) [ -z "${CELL_PLAN_NAME:-}${CELL_PLAN_URL:-}${CELL_BOOKING_URL:-}${CELL_SUPPORT_EMAIL:-}" ] || refuse "CELL_HOSTING=none takes the hosting profile away: leave out CELL_PLAN_*, CELL_BOOKING_* and CELL_SUPPORT_*" ;;
     *) refuse "CELL_HOSTING is none, to hand a hosted cell over, or not set" ;;
   esac
   if [ -n "${CELL_MOVE_IN:-}" ]; then

@@ -34,7 +34,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][]): Item[] {
     });
   }
   if (role !== "admin") return out;
-  if (!c.requests.length) c.requests = requests(c, Date.now());
+  if (!c.requests.length && !c.sample) c.requests = requests(c, Date.now());
   for (const r of c.requests.filter((x) => x.waits)) {
     const id = { id: r.id };
     out.push({

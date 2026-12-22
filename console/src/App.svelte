@@ -20,6 +20,7 @@
   import { Code } from "./shell/code.svelte";
   import { inbox } from "./shell/inbox.svelte";
   import { moment } from "./shell/moment.svelte";
+  import { setup } from "./shell/setup.svelte";
   import type { Role } from "./shell/nav";
   import type { Component } from "svelte";
   import type { PageProps } from "./pages/page";
@@ -215,6 +216,11 @@
         const [who] = await Promise.all([api.GET("/v0/whoami"), soon(path)]);
         const me = must(who);
         setCaller(me);
+        // A new cell opens with its setup (E-652); one in use does not wait for the answer.
+        if (me.role === "admin") {
+          const isNew = setup.load().catch((e: unknown) => console.error("the setup did not load", e)); // Start stands in for it
+          if (!setup.used) await isNew;
+        }
         screen = { kind: "ready", me };
       } catch (e) {
         screen = { kind: "error", message: e instanceof Error ? e.message : String(e) };
@@ -255,13 +261,14 @@
   };
   // The pages that take something else, or are for everyone.
   const START = new Code(() => import("./pages/Start.svelte"));
+  const SETUP = new Code(() => import("./pages/setup/Setup.svelte"));
   const ME = new Code(() => import("./pages/me/Me.svelte"));
   const ASSISTANT = new Code(() => import("./pages/me/Assistant.svelte"));
   const GUIDE = new Code(() => import("./pages/guide/Guide.svelte"));
   const OWN = new Code(() => import("./pages/own/OwnApps.svelte"));
   const DEVICES = new Code(() => import("./pages/team/Devices.svelte"));
   const KNOWLEDGE = new Code(() => import("./pages/start/Knowledge.svelte"));
-  const OTHERS: Record<string, Code> = { "/": START, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/devices": DEVICES, "/knowledge": KNOWLEDGE };
+  const OTHERS: Record<string, Code> = { "/": START, "/setup": SETUP, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/devices": DEVICES, "/knowledge": KNOWLEDGE };
   /** Brings the code of the page at a path; nothing for an address that leads nowhere. */
   const bring = (to: string) => {
     const at = route(moved(to)).section;
@@ -291,7 +298,9 @@
     {mood}
     {dots}
   >
-    {#if section === "/" && runs}
+    {#if admin && (section === "/setup" || (section === "/" && setup.opens))}
+      <Page of={SETUP}>{#snippet children(P)}<P {me} onnavigate={navigate} />{/snippet}</Page>
+    {:else if section === "/" && runs}
       <Page of={START}>{#snippet children(P)}<P {admin} {cell} {role} onnavigate={navigate} />{/snippet}</Page>
       {#if !admin}<p class="readonly start" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>{/if}
     {:else if section === "/me"}

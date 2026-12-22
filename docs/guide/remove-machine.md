@@ -19,7 +19,7 @@ Before you start: you need an admin role, and the machine must be running and re
 4. Press **Empty it and let it go** to start.
 5. Wait. The picture marks it **leaving** and counts how much data is still to move; tapped, it shows **Being emptied**. Each app restarts once on another machine, so it is briefly down.
 
-Result: when everything has moved off, the machine leaves the list within a minute or two. Cancel it at your hoster: it holds nothing of the cell any more, and the cell holds no access to it.
+Result: when everything has moved off, the machine leaves the list within a minute or two. Cancel it at your hoster: it holds nothing of the cell any more, and the cell holds no access to it. A machine you booked on a hosted plan needs no canceling: your host hears of it, deletes it and its cost ends.
 
 Tip: changed your mind? **Keep it** stops the removal until its last step has begun. What moved stays where it went.
 

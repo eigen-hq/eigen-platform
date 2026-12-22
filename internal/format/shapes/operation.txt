@@ -46,6 +46,7 @@ getProtection name
 getQuarantine name
 getReachRules name
 getRemoteTask name
+getSetup name
 getSignIns name
 getStorage name
 getVulnerabilities name
@@ -63,6 +64,7 @@ listApps name
 listBackupGaps name
 listBackups name
 listBans name
+listBookings name
 listCatalog name
 listCellModels name
 listCertificates name

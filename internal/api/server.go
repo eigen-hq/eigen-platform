@@ -715,6 +715,10 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/nodes/{name}/removal", RoleViewer, s.removalPlanOf},
 		{"GET", "/v0/capacity", RoleViewer, s.capacity},
 		{"GET", "/v0/hosting", RoleViewer, s.hosting},
+		{"GET", "/v0/bookings", RoleViewer, s.listBookings},
+		{"POST", "/v0/bookings", RoleAdmin, s.bookMachine},
+		{"POST", "/v0/bookings/budget", RoleAdmin, s.askMachineBudget},
+		{"DELETE", "/v0/bookings/budget", RoleAdmin, s.endMachineBudget},
 		// What takes the disks' room, and what could go (E-564).
 		{"GET", "/v0/storage", RoleViewer, s.storage},
 		{"PUT", "/v0/storage/files", RoleAdmin, s.setFileRoom},
@@ -747,6 +751,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/move-in/invites", RoleAdmin, s.sendMoveInvites},
 		{"GET", "/v0/company", RoleViewer, s.getCompany},
 		{"PUT", "/v0/company", RoleAdmin, s.setCompany},
+		{"GET", "/v0/setup", RoleAgent, s.getSetup},
+		{"PATCH", "/v0/setup", RoleAdmin, s.updateSetup},
 		{"GET", "/v0/update-settings", RoleViewer, s.getUpdateSettings},
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		// Which update waits and when it runs, what it brings, and moving it (E-562).

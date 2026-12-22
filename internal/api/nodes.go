@@ -539,17 +539,7 @@ func (s *Server) createJoin(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if s.Join == nil {
 		return errorf(http.StatusConflict, "this cell takes no more machines (it runs on one machine only)")
 	}
-	id, secret := randomToken(6), randomToken(16)
-	expires := s.now().Add(joinTTL).UTC().Truncate(time.Second)
-	err := s.Kube.Create(r.Context(), &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: "bootstrap-token-" + id, Namespace: metav1.NamespaceSystem},
-		Type:       corev1.SecretTypeBootstrapToken,
-		StringData: map[string]string{
-			"token-id": id, "token-secret": secret, "expiration": expires.Format(time.RFC3339),
-			"usage-bootstrap-authentication": "true", "usage-bootstrap-signing": "true",
-			"auth-extra-groups": joinGroup, "description": "machine join, created by " + c.Username,
-		},
-	})
+	key, expires, err := s.newJoinKey(r.Context(), "machine join, created by "+c.Username)
 	if err != nil {
 		return err
 	}
@@ -557,10 +547,25 @@ func (s *Server) createJoin(w http.ResponseWriter, r *http.Request, c *Caller) e
 		// The key is pasted when the script asks for it: it stays out of
 		// URLs (logs) and off the command line (shell history, ps), E-64.
 		"command":   joinCommand(s.Join.APIHost),
-		"key":       id + "." + secret,
+		"key":       key,
 		"expiresAt": expires,
 	})
 	return nil
+}
+
+// newJoinKey makes a join key that works for an hour.
+func (s *Server) newJoinKey(ctx context.Context, why string) (string, time.Time, error) {
+	id, secret := randomToken(6), randomToken(16)
+	expires := s.now().Add(joinTTL).UTC().Truncate(time.Second)
+	return id + "." + secret, expires, s.Kube.Create(ctx, &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{Name: "bootstrap-token-" + id, Namespace: metav1.NamespaceSystem},
+		Type:       corev1.SecretTypeBootstrapToken,
+		StringData: map[string]string{
+			"token-id": id, "token-secret": secret, "expiration": expires.Format(time.RFC3339),
+			"usage-bootstrap-authentication": "true", "usage-bootstrap-signing": "true",
+			"auth-extra-groups": joinGroup, "description": why,
+		},
+	})
 }
 
 // joinScript is the script the join command runs on the new machine. It

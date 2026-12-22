@@ -3,6 +3,7 @@
   // their badge fills in while one types; a tap on a group and the apps it
   // opens hang on it. One tap more and the link is on its way. A script's
   // account is the same badge with a key instead of a link.
+  import type { Snippet } from "svelte";
   import { api, must } from "../../lib/api/client";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
@@ -15,11 +16,28 @@
   import type { TeamData } from "./data";
   import Secret from "./Secret.svelte";
 
-  let { d, script = false, onchanged }: { d: TeamData; /** An account a script signs in with. */ script?: boolean; onchanged: () => Promise<void> } = $props();
+  let {
+    d,
+    script = false,
+    setup,
+    next,
+    onchanged,
+  }: {
+    d: TeamData;
+    /** An account a script signs in with. */
+    script?: boolean;
+    /** The first setup asks (E-652): for a colleague, who may run the cell too, or for an own account in place of the built-in one. */
+    setup?: "colleague" | "you";
+    /** What comes after it, instead of the next invite. */
+    next?: Snippet;
+    onchanged: () => Promise<void>;
+  } = $props();
+  const ADMINS = "cell-admins";
 
   let line = $state("");
   let own = $state<{ name?: string; email?: string; login?: string }>({});
-  let picked = $state<string[]>([]);
+  // svelte-ignore state_referenced_locally
+  let picked = $state<string[]>(setup === "you" ? [ADMINS] : []);
   let busy = $state(false);
   let failed = $state<unknown>(null);
   let done = $state<{ username: string; mailed: boolean; until: string; secret?: { label: string; value: string; note: string } } | null>(null);
@@ -56,7 +74,7 @@
         const inv = must(await api.POST("/v0/users/{name}/invite", path));
         done = { username: u.username, mailed: inv.mailed, until: day(inv.expires), ...(inv.mailed ? {} : { secret: { label: `One-time password for ${first}`, value: inv.password ?? "", note: `Give it only to ${first}, with ${inv.link ?? "the cell's address"}. It works once.` } }) };
       }
-      moment.show("happy", `${first} is in`, itemPath("/team", u.username));
+      moment.show("happy", setup === "you" ? "Your account is ready." : `${first} is in`, setup ? undefined : itemPath("/team", u.username));
       await onchanged();
     } catch (err) {
       failed = err;
@@ -65,7 +83,7 @@
       busy = false;
     }
   }
-  function again() {
+  export function again() {
     done = null;
     line = "";
     own = {};
@@ -77,7 +95,7 @@
   <span class="clip" aria-hidden="true"></span>
   <span class="fa">{#if script}<Icon name="tools" size={26} />{:else if name}{initials(name)}{:else}<Icon name="user" size={26} />{/if}{#if done}<i><Icon name="check" size={14} /></i>{/if}</span>
   <b>{name || (script ? "A script" : "Someone new")}</b>
-  <small>{name ? login : " "}</small>
+  <small>{done?.username ?? (name ? login : " ")}</small>
   <span class="as">{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
 </div>
 
@@ -85,13 +103,16 @@
   {#if done.mailed}
     <div class="way" role="status"><Icon name="mail" size={20} /><Thread /><b>{email}</b><small>The link works until {done.until}.</small></div>
   {:else if done.secret}<Secret {...done.secret} />{/if}
-  <div class="acts"><button type="button" class="b p" onclick={again}>{script ? "Another one" : "Invite someone else"}</button><a class="b" href={itemPath("/team", done.username)}>Look at {first}</a></div>
+  {#if next}{@render next()}{:else}<div class="acts"><button type="button" class="b p" onclick={again}>{script ? "Another one" : "Invite someone else"}</button><a class="b" href={itemPath("/team", done.username)}>Look at {first}</a></div>{/if}
 {:else}
   <form onsubmit={send}>
     {#if failed}<Failure error={failed} />{/if}
     <!-- svelte-ignore a11y_autofocus -->
-    <input class="big" bind:value={line} aria-label={script ? "What it is called" : "Name or mail address"} placeholder={script ? "Nightly report" : "Name or mail address"} autocomplete="off" autofocus />
-    {#if groups.length}
+    <input class="big" bind:value={line} aria-label={script ? "What it is called" : "Name or mail address"} placeholder={script ? "Nightly report" : setup === "you" ? "Your name or mail address" : "Name or mail address"} autocomplete="off" autofocus />
+    {#if setup === "colleague"}
+      <div class="chips"><button type="button" class:on={picked.includes(ADMINS)} aria-pressed={picked.includes(ADMINS)} onclick={() => (picked = picked.includes(ADMINS) ? picked.filter((x) => x !== ADMINS) : [...picked, ADMINS])}>{#if picked.includes(ADMINS)}<Icon name="check" size={12} />{/if}Runs the cell with me</button></div>
+    {/if}
+    {#if groups.length && setup !== "you"}
       <div class="chips" role="group" aria-label="Groups">
         {#each groups as g (g.name)}
           {@const on = picked.includes(g.name)}
@@ -109,7 +130,7 @@
         </div>
       </details>
     {/if}
-    <div class="acts"><button class="b p" disabled={busy || !name || login.length < 2 || (taken && own.login !== undefined)}>{busy ? "Inviting …" : script ? "Make the account" : first ? `Invite ${first}` : "Invite"}</button></div>
+    <div class="acts"><button class="b p" disabled={busy || !name || login.length < 2 || (taken && own.login !== undefined)}>{busy ? "Inviting …" : script ? "Make the account" : setup === "you" ? "Make my account" : first ? `Invite ${first}` : "Invite"}</button></div>
   </form>
 {/if}
 

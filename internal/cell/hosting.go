@@ -21,11 +21,19 @@ import (
 const (
 	HostingProfile = "cell-hosting"
 	HostingSupport = "supportAccount"
+	// HostingToken is the key in Secret HostingProfile with what the cell
+	// shows its host when it asks for a machine (E-660).
+	HostingToken = "bookingToken"
 	// HostingOver marks a profile whose host handed the cell over (E-651):
 	// it says nothing any more, and the API removes the support account and
 	// then the rest of it.
 	HostingOver = "over"
 )
+
+// BookingsConfig is the ConfigMap in SystemNamespace with the machines
+// booked at the cell's host and how far each one is (E-660); the API
+// writes it.
+const BookingsConfig = "cell-bookings"
 
 // Hosting is the hosting profile. Plans and payment are not in it: they
 // are where PlanURL leads (E-450); the host may name what one more machine
@@ -33,6 +41,9 @@ const (
 type Hosting struct {
 	// PlanName is who manages the plan, PlanURL where; both or neither.
 	PlanName, PlanURL string
+	// BookingURL is where the cell asks its host for one more machine
+	// (E-660); empty when the host takes no such call. Only with a plan.
+	BookingURL string
 	// SupportEmail gets a support account (E-393), SupportName is its name.
 	SupportName, SupportEmail string
 	// Ceilings bound the cell's outbound protections (E-541).
@@ -71,7 +82,7 @@ func ReadHosting(data map[string]string) (Hosting, error) {
 	if data[HostingOver] != "" {
 		return Hosting{}, nil
 	}
-	h := Hosting{Backups: strings.TrimSuffix(data["planBackups"], "/"), PlanName: data["planName"], PlanURL: data["planURL"], SupportName: data["supportName"], SupportEmail: data["supportEmail"]}
+	h := Hosting{Backups: strings.TrimSuffix(data["planBackups"], "/"), PlanName: data["planName"], PlanURL: data["planURL"], BookingURL: data["bookingURL"], SupportName: data["supportName"], SupportEmail: data["supportEmail"]}
 	bad := func(format string, a ...any) (Hosting, error) {
 		return Hosting{}, fmt.Errorf("configmap %s: "+format, append([]any{HostingProfile}, a...)...)
 	}
@@ -85,6 +96,9 @@ func ReadHosting(data map[string]string) (Hosting, error) {
 	}
 	if u, err := url.Parse(h.PlanURL); h.PlanURL != "" && (err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil) {
 		return bad("planURL %q is no https address", h.PlanURL)
+	}
+	if u, err := url.Parse(h.BookingURL); h.BookingURL != "" && (h.PlanURL == "" || err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "") {
+		return bad("bookingURL %q is no https address, or there is no plan", h.BookingURL)
 	}
 	if h.Backups != "" && h.PlanURL == "" {
 		return bad("planBackups belongs to a plan")

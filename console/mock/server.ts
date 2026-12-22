@@ -27,21 +27,23 @@ import { moves, outPlan } from "./moveout.ts";
 import { soul } from "./soul.ts";
 import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
-import { joins, machines } from "./care.ts";
+import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts";
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
 import { inbox } from "./inbox.ts";
 import { evidence, evidenceZip } from "./evidence.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
+import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
 
 // MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
+// MOCK_NEW=1, host or admin shows a cell right after its install (E-652, setup.ts).
 // MOCK_ROLE=viewer, manager, auditor or none (a person without a console role) signs in as such.
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] } };
 const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
-const me = { ...people[role], role };
+const me = { ...people[role], role, ...(process.env.MOCK_NEW === "admin" ? { username: "admin" } : {}) };
 
 // Who decides a change (the API's mayDecide): an admin each, a manager those of apps open only to
 // their departments, nobody else. Who does not decide one reads no patch of
@@ -1480,7 +1482,18 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return ch;
     }
     case "GET hosting":
-      return process.env.MOCK_HOSTED ? { plan: { name: "Example Hosting", url: "https://hosting.example/account", machine: { price: 9, currency: "EUR", disk: 160 * 2 ** 30 } } } : {};
+      return process.env.MOCK_HOSTED ? { plan: { name: "Example Hosting", url: "https://hosting.example/account", machine: { price: 59, currency: "EUR", disk: 240 * 2 ** 30 }, books: true } } : {};
+    case "GET bookings":
+      return bookings();
+    case "POST bookings":
+      if (role !== "admin") throw new Refused(403, "admins only");
+      return book(me.username, "Memory is 86 % promised to apps, and a cell should stay under 80 %.");
+    case "POST bookings/:name":
+      if (role !== "admin") throw new Refused(403, "admins only");
+      return askBudget(me.username);
+    case "DELETE bookings/:name":
+      if (role !== "admin") throw new Refused(403, "admins only");
+      return endBudget();
     // What takes the disks' room, and what removed apps left (E-564).
     case "GET storage": {
       const apps = c.apps
@@ -1516,6 +1529,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const disk = ready.reduce((s, n) => s + n.disk, 0);
       const used = ready.reduce((s, n) => s + (n.diskUsed ?? 0), 0);
       return {
+        ...(c.sample ? { enough: true, summary: "The machines have room.", memory: { size: memory, reserved: 0.3 * memory, peak: 0.3 * memory }, cpu: { size: cpu, reserved: 0.1 * cpu, peak: 0.1 * cpu }, disk: { size: disk, used, growth: 0 }, reasons: [] } : {
         enough: false,
         summary: "Add a machine with at least 16 GB of memory. If m2 failed, nextcloud and outline would not fit on the other machines: 16 GB of memory short.",
         memory: { size: memory, reserved: 0.55 * memory, peak: 0.71 * memory },
@@ -1524,6 +1538,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
         add: { memory: 16 * 2 ** 30 },
         spare: { machine: "m2", apps: ["nextcloud", "outline"], short: 16 * 2 ** 30 },
         reasons: ["If m2 failed, nextcloud and outline would not fit on the other machines: 16 GB of memory short."],
+        }),
       };
     }
     case "GET nodes/:name/removal": {
@@ -2036,6 +2051,12 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return c.backupGaps;
     case "GET backup-target":
       return c.backupTarget;
+    case "GET setup":
+      if (role !== "admin") throw new Refused(403, "admins and agents read the setup");
+      return setupView(c);
+    case "PATCH setup":
+      if (role !== "admin") throw new Refused(403, "only admins set up the cell");
+      return changeSetup(c, body);
     case "GET company":
       return c.company;
     case "PUT company": {
@@ -2612,7 +2633,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "GET requests/:name":
     case "POST requests/:name/decision": {
       if (role !== "admin") throw new Refused(403, "Only an admin reads what staff ask for.");
-      if (!c.requests.length) c.requests = requests(c, Date.now());
+      if (!c.requests.length && !c.sample) c.requests = requests(c, Date.now());
       if (!b) return c.requests.filter((x) => query.get("waits") !== "true" || x.waits).sort((x, y) => y.changedAt.localeCompare(x.changedAt));
       const asked = c.requests.find((x) => x.people.some((p) => p.request === b));
       if (!asked) throw new Refused(404, `no request "${b}"`);
@@ -2708,7 +2729,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       if (approved && brings && brought) Object.assign(brought, brings.off ? { off: true, entries: 0, total: undefined, problem: undefined } : { off: false, at: undefined, since: undefined });
       const entry = c.catalog.find((e) => e.name === change.app);
       if (approved && change.action === "install" && entry) {
-        const app: S["App"] = { ...c.apps[0]!, name: entry.name, uid: `uid-${entry.name}`, title: entry.title, version: entry.version, runningVersion: "", phase: "Installing", downloads: entry.downloads, url: `https://${entry.subdomain}.${c.mailboxes.domain}`, groups: [], lastBackup: null, conditions: [], ports: [], hosts: [], spec: { title: entry.title, version: entry.version, access: { subdomain: entry.subdomain, auth: { mode: entry.auth } } } };
+        const app: S["App"] = { ...(c.apps[0] ?? c.sample)!, name: entry.name, uid: `uid-${entry.name}`, title: entry.title, usedFor: entry.usedFor, version: entry.version, runningVersion: "", phase: "Installing", downloads: entry.downloads, url: `https://${entry.subdomain}.${c.mailboxes.domain}`, groups: [], lastBackup: null, conditions: [], ports: [], hosts: [], spec: { title: entry.title, version: entry.version, access: { subdomain: entry.subdomain, auth: { mode: entry.auth } } } };
         c.apps.push(app);
         setTimeout(() => {
           app.phase = "Ready";
@@ -2950,6 +2971,7 @@ export function mock(): Plugin {
           domain = (req.headers.host ?? "localhost").replace(/:\d+$/, "").replace(/^console\./, "");
           state = say(adapt(cell(Date.now(), domain), Date.now(), domain));
           if (process.env.MOCK_SCANNER) scanner(state.quarantine.scanner, process.env.MOCK_SCANNER);
+          if (process.env.MOCK_NEW) newCell(state, process.env.MOCK_NEW, me.username);
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
           const { sections } = guide(domain);
@@ -2965,7 +2987,7 @@ export function mock(): Plugin {
           }
           // MOCK_KNOWLEDGE=away shows an app whose content stopped coming.
           Object.assign(state.apps.find((a) => a.name === "bookstack")?.knowledge ?? {}, knowledgeStates(Date.now())[process.env.MOCK_KNOWLEDGE ?? ""]);
-          state.context.push(...knowledge(Date.now(), domain, 8, process.env.MOCK_ENTRIES ? Number(process.env.MOCK_ENTRIES) : undefined));
+          if (!process.env.MOCK_NEW) state.context.push(...knowledge(Date.now(), domain, 8, process.env.MOCK_ENTRIES ? Number(process.env.MOCK_ENTRIES) : undefined));
           if (process.env.MOCK_GUIDE !== "no") state.context.push(...sections.map((g): Known => ({ id: `guide-${g.slug}`, title: `Guide: ${g.title}`, owner: "platform", readers: ["*"], externalId: g.slug, kind: "guide", body: `${g.summary}\n\n${g.body}`, createdAt: at, updatedAt: at, refs: refs(g) })));
         }
         const send = (status: number, body: unknown) => {
