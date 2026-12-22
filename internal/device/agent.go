@@ -25,6 +25,8 @@ const (
 	// every is the time between two reports: short, so that a lock and a
 	// fix arrive while the person who asked still looks at the page.
 	every = time.Minute
+	// hold is how often a locked computer ends what was opened on it.
+	hold = 5 * time.Second
 	// updateEvery is how often the system's updates are installed, retry
 	// how long a failed install rests.
 	updateEvery = 24 * time.Hour
@@ -44,7 +46,7 @@ type state struct {
 	// Updated is when the last run of updates went through.
 	Updated time.Time `json:"updated,omitzero"`
 	Told    []string  `json:"told,omitempty"`
-	Locked  bool      `json:"locked,omitempty"`
+	Lock    string    `json:"lock,omitempty"`
 	Shut    bool      `json:"shut,omitempty"`
 }
 
@@ -113,11 +115,31 @@ func (a *Agent) Run(ctx context.Context) error {
 		if again {
 			return nil
 		}
+		if !a.wait(ctx) {
+			return nil
+		}
+	}
+}
+
+// wait is until the next report is due. A locked computer stays locked
+// meanwhile, also one that signs somebody in by itself or is offline.
+func (a *Agent) wait(ctx context.Context) bool {
+	next, held := time.After(every), time.NewTicker(hold)
+	defer held.Stop()
+	for {
 		select {
 		case <-ctx.Done():
-			return nil
-		case <-time.After(every):
+			return false
+		case <-next:
+			return true
 		case <-a.news:
+			return true
+		case <-held.C:
+			a.mu.Lock()
+			if a.st.Lock != "" {
+				a.note("lock", a.System.Lock(a.st.Lock))
+			}
+			a.mu.Unlock()
 		}
 	}
 }
@@ -151,7 +173,7 @@ func (a *Agent) round(ctx context.Context) (bool, error) {
 		t := a.st.Updated
 		report.Updated = &t
 	}
-	a.done.Locked, a.done.Shut = a.st.Locked, a.st.Shut
+	a.done.Locked, a.done.Shut = a.st.Lock != "", a.st.Shut
 	report.Done = Done{Apps: maps.Clone(a.done.Apps), Failed: maps.Clone(a.done.Failed), Locked: a.done.Locked, Shut: a.done.Shut}
 	a.mu.Unlock()
 	var w Wants
@@ -223,9 +245,9 @@ func (a *Agent) carryOut(ctx context.Context, report Report, w Wants) (bool, err
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if w.Lock != "" || a.st.Locked && !w.Off {
+	if w.Lock != "" || a.st.Lock != "" && !w.Off {
 		if a.note("lock", a.System.Lock(w.Lock)) {
-			a.st.Locked = w.Lock != ""
+			a.st.Lock = w.Lock
 		}
 	}
 	if len(w.Shut) > 0 || a.st.Shut {
@@ -245,11 +267,13 @@ func (a *Agent) carryOut(ctx context.Context, report Report, w Wants) (bool, err
 	}
 	a.want = w
 	wake(a.kick)
-	if w.Program == "" || w.Program == a.sum || a.busy || !a.due("program") {
+	if w.Program == "" || w.Program == a.sum || a.busy || !a.due("program "+w.Program) {
 		return false, nil
 	}
 	err := a.replace(ctx, w.Program)
-	a.attempt("program", err)
+	if !a.note("program", err) {
+		a.tried["program "+w.Program] = time.Now() // a newer one is tried at once
+	}
 	return err == nil, nil
 }
 

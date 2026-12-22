@@ -30,7 +30,7 @@
   import { hue } from "./Wires.svelte";
 
   let { state: lap, os = "", face = false, parts, first = "", label }: {
-    state: "good" | "attention" | "unknown" | "quiet" | "waiting" | "off";
+    state: "good" | "attention" | "unknown" | "quiet" | "waiting" | "closed" | "lost" | "erased" | "off";
     os?: string;
     /** The agent's face on the screen instead of the system's logo. */
     face?: boolean;
@@ -127,10 +127,10 @@
     background: radial-gradient(closest-side, color-mix(in oklch, var(--vz2) 26%, transparent), transparent);
     pointer-events: none;
   }
-  .glow.attention {
+  .glow:is(.attention, .closed) {
     background: radial-gradient(closest-side, color-mix(in oklch, var(--warn) 22%, transparent), transparent);
   }
-  .glow:is(.quiet, .off, .unknown) {
+  .glow:is(.quiet, .off, .unknown, .lost, .erased) {
     background: none;
   }
   ul {

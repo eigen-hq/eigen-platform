@@ -149,7 +149,7 @@ var deviceFailed = map[string]string{
 func deviceView(d store.Device, set DeviceSettings, now time.Time) DeviceView {
 	v := DeviceView{ID: d.ID, Person: d.Person, Issues: deviceIssues(d.Report, now), Joined: d.Joined, Seen: d.Seen, Lost: d.Care.Lost, LostBy: d.Care.LostBy,
 		Erasing: d.Care.Erase && d.Care.Erased == nil, Erased: d.Care.Erased, Allowed: d.Care.Allowed, Apps: []DeviceAppView{}, Failed: []string{}}
-	if at := closesAt(d.Care); set.KeepOut && !at.IsZero() {
+	if at := closesAt(d.Care); set.KeepOut && d.Care.Lost == nil && !at.IsZero() {
 		v.Closes = &at
 	}
 	r := d.Report
@@ -178,7 +178,7 @@ func deviceView(d store.Device, set DeviceSettings, now time.Time) DeviceView {
 	}
 	switch {
 	case d.Care.Erased != nil:
-		v.State = "erased"
+		v.State, v.Issues = "erased", []DeviceIssue{}
 	case d.Care.Lost != nil:
 		v.State = "lost"
 	case set.KeepOut && isShut(d.Care, now):

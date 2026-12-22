@@ -296,7 +296,7 @@ Status 2026-11-19: `cell-api` (E-29), approvals through the API (E-30), `ChangeR
 | The mail's DNS records are read from public DNS (E-638) | `go test ./internal/cell -run TestPublicDNS` | passed locally (2026-12-22); not yet on the test cell |
 | Containers on Ubuntu 26.04 machines (E-83) | `deploy/lib_test.sh`; test cell (2026-11-26) | passed (2026-11-26); not yet: a fresh join of such a machine |
 | The 26.04 AppArmor step at every boot before k3s, for a machine upgraded between two platform updates (E-83) | `deploy/lib_test.sh` | passed (2026-12-08); not yet: a 24.04 to 26.04 upgrade on the test cell |
-| Linux computers join with one line and report through osquery, off until an admin switches it on (E-623) | `go test ./internal/api -run Device`; `make db-test`; throwaway Ubuntu 24.04 and Fedora 45 VMs joined a local cell, reported and were removed | passed (2026-12-22, ARM only); not yet: an x86 computer |
+| Linux computers join by opening one downloaded file, tell how they are and get what the company set: apps, updates, screen lock, Wi-Fi; company apps close on an unsafe one after a grace period; a lost one locks and can be erased; the program renews itself (E-790) | `go test ./internal/device/... ./internal/api -run Device`; `make db-test`; on throwaway machines against a local cell | @@STATUS@@ |
 
 ### Ops agent
 
@@ -538,7 +538,7 @@ Status 2026-12-19: Svelte console served by `cell-api` (E-39), PKCE login (E-40,
 | Knowledge: search and share with groups, single people (E-161) or everyone (E-147) | `npm run check` (`unit/mock.test.ts`); `TestConsoleLogin` (`knowledge.spec.ts`) | passed on the mock (2026-12-01), e2e not yet: daily run |
 | Outside agents drawer for admins (E-146) | `npm run check`; `make console-mock` | passed on the mock (2026-12-01) |
 | Outside tools drawer for admins: MCP servers, their tools and read-only marks (E-163) | `npm run check`; `make console-mock` | passed on the mock (2026-12-01) |
-| Devices: everyone in the company with their computer or its outline, a question that lights up whose is not encrypted, up to date or has no room, one's own explained as a picture; a line that adds one's own (E-623, E-740) | `npm run check` (`unit/devices.test.ts`); `make a11y`; `make console-mock` | passed on the mock and against a local cell (2026-12-22) |
+| Devices: everyone in the company with their computer or its outline, a question that lights up whose is not encrypted, up to date or has no room, one's own explained as a picture; the company's apps and settings for computers, what happens to an unsafe one, a lost one step by step; a file that adds one's own (E-623, E-740, E-790) | `npm run check` (`unit/devices.test.ts`); `make a11y`; `make console-mock` | passed on the mock (2026-12-22) |
 
 ## Risks
 

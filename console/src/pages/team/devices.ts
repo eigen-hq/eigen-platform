@@ -9,8 +9,8 @@ import { plural } from "../../lib/text.ts";
 
 export type Device = components["schemas"]["Device"];
 export type Devices = components["schemas"]["Devices"];
-/** The line that joins one computer, and how long it works. */
-export type Code = { command: string; expiresAt: string };
+/** The program that joins one computer, and how long it works. */
+export type Code = { packages: { kind: "deb" | "rpm"; arch: "amd64" | "arm64"; url: string }[]; command: string; expiresAt: string };
 type Issue = Device["issues"][number]["key"];
 
 /** What a person calls it: the name it gave itself, or that it is new. */
@@ -28,7 +28,9 @@ export function head(all: Device[], mine: boolean): { title: string; dot: "" | "
   const one = mine && all.length === 1;
   const say = (k: number, does: string, do_: string) => (one ? `Your computer ${does}` : `${Word(k)} ${k === 1 ? "computer" : "computers"} ${k === 1 ? does : do_}`);
   if (!all.length) return { title: mine ? "Your computer is not here yet." : "Is every computer safe?", dot: "" };
-  if (n("attention")) return { title: `${say(n("attention"), "needs", "need")} a hand.`, dot: "warn" };
+  const todo = n("attention") + n("closed");
+  if (n("lost")) return { title: `${say(n("lost"), "is", "are")} reported lost.`, dot: todo ? "warn" : "" };
+  if (todo) return { title: `${say(todo, "needs", "need")} a hand.`, dot: "warn" };
   if (n("quiet")) return { title: `${say(n("quiet"), "has", "have")} gone quiet.`, dot: "" };
   if (n("unknown")) return { title: `${say(n("unknown"), "could", "could")} not tell everything.`, dot: "" };
   if (n("waiting") === all.length) return { title: "The first word is on its way.", dot: "" };
@@ -62,7 +64,7 @@ export const PRIVATE: { icon: IconName; label: string }[] = [
   { icon: "files", label: "Files" },
   { icon: "globe", label: "Websites" },
   { icon: "chat", label: "Messages" },
-  { icon: "apps", label: "Programs" },
+  { icon: "apps", label: "Your own programs" },
   { icon: "map", label: "Location" },
 ];
 
@@ -78,10 +80,13 @@ export function partsOf(d: Device, ago: (t: string) => string): Part[] {
   ];
 }
 
+/** Whether it can answer for itself: it told something, and is not wiped. */
+export const speaks = (d: Device) => d.state !== "waiting" && d.state !== "erased";
+
 export type Lens = "encryption" | "updates" | "room";
 /** Each question an admin asks of all computers at once, with how many can say yes. */
 export function lenses(all: Device[]): { key: Lens; label: string; ok: number; warn: number; of: number }[] {
-  const told = all.filter((d) => d.state !== "waiting").map(signs);
+  const told = all.filter(speaks).map(signs);
   return (["Encrypted", "Up to date", "Room left"] as const).map((label, i) => {
     const s = told.map((t) => t[i]!);
     return { key: s[0]?.key as Lens ?? (["encryption", "updates", "room"] as const)[i]!, label, ok: s.filter((x) => x.tone === "ok").length, warn: s.filter((x) => x.tone === "warn").length, of: s.length };
@@ -90,16 +95,43 @@ export function lenses(all: Device[]): { key: Lens; label: string; ok: number; w
 
 /** A mail to people who have no computer here yet, with the way to add it. */
 export function inviteMail(emails: string[], link: string): string {
-  const body = ["Hi,", "", "please add your work computer. It takes about a minute, and then the company knows that it is safe:", "", link, "", "It says whether the disk is encrypted, the system is up to date and there is room left. It never tells about files, websites or messages.", "", "Thank you!"].join("\n");
+  const body = ["Hi,", "", "please add your work computer. It takes about a minute, and then the company knows that it is safe:", "", link, "", "You download one file and open it. The computer then gets what the company set up for it, such as apps and updates, and says whether it is safe. It never tells about files, websites or messages, and the page shows everything it does.", "", "Thank you!"].join("\n");
   return `mailto:${emails.length === 1 ? encodeURIComponent(emails[0]!).replace("%40", "@") : ""}?${emails.length > 1 ? `bcc=${encodeURIComponent(emails.join(",")).replaceAll("%40", "@")}&` : ""}subject=${encodeURIComponent("Add your work computer")}&body=${encodeURIComponent(body)}`;
 }
 
 /** One line under a computer: what to do first, else when it was last heard. */
-export const noteOf = (d: Device, ago: (t: string) => string): string =>
-  d.state === "waiting" ? "First report on its way" : d.state === "quiet" ? `Last heard ${ago(d.seen)}` : d.issues.length > 1 ? `${plural(d.issues.length, "thing")} to do` : (d.issues[0]?.say ?? (d.state === "unknown" ? "Could not tell everything" : "All well"));
+export function noteOf(d: Device, ago: (t: string) => string): string {
+  if (d.state === "waiting") return "First report on its way";
+  if (d.state === "erased") return "Erased";
+  if (d.state === "lost") return d.erasing ? "Lost, erases itself once it is on" : d.locked ? "Lost, and locked" : "Lost, locks once it is on";
+  if (d.state === "closed") return "Company apps are closed";
+  if (d.state === "quiet") return `Last heard ${ago(d.seen)}`;
+  if (d.closes) return `Company apps close ${day(d.closes)}`;
+  if (d.issues.length) return d.issues.length > 1 ? `${plural(d.issues.length, "thing")} to do` : d.issues[0]!.say;
+  return d.state === "unknown" ? "Could not tell everything" : "All well";
+}
+
+/** "5 January", as a deadline reads. */
+export const day = (t: string) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+
+/** The names an app of the store may have its logo under: its own, then its id's last word. */
+export const appKeys = (a: { id: string; name: string }) => [a.name, a.name.split(" ")[0]!, a.id.split(".").at(-1)!];
+
+/** On how many of the computers that should have it an app is. */
+export function onHow(app: string, all: Device[]): { there: number; of: number; failed: number } {
+  const has = all.flatMap((d) => d.apps.filter((a) => a.id === app));
+  return { there: has.filter((a) => a.state === "there").length, of: has.length, failed: has.filter((a) => a.state === "failed").length };
+}
+
+/** What this browser runs on: a package for it, or what it is instead. */
+export function here(ua: string): { kind?: "deb" | "rpm"; arch: "amd64" | "arm64"; other?: string } {
+  const arch = /aarch64|arm64/i.test(ua) ? "arm64" : "amd64";
+  const other = /Android|iPhone|iPad/.test(ua) ? "a phone" : /Mac/.test(ua) ? "a Mac" : /Windows/.test(ua) ? "a Windows computer" : /CrOS/.test(ua) ? "a Chromebook" : undefined;
+  return other ? { arch, other } : { kind: /Fedora|Red Hat|CentOS/i.test(ua) ? "rpm" : "deb", arch };
+}
 
 /** A mail to the computer's person with what to do, ready to send. */
 export function mailTo(d: Device, email: string, first: string): string {
-  const body = [`Hi ${first},`, "", `your computer ${titleOf(d)} needs a hand:`, "", ...d.issues.flatMap((i) => [`- ${i.say}. ${i.do}`]), "", "Thank you!"].join("\n");
+  const body = [`Hi ${first},`, "", `your computer ${titleOf(d)} needs a hand:`, "", ...d.issues.flatMap((i) => [`- ${i.say}. ${i.do}`]), "", ...(d.state === "closed" ? ["Company apps are closed on it until then. They open again by themselves.", ""] : d.closes ? [`Please do it by ${day(d.closes)}: after that, company apps stay closed on it until it is done.`, ""] : []), "Thank you!"].join("\n");
   return `mailto:${encodeURIComponent(email).replace("%40", "@")}?subject=${encodeURIComponent(`Your computer ${titleOf(d)}`)}&body=${encodeURIComponent(body)}`;
 }

@@ -138,16 +138,20 @@ func (l *Linux) rootDisk() string {
 		return ""
 	}
 	defer func() { _ = f.Close() }()
-	dev := ""
+	dev, number := "", ""
 	for s := bufio.NewScanner(f); s.Scan(); {
 		at, rest, ok := strings.Cut(s.Text(), " - ")
 		fields, src := strings.Fields(at), strings.Fields(rest)
 		if ok && len(fields) > 4 && len(src) > 1 && fields[4] == "/" {
-			dev = src[1]
+			dev, number = src[1], fields[2]
 		}
 	}
 	if !strings.HasPrefix(dev, "/dev/") {
 		return ""
+	}
+	// Started without an initial system, Linux only says /dev/root.
+	if p, err := os.Readlink(l.path("/sys/dev/block/" + number)); err == nil {
+		return filepath.Base(p)
 	}
 	if p, err := filepath.EvalSymlinks(l.path(dev)); err == nil {
 		dev = p

@@ -65,6 +65,7 @@ export const OPENED: Place[] = [
   { name: "Devices, one computer", path: "/devices", opener: button(/Jonas Keller/), scope: DIALOG },
   { name: "Setup, the plan", path: "/setup#company", opener: button(/^Show me my cell/), scope: "main" },
   { name: "Devices, adding one", path: "/devices", opener: button(/^Add (your|another)/), scope: DIALOG },
+  { name: "Devices, adding an app", path: "/devices", opener: button(/^Add an app/), scope: DIALOG },
 ];
 
 export const PLACES: Place[] = [...PAGES, ...OPENED, { name: "Refused visitor", path: "/refused", html: refused() }];

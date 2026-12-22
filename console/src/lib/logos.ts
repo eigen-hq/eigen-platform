@@ -328,6 +328,8 @@ const alias: Record<string, string> = {
   gemini: "googlegemini",
   ovhcloud: "ovh",
   alpine: "alpinelinux",
+  vlc: "vlcmediaplayer",
+  obs: "obsstudio",
   eclipsetemurin: "openjdk",
   temurin: "openjdk",
   amazoncorretto: "openjdk",
