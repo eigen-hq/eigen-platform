@@ -1296,7 +1296,7 @@ func TestDeployChangeSize(t *testing.T) {
 	_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: "dep-huge"}})
 	var got cellv1.Deploy
 	if gerr := c.Get(ctx, client.ObjectKey{Name: "dep-huge"}, &got); err != nil || gerr != nil || got.Status.Stage != cellv1.DeployFailed ||
-		!strings.Contains(got.Status.Summary, "larger than the cluster stores") {
+		!strings.Contains(got.Status.Summary, "too many words") {
 		t.Errorf("a status too large: %v %v %s %s", err, gerr, got.Status.Stage, got.Status.Summary)
 	}
 }

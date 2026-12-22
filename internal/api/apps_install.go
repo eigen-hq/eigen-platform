@@ -145,10 +145,8 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		if _, err := cell.RestoreWithheld(req.Manifest, nil); err != nil {
 			return errorf(http.StatusBadRequest, "manifest: %v", err)
 		}
-		dec := json.NewDecoder(bytes.NewReader(req.Manifest))
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(&spec); err != nil {
-			return errorf(http.StatusBadRequest, "manifest: %v", err)
+		if err := readManifest(req.Manifest, &spec); err != nil {
+			return err
 		}
 		if name == "" {
 			return errorf(http.StatusBadRequest, "name is required with a manifest")
@@ -375,6 +373,17 @@ func (s *Server) domainsFree(ctx context.Context, app string, was, spec *cellv1.
 				return err
 			}
 		}
+	}
+	return nil
+}
+
+// readManifest reads an app's spec strictly: a field in the wrong place
+// would be dropped, and with it what the app asks for.
+func readManifest(raw json.RawMessage, spec *cellv1.AppSpec) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(spec); err != nil {
+		return errorf(http.StatusBadRequest, "The description of this app cannot be read | It does not have the form the platform knows. | Check it, or take the app from the catalog. | raw: manifest: %v", err)
 	}
 	return nil
 }

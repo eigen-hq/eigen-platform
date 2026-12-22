@@ -67,14 +67,11 @@ func TestIdleServicesPauseAndWake(t *testing.T) {
 }
 
 type heldMail struct {
-	boxes   []stalwart.Mailbox
-	sending bool
-	err     error
+	holds bool
+	err   error
 }
 
-func (h *heldMail) List(context.Context) ([]stalwart.Mailbox, error)      { return h.boxes, h.err }
-func (h *heldMail) ListShared(context.Context) ([]stalwart.Shared, error) { return nil, h.err }
-func (h *heldMail) Sending(context.Context) (bool, error)                 { return h.sending, h.err }
+func (h *heldMail) HoldsMail(context.Context) (bool, error) { return h.holds, h.err }
 
 // The cell's own mail server runs only while something uses it (E-797). It
 // stops only once it says itself that it holds nothing.
@@ -84,7 +81,7 @@ func TestMailServerSleepsUntilUsed(t *testing.T) {
 	d := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}, Spec: appsv1.DeploymentSpec{Replicas: ptr(int32(1)),
 		Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "mail", Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("256Mi")}}}}}}}}
 	c := fakeClient(healthScheme(), own, d)
-	held := &heldMail{boxes: []stalwart.Mailbox{{Name: "jane"}}}
+	held := &heldMail{holds: true}
 	r := &IdleReconciler{Client: c, Reader: c, Mail: held}
 	now := time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)
 	pass := func(what string, after time.Duration, runs int32, asleep string) {
@@ -106,11 +103,9 @@ func TestMailServerSleepsUntilUsed(t *testing.T) {
 	const size = "268435456"
 	pass("unused, marked", 0, 1, "")
 	pass("it holds a mailbox nobody noted", idleGrace, 1, "")
-	held.boxes, held.err = nil, stalwart.ErrDown
+	held.holds, held.err = false, stalwart.ErrDown
 	pass("it does not answer", time.Hour, 1, "")
-	held.err, held.sending = nil, true
-	pass("mail still waits to go out", time.Hour, 1, "")
-	held.sending = false
+	held.err = nil
 	// The record of a mailbox outlives it, for a restore.
 	if err := c.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailboxOwners}, Data: map[string]string{"jane": "gone"}}); err != nil {
 		t.Fatal(err)

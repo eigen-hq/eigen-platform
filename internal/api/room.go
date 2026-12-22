@@ -90,8 +90,8 @@ func (s *Server) judgeRoom(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			wishes = append(wishes, room.Wish{Name: cmp.Or(a.Name, e.Name), Title: e.Spec.Title, Spec: &e.Spec})
 		default:
 			var spec cellv1.AppSpec
-			if err := json.Unmarshal(a.Manifest, &spec); err != nil {
-				return errorf(http.StatusBadRequest, "The description of this app cannot be read | It does not have the form the platform knows. | Check it, or take the app from the catalog. | raw: manifest: %v", err)
+			if err := readManifest(a.Manifest, &spec); err != nil {
+				return err
 			}
 			wishes = append(wishes, room.Wish{Name: a.Name, Title: spec.Title, Spec: &spec})
 		}

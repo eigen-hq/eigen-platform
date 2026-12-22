@@ -17,7 +17,6 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
-	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
 // idleSince on a shared service's Deployment is when the last app that used
@@ -54,10 +53,7 @@ type IdleReconciler struct {
 
 // MailHeld is what the own mail server keeps for people; *stalwart.Client.
 type MailHeld interface {
-	List(ctx context.Context) ([]stalwart.Mailbox, error)
-	ListShared(ctx context.Context) ([]stalwart.Shared, error)
-	// Sending tells whether mail still waits to be delivered.
-	Sending(ctx context.Context) (bool, error)
+	HoldsMail(ctx context.Context) (bool, error)
 }
 
 func (r *IdleReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -201,19 +197,11 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 	if r.Mail == nil {
 		return 0, nil
 	}
-	boxes, err := r.Mail.List(ctx)
-	var shared []stalwart.Shared
-	if err == nil {
-		shared, err = r.Mail.ListShared(ctx)
-	}
-	sending := false
-	if err == nil {
-		sending, err = r.Mail.Sending(ctx)
-	}
+	holds, err := r.Mail.HoldsMail(ctx)
 	if err != nil {
 		ctrl.LoggerFrom(ctx).Info("the mail server stays: it does not say whether it holds mail", "error", err)
 	}
-	if err != nil || sending || len(boxes)+len(shared) > 0 {
+	if err != nil || holds {
 		return time.Hour, nil // mail may be at stake
 	}
 	ctrl.LoggerFrom(ctx).Info("stopping the mail server: nothing uses it")
@@ -265,7 +253,9 @@ func (r *IdleReconciler) mailAsleep(ctx context.Context, own *corev1.ConfigMap, 
 	if need != "" {
 		val = strconv.Quote(need)
 	}
-	return client.IgnoreNotFound(r.Patch(ctx, own, client.RawPatch(types.MergePatchType, []byte(fmt.Sprintf(`{"data":{%q:%s}}`, cell.OwnMailAsleep, val)))))
+	// Only on what this pass read: somebody who asked for the server
+	// meanwhile (OwnMailWanted) comes first.
+	return client.IgnoreNotFound(r.Patch(ctx, own, client.RawPatch(types.MergePatchType, []byte(fmt.Sprintf(`{"metadata":{"resourceVersion":%q},"data":{%q:%s}}`, own.ResourceVersion, cell.OwnMailAsleep, val)))))
 }
 
 // wake runs a paused shared service again and clears its idle mark.

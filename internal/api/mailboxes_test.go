@@ -1283,15 +1283,11 @@ func TestFirstMailboxStartsTheMailServer(t *testing.T) {
 	if err := h.server.Kube.Update(ctx, own); err != nil {
 		t.Fatal(err)
 	}
+	if !h.server.MailStarting(ctx) {
+		t.Error("its pod is not there yet: it is starting")
+	}
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "mail-1", Labels: map[string]string{"app.kubernetes.io/name": cell.OwnMailApp}, CreationTimestamp: metav1.NewTime(h.server.now().Add(-time.Hour))}}
 	if err := h.server.Kube.Create(ctx, pod); err != nil {
-		t.Fatal(err)
-	}
-	if !h.server.MailStarting(ctx) {
-		t.Error("asked for just now: it is starting")
-	}
-	own.Data[cell.OwnMailWanted] = h.server.now().Add(-time.Hour).UTC().Format(time.RFC3339)
-	if err := h.server.Kube.Update(ctx, own); err != nil {
 		t.Fatal(err)
 	}
 	if h.server.MailStarting(ctx) {

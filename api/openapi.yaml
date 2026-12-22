@@ -6174,7 +6174,7 @@ paths:
                     properties:
                       catalog: {type: string, description: An entry of GET /v0/catalog.}
                       name: {type: string}
-                      manifest: {type: object, additionalProperties: true, description: An app manifest (App spec) that is not in the catalog.}
+                      manifest: {type: object, additionalProperties: true, description: "An app manifest (App spec) that is not in the catalog, read as strictly as installApp reads it. What it needs is in source.image.resources.requests.memory and needs.volumes; without them it counts as a small app."}
                 services: {type: array, items: {type: string}, description: "Names of GET /v0/extras, such as voice-input."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}

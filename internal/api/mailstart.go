@@ -53,8 +53,7 @@ func (s *Server) MailStarting(ctx context.Context) bool {
 		return false
 	}
 	pod, err := s.mailPod(ctx)
-	lately := func(t time.Time) bool { return s.now().Sub(t) < mailStartsFor }
-	return err == nil && (o.asleep > 0 || lately(o.wanted) || pod == nil || lately(pod.CreationTimestamp.Time))
+	return err == nil && (o.asleep > 0 || pod == nil || s.now().Sub(pod.CreationTimestamp.Time) < mailStartsFor)
 }
 
 // mailRoom refuses what would start a sleeping mail server where it has no
@@ -79,17 +78,18 @@ func (s *Server) mailRoom(ctx context.Context, o *ownMail) error {
 	return noRoom("There is no room for the mail server yet", fits[0].Why+" Nothing was changed.", ways)
 }
 
-// startMail has the operator start a sleeping mail server; its error tells
-// the caller to come back.
+// startMail says that somebody needs the mail server, so that the operator
+// starts it, or does not stop it just now. Its error tells the caller of a
+// sleeping one to come back.
 func (s *Server) startMail(ctx context.Context, o *ownMail) error {
-	if o.asleep == 0 {
-		return nil
-	}
 	if err := s.mailRoom(ctx, o); err != nil {
 		return err
 	}
 	if err := s.patchConfig(ctx, cell.OwnMail, map[string]string{cell.OwnMailWanted: s.now().UTC().Format(time.RFC3339)}); err != nil {
 		return err
+	}
+	if o.asleep == 0 {
+		return nil
 	}
 	return mailStarts(nil)
 }

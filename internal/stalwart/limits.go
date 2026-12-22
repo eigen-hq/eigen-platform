@@ -192,8 +192,17 @@ type Queued struct {
 // maxQueued bounds what one call reads of a sender's queue.
 const maxQueued = 500
 
-// Sending tells whether any mail waits in the queue to be delivered.
-func (c *Client) Sending(ctx context.Context) (bool, error) {
+// HoldsMail tells whether the server keeps mail for anyone or still has some
+// to deliver: a person's or a shared mailbox on any domain, so a client that
+// does not know the mail domain never takes a full server for an empty one.
+func (c *Client) HoldsMail(ctx context.Context) (bool, error) {
+	var all []account
+	if err := c.list(ctx, "Account", nil, &all); err != nil {
+		return false, err
+	}
+	if slices.ContainsFunc(all, func(a account) bool { return !a.isApp() }) {
+		return true, nil
+	}
 	var q struct {
 		IDs []string `json:"ids"`
 	}

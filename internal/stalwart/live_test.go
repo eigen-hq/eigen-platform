@@ -50,8 +50,19 @@ func TestLiveAdminMail(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if sending, err := c.Sending(ctx); err != nil || sending {
-		t.Errorf("an empty queue: %v %v", sending, err)
+	// An unnamed domain hides nobody's mail (E-797).
+	unnamed := &Client{URL: url, Password: c.Password, HTTP: http.DefaultClient}
+	if holds, err := unnamed.HoldsMail(ctx); err != nil || holds {
+		t.Errorf("an empty server: %v %v", holds, err)
+	}
+	if _, err := c.Create(ctx, "held", "Held"); err != nil {
+		t.Fatal(err)
+	}
+	if holds, err := unnamed.HoldsMail(ctx); err != nil || !holds {
+		t.Errorf("a server with a mailbox: %v %v", holds, err)
+	}
+	if err := c.Remove(ctx, "held"); err != nil {
+		t.Fatal(err)
 	}
 	d, err := c.domainID(ctx)
 	if err != nil {

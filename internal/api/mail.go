@@ -188,10 +188,8 @@ type ownMail struct {
 	// created is when the installer set the server up; paused, if set,
 	// since when it puts other servers' mail off (E-630).
 	created, paused time.Time
-	// asleep is the memory it takes once it starts, 0 while it runs; wanted
-	// is when somebody last asked for it (E-797).
+	// asleep is the memory it takes once it starts, 0 while it runs (E-797).
 	asleep int64
-	wanted time.Time
 }
 
 func (s *Server) ownMail(ctx context.Context) (*ownMail, error) {
@@ -225,7 +223,6 @@ func (s *Server) ownMail(ctx context.Context) (*ownMail, error) {
 			return nil, fmt.Errorf("configmap %s: %s: %w", cell.OwnMail, cell.OwnMailAsleep, err)
 		}
 	}
-	o.wanted, _ = time.Parse(time.RFC3339, cm.Data[cell.OwnMailWanted])
 	return o, nil
 }
 
@@ -688,7 +685,7 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 		check = checkSMTP
 	}
 	if err := check(r.Context(), m); err != nil {
-		if s.now().Sub(o.wanted) < mailStartsFor {
+		if s.MailStarting(r.Context()) {
 			return mailStarts(err)
 		}
 		return errorf(http.StatusBadRequest, "The cell's own mail server does not answer | Nothing was changed. | Try again in a minute. | raw: %v", err)
