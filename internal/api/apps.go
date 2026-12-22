@@ -319,9 +319,10 @@ func viewAppFor(c *Caller, a *cellv1.App, f *hostFirewall) (appView, error) {
 }
 
 // listed says whether the app list shows a: not a person's assistant (E-506),
+// not a restore test's copy, which nobody opens and which goes by itself (E-275),
 // and only the task's app for an agent scoped to one (only, from agentApp).
 func listed(a *cellv1.App, only string) bool {
-	return (only == "" || a.Name == only) && !a.Spec.IsAssistant()
+	return (only == "" || a.Name == only) && !a.Spec.IsAssistant() && !a.Hidden()
 }
 
 // catalogVersion is the catalog's version of an app.

@@ -332,7 +332,7 @@
           ["Backups go to", target?.configured ? `${kindTitle(target)}: ${target.where ?? ""}` : "nowhere yet"],
           ["Kept", d.settings ? `${d.settings.retentionDays} days; each app's newest ${d.settings.keepCopies} longer` : "unknown"],
           ["Last check of the target", target?.recheck ? `${target.recheck.state}, ${ago(target.recheck.at)}` : "none yet"],
-          ["Backed up", `${plural(d.apps.filter(backedUp).length, "app")}; personal apps and copies keep none`],
+          ["Backed up", `${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "app")}; personal apps and copies keep none`],
         ]}
       />
     </Section>
