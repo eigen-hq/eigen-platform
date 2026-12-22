@@ -86,7 +86,7 @@
     {{if eq .Key "audit"}}{{with $.AuditLog}}
     <h3>The actions, oldest first</h3>
     <table><tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Outcome</th></tr>
-    {{range first rows .}}<tr><td>{{at .StartedAt}}</td><td>{{.Actor}}</td><td>{{.Action}}{{if .Security}} <span class="bad">{{.Security}}</span>{{end}}</td><td>{{join .Targets ", "}}</td><td>{{.Outcome}}</td></tr>{{end}}
+    {{range first rows .}}<tr><td>{{at .StartedAt}}</td><td>{{who .Actor}}</td><td>{{.Action}}{{if .Security}} <span class="bad">{{.Security}}</span>{{end}}</td><td>{{join .Targets ", "}}</td><td>{{.Outcome}}</td></tr>{{end}}
     </table>{{with more rows .}}<p class="more">And {{.}} more in <code>audit-log.csv</code>.</p>{{end}}
     {{end}}{{end}}
 

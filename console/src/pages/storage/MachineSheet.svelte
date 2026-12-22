@@ -2,6 +2,8 @@
   // One machine up close: how full it is and was today, what runs on it,
   // and for an admin what to do with it: planned work without alarms,
   // where it stands, and letting it go.
+  import { said } from "../../lib/audit";
+  import { byWhom, Whom } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
@@ -90,7 +92,7 @@
   ]);
   let figure = $state<"cpu" | "memory">("cpu");
   const points = $derived((usage?.points ?? []).flatMap((p) => (p[figure] === undefined ? [] : [{ at: p.at, v: p[figure]! }])));
-  const marks = $derived((usage?.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: `${a.actor}: ${a.detail || a.action}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) })));
+  const marks = $derived((usage?.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: `${Whom(a.actor, a.actorKind)}: ${a.detail || said(a.action)}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) })));
 </script>
 
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key]!.error} onretry={tried[key]!.again} /></div>{/if}{/snippet}
@@ -143,7 +145,7 @@
     {#if m.role !== "server"}
       <h3 class="sh">Let it go</h3>
       {#if m.leaving}
-        <Row icon="out" title="Being emptied" note={`Started ${ago(m.leaving.since)} by ${m.leaving.by}${m.leaving.data ? `; ${big(m.leaving.data)} still to move` : ""}.`}>
+        <Row icon="out" title="Being emptied" note={`Started ${ago(m.leaving.since)} by ${byWhom(m.leaving.by)}${m.leaving.data ? `; ${big(m.leaving.data)} still to move` : ""}.`}>
           {#snippet trail()}{#if m.leaving!.stage === "moving"}<button class="b" disabled={doing === "remove"} onclick={keep}>Keep it</button>{/if}{/snippet}
         </Row>
       {:else if m.ready && !m.gone}

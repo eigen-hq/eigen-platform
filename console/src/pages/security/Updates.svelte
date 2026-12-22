@@ -2,6 +2,7 @@
   // Updates (E-552, E-577): the apps on their way to new versions along a
   // line of time, with what one can do about the one picked; who decides
   // about each app; when updates run. Admins decide and undo; auditors read.
+  import { byWhom } from "../../lib/who";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { headline, obj, type Change } from "../../lib/change";
@@ -315,7 +316,7 @@
     <b>{a.title}</b>
     <span>
       {#if c}{i.kind === "done" ? ago(whenOf(c)) : i.kind === "failed" ? (c.message?.split(". ")[0] ?? "It did not pass its check") : i.kind === "run" ? "now" : `asked by ${c.requester.kind === "Human" ? c.requester.name : "an agent"}, ${ago(c.createdAt)}`}
-      {:else if b}{b.tried ? "went back once" : post?.runsAt ? `${runsIn(post.runsAt)}${post.postponed?.by ? `, moved by ${post.postponed.by}` : ""}${post.postponed?.reason ? `: ${post.postponed.reason}` : ""}` : b.auto ? (i.plan?.runsAt ? runsIn(i.plan.runsAt) : when) : "holds its version"}{/if}
+      {:else if b}{b.tried ? "went back once" : post?.runsAt ? `${runsIn(post.runsAt)}${post.postponed?.by ? `, moved by ${byWhom(post.postponed.by)}` : ""}${post.postponed?.reason ? `: ${post.postponed.reason}` : ""}` : b.auto ? (i.plan?.runsAt ? runsIn(i.plan.runsAt) : when) : "holds its version"}{/if}
     </span>
   </div>
   <UpdateTrack app={a} from={b?.from ?? (i.kind === "done" ? undefined : apps?.find((x) => x.name === i.app)?.runningVersion)} to={i.version} at={stage(i)} />

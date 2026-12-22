@@ -1,6 +1,7 @@
 <script lang="ts">
   // One database up close (E-552): back to a minute, the tools with a login
   // of their own (E-370, E-418), and what it is for technicians.
+  import { byWhom } from "../../lib/who";
   import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -77,7 +78,7 @@
 
   <h3 class="sh">Tools outside the cell</h3>
   {#each clients as c (c.name)}
-    <Row icon="key" title={c.name} note={`${reach(c)} · added by ${c.by} ${ago(c.created)}`} />
+    <Row icon="key" title={c.name} note={`${reach(c)} · added by ${byWhom(c.by)} ${ago(c.created)}`} />
   {/each}
   {#if made}
     <ClientMade {made} {title} ondone={() => (made = null)} />

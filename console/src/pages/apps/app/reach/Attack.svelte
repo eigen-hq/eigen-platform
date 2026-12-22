@@ -1,6 +1,7 @@
 <script lang="ts">
   // Under attack (E-541): one switch that checks every browser for a while.
   // It works at once and ends by itself, so it is no change to approve.
+  import { byWhom } from "../../../../lib/who";
   import { api, must } from "../../../../lib/api/client";
   import { ago } from "../../../../lib/time";
   import Failure from "../../../../lib/ui/Failure.svelte";
@@ -46,7 +47,7 @@
   <div class="t">
     {#if on}
       <b>Every browser is checked until {clock(on.until)}</b>
-      <small>Since {ago(on.since)}{on.by ? `, switched on by ${s.names[on.by] ?? on.by}` : ""}{on.paths?.length ? `, only ${either(on.paths)}` : ""}</small>
+      <small>Since {ago(on.since)}{on.by ? `, switched on by ${s.names[on.by] ?? byWhom(on.by)}` : ""}{on.paths?.length ? `, only ${either(on.paths)}` : ""}</small>
       <span class="left"><Bar pct={left * 100} label="{Math.round(left * 100)} percent of the time is left" /></span>
     {:else}
       <b>Under attack?</b>

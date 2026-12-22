@@ -7,7 +7,7 @@
   import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { said, who } from "../../lib/audit";
+  import { said, Who, who } from "../../lib/audit";
   import { cores, mb } from "../../lib/container";
   import { percent, rate, seconds } from "../../lib/usage";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -105,7 +105,7 @@
   {#each week?.others ?? [] as o (o.id)}
     <button type="button" class="prow sr" onclick={() => onpick(o.id)}>
       <span class="mt neu"><Icon name={o.actorKind === "agent" ? "robot" : o.actorKind === "person" ? "user" : "set"} /></span>
-      <span class="nm">{said(o.action)}<small>{who(o)} · {offset(o.startedAt)}</small></span>
+      <span class="nm">{said(o.action)}<small>{Who(o)} · {offset(o.startedAt)}</small></span>
       <span class="tr"><Icon name="go" size={14} /></span>
     </button>
   {:else}

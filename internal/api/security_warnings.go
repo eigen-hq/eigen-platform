@@ -250,7 +250,7 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 		who := cmp.Or(a.Actor, "someone")
 		switch a.ActorKind {
 		case store.ByAgent:
-			who = "the agent " + who
+			who = cell.Who(who)
 		case store.ByOperator:
 			who = "the cell itself"
 		}

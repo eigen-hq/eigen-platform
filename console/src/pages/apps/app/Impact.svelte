@@ -6,7 +6,7 @@
   // after an action is not proof the action moved it.
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
-  import { failed, said, who } from "../../../lib/audit";
+  import { failed, said, Who } from "../../../lib/audit";
   import { cores, mb } from "../../../lib/container";
   import { clock24, day } from "../../../lib/time";
   import { percent, rate, seconds } from "../../../lib/usage";
@@ -85,7 +85,7 @@
         <b>{said(action.action)}</b>
         <span class="ap-z">
           <span class="zs {failed(action) ? 'bad' : action.endedAt ? 'none' : 'wait'}"><i></i>{action.outcome === "failed" ? "Failed" : action.outcome === "rolledBack" ? "Rolled back" : action.endedAt ? "Ended" : "Runs"}</span>
-          <span>{who(action)}, {day(action.startedAt)} {clock24(action.startedAt)}</span>
+          <span>{Who(action)}, {day(action.startedAt)} {clock24(action.startedAt)}</span>
         </span>
         {#if action.detail}<span class="ap-n">{action.detail}</span>{/if}
       {:else}
@@ -126,7 +126,7 @@
       <p class="ax-note">Around it, in the week before and after:</p>
       <span class="ax-chips im-o">
         {#each week.others as o (o.id)}
-          <button type="button" onclick={() => onpick(o.id)}><b>{said(o.action)}</b>{who(o)}<small>{offset(o.startedAt)}</small></button>
+          <button type="button" onclick={() => onpick(o.id)}><b>{said(o.action)}</b>{Who(o)}<small>{offset(o.startedAt)}</small></button>
         {/each}
       </span>
     {:else}

@@ -2,6 +2,7 @@
   // One change (E-552, E-577): what it turns into what, the steps as a
   // path, why and who, the proof that it held, and taking it back. What
   // waits is decided right here; the exact change is one click deeper.
+  import { byWhom } from "../../lib/who";
   import type { Snippet } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -143,7 +144,7 @@
   <AskBand title="Questions about this change?" placeholder="What do you want to know?" about={named(c, name)} suggest={["Why did this change run?", "What happens if I take it back?"]} />
 
   <Section icon="info" title="Why" statement={c.phase === "WaitingForApproval" ? "How it came about" : c.reason ? sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) : "No reason given"} caption={c.approval.reason ? `Declined because: ${c.approval.reason}` : c.message && !mistake && !bad ? sentence(c.message) : ""}>
-    {#if c.askedFor}<blockquote>{c.askedFor}<small>{c.requester.kind === "Human" ? `What ${c.requester.name} wrote to an agent` : `What a person wrote to ${c.requester.name}`}</small></blockquote>{/if}
+    {#if c.askedFor}<blockquote>{c.askedFor}<small>{c.requester.kind === "Human" ? `What ${c.requester.name} wrote to an agent` : `What a person wrote to ${byWhom(c.requester.name, c.requester.kind)}`}</small></blockquote>{/if}
     {#if c.task && admin}<p class="small"><a class="lk" href="/agents/{encodeURIComponent(c.task)}">How the agent got there ›</a></p>{/if}
     <Tech
       cells={[

@@ -1,4 +1,5 @@
 // Agent tasks in plain words.
+import { agentOf, byWhom } from "./who.ts";
 import type { components } from "./api/schema";
 import { what } from "./finding.ts";
 import { said } from "./said.ts";
@@ -37,7 +38,7 @@ const agents = { diagnose: ops, package: packer, ask: ops, request: ops, alert: 
 
 /** The agent a task names, else the one whose account took it, if any. */
 export function agentName(t: Task): string | undefined {
-  return t.agent ?? /^cell-agent-([^.]+)\./.exec(t.assignee)?.[1];
+  return t.agent ?? agentOf(t.assignee);
 }
 
 /** The agent of a task: the one it names or that took it, else the one for its kind. */
@@ -157,7 +158,7 @@ export function taskState(t: Task, toAgent = false): { label: string; tone: "ok"
       return { label: "Done", tone: "ok" };
     case "Failed":
       // A person's stop is no failure of the agent (E-101).
-      return t.stopped ? { label: `Stopped by ${t.stopped.by}`, tone: "wait" } : { label: "Could not finish", tone: "bad" };
+      return t.stopped ? { label: `Stopped by ${byWhom(t.stopped.by)}`, tone: "wait" } : { label: "Could not finish", tone: "bad" };
     case "WaitingForInput":
       return { label: toAgent ? "Waiting for the agent that asked" : "Waiting for your reply", tone: "wait" };
   }

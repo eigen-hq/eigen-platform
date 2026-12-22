@@ -52,7 +52,7 @@ test("people and trail tell how a change went", () => {
   assert.equal(people(rolled), "asked for by a, approved by lena");
   assert.deepEqual(trail(rolled).map((s) => `${s.step}:${s.state}`), ["Backup:done", "Apply the change:done", "Health check:failed", "Rolled back:done"]);
   assert.equal(ended(rolled).label, "Rolled back");
-  assert.equal(people({ ...base, requester: { kind: "Agent", name: "ops" }, action: "update", patch: null }), "proposed by ops");
+  assert.equal(people({ ...base, requester: { kind: "Agent", name: "ops" }, action: "update", patch: null }), "proposed by the Ops agent");
   assert.ok(trail({ ...base, action: "remove", patch: null, phase: "Succeeded" }).every((s) => s.state === "done"));
   // No backup taken (nothing to back up): the step says so, it is not "done".
   assert.equal(trail({ ...base, action: "remove", patch: null, phase: "Succeeded", backup: "none" })[0]!.state, "skipped");

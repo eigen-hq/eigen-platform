@@ -3,6 +3,7 @@
   // a sheet: each way stays closed until an admin opens it for a client of
   // its own. The cell's own shared databases are added here (E-372); a
   // tool's login to a database is given under Databases (E-370, E-418).
+  import { byWhom } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { ENGINES, engineOf, type Engine } from "../../lib/dbconnect";
@@ -138,7 +139,7 @@
 <span class="cap2 apc">Tools with a login to a database</span>
 <div class="blk">
   {#each clients ?? [] as c (`${c.app}.${c.name}`)}
-    <Row title="{c.name} in {title(c.app)}" note="{c.write ? 'reads and changes data' : 'reads only'} · {c.public ? 'from the internet' : c.owner ? `${c.owner}'s devices` : 'from the cell network'} · added by {c.by}">
+    <Row title="{c.name} in {title(c.app)}" note="{c.write ? 'reads and changes data' : 'reads only'} · {c.public ? 'from the internet' : c.owner ? `${c.owner}'s devices` : 'from the cell network'} · added by {byWhom(c.by)}">
       {#snippet lead()}<AppIcon title={engineOf(c.engine).name} mark={mark([engineOf(c.engine).logo])} size={32} />{/snippet}
       {#snippet trail()}
         {#if admin}
