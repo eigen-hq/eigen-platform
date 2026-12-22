@@ -265,7 +265,7 @@ var memberDeploys = map[string]bool{
 // GET /v0/deploys lists only theirs. Anything it cannot read refuses. Also
 // through an app acting for them, such as the office (E-445): appMay lets
 // it call only what its manifest names and an assistant may, and a start
-// through it is asked like their assistant's (DeployStart.Assistant).
+// through it is asked again (DeployStart.Assistant).
 func (s *Server) memberMay(r *http.Request, c *Caller, rt route) bool {
 	if !memberDeploys[rt.method+" "+rt.path] || c.Support != "" || c.Role == RoleAgent {
 		return false
@@ -286,10 +286,9 @@ func (s *Server) memberMay(r *http.Request, c *Caller, rt route) bool {
 
 // ownerMay lets a person remove an own app of theirs whatever their role
 // and whoever may start own apps now (E-500): it takes only what is theirs.
-// Signed in themselves: removing takes the app's data, which E-95 leaves to
-// a person, never to their assistant or an app acting for them.
+// Not an app acting for them: removing takes the app's data.
 func (s *Server) ownerMay(r *http.Request, c *Caller, rt route) bool {
-	if rt.method+" "+rt.path != "DELETE /v0/apps/{name}" || c.Support != "" || c.Via != "" || c.Role == RoleAgent {
+	if rt.method+" "+rt.path != "DELETE /v0/apps/{name}" || c.Support != "" || c.Via == ViaApp || c.Role == RoleAgent {
 		return false
 	}
 	app, err := s.app(r.Context(), r.PathValue("name"))

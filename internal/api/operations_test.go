@@ -1,0 +1,380 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/yaml"
+
+	apidoc "github.com/eigen-hq/eigen-platform/api"
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
+)
+
+// closedToAI are the operations no AI calls (E-710). A new one goes in here
+// only when a person could not want an AI to do it for them: the agents'
+// own bookkeeping, a stream, a file, a microphone. "It is delicate" is no
+// reason: x-needs-yes, x-credential and x-for-person are for that.
+var closedToAI = []string{
+	"claimTask", "finishTask", "appendTaskItems", "postTaskProgress", "requestRight", "handOver", "createTodo", "checkTodo", "createPromise",
+	"prepareRequest", "sortAlert", "events", "streamTask", "uploadAttachment", "transcribe", "speak", "finishAssistantSignin", "finishMyHandoff",
+}
+
+// secret is a field that looks like one.
+var secret = regexp.MustCompile(`(?i)^(password|secret|token|apiKey|privateKey|secretKey|accessKey|credentials?|passphrase)$`)
+
+// What a person can do in the cell, an AI does for them: every operation
+// is open to it, says what it does in words and takes JSON, and keeps what
+// is the person's own with them (E-710).
+func TestEverythingIsOpenToAI(t *testing.T) {
+	ops, err := callables()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{}
+	seen := map[string]bool{}
+	for _, rt := range s.routes() {
+		if rt.role == "" {
+			continue // a program's own way in, or public: no person calls it
+		}
+		of, err := operationOf(rt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		op := ops[of.ID]
+		if op == nil {
+			t.Errorf("%s %s: the contract does not name it, so no AI finds it", rt.method, rt.path)
+			continue
+		}
+		seen[op.ID] = true
+		if closed := slices.Contains(closedToAI, op.ID); closed != (op.Closed != "") {
+			t.Errorf("%s: x-closed is %q, on the test's list %v. Everything a person can do, an AI must be able to do (CLAUDE.md, guardrail 14)", op.ID, op.Closed, closed)
+		}
+		if op.Closed != "" {
+			continue
+		}
+		if strings.TrimSpace(op.Description) == "" {
+			t.Errorf("%s: without a description no AI knows what it does", op.ID)
+		}
+		if op.file && op.ID != "uploadDeploy" && op.ID != "holdFind" {
+			t.Errorf("%s takes a file: no AI calls it", op.ID)
+		}
+		paths, _ := doc["paths"].(map[string]any)
+		item, _ := paths[op.Path].(map[string]any)
+		o, _ := item[strings.ToLower(op.Method)].(map[string]any)
+		responses, _ := o["responses"].(map[string]any)
+		for code, answer := range responses {
+			if code[0] != '2' {
+				continue
+			}
+			walkFields(doc, jsonBody(answer), "", 0, func(field string, p map[string]any) {
+				if name := field[strings.LastIndex(field, ".")+1:]; secret.MatchString(name) && (p["type"] == nil || p["type"] == "string") && !op.ForPerson && !answersNoSecret[op.ID+" "+field] {
+					t.Errorf("%s answers %s, which looks like a secret: mark it x-for-person, or name it in answersNoSecret", op.ID, field)
+				}
+			})
+		}
+		body := jsonBody(o["requestBody"])
+		walkFields(doc, body, "", 0, func(field string, p map[string]any) {
+			name := field[strings.LastIndex(field, ".")+1:]
+			if secret.MatchString(name) && p["type"] != "boolean" && p["x-credential"] != true && !asksNoSecret[op.ID+" "+field] {
+				t.Errorf("%s: %s looks like a secret: mark it x-credential, or name it in asksNoSecret", op.ID, field)
+			}
+		})
+	}
+	for _, id := range closedToAI {
+		if !seen[id] {
+			t.Errorf("%s is closed but no operation", id)
+		}
+	}
+}
+
+// asksNoSecret are request fields that only look like a secret.
+var asksNoSecret = map[string]bool{}
+
+// answersNoSecret are answers' fields that only look like one: an S3 access
+// key is the name beside the secret, and an SSO client's secret is there only
+// when it is registered, which x-for-person covers.
+var answersNoSecret = map[string]bool{
+	"listSSOClients secret": true, "updateSSOClient secret": true,
+	"getBackupTarget accessKey": true, "getBackupTarget places.accessKey": true,
+	"setBackupPlace accessKey": true, "setBackupPlace places.accessKey": true,
+	"removeBackupPlace accessKey": true, "removeBackupPlace places.accessKey": true,
+}
+
+func walkFields(doc map[string]any, schema map[string]any, at string, depth int, visit func(string, map[string]any)) {
+	if depth > 6 {
+		return
+	}
+	if ref, ok := schema["$ref"].(string); ok {
+		components, _ := doc["components"].(map[string]any)
+		schemas, _ := components["schemas"].(map[string]any)
+		schema, _ = schemas[strings.TrimPrefix(ref, "#/components/schemas/")].(map[string]any)
+	}
+	props, _ := schema["properties"].(map[string]any)
+	for name, v := range props {
+		p, _ := v.(map[string]any)
+		visit(at+name, p)
+		if p["x-credential"] != true {
+			walkFields(doc, p, at+name+".", depth+1, visit)
+		}
+	}
+	if items, ok := schema["items"].(map[string]any); ok {
+		walkFields(doc, items, at, depth+1, visit)
+	}
+}
+
+// A person's assistant finds and calls whatever the person may do; what
+// needs their yes or their hand waits for exactly that (E-710).
+func TestAssistantDoesEverything(t *testing.T) {
+	h := newHarness(t, installed("notes", "oidc"))
+	h.server.Domain = "cell.test"
+	mem := &store.Memory{}
+	h.server.Actions = mem
+	call := func(token, op string, body map[string]any) (int, any) {
+		t.Helper()
+		if body == nil {
+			body = map[string]any{}
+		}
+		return h.do("POST", "/v0/operations/"+op, token, body)
+	}
+
+	for words, want := range map[string]string{"create a group": "createGroup", "lock a user": "lockUser", "warning channel": "setChannel", "invite someone": "inviteUser"} {
+		code, body := h.do("GET", "/v0/operations?for="+strings.ReplaceAll(words, " ", "%20"), "assistant", nil)
+		found, _ := field(body, "found").([]any)
+		if code != 200 || !slices.ContainsFunc(found, func(f any) bool { return field(f, "operation") == want }) {
+			var ids []any
+			for _, f := range found {
+				ids = append(ids, field(f, "operation"))
+			}
+			t.Errorf("%q: %d %v, want %s", words, code, ids, want)
+		}
+	}
+	if code, body := h.do("GET", "/v0/operations?operation=createUser", "viewer", nil); code != 200 || !strings.Contains(fmt.Sprint(field(nth(field(body, "found"), 0), "closed")), "needs role admin") {
+		t.Errorf("one a viewer may not call: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/operations", "assistant", nil); code != 200 || len(field(body, "areas").(map[string]any)) < 20 {
+		t.Errorf("all: %d", code)
+	}
+
+	if code, body := call("assistant", "listUsers", nil); code != 200 || len(body.([]any)) == 0 {
+		t.Errorf("read: %d %v", code, body)
+	}
+	if code, body := call("assistant", "createGroup", map[string]any{"body": map[string]any{"name": "Finance"}}); code >= 300 {
+		t.Errorf("a change: %d %v", code, body)
+	}
+	for op, c := range map[string]struct {
+		body map[string]any
+		code int
+		says string
+	}{
+		"createGroup":   {map[string]any{"body": map[string]any{"title": "x"}}, 400, "takes no title"},
+		"nothing":       {nil, 404, "no operation"},
+		"speak":         {nil, 403, "no AI"},
+		"findOperation": {nil, 400, "directly"},
+		"setChannel":    {map[string]any{"path": map[string]any{"name": "slack"}, "body": map[string]any{"url": "https://x"}}, 400, "only the person enters"},
+		"purgeNote":     {map[string]any{"path": map[string]any{"id": 7}}, 409, "say yes"},
+	} {
+		if code, body := call("assistant", op, c.body); code != c.code || !strings.Contains(fmt.Sprint(body), c.says) {
+			t.Errorf("%s: %d %v, want %d %s", op, code, body, c.code, c.says)
+		}
+	}
+	if code, _ := call("viewer", "createGroup", map[string]any{"body": map[string]any{"name": "Mine"}}); code != 403 {
+		t.Errorf("past a viewer's role: %d", code)
+	}
+	if code, _ := call("app:notes", "listUsers", nil); code != 403 {
+		t.Errorf("an app: %d", code)
+	}
+	// Deleting data for good needs the yes even where the call itself may
+	// not need it.
+	gone := map[string]any{"path": map[string]any{"name": "notes"}, "query": map[string]any{"deleteData": true}}
+	if code, body := call("assistant", "removeApp", gone); code != 409 || field(body, "code") != "needs-yes" {
+		t.Errorf("delete without a yes: %d %v", code, body)
+	}
+	gone["confirmed"] = true
+	if code, body := call("assistant", "removeApp", gone); code != 202 || field(body, "approval", "decision") != "Approved" {
+		t.Errorf("delete with a yes: %d %v", code, body)
+	}
+
+	all, _ := mem.Actions(context.Background(), store.ActionFilter{Limit: 50})
+	if !slices.ContainsFunc(all, func(a store.Action) bool {
+		return a.Action == "createGroup" && a.Actor == "admin-user" && a.Outcome == store.Succeeded && strings.HasPrefix(a.Detail, "via assistant")
+	}) || slices.ContainsFunc(all, func(a store.Action) bool { return a.Action == "callOperation" }) {
+		t.Errorf("recorded %+v", all)
+	}
+}
+
+// What only the person enters or reads goes through a link of theirs, and
+// never through the assistant (E-710).
+func TestHandoff(t *testing.T) {
+	h := newHarness(t)
+	h.server.Domain = "cell.test"
+	code, body := h.do("POST", "/v0/operations/createUser", "assistant", map[string]any{"body": map[string]any{"username": "cleo", "name": "Cleo"}, "enter": []string{"password"}})
+	id, _ := field(body, "id").(string)
+	if code != 202 || field(body, "link") != "https://console.cell.test/finish/"+id || len(id) != 32 {
+		t.Fatalf("link: %d %v", code, body)
+	}
+	ident := h.server.Identity.(*fakeIdentity)
+	if _, there := ident.users["cleo"]; there {
+		t.Fatal("it ran before the person finished it")
+	}
+	at := "/v0/me/handoffs/" + id
+	if code, _ := h.do("GET", at, "viewer", nil); code != 404 {
+		t.Errorf("someone else's: %d", code)
+	}
+	if code, _ := h.do("POST", at, "assistant", map[string]any{"enter": map[string]string{"password": "x"}}); code != 403 {
+		t.Errorf("the assistant finishes it: %d", code)
+	}
+	for _, enter := range []map[string]string{{}, {"username": "eve"}} {
+		if code, _ := h.do("POST", at, "admin", map[string]any{"enter": enter}); code != 400 {
+			t.Errorf("enter %v: %d", enter, code)
+		}
+	}
+	if code, body := h.do("POST", at, "admin", map[string]any{"enter": map[string]string{"password": "correct horse battery"}}); code >= 300 {
+		t.Fatalf("finish: %d %v", code, body)
+	}
+	if _, there := ident.users["cleo"]; !there {
+		t.Error("it did not run")
+	}
+	if code, body := h.do("GET", at, "assistant", nil); code != 200 || field(body, "done") == nil || strings.Contains(fmt.Sprint(body), "horse") {
+		t.Errorf("the assistant sees that it is done: %d %v", code, body)
+	}
+	if code, _ := h.do("POST", at, "admin", map[string]any{"enter": map[string]string{"password": "again"}}); code != 409 {
+		t.Errorf("twice: %d", code)
+	}
+	// A token is only for the person's eyes; a failed call can be tried again.
+	code, body = h.do("POST", "/v0/operations/createUserToken", "assistant", map[string]any{"path": map[string]any{"name": "nobody"}})
+	if code != 202 || field(body, "reads") != true {
+		t.Fatalf("an answer for the person: %d %v", code, body)
+	}
+	at = "/v0/me/handoffs/" + field(body, "id").(string)
+	if code, _ := h.do("POST", at, "admin", map[string]any{}); code != 404 {
+		t.Errorf("no such account: %d", code)
+	}
+	if code, body := h.do("GET", at, "admin", nil); code != 200 || field(body, "done") != nil {
+		t.Errorf("after it failed: %d %v", code, body)
+	}
+}
+
+// An agent does what its person may do: a read at once, a change at once
+// when they asked for it by its names, else as a plan they approve (E-710).
+func TestAgentCallsAnyOperation(t *testing.T) {
+	ctx := context.Background()
+	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec: cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"},
+			Input: "Lock Anna Berg. Create the group Finance. Take the Slack channel away. Approve the change for Notes. Give her more rights"},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	wait := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "notes-restart"},
+		Spec:   cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Risk: "low", Requester: cellv1.Requester{Kind: "Agent", Name: "ops"}, Approval: cellv1.Approval{Required: true}},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval}}
+	h := newHarness(t, job, wait, installed("notes", "oidc"))
+	h.server.Domain, h.agentTask = "cell.test", "job"
+	ident := h.server.Identity.(*fakeIdentity)
+	ident.users["anna"] = keycloak.User{UID: "uid-anna", Username: "anna", Name: "Anna Berg", Active: true}
+	ident.users["ben"] = keycloak.User{UID: "uid-ben", Username: "ben", Name: "Ben", Active: true}
+	call := func(asked, op string, body map[string]any) (int, any) {
+		t.Helper()
+		h.asked = asked
+		return h.do("POST", "/v0/operations/"+op, "agent", body)
+	}
+	proposal := func() *cellv1.TaskProposal {
+		t.Helper()
+		var task cellv1.Task
+		if err := h.kube.Get(ctx, client.ObjectKey{Name: "job"}, &task); err != nil {
+			t.Fatal(err)
+		}
+		return task.Status.Proposal
+	}
+
+	if code, body := call("", "getLoginPolicy", map[string]any{}); code != 200 {
+		t.Errorf("a read: %d %v", code, body)
+	}
+	if code, body := call("", "listUsers", map[string]any{}); code != 400 || field(body, "code") != "own-tool" {
+		t.Errorf("a tool of its own: %d %v", code, body)
+	}
+	lock := func(who string) map[string]any {
+		return map[string]any{"path": map[string]any{"name": who}}
+	}
+	if code, body := call("Lock Anna Berg", "lockUser", lock("anna")); code != 200 || ident.users["anna"].Active || field(nth(field(body, "steps"), 0), "outcome") != "done" {
+		t.Errorf("asked for: %d %v", code, body)
+	}
+	if code, body := call("Lock Anna Berg", "lockUser", lock("ben")); code != 202 || !ident.users["ben"].Active || proposal() == nil {
+		t.Errorf("someone they did not name: %d %v", code, body)
+	}
+	var kept plan
+	if p := proposal(); p == nil || json.Unmarshal([]byte(p.Values), &kept) != nil || !strings.Contains(kept.Steps[0].Says, "name ben") {
+		t.Errorf("the plan: %+v", kept)
+	}
+	// A decision is made for them only when they asked for it.
+	_, waits := h.do("GET", "/v0/changes/notes-restart", "admin", nil)
+	yes := map[string]any{"path": map[string]any{"name": "notes-restart"}, "body": map[string]any{"revision": field(waits, "revision")}}
+	if code, body := call("", "approveChange", yes); code != 409 || field(body, "code") != "theirs-to-decide" {
+		t.Errorf("a decision nobody asked for: %d %v", code, body)
+	}
+	if code, body := call("Approve the change for Notes", "approveChange", yes); code != 200 {
+		t.Errorf("a decision asked for: %d %v", code, body)
+	} else if out := field(nth(field(body, "steps"), 0), "outcome"); out != "done" {
+		t.Errorf("a decision asked for: %v", body)
+	}
+	// What gives rights names whom, and what cannot be undone waits.
+	if code, body := call("Give her more rights", "changeGroupMembers", map[string]any{"path": map[string]any{"name": "cell-admins"}, "body": map[string]any{"add": []string{"anna"}}}); code != 202 {
+		t.Errorf("rights without a name: %d %v", code, body)
+	}
+	if code, body := call("Lock Anna Berg", "removeUser", map[string]any{"path": map[string]any{"name": "anna"}}); code != 202 || ident.users["anna"].Username == "" {
+		t.Errorf("for good: %d %v", code, body)
+	}
+	// A password goes past the agent.
+	if code, body := call("", "createUser", map[string]any{"body": map[string]any{"username": "cleo", "name": "Cleo"}, "enter": []string{"password"}}); code != 202 || field(body, "task") != "job" || field(body, "link") == nil {
+		t.Errorf("a link: %d %v", code, body)
+	}
+	if code, body := call("", "stopTask", map[string]any{"path": map[string]any{"name": "job"}}); code != 403 {
+		t.Errorf("its own task: %d %v", code, body)
+	}
+}
+
+// What a run waits for goes to an outside agent as data, and its answer
+// runs as the person who signed it in (E-710).
+func TestA2ADecisions(t *testing.T) {
+	ctx := context.Background()
+	done := metav1.Now()
+	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "x", Agent: "ops", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Assignee: opsAccount, Result: "I would restart it.", FinishedAt: &done}}
+	wait := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "notes-restart"},
+		Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Reason: "It hangs.", Risk: "low", Task: "job", Requester: cellv1.Requester{Kind: "Agent", Name: "ops"},
+			Approval: cellv1.Approval{Required: true}},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval}}
+	h := newHarness(t, job, wait, installed("notes", "oidc"))
+	get := func() any {
+		return field(h.rpc("ops", "admin", "GetTask", map[string]any{"id": "job-1"}), "result")
+	}
+	task := get()
+	parts, _ := field(task, "status", "message", "parts").([]any)
+	if field(task, "status", "state") != "TASK_STATE_INPUT_REQUIRED" || len(parts) != 2 || field(nth(field(parts[1], "data", "decisions"), 0), "id") != "change:notes-restart" {
+		t.Fatalf("waits: %v", task)
+	}
+	answer := func(d map[string]any) any {
+		return h.rpc("ops", "admin", "SendMessage", map[string]any{"message": map[string]any{"messageId": "m", "taskId": "job-1", "role": "ROLE_USER", "parts": []any{map[string]any{"data": map[string]any{"decision": d}}}}})
+	}
+	if body := answer(map[string]any{"id": "change:other", "answer": "yes"}); field(body, "error") == nil {
+		t.Errorf("one that does not wait: %v", body)
+	}
+	if body := answer(map[string]any{"id": "change:notes-restart", "answer": "yes"}); field(body, "error") != nil || field(body, "result", "task", "status", "state") != "TASK_STATE_COMPLETED" {
+		t.Errorf("answered: %v", body)
+	}
+	var cr cellv1.ChangeRequest
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "notes-restart"}, &cr); err != nil || cr.Spec.Approval.Decision != "Approved" || cr.Spec.Approval.By != "admin-user" {
+		t.Errorf("the change: %v %+v", err, cr.Spec.Approval)
+	}
+}

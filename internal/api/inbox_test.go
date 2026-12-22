@@ -120,15 +120,15 @@ func TestInbox(t *testing.T) {
 	if n, _, _ := inbox("viewer"); n != 0 {
 		t.Errorf("viewer's inbox: %v", n)
 	}
-	// An agent in a task about notes gets its person's, about notes, and
-	// no call it may not make; an assistant the person's with the calls it
-	// may make, and never staff's words.
+	// An agent in a task about notes gets its person's, about notes; an
+	// assistant all of the person's, but not staff's words in the list.
+	// Both make the person's decisions for them (E-710).
 	if n, items, _ := inbox("agent"); n != 3 || !slices.Equal(ids(items), []string{"proposal:setup:3", "right:setup:1", "todo:setup:1"}) ||
-		len(field(items["right:setup:1"], "actions").([]any)) != 0 || field(items["right:setup:1"], "open") != nil {
+		len(field(items["right:setup:1"], "actions").([]any)) != 3 || field(items["right:setup:1"], "task") != "setup" {
 		t.Errorf("agent's inbox: %v %v", n, items)
 	}
 	n, items, _ = inbox("assistant")
-	if n != 9 || field(items["request:drawing"], "title") != "An app" || field(items["request:drawing"], "open") != nil || len(field(items[question], "actions").([]any)) != 1 || len(field(items["change:crm-update"], "actions").([]any)) != 0 {
+	if n != 9 || field(items["request:drawing"], "title") != "An app" || len(field(items[question], "actions").([]any)) != 1 || len(field(items["change:crm-update"], "actions").([]any)) != 2 {
 		t.Errorf("assistant's inbox: %v %v", n, items)
 	}
 
@@ -146,7 +146,7 @@ func TestInbox(t *testing.T) {
 	if code, _ := snooze("admin", map[string]any{"item": "change:crm-done", "until": tomorrow}); code != 404 {
 		t.Errorf("snooze what does not wait: %d", code)
 	}
-	for _, token := range []string{"assistant", "agent"} {
+	for _, token := range []string{"app:notes", "agent"} {
 		if code, _ := snooze(token, map[string]any{"item": "change:wiki-restart", "until": tomorrow}); code != 403 {
 			t.Errorf("%s puts off: %d", token, code)
 		}

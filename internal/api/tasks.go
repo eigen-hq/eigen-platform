@@ -114,16 +114,15 @@ type taskRef struct {
 // it, so that call, run again after a restart, finds it (E-184).
 var callAnnotation = cellv1.GroupVersion.Group + "/call"
 
-// assistantAnnotation tells whether a person's assistant (E-141) or an
-// outside agent (A2A) opened or answered a task: neither may approve, and
-// what it read may steer its text, so its agent's changes wait for a
-// person (E-205).
+// assistantAnnotation tells whether an app acting for a person opened or
+// answered a task, or it starts with what staff asked for (E-496): neither
+// may approve, so its agent's changes wait for a person (E-205). A person's
+// assistant and an outside agent they signed in speak for them (E-710).
 var assistantAnnotation = cellv1.AnnotationAssistant
 
-// viaAssistant tells whether a person's assistant or an outside agent
-// opened or answered task name or a task above it. A task above that is gone, or that predates the
-// mark, counts as one.
-func (s *Server) viaAssistant(ctx context.Context, name string) (bool, error) {
+// viaApp tells whether an app opened or answered task name or a task above
+// it. A task above that is gone counts as one.
+func (s *Server) viaApp(ctx context.Context, name string) (bool, error) {
 	for name != "" {
 		var t cellv1.Task
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
@@ -687,7 +686,7 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 			metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.PrivateAnnotation, "true")
 		}
 	}
-	metav1.SetMetaDataAnnotation(&t.ObjectMeta, assistantAnnotation, strconv.FormatBool(c.Via != ""))
+	metav1.SetMetaDataAnnotation(&t.ObjectMeta, assistantAnnotation, strconv.FormatBool(c.Via == ViaApp))
 	if err := s.Kube.Create(ctx, t); err != nil {
 		if apierrors.IsInvalid(err) {
 			return nil, errorf(http.StatusBadRequest, "%v", err)
@@ -1484,7 +1483,7 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 				return err
 			}
 		}
-		if c.Via != "" && t.Annotations[assistantAnnotation] != "true" {
+		if c.Via == ViaApp && t.Annotations[assistantAnnotation] != "true" {
 			// On the task as checked: a change in between retries the reply.
 			base := t.DeepCopy()
 			metav1.SetMetaDataAnnotation(&t.ObjectMeta, assistantAnnotation, "true")

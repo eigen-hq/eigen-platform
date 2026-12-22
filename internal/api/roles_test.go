@@ -58,6 +58,7 @@ func TestAuditor(t *testing.T) {
 		// share like every person (E-147).
 		// Their own work inside an app, with their rights there (E-535).
 		if rt.method == "GET" || rt.role == "" || strings.HasPrefix(rt.path, "/v0/me/") || strings.HasPrefix(rt.path, "/v0/context") || rt.path == "/v0/apps/{name}/api" ||
+			strings.HasPrefix(rt.path, "/v0/operations") || // each operation asks for its own role (E-710)
 			rt.path == "/v0/malware/check" || // a question, for which a body fits (E-463)
 			rt.path == "/v0/apps/{name}/rules/check" { // so is whether a visitor gets in (E-545)
 			continue

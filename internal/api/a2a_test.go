@@ -180,9 +180,9 @@ func TestA2A(t *testing.T) {
 	if code, body := h.do("GET", "/v0/tasks/"+ctx, "admin", nil); code != 200 || field(body, "agent") != "ops" || field(body, "requester", "name") != "admin-user" {
 		t.Errorf("task: %d %v", code, body)
 	}
-	// An outside agent's words: its task's changes wait for a person.
+	// An outside agent speaks for the person who signed it in (E-710).
 	var sent cellv1.Task
-	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: ctx}, &sent); err != nil || sent.Annotations[assistantAnnotation] != "true" {
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: ctx}, &sent); err != nil || sent.Annotations[assistantAnnotation] != "false" {
 		t.Errorf("task not marked: %v %v", err, sent.Annotations)
 	}
 	if code, _ := h.do("POST", "/v0/tasks/"+ctx+"/claim", "agent-other", nil); code != 409 {

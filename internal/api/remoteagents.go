@@ -448,7 +448,7 @@ func (s *Server) sendRemoteMessage(w http.ResponseWriter, r *http.Request, _ *Ca
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), remoteWait)
 	defer cancel()
-	msg := map[string]any{"messageId": rand.Text(), "role": "ROLE_USER", "parts": []a2aPart{{body.Text}}}
+	msg := map[string]any{"messageId": rand.Text(), "role": "ROLE_USER", "parts": []a2aPart{{Text: body.Text}}}
 	if body.ContextID != "" {
 		msg["contextId"] = body.ContextID
 	}

@@ -53,7 +53,7 @@ func TestDevices(t *testing.T) {
 	if code, _ := enroll("x", "u-1"); code != 409 {
 		t.Errorf("enroll while off: %d", code)
 	}
-	for _, token := range []string{"none", "viewer", "auditor", "agent", "assistant"} {
+	for _, token := range []string{"none", "viewer", "auditor", "agent"} {
 		if code, _ := h.do("PUT", "/v0/devices/switch", token, map[string]any{"enabled": true}); code != 403 {
 			t.Errorf("%s switches devices on: %d", token, code)
 		}

@@ -141,12 +141,12 @@ func TestContext(t *testing.T) {
 		t.Errorf("an agent shares: %d", code)
 	}
 
-	// A person's assistant reads but does not share.
+	// A person's assistant reads as they do; an app shares nothing for them.
 	if got := titles("assistant", "?app=wiki"); got != "Wiki theme" {
 		t.Errorf("an assistant: %q", got)
 	}
-	if code, _ := h.do("POST", "/v0/context", "assistant", change); code != 403 {
-		t.Errorf("an assistant shares: %d", code)
+	if code, _ := h.do("POST", "/v0/context", "app:wiki", change); code != 403 {
+		t.Errorf("an app shares: %d", code)
 	}
 
 	// An entry shared with one person: that person's account reads it, and

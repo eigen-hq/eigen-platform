@@ -62,8 +62,8 @@ func TestOperations(t *testing.T) {
 		}
 	}
 	want := []string{
-		"appEvents", "appLogs", "appUsage", "askAgent", "callAppApi", "callAppTool", "callMCPTool", "capacity", "cellHealth", "checkOutsidePorts", "checkPackages", "checkReach", "checkTodo",
-		"copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createPromise", "createTodo", "deleteNote", "editAppFile", "findAppApi", "getAccess", "getAdaptation", "getAgentTask",
+		"appEvents", "appLogs", "appUsage", "askAgent", "callAppApi", "callAppTool", "callMCPTool", "callOperation", "capacity", "cellHealth", "checkOutsidePorts", "checkPackages", "checkReach", "checkTodo",
+		"copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createPromise", "createTodo", "deleteNote", "editAppFile", "findAppApi", "findOperation", "getAccess", "getAdaptation", "getAgentTask",
 		"getAlert", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDNS", "getDeploy", "getEvidence", "getGroupRemoval", "getMail", "getMailDomain", "getMalware",
 		"getModelRoom", "getModels", "getModelsSpend", "getModelsTokens", "getProtection", "getQuarantine", "getReachRules", "getRemoteTask", "getSetup", "getSignIns", "getStorage", "getVulnerabilities", "getWiring", "grantSupport", "handOver", "holdMailSender", "hosting",
 		"installApp", "keepBackup", "listAllBackups", "listAppFiles", "listAppTools", "listApps", "listBackupGaps", "listBackups", "listBans", "listBookings", "listCatalog", "listCellModels", "listCertificates", "listChanges",

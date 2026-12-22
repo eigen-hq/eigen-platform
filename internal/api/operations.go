@@ -1,0 +1,895 @@
+package api
+
+import (
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"maps"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"unicode"
+
+	"sigs.k8s.io/yaml"
+
+	apidoc "github.com/eigen-hq/eigen-platform/api"
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// Everything a person can do in the cell, an AI does for them (E-710):
+// people's assistants over MCP and the cell's agents find any operation of
+// the contract with findOperation and call it with callOperation. The
+// contract says what is not open, and why.
+
+// callPath is callOperation's path.
+const callPath = "/v0/operations/{operation}"
+
+// callable is an operation as callOperation takes it.
+type callable struct {
+	operation
+	Method, Path string
+	// takes are the JSON schemas of its path, query and body.
+	takes map[string]any
+	// enter are the fields of its body only a person enters; one that
+	// holds several by name ends in ".<name>".
+	enter []string
+	// file is a body that is no JSON.
+	file bool
+	// changes says that it answers a change of an app, which may wait.
+	changes bool
+}
+
+// callables are the contract's operations by their name.
+var callables = sync.OnceValues(func() (map[string]*callable, error) {
+	var doc map[string]any
+	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
+		return nil, fmt.Errorf("openapi.yaml: %w", err)
+	}
+	ops, err := operations()
+	if err != nil {
+		return nil, err
+	}
+	paths, _ := doc["paths"].(map[string]any)
+	out := map[string]*callable{}
+	for key, op := range ops {
+		if op.ID == "" {
+			continue
+		}
+		c := &callable{operation: op}
+		c.Method, c.Path, _ = strings.Cut(key, " ")
+		item, _ := paths[c.Path].(map[string]any)
+		o, _ := item[strings.ToLower(c.Method)].(map[string]any)
+		if err := c.read(doc, item, o); err != nil {
+			return nil, fmt.Errorf("openapi.yaml: %s: %w", op.ID, err)
+		}
+		out[op.ID] = c
+	}
+	return out, nil
+})
+
+// read takes what o, an operation of path item, takes from the contract.
+func (op *callable) read(doc, item, o map[string]any) error {
+	op.takes = map[string]any{}
+	shared, _ := item["parameters"].([]any)
+	own, _ := o["parameters"].([]any)
+	for _, p := range slices.Concat(shared, own) {
+		if raw, _ := p.(map[string]any); raw["x-agent"] == false {
+			continue // for people only
+		}
+		v, err := apidoc.Inline(doc, p, 0)
+		if err != nil {
+			return err
+		}
+		p, _ := v.(map[string]any)
+		in, _ := p["in"].(string)
+		if in != "path" && in != "query" {
+			continue
+		}
+		name, _ := p["name"].(string)
+		schema, _ := p["schema"].(map[string]any)
+		if schema == nil {
+			schema = map[string]any{}
+		}
+		if d, ok := p["description"].(string); ok {
+			schema["description"] = d
+		}
+		at, _ := op.takes[in].(map[string]any)
+		if at == nil {
+			at = map[string]any{"type": "object", "properties": map[string]any{}, "required": []any{}}
+			op.takes[in] = at
+		}
+		at["properties"].(map[string]any)[name] = schema
+		if in == "path" || p["required"] == true {
+			at["required"] = append(at["required"].([]any), name)
+		}
+	}
+	responses, _ := o["responses"].(map[string]any)
+	for _, code := range []string{"200", "201", "202"} {
+		answer, _ := responses[code].(map[string]any)
+		if answer["$ref"] == "#/components/responses/Change" || jsonBody(answer)["$ref"] == "#/components/schemas/ChangeRequest" {
+			op.changes = true
+		}
+	}
+	if o["requestBody"] == nil {
+		return nil
+	}
+	schema := jsonBody(o["requestBody"])
+	if schema == nil {
+		op.file = true
+		return nil
+	}
+	body, err := apidoc.Inline(doc, schema, 0)
+	if err != nil {
+		return err
+	}
+	op.takes["body"] = body
+	if ref, ok := schema["$ref"].(string); ok {
+		components, _ := doc["components"].(map[string]any)
+		schemas, _ := components["schemas"].(map[string]any)
+		schema, _ = schemas[strings.TrimPrefix(ref, "#/components/schemas/")].(map[string]any)
+	}
+	props, _ := schema["properties"].(map[string]any)
+	for name, v := range props {
+		p, _ := v.(map[string]any)
+		switch {
+		case p["x-credential"] != true:
+		case p["type"] == "object":
+			op.enter = append(op.enter, name+".<name>")
+		default:
+			op.enter = append(op.enter, name)
+		}
+	}
+	slices.Sort(op.enter)
+	return nil
+}
+
+// jsonBody is the schema of the JSON a request or an answer of the contract
+// holds.
+func jsonBody(v any) map[string]any {
+	m, _ := v.(map[string]any)
+	content, _ := m["content"].(map[string]any)
+	js, _ := content["application/json"].(map[string]any)
+	schema, _ := js["schema"].(map[string]any)
+	return schema
+}
+
+// credential tells whether name is a field of the body only a person
+// enters.
+func (op *callable) credential(name string) bool {
+	return slices.ContainsFunc(op.enter, func(e string) bool {
+		of, ok := strings.CutSuffix(e, "<name>")
+		return e == name || ok && len(name) > len(of) && strings.HasPrefix(name, of)
+	})
+}
+
+// callableOf is operation id of the contract.
+func callableOf(id string) (*callable, error) {
+	ops, err := callables()
+	if err != nil {
+		return nil, err
+	}
+	if op := ops[id]; op != nil {
+		return op, nil
+	}
+	return nil, &Error{Status: http.StatusNotFound, Code: "no-operation", Msg: fmt.Sprintf("There is no operation %q", id),
+		Next: []Step{{Text: "Look for it with a few English words of the job.", Operation: "findOperation"}}}
+}
+
+// strs are names to values, which a model may write as numbers.
+type strs map[string]string
+
+func (w *strs) UnmarshalJSON(raw []byte) error {
+	var in map[string]any
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&in); err != nil {
+		return err
+	}
+	*w = strs{}
+	for k, v := range in {
+		switch v := v.(type) {
+		case nil:
+		case string:
+			(*w)[k] = v
+		case json.Number, bool:
+			(*w)[k] = fmt.Sprint(v)
+		default:
+			return &json.UnmarshalTypeError{Value: "list or an object", Field: k}
+		}
+	}
+	return nil
+}
+
+// planOperation is one operation of the platform's API, as a plan's step
+// makes it for the person who approves the plan (E-710).
+type planOperation struct {
+	Operation string                     `json:"operation"`
+	Path      strs                       `json:"path,omitempty"`
+	Query     strs                       `json:"query,omitempty"`
+	Body      map[string]json.RawMessage `json:"body,omitempty"`
+}
+
+type operationCall struct {
+	Path      strs                       `json:"path"`
+	Query     strs                       `json:"query"`
+	Body      map[string]json.RawMessage `json:"body"`
+	Enter     []string                   `json:"enter"`
+	Confirmed bool                       `json:"confirmed"`
+}
+
+// check refuses a call that does not fit op, before anyone is asked for it.
+// enter are the fields the person enters later.
+func (op *callable) check(p planOperation, enter []string) error {
+	misfit := func(format string, args ...any) error {
+		takes, _ := json.Marshal(op.takes)
+		return &Error{Status: http.StatusBadRequest, Code: "misfit", Msg: op.ID + ": " + fmt.Sprintf(format, args...),
+			Detail: "It takes: " + begin(string(takes), 4000)}
+	}
+	if op.file {
+		return &Error{Status: http.StatusBadRequest, Code: "takes-file", Msg: op.ID + " takes a file, which does not go through here",
+			Next: []Step{{Text: "Give the source as a link where another operation takes one, or let the person add the file in the console."}}}
+	}
+	given := map[string][]string{"path": slices.Collect(maps.Keys(p.Path)), "query": slices.Collect(maps.Keys(p.Query)), "body": slices.Collect(maps.Keys(p.Body))}
+	for _, in := range []string{"path", "query", "body"} {
+		schema, _ := op.takes[in].(map[string]any)
+		props, _ := schema["properties"].(map[string]any)
+		for _, name := range given[in] {
+			if in == "body" && op.credentialField(name) {
+				return errorf(http.StatusBadRequest, "%s: only the person enters it; name it in enter, and they get a link", name)
+			}
+			if _, ok := props[name]; !ok && (props != nil || schema == nil) {
+				return misfit("it takes no %s in %s", name, in)
+			}
+		}
+		required, _ := schema["required"].([]any)
+		for _, r := range required {
+			name, _ := r.(string)
+			if slices.Contains(given[in], name) || slices.ContainsFunc(enter, func(e string) bool { return e == name || strings.HasPrefix(e, name+".") }) {
+				continue
+			}
+			if in == "body" && op.credentialField(name) {
+				return errorf(http.StatusBadRequest, "%s needs %s, which only the person enters: name it in enter (%s)", op.ID, name, strings.Join(op.enter, ", "))
+			}
+			return misfit("%s is missing in %s", name, in)
+		}
+	}
+	for name, v := range p.Path {
+		// An empty name would call another operation, and so would . or ..
+		if v == "" || v == "." || v == ".." {
+			return misfit("%s is missing in path", name)
+		}
+	}
+	for _, e := range enter {
+		if !op.credential(e) {
+			return errorf(http.StatusBadRequest, "enter: %s is no field of %s a person enters; those are: %s", e, op.ID, cmp.Or(strings.Join(op.enter, ", "), "none"))
+		}
+	}
+	return nil
+}
+
+// credentialField tells whether the body's field name holds what a person
+// enters.
+func (op *callable) credentialField(name string) bool {
+	return slices.Contains(op.enter, name) || slices.Contains(op.enter, name+".<name>")
+}
+
+// request is the call of op as the API takes it.
+func (op *callable) request(ctx context.Context, p planOperation) (*http.Request, error) {
+	path := op.Path
+	for k, v := range p.Path {
+		path = strings.ReplaceAll(path, "{"+k+"}", url.PathEscape(v))
+	}
+	q := url.Values{}
+	for k, v := range p.Query {
+		q.Set(k, v)
+	}
+	if len(q) > 0 {
+		path += "?" + q.Encode()
+	}
+	var body io.Reader
+	if op.takes["body"] != nil {
+		if p.Body == nil {
+			p.Body = map[string]json.RawMessage{}
+		}
+		raw, err := json.Marshal(p.Body)
+		if err != nil {
+			return nil, err
+		}
+		body = bytes.NewReader(raw)
+	}
+	r, err := http.NewRequestWithContext(ctx, op.Method, path, body)
+	if err != nil {
+		return nil, err
+	}
+	for k, v := range p.Path {
+		r.SetPathValue(k, v)
+	}
+	r.Pattern = op.Method + " " + op.Path
+	return r, nil
+}
+
+// routeFor is the route that serves op.
+func (s *Server) routeFor(op *callable) (route, error) {
+	for _, rt := range s.routes() {
+		if rt.method == op.Method && rt.path == op.Path {
+			return rt, nil
+		}
+	}
+	return route{}, fmt.Errorf("no route for operation %s", op.ID)
+}
+
+// says is the call for the person who decides on it: what the operation
+// does, with what, and why it needs them.
+func (op *callable) says(p planOperation) string {
+	out := strings.TrimSuffix(firstSentence(op.Description), ".")
+	var with []string
+	for _, k := range slices.Sorted(maps.Keys(p.Path)) {
+		with = append(with, k+" "+p.Path[k])
+	}
+	for _, k := range slices.Sorted(maps.Keys(p.Query)) {
+		with = append(with, k+" "+p.Query[k])
+	}
+	for _, k := range slices.Sorted(maps.Keys(p.Body)) {
+		v := string(p.Body[k])
+		var plain string
+		if json.Unmarshal(p.Body[k], &plain) == nil {
+			v = plain
+		}
+		with = append(with, k+" "+begin(v, 300))
+	}
+	if len(with) > 0 {
+		out += " (" + strings.Join(with, "; ") + ")"
+	}
+	if op.NeedsYes != "" {
+		out += ". It waits for you: " + op.NeedsYes
+	}
+	return out
+}
+
+// callOperation calls any operation of the contract for whoever works
+// through words (E-710). A person and their assistant call it as
+// themselves, with all the checks of a direct call; an agent as the person
+// its task works for.
+func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	var in operationCall
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	op, err := callableOf(r.PathValue("operation"))
+	if err != nil {
+		return err
+	}
+	if op.ID == "findOperation" || op.ID == "callOperation" {
+		return errorf(http.StatusBadRequest, "%s is a tool of its own: call it directly", op.ID)
+	}
+	p := planOperation{Operation: op.ID, Path: in.Path, Query: in.Query, Body: in.Body}
+	if c.Role == RoleAgent {
+		return s.callForAgent(w, r, c, op, p, in.Enter)
+	}
+	rt, err := s.routeFor(op)
+	if err != nil {
+		return err
+	}
+	inner, err := op.request(r.Context(), p)
+	if err != nil {
+		return err
+	}
+	inner.Host, inner.RemoteAddr, inner.Header = r.Host, r.RemoteAddr, r.Header.Clone()
+	if c.Via != "" && op.Closed != "" {
+		s.refuse(rt, w, inner, c, errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed))
+		return nil
+	}
+	if err := s.roleMay(inner, c, rt); err != nil {
+		s.refuse(rt, w, inner, c, err)
+		return nil
+	}
+	if err := op.check(p, in.Enter); err != nil {
+		return err
+	}
+	if c.Via != "" {
+		hand, err := s.byHand(r.Context(), op, p, in.Enter)
+		if err != nil {
+			return err
+		}
+		if hand {
+			return s.handOff(w, r, op, p, in.Enter, handoff{Account: c.ID, By: c.Via})
+		}
+		if op.NeedsYes != "" && !in.Confirmed {
+			return saidYes(r.Context(), c, op.says(p))
+		}
+	}
+	if in.Confirmed {
+		inner = inner.WithContext(context.WithValue(inner.Context(), confirmedKey{}, true))
+	}
+	s.wrap(rt)(w, inner.WithContext(context.WithValue(inner.Context(), throughKey{}, true)))
+	return nil
+}
+
+// throughKey marks a call that came through callOperation, which checked
+// what is the person's own.
+type throughKey struct{}
+
+// confirmedKey marks a call of an assistant or an outside agent whose
+// person said yes to exactly this.
+type confirmedKey struct{}
+
+// saidYes refuses what cannot be undone or costs money from an assistant
+// or an outside agent that does not say that its person agreed to exactly
+// this (E-710); what says what that is.
+func saidYes(ctx context.Context, c *Caller, what string) error {
+	if yes, _ := ctx.Value(confirmedKey{}).(bool); yes || c.Via == "" {
+		return nil
+	}
+	return &Error{Status: http.StatusConflict, Code: "needs-yes", Msg: "The person has to say yes to exactly this first",
+		Detail: strings.TrimSuffix(what, ".") + ".",
+		Next:   []Step{{Text: "Tell them what it does and that it cannot be undone or costs money. Once they said yes, call it with confirmed.", Operation: "callOperation"}}}
+}
+
+// forGood says what a plan an agent proposed cannot undo; "" when nothing.
+func forGood(p *cellv1.TaskProposal) string {
+	var pl plan
+	if p.Operation != "runPlan" || json.Unmarshal([]byte(p.Values), &pl) != nil {
+		return ""
+	}
+	var out []string
+	for _, st := range pl.Steps {
+		if st.Command != nil && st.Command.Effect == cellv1.EffectDelete {
+			out = append(out, st.Says)
+		}
+		if st.Operation != nil {
+			if op, err := callableOf(st.Operation.Operation); err == nil && op.NeedsYes != "" {
+				out = append(out, st.Says)
+			}
+		}
+	}
+	return strings.Join(out, "; ")
+}
+
+// byHand tells whether the person finishes the call themselves: they enter
+// a credential, or its answer is for them alone.
+func (s *Server) byHand(ctx context.Context, op *callable, p planOperation, enter []string) (bool, error) {
+	if len(enter) > 0 || !op.ForPerson {
+		return len(enter) > 0, nil
+	}
+	if op.ID != "inviteUser" {
+		return true, nil
+	}
+	// An invite that goes by mail answers no password.
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return false, identityError(err)
+	}
+	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == p.Path["name"] })
+	return i < 0 || s.mailsInvites(ctx, users[i].Username, users[i].Email) != nil, nil
+}
+
+// decides are a person's decisions on what waits for them: an agent makes
+// one when they asked for it, and never asks them to approve an approval.
+var decides = map[string]bool{"approveChange": true, "rejectChange": true, "approveProposal": true, "answerRight": true, "answerTodo": true, "decideRequest": true}
+
+// callForAgent is callOperation in an agent's task: a read runs at once as
+// the person the task works for; a change runs as them when they asked for
+// it, else it waits for them as a plan of one step.
+func (s *Server) callForAgent(w http.ResponseWriter, r *http.Request, c *Caller, op *callable, p planOperation, enter []string) error {
+	ctx := r.Context()
+	task := taskOf(ctx)
+	who, err := s.mayCallFor(ctx, c, op, p)
+	if err != nil {
+		return err
+	}
+	if err := op.check(p, enter); err != nil {
+		return err
+	}
+	rt, err := s.routeFor(op)
+	if err != nil {
+		return err
+	}
+	inner, err := op.request(ctx, p)
+	if err != nil {
+		return err
+	}
+	if err := s.roleMay(inner, who, rt); err != nil {
+		return err
+	}
+	affects(ctx, pathTargets(op.Path, inner)...)
+	hand, err := s.byHand(ctx, op, p, enter)
+	if err != nil {
+		return err
+	}
+	if hand {
+		actionDetail(ctx, op.ID+": a link for the person to finish it")
+		return s.handOff(w, r, op, p, enter, handoff{Account: who.ID, By: agentOf(ctx).Name, Task: task.Name})
+	}
+	if op.Method == http.MethodGet {
+		if who.ID != "" && personal(op.Path) {
+			if err := s.taint(ctx, task.Name); err != nil {
+				return err
+			}
+		}
+		actionDetail(ctx, op.ID+": read")
+		return rt.handle(w, inner.WithContext(context.WithValue(ctx, answersGet{}, true)), who)
+	}
+	pl := plan{Steps: []planStep{{Operation: &p}}}
+	if err := s.checkPlan(ctx, c, &pl); err != nil {
+		return err
+	}
+	return s.planFor(w, r, c, pl)
+}
+
+// personal tells whether what a path answers may be the person's alone, so
+// the task that reads it is theirs alone too (E-236).
+func personal(path string) bool {
+	return slices.ContainsFunc([]string{"/v0/me", "/v0/tasks", "/v0/context", "/v0/inbox"}, func(p string) bool { return strings.HasPrefix(path, p) })
+}
+
+// mayCallFor checks that the agent c calls op for its task, and answers
+// whom it reads as: the person the task works for, in the role it ran
+// under, as a model does. The operator's task works for the cell's admins
+// and is nobody's person.
+func (s *Server) mayCallFor(ctx context.Context, c *Caller, op *callable, p planOperation) (*Caller, error) {
+	task := taskOf(ctx)
+	if op.Closed != "" {
+		return nil, errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
+	}
+	if op.Agent {
+		return nil, &Error{Status: http.StatusBadRequest, Code: "own-tool", Msg: op.ID + " is a tool of its own: call it directly",
+			Next: []Step{{Text: "Do you not have it? Then ask for it.", Operation: "requestRight"}}}
+	}
+	if op.Method != http.MethodGet && strings.HasPrefix(op.Path, "/v0/tasks/{name}") && p.Path["name"] == task.Name {
+		return nil, errorf(http.StatusForbidden, "%s decides about your own task, which is not yours to decide", op.ID)
+	}
+	app := ""
+	if strings.HasPrefix(op.Path, "/v0/apps/{name}") {
+		app = p.Path["name"]
+	} else if app = p.Query["app"]; app == "" {
+		_ = json.Unmarshal(p.Body["app"], &app)
+	}
+	if app != "" {
+		if _, err := s.planApp(ctx, c, app); err != nil {
+			return nil, err
+		}
+	}
+	if task.Requester.Kind != "Human" {
+		if strings.HasPrefix(op.Path, "/v0/me") {
+			return nil, errorf(http.StatusForbidden, "this task works for no person: %s is about one", op.ID)
+		}
+		return &Caller{Username: c.Username, Groups: []string{GroupAdmins}, Role: RoleAdmin, Via: ViaAssistant}, nil
+	}
+	u, err := s.activeRequester(ctx, task.Name, task.Requester, task.For)
+	if err != nil {
+		return nil, err
+	}
+	return &Caller{ID: u.UID, Username: u.Username, Groups: capped(u.Groups, task.For), Role: cmp.Or(task.For, RoleOf(u.Groups)), Via: ViaAssistant}, nil
+}
+
+// checkOperation checks an operation step of a plan as far as it goes
+// before it runs, and says it in the platform's words.
+func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation) (string, error) {
+	op, err := callableOf(p.Operation)
+	if err != nil {
+		return "", err
+	}
+	switch {
+	case op.Method == http.MethodGet:
+		return "", errorf(http.StatusBadRequest, "%s only reads: a plan is for what changes something", op.ID)
+	case op.ID == "runPlan" || op.ID == "callOperation":
+		return "", errorf(http.StatusBadRequest, "%s is no step of a plan", op.ID)
+	case op.ForPerson:
+		return "", errorf(http.StatusBadRequest, "%s answers what only the person reads: call it alone with callOperation, which gives them a link", op.ID)
+	case c.Via != "" && op.Closed != "":
+		return "", errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
+	case c.Via != "" && op.NeedsYes != "":
+		return "", errorf(http.StatusBadRequest, "%s needs the person's yes to exactly this: call it alone with callOperation", op.ID)
+	}
+	if c.Role == RoleAgent {
+		if _, err := s.mayCallFor(ctx, c, op, *p); err != nil {
+			return "", err
+		}
+	}
+	if err := op.check(*p, nil); err != nil {
+		return "", err
+	}
+	return op.says(*p), nil
+}
+
+// perform runs an operation as person c inside the call or the decision
+// that led to it, and answers its body.
+func (s *Server) perform(ctx context.Context, c *Caller, op *callable, p planOperation) ([]byte, error) {
+	rt, err := s.routeFor(op)
+	if err != nil {
+		return nil, err
+	}
+	r, err := op.request(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.roleMay(r, c, rt); err != nil {
+		return nil, err
+	}
+	affects(ctx, pathTargets(op.Path, r)...)
+	rec := httptest.NewRecorder()
+	if err := rt.handle(rec, r, c); err != nil {
+		return nil, err
+	}
+	if rec.Code >= http.StatusBadRequest {
+		var e errorBody
+		_ = json.Unmarshal(rec.Body.Bytes(), &e)
+		return nil, &Error{Status: rec.Code, Code: e.Code, Msg: cmp.Or(e.Error, op.ID+" failed"), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw}
+	}
+	return rec.Body.Bytes(), nil
+}
+
+// runOperation is an operation step of a plan as the person who runs it.
+// A change it starts has their yes already.
+func (s *Server) runOperation(ctx context.Context, c *Caller, p *planOperation, r *stepResult) error {
+	op, err := callableOf(p.Operation)
+	if err != nil {
+		return err
+	}
+	body, err := s.perform(ctx, c, op, *p)
+	if err != nil {
+		return err
+	}
+	r.Output = excerpt(body, 2000)
+	if !op.changes || decides[op.ID] {
+		return nil
+	}
+	var ch struct {
+		Name string `json:"name"`
+	}
+	if json.Unmarshal(body, &ch) != nil || ch.Name == "" {
+		return nil
+	}
+	r.Outcome, r.Change, r.Output = stepStarted, ch.Name, ""
+	cr, err := s.change(ctx, ch.Name)
+	if err != nil {
+		return err
+	}
+	if cr.Spec.Approval.Decision != "" {
+		return nil
+	}
+	return s.approveAs(ctx, c, ch.Name)
+}
+
+// address is a mail address, a link, a host or an IP address.
+var address = regexp.MustCompile(`^(?:\S+@\S+|\w+://\S+|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?:[:/]\S*)?)$`)
+
+// operationAsked tells whether request q asks for operation p: it names
+// what the call is about and every person, group, app and address in it.
+// What gives rights or reach names at least one of them; what cannot be
+// undone or costs money waits for the person in any case.
+func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation) (bool, error) {
+	op, err := callableOf(p.Operation)
+	if err != nil || op.NeedsYes != "" {
+		return false, err
+	}
+	if op.ID == "approveChange" || op.ID == "rejectChange" {
+		cr, err := s.change(ctx, p.Path["name"])
+		if err != nil {
+			return false, err
+		}
+		app, err := s.appNow(ctx, cr.Spec.App)
+		if err != nil {
+			return false, err
+		}
+		title := ""
+		if app != nil {
+			title = app.Spec.Title
+		}
+		return q.about(cr.Spec.App, title) && (op.ID == "rejectChange" || !cr.Spec.DeleteData && q.covers(cr.Spec, app)), nil
+	}
+	known, err := s.known(ctx)
+	if err != nil {
+		return false, err
+	}
+	named := 0
+	for _, v := range p.Path {
+		if ways := known[v]; !q.names(append(ways, v)...) {
+			return false, nil
+		}
+		named++
+	}
+	all := true
+	var walk func(v any)
+	walk = func(v any) {
+		switch v := v.(type) {
+		case string:
+			ways, ok := known[v]
+			if ok || address.MatchString(v) {
+				all = all && q.names(append(ways, v)...)
+				named++
+			}
+		case []any:
+			for _, x := range v {
+				walk(x)
+			}
+		case map[string]any:
+			for _, x := range v {
+				walk(x)
+			}
+		}
+	}
+	for _, v := range p.Query {
+		walk(v)
+	}
+	for _, raw := range p.Body {
+		var v any
+		if err := json.Unmarshal(raw, &v); err != nil {
+			return false, err
+		}
+		walk(v)
+	}
+	return all && (!op.Opens || named > 0), nil
+}
+
+// known are the cell's people, groups and apps by their names, each with
+// the other ways people say it.
+func (s *Server) known(ctx context.Context) (map[string][]string, error) {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return nil, identityError(err)
+	}
+	groups, err := s.Identity.ListGroups(ctx)
+	if err != nil {
+		return nil, identityError(err)
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	out := map[string][]string{GroupAdmins: {"admin", "admins", "administrator", "administrators"}}
+	for _, a := range apps.Items {
+		out[a.Name] = append(out[a.Name], a.Spec.Title)
+	}
+	for _, g := range groups {
+		out[g.Name] = append(out[g.Name], g.Name)
+	}
+	for _, u := range users {
+		out[u.Username] = append(out[u.Username], u.Name, u.Email)
+	}
+	return out, nil
+}
+
+// --- finding one --------------------------------------------------------------
+
+type operationFound struct {
+	Operation string         `json:"operation"`
+	Method    string         `json:"method"`
+	Path      string         `json:"path"`
+	Says      string         `json:"says"`
+	Takes     map[string]any `json:"takes,omitempty"`
+	Enter     []string       `json:"enter,omitempty"`
+	ForPerson bool           `json:"forPerson,omitempty"`
+	NeedsYes  string         `json:"needsYes,omitempty"`
+	Closed    string         `json:"closed,omitempty"`
+	Tool      bool           `json:"tool,omitempty"`
+}
+
+const (
+	// maxFound is how many operations a search answers, maxTakes how many
+	// of them with all they take.
+	maxFound = 10
+	maxTakes = 4
+)
+
+// findOperation finds operations by words of the job, one by its name, or
+// lists the names of all (E-710).
+func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	ops, err := callables()
+	if err != nil {
+		return err
+	}
+	roles := map[string]string{}
+	for _, rt := range s.routes() {
+		roles[rt.method+" "+rt.path] = rt.role
+	}
+	role := c.Role
+	if c.Role == RoleAgent {
+		role = cmp.Or(c.For, RoleAdmin)
+	}
+	view := func(op *callable, takes bool) operationFound {
+		key := op.Method + " " + op.Path
+		f := operationFound{Operation: op.ID, Method: op.Method, Path: op.Path, Says: strings.TrimSpace(op.Description), Enter: op.enter, ForPerson: op.ForPerson,
+			NeedsYes: op.NeedsYes, Closed: op.Closed, Tool: c.Role == RoleAgent && op.Agent || c.Role != RoleAgent && op.Assistant}
+		if need, ok := roles[key]; f.Closed == "" && ok && need != "" && rank[role] < rank[need] && !granted[role][key] && !memberDeploys[key] {
+			f.Closed = "it needs role " + need + ", and the person you work for is " + cmp.Or(role, "in none")
+		}
+		if takes {
+			f.Takes = op.takes
+		} else {
+			f.Says = firstSentence(op.Description)
+		}
+		return f
+	}
+	out := struct {
+		Total int                 `json:"total"`
+		Found []operationFound    `json:"found"`
+		Areas map[string][]string `json:"areas,omitempty"`
+	}{Total: len(ops), Found: []operationFound{}}
+	q := r.URL.Query()
+	if id := q.Get("operation"); id != "" {
+		op, err := callableOf(id)
+		if err != nil {
+			return err
+		}
+		out.Found = append(out.Found, view(op, true))
+	} else if asked := strings.Fields(wordsOf(q.Get("for"))); len(asked) > 0 {
+		score := map[*callable]int{}
+		var hits []*callable
+		for _, op := range ops {
+			if n := op.fits(asked); n > 0 {
+				score[op] = n
+				hits = append(hits, op)
+			}
+		}
+		slices.SortFunc(hits, func(a, b *callable) int { return cmp.Or(score[b]-score[a], strings.Compare(a.ID, b.ID)) })
+		for i, op := range hits[:min(len(hits), maxFound)] {
+			out.Found = append(out.Found, view(op, i < maxTakes))
+		}
+	} else {
+		out.Areas = map[string][]string{}
+		for _, id := range slices.Sorted(maps.Keys(ops)) {
+			if op := ops[id]; op.Closed == "" {
+				area, _, _ := strings.Cut(strings.TrimPrefix(op.Path, "/v0/"), "/")
+				out.Areas[area] = append(out.Areas[area], id)
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// smallWords say nothing about a job.
+var smallWords = map[string]bool{"a": true, "an": true, "the": true, "of": true, "to": true, "for": true, "in": true, "on": true, "and": true, "or": true,
+	"my": true, "our": true, "is": true, "it": true, "with": true, "from": true, "by": true, "how": true, "do": true, "i": true, "can": true, "all": true}
+
+// fits is how well op does what the words ask for: a word in its name
+// counts most, then its path and first sentence, then the rest.
+func (op *callable) fits(asked []string) int {
+	var name strings.Builder
+	for _, r := range op.ID {
+		if unicode.IsUpper(r) {
+			name.WriteByte(' ')
+		}
+		name.WriteRune(r)
+	}
+	first := firstSentence(op.Description)
+	in := func(text, word string) bool {
+		return slices.ContainsFunc(strings.Fields(wordsOf(text)), func(w string) bool { return stem(w) == stem(word) })
+	}
+	n := 0
+	for _, w := range asked {
+		if smallWords[w] {
+			continue
+		}
+		switch {
+		case in(name.String(), w):
+			n += 8
+		case in(op.Path, w):
+			n += 5
+		case in(first, w):
+			n += 4
+		case in(op.Description, w):
+			n++
+		}
+	}
+	return n
+}
+
+// stem is a word without the ending that makes it another form of itself.
+func stem(w string) string {
+	for _, end := range []string{"ings", "ing", "ies", "ed", "es", "s", "y", "e"} {
+		if rest, ok := strings.CutSuffix(w, end); ok && len(rest) >= 3 {
+			return rest
+		}
+	}
+	return w
+}

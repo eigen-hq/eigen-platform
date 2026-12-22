@@ -49,7 +49,7 @@ var answerSchema = sync.OnceValues(func() (map[string]any, error) {
 	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
 		return nil, fmt.Errorf("openapi.yaml: %w", err)
 	}
-	s, err := inline(doc, map[string]any{"$ref": "#/components/schemas/TaskAnswer"}, 0)
+	s, err := apidoc.Inline(doc, map[string]any{"$ref": "#/components/schemas/TaskAnswer"}, 0)
 	if err != nil {
 		return nil, fmt.Errorf("openapi.yaml: %w", err)
 	}
@@ -118,7 +118,7 @@ func parseOperation(doc map[string]any, method, path string, item, o map[string]
 		if raw, _ := p.(map[string]any); raw["x-agent"] == false {
 			continue // for people only
 		}
-		p, err := inline(doc, p, 0)
+		p, err := apidoc.Inline(doc, p, 0)
 		if err != nil {
 			return op, err
 		}
@@ -141,7 +141,7 @@ func parseOperation(doc map[string]any, method, path string, item, o map[string]
 		}
 	}
 	if rb, ok := o["requestBody"]; ok {
-		rb, err := inline(doc, rb, 0)
+		rb, err := apidoc.Inline(doc, rb, 0)
 		if err != nil {
 			return op, err
 		}
@@ -172,64 +172,6 @@ func parseOperation(doc map[string]any, method, path string, item, o map[string]
 		op.Params["required"] = required
 	}
 	return op, nil
-}
-
-// inline resolves every $ref against doc and drops what JSON Schema does
-// not know (nullable, x- extensions): the model gets one schema per tool.
-func inline(doc map[string]any, v any, depth int) (any, error) {
-	if depth > 64 {
-		return nil, errors.New("schema nested too deep (a $ref cycle?)")
-	}
-	switch v := v.(type) {
-	case map[string]any:
-		if ref, ok := v["$ref"].(string); ok {
-			if !strings.HasPrefix(ref, "#/") {
-				return nil, fmt.Errorf("$ref %s: only references inside the document", ref)
-			}
-			var target any = doc
-			for key := range strings.SplitSeq(ref[2:], "/") {
-				m, _ := target.(map[string]any)
-				if target = m[key]; target == nil {
-					return nil, fmt.Errorf("$ref %s not found", ref)
-				}
-			}
-			return inline(doc, target, depth+1)
-		}
-		out := make(map[string]any, len(v))
-		for k, x := range v {
-			if k == "nullable" || strings.HasPrefix(k, "x-") {
-				continue
-			}
-			// What only the API's answers carry, and a credential only a
-			// person enters (E-202), is no argument.
-			if props, ok := x.(map[string]any); ok && k == "properties" {
-				kept := map[string]any{}
-				for name, p := range props {
-					if m, _ := p.(map[string]any); m["readOnly"] != true && m["x-credential"] != true {
-						kept[name] = p
-					}
-				}
-				x = kept
-			}
-			x, err := inline(doc, x, depth+1)
-			if err != nil {
-				return nil, err
-			}
-			out[k] = x
-		}
-		return out, nil
-	case []any:
-		out := make([]any, len(v))
-		for i, x := range v {
-			x, err := inline(doc, x, depth+1)
-			if err != nil {
-				return nil, err
-			}
-			out[i] = x
-		}
-		return out, nil
-	}
-	return v, nil
 }
 
 // numbered tells whether the contract takes a whole number for the argument.

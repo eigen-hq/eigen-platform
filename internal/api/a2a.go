@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -117,11 +118,11 @@ func (s *Server) agentCard(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		}},
 		"version":            strconv.FormatInt(a.Generation, 10),
 		"capabilities":       map[string]any{"streaming": true, "pushNotifications": true, "extendedAgentCard": false},
-		"defaultInputModes":  []string{"text/plain"},
-		"defaultOutputModes": []string{"text/plain"},
+		"defaultInputModes":  []string{"text/plain", "application/json"},
+		"defaultOutputModes": []string{"text/plain", "application/json"},
 		"skills": []any{map[string]any{
 			"id": "ask", "name": "Ask", "tags": []string{"cell"},
-			"description": "Does what you ask about the cell with the tools an admin gave it. Changes it proposes wait for a person's approval.",
+			"description": "Does what you ask about the cell. What waits for a decision comes back with the state TASK_STATE_INPUT_REQUIRED and a data part {\"decisions\": [{\"id\", \"title\", \"why\", \"answers\"}]}; answer in the same task with a data part {\"decision\": {\"id\", \"answer\", \"input\"}} once the person you work for decided.",
 		}},
 		"securitySchemes": map[string]any{"cell": map[string]any{
 			"openIdConnectSecurityScheme": map[string]any{"openIdConnectUrl": s.A2A.OpenIDConfig},
@@ -241,8 +242,10 @@ func (s *Server) callAgent(w http.ResponseWriter, r *http.Request, c *Caller) er
 	return nil
 }
 
+// a2aPart is a part of a message: text, or data a program reads.
 type a2aPart struct {
-	Text string `json:"text"`
+	Text string         `json:"text,omitempty"`
+	Data map[string]any `json:"data,omitempty"`
 }
 
 type a2aMessage struct {
@@ -319,7 +322,7 @@ func runView(t *cellv1.Task, n int32) (a2aTask, bool) {
 		v.Status.State = "TASK_STATE_INPUT_REQUIRED"
 	case cellv1.RunSucceeded:
 		v.Status.State = "TASK_STATE_COMPLETED"
-		v.Artifacts = []a2aArtifact{{ArtifactID: id + "-answer", Name: "answer", Parts: []a2aPart{{result}}}}
+		v.Artifacts = []a2aArtifact{{ArtifactID: id + "-answer", Name: "answer", Parts: []a2aPart{{Text: result}}}}
 	case cellv1.RunFailed:
 		v.Status.State = "TASK_STATE_FAILED"
 		if stopped {
@@ -327,7 +330,7 @@ func runView(t *cellv1.Task, n int32) (a2aTask, bool) {
 		}
 	}
 	if result != "" {
-		v.Status.Message = &a2aMessage{MessageID: id + "-status", ContextID: t.Name, TaskID: id, Role: "ROLE_AGENT", Parts: []a2aPart{{result}}}
+		v.Status.Message = &a2aMessage{MessageID: id + "-status", ContextID: t.Name, TaskID: id, Role: "ROLE_AGENT", Parts: []a2aPart{{Text: result}}}
 	}
 	return v, true
 }
@@ -377,7 +380,7 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 		return nil, err
 	}
 	m := p.Message
-	// Its task's changes wait for a person, as for an assistant (E-205).
+	// It speaks and decides for the person who signed it in (E-710).
 	ext := *c
 	ext.Via = ViaA2A
 	c = &ext
@@ -395,14 +398,25 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 		}
 	}
 	var texts []string
+	var decisions []a2aDecision
 	for _, part := range m.Parts {
 		var text string
-		if raw, ok := part["text"]; !ok || json.Unmarshal(raw, &text) != nil {
-			return nil, rpcErr(a2aContentType, "this agent takes text parts only")
+		var data struct {
+			Decision *a2aDecision `json:"decision"`
 		}
-		texts = append(texts, text)
+		switch {
+		case part["text"] != nil && json.Unmarshal(part["text"], &text) == nil:
+			texts = append(texts, text)
+		case part["data"] != nil && json.Unmarshal(part["data"], &data) == nil && data.Decision != nil:
+			decisions = append(decisions, *data.Decision)
+		default:
+			return nil, rpcErr(a2aContentType, "this agent takes text parts, and data parts that answer a decision: {\"decision\": {\"id\", \"answer\"}}")
+		}
 	}
 	input := strings.Join(texts, "\n")
+	if len(decisions) > 0 {
+		return s.a2aDecide(ctx, c, a.Name, cmp.Or(m.TaskID, m.ContextID), decisions, input, p.Configuration.ReturnImmediately || stream)
+	}
 	if a.Spec.Paused {
 		return nil, rpcErr(a2aUnsupported, "agent %s is paused", a.Name)
 	}
@@ -479,7 +493,10 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 			return nil, err
 		}
 	}
-	v, _ := runView(t, n)
+	v, err := s.a2aView(ctx, t, n)
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{"task": v}, nil
 }
 
@@ -535,7 +552,10 @@ func (s *Server) a2aSubscribe(ctx context.Context, agent string, raw json.RawMes
 	if err != nil {
 		return nil, err
 	}
-	v, _ := runView(t, n)
+	v, err := s.a2aView(ctx, t, n)
+	if err != nil {
+		return nil, err
+	}
 	if n != t.Status.Run() || a2aEnded(v.Status.State) {
 		return nil, rpcErr(a2aUnsupported, "task %s has ended: read it with GetTask", p.ID)
 	}
@@ -553,9 +573,11 @@ func (s *Server) a2aStream(ctx context.Context, w http.ResponseWriter, id json.R
 	if err != nil {
 		return err
 	}
-	kept := false
-	if v, kept = runView(t, n); !kept {
+	if _, kept := runView(t, n); !kept {
 		return rpcErr(a2aTaskNotFound, "no task %s-%d", name, n)
+	}
+	if v, err = s.a2aView(ctx, t, n); err != nil {
+		return err
 	}
 	// A watch from no version starts with the task as it is now, then
 	// brings each change in order.
@@ -618,8 +640,12 @@ func (s *Server) a2aStream(ctx context.Context, w http.ResponseWriter, id json.R
 				return nil
 			}
 			t = o
-			next, kept := runView(t, n)
-			if !kept {
+			if _, kept := runView(t, n); !kept {
+				return nil
+			}
+			next, err := s.a2aView(ctx, t, n)
+			if err != nil {
+				s.log().Warn("a2a stream: decisions unread", "task", v.ID, "error", err)
 				return nil
 			}
 			if next.Status.State == v.Status.State {
@@ -650,7 +676,10 @@ func (s *Server) a2aGet(ctx context.Context, agent string, raw json.RawMessage) 
 	if err != nil {
 		return nil, err
 	}
-	v, _ := runView(t, n)
+	v, err := s.a2aView(ctx, t, n)
+	if err != nil {
+		return nil, err
+	}
 	return v, nil
 }
 
@@ -680,7 +709,10 @@ func (s *Server) a2aCancel(ctx context.Context, c *Caller, agent string, raw jso
 	if err != nil {
 		return nil, err
 	}
-	v, _ := runView(t, n)
+	v, err := s.a2aView(ctx, t, n)
+	if err != nil {
+		return nil, err
+	}
 	return v, nil
 }
 
@@ -718,6 +750,10 @@ func (s *Server) a2aList(ctx context.Context, agent string, raw json.RawMessage)
 	if err := s.Kube.List(ctx, &list); err != nil {
 		return nil, err
 	}
+	waits, err := s.changesByTask(ctx)
+	if err != nil {
+		return nil, err
+	}
 	all := []a2aTask{}
 	for i := range list.Items {
 		t := &list.Items[i]
@@ -729,6 +765,7 @@ func (s *Server) a2aList(ctx context.Context, agent string, raw json.RawMessage)
 			if !kept {
 				break
 			}
+			v = s.withDecisions(v, t, n, waits[t.Name])
 			if p.Status != "" && v.Status.State != p.Status || p.After != nil && v.Status.Timestamp.Before(*p.After) {
 				continue
 			}

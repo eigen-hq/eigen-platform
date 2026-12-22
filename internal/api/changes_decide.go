@@ -126,6 +126,11 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 		if err != nil {
 			return err
 		}
+		if decision == "Approved" && cr.Spec.DeleteData {
+			if err := saidYes(r.Context(), c, "It removes "+cr.Spec.App+" and deletes its data for good"); err != nil {
+				return err
+			}
+		}
 		// The owner decides on their own app, also what an agent proposes,
 		// unless it reaches others (E-384, E-491). One who edits decides on
 		// the change as proposed and as edited (E-527).
@@ -256,7 +261,7 @@ func (s *Server) approveChange(w http.ResponseWriter, r *http.Request, c *Caller
 // rest as approved, runs by itself in the app from then on. Only an admin
 // gives it, in their own name, on a command that offers one.
 func (s *Server) trusting(ctx context.Context, c *Caller, name string, open []int32) (*cellv1.CommandRule, error) {
-	if c.Role != RoleAdmin || c.Via != "" {
+	if c.Role != RoleAdmin || c.Via == ViaApp {
 		return nil, errorf(http.StatusForbidden, "only an admin lets commands run by themselves in an app, and only themself")
 	}
 	cr, err := s.change(ctx, name)
