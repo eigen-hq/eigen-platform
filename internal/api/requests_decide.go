@@ -964,7 +964,8 @@ func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, 
 			return err
 		}
 		var ch struct{ Name, Revision string }
-		body := map[string]any{"catalog": t.Entry.Name, "reason": requestReason(g), "groups": append([]string{}, dec.Groups...)}
+		body := map[string]any{"catalog": t.Entry.Name, "reason": requestReason(g), "groups": append([]string{}, dec.Groups...),
+			"whenRoom": true} // the request said whether it fits (E-791)
 		if err = s.as(ctx, c, s.installApp, nil, body, &ch); err == nil {
 			dec.Change = ch.Name
 			err = s.approveAs(ctx, c, ch.Name)

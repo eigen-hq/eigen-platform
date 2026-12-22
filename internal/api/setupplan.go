@@ -302,7 +302,7 @@ func servicesOf(apps []planApp, extras []extraView, m *room.Machines) []planServ
 	out := []planService{}
 	for _, x := range extras {
 		with := m.Clone()
-		v := planService{Name: x.Name, Memory: x.Need, Fits: with.Judge(room.Wish{Name: x.Name, Service: x.Need})[0].Fits != room.No}
+		v := planService{Name: x.Name, Memory: x.Need, Fits: with.Judge(serviceWish(x))[0].Fits != room.No}
 		switch x.Name {
 		case cell.MalwareScan:
 			i := slices.IndexFunc(apps, func(a planApp) bool { return a.scans })

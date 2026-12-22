@@ -92,7 +92,7 @@ func TestSetupPlanServices(t *testing.T) {
 	if len(p.Own) != 1 || p.Own[0].Capability != "mail" || p.Own[0].Says == "" || len(p.Gaps) != 1 || p.Gaps[0].Capability != "invoices" {
 		t.Errorf("own %v, gaps %v", p.Own, p.Gaps)
 	}
-	extras := []extraView{{Name: cell.MalwareScan, Mode: "auto", Need: 1536 << 20}, {Name: cell.VoiceInput, Mode: "auto", Need: 1 << 30}, {Name: cell.ReadAloud, Mode: "auto", Need: 256 << 20}}
+	extras := []extraView{{Name: cell.MalwareScan, Mode: "auto", Phase: cell.ScanPhaseIdle, Need: 1536 << 20}, {Name: cell.VoiceInput, Mode: "auto", Phase: cell.ScanPhaseIdle, Need: 1 << 30}, {Name: cell.ReadAloud, Mode: "auto", Phase: cell.ScanPhaseIdle, Need: 256 << 20}}
 	files := []planApp{{Name: "drive", scans: true}}
 	for _, c := range []struct {
 		apps []planApp

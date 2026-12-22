@@ -102,14 +102,15 @@ type wireTool struct {
 
 // usage is what model calls used, as the API counts it (E-169), and the
 // model the gateway named in its answer.
-// ponytail: cache reads count at the full input price and cache writes at
-// 1.25 times it, Anthropic's 5-minute cache: an upper bound but for 1-hour
-// writes (2 times); price them apart when a provider's cache matters.
+// Cached is the part of Input the provider read from its cache (E-773).
+// ponytail: cache writes count as 1.25 input tokens, Anthropic's 5-minute
+// cache; 1-hour writes cost 2 times.
 type usage struct {
 	// Call names the model calls of one post (E-184).
 	Call   string `json:"call,omitempty"`
 	Model  string `json:"model,omitempty"`
 	Input  int64  `json:"inputTokens"`
+	Cached int64  `json:"cachedTokens,omitempty"`
 	Output int64  `json:"outputTokens"`
 }
 
@@ -164,6 +165,12 @@ type completion struct {
 		Total  int64 `json:"total_tokens"`
 		// CacheWrite is in Input too: Anthropic's cache writes.
 		CacheWrite int64 `json:"cache_creation_input_tokens"`
+		// CacheRead is in Input too, as Anthropic names it; the others tell
+		// it in Details.
+		CacheRead int64 `json:"cache_read_input_tokens"`
+		Details   struct {
+			Cached int64 `json:"cached_tokens"`
+		} `json:"prompt_tokens_details"`
 	} `json:"usage"`
 }
 
@@ -241,6 +248,7 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 	used = usage{Model: res.Model, Input: int64(len(body)), Output: int64(req.MaxTokens)}
 	if u := res.Usage; u != nil && u.Input+u.Output+u.Total > 0 {
 		used.Input, used.Output = u.Input+(u.CacheWrite+3)/4, max(u.Output, u.Total-u.Input)
+		used.Cached = min(max(u.CacheRead, u.Details.Cached), u.Input)
 	}
 	return reply, res.Choices[0].FinishReason, used, nil
 }

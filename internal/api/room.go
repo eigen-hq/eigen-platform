@@ -139,9 +139,13 @@ func (s *Server) serviceWishes(ctx context.Context, names []string) ([]room.Wish
 		if i < 0 {
 			return nil, errorf(http.StatusBadRequest, "The cell has no service called %s | It knows voice input, reading aloud and the malware scan. | Pick one of them. | raw: GET /v0/extras", name)
 		}
-		out = append(out, room.Wish{Name: name, Title: extraTitles[name], Service: list[i].Need})
+		out = append(out, serviceWish(list[i]))
 	}
 	return out, nil
+}
+
+func serviceWish(x extraView) room.Wish {
+	return room.Wish{Name: x.Name, Title: extraTitles[x.Name], Service: x.Need, Runs: !slices.Contains([]string{cell.ScanPhaseOff, cell.ScanPhaseIdle, cell.ScanPhaseNoRoom}, x.Phase)}
 }
 
 // extraTitles are the extras as people call them.
@@ -160,8 +164,8 @@ func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish,
 		return out, nil
 	}
 	size := health.Size(float64(need.Memory)) + " of memory"
-	if need.Memory == 0 {
-		size = health.Size(float64(need.Disk)) + " of disk"
+	if disk {
+		size += " and " + health.Size(float64(need.Disk)) + " of disk"
 	}
 	if s.Join != nil {
 		h, err := s.host(ctx)
@@ -182,7 +186,7 @@ func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish,
 		return append(out, roomWay{Kind: "clean", Text: "See what fills the disks", Operation: "getStorage"}), nil
 	}
 	helps := func(name string) bool {
-		return !slices.ContainsFunc(m.Without(name).Judge(wishes...), func(f room.Fit) bool { return f.Fits == room.No })
+		return !slices.ContainsFunc(m.Without(name).Judge(wishes...), func(f room.Fit) bool { return f.Fits == room.No && f.Code != room.Placement })
 	}
 	for name, n := range m.Extras() {
 		if m.Insists(name) && helps(name) {
@@ -241,9 +245,18 @@ func lacks(fits []room.Fit) (need *health.Addition, disk bool) {
 }
 
 // roomForInstall refuses an install that does not fit (E-791), with why and
-// what makes room. One that may wait is refused only where no machine could
-// ever run it: more room would not start it.
-func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.AppSpec, mayWait bool) error {
+// what makes room; with wait one that lacks only room is let through, once.
+func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.AppSpec, wait bool) error {
+	var changes cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &changes); err != nil {
+		return err
+	}
+	for _, c := range changes.Items {
+		if c.Spec.App == name && c.Spec.Approval.Decision != "Rejected" && c.Status.Phase == cellv1.RunPending && c.Status.Code == cellv1.CodeNoRoom {
+			return &Error{Status: http.StatusConflict, Code: "already-waits", Msg: cmp.Or(spec.Title, name) + " already waits for room", Detail: "It installs by itself once there is room.",
+				Next: []Step{{Text: "To try something else, call the waiting install off first.", Operation: "rejectChange"}}, Evidence: "/v0/changes/" + c.Name}
+		}
+	}
 	m, err := s.roomNow(ctx)
 	if err != nil {
 		return err
@@ -259,7 +272,7 @@ func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.A
 		return &Error{Status: http.StatusConflict, Code: "no-machine", Msg: wish.Title + " runs on none of your machines", Detail: f.Why + " Nothing was installed.",
 			Next: []Step{{Text: "Connect a server it can run on.", Operation: "createJoin"}}}
 	}
-	if mayWait {
+	if wait {
 		return nil
 	}
 	ways, err := s.ways(ctx, before, []room.Wish{wish}, fits)

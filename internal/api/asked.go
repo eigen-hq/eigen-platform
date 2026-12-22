@@ -141,9 +141,13 @@ func (q request) about(app, title string) bool {
 // opens tells whether the request covers what a change opens: it names
 // each group, person, address or app, in a sentence that takes nothing
 // away, and at most one thing without a name of its own, such as the
-// internet.
+// internet. Everyone has a word of its own: a request for one group is none
+// for all (E-795).
 func (q request) opens(named, kinds []string) bool {
 	all := sentences(q.Words)
+	if slices.Contains(kinds, cellv1.ToEveryone) && !toAll.MatchString(spoken(q.Words)) {
+		return false
+	}
 	return len(kinds) <= 1 && !slices.ContainsFunc(named, func(n string) bool {
 		return !slices.ContainsFunc(all, func(s string) bool { return mentions(s, n) && !closes.MatchString(spoken(s)) })
 	})

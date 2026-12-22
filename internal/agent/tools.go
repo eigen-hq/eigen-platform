@@ -282,6 +282,16 @@ func (a *Agent) tools(task string, names, without, given []string) ([]tool, erro
 	if i := slices.IndexFunc(tools, func(t tool) bool { return t.Name == "requestRight" }); i >= 0 && lacks != "" {
 		tools[i].Description += "\n\nThe tools you do not have:" + lacks
 	}
+	if i := slices.IndexFunc(tools, func(t tool) bool { return t.Name == callOperationName }); i >= 0 {
+		// The API would only say "call it directly" (E-795).
+		through := tools[i].Run
+		tools[i].Run = func(ctx context.Context, args json.RawMessage) (string, error) {
+			if own, flat, ok := directly(tools, args); ok {
+				return own.Run(ctx, flat)
+			}
+			return through(ctx, args)
+		}
+	}
 	finish := "/v0/tasks/" + url.PathEscape(task) + "/finish"
 	answer := tool{Name: answerName, Description: answerDescription, Params: answerParams,
 		Run: func(ctx context.Context, args json.RawMessage) (string, error) {
@@ -295,6 +305,40 @@ func (a *Agent) tools(task string, names, without, given []string) ([]tool, erro
 			return "Checked; the task ends with this answer after this turn.", nil
 		}}
 	return append(tools, answer, ask), nil
+}
+
+// callOperationName is the tool that calls any operation of the API.
+const callOperationName = "callOperation"
+
+// directly is the agent's own tool that a call of callOperation names, with
+// that tool's arguments: the path, query and body of an operation have no
+// name twice (parseOperation).
+func directly(tools []tool, args json.RawMessage) (tool, json.RawMessage, bool) {
+	var in struct {
+		Operation string                     `json:"operation"`
+		Path      map[string]json.RawMessage `json:"path"`
+		Query     map[string]json.RawMessage `json:"query"`
+		Body      map[string]json.RawMessage `json:"body"`
+		Enter     []string                   `json:"enter"`
+		AskedFor  json.RawMessage            `json:"askedFor"`
+	}
+	if json.Unmarshal(args, &in) != nil || in.Operation == callOperationName || len(in.Enter) > 0 {
+		return tool{}, nil, false
+	}
+	i := slices.IndexFunc(tools, func(t tool) bool { return t.Name == in.Operation })
+	if i < 0 {
+		return tool{}, nil, false
+	}
+	flat := map[string]json.RawMessage{}
+	for _, part := range []map[string]json.RawMessage{in.Path, in.Query, in.Body} {
+		maps.Copy(flat, part)
+	}
+	props, _ := tools[i].Params["properties"].(map[string]any)
+	if _, takes := props[askedFor]; takes && len(in.AskedFor) > 0 {
+		flat[askedFor] = in.AskedFor
+	}
+	raw, err := json.Marshal(flat)
+	return tools[i], raw, err == nil
 }
 
 // firstSentence is the start of a tool's description on one line, enough to

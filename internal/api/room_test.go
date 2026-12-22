@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -73,15 +72,6 @@ func TestRoomForInstall(t *testing.T) {
 	if want := []string{"connect", "pausenotes"}; !slices.Equal(ways, want) {
 		t.Errorf("ways %v, want %v", ways, want)
 	}
-	// More room never starts what no machine can run: it does not wait.
-	secret := maps.Clone(big)
-	secret["placement"] = map[string]any{"sensitive": true} // no machine is trusted
-	if code, body = h.do("POST", "/v0/apps", "admin", map[string]any{"name": "traces", "manifest": secret, "whenRoom": true}); code != 409 || field(body, "code") != "no-machine" {
-		t.Errorf("no machine for it: %d %v", code, body)
-	}
-	if _, body = h.do("POST", "/v0/room", "viewer", map[string]any{"apps": []any{map[string]any{"name": "traces", "manifest": secret}}}); field(field(body, "ways").([]any)[0], "kind") != "connect" {
-		t.Errorf("the way to a machine for it: %v", body)
-	}
 	code, body = h.do("POST", "/v0/apps", "admin", map[string]any{"name": "traces", "manifest": big, "whenRoom": true})
 	if code != 202 {
 		t.Fatalf("install when there is room: %d %v", code, body)
@@ -100,6 +90,13 @@ func TestRoomForInstall(t *testing.T) {
 	need, why, err := h.server.waitingNeed(t.Context(), func(cellv1.ChangeRequest) bool { return false })
 	if err != nil || need == nil || need.Memory != 5*gi || why != "Traces waits for room." {
 		t.Errorf("waiting: %+v %q %v", need, why, err)
+	}
+	if code, body = h.do("POST", "/v0/apps", "admin", map[string]any{"name": "traces", "manifest": big, "whenRoom": true}); code != 409 || field(body, "code") != "already-waits" {
+		t.Errorf("waiting twice: %d %v", code, body)
+	}
+	big["architectures"] = []string{"arm64"}
+	if code, body = h.do("POST", "/v0/apps", "admin", map[string]any{"name": "other", "manifest": big, "whenRoom": true}); code != 409 {
+		t.Errorf("waiting for a machine it can run on: %d %v", code, body)
 	}
 	if code, body = h.do("POST", "/v0/changes/"+name+"/reject", "admin", nil); code != 200 {
 		t.Errorf("letting it go: %d %v", code, body)

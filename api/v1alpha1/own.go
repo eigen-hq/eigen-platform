@@ -96,7 +96,8 @@ func (s *AppSpec) PodsMemory() []int64 {
 	return pods
 }
 
-// requested adds each resources.requests.memory in a chart's values to found.
+// requested adds each resources.requests.memory in a chart's values to
+// found, but for the parts that are off.
 func requested(v any, found []int64) []int64 {
 	switch v := v.(type) {
 	case []any:
@@ -104,6 +105,9 @@ func requested(v any, found []int64) []int64 {
 			found = requested(x, found)
 		}
 	case map[string]any:
+		if v["enabled"] == false {
+			return found
+		}
 		if r, ok := v["requests"].(map[string]any); ok {
 			if q, err := resource.ParseQuantity(fmt.Sprint(r["memory"])); err == nil && q.Sign() > 0 {
 				found = append(found, q.Value())

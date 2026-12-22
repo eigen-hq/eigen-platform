@@ -618,7 +618,7 @@ func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) err
 			return true
 		}
 		for _, m := range b.machines {
-			if m.Itself && m.Since.After(c.CreationTimestamp.Time) {
+			if at := c.Spec.Approval.At; m.Itself && at != nil && m.Since.After(at.Time) {
 				return true
 			}
 		}

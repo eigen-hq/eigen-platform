@@ -686,6 +686,21 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		}
 		return q.about(cr.Spec.App, title) && (op.ID == "rejectChange" || !cr.Spec.DeleteData && q.covers(cr.Spec, app)), nil
 	}
+	if op.ID == "setAccess" {
+		// As the same change through updateApp or a plan: the groups that
+		// had the app already need no word (E-795).
+		var groups []string
+		if err := json.Unmarshal(p.Body["groups"], &groups); err != nil {
+			return false, nil
+		}
+		app, err := s.app(ctx, p.Path["name"])
+		if err != nil {
+			return false, err
+		}
+		next := app.Spec
+		next.Access.Groups = groups
+		return q.about(app.Name, app.Spec.Title) && q.opens(cellv1.Widens(app.Name, app.Spec, next)), nil
+	}
 	known, err := s.known(ctx)
 	if err != nil {
 		return false, err

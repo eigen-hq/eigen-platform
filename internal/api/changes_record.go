@@ -183,7 +183,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 			// let run, whose failure is mostly the app refusing a wrong id:
 			// it must not keep the app's next update from applying itself
 			// (E-608). Its backup and health check are its own (E-618).
-			if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" {
+			// An install that waits for room changed nothing yet, maybe for
+			// days (E-791).
+			if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" || cr.Status.Phase == cellv1.RunPending && cr.Status.Code == cellv1.CodeNoRoom {
 				continue
 			}
 			if f := cr.Status.FinishedAt; cr.Spec.App == spec.App && f != nil && cr.Status.Phase != cellv1.RunRejected && (last == nil || last.Status.FinishedAt.Before(f)) {

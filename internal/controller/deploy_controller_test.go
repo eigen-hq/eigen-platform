@@ -2119,7 +2119,7 @@ func TestDeployRoom(t *testing.T) {
 		// A container that names none asks for its namespace's default (E-601).
 		{"defaults counted", &cellv1.AppSpec{Architectures: []cellv1.Architecture{"amd64"}, Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/app",
 			Containers: make([]cellv1.Container, 8)}}}, "It needs 1.1 GB of memory"},
-		{"larger than any", app("3Gi"), "no machine has more than 2 GB free"},
+		{"larger than any", app("3Gi"), "none has more than 2 GB left for it"},
 	} {
 		why, err := r.room(ctx, "app", c.spec)
 		if err != nil || c.why == "" && why != "" || !strings.Contains(why, c.why) {

@@ -62,6 +62,7 @@ func TestAskedFor(t *testing.T) {
 			map[string]any{"access": map[string]any{"groups": []string{"staff", "marketing", "sales"}}, "needs": internet["needs"]}, cellv1.PolicyAutonomy},
 		{"a pause", "pause the wiki", "wiki", map[string]any{"paused": true}, cellv1.PolicyAutonomy},
 		{"backups, also asked", "pause the wiki", "wiki", map[string]any{"backup": map[string]any{"schedule": "weekly"}}, ""},
+		{"everyone, asked for one group", "open notes to marketing", "notes", groups(), ""},
 	} {
 		h.asked = c.asked
 		by, why := change(c.app, c.patch)
@@ -201,6 +202,7 @@ func TestMentions(t *testing.T) {
 // and nothing they took back after it (E-691).
 func TestAsking(t *testing.T) {
 	const de, en = "öffne das wiki für marketing", "open the wiki to marketing"
+	const del, weg = "delete hedgedoc with all its data", "lösche hedgedoc mit allen daten"
 	for _, c := range []struct {
 		words, wrote string
 		// later are their next messages.
@@ -242,6 +244,45 @@ func TestAsking(t *testing.T) {
 		{"das wiki für marketing öffnen", "Soll ich das Wiki für Marketing öffnen?", nil, false},
 		{"das wiki für marketing öffnen", "Kannst du mir sagen, wie Kollegen das Wiki für Marketing öffnen?", nil, false},
 		{en, "Would it be wise to open the wiki to marketing?", nil, false},
+		// Why something can go is no "no" to deleting it (E-795).
+		{del, "Delete HedgeDoc with all its data, we don't use it any more.", nil, true},
+		{del, "Please delete HedgeDoc with all its data because we no longer need it, thanks!", nil, true},
+		{del, "Delete HedgeDoc with all its data - nobody uses it anymore.", nil, true},
+		{del, "Delete HedgeDoc with all its data. We don't need it any more.", nil, true},
+		{"delete it with all its data", "We don’t use HedgeDoc any more, please delete it with all its data.", nil, true},
+		{"delete hedgedoc", "Delete HedgeDoc as soon as possible, it is no longer used.", nil, true},
+		{weg, "Lösche HedgeDoc mit allen Daten, wir nutzen es nicht mehr.", nil, true},
+		{weg, "Lösche HedgeDoc mit allen Daten, das brauchen wir nicht mehr, danke.", nil, true},
+		{weg, "Bitte lösche HedgeDoc mit allen Daten, weil wir es nicht mehr verwenden.", nil, true},
+		{weg, "Lösche HedgeDoc mit allen Daten. Das nutzt keiner mehr.", nil, true},
+		{"lösche es", "Wir brauchen HedgeDoc nicht mehr, bitte lösche es.", nil, true},
+		{"lösch hedgedoc", "Lösch HedgeDoc, die App wird nicht mehr genutzt.", nil, true},
+		// A "no" to the deleting stays one, whatever the reason beside it.
+		{"delete hedgedoc", "Don't delete HedgeDoc, we don't use it any more but the auditors do.", nil, false},
+		{"delete hedgedoc", "Do not delete HedgeDoc, nobody uses it any more.", nil, false},
+		{"delete hedgedoc", "Delete HedgeDoc, we don't need to any more.", nil, false},
+		{"delete hedgedoc", "Delete HedgeDoc, we don't need it.", nil, false},
+		{"delete hedgedoc", "Delete HedgeDoc, we don't need it deleted any more.", nil, false},
+		{"delete hedgedoc", "Delete HedgeDoc, we don't use it any more, but not its data.", nil, false},
+		{"delete hedgedoc", "Delete HedgeDoc, not the wiki, we don't use it any more.", nil, false},
+		{"delete hedgedoc", "Delete HedgeDoc, no wait, we don't use it any more.", nil, false},
+		{"delete hedgedoc", "Delete HedgeDoc if we don't use it any more.", nil, false},
+		{"delete hedgedoc", "Delete HedgeDoc once nobody uses it any more.", nil, false},
+		{"delete hedgedoc", "Delete HedgeDoc as soon as we no longer need it.", nil, false},
+		{"delete hedgedoc", "Provided we don't use it any more, delete HedgeDoc.", nil, false},
+		{"delete hedgedoc", "Should we delete HedgeDoc, as in: we don't use it any more?", nil, false},
+		{"delete hedgedoc", "Delete HedgeDoc, we don't use it any more.", []string{"No, stop."}, false},
+		{"delete hedgedoc", "Delete HedgeDoc.", []string{"We don't need it any more."}, false},
+		{"delete hedgedoc", "Delete HedgeDoc. We don't use it any more. But wait for Robert.", nil, false},
+		{"lösche hedgedoc", "Lösche HedgeDoc nicht, das nutzt keiner mehr außer Anna.", nil, false},
+		{"lösche hedgedoc", "Lösche HedgeDoc nicht, wir brauchen es nicht mehr.", nil, false},
+		{"lösche hedgedoc", "Lösche HedgeDoc, wir brauchen das nicht mehr zu tun.", nil, false},
+		{"lösche hedgedoc", "Lösche HedgeDoc, falls wir es nicht mehr nutzen.", nil, false},
+		{"lösche hedgedoc", "Lösche HedgeDoc, sobald es niemand mehr nutzt.", nil, false},
+		{"lösche hedgedoc", "Lösche HedgeDoc, wir nutzen es nicht mehr.", []string{"Doch nicht, warte."}, false},
+		// It is a reason to delete, never one to open.
+		{en, "Open the wiki to marketing, we don't use it any more.", nil, false},
+		{en, "Open the wiki to marketing. We don't need it any more.", nil, false},
 	} {
 		asks, clear := asking(append([]string{c.wrote}, c.later...), c.words)
 		if asks == "" || !mentions(asks, c.words) {
@@ -256,6 +297,12 @@ func TestAsking(t *testing.T) {
 	}
 	if asks, clear := asking([]string{"Open the wiki."}, "open the crm"); asks != "" || clear {
 		t.Errorf("words nobody wrote: %q", asks)
+	}
+
+	for words, want := range map[string]bool{"Open the wiki to everyone.": true, "Öffne das Wiki für alle": true, "Open the wiki to marketing": false} {
+		if got := (request{Words: words}).opens(nil, []string{cellv1.ToEveryone}); got != want {
+			t.Errorf("%q opens it to everyone: %v", words, got)
+		}
 	}
 
 	// A sentence that takes away opens nothing to the one it names.

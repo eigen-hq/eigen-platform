@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -95,6 +97,16 @@ func TestSensorAlerts(t *testing.T) {
 	h.agentTask = "shell-task"
 	if code, body := h.do("POST", "/v0/apps/shop/restart", "agent", nil); code != 403 {
 		t.Errorf("the alert's task restarted the app: %d %v", code, body)
+	}
+	// Named after the app, it hears which alert is its own (E-795).
+	with := map[string]any{"POST": verdict}
+	for _, c := range [][2]string{{"POST", "/v0/alerts/shop/sort"}, {"GET", "/v0/alerts/shop"}} {
+		if code, body := h.do(c[0], c[1], "agent", with[c[0]]); code != 404 || field(body, "code") != "no-alert" || !strings.Contains(fmt.Sprint(field(body, "next")), shell.Name) {
+			t.Errorf("%v: %d %v", c, code, body)
+		}
+	}
+	if code, body := h.do("GET", "/v0/alerts/shop", "admin", nil); code != 404 || !strings.Contains(fmt.Sprint(body), "no warning with this name") {
+		t.Errorf("a person's: %d %v", code, body)
 	}
 	if code, body := h.do("POST", "/v0/alerts/"+shell.Name+"/sort", "agent", verdict); code != 200 || field(body, "state") != "unsure" {
 		t.Fatalf("sort: %d %v", code, body)
