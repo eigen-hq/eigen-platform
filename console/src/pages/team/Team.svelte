@@ -31,6 +31,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import OrgChart, { type OrgBox, type OrgMember } from "../../ds/viz/OrgChart.svelte";
+  import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
   import AgentCard from "./AgentCard.svelte";
   import Asks from "./Asks.svelte";
@@ -75,16 +76,17 @@
   });
 
   // What is open over the page: a person, an agent, the invite, a request.
+  // A person and an agent by the address, the others here.
   type Open = { person: string } | { agent: string } | { invite: true } | { request: Request };
-  let sheet = $state<Open | null>(null);
-  // A link to /team/<name> opens that person; an old /organization/<group> link opens the group on Access.
+  let over = $state<Open | null>(null);
+  const sheet = $derived<Open | null>(over ?? (!open ? null : open.startsWith("agents/") ? { agent: open.slice(7) } : { person: open }));
+  const shut = () => (over ? (over = null) : onnavigate("/team"));
+  // An old /organization/<group> link opens the group on Access.
   let opened = false;
   $effect(() => {
     if (!d || opened || !open) return;
     opened = true;
-    if (open.startsWith("agents/")) sheet = { agent: open.slice(7) };
-    else if (d.users.some((u) => u.username === open)) sheet = { person: open };
-    else if (d.groups.some((g) => g.name === open)) onnavigate(`/access/${encodeURIComponent(open)}`);
+    if (!d.users.some((u) => u.username === open) && d.groups.some((g) => g.name === open)) onnavigate(`/access/${encodeURIComponent(open)}`);
   });
 
   const people = $derived(d ? peopleOf(d.users).filter((u) => !u.machine) : []);
@@ -139,7 +141,7 @@
     ];
   });
   const groupsLine = (u: User) => [u.groups.filter((g) => !isRoleGroup(g)).join(", ") || "no group yet", admins.has(u.username) ? "Admin" : ""].filter(Boolean).join(" · ");
-  const pick = (key: string) => (sheet = key.startsWith("agents/") ? { agent: key.slice(7) } : { person: key });
+  const pick = (key: string) => onnavigate(itemPath("/team", key));
 
   // The latest thing done to people or groups, from the record.
   const mine = $derived((d?.actions ?? []).filter((a) => a.action !== "warnAdmins" && a.targets.some((t) => t.startsWith("user/") || t.startsWith("group/"))));
@@ -224,7 +226,7 @@
 
   {#if waiting.length}
     <Need>
-      <Asks requests={allAsks ? waiting : waiting.slice(0, 3)} apps={d.apps} {nameFor} onlook={(r) => (sheet = { request: r })} onchanged={() => load()} />
+      <Asks requests={allAsks ? waiting : waiting.slice(0, 3)} apps={d.apps} {nameFor} onlook={(r) => (over = { request: r })} onchanged={() => load()} />
       {#if waiting.length > 3}<p class="more"><button class="lk" onclick={() => (allAsks = !allAsks)}>{allAsks ? "Show fewer" : `${plural(waiting.length - 3, "more waits", "more wait")} for you`}</button></p>{/if}
     </Need>
   {/if}
@@ -238,7 +240,7 @@
     <div class="dwrap">
       <section class="dsec">
         <OrgChart root={d.company?.name || "Your company"} sub={plural(here.length, "person", "people")} {boxes} onpick={pick} onbox={(k) => !k.startsWith("/") && onnavigate(`/access/${encodeURIComponent(k)}`)} />
-        {#if admin}<div class="og-f"><button type="button" class="og-add" onclick={() => (sheet = { invite: true })}><Icon name="plus" size={14} />Invite someone</button></div>{/if}
+        {#if admin}<div class="og-f"><button type="button" class="og-add" onclick={() => (over = { invite: true })}><Icon name="plus" size={14} />Invite someone</button></div>{/if}
       </section>
     </div>
   {:else}
@@ -262,7 +264,7 @@
           <span class="pa-b"><span class="zs {a.paused ? 'sleep' : ''}"><i></i><span>{a.paused ? "paused" : "works when there is work"}</span></span></span>
         </button>
       {/each}
-      {#if admin}<Ghost title="Invite someone" sub="I set up everything" onclick={() => (sheet = { invite: true })} />{/if}
+      {#if admin}<Ghost title="Invite someone" sub="I set up everything" onclick={() => (over = { invite: true })} />{/if}
     </div>
   {/if}
 
@@ -299,7 +301,7 @@
             {@const what = r.app?.title || r.plan?.title || r.title}
             {@const now = r.state === "question" ? `Waits for ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}` : st.label}
             <li>
-              <button type="button" onclick={() => (sheet = { request: r })} aria-label="{what} {now}. {nameFor(r.people[0]?.username ?? '')} asked for it">
+              <button type="button" onclick={() => (over = { request: r })} aria-label="{what} {now}. {nameFor(r.people[0]?.username ?? '')} asked for it">
                 <span class="fa" data-i={initials(nameFor(r.people[0]?.username ?? "?"))}></span><Thread state="rest" color={st.tone === "ok" ? hue(0.2) : undefined} dashed={st.tone !== "ok"} />
                 <span class="th"><AppIcon title={what} mark={mark(a && appsMap.has(a) ? logoKeys(appsMap.get(a)!) : [a ?? project(r.product ?? r.title)])} size={40} />{#if st.tone === "ok" || r.state === "declined"}<i class={st.tone}><Icon name={st.tone === "ok" ? "check" : "x"} size={11} /></i>{/if}</span>
                 <span class="nt"><b>{what}</b>{" "}<small>{now}</small></span>
@@ -321,24 +323,24 @@
   {#if "person" in s}
     {@const u = d.users.find((x) => x.username === s.person)}
     {#if u}
-      <Sheet title={nameOf(u)} icon="user" mid onclose={() => (sheet = null)}>
+      <Sheet title={nameOf(u)} icon="user" mid onclose={shut}>
         {#snippet lead()}<span class="fa" data-i={initials(nameOf(u))}></span>{/snippet}
         <Person {u} {d} {admin} me={me.username} onchanged={() => load()} {onnavigate} />
       </Sheet>
     {/if}
   {:else if "agent" in s}
     {@const a = agentOf(s.agent)}
-    <Sheet title="Agent {s.agent}" icon="robot" mid onclose={() => (sheet = null)}>
+    <Sheet title="Agent {s.agent}" icon="robot" mid onclose={shut}>
       {#snippet lead()}<Mascot mood="neutral" size={32} ring />{/snippet}
       <AgentCard {a} apps={d.apps} />
     </Sheet>
   {:else if "invite" in s}
-    <Sheet title="Invite someone" icon="plus" onclose={() => (sheet = null)}>
+    <Sheet title="Invite someone" icon="plus" onclose={shut}>
       <Invite {d} onchanged={() => load()} />
     </Sheet>
   {:else}
     {@const r = s.request}
-    <Sheet title={r.title} icon="chat" wide onclose={() => (sheet = null)}>
+    <Sheet title={r.title} icon="chat" wide onclose={shut}>
       {#snippet lead()}<span class="fa" data-i={initials(nameFor(r.people[0]?.username ?? "?"))}></span>{/snippet}
       {#key r.id}<RequestView id={r.id} apps={appsMap} seen={loads} {admin} users={d.users} onchange={() => load()} />{/key}
     </Sheet>

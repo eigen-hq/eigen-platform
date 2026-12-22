@@ -114,7 +114,7 @@
     {/if}
   </section>
 
-  <AskBand title="Questions about this change?" placeholder="What do you want to know?" about="/changes/{c.name}, a change of {name}" suggest={["Why did this change run?", "What happens if I take it back?"]} />
+  <AskBand title="Questions about this change?" placeholder="What do you want to know?" about={named(c, name)} suggest={["Why did this change run?", "What happens if I take it back?"]} />
 
   <Section icon="info" title="Why" statement={c.phase === "WaitingForApproval" ? "How it came about" : c.reason ? sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) : "No reason given"} caption={c.approval.reason ? `Declined because: ${c.approval.reason}` : c.message && !mistake && !bad ? sentence(c.message) : ""}>
     {#if c.task && admin}<p class="small"><a class="lk" href="/agents/{encodeURIComponent(c.task)}">How the agent got there ›</a></p>{/if}

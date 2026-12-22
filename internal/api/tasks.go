@@ -318,6 +318,8 @@ type taskView struct {
 	App       string        `json:"app"`
 	Input     string        `json:"input"`
 	Requester requesterView `json:"requester"`
+	// About is the one item of the cell the ask is about (E-628).
+	About *cellv1.TaskAbout `json:"about,omitempty"`
 	// Agent is the agent a caller addressed over A2A (E-145).
 	Agent string `json:"agent,omitempty"`
 	// Parent is the task whose agent asked for this one (E-165).
@@ -390,7 +392,7 @@ func viewTask(t *cellv1.Task) taskView {
 		Requester: requesterView{Kind: t.Spec.Requester.Kind, Name: t.Spec.Requester.Name}, Agent: t.Spec.Agent, Parent: t.Spec.Parent, Effort: t.Spec.Effort, Model: t.Spec.Model,
 		Phase: string(t.Status.Phase), Assignee: t.Status.Assignee, CreatedAt: t.CreationTimestamp.Time,
 		StartedAt: timePtr(t.Status.StartedAt), FinishedAt: timePtr(t.Status.FinishedAt), Result: t.Status.Result,
-		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], Todos: viewTodos(t), Rights: viewRights(t)}
+		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, About: t.Spec.About, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], Todos: viewTodos(t), Rights: viewRights(t)}
 	if v.Phase == "" {
 		v.Phase = string(cellv1.RunPending)
 	}
@@ -585,6 +587,8 @@ type createTaskRequest struct {
 	Model string `json:"model"`
 	// Attachments are the IDs of files the person uploaded (E-209).
 	Attachments []string `json:"attachments"`
+	// About is the one item of the cell an ask is about (E-628).
+	About *cellv1.TaskAbout `json:"about"`
 	// parent is the task an agent asks another agent from (E-165); it is
 	// never read from a request.
 	parent *taskRef
@@ -643,6 +647,11 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 	default:
 		return nil, errorf(http.StatusBadRequest, "kind must be diagnose, package or ask")
 	}
+	if req.About != nil {
+		if err := checkAbout(req); err != nil {
+			return nil, err
+		}
+	}
 	if req.Effort != "" && !slices.Contains([]string{"low", "medium", "high"}, req.Effort) {
 		return nil, errorf(http.StatusBadRequest, "effort must be low, medium or high")
 	}
@@ -660,7 +669,7 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 		prefix = req.Kind + "-"
 	}
 	t := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{GenerateName: prefix},
-		Spec: cellv1.TaskSpec{Kind: req.Kind, App: req.App, Input: req.Input, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Agent: agent, Effort: req.Effort, Model: req.Model, Attachments: files}}
+		Spec: cellv1.TaskSpec{Kind: req.Kind, App: req.App, Input: req.Input, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Agent: agent, Effort: req.Effort, Model: req.Model, Attachments: files, About: req.About}}
 	if p := req.parent; p != nil {
 		t.Spec.Requester, t.Spec.Parent = p.Requester, p.Name
 		t.Spec.Ancestors = append(slices.Clone(p.Ancestors), agentOf(ctx).Name)
@@ -693,6 +702,42 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 	affects(ctx, "task/"+t.Name)
 	actionDetail(ctx, t.Spec.Kind)
 	return t, nil
+}
+
+// checkAbout refuses an item no agent could read: About names a read of the
+// agents' tools with its path filled in. Whether the task's agent may read
+// it is decided when it does, like any of its calls.
+func checkAbout(req createTaskRequest) error {
+	a := req.About
+	if req.Kind != "ask" {
+		return errorf(http.StatusBadRequest, "only an ask task is about an item")
+	}
+	if strings.TrimSpace(a.Title) == "" {
+		return errorf(http.StatusBadRequest, "about needs a title: the item in a person's words")
+	}
+	ops, err := operations()
+	if err != nil {
+		return err
+	}
+	for call, op := range ops {
+		if op.ID != a.Operation {
+			continue
+		}
+		path, get := strings.CutPrefix(call, http.MethodGet+" ")
+		if !get || !op.Agent {
+			break
+		}
+		for _, part := range strings.Split(path, "/") {
+			if name := strings.Trim(part, "{}"); name != part && a.Params[name] == "" {
+				return errorf(http.StatusBadRequest, "about: %s needs the parameter %q", op.ID, name)
+			}
+		}
+		if pathApp(call) && req.App != "" && string(a.Params["name"]) != req.App {
+			return errorf(http.StatusBadRequest, "the task is about app %s, its item about app %s", req.App, a.Params["name"])
+		}
+		return nil
+	}
+	return errorf(http.StatusBadRequest, "about: %q is no read of the agents' tools", a.Operation)
 }
 
 // claimTask gives a pending task to the calling agent, or the task it

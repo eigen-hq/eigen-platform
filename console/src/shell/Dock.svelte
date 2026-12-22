@@ -11,6 +11,7 @@
   import Talk from "../ds/talk/Talk.svelte";
   import { api, must, signedIn } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
+  import { boundTo, type Bound } from "../lib/item";
   import { sentence } from "../lib/soul";
   import { firstName } from "../lib/team";
   import Learn from "../pages/me/Learn.svelte";
@@ -20,12 +21,15 @@
 
   type S = components["schemas"];
 
-  let { admin = false, context }: { admin?: boolean; context?: string } = $props();
+  let { admin = false }: { admin?: boolean } = $props();
 
   let open = $state(false);
   let task = $state("");
   let about = $state<string>();
   let hello = $state<string>();
+  let asked = $state.raw<Bound>();
+  // Asked for from a page, else about the item the person looks at.
+  const item = $derived(about ? asked : boundTo(ask.path, ask.here));
   let talkMood = $state<Mood>("hello");
   let talk = $state<Talk>();
   const mood = $derived<Mood>(open ? talkMood : (moment.now?.mood ?? "logo"));
@@ -50,6 +54,7 @@
     if (!r || r.n === seen) return;
     seen = r.n;
     about = r.about;
+    asked = r.item;
     hello = r.hello;
     // A question about something else starts a new conversation.
     if (r.about && task) task = "";
@@ -68,6 +73,8 @@
   async function toggle() {
     moment.clear();
     open = !open;
+    // What an earlier question was about ends with it.
+    if (open && !task) about = hello = undefined;
     if (open && noticed) {
       idea = learning.waiting[0]!;
       said = true;
@@ -127,9 +134,10 @@
         bind:mood={talkMood}
         at="dock"
         {admin}
-        about={about ?? context ?? ""}
+        about={about ?? ""}
+        {item}
         first={hello ?? `Hello${name ? ` ${name}` : ""}. Ask me anything about your IT, or give me a task. It does not have to be exact.`}
-        suggest={about ? [] : SUGGEST}
+        suggest={about || item ? [] : SUGGEST}
         before={first}
       />
     </div>

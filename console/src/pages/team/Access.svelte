@@ -19,6 +19,7 @@
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
+  import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
   import Alone from "./Alone.svelte";
   import Board from "./Board.svelte";
@@ -29,7 +30,7 @@
   import SignIn from "./SignIn.svelte";
   import Sso from "./Sso.svelte";
 
-  let { admin, me, open }: PageProps = $props();
+  let { admin, me, open, onnavigate }: PageProps = $props();
 
   let d = $state<TeamData | null>(null);
   let failed = $state<unknown>(null);
@@ -53,21 +54,16 @@
   // Nothing on Access waits for anyone: its tab carries no dot.
   $effect(() => dots.set("/access", undefined));
 
-  let sheet = $state<{ group: string } | "new" | "script" | null>(null);
+  // A group by the address, the others here.
+  let sheet = $state<"new" | "script" | null>(null);
+  const show = (group = "") => ((sheet = null), onnavigate(group ? itemPath("/access", group) : "/access"));
   // A group that went says so on the page, where its sheet was.
   let removedSaid = $state("");
   function removed(said: string) {
-    sheet = null;
+    show();
     removedSaid = said;
     void load();
   }
-  // /access/<group> opens that group, as the org chart's heads lead here.
-  let opened = false;
-  $effect(() => {
-    if (!d || opened || !open) return;
-    opened = true;
-    if (d.groups.some((g) => g.name === open)) sheet = { group: open };
-  });
 
   const apps = $derived(d ? companyApps(d.apps) : []);
   const people = $derived(d ? peopleOf(d.users).filter((u) => !u.deleteAt && !u.machine) : []);
@@ -106,7 +102,7 @@
         run: async () => (await setFactor(true), { said: "Two locks from now on, for everyone.", undo: () => setFactor(false) }),
       },
       !!gone && { key: `gone-${gone.name}`, say: `Nobody can open ${gone.title || gone.name}.`, why: "The group it was for is gone.", yes: "Let someone in", open: () => (lifted = { app: gone.name, n: (lifted?.n ?? 0) + 1 }) },
-      admins.length === 1 && people.length > 1 && { key: "one-admin", say: `Only ${firstName(people.find((u) => u.username === admins[0]) ?? { username: admins[0]!, name: "", groups: [], active: true })} can decide here.`, why: "Nobody else can, when they are ill or away.", yes: "Add a second admin", open: () => (sheet = { group: "cell-admins" }) },
+      admins.length === 1 && people.length > 1 && { key: "one-admin", say: `Only ${firstName(people.find((u) => u.username === admins[0]) ?? { username: admins[0]!, name: "", groups: [], active: true })} can decide here.`, why: "Nobody else can, when they are ill or away.", yes: "Add a second admin", open: () => show("cell-admins") },
       !!loose && ordered(d.groups).length > 0 && { key: `loose-${loose.username}`, say: `${firstName(loose)} is in no group yet.`, why: `So ${firstName(loose)} opens only what everyone opens.`, yes: "Pick a group", href: `/team/${encodeURIComponent(loose.username)}` },
     ];
   });
@@ -131,7 +127,7 @@
   </div>
   <div class="dwrap">
     <section class="dsec">
-      {#key lifted?.n}<Board {d} {admin} start={lifted?.app} ongroup={(name) => (sheet = { group: name })} onnew={() => (sheet = "new")} onchanged={() => load()} />{/key}
+      {#key lifted?.n}<Board {d} {admin} start={lifted?.app} ongroup={show} onnew={() => (sheet = "new")} onchanged={() => load()} />{/key}
     </section>
   </div>
 
@@ -140,7 +136,7 @@
     <AskBand title="Should someone be allowed more?" sub="" placeholder="Sales may use the CRM too" about="Access" suggest={[...(apps[0] ? [`Who can open ${apps[0].title || apps[0].name}?`] : []), "Someone needs another app", ...(d.agents ? ["What may the agents do alone?"] : [])]} />
     {#if d.agents?.length}<Alone {d} {admin} {title} deciders={people.filter((u) => u.active && u.groups.includes("cell-admins")).map((u) => initials(nameOf(u)))} onchanged={() => load()} />{/if}
     {#if d.policy}<SignIn {d} {admin} people={people.filter((u) => u.active)} apps={apps.filter((a) => !a.open)} />{/if}
-    {#if d.groups.some((g) => ROLES.some((r) => r.group === g.name))}<Roles groups={d.groups} {people} onpick={(g) => (sheet = { group: g })} />{/if}
+    {#if d.groups.some((g) => ROLES.some((r) => r.group === g.name))}<Roles groups={d.groups} {people} onpick={show} />{/if}
     {#if d.sso}<Sso {d} {admin} {people} onscript={admin && (prefs.tech || d.users.some((u) => u.machine)) ? () => (sheet = "script") : undefined} onchanged={() => load()} />{/if}
     {#if mine[0]}<Last text="Last here: {lastSaid(mine[0], d)}" href="/audit" label="access" did={didOf(mine)} />{/if}
   </div>
@@ -148,15 +144,15 @@
 
 {#if d && sheet === "new"}
   <Sheet title="New group" icon="plus" onclose={() => (sheet = null)}>
-    <GroupSheet {d} {admin} onchanged={() => load()} oncreated={(name) => (sheet = { group: name })} />
+    <GroupSheet {d} {admin} onchanged={() => load()} oncreated={show} />
   </Sheet>
 {:else if d && sheet === "script"}
   <Sheet title="New account for a script" icon="tools" onclose={() => (sheet = null)}><Invite {d} script onchanged={() => load()} /></Sheet>
-{:else if d && sheet && typeof sheet === "object"}
-  {@const g = d.groups.find((x) => x.name === (sheet as { group: string }).group)}
+{:else if d && open}
+  {@const g = d.groups.find((x) => x.name === open)}
   {#if g}
-    <Sheet title={ROLES.find((r) => r.group === g.name)?.label.concat("s") ?? g.name} icon="team" onclose={() => (sheet = null)}>
-      <GroupSheet {g} {d} {admin} me={me.username} onchanged={() => load()} onopen={(name) => (sheet = { group: name })} onremoved={removed} />
+    <Sheet title={ROLES.find((r) => r.group === g.name)?.label.concat("s") ?? g.name} icon="team" onclose={() => show()}>
+      <GroupSheet {g} {d} {admin} me={me.username} onchanged={() => load()} onopen={show} onremoved={removed} />
     </Sheet>
   {/if}
 {/if}
