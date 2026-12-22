@@ -110,7 +110,7 @@
         <p class="tip"><Icon name="cloud" size={14} /><span>No storage yet? <a class="lk" href="/guide/backups" target="_blank">Which one to take ›</a></span></p>
       {:else if mail}
         {#if mail.ownServer && !mail.configured}
-          <p class="ok">Your cell runs its own mail server. I can send with it right away.</p>
+          <p class="ok">{mail.ownServer.asleep ? "Your cell has a mail server of its own. I start it once you want it." : "Your cell runs its own mail server. I can send with it right away."}</p>
           <div class="act"><button class="b p" disabled={busy === "own"} onclick={ownMail}>Send with my own server</button></div>
           <details><summary>Send through another server</summary><RelayForm {mail} {address} found={step.found} ondone={mailed} /></details>
         {:else}

@@ -34,10 +34,15 @@ func mailStarts(err error) *Error {
 }
 
 // MailAsleep tells whether the own mail server is stopped because nothing
-// uses it.
+// uses it. One with a pod is not, whatever the note of it says: a restore
+// starts it before anything uses it.
 func (s *Server) MailAsleep(ctx context.Context) bool {
 	o, err := s.ownMail(ctx)
-	return err == nil && o != nil && o.asleep > 0
+	if err != nil || o == nil || o.asleep == 0 {
+		return false
+	}
+	runs, err := s.mailPod(ctx)
+	return err == nil && !runs
 }
 
 // mailRoom refuses what would start a sleeping mail server where it has no

@@ -6,6 +6,7 @@ import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
 import { fresh, justSignedIn, LoginError, signIn } from "./auth.ts";
 import { forget, read, remember } from "./memory.ts";
+import { untilStarted } from "./starts.ts";
 
 export type Caller = components["schemas"]["Caller"];
 
@@ -28,8 +29,16 @@ const auth: Middleware = {
   },
 };
 
-const client = (fetch: (r: Request) => Promise<Response>) => {
-  const c = createClient<paths>({ baseUrl: location.origin, fetch });
+/** Hears while a call waits for the mail server to start; the shell says so. */
+let waits: (on: boolean) => void = () => {};
+export const onStarting = (f: typeof waits) => (waits = f);
+const signed = async (r: Request) => {
+  const t = await fresh();
+  if (t) r.headers.set("Authorization", `Bearer ${t}`);
+};
+
+const client = (ask: (r: Request) => Promise<Response>) => {
+  const c = createClient<paths>({ baseUrl: location.origin, fetch: (r) => untilStarted(r, ask, signed, (on) => waits(on)) });
   c.use(auth);
   return c;
 };

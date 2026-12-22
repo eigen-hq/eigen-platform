@@ -18,6 +18,7 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -304,9 +305,10 @@ func resticJob(app *cellv1.App, image, name, script string, claims []string, rea
 			LocalObjectReference: corev1.LocalObjectReference{Name: backupSecret}, Key: key}}}
 	}
 	container := corev1.Container{
-		Name:    "restic",
-		Image:   image,
-		Command: []string{"sh", "-c", resticPrelude + script},
+		Name:      "restic",
+		Image:     image,
+		Command:   []string{"sh", "-c", resticPrelude + script},
+		Resources: ownWork,
 		Env: append([]corev1.EnvVar{
 			{Name: "RESTIC_REPOSITORY", Value: resticRepository},
 			{Name: "RESTIC_CACHE_DIR", Value: "/tmp/restic-cache"},
@@ -360,6 +362,12 @@ func barmanStore(d *cellv1.DatabaseBackup) []string {
 	return []string{"--cloud-provider", "aws-s3", "--endpoint-url", gatewayURL, "s3://postgres", d.ServerName, d.BackupID}
 }
 
+// ownWork is what the platform's own short jobs beside an app ask for:
+// next to nothing, so a machine full of apps never holds up a backup, a
+// restore or an update (E-796). What they may take stays the namespace's.
+var ownWork = corev1.ResourceRequirements{Requests: corev1.ResourceList{
+	corev1.ResourceCPU: resource.MustParse("1m"), corev1.ResourceMemory: resource.MustParse("1Mi")}}
+
 // barmanJob runs a barman command on the app's archives. It reaches them
 // like the plugin: through the gateway, with the credentials of the
 // archive's store.
@@ -378,10 +386,11 @@ func barmanJob(app *cellv1.App, image, name, command string, args []string) *bat
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{Labels: backupPodLabels(app)},
 				Spec: corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Containers: []corev1.Container{{
-					Name:    "barman",
-					Image:   image,
-					Command: []string{command},
-					Args:    args,
+					Name:      "barman",
+					Image:     image,
+					Command:   []string{command},
+					Args:      args,
+					Resources: ownWork,
 					Env: []corev1.EnvVar{secret("AWS_ACCESS_KEY_ID", "CRYPT_ACCESS_KEY_ID"),
 						secret("AWS_SECRET_ACCESS_KEY", "CRYPT_ACCESS_SECRET_KEY"), secret("AWS_DEFAULT_REGION", "REGION")},
 					TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,

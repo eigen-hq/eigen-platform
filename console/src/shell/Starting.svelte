@@ -1,0 +1,48 @@
+<script lang="ts">
+  // Says over any page that a click still works on: the mail server starts
+  // with its first use, which takes minutes the first time (E-796).
+  import Icon from "../ds/Icon.svelte";
+
+  let { mail }: { /** How many calls wait for it. */ mail: number } = $props();
+</script>
+
+<div class="at" role="status">
+  {#if mail}
+    <p><Icon name="mail" size={18} /><span><b>Your mail server is starting.</b> The first time takes up to five minutes. I go on by myself, just keep this page open.</span></p>
+  {/if}
+</div>
+
+<style>
+  .at {
+    position: fixed;
+    z-index: 60;
+    inset: 16px 16px auto;
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
+  }
+  p {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 58ch;
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    font-size: var(--t-sm);
+    line-height: var(--lh);
+    color: var(--t2);
+    animation: rise 0.3s var(--ease) both;
+  }
+  p :global(svg) {
+    flex: none;
+    margin-top: 2px;
+    color: var(--g2);
+  }
+  b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+</style>

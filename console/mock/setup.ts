@@ -21,7 +21,8 @@ export function newCell(c: Cell, kind: string, me: string): void {
     users: c.users.filter((u) => u.username === me).map((u) => ({ ...u, groups: ["cell-admins"], email: me === "admin" ? undefined : "anna@mueller-bau.de" })),
     company: { name: "" }, setup: {},
     backupTarget: { configured: false, prefix: c.backupTarget.prefix },
-    mail: { configured: false, own: false },
+    mail: { configured: false, own: false, ownServer: { ...c.mail.ownServer!, health: undefined, proven: false, asleep: true } },
+    mailboxes: { ...c.mailboxes, mailboxes: [], shared: [], adminMail: { postmaster: [], abuse: [] } },
     models: { ...c.models, providers: [], model: undefined, provider: undefined },
     health: { ...c.health, state: "ok", since: undefined, findings: [] },
   });
@@ -35,7 +36,7 @@ export function newCell(c: Cell, kind: string, me: string): void {
   if (kind === "host") {
     c.company = { name: "Mueller Bau GmbH" };
     c.backupTarget = { configured: true, kind: "s3", where: "https://fsn1.your-objectstorage.com/mueller-bau", prefix: c.backupTarget.prefix };
-    c.mail = { configured: true, own: false, host: "smtp.example.net", port: 587, from: "cell@mueller-bau.de" };
+    c.mail = { ...c.mail, configured: true, own: false, host: "smtp.example.net", port: 587, from: "cell@mueller-bau.de" };
   }
 }
 

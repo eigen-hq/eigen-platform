@@ -143,6 +143,12 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 			return 0, client.IgnoreNotFound(err) // the cell runs none
 		}
 	}
+	paused := d.Spec.Replicas != nil && *d.Spec.Replicas == 0
+	if !paused {
+		if err := r.mailAsleep(ctx, &own, ""); err != nil {
+			return 0, err
+		}
+	}
 	// A restore stops and starts the server itself (E-276).
 	var changes cellv1.ChangeRequestList
 	if err := r.List(ctx, &changes); err != nil {
@@ -157,7 +163,6 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 	if err != nil {
 		return 0, err
 	}
-	paused := d.Spec.Replicas != nil && *d.Spec.Replicas == 0
 	since, marked := d.Annotations[idleSince]
 	switch {
 	case used:

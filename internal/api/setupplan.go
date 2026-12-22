@@ -320,7 +320,7 @@ func servicesOf(apps []planApp, extras []extraView, m *room.Machines) []planServ
 		default:
 			continue
 		}
-		if x.Mode == cell.ScanOff {
+		if x.Mode == cell.ScanOff && x.Chosen {
 			v.Recommended = false
 		}
 		if v.Recommended {

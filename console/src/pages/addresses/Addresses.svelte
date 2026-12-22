@@ -84,7 +84,8 @@
     return () => (clearInterval(t), reload.stop());
   });
 
-  const server = $derived(mail.v?.ownServer);
+  // One that sleeps answers nobody yet (E-796).
+  const server = $derived(mail.v?.ownServer?.asleep ? undefined : mail.v?.ownServer);
   const list = $derived(apps ? addresses(apps, server) : []);
   const recs = $derived(dns.v ? records(dns.v) : null);
   // Records only a person may write: one that replaces someone else's, and a new name that waits (setDNSRecords).

@@ -116,10 +116,11 @@ func purgeJob(app *cellv1.App, image, archive string) *batchv1.Job {
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{Labels: backupPodLabels(app)},
 				Spec: corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Containers: []corev1.Container{{
-					Name:    "purge",
-					Image:   image,
-					Command: []string{"rclone"},
-					Args:    []string{"purge", "gateway:postgres/" + archive},
+					Name:      "purge",
+					Image:     image,
+					Command:   []string{"rclone"},
+					Args:      []string{"purge", "gateway:postgres/" + archive},
+					Resources: ownWork,
 					Env: []corev1.EnvVar{
 						{Name: "RCLONE_CONFIG_GATEWAY_TYPE", Value: "s3"},
 						{Name: "RCLONE_CONFIG_GATEWAY_PROVIDER", Value: "Other"},

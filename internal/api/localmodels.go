@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"slices"
-	"strconv"
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -17,6 +16,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // Models the cell runs (E-230): an admin adds, changes and removes them;
@@ -297,7 +297,7 @@ func mostFree(machines []cell.MachineRoom) (int64, string) {
 
 // gib writes bytes in GiB, to a tenth.
 func gib(n int64) string {
-	return strconv.FormatFloat(float64(n)/(1<<30), 'f', 1, 64) + " GiB"
+	return health.Size(float64(n))
 }
 
 // cellModelProposal is a model the cell runs that an agent proposes

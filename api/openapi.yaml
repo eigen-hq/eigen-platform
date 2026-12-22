@@ -3252,6 +3252,10 @@ paths:
         such as postmaster, are refused, as are superusers and machine
         accounts. Mail reaches it once the domain's MX record points at the
         server (`GET /v0/mail`).
+        The first one starts the mail server (E-796): 503 `mail-starts`
+        until it runs, up to five minutes; repeat the call after
+        Retry-After. 409 `no-room` with its `ways` where no machine has the
+        memory for it.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -3346,7 +3350,9 @@ paths:
         namespace, `Shared Folders/<address>/`) and in the cell's apps. Nobody
         uses it until added. Refused for an address that is taken, kept for
         the mail server, or a person's username (turn their mailbox into the
-        shared one with `shareMailbox` instead).
+        shared one with `shareMailbox` instead). It starts a mail server
+        that does not run yet, as `createMailbox` does (`mail-starts`,
+        `no-room`).
       requestBody:
         required: true
         content: {application/json: {schema: {type: object, additionalProperties: false, required: [name, description], properties: {
@@ -3608,7 +3614,9 @@ paths:
         through its own mail server instead: the check then also connects
         to port 25 of the mail server of a person's address outside the
         cell's domain (a null MX takes none), which many
-        hosting providers block until asked.
+        hosting providers block until asked. An own server that does not run
+        yet starts first (503 `mail-starts`: repeat it after Retry-After;
+        409 `no-room`).
         An agent's call proposes it in its task instead (E-202): the API
         checks the fields and keeps the proposal (202), and a person approves
         it in the task and enters the credentials there. An agent never sends
@@ -3624,6 +3632,8 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/certificates:
     get:
       operationId: listCertificates
@@ -3888,7 +3898,8 @@ paths:
         the logins of their mail apps and the cell's sender go to the new
         addresses; mail to the old ones is no longer taken. A domain of its
         own needs its DKIM record first (409 until DNS answers with it). The
-        server keeps its name on the cell domain.
+        server keeps its name on the cell domain, and starts by itself with a
+        domain of its own (409 `no-room` where no machine has the memory).
         An agent's call proposes it in its task instead (E-343): an admin
         approves it there. Propose it only once getMailDomain says proven
         and lists no one under taken.
@@ -6178,11 +6189,13 @@ paths:
       description: |
         What the cell runs only where memory is left for it (E-700), in the
         order it gets the room: the malware scan of files and mail, voice
-        input, and reading answers aloud. Each starts by itself once a
+        input, and reading answers aloud. The malware scan is there as soon
+        as something uses it; the other two are off until an admin chooses
+        them or an app needs them (E-796). Each then starts by itself once a
         machine keeps a fifth of its memory free with it, and stops when the
         apps need the room. For "why can I not speak to you" and "what does
         this cell go without": the phase, what it needs and why it waits.
-        `on` and `off` are an admin's explicit wish: never work around it.
+        What is `chosen` is an admin's explicit wish: never work around it.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -6193,8 +6206,8 @@ paths:
     put:
       operationId: setExtra
       description: |
-        Whether voice input or reading aloud runs (E-700): `auto` (the
-        default) while a machine has the room, `on` also where it gets
+        Whether voice input or reading aloud runs (E-700): `auto` while a
+        machine has the room, `on` also where it gets
         tight, which takes memory the apps may need, `off` never. It lasts:
         neither an update nor the room changes it. The malware scan is set
         with `setMalwareScanner`.
@@ -10494,7 +10507,8 @@ components:
       required: [name, mode, phase, apps]
       properties:
         name: {type: string, enum: [malware-scan, voice-input, read-aloud]}
-        mode: {type: string, enum: [auto, "on", "off"], description: "The admin's setting."}
+        mode: {type: string, enum: [auto, "on", "off"], description: "How it runs: as an admin set it, else auto once something needs it."}
+        chosen: {type: boolean, description: "An admin set the mode; without it, off means that nobody asked for it yet."}
         phase:
           type: string
           enum: ["off", idle, noRoom, starting, "on", down]
@@ -13926,6 +13940,7 @@ components:
         host: {type: string, description: "The server's name, on the cell domain whatever the mail domain; mail apps and MX name it."}
         proven: {type: boolean, description: "DNS answers with the DKIM key under the mail domain: the domain is the company's, and receivers can trust its mail."}
         pausedSince: {type: string, format: date-time, description: "Since when mail from outside waits at its senders, because the cell moves or ends (E-630); absent while the server takes mail. takeMailAgain ends it."}
+        asleep: {type: boolean, description: "Nothing uses the server, so it does not run (E-796). It starts by itself: with the first mailbox, the first app that needs mail, or once the cell sends through it. While it starts, those calls answer mail-starts: repeat them after a few seconds."}
         health:
           type: object
           additionalProperties: false

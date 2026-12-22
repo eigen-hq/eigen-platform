@@ -95,18 +95,18 @@
       failed = e;
       return;
     }
-    const own = !!m.ownServer;
+    const own = !!m.ownServer, runs = own && !m.ownServer?.asleep;
     const limits = part(own, () => from.GET("/v0/protection"));
     [boxes, senders, backup, users, quarantine, changes] = await Promise.all([
       part(own, () => from.GET("/v0/mailboxes")),
-      part(own, () => from.GET("/v0/mail/senders")),
-      part(own, () => from.GET("/v0/mail/backup")),
+      part(runs, () => from.GET("/v0/mail/senders")),
+      part(runs, () => from.GET("/v0/mail/backup")),
       ...early,
     ]);
     // The head says what matters most of all of it, so it comes with the rest; only the limits, the slowest, join later.
     mail = m;
     // Nothing goes out yet: where the company's mail is today, so an address and its password are all there is to ask (E-680).
-    if (!m.configured && !own) at = (await part(true, () => from.GET("/v0/setup"))).v?.steps.find((s) => s.id === "mail")?.found;
+    if (!m.configured && !runs) at = (await part(true, () => from.GET("/v0/setup"))).v?.steps.find((s) => s.id === "mail")?.found;
     protection = await limits;
   }
 
@@ -118,7 +118,9 @@
   });
 
   const server = $derived(mail?.ownServer);
-  const del = $derived(server ? delivery(server) : null);
+  // Nothing uses it yet, so it does not run; the first mailbox starts it (E-796).
+  const asleep = $derived(!!server?.asleep);
+  const del = $derived(server && !asleep ? delivery(server) : null);
   const held = $derived((senders.v?.held ?? []).flatMap((h) => (h.address ? [{ ...h, address: h.address, why: h.why ?? "" }] : [])));
   const today = $derived(senderDays(senders.v?.today));
   const own = $derived(ownLimits(senders.v));
@@ -148,8 +150,8 @@
     const n = boxList.length;
     if (held.length) return { title: held.length === 1 ? "A sender waits for you." : `${Word(held.length)} senders wait for you.`, sub: `${held.map((h) => called(h.address)).join(", ")} sent far more than usual, so I stopped it.`, dot: "bad" as const };
     if (server?.pausedSince) return { title: "Mail from outside waits.", sub: "Its senders keep it and try again.", dot: "warn" as const };
-    if (!mail.configured && !server) return { title: "I cannot send mail yet.", sub: "Until then you hand over each invite yourself, and warnings stay in here.", dot: "warn" as const };
-    if (!server) return { title: "Mail goes out.", sub: `Through ${mail.host}.`, dot: "" as const };
+    if (!mail.configured && (!server || asleep)) return { title: "I cannot send mail yet.", sub: "Until then you hand over each invite yourself, and warnings stay in here.", dot: "warn" as const };
+    if (!server || asleep) return { title: "Mail goes out.", sub: `Through ${mail.host}.`, dot: "" as const };
     if (!mail.own) return { title: "Your mail server is almost ready.", sub: "Its records come first.", dot: "warn" as const };
     if (del?.tone === "warn") return { title: "Mail needs a look.", sub: `${del.statement}.`, dot: "warn" as const };
     return { title: mx ? "Mail arrives and goes out." : "Mail goes out.", sub: `${Word(n)} ${n === 1 ? "mailbox" : "mailboxes"} on @${server.domain}.`, dot: "" as const };
@@ -250,14 +252,14 @@
   {/if}
 
   <div class="dwrap top">
-    {#if server}
+    {#if server && !asleep}
       <section class="dsec">
         <div class="ch"><span class="ct"><Icon name="mail" /><span>Two weeks of mail</span></span></div>
         {#if senders.err}<Failure error={senders.err} onretry={() => load()} />
         {:else if days.length}<MailTide days={days.map((d) => ({ label: utcDay(d.day), received: d.received, spam: d.spam, sent: d.sent, bounced: d.bounced }))} />{/if}
       </section>
     {:else if mail?.configured}
-      {@render sending(true)}
+      {#if !server}{@render sending(true)}{/if}
     {:else if mail}
       <First
         stops={[
@@ -296,7 +298,7 @@
 
     {#if quarantine.err}
       <Section icon="sec" title="Spam" statement="I could not read the held mail"><Failure error={quarantine.err} onretry={() => load()} /></Section>
-    {:else if server || heldMail.length}
+    {:else if (server && !asleep) || heldMail.length}
       <Section icon="sec" title="Spam" statement={heldMail.length ? (heldMail.length === 1 ? "A mail waits for your look" : `${Word(heldMail.length)} mails wait for your look`) : out.spam ? `${plural(out.spam, "mail")} went to Junk today` : out.spam === undefined ? "Nothing waits for a look" : "No spam came today"} need={heldMail.length > 0}>
         {#each heldMail as f (f.id)}
           <Row title={f.subject || "(no subject)"} note="{f.from ?? 'unknown sender'}, {ago(f.at)}" href="/malware/{encodeURIComponent(f.id)}">
@@ -317,6 +319,7 @@
       <Section icon="team" title="Mailboxes" statement={!boxes.v ? "Mailboxes" : without.length ? `${plural(without.length, "person has", "people have")} none yet` : "Everyone has one"}>
         {#snippet link()}{#if without.length}<button class="lk" onclick={() => (sheet = { of: "add" })}>Add ›</button>{/if}{/snippet}
         {#if boxes.err}<Failure error={boxes.err} onretry={() => load()} />{/if}
+        {#if asleep}<p class="small">The mail server starts with the first one.</p>{/if}
         {#if boxNote}<Notice>{boxNote}</Notice>{/if}
         <Folk
           who={[
@@ -325,7 +328,7 @@
           ]}
           onpick={(k) => (sheet = k.startsWith("+") ? { of: "add" } : { of: "box", id: k })}
         />
-        {#if boxes.v}
+        {#if boxes.v && !asleep}
           {@const a = boxes.v.adminMail}
           {@const fine = a.postmaster.length > 0 && a.abuse.length > 0}
           {#if !boxList.length}<p class="small">No mailbox yet.</p>{/if}
@@ -348,8 +351,10 @@
     {/if}
 
     {#if server}
-      <Delivery {server} onrecords={() => (sheet = { of: "records" })} />
+      {#if !asleep}<Delivery {server} onrecords={() => (sheet = { of: "records" })} />{/if}
       {@render sending(false)}
+    {/if}
+    {#if server && !asleep}
 
       <Section icon="backup" title="Mail backup" statement={backup.v?.error ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={backup.v?.error ?? ""} need={!!backup.v?.error}>
         {#if backup.err}<Failure error={backup.err} onretry={() => load()} />{/if}

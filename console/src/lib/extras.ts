@@ -2,7 +2,7 @@
 // in words a person without IT knowledge acts on.
 import type { components } from "./api/schema";
 import type { IconName } from "../ds/icons";
-import { gib, MALWARE } from "./malware.ts";
+import { gib, left, MALWARE } from "./malware.ts";
 import { andList } from "./deploy.ts";
 
 export type Extra = components["schemas"]["Extra"];
@@ -26,10 +26,10 @@ export const squeezes = (x: Extra) => x.phase === "noRoom" && (x.free ?? 0) >= (
 export function extraSaid(x: Extra): string {
   const w = EXTRAS[x.name];
   if (turning(x)) return x.mode === "off" ? "It stops within a minute." : "It starts within a minute or two.";
-  if (waits(x)) return `Waits for memory: it needs ${gib(x.need)}, ${squeezes(x) ? `and with it less than a fifth would stay free` : `and the most free on one machine is ${gib(x.free)}`}. ${w.without}`;
+  if (waits(x)) return `Waits for memory: it needs ${gib(x.need)}, ${squeezes(x) ? `and with it less than a fifth would stay free` : `and the most free on one machine is ${left(x.free)}`}. ${w.without}`;
   switch (x.phase) {
     case "off":
-      return `Switched off. ${w.without}`;
+      return x.chosen ? `Switched off. ${w.without}` : w.does;
     case "idle":
       return "Starts by itself with the first mailbox, or the first app that has its files checked.";
     case "starting":
@@ -46,14 +46,14 @@ export function extrasHead(all: Extra[]): string {
   const w = all.filter(waits).map((x) => EXTRAS[x.name].title);
   if (w.length) return `${andList(w.map((t, i) => (i ? t.toLowerCase() : t)))} ${w.length === 1 ? "waits" : "wait"} for more memory`;
   const off = all.filter((x) => x.phase === "off").length;
-  return off ? `${off === 1 ? "One is" : `${off} are`} switched off` : all.some((x) => x.phase === "starting" || x.phase === "down") ? "Not everything is up" : "There is room for all of it";
+  return off ? `${off === 1 ? "One is" : `${off} are`} off` : all.some((x) => x.phase === "starting" || x.phase === "down") ? "Not everything is up" : "There is room for all of it";
 }
 
 /** Why one cannot speak now, before the microphone opens; "" when one can. */
 export function voiceAway(all: Extra[]): string {
   const x = all.find((e) => e.name === "voice-input");
   if (!x || (x.phase === "on" && x.mode !== "off")) return "";
-  if (x.mode === "off") return "Voice input is switched off in this cell.";
+  if (x.mode === "off") return "Voice input is off in this cell. An admin switches it on under Machines.";
   if (waits(x)) return `Voice input waits for memory: it needs ${gib(x.need)}. It starts by itself once a machine has room. Type your question meanwhile.`;
   return "Voice input is starting. Try again in a few minutes, or type meanwhile.";
 }

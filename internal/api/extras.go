@@ -20,8 +20,10 @@ import (
 type extraView struct {
 	Name string `json:"name"`
 	// Mode is the admin's setting.
-	Mode    string     `json:"mode"`
-	Phase   string     `json:"phase"`
+	Mode  string `json:"mode"`
+	Phase string `json:"phase"`
+	// Chosen: an admin set the mode; else it follows from the apps.
+	Chosen  bool       `json:"chosen,omitempty"`
 	Since   *time.Time `json:"since,omitempty"`
 	Need    int64      `json:"need,omitempty"`
 	Free    int64      `json:"free,omitempty"`
@@ -80,8 +82,11 @@ func (s *Server) extras(ctx context.Context) ([]extraView, error) {
 		}
 		return v
 	}
-	out := []extraView{view(cell.MalwareScan, cmp.Or(settings[cell.Scan].Data[cell.ScanKey], cell.ScanAuto),
-		cell.ExtraState{Phase: cmp.Or(scan.Phase, cell.ScanPhaseIdle), Since: scan.Since, Need: scan.Need, Free: scan.Free, Machine: scan.Machine, Why: scan.Why}, scans)}
+	out := make([]extraView, 0, 1+len(cell.ExtraServices))
+	v := view(cell.MalwareScan, cmp.Or(settings[cell.Scan].Data[cell.ScanKey], cell.ScanAuto),
+		cell.ExtraState{Phase: cmp.Or(scan.Phase, cell.ScanPhaseIdle), Since: scan.Since, Need: scan.Need, Free: scan.Free, Machine: scan.Machine, Why: scan.Why}, scans)
+	v.Chosen = settings[cell.Scan].Data[cell.ScanKey] != ""
+	out = append(out, v)
 	for _, x := range cell.ExtraServices {
 		st := states[x.Name]
 		mode := cell.ExtraMode(settings[cell.Extras].Data[x.Name], len(speaks) > 0)
@@ -91,7 +96,9 @@ func (s *Server) extras(ctx context.Context) ([]extraView, error) {
 				st.Phase = cell.ScanPhaseOff
 			}
 		}
-		out = append(out, view(x.Name, mode, st, speaks))
+		v := view(x.Name, mode, st, speaks)
+		v.Chosen = settings[cell.Extras].Data[x.Name] != ""
+		out = append(out, v)
 	}
 	return out, nil
 }

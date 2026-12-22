@@ -5,6 +5,7 @@
   import { api, must } from "../../lib/api/client";
   import { Doing } from "../../lib/doing.svelte";
   import { andList } from "../../lib/deploy";
+  import { gib } from "../../lib/malware";
   import { EXTRAS, extraPath, extraSaid, extrasHead, squeezes, turning, waits, type Extra } from "../../lib/extras";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -42,7 +43,7 @@
     {#if sure === x.name}
       <div class="in" role="group" aria-label={EXTRAS[x.name].title}>
         {#if squeezes(x)}
-          <p>It takes {(x.need! / 1024 ** 3).toFixed(1)} GiB your apps could need. When they get busy, everything may get slow, and an app may stop and start again.</p>
+          <p>It takes {gib(x.need)} your apps could need. When they get busy, everything may get slow, and an app may stop and start again.</p>
           <div class="pact"><button type="button" class="b p" disabled={d.busy === x.name} onclick={() => set(x, "on")}>Turn it on anyway</button><button type="button" class="b" onclick={() => (sure = "")}>Keep waiting</button><button type="button" class="b" disabled={d.busy === x.name} onclick={() => set(x, "off")}>Go without it</button></div>
         {:else}
           <p>{EXTRAS[x.name].without}{x.apps.length ? ` ${andList(x.apps.map((a) => a.title))} ${x.apps.length === 1 ? "uses" : "use"} it too and ${x.apps.length === 1 ? "goes" : "go"} without.` : ""} It stays off until you switch it on again.</p>

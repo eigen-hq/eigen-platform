@@ -3,7 +3,7 @@
   // the path picks.
   import { onMount } from "svelte";
   import { finishSignIn, signIn, signOut, token } from "./lib/api/auth";
-  import { api, must, setCaller, type Caller } from "./lib/api/client";
+  import { api, must, onStarting, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { newest, STALE } from "./lib/newest";
   import { route } from "./lib/route";
@@ -21,10 +21,14 @@
   import { inbox } from "./shell/inbox.svelte";
   import { moment } from "./shell/moment.svelte";
   import { setup } from "./shell/setup.svelte";
+  import Starting from "./shell/Starting.svelte";
   import type { Role } from "./shell/nav";
   import type { Component } from "svelte";
   import type { PageProps } from "./pages/page";
   import { adoptZone } from "./lib/adoptzone";
+
+  let startsMail = $state(0);
+  onStarting((on) => (startsMail += on ? 1 : -1));
 
   const cell = location.hostname.replace(/^console\./, "");
 
@@ -341,6 +345,7 @@
     {/if}
   </Shell>
 {/if}
+<Starting mail={startsMail} />
 
 <style>
   .readonly.start {

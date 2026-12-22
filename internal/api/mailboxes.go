@@ -265,6 +265,9 @@ func (s *Server) syncAdminMail(ctx context.Context) error {
 	if err != nil || o == nil {
 		return err
 	}
+	if o.asleep > 0 {
+		return nil // it has no store to answer from; a restore's check waits for one
+	}
 	// Read before the list: a restore's check noted later is for a server
 	// that is stopped by then, whose store this list is not (E-276).
 	sec, held, err := s.heldMail(ctx)
@@ -726,16 +729,25 @@ func (s *Server) revokeMail(ctx context.Context, name, done string) (bool, error
 		}
 		return false, nil
 	}
-	var pods corev1.PodList
-	if perr := s.Kube.List(ctx, &pods, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": cell.OwnMailApp}); perr != nil {
+	runs, perr := s.mailPod(ctx)
+	if perr != nil {
 		return false, errorf(http.StatusBadGateway, "The mail passwords may still work for a moment | %s, but the mail server does not answer right now. The cell takes them back once it does. | Look again in a few minutes. | raw: %v; %v", done, err, perr)
 	}
-	for _, p := range pods.Items {
-		if p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
-			return false, upstream(http.StatusBadGateway, err, "%s; the mail server runs but does not answer, so the mail passwords still work until it does; the platform keeps trying", done)
-		}
+	if runs {
+		return false, upstream(http.StatusBadGateway, err, "%s; the mail server runs but does not answer, so the mail passwords still work until it does; the platform keeps trying", done)
 	}
 	return true, nil
+}
+
+// mailPod tells whether the mail server has a pod, whether it answers or not.
+func (s *Server) mailPod(ctx context.Context) (bool, error) {
+	var pods corev1.PodList
+	if err := s.Kube.List(ctx, &pods, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": cell.OwnMailApp}); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(pods.Items, func(p corev1.Pod) bool {
+		return p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed
+	}), nil
 }
 
 // detached keeps a change to a person and their mail passwords going when

@@ -2,7 +2,6 @@ package stalwart
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -104,7 +103,7 @@ func (l Limits) throttles() (out, in map[string]map[string]any, err error) {
 }
 
 // SetLimits brings the server's throttles to l and reloads its settings
-// when they changed.
+// when they changed. ErrAsleep: they are not set, and are due once it runs.
 func (c *Client) SetLimits(ctx context.Context, l Limits) error {
 	out, in, err := l.throttles()
 	if err != nil {
@@ -115,9 +114,6 @@ func (c *Client) SetLimits(ctx context.Context, l Limits) error {
 	changed := false
 	for typ, want := range map[string]map[string]map[string]any{"MtaOutboundThrottle": out, "MtaInboundThrottle": in} {
 		ch, err := c.syncThrottles(ctx, typ, want)
-		if errors.Is(err, ErrAsleep) {
-			return nil // the next pass sets them once it runs
-		}
 		if err != nil {
 			return err
 		}

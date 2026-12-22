@@ -63,7 +63,7 @@ func quietDirect(cr *cellv1.ChangeRequest) bool {
 // is the file or folder as the pod sees it.
 func directJob(cr *cellv1.ChangeRequest, app *cellv1.App) (job *batchv1.Job, file, why string) {
 	d := cr.Spec.Direct
-	c := corev1.Container{Name: "direct", Command: []string{"sleep", "600"}}
+	c := corev1.Container{Name: "direct", Command: []string{"sleep", "600"}, Resources: ownWork}
 	spec := corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, Affinity: placement(app), TerminationGracePeriodSeconds: ptr(int64(1))}
 	if d.Kind == cellv1.DirectQuery || d.Kind == cellv1.DirectSQL {
 		if db := app.Spec.Needs.Database; db == nil || db.Engine != "postgres" || app.Spec.Needs.SharedDatabase != "" {

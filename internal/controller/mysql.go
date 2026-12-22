@@ -392,7 +392,7 @@ func stageIn(job *batchv1.Job, volume, path string, marker corev1.EnvVar, c core
 	spec := &job.Spec.Template.Spec
 	spec.Volumes = append(spec.Volumes, corev1.Volume{Name: volume, VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}})
 	mount := corev1.VolumeMount{Name: volume, MountPath: path}
-	c.VolumeMounts = append(c.VolumeMounts, mount)
+	c.VolumeMounts, c.Resources = append(c.VolumeMounts, mount), ownWork
 	c.TerminationMessagePolicy = corev1.TerminationMessageFallbackToLogsOnError
 	restic := &spec.Containers[0]
 	if restore {
