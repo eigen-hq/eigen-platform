@@ -59,7 +59,7 @@ fi
 settings_ok
 # The name a cell brings along from its old server (E-651).
 names_moved /etc/cell/names.env
-saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CELL_STORAGE CELL_NODE_IP CELL_INGRESS_IP CELL_PUBLIC_IP CELL_NAMES_URL)
+saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CELL_STORAGE CELL_NODE_IP CELL_INGRESS_IP CELL_PUBLIC_IP CELL_NAMES_URL CELL_REPO CELL_UPDATES)
 # Saved settings fill in what this run does not set.
 load_settings "$settings"
 ui '\n  %s%s the cell%s %s%s%s\n\n' "$ui_bold" "$action" "$ui_off" "$ui_dim" "$version" "$ui_off"
@@ -258,6 +258,9 @@ if [ -f "$names" ]; then
   [ -n "$told" ] || curl -fsS -o /dev/null -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_TOKEN") -H 'Content-Type: application/json' \
     -d "{$names_at}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
 fi
+# What runs well before the update has to run well after it (E-700).
+ran=$CELL_STEP_DIR/ran
+KUBECONFIG=/etc/rancher/k3s/k3s.yaml apps_ready >"$ran" 2>/dev/null || : >"$ran"
 K3S_VERSION=$K3S_VERSION K3S_INSTALL_SHA256=$K3S_INSTALL_SHA256 K3S_SHA256_AMD64=$K3S_SHA256_AMD64 K3S_SHA256_ARM64=$K3S_SHA256_ARM64 GVISOR_VERSION=$GVISOR_VERSION GVISOR_SHA256_AMD64=$GVISOR_SHA256_AMD64 GVISOR_SHA256_ARM64=$GVISOR_SHA256_ARM64 "$here/node.sh"
 mkdir -p /etc/cell
 save_settings "$settings" "${saved[@]}"
@@ -322,6 +325,16 @@ fi
 if [ -n "${CELL_ADMIN_EMAIL:-}" ]; then
   step "First invite"
   invite_first
+fi
+if [ "$action" = Updating ]; then
+  # Before the machines take this release, while get.sh can still go back.
+  step "Apps and sign-in"
+  progress "waiting for the console, the sign-in and the apps that ran before"
+  wrong=$(release_works "$ran") || {
+    # Without a release before, stopping here would only leave it half done.
+    [ ! -d "$repo.old" ] || die "the release does not work here: $wrong"
+    note "$wrong"
+  }
 fi
 step_end
 
@@ -398,6 +411,10 @@ printf '%s\n' "node=$CELL_NODE_IP" "ip4=$CELL_INGRESS_IP" "ip6=$CELL_INGRESS_IP6
 printf '[Unit]\nDescription=Takes a new address of the cell\n\n[Service]\nType=oneshot\nEnvironment=HOME=/root\nExecStart="%s/address.sh"\n' "$here" >/etc/systemd/system/cell-address.service
 printf '[Unit]\nDescription=Looks for a new address of the cell, every 3 minutes\n\n[Timer]\nOnBootSec=2min\nOnUnitInactiveSec=3min\n\n[Install]\nWantedBy=timers.target\n' >/etc/systemd/system/cell-address.timer
 { systemctl daemon-reload && systemctl enable --now -q cell-address.timer; } || note "could not turn on the look for a new address: the next update tries again"
+# The platform's next releases come by themselves (E-700).
+printf '[Unit]\nDescription=Installs the release of the platform whose time has come\n\n[Service]\nType=oneshot\nEnvironment=HOME=/root\nExecStart="%s/update.sh"\n' "$here" >/etc/systemd/system/cell-update.service
+printf '[Unit]\nDescription=Looks whether a release of the platform is due, every 2 minutes\n\n[Timer]\nOnBootSec=3min\nOnUnitInactiveSec=2min\n\n[Install]\nWantedBy=timers.target\n' >/etc/systemd/system/cell-update.timer
+{ systemctl daemon-reload && systemctl enable --now -q cell-update.timer; } || note "could not turn on the updates of the platform: run the installation again"
 step_end
 # The secrets this run got are in the cell now: their file goes.
 [ -z "${CELL_SETTINGS_FILE:-}" ] || rm -f "$CELL_SETTINGS_FILE"

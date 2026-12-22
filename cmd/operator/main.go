@@ -386,6 +386,10 @@ func run() error {
 	if err := mgr.Add(&controller.Updater{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Catalog: catalog.FS}); err != nil {
 		return err
 	}
+	// The platform's own releases (E-700).
+	if err := mgr.Add(&controller.PlatformUpdater{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), HTTP: &http.Client{Timeout: 30 * time.Second}}); err != nil {
+		return err
+	}
 	// Apps that ask for the cell's people get them pushed over SCIM (E-428).
 	if err := mgr.Add(&controller.Provisioner{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), People: identity,
 		HTTP: &http.Client{Timeout: 20 * time.Second}}); err != nil {

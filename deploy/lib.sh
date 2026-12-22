@@ -129,6 +129,42 @@ Run the installation again: it keeps what is done and goes on here. If it stops 
   done
 }
 
+# apps_ready prints the apps that run well now, one a line.
+apps_ready() {
+  kubectl get apps.cell.internal --ignore-not-found -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase}{"\n"}{end}' |
+    awk '$2 == "Ready" {print $1}' | sort
+}
+
+# release_works <file> [minutes] says whether the release that was just
+# installed does what people need (E-700): the console and the sign-in answer
+# at the cell's own address, and every app named in the file, which ran before
+# the update, runs again, unless somebody removed or paused it meanwhile. It
+# prints what does not after so many minutes (10).
+release_works() {
+  local end=$(($(date +%s) + ${2:-10} * 60)) host path bad apps
+  while :; do
+    bad=""
+    for host in console auth; do
+      path=/
+      [ "$host" = console ] || path=/realms/cell/.well-known/openid-configuration
+      # The certificate is checked elsewhere: a late renewal is not the release's.
+      curl -fsSko /dev/null --max-time 10 --resolve "$host.$CELL_DOMAIN:443:$CELL_INGRESS_IP" "https://$host.$CELL_DOMAIN$path" ||
+        bad+="${bad:+, }$host.$CELL_DOMAIN does not answer"
+    done
+    if apps=$(kubectl get apps.cell.internal --ignore-not-found -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase}{"\n"}{end}'); then
+      apps=$(awk 'NR == FNR {was[$1]; next} ($1 in was) && $2 != "Ready" && $2 != "Paused" && $2 != "Removing" {printf "%s%s", n++ ? ", " : "", $1}' "$1" - <<<"$apps")
+      [ -z "$apps" ] || bad+="${bad:+, }these apps ran before and do not now: $apps"
+    else
+      bad+="${bad:+, }Kubernetes does not answer"
+    fi
+    [ -n "$bad" ] || return 0
+    [ "$(date +%s)" -lt "$end" ] || break
+    sleep 5
+  done
+  echo "$bad"
+  return 1
+}
+
 # not_ready_why <namespace> [deployment...] prints why services are not
 # ready: which of their pods are not and how they stand, which are missing,
 # and what the operator, which makes those, failed at last. A cluster that
@@ -287,7 +323,7 @@ known_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAME
   CELL_COMPANY_NAME CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
   CELL_NAMES_ZONE CELL_NAMES_COPIES CELL_NAMES_BLOCKED CELL_NAMES_PORT_CONTROL
   CELL_PLAN_NAME CELL_PLAN_URL CELL_PLAN_BACKUPS CELL_BOOKING_URL CELL_BOOKING_TOKEN CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_HOSTING CELL_RESULT_URL CELL_RESULT_TOKEN
-  CELL_MOVE_IN CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN "
+  CELL_UPDATES CELL_REPO CELL_MOVE_IN CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN "
 
 # settings_file exports the settings in file $1 that this run does not set
 # itself (E-474): one KEY=VALUE per line, a value as it stands or in one pair
@@ -361,6 +397,10 @@ settings_ok() {
     "" | false) ;;
     true) [ -n "${CELL_BACKUP_S3_ENDPOINT:-}" ] && [ -n "${CELL_PLAN_URL:-}" ] || refuse "CELL_PLAN_BACKUPS=true says that the backup target is part of the plan: it needs CELL_BACKUP_S3_* and CELL_PLAN_URL" ;;
     *) refuse "CELL_PLAN_BACKUPS is true (the backup target ends with the plan) or false" ;;
+  esac
+  case ${CELL_UPDATES:-} in
+    "" | early | default) ;;
+    *) refuse "CELL_UPDATES is early (this cell takes the platform's new releases before the others) or default" ;;
   esac
   case ${CELL_HOSTING:-} in
     "") ;;

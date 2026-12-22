@@ -27,6 +27,7 @@ repo=${CELL_REPO:-eigen-hq/eigen-platform}
 dir=/opt/cell
 log=/var/log/cell-install.log
 settings=/etc/cell/install.env
+result=/var/lib/cell/install.json
 fail() { printf '\n  error: %s\n\n' "$*" >&2; exit 1; }
 
 # The key that signs the releases (deploy/release-signers, E-65): a release
@@ -96,6 +97,8 @@ update() {
   case $rc in 130 | 143) exit "$rc" ;; esac
   back=$(cat "$dir.old/VERSION" 2>/dev/null) || back="the release before"
   [ -d "$dir.old" ] && [ "$back" != "$version" ] || exit "$rc"
+  # Why, for update.sh: going back writes its own result over it (E-700).
+  cp -p "$result" "${result%.json}-failed.json" 2>/dev/null || true
   say "the update to $version failed: going back to $back"
   # Output that went away (a closed SSH session) would stop the installer at
   # its first line; its log gets everything anyway.

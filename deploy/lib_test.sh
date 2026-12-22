@@ -901,6 +901,7 @@ source <(sed -n '/^say()/,/^}/p; /^run_install()/p; /^update()/,/^}/p' "$here/..
 on_terminal() { false; }
 upd=$(mktemp -d)
 settings=$upd/install.env
+result=$upd/install.json
 release() {
   mkdir -p "$1/deploy"
   echo "$2" >"$1/VERSION"
@@ -924,6 +925,9 @@ release "$upd/cell" v1 0
 check "a healthy update keeps no release before it" "0:v2:v2:cell" "$(updates v2 0)"
 check "a failed update goes back and installs the release before again" "1:v2:v3,v2:cell" "$(updates v3 1)"
 check "a failed update says where it went" "1:1:1" "$(grep -c 'the update to v3 failed: going back to v2' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/log")"
+echo '{"state": "failed"}' >"$result"
+updates v3 1 "echo broke >$result" >/dev/null
+check "a failed update keeps why" broke "$(cat "$upd/install-failed.json")"
 release "$upd/cell" v2 1
 check "going back that fails keeps the release before" "1:v2:v3,v2:cell" "$(updates v3 1)"
 check "going back that fails says so" 1 "$(grep -c 'going back to v2 failed too' "$upd/out")"
@@ -975,6 +979,112 @@ check "the release before, installed by hand after an update that did not finish
 check "it comes back with the settings it ran with" CELL_DOMAIN=a "$(cat "$upd/seen")"
 rm -rf "$upd"
 unset -f on_terminal release say run_install update
+
+# update.sh takes the release the operator picked (E-700), on a machine below
+# $UPDATE_ROOT whose get.sh does what $up/get says.
+up=$(mktemp -d)
+mkdir -p "$up/bin" "$up/opt/cell/deploy" "$up/var/lib/cell" "$up/run"
+printf '#!/bin/sh\n. "%s/get"\n' "$up" >"$up/opt/cell/get.sh"
+printf '#!/bin/sh\necho again >>"%s/runs"\nexit $(cat "%s/again")\n' "$up" "$up" >"$up/opt/cell/deploy/install.sh"
+# The cell: get prints a ConfigMap of $up/maps, patch keeps the result.
+cat >"$up/bin/kubectl" <<'SH'
+#!/bin/sh
+case "$*" in
+  *patch*) [ ! -e "$up/away" ] || exit 1; for a; do f=$a; [ "$was" = --patch-file ] && break; was=$a; done; cat "$f" >"$up/told" ;;
+  *"get configmap cell-platform-updates"*) cat "$up/updates" ;;
+  *"get configmap cell-updates"*) echo '{"data": {"start": "0", "hours": "24"}}' ;;
+  *"get configmap cell-config"*) printf 'https://example.invalid/releases' ;;
+esac
+SH
+printf '#!/bin/sh\n[ ! -e "$up/nonet" ] && printf https://example.invalid/releases/tag/v0.7.0\n' >"$up/bin/curl"
+chmod +x "$up/bin/"* "$up/opt/cell/deploy/install.sh"
+export up
+# asks <version> [minutes ago] [state] [wish]: what the operator wrote.
+asks() {
+  python3 -c 'import datetime as d, json, sys
+now = d.datetime.now(d.timezone.utc)
+at = lambda m: (now - d.timedelta(minutes=int(m))).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+run = json.dumps({"version": sys.argv[1], "at": at(sys.argv[2])}) if sys.argv[1] else ""
+print(json.dumps({"data": {"run": run, "state": json.dumps({"looked": at(sys.argv[3])}), "wish": sys.argv[4]}}))' "$1" "${2:-1}" "${3:-5}" "${4:-}" >"$up/updates"
+}
+# upd8 runs it once and prints "<runs>|<release>|<state>:<error>".
+upd8() {
+  : >"$up/runs"
+  env -u CELL_STEP_DIR -u CELL_STEP_FILE PATH="$up/bin:$PATH" UPDATE_ROOT="$up" "$here/update.sh" >"$up/out" 2>&1 || echo "exit $?"
+  python3 -c 'import json, sys
+r = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else {}
+print(",".join(open(sys.argv[2]).read().split()), open(sys.argv[3]).read().strip(), r.get("state", "") + ":" + r.get("error", ""), sep="|")' "$up/var/lib/cell/update.json" "$up/runs" "$up/opt/cell/VERSION"
+}
+echo '{}' >"$up/var/lib/cell/update.json"
+echo v0.5.0 >"$up/opt/cell/VERSION"
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"' >"$up/get"
+asks ""
+check "without a word from the operator nothing happens" "|v0.5.0|:" "$(upd8)"
+asks v0.6.0 90
+check "what it asked for more than an hour ago is over" "|v0.5.0|:" "$(upd8)"
+asks v0.4.0
+check "an older release is never installed" "|v0.5.0|:" "$(upd8)"
+asks '../v0.6.0'
+check "only a release's name is taken" "|v0.5.0|:" "$(upd8)"
+echo dev >"$up/opt/cell/VERSION"
+asks v0.6.0
+check "a clone is left alone" "|dev|:" "$(upd8)"
+echo v0.5.0 >"$up/opt/cell/VERSION"
+check "the release asked for is installed" "v0.6.0|v0.6.0|updated:" "$(upd8)"
+check "the cell hears how it went" "updated v0.5.0 v0.6.0" "$(python3 -c 'import json, sys; r = json.loads(json.load(open(sys.argv[1]))["data"]["result"]); print(r["state"], r["from"], r["version"])' "$up/told")"
+# It does not come up: get.sh went back.
+failed() { printf 'echo "$CELL_VERSION" >>"$up/runs"; echo '"'"'{"error": {"step": "Sign-in", "message": "did not start"}}'"'"' >"$up/var/lib/cell/install-failed.json"; echo '"'"'{"state": "%s"}'"'"' >"$up/var/lib/cell/install.json"; exit 1\n' "$1" >"$up/get"; }
+failed ready
+asks v0.7.0
+check "a release that did not come up says why" "v0.7.0|v0.6.0|wentBack:Sign-in: did not start" "$(upd8)"
+check "asked once, it runs once" "|v0.6.0|wentBack:Sign-in: did not start" "$(upd8)"
+# The cell does not answer when it ends: it hears of it later.
+rm "$up/told" && touch "$up/away"
+failed failed
+asks v0.7.1
+check "a way back that failed too" "v0.7.1|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
+rm "$up/away"
+echo 1 >"$up/again"
+check "it tries again to go back" "again|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
+check "once an hour" "|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
+rm "$up/run/cell-update.tried"
+echo 0 >"$up/again"
+check "until the release before runs" "again|v0.6.0|wentBack:Sign-in: did not start" "$(upd8)"
+check "and the cell hears of it" 1 "$(grep -c wentBack "$up/told")"
+# No download: nothing changed on the machine.
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "  error: could not download"; exit 1' >"$up/get"
+asks v0.7.2
+check "a release that cannot be had" "v0.7.2|v0.6.0|notLoaded:could not download" "$(upd8)"
+# The machine went down in the middle: it goes on with the same release.
+echo '{"state": "running", "version": "v0.7.2", "from": "v0.6.0", "run": "x"}' >"$up/var/lib/cell/update.json"
+mkdir "$up/opt/cell.old"
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"; rmdir "$up/opt/cell.old"' >"$up/get"
+asks ""
+check "an update a power cut stopped goes on" "v0.7.2|v0.7.2|updated:" "$(upd8)"
+# The operator is silent: the machine looks itself, after two days.
+echo v0.6.0 >"$up/opt/cell/VERSION"
+echo '{}' >"$up/var/lib/cell/update.json"
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"' >"$up/get"
+asks "" 0 2000
+check "a day of silence is none" "|v0.6.0|:" "$(upd8)"
+asks "" 0 3000 '{"hold": true}'
+check "without the operator an admin's word still counts" "|v0.6.0|:" "$(upd8)"
+asks "" 0 3000
+check "without the operator for two days the machine takes the newest release" "v0.7.0|v0.7.0|updated:" "$(upd8)"
+rm -rf "$up"
+unset -f asks upd8 failed
+unset up
+
+# What ran before an update runs after it (E-700).
+curl() { [ -z "${FAKE_DOWN:-}" ] || [[ $* != *"$FAKE_DOWN"* ]]; }
+sleep() { :; }
+kubectl() { printf '%s\n' "files Ready" "chat ${FAKE_CHAT:-Ready}" "wiki NeedsAttention" "old ${FAKE_OLD:-Paused}"; }
+printf '%s\n' files chat old gone >"$tmp/ran-before"
+check "apps that run well are noted" "chat,files" "$(apps_ready | paste -sd, -)"
+check "a release under which everything runs again works" "0:" "$(CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 && echo 0:)"
+check "an app that ran before and does not now is named" "these apps ran before and do not now: chat:1" "$(FAKE_CHAT=NeedsAttention CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 | tr '\n' :; echo "${PIPESTATUS[0]}")"
+check "a sign-in that does not answer is named" "auth.c.x does not answer:1" "$(FAKE_DOWN=auth. CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 | tr '\n' :; echo "${PIPESTATUS[0]}")"
+unset -f curl sleep kubectl
 
 # A target named again on a live cell goes through the operator (E-69).
 # The fake cell's backup-target: one file per key in $tmp/bt.

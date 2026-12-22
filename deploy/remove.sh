@@ -103,7 +103,7 @@ remove_purgeable() {
 remove_run() {
   # Not the units that run node.sh or this (E-352): they end by themselves.
   local u sid f
-  for u in cell-watchdog.timer cell-watchdog.service cell-address.timer cell-address.service cell-planned.service \
+  for u in cell-watchdog.timer cell-watchdog.service cell-address.timer cell-address.service cell-update.timer cell-update.service cell-planned.service \
     cell-relay-guard.service cell-apparmor.service cell-ipv6.service; do
     systemctl disable --now "$u" >/dev/null 2>&1
   done
