@@ -1620,6 +1620,9 @@ func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.
 		"--redeem-url=" + inside + "token", "--oidc-jwks-url=" + inside + "certs",
 		"--profile-url=" + inside + "userinfo", "--validate-url=" + inside + "userinfo",
 		"--upstream=static://202", "--reverse-proxy", "--set-xauthrequest", "--skip-provider-button",
+		// A browser takes a __Host- cookie only from the host itself: people's
+		// own apps share a domain (E-500), and one could overwrite the others'.
+		"--cookie-name=__Host-login",
 		"--code-challenge-method=S256", "--cookie-refresh=5m", "--cookie-expire=24h",
 		// People need no mail address: the username stands in for it.
 		"--scope=openid profile", "--oidc-email-claim=preferred_username", "--insecure-oidc-allow-unverified-email", "--email-domain=*",
