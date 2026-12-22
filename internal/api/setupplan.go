@@ -16,6 +16,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/capability"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 // The plan of a new cell (E-680): what a company says about itself, in its
@@ -58,7 +59,7 @@ type planApp struct {
 }
 
 // planService is a service of the cell itself that goes with the apps
-// (E-790): one an admin may want or not.
+// (E-792): one an admin may want or not.
 type planService struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
@@ -117,19 +118,13 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	var installed cellv1.AppList
 	var extras []extraView
-	var free int64
+	var machines *room.Machines
 	needs, read := capability.Needs(req.About), "rule"
 	var more []capability.Need
 	if err := sideBySide(ctx,
 		func(ctx context.Context) error { return s.Kube.List(ctx, &installed) },
 		func(ctx context.Context) (err error) { extras, err = s.extras(ctx); return },
-		func(ctx context.Context) error {
-			c, err := s.judge(ctx)
-			if err == nil {
-				free = int64(max(0, c.Memory.Size-c.Memory.Reserved))
-			}
-			return err
-		},
+		func(ctx context.Context) (err error) { machines, err = s.roomNow(ctx); return },
 		func(ctx context.Context) error {
 			if req.Quick || strings.TrimSpace(req.About) == "" {
 				return nil
@@ -153,10 +148,11 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	entries = slices.DeleteFunc(slices.Clone(entries), func(a cellv1.App) bool {
 		return here[a.Name] || a.Annotations[cellv1.AnnotationPerPerson] == "true"
 	})
-	p := planOf(entries, needs, more, req.Jobs, free)
+	free := machines.Free()
+	p := planOf(entries, needs, more, req.Jobs, machines)
 	// What an app that runs here does already is no gap.
 	p.Gaps = slices.DeleteFunc(p.Gaps, func(n planNeed) bool { return done[n.Capability] })
-	p.Services = servicesOf(p.Apps, extras, free)
+	p.Services = servicesOf(p.Apps, extras, machines)
 	p.Read, p.Free = read, free
 	writeJSON(w, http.StatusOK, p)
 	return nil
@@ -180,8 +176,9 @@ func jobsDone(apps []cellv1.App) map[string]bool {
 // most of what is still open, among equals the one that asks for the least
 // memory. It knows no app and prefers none. needs are what the rule read:
 // their apps come first and stay, since the page named them while the person
-// typed; more is what the model understood beside them, and only adds.
-func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string, free int64) setupPlan {
+// typed; more is what the model understood beside them, and only adds. m
+// keeps those that fit (E-791).
+func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string, m *room.Machines) setupPlan {
 	if len(needs) == 0 && len(picked) == 0 {
 		needs, more = more, nil
 	}
@@ -231,7 +228,7 @@ func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string
 			return true
 		})
 	}
-	left := free
+	specs := map[string]*cellv1.AppSpec{}
 	pick := func() {
 		for len(open) > 0 {
 			var best *cellv1.App
@@ -245,18 +242,16 @@ func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string
 						n++
 					}
 				}
-				m := asksFor(e)
-				if n > 0 && (best == nil || cmp.Or(cmp.Compare(n, most), cmp.Compare(least, m), strings.Compare(best.Name, e.Name)) > 0) {
-					best, most, least = e, n, m
+				asks := asksFor(e)
+				if n > 0 && (best == nil || cmp.Or(cmp.Compare(n, most), cmp.Compare(least, asks), strings.Compare(best.Name, e.Name)) > 0) {
+					best, most, least = e, n, asks
 				}
 			}
 			if best == nil {
 				return
 			}
-			a := planApp{Name: best.Name, Title: best.Spec.Title, UsedFor: best.Spec.UsedFor, Memory: least, Fits: least <= left, scans: best.Spec.Needs.MalwareScan}
-			if a.Fits {
-				left -= least
-			}
+			a := planApp{Name: best.Name, Title: best.Spec.Title, UsedFor: best.Spec.UsedFor, Memory: least, scans: best.Spec.Needs.MalwareScan}
+			specs[a.Name] = &best.Spec
 			gives(&a)
 			p.Apps = append(p.Apps, a)
 		}
@@ -281,6 +276,10 @@ func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string
 	}
 	// In the order they were asked for.
 	slices.SortStableFunc(p.Apps, func(a, b planApp) int { return cmp.Compare(asked(a), asked(b)) })
+	for i := range p.Apps {
+		a := &p.Apps[i]
+		a.Fits = m.Judge(room.Wish{Name: a.Name, Title: a.Title, Spec: specs[a.Name]})[0].Fits != room.No
+	}
 	// What nobody asked for and nobody can do is not worth a word.
 	for _, o := range open {
 		if o.Because != "said" && o.Because != "picked" {
@@ -298,17 +297,12 @@ func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string
 // servicesOf are the services of the cell that go with the apps of a plan,
 // by rule: the malware scan where an app takes files, voice input where it
 // leaves the apps their room, reading aloud for who wants it. What an admin
-// switched off is not recommended again.
-func servicesOf(apps []planApp, extras []extraView, free int64) []planService {
-	left := free
-	for _, a := range apps {
-		if a.Fits {
-			left -= a.Memory
-		}
-	}
+// switched off is not recommended again. m are the machines with the apps.
+func servicesOf(apps []planApp, extras []extraView, m *room.Machines) []planService {
 	out := []planService{}
 	for _, x := range extras {
-		v := planService{Name: x.Name, Memory: x.Need, Fits: x.Need <= left}
+		with := m.Clone()
+		v := planService{Name: x.Name, Memory: x.Need, Fits: with.Judge(room.Wish{Name: x.Name, Service: x.Need})[0].Fits != room.No}
 		switch x.Name {
 		case cell.MalwareScan:
 			i := slices.IndexFunc(apps, func(a planApp) bool { return a.scans })
@@ -329,8 +323,8 @@ func servicesOf(apps []planApp, extras []extraView, free int64) []planService {
 		if x.Mode == cell.ScanOff {
 			v.Recommended = false
 		}
-		if v.Fits && v.Recommended {
-			left -= v.Memory
+		if v.Recommended {
+			m = with
 		}
 		out = append(out, v)
 	}

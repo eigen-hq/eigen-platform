@@ -230,10 +230,8 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		}
 		return err
 	}
-	if !req.WhenRoom {
-		if err := s.roomForInstall(r.Context(), name, &spec); err != nil {
-			return err
-		}
+	if err := s.roomForInstall(r.Context(), name, &spec, req.WhenRoom); err != nil {
+		return err
 	}
 	raw, err := json.Marshal(spec)
 	if err != nil {

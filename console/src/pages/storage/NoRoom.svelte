@@ -5,8 +5,7 @@
   // install, as a message like every other (Message).
   import { api, must } from "../../lib/api/client";
   import { Doing } from "../../lib/doing.svelte";
-  import { money } from "../../lib/deploy";
-  import { named, roomless, takes, waiting, why, type RoomCheck, type Way } from "../../lib/fits";
+  import { machineFor, named, nowhere, roomless, takes, waiting, why, type RoomCheck, type Way } from "../../lib/fits";
   import { sizeOf } from "../../lib/room";
   import Failure from "../../lib/ui/Failure.svelte";
   import Message from "../../lib/ui/Message.svelte";
@@ -34,8 +33,13 @@
   const used = $derived(Math.max(0, size - room.free.memory)), rest = $derived(takes(room));
   const pct = (n: number) => (size ? (100 * n) / size : 0);
   const more = $derived(room.ways.find((w) => w.kind === "book" || w.kind === "connect"));
-  // At most two others: a list of ways is a question, not an answer.
-  const others = $derived(room.ways.filter((w) => w !== more).slice(0, 2));
+  // At most two others, and no second way to a machine: a list of ways is a question, not an answer.
+  const others = $derived(room.ways.filter((w) => w.kind !== "book" && w.kind !== "connect").slice(0, 2));
+  // "Pause Wiki while nobody needs it. Its data stays …": the first sentence is what one presses.
+  const parts = (w: Way) => {
+    const [does = "", ...rest] = w.text.replace(/\.$/, "").split(/\. (?=[A-Z])/);
+    return { does, then: rest.length ? `${rest.join(". ")}.` : w.memory ? `It frees ${sizeOf(w.memory)}.` : "" };
+  };
   const page = (w: Way) => (w.kind === "clean" ? "/storage" : w.kind === "pause" ? `/apps/${encodeURIComponent(w.target ?? "")}` : "");
   const d = new Doing(() => onfreed());
   const off = (w: Way) => d.act(w.target!, async () => {
@@ -46,7 +50,7 @@
 </script>
 
 {#snippet later()}
-  {#if onwait}<button type="button" class="b" disabled={busy} onclick={onwait}>{grow.arriving ? "Install it then" : "Install it once there is room"}</button>{/if}
+  {#if onwait && !waits.every(nowhere)}<button type="button" class="b" disabled={busy} onclick={onwait}>{grow.arriving ? "Install it then" : "Install it once there is room"}</button>{/if}
   {#if ondrop}<button type="button" class="b" disabled={busy} onclick={ondrop}>Go without {one ? "it" : "them"}</button>{/if}
 {/snippet}
 
@@ -59,7 +63,7 @@
   <Message title={roomless(waits)} mood="ask">
     {#snippet says()}
       <p>{why(room)} {without}</p>
-      {#if size && waits.some((w) => w.code !== "disk" && w.code !== "placement")}<div class="br"><Bar pct={pct(used + rest)} mark={rest ? pct(used) : undefined} label="{sizeOf(used + rest)} of {sizeOf(size)} memory in use" /></div>{/if}
+      {#if size && waits.some((w) => w.code !== "disk" && !nowhere(w))}<div class="br"><Bar pct={pct(used + rest)} mark={rest ? pct(used) : undefined} label="{sizeOf(used + rest)} of {sizeOf(size)} memory in use" /></div>{/if}
     {/snippet}
     {#snippet way()}
       <div class="acts">
@@ -69,10 +73,10 @@
         {/if}
         {@render later()}
       </div>
-      {#if more?.price && more.currency}<p class="cost">One with {sizeOf(more.memory ?? 0)} costs {money(more.price, more.currency)} a month. You see everything before you pay.</p>
-      {:else if more?.kind === "connect"}<p class="cost">Any server with Ubuntu{more.memory ? ` and at least ${sizeOf(more.memory)} of memory` : ""} will do, rented or your own. It joins with one line.</p>{/if}
+      {#if more}<p class="cost">{machineFor(more)}</p>{/if}
       {#each others as w (w.operation + w.target)}
-        <p class="cost">Or make room: {#if page(w)}<a class="lk" href={page(w)}>{w.text}</a>{:else}<button type="button" class="lk" disabled={d.busy === w.target} onclick={() => off(w)}>{w.text}</button>{/if}{w.memory ? `, which gives back ${sizeOf(w.memory)}` : ""}.</p>
+        {@const p = parts(w)}
+        <p class="cost">Or make room: {#if page(w)}<a class="lk" href={page(w)}>{p.does}</a>{:else}<button type="button" class="lk" disabled={d.busy === w.target} onclick={() => off(w)}>{p.does}</button>{/if}. {p.then}</p>
         {#if w.target && d.tried[w.target]}<Failure error={d.tried[w.target]!.error} doing="making room" onretry={d.tried[w.target]!.again} />{/if}
       {/each}
     {/snippet}

@@ -14,7 +14,7 @@ export const asks = (name: string) => (memory[name] ?? 128) * MB;
 export const serves: Record<S["Extra"]["name"], { title: string; memory: number }> = {
   "malware-scan": { title: "Malware scan", memory: 1.5 * GB },
   "voice-input": { title: "Voice input", memory: GB },
-  "read-aloud": { title: "Read aloud", memory: GB / 4 },
+  "read-aloud": { title: "Reading aloud", memory: GB / 4 },
 };
 const small = Number(process.env.MOCK_ROOM);
 const before = new Set<string>();
@@ -41,7 +41,9 @@ export function weigh(c: Cell, body: Body): S["RoomCheck"] {
     }),
     ...(body.services ?? []).map((name) => ({ name, kind: "service" as const, ...serves[name as S["Extra"]["name"]] })),
   ].map((w): S["RoomCheck"]["wishes"][number] => {
-    if (w.memory > left) return { ...w, fits: "no", code: "memory", why: `It needs ${big(w.memory)} of memory, and ${left < free ? "beside the rest " : ""}only ${big(left)} are ${left < free ? "left" : "free"}.` };
+    if (w.memory > left) return { ...w, fits: "no", code: "memory", why: `It needs ${big(w.memory)} of memory, and ${big(left)} is free.` };
+    // A service of the cell leaves a fifth free for the apps.
+    if (w.kind === "service" && left - w.memory < size / 5) return { ...w, fits: "no", code: "spare", why: "It would leave less than a fifth of the memory free, which the apps need when they get busy." };
     left -= w.memory;
     return { ...w, fits: "yes" };
   });
@@ -51,7 +53,7 @@ export function weigh(c: Cell, body: Body): S["RoomCheck"] {
 export function ways(c: Cell): S["RoomWay"][] {
   const idle = c.apps.filter((a) => !a.owner && a.phase === "Ready" && a.name !== "nextcloud")[0];
   return [
-    process.env.MOCK_HOSTED ? { kind: "book", text: "Book one more machine", operation: "bookMachine", memory: 16 * GB, price: 59, currency: "EUR" } : { kind: "connect", text: "Connect one more server", operation: "addNode", memory: 16 * GB },
-    ...(idle ? [{ kind: "pause" as const, text: `Pause ${idle.title || idle.name}`, operation: "updateApp", target: idle.name, memory: asks(idle.name) }] : []),
+    process.env.MOCK_HOSTED ? { kind: "book", text: "Book one more machine, from about 59.00 EUR a month", operation: "bookMachine", memory: 3 * GB, price: 59, currency: "EUR" } : { kind: "connect", text: "Connect a server of your own with at least 3 GB of memory", operation: "createJoin", memory: 3 * GB },
+    ...(idle ? [{ kind: "pause" as const, text: `Pause ${idle.title || idle.name} while nobody needs it. Its data stays, and it frees ${big(asks(idle.name))}`, operation: "updateApp", target: idle.name, memory: asks(idle.name) }] : []),
   ];
 }

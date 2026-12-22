@@ -414,6 +414,9 @@ func (m *Machines) judge(w Wish) Fit {
 // fifth of the memory stays free with it (E-700).
 func (m *Machines) service(w Wish) Fit {
 	f := Fit{Name: w.Name, Title: w.Title, Kind: "service", Memory: w.Service, Fits: Yes}
+	if m.Extras()[w.Name] > 0 {
+		return f // it runs, so the room is taken already
+	}
 	i := m.most(nil, false)
 	if i < 0 {
 		f.Fits, f.Why = Unknown, "No machine takes anything new right now."

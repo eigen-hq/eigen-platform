@@ -9,7 +9,7 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import { EXTRAS } from "../../lib/extras";
-  import { takes, waiting } from "../../lib/fits";
+  import { nowhere, takes, waiting } from "../../lib/fits";
   import { because, callOf, listed, quoted, understood } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf } from "../../lib/room";
@@ -35,6 +35,12 @@
   const waits = $derived(waiting(room).length > 0);
   const one = $derived(waiting(room).length === 1);
   const how = $derived(new Map((room?.wishes ?? []).map((w) => [`${w.kind}/${w.name}`, w])));
+  // What happens without more room.
+  const without = $derived.by(() => {
+    const it = one ? "it" : "them";
+    if (waiting(room).every(nowhere)) return `Add ${it} from the catalog once you have one.`;
+    return on.chosen.length ? `I set up the rest now; ${one ? "this starts by itself" : "these start by themselves"} once there is room.` : `${one ? "It starts by itself" : "They start by themselves"} once there is room.`;
+  });
   const mail = $derived(on.steps.find((s) => s.id === "mail")?.found);
   let shelf = $state(false);
   const rest = $derived(on.catalog.filter((e) => !e.perPerson && !on.list.some((a) => a.name === e.name) && !on.here.some((a) => a.name === e.name)).sort((a, b) => callOf(a).localeCompare(callOf(b))));
@@ -54,7 +60,7 @@
       <AppIcon title={a.title} mark={logo(a.name)} size={44} />
       <div>
         <b>{callOf(a)}{#if callOf(a) !== a.title}<small>{a.title}</small>{/if}</b>
-        <span>{inside ? because(a) : "Left out."}{#if tight && inside}{" "}<i>It waits for room.</i>{:else if inside && how.get(`app/${a.name}`)?.fits === "unknown"}{" "}<i>How much room it takes shows once it runs.</i>{/if}</span>
+        <span>{inside ? because(a) : "Left out."}{#if tight && inside}{" "}<i>{nowhere(how.get(`app/${a.name}`)) ? "None of your machines can run it yet." : "It waits for room."}</i>{:else if inside && how.get(`app/${a.name}`)?.fits === "unknown"}{" "}<i>How much room it takes shows once it runs.</i>{/if}</span>
         {#if inside && says(a.name)}<em>{says(a.name)}</em>{/if}
       </div>
       {#if inside}<button type="button" class="x" aria-label="Leave out {callOf(a)}" title="Leave it out" onclick={() => on.out.add(a.name)}><Icon name="x" size={14} /></button>
@@ -102,7 +108,7 @@
   </ul>
 {/if}
 
-{#if waits && room}<div class="nr"><NoRoom {room} {grow} without={on.chosen.length ? `I set up the rest now; ${one ? "this starts by itself" : "these start by themselves"} once there is room.` : `${one ? "It starts by itself" : "They start by themselves"} once there is room.`} onfreed={on.grown} /></div>{/if}
+{#if waits && room}<div class="nr"><NoRoom {room} {grow} {without} onfreed={on.grown} /></div>{/if}
 
 <ul class="always" aria-label="What comes with every cell">
   {#each ALWAYS as [icon, t] (t)}<li><Icon name={icon} size={14} />{t}</li>{/each}

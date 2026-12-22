@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { named, roomless, takes, waiting, waitsForRoom, why, type Fit, type RoomCheck } from "../src/lib/fits.ts";
+import { machineFor, named, nowhere, roomless, takes, waiting, waitsForRoom, why, type Fit, type RoomCheck } from "../src/lib/fits.ts";
 
 const GB = 2 ** 30;
 const app = (title: string, memory: number, more: Partial<Fit> = {}): Fit => ({ name: title.toLowerCase(), title, kind: "app", memory: memory * GB, fits: "yes", ...more });
@@ -25,6 +25,20 @@ test("disk and a machine that may run it are their own reasons", () => {
   assert.equal(why(room([no("A"), no("B")], 8, 30)), "Together they need 80 GB of disk, and only 30 GB are free.");
   assert.equal(why(room([no("A"), no("B")], 8)), "Together they need 80 GB of disk, and that is more than is left.");
   assert.equal(roomless([app("Files", 1, { code: "placement" })]), "Files has no machine to run on yet.");
+});
+
+test("enough in all, and still no room, says which of the two it is", () => {
+  const scan: Fit = { ...app("Malware scan", 0.5, { fits: "no", code: "spare" }), kind: "service" }, voice: Fit = { ...scan, title: "Voice input" };
+  assert.match(why(room([scan, voice])), /^With them less than a fifth/);
+  const big = app("A", 0.5, { fits: "no", code: "one-machine" });
+  assert.match(why(room([big, big])), /none of them has enough in one piece/);
+});
+
+test("the machine that helps is said in what one has to know", () => {
+  assert.equal(machineFor({ kind: "book", text: "", operation: "bookMachine", price: 59, currency: "EUR" }), "From about €59.00 a month. You see what you get and what it costs before you pay.");
+  assert.match(machineFor({ kind: "connect", text: "", operation: "createJoin", memory: 3 * GB, disk: 40 * GB }), /at least 3 GB of memory and 40 GB of disk will do/);
+  assert.equal(nowhere(app("A", 1, { code: "placement" })), true);
+  assert.equal(nowhere(undefined), false);
 });
 
 test("an install that waits for room is known by its change", () => {

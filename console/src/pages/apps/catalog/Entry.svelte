@@ -73,7 +73,7 @@
   const fit = $derived(room?.wishes[0]);
   const short = $derived((st === "free" && waiting(room).length > 0) || st === "waits");
   // The API looked again and found none: the message says it, not a failure.
-  const roomless = $derived((error as { problem?: { code?: string } } | undefined)?.problem?.code === "no-room");
+  const roomless = $derived(["no-room", "no-machine"].includes((error as { problem?: { code?: string } } | undefined)?.problem?.code ?? ""));
   const app = $derived(apps.find((a) => a.name === e.name));
   const same = $derived(app ? [] : alreadyHere(apps, e.capabilities.map((j) => j.capability)));
   const way = $derived(st === "here" ? 2 : st === "coming" ? 1 : 0);

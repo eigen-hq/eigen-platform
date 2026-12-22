@@ -5,7 +5,7 @@ import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { api, must } from "../../lib/api/client";
 import type { components, paths } from "../../lib/api/schema";
 import { newest, STALE } from "../../lib/newest";
-import { waiting, waitsForRoom, type RoomCheck } from "../../lib/fits";
+import { nowhere, waiting, waitsForRoom, type RoomCheck } from "../../lib/fits";
 import { callOf, spoken, type Plan, type PlanApp, type PlanService } from "../../lib/onboard";
 import type { StepId } from "../../lib/setup";
 import { browserZone, isUTC } from "../../lib/zone";
@@ -168,7 +168,9 @@ export class Onboard {
     void this.serve();
     // Asked for before and left out now.
     await this.drop(Object.keys(this.held).filter((n) => this.out.has(n)));
-    void this.install(this.wanted.map((a) => a.name).filter((n) => !this.held[n] && !this.here.some((a) => a.name === n)));
+    // What no machine here can run stays out: the page said so.
+    const none = new Set(waiting(this.weighed).filter(nowhere).map((w) => w.name));
+    void this.install(this.wanted.map((a) => a.name).filter((n) => !this.held[n] && !none.has(n) && !this.here.some((a) => a.name === n)));
   }
   /** Switches the cell's own services as the page showed them; one that finds no room starts once there is some. */
   async serve() {

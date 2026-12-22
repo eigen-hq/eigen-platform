@@ -47,10 +47,10 @@ export function needs(text: string): Need[] {
 }
 
 /** What of the cell itself goes with the apps (servicesOf in internal/api/setupplan.go). */
-function servicesOf(apps: S["SetupPlan"]["apps"], extras: S["Extra"][], free: number): S["SetupPlan"]["services"] {
+function servicesOf(apps: S["SetupPlan"]["apps"], extras: S["Extra"][], { size, free }: { size: number; free: number }): S["SetupPlan"]["services"] {
   let left = free - apps.reduce((n, a) => n + (a.fits ? a.memory : 0), 0);
   return extras.flatMap((x) => {
-    const memory = serves[x.name].memory, fits = memory <= left;
+    const memory = serves[x.name].memory, fits = left - memory >= size / 5;
     if (x.name === "malware-scan" && !apps.some((a) => a.name === "nextcloud")) return [];
     const recommended = x.mode !== "off" && (x.name === "malware-scan" || (x.name === "voice-input" && fits));
     if (fits && recommended) left -= memory;
@@ -75,7 +75,7 @@ export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }, extras: S["E
   // Where no app does any of it, the plan still begins with what nearly every company needs.
   if (!open.some((n) => entries.some((e) => e.capabilities.some((j) => j.capability === n.capability)))) for (const id of basics) add(id, "basic");
 
-  const { free } = memoryOf(c);
+  const has = memoryOf(c), { free } = has;
   let left = free, rest = open;
   for (;;) {
     const does = (e: S["CatalogEntry"]) => rest.filter((n) => e.capabilities.some((j) => j.capability === n.capability));
@@ -93,7 +93,7 @@ export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }, extras: S["E
   apps.sort((a, b) => at(a) - at(b));
   const named = rest.filter((n) => n.because === "said" || n.because === "picked"), own = (id: Id) => jobsWords.find((j) => j.id === id)?.cell;
   return {
-    apps, services: servicesOf(apps, extras, free), guess, read: "rule", free,
+    apps, services: servicesOf(apps, extras, has), guess, read: "rule", free,
     own: named.flatMap((n) => (own(n.capability) ? [{ ...n, because: n.because as "said" | "picked", says: own(n.capability)! }] : [])),
     gaps: named.filter((n) => !own(n.capability)),
   };

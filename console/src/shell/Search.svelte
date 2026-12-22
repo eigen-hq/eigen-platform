@@ -7,6 +7,8 @@
   import type { IconName } from "../ds/icons";
   import { api } from "../lib/api/client";
   import { itemPath } from "../lib/route";
+  import { task } from "../lib/task";
+  import { ago } from "../lib/time";
   import { ask } from "./ask.svelte";
   import { AREAS, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
 
@@ -16,6 +18,8 @@
   let q = $state("");
   let active = $state(0);
   let apps = $state<Hit[]>([]);
+  // What people asked the agents: by its words or its number, once there is something to look for.
+  let talks = $state<Hit[]>([]);
 
   const areas = AREAS.filter((a): a is Area => typeof a !== "string" && visible(a, role));
   const guide: Place = { href: "/guide", label: "Guide", icon: "book", words: "help how to" };
@@ -29,13 +33,19 @@
       (r) => (apps = (r.data ?? []).map((a) => ({ label: a.title || a.name, note: `App · ${a.name}`, icon: "apps" as IconName, href: itemPath("/apps", a.name) }))),
       (e: unknown) => console.error("search: the apps did not load", e),
     );
+    if (ask.can)
+      api.GET("/v0/tasks").then(
+        (r) => (talks = (r.data ?? []).filter((t) => t.kind === "ask").map((t) => ({ label: task(t, "").replace(/^About : /, ""), note: `Conversation · ${t.name} · ${ago(t.finishedAt ?? t.createdAt)}`, icon: "chat" as IconName, href: itemPath("/agents", t.name) }))),
+        (e: unknown) => console.error("search: the conversations did not load", e),
+      );
   });
 
   const hits = $derived.by(() => {
     const t = q.trim().toLowerCase();
     const all = [...places, ...apps];
     const found = t ? all.filter((h) => `${h.label} ${h.note} ${h.words ?? ""}`.toLowerCase().includes(t)) : places.slice(0, 7);
-    return [...found.slice(0, 8), ...(t && ask.can ? [{ label: `Ask the agent: “${q.trim()}”`, note: "It answers right here, in the corner", icon: "spark" as IconName }] : [])];
+    const said = t.length > 1 ? talks.filter((h) => `${h.label} ${h.note}`.toLowerCase().includes(t)).slice(0, 3) : [];
+    return [...found.slice(0, 8 - said.length), ...said, ...(t && ask.can ? [{ label: `Ask the agent: “${q.trim()}”`, note: "It answers right here, in the corner", icon: "spark" as IconName }] : [])];
   });
   $effect(() => {
     void q;

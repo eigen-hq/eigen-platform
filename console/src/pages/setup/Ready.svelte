@@ -25,7 +25,7 @@
   const apps = $derived([...on.coming.map((n) => ({ name: n, app: on.here.find((a) => a.name === n) })), ...on.here.filter((a) => !on.asked.includes(a.name)).map((a) => ({ name: a.name, app: a }))]);
   const building = $derived(apps.filter((a) => a.app?.phase !== "Ready").length);
   const refused = $derived(Object.keys(on.refused));
-  // What was asked for and waits for room (E-700, E-790): said once here, with the way to more.
+  // What was asked for and waits for room (E-700, E-792): said once here, with the way to more.
   let extras = $state<Extra[]>([]);
   void api.GET("/v0/extras").then((r) => (extras = r.data ?? []), () => {});
   const held = $derived(Object.keys(on.held));

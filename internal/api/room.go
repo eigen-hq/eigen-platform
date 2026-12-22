@@ -154,6 +154,9 @@ func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish,
 	out := []roomWay{}
 	need, disk := lacks(fits)
 	if need == nil {
+		if s.Join != nil && slices.ContainsFunc(fits, func(f room.Fit) bool { return f.Code == room.Placement }) {
+			out = append(out, roomWay{Kind: "connect", Text: "Connect a server it can run on", Operation: "createJoin"})
+		}
 		return out, nil
 	}
 	size := health.Size(float64(need.Memory)) + " of memory"
@@ -238,8 +241,9 @@ func lacks(fits []room.Fit) (need *health.Addition, disk bool) {
 }
 
 // roomForInstall refuses an install that does not fit (E-791), with why and
-// what makes room.
-func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.AppSpec) error {
+// what makes room. One that may wait is refused only where no machine could
+// ever run it: more room would not start it.
+func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.AppSpec, mayWait bool) error {
 	m, err := s.roomNow(ctx)
 	if err != nil {
 		return err
@@ -254,6 +258,9 @@ func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.A
 	if f.Code == room.Placement {
 		return &Error{Status: http.StatusConflict, Code: "no-machine", Msg: wish.Title + " runs on none of your machines", Detail: f.Why + " Nothing was installed.",
 			Next: []Step{{Text: "Connect a server it can run on.", Operation: "createJoin"}}}
+	}
+	if mayWait {
+		return nil
 	}
 	ways, err := s.ways(ctx, before, []room.Wish{wish}, fits)
 	if err != nil {

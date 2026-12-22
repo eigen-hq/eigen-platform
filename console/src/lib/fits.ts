@@ -1,6 +1,7 @@
 // Whether what somebody wants has room on the machines, and what helps when
 // it has none: the API's one rule (POST /v0/room), said in the setup, in the
 // catalog and after an install in the same words. Pure, for the tests.
+import { money } from "./deploy.ts";
 import type { components } from "./api/schema";
 import { listed } from "./onboard.ts";
 import { sizeOf } from "./room.ts";
@@ -13,13 +14,17 @@ export const waiting = (r: RoomCheck | undefined) => (r?.wishes ?? []).filter((w
 /** What the others take that have room. */
 export const takes = (r: RoomCheck | undefined) => (r?.wishes ?? []).reduce((n, w) => n + (w.fits === "no" ? 0 : (w.memory ?? 0)), 0);
 
+/** None of the machines can ever run it, so more room does not start it. */
+export const nowhere = (w: Pick<Fit, "code"> | undefined) => w?.code === "placement";
+const called = (w: Pick<Fit, "title" | "name">) => w.title || w.name;
+
 /** "Files, Tasks and Wiki"; services of the cell are written small after the first: "Files and voice input". */
-export const named = (x: Pick<Fit, "title" | "kind">[]) => listed(x.map((w, i) => (i && w.kind === "service" ? w.title.toLowerCase() : w.title)));
+export const named = (x: Pick<Fit, "name" | "title" | "kind">[]) => listed(x.map((w, i) => (i && w.kind === "service" ? called(w).toLowerCase() : called(w))));
 
 /** What has no room, as a headline. */
-export function roomless(waits: Pick<Fit, "title" | "kind" | "code">[]): string {
+export function roomless(waits: Pick<Fit, "name" | "title" | "kind" | "code">[]): string {
   const names = named(waits), one = waits.length === 1;
-  if (waits.every((w) => w.code === "placement")) return `${names} ${one ? "has" : "have"} no machine to run on yet.`;
+  if (waits.every(nowhere)) return `${names} ${one ? "has" : "have"} no machine to run on yet.`;
   return `${names} ${one ? "has" : "have"} no room yet.`;
 }
 
@@ -32,7 +37,16 @@ export function why(r: RoomCheck): string {
     return `Together they need ${sizeOf(need)} of disk, and ${r.free.disk === undefined ? "that is more than is left" : `only ${sizeOf(r.free.disk)} are free`}.`;
   }
   const need = waits.reduce((n, w) => n + (w.memory ?? 0), 0), left = Math.max(0, r.free.memory - takes(r));
+  // Enough in all, and still none for them.
+  if (need <= left) return waits.some((w) => w.code === "spare") ? "With them less than a fifth of the memory would stay free, which the apps need when they get busy." : "Together the machines have enough memory, but none of them has enough in one piece.";
   return `Together they need ${sizeOf(need)} of memory, and ${takes(r) ? "beside the rest " : ""}only ${sizeOf(left)} are ${takes(r) ? "left" : "free"}.`;
+}
+
+/** What the machine that helps has to be, or costs. */
+export function machineFor(w: Way): string {
+  if (w.kind === "book") return `${w.price && w.currency ? `From about ${money(w.price, w.currency)} a month. ` : ""}You see what you get and what it costs before you pay.`;
+  const least = [w.memory && `${sizeOf(w.memory)} of memory`, w.disk && `${sizeOf(w.disk)} of disk`].filter(Boolean).join(" and ");
+  return least ? `Any server with Ubuntu and at least ${least} will do, rented or your own. It joins with one line.` : "It joins with one line, rented or your own.";
 }
 
 /** An install that stays noted until a machine has room for it. */

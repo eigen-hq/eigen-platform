@@ -67,6 +67,7 @@ func TestJudge(t *testing.T) {
 		{"a chart", two, Wish{Spec: chart(`{"web":{"resources":{"requests":{"memory":"256Mi"}}}}`)}, Unknown, "", "known only then", nil, false},
 		{"a chart that says too much", two, Wish{Spec: chart(`{"db":{"resources":{"requests":{"memory":"3Gi"}}},"n":[1]}`)}, No, OneMachine, "", nil, false},
 		{"a service", two, Wish{Name: "voice-input", Service: gib}, Yes, "", "", nil, false},
+		{"a service that runs", speech, Wish{Name: "voice-input", Service: gib}, Yes, "", "", nil, false},
 		{"a service leaves a fifth", small, Wish{Name: "voice-input", Service: gib / 2}, No, Spare, "less than a fifth", nil, false},
 	} {
 		var nodes []corev1.Node

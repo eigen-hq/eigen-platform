@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -71,6 +72,15 @@ func TestRoomForInstall(t *testing.T) {
 	// Too little of wiki, and nobody pauses another person's app.
 	if want := []string{"connect", "pausenotes"}; !slices.Equal(ways, want) {
 		t.Errorf("ways %v, want %v", ways, want)
+	}
+	// More room never starts what no machine can run: it does not wait.
+	secret := maps.Clone(big)
+	secret["placement"] = map[string]any{"sensitive": true} // no machine is trusted
+	if code, body = h.do("POST", "/v0/apps", "admin", map[string]any{"name": "traces", "manifest": secret, "whenRoom": true}); code != 409 || field(body, "code") != "no-machine" {
+		t.Errorf("no machine for it: %d %v", code, body)
+	}
+	if _, body = h.do("POST", "/v0/room", "viewer", map[string]any{"apps": []any{map[string]any{"name": "traces", "manifest": secret}}}); field(field(body, "ways").([]any)[0], "kind") != "connect" {
+		t.Errorf("the way to a machine for it: %v", body)
 	}
 	code, body = h.do("POST", "/v0/apps", "admin", map[string]any{"name": "traces", "manifest": big, "whenRoom": true})
 	if code != 202 {
