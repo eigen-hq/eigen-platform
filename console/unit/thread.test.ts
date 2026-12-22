@@ -39,11 +39,11 @@ test("a transcript splits into turns at each person's message", () => {
   assert.deepEqual(got[0].steps.map((s) => s.kind), ["thought", "call"]);
   const call = got[0].steps[1];
   assert.ok(call.kind === "call" && call.step === 1 && call.output === "[]" && call.label === "List pods" && call.detail === "wiki");
-  assert.deepEqual(got[0].outcome, { kind: "ask", text: "Which page?", options: ["On call", "Home"] });
+  assert.deepEqual(got[0].outcome, { seq: 4, kind: "ask", text: "Which page?", options: ["On call", "Home"] });
   assert.equal(got[1].from?.by, "anna");
   assert.deepEqual(got[1].steps.map((s) => s.kind), ["note", "call"]);
   assert.ok(got[1].steps[1].kind === "call" && got[1].steps[1].failed);
-  assert.deepEqual(got[1].outcome, { kind: "answer", text: "The page is locked." });
-  assert.deepEqual(got[2].outcome, { kind: "text", text: "Glad to help." });
+  assert.deepEqual(got[1].outcome, { seq: 12, kind: "answer", text: "The page is locked." });
+  assert.deepEqual(got[2].outcome, { seq: 15, kind: "text", text: "Glad to help." });
   assert.equal(got[2].steps.length, 0);
 });

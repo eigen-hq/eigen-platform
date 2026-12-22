@@ -4,7 +4,7 @@
 // the cell that is (E-628).
 import { boundTo, type Bound } from "../lib/item";
 
-let request = $state<{ text: string; about?: string; item?: Bound; send: boolean; hello?: string; n: number } | null>(null);
+let request = $state<{ text: string; about?: string; item?: Bound; send: boolean; hello?: string; /** Goes on with this one instead of a new one (E-790). */ task?: string; n: number } | null>(null);
 let can = $state(false);
 let brain = $state(true);
 let path = $state(location.pathname);
@@ -46,6 +46,10 @@ export const ask = {
   /** Opens the dock with a draft; send sends it at once. With an empty draft, hello says what it is about; it is shown, never sent. */
   open(text = "", about?: string, send = false, hello?: string) {
     request = { text, about, item: about ? boundTo(location.pathname, about, true) : undefined, send, hello, n: ++n };
+  },
+  /** Opens the dock on a conversation there is. */
+  resume(task: string) {
+    request = { text: "", send: false, task, n: ++n };
   },
   /** Closes a sheet, then opens the dock. The words and the address are read before the sheet's item is gone. */
   after(close: () => void, ...args: [text?: string, about?: string, send?: boolean]) {

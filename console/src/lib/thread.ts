@@ -9,9 +9,10 @@ type Sent = { id: string; name: string; mediaType: string };
 export type Step =
   | { kind: "call"; at: string; name: string; label: string; detail: string; args: string; output: string | null; step: number; failed: boolean }
   | { kind: "thought"; at: string; text: string }
-  | { kind: "said"; at: string; text: string }
+  | { kind: "said"; at: string; text: string; seq: number }
   | { kind: "note"; at: string; text: string };
-type Outcome = { kind: "answer" | "text"; text: string } | { kind: "ask"; text: string; options: string[] };
+// seq: where in the transcript it stands, which is what a person rates (E-771).
+type Outcome = { seq: number } & ({ kind: "answer" | "text"; text: string } | { kind: "ask"; text: string; options: string[] });
 type Turn = {
   // Who opened the turn: the brief (first), a person, or news from the platform.
   from: { by: string; text: string; files: Sent[]; at: string; first: boolean; news: boolean } | null;
@@ -67,14 +68,14 @@ export function turns(entries: Entry[]): Turn[] {
   const out: Turn[] = [];
   const calls = new Map<string, Extract<Step, { kind: "call" }>>();
   // The answer and question calls of the turn, until their outputs say they counted.
-  const ends = new Map<string, { turn: Turn; kind: "answer" | "ask"; text: string; options: string[] }>();
+  const ends = new Map<string, { turn: Turn; seq: number; kind: "answer" | "ask"; text: string; options: string[] }>();
   let cur: Turn | null = null;
   const open = (from: Turn["from"], at: string) => {
     cur = { from, steps: [], outcome: null, start: at, end: at };
     out.push(cur);
     return cur;
   };
-  for (const { at, item: it } of entries) {
+  for (const { seq, at, item: it } of entries) {
     const parts = it.parts ?? [];
     const text = parts.flatMap((p) => (p.attachment ? [] : [p.text])).join("\n").trim();
     const files = parts.flatMap((p) => (p.attachment ? [{ id: p.attachment, name: p.name ?? "file", mediaType: p.mediaType }] : []));
@@ -88,7 +89,7 @@ export function turns(entries: Entry[]): Turn[] {
     if (it.type === "message" && it.role === "user") {
       t.steps.push({ kind: "note", at, text });
     } else if (it.type === "message") {
-      if (text) t.steps.push({ kind: "said", at, text });
+      if (text) t.steps.push({ kind: "said", at, text, seq });
     } else if (it.type === "reasoning") {
       if (it.text) t.steps.push({ kind: "thought", at, text: it.text });
     } else if (it.type === "function_call") {
@@ -99,6 +100,7 @@ export function turns(entries: Entry[]): Turn[] {
         const o = field(args, "options");
         ends.set(it.callId ?? "", {
           turn: t,
+          seq,
           kind: name,
           text: typeof q === "string" ? q.trim() : "",
           options: Array.isArray(o) ? o.filter((x): x is string => typeof x === "string" && !!x.trim()) : [],
@@ -130,22 +132,22 @@ export function turns(entries: Entry[]): Turn[] {
     const last = t.steps.at(-1);
     if (!t.outcome && last?.kind === "said") {
       t.steps.pop();
-      t.outcome = { kind: "text", text: last.text };
+      t.outcome = { kind: "text", text: last.text, seq: last.seq };
     }
   }
   return out;
 }
 
 // Questions of one turn add up; their options count only for one question.
-function settle(e: { turn: Turn; kind: "answer" | "ask"; text: string; options: string[] }) {
+function settle(e: { turn: Turn; seq: number; kind: "answer" | "ask"; text: string; options: string[] }) {
   const o = e.turn.outcome;
-  if (e.kind === "answer") e.turn.outcome = { kind: "answer", text: e.text };
-  else if (o?.kind === "ask") e.turn.outcome = { kind: "ask", text: `${o.text}\n\n${e.text}`, options: [] };
-  else e.turn.outcome = { kind: "ask", text: e.text, options: e.options };
+  if (e.kind === "answer") e.turn.outcome = { kind: "answer", text: e.text, seq: e.seq };
+  else if (o?.kind === "ask") e.turn.outcome = { kind: "ask", text: `${o.text}\n\n${e.text}`, options: [], seq: e.seq };
+  else e.turn.outcome = { kind: "ask", text: e.text, options: e.options, seq: e.seq };
 }
 
 /** How long a turn took: "40 s", "2 min 5 s". */
 export function lasted(t: Turn): string {
   const s = Math.max(0, Math.round((new Date(t.end).getTime() - new Date(t.start).getTime()) / 1000));
-  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+  return s < 60 ? `${Math.max(1, s)} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
 }

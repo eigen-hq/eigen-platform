@@ -13331,6 +13331,11 @@ components:
           maxItems: 8
           description: "What you did not check that could matter: what you could not read or left out, a few words each, such as the mail server."
           items: {type: string, minLength: 1, maxLength: 200}
+        followUps:
+          type: array
+          maxItems: 3
+          description: "What the person may well want next, as they would say it to you, a few words each, such as Show me what fills the disk. The console offers each as one tap that sends it. Only what helps after this very answer; none when nothing does."
+          items: {type: string, minLength: 1, maxLength: 80}
         options:
           type: array
           maxItems: 4
