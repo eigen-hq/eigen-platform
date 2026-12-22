@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -353,5 +354,34 @@ func TestMailWarnings(t *testing.T) {
 	rs = checkMail(context.Background(), fake.NewClientBuilder().WithObjects(report(r)).Build())
 	if slices.ContainsFunc(rs, func(x Result) bool { return x.ID == "mail/mta-sts" }) {
 		t.Error("policy warns while MX names another server")
+	}
+}
+
+// The files' room warns before it is full and clears lower (E-642).
+func TestFilesWarning(t *testing.T) {
+	const gb = int64(1) << 30
+	for _, c := range []struct {
+		used, volume int64
+		sev          Severity
+		text         string
+		none         bool
+	}{
+		{used: 300 * gb, volume: -1, none: true},
+		{used: 430 * gb, volume: -1, sev: OK},
+		{used: 460 * gb, volume: -1, sev: Warn, text: "give them more room on Storage"},
+		{used: 500 * gb, volume: -1, sev: Warn, text: "nothing more fits"},
+	} {
+		status := fmt.Sprintf(`{"diskSize":%d,"diskFree":%d,"machine":"m1","volume":%d,"buckets":{"app-a-abc123":%d}}`, 1000*gb, 450*gb, c.volume, c.used)
+		cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.FilesConfig}, Data: map[string]string{cell.FilesStatusKey: status}}
+		got := checkFiles(context.Background(), fake.NewClientBuilder().WithObjects(cm).Build())
+		if c.none {
+			if len(got) != 0 {
+				t.Errorf("%d GiB: %+v", c.used/gb, got)
+			}
+			continue
+		}
+		if len(got) != 1 || got[0].ID != "files/room" || (c.sev == Warn && (got[0].Severity != Warn || !strings.Contains(got[0].Detail, c.text))) {
+			t.Errorf("%d GiB: %+v", c.used/gb, got)
+		}
 	}
 }

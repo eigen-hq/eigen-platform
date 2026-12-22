@@ -157,6 +157,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = append(out, checkMail(ctx, rd)...)
 	out = append(out, checkMailPause(ctx, rd, now)...)
 	out = append(out, checkDNSRecords(ctx, rd)...)
+	out = append(out, checkFiles(ctx, rd)...)
 	var nodes corev1.NodeList
 	if err := rd.List(ctx, &nodes); err == nil {
 		out = append(out, checkPressure(ctx, nodes.Items, metrics)...)

@@ -1,7 +1,8 @@
 # The cell's object storage (E-300): Garage, one for the whole cell. The
 # operator runs Deployment cell-s3 once the first app declares needs.bucket
-# and makes Secret cell-s3 (RPC secret, admin token); until then only these
-# objects exist, and the volume takes space only once it ran. Each app gets
+# and makes Secret cell-s3 (RPC secret, admin token) and the volume cell-s3,
+# as large as the files may get, which it grows with the limit (E-642);
+# until then only these objects exist. Each app gets
 # a bucket and a key of its own that reaches only that bucket.
 apiVersion: v1
 kind: ConfigMap
@@ -27,16 +28,13 @@ data:
     [admin]
     api_bind_addr = "[::]:3903"
 ---
+# The room for the files (E-642): an admin's own limit, and what the
+# operator measured. Ships without data, so an update keeps the limit.
 apiVersion: v1
-kind: PersistentVolumeClaim
+kind: ConfigMap
 metadata:
-  name: cell-s3
+  name: cell-files
   namespace: cell-system
-spec:
-  accessModes: [ReadWriteOnce]
-  resources:
-    requests:
-      storage: 20Gi
 ---
 apiVersion: v1
 kind: Service

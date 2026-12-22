@@ -92,8 +92,8 @@ func (r *RestoreReconciler) importKey(ctx context.Context, rs *cellv1.Restore, a
 
 // importScript fills the app from its part: each volume made the same as
 // the export's (what the app wrote at its first start goes), owners and
-// modes set back from the list beside it, then the stages: the database
-// dump and the bucket, which the containers after it load.
+// modes set back from the list beside it, then the bucket, straight from the
+// export, and the database's dump, which the container after it loads.
 const importScript = `set -eu
 fail() { printf '%s: %s\n' "$1" "$(tail -c 600 /tmp/err)" > /dev/termination-log; exit 1; }
 for c in $CLAIMS; do
@@ -113,7 +113,9 @@ for c in $CLAIMS; do
 done
 [ -z "${DUMP:-}" ] || rclone copyto --stats 0 "gw:database/$APP.sql" "$STAGE/dump.sql" 2>/tmp/err || fail database
 # An empty bucket left no folder in the export: rclone says so with exit 3.
-[ -z "${BUCKET:-}" ] || rclone copy --stats 0 gw:bucket /data/.bucket 2>/tmp/err || [ $? = 3 ] || fail bucket
+if [ -n "${BUCKET:-}" ]; then
+  rclone sync --stats 0 gw:bucket "bucket:$BUCKET" 2>/tmp/err || { [ $? = 3 ] && rclone delete --stats 0 "bucket:$BUCKET" 2>/tmp/err; } || fail bucket
+fi
 echo '[]' > /dev/termination-log`
 
 // restoreMovedIn starts, once, the restore that fills an app a move

@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // What takes the disks' room per app, and what could go (E-564): Longhorn's
@@ -26,6 +28,100 @@ type storageView struct {
 	Measured  bool       `json:"measured"`
 	Apps      []diskUse  `json:"apps"`
 	Leftovers []leftover `json:"leftovers"`
+	// Files is the room of the files apps keep in the cell's object storage
+	// (E-642); nil before the operator measured it.
+	Files *filesView `json:"files,omitempty"`
+}
+
+// filesView is the room for files: what they may take together, what they
+// take, and what still fits.
+type filesView struct {
+	Limit int64 `json:"limit"`
+	Auto  int64 `json:"auto"`
+	Max   int64 `json:"max"`
+	Used  int64 `json:"used"`
+	Free  int64 `json:"free"`
+	// Own: an admin set the limit; else the rule did.
+	Own bool `json:"own"`
+	// Plan: the host's plan is what bounds it.
+	Plan bool `json:"plan"`
+	// Disk is the size of the disk they lie on, Machine whose it is.
+	Disk    int64     `json:"disk"`
+	Machine string    `json:"machine"`
+	Apps    []fileUse `json:"apps"`
+}
+
+type fileUse struct {
+	App   string `json:"app"`
+	Bytes int64  `json:"bytes"`
+}
+
+// fileRoom reads the room for files; own replaces the admin's limit where it
+// is not nil.
+func (s *Server) fileRoom(ctx context.Context, own *int64) (*filesView, error) {
+	cm, err := s.systemConfig(ctx, cell.FilesConfig)
+	if err != nil {
+		return nil, err
+	}
+	m, set, err := cell.ReadFiles(cm)
+	if err != nil || m == nil || m.DiskSize == 0 {
+		return nil, err
+	}
+	if own != nil {
+		set = *own
+	}
+	r := m.Room(set)
+	v := &filesView{Limit: r.Limit, Auto: r.Auto, Max: r.Max, Used: r.Used, Free: r.Free, Own: set > 0,
+		Plan: m.Plan > 0 && r.Max == m.Plan, Disk: m.DiskSize, Machine: m.Machine, Apps: []fileUse{}}
+	use := map[string]int64{}
+	for name, n := range m.Buckets {
+		// app-<name>-<six hex digits> (bucketName there).
+		if app, ok := strings.CutPrefix(name, "app-"); ok && len(app) > 7 {
+			use[app[:len(app)-7]] += n
+		}
+	}
+	for app, n := range use {
+		v.Apps = append(v.Apps, fileUse{App: app, Bytes: n})
+	}
+	slices.SortFunc(v.Apps, func(a, b fileUse) int {
+		return cmp.Or(cmp.Compare(b.Bytes, a.Bytes), strings.Compare(a.App, b.App))
+	})
+	return v, nil
+}
+
+// setFileRoom sets how much the files may take together; 0 gives it back
+// to the rule. The operator applies it within a minute. A limit below what
+// they take deletes nothing: apps save nothing new until it fits again.
+func (s *Server) setFileRoom(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	var in struct {
+		Limit *int64 `json:"limit"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	if in.Limit == nil {
+		return errorf(http.StatusBadRequest, "limit: the bytes the files may take, or 0 for the automatic size")
+	}
+	v, err := s.fileRoom(r.Context(), in.Limit)
+	if err != nil {
+		return err
+	}
+	if v == nil {
+		return errorf(http.StatusConflict, "this cell does not measure its storage, so it has no limit to set")
+	}
+	if n := *in.Limit; n != 0 && (n < cell.FilesLimitMin || n > v.Max) {
+		return errorf(http.StatusBadRequest, "limit: from %s to %s here, or 0 for the automatic size; the rest of the disk stays free for the system and the databases",
+			health.Bytes(cell.FilesLimitMin), health.Bytes(v.Max))
+	}
+	var value any
+	if *in.Limit > 0 {
+		value = strconv.FormatInt(*in.Limit, 10)
+	}
+	if err := s.patchConfig(r.Context(), cell.FilesConfig, map[string]any{cell.FilesLimitKey: value}); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, v)
+	return nil
 }
 
 type diskUse struct {
@@ -92,6 +188,9 @@ func (s *Server) storage(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		return nil
 	}
 	v.Measured = true
+	if v.Files, err = s.fileRoom(ctx, nil); err != nil {
+		return err
+	}
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return err
@@ -127,9 +226,32 @@ func (s *Server) storage(w http.ResponseWriter, r *http.Request, c *Caller) erro
 			use[name].Files += vol.Bytes
 		}
 	}
+	// What an app keeps in its bucket is its files too, a removed one's
+	// what it left.
+	if v.Files != nil {
+		for _, b := range v.Files.Apps {
+			if only != "" && b.App != only || b.Bytes == 0 {
+				continue
+			}
+			if use[b.App] == nil {
+				use[b.App] = &diskUse{App: b.App}
+			}
+			use[b.App].Files += b.Bytes
+		}
+		if only != "" {
+			v.Files.Apps = slices.DeleteFunc(v.Files.Apps, func(b fileUse) bool { return b.App != only })
+		}
+	}
 	installed := map[string]*cellv1.App{}
 	for i := range apps.Items {
 		installed[apps.Items[i].Name] = &apps.Items[i]
+	}
+	if v.Files != nil {
+		// A person's assistant is theirs (E-506).
+		v.Files.Apps = slices.DeleteFunc(v.Files.Apps, func(b fileUse) bool {
+			a := installed[b.App]
+			return a != nil && a.Spec.IsAssistant()
+		})
 	}
 	newest, err := s.newestBackups(ctx)
 	if err != nil {

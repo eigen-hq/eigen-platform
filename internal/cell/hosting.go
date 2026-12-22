@@ -35,6 +35,9 @@ type Hosting struct {
 	Ceilings Ceilings
 	// Machine is the host's offer of one more machine; zero without one.
 	Machine MachineOffer
+	// Files is how many bytes of files the plan includes (E-642); 0: the
+	// host names none.
+	Files int64
 }
 
 // MachineOffer is what one more machine costs a month, and the disk it brings.
@@ -81,6 +84,13 @@ func ReadHosting(data map[string]string) (Hosting, error) {
 		}
 	}
 	h.Ceilings.Bandwidth = int32(bandwidth)
+	if v := data["fileStorage"]; v != "" {
+		q, err := resource.ParseQuantity(v)
+		if err != nil || q.Value() < FilesLimitMin {
+			return bad("fileStorage %q is no size such as 500Gi", v)
+		}
+		h.Files = q.Value()
+	}
 	price, currency, disk := data["machinePrice"], data["machineCurrency"], data["machineDisk"]
 	if price+currency+disk == "" {
 		return h, nil

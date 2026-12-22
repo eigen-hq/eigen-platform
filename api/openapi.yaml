@@ -5894,6 +5894,9 @@ paths:
         and "what can we clean up": copies of apps opened from a backup go
         with `removeApp` and deleteData, a leftover with `removeLeftover`.
         Program images and finished jobs the machines clear by themselves.
+        `files` is the room for the files apps keep in the cell's object
+        storage (E-642): how much they may take together, how much they do
+        and how much still fits; an admin changes it with `setFileRoom`.
         Every role reads; an agent on a task about an app reads that app's.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -5901,6 +5904,37 @@ paths:
         "200": {description: What takes the room., content: {application/json: {schema: {$ref: "#/components/schemas/Storage"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/storage/files:
+    put:
+      operationId: setFileRoom
+      description: |
+        Sets how much the files of all apps may take together in the cell's
+        object storage (admins, E-642). `limit` is in bytes, from 1 GiB to
+        `files.max` of `getStorage`; 0 gives it back to the rule: half of
+        the disk they lie on, or what the host's plan includes. It works
+        within a minute, both ways. A limit below what the files take
+        deletes nothing: apps read and delete, and save nothing new until
+        it fits again. Whatever the limit, a quarter of the disk stays free
+        for the system and the databases. 409 on a cell that does not
+        measure its storage.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [limit]
+              properties:
+                limit: {type: integer, format: int64, minimum: 0, description: "Bytes, or 0 for the automatic size."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The room as it will be., content: {application/json: {schema: {$ref: "#/components/schemas/FileRoom"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/leftovers/{name}:
     parameters: [{$ref: "#/components/parameters/name"}]
     delete:
@@ -12659,7 +12693,7 @@ components:
             required: [app, files, database]
             properties:
               app: {type: string}
-              files: {type: integer, format: int64, description: "Bytes its volumes take on the disks, every copy counted."}
+              files: {type: integer, format: int64, description: "Bytes its volumes take on the disks, every copy counted, and its files in the cell's object storage."}
               database: {type: integer, format: int64, description: "Bytes its database's volumes take, every copy counted."}
         leftovers:
           type: array
@@ -12672,6 +12706,32 @@ components:
               app: {type: string, description: The removed app's name.}
               size: {type: integer, format: int64, description: "Bytes on the disks, every copy counted."}
               backup: {type: string, format: date-time, description: "When the app's newest backup was done; absent without one."}
+        files: {$ref: "#/components/schemas/FileRoom"}
+    FileRoom:
+      type: object
+      additionalProperties: false
+      description: "The room for the files apps keep in the cell's object storage, all apps together (E-642), in bytes. Absent before the cell measured it."
+      required: [limit, auto, max, used, free, own, plan, disk, machine, apps]
+      properties:
+        limit: {type: integer, format: int64, description: What the files may take.}
+        auto: {type: integer, format: int64, description: "What the rule gives: half of the disk, or what the host's plan includes."}
+        max: {type: integer, format: int64, description: The most an admin may set here.}
+        used: {type: integer, format: int64, description: What the files take now.}
+        free: {type: integer, format: int64, description: "What still fits. Less than limit minus used when the disk is nearly full: a quarter of it stays free."}
+        own: {type: boolean, description: An admin set the limit; else the rule did.}
+        plan: {type: boolean, description: "The host's plan sets the most, not the disk."}
+        disk: {type: integer, format: int64, description: The size of the disk the files lie on.}
+        machine: {type: string, description: The machine whose disk it is.}
+        apps:
+          type: array
+          description: What each app keeps there, largest first.
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, bytes]
+            properties:
+              app: {type: string}
+              bytes: {type: integer, format: int64}
     Capacity:
       type: object
       additionalProperties: false

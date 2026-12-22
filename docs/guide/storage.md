@@ -18,6 +18,20 @@ Everyone who can read the cell sees Storage; removing a copy or deleting what a 
 3. **Show for technicians** lists each machine's disk and how fast it fills; the **Machines** tab shows their health, and the **Databases** tab the databases.
 4. **How it grows** shows how full the disks are today, how much more it is each day and when they are full at that pace. **The last week** shows how they filled.
 
+## Room for files
+
+Some apps keep documents, uploads and recordings in one shared storage. **Room for files** shows how much of it is used and how much is free. It sizes itself: half of the disk, or what your hosted plan includes. It takes that room only as files come in, and a part of the disk always stays free for the databases and the system.
+
+An admin can set another size:
+
+1. Press **Change** next to **Room for files**. It also lists which apps keep how much.
+2. Press **Change** again, choose **My own** and set the size. The line under it says what stays free. **Automatic** goes back to the size the cell picks.
+3. Press **Save**. It applies within a minute; nothing restarts.
+
+A smaller size deletes nothing. If the apps already keep more, they can read and delete files, but save nothing new until it fits again.
+
+From 90 percent on, the cell warns the admins. Give the files more room here, or delete files in the apps.
+
 ## Clean up
 
 When something can go, an offer at the top says so; **Clean it up** leads to the list. **Clean up** shows what nobody uses any more, each with how much it frees:
@@ -38,4 +52,5 @@ When the room lasts less than two weeks, or the disks are 85 percent full, **Two
 
 - How full the disks are and how fast they fill come from the cell's own measurements of the last 7 days. The page names a date only when the disks fill steadily.
 - What each app takes is what its volumes hold on the disks, measured by the cell's storage. A cell without that storage measures no app; the page then shows the room each app set aside instead.
-- Agents and scripts use `capacity`, `nodeUsage`, `getStorage` and `removeLeftover`.
+- The room for files lies on one machine's disk; a second machine does not add to it. A cell without the cell's own disk storage shows no room for files.
+- Agents and scripts use `capacity`, `nodeUsage`, `getStorage`, `setFileRoom` and `removeLeftover`.

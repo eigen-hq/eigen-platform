@@ -239,7 +239,7 @@ func TestMySQLEngine(t *testing.T) {
 	}
 	job := &batchv1.Job{Spec: batchv1.JobSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "restic"}}}}}}
 	withDump(job, app, true)
-	withBucket(job, "rclone:test", true)
+	withBucket(job, "restic:test", "rclone:test", true, 0)
 	spec := job.Spec.Template.Spec
 	if len(spec.InitContainers) != 1 || len(spec.Containers) != 2 || !slices.Contains(spec.Containers[0].Env, corev1.EnvVar{Name: "CLIENT", Value: "mysql"}) ||
 		len(spec.InitContainers[0].VolumeMounts) != 2 {

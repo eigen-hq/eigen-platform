@@ -16,6 +16,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 func longhornVolume(name, ns, claim string, size, copies int64) *unstructured.Unstructured {
@@ -125,5 +126,37 @@ func TestStorage(t *testing.T) {
 	}}, installed("notes", "oidc"))
 	if code, body := h.do("GET", "/v0/storage", "viewer", nil); code != 200 || field(body, "measured") != false || len(field(body, "apps").([]any)) != 0 {
 		t.Errorf("without Longhorn: %d %v", code, body)
+	}
+}
+
+// The room for files as the API tells it, and an admin's own limit
+// (E-642).
+func TestFileRoom(t *testing.T) {
+	const gb = int64(1) << 30
+	status := `{"diskSize":1073741824000,"diskFree":966367641600,"machine":"m1","volume":-1,"buckets":{"app-notes-abc123":2147483648,"app-wiki-abc123":1073741824}}`
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.FilesConfig}, Data: map[string]string{cell.FilesStatusKey: status}}
+	h := newHarness(t, installed("notes", "oidc"), cm,
+		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-notes"}},
+		longhornVolume("pvc-a", "app-notes", "data", gb, 1))
+	code, body := h.do("GET", "/v0/storage", "viewer", nil)
+	if code != 200 || field(body, "files", "limit") != float64(500*gb) || field(body, "files", "used") != float64(3*gb) || field(body, "files", "own") != false ||
+		field(nth(field(body, "apps"), 0), "files") != float64(3*gb) || field(nth(field(body, "files", "apps"), 0), "app") != "notes" {
+		t.Errorf("storage: %d %v", code, body)
+	}
+	for role, want := range map[string]int{"viewer": 403, "agent": 403} {
+		if code, _ := h.do("PUT", "/v0/storage/files", role, map[string]any{"limit": 100 * gb}); code != want {
+			t.Errorf("%s sets it: %d", role, code)
+		}
+	}
+	for _, n := range []int64{1, 900 * gb} {
+		if code, body := h.do("PUT", "/v0/storage/files", "admin", map[string]any{"limit": n}); code != 400 {
+			t.Errorf("limit %d: %d %v", n, code, body)
+		}
+	}
+	if code, body := h.do("PUT", "/v0/storage/files", "admin", map[string]any{"limit": 600 * gb}); code != 200 || field(body, "limit") != float64(600*gb) || field(body, "own") != true {
+		t.Errorf("an own limit: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/storage/files", "admin", map[string]any{"limit": 0}); code != 200 || field(body, "limit") != float64(500*gb) || field(body, "own") != false {
+		t.Errorf("back to the rule: %d %v", code, body)
 	}
 }

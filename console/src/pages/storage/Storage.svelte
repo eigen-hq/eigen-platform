@@ -36,7 +36,8 @@
   import type { PageProps } from "../page";
   import { decided, parts, waits } from "../backups/shared";
   import DiskMap from "./DiskMap.svelte";
-  import { copies, fillOf, head, lastsWith, partsOf, rooms, SMALL, span, tight } from "./storage";
+  import FileRoom from "./FileRoom.svelte";
+  import { copies, fileFill, fillOf, head, lastsWith, partsOf, rooms, SMALL, span, tight } from "./storage";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -289,6 +290,15 @@
       </div>
     </Section>
 
+    {#if d.use?.files}
+      {@const files = d.use.files}
+      {@const f = fileFill(files)}
+      <Section wide icon="files" title="Room for files" statement={files.used ? `${big(files.used)} of ${big(files.limit)} used` : `${big(files.limit)}, still empty`} caption="Documents, uploads and recordings your apps keep in the shared storage. {files.used ? f.text : 'It takes room only as files come in.'}">
+        {#snippet link()}<button class="lk" onclick={() => (opened = "files")}>{admin ? "Change" : "Open"} ›</button>{/snippet}
+        <Bar pct={f.pct} warn={f.warn} label="{f.pct} % of the room for files is used" />
+      </Section>
+    {/if}
+
     <Last text={newest ? `${machineName(newest.name)} joined ${ago(newest.joined)}.` : "No machine yet."} label="storage" did={d.changes.filter((c) => areas(c).includes("store"))} />
   </div>
 {/if}
@@ -315,6 +325,8 @@
   <Sheet title="The last week" icon="up" onclose={() => (opened = "")}>
     <Trend label="Used over the last week" points={d.history.map((p) => ({ at: new Date(p.at).toISOString(), v: p.used }))} step={Math.max(60, (d.history.at(-1)!.at - d.history[0]!.at) / 1000 / (d.history.length - 1))} end={d.history.at(-1)!.at} span={7 * 864e5} max={fill.size} limit={fill.size} format={big} />
   </Sheet>
+{:else if opened === "files" && d?.use?.files}
+  <Sheet title="Room for files" icon="files" onclose={() => (opened = "")}><FileRoom room={d.use.files} apps={d.apps} {admin} onchanged={() => load()} /></Sheet>
 {:else if opened === "more"}
   <Sheet title="More room" icon="plus" onclose={() => (opened = "")}>
     <div class="ds-b first"><b>No hurry</b><span>When it gets tight, I ask you in time.</span></div>

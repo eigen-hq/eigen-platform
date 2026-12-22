@@ -275,7 +275,8 @@ func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 	job := exportJob(app, r.RcloneImage, jobName("export", ex.Name), claims)
 	if app.Spec.Needs.Bucket {
-		withBucket(job, r.RcloneImage, false)
+		main := &job.Spec.Template.Spec.Containers[0]
+		main.Env = append(main.Env, bucketRemote()...)
 	}
 	switch {
 	case app.MySQL():
@@ -427,7 +428,7 @@ if [ -n "${DUMP:-}" ]; then
   out="$out,\"database\":$(size gw:database)"
 fi
 if [ -n "${BUCKET:-}" ]; then
-  copy /data/.bucket gw:bucket || fail bucket
+  copy "bucket:$BUCKET" gw:bucket || fail bucket
   out="$out,\"bucket\":$(size gw:bucket)"
 fi
 if [ -d ` + keysMount + ` ]; then
@@ -437,10 +438,10 @@ fi
 printf '%s}' "$out" > /dev/termination-log`
 
 // gatewayRemote is rclone's remote "gw": the backup gateway with the key in
-// Secret exportSecret.
-func gatewayRemote() []corev1.EnvVar {
+// Secret name, its id and secret under the keys idKey and secretKey.
+func gatewayRemote(name, idKey, secretKey string) []corev1.EnvVar {
 	key := func(k string) *corev1.EnvVarSource {
-		return &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: exportSecret}, Key: k}}
+		return &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: name}, Key: k}}
 	}
 	return []corev1.EnvVar{
 		{Name: "RCLONE_CONFIG_GW_TYPE", Value: "s3"},
@@ -448,8 +449,8 @@ func gatewayRemote() []corev1.EnvVar {
 		{Name: "RCLONE_CONFIG_GW_ENDPOINT", Value: gatewayURL},
 		{Name: "RCLONE_CONFIG_GW_REGION", Value: gatewayRegion},
 		{Name: "RCLONE_CONFIG_GW_FORCE_PATH_STYLE", Value: "true"},
-		{Name: "RCLONE_CONFIG_GW_ACCESS_KEY_ID", ValueFrom: key("id")},
-		{Name: "RCLONE_CONFIG_GW_SECRET_ACCESS_KEY", ValueFrom: key("secret")},
+		{Name: "RCLONE_CONFIG_GW_ACCESS_KEY_ID", ValueFrom: key(idKey)},
+		{Name: "RCLONE_CONFIG_GW_SECRET_ACCESS_KEY", ValueFrom: key(secretKey)},
 	}
 }
 
@@ -465,7 +466,7 @@ func copyJob(app *cellv1.App, image, name, script string, claims []string, readO
 		Name:    exportMain,
 		Image:   image,
 		Command: []string{"sh", "-c", script},
-		Env: append(gatewayRemote(),
+		Env: append(gatewayRemote(exportSecret, "id", "secret"),
 			corev1.EnvVar{Name: "APP", Value: app.Name},
 			corev1.EnvVar{Name: "CLAIMS", Value: strings.Join(claims, " ")},
 			corev1.EnvVar{Name: "STAGE", Value: dumpStage}),

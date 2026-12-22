@@ -18,11 +18,12 @@ data:
   # sha256("<gateway key>:<key id>") (see internal/controller). The archive
   # is an rclone crypt remote at <root>/apps/<app>/crypt, keyed by the
   # backup password and the app alone: a fresh cell with the same backup
-  # key reads it. Its one bucket, postgres, always exists: the database
-  # tools create a bucket only when a database starts (barman 3.20.1), and
-  # an empty one is gone on a new target or after a gateway restart. A
-  # combine remote serves it as a fixed directory; nothing is written
-  # before the key is checked.
+  # key reads it. Its buckets always exist: postgres, the database archive
+  # (the tools create a bucket only when a database starts, barman 3.20.1,
+  # and an empty one is gone on a new target or after a gateway restart),
+  # and bucket, the objects of the app's own bucket (E-642). A combine
+  # remote serves them as fixed directories; nothing is written before the
+  # key is checked.
   # A key id ending in ".read" reads the same backups and writes nothing
   # (E-318): a union whose upstreams are all read-only refuses every write
   # and delete (a union takes two: the second is empty). A copy of an app
@@ -95,7 +96,7 @@ data:
       printf '{"type":"union","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "$crypt::ro") :memory::ro")" "$secret"
       exit
     fi
-    printf '{"type":"combine","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "postgres=$crypt:postgres")")" "$secret"
+    printf '{"type":"combine","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "postgres=$crypt:postgres") $(quote "bucket=$crypt:bucket")")" "$secret"
 ---
 apiVersion: apps/v1
 kind: Deployment

@@ -85,7 +85,7 @@ wait "$child"`
 // database's load is left out: the server builds its indexes while the
 // client waits, which looks like no progress; its ceiling still holds.
 var copySteps = map[bool]map[string]string{
-	false: {"restic": "reaching the backup target", exportMain: "the copy to the export", "database": "the dump of the database", "bucket": "the copy of the app's bucket"},
+	false: {"restic": "reaching the backup target", "bucket-oldest": "reaching the backup target", exportMain: "the copy to the export", "database": "the dump of the database", "bucket": "the copy of the app's bucket"},
 	true:  {"restic": "the copy back from the backup target", exportMain: "the copy back from the export", "bucket": "the copy back into the app's bucket"},
 }
 

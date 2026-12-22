@@ -353,6 +353,8 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 
 A host that names a price writes it into the hosting profile, ConfigMap `cell-hosting` in `cell-system`, next to the plan (E-564): `machinePrice` (what one more machine costs a month, such as `9.00`), `machineCurrency` (ISO 4217, such as `EUR`) and `machineDisk` (the disk it brings, such as `160Gi`), all three or none, and only with `CELL_PLAN_URL`. Written with `kubectl patch`, they stay through later runs of the installer. The console shows that price where it compares the ways to more room; without it, it shows none.
 
+A host also says there how much room for files the plan includes (E-642): `fileStorage`, such as `500Gi`, the total its cell may keep in the shared storage. Without it the cell takes half of the disk, and never more than 70 % of it, whatever the plan says.
+
 ### Backup target through the API
 
 The console uses the same interface as scripts and AI agents. Give a script or an agent an account of its own: in the console under *Organization*, create a machine account, for example `backup-bot`, in the group `cell-admins`. The console shows its app password once. People get no app password: they sign in with their own password and second factor. The app password is exchanged for an access token, which is used to set the target:

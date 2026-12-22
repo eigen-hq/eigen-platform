@@ -258,3 +258,61 @@ func (c *Client) DropBucket(ctx context.Context, token, bucket string) (bool, er
 	}
 	return true, nil
 }
+
+// Usage is what one bucket holds and may hold.
+type Usage struct {
+	ID, Name string
+	// Bytes its objects have; Quota is the most they may, 0 without one.
+	Bytes, Quota int64
+}
+
+// Usage lists the buckets with a name and what each holds, and the bytes
+// still free on the volume the objects lie on.
+func (c *Client) Usage(ctx context.Context, token string) ([]Usage, int64, error) {
+	var stats struct {
+		DataAvail int64 `json:"dataAvail"`
+	}
+	if _, err := c.call(ctx, token, "GetClusterStatistics", nil, nil, &stats); err != nil {
+		return nil, 0, err
+	}
+	var all []struct {
+		ID            string   `json:"id"`
+		GlobalAliases []string `json:"globalAliases"`
+	}
+	if _, err := c.call(ctx, token, "ListBuckets", nil, nil, &all); err != nil {
+		return nil, 0, err
+	}
+	var out []Usage
+	for _, b := range all {
+		if len(b.GlobalAliases) == 0 {
+			continue
+		}
+		var info struct {
+			Bytes  int64 `json:"bytes"`
+			Quotas struct {
+				MaxSize *int64 `json:"maxSize"`
+			} `json:"quotas"`
+		}
+		code, err := c.call(ctx, token, "GetBucketInfo", url.Values{"id": {b.ID}}, nil, &info)
+		if code == http.StatusNotFound {
+			continue // dropped since
+		}
+		if err != nil {
+			return nil, 0, err
+		}
+		u := Usage{ID: b.ID, Name: b.GlobalAliases[0], Bytes: info.Bytes}
+		if info.Quotas.MaxSize != nil {
+			u.Quota = *info.Quotas.MaxSize
+		}
+		out = append(out, u)
+	}
+	return out, stats.DataAvail, nil
+}
+
+// SetQuota lets the objects of bucket id have at most bytes together: an
+// upload past it is refused with a sentence that says so, reading and
+// deleting go on.
+func (c *Client) SetQuota(ctx context.Context, token, id string, bytes int64) error {
+	_, err := c.call(ctx, token, "UpdateBucket", url.Values{"id": {id}}, map[string]any{"quotas": map[string]any{"maxSize": bytes, "maxObjects": nil}}, nil)
+	return err
+}

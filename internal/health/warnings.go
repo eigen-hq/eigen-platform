@@ -384,6 +384,49 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 	return out
 }
 
+// checkFiles warns before the files apps keep in the object storage have no
+// room left (E-642): from 90 % of what they may take, cleared under 85 %.
+// Past it apps still read and delete, but save nothing new.
+func checkFiles(ctx context.Context, rd client.Reader) []Result {
+	var cm corev1.ConfigMap
+	err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.FilesConfig}, &cm)
+	if apierrors.IsNotFound(err) {
+		return nil
+	}
+	var f *cell.Files
+	var own int64
+	if err == nil {
+		f, own, err = cell.ReadFiles(&cm)
+	}
+	if err != nil {
+		return []Result{{ID: "files", Layer: Platform, Component: "files", Severity: Warn, Detail: "reading the room for files: " + err.Error(), Keep: []string{"files/"}}}
+	}
+	if f == nil || f.DiskSize == 0 {
+		return nil
+	}
+	r := f.Room(own)
+	most := r.Used + r.Free
+	if r.Used == 0 || float64(r.Used) < 0.85*float64(most) {
+		return nil
+	}
+	detail := fmt.Sprintf("the apps' files take %s and %s more fit", Bytes(r.Used), Bytes(r.Free))
+	if r.Free == 0 {
+		detail = fmt.Sprintf("the apps' files take %s and nothing more fits: apps cannot save new files", Bytes(r.Used))
+	}
+	switch {
+	case r.Used+r.Free < r.Limit:
+		detail += fmt.Sprintf("; their limit is %s, but the disk of %s is too full for it. Free some of it or give the machine a larger disk", Bytes(r.Limit), f.Machine)
+	case r.Limit < r.Max:
+		detail += fmt.Sprintf("; give them more room on Storage, up to %s", Bytes(r.Max))
+	case f.Plan > 0 && r.Max == f.Plan:
+		detail += "; that is all the plan includes. Delete files or book more"
+	default:
+		detail += "; the disk of " + f.Machine + " holds no more for them. Delete files or give the machine a larger disk"
+	}
+	return []Result{{ID: "files/room", Layer: Platform, Component: "files", Severity: Warn, Detail: detail,
+		Hold: float64(r.Used) < 0.9*float64(most), Notify: true}}
+}
+
 // diskGrowth is how many bytes a day each machine's disk grows. Without
 // the metrics store there is none: the metrics warning tells of a store
 // that does not answer.

@@ -31,7 +31,7 @@ import (
 // fakeRclone is rclone's commands the scripts use, on local folders: gw:
 // is a folder in place of the backup gateway.
 const fakeRclone = `#!/bin/sh
-map() { case "$1" in gw:*) echo "$GW/${1#gw:}" ;; *) echo "$1" ;; esac; }
+map() { case "$1" in gw:*) echo "$GW/${1#gw:}" ;; bucket:*) echo "$STORE/${1#bucket:}" ;; *) echo "$1" ;; esac; }
 cmd=$1; shift; a=; b=
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -44,6 +44,7 @@ case $cmd in
   copy|sync) [ -d "$a" ] || exit 3; mkdir -p "$b"; [ "$cmd" = copy ] || find "$b" -mindepth 1 -delete; cp -R "$a/." "$b/" ;;
   copyto) mkdir -p "$(dirname "$b")"; cp "$a" "$b" ;;
   size) echo "{\"count\":$(find "$a" -type f | wc -l | tr -d ' '),\"bytes\":1}" ;;
+  delete) rm -rf "$a" ;;
   lsf) [ -d "$a" ] ;;
   *) exit 2 ;;
 esac
@@ -104,7 +105,7 @@ func TestExportImportScripts(t *testing.T) {
 	run := func(script string) string {
 		t.Helper()
 		cmd := exec.Command("sh", "-c", local(script))
-		cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "GW="+gw, "CLAIMS=notes-data", "APP=notes", "DUMP=postgres", "STAGE="+tmp)
+		cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "GW="+gw, "STORE="+filepath.Join(dir, "store"), "CLAIMS=notes-data", "APP=notes", "DUMP=postgres", "STAGE="+tmp)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			log, _ := os.ReadFile(filepath.Join(dir, "log"))
 			t.Fatalf("%v: %s %s", err, out, log)

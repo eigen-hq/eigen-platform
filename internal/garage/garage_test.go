@@ -222,3 +222,37 @@ func TestBucketCORS(t *testing.T) {
 		t.Errorf("cors left %v", cors)
 	}
 }
+
+// What the buckets hold and their quota, as Garage's admin API speaks it.
+func TestUsageAndQuota(t *testing.T) {
+	var set string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v2/GetClusterStatistics":
+			_, _ = w.Write([]byte(`{"freeform":"x","dataAvail":900}`))
+		case "/v2/ListBuckets":
+			_, _ = w.Write([]byte(`[{"id":"1","globalAliases":["app-a-abc123"]},{"id":"2","globalAliases":[]},{"id":"3","globalAliases":["app-b-abc123"]}]`))
+		case "/v2/GetBucketInfo":
+			if r.URL.Query().Get("id") == "3" {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			_, _ = w.Write([]byte(`{"bytes":42,"quotas":{"maxSize":100,"maxObjects":null}}`))
+		case "/v2/UpdateBucket":
+			b, _ := io.ReadAll(r.Body)
+			set = r.URL.Query().Get("id") + string(b)
+			_, _ = w.Write([]byte(`{}`))
+		default:
+			t.Errorf("called %s", r.URL)
+		}
+	}))
+	defer srv.Close()
+	c := &Client{URL: srv.URL}
+	all, avail, err := c.Usage(context.Background(), "t")
+	if err != nil || avail != 900 || len(all) != 1 || all[0] != (Usage{ID: "1", Name: "app-a-abc123", Bytes: 42, Quota: 100}) {
+		t.Errorf("usage %+v %d %v", all, avail, err)
+	}
+	if err := c.SetQuota(context.Background(), "t", "1", 77); err != nil || set != `1{"quotas":{"maxObjects":null,"maxSize":77}}` {
+		t.Errorf("quota %q %v", set, err)
+	}
+}
