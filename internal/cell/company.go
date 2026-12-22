@@ -35,10 +35,10 @@ func ReadCompany(ctx context.Context, c client.Reader) (string, error) {
 func CompanyName(s string) (string, string) {
 	s = strings.TrimSpace(s)
 	if len([]rune(s)) > 100 {
-		return "", "This name is too long. 100 characters are the most."
+		return "", "This name is too long | 100 characters are the most. | Make it shorter."
 	}
 	if strings.ContainsFunc(s, unicode.IsControl) {
-		return "", "This name has characters nobody can see. Type it again."
+		return "", "This name has characters nobody can see | They came along when it was copied. | Type it again."
 	}
 	return s, ""
 }

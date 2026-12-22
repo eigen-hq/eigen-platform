@@ -236,7 +236,7 @@ func TestUpdateAgent(t *testing.T) {
 	if code, body := h.do("PATCH", "/v0/agents/packer", "admin", map[string]any{"model": ""}); code != 400 || !strings.Contains(field(body, "error").(string), "m1") {
 		t.Errorf("capped agent back to the unpriced cell's model: %d %v", code, body)
 	}
-	if code, body := h.do("PATCH", "/v0/agents/packer", "admin", map[string]any{"model": "default"}); code != 400 || !strings.Contains(field(body, "error").(string), "reserved") {
+	if code, body := h.do("PATCH", "/v0/agents/packer", "admin", map[string]any{"model": "default"}); code != 400 || !strings.Contains(field(body, "error").(string), "taken by the cell") {
 		t.Errorf("the gateway's alias as an agent's model: %d %v", code, body)
 	}
 	// A dated version of a priced model has its price, also before its

@@ -94,7 +94,7 @@ func noteText(text string) (string, error) {
 		return "", errorf(http.StatusBadRequest, "text is not UTF-8")
 	}
 	if n := utf8.RuneCountInString(text); n == 0 || n > maxNoteText {
-		return "", errorf(http.StatusBadRequest, "text has %d characters; a note has 1 to %d: one fact, with its evidence", n, maxNoteText)
+		return "", errorf(http.StatusBadRequest, "This note does not fit | It has %d characters, and 1 to %d go in. | Keep it to one fact.", n, maxNoteText)
 	}
 	return text, nil
 }
@@ -111,11 +111,11 @@ func noteID(r *http.Request) (int64, error) {
 func noteError(err error) error {
 	switch {
 	case errors.Is(err, store.ErrNoNote):
-		return errorf(http.StatusNotFound, "%v", err)
+		return errorf(http.StatusNotFound, "This note is not there any more | It was forgotten or changed meanwhile. | Load the page again.")
 	case errors.Is(err, store.ErrFull):
-		return errorf(http.StatusConflict, "%v: change or forget a note that no longer helps", err)
+		return errorf(http.StatusConflict, "There is no room for another note | The agents keep only so many, so that they stay useful. | Change or forget one that no longer helps. | raw: %v", err)
 	case errors.Is(err, store.ErrNoteState):
-		return errorf(http.StatusConflict, "%v", err)
+		return errorf(http.StatusConflict, "This note was changed meanwhile | What you wanted no longer fits it. | Load the page again and look at it. | raw: %v", err)
 	}
 	return err
 }
@@ -426,7 +426,7 @@ func (s *Server) forgetMyNote(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	out, err := ns.RetireNote(r.Context(), id, c.Username, "", func(n store.Note) error {
 		if n.Scope != store.PersonScope(c.ID) {
-			return errorf(http.StatusNotFound, "no note %d about you", id)
+			return errorf(http.StatusNotFound, "There is no such note about you | It may be forgotten already. | Load the page again. | raw: note %d", id)
 		}
 		return nil
 	})
@@ -448,7 +448,7 @@ func (s *Server) restoreMyNote(w http.ResponseWriter, r *http.Request, c *Caller
 		return err
 	}
 	if !slices.ContainsFunc(mine, func(n store.Note) bool { return n.ID == id }) {
-		return errorf(http.StatusNotFound, "no note %d about you", id)
+		return errorf(http.StatusNotFound, "There is no such note about you | It may be forgotten already. | Load the page again. | raw: note %d", id)
 	}
 	out, err := ns.RestoreNote(r.Context(), id, c.Username)
 	if err != nil {

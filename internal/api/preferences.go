@@ -82,7 +82,7 @@ func (s *Server) setMyPreferences(w http.ResponseWriter, r *http.Request, c *Cal
 		return err
 	}
 	if err := p.Check(); err != nil {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return unfit(err)
 	}
 	if _, err := s.self(r, c); err != nil {
 		return err

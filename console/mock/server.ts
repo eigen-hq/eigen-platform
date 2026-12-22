@@ -619,7 +619,7 @@ const mailGuard: S["MailSenders"] = {
   hour: 100,
   day: 500,
   hold: true,
-  held: [{ address: "mira", at: msAgo(40 * 60_000), by: "cell", why: "Sent 412 mails in 20 minutes, 30 times her usual day, most to addresses that do not exist", evidence: ["412 recipients since 09:12 UTC", "171 bounced: user unknown"], says: "Held: 412 mails wait in the queue." }],
+  held: [{ address: "mira", at: msAgo(40 * 60_000), by: "cell", why: "Sent 412 mails in 20 minutes, 30 times the usual day, most to addresses that do not exist", evidence: ["412 recipients since 09:12 UTC", "171 bounced: user unknown"], says: "Held: 412 mails wait in the queue." }],
   own: [{ address: "newsletter", hour: 2000, day: 5000 }],
   today: [
     { address: "anna", sent: 23, bounced: 0, usual: 18 },

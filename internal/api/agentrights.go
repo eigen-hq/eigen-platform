@@ -416,7 +416,7 @@ func (s *Server) setRights(ctx context.Context, a *cellv1.Agent, rights []cellv1
 	}
 	err = s.Kube.Patch(ctx, a, client.RawPatch(types.MergePatchType, patch))
 	if apierrors.IsInvalid(err) {
-		return errorf(http.StatusBadRequest, "%v", err)
+		return notTaken(err)
 	}
 	if err != nil {
 		return err

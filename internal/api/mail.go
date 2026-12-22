@@ -654,9 +654,9 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 			domains = append(domains, strings.ToLower(d))
 		}
 	}
-	needAddress := "give a person a real mail address outside " + o.domain + " first: the check tries to reach the mail server of a person's address on port 25"
+	needAddress := "Give a person a mail address outside " + o.domain + " first."
 	if len(domains) == 0 {
-		return errorf(http.StatusBadRequest, "%s", needAddress)
+		return errorf(http.StatusBadRequest, "The cell has nobody to try it with | It tests whether mail gets out by reaching the mail server of a person's outside address. | %s", needAddress)
 	}
 	reach := s.CheckDelivery
 	if reach == nil {
@@ -665,7 +665,7 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	if err := reach(r.Context(), domains); errors.Is(err, errNoMailServer) {
-		return errorf(http.StatusBadRequest, "%v; %s", err, needAddress)
+		return errorf(http.StatusBadRequest, "The cell has nobody to try it with | None of the outside addresses it knows takes mail. | %[2]s | raw: %[1]v", err, needAddress)
 	} else if err != nil {
 		return errorf(http.StatusBadRequest, "The cell cannot send mail right now | Nothing went out. | Check under Mail what is missing (getMail) | raw: %v", err)
 	}

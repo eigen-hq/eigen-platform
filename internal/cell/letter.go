@@ -1,6 +1,7 @@
 package cell
 
 import (
+	"fmt"
 	"html"
 	"regexp"
 	"strings"
@@ -114,4 +115,20 @@ func letterHTML(subject, text string) string {
 		}
 	}
 	return b.String() + "</div>\n" + foot + "</body></html>\n"
+}
+
+// Unfit is why a value a person entered does not fit, in the parts of a
+// message (E-730): "What is wrong | Why | What to do | raw: technical text".
+// The API answers with the parts.
+func Unfit(format string, args ...any) error { return unfit(fmt.Sprintf(format, args...)) }
+
+type unfit string
+
+func (u unfit) Error() string { return string(u) }
+
+// Sentences is an error's text to show in one piece: the parts of one Unfit
+// wrote as sentences, without the technical one; any other as it is.
+func Sentences(err error) string {
+	said, _, _ := strings.Cut(err.Error(), " | raw: ")
+	return strings.ReplaceAll(strings.Replace(said, " | ", ". ", 1), " | ", " ")
 }

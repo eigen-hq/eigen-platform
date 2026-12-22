@@ -72,7 +72,7 @@ func (s *Server) makeFirstAccount(w http.ResponseWriter, r *http.Request, _ *Cal
 	}
 	name, email := strings.Join(strings.Fields(req.Name), " "), strings.TrimSpace(req.Email)
 	if name == "" || !cell.PlainName(name) {
-		return errorf(http.StatusBadRequest, "Tell me your name, without < and >")
+		return errorf(http.StatusBadRequest, "Your name is missing | It goes without the signs < and >. | Type it as people know you.")
 	}
 	if !cell.PlainAddress(email) {
 		return errorf(http.StatusBadRequest, "%q is no mail address | It needs an @ and a domain, like anna@example.com. | Check it for a typo.", email)

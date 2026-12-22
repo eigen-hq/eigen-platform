@@ -45,7 +45,7 @@ func (s *Server) setChannel(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	u, err := notify.URL(req.URL)
 	if err != nil {
-		return errorf(http.StatusBadRequest, "url: %v", err)
+		return errorf(http.StatusBadRequest, "This address does not work | The cell cannot send there. | Copy the whole webhook address from the service again. | raw: %v", err)
 	}
 	if err := s.sendTest(r.Context(), name, u); err != nil {
 		return err

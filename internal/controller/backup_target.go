@@ -265,7 +265,7 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 		invalid = placeInvalid(q, place, string(req.Data[cell.PlaceTitleKey]), running.Target, target)
 	}
 	if invalid != nil {
-		return ended(cell.CheckFailed, invalid.Error())
+		return ended(cell.CheckFailed, cell.Sentences(invalid))
 	}
 	conf, key := q.Conf(), []byte(q.PrivateKey)
 	// An SFTP server's host keys, read once at the first check: from then

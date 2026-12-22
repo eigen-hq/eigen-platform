@@ -577,7 +577,7 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	}
 	err = s.Identity.RemoveUser(ctx, name)
 	if errors.Is(err, keycloak.ErrServiceAccount) {
-		return false, errorf(http.StatusBadRequest, "%v", err)
+		return false, errorf(http.StatusBadRequest, "This account belongs to an agent | It goes when the agent goes. | Remove the agent instead. | raw: %v", err)
 	}
 	if err != nil {
 		return false, identityError(err)
@@ -1049,7 +1049,7 @@ func (s *Server) createGroup(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		return err
 	}
 	if strings.TrimSpace(req.Name) == "" {
-		return errorf(http.StatusBadRequest, "name is required")
+		return errorf(http.StatusBadRequest, "The name is missing | Every group needs one. | Type a name.")
 	}
 	kind, err := groupKind(req.Kind, req.Parent)
 	if err != nil {
@@ -1106,11 +1106,11 @@ func (s *Server) changeGroupMembers(w http.ResponseWriter, r *http.Request, _ *C
 		return err
 	}
 	if len(req.Add)+len(req.Remove) == 0 {
-		return errorf(http.StatusBadRequest, "add or remove someone")
+		return errorf(http.StatusBadRequest, "Nobody is chosen yet | Nothing would change. | Choose who comes in or goes.")
 	}
 	for _, u := range req.Add {
 		if slices.Contains(req.Remove, u) {
-			return errorf(http.StatusBadRequest, "%s is both added and removed", u)
+			return errorf(http.StatusBadRequest, "%s is on both lists | They cannot come in and go at once. | Take them off one of the two.", u)
 		}
 	}
 	for _, u := range append(slices.Clone(req.Add), req.Remove...) {

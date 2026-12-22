@@ -645,7 +645,7 @@ func (s *Server) runAppStep(ctx context.Context, c *Caller, st planStep, r *step
 			IsError bool `json:"isError"`
 		}
 		if json.Unmarshal(res, &out) == nil && out.IsError {
-			return errorf(http.StatusBadGateway, "%s's tool %s failed: %s", titleOf(app), st.Tool.Tool, excerpt(res, 500))
+			return errorf(http.StatusBadGateway, "%[1]s could not do this step | The app itself said no: %[3]s | Let an agent adjust the plan. | raw: tool %[2]s", titleOf(app), st.Tool.Tool, excerpt(res, 500))
 		}
 		r.Output = excerpt(res, 2000)
 		return nil
@@ -659,7 +659,7 @@ func (s *Server) runAppStep(ctx context.Context, c *Caller, st planStep, r *step
 		return err
 	}
 	if ans.Status >= 400 {
-		return errorf(http.StatusBadGateway, "%s answered %d: %s", titleOf(app), ans.Status, excerpt(ans.Body, 500))
+		return errorf(http.StatusBadGateway, "%[1]s could not do this step | The app itself said no: %[3]s | Let an agent adjust the plan. | raw: answered %[2]d", titleOf(app), ans.Status, excerpt(ans.Body, 500))
 	}
 	r.Output = fmt.Sprintf("%d %s", ans.Status, excerpt(ans.Body, 2000))
 	return nil
