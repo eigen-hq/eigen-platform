@@ -20,7 +20,7 @@ Before you start: you need an admin role.
 
 Result: the page says the app is back, with **Undo** beside it, and the app runs with the restored data. What the app wrote after that backup is gone from the app; the safety backup holds it.
 
-Tip: or ask the agents, for example "restore the wiki to yesterday". The agent tells you what will be lost, and you approve it under Changes, `https://console.{{domain}}/changes`: a restore an agent proposes never applies itself.
+Tip: or ask the agents, for example "restore the wiki to yesterday". Your request is the yes: it starts at once, with a safety backup first, and an undo brings back today's state. A restore the agent suggests itself waits under Changes, `https://console.{{domain}}/changes`.
 
 ## Bring a database back to a minute
 
@@ -33,7 +33,7 @@ When a mistake hit an app's PostgreSQL database at a known time, such as orders 
 
 Result: the database is as it was when that minute began. What was written to it after that is gone from the app; the safety backup holds it, and undoing the change brings it back.
 
-Tip: or ask Ops in the ask box, for example "someone deleted the orders in the shop at 14:05, bring its database back to 14:04". Ops checks that the database reaches that minute and proposes the restore, which you approve under Changes. The change names the minute and the base backup it starts from.
+Tip: or ask Ops in the ask box, for example "someone deleted the orders in the shop at 14:05, bring its database back to 14:04". Ops checks that the database reaches that minute and brings it back, since you asked for it. The change names the minute and the base backup it starts from.
 
 Note: a database reaches back to the oldest base backup in its archive, which the cell keeps as long as its backups. Each restore starts a new archive, whose first base backup comes with the app's next backup: until then the minutes after the restore cannot be reached, while those before it still can. MariaDB and MySQL come back only as a whole backup.
 
@@ -52,7 +52,7 @@ Note: the list shows what changed up to the app's newest backup. If you changed 
 
 Note: some apps keep their own list of files, such as a file sync app or a document archive. They show the file only after they next look through their files, by their own schedule or when an admin of the app asks them to.
 
-Tip: only admins see this list, since the names of files are what the apps hold. An agent proposes the same with `restoreApp` and a `path` from `getBackupChanges`; an admin approves it under Changes.
+Tip: only admins see this list, since the names of files are what the apps hold. An agent does the same with `restoreApp` and a `path` from `getBackupChanges`, by itself: the file comes back next to the original.
 
 ## Look into a backup as a copy
 
@@ -116,7 +116,7 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 
 ## Details
 
-- An admin approves a restore, or a manager for an app open only to their departments. It is always a high-risk change, also when an agent proposes it.
+- An admin starts a restore, asks an agent for it or approves one it suggests; a manager approves one for an app open only to their departments. It is always a high-risk change.
 - In order, a restore looks up the backup in the target, takes the safety backup, stops the app, puts back the app's keys where they differ, and then the files, the files of the app's own bucket if the backup held them, and the database from that time (the cell gives up after 6 hours). It starts the app, runs its after-backup hooks, and writes its sign-in client again, since the data may come from another time. The change shows the steps Back up the current state, Bring the backup back, Health check and Done.
 - The keys in a backup are the secrets and passwords the cell made for the app and the values people entered for it. On the cell that made the backup, a value someone entered since then stays; on a new cell and in a copy, the ones in the backup count. A backup made without them says "without its keys" on Backups: it cannot be opened as a copy and restores only on the cell that made it, and elsewhere the restore says so and leaves the app untouched.
 - A restore to a minute runs the same steps, with the database alone: it starts from the newest base backup that ended before the minute and replays the database's archive up to the minute. Agents and scripts use `restoreDatabase` with the minute; `listDatabases` gives, per database, the stretches it reaches.

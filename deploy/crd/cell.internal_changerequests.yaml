@@ -146,6 +146,14 @@ spec:
                       type: string
                     type: array
                 type: object
+              askedFor:
+                description: |-
+                  AskedFor are the words of the person an agent's task works for that
+                  ask for this change, as they wrote them (E-690): their request is the
+                  yes. Only the platform API writes it, once it found the words in the
+                  task and the person may make the change themselves.
+                maxLength: 1000
+                type: string
               at:
                 description: |-
                   At (action restore) brings back only the app's PostgreSQL database,
@@ -526,6 +534,9 @@ spec:
                 || self.accepts == oldSelf.accepts)
             - message: accepts is only for action reconnect
               rule: self.action == 'reconnect' || !has(self.accepts)
+            - message: askedFor is immutable
+              rule: has(self.askedFor) == has(oldSelf.askedFor) && (!has(self.askedFor)
+                || self.askedFor == oldSelf.askedFor)
             - message: task is immutable
               rule: has(self.task) == has(oldSelf.task) && (!has(self.task) || self.task
                 == oldSelf.task)

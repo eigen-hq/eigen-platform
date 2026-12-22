@@ -25,7 +25,7 @@ Warning: **Remove and delete the data** deletes the app's data in the cell, and 
 ## Good to know
 
 - With **Remove, keep the data**, the data stays in the cell. An app you install later under the same name takes it over.
-- An agent can propose a removal, but it always waits for a person.
+- Ask an agent to remove an app and it does, at once; the data stays, so installing it again brings it back. A removal it suggests itself waits for you, and so does deleting the data for good.
 
 ## If it does not work
 
@@ -34,5 +34,5 @@ Warning: **Remove and delete the data** deletes the app's data in the cell, and 
 
 ## Details
 
-- Agents propose a removal with `removeApp`. It waits for a person because deleting cannot be undone.
+- Agents remove an app with `removeApp`. With the data deleted too, it waits for a person, because that cannot be undone.
 - An admin's removal of someone else's personal app is a change that waits for approval like any other.

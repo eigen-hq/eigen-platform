@@ -80,7 +80,7 @@ An app you deployed from a repository keeps its version until you take what is n
 
 - **Update from source**, under **Versions** on its page, reads the repository again and prepares the update.
 - **Updates from its repository** follows the repository: **Each new release** or **Every new commit** instead of **Hold this version**. A release often appears before its image is built: the cell then waits up to an hour, tries again for a day, and the app stays on its version meanwhile.
-- **New builds of your own apps** on Updates, behind **Change** on **Update window**, decides for every such app whether its new build then waits: **Wait for an admin** (the default) or **Apply by themselves**. An app's own choice on its page wins.
+- **New builds of your own apps** on Updates, behind **Change** on **Update window**, decides for every such app whether its new build then waits: **Apply by themselves** (the default) or **Wait for an admin**. An app's own choice on its page wins.
 
 An app you changed in a copy of its source takes the project's new versions with your changes on them (Guide: Run your own version of an app).
 
@@ -116,6 +116,6 @@ Result: a new update puts back the settings the update replaced, with a backup f
 - An update by hand is fixed to the image of that version when you ask (Guide: Decide what waits for you). Further containers (a worker, a scheduler) keep theirs. A chart app's version is its chart version. A manager may approve an update of an app open only to their departments.
 - Repository: a release is a version tag such as `v1.4.0`, never a pre-release or an older one. **Every new commit** needs an app that follows a branch and takes each commit within 5 minutes. Only people switch this, not agents. Apps from an archive, a Compose file or a manifest update by a new deploy (Guide: Bring your own app).
 - **New builds of your own apps** under **Updates** sets this for every company app; an app's own **New builds** wins. A build that applies itself runs at any time of day and changes only the version, digest and tag; more access, outbound ports, more storage or a new company app wait for an admin. Personal apps take new builds without one.
-- An agent's update applies itself only when it changes the version, digests, title or resources (an app with data: only title or resources; a chart app: nothing), and not when the app's settings read the version or its image is not pinned. After one fails, the next for that app waits for a person. Admins can make an agent ask first (Guide: Control what the agents may do).
-- A rollback after an update by the update rule or from a repository puts the backup back. After an agent's update it puts the earlier settings back and keeps the data; the change names the backup, and a person decides on restoring it.
+- An agent's update to a new version applies itself, with a backup first; one of an app you hold at its version waits for you, unless you ask for it. Admins can make an agent ask first (Guide: Control what the agents may do).
+- A rollback after an update by the update rule or from a repository puts the backup back. So does one after an agent's new version. After an agent changed only settings, it puts the earlier ones back and keeps the data.
 - Restarts, restores and installs have no undo; removing an app undoes its install (Guide: Remove an app).

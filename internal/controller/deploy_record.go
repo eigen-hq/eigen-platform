@@ -399,8 +399,9 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		cr.Spec.Approval = cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyPersonal,
 			At: ptr(metav1.NewTime(r.now())), AppUID: cr.Spec.Approval.AppUID}
 	}
-	// A company app's new build from what it follows applies itself when
-	// the app or the cell says so (E-385); anything more waits for an admin.
+	// A company app's new build applies itself when a person ran it again,
+	// or the app or the cell says so (sourceApplies); anything more waits
+	// for an admin.
 	if st.Mode == "company" && cr.Spec.Action == actionUpdate && cr.Spec.BuildOnly(&app) == "" {
 		if ok, err := sourceApplies(ctx, r, d); err != nil {
 			return ctrl.Result{}, err

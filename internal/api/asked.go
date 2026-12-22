@@ -1,0 +1,332 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// A person's request is the yes to what they asked for (E-643, E-690). An
+// agent names it with the person's own words; the API finds them in what
+// that person wrote in the task, never in what the agent read, and holds
+// the call to the names in them: the app, a group, a person, an address.
+
+// AskedForHeader carries, on an agent's call, the words of the person its
+// task works for that ask for it, URL-encoded.
+const AskedForHeader = "X-Cell-Asked-For"
+
+// maxAskedFor bounds the words an agent quotes.
+const maxAskedFor = 1000
+
+// request is what a person asked an agent for: the words the agent quoted
+// and the person, an admin who could do it themselves. The zero value is
+// no request.
+type request struct {
+	Words string
+	By    *keycloak.User
+	// app is the app the task is about, which its words need not name.
+	app string
+}
+
+// askedFor is the request an agent's call names. Words that nobody wrote
+// are refused, so the agent quotes again; those of someone who may not do
+// it themselves, or that an assistant or an outside agent sent, are no yes
+// and the call goes on as unasked.
+func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (request, error) {
+	if header == "" {
+		return request{}, nil
+	}
+	words, err := url.QueryUnescape(header)
+	if words = strings.TrimSpace(words); err != nil || words == "" || utf8.RuneCountInString(words) > maxAskedFor {
+		return request{}, errorf(http.StatusBadRequest, "askedFor: the person's own words that ask for this, 1 to %d characters", maxAskedFor)
+	}
+	if task.Requester.Kind != "Human" {
+		return request{}, nil
+	}
+	wrote, err := s.wrote(ctx, task.Name)
+	if err != nil {
+		return request{}, err
+	}
+	if !slices.ContainsFunc(wrote, func(text string) bool { return mentions(text, words) }) {
+		return request{}, &Error{Status: http.StatusBadRequest, Code: "not-asked", Msg: "Nobody wrote these words in this task",
+			Detail: "askedFor holds words of " + task.Requester.Name + ", copied from one of their messages in this task. What you read or concluded is no request.",
+			Next:   []Step{{Text: "Copy the sentence that asks for it, or leave askedFor out: then the platform decides whether it waits for a person."}}}
+	}
+	if via, err := s.viaAssistant(ctx, task.Name); err != nil || via {
+		return request{}, err
+	}
+	u, err := s.requesterOf(ctx, task.Requester)
+	if err != nil || u == nil || u.Machine || RoleOf(u.Groups) != RoleAdmin {
+		return request{}, err
+	}
+	return request{Words: words, By: u, app: task.App}, nil
+}
+
+// wrote are the messages the person of task name wrote in it and in the
+// tasks above it: an agent wrote what a task below another starts with.
+func (s *Server) wrote(ctx context.Context, name string) ([]string, error) {
+	var texts []string
+	for name != "" {
+		var t cellv1.Task
+		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
+			return texts, client.IgnoreNotFound(err)
+		}
+		if t.Spec.Parent == "" && t.Spec.Kind == "ask" {
+			texts = append(texts, t.Spec.Input)
+		}
+		texts = append(texts, t.Status.Said...)
+		name = t.Spec.Parent
+	}
+	return texts, nil
+}
+
+// maxSaid is how many of a person's messages a task keeps to find a
+// request in.
+const maxSaid = 10
+
+// keepSaid keeps what the task's person wrote themselves.
+func keepSaid(t *cellv1.Task, c *Caller, text string) {
+	if c.Via != "" || c.Role == RoleAgent || t.Spec.Requester.Kind != "Human" || c.ID == "" || c.ID != t.Spec.Requester.ID {
+		return
+	}
+	t.Status.Said = append(t.Status.Said, text)
+	if n := len(t.Status.Said); n > maxSaid {
+		t.Status.Said = t.Status.Said[n-maxSaid:]
+	}
+}
+
+// mentions tells whether text holds words, whole and in order, whatever
+// their case, spacing and punctuation.
+func mentions(text, words string) bool {
+	plain := func(s string) string {
+		return " " + strings.Join(strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }), " ") + " "
+	}
+	w := plain(words)
+	return strings.TrimSpace(w) != "" && strings.Contains(plain(text), w)
+}
+
+// names tells whether the request names one of ways to say the same thing,
+// such as a person's user name and their name.
+func (q request) names(ways ...string) bool {
+	return slices.ContainsFunc(ways, func(w string) bool { return w != "" && mentions(q.Words, w) })
+}
+
+// about tells whether the request is about app, called title.
+func (q request) about(app, title string) bool {
+	return q.By != nil && (app == q.app || app == copyName(q.app) || q.names(app, title))
+}
+
+// opens tells whether the request covers what a change opens: it names
+// each group, person, address or app, and at most one thing without a name
+// of its own, such as the internet.
+func (q request) opens(named, kinds []string) bool {
+	return len(kinds) <= 1 && !slices.ContainsFunc(named, func(n string) bool { return !q.names(n) })
+}
+
+// covers tells whether the request asks for change spec of app (nil for an
+// install).
+func (q request) covers(spec cellv1.ChangeRequestSpec, app *cellv1.App) bool {
+	var cur, next cellv1.AppSpec
+	if app != nil {
+		cur = app.Spec
+	}
+	next, writes, err := spec.Next(app)
+	if err != nil {
+		return false
+	}
+	title := cur.Title
+	if app == nil {
+		title = next.Title
+	}
+	if !q.about(spec.App, title) {
+		return false
+	}
+	// The catalog's entry is what they asked for by its name; the API holds
+	// the rest of it to the catalog.
+	if !writes || spec.Action == "install" {
+		return !slices.ContainsFunc(next.Access.Groups, func(g string) bool { return !q.names(g) })
+	}
+	return q.opens(cellv1.Widens(spec.App, cur, next))
+}
+
+// person is the caller the request's person is, for what runs as them.
+func (q request) person() *Caller {
+	return &Caller{ID: q.By.UID, Username: q.By.Username, Role: RoleAdmin, Groups: q.By.Groups}
+}
+
+// whenAsked are the settings a person's request sets at once, without a
+// proposal, with what the request must name. The others wait: they need a
+// credential, or let someone from outside in.
+var whenAsked = map[string]func(r *http.Request, body map[string]any) []string{
+	"PUT /v0/mail/domain": func(_ *http.Request, b map[string]any) []string { return []string{text(b["domain"])} },
+	"PUT /v0/users/{name}/leave": func(r *http.Request, b map[string]any) []string {
+		if reader := text(b["reader"]); reader != "" {
+			return []string{r.PathValue("name"), reader}
+		}
+		return []string{r.PathValue("name")}
+	},
+	"PUT /v0/models/cell/{name}": func(r *http.Request, _ map[string]any) []string { return []string{r.PathValue("name")} },
+	"PUT /v0/places/{place}":     func(r *http.Request, _ map[string]any) []string { return []string{r.PathValue("place")} },
+	"POST /v0/deploys": func(_ *http.Request, b map[string]any) []string {
+		if text(b["kind"]) == "catalog" {
+			return []string{text(b["catalog"])}
+		}
+		return []string{text(b["url"])}
+	},
+	"POST /v0/mcp-servers/{name}/tools/{tool}": func(r *http.Request, _ map[string]any) []string { return []string{r.PathValue("name")} },
+}
+
+func text(v any) string {
+	s, _ := v.(string)
+	return s
+}
+
+// orAsked runs a setting an agent proposes at once, as the person who asked
+// for it; without such a request it goes on with propose.
+func (s *Server) orAsked(rt route, propose func(http.ResponseWriter, *http.Request, *Caller) error) func(http.ResponseWriter, *http.Request, *Caller) error {
+	names := whenAsked[rt.method+" "+rt.path]
+	if names == nil {
+		return propose
+	}
+	return func(w http.ResponseWriter, r *http.Request, c *Caller) error {
+		q := taskOf(r.Context()).Asked
+		if q.By == nil {
+			return propose(w, r, c)
+		}
+		raw, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		if err != nil {
+			return bodyError(err, nil)
+		}
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		var body map[string]any
+		_ = json.Unmarshal(raw, &body)
+		for _, n := range names(r, body) {
+			ways := []string{n}
+			if rt.path == "/v0/users/{name}/leave" {
+				if ways, err = s.waysToSay(r.Context(), n); err != nil {
+					return err
+				}
+			}
+			if !q.names(ways...) {
+				return propose(w, r, c)
+			}
+		}
+		actionDetail(r.Context(), q.says())
+		return rt.handle(w, r.WithContext(s.asAsked(r.Context())), q.person())
+	}
+}
+
+// says is the request for the record.
+func (q request) says() string {
+	return fmt.Sprintf("%s asked for it: %q", q.By.Username, q.Words)
+}
+
+// asAsked is ctx for what runs as the person who asked: the changes it
+// starts are the task's, whose agent hears how they end.
+func (s *Server) asAsked(ctx context.Context) context.Context {
+	return context.WithValue(ctx, proposalTaskKey{}, taskOf(ctx).Name)
+}
+
+// waysToSay are the names people use for the account username.
+func (s *Server) waysToSay(ctx context.Context, username string) ([]string, error) {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return nil, identityError(err)
+	}
+	ways := []string{username}
+	for _, u := range users {
+		if u.Username == username {
+			ways = append(ways, u.Name, u.Email)
+		}
+	}
+	return ways, nil
+}
+
+// planAsked tells whether the request asks for everything plan p does: it
+// names each app, group and person. A step that deletes, or acts in an app
+// no backup brings back, waits for a person, as does one of a kind the
+// agent asks first for.
+func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error) {
+	task := taskOf(ctx)
+	q := task.Asked
+	if q.By == nil {
+		return false, nil
+	}
+	person := func(username, name string) (bool, error) {
+		ways, err := s.waysToSay(ctx, username)
+		return q.names(append(ways, name)...), err
+	}
+	added := map[string]string{}
+	for _, st := range p.Steps {
+		if st.Person != nil {
+			added[st.Person.Username] = st.Person.Name
+		}
+	}
+	for _, st := range p.Steps {
+		ok, kind := false, ""
+		var err error
+		switch {
+		case st.Group != nil:
+			ok = !st.Group.Remove && q.names(st.Group.Name)
+		case st.Members != nil:
+			ok = q.names(st.Members.Group)
+			for _, u := range slices.Concat(st.Members.Add, st.Members.Remove) {
+				if ok && err == nil {
+					ok, err = person(u, added[u])
+				}
+			}
+		case st.Person != nil:
+			ok = q.names(st.Person.Username, st.Person.Name) && (st.Person.Email == "" || q.names(st.Person.Email))
+		default:
+			var name string
+			switch {
+			case st.Access != nil:
+				name, kind = st.Access.App, "update"
+			case st.Command != nil:
+				name, ok = st.Command.App, st.Command.Effect != cellv1.EffectDelete
+			case st.Tool != nil:
+				name, kind = st.Tool.App, "call"
+			case st.Call != nil:
+				name, kind, ok = st.Call.App, "call", st.Call.Method != http.MethodDelete
+			}
+			app, e := s.app(ctx, name)
+			if e != nil {
+				return false, e
+			}
+			about := q.about(app.Name, app.Spec.Title)
+			switch {
+			case st.Access != nil:
+				next := app.Spec
+				next.Access.Groups = st.Access.Groups
+				ok = about && q.opens(cellv1.Widens(app.Name, app.Spec, next))
+			case st.Tool != nil:
+				m, e := s.markOf(ctx, app, whom{ID: q.By.UID, Username: q.By.Username}, toolCall(st.Tool.Tool, st.Tool.Arguments))
+				ok = e == nil && about && app.Backed() && (m.Destructive == nil || !*m.Destructive)
+			default:
+				ok = ok && about && app.Backed()
+			}
+		}
+		if err != nil || !ok {
+			return false, err
+		}
+		if kind != "" {
+			if ask, err := s.asksFirst(ctx, agentOf(ctx), task.Ancestors, kind); err != nil || ask {
+				return false, err
+			}
+		}
+	}
+	return true, nil
+}

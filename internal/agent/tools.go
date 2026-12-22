@@ -86,6 +86,13 @@ func parseOperations(spec []byte) ([]operation, error) {
 	return ops, nil
 }
 
+// askedFor is the argument of every tool a person's request is the yes for
+// (x-asked-for in the contract, E-690); it goes in AskedForHeader.
+const (
+	askedFor     = "askedFor"
+	askedForSays = "The person's own words in this task that ask for exactly this, copied from one of their messages, with the names in it (the app, group, person, address). Their request is the yes, so it does not wait for another. Leave it out for what they did not ask for."
+)
+
 func parseOperation(doc map[string]any, method, path string, item, o map[string]any) (operation, error) {
 	op := operation{Method: method, Path: path, in: map[string]string{}}
 	op.Name, _ = o["operationId"].(string)
@@ -151,6 +158,11 @@ func parseOperation(doc map[string]any, method, path string, item, o map[string]
 			if err := add(name, "body", s, slices.Contains(bodyReq, any(name))); err != nil {
 				return op, err
 			}
+		}
+	}
+	if o["x-asked-for"] == true {
+		if err := add(askedFor, "header", map[string]any{"type": "string", "maxLength": 1000, "description": askedForSays}, false); err != nil {
+			return op, err
 		}
 	}
 	slices.Sort(required)
@@ -241,7 +253,7 @@ func (op operation) request(args json.RawMessage) (string, any, error) {
 				s = string(raw) // a number or a boolean as the model wrote it
 			}
 			query.Set(name, s)
-		case "path":
+		case "path", "header":
 		default:
 			return "", nil, fmt.Errorf("unknown argument %q; %s takes %s", name, op.Name, strings.Join(slices.Sorted(maps.Keys(op.in)), ", "))
 		}
@@ -299,6 +311,11 @@ func (a *Agent) tools(task string, names, without, given []string) ([]tool, erro
 				path, body, err := op.request(args)
 				if err != nil {
 					return "", err
+				}
+				if op.in[askedFor] != "" {
+					var in map[string]any
+					_ = json.Unmarshal(args, &in)
+					ctx = context.WithValue(ctx, askedForKey{}, in[askedFor])
 				}
 				return a.call(ctx, op.Method, path, task, body)
 			}})

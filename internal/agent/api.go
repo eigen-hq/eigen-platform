@@ -28,6 +28,12 @@ const StepHeader = "X-Cell-Step"
 // CallHeader, E-184).
 const CallHeader = "X-Cell-Call"
 
+// AskedForHeader carries the person's words that ask for a call, URL-encoded
+// (internal/api.AskedForHeader, E-690).
+const AskedForHeader = "X-Cell-Asked-For"
+
+type askedForKey struct{}
+
 // AttemptHeader carries the claim the agent runs a task under
 // (internal/api.AttemptHeader, E-184).
 const AttemptHeader = "X-Cell-Attempt"
@@ -185,6 +191,9 @@ func (c *API) do(ctx context.Context, method, path, task string, in any) (int, [
 			req.Header.Set(TaskHeader, task)
 			if k, ok := ctx.Value(callKey{}).(string); ok {
 				req.Header.Set(CallHeader, k)
+			}
+			if q, ok := ctx.Value(askedForKey{}).(string); ok && q != "" {
+				req.Header.Set(AskedForHeader, url.QueryEscape(q))
 			}
 		}
 		resp, err := c.HTTP.Do(req)

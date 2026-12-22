@@ -42,8 +42,9 @@ const (
 	SourceWait  = "wait"
 )
 
-// DefaultUpdateWindow is 01:00 to 05:00 in the cell's time zone.
-var DefaultUpdateWindow = UpdateWindow{Start: 1, Hours: 4, SourceUpdates: SourceWait}
+// DefaultUpdateWindow is 01:00 to 05:00 in the cell's time zone; new
+// builds of the company's own apps apply themselves at any time (E-690).
+var DefaultUpdateWindow = UpdateWindow{Start: 1, Hours: 4, SourceUpdates: SourceApply}
 
 // Valid says what is wrong with w, "" for nothing.
 func (w UpdateWindow) Valid() string {
@@ -92,7 +93,7 @@ func ReadUpdateWindow(ctx context.Context, c client.Reader) (UpdateWindow, error
 	}
 	d := cm.Data
 	w := DefaultUpdateWindow
-	w.TimeZone, w.SourceUpdates = d["timeZone"], cmp.Or(d["sourceUpdates"], SourceWait)
+	w.TimeZone, w.SourceUpdates = d["timeZone"], cmp.Or(d["sourceUpdates"], w.SourceUpdates)
 	var err error
 	if d["start"] != "" {
 		w.Start, err = strconv.Atoi(d["start"])

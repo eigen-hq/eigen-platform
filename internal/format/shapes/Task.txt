@@ -136,6 +136,8 @@ status.runs[].number integer required
 status.runs[].phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput required
 status.runs[].result string
 status.runs[].stopped boolean
+status.said array
+status.said[] string
 status.startedAt string
 status.stopped object
 status.stopped.at string required

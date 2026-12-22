@@ -121,6 +121,9 @@
   <span class="nm">{who} {agent ? "recommends it" : "asks for it"}<small>{sentence(c.reason) || (c.mayDecide ? "No reason given." : "An admin decides.")}</small></span>
   <span class="tr"><time datetime={c.createdAt}>{ago(c.createdAt)}</time></span>
 </div>
+{#if c.whyYou}
+  <div class="prow"><span class="mt neu"><Icon name="user" /></span><span class="nm">Why it asks first<small>Because {c.whyYou.replace(/\.$/, "")}.</small></span></div>
+{/if}
 {#if c.command?.argv?.length && !c.command.trusted}
   <div class="prow"><span class="mt neu"><Icon name="warn" /></span><span class="nm">{who} expects it {EXPECT[c.command.effect]}<small>The platform cannot check that, so it backs {title} up first.</small></span></div>
 {/if}

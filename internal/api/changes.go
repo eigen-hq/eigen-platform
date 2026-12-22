@@ -36,7 +36,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	if mine || !forViewer(c) {
 		return v
 	}
-	v.Patch, v.Replace, v.Proposed, v.Message, v.Output, v.RuleOffer, v.Path = json.RawMessage("null"), nil, nil, "", "", nil, ""
+	v.Patch, v.Replace, v.Proposed, v.Message, v.Output, v.RuleOffer, v.Path, v.AskedFor, v.WhyYou = json.RawMessage("null"), nil, nil, "", "", nil, "", "", ""
 	if v.Command != nil {
 		v.Command = &cellv1.ChangeCommand{Help: v.Command.Help, Effect: v.Command.Effect, Trusted: v.Command.Trusted}
 	}
@@ -65,13 +65,17 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 // --- change log ------------------------------------------------------------
 
 type changeView struct {
-	Name      string          `json:"name"`
-	App       string          `json:"app"`
-	Action    string          `json:"action"`
-	Requester requesterView   `json:"requester"`
-	Reason    string          `json:"reason"`
-	Risk      string          `json:"risk"`
-	Patch     json.RawMessage `json:"patch"`
+	Name      string        `json:"name"`
+	App       string        `json:"app"`
+	Action    string        `json:"action"`
+	Requester requesterView `json:"requester"`
+	Reason    string        `json:"reason"`
+	// AskedFor are the words of the person who asked an agent for it, WhyYou
+	// is why an agent's change waits for a person (E-690). Viewers get none.
+	AskedFor string          `json:"askedFor,omitempty"`
+	WhyYou   string          `json:"whyYou,omitempty"`
+	Risk     string          `json:"risk"`
+	Patch    json.RawMessage `json:"patch"`
 	// Replace is the whole manifest an update writes in place of Patch.
 	Replace json.RawMessage `json:"replace,omitempty"`
 	// Proposed is the patch as proposed, when the person who approved edited
@@ -170,7 +174,7 @@ type rollbackView struct {
 // rollbackOf says what a rollback of cr does to app as it is now, by the
 // change controller's rules: an update backs up an app with data first
 // unless it is personal (E-189), and restores that backup on a rollback
-// unless it applied itself (E-205).
+// unless it applied itself on the same build (E-205, E-690).
 func rollbackOf(cr *cellv1.ChangeRequest, app *cellv1.App) *rollbackView {
 	if (cr.Spec.Action != "" && cr.Spec.Action != "update") || app == nil {
 		return &rollbackView{Kind: "none"}
@@ -179,7 +183,7 @@ func rollbackOf(cr *cellv1.ChangeRequest, app *cellv1.App) *rollbackView {
 	if next, ok, err := cr.Spec.Next(app); ok && err == nil {
 		keeps = cellv1.Grown(app.Spec, next)
 	}
-	if !app.Backed() || cr.Spec.Approval.By == cellv1.PolicyAutonomy {
+	if !app.Backed() || cr.Spec.KeepsData(app.Spec) {
 		return &rollbackView{Kind: "spec", Keeps: keeps}
 	}
 	v := &rollbackView{Kind: "restore", Loses: []string{}, Keeps: keeps}
@@ -242,6 +246,7 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 		StartedAt: timePtr(cr.Status.StartedAt), FinishedAt: timePtr(cr.Status.FinishedAt),
 		Backup: cr.Status.Backup, Restore: cr.Status.Restore, Task: cr.Spec.Task,
 		Checks: []checkView{}, CheckedFrom: timePtr(cr.Status.CheckedFrom),
+		AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
 		Command: cr.Spec.Command, Direct: cr.Spec.Direct, Call: cr.Spec.Call, Output: cr.Status.Output,
 	}
 	for i, c := range cr.Spec.Checks {

@@ -13,7 +13,6 @@ import (
 	"strings"
 	"time"
 
-	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -114,6 +113,8 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	if task, ok := ctx.Value(proposalTaskKey{}).(string); ok && spec.Task == "" {
 		spec.Task = task
 	}
+	// why a person decides on an agent's change (E-690).
+	why := ""
 	if c.Role == RoleAgent {
 		// An agent proposes changes only for the app its task is about,
 		// and for that app's copy (E-319).
@@ -172,30 +173,40 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		if n >= maxFailedChanges {
 			return nil, errorf(http.StatusConflict, "%d changes of task %s failed or rolled back: propose no more, answer with what they showed", n, task.Name)
 		}
-		// After one failed or a person rejected one, or while one has not
-		// ended (it may yet fail), or one of the app that applied itself,
-		// a person looks at the next; so too after
-		// the app's last change applied itself and failed, whichever task
-		// proposes the next (a diagnosis of that failure would repeat it).
-		relapse := last != nil && last.Spec.Approval.By == cellv1.PolicyAutonomy &&
+		// After a person rejected one, or while one has not ended (it may
+		// yet fail), or one of the app that applied itself, a person looks at
+		// the next; so too after the app's last change applied itself and
+		// failed in another task (a diagnosis of that failure would repeat
+		// it). The task itself tries another way, up to the cap (E-690).
+		relapse := last != nil && last.Spec.Approval.By == cellv1.PolicyAutonomy && last.Spec.Task != task.Name &&
 			(last.Status.Phase == cellv1.RunFailed || last.Status.Phase == cellv1.RunRolledBack)
 		// A change of a copy applies itself also after another failed:
 		// trying is what the copy is for (E-319).
 		tries := target != nil && target.Spec.CopyOf != nil
 		// A command that only reads changes nothing to repeat (E-531).
 		reads := spec.Command.Reads()
-		if (n == 0 && !open && !rejected && !relapse || tries || reads) && spec.AppliesItselfOn(target) {
+		if task.Asked.covers(spec, target) {
+			spec.AskedFor = task.Asked.Words
+		}
+		app := &cellv1.App{}
+		switch {
+		case !tries && !reads && rejected:
+			why = "a person said no to a change of this task"
+		case !tries && !reads && open:
+			why = "another change of the app or the task has not ended"
+		case !tries && !reads && relapse:
+			why = "the app's last change applied itself and failed"
+		default:
 			ask, err := s.asksFirst(ctx, agentOf(ctx), task.Ancestors, spec.Action)
 			if err != nil {
 				return nil, err
 			}
-			ok, app := false, &cellv1.App{}
-			if !ask {
-				if ok, err = s.appliesItself(ctx, spec, task, app); err != nil {
-					return nil, err
-				}
+			if ask {
+				why = "a person set the agent to ask first"
+			} else if why, err = s.whyPerson(ctx, spec, task, app); err != nil {
+				return nil, err
 			}
-			if ok {
+			if why == "" {
 				spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyAutonomy, &metav1.Time{Time: s.now()}
 				// It runs only on the app as it was judged here; an install
 				// has none.
@@ -235,6 +246,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 			if strings.HasSuffix(spec.Reason, reusesData+spec.App) {
 				warn = reusesData + spec.App
 			}
+			if spec.AskedFor != "" {
+				spec.AskedFor = "in task " + task.Name + ", which only " + task.Requester.Name + " reads"
+			}
 			spec.Reason = fmt.Sprintf("%s of %s by task %s, which read what only %s reads: its reasons stay in the task%s", cmp.Or(spec.Action, "update"), spec.App, task.Name, task.Requester.Name, warn)
 		}
 	}
@@ -252,6 +266,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	}
 	for _, a := range pin {
 		cr.Annotations = map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(a.Generation, 10), cellv1.AnnotationAppUID: string(a.UID)}
+	}
+	if c.Role == RoleAgent && spec.Approval.Decision == "" && why != "" {
+		metav1.SetMetaDataAnnotation(&cr.ObjectMeta, cellv1.AnnotationWhyPerson, why)
 	}
 	affects(ctx, "app/"+spec.App)
 	if err := s.Kube.Create(ctx, cr); err != nil {
@@ -325,61 +342,90 @@ func (s *Server) asksFirst(ctx context.Context, agent *cellv1.Agent, ancestors [
 	return false, nil
 }
 
-// appliesItself tells whether an agent's change of a kind that applies
-// itself does so for this app and task: what NeedsPerson leaves of an
-// update or a restart, or an install onto no earlier installation's data:
-// of a catalog app as the catalog has it (E-237), or of the copy of the
-// task's app to try a change on, while the cell has room for it (E-460);
-// and a task for someone who could make the change: the operator, or an
-// active admin (E-91), not through their assistant.
-func (s *Server) appliesItself(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef, a *cellv1.App) (bool, error) {
+// whyPerson says why a person decides on an agent's change, "" when it
+// applies itself (E-690): what cellv1's WhyPerson says of the change; an
+// install of anything but a catalog app as the catalog has it (E-237) or
+// the copy of the task's app to try a change on (E-460), or onto an earlier
+// installation's data; more disk than the machines have; and a task for
+// nobody who could make the change: the operator, or an active admin
+// (E-91), not through their assistant. It reads the app into a.
+func (s *Server) whyPerson(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef, a *cellv1.App) (string, error) {
 	if spec.Action == "install" {
-		fits := s.copyFits
 		if spec.App != copyName(task.App) {
-			fits = s.fromCatalog
+			if ok, err := s.fromCatalog(spec); err != nil || !ok {
+				return "it is no app of the catalog as the catalog has it", err
+			}
+		} else if ok, err := s.copyFits(ctx, spec.Patch); err != nil || !ok {
+			return "the machines have no room for the copy, or it is not of the newest backup", err
 		}
-		if ok, err := fits(ctx, spec.Patch); err != nil || !ok {
-			return false, err
+		if left, err := s.leftData(ctx, spec.App); err != nil || left {
+			return "an earlier installation's data goes to the app", err
 		}
-		var ns corev1.Namespace
-		if err := s.Kube.Get(ctx, client.ObjectKey{Name: "app-" + spec.App}, &ns); !apierrors.IsNotFound(err) {
-			return false, err
+		if why := spec.WhyPerson(nil); why != "" {
+			return why, nil
 		}
 	} else {
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, a); err != nil {
-			return false, client.IgnoreNotFound(err)
+			return "the app is not installed", client.IgnoreNotFound(err)
 		}
-		// A command that reads or adds, and a call inside the app (E-608),
-		// change neither spec nor version.
-		if spec.Action != "call" && !spec.Command.Quiet() && a.NeedsPerson(spec.Patch) {
-			return false, nil
+		if why := spec.WhyPerson(a); why != "" {
+			return why, nil
 		}
-		// The operator refuses what applies itself on an unpinned image.
-		var pods corev1.PodList
-		if err := s.appList(ctx, &pods, "app-"+a.Name); err != nil || cellv1.RunsLatest(podSpecs(pods.Items)...) {
-			return false, err
+		if why, err := s.roomToGrow(ctx, spec, a); err != nil || why != "" {
+			return why, err
 		}
 	}
+	const nobody = "the task works for nobody who could decide it"
 	if via, err := s.viaAssistant(ctx, task.Name); err != nil || via {
-		return false, err
+		return nobody, err
 	}
 	switch task.Requester.Kind {
 	case "Operator":
-		return true, nil
+		return "", nil
 	case "Human":
 		// A locked admin keeps their groups: requesterOf counts only an
 		// active account. A machine account in the admins is no person who
 		// could decide.
-		u, err := s.requesterOf(ctx, task.Requester)
-		return err == nil && u != nil && RoleOf(u.Groups) == RoleAdmin && !u.Machine, err
+		if u, err := s.requesterOf(ctx, task.Requester); err != nil || u != nil && RoleOf(u.Groups) == RoleAdmin && !u.Machine {
+			return "", err
+		}
 	}
-	return false, nil
+	return nobody, nil
 }
 
-// fromCatalog tells whether an install's spec is a catalog entry's with at
-// most its subdomain chosen: other groups would open it to more people.
-func (s *Server) fromCatalog(_ context.Context, patch *apiextensionsv1.JSON) (bool, error) {
+// roomToGrow says why the machines' disks do not hold what an update grows,
+// "" when they do: more disk costs money (E-643).
+func (s *Server) roomToGrow(ctx context.Context, spec cellv1.ChangeRequestSpec, a *cellv1.App) (string, error) {
+	next, ok, err := spec.Next(a)
+	if !ok || err != nil || len(cellv1.Grown(a.Spec, next)) == 0 {
+		return "", err
+	}
+	var more int64
+	for _, v := range next.Needs.Volumes {
+		for _, c := range a.Spec.Needs.Volumes {
+			if c.Name == v.Name {
+				more += v.Size.Value() - c.Size.Value()
+			}
+		}
+	}
+	if c, n := a.Spec.Needs.Database, next.Needs.Database; c != nil && n != nil {
+		was, now := c.Room(), n.Room()
+		more += now.Value() - was.Value()
+	}
+	// ok is false without Longhorn: a local cell, whose disk nobody measures.
+	room, ok, err := health.Room(ctx, s.Kube)
+	if err != nil || !ok || more <= room {
+		return "", err
+	}
+	return "the machines' disks have no room for that much more", nil
+}
+
+// fromCatalog tells whether an install is a catalog entry's with at most
+// its subdomain chosen, and the groups a person asked for: others would open
+// it to more people.
+func (s *Server) fromCatalog(cr cellv1.ChangeRequestSpec) (bool, error) {
 	var spec cellv1.AppSpec
+	patch := cr.Patch
 	if patch == nil || json.Unmarshal(patch.Raw, &spec) != nil {
 		return false, nil
 	}
@@ -389,6 +435,9 @@ func (s *Server) fromCatalog(_ context.Context, patch *apiextensionsv1.JSON) (bo
 	}
 	for _, e := range apps {
 		e.Spec.Access.Subdomain = spec.Access.Subdomain
+		if cr.AskedFor != "" {
+			e.Spec.Access.Groups = spec.Access.Groups
+		}
 		raw, err := json.Marshal(e.Spec)
 		if err != nil {
 			return false, err
@@ -437,14 +486,6 @@ func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (boo
 	return err == nil && (!ok || need <= room), err
 }
 
-func podSpecs(pods []corev1.Pod) []corev1.PodSpec {
-	specs := make([]corev1.PodSpec, len(pods))
-	for i, p := range pods {
-		specs[i] = p.Spec
-	}
-	return specs
-}
-
 // changeForAgent is v as c reads it: what an agent reads reaches the model
 // provider, so a secret's value in the patch stays back (E-103).
 func changeForAgent(c *Caller, v changeView) changeView {
@@ -461,8 +502,9 @@ func changeForAgent(c *Caller, v changeView) changeView {
 }
 
 // changeTarget is the app an agent's change in task is for (nil for an
-// install): the task's app, its copy (E-319), or one an admin gave the
-// agent (E-462). Anything else is refused.
+// install): the task's app, its copy (E-319), one an admin gave the agent
+// (E-462), or in a task about the cell the company's app they asked to
+// change by its name (E-690). Anything else is refused.
 func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef) (*cellv1.App, error) {
 	refuse := errorf(http.StatusForbidden, "task %s is about %s, not %s", task.Name, cellOr(task.App), spec.App)
 	// A task about the cell proposes deleting the data a removed app left
@@ -481,13 +523,31 @@ func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec
 	// (E-536), and sends the calls their rules let through (E-608).
 	cellWide := task.App == "" && (spec.Action == "command" || spec.Action == "direct" || spec.Action == "call") && !task.reaches(spec.App)
 	given := spec.App != task.App && (task.reaches(spec.App) || cellWide)
-	if spec.App != task.App && spec.App != copyName(task.App) && !given {
+	asked := task.App == "" && !given && task.Asked.By != nil
+	if spec.App != task.App && spec.App != copyName(task.App) && !given && !asked {
 		return nil, refuse
 	}
 	var app cellv1.App
 	err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &app)
 	if err != nil && !apierrors.IsNotFound(err) {
 		return nil, err
+	}
+	if asked {
+		title, install := app.Spec.Title, err != nil && spec.Action == "install" && spec.Patch != nil
+		if install {
+			var next cellv1.AppSpec
+			if json.Unmarshal(spec.Patch.Raw, &next) != nil {
+				return nil, refuse
+			}
+			title = next.Title
+		}
+		if err != nil && !install || app.Spec.Owner != "" || !task.Asked.about(spec.App, title) {
+			return nil, refuse
+		}
+		if install {
+			return nil, nil
+		}
+		return &app, nil
 	}
 	if given {
 		// An admin gave the agent this app (E-462).

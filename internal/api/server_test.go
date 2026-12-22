@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -310,6 +311,8 @@ type harness struct {
 	// call is the key an agent sends with its calls (E-184), attempt the
 	// claim it runs under.
 	call, attempt string
+	// asked are the words of the person the agent quotes (E-690).
+	asked string
 }
 
 // signIn keeps refresh as account id's sign-in for agents ("" drops it).
@@ -487,6 +490,9 @@ func (h *harness) do(method, path, token string, body any) (int, any) {
 	}
 	if strings.HasPrefix(token, "agent") && h.agentTask != "" {
 		req.Header.Set(TaskHeader, h.agentTask)
+		if h.asked != "" {
+			req.Header.Set(AskedForHeader, url.QueryEscape(h.asked))
+		}
 		if h.call != "" {
 			req.Header.Set(CallHeader, h.call)
 		}
@@ -1129,50 +1135,22 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 	if by := decided("DELETE", "/v0/apps/notes", nil); by != "" {
 		t.Errorf("remove: %q", by)
 	}
-	// A restart may pull a newer image of an unpinned latest tag.
+	// A restart runs what the app names, a tag that moves and a chart's
+	// images included: the operator checks it and puts back what ran.
 	var notes cellv1.App
-	setTag := func(tag string) {
-		t.Helper()
-		if err := h.kube.Get(ctx, client.ObjectKey{Name: "notes"}, &notes); err != nil {
-			t.Fatal(err)
-		}
-		notes.Spec.Source.Image.Tag = tag
-		if err := h.kube.Update(ctx, &notes); err != nil {
-			t.Fatal(err)
-		}
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "notes"}, &notes); err != nil {
+		t.Fatal(err)
 	}
-	setTag("latest")
-	if by := restart(); by != "" {
-		t.Errorf("restart on latest: %q", by)
-	}
-	setTag("")
-	// Or of one a chart runs, which only its pods show.
-	pod := func(name, image string) *corev1.Pod {
-		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "app-notes"},
-			Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "c", Image: image}}}}
-	}
-	for _, p := range []*corev1.Pod{pod("pinned", "example/notes:1.0"), pod("digest", "example/side@sha256:0a")} {
-		if err := h.kube.Create(ctx, p); err != nil {
-			t.Fatal(err)
-		}
+	notes.Spec.Source.Image.Tag = "latest"
+	if err := h.kube.Update(ctx, &notes); err != nil {
+		t.Fatal(err)
 	}
 	if by := restart(); by != cellv1.PolicyAutonomy {
-		t.Errorf("restart on pinned pods: %q", by)
+		t.Errorf("restart on latest: %q", by)
 	}
-	for _, image := range []string{"registry:5000/example/cache", "example/cache:latest", "example/cache:stable always", "example/cache:latest@sha256:0a always"} {
-		floating := pod("floating", strings.TrimSuffix(image, " always"))
-		if strings.HasSuffix(image, " always") {
-			floating.Spec.Containers[0].ImagePullPolicy = corev1.PullAlways
-		}
-		if err := h.kube.Create(ctx, floating); err != nil {
-			t.Fatal(err)
-		}
-		if by := restart(); by != "" {
-			t.Errorf("restart beside %s: %q", image, by)
-		}
-		if err := h.kube.Delete(ctx, floating); err != nil {
-			t.Fatal(err)
-		}
+	notes.Spec.Source.Image.Tag = ""
+	if err := h.kube.Update(ctx, &notes); err != nil {
+		t.Fatal(err)
 	}
 	// The app's last change applied itself and failed, in another task: a
 	// person looks at the next, until one of theirs ended.
@@ -1270,29 +1248,7 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 	if by := update(map[string]any{"version": "1.3"}); by != cellv1.PolicyAutonomy {
 		t.Errorf("update of a personal app without data: %q", by)
 	}
-	// A chart app restarts on its own only while it does not answer.
-	if err := h.kube.Get(ctx, client.ObjectKey{Name: "ops"}, &ops); err != nil {
-		t.Fatal(err)
-	}
-	ops.Spec.AskFirst = nil
-	if err := h.kube.Update(ctx, &ops); err != nil {
-		t.Fatal(err)
-	}
-	image1 := notes.Spec.Source.Image
-	notes.Spec.Owner, notes.Spec.Source = "", cellv1.Source{Helm: &cellv1.HelmSource{Repo: "https://charts.example", Chart: "notes", Version: "1"}}
-	for _, c := range []struct {
-		ready metav1.ConditionStatus
-		by    string
-	}{{metav1.ConditionTrue, ""}, {metav1.ConditionFalse, cellv1.PolicyAutonomy}} {
-		notes.Status.Conditions = []metav1.Condition{{Type: "Ready", Status: c.ready}}
-		if err := h.kube.Update(ctx, &notes); err != nil {
-			t.Fatal(err)
-		}
-		if by := restart(); by != c.by {
-			t.Errorf("restart of a chart app, ready %s: %q", c.ready, by)
-		}
-	}
-	notes.Spec.Source = cellv1.Source{Image: image1}
+	notes.Spec.Owner = ""
 	if err := h.kube.Update(ctx, &notes); err != nil {
 		t.Fatal(err)
 	}
@@ -1311,15 +1267,15 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 		t.Errorf("update in the operator's task: %q", by)
 	}
 
-	// While a change of the task runs, after one failed, or after a person
-	// rejected one, a person looks at the next.
-	for _, p := range []cellv1.RunPhase{cellv1.RunRunning, cellv1.RunRejected, cellv1.RunFailed} {
+	// While a change of the task runs, or after a person rejected one, a
+	// person looks at the next; one that failed was rolled back.
+	for p, want := range map[cellv1.RunPhase]string{cellv1.RunRunning: "", cellv1.RunRejected: "", cellv1.RunFailed: cellv1.PolicyAutonomy} {
 		other := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "notes-update-other"},
 			Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "update", Task: agentWork}, Status: cellv1.ChangeRequestStatus{Phase: p}}
 		if err := h.kube.Create(ctx, other); err != nil {
 			t.Fatal(err)
 		}
-		if by := update(map[string]any{"version": "1.4"}); by != "" {
+		if by := update(map[string]any{"version": "1.4"}); by != want {
 			t.Errorf("update with one %s: %q", p, by)
 		}
 		if err := h.kube.Delete(ctx, other); err != nil {

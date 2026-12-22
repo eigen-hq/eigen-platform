@@ -10,11 +10,16 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// sourceApplies says whether deploy d is a run the commit watch started for
-// what its app follows, and its update applies itself (E-385): the app says
-// apply, or leaves it to the cell, whose update settings say apply. Only the
-// API writes a deploy, and only the commit watch as the operator.
+// sourceApplies says whether deploy d brings its app a new build that
+// applies itself: one a person ran again themselves, whose click is the yes
+// (E-690; only an admin starts a company app's), or a run the commit watch
+// started for what the app follows (E-385), when the app says apply, or
+// leaves it to the cell, whose update settings say apply. Only the API
+// writes a deploy, and only the commit watch as the operator.
 func sourceApplies(ctx context.Context, c client.Reader, d *cellv1.Deploy) (bool, error) {
+	if st := d.Spec.Start; d.Spec.Requester.Kind == "Human" && st != nil && st.Follows != "" && !st.Assistant {
+		return true, nil
+	}
 	u := d.Spec.Updates
 	if d.Spec.Requester.Kind != "Operator" || u == nil || u.Apply == cell.SourceWait {
 		return false, nil

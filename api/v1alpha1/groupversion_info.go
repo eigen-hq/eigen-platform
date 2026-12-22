@@ -101,6 +101,13 @@ var (
 	// its spec, so a change never takes another writer's equal spec, nor
 	// that of an earlier change under its name, for its own.
 	AnnotationChange = GroupVersion.Group + "/change"
+	// AnnotationChosen on an app are the settings a person set (E-690), a
+	// JSON list of their paths in the manifest: an agent changes them only
+	// when a person asks.
+	AnnotationChosen = GroupVersion.Group + "/chosen"
+	// AnnotationWhyPerson on an agent's change that waits says why a person
+	// decides on it (E-690).
+	AnnotationWhyPerson = GroupVersion.Group + "/why-person"
 	// AnnotationChangesTo on a completed backup asks for what changed in
 	// the app's files from it to the newer backup it names, at
 	// AnnotationChangesAsked (RFC 3339); the operator runs restic diff in a

@@ -971,9 +971,12 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				if err == nil {
 					err = s.ancestorsMay(ctx, task, rt.method, rt.path)
 				}
+				if err == nil {
+					task.Asked, err = s.askedFor(ctx, task, r.Header.Get(AskedForHeader))
+				}
 				if err == nil && pathApp(rt.method+" "+rt.path) && !task.cellWide(rt.method+" "+rt.path) && r.PathValue("name") != task.App {
-					// Or its copy (E-319), which it reads and changes too, or
-					// one an admin gave it (E-462).
+					// Or its copy (E-319), which it reads and changes too, one an
+					// admin gave it (E-462), or one they named (E-690).
 					_, err = s.changeTarget(r.Context(), cellv1.ChangeRequestSpec{App: r.PathValue("name")}, task)
 					err = askable(a, task, err)
 				}
@@ -993,6 +996,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					s.refuse(rt, w, r, c, err)
 					return
 				}
+				r = r.WithContext(context.WithValue(r.Context(), taskKey{}, task))
 			}
 		}
 		if err := s.limited(rt, r, c); err != nil {
@@ -1007,6 +1011,9 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 		run := rt
 		if sp, ok := proposable[rt.method+" "+rt.path]; ok && sp.check != nil && c != nil && c.Role == RoleAgent {
 			run.handle = s.propose(sp)
+		}
+		if c != nil && c.Role == RoleAgent {
+			run.handle = s.orAsked(rt, run.handle)
 		}
 		if c != nil && c.Role == RoleAgent && carriesOut[rt.method+" "+rt.path] {
 			// A call it made in parallel may have marked the task since

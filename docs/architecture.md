@@ -123,7 +123,7 @@ Today:
 2. The agent takes it and reads status, pods, logs and events through the API; every call is a step in the task.
 3. It proposes a `ChangeRequest` with diff and reason, only for the app of its task; the API sets the risk level.
 4. It ends the task with its answer: cause, evidence, proposed change.
-5. The operator runs the change like an update, with backup and rollback: right away when it applies itself (E-205, E-237), otherwise after an admin's approval.
+5. The operator runs the change like an update, with backup and rollback: right away when it applies itself (E-690), otherwise after an admin's approval.
 
 Planned (E-89, stages as in `agents.md`): steps 2 to 4 become turns of a conversation that ends in a structured answer (Understood, Causes, Options). The chosen option's `ChangeRequest` carries checks; after the health check the operator runs them in a verify window (rollback on failure) and a watch window (the task reopens on failure), and writes the receipt. The task reopening and the agent's receipt run since E-109.
 
@@ -138,8 +138,9 @@ Agents are accounts in the identity service with their own permissions, one per 
 | Level | Examples | Rule |
 |---|---|---|
 | 0 Read | Status, logs, events, metrics | Always allowed |
-| 1 Reversible | Restart, configuration change, update with snapshot, install from the catalog | Applies itself within the rules of E-205 and E-237 (restarts, updates that migrate no data, settings the manifest marks safe, catalog installs); what they leave out waits for approval (E-95) |
-| 2 Risky | Delete data or backups, restore over the current state, uninstall, install from a manifest outside the catalog, a patch to source, needs or subdomain, spend, anything outside the cell, widening of rights | Always with approval by a person signed in to the console (E-95) |
+| 1 Reversible | Restart, new version with a backup first, resources, placement, more room, safe settings, less reach, install from the catalog | Applies itself (E-690), except over what a person set |
+| 2 A person's | Restore over the current state, uninstall, a command in an app, another source, anything that reaches out of the cell or widens rights | Applies itself when an admin asked for it, in their own words (`askedFor`, E-690); else waits for one |
+| 3 For good | Delete data or backups, change what runs without anyone deciding, support access, credentials | Always with approval by a person signed in to the console |
 
 Agents reach their language model only through the cell's model gateway (E-80): one provider an admin sets, with the customer's key, which stays in the gateway; each agent has its own key to the gateway. The provider is replaceable without touching an agent.
 

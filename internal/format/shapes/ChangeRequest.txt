@@ -13,6 +13,7 @@ spec.approval.reason string
 spec.approval.required boolean
 spec.approval.scope array
 spec.approval.scope[] string
+spec.askedFor string
 spec.at string
 spec.backup string
 spec.call object

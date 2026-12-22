@@ -43,21 +43,21 @@ export const MODE: Record<Mode, string> = { alone: "By itself", asks: "Asks you"
 /**
  * What an agent may do, in a person's words: the tools behind it, the kind
  * of change its askFirst names (E-205), and whether it always waits for a
- * person, whatever is set.
+ * person, whatever is set, unless one asked for it (E-690).
  */
 type Kind = "update" | "restart" | "call";
 export type Power = { key: string; icon: IconName; title: string; note: string; tools: string[]; kind?: Kind; always?: boolean };
 export const POWERS: Power[] = [
   { key: "look", icon: "eye", title: "Look into an app", note: "State, log and use. Never a password or a key.", tools: ["appLogs", "appEvents", "appUsage", "listPods"] },
-  { key: "restart", icon: "reset", title: "Restart an app", note: "When it stops answering.", tools: ["restartApp"], kind: "restart" },
-  { key: "update", icon: "sliders", title: "Change or update an app", note: "Access, storage and new versions of apps with data still wait for you.", tools: ["updateApp"], kind: "update" },
+  { key: "restart", icon: "reset", title: "Restart an app", note: "The operator checks that it comes back.", tools: ["restartApp"], kind: "restart" },
+  { key: "update", icon: "sliders", title: "Change or update an app", note: "Backed up first, and it goes back if it fails. What you set stays, unless you ask.", tools: ["updateApp"], kind: "update" },
   { key: "install", icon: "plus", title: "Install an app", note: "From the catalog. Other software waits for you.", tools: ["installApp"] },
   // Calls an admin's rule lets run by themselves inside an app (E-608, E-614).
   { key: "call", icon: "tools", title: "Work inside an app", note: "Calls you let run by themselves, backed up first. Others wait for you.", tools: ["callAppApi", "callAppTool"], kind: "call" },
-  { key: "restore", icon: "backup", title: "Bring back a backup", note: "It turns back time for everyone in the app.", tools: ["restoreApp"], always: true },
-  { key: "remove", icon: "x", title: "Remove an app", note: "Everyone loses it.", tools: ["removeApp"], always: true },
-  { key: "settings", icon: "set", title: "Change the cell's settings", note: "Mail, backups, the AI models.", tools: ["setModels", "setMail", "setBackupTarget", "setMailDomain", "setDNSZone", "setDNSRecords", "setProtection"], always: true },
-  { key: "outside", icon: "globe", title: "Act outside the cell", note: "In systems you lent it, it reads by itself.", tools: ["callMCPTool"], always: true },
+  { key: "restore", icon: "backup", title: "Bring back a backup", note: "Only when you ask it to. Its own idea waits for you.", tools: ["restoreApp"], always: true },
+  { key: "remove", icon: "x", title: "Remove an app", note: "Only when you ask it to, and the data stays. Its own idea waits for you.", tools: ["removeApp"], always: true },
+  { key: "settings", icon: "set", title: "Change the cell's settings", note: "At once when you ask for one without a password or key. The rest waits for you.", tools: ["setModels", "setMail", "setBackupTarget", "setMailDomain", "setDNSZone", "setDNSRecords", "setProtection"], always: true },
+  { key: "outside", icon: "globe", title: "Act outside the cell", note: "It reads in systems you lent it, and does there what you ask for.", tools: ["callMCPTool"], always: true },
 ];
 
 const has = (a: Agent, p: Power) => p.tools.filter((t) => (a.allTools ?? a.tools).includes(t));
