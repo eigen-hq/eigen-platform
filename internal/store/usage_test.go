@@ -14,6 +14,7 @@ type usage interface {
 	RecordGatewayUsage(ctx context.Context, us []GatewayUsage) error
 	GatewaySpent(ctx context.Context, since time.Time) ([]GatewayUsage, error)
 	UsageByDay(ctx context.Context, since time.Time, loc *time.Location) ([]DayUsage, error)
+	UsageByTask(ctx context.Context, since time.Time) ([]TaskUsage, error)
 }
 
 func TestMemoryUsage(t *testing.T) { testUsage(t, &Memory{}) }
@@ -64,6 +65,12 @@ func testUsage(t *testing.T, s usage) {
 	}
 	if got, err := s.Spent(ctx, time.Now().Add(time.Minute)); err != nil || len(got) != 0 {
 		t.Errorf("spent since later: %v %v", got, err)
+	}
+
+	// Per task, for what each cost (E-772).
+	byTask, err := s.UsageByTask(ctx, start)
+	if want := []TaskUsage{{"t1", "m", 301, 31}, {"t2", "n", 5, 1}, {"t3", "m", 7, 2}, {"t4", "m", 3, 1}}; err != nil || !slices.Equal(byTask, want) {
+		t.Errorf("by task: %v %v, want %v", byTask, err, want)
 	}
 
 	// What the gateway counted sums per account and model (E-232).

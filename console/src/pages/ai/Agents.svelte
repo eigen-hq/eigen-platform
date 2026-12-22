@@ -36,15 +36,16 @@
   import type { PageProps } from "../page";
   import AgentSheet from "./AgentSheet.svelte";
   import Powers from "./Powers.svelte";
+  import Report from "./Report.svelte";
   import TaskPage from "./TaskPage.svelte";
   import TeamCard from "./TeamCard.svelte";
-  import { and, days, failed as missedIt, inWeek, isOf, when, type Agent } from "./team";
+  import { and, days, failed as missedIt, inWeek, isOf, wentWell, when, type Agent } from "./team";
   import Web from "./Web.svelte";
   import { cap, lastLine, Word } from "./words";
   import Work from "./Work.svelte";
 
   type S = components["schemas"];
-  type Data = { tasks: Task[]; agents: Agent[]; apps?: S["App"][]; changes?: Change[]; notes?: Note[]; web?: S["WebAccess"]; actions?: S["ActionPage"] };
+  type Data = { tasks: Task[]; agents: Agent[]; apps?: S["App"][]; changes?: Change[]; notes?: Note[]; web?: S["WebAccess"]; report?: S["AIReport"]; actions?: S["ActionPage"] };
 
   let { admin, open, me }: PageProps = $props();
 
@@ -58,6 +59,7 @@
     ["changes", "their changes", () => from.GET("/v0/changes")],
     ["notes", "their notes", () => from.GET("/v0/notes")],
     ["web", "their web access", () => from.GET("/v0/web-access")],
+    ["report", "how their work went", () => from.GET("/v0/ai/report")],
     ["actions", "the latest change", () => from.GET("/v0/actions", { params: { query: { limit: 200 } } })],
   ];
   async function load(from = api) {
@@ -264,6 +266,13 @@
     <Section icon="todo" title="Their work" wide statement={doneWeek ? `${Word(doneWeek)} done this week` : "Nothing done yet this week"}>
       <Work tasks={tasks.slice().sort(newest)} all={tasks} apps={d.apps ?? []} {title} />
     </Section>
+
+    {#if d.report?.tasks}
+      <Section icon="spark" title="How it went" wide statement={wentWell(d.report)}>
+        {#snippet link()}<a class="lk" href="/ai">What AI costs ›</a>{/snippet}
+        <Report report={d.report} {tasks} {title} />
+      </Section>
+    {/if}
 
     <AskBand
       title="Something for the agents?"
