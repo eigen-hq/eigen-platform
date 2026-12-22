@@ -5,7 +5,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
-  import { because, callOf, understood } from "../../lib/onboard";
+  import { because, callOf, listed, understood } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf } from "../../lib/room";
   import type { Onboard } from "./onboard.svelte";
@@ -21,11 +21,10 @@
   const ALWAYS: [IconName, string][] = [["key", "One sign-in for all of it"], ["shield", "Protected from day one"], ["up", "Updates by itself"], ["wrench", "Repairs by itself"]];
 </script>
 
-{#if on.about.trim() && words.length}
-  <p class="said">“{#each understood(on.about.trim(), words) as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}”</p>
-{/if}
+<p class="over">{plan.guess ? "Something to begin with." : "Here is what I would set up."}</p>
 <h1 bind:this={title} tabindex="-1">{plan.guess ? "This is where most companies start." : `This fits ${on.called || "you"}.`}</h1>
-{#if plan.guess && on.about.trim()}<p class="why">I could not tell from this what you need, so I begin with what nearly every company uses. Say a little more, or add what you miss.</p>{/if}
+{#if plan.guess && on.about.trim()}<p class="why">I could not tell from this what you need, so I begin with what nearly every company uses. Say a little more, or add what you miss.</p>
+{:else if on.about.trim() && words.length}<p class="why said">“{#each understood(on.about.trim(), words) as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}”</p>{/if}
 
 <ul class="apps">
   {#each on.list as a, i (a.name)}
@@ -43,12 +42,12 @@
       {:else}<button type="button" class="b sm" onclick={() => on.out.delete(a.name)}><Icon name="undo" size={12} />Put back</button>{/if}
     </li>
   {/each}
-  {#each plan.gaps as g (g.capability)}
-    <li class="gap">
+  {#if plan.gaps.length}
+    <li>
       <span class="none"><Icon name="search" size={18} /></span>
-      <div><b>{g.title}</b><span>Nothing on my shelf does this yet. Bring the app you like later, and I run it like the others.</span></div>
+      <div><b>{listed(plan.gaps.map((g) => g.title))}</b><span>{plan.gaps.length === 1 ? "Nothing on my shelf does this yet. Bring the app you like later, and I run it like the others." : "Nothing on my shelf does these yet. Bring the apps you like later, and I run them like the others."}</span></div>
     </li>
-  {/each}
+  {/if}
 </ul>
 
 {#if rest.length}
@@ -72,20 +71,20 @@
   <button class="b p big" disabled={busy || !on.chosen.length} onclick={onyes}>{busy ? "Starting …" : on.chosen.length > 1 ? "Set it all up" : "Set it up"}</button>
   <button class="b big" disabled={busy} onclick={onback}>{on.about.trim() ? "Change what I said" : "Say what we do"}</button>
 </div>
-<p class="note">{on.chosen.length ? `Takes a few minutes and ${sizeOf(sum)} of ${sizeOf(plan.free)} free memory. You can add or remove apps at any time.` : "Put one back, or add something else."}</p>
+<p class="note">{on.chosen.length ? `Takes a few minutes and ${sizeOf(sum)} of ${sizeOf(plan.free)} free memory. Add or remove apps at any time.` : "Put one back, or add something else."}</p>
 
 <style>
+  /* A long story does not push the plan away; the way back shows all of it. */
   .said {
-    margin: 0 0 var(--s4);
-    font-size: var(--t-lead);
-    line-height: 1.5;
-    color: var(--t2);
-    text-wrap: pretty;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
   }
   mark {
     color: var(--ink);
     font-weight: 500;
-    background: var(--grad) 0 100% / 100% 2px no-repeat;
   }
   .apps {
     margin: var(--s5) 0 0;
@@ -163,7 +162,7 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 10px;
+    border-radius: calc(44px * 0.225);
     box-shadow: inset 0 0 0 1px var(--line);
     color: var(--mute);
   }
@@ -181,13 +180,13 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
     gap: 4px;
-    margin-top: 12px;
+    margin: 12px -8px 0;
   }
   .grid button {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr);
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     padding: 8px;
     border: 0;
     border-radius: var(--r-md);
@@ -211,7 +210,7 @@
   .always {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 18px;
+    gap: 8px 20px;
     margin: var(--s4) 0 0;
     padding: 0;
     list-style: none;

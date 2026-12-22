@@ -3,6 +3,7 @@
   // key first, then its two models, read from its own list: the usual one
   // and a fast one for short, simple work. Both come suggested with their
   // prices; saving takes them.
+  import type { ComponentProps, Snippet } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { cheaper, perMillion } from "../../lib/prices";
@@ -10,13 +11,13 @@
   import { mark } from "../../lib/logos";
   import { newest, STALE } from "../../lib/newest";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Kinds from "../../ds/page/Kinds.svelte";
   import { pretty } from "./words";
 
   type Provider = components["schemas"]["ModelProviderView"];
   type Body = components["schemas"]["ModelsRequest"];
   type Offer = components["schemas"]["OfferedModels"];
-  let { provider, first, asks = false, onclose, save }: { provider?: Provider; first: boolean; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
+  let { provider, first, asks = false, tip, onclose, save }: { provider?: Provider; first: boolean; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; /** Under the form, as long as it asks for a key. */ tip?: Snippet; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
 
   const msg = (e: unknown) => {
     const t = e instanceof Error ? e.message : String(e);
@@ -90,10 +91,10 @@
   }
   // Where the answers come from, by logo; any provider that speaks the same
   // API as OpenAI goes under the second.
-  const KINDS: { v: Provider["provider"]; title: string; note: string; logos: string[] }[] = [
+  const KINDS: ComponentProps<typeof Kinds<Provider["provider"]>>["options"] = [
     { v: "anthropic", title: "Anthropic", note: "Claude", logos: ["claude"] },
     { v: "openai", title: "Another provider", note: "Any with an OpenAI-style API", logos: ["openai", "openrouter", "mistralai"] },
-    { v: "cell", title: "Your own cell", note: "Nothing leaves it", logos: [] },
+    { v: "cell", title: "Your own cell", note: "Nothing leaves it", icon: "home" },
   ];
   // Its address names it, unless it has a name already.
   function nameIt() {
@@ -143,20 +144,12 @@
   {#if failed}<p class="sh-said bad" role="alert">{failed}</p>{/if}
   <fieldset disabled={!!busy}>
     <legend>Where do the answers come from?</legend>
-    <div class="kinds">
-      {#each KINDS as k (k.v)}
-        <label class="kind" class:on={f.provider === k.v}>
-          <input type="radio" name="kind" value={k.v} bind:group={f.provider} onchange={changeKind} />
-          <span class="lg">{#each k.logos as l (l)}<AppIcon title={l} mark={mark([l])} size={32} />{:else}<span class="home"><Icon name="home" size={18} /></span>{/each}</span>
-          <b>{k.title}</b><small>{k.note}</small>
-        </label>
-      {/each}
-    </div>
+    <Kinds bind:value={f.provider} options={KINDS} label="Where the answers come from" onchange={changeKind} />
   </fieldset>
-  <div class:two={f.provider === "openai"}>
+  {#if !asks || f.provider === "openai"}<div class:two={f.provider === "openai"}>
     {#if f.provider === "openai"}<label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} onchange={nameIt} disabled={!!busy} required placeholder="https://api.openai.com/v1" autocomplete="off" /></label>{/if}
-    {#if !asks || f.provider === "openai"}<label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /></label>{/if}
-  </div>
+    <label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /></label>
+  </div>{/if}
   {#if own}
     <p class="sh-said">Slower than a provider, one task at a time. Downloads 2.5 GB once.</p>
   {:else}
@@ -208,54 +201,10 @@
     <button class="b p" disabled={!!busy || following}>{busy === "asking" ? "Asking the provider …" : busy ? "Saving …" : own ? "Save" : !choosing ? "See its models" : fresh ? "Use these models" : "Save"}</button>
     {#if onclose}<button type="button" class="b" onclick={onclose}>Cancel</button>{/if}
   </div>
+  {#if !own}{@render tip?.()}{/if}
 </form>
 
 <style>
-  .kinds {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .kind {
-    position: relative;
-    align-content: start;
-    padding: 14px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    cursor: pointer;
-  }
-  .kind.on {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-  .kind:focus-within {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .kind input {
-    position: absolute;
-    opacity: 0;
-    width: 1px !important;
-    height: 1px !important;
-  }
-  .kind b {
-    margin-top: 8px;
-    font-size: var(--t-sm);
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .lg {
-    display: flex;
-    gap: 6px;
-  }
-  .home {
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-sm);
-    background: var(--surface);
-    color: var(--ink);
-  }
   details {
     font-size: var(--t-cap);
     color: var(--mute);
@@ -265,11 +214,6 @@
   }
   details label {
     margin-top: 8px;
-  }
-  @media (max-width: 720px) {
-    .kinds {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
   .lvl {
     display: grid;

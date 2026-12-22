@@ -173,6 +173,8 @@
 
 <svelte:window onhashchange={hashed} />
 
+{#snippet trouble()}{#if failed}<Failure error={failed} doing="the first setup" onretry={scene === "hello" ? show : scene === "plan" ? yes : undefined} />{/if}{/snippet}
+
 <Frame {scene}>
   {#snippet way()}
     {#if scene && scene !== "move"}
@@ -195,7 +197,7 @@
       {#key scene}
         <section class="scene">
           {#if scene === "hello"}
-            <Hello {on} bind:title {first} busy={busy || on.reading} onshow={show} onmove={() => go("move")} onlook={look} />
+            <Hello {on} bind:title {first} busy={busy || on.reading} {trouble} onshow={show} onmove={() => go("move")} onlook={look} />
           {:else if scene === "plan" && on.plan}
             <Plan {on} bind:title {busy} onyes={yes} onback={() => go("hello")} />
           {:else if scene === "keys"}
@@ -205,17 +207,18 @@
           {:else if scene === "ready"}
             <Ready {on} bind:title {busy} ondone={finish} onstep={toStep} />
           {:else if scene === "move"}
+            <p class="over">{move?.run ? (moving ? "You need not wait for it." : "Everything came along.") : "You have a cell already."}</p>
             <h1 bind:this={title} tabindex="-1">{move?.run ? (moving ? "Your old cell is moving in." : "Your old cell is here.") : target?.configured ? "Which cell should come here?" : "Where does your old cell keep its copies?"}</h1>
-            <p class="why">{move?.run ? "You can go on; the move does not need you." : target?.configured ? "I bring its apps, people, mail and knowledge. You see what comes before anything changes." : "Name the same place here, and I find the old cell in it. From then on this cell keeps its own copies there too."}</p>
-            <div class="dsec sheet">
+            <p class="why">{move?.run ? "Go on here; the move does not need you." : target?.configured ? "I bring its apps, people, mail and knowledge. You see what comes before anything changes." : "Name the same place here, and I find the old cell in it. From then on this cell keeps its own copies there too."}</p>
+            <div class="dsec">
               {#if target?.configured || move?.run}<MoveSheet bring />{:else if target}<TargetSheet {target} admin asks onchanged={async () => {}} />{/if}
             </div>
             <div class="act">
-              {#if move?.run}<button class="b p" onclick={() => go(goesOn(on.steps, true))}>Go on</button>{:else}<button class="b" onclick={() => go("hello")}><Icon name="back" size={14} />Start fresh instead</button>{/if}
+              {#if move?.run}<button class="b p big" onclick={() => go(goesOn(on.steps, true))}>Go on</button>{:else}<button class="b big" onclick={() => go("hello")}><Icon name="back" size={14} />Start fresh instead</button>{/if}
             </div>
             {#if move?.run}<p class="note">Started {ago(move.run.started)} by {move.run.by}.</p>{/if}
           {/if}
-          {#if failed}<Failure error={failed} doing="the first setup" onretry={scene === "hello" ? show : scene === "plan" ? yes : undefined} />{/if}
+          {#if scene !== "hello"}{@render trouble()}{/if}
         </section>
       {/key}
     {/if}
@@ -223,10 +226,6 @@
 {#if thinks}<Dock admin />{/if}
 
 <style>
-  nav {
-    flex: 1;
-    max-width: 640px;
-  }
   ol {
     display: flex;
     gap: 6px;
@@ -264,17 +263,13 @@
     background-size: 100% 100%;
   }
   .now i {
-    background-image: var(--grad);
+    background-image: linear-gradient(90deg, var(--g1), var(--g2));
     background-size: 100% 100%;
   }
   .now button {
     color: var(--ink);
     font-weight: 600;
   }
-  .sheet {
-    margin-top: var(--s5);
-  }
-
   @media (max-width: 980px) {
     /* No room for the words; the lines keep their names for who hears them. */
     li span {

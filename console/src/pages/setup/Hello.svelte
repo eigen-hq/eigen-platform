@@ -2,13 +2,14 @@
   // The first thing a cell asks (E-680): what the company does. One field in
   // their own words, or a tap; what it can find out by itself stands below,
   // for them to correct.
+  import type { Snippet } from "svelte";
   import Icon from "../../ds/Icon.svelte";
   import { callOf, listed } from "../../lib/onboard";
   import { city } from "../../lib/zone";
   import type { Onboard } from "./onboard.svelte";
   import Say from "./Say.svelte";
 
-  let { on, title = $bindable(), first, busy, onshow, onmove, onlook }: { on: Onboard; title?: HTMLElement; first: string; busy: boolean; onshow: () => void; onmove: () => void; onlook: () => void } = $props();
+  let { on, title = $bindable(), first, busy, trouble, onshow, onmove, onlook }: { on: Onboard; title?: HTMLElement; first: string; busy: boolean; /** What went wrong, right under the button that asked. */ trouble: Snippet; onshow: () => void; onmove: () => void; onlook: () => void } = $props();
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   function soon(ms: number) {
@@ -42,11 +43,13 @@
     onshow();
   }}
 >
-  <div class="box">
+  <div class="box tell">
     <Say bind:value={on.about} {words} label="What does {on.called || 'your company'} do?" oninput={() => soon(320)} onenter={onshow} />
     <p class="heard" role="status">{heard.length ? `I would set up ${listed(heard)}.` : on.about.trim().length > 24 ? "Go on, or show me what you need below." : "A sentence is enough. Say it as you would to a colleague."}</p>
-    <div class="go"><button class="b p big" disabled={busy}>{busy ? "Reading …" : "Show me my cell"}<Icon name="go" size={14} /></button></div>
+    <button class="b p big" disabled={busy}>{#if busy}Reading …{:else}Show me my cell<Icon name="arrow" size={14} />{/if}</button>
   </div>
+
+  {@render trouble()}
 
   <div class="taps" role="group" aria-label="Or tap what you need">
     <span class="mut">Or tap:</span>
@@ -54,13 +57,14 @@
       {@const lit = said.has(j.id)}
       <button type="button" class="tap" class:lit aria-pressed={on.picked.includes(j.id)} onclick={() => tap(j.id)}>{#if on.picked.includes(j.id)}<Icon name="check" size={12} />{/if}{j.title}</button>
     {/each}
-    {#if !all && on.jobs.length > 7}<button type="button" class="tap more" onclick={() => (all = true)}>More</button>{/if}
+    {#if !all && on.jobs.length > 7}<button type="button" class="tap more" onclick={() => (all = true)}>More<Icon name="caret" size={12} /></button>{/if}
   </div>
 </form>
 
-<dl class="facts" aria-label="What I found out">
+<h2>What I found out</h2>
+<dl class="facts">
   <div>
-    <dt><Icon name="home" size={15} /></dt>
+    <dt><Icon name="home" size={16} /></dt>
     <dd>
       {#if naming || !name}
         <label class="vh" for="company">The company's name</label>
@@ -72,8 +76,8 @@
       {/if}
     </dd>
   </div>
-  {#if mail}<div><dt><Icon name="mail" size={15} /></dt><dd><b>Your mail stays {at}</b><small>nothing to move</small></dd></div>{/if}
-  {#if on.zone}<div><dt><Icon name="clock" size={15} /></dt><dd><b>{city(on.zone)}</b><small>I work at night there</small></dd></div>{/if}
+  {#if mail}<div><dt><Icon name="mail" size={16} /></dt><dd><b>Your mail stays {at}</b><small>nothing to move</small></dd></div>{/if}
+  {#if on.zone}<div><dt><Icon name="clock" size={16} /></dt><dd><b>{city(on.zone)}</b><small>I work at night there</small></dd></div>{/if}
 </dl>
 
 <p class="ways">
@@ -84,37 +88,27 @@
 <style>
   .box {
     display: grid;
-    gap: var(--s3);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s4);
     margin-top: var(--s5);
     padding: var(--s5);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--hl);
-    transition: box-shadow var(--d2) var(--ease);
   }
-  :global(:root[data-lv]) .box {
-    background: var(--shade);
-  }
-  .box:focus-within {
-    box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--g2) 70%, var(--hl)), 0 18px 60px -30px var(--g2);
+  .box > :global(.say) {
+    grid-column: 1 / -1;
   }
   .heard {
     margin: 0;
-    min-height: 2.8em;
     font-size: var(--t-sm);
     line-height: 1.4;
     color: var(--mute);
     text-wrap: pretty;
   }
-  .go {
-    display: flex;
-    justify-content: flex-end;
-  }
   .taps {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     margin-top: var(--s4);
     font-size: var(--t-sm);
   }
@@ -125,8 +119,8 @@
   .tap {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 32px;
+    gap: 6px;
+    height: var(--h-m);
     padding: 0 12px;
     border: 0;
     border-radius: var(--r-pill);
@@ -152,18 +146,26 @@
     box-shadow: none;
     color: var(--mute);
   }
+  .tap.more:hover {
+    color: var(--ink);
+  }
+  h2 {
+    margin: var(--s6) 0 4px;
+    font-size: var(--t-cap);
+    font-weight: 500;
+    color: var(--mute);
+  }
   .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s3) var(--s6);
-    margin: var(--s6) 0 0;
+    display: grid;
+    margin: 0;
     font-size: var(--t-sm);
   }
   .facts div {
-    display: flex;
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
     align-items: center;
-    gap: 8px;
-    min-height: 32px;
+    gap: 12px;
+    min-height: 36px;
   }
   dt {
     display: grid;
@@ -173,7 +175,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 2px 8px;
+    gap: 0 8px;
     margin: 0;
   }
   dd small {
@@ -184,26 +186,28 @@
     font-weight: 500;
   }
   .facts input {
-    width: 220px;
-    height: 32px;
+    width: min(100%, 280px);
+    height: var(--h-m);
+    /* The words stay where they stood before the field came. */
+    margin-left: -13px;
     padding: 0 12px;
     border: 1px solid var(--line);
-    border-radius: var(--r-pill);
+    border-radius: var(--r-md);
     background: var(--surface);
   }
   .ways {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s5);
-    margin: var(--s6) 0 0;
+    gap: 8px var(--s5);
+    margin: var(--s5) 0 0;
     font-size: var(--t-sm);
   }
   @media (max-width: 720px) {
     .box {
+      grid-template-columns: minmax(0, 1fr);
       padding: var(--s4);
     }
-    .go .b {
-      width: 100%;
+    .box .b {
       justify-content: center;
     }
   }
