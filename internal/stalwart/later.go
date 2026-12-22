@@ -8,6 +8,7 @@ import (
 	"net/smtp"
 	"net/textproto"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -28,8 +29,11 @@ const (
 
 const (
 	laterScript = "mail-pause"
-	laterSieve  = `require ["reject"];
-reject "451 4.3.2 This server is moving: please try again later.";
+	// laterCode (RFC 3463: system not accepting messages) tells the answer
+	// of laterScript from the server's own limits and faults.
+	laterCode  = "4.3.2"
+	laterSieve = `require ["reject"];
+reject "451 ` + laterCode + ` This server is moving: please try again later.";
 `
 )
 
@@ -88,7 +92,7 @@ func (c *Client) PutsOff(ctx context.Context) (bool, error) {
 	}
 	err = s.Rcpt(Postmaster + "@" + c.domain())
 	var no *textproto.Error
-	if errors.As(err, &no) && no.Code/100 == 4 {
+	if errors.As(err, &no) && no.Code == 451 && strings.HasPrefix(no.Msg, laterCode) {
 		return true, nil
 	}
 	return false, err
