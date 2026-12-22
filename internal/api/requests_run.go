@@ -635,13 +635,13 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 		v := now.mine(q)
 		l := cell.Letter{Say: []string{v.Says}, Domain: r.cfg.Domain}
 		subject := "About your request: " + v.Title
-		switch {
-		case q.Status.State == cellv1.RequestReady:
+		switch q.Status.State {
+		case cellv1.RequestReady:
 			subject = v.Title + " is ready for you"
-		case q.Status.State == cellv1.RequestQuestion:
+		case cellv1.RequestQuestion:
 			subject = "A question about your request: " + v.Title
 			l.Say = append(l.Say, "Please answer where you asked for it. If you use your own assistant, tell it: \"answer my request for "+v.Title+"\".")
-		case q.Status.State == cellv1.RequestDeclined:
+		case cellv1.RequestDeclined:
 			subject = "Not this time: " + v.Title
 		}
 		if v.App != nil && v.App.URL != "" {
