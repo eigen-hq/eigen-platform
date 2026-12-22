@@ -231,7 +231,7 @@ function addresses(d: Data): TileModel | null {
   if (!d.mail) return null;
   const hosts = d.apps.filter((a) => a.url).map((a) => ({ a, host: a.url!.replace(/^https?:\/\//, "").replace(/\/.*$/, "") }));
   const open = hosts.filter((h) => h.a.certificate && !h.a.certificate.ready);
-  const mail = d.mail.configured ? (d.mail.ownServer ? (d.mail.ownServer.proven ? "mail arrives" : "mail not proven yet") : "mail goes out") : "no mail yet";
+  const mail = d.mail.configured ? (d.mail.ownServer ? (d.mail.ownServer.pausedSince ? "mail waits at its senders" : d.mail.ownServer.proven ? "mail arrives" : "mail not proven yet") : "mail goes out") : "no mail yet";
   return {
     key: "addr", title: "Addresses and mail", icon: "mail", page: "/addresses",
     hero: open.length ? `${open.length} waiting` : "Encrypted", sentence: false,

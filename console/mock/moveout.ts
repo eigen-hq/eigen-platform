@@ -276,7 +276,7 @@ export function outPlan(c: Cell, domain: string, leave: boolean): S["MoveOutPlan
       says:
         (fresh
           ? `Your export from ${utc(x!.completed!)} is complete. What people changed since stays behind: export again right before you go on.`
-          : `Everything goes into your backup target in open formats. Tell people to stop working now: what they change after it stays behind.${mail ? " From then on mail from outside waits at its senders, so none is lost." : ""}`) +
+          : `Everything goes into your backup target in open formats. Tell people to stop working now: what they change after it stays behind.${mail && !paused ? " From then on mail from outside waits at its senders, so none is lost." : ""}`) +
         (paused ? ` Mail from outside waits at its senders since ${utc(paused)}; they try again for a few days. If you stay after all, take mail again.` : ""),
     },
   ];

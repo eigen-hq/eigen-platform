@@ -253,7 +253,7 @@ func outPlan(f outFacts) moveOutPlan {
 	// The final export, the first step of both.
 	exp := moveOutStep{ID: "export", Title: "Take the final export", Where: "here", Minutes: exportMin,
 		Says: "Everything goes into your backup target in open formats. Tell people to stop working now: what they change after it stays behind."}
-	if f.mail != "" {
+	if f.mail != "" && f.paused.IsZero() {
 		exp.Says += " From then on mail from outside waits at its senders, so none is lost."
 	}
 	if fresh {
