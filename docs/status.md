@@ -299,7 +299,7 @@ Status 2026-11-19: `cell-api` (E-29), approvals through the API (E-30), `ChangeR
 | The mail's DNS records are read from public DNS (E-638) | `go test ./internal/cell -run TestPublicDNS` | passed locally (2026-12-22); not yet on the test cell |
 | Containers on Ubuntu 26.04 machines (E-83) | `deploy/lib_test.sh`; test cell (2026-11-26) | passed (2026-11-26); not yet: a fresh join of such a machine |
 | The 26.04 AppArmor step at every boot before k3s, for a machine upgraded between two platform updates (E-83) | `deploy/lib_test.sh` | passed (2026-12-08); not yet: a 24.04 to 26.04 upgrade on the test cell |
-| Linux computers join by opening one downloaded file, tell how they are and get what the company set: apps, updates, screen lock, Wi-Fi; company apps close on an unsafe one after a grace period; a lost one locks and can be erased; the program renews itself (E-830) | `go test ./internal/device/... ./internal/api -run Device`; `make db-test`; on throwaway machines against a local cell | @@STATUS@@ |
+| Linux computers join by opening one downloaded file, tell how they are and get what the company set: apps, updates, screen lock, Wi-Fi; company apps close on an unsafe one after a grace period; a lost one locks and can be erased; the program renews itself (E-830) | `go test ./internal/device/... ./internal/api -run Device`; `make db-test`; on throwaway machines against a local cell | passed (2026-12-22, x86): Ubuntu 24.04, Debian 13, AlmaLinux 10 and an erased Ubuntu VM (what each showed: E-830); not yet: Fedora itself, a desktop session, a real laptop, the test cell |
 
 ### Ops agent
 

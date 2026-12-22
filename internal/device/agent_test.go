@@ -28,13 +28,16 @@ type fake struct {
 	updates            int
 	erased             bool
 	failInstall, noOne error
+	failLock           error
 }
 
 func (f *fake) with(do func()) error { f.mu.Lock(); defer f.mu.Unlock(); do(); return nil }
 
-func (f *fake) Facts() Report          { return Report{Name: "laptop", OS: "Test"} }
-func (f *fake) ID() string             { return "hardware" }
-func (f *fake) Lock(m string) error    { return f.with(func() { f.lock = m }) }
+func (f *fake) Facts() Report { return Report{Name: "laptop", OS: "Test"} }
+func (f *fake) ID() string    { return "hardware" }
+func (f *fake) Lock(m string) error {
+	return errors.Join(f.with(func() { f.lock = m }), f.failLock)
+}
 func (f *fake) Shut(h []string) error  { return f.with(func() { f.shut = h }) }
 func (f *fake) Screen(m int) error     { return f.with(func() { f.screen = m }) }
 func (f *fake) WiFi(w *WiFi) error     { return f.with(func() { f.wifi = w }) }
@@ -153,6 +156,26 @@ func TestAgent(t *testing.T) {
 	round(Wants{Apps: []string{"org.big.App"}})
 	if last.Done.Apps["org.big.App"] != "no space" {
 		t.Errorf("the failure is not told: %+v", last.Done)
+	}
+
+	// Off the list and on it again: tried at once, not in an hour.
+	round(Wants{})
+	until("nothing is wanted", func() bool { return len(a.done.Apps) == 0 && len(a.tried) == 0 && !a.busy })
+	f.failInstall = nil
+	round(Wants{Apps: []string{"org.big.App"}})
+	until("it is there", func() bool { return f.apps["org.big.App"] && a.done.Apps["org.big.App"] == "" && !a.busy })
+
+	// A lock that worked only in part is no lock to the cell, and goes too.
+	f.failLock = errors.New("a session stays")
+	round(Wants{Lock: "lost"})
+	round(Wants{Lock: "lost"})
+	if last.Done.Locked || last.Done.Failed["lock"] == "" {
+		t.Errorf("half locked: %+v", last.Done)
+	}
+	f.failLock = nil
+	round(Wants{})
+	if f.lock != "" {
+		t.Error("half locked, it never unlocks")
 	}
 
 	round(Wants{Erase: true})

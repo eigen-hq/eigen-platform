@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -173,7 +174,8 @@ func (a *Agent) round(ctx context.Context) (bool, error) {
 		t := a.st.Updated
 		report.Updated = &t
 	}
-	a.done.Locked, a.done.Shut = a.st.Lock != "", a.st.Shut
+	a.done.Locked = a.st.Lock != "" && a.done.Failed["lock"] == ""
+	a.done.Shut = a.st.Shut && a.done.Failed["shut"] == ""
 	report.Done = Done{Apps: maps.Clone(a.done.Apps), Failed: maps.Clone(a.done.Failed), Locked: a.done.Locked, Shut: a.done.Shut}
 	a.mu.Unlock()
 	var w Wants
@@ -246,12 +248,13 @@ func (a *Agent) carryOut(ctx context.Context, report Report, w Wants) (bool, err
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if w.Lock != "" || a.st.Lock != "" && !w.Off {
-		if a.note("lock", a.System.Lock(w.Lock)) {
+		// What went only half way has to be undone later, too.
+		if a.note("lock", a.System.Lock(w.Lock)) || w.Lock != "" {
 			a.st.Lock = w.Lock
 		}
 	}
 	if len(w.Shut) > 0 || a.st.Shut {
-		if a.note("shut", a.System.Shut(w.Shut)) {
+		if a.note("shut", a.System.Shut(w.Shut)) || len(w.Shut) > 0 {
 			a.st.Shut = len(w.Shut) > 0
 		}
 	}
@@ -355,6 +358,13 @@ func (a *Agent) apps(want, ours []string) {
 			wake(a.news)
 		}
 	}
+	a.mu.Lock()
+	// One that was taken off the list and comes back is tried at once.
+	maps.DeleteFunc(a.tried, func(k string, _ time.Time) bool {
+		id, app := strings.CutPrefix(k, "app ")
+		return app && !slices.Contains(want, id)
+	})
+	a.mu.Unlock()
 	if len(want)+len(ours) == 0 {
 		show()
 		return
