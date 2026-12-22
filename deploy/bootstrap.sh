@@ -71,6 +71,10 @@
 #                      the hosting profile (E-473), only on a cell somebody
 #                      hosts for its company: where the plan is managed, and
 #                      who supports it. Kept until set anew, empty for none
+#   CELL_PLAN_BACKUPS  true: the backup target of CELL_BACKUP_S3_* is part of
+#                      the plan and ends with it (E-651)
+#   CELL_HOSTING       none: the host hands the cell over; its profile and its
+#                      support account go (E-651)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=versions.env
@@ -578,12 +582,22 @@ if [ -n "${CELL_MAIL_HOST:-}" ]; then
     password="${CELL_MAIL_PASSWORD:-}" from="$CELL_MAIL_FROM" tls="$CELL_MAIL_TLS" | apply_secret >/dev/null
 fi
 # The hosting profile (E-473): the API reads it and makes the support account.
+# CELL_HOSTING=none hands the cell over (E-651): the API takes the account
+# and the rest of the profile away, and the next run the empty ConfigMap.
 profile=()
-for kv in planName=CELL_PLAN_NAME planURL=CELL_PLAN_URL supportName=CELL_SUPPORT_NAME supportEmail=CELL_SUPPORT_EMAIL; do
-  key=${kv%%=*} var=${kv#*=}
-  if [ -n "${!var+set}" ]; then value=${!var}; else value=$(config_value cell-system cell-hosting "$key"); fi
-  [ -z "$value" ] || profile+=("$key=$value")
-done
+if [ "${CELL_HOSTING:-}" = none ]; then
+  [ -z "$(kubectl -n cell-system get configmap cell-hosting --ignore-not-found -o name)" ] || profile=(over=true)
+  # What the company booked at the host goes with it.
+  kubectl -n cell-system delete secret/cell-hosting configmap/cell-bookings --ignore-not-found >/dev/null
+else
+  [ "${CELL_PLAN_BACKUPS:-}" != true ] || CELL_PLAN_BACKUPS="${CELL_BACKUP_S3_ENDPOINT%/}/$CELL_BACKUP_S3_BUCKET"
+  [ "${CELL_PLAN_BACKUPS:-}" != false ] || CELL_PLAN_BACKUPS=""
+  for kv in planName=CELL_PLAN_NAME planURL=CELL_PLAN_URL planBackups=CELL_PLAN_BACKUPS supportName=CELL_SUPPORT_NAME supportEmail=CELL_SUPPORT_EMAIL; do
+    key=${kv%%=*} var=${kv#*=}
+    if [ -n "${!var+set}" ]; then value=${!var}; else value=$(config_value cell-system cell-hosting "$key"); fi
+    [ -z "$value" ] || profile+=("$key=$value")
+  done
+fi
 if [ "${#profile[@]}" -gt 0 ]; then
   config_manifest cell-system cell-hosting "${profile[@]}" | kubectl apply -f - >/dev/null
 else

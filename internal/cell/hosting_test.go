@@ -21,12 +21,21 @@ func TestReadHosting(t *testing.T) {
 	if h, err := ReadHosting(good); err != nil || h.Files != 500<<30 {
 		t.Errorf("a plan with room for files: %+v %v", h, err)
 	}
+	good["planBackups"] = "https://s3.hosting.example/acme/"
+	if h, err := ReadHosting(good); err != nil || !h.HostsTarget("https://s3.hosting.example/acme/acme.example") || h.HostsTarget("https://s3.hosting.example/acme-2/acme.example") || h.HostsTarget("") {
+		t.Errorf("a plan with the backup target: %+v %v", h, err)
+	}
+	good[HostingOver] = "true"
+	if h, err := ReadHosting(good); err != nil || h != (Hosting{}) {
+		t.Errorf("a cell its host handed over: %+v %v", h, err)
+	}
 	if h, err := ReadHosting(nil); err != nil || h != (Hosting{}) {
 		t.Errorf("an empty profile: %+v %v", h, err)
 	}
 	for name, data := range map[string]map[string]string{
 		"a name without an address":  {"planName": "Example Hosting"},
 		"an address without a name":  {"planURL": "https://hosting.example"},
+		"backups without a plan":     {"planBackups": "https://s3.hosting.example/acme"},
 		"plain http":                 {"planName": "x", "planURL": "http://hosting.example"},
 		"a script":                   {"planName": "x", "planURL": "javascript:alert(1)"},
 		"a password in the address":  {"planName": "x", "planURL": "https://a:b@hosting.example"},

@@ -43,6 +43,8 @@ Under **Take it along**, next to **Export now**, pick **Monthly** or **Quarterly
 4. Press **Bring it all in**. Groups, people, settings, knowledge, mail and then each app come in. Each app shows its steps as one line: Install, Keys, Files, Database, Start, Opens. Once it runs, its row says how much data came and **Open** opens it. You can close the page: the move goes on, also after a restart of the platform.
 5. Press **Send the invites**. Passwords never leave a cell, so each person sets a new password, and a second factor where your cell asks for one. Apps know everyone as before. Where the cell sends no mail, and for an address on the cell's own mail domain (that mailbox opens only after the first sign-in), the list shows a one-time password to hand over.
 
+A host, or whoever installs the new cell with a settings file, can leave steps 2 to 5 to the cell itself (`CELL_MOVE_IN`, see the installation guide).
+
 Then point your DNS records at the new cell, as **What does not move** says. For the whole move with its plan, from the final export to ending the old cell, see Guide: Move the whole cell to a new server, or leave for good.
 
 Tip: you can also ask in the ask box, for example "is our last export complete?" The agents read the exports and tell you what is in them.

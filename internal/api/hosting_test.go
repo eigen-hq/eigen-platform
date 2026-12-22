@@ -77,6 +77,31 @@ func TestProfileSupport(t *testing.T) {
 	}
 }
 
+// A host that hands the cell over leaves nothing of its own behind: the
+// support account and the whole profile go, and an account the company made
+// its own since stays (E-651).
+func TestEndHosting(t *testing.T) {
+	ctx := context.Background()
+	profile := map[string]string{"over": "true", "supportAccount": "support", "machinePrice": "9"}
+	for _, group := range []string{GroupSupport, GroupAdmins} {
+		h := newHarness(t, config(cell.HostingProfile, profile))
+		id := h.server.Identity.(*fakeIdentity)
+		clear(id.users)
+		id.users["support"] = keycloak.User{Username: "support", Groups: []string{group}}
+		if code, body := h.do("GET", "/v0/hosting", "admin", nil); code != 200 || field(body, "plan") != nil {
+			t.Errorf("while it is handed over: %d %v", code, body)
+		}
+		for range 2 {
+			if err := h.server.profileSupport(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, stays := id.users["support"]; stays != (group == GroupAdmins) || len(configData(t, h, cell.HostingProfile)) != 0 {
+			t.Errorf("%s: %v, profile %v", group, id.users, configData(t, h, cell.HostingProfile))
+		}
+	}
+}
+
 // The first person gets an admin account and the invite when the installer
 // asks, and a new link while they have not come in (E-474).
 func TestInviteFirst(t *testing.T) {

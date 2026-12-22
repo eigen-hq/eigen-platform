@@ -667,10 +667,21 @@ func (s *Server) startMoveIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	// One move at a time in the cell: its pod holds the lock while it runs.
-	unlock, free, err := s.tryLock(r.Context(), lockMoving)
+	now, err := s.beginMove(r.Context(), req, c)
 	if err != nil {
 		return err
+	}
+	writeJSON(w, http.StatusAccepted, now)
+	return nil
+}
+
+// beginMove starts the move of what req names, decided by c: an admin, or
+// the installation (askedMove).
+func (s *Server) beginMove(ctx context.Context, req moveInRequest, c *Caller) (*moveRun, error) {
+	// One move at a time in the cell: its pod holds the lock while it runs.
+	unlock, free, err := s.tryLock(ctx, lockMoving)
+	if err != nil {
+		return nil, err
 	}
 	started := false
 	defer func() {
@@ -678,24 +689,24 @@ func (s *Server) startMoveIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 			unlock()
 		}
 	}()
-	last, err := s.lastMove(r.Context())
+	last, err := s.lastMove(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !free || last != nil && last.Run.Ended == nil && !last.stopped() {
 		what := "An export"
 		if last != nil && last.Run.Ended == nil {
 			what = moveName(last.Run.Folder)
 		}
-		return errorf(http.StatusConflict, "%s is being brought in; wait until it ends", what)
+		return nil, errorf(http.StatusConflict, "%s is being brought in; wait until it ends", what)
 	}
-	src, err := s.moveSource(r.Context(), req)
+	src, err := s.moveSource(ctx, req)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	p, err := s.movePlan(r.Context(), src)
+	p, err := s.movePlan(ctx, src)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	run := &moveRun{Folder: src.folder, From: src.index.Cell, By: c.Username, Started: s.now(), Phase: string(cellv1.RunRunning), Apps: p.Apps}
 	steps := []string{"groups", "people", "settings", "knowledge", "mail", "apps"}
@@ -713,19 +724,15 @@ func (s *Server) startMoveIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 		v.People, v.Boxes = last.People, last.Boxes
 	}
 	s.holdMove(v)
-	affects(r.Context(), "export/"+src.folder)
-	actionDetail(r.Context(), fmt.Sprintf("from %s: %d apps, %d people", src.index.Cell, len(p.Apps), p.People.New))
+	affects(ctx, "export/"+src.folder)
+	actionDetail(ctx, fmt.Sprintf("from %s: %d apps, %d people", src.index.Cell, len(p.Apps), p.People.New))
 	started = true
 	go func() {
 		defer unlock()
-		s.moveIn(context.WithoutCancel(r.Context()), src, p, c)
+		s.moveIn(context.WithoutCancel(ctx), src, p, c)
 	}()
-	now, _, err := s.moveNow(r.Context())
-	if err != nil {
-		return err
-	}
-	writeJSON(w, http.StatusAccepted, now)
-	return nil
+	now, _, err := s.moveNow(ctx)
+	return now, err
 }
 
 // moveIn brings everything of src in, step by step; a step that fails is
@@ -1154,10 +1161,14 @@ func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *
 		reason = "bring " + name + " back from its backup " + b + " of a lost cell"
 		meta.Annotations = map[string]string{cellv1.AnnotationMovedInBackup: b}
 	}
+	requester := cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
+	if c.Username == byInstallation {
+		requester.Kind = "Operator"
+	}
 	cr := &cellv1.ChangeRequest{
 		ObjectMeta: meta,
 		Spec: cellv1.ChangeRequestSpec{App: name, Action: "install", Risk: "low", Reason: reason,
-			Patch: &apiextensionsv1.JSON{Raw: raw}, Requester: cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}, Approval: cellv1.Approval{Required: true}},
+			Patch: &apiextensionsv1.JSON{Raw: raw}, Requester: requester, Approval: cellv1.Approval{Required: true}},
 	}
 	if err := s.Kube.Create(ctx, cr); err != nil {
 		return err

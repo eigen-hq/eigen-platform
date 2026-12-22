@@ -10,6 +10,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -103,6 +104,7 @@ type outFacts struct {
 	mail      string    // the own mail server's domain, "" without one
 	paused    time.Time // since when it puts mail off, zero while it takes it
 	plan      *planView
+	hostsTo   bool           // the backup target is part of the plan and ends with it
 	export    *cellv1.Export // the newest complete one
 	failed    []string       // apps the newest export holds no complete copy of
 	apps      int
@@ -150,6 +152,11 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 		}
 		if h.PlanURL != "" {
 			f.plan = &planView{Name: h.PlanName, URL: h.PlanURL}
+			t, err := s.backupTarget(ctx)
+			if err != nil {
+				return f, err
+			}
+			f.hostsTo = h.HostsTarget(t.Where)
 		}
 	}
 	var exports cellv1.ExportList
@@ -250,6 +257,17 @@ func outPlan(f outFacts) moveOutPlan {
 		}
 	}
 
+	// What the host keeps ends with the plan: the export must lie elsewhere
+	// before anybody ends it (E-651).
+	if f.hostsTo {
+		says := "Your backups and exports lie in storage of " + f.plan.Name + ", which ends with your plan. Set one of your own under Backups first: the final export goes there, and the new cell uses it too."
+		if f.leave {
+			says = "Your backups and exports lie in storage of " + f.plan.Name + ", which ends with your plan. Set one of your own under Backups first, or download the export below before you end the plan."
+		}
+		p.Steps = append(p.Steps, moveOutStep{ID: "target", Title: "Set a backup target of your own", Where: "here", Says: says})
+		p.Risks = append(p.Risks, "The export is lost with your plan at "+f.plan.Name+" while it lies in its storage.")
+	}
+
 	// The final export, the first step of both.
 	exp := moveOutStep{ID: "export", Title: "Take the final export", Where: "here", Minutes: exportMin,
 		Says: "Everything goes into your backup target in open formats. Tell people to stop working now: what they change after it stays behind."}
@@ -272,16 +290,28 @@ func outPlan(f outFacts) moveOutPlan {
 	} else {
 		end.Says = "On the server. It removes everything of the cell there and proves that nothing is left."
 	}
+	// On a host's servers nobody of the company has root: the host ends the
+	// cell there, once the plan ends.
+	ends := []moveOutStep{end}
+	if f.plan != nil {
+		ends = []moveOutStep{{ID: "plan", Where: "host", Title: "End your plan at " + f.plan.Name,
+			Says: "Look around the new cell first. Then end the plan there: " + f.plan.Name + " deletes this cell with its servers and what is on them. On a machine of your own that joined this cell, run sudo cell-remove before."}}
+		if f.leave {
+			ends[0].Says = "Your plan goes on until you end it there. " + f.plan.Name + " then deletes this cell with its servers and what is on them. On a machine of your own that joined this cell, run sudo cell-remove before."
+		}
+	}
 	people := plural(int32(p.Takes.People), "person", "people")
 	if f.leave {
-		end.Title = "Remove the cell from your servers"
 		p.Steps = append(p.Steps, moveOutStep{ID: "keep", Title: "Keep the export where you want it", Where: "here",
 			Says: "It stays in your backup target under exports/. Download gives it as one zip. Its README says what is where, and each app's kubernetes.yaml how it runs without us."})
 		if f.mail != "" {
 			p.Steps = append(p.Steps, moveOutStep{ID: "mail", Title: "Point your mail elsewhere", Where: "dns",
 				Says: "Set the MX record of " + f.mail + " to your new mail provider within a day or two: what waits at its senders arrives there. Then bring the mailboxes there from the export's mail folder."})
 		}
-		p.Steps = append(p.Steps, end)
+		if f.plan == nil {
+			ends[0].Title = "Remove the cell from your servers"
+		}
+		p.Steps = append(p.Steps, ends...)
 		p.Notice = append(p.Notice, "Sign-in, every app, the agents and this console end for "+people+".")
 		if f.mail != "" {
 			p.Notice = append(p.Notice, "Mail to "+f.mail+" waits at its senders from the final export on and arrives at your new mail provider once the MX record names it; without one, senders get it back after a few days.")
@@ -292,7 +322,9 @@ func outPlan(f outFacts) moveOutPlan {
 		p.Risks = append(p.Risks, "Removing the cell cannot be undone: afterwards only the export is left.",
 			"What people change after the final export is lost.")
 	} else {
-		end.Title = "End the cell here"
+		if f.plan == nil {
+			ends[0].Title = "End the cell here"
+		}
 		addr := moveOutStep{ID: "address", Where: "dns", Title: "Point " + f.domain + " at the new server",
 			Says: "At your DNS provider, set *." + f.domain + " to the new server's address (A, and AAAA if it has one). From here on this console is away."}
 		install := moveOutStep{ID: "install", Where: "new", Title: "Install the cell on the new server", Minutes: installMinutes,
@@ -300,7 +332,7 @@ func outPlan(f outFacts) moveOutPlan {
 			Says:    "As root on the new server, or let your host install a cell for " + f.domain + ". Give it the same backup target in its console under Backups."}
 		if f.named {
 			addr = moveOutStep{ID: "address", Where: "new", Title: "Give the new server this cell's name",
-				Says:    "Copy /etc/cell/names.env from this server to the new one, root's alone, before you install there. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away.",
+				Says:    "Download names.env here and copy it to the new server, root's alone, before you install there, or give its lines to the host that installs it for you. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away.",
 				Command: "sudo install -D -m 600 names.env /etc/cell/names.env"}
 			install.Command = "curl -fsSL " + f.installer + " | bash"
 		}
@@ -309,8 +341,8 @@ func outPlan(f outFacts) moveOutPlan {
 				Says: "Ubuntu 24.04 with root over SSH, at least as much memory and disk as this cell has now, and the ports of the installation guide open."},
 			addr, install,
 			moveOutStep{ID: "bring", Where: "new", Title: "Bring everything in", Minutes: bringMin,
-				Says: "In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites."},
-			end)
+				Says: "In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites. A host can have the new cell do all this by itself while it installs."})
+		p.Steps = append(p.Steps, ends...)
 		if p.Quiet > 0 {
 			p.Notice = append(p.Notice, fmt.Sprintf("From the final export until the new cell runs, about %s: apps, sign-in and this console are away.", cell.Took(time.Duration(p.Quiet)*time.Minute)))
 		} else {
@@ -333,10 +365,6 @@ func outPlan(f outFacts) moveOutPlan {
 	if len(f.failed) > 0 {
 		p.Risks = append(p.Risks, "The newest export holds no complete copy of "+strings.Join(f.failed, ", ")+": export again once they work.")
 	}
-	if f.plan != nil {
-		p.Steps = append(p.Steps, moveOutStep{ID: "plan", Where: "host", Title: "End your plan at " + f.plan.Name,
-			Says: "Your plan goes on until you end it there; the cell cannot."})
-	}
 	for i := range p.Steps {
 		if p.Steps[i].State == "" {
 			p.Steps[i].State = "later"
@@ -346,6 +374,36 @@ func outPlan(f outFacts) moveOutPlan {
 		p.Steps[i].State = "next"
 	}
 	return p
+}
+
+// moveOutName hands an admin the cell's name from the naming service, as
+// the file the installer reads on the new server (E-651). It lay only on
+// this cell's server: a company we host has no root there, and others had to
+// copy it over SSH. Whoever holds it points the name, so only an admin gets
+// it, on record, and no agent.
+func (s *Server) moveOutName(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	cfg, err := cell.LoadConfig(r.Context(), s.Kube)
+	if err != nil {
+		return err
+	}
+	if !cfg.Wildcard {
+		return errorf(http.StatusConflict, "%s is a domain of the company's own: point its DNS record at the new server, there is no name to take along", cfg.Domain)
+	}
+	var sec corev1.Secret
+	if err := s.Kube.Get(r.Context(), types.NamespacedName{Namespace: cell.NamesSecretNamespace, Name: cell.NamesSecret}, &sec); err != nil {
+		return err
+	}
+	var b strings.Builder
+	for _, kv := range [][2]string{{"URL", string(sec.Data["url"])}, {"LABEL", string(sec.Data["label"])}, {"DOMAIN", cfg.Domain}, {"TOKEN", string(sec.Data["token"])}} {
+		if kv[1] == "" {
+			return fmt.Errorf("secret %s has no %s", cell.NamesSecret, strings.ToLower(kv[0]))
+		}
+		fmt.Fprintf(&b, "CELL_NAMES_%s=%s\n", kv[0], kv[1])
+	}
+	affects(r.Context(), "name/"+cfg.Domain)
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]string{"file": b.String()})
+	return nil
 }
 
 func minutesUp(d time.Duration) int { return int((d + time.Minute - 1) / time.Minute) }

@@ -218,6 +218,7 @@ runcmd:
 | `state` | `installing`, `ready` (the cell answers and the invite went out) or `failed` |
 | `error` | Only with `failed`: the step, the cause in a sentence or two for a person, and `retry`: `true` when the same run can work later (a download, DNS, a certificate), `false` when a setting or the machine has to change first |
 | `invite` | Only with `ready` and `CELL_ADMIN_EMAIL`: `email`, `username` and `expiresAt`. Never the link: it signs in as that person |
+| `moveIn` | Only with `CELL_MOVE_IN`: `folder`, the export the cell brings in. With `ready` its people are here; the apps go on coming in after it |
 | `steps` | The steps so far, with their seconds, the last one `running` or `failed`. Show the names, do not build on them: a release may change them |
 
 The command ends with 0 (`ready`), 2 (`failed` with `retry: false`) or another number (`failed` with `retry: true`). Run it again after a failure: it goes on where it stopped. A machine that has reported nothing 15 minutes after its start never got as far as the installation, and one that reports neither `ready` nor `failed` for 90 minutes is stuck: delete it and start with a new one. Before `ready` nobody has worked in the cell, so a new machine is always a clean start.
@@ -227,6 +228,31 @@ The command ends with 0 (`ready`), 2 (`failed` with `retry: false`) or another n
 `CELL_ADMIN_EMAIL` gets an account with the admin role and the invite, as the last step, so the link leads to a cell that works. The username is the part before the @. The link works for 7 days; while they have not signed in, the cell sends a new one when the old one ends, four in all. To send one again, or to another address, run the command again with `CELL_ADMIN_EMAIL` set. The account `admin` that every cell has stays as it is: its one-time password lies in the cell, only root on the machine can read it (see [below](#if-something-goes-wrong)), and nobody needs it.
 
 From here on the cell runs itself. Nothing of the installation keeps an access to it.
+
+### A company that brings its cell along
+
+The new cell can bring everything in from the old one while it installs (E-650). The company takes the final export on the old cell (Backups, **Move to a new server**); then the new machine starts with these settings beside the usual ones:
+
+| | |
+|---|---|
+| Export | `CELL_MOVE_IN=newest` takes the newest complete export of the same domain, at most a day old; the name of an export's folder takes that one |
+| Backup target | `CELL_BACKUP_S3_*` of the target that holds the export |
+| Address | With a domain of the company: `CELL_DOMAIN`, and its record moves to the new machine after the final export. With a name from the naming service: the four lines of the `names.env` the admin downloaded (`CELL_NAMES_URL`, `CELL_NAMES_LABEL`, `CELL_NAMES_DOMAIN`, `CELL_NAMES_TOKEN`), without `CELL_DOMAIN` and `CELL_NAME`. They are secret: whoever has them points the name |
+| First person | `CELL_ADMIN_EMAIL` with the address they had on the old cell. Their account comes along and keeps everything; not an address on the cell's own mail server, whose mailbox opens only after the first sign-in |
+
+The installation waits up to 10 minutes until the people are in and is `ready` once the first person is invited. If the export is missing or too old, it fails with `retry: true` and the reason, and nobody is invited: run it again once the export is there. After `ready` the apps come in one by one. Then everyone else gets their invite, and the admins a mail that says what came, what is missing and who needs a one-time password.
+
+### Hand a hosted cell over
+
+When the company moves away, the plan in its console walks it through and ends with ending the plan at the host. Delete the machines only then, once the company's address no longer leads to them.
+
+When the company keeps the machine and only the host leaves, run the installation once more on the server:
+
+```bash
+curl -fsSL https://get.eigen-platform.com | CELL_HOSTING=none bash
+```
+
+It takes the hosting profile, what was booked and the host's support account out of the cell. At its end it lists what may still be the host's: the SSH keys that open the machine, the backup target and the mail server the cell sends through. Set new ones for those before the host ends its logins.
 
 ## Connect devices
 
@@ -339,6 +365,8 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_BACKUP_S3_PRIVATE_NETWORK` | `true` allows an `http://` endpoint, only with a private IP address as its host (no host name); otherwise the endpoint must be `https://` | `false` |
 | `CELL_BACKUP_PASSWORD` | Backup key; a later run with another one stops, the key encrypts the backups | generated |
 | `CELL_NAME`, `CELL_NAMES_URL`, `CELL_NAMES_KEY` | Instead of `CELL_DOMAIN`, at the first installation: the name the cell asks a naming service for, the service's address and its registration key. `CELL_NAMES_URL` alone also serves a cell on a domain of its own: the naming service then checks from outside which of the cell's ports reach it (E-538); kept by later runs | none |
+| `CELL_NAMES_LABEL`, `CELL_NAMES_DOMAIN`, `CELL_NAMES_TOKEN` | With `CELL_NAMES_URL`, instead of `CELL_DOMAIN` and `CELL_NAME`: the name a cell brings along from its old server, the lines of its `names.env` (E-651). Ignored once the machine has a name | none |
+| `CELL_MOVE_IN` | The export the new cell brings in by itself (E-650): `newest`, or an export's folder in the backup target. A later run with the same value does nothing | none |
 | `CELL_NAMES_PORT_CONTROL` | Only on the cell that runs the naming service: host:port of a server known to take port 25, such as any mail provider's MX. It proves the checker of cells' ports gets out on 25 itself; without it a port 25 that does not answer counts as unknown (E-538) | none |
 | `CELL_COMPANY_NAME` | The company's name, which apps show (E-544). Set only while the cell has none, so a name an admin changed in the console stays | none: apps use their own |
 | `CELL_ADMIN_EMAIL`, `CELL_ADMIN_NAME` | The first person: gets an account with the admin role and the invite. Needs a mail server | none: `admin` with the password shown at the end |
@@ -346,6 +374,8 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_MAIL_USERNAME`, `CELL_MAIL_PASSWORD` | The login there | none |
 | `CELL_MAIL_PORT`, `CELL_MAIL_TLS` | Its port; `true` when it speaks TLS from the start, `false` for STARTTLS | 587 with STARTTLS; port 465 with TLS from the start |
 | `CELL_PLAN_NAME`, `CELL_PLAN_URL` | Hosting profile: who manages the cell's plan, and the https address where; the console links there. Kept until set anew, empty for none | none: the console shows nothing of a plan |
+| `CELL_PLAN_BACKUPS` | Hosting profile: `true` when the backup target of `CELL_BACKUP_S3_*` belongs to the plan and ends with it. The company is then asked for a target of its own before it moves (E-651). Kept until set anew, `false` for not | not |
+| `CELL_HOSTING` | `none` hands a hosted cell over: the hosting profile, what was booked and the support account go (E-651) | the profile stays |
 | `CELL_SUPPORT_EMAIL`, `CELL_SUPPORT_NAME` | Hosting profile: the support account the cell makes once, locked until an admin lets it in | none |
 | `CELL_RESULT_URL`, `CELL_RESULT_TOKEN` | Where the installation reports how far it is, and the token it sends with it | none, only the file on the machine |
 | `CELL_SETTINGS_FILE` | A file with these settings, root's alone; deleted once the cell is ready | none |

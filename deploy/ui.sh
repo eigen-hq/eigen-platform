@@ -192,6 +192,7 @@ report() {
     [ -z "${CELL_DOMAIN:-}" ] || printf '  "domain": %s,\n  "console": %s,\n' "$(json "$CELL_DOMAIN")" "$(json "https://console.$CELL_DOMAIN")"
     [ "$1" != failed ] || printf '  "error": {"step": %s, "message": %s, "retry": %s},\n' "$(json "$step")" "$(json "$text")" "$([ "$rc" = 2 ] && echo false || echo true)"
     [ -z "${CELL_INVITED:-}" ] || printf '  "invite": %s,\n' "$CELL_INVITED"
+    [ -z "${CELL_MOVED:-}" ] || printf '  "moveIn": %s,\n' "$CELL_MOVED"
     printf '  "steps": [%s]\n}\n' "$steps"
   } >"$CELL_RESULT_FILE.new") && mv "$CELL_RESULT_FILE.new" "$CELL_RESULT_FILE" || echo "could not write $CELL_RESULT_FILE"
   [ -n "${CELL_RESULT_URL:-}" ] || return 0
