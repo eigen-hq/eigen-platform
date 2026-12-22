@@ -14,6 +14,7 @@
   import { plain } from "../../lib/prose";
   import { MAX_ASK, task as line } from "../../lib/task";
   import { turns } from "../../lib/thread";
+  import { voiceAway } from "../../lib/extras";
   import { canSpeak, listen, type Listening } from "../../lib/voice";
   import Failure from "../../lib/ui/Failure.svelte";
   import Files from "../../lib/ui/Files.svelte";
@@ -219,9 +220,17 @@
   // Speaking writes into the box (E-168); the speech model writes it down.
   let mic = $state<Listening | null>(null);
   let micFailed = $state<string | ApiError>("");
+  let micAway = $state("");
+  let opening: AbortController | undefined; // from the tap until it listens
   async function speak() {
     if (mic) return mic.stop();
-    micFailed = "";
+    if (opening) return;
+    const halt = (opening = new AbortController());
+    micFailed = micAway = "";
+    // Said before anyone speaks for nothing (E-700); if it cannot be read,
+    // the recording's own answer says it.
+    micAway = voiceAway((await api.GET("/v0/extras").catch(() => undefined))?.data ?? []);
+    if (micAway || halt.signal.aborted) return void (opening = undefined);
     const base = draft ? `${draft.trimEnd()} ` : "";
     try {
       mic = await listen({
@@ -232,12 +241,14 @@
           if (failure) micFailed = failure;
           input?.focus();
         },
-      });
+      }, halt.signal);
     } catch (e) {
-      micFailed = msg(e);
+      if (!halt.signal.aborted) micFailed = msg(e);
+    } finally {
+      opening = undefined;
     }
   }
-  $effect(() => () => mic?.cancel());
+  $effect(() => () => (opening?.abort(), mic?.cancel()));
 
   // Read aloud (E-210): the voice in the cell reads the answer.
   let reading = $state<Reading>({ playing: false, fetching: false, held: false, failed: "" });
@@ -484,7 +495,7 @@
         <button type="submit" class="tk-b send" aria-label="Send" disabled={!draft.trim() || sending || long || uploading}><Icon name="up" /></button>
       </form>
       {#if long}<p class="tk-fail">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</p>{/if}
-      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="writing down what was said" />{:else if micFailed}<p class="tk-fail">{micFailed}</p>{/if}
+      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="writing down what was said" />{:else if micFailed}<p class="tk-fail">{micFailed}</p>{:else if micAway}<p class="tk-n" role="status">{micAway} <a class="lk" href="/machines">See Machines ›</a></p>{/if}
     </div>
   {/if}
 </div>

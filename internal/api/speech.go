@@ -2,20 +2,14 @@ package api
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"mime"
 	"mime/multipart"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
-
-	corev1 "k8s.io/api/core/v1"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
@@ -90,7 +84,7 @@ func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	req.Header.Set("Content-Type", form.FormDataContentType())
 	resp, err := speechClient.Do(req)
 	if err != nil {
-		if e := s.speechWaits(r.Context()); e != nil {
+		if e := s.extraAway(r.Context(), cell.VoiceInput, "Voice input", "Until then, type your question."); e != nil {
 			return e
 		}
 		return upstream(http.StatusBadGateway, err, "The speech model does not answer")
@@ -112,38 +106,5 @@ func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		out.Segments[i].Text = strings.TrimSpace(out.Segments[i].Text)
 	}
 	writeJSON(w, http.StatusOK, out)
-	return nil
-}
-
-// speechWaits is why the speech model does not answer when no machine has
-// room for it (E-611): it waits instead of taking an app's memory. Nil when
-// it does not wait to be placed.
-func (s *Server) speechWaits(ctx context.Context) *Error {
-	var pods corev1.PodList
-	if err := s.Kube.List(ctx, &pods, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": "cell-speech"}); err != nil {
-		return nil
-	}
-	for _, p := range pods.Items {
-		i := slices.IndexFunc(p.Status.Conditions, func(c corev1.PodCondition) bool {
-			return c.Type == corev1.PodScheduled && c.Status == corev1.ConditionFalse && c.Reason == corev1.PodReasonUnschedulable
-		})
-		if i < 0 || p.DeletionTimestamp != nil {
-			continue
-		}
-		var need int64
-		for _, c := range p.Spec.Containers {
-			need += c.Resources.Requests.Memory().Value()
-		}
-		why := "No machine takes it now."
-		machines, _ := s.modelRoom(ctx)
-		if best, at := mostFree(machines); best >= 0 && best < need {
-			why = fmt.Sprintf("It needs %s of memory on one machine; the most a machine has free is %s (%s).", gib(need), gib(best), at)
-		}
-		return &Error{Status: http.StatusServiceUnavailable, Code: "speech-waits",
-			Msg:    "Speaking is not ready: the speech model waits for a machine with room",
-			Detail: why + " It starts by itself once a machine has room: add one, or remove an app nobody needs. Until then, type your question.",
-			Next:   []Step{{Text: "Make room on a machine", Operation: "listNodes"}},
-			Raw:    p.Status.Conditions[i].Message}
-	}
 	return nil
 }

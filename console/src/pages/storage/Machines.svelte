@@ -35,13 +35,14 @@
   import AddMachine from "./AddMachine.svelte";
   import BookMachine from "./BookMachine.svelte";
   import BudgetSheet from "./BudgetSheet.svelte";
+  import Extras from "./Extras.svelte";
   import MachineRoom from "./MachineRoom.svelte";
   import MachineSheet from "./MachineSheet.svelte";
   import { busy, canDeclare, diskFilling, diskSay, head, load as loadOf, pct } from "./machines";
 
   type S = components["schemas"];
   type Node = S["Node"];
-  type Data = { nodes: Node[]; apps: S["App"][]; cap?: S["Capacity"]; health: S["CellHealth"] | null; usage: Map<string, S["Usage"]>; trends?: S["Trends"]; changes: S["ChangeRequest"][] };
+  type Data = { nodes: Node[]; apps: S["App"][]; cap?: S["Capacity"]; health: S["CellHealth"] | null; usage: Map<string, S["Usage"]>; trends?: S["Trends"]; extras: S["Extra"][]; changes: S["ChangeRequest"][] };
 
   let { admin, plan, open, onnavigate }: PageProps = $props();
 
@@ -57,12 +58,13 @@
         health: healthOf(),
         usage: asking.then((nodes) => Promise.all(nodes.filter((n) => n.ready).map((n) => from.GET("/v0/nodes/{name}/usage", { params: { path: { name: n.name }, query: { range: "24h" } } }).then(must)))),
         trends: from.GET("/v0/trends", { params: { query: { range: "24h" } } }).then(must),
+        extras: from.GET("/v0/extras").then(must),
         changes: from.GET("/v0/changes").then(must),
       });
       const [nodes, apps] = await Promise.all([asking, from.GET("/v0/apps").then(must)]);
       const ready = nodes.filter((n) => n.ready);
       const p = await asked;
-      d = { nodes, apps, cap: p.got.cap, health: p.got.health ?? null, usage: new Map((p.got.usage ?? []).map((u, i) => [ready[i]!.name, u])), trends: p.got.trends, changes: p.got.changes ?? [] };
+      d = { nodes, apps, cap: p.got.cap, health: p.got.health ?? null, usage: new Map((p.got.usage ?? []).map((u, i) => [ready[i]!.name, u])), trends: p.got.trends, extras: p.got.extras ?? [], changes: p.got.changes ?? [] };
       missed = p.missed;
       failed = null;
     } catch (e) {
@@ -229,6 +231,8 @@
         {#if ask.can}<button type="button" class="lk sm" onclick={() => ask.open("I think about adding an app. Is there room for it?", "Machines")}>Ask whether an app fits ›</button>{/if}
       </Section>
     {/if}
+
+    {#if d.extras.length}<Extras all={d.extras} {admin} {more} onload={() => load()} />{/if}
 
     <Last text={newest && oldest && newest !== oldest ? `The newest, ${machineName(newest.name)}, joined ${ago(newest.joined)}.` : oldest ? `${machineName(oldest.name)} has run since ${ago(oldest.joined)}.` : "No machine yet."} label="machines" did={d.changes.filter((c) => areas(c).includes("store"))} />
   </div>

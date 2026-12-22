@@ -39,6 +39,8 @@
     listBackups: "/backups",
     listChanges: "/changes",
     listNodes: "/machines",
+    listExtras: "/machines",
+    setExtra: "/machines",
     listCatalog: "/catalog",
     approveChange: "/changes",
     setModelsBudget: "/ai",

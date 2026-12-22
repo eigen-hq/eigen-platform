@@ -18,7 +18,7 @@ export const READS: Record<string, string[]> = {
   "/in-and-out": ["/v0/apps", "/v0/changes", "/v0/boundary"],
   "/jobs": ["/v0/capabilities", "/v0/catalog", "/v0/apps"],
   "/knowledge": ["/v0/apps", "/v0/context/graph"],
-  "/machines": ["/v0/nodes", "/v0/capacity", "/v0/trends?range=24h", "/v0/changes", "/v0/apps"],
+  "/machines": ["/v0/nodes", "/v0/capacity", "/v0/extras", "/v0/trends?range=24h", "/v0/changes", "/v0/apps"],
   "/mail": ["/v0/users", "/v0/quarantine", "/v0/changes?app=cell-mail", "/v0/mail", "/v0/mailboxes", "/v0/mail/senders", "/v0/mail/backup", "/v0/protection"],
   "/malware": ["/v0/quarantine", "/v0/malware", "/v0/apps", "/v0/alerts", "/v0/users"],
   "/map": ["/v0/wiring?range=24h", "/v0/boundary", "/v0/context/graph", "/v0/apps"],
