@@ -27,6 +27,7 @@ func TestFormats(t *testing.T) {
 		"ConfigMap/cell-budget/budget.json":    Budget{},
 		"ConfigMap/cell-capabilities/*":        saidJobs{},
 		"ConfigMap/cell-database-clients/*":    cell.DatabaseClient{},
+		"ConfigMap/cell-devices/settings.json": DeviceSettings{},
 		"ConfigMap/cell-machines/*":            cell.Machine{},
 		"ConfigMap/cell-mail-guard/held":       guard.Held,
 		"ConfigMap/cell-mail-guard/counts":     guard.Counts,

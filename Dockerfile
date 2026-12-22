@@ -43,6 +43,9 @@ ARG TARGETOS TARGETARCH
 # target): a changed file always compiles again, a cached result is only
 # reused for identical inputs. The workflow keeps it between runs (E-253).
 RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/operator ./cmd/bridge ./cmd/api ./cmd/agent ./cmd/names ./cmd/source ./cmd/hostports ./cmd/mailgate ./cmd/filescan ./cmd/connector ./cmd/sensor
+# The program for people's computers, for both processors in either image:
+# an office's computers need not have the server's (E-790).
+RUN --mount=type=cache,target=/root/.cache/go-build for arch in amd64 arm64; do CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags=-s -o /out/devices/linux-$arch ./cmd/device || exit 1; done
 # The license and notice files of every Go module the binaries link
 # (E-551); a module without one stops the build.
 RUN GOOS=$TARGETOS GOARCH=$TARGETARCH go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' ./cmd/... | sort -u | while read -r mod dir; do \
@@ -69,6 +72,7 @@ COPY --from=build /out/mailgate /mailgate
 COPY --from=build /out/filescan /filescan
 COPY --from=build /out/connector /connector
 COPY --from=build /out/sensor /sensor
+COPY --from=build /out/devices /devices
 COPY --from=console /src/console/dist /console
 COPY --from=build /out/notices /notices
 COPY --from=console /notices/console /notices/console

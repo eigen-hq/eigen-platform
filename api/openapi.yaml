@@ -2101,9 +2101,10 @@ paths:
       x-agent: true
       x-assistant: true
       description: |
-        The company's computers (E-623): whose each one is, what it reports
-        about itself and what is to do on it. `reports` says in words what a
-        computer reports; the cell knows nothing else about it. Empty with
+        The company's computers (E-623, E-790): whose each one is, what it
+        reports about itself, what is to do on it, and what the company set
+        for all of them. `reports` says in words what a computer reports,
+        `acts` what the company can do on it; there is nothing else. Empty with
         `enabled` false until an admin switches devices on. A `state` of unknown
         means the computer could not tell everything, not that something is
         wrong.
@@ -2136,15 +2137,153 @@ paths:
         "200": {description: The devices., content: {application/json: {schema: {$ref: "#/components/schemas/Devices"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/devices/settings:
+    put:
+      operationId: setDeviceSettings
+      description: |
+        What every company computer does by itself (E-790): install its
+        system's updates each day, lock its screen after some idle minutes,
+        and keep company apps closed while it is not safe (its disk is not
+        encrypted, or it had no update for 45 days). Its person hears of it
+        first and has 14 days, 30 to encrypt the disk. A setting left out
+        stays as it is. Computers follow within a minute of being on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                updates: {type: boolean}
+                screen: {type: integer, minimum: 0, maximum: 120, description: Idle minutes until the screen locks; 0 leaves it to the person.}
+                keepOut: {type: boolean}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The devices., content: {application/json: {schema: {$ref: "#/components/schemas/Devices"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/devices/wifi:
+    put:
+      operationId: setDeviceWiFi
+      description: |
+        Gives every company computer the office's Wi-Fi, so that nobody
+        types its password. It replaces the one given before. For a network
+        with one password for all (WPA2 or WPA3 Personal).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, password]
+              properties:
+                name: {type: string, maxLength: 32, description: The network's name as computers list it.}
+                password: {type: string, minLength: 8, maxLength: 63, writeOnly: true, x-credential: true, description: "Stays in the cell and on the computers; no answer holds it."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The devices., content: {application/json: {schema: {$ref: "#/components/schemas/Devices"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeDeviceWiFi
+      description: Takes the office's Wi-Fi off the company computers again.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The devices., content: {application/json: {schema: {$ref: "#/components/schemas/Devices"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/device-apps:
+    get:
+      operationId: findDeviceApps
+      description: |
+        Looks for an app company computers can get, by its name or what it
+        does, in the store they install from (Flathub). Without `q` what
+        most offices put on a computer first.
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 100}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The apps found.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [apps]
+                properties:
+                  apps:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, name, what]
+                      properties:
+                        id: {type: string}
+                        name: {type: string}
+                        what: {type: string}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/device-apps/{app}:
+    parameters:
+      - {name: app, in: path, required: true, schema: {type: string, maxLength: 255}, description: "The app's id in the store, such as org.mozilla.firefox (findDeviceApps)."}
+    put:
+      operationId: setDeviceApp
+      description: |
+        Puts an app on the company's computers, everyone's or only those of
+        the people in some groups. Computers that are on install it within
+        minutes, the others as soon as they are. Also changes who gets it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: {type: string, maxLength: 100}
+                groups: {type: array, items: {type: string}, maxItems: 50, description: Whose people get it; none for everyone.}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The devices., content: {application/json: {schema: {$ref: "#/components/schemas/Devices"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeDeviceApp
+      description: |
+        Takes an app off the list. Computers remove it where the company
+        put it there; one a person installed themselves stays, and so do
+        their files.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The devices., content: {application/json: {schema: {$ref: "#/components/schemas/Devices"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/devices/{id}:
     parameters:
       - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
     delete:
       operationId: removeDevice
       description: |
-        Takes a computer off the list with everything it reported. Its key
-        stops working at once; what was installed on it stays there until
-        someone runs `removeCommand` on it.
+        Takes a computer off the list with everything it reported, for one
+        that is no longer in use. It lets go of the company's settings; its
+        apps stay. One that is reported lost stays on the list until it is
+        found or erased.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -2152,6 +2291,93 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/devices/{id}/lost:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
+    put:
+      operationId: loseDevice
+      description: |
+        Someone's computer is lost or stolen: locks it as soon as it is on
+        and online, and at once signs its person out everywhere, their mail
+        passwords and assistants included, since what is signed in on it
+        cannot be told apart. They sign in again on their other devices.
+        findDevice undoes the lock.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The device., content: {application/json: {schema: {$ref: "#/components/schemas/Device"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: findDevice
+      description: A lost computer turned up. It unlocks within a minute of being on and online, and is not erased any more.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The device., content: {application/json: {schema: {$ref: "#/components/schemas/Device"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/devices/{id}/erase:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
+    post:
+      operationId: eraseDevice
+      x-needs-yes: "deletes everything on the computer for good, its system too"
+      description: |
+        Deletes everything on a computer that is reported lost, for good, as
+        soon as it is on and online: files, apps and the system itself.
+        Until it hears of it, findDevice calls it off.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: {type: string, description: "The computer's name, to say that this one is meant."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The device., content: {application/json: {schema: {$ref: "#/components/schemas/Device"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/devices/{id}/allowed:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
+    put:
+      operationId: allowDevice
+      x-opens: true
+      description: |
+        Lets a computer into the company's apps although it is not safe, for
+        as long as this stands, such as one in the office that cannot be
+        encrypted. False puts it under the rule again, with its full time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [allowed]
+              properties:
+                allowed: {type: boolean}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The device., content: {application/json: {schema: {$ref: "#/components/schemas/Device"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/me/devices:
     get:
       operationId: listMyDevices
@@ -2168,21 +2394,31 @@ paths:
       operationId: createDeviceCode
       x-for-person: true
       description: |
-        The line that joins one computer as the caller's own. The code in it
-        works once and for an hour. Only for a person in the console, never
-        for an assistant.
+        The program that adds one computer as the caller's own: as packages
+        to open, and as a line for the terminal. Each works for one computer
+        and for an hour.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
-          description: The line and how long it works.
+          description: The program and how long it works.
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: false
-                required: [command, expiresAt]
+                required: [packages, command, expiresAt]
                 properties:
+                  packages:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [kind, arch, url]
+                      properties:
+                        kind: {type: string, enum: [deb, rpm], description: "deb for Ubuntu, Debian and their relatives, rpm for Fedora and its relatives."}
+                        arch: {type: string, enum: [amd64, arm64]}
+                        url: {type: string}
                   command: {type: string}
                   expiresAt: {type: string, format: date-time}
         "401": {$ref: "#/components/responses/Error"}
@@ -2201,72 +2437,106 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
-  /v0/devices/join.sh:
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/me/devices/{id}/lost:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
+    put:
+      operationId: loseMyDevice
+      description: |
+        The caller's own computer is lost or stolen: locks it as soon as it
+        is on and online, and signs the caller out everywhere at once, here
+        too. They sign in again; findMyDevice undoes the lock.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The device., content: {application/json: {schema: {$ref: "#/components/schemas/Device"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: findMyDevice
+      description: The caller's lost computer turned up. It unlocks within a minute of being on and online.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The device., content: {application/json: {schema: {$ref: "#/components/schemas/Device"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/devices/install.sh:
     get:
-      operationId: deviceJoinScript
+      operationId: deviceInstallScript
       security: []
       description: |
-        The script the join line runs on a computer. No login: it holds
-        nothing secret. It installs osquery with the one question the
-        Devices page needs; the cell cannot ask another one later. With
-        `remove` it takes it off.
+        What the line for the terminal runs: it gets the package and has the
+        system install it. No login: it holds nothing secret.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: A bash script., content: {text/x-shellscript: {schema: {type: string}}}}
-  /v0/devices/enroll:
-    post:
-      operationId: enrollDevice
+  /v0/devices/packages/{kind}/{arch}:
+    get:
+      operationId: getDevicePackage
       security: []
       description: |
-        For the computer, not for people: osquery's enrollment call. Trades
-        a code (`enroll_secret`) for the computer's key (`node_key`). Without
-        a `host_identifier` it only says whether the code still works: 403
-        when not. A computer with such a code gets `node_invalid`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [enroll_secret]
-              properties:
-                enroll_secret: {type: string}
-                host_identifier: {type: string}
+        The program as a package, made for the person whose code it holds
+        (createDeviceCode). A code that no longer works leads to the page
+        that gives a new one.
+      parameters:
+        - {name: kind, in: path, required: true, schema: {type: string, enum: [deb, rpm]}}
+        - {name: arch, in: path, required: true, schema: {type: string, enum: [amd64, arm64]}}
+        - {name: code, in: query, required: true, schema: {type: string}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
-        "200":
-          description: The key, or that the code does not work.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  node_key: {type: string}
-                  node_invalid: {type: boolean}
-        "403": {$ref: "#/components/responses/Error"}
-        "409": {$ref: "#/components/responses/Error"}
-  /v0/devices/log:
+        "200": {description: The package., content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+        "303": {description: The code does not work any more.}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/devices/program/{os}/{arch}:
+    get:
+      operationId: getDeviceProgram
+      security: []
+      description: For the computer, not for people. The program by itself, which a computer takes when the cell has a newer one.
+      parameters:
+        - {name: os, in: path, required: true, schema: {type: string}}
+        - {name: arch, in: path, required: true, schema: {type: string}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The program., content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/devices/join:
+    post:
+      operationId: joinDevice
+      security: []
+      description: For the computer, not for people. Trades the code in its package for its key; an answer without one is a no.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [code, host], properties: {code: {type: string}, host: {type: string}}}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The key., content: {application/json: {schema: {type: object, properties: {key: {type: string}}}}}}
+  /v0/devices/report:
     post:
       operationId: reportDevice
       security: []
       description: |
-        For the computer, not for people: osquery's log call, with what the
-        computer reports. Only the values listDevices answers are kept.
+        For the computer, not for people: what it says about itself, with
+        its key in `Device-Key`. The answer is everything it should be; the
+        fields of both are in internal/device/device.go.
+      parameters:
+        - {name: check, in: query, schema: {type: string}, description: Only asks whether the key works.}
       requestBody:
         required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [node_key]
-              properties:
-                node_key: {type: string}
+        content: {application/json: {schema: {type: object}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
-        "200": {description: Taken., content: {application/json: {schema: {type: object}}}}
+        "200": {description: What it should be., content: {application/json: {schema: {type: object}}}}
   /v0/vulnerabilities:
     get:
       operationId: getVulnerabilities
@@ -9861,7 +10131,7 @@ components:
     Devices:
       type: object
       additionalProperties: false
-      required: [enabled, devices, reports, removeCommand]
+      required: [enabled, devices, reports, acts, settings, removeCommand]
       properties:
         enabled: {type: boolean, description: Whether computers may join and report.}
         devices: {type: array, items: {$ref: "#/components/schemas/Device"}}
@@ -9875,22 +10145,76 @@ components:
             properties:
               what: {type: string}
               why: {type: string}
-        removeCommand: {type: string, description: The line that takes the reporting off a computer again.}
+        acts:
+          type: array
+          description: Everything the company can do on a computer, in words, and what for.
+          items:
+            type: object
+            additionalProperties: false
+            required: [what, why]
+            properties:
+              what: {type: string}
+              why: {type: string}
+        settings: {$ref: "#/components/schemas/DeviceSettings"}
+        removeCommand: {type: string, description: The line that takes the program off a computer again.}
+    DeviceSettings:
+      type: object
+      additionalProperties: false
+      description: What the company set for its computers.
+      required: [updates, screen, keepOut, apps]
+      properties:
+        updates: {type: boolean, description: Computers install their system's updates by themselves.}
+        screen: {type: integer, description: Idle minutes until the screen locks; 0 for never.}
+        keepOut: {type: boolean, description: Company apps close on a computer that stays unsafe.}
+        wifi: {type: string, description: The name of the Wi-Fi computers know.}
+        apps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, groups]
+            properties:
+              id: {type: string}
+              name: {type: string}
+              groups: {type: array, items: {type: string}, description: Whose people get it; none for everyone.}
     Device:
       type: object
       additionalProperties: false
       description: A person's computer. What it could not tell is left out.
-      required: [id, person, state, issues, joined, seen]
+      required: [id, person, state, issues, joined, seen, apps, failed]
       properties:
         id: {type: string}
         person: {type: string, description: The username of the person it belongs to.}
         state:
           type: string
-          enum: [good, attention, unknown, quiet, waiting]
+          enum: [good, attention, unknown, quiet, waiting, closed, lost, erased]
           description: |
             good; attention (`issues` says what to do); unknown (it could not
             tell whether its disk is encrypted or when it was updated); quiet
-            (not heard of for two weeks); waiting (joined, no report yet).
+            (not heard of for two weeks); waiting (joined, no report yet);
+            closed (company apps are closed on it until its issues are
+            solved); lost (reported lost, `locked` once it heard of it);
+            erased.
+        lost: {type: string, format: date-time, description: Since when it is reported lost.}
+        lostBy: {type: string}
+        locked: {type: boolean, description: "It heard of it and is locked. Without this it was not on and online since."}
+        erasing: {type: boolean, description: It is erased as soon as it is on.}
+        erased: {type: string, format: date-time, description: When it said that it starts to erase itself.}
+        closes: {type: string, format: date-time, description: When company apps close on it unless it is made safe.}
+        allowedBy: {type: string, description: The admin who lets it in although it is not safe.}
+        apps:
+          type: array
+          description: The company's apps it should have. Its other programs are not known.
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, state]
+            properties:
+              id: {type: string}
+              name: {type: string}
+              state: {type: string, enum: [there, coming, failed]}
+              raw: {type: string, description: "Why it failed, in the installer's words."}
+        failed: {type: array, items: {type: string}, description: What of the company's settings it could not do.}
         issues:
           type: array
           items:

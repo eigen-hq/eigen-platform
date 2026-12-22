@@ -433,9 +433,10 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-extras]
     verbs: [get, patch]
-  # People's computers (E-623): on or off.
+  # People's computers (E-623, E-790): what the company set for them, and
+  # the password of its Wi-Fi.
   - apiGroups: [""]
-    resources: [configmaps]
+    resources: [configmaps, secrets]
     resourceNames: [cell-devices]
     verbs: [get, patch]
   # What admins let each app do for good, the sensor's DaemonSet for how
@@ -864,6 +865,9 @@ spec:
             # The web console, built into the image (console.<domain>).
             - name: CONSOLE_DIR
               value: /console
+            # The program for people's computers, per system (E-790).
+            - name: DEVICE_DIR
+              value: /devices
             # Machines join on this address; empty: the cell takes no more.
             - name: CELL_JOIN_SERVER
               value: "${CELL_JOIN_SERVER}"

@@ -1,0 +1,10 @@
+apps array
+apps[] object
+apps[].groups array
+apps[].groups[] string
+apps[].id string
+apps[].name string
+keepOut boolean
+screen integer
+updates boolean
+wifi string

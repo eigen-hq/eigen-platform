@@ -330,6 +330,8 @@ var migrations = []string{
 		person_id text not null,
 		person text not null,
 		until timestamptz not null)`,
+	// What is decided about each (E-790).
+	`alter table devices add column care jsonb not null default '{}'`,
 }
 
 // migrate brings the schema up to date on first use; the lock keeps two
