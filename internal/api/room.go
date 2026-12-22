@@ -75,13 +75,13 @@ func (s *Server) judgeRoom(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	if n := len(req.Apps) + len(req.Services); n == 0 || n > maxWishes {
-		return errorf(http.StatusBadRequest, "name 1 to %d apps and services", maxWishes)
+		return errorf(http.StatusBadRequest, "Nothing to check, or too much at once | One question takes 1 to %d apps and services. | Name them in apps and services.", maxWishes)
 	}
 	var wishes []room.Wish
 	for _, a := range req.Apps {
 		switch {
 		case (a.Catalog == "") == (len(a.Manifest) == 0):
-			return errorf(http.StatusBadRequest, "apps: give each a catalog entry or a manifest")
+			return errorf(http.StatusBadRequest, "It is not clear which app is meant | Each one is either from the catalog or brings its own description. | Give one of the two. | raw: apps: catalog or manifest")
 		case a.Catalog != "":
 			e, err := s.catalogEntry(a.Catalog)
 			if err != nil {
@@ -91,7 +91,7 @@ func (s *Server) judgeRoom(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		default:
 			var spec cellv1.AppSpec
 			if err := json.Unmarshal(a.Manifest, &spec); err != nil {
-				return errorf(http.StatusBadRequest, "manifest: %v", err)
+				return errorf(http.StatusBadRequest, "The description of this app cannot be read | It does not have the form the platform knows. | Check it, or take the app from the catalog. | raw: manifest: %v", err)
 			}
 			wishes = append(wishes, room.Wish{Name: a.Name, Title: spec.Title, Spec: &spec})
 		}
@@ -137,7 +137,7 @@ func (s *Server) serviceWishes(ctx context.Context, names []string) ([]room.Wish
 	for _, name := range names {
 		i := slices.IndexFunc(list, func(x extraView) bool { return x.Name == name })
 		if i < 0 {
-			return nil, errorf(http.StatusBadRequest, "services: %q is none of GET /v0/extras", name)
+			return nil, errorf(http.StatusBadRequest, "The cell has no service called %s | It knows voice input, reading aloud and the malware scan. | Pick one of them. | raw: GET /v0/extras", name)
 		}
 		out = append(out, room.Wish{Name: name, Title: extraTitles[name], Service: list[i].Need})
 	}
@@ -193,7 +193,7 @@ func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish,
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
 	}
-	uses := m.Uses()
+	uses, only := m.Uses(), taskOf(ctx).App // a task about one app reads no other
 	// The two smallest that are enough; never a person's own app, a copy
 	// or a database, which cannot be paused (E-569).
 	slices.SortFunc(apps.Items, func(a, b cellv1.App) int {
@@ -204,7 +204,7 @@ func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish,
 		if found == 2 {
 			break
 		}
-		if a.Spec.Owner != "" || a.Spec.CopyOf != nil || a.Spec.Source.Image == nil && a.Spec.Source.Helm == nil || uses[a.Name] == 0 || !helps(a.Name) {
+		if only != "" && a.Name != only || a.Spec.Owner != "" || a.Spec.CopyOf != nil || a.Spec.Source.Image == nil && a.Spec.Source.Helm == nil || uses[a.Name] == 0 || !helps(a.Name) {
 			continue
 		}
 		title := cmp.Or(a.Spec.Title, a.Name)
