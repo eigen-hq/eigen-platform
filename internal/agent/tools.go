@@ -2,6 +2,7 @@ package agent
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -231,6 +232,13 @@ func inline(doc map[string]any, v any, depth int) (any, error) {
 	return v, nil
 }
 
+// numbered tells whether the contract takes a whole number for the argument.
+func (op operation) numbered(name string) bool {
+	props, _ := op.Params["properties"].(map[string]any)
+	schema, _ := props[name].(map[string]any)
+	return schema["type"] == "integer"
+}
+
 // request turns the arguments of a call into the API's path and body.
 func (op operation) request(args json.RawMessage) (string, any, error) {
 	var in map[string]json.RawMessage
@@ -265,7 +273,16 @@ func (op operation) request(args json.RawMessage) (string, any, error) {
 		// An empty name would call another operation (/v0/apps/ lists
 		// apps), and so would . or .., which the router cleans away.
 		var s string
-		if err := json.Unmarshal(in[name], &s); err != nil || s == "" || s == "." || s == ".." {
+		err := json.Unmarshal(in[name], &s)
+		// A to-do's number comes as one, or in quotes as some models write it.
+		if op.numbered(name) {
+			n, bad := strconv.ParseUint(cmp.Or(s, string(bytes.TrimSpace(in[name]))), 10, 32)
+			if bad != nil {
+				return "", nil, fmt.Errorf("argument %q: a number is required", name)
+			}
+			s, err = strconv.FormatUint(n, 10), nil
+		}
+		if err != nil || s == "" || s == "." || s == ".." {
 			return "", nil, fmt.Errorf("argument %q: a name is required", name)
 		}
 		path = strings.ReplaceAll(path, "{"+name+"}", url.PathEscape(s))
