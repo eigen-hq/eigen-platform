@@ -21,16 +21,16 @@ Before you start: you need the device's IPv4 address, such as 192.168.1.20, or i
 1. On the app's page, under **Protection**, press **Internet**, then **Let it reach a device**.
 2. Pick the kind of device: File server, Directory (LDAPS), Printer or NFS share. Or type the port and choose TCP or UDP.
 3. Say **What it is** in your words, such as "Office file server", and enter **Its address or name**. Press "Add to the list".
-4. Press **Propose**. An admin approves it, also for a personal app.
+4. Press **Save**. Only an admin can, also for a personal app.
 
-Result: the row shows "Asked for", and "Your network" once it is approved.
+Result: the row shows "Asked for", and "Your network" once the change ran.
 
 Tip: or ask Ops in the ask box, such as "The scanner app cannot reach our NAS". Ops reads the app's log, finds the address that times out and proposes the same change.
 
 ## Stop it
 
 1. On the app's page, under **Protection**, press **Internet**, then **Let it reach a device** to open the list again.
-2. Press **Remove** on the device, and press **Propose**.
+2. Press **Remove** on the device, and press **Save**.
 
 ## If it does not work
 

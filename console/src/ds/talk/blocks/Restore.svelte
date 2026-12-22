@@ -12,7 +12,7 @@
   import Row from "../../page/Row.svelte";
   import Stepper from "../../page/Stepper.svelte";
   import Frame from "./Frame.svelte";
-  import { Act, decided, isAdmin, Reading, waits, type Props } from "./read.svelte";
+  import { Act, isAdmin, Reading, waits, type Props } from "./read.svelte";
 
   type Backup = components["schemas"]["Backup"];
   let { b, onhide }: Props = $props();
@@ -33,7 +33,7 @@
   };
   const bringBack = (app: components["schemas"]["App"], x: Backup) =>
     act.run("restore", async () => {
-      const c = await decided(must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: app.name } }, body: { backup: x.name, reason: `brought back to the backup of ${when(x)}, from an agent's answer in the console` } })));
+      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: app.name } }, body: { backup: x.name, reason: `brought back to the backup of ${when(x)}, from an agent's answer in the console` } }));
       return waits(c) ? "Asked for. It waits for a yes under Changes." : `On its way: ${app.title || app.name} comes back to ${when(x)}. What it holds now stays in a safety backup, so this can be undone.`;
     });
 </script>

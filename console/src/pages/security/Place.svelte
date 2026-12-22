@@ -19,7 +19,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Piles from "../../ds/viz/Piles.svelte";
-  import { decided, waits } from "../backups/shared";
+  import { waits } from "../backups/shared";
 
   let { p, b, admin, appMark, part, onchanged, onapp, onclose }: { p: Place; b: Boundary; admin: boolean; appMark: (name: string) => Mark | undefined; /** What a part of the platform is called. */ part: (name: string) => string; onchanged: () => unknown; onapp: (name: string) => void; onclose: () => void } = $props();
 
@@ -36,7 +36,7 @@
     });
   const internet = (a: BApp, on: boolean) =>
     doing.act(a.name, async () => {
-      const c = await decided(must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} cut off from the internet on In and out` } })));
+      const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} cut off from the internet on In and out` } }));
       closing = "";
       return waits(c) ? "Asked for. Someone says yes under Changes." : on ? `${a.title} reaches the internet again.` : `Closed. ${a.title} reaches nothing outside.`;
     });

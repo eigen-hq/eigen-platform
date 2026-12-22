@@ -156,6 +156,8 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 				Detail:   "The agent proposed another change for the app in a later turn of its task: " + cr.Spec.Approval.Reason + ".",
 				Next:     []Step{{Text: "Decide on the revised change instead."}},
 				Evidence: "/v0/changes/" + cr.Name}
+		case decision == "Approved" && cr.Spec.Approval.Decision == decision && cr.Spec.Approval.ByID != "" && cr.Spec.Approval.ByID == c.ID && checks == nil && edit == nil:
+			return nil // their yes stands, a second one adds nothing (E-692)
 		case cr.Spec.Approval.Decision != "":
 			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change was already decided",
 				Detail:   fmt.Sprintf("%s %s it, so your decision changes nothing.", cr.Spec.Approval.By, strings.ToLower(string(cr.Spec.Approval.Decision))),

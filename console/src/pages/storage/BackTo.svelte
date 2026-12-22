@@ -13,7 +13,7 @@
   import Mascot from "../../ds/Mascot.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import TimeLine from "../../ds/viz/TimeLine.svelte";
-  import { decided, waits } from "../backups/shared";
+  import { waits } from "../backups/shared";
   import { moments, reaches, when, within, type Db } from "./databases";
 
   let { db, title, changes, ondone }: { db: Db; title: string; changes: Change[]; ondone: () => Promise<void> } = $props();
@@ -50,7 +50,7 @@
     doing = true;
     failed = null;
     try {
-      const c = await decided(must(await api.POST("/v0/apps/{name}/database/restore", { params: { path: { name: db.app } }, body: { at: new Date(at).toISOString(), reason: `the database back to ${when(at)}, asked on the Databases page` } })));
+      const c = must(await api.POST("/v0/apps/{name}/database/restore", { params: { path: { name: db.app } }, body: { at: new Date(at).toISOString(), reason: `the database back to ${when(at)}, asked on the Databases page` } }));
       done = { text: waits(c) ? "Asked for. It waits for a yes under Changes." : `On its way back to ${when(at)}. This can be undone.`, href: `/changes/${encodeURIComponent(c.name)}` };
       asking = false;
       if (!waits(c)) moment.show("happy", `${title} goes back to ${when(at)}.`);

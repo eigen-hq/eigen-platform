@@ -16,4 +16,4 @@ export async function parts<T extends object>(list: T): Promise<{ got: { [K in k
   return { got: out as { [K in keyof T]?: Awaited<T[K]> }, missed };
 }
 
-export { decided, waits } from "../../lib/decide";
+export { waits } from "../../lib/decide";

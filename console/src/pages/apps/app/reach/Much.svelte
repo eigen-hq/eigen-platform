@@ -77,7 +77,7 @@
     {/if}
     <div class="ax-acts gap">
       {#if !fresh}<button class="b" onclick={() => (fresh = { path: "/", perMinute: 120, perDay: 0, upload: 0 })}>Add a limit</button>{/if}
-      {#if !same}<button class="b p" disabled={s.asking || !!fresh} onclick={save}>Propose</button><button class="b" onclick={() => (limits = $state.snapshot(set) as Limit[])}>Never mind</button>{/if}
+      {#if !same}<button class="b p" disabled={s.asking || !!fresh} onclick={save}>{s.verb}</button><button class="b" onclick={() => (limits = $state.snapshot(set) as Limit[])}>Never mind</button>{/if}
     </div>
   {/if}
 {/if}

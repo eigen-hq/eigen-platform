@@ -116,11 +116,9 @@
   let copyPick = $state("");
   let why = $state("");
   let restored = $state("");
-  // Records the change and approves it: the confirmed choice is the admin's decision.
   const restoreMail = () =>
     act("mail", async () => {
       const c = must(await api.POST("/v0/mail/restore", { body: { copy: copyPick, ...(why.trim() ? { reason: why.trim() } : {}) } }));
-      must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
       restored = c.name;
       restoring = false;
     });

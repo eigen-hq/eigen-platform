@@ -6,7 +6,7 @@
   // tap a face and what that person opens stays lit.
   import { scale } from "svelte/transition";
   import { api, must } from "../../lib/api/client";
-  import { decided, waits } from "../../lib/decide";
+  import { waits } from "../../lib/decide";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
   import { appsOf, firstName, initials, isRoleGroup, nameOf, ordered, peopleOf, companyApps, type App, type Group, type User } from "../../lib/team";
@@ -79,7 +79,7 @@
   const openNow = $derived(held ? people.filter((u) => appsOf(u, [held!], d.groups).length) : []);
 
   async function put(app: string, to: string[], name: string) {
-    return decided(must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: app } }, body: { groups: to, reason: `Who may open ${name}, set on Access in the console` } })));
+    return must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: app } }, body: { groups: to, reason: `Who may open ${name}, set on Access in the console` } }));
   }
   async function save(to?: string[]) {
     if (!held || !hand || !("app" in hand)) return;

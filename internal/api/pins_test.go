@@ -61,8 +61,8 @@ func TestVersionPinnedWhenAsked(t *testing.T) {
 	if want := `{"version":"1.4.2","digests":{"1.4.2":"` + pinDigest + `"}}`; !jsonpatch.Equal(cr.Spec.Patch.Raw, []byte(want)) {
 		t.Errorf("patch %s, want %s", cr.Spec.Patch.Raw, want)
 	}
-	if cr.Annotations[cellv1.AnnotationAppGeneration] != "" {
-		t.Error("a version with its digest needs no pin to the app as it was")
+	if cr.Annotations[cellv1.AnnotationAppGeneration] == "" {
+		t.Error("the admin's own change runs on the app as it was when they asked")
 	}
 	if len(asked) != 1 || asked[0] != "example/notes:1.4.2" {
 		t.Errorf("asked %v", asked)

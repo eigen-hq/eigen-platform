@@ -79,7 +79,7 @@
   {:else if s.soon && next.trim() !== s.soon}<span class="ax-chips"><button type="button" onclick={() => (next = s.soon)}>{s.soon}, without the wait</button></span>{/if}
   {#if s.updating}<p class="ax-note">An update of {s.title} is already on its way.</p>{/if}
   {#if failed}<Failure error={failed} doing="asking for version {next} of {s.title}" />{/if}
-  <div class="ax-acts"><button class="b p" type="submit" disabled={!next.trim() || next.trim() === app.version || !!s.updating || s.asking}>Ask for the update</button><small class="ax-note in">Backed up first, rolled back if it fails</small></div>
+  <div class="ax-acts"><button class="b p" type="submit" disabled={!next.trim() || next.trim() === app.version || !!s.updating || s.asking}>Update it</button><small class="ax-note in">Backed up first, rolled back if it fails</small></div>
 </form>
 {#if !app.adapted && !app.copyOf && !s.block}
   <div class="ax-pills"><button class="ax-pill" onclick={() => s.show("change")}><Icon name="wrench" size={14} />Change what it can do</button></div>

@@ -1,9 +1,10 @@
 <script lang="ts">
   // A copy of company data in the owner's own app (E-493): picked here from
-  // the company databases' last backups; an admin approves it under Changes.
+  // the company databases' last backups. An admin's own runs at once, anyone else's waits for one.
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { obj, open, type Change } from "../../../lib/change";
+  import { waits } from "../../../lib/decide";
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
   import { quantity } from "../../../lib/text";
@@ -13,7 +14,7 @@
   import Row from "../../../ds/page/Row.svelte";
 
   type App = components["schemas"]["App"];
-  let { app, changes, onchange }: { app: App; changes: Change[]; onchange: () => void } = $props();
+  let { app, admin, changes, onchange }: { app: App; admin: boolean; changes: Change[]; onchange: () => void } = $props();
   const title = $derived(app.title || app.name);
 
   type Source = { app: string; title: string; at: string; size: string; fits: boolean };
@@ -53,19 +54,19 @@
 
 <div class="ap-h">
   <div class="ap-s">
-    <span class="ap-z"><span class="zs {dataCopy ? 'ok' : dataAsked ? 'wait' : 'none'}"><i></i>{dataCopy ? `Works on a copy of ${dataCopy.app}` : dataAsked ? "A copy waits for an admin" : "Its own empty data"}</span></span>
+    <span class="ap-z"><span class="zs {dataCopy ? 'ok' : dataAsked ? 'wait' : 'none'}"><i></i>{dataCopy ? `Works on a copy of ${dataCopy.app}` : dataAsked ? waits(dataAsked) ? "A copy waits for an admin" : "A copy is on its way" : "Its own empty data"}</span></span>
   </div>
   {#if dataAsked}<span class="ap-a"><a class="lk" href={itemPath("/changes", dataAsked.name)}>See the request ›</a></span>{/if}
 </div>
 
 {#if !dataCopy && !dataAsked}
-  <p class="ax-says">A copy from the last backup, never the live data. It replaces what {title} holds now, once an admin says yes.</p>
+  <p class="ax-says">A copy from the last backup, never the live data. It replaces what {title} holds now{admin ? "" : ", once an admin says yes"}.</p>
   {#if sources}
     <div class="ax-card">
       {#each sources as s (s.app)}
         <Row title={s.title} note={s.fits ? `${quantity(s.size)}, from ${ago(s.at)}` : "No machine has room for it: free disk first"}>
           {#snippet lead()}<AppIcon title={s.title} mark={mark(logoKeys({ name: s.app }))} size={32} />{/snippet}
-          {#snippet trail()}<button class="b" disabled={busy || !s.fits} onclick={() => askCopy(s.app)}>Ask an admin</button>{/snippet}
+          {#snippet trail()}<button class="b" disabled={busy || !s.fits} onclick={() => askCopy(s.app)}>{admin ? "Take a copy" : "Ask an admin"}</button>{/snippet}
         </Row>
       {:else}<p class="ax-note">No company database has a backup yet.</p>{/each}
     </div>

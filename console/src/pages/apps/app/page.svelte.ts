@@ -259,7 +259,8 @@ export class AppPage {
       throw refused;
     }
   };
-  // What the API says about the change: it waits for a yes, or it runs.
+  // What the API says about the change: it runs when the person may decide it
+  // themselves (E-692), else it waits for someone who may.
   outcome = (c: Change): Note => {
     this.changes = withChange(this.changes, c);
     return { text: c.approval.required && !c.approval.decision ? "Sent for approval. It runs once someone approves it." : "Running now." };
@@ -268,16 +269,11 @@ export class AppPage {
   // A form keeps its own failure (patch); a one-click change says it in the note (change).
   patch = (p: Record<string, unknown>, reason: string) => this.orThrow(() => this.send(p, reason));
   change = (p: Record<string, unknown>, reason: string) => this.act(() => this.send(p, reason));
-  // The admin's own click is the approval where the change takes nothing away for good.
-  async #approved(c: Change) {
-    this.changes = withChange(this.changes, must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } })));
-  }
 
   // A backup is not a change: it starts at once.
   startBackup = async () => must(await api.POST("/v0/apps/{name}/backups", this.#at()));
   backupNow = () => this.act(async () => (await this.startBackup(), { text: "Backup started." }));
   restore = (b: Backup) => this.act(async () => this.outcome(must(await api.POST("/v0/apps/{name}/restore", { ...this.#at(), body: { backup: b.name, reason: "restored from the console" } }))));
-  // A copy is a new app next to this one, so it needs a yes like an install.
   openCopy = (b: Backup) => this.act(async () => this.outcome(must(await api.POST("/v0/apps/{name}/copy", { ...this.#at(), body: { backup: b.name, reason: "copied from the console" } }))));
   remove = (deleteData: boolean) =>
     this.act(async () => this.outcome(must(await api.DELETE("/v0/apps/{name}", { params: { path: { name: this.name }, query: { deleteData, reason: "removed from the console" } } }))));
@@ -291,26 +287,25 @@ export class AppPage {
     await this.act(async () => this.outcome(must(await api.POST("/v0/apps/{name}/restart", { ...this.#at(), body: { reason: "restarted from the console" } }))));
     this.asking = false;
   };
-  // Setup done (E-420): the admin's click is the approval, as an install is.
+  // Setup done (E-420).
   finishSetup = async () => {
-    await this.#approved(must(await api.POST("/v0/apps/{name}/first-sign-in/done", this.#at())));
+    this.outcome(must(await api.POST("/v0/apps/{name}/first-sign-in/done", this.#at())));
     this.note = { text: `Setup done. Everyone who may use ${this.title} can open it in a moment.` };
     await this.reload.run();
   };
-  // A new password for its admin (E-635): the click is the approval. The
+  // A new password for its admin (E-635). The
   // sheet follows the change by its name and shows the password then.
   newPassword = async () => {
     this.confirming = "";
     const c = must(await api.POST("/v0/apps/{name}/first-sign-in/password", this.#at()));
     this.changes = withChange(this.changes, c);
-    if (!c.approval.decision) await this.#approved(c);
     return c.name;
   };
-  // Its content in Knowledge (E-479): the admin's click is the approval.
+  // Its content in Knowledge (E-479).
   setKnowledge = (on: boolean) =>
     this.act(async () => {
       const reason = on ? "its content comes into Knowledge, from the console" : "its content stays out of Knowledge, from the console";
-      await this.#approved(must(await api.PATCH("/v0/apps/{name}", { ...this.#at(), body: { patch: { connector: { off: on ? null : true } }, reason } })));
+      this.outcome(must(await api.PATCH("/v0/apps/{name}", { ...this.#at(), body: { patch: { connector: { off: on ? null : true } }, reason } })));
       return { text: on ? `${this.title}'s content comes into Knowledge in a few minutes.` : `${this.title}'s content leaves Knowledge in a few minutes.` };
     });
   // Its setup in a deploy's words (E-361), and where it runs (E-350).
@@ -326,9 +321,9 @@ export class AppPage {
   setAppTools = (appTools: { app: string; groups?: string[] }[], reason: string) =>
     this.orThrow(async () => this.outcome(must(await api.PUT("/v0/apps/{name}/app-tools", { ...this.#at(), body: { appTools, reason } }))));
   takeBack = (n: number) => this.act(async () => this.outcome(must(await api.DELETE("/v0/apps/{name}/command-rules/{n}", { params: { path: { name: this.name, n } } }))));
-  // Pause it while nobody needs it, start it again (E-569): the admin's click is the approval.
+  // Pause it while nobody needs it, start it again (E-569).
   pauseIt = async (on: boolean) => {
-    await this.#approved(must(await api.PATCH("/v0/apps/{name}", { ...this.#at(), body: { patch: { paused: on } } })));
+    this.outcome(must(await api.PATCH("/v0/apps/{name}", { ...this.#at(), body: { patch: { paused: on } } })));
     await this.reload.run();
     return on ? `${this.title} is backed up first, then it stops. Its data and settings stay.` : `${this.title} starts again. It is back in a minute or two.`;
   };
@@ -396,6 +391,8 @@ export class AppPage {
   /** The kind of its database, by the name people know. */
   engine = $derived(this.needs.database ? (ENGINES[String(obj(this.needs.database).engine ?? "postgres")] ?? "its own") : "");
   mine = $derived(!!this.app?.owner && this.app.owner === this.me);
+  /** What the button of a change says: whoever may decide it is not asked again (E-692). */
+  verb = $derived(this.admin || this.mine ? "Save" : "Propose");
   machines = $derived(this.nodes.filter((n) => n.apps.includes(this.name)).map((n) => n.name).sort());
   imageApp = $derived(!!obj(obj(this.spec.source).image).repository);
   wantsCalls = $derived(this.needs.sfu !== undefined);

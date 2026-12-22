@@ -10,7 +10,7 @@
   import Row from "../../page/Row.svelte";
   import Stepper from "../../page/Stepper.svelte";
   import Frame from "./Frame.svelte";
-  import { Act, decided, isAdmin, Reading, waits, type Props } from "./read.svelte";
+  import { Act, isAdmin, Reading, waits, type Props } from "./read.svelte";
 
   type Db = components["schemas"]["Database"];
   let { b, onhide }: Props = $props();
@@ -31,7 +31,7 @@
   const oldest = (x: Db) => Math.min(...x.restore.map((s) => Date.parse(s.from)));
   const bringBack = (x: Db, t: number) =>
     act.run("restore", async () => {
-      const c = await decided(must(await api.POST("/v0/apps/{name}/database/restore", { params: { path: { name: x.app } }, body: { at: new Date(t).toISOString(), reason: `the database back to ${time(t)}, from an agent's answer in the console` } })));
+      const c = must(await api.POST("/v0/apps/{name}/database/restore", { params: { path: { name: x.app } }, body: { at: new Date(t).toISOString(), reason: `the database back to ${time(t)}, from an agent's answer in the console` } }));
       return waits(c) ? "Asked for. It waits for a yes under Changes." : `On its way: the database of ${x.title} goes back to ${time(t)}. What it holds now stays in a safety backup, so this can be undone.`;
     });
 </script>

@@ -174,11 +174,9 @@
   let find = $state("");
   const found = $derived(appsWith(lie, find));
 
-  // Pause an app nobody needs, start it again (E-569): the admin's click
-  // is the approval, as on the app's page.
+  // Pause an app nobody needs, start it again (E-569).
   async function setPaused(a: App, on: boolean) {
-    const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { paused: on } } }));
-    must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
+    must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { paused: on } } }));
     load();
   }
   const pauseOpen = (a: App) => changes.some((c) => c.app === a.name && c.action === "update" && isOpen(c) && "paused" in obj(c.patch));

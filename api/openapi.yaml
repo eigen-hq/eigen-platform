@@ -6,7 +6,9 @@ info:
     The only door into a cell for the UI, the CLI and agents. Everything
     that changes an app (install, update, access, restore, restart, remove)
     becomes a change request; the list of them is the change log. A change
-    waits until an admin approves it in a call of its own, then runs as
+    an admin asks for themselves is approved with the request (E-692), one
+    an agent asks for when it needs no person (E-690); any other waits
+    until an admin approves it in a call of its own. It then runs as
     backup, change, health check and, if the app does not become healthy,
     rollback. A restart keeps spec and data, so it has no backup and no
     rollback.
@@ -591,7 +593,7 @@ paths:
       description: >-
         Proposes a copy of the app restored from one of its backups (the
         newest completed one if none is named) at an address of its own:
-        an install of app <name>-copy (E-318). A person approves it; an
+        an install of app <name>-copy (E-318). An admin's starts at once; an
         agent's applies itself in a task about the app while the machines
         have room for the copy and the app runs no chart (E-460). The copy
         has the data, the generated secrets and the entered credentials of
@@ -670,8 +672,8 @@ paths:
         and send what differs; an entry marked remove takes it away. It
         becomes a merge patch on the manifest and goes through the app's
         approval like PATCH /v0/apps/{name}: a personal app's owner decides
-        their own, a company app waits for an admin unless it can be undone
-        (E-95). How the app signs people in itself stays as installed (409
+        their own and an admin any (E-692), an agent's waits for an admin
+        unless it can be undone (E-95). How the app signs people in itself stays as installed (409
         login-fixed); the cell's sign-in in front of it and the limit to the
         company network are its reach (setReach). A personal app keeps the cell's login, no ports, names or
         models. A new secret comes with a deploy, whose page takes its value.
@@ -1202,9 +1204,8 @@ paths:
         (a department's teams included; no groups: everyone who may open
         both apps). Use case: "the invoice app may read the CRM's
         customers, for Sales only" is `[{"app": "crm", "groups":
-        ["sales"]}]` on the invoice app. A new app or wider groups waits
-        for an admin; taking one away or narrowing it a manager of the
-        app's departments may approve too. 400 with what to do when the
+        ["sales"]}]` on the invoice app. An admin's call decides it; an
+        agent's waits for an admin. 400 with what to do when the
         app has no sign-in of its own, names itself, an app that is not
         there or offers no tools (MCP), or a group the cell lacks.
       requestBody:
@@ -1278,8 +1279,7 @@ paths:
       operationId: takeBackCommandRule
       description: |
         Takes back a rule that lets commands run by themselves in the app
-        (E-531): commands like it wait for a person again. A change, which
-        the admin approves like any other.
+        (E-531): commands like it wait for a person again. A change.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4685,7 +4685,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: finishSetup
-      description: "Marks the app's setup done (E-420): it stops waiting with the cell's admins, and the people its access names reach it. A change, which an admin approves."
+      description: "Marks the app's setup done (E-420): it stops waiting with the cell's admins, and the people its access names reach it. A change."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4698,7 +4698,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: newAdminPassword
-      description: "Makes a new password for the app's admin (E-635), for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/{name}/first-sign-in, never in the change itself. No backup and no rollback: the old password stops working once the command ran, and stays when it failed. For an admin, who approves it, or the owner of a personal app; agents, assistants and support never. 409 while the manifest names no command: an agent finds the app's way in its docs."
+      description: "Makes a new password for the app's admin (E-635), for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/{name}/first-sign-in, never in the change itself. No backup and no rollback: the old password stops working once the command ran, and stays when it failed. For an admin or the owner of a personal app; agents, assistants and support never. 409 while the manifest names no command: an agent finds the app's way in its docs."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4767,7 +4767,7 @@ paths:
         app or the cell. The operator creates diagnose tasks by itself when
         an app needs attention, and one about the cell (no app) per
         incident of the cell's health (E-212). What an agent wants changed it proposes as a
-        change, which an admin approves.
+        change, which waits for an admin when it needs a person (E-690).
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/TaskRequest"}}}
@@ -5686,6 +5686,9 @@ paths:
     post:
       operationId: approveChange
       description: |
+        Approves a change that waits. What the caller asked for themselves
+        and may decide is approved already (E-692); their second yes
+        answers with the change as it is.
         Approves the change for the revision of its app the caller saw: the
         change's `revision`, "" for an install (E-247). 400 without one, 409
         when the app changed since; the change then runs only on that
@@ -6144,7 +6147,7 @@ paths:
         its volumes, its database and its bucket go for good. Its backups
         stay, so it can come back from the newest; the change's reason says
         when that was done, or that no backup holds it, since none is taken
-        first. Always waits for an admin's approval, and fails if an app of
+        first. An agent's always waits for an admin's approval; it fails if an app of
         the name is installed again before it runs. 409 while an app of
         that name is installed, 404 when no removed app of that name left
         data. An agent on a task about the cell may propose it.
@@ -8710,7 +8713,7 @@ components:
         Retry-After: {description: Seconds to wait before trying again., schema: {type: integer, minimum: 1}}
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     Change:
-      description: The change was recorded and waits for approval; follow it at /v0/changes/{name}.
+      description: The change was recorded; approval.decision says whether it runs or waits for a yes. Follow it at /v0/changes/{name}.
       content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}
     RuleCall:
       description: "An agent's call that a rule an admin gave the app covers (E-608): the change that runs it (E-618), backing the app up first, then sending the call as the task's person and checking the app's health. The agent hears how it went when the change ends."
@@ -11329,7 +11332,7 @@ components:
         restore: {type: string, description: Restore used for a rollback or restore.}
         task: {type: string, description: Task an agent proposed the change in.}
         mayDecide: {type: boolean, description: "The caller may approve or reject it now: an admin, or a manager for an update, restart or restore of an app open only to their departments."}
-        revision: {type: string, description: "For one who may decide, and in the answer to a person who just recorded the change (E-564): the app as it is now, which an approval names (E-247). Absent when there is no app yet."}
+        revision: {type: string, description: "For one who may decide, also in the answer to who just recorded a change that waits (E-564): the app as it is now, which an approval names (E-247). Absent when there is no app yet."}
         checks:
           type: array
           description: The change's checks with their results, in order.

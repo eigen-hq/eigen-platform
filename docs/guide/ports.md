@@ -21,10 +21,10 @@ Each row shows what the port is for, its protocol (TCP or UDP) and number, and i
 1. Under **Ports besides the web**, press **Change ports**.
 2. Type the **Port**, choose UDP or TCP, and say **What it is for**. Press "Add to the list".
 3. If the app listens on another port inside, open "Name, and the port or service inside" and fill in **Port inside**.
-4. Press **Propose**. An admin approves every port that is opened.
+4. Press **Save**. Only an admin opens a port.
 5. Open the same port at your provider's firewall too: the cell cannot do that for you.
 
-Result: after the approval the row turns Open. Give clients the address and port.
+Result: once the change ran, the row turns Open. Give clients the address and port.
 
 ## Calls
 
