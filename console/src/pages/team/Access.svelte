@@ -8,7 +8,7 @@
   import { csv, download } from "../../lib/csv";
   import { prefs } from "../../lib/prefs.svelte";
   import { visit } from "../../lib/visit";
-  import { companyApps, firstName, initials, nameOf, ordered, peopleOf, reach, ROLES } from "../../lib/team";
+  import { companyApps, firstName, initials, nameOf, ordered, reach, staffOf, ROLES } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -67,7 +67,7 @@
   }
 
   const apps = $derived(d ? companyApps(d.apps) : []);
-  const people = $derived(d ? peopleOf(d.users).filter((u) => !u.deleteAt && !u.machine) : []);
+  const people = $derived(d ? staffOf(d.users) : []);
   const title = (app: string) => d?.apps.find((a) => a.name === app)?.title || app;
   const all = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && !a.groups.length).length);
   const some = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && a.groups.length).length);
