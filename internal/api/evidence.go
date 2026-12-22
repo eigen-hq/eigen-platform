@@ -85,26 +85,27 @@ type evidenceSummary struct {
 
 // evidence is the whole package's data, evidence.json.
 type evidencePack struct {
-	Format         string               `json:"format"`
-	Company        string               `json:"company,omitempty"`
-	Cell           string               `json:"cell,omitempty"`
-	Since          time.Time            `json:"since"`
-	Until          time.Time            `json:"until"`
-	GeneratedAt    time.Time            `json:"generatedAt"`
-	GeneratedBy    string               `json:"generatedBy"`
-	Sections       []evidenceSection    `json:"sections"`
-	Changes        []evidenceChange     `json:"changes"`
-	AuditLog       []store.Action       `json:"auditLog"`
-	Backups        []evidenceRun        `json:"backups"`
-	RestoreTests   []evidenceRun        `json:"restoreTests"`
-	BackupState    []evidenceBackupApp  `json:"backupState"`
-	People         []evidencePerson     `json:"people"`
-	LoginPolicy    keycloak.LoginPolicy `json:"loginPolicy"`
-	AppAccess      []evidenceAccess     `json:"appAccess"`
-	RightsChanges  []store.Action       `json:"rightsChanges"`
-	UpdatesApplied []evidenceChange     `json:"updatesApplied"`
-	UpdatesPending []pendingUpdate      `json:"updatesPending"`
-	Machines       []evidenceMachine    `json:"machines"`
+	Format          string               `json:"format"`
+	Company         string               `json:"company,omitempty"`
+	Cell            string               `json:"cell,omitempty"`
+	Since           time.Time            `json:"since"`
+	Until           time.Time            `json:"until"`
+	GeneratedAt     time.Time            `json:"generatedAt"`
+	GeneratedBy     string               `json:"generatedBy"`
+	Sections        []evidenceSection    `json:"sections"`
+	Changes         []evidenceChange     `json:"changes"`
+	AuditLog        []store.Action       `json:"auditLog"`
+	Backups         []evidenceRun        `json:"backups"`
+	RestoreTests    []evidenceRun        `json:"restoreTests"`
+	BackupState     []evidenceBackupApp  `json:"backupState"`
+	People          []evidencePerson     `json:"people"`
+	LoginPolicy     keycloak.LoginPolicy `json:"loginPolicy"`
+	AppAccess       []evidenceAccess     `json:"appAccess"`
+	RightsChanges   []store.Action       `json:"rightsChanges"`
+	UpdatesApplied  []evidenceChange     `json:"updatesApplied"`
+	UpdatesPending  []pendingUpdate      `json:"updatesPending"`
+	Machines        []evidenceMachine    `json:"machines"`
+	Vulnerabilities []evidenceVulnApp    `json:"vulnerabilities"`
 	// zone is where the company is, for the summary's times.
 	zone *time.Location
 }
@@ -182,6 +183,20 @@ type evidenceAccess struct {
 	// with an account.
 	OpensFor []string `json:"opensFor"`
 	Reach    string   `json:"reach"`
+}
+
+// evidenceVulnApp is what the last scan of an app's images found (E-606):
+// no Scanned while none has.
+type evidenceVulnApp struct {
+	App      string            `json:"app"`
+	Title    string            `json:"title"`
+	Scanned  *time.Time        `json:"scanned,omitempty"`
+	Database *time.Time        `json:"database,omitempty"`
+	Counts   cellv1.VulnCounts `json:"counts"`
+	Fixable  cellv1.VulnCounts `json:"fixable"`
+	// Unread is how many of its images could not be scanned.
+	Unread int    `json:"unread"`
+	Update string `json:"update,omitempty"`
 }
 
 type evidenceMachine struct {
@@ -350,6 +365,15 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 		}
 		title := cmp.Or(a.Spec.Title, a.Name)
 		e.AppAccess = append(e.AppAccess, evidenceAccess{App: a.Name, Title: title, OpensFor: orNone(a.Spec.Access.Groups), Reach: a.Spec.Reach()})
+		// The scan reads the images an app runs: a block runs none of its own.
+		if !a.Block() {
+			v := evidenceVulnApp{App: a.Name, Title: title}
+			if c := a.Status.Vulnerabilities; c != nil {
+				v.Scanned, v.Database, v.Counts, v.Fixable, v.Update = timePtr(&c.At), timePtr(c.Database), c.Counts, c.Fixable, c.Update
+				v.Unread = tally(c.Images, func(i cellv1.VulnImage) bool { return i.Unread != "" })
+			}
+			e.Vulnerabilities = append(e.Vulnerabilities, v)
+		}
 		if !a.Backed() {
 			continue
 		}
@@ -596,9 +620,29 @@ func (e *evidencePack) sections() []evidenceSection {
 			{"waiting", len(e.UpdatesPending)}, {"machines", len(e.Machines)}},
 		gaps, "updates-applied.csv", "updates-pending.csv", "machines.csv"))
 
-	out = append(out, evidenceSection{Key: "vulnerabilities", Title: "Vulnerability scan", State: "missing", Holds: "now",
-		Says:  "The platform does not yet check the apps' images for known vulnerabilities, so the package holds no scan.",
-		Facts: []evidenceFact{}, Gaps: []evidenceGap{}, Controls: evidenceControls["vulnerabilities"], Files: []string{}})
+	gaps = nil
+	var serious, fixable, unread int
+	for _, v := range e.Vulnerabilities {
+		serious += int(v.Counts.Critical + v.Counts.High)
+		fixable += int(v.Fixable.Critical + v.Fixable.High)
+		unread += v.Unread
+		switch {
+		case v.Scanned == nil:
+			gaps = append(gaps, evidenceGap{v.Title + " has not been scanned yet.", "/security"})
+		case v.Fixable.Critical+v.Fixable.High > 0:
+			gaps = append(gaps, evidenceGap{fmt.Sprintf("%s has %s with a fix.", v.Title, count(int(v.Fixable.Critical+v.Fixable.High), "critical or high hole", "critical or high holes")), "/security"})
+		}
+		if v.Unread > 0 {
+			gaps = append(gaps, evidenceGap{fmt.Sprintf("%s of %s could not be scanned.", count(v.Unread, "image", "images"), v.Title), "/security"})
+		}
+	}
+	scanned := tally(e.Vulnerabilities, func(v evidenceVulnApp) bool { return v.Scanned != nil })
+	out = append(out, section("vulnerabilities", "Vulnerability scan", "now",
+		fmt.Sprintf("The apps' images as the last nightly scan found them: %s of %d scanned; %s critical or high known, %d of them with a fix.",
+			count(scanned, "app", "apps"), len(e.Vulnerabilities), count(serious, "hole", "holes"), fixable),
+		[]evidenceFact{{"apps scanned", scanned}, {"apps not scanned yet", len(e.Vulnerabilities) - scanned},
+			{"critical or high", serious}, {"critical or high with a fix", fixable}, {"images not scanned", unread}},
+		gaps, "vulnerabilities.csv"))
 	return out
 }
 
@@ -693,6 +737,7 @@ func (e *evidencePack) zip(folder string) ([]byte, string, error) {
 		{Name: "updates-applied.csv", Holds: "The updates of the period."},
 		{Name: "updates-pending.csv", Holds: "The updates waiting now and when each comes."},
 		{Name: "machines.csv", Holds: "The machines now: system, kernel and Kubernetes version."},
+		{Name: "vulnerabilities.csv", Holds: "Each app's known vulnerabilities by severity, as the last scan found them."},
 	}
 	var err error
 	if files[0].body, err = e.html(); err != nil {
@@ -702,7 +747,7 @@ func (e *evidencePack) zip(folder string) ([]byte, string, error) {
 		return nil, "", err
 	}
 	tables := [][][]string{e.changesCSV(e.Changes), actionsCSV(e.AuditLog), runsCSV(e.Backups), runsCSV(e.RestoreTests), e.backupStateCSV(),
-		e.peopleCSV(), e.accessCSV(), actionsCSV(e.RightsChanges), e.changesCSV(e.UpdatesApplied), e.pendingCSV(), e.machinesCSV()}
+		e.peopleCSV(), e.accessCSV(), actionsCSV(e.RightsChanges), e.changesCSV(e.UpdatesApplied), e.pendingCSV(), e.machinesCSV(), e.vulnsCSV()}
 	for i, rows := range tables {
 		if files[i+2].body, err = csvOf(rows); err != nil {
 			return nil, "", err
@@ -874,6 +919,17 @@ func (e *evidencePack) machinesCSV() [][]string {
 	rows := [][]string{{"machine", "joined", "system", "kernel", "kubernetes", "ready"}}
 	for _, m := range e.Machines {
 		rows = append(rows, []string{m.Name, stamp(&m.Joined), m.OS, m.Kernel, m.Version, yes(m.Ready)})
+	}
+	return rows
+}
+
+func (e *evidencePack) vulnsCSV() [][]string {
+	rows := [][]string{{"app", "title", "scanned", "database", "critical", "high", "medium", "low", "unknown",
+		"critical with a fix", "high with a fix", "images not scanned", "newer version"}}
+	n := func(i int32) string { return strconv.Itoa(int(i)) }
+	for _, v := range e.Vulnerabilities {
+		rows = append(rows, []string{v.App, v.Title, stamp(v.Scanned), stamp(v.Database), n(v.Counts.Critical), n(v.Counts.High), n(v.Counts.Medium),
+			n(v.Counts.Low), n(v.Counts.Unknown), n(v.Fixable.Critical), n(v.Fixable.High), strconv.Itoa(v.Unread), v.Update})
 	}
 	return rows
 }

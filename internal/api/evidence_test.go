@@ -31,6 +31,8 @@ func TestEvidence(t *testing.T) {
 	notes := installed("notes", "proxy")
 	notes.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}
 	notes.Status.RestoreTest = &cellv1.RestoreTest{At: *at(30 * time.Hour), Backup: "notes-1", Passed: false, Message: "the copy did not come up"}
+	notes.Status.Vulnerabilities = &cellv1.VulnCheck{At: *at(10 * time.Hour), Counts: cellv1.VulnCounts{Critical: 1, High: 2, Low: 5},
+		Fixable: cellv1.VulnCounts{High: 2}, Images: []cellv1.VulnImage{{Image: "a"}, {Image: "b", Unread: "too big"}}}
 	change := func(name, by string, decision string, phase cellv1.RunPhase, created time.Duration) *cellv1.ChangeRequest {
 		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: *at(created)},
 			Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "update", Reason: "=HYPERLINK(\"x\")", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user"},
@@ -107,8 +109,11 @@ func TestEvidence(t *testing.T) {
 	if fact("patches", "updates applied") != 1 || !strings.HasPrefix(sections["patches"]["says"].(string), "1 update applied") {
 		t.Errorf("updates: %v", sections["patches"])
 	}
-	if sections["vulnerabilities"]["state"] != "missing" || sections["changes"]["state"] != "covered" {
-		t.Errorf("states: %v", sections)
+	// The nightly scan (E-606): what it found now, and what to fix.
+	if g := gaps("vulnerabilities"); sections["vulnerabilities"]["state"] != "gaps" || sections["changes"]["state"] != "covered" ||
+		g != "Notes has 2 critical or high holes with a fix. | 1 image of Notes could not be scanned." ||
+		fact("vulnerabilities", "apps scanned") != 1 || fact("vulnerabilities", "critical or high") != 3 || fact("vulnerabilities", "images not scanned") != 1 {
+		t.Errorf("vulnerabilities: %v", sections["vulnerabilities"])
 	}
 
 	// Agents read it in a task of an admin; viewers and auditors do not.
@@ -162,7 +167,7 @@ func TestEvidence(t *testing.T) {
 		t.Errorf("fingerprint %s is not the manifest's %s", print, hash(files["manifest.json"]))
 	}
 	sums := strings.Split(strings.TrimSpace(string(files["SHA256SUMS"])), "\n")
-	if len(sums) != 14 || len(files) != 15 {
+	if len(sums) != 15 || len(files) != 16 {
 		t.Errorf("%d sums for %d files: %v", len(sums), len(files), sums)
 	}
 	for _, line := range sums {
@@ -175,6 +180,9 @@ func TestEvidence(t *testing.T) {
 		t.Errorf("summary.html: %s", files["summary.html"])
 	}
 	// A reason that starts a formula stays text in a spreadsheet.
+	if vulns, _ := csv.NewReader(bytes.NewReader(files["vulnerabilities.csv"])).ReadAll(); len(vulns) != 2 || vulns[1][5] != "2" || vulns[1][11] != "1" {
+		t.Errorf("vulnerabilities.csv: %v", vulns)
+	}
 	rows, err := csv.NewReader(bytes.NewReader(files["changes.csv"])).ReadAll()
 	if err != nil || len(rows) != 3 || rows[1][5] != "'=HYPERLINK(\"x\")" || rows[2][8] != cellv1.PolicyUpdates {
 		t.Errorf("changes.csv: %v %v", rows, err)
