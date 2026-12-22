@@ -105,7 +105,7 @@ Write down both values, for example in a password manager. They appear only this
 1. Open `https://console.cell.example.com`.
 2. Sign in as `admin` with the password from step 2.
 3. Choose your own password, then set up the second factor with an authenticator app. The sign-in page asks for both the first time.
-4. The console opens with the [setup](guide/start.md): an account in your own name, then the company's name, an AI model, the backups, mail, the first apps and people, one question at a time.
+4. The console opens with the [setup](guide/start.md): say what your company does, and the cell sets up the apps that fit. Meanwhile it asks for the logins it needs from you (AI, backups, mail), for an account in your own name, and for your people.
 
 ## 4. Set up backups
 
