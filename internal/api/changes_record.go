@@ -49,6 +49,12 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		return err
 	}
 	v := changeForAgent(c, viewChange(cr))
+	if c.Role == RoleAgent && cr.Spec.Approval.Decision == "" {
+		if v.WhoDecides, err = s.whoDecides(ctx, taskOf(ctx), cr); err != nil {
+			// The change stands; an error would have the agent propose it again.
+			slog.WarnContext(ctx, "who decides on a change", "change", cr.Name, "error", err)
+		}
+	}
 	// An approval names the app as it is now (E-247), and a removal what
 	// goes with it (E-796).
 	if asks := c.Role != RoleAgent && cr.Spec.Approval.Decision == ""; asks || cr.Spec.Action == "remove" {
@@ -96,6 +102,34 @@ func (s *Server) approveOwn(ctx context.Context, c *Caller, cr *cellv1.ChangeReq
 		slog.WarnContext(ctx, "a person's own change waits for a yes", "change", cr.Name, "error", err)
 	}
 	return s.change(ctx, cr.Name)
+}
+
+// whoDecides says who may say yes to cr, which waits, and where (E-798):
+// the agent cannot see it, and its answer owes it to the reader. Only an
+// admin gets the buttons in the conversation.
+func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.ChangeRequest) (string, error) {
+	const where = "in the console on Start, under Changes"
+	if task.Requester.Kind != "Human" {
+		return "An admin, " + where + ".", nil
+	}
+	who, err := s.asker(ctx, task)
+	if err != nil {
+		return "", err
+	}
+	mine, _, err := s.decider(ctx, who)
+	if err != nil {
+		return "", err
+	}
+	app, err := s.appOrNil(ctx, who, cr.Spec.App)
+	switch {
+	case err != nil:
+		return "", err
+	case !mine(cr, app):
+		return "Only an admin, " + where + "; " + who.Username + ", who asked, cannot.", nil
+	case who.Role == RoleAdmin:
+		return who.Username + ", who asked: \"Yes, do it\" stands right under your answer. Any other admin too, " + where + ".", nil
+	}
+	return who.Username + ", who asked, or an admin, " + where + ".", nil
 }
 
 // whilePaused tells whether a change runs on a paused app (E-569): its

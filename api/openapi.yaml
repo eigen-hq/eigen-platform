@@ -12059,6 +12059,7 @@ components:
         action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, password, command, direct, call]}
         askedFor: {type: string, description: "The words of the person who asked an agent for it, as they wrote them: their request was the yes (E-690)."}
         whyYou: {type: string, description: "Why an agent's change waits for a person, as the rest of the sentence after because (E-690)."}
+        whoDecides: {type: string, description: "Who may say yes to it and where, told the agent that proposed it in that call's answer (E-798)."}
         call:
           type: object
           additionalProperties: false
