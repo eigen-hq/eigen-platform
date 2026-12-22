@@ -1137,7 +1137,7 @@ func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.Ex
 		return nil, err
 	} else if cm != nil && cm.Data["wildcard"] == "true" {
 		left = append(left, cellv1.ExportLeft{What: "The address " + cm.Data["domain"], Why: "it is a name from the naming service, which this cell's server holds",
-			Todo: "To keep it, copy /etc/cell/names.env from this server to the new one before you install there; otherwise the new cell gets a name of its own"})
+			Todo: "To keep it, download names.env under Move to a new server and copy it to /etc/cell/names.env on the new one before you install there; otherwise the new cell gets a name of its own"})
 	}
 	if len(domains) > 0 {
 		slices.Sort(domains)

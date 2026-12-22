@@ -257,7 +257,8 @@ known_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAME
   CELL_BACKUP_S3_PRIVATE_NETWORK CELL_BACKUP_PREFIX CELL_BACKUP_PASSWORD CELL_LLM_API_KEY CELL_AGENT_MODEL
   CELL_COMPANY_NAME CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
   CELL_NAMES_ZONE CELL_NAMES_COPIES CELL_NAMES_BLOCKED CELL_NAMES_PORT_CONTROL
-  CELL_PLAN_NAME CELL_PLAN_URL CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_RESULT_URL CELL_RESULT_TOKEN "
+  CELL_PLAN_NAME CELL_PLAN_URL CELL_PLAN_BACKUPS CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_HOSTING CELL_RESULT_URL CELL_RESULT_TOKEN
+  CELL_MOVE_IN CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN "
 
 # settings_file exports the settings in file $1 that this run does not set
 # itself (E-474): one KEY=VALUE per line, a value as it stands or in one pair
@@ -320,6 +321,21 @@ settings_ok() {
   if [ -n "${CELL_PLAN_NAME:-}${CELL_PLAN_URL:-}" ]; then
     [ -n "${CELL_PLAN_NAME:-}" ] && [ -n "${CELL_PLAN_URL:-}" ] || refuse "CELL_PLAN_NAME and CELL_PLAN_URL belong together: who manages the plan, and where"
     web_address_ok "$CELL_PLAN_URL" || refuse "CELL_PLAN_URL is an https address, such as https://example.com/account"
+  fi
+  case ${CELL_PLAN_BACKUPS:-} in
+    "" | false) ;;
+    true) [ -n "${CELL_BACKUP_S3_ENDPOINT:-}" ] && [ -n "${CELL_PLAN_URL:-}" ] || refuse "CELL_PLAN_BACKUPS=true says that the backup target is part of the plan: it needs CELL_BACKUP_S3_* and CELL_PLAN_URL" ;;
+    *) refuse "CELL_PLAN_BACKUPS is true (the backup target ends with the plan) or false" ;;
+  esac
+  case ${CELL_HOSTING:-} in
+    "") ;;
+    none) [ -z "${CELL_PLAN_NAME:-}${CELL_PLAN_URL:-}${CELL_SUPPORT_EMAIL:-}" ] || refuse "CELL_HOSTING=none takes the hosting profile away: leave out CELL_PLAN_* and CELL_SUPPORT_*" ;;
+    *) refuse "CELL_HOSTING is none, to hand a hosted cell over, or not set" ;;
+  esac
+  if [ -n "${CELL_MOVE_IN:-}" ]; then
+    [[ $CELL_MOVE_IN =~ ^[a-z0-9][a-z0-9.-]{0,120}$ ]] && [[ $CELL_MOVE_IN != *..* ]] ||
+      refuse "CELL_MOVE_IN is newest, for the final export of the same domain, or the name of an export's folder"
+    [ -n "${CELL_BACKUP_S3_ENDPOINT:-}" ] || [ -f /etc/cell/install.env ] || refuse "CELL_MOVE_IN needs CELL_BACKUP_S3_*: the backup target that holds the export"
   fi
   [ -z "${CELL_SUPPORT_EMAIL:-}" ] || email_ok "$CELL_SUPPORT_EMAIL" || refuse "CELL_SUPPORT_EMAIL is a plain mail address, such as support@example.com"
   [ -z "${CELL_SUPPORT_NAME:-}" ] || [ -n "${CELL_SUPPORT_EMAIL:-}" ] || refuse "CELL_SUPPORT_NAME needs CELL_SUPPORT_EMAIL, the address that gets the invite"
@@ -435,6 +451,53 @@ invite_first() {
   fi
   CELL_INVITED="{\"email\": $(json "$CELL_ADMIN_EMAIL"), \"username\": $(json "$(config_value cell-system cell-first-admin username)"), \"expiresAt\": $(json "$(config_value cell-system cell-first-admin expires)")}"
   export CELL_INVITED
+}
+
+# move_in asks the API to bring in the export CELL_MOVE_IN names (E-650) and
+# waits until its people are here: the first person is then invited to the
+# account their apps know. The apps and their data go on coming in after the
+# installation. CELL_MOVED is what the run's result says of it.
+move_in() {
+  local asked error deadline=$((SECONDS + ${MOVE_WAIT:-600}))
+  # A later run with the same settings asks for nothing a second time.
+  if [ "$(config_value cell-system cell-move-in export)" = "$CELL_MOVE_IN" ] && [ -n "$(config_value cell-system cell-move-in people)" ]; then return 0; fi
+  asked=$(date -u +%FT%TZ)
+  config_manifest cell-system cell-move-in export="$CELL_MOVE_IN" asked="$asked" | kubectl apply -f - >/dev/null
+  until [ "$(config_value cell-system cell-move-in people)" = "$asked" ]; do
+    error=$(config_value cell-system cell-move-in error)
+    [ -z "$error" ] || progress "$error"
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      die "the cell runs, but the export did not come in, so nobody is invited yet: ${error:-the platform API did not answer}"
+    fi
+    sleep "${RETRY_DELAY:-5}"
+  done
+  CELL_MOVED="{\"folder\": $(json "$(config_value cell-system cell-move-in folder)")}"
+  export CELL_MOVED
+}
+
+# names_moved keeps the name a cell brings along from its old server (E-651):
+# the lines of its names.env, given as settings. $1 is the file.
+names_moved() {
+  [ -n "${CELL_NAMES_LABEL:-}${CELL_NAMES_DOMAIN:-}${CELL_NAMES_TOKEN:-}" ] && [ ! -f "$1" ] || return 0
+  # A later run sources the file as root: only checked values.
+  web_address_ok "${CELL_NAMES_URL:-}" && [[ $CELL_NAMES_URL =~ ^[A-Za-z0-9.:/-]+$ ]] && [[ ${CELL_NAMES_LABEL:-} =~ ^[a-z0-9-]+$ ]] &&
+    [[ ${CELL_NAMES_DOMAIN:-} =~ ^[a-z0-9.-]+$ ]] && [[ ${CELL_NAMES_TOKEN:-} =~ ^[0-9a-f]{64}$ ]] ||
+    refuse "the name to take over needs all lines of the old cell's names.env: CELL_NAMES_URL, CELL_NAMES_LABEL, CELL_NAMES_DOMAIN and CELL_NAMES_TOKEN"
+  [ -z "${CELL_DOMAIN:-}${CELL_NAME:-}" ] || refuse "CELL_NAMES_TOKEN brings the cell's name along: leave out CELL_DOMAIN and CELL_NAME"
+  mkdir -p "$(dirname "$1")"
+  (umask 077 && printf 'CELL_NAMES_%s\n' "URL=$CELL_NAMES_URL" "LABEL=$CELL_NAMES_LABEL" "DOMAIN=$CELL_NAMES_DOMAIN" "TOKEN=$CELL_NAMES_TOKEN" >"$1.new") && mv "$1.new" "$1"
+}
+
+# still_hosts prints what a host may have left on a cell it hands over,
+# beyond the profile (E-651): only the company knows whose each one is.
+still_hosts() {
+  local keys=0 where host
+  [ ! -f "$1" ] || keys=$(grep -cE '^[^#]*(ssh-|ecdsa-|sk-)' "$1") || keys=0
+  [ "$keys" = 0 ] || echo "SSH keys that open this machine: $keys in $1"
+  where=$(secret_value cell-system backup-target root) || where=""
+  [ -z "$where" ] || echo "Backup target: $where. If it is the host's, set your own in the console under Backups"
+  host=$(secret_value cell-system cell-mail host) || host=""
+  [ -z "$host" ] || echo "Mail server the cell sends through: $host. If the login is the host's, set your own in the console under Mail"
 }
 
 # questions prints which settings install.sh asks for in a terminal: the

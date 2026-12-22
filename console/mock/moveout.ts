@@ -251,8 +251,10 @@ export function moves(c: Cell, domain: string, method: string, a: string, b: str
 
 // The plan for moving the whole cell or leaving for good (E-616), as the
 // API works it out: here from the newest complete export, this cell's two
-// machines and its own mail server; hosted by nobody.
-export function outPlan(c: Cell, domain: string, leave: boolean): S["MoveOutPlan"] {
+// machines and its own mail server. With MOCK_HOSTED a host runs it, whose
+// storage holds the backups and whose naming service gave it its address
+// (E-651).
+export function outPlan(c: Cell, domain: string, leave: boolean, hosted: boolean): S["MoveOutPlan"] {
   exports ??= seed(domain);
   const x = exports.find((e) => e.phase === "Completed");
   const takes: S["MoveOutPlan"]["takes"] = { apps: c.apps.length, people: 24, mailboxes: 0, bytes: 0 };
@@ -282,23 +284,35 @@ export function outPlan(c: Cell, domain: string, leave: boolean): S["MoveOutPlan
   ];
   const end = { id: "end" as const, where: "machines" as const, state: "later" as const, command: "sudo cell-remove", machines, minutes: machines.length,
     says: "On each machine in this order, the joined ones first and the server last. Each removes everything of the cell there and proves that nothing is left." };
+  const host = "Example Hosting";
+  if (hosted)
+    steps.unshift({
+      id: "target", title: "Set a backup target of your own", where: "here", state: "later",
+      says: `Your backups and exports lie in storage of ${host}, which ends with your plan. Set one of your own under Backups first${leave ? ", or download the export below before you end the plan." : ": the final export goes there, and the new cell uses it too."}`,
+    });
+  const ends = (title: string): S["MoveOutPlan"]["steps"][number] =>
+    hosted
+      ? { id: "plan", title: `End your plan at ${host}`, where: "host", state: "later", says: `${leave ? `Your plan goes on until you end it there. ${host} then deletes` : `Look around the new cell first. Then end the plan there: ${host} deletes`} this cell with its servers and what is on them. On a machine of your own that joined this cell, run sudo cell-remove before.` }
+      : { ...end, title };
   const people = `${takes.people} people`;
   let notice: string[], risks: string[];
   if (leave) {
     steps.push(
       { id: "keep", title: "Keep the export where you want it", where: "here", state: "later", says: "It stays in your backup target under exports/. Download gives it as one zip. Its README says what is where, and each app's kubernetes.yaml how it runs without us." },
       ...(mail ? [{ id: "mail" as const, title: "Point your mail elsewhere", where: "dns" as const, state: "later" as const, says: `Set the MX record of ${mail} to your new mail provider within a day or two: what waits at its senders arrives there. Then bring the mailboxes there from the export's mail folder.` }] : []),
-      { ...end, title: "Remove the cell from your servers" },
+      ends("Remove the cell from your servers"),
     );
     notice = [`Sign-in, every app, the agents and this console end for ${people}.`, ...(mail ? [`Mail to ${mail} waits at its senders from the final export on and arrives at your new mail provider once the MX record names it; without one, senders get it back after a few days.`] : [])];
     risks = ["Removing the cell cannot be undone: afterwards only the export is left.", "What people change after the final export is lost."];
   } else {
     steps.push(
       { id: "server", title: "Get the new server ready", where: "new", state: "later", says: "Ubuntu 24.04 with root over SSH, at least as much memory and disk as this cell has now, and the ports of the installation guide open." },
-      { id: "address", title: `Point ${domain} at the new server`, where: "dns", state: "later", says: `At your DNS provider, set *.${domain} to the new server's address (A, and AAAA if it has one). From here on this console is away.` },
-      { id: "install", title: "Install the cell on the new server", where: "new", state: "later", minutes: 20, command: `curl -fsSL https://get.eigen-platform.com | CELL_DOMAIN=${domain} bash`, says: `As root on the new server, or let your host install a cell for ${domain}. Give it the same backup target in its console under Backups.` },
-      { id: "bring", title: "Bring everything in", where: "new", state: "later", minutes: bring, says: "In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites." },
-      { ...end, title: "End the cell here" },
+      hosted
+        ? { id: "address", title: "Give the new server this cell's name", where: "new", state: "later", command: "sudo install -D -m 600 names.env /etc/cell/names.env", says: "Download names.env here and copy it to the new server, root's alone, before you install there, or give its lines to the host that installs it for you. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away." }
+        : { id: "address", title: `Point ${domain} at the new server`, where: "dns", state: "later", says: `At your DNS provider, set *.${domain} to the new server's address (A, and AAAA if it has one). From here on this console is away.` },
+      { id: "install", title: "Install the cell on the new server", where: "new", state: "later", minutes: 20, command: `curl -fsSL https://get.eigen-platform.com |${hosted ? "" : ` CELL_DOMAIN=${domain}`} bash`, says: `As root on the new server, or let your host install a cell for ${domain}. Give it the same backup target in its console under Backups.` },
+      { id: "bring", title: "Bring everything in", where: "new", state: "later", minutes: bring, says: "In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites. A host can have the new cell do all this by itself while it installs." },
+      ends("End the cell here"),
     );
     const quiet = exportMin + 20 + bring;
     notice = [
@@ -307,11 +321,12 @@ export function outPlan(c: Cell, domain: string, leave: boolean): S["MoveOutPlan
         : "Apps, sign-in and this console are away from the final export until the new cell runs; the export measures how long.",
       `Each of the ${people} sets a new password and second factor from an invite; accounts, groups and data stay as they are.`,
       ...(mail ? [`Mail to ${mail} sent during the move waits at its senders and arrives at the new cell by itself, within hours of its address pointing there.`] : []),
-      `The address ${domain} stays; only its DNS record changes.`,
+      hosted ? `The address ${domain} stays, when the new server gets this cell's name.` : `The address ${domain} stays; only its DNS record changes.`,
     ];
     risks = ["What people change after the final export stays behind.", ...(mail ? [`Senders keep trying for a few days, some for only one: point ${domain} at the new server within a day of the final export.`] : [])];
   }
+  if (hosted) risks.unshift(`The export is lost with your plan at ${host} while it lies in its storage.`);
   const next = steps.findIndex((s) => s.state !== "done");
   if (next >= 0) steps[next]!.state = "next";
-  return { for: leave ? "leave" : "move", domain, named: false, takes, quiet: exportMin ? exportMin + (leave ? 0 : 20 + bring) : 0, mailPaused: paused, notice, risks, left: left(domain), steps };
+  return { for: leave ? "leave" : "move", domain, named: hosted, plan: hosted ? { name: host, url: "https://hosting.example/account" } : undefined, takes, quiet: exportMin ? exportMin + (leave ? 0 : 20 + bring) : 0, mailPaused: paused, notice, risks, left: left(domain), steps };
 }

@@ -385,7 +385,7 @@
     <AllSheet apps={d.apps} backups={d.backups} gaps={d.gaps} settings={d.settings} configured={!!target?.configured} {admin} onchanged={() => load()} />
   </Sheet>
 {:else if sheet === "out"}
-  <Sheet title="Move the cell, or leave" icon="out" page="/guide/move-or-leave" about="moving the whole cell to a new server, or leaving for good" wide onclose={() => ((sheet = ""), load())}><OutSheet apps={d?.apps} bind:what={outFor} /></Sheet>
+  <Sheet title="Move the cell, or leave" icon="out" page="/guide/move-or-leave" about="moving the whole cell to a new server, or leaving for good" wide onclose={() => ((sheet = ""), load())}><OutSheet apps={d?.apps} bind:what={outFor} ontarget={() => (sheet = "target")} /></Sheet>
 {:else if sheet === "move"}
   <Sheet title="Take it along, or bring a cell here" icon="out" page="/guide/move-out" wide onclose={() => ((sheet = ""), load())}><MoveSheet apps={d?.apps} /></Sheet>
 {:else if sheet === "target" && target}

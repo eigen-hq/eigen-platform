@@ -66,8 +66,9 @@ var roleNamespaces = map[string][]string{
 	// cell-build: the fetch and build Jobs and their Secrets (E-188); the
 	// API holds the one Secret with the keys to private repositories (E-499).
 	// cell-credentials: what people enter for their apps (E-199).
+	// cert-manager: the API reads the one Secret with the cell's name (E-651).
 	"cell-operator": {"cell-system", "cert-manager", "kube-system", "cell-build", "cell-credentials"},
-	"cell-api":      {"cell-system", "kube-system", "longhorn-system", "cell-build", "cell-credentials"},
+	"cell-api":      {"cell-system", "kube-system", "longhorn-system", "cell-build", "cell-credentials", "cert-manager"},
 }
 
 // The ClusterRoles the operator binds in app namespaces only.

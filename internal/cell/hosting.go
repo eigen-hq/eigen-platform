@@ -21,6 +21,10 @@ import (
 const (
 	HostingProfile = "cell-hosting"
 	HostingSupport = "supportAccount"
+	// HostingOver marks a profile whose host handed the cell over (E-651):
+	// it says nothing any more, and the API removes the support account and
+	// then the rest of it.
+	HostingOver = "over"
 )
 
 // Hosting is the hosting profile. Plans and payment are not in it: they
@@ -38,6 +42,15 @@ type Hosting struct {
 	// Files is how many bytes of files the plan includes (E-642); 0: the
 	// host names none.
 	Files int64
+	// Backups is the backup target that is part of the plan, as endpoint and
+	// bucket: it ends with the plan (E-651). Empty: the target is the
+	// company's own.
+	Backups string
+}
+
+// HostsTarget tells whether the target people see as where is the host's.
+func (h Hosting) HostsTarget(where string) bool {
+	return h.Backups != "" && (where == h.Backups || strings.HasPrefix(where, h.Backups+"/"))
 }
 
 // MachineOffer is what one more machine costs a month, and the disk it brings.
@@ -55,7 +68,10 @@ var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
 // left out: a link that leads nowhere would show only once a customer
 // needs it. The installer checks the same before it writes (settings_ok).
 func ReadHosting(data map[string]string) (Hosting, error) {
-	h := Hosting{PlanName: data["planName"], PlanURL: data["planURL"], SupportName: data["supportName"], SupportEmail: data["supportEmail"]}
+	if data[HostingOver] != "" {
+		return Hosting{}, nil
+	}
+	h := Hosting{Backups: strings.TrimSuffix(data["planBackups"], "/"), PlanName: data["planName"], PlanURL: data["planURL"], SupportName: data["supportName"], SupportEmail: data["supportEmail"]}
 	bad := func(format string, a ...any) (Hosting, error) {
 		return Hosting{}, fmt.Errorf("configmap %s: "+format, append([]any{HostingProfile}, a...)...)
 	}
@@ -69,6 +85,9 @@ func ReadHosting(data map[string]string) (Hosting, error) {
 	}
 	if u, err := url.Parse(h.PlanURL); h.PlanURL != "" && (err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil) {
 		return bad("planURL %q is no https address", h.PlanURL)
+	}
+	if h.Backups != "" && h.PlanURL == "" {
+		return bad("planBackups belongs to a plan")
 	}
 	if h.SupportEmail != "" && !PlainAddress(h.SupportEmail) {
 		return bad("supportEmail %q is no mail address", h.SupportEmail)

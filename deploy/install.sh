@@ -57,6 +57,8 @@ if [ -n "${CELL_SETTINGS_FILE:-}" ]; then
   if [ -e "$CELL_SETTINGS_FILE" ] || [ "$action" = Installing ]; then settings_file "$CELL_SETTINGS_FILE"; else CELL_SETTINGS_FILE=""; fi
 fi
 settings_ok
+# The name a cell brings along from its old server (E-651).
+names_moved /etc/cell/names.env
 saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CELL_STORAGE CELL_NODE_IP CELL_INGRESS_IP CELL_PUBLIC_IP CELL_NAMES_URL)
 # Saved settings fill in what this run does not set.
 load_settings "$settings"
@@ -309,6 +311,12 @@ if [ -n "${OPERATOR_IMAGE_TAR:-}" ]; then
 fi
 # The company's name for its apps, unless an admin set one already (E-544).
 company_name
+# A cell that takes over from another one brings it in by itself, its people
+# first (E-650).
+if [ -n "${CELL_MOVE_IN:-}" ]; then
+  step "Move in"
+  move_in
+fi
 # The first person can come in only now that everything stands: one mail, with
 # a link that works (E-474).
 if [ -n "${CELL_ADMIN_EMAIL:-}" ]; then
@@ -320,6 +328,11 @@ step_end
 ui '\n  %s%s✓ Cell ready%s %sin %s%s\n\n' "$ui_bold" "$ui_ok" "$ui_off" "$ui_dim" "$(duration $(($(date +%s) - start)))" "$ui_off"
 ui '  %-11s %s\n' Console "https://console.$CELL_DOMAIN"
 [ -z "${CELL_INVITED:-}" ] || ui '  %-11s %s\n' Invite "sent to $CELL_ADMIN_EMAIL"
+[ -z "${CELL_MOVED:-}" ] || ui '  %-11s %s\n' Moving "the people are here; the apps come in with their data, see the console under Backups"
+if [ "${CELL_HOSTING:-}" = none ]; then
+  ui '  %-11s %s\n' "Handed over" "the host's plan and support account are gone. Still here, and only you know whose:"
+  still_hosts /root/.ssh/authorized_keys | while IFS= read -r line; do ui '              %s\n' "$line"; done
+fi
 # Each password is shown once, after the first run that completes with it.
 [ -f /etc/cell/login-shown ] || ui '  %-11s %s\n' User admin
 show_once /etc/cell/login-shown Password cell-system identity-admin password \

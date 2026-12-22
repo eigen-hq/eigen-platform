@@ -1121,12 +1121,16 @@ ok_with() { # KEY=VALUE...; prints ok or the setting the refusal names
   grep -o 'CELL_[A-Z0-9_]*' "$tmp/out" | head -1
 }
 relay="CELL_MAIL_HOST=smtp.example.com CELL_MAIL_FROM=cell@example.com"
+store="CELL_BACKUP_S3_ENDPOINT=https://s3.example.com CELL_BACKUP_S3_BUCKET=b CELL_BACKUP_S3_ACCESS_KEY=k CELL_BACKUP_S3_SECRET_KEY=s"
 check "no setting at all is fine" ok "$(ok_with)"
 check "a whole profile is fine" ok "$(ok_with $relay CELL_ADMIN_EMAIL=anna@example.com "CELL_ADMIN_NAME=Anna Example" "CELL_PLAN_NAME=Example Hosting" CELL_PLAN_URL=https://hosting.example/account CELL_SUPPORT_EMAIL=support@hosting.example CELL_RESULT_URL=https://orders.hosting.example/cells/1)"
 for c in "CELL_PLAN_NAME|CELL_PLAN_NAME=x" "CELL_PLAN_URL|CELL_PLAN_NAME=x CELL_PLAN_URL=http://hosting.example" "CELL_PLAN_URL|CELL_PLAN_NAME=x CELL_PLAN_URL=javascript:alert(1)" \
   "CELL_SUPPORT_EMAIL|CELL_SUPPORT_EMAIL=support" "CELL_SUPPORT_NAME|CELL_SUPPORT_NAME=x" "CELL_ADMIN_EMAIL|CELL_ADMIN_EMAIL=anna@example.com" "CELL_ADMIN_NAME|CELL_ADMIN_NAME=Anna" \
   "CELL_MAIL_FROM|CELL_MAIL_HOST=smtp.example.com" "CELL_MAIL_USERNAME|$relay CELL_MAIL_USERNAME=x" "CELL_MAIL_PORT|$relay CELL_MAIL_PORT=0" "CELL_MAIL_TLS|$relay CELL_MAIL_TLS=maybe" \
-  "CELL_RESULT_URL|CELL_RESULT_URL=http://203.0.113.5/cells" "CELL_RESULT_URL|CELL_RESULT_URL=http://10.example.com/cells" "CELL_ADMIN_EMAIL|$relay CELL_ADMIN_EMAIL=a@example.com CELL_SUPPORT_EMAIL=A@example.com" "ok|CELL_RESULT_URL=http://10.0.0.5:8080/cells"; do
+  "CELL_RESULT_URL|CELL_RESULT_URL=http://203.0.113.5/cells" "CELL_RESULT_URL|CELL_RESULT_URL=http://10.example.com/cells" "CELL_ADMIN_EMAIL|$relay CELL_ADMIN_EMAIL=a@example.com CELL_SUPPORT_EMAIL=A@example.com" "ok|CELL_RESULT_URL=http://10.0.0.5:8080/cells" \
+  "ok|$store CELL_MOVE_IN=newest" "ok|$store CELL_MOVE_IN=acme.example-2026-12-21-0920" "CELL_MOVE_IN|CELL_MOVE_IN=newest" "CELL_MOVE_IN|$store CELL_MOVE_IN=../other" \
+  "ok|$store CELL_PLAN_BACKUPS=true CELL_PLAN_NAME=x CELL_PLAN_URL=https://hosting.example" "CELL_PLAN_BACKUPS|$store CELL_PLAN_BACKUPS=true" "CELL_PLAN_BACKUPS|CELL_PLAN_BACKUPS=yes" \
+  "ok|CELL_HOSTING=none" "CELL_HOSTING|CELL_HOSTING=none CELL_PLAN_NAME=x CELL_PLAN_URL=https://hosting.example" "CELL_HOSTING|CELL_HOSTING=gone"; do
   IFS='|' read -r want given <<<"$c"
   check "settings_ok: $given" "$want" "$(ok_with $given)"
 done
@@ -1170,6 +1174,51 @@ check "a person who is in already needs none" "" "$(FIRST=in; unset CELL_INVITED
 out=$( (FIRST=stuck INVITE_WAIT=0; : >"$CELL_STEP_FILE"; invite_first) 2>&1) && rc=0 || rc=$?
 check "an invite that does not go out fails the run with its reason" "1:1" "$rc:$(grep -c 'did not go out: the mail server refuses the address' <<<"$out")"
 unset CELL_ADMIN_EMAIL CELL_ADMIN_NAME
+
+# move_in (E-650) waits until the people are here, and asks once.
+kubectl() {
+  case $* in
+    *apply*) sed -n 's/^  asked: "\(.*\)"$/\1/p' | tee "$tmp/asked" >>"$tmp/asks" ;;
+    *data.export*) [ "$MOVE" != again ] || echo newest ;;
+    *data.people*) [ "$MOVE" = stuck ] || { [ "$MOVE" = again ] && echo before; } || cat "$tmp/asked" ;;
+    *data.folder*) echo acme.example-2026-12-21-0920 ;;
+    *data.error*) [ "$MOVE" != stuck ] || echo "no complete export of acme.example" ;;
+  esac
+}
+export CELL_MOVE_IN=newest
+: >"$tmp/asks" && rm -f "$tmp/asked" && touch "$tmp/asked"
+check "a move that came in is in the result" '{"folder": "acme.example-2026-12-21-0920"}:1' "$(MOVE=in; move_in; echo "$CELL_MOVED"):$(wc -l <"$tmp/asks" | tr -d ' ')"
+: >"$tmp/asks"
+check "a later run asks for no second move" ":0" "$(MOVE=again; unset CELL_MOVED; move_in; echo "${CELL_MOVED:-}"):$(wc -l <"$tmp/asks" | tr -d ' ')"
+out=$( (MOVE=stuck MOVE_WAIT=0; : >"$CELL_STEP_FILE"; move_in) 2>&1) && rc=0 || rc=$?
+check "a move that does not begin fails the run with its reason" "1:1" "$rc:$(grep -c 'nobody is invited yet: no complete export of acme.example' <<<"$out")"
+unset CELL_MOVE_IN
+unset -f kubectl
+
+# names_moved (E-651) keeps the name the old cell hands over, checked.
+taken() { # KEY=VALUE...; prints what names.env holds, or the exit
+  rm -rf "$tmp/names"
+  (
+    : >"$CELL_STEP_FILE"
+    unset CELL_DOMAIN CELL_NAME
+    for v in "$@"; do export "${v?}"; done
+    names_moved "$tmp/names/names.env"
+  ) >/dev/null 2>&1 || { echo "exit $?"; return; }
+  if [ -f "$tmp/names/names.env" ]; then paste -sd'|' - <"$tmp/names/names.env"; else echo none; fi
+}
+token=$(printf 'a%.0s' {1..64})
+moved="CELL_NAMES_URL=https://names.example CELL_NAMES_LABEL=acme-x1 CELL_NAMES_DOMAIN=acme-x1.cells.example CELL_NAMES_TOKEN=$token"
+check "the old cell's name is kept" "$(tr ' ' '|' <<<"$moved")" "$(taken $moved)"
+check "its file is root's alone" 600 "$(taken $moved >/dev/null; stat -c %a "$tmp/names/names.env" 2>/dev/null || stat -f %Lp "$tmp/names/names.env")"
+check "no name, no file" none "$(taken CELL_NAMES_URL=https://names.example)"
+check "a name without its token is refused" "exit 2" "$(taken ${moved% *})"
+check "a name that would run as a command is refused" "exit 2" "$(taken ${moved% *} 'CELL_NAMES_TOKEN=$(id)')"
+check "a name beside another domain is refused" "exit 2" "$(taken $moved CELL_DOMAIN=cell.example.com)"
+
+# still_hosts (E-651) names what a host may have left, and nothing else.
+kubectl() { case $* in *cell-mail*data.host*) printf smtp.hosting.example | base64 ;; esac; }
+printf '# the host\nssh-ed25519 AAAA host\nfrom="203.0.113.5" ssh-rsa AAAA ops\n' >"$tmp/authorized_keys"
+check "what a host may have left on the cell" "2 keys, mail" "$(still_hosts "$tmp/authorized_keys" | sed -n "s|^SSH keys that open this machine: \([0-9]*\) .*|\1 keys|p; s|^Mail server .*smtp.hosting.example.*|mail|p; s|^Backup.*|backups|p" | paste -sd, - | sed 's/,/, /g')"
 unset -f kubectl
 
 # cell-remove (E-615): what of the cell is still on a machine.

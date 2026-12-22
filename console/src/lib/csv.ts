@@ -10,10 +10,10 @@ export function csvField(v: string): string {
 
 export const csv = (rows: string[][]) => rows.map((r) => r.map(csvField).join(",")).join("\n") + "\n";
 
-/** Hands a CSV text to the browser as a file to save. */
-export function download(name: string, body: string) {
+/** Hands a text, a CSV unless type says otherwise, to the browser as a file to save. */
+export function download(name: string, body: string, type = "text/csv") {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([body], { type: "text/csv" }));
+  a.href = URL.createObjectURL(new Blob([body], { type }));
   a.download = name;
   a.click();
   URL.revokeObjectURL(a.href);
