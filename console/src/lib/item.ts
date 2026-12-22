@@ -21,6 +21,7 @@ export const READS: Record<string, Read> = {
   "/storage": { all: "getStorage", one: "getStorage", by: "app", app: true },
   "/databases": { all: "listDatabases", one: "listDatabases", by: "app", app: true },
   "/machines": { all: "listNodes", one: "listNodes", by: "name" },
+  "/devices": { all: "listDevices" },
   "/malware": { all: "getQuarantine", one: "getQuarantine", by: "id" },
   "/changes": { all: "listChanges", one: "getChange", param: "name" },
   "/security": { all: "getProtection" },
