@@ -175,6 +175,7 @@ check "self-signed is asked nothing" "" "$(CELL_DOMAIN=c.example.com CELL_TLS=se
 check "a cell from the naming service is asked nothing" "" "$(touch "$tmp/names"; unset CELL_DOMAIN CELL_ACME_EMAIL CELL_TLS CELL_NAME; questions "$tmp/names")"
 printf 'CELL_TLS=selfsigned\nCELL_ACME_EMAIL=\nCELL_DOMAIN=c.example.com\n' >"$tmp/install.env"
 check "a saved setting fills in what the run does not set" "selfsigned c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; load_settings "$tmp/install.env"; echo "$CELL_TLS $CELL_DOMAIN")"
+check "a saved setting comes under its new name" "c.example.com" "$(unset CELL_TLS CELL_ACME_EMAIL CELL_DOMAIN; renamed_settings="CELL_X=CELL_Y CELL_DOMAIN=CELL_HOME"; load_settings "$tmp/install.env"; echo "$CELL_HOME")"
 check "an email on a rerun turns self-signed into acme" acme "$(CELL_ACME_EMAIL=a@b.example; unset CELL_TLS; load_settings "$tmp/install.env"; echo "$CELL_TLS")"
 check "an email with CELL_TLS keeps the given one" selfsigned "$(CELL_ACME_EMAIL=a@b.example CELL_TLS=selfsigned; load_settings "$tmp/install.env"; echo "$CELL_TLS")"
 printf 'CELL_PUBLIC_IP=203.0.113.9\nCELL_APPS_DOMAIN=example-apps.com\n' >"$tmp/public.env"

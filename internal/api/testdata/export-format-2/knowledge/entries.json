@@ -1,0 +1,15 @@
+[
+  {
+    "id": 1,
+    "title": "Where the keys are",
+    "body": "In the drawer.",
+    "owner": "ada",
+    "ownerId": "uid-ada",
+    "readers": [
+      "*"
+    ],
+    "created": "2026-12-22T15:56:00.627231138Z",
+    "updated": "2026-12-22T15:56:00.627231336Z",
+    "file": "knowledge/1-where-the-keys-are.md"
+  }
+]

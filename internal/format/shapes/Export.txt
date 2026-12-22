@@ -1,0 +1,46 @@
+spec object
+spec.by string
+spec.folder string required
+spec.reason string
+status object
+status.apps array
+status.appsDone boolean
+status.apps[] object
+status.apps[].bucket boolean
+status.apps[].bucketBytes integer
+status.apps[].bucketObjects integer
+status.apps[].bytes integer
+status.apps[].database string
+status.apps[].databaseBytes integer
+status.apps[].files integer
+status.apps[].hooks array
+status.apps[].hooks[] object
+status.apps[].hooks[].at string required
+status.apps[].hooks[].message string
+status.apps[].hooks[].name string required
+status.apps[].hooks[].phase string required
+status.apps[].hooks[].when string required
+status.apps[].keys integer
+status.apps[].message string
+status.apps[].name string required
+status.apps[].phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput required
+status.apps[].title string
+status.apps[].volumes array
+status.apps[].volumes[] string
+status.completedAt string
+status.left array
+status.left[] object
+status.left[].todo string required
+status.left[].what string required
+status.left[].why string required
+status.message string
+status.parts array
+status.parts[] object
+status.parts[].bytes integer
+status.parts[].count integer
+status.parts[].message string
+status.parts[].messages integer
+status.parts[].name string required
+status.parts[].phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput required
+status.phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput
+status.startedAt string

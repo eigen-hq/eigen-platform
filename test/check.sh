@@ -44,6 +44,13 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
       if grep -qs KUBEBUILDER_ASSETS "$p"/*_test.go; then NOTRUN="${NOTRUN:-} $p"; fi
     done
   fi
+  # What cells store keeps its form or gets a step (E-670); an addition is noted in
+  # internal/format/shapes by the tests, which is why their result is never cached.
+  if has '^(api|deploy/(crd|base)|internal/(api|cell|format|keycloak))/|^deploy/(install|lib)\.sh$'; then
+    step stored formats
+    go test -count=1 -run '^TestFormats$' ./deploy ./internal/api
+    [ -z "$(git status --porcelain internal/format/shapes)" ] || NOTED=1
+  fi
   if has '^test/e2e/|^go\.(mod|sum)$'; then step go vet e2e; go vet -tags 'e2e dr' ./test/e2e/...; fi
 fi
 
@@ -59,4 +66,5 @@ for f in $SH; do bash -n "$f"; done
 if has '^deploy/lib(_test)?\.sh$'; then step deploy/lib_test.sh; deploy/lib_test.sh; fi
 
 [ -z "${NOTRUN:-}" ] || echo "check: skipped the tests that need a test API server in$NOTRUN (make test-pkg PKG=<package> RUN=<tests> runs them)"
+[ -z "${NOTED:-}" ] || echo "check: internal/format/shapes changed with this: commit it along"
 echo "check: ok"

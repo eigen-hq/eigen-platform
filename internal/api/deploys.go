@@ -31,6 +31,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
@@ -1595,6 +1596,9 @@ func (s *Server) setDeployManifest(w http.ResponseWriter, r *http.Request, c *Ca
 		}
 		js, err := oneYAMLDocument(req.ManifestYAML)
 		if err != nil {
+			return errorf(http.StatusBadRequest, "manifest: %v", err)
+		}
+		if js, err = format.AppJSON(js); err != nil {
 			return errorf(http.StatusBadRequest, "manifest: %v", err)
 		}
 		if raw, err = cell.AppSpecJSON(js); err != nil {

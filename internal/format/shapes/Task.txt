@@ -1,0 +1,158 @@
+spec object
+spec.about object
+spec.about.by string
+spec.about.item string
+spec.about.operation string required
+spec.about.params object
+spec.about.params{} string
+spec.about.title string required
+spec.agent string
+spec.ancestors array
+spec.ancestors[] string
+spec.app string
+spec.attachments array
+spec.attachments[] object
+spec.attachments[].id string required
+spec.attachments[].mediaType string enum=application/pdf|image/gif|image/jpeg|image/png|image/webp|text/plain required
+spec.attachments[].name string required
+spec.attachments[].size integer required
+spec.effort string enum=high|low|medium
+spec.input string
+spec.kind string enum=alert|ask|diagnose|package|request required
+spec.model string
+spec.parent string
+spec.requester object required
+spec.requester.id string
+spec.requester.kind string enum=Agent|Human|Operator required
+spec.requester.name string required
+status object
+status.answer object
+status.answer.affected array
+status.answer.affected[] string
+status.answer.blocks array
+status.answer.blocks[] object
+status.answer.blocks[].at string
+status.answer.blocks[].call string
+status.answer.blocks[].component string enum=Access|Address|App|AppState|Budget|Change|Changes|Containers|Copies|Database|Databases|Events|Guide|LogExcerpt|MailServer|Password|People|Person|Proof|Restore|Storage|Update|UsageChart required
+status.answer.blocks[].container string
+status.answer.blocks[].figure string enum=cpu|memory
+status.answer.blocks[].find string
+status.answer.blocks[].group string
+status.answer.blocks[].id string required
+status.answer.blocks[].person string
+status.answer.blocks[].step integer
+status.answer.blocks[].subject string
+status.answer.blocks[].title string
+status.answer.findings array
+status.answer.findings[] object
+status.answer.findings[].claim string required
+status.answer.findings[].quote string
+status.answer.findings[].status string enum=confirmed|ruledOut|suspected required
+status.answer.findings[].steps array
+status.answer.findings[].steps[] integer
+status.answer.healthy array
+status.answer.healthy[] object
+status.answer.healthy[].steps array
+status.answer.healthy[].steps[] integer
+status.answer.healthy[].what string required
+status.answer.options array
+status.answer.options[] object
+status.answer.options[].change string
+status.answer.options[].done string
+status.answer.options[].effort string
+status.answer.options[].recommended boolean
+status.answer.options[].risk string enum=high|low|medium
+status.answer.options[].title string required
+status.answer.options[].why string
+status.answer.receipt object
+status.answer.receipt.change string required
+status.answer.receipt.outcome string enum=didNotWork|unclear|worked required
+status.answer.summary string required
+status.answer.unchecked array
+status.answer.unchecked[] string
+status.answer.understood string
+status.assignee string
+status.attempts integer
+status.finishedAt string
+status.for string
+status.from integer
+status.phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput
+status.private boolean
+status.proposal object
+status.proposal.approvingUntil string
+status.proposal.at string required
+status.proposal.credentials array
+status.proposal.credentials[] string
+status.proposal.operation string enum=callMCPTool|createDeploy|grantSupport|runPlan|setBackupTarget|setCellModel|setDNSRecords|setDNSZone|setMail|setMailDomain|setModels|setMyAppKey|setPlace|setProtection|setSenderLimit required
+status.proposal.outcome string
+status.proposal.sent string
+status.proposal.step integer required
+status.proposal.values string required
+status.queued array
+status.queued[] object
+status.queued[].at string required
+status.queued[].attachments array
+status.queued[].attachments[] object
+status.queued[].attachments[].id string required
+status.queued[].attachments[].mediaType string enum=application/pdf|image/gif|image/jpeg|image/png|image/webp|text/plain required
+status.queued[].attachments[].name string required
+status.queued[].attachments[].size integer required
+status.queued[].by string required
+status.queued[].byID string
+status.queued[].change string
+status.queued[].text string required
+status.queued[].via string
+status.received object
+status.received{} string
+status.reply object
+status.reply.at string required
+status.reply.attachments array
+status.reply.attachments[] object
+status.reply.attachments[].id string required
+status.reply.attachments[].mediaType string enum=application/pdf|image/gif|image/jpeg|image/png|image/webp|text/plain required
+status.reply.attachments[].name string required
+status.reply.attachments[].size integer required
+status.reply.by string required
+status.reply.byID string
+status.reply.change string
+status.reply.text string required
+status.reply.via string
+status.result string
+status.rights array
+status.rights[] object
+status.rights[].app string
+status.rights[].askedAt string required
+status.rights[].at string
+status.rights[].by string
+status.rights[].id integer required
+status.rights[].state string enum=always|ended|open|refused|taken|task required
+status.rights[].tool string required
+status.rights[].what string required
+status.rights[].why string required
+status.runs array
+status.runs[] object
+status.runs[].finishedAt string
+status.runs[].number integer required
+status.runs[].phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput required
+status.runs[].result string
+status.runs[].stopped boolean
+status.startedAt string
+status.stopped object
+status.stopped.at string required
+status.stopped.by string required
+status.todos array
+status.todos[] object
+status.todos[].at string
+status.todos[].by string
+status.todos[].checkAt string
+status.todos[].checks integer
+status.todos[].createdAt string required
+status.todos[].id integer required
+status.todos[].note string
+status.todos[].page string
+status.todos[].state string enum=closed|declined|done|open required
+status.todos[].steps array required
+status.todos[].steps[] string
+status.todos[].title string required
+status.todos[].who string required
+status.todos[].why string required

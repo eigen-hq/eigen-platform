@@ -26,8 +26,9 @@ This line is thin, and we are close to it. Keep it in sight with every feature.
 
 **We are pre-alpha: the product does not really work yet, and there are no users and no paying customers.** Nothing breaks for anyone when something is unstable, so stability does not matter yet. What matters is progress: build features, fast.
 
-- No backward compatibility (E-226). Nothing keeps old releases, old settings, old data formats or what an earlier install left behind working: no migrations, no code paths for older releases, no cleanup of leftovers, no refusal of retired settings. Remove such code when you meet it. The test cell (the VPS) is moved by hand or reinstalled when a change breaks it; say in your report what to run there.
-- Pre-alpha ends with the first user. From then on every change keeps existing cells working and moves them itself.
+- What a cell stores moves along by itself (E-670), and it costs one line. The code knows only today's form: no code paths for older data. When a change renames, removes or tightens something stored (a manifest field, a setting, an export's file, an object in `deploy/base`, an agent tool), `make check` fails and says which step to add at the end of `internal/format/steps.go`, such as `{Rename("App", "spec.needs.db", "spec.needs.database")}`. Additions need nothing: the check notes them in `internal/format/shapes`, commit that along. Never edit a step or a shape by hand to get past the check, and never move the test cell by hand instead.
+- Everything else has no backward compatibility yet (E-226): the API under `/v0`, the ways of older releases, retired settings. Remove such code when you meet it.
+- Pre-alpha ends with the first user. From then on the API keeps its promises too.
 - Speed beats robustness and completeness, never the quality of what people see and use (see "World-class UX from the first commit"). Ship the working slice, then the next feature.
 - This changes once there are paying customers. Until then, do not slow down for robustness nobody needs yet.
 

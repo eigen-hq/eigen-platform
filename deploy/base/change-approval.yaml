@@ -34,6 +34,11 @@ spec:
         apiVersions: ["*"]
         operations: [CREATE, UPDATE]
         resources: [changerequests]
+  # The step that brings an older cell's objects into the release's format
+  # (E-670); its account exists only while the installer runs it.
+  matchConditions:
+    - name: not-format
+      expression: "request.userInfo.username != 'system:serviceaccount:cell-system:cell-format'"
   variables:
     - name: api
       expression: "request.userInfo.username == 'system:serviceaccount:cell-system:cell-api'"
@@ -90,6 +95,11 @@ spec:
         apiVersions: ["*"]
         operations: [CREATE, UPDATE]
         resources: [deploys]
+  # The step that brings an older cell's objects into the release's format
+  # (E-670); its account exists only while the installer runs it.
+  matchConditions:
+    - name: not-format
+      expression: "request.userInfo.username != 'system:serviceaccount:cell-system:cell-format'"
   validations:
     - expression: >-
         request.userInfo.username == 'system:serviceaccount:cell-system:cell-api' ||
@@ -118,6 +128,11 @@ spec:
         apiVersions: ["*"]
         operations: [CREATE, UPDATE]
         resources: [requests, requests/status]
+  # The step that brings an older cell's objects into the release's format
+  # (E-670); its account exists only while the installer runs it.
+  matchConditions:
+    - name: not-format
+      expression: "request.userInfo.username != 'system:serviceaccount:cell-system:cell-format'"
   validations:
     - expression: "request.userInfo.username == 'system:serviceaccount:cell-system:cell-api'"
       message: "only the platform API writes a request"

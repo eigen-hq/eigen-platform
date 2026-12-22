@@ -2,12 +2,14 @@ package cell
 
 import (
 	"bytes"
+	"strconv"
 	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 )
 
 // A lost cell's backups (E-522): the operator looks into the cell's folder
@@ -66,7 +68,7 @@ type FoundBackup struct {
 // export's app.yaml and a backup's .cell/app.yaml hold it.
 func AppManifest(a *cellv1.App) ([]byte, error) {
 	doc := cellv1.App{TypeMeta: metav1.TypeMeta{APIVersion: cellv1.GroupVersion.String(), Kind: "App"},
-		ObjectMeta: metav1.ObjectMeta{Name: a.Name}, Spec: a.Spec}
+		ObjectMeta: metav1.ObjectMeta{Name: a.Name, Annotations: map[string]string{format.Annotation: strconv.Itoa(format.Current)}}, Spec: a.Spec}
 	raw, err := yaml.Marshal(doc)
 	if err != nil {
 		return nil, err

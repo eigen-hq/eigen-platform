@@ -1,0 +1,9 @@
+admin boolean
+email string
+groups array
+groups[] string
+id string
+locked boolean
+machine boolean
+name string
+username string

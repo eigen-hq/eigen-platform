@@ -1,18 +1,15 @@
 package cell
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 )
-
-// ExportFormat is the version of export.json and the layout around it
-// (E-507). A cell reads only an export of a format it knows. Format 2
-// holds each app's keys (E-521).
-const ExportFormat = 2
 
 // Exported tells whether an export takes app in: the company's apps, not
 // a person's own (E-189), a copy or a restore test's copy (E-318).
@@ -23,6 +20,9 @@ func Exported(app *cellv1.App) bool {
 // ExportIndex is export.json, the last file an export writes: what it
 // holds, and that it is complete. Programs read it; people read README.md.
 type ExportIndex struct {
+	// Format is that of the cell's data (format.Current) as it was written:
+	// a cell brings an older export into its own form as it reads it, and
+	// refuses a newer one (E-670).
 	Format int `json:"format"`
 	// Cell is the domain of the cell it came from.
 	Cell      string               `json:"cell"`
@@ -69,13 +69,37 @@ func (x *ExportIndex) App(name string) *cellv1.ExportedApp {
 	return nil
 }
 
+// ReadExportIndex reads export.json of this or an earlier release. The index
+// is nil when raw is none; one the cell cannot bring in comes with why.
+func ReadExportIndex(raw []byte) (*ExportIndex, error) {
+	// The number first: what a newer cell wrote may not even decode here.
+	var f struct {
+		Format int `json:"format"`
+	}
+	if err := json.Unmarshal(raw, &f); err != nil {
+		return nil, err
+	}
+	if f.Format > format.Current {
+		return &ExportIndex{Format: f.Format}, format.Newer{Format: f.Format}
+	}
+	js, err := format.JSON("export/export.json", raw)
+	if err != nil {
+		return nil, err
+	}
+	var x ExportIndex
+	if err := json.Unmarshal(js, &x); err != nil {
+		return nil, err
+	}
+	return &x, x.Check()
+}
+
 // Check refuses an index the cell cannot bring in.
 func (x *ExportIndex) Check() error {
 	switch {
-	case x.Format < ExportFormat:
-		return fmt.Errorf("it was made by an older cell (export.json has format %d, this cell reads %d): make a new export there", x.Format, ExportFormat)
-	case x.Format > ExportFormat:
-		return fmt.Errorf("it was made by a newer cell (export.json has format %d, this cell reads %d): update this cell first", x.Format, ExportFormat)
+	case x.Format < format.First:
+		return fmt.Errorf("it was made by an older cell and does not hold the apps' keys (format %d, this cell reads from %d on): make a new export there", x.Format, format.First)
+	case x.Format > format.Current:
+		return format.Newer{Format: x.Format}
 	case !x.Complete:
 		return fmt.Errorf("the export did not complete")
 	}

@@ -1,0 +1,310 @@
+spec object
+spec.adapts object
+spec.adapts.base string
+spec.adapts.behind integer
+spec.adapts.branch string
+spec.adapts.head string
+spec.adapts.keeper string
+spec.adapts.keeperID string
+spec.adapts.newest string
+spec.adapts.off boolean
+spec.adapts.original object
+spec.adapts.original.digest string
+spec.adapts.original.repository string required
+spec.adapts.original.tag string
+spec.adapts.original.version string required
+spec.adapts.project string required
+spec.adapts.take string
+spec.adapts.through array
+spec.adapts.through[] string
+spec.answers object
+spec.answers.allowed array
+spec.answers.allowed[] string
+spec.answers.refused array
+spec.answers.refused[] string
+spec.cancelled boolean
+spec.cancelledBy string
+spec.capabilities object
+spec.capabilities.at string required
+spec.capabilities.by string required
+spec.capabilities.gaps array
+spec.capabilities.gaps[] object
+spec.capabilities.gaps[].file string
+spec.capabilities.gaps[].what string required
+spec.capabilities.picks array required
+spec.capabilities.picks[] object
+spec.capabilities.picks[].capability string required
+spec.capabilities.picks[].file string
+spec.input object required
+spec.input.app string
+spec.input.appUID string
+spec.input.catalog string
+spec.input.file string
+spec.input.from string
+spec.input.kind string enum=app|catalog|compose|git|image|manifest|upload required
+spec.input.path string
+spec.input.ref string
+spec.input.signIn boolean
+spec.input.source string
+spec.input.text string
+spec.input.url string
+spec.malware object
+spec.malware.accepts array required
+spec.malware.accepts[] string
+spec.malware.at string required
+spec.malware.by string required
+spec.malware.byID string
+spec.malware.reason string required
+spec.manifest any
+spec.manifestBy object
+spec.manifestBy.id string
+spec.manifestBy.kind string enum=Agent|Human|Operator required
+spec.manifestBy.name string required
+spec.replace object
+spec.replace.at string required
+spec.replace.by string required
+spec.replace.byID string
+spec.replace.edits array
+spec.replace.edits[] object
+spec.replace.edits[].find string
+spec.replace.edits[].path string required
+spec.replace.edits[].remove boolean
+spec.replace.edits[].replace string
+spec.replace.why string
+spec.requester object required
+spec.requester.id string
+spec.requester.kind string enum=Agent|Human|Operator required
+spec.requester.name string required
+spec.revision integer
+spec.start object
+spec.start.appUID string
+spec.start.assistant boolean
+spec.start.at string required
+spec.start.by string required
+spec.start.byID string
+spec.start.follows string
+spec.start.groups array
+spec.start.groups[] string
+spec.start.imageOnly boolean
+spec.start.mode string enum=company|personal required
+spec.start.name string required
+spec.start.note string
+spec.start.owner string
+spec.start.port integer
+spec.start.setup object
+spec.start.setup.bucket object
+spec.start.setup.bucket.engine string enum=mariadb|mysql|postgres
+spec.start.setup.bucket.env string
+spec.start.setup.bucket.keyEnv string
+spec.start.setup.bucket.use boolean required
+spec.start.setup.cache object
+spec.start.setup.cache.engine string enum=mariadb|mysql|postgres
+spec.start.setup.cache.env string
+spec.start.setup.cache.keyEnv string
+spec.start.setup.cache.use boolean required
+spec.start.setup.certificate object
+spec.start.setup.certificate.engine string enum=mariadb|mysql|postgres
+spec.start.setup.certificate.env string
+spec.start.setup.certificate.keyEnv string
+spec.start.setup.certificate.use boolean required
+spec.start.setup.database object
+spec.start.setup.database.engine string enum=mariadb|mysql|postgres
+spec.start.setup.database.env string
+spec.start.setup.database.keyEnv string
+spec.start.setup.database.use boolean required
+spec.start.setup.hosts array
+spec.start.setup.hosts[] object
+spec.start.setup.hosts[].kind string enum=http|tcp
+spec.start.setup.hosts[].port integer
+spec.start.setup.hosts[].remove boolean
+spec.start.setup.hosts[].subdomain string required
+spec.start.setup.internet object
+spec.start.setup.internet.engine string enum=mariadb|mysql|postgres
+spec.start.setup.internet.env string
+spec.start.setup.internet.keyEnv string
+spec.start.setup.internet.use boolean required
+spec.start.setup.login string enum=none|oidc|proxy
+spec.start.setup.malwareScan object
+spec.start.setup.malwareScan.engine string enum=mariadb|mysql|postgres
+spec.start.setup.malwareScan.env string
+spec.start.setup.malwareScan.keyEnv string
+spec.start.setup.malwareScan.use boolean required
+spec.start.setup.models object
+spec.start.setup.models.engine string enum=mariadb|mysql|postgres
+spec.start.setup.models.env string
+spec.start.setup.models.keyEnv string
+spec.start.setup.models.use boolean required
+spec.start.setup.ports array
+spec.start.setup.ports[] object
+spec.start.setup.ports[].description string
+spec.start.setup.ports[].port integer required
+spec.start.setup.ports[].protocol string enum=TCP|UDP
+spec.start.setup.ports[].remove boolean
+spec.start.setup.secrets array
+spec.start.setup.secrets[] object
+spec.start.setup.secrets[].description string
+spec.start.setup.secrets[].name string required
+spec.start.setup.secrets[].optional boolean
+spec.start.setup.secrets[].remove boolean
+spec.start.setup.settings array
+spec.start.setup.settings[] object
+spec.start.setup.settings[].name string required
+spec.start.setup.settings[].remove boolean
+spec.start.setup.settings[].value string
+spec.start.setup.storage array
+spec.start.setup.storage[] object
+spec.start.setup.storage[].path string required
+spec.start.setup.storage[].remove boolean
+spec.start.setup.storage[].size any
+spec.start.setup.turn object
+spec.start.setup.turn.engine string enum=mariadb|mysql|postgres
+spec.start.setup.turn.env string
+spec.start.setup.turn.keyEnv string
+spec.start.setup.turn.use boolean required
+spec.start.switch string enum=Done|Now
+spec.updates object
+spec.updates.apply string enum=apply|wait
+spec.updates.follow string enum=commits|releases required
+spec.updates.since string
+status object
+status.app string
+status.appUID string
+status.asks array
+status.asks[] object
+status.asks[].key string required
+status.asks[].text string required
+status.awaitsImage string
+status.change string
+status.credentials array
+status.credentials[] object
+status.credentials[].description string
+status.credentials[].name string required
+status.credentials[].optional boolean
+status.credentials[].set boolean
+status.detected object
+status.detected.kind string enum=app|catalog|compose|dockerfile|image|language|manifest|unknown required
+status.detected.path string
+status.detected.platforms array
+status.detected.platforms[] string
+status.detected.port integer
+status.detected.scan object
+status.detected.scan.files array
+status.detected.scan.files[] object
+status.detected.scan.files[].images array
+status.detected.scan.files[].images[] string
+status.detected.scan.files[].kind string required
+status.detected.scan.files[].path string required
+status.detected.scan.needs array
+status.detected.scan.needs[] string
+status.detected.scan.partial boolean
+status.detected.scan.services array
+status.detected.scan.services[] object
+status.detected.scan.services[].build string
+status.detected.scan.services[].dependsOn array
+status.detected.scan.services[].dependsOn[] string
+status.detected.scan.services[].file string required
+status.detected.scan.services[].image string
+status.detected.scan.services[].name string required
+status.detected.scan.services[].ports array
+status.detected.scan.services[].ports[] string
+status.detected.scan.services[].profiles array
+status.detected.scan.services[].profiles[] string
+status.detected.scan.services[].volumes array
+status.detected.scan.services[].volumes[] string
+status.detected.scan.variables array
+status.detected.scan.variables[] object
+status.detected.scan.variables[].class string required
+status.detected.scan.variables[].example string
+status.detected.scan.variables[].from array
+status.detected.scan.variables[].from[] string
+status.detected.scan.variables[].name string required
+status.detected.scan.variables[].required boolean
+status.detected.services array
+status.detected.services[] string
+status.fit object
+status.fit.base string
+status.fit.baseVersion string
+status.fit.collisionCount integer
+status.fit.collisions array
+status.fit.collisions[] object
+status.fit.collisions[].kind string
+status.fit.collisions[].lines array
+status.fit.collisions[].lines[] string
+status.fit.collisions[].ours array
+status.fit.collisions[].ours[] object
+status.fit.collisions[].ours[].id string required
+status.fit.collisions[].ours[].subject string required
+status.fit.collisions[].path string required
+status.fit.collisions[].theirs array
+status.fit.collisions[].theirs[] object
+status.fit.collisions[].theirs[].id string required
+status.fit.collisions[].theirs[].subject string required
+status.fit.commitCount integer
+status.fit.commits array
+status.fit.commits[] object
+status.fit.commits[].id string required
+status.fit.commits[].subject string required
+status.fit.copy string required
+status.fit.evidence string
+status.fit.fileCount integer
+status.fit.files array
+status.fit.files[] string
+status.fit.project string
+status.fit.result string enum=BuildFails|Collides|CopyFails|Fits|Unrelated required
+status.fit.security array
+status.fit.security[] string
+status.fit.steps integer
+status.fit.tree string
+status.fit.trial object
+status.fit.trial.at string required
+status.fit.trial.backup string
+status.fit.trial.message string
+status.fit.trial.state string enum=Failed|Passed|Running|Skipped required
+status.fit.version string
+status.from object
+status.from.change string
+status.from.deploy string
+status.heldAt string
+status.history array
+status.history[] object
+status.history[].at string required
+status.history[].note string
+status.history[].stage string required
+status.image string
+status.job string
+status.malware object
+status.malware.at string required
+status.malware.changed boolean
+status.malware.falseAlarm boolean
+status.malware.found array
+status.malware.found[] object
+status.malware.found[].does string required
+status.malware.found[].ecosystem string required
+status.malware.found[].files array
+status.malware.found[].files[] string
+status.malware.found[].id string required
+status.malware.found[].image string
+status.malware.found[].name string required
+status.malware.found[].version string
+status.malware.index string
+status.malware.packages integer required
+status.malware.replaced string
+status.malware.replacing string enum=asking|failed|working
+status.malware.revision integer
+status.malware.source string
+status.malware.unread array
+status.malware.unread[] object
+status.malware.unread[].what string required
+status.malware.unread[].why string required
+status.manifest any
+status.name string
+status.question string
+status.revision integer
+status.source object
+status.source.artifact string
+status.source.commit string
+status.source.edited boolean
+status.stage string enum=Build|Cancelled|Check|Failed|Queued|Reading|Ready|Start|Try|Understood|WaitingForApproval|WaitingForYou
+status.summary string
+status.task string
+status.url string

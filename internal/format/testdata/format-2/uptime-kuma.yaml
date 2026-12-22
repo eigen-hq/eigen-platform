@@ -1,0 +1,113 @@
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: uptime-kuma
+  annotations:
+    cell.internal/description: Watch your websites and services around the clock and see the moment one goes down.
+    cell.internal/source: https://github.com/louislam/uptime-kuma
+    cell.internal/source-not-built: Its image needs steps of the project before the recipe runs, so the cell cannot build a changed copy by itself.
+    cell.internal/category: Websites and IT
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: monitoring
+spec:
+  title: Uptime Kuma
+  usedFor: Status checks
+  version: "2.5.13"
+  autoUpdate: true
+  digests:
+    "2.5.13": sha256:d4cc60d8f4f2b103425ae4206ddbb2f2cc8f01b3280c7b9f9b4f1a5dc9eb279e
+  source:
+    image:
+      repository: louislam/uptime-kuma
+      env:
+        - name: UPTIME_KUMA_DB_TYPE
+          value: mariadb
+        - name: UPTIME_KUMA_DB_HOSTNAME
+          value: "{{ .database.host }}"
+        - name: UPTIME_KUMA_DB_PORT
+          value: "{{ .database.port }}"
+        - name: UPTIME_KUMA_DB_NAME
+          value: "{{ .database.name }}"
+        - name: UPTIME_KUMA_DB_USERNAME
+          value: "{{ .database.user }}"
+        - name: UPTIME_KUMA_DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: NODE_OPTIONS
+          value: --require /cell/settings.js
+      files:
+        - path: /cell/settings.js
+          content: |
+            // The cell's settings of Uptime Kuma at its first start, through its
+            // own tables; INSERT IGNORE keeps what is there:
+            // - its version check off (E-553), which its About page can switch on
+            //   again;
+            // - its one account, with a password nobody knows, and its own login
+            //   off (Settings, Security; E-610): the cell's login in front is the
+            //   only one. Kuma counts its accounts once at its first start, after
+            //   building its tables, and shows its setup page while it has none, so
+            //   the account goes in as soon as the tables are there.
+            // Only in the server process, and it never stops the server.
+            if ((process.argv[1] || "").endsWith("server/server.js")) {
+              const deadline = Date.now() + 10 * 60 * 1000;
+              const once = async () => {
+                let c;
+                try {
+                  const mysql = require("/app/node_modules/mysql2/promise");
+                  const bcrypt = require("/app/node_modules/bcryptjs");
+                  c = await mysql.createConnection({
+                    host: process.env.UPTIME_KUMA_DB_HOSTNAME,
+                    port: Number(process.env.UPTIME_KUMA_DB_PORT || 3306),
+                    user: process.env.UPTIME_KUMA_DB_USERNAME,
+                    password: process.env.UPTIME_KUMA_DB_PASSWORD,
+                    database: process.env.UPTIME_KUMA_DB_NAME,
+                  });
+                  const unknown = bcrypt.hashSync(require("node:crypto").randomBytes(32).toString("hex"), 10);
+                  await c.query("INSERT INTO `user` (username, password) SELECT 'admin', ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `user`)", [unknown]);
+                  await c.query("INSERT IGNORE INTO setting (`key`, `value`, `type`) VALUES ('disableAuth', 'true', 'general')");
+                  await c.query("INSERT IGNORE INTO setting (`key`, `value`) VALUES ('checkUpdate', 'false')");
+                  return null;
+                } catch (e) {
+                  return e;
+                } finally {
+                  if (c) await c.end().catch(() => {});
+                }
+              };
+              // Its tables come with its first start: try until they are there.
+              const loop = async () => {
+                const err = await once();
+                if (!err) return console.log("cell: the cell's login is Uptime Kuma's; its version check is off unless switched on in About");
+                if (Date.now() > deadline) return console.error("cell: could not set Uptime Kuma up behind the cell's login:", err.message);
+                setTimeout(loop, 250).unref();
+              };
+              loop();
+            }
+      resources:
+        requests: {memory: 128Mi}
+        limits: {memory: 768Mi}
+  needs:
+    database:
+      engine: mariadb
+      size: 2Gi
+    volumes:
+      - name: data
+        size: 1Gi
+        mountPath: /app/data
+    outbound:
+      - port: 0
+        purpose: checks the websites and services you add, on any port, and pings them
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: status
+    port: 3001
+    auth:
+      mode: proxy
+    groups:
+      - cell-admins
+  health:
+    path: /api/entry-page
+    timeoutSeconds: 300

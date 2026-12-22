@@ -1,0 +1,29 @@
+spec object
+spec.app string required
+spec.keep boolean
+spec.reason string
+status object
+status.bucket boolean
+status.claims array
+status.claimsRecorded boolean
+status.claims[] string
+status.completedAt string
+status.database object
+status.database.backupId string
+status.database.serverName string required
+status.dump string
+status.hooks array
+status.hooks[] object
+status.hooks[].at string required
+status.hooks[].message string
+status.hooks[].name string required
+status.hooks[].phase string required
+status.hooks[].when string required
+status.keepMessage string
+status.keptDatabase boolean
+status.keptVolumes boolean
+status.keys boolean
+status.message string
+status.phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput
+status.startedAt string
+status.volumesSnapshot string
