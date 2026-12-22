@@ -123,7 +123,7 @@ type appendItemsRequest struct {
 
 func (s *Server) transcripts() (Transcripts, error) {
 	if s.Transcripts == nil {
-		return nil, errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return nil, errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	return s.Transcripts, nil
 }

@@ -6,6 +6,7 @@ import { boundTo, type Bound } from "../lib/item";
 
 let request = $state<{ text: string; about?: string; item?: Bound; send: boolean; hello?: string; /** Goes on with this one instead of a new one (E-740). */ task?: string; n: number } | null>(null);
 let can = $state(false);
+let brain = $state(true);
 let path = $state(location.pathname);
 let here = $state("");
 let n = 0;
@@ -20,6 +21,13 @@ export const ask = {
   },
   set can(v: boolean) {
     can = v;
+  },
+  /** Whether the agents have a model to think with. Without one a question would wait for good, so no box takes one. */
+  get brain() {
+    return brain;
+  },
+  set brain(v: boolean) {
+    brain = v;
   },
   /** The page that is open, as the shell tells it. */
   get path() {

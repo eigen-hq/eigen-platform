@@ -152,12 +152,12 @@ func TestAskedMove(t *testing.T) {
 			s3.buckets[folder]["export.json"] = raw
 		}
 		h.server.Domain = "another.example.org"
-		if err := h.server.askedMove(ctx); err == nil || !strings.Contains(status()["error"], "no complete export of another.example.org") || status()["started"] != "" {
+		if err := h.server.askedMove(ctx); err == nil || !strings.Contains(status()["error"], "none of another.example.org") || status()["started"] != "" {
 			t.Errorf("another domain: %v %v", err, status())
 		}
 		h.server.Domain = "old.example.org"
 		index(h.server.now().Add(-3 * 24 * time.Hour))
-		if err := h.server.askedMove(ctx); err == nil || !strings.Contains(status()["error"], "take the final export on the old cell first") {
+		if err := h.server.askedMove(ctx); err == nil || !strings.Contains(status()["error"], "Make the final export on the old cell first") {
 			t.Errorf("an old export: %v %v", err, status())
 		}
 		index(h.server.now().Add(-time.Hour))

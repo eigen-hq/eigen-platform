@@ -189,7 +189,7 @@ func TestVoice(t *testing.T) {
 	for body, want := range map[string]string{
 		`{"model":"text-to-speech","input":"Hi.","response_format":"mp3"}`: "wav only",
 		`{"model":"text-to-speech","input":"Hi.","speed":1.5}`:             "speed 1 only",
-		`{"model":"text-to-speech","input":"  "}`:                          "input is empty",
+		`{"model":"text-to-speech","input":"  "}`:                          "Nothing is written yet",
 	} {
 		code, _, data := speak(body)
 		var e struct {

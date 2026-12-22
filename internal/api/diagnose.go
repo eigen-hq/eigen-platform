@@ -210,7 +210,7 @@ func (s *Server) printsCredentials(ctx context.Context, c *Caller, name string, 
 func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	// An assistant's log can hold what its person told it (E-505).
 	if a, err := s.app(r.Context(), r.PathValue("name")); err == nil && a.Spec.IsAssistant() {
-		return errorf(http.StatusForbidden, "app %s is %s's assistant: its log is theirs, and nobody reads it (E-505)", a.Name, a.Spec.Owner)
+		return errorf(http.StatusForbidden, "This belongs to one person alone | %s is %s's own assistant, and nobody else reads along. | Ask them.", a.Name, a.Spec.Owner)
 	}
 	pods, ns, err := s.pods(r)
 	if err != nil {
@@ -271,14 +271,14 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	}
 	if pod == nil {
 		if q.Get("pod") != "" {
-			return errorf(http.StatusNotFound, "app %s has no pod %q", r.PathValue("name"), q.Get("pod"))
+			return errorf(http.StatusNotFound, "This part of the app does not run any more | %s started anew since. | Open it again to see what runs now. | raw: %q", r.PathValue("name"), q.Get("pod"))
 		}
-		return errorf(http.StatusNotFound, "app %s has no pods", r.PathValue("name"))
+		return errorf(http.StatusNotFound, "%s does not run right now | So there is nothing to look into. | See on its page what holds it up.", r.PathValue("name"))
 	}
 	if bare, err := s.printsCredentials(r.Context(), c, r.PathValue("name"), pods); err != nil {
 		return err
 	} else if bare {
-		return errorf(http.StatusForbidden, "app %s reads credentials people entered and its log may print them: ask an admin to read it", r.PathValue("name"))
+		return errorf(http.StatusForbidden, "Only an admin reads this log | %s works with passwords and keys, and they may show up in it. | Ask an admin.", r.PathValue("name"))
 	}
 	container := q.Get("container")
 	if container == "" && len(pod.Spec.Containers) > 0 {

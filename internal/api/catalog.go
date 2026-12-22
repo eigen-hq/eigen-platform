@@ -60,7 +60,7 @@ func (s *Server) catalogEntry(name string) (*cellv1.App, error) {
 			return &apps[i], nil
 		}
 	}
-	return nil, errorf(http.StatusNotFound, "the catalog has no app %q", name)
+	return nil, errorf(http.StatusNotFound, "The catalog does not have this app | %q was renamed or taken out. | Search the catalog again (listCatalog)", name)
 }
 
 type catalogEntry struct {

@@ -105,16 +105,16 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 	}
 	i := slices.IndexFunc(nodes.Items, func(n corev1.Node) bool { return n.Name == name })
 	if i < 0 {
-		return nil, errorf(http.StatusNotFound, "no machine %q", name)
+		return nil, errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", name)
 	}
 	node := &nodes.Items[i]
 	switch v := viewNode(node); {
 	case v.Role == "server":
-		return refuse("%s is the cell's server: the cell does not run without it", name)
+		return refuse("%s is the one the whole cell runs on. To change servers, move the cell: Backups, Take it along", name)
 	case said[name].Leaving != "":
-		return refuse("%s is leaving the cell already", name)
+		return refuse("%s is on its way out already", name)
 	case !v.Ready:
-		return refuse("%s is not ready: a machine that is away for good is declared gone instead", name)
+		return refuse("%s does not answer. If it is away for good, declare it gone instead", name)
 	}
 	// The memory each other machine has left: what the pods the API can
 	// read request is taken.
@@ -165,7 +165,7 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 		}
 		switch {
 		case best == "":
-			return refuse("%s has no other machine it may run on: it needs %s. Change where it runs, or add such a machine first", app, placeWords(&a.Spec))
+			return refuse("The app %s has nowhere else to run: it needs %s. Change where it runs, or add such a machine first", app, placeWords(&a.Spec))
 		case free[best] < need[app]:
 			return refuse("%s needs %s of memory; the most another machine it may run on has left is %s (%s). Add a machine first",
 				app, resource.NewQuantity(need[app], resource.BinarySI), resource.NewQuantity(max(0, free[best]), resource.BinarySI), best)
@@ -181,7 +181,7 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 			left += disks[n.Name].Room()
 		}
 		if p.Data > left {
-			return refuse("its volumes hold %s; the other machines have room for %s. Add disk or a machine first",
+			return refuse("Its data takes %s, and the other machines have room for %s. Add disk or a machine first",
 				resource.NewQuantity(p.Data, resource.BinarySI), resource.NewQuantity(left, resource.BinarySI))
 		}
 	}
@@ -253,7 +253,7 @@ func (s *Server) removeMachine(w http.ResponseWriter, r *http.Request, c *Caller
 		return err
 	}
 	if p.Refusal != "" {
-		return errorf(http.StatusConflict, "%s", p.Refusal)
+		return errorf(http.StatusConflict, "This machine cannot go yet | %s.", p.Refusal)
 	}
 	if err := s.setLeaving(ctx, p.Machine, fmt.Sprintf("%d %s", s.now().Unix(), c.Username)); err != nil {
 		return err
@@ -273,15 +273,15 @@ func (s *Server) keepMachine(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	var node corev1.Node
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &node); apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "no machine %q", name)
+		return errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", name)
 	} else if err != nil {
 		return err
 	}
 	switch {
 	case said[name].Leaving == "":
-		return errorf(http.StatusConflict, "%s is not leaving", name)
+		return errorf(http.StatusConflict, "%s is not on its way out | There is nothing to call off. | Look at Team again; it may have changed meanwhile.", name)
 	case node.Labels[cell.LabelLeave] != "":
-		return errorf(http.StatusConflict, "%s is past the point of return: k3s is stopping on it", name)
+		return errorf(http.StatusConflict, "It is too late to keep %s | The machine is already being shut down for the cell. | Wait until it is out, then add it again.", name)
 	}
 	if err := s.setLeaving(ctx, name, ""); err != nil {
 		return err

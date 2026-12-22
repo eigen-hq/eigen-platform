@@ -25,6 +25,10 @@ export function failureAsk(lead: (string | false | undefined)[], raw: string | u
   return [head, open + clean.slice(0, room) + end, close].join("\n\n").slice(-MAX_ASK);
 }
 
+/** What the person reads of such an ask: that they want it fixed, not the
+ * technical text that goes along for the agent. */
+export const failureSays = (input: string) => input.replace(/^Something failed in the console[\s\S]*?\n<<<\n([^\n]*)[\s\S]*\n>>>\n[\s\S]*$/, (_, what: string) => `Fix this with me: ${what}`);
+
 const ops = { name: "Ops", does: "diagnoses apps, answers asks, drafts fixes, sorts what the sensor sees" };
 const packer = { name: "Packer", does: "makes an open-source project installable" };
 

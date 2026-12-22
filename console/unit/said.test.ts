@@ -10,7 +10,7 @@ test("a message shows the person's words alone", () => {
   assert.deepEqual(said("Is everything running?"), { text: "Is everything running?" });
   assert.deepEqual(said("Why?\n\n(Asked about the console page Mail)"), { text: "Why?", about: "the console page Mail" });
   const failed = said(failureAsk(["Something failed in the console: the install of Wiki.", "Code: conflict.", "Evidence: /v0/changes/x."], "exit status 1", "Find the cause and fix it, or tell me what to do."));
-  assert.equal(failed.text, "Something failed in the console: the install of Wiki.\n\nFind the cause and fix it, or tell me what to do.");
+  assert.equal(failed.text, "Fix this with me: exit status 1");
   assert.equal(failed.tech, "Code: conflict.\nEvidence: /v0/changes/x.\nexit status 1");
 });
 

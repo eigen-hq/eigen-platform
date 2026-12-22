@@ -30,7 +30,7 @@
 
   let open = $state(false);
   // The conversation goes on after a reload, as it does from page to page.
-  const KEPT = "cell.talk";
+  const KEPT = `cell.talk.${signedIn()?.username ?? ""}`;
   let task = $state(sessionStorage.getItem(KEPT) ?? "");
   $effect(() => (task ? sessionStorage.setItem(KEPT, task) : sessionStorage.removeItem(KEPT)));
   let followed = $state.raw<Followed | null>(null);
@@ -189,7 +189,7 @@
           <b class="hi">Hello{name ? ` ${name}` : ""}.</b>
         {/if}
         <span class="tools">
-          {#if task && !list}<a class="x" href="/agents/{encodeURIComponent(task)}" aria-label="Open as a page" title="Open as a page" onclick={() => (open = false)}><Icon name="full" size={16} /></a>{/if}
+          {#if task && !list}<a class="x page" href="/agents/{encodeURIComponent(task)}" aria-label="Open as a page" title="Open as a page" onclick={() => (open = false)}><Icon name="full" size={16} /></a>{/if}
           {#if !list && (talks.length || task)}<button type="button" class="x" aria-label="Earlier conversations" title="Earlier conversations" onclick={() => (list = true)}><Icon name="backup" size={16} /></button>{/if}
           {#if task || list}<button type="button" class="x" aria-label="New conversation" title="New conversation" onclick={fresh}><Icon name="write" size={16} /></button>{/if}
           <button type="button" class="x" aria-label="Close the conversation" onclick={toggle}><Icon name="x" size={14} /></button>
@@ -479,8 +479,17 @@
       padding-bottom: var(--foot);
     }
     header {
+      flex: none;
       top: 0;
       margin-top: 0;
+    }
+    /* The room goes to the state and the number; the sheet is as wide as the page. */
+    header > :global(.wh) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    header > :global(.wh > :first-child),
+    .page {
+      display: none;
     }
     .face {
       display: grid;

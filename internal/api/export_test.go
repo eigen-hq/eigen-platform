@@ -606,7 +606,7 @@ func TestMoveSettingsChecksRanges(t *testing.T) {
 	src := &moveSource{settings: &exportSettingsFile{Backups: BackupSettings{RetentionDays: 100000, KeepCopies: 3}, Every: "weekly",
 		Updates: cell.UpdateWindow{Start: 2, Hours: 4, TimeZone: "Europe/Berlin", SourceUpdates: cell.SourceWait}}}
 	err := h.server.moveSettings(ctx, src, nil, nil)
-	if err == nil || !strings.Contains(err.Error(), "retentionDays") || !strings.Contains(err.Error(), "export schedule") {
+	if err == nil || !strings.Contains(err.Error(), "number of days") || !strings.Contains(err.Error(), "export schedule") {
 		t.Errorf("the step says %v", err)
 	}
 	if err := h.kube.Get(ctx, client.ObjectKeyFromObject(settings), settings); err != nil {

@@ -1,0 +1,118 @@
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"strings"
+	"testing"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/agent/agenttest"
+)
+
+// Topics name only tools that exist, and point to topics that do.
+func TestTopics(t *testing.T) {
+	all, err := topics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ops, err := operations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, tp := range all {
+		names[tp.Name] = true
+		for _, n := range tp.Tools {
+			if !slices.ContainsFunc(ops, func(op operation) bool { return op.Name == n }) {
+				t.Errorf("topic %s names %s, which is no tool", tp.Name, n)
+			}
+		}
+	}
+	for kind, starts := range startsWith {
+		for _, n := range starts {
+			if !names[n] {
+				t.Errorf("a %s task starts with %s, which is no topic", kind, n)
+			}
+		}
+	}
+}
+
+// What every call of a task carries stays small (E-760): it was 248,000
+// characters before there were topics. When this fails, a new tool or a new
+// paragraph belongs into a topic, or can go.
+func TestLean(t *testing.T) {
+	tools, err := (&Agent{}).tools("x", []string{"*"}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, more, err := topicsFor("ask", tools)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools = append(tools, openTopic(more))
+	prompt, err := promptFor(task{Kind: "ask", Name: "ask-1"}, "", tools)
+	if err != nil {
+		t.Fatal(err)
+	}
+	see, err := shown("ask", tools, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	size, names := 0, []string{}
+	for _, x := range see {
+		b, _ := json.Marshal(x.Params)
+		size += len(x.Name) + len(x.Description) + len(b)
+		names = append(names, x.Name)
+	}
+	t.Logf("prompt %d characters, %d tools %d characters: %s", len(prompt), len(see), size, strings.Join(names, " "))
+	if len(prompt) > 9_000 || size > 50_000 {
+		t.Errorf("a simple question carries a prompt of %d characters and %d of tools", len(prompt), size)
+	}
+}
+
+// An agent opens a topic and has its tools from the next turn on; a tool of
+// a topic it did not open runs all the same when it calls it.
+func TestOpenTopic(t *testing.T) {
+	tk := askTask("Does our mail arrive?")
+	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
+		has := func(n string) bool { return slices.Contains(conv.Tools, n) }
+		switch conv.Turn {
+		case 0:
+			if err := want(!has("getMail") && !has("listPlaces") && has("getApp") && strings.Contains(conv.System, "- `mail`: ") && conv.Task == "Does our mail arrive?",
+				"task %q, tools %q", conv.Task, conv.Tools); err != nil {
+				return agenttest.Turn{}, err
+			}
+			return agenttest.Turn{Calls: []agenttest.Call{{Tool: openTopicName, Input: map[string]any{"topics": []string{"mail"}}}, {Tool: openTopicName, Input: map[string]any{"topics": []string{"cooking"}}}}}, nil
+		case 1:
+			if err := want(has("getMail") && !has("listPlaces") && strings.Contains(conv.Results[0], "MX goes last") && strings.HasPrefix(conv.Results[1], `ERROR no topic "cooking"`),
+				"tools %q, results %q", conv.Tools, conv.Results); err != nil {
+				return agenttest.Turn{}, err
+			}
+			return agenttest.Turn{Calls: []agenttest.Call{{Tool: "listPlaces", Input: map[string]any{}}, {Tool: "callOperation", Input: map[string]any{"operation": "getModels"}}}}, nil
+		}
+		if err := want(has("getMail") && has("listPlaces") && has("getModels") && !strings.Contains(conv.Results[0], "no tool"), "tools %q, results %q", conv.Tools, conv.Results); err != nil {
+			return agenttest.Turn{}, err
+		}
+		return agenttest.Turn{Text: "It does."}, nil
+	}, tk)
+	if err := c.agent.Once(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := c.task(t, tk.Name); got.Status.Result != "It does." {
+		t.Errorf("task %+v", got.Status)
+	}
+}
+
+// A task that text of an app or a colleague steers opens no topics.
+func TestNoTopicsForAlerts(t *testing.T) {
+	tools, err := (&Agent{}).tools("x", cellv1.AlertCalls, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	open, more, err := topicsFor(cellv1.TaskAlert, tools)
+	if err != nil || len(more) > 0 || len(open) != 1 || open[0].Name != "alert" {
+		t.Errorf("open %v, more %v, %v", open, more, err)
+	}
+}

@@ -209,7 +209,7 @@ export function moves(c: Cell, domain: string, method: string, a: string, b: str
       every = String(body.every ?? "");
       return { every };
     case "GET exports/:folder":
-      return exports.find((x) => x.folder === b) ?? (() => { throw new Refused(404, `no export ${b} of this cell`); })();
+      return exports.find((x) => x.folder === b) ?? (() => { throw new Refused(404, `This export is not there any more | It was deleted, or belongs to another cell. | Make a new one (createExport) | raw: folder ${b}`); })();
     case "DELETE exports/:folder":
       exports = exports.filter((x) => x.folder !== b);
       leftovers = leftovers.filter((x) => x.folder !== b);

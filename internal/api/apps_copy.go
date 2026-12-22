@@ -21,10 +21,10 @@ func (s *Server) restoreApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	if app.Spec.Owner != "" {
-		return errorf(http.StatusConflict, "app %s is personal: the platform keeps no backups of it (E-189)", app.Name)
+		return errorf(http.StatusConflict, "Personal apps get no backups | %s belongs to one person, who tries it alone. | Make it a company app if its data matters.", app.Name)
 	}
 	if app.Spec.CopyOf != nil {
-		return errorf(http.StatusConflict, "app %s is a copy of %s and has no backups of its own: remove it and copy another backup (E-318)", app.Name, app.Spec.CopyOf.App)
+		return errorf(http.StatusConflict, "A copy has no backups of its own | %s is a copy of %s, made to try things on. | To see another day, remove it and copy that backup.", app.Name, app.Spec.CopyOf.App)
 	}
 	var req restoreRequest
 	if err := readJSON(r, &req); err != nil {
@@ -46,7 +46,7 @@ func (s *Server) restoreApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 			}
 		}
 		if req.Backup == "" || req.Backup == "latest" {
-			return errorf(http.StatusBadRequest, "app %s has no completed backup in this cell; name one from the bucket", app.Name)
+			return errorf(http.StatusBadRequest, "There is no finished backup of %s here | So there is nothing to go back to. | Back it up first (createBackup)", app.Name)
 		}
 	}
 	if req.Reason == "" {
@@ -67,7 +67,7 @@ func (s *Server) restoreFile(w http.ResponseWriter, r *http.Request, c *Caller, 
 		return err
 	}
 	if b.Spec.App != app.Name {
-		return errorf(http.StatusBadRequest, "backup %s is one of %s, not of %s", b.Name, b.Spec.App, app.Name)
+		return errorf(http.StatusBadRequest, "This backup belongs to another app | It holds %[2]s, not %[3]s. | Pick one from the list of %[3]s (listBackups) | raw: backup %[1]s", b.Name, b.Spec.App, app.Name)
 	}
 	if err := filePath(b, req.Path); err != nil {
 		return err
@@ -99,15 +99,15 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	}
 	switch {
 	case app.Spec.IsAssistant():
-		return errorf(http.StatusForbidden, "app %s is %s's assistant: what it holds is theirs, and nobody gets a copy (E-505)", app.Name, app.Spec.Owner)
+		return errorf(http.StatusForbidden, "This belongs to one person alone | %s is %s's own assistant, and nobody gets a copy of it. | Ask them.", app.Name, app.Spec.Owner)
 	case app.Spec.Owner != "":
-		return errorf(http.StatusConflict, "app %s is personal: the platform keeps no backups of it (E-189)", app.Name)
+		return errorf(http.StatusConflict, "Personal apps get no backups | %s belongs to one person, who tries it alone. | Make it a company app if its data matters.", app.Name)
 	case app.Spec.CopyOf != nil:
-		return errorf(http.StatusConflict, "app %s is a copy: copy its original %s", app.Name, app.Spec.CopyOf.App)
+		return errorf(http.StatusConflict, "This is a copy already | %s is there to try things on. | Copy the original, %s, instead.", app.Name, app.Spec.CopyOf.App)
 	case app.Spec.Needs.SharedDatabase != "":
-		return errorf(http.StatusConflict, "app %s works on the shared database %s: an app on a shared database has no copy, it would change the live data (E-372)", app.Name, app.Spec.Needs.SharedDatabase)
+		return errorf(http.StatusConflict, "This app cannot be copied safely | %s works on the shared database %s, and a copy would change the real data. | Try it at a quiet time in the app itself.", app.Name, app.Spec.Needs.SharedDatabase)
 	case !app.HasData():
-		return errorf(http.StatusConflict, "app %s keeps no data: install it again instead", app.Name)
+		return errorf(http.StatusConflict, "There is nothing to bring back | %s keeps no data. | Install it again instead.", app.Name)
 	}
 	var req copyRequest
 	if err := readJSON(r, &req); err != nil {
@@ -115,11 +115,11 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	}
 	name := copyName(app.Name)
 	if !appName.MatchString(name) {
-		return errorf(http.StatusBadRequest, "app name %s is too long for a copy: its copy %s would have more than 40 characters", app.Name, name)
+		return errorf(http.StatusBadRequest, "The name of %s is too long for a copy | The copy would be called %s, and 40 characters are the most. | Give the copy a shorter name.", app.Name, name)
 	}
 	// One copy per app: the next replaces it once a person removed it.
 	if _, err := s.app(r.Context(), name); err == nil {
-		return errorf(http.StatusConflict, "app %s exists: remove it before another copy of %s", name, app.Name)
+		return errorf(http.StatusConflict, "There is already a copy | It is called %s. | Remove it before you make another copy of %s.", name, app.Name)
 	}
 	if req.Backup == "" || req.Backup == "latest" {
 		backups, err := s.backupsOf(r.Context(), app.Name)
@@ -134,7 +134,7 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 			}
 		}
 		if req.Backup == "" {
-			return errorf(http.StatusBadRequest, "app %s has no completed backup in this cell; name one from the bucket", app.Name)
+			return errorf(http.StatusBadRequest, "There is no finished backup of %s here | So there is nothing to go back to. | Back it up first (createBackup)", app.Name)
 		}
 	}
 	spec := app.CopySpec(req.Backup, "-copy", "copy")

@@ -14,12 +14,12 @@
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import { cap, keepEscape, pretty } from "./words";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type CellModel = components["schemas"]["CellModel"];
   type Room = components["schemas"]["ModelRoom"];
   let { apps, onclose }: { apps: components["schemas"]["App"][]; onclose: () => void } = $props();
 
-  const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
   let list = $state<CellModel[] | null>(null);
   let room = $state<Room | null>(null);
   let failed = $state<unknown>(null);
@@ -47,7 +47,7 @@
   // Add or change one; nothing is refused for lack of hardware, a copy no
   // machine can take waits and says why.
   let form = $state<{ name: string; file: string; memory: string; replicas: number | null; storage: string; known: boolean } | null>(null);
-  let note = $state<{ text: string; bad?: boolean } | null>(null);
+  let note = $state<{ text?: string; bad?: unknown } | null>(null);
   let busy = $state(false);
   let confirm = $state(false);
   function edit(m?: CellModel) {
@@ -64,7 +64,7 @@
       form = null;
       load();
     } catch (e) {
-      note = { text: msg(e), bad: true };
+      note = { bad: e };
     } finally {
       busy = false;
     }
@@ -131,7 +131,7 @@
       {@const f = form}
       <form class="frm" onsubmit={(e) => (e.preventDefault(), save())}>
         <h3 class="sh-h">{f.known ? pretty(f.name) : "Add a model"}</h3>
-        {#if note?.bad}<p class="sh-said bad" role="alert">{note.text}</p>{/if}
+        {#if note?.bad}<Failure error={note.bad} doing="changing the cell's own model" />{/if}
         {#if !f.known}<label>Name<input bind:value={f.name} required pattern="[a-z]([a-z0-9\-]{'{0,38}'}[a-z0-9])?" maxlength="40" autocomplete="off" placeholder="qwen" /><small>asked for as cell-{f.name || "<name>"}</small></label>{/if}
         <label>GGUF file<input type="url" bind:value={f.file} required autocomplete="off" placeholder="https://huggingface.co/<repo>/resolve/<commit>/<file>.gguf" /><small>pinned to a commit</small></label>
         <div class="two">
@@ -150,7 +150,7 @@
         <div class="cfm"><span>{users.length ? `${users.join(", ")} ${users.length === 1 ? "gets" : "get"} no answer then.` : "Nobody asks for it."} Its file goes too.</span><button class="b p" disabled={busy} onclick={remove}>Remove</button><button class="b" onclick={() => (confirm = false)}>Keep</button></div>
       {/if}
     {:else}
-      {#if note}<p class="sh-said" role="status">{note.text}</p>{/if}
+      {#if note?.text}<Notice>{note.text}</Notice>{/if}
       {#if failed}<Failure error={failed} doing="reading the models in your cell" onretry={load} />{/if}
       {#if !list && !failed}<p class="sh-p">Reading them …</p>{/if}
       {#each list ?? [] as m (m.name)}

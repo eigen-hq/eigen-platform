@@ -5,6 +5,8 @@
 // so this is the one place that takes it off again, also from what was said
 // before. The number and the subject show around the conversation instead.
 
+import { failureSays } from "./task.ts";
+
 export type Said = {
   /** The person's words. */
   text: string;
@@ -45,7 +47,9 @@ export function said(raw: string): Said {
     const lines = text.replace(QUOTED, "").split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
     const plain = lines.filter((x) => !/^(Code|Evidence): /.test(x));
     tech = [...lines.filter((x) => !plain.includes(x)), quoted].join("\n");
-    text = plain.join("\n\n");
+    // A failure handed over with one tap reads as what it was for the person.
+    const failure = failureSays(text);
+    text = failure === text ? plain.join("\n\n") : failure;
   }
   // Another agent's answer to a question of a task it asked for (E-170).
   text = text.replace(/^The agent of task \S+ answers, not a person:\s*/, "");

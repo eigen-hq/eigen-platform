@@ -36,6 +36,37 @@ func TestCutMiddle(t *testing.T) {
 	}
 }
 
+// A list says how many it holds, and one too long for the model keeps every
+// entry: it loses its largest fields, never apps from its middle.
+func TestForModel(t *testing.T) {
+	if got := forModel([]byte(`[{"name":"wiki"},{"name":"chat"}]`), 100); got != "[2 in this list]\n"+`[{"name":"wiki"},{"name":"chat"}]` {
+		t.Errorf("a short list: %q", got)
+	}
+	if got := forModel([]byte(`[]`), 100); got != "[0 in this list]\n[]" {
+		t.Errorf("an empty list: %q", got)
+	}
+	for _, s := range []string{`{"name":"wiki"}`, "null", "a log line"} {
+		if got := forModel([]byte(s), 100); got != s {
+			t.Errorf("no list: %q", got)
+		}
+	}
+	if got := forModel([]byte(`{"on":true,"devices":[1,2,3,4,5],"asks":[]}`), 100); !strings.HasPrefix(got, "[5 in devices]\n{") {
+		t.Errorf("lists of an object: %q", got)
+	}
+	var apps []map[string]string
+	for i := range 7 {
+		apps = append(apps, map[string]string{"name": "app-" + strconv.Itoa(i), "phase": "Ready", "spec": strings.Repeat("x", 500)})
+	}
+	body, err := json.Marshal(apps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := forModel(body, 1000)
+	if !strings.HasPrefix(got, "[7 in this list]\n") || !strings.Contains(got, "without: spec.") || strings.Contains(got, "left out]") || strings.Count(got, `"phase":"Ready"`) != 7 {
+		t.Errorf("a long list: %q", got)
+	}
+}
+
 // The agents' tools are the operations api/openapi.yaml marks x-agent. A
 // new one is a decision (E-96), not a side effect of the contract.
 func TestOperations(t *testing.T) {

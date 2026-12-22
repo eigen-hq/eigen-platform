@@ -95,12 +95,12 @@ func (r *AppReconciler) ensurePorts(ctx context.Context, app *cellv1.App, cfg ce
 		switch {
 		case held:
 		case app.CutOff():
-			st = cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "opens once an admin puts the app back on the network"}
+			st = cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "opens once the app is no longer cut off"}
 			keep = append(keep, portReservation(p))
 		case app.Spec.Guarded():
 			// A port skips the login: it opens once the setup is done, and
 			// stays the app's meanwhile (E-440).
-			st = cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "opens once an admin marks the app's setup done"}
+			st = cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "opens once an admin says the app's setup is done"}
 			keep = append(keep, portReservation(p))
 		default:
 			if st, err = r.openPort(ctx, app, cfg, web, p, env); err != nil {
@@ -138,7 +138,7 @@ func (r *AppReconciler) openPort(ctx context.Context, app *cellv1.App, cfg cell.
 	var target corev1.Service
 	switch err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, &target); {
 	case apierrors.IsNotFound(err):
-		st.State, st.Message = cellv1.PortWaiting, "waiting for service "+name
+		st.State, st.Message = cellv1.PortWaiting, "waiting for another part of the app to start"
 		return st, nil
 	case err != nil:
 		return st, err

@@ -10,6 +10,7 @@
   import { applyPreset, DEFAULT_PRESET, FONTS, GROUPS, LEVELS, PRESETS, type Knob } from "../lib/theme/knobs";
   import { loadFont } from "../lib/theme/fonts";
   import { theme, type Mode } from "../lib/theme/theme.svelte";
+  import Notice from "../lib/ui/Notice.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -152,7 +153,7 @@
     </form>
   {/if}
   {#if raw}<textarea class="raw" readonly rows="6" aria-label="This look as text" value={theme.export()}></textarea>{/if}
-  <p class="said" role="status">{#if failed}<span class="fail">{failed}</span>{:else}{said}{/if}</p>
+  {#if failed}<Notice kind="care">{failed}</Notice>{:else if said}<Notice>{said}</Notice>{/if}
   <p class="base">Default: {DEFAULT_PRESET}, Lively, Dark.</p>
 </div>
 
@@ -485,15 +486,6 @@
   }
   .paste .b {
     justify-self: start;
-  }
-  .said {
-    min-height: 1.4em;
-    margin: var(--s2) 0 0;
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .fail {
-    color: var(--bad);
   }
   .base {
     margin: 2px 0 0;

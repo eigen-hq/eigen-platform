@@ -204,9 +204,9 @@ func (r *AppReconciler) ensureOutside(ctx context.Context, app *cellv1.App, cfg 
 	}
 	starting := err != nil || d.Status.ReadyReplicas == 0 || (app.MySQL() && !rolledOut(&d))
 	if len(making) > 0 {
-		st.State, st.Message = cellv1.PortWaiting, "making the logins of "+strings.Join(making, ", ")
+		st.State, st.Message = cellv1.PortWaiting, "making the accesses of "+strings.Join(making, ", ")
 	} else if starting {
-		st.State, st.Message = cellv1.PortWaiting, "starting the entry that admits only the clients' logins"
+		st.State, st.Message = cellv1.PortWaiting, "almost there: the door that lets in only these accesses is starting"
 	} else if cfg.Address == "" {
 		st.State, st.Message = cellv1.PortInternal, fmt.Sprintf("the cell has no outside address and no mesh: reached inside it at %s.%s:%d", outsideName, Namespace(app.Name), st.Port)
 	} else {

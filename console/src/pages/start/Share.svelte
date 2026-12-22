@@ -101,7 +101,7 @@
           {#each apps as a (a.name)}<option value={a.name}>{a.title || a.name}</option>{/each}
           {#if form.app && !apps.some((a) => a.name === form.app)}<option value={form.app}>{title(form.app)}</option>{/if}
         </select>
-        {#if appsFailed}<small class="bad">The apps could not be listed: {appsFailed}</small>{/if}
+        {#if appsFailed}<small>I could not list your apps just now. It works without one too.</small>{/if}
       </label>
       <div class="fl">
         <span class="lr"><label for="k-body">Text</label><label class="lk load"><input type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" onchange={file} />Load a text file</label></span>

@@ -4,8 +4,9 @@
   // read the log, admins and auditors; the page shows it to nobody else.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { failed, said } from "../../lib/audit";
+  import { failed } from "../../lib/audit";
   import { targetHref, targetWord } from "../../lib/auditview";
+  import { deedLine } from "../../lib/deed";
   import { Word, word } from "../../lib/soul";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -44,9 +45,11 @@
     load();
   });
   const app = (a: Action) => apps?.find((x) => a.targets.includes(`app/${x.name}`));
-  const what = (a: Action) => a.targets.map((t) => targetWord(t, (kind, name) => (kind === "app" ? apps?.find((x) => x.name === name)?.title : undefined))).join(", ");
+  const named = (t: string) => targetWord(t, (kind, name) => (kind === "app" ? apps?.find((x) => x.name === name)?.title : undefined));
 </script>
 
+<!-- Before it did anything there is nothing to show, and the card beside it says what it may do. -->
+{#if lost || list?.length}
 <Section icon="log" title="What it did for you" statement={!list ? (lost ? "The record did not load" : "Reading …") : list.length ? `${more ? `At least ${word(list.length)}` : Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days` : "Nothing changed through it yet"}>
   {#snippet link()}{#if list?.length}<a class="lk" href="/audit">Audit log ›</a>{/if}{/snippet}
   {#if lost && !list}<Failure error={lost} doing="reading what it did" onretry={load} />{/if}
@@ -57,15 +60,23 @@
         {@const to = a.targets.map(targetHref).find(Boolean)}
         <li class:bad={failed(a)}>
           {#if x}<AppIcon title={x.title} mark={x.mark} size={28} />{:else}<span class="i"><Icon name={failed(a) ? "warn" : "check"} size={14} /></span>{/if}
-          <span><b>{said(a.action)}{failed(a) ? ", refused" : ""}</b><small>{#if to}<a class="lk" href={to}>{x?.title ?? what(a)}</a>{:else}{what(a)}{/if}, {ago(a.startedAt)}</small></span>
+          <span><b>{#if to}<a href={to}>{deedLine(a, named)}</a>{:else}{deedLine(a, named)}{/if}</b><small>{ago(a.startedAt)}{failed(a) ? ", did not go through" : ""}</small></span>
         </li>
       {/each}
     </ol>
     {#if list.length > 4}<button type="button" class="lk" onclick={() => (all = !all)}>{all ? "Fewer" : `${list.length - 4} more ›`}</button>{/if}
   {/if}
 </Section>
+{/if}
 
 <style>
+  b a {
+    color: inherit;
+    text-decoration: none;
+  }
+  b a:hover {
+    text-decoration: underline;
+  }
   ol {
     margin: 0 0 4px;
     padding: 0;
@@ -108,9 +119,6 @@
   small {
     font-size: var(--t-cap);
     color: var(--mute);
-  }
-  small .lk {
-    font-size: inherit;
   }
   button.lk {
     padding: 0;

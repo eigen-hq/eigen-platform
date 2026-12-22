@@ -32,7 +32,7 @@ func (s *Server) self(r *http.Request, c *Caller) (*keycloak.User, error) {
 		return nil, err
 	}
 	if u == nil || u.Machine {
-		return nil, errorf(http.StatusNotFound, "your account is no active person's")
+		return nil, errorf(http.StatusNotFound, "Your account cannot do this | It is locked, or belongs to a program. | Ask an admin to look at it under Team.")
 	}
 	return u, nil
 }

@@ -6,7 +6,7 @@
   // the agent keeps what was said (E-99) and reads a message sent while it
   // works before its next step (E-218). The dock, the ask band of a page and
   // the Agents page all show it.
-  import type { Snippet } from "svelte";
+  import { setContext, type Snippet } from "svelte";
   import { api, ApiError, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { accept, MAX_FILES, upload } from "../../lib/attach";
@@ -16,9 +16,11 @@
   import { newsOf, said as spoken } from "../../lib/said";
   import { MAX_ASK, task as line } from "../../lib/task";
   import { lasted, turns } from "../../lib/thread";
+  import { ask } from "../../shell/ask.svelte";
   import { voiceAway } from "../../lib/extras";
   import { canSpeak, listen, type Listening } from "../../lib/voice";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
   import Files from "../../lib/ui/Files.svelte";
   import type { Bound } from "../../lib/item";
   import Prose from "../../lib/ui/Prose.svelte";
@@ -72,6 +74,9 @@
     /** The task as it is followed, for what stands around the conversation. */
     followed?: Followed | null;
   } = $props();
+
+  // A failure in here needs no button to the agent: the box is right below.
+  setContext("talk", true);
 
   const me = () => signedIn()?.username ?? "";
   const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -189,8 +194,9 @@
   $effect(() => {
     void draft;
     if (!input) return;
+    // Empty it is one line: a long placeholder would count as text.
     input.style.height = "auto";
-    input.style.height = `${input.scrollHeight}px`;
+    if (draft) input.style.height = `${input.scrollHeight}px`;
   });
 
   async function send(what = draft) {
@@ -331,7 +337,7 @@
   export const person = () => void human();
 
   const placeholderNow = $derived(
-    mic ? "I am listening …" : t && running(t) ? "Add something, I read it before my next step …" : asking ? "Answer me …" : task ? "Ask more, or tell me what to do next …" : placeholder,
+    mic ? "I am listening …" : t && running(t) ? "Add something …" : asking ? "Answer me …" : task ? "Ask me more …" : placeholder,
   );
 </script>
 
@@ -370,7 +376,7 @@
 >
   <div class="tk-th" aria-live="polite">
     {#if before && !task && !pending}{@render before()}{/if}
-    {#if first && !task && !pending}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
+    {#if first && !task && !pending && ask.brain}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
 
     {#if !task && pending}
       {@render q(pending)}
@@ -469,6 +475,9 @@
     {/if}
   </div>
 
+  {#if !ask.brain && !task && at !== "page"}
+    <div class="tk-off">{#if face || at === "dock"}<Mascot mood="neutral" size={28} />{/if}<p>I can help here as soon as I have an AI model to think with.</p><a class="b p" href="/ai">Give me one</a></div>
+  {:else}
   {#if ideas.length}
     <div class="tk-sug" class:next={!!task} role="group" aria-label={task ? "What you may want next" : "What people often ask here"}>{#each ideas as s, i (s)}<button type="button" style:--i={i} onclick={() => send(s)}>{s}</button>{/each}</div>
   {/if}
@@ -519,8 +528,9 @@
         <button type="button" class="tk-b" class:on={opt} aria-label="How thoroughly, model, files, a person" aria-expanded={opt} onclick={() => (opt = !opt)}><Icon name="opt" /></button>
         <button type="submit" class="tk-b send" aria-label="Send" disabled={!draft.trim() || sending || long || uploading}><Icon name="up" /></button>
       </form>
-      {#if long}<p class="tk-fail">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</p>{/if}
-      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="writing down what was said" />{:else if micFailed}<p class="tk-fail">{micFailed}</p>{:else if micAway}<p class="tk-n" role="status">{micAway} <a class="lk" href="/machines">See Machines ›</a></p>{/if}
+      {#if long}<Notice kind="note">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</Notice>{/if}
+      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="writing down what was said" />{:else if micFailed}<Notice kind="note">{micFailed}</Notice>{:else if micAway}<p class="tk-n" role="status">{micAway} <a class="lk" href="/machines">See Machines ›</a></p>{/if}
     </div>
+  {/if}
   {/if}
 </div>

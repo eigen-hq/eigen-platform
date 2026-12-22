@@ -189,8 +189,8 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		// before they match the target would wait for them forever.
 		if !noBackup {
 			if ok, err := backupReady(ctx, r, &app, target); err != nil || !ok {
-				if err == nil && (rs.Status.Phase != cellv1.RunPending || rs.Status.Message != "waiting for the app's backup credentials") {
-					rs.Status.Phase, rs.Status.Message = cellv1.RunPending, "waiting for the app's backup credentials"
+				if err == nil && (rs.Status.Phase != cellv1.RunPending || rs.Status.Message != "getting the key to the app's backups") {
+					rs.Status.Phase, rs.Status.Message = cellv1.RunPending, "getting the key to the app's backups"
 					err = r.Status().Update(ctx, &rs)
 				}
 				return wait, err
@@ -480,8 +480,8 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 			// machine, and fills those the backup has.
 			done, err := r.replaceLost(ctx, &rs, ns)
 			if err != nil || !done {
-				if err == nil && rs.Status.Message != "making the lost volumes again" {
-					rs.Status.Message = "making the lost volumes again"
+				if err == nil && rs.Status.Message != "making room for the lost data" {
+					rs.Status.Message = "making room for the lost data"
 					err = r.Status().Update(ctx, &rs)
 				}
 				return wait, err
@@ -642,12 +642,12 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		// Helm release included, before anything runs again: nothing starts
 		// with the configuration being rolled back on the restored data.
 		// An app being removed is not started again; it keeps the data.
-		rs.Status.Message = "restored from " + rs.Status.Resolved.Backup
+		rs.Status.Message = "brought back from its backup"
 		if at := rs.Spec.At; at != nil {
-			rs.Status.Message = "database brought back to " + at.UTC().Format(cell.Stamp) + " from base backup " + rs.Status.Resolved.Backup
+			rs.Status.Message = "data as it was on " + at.UTC().Format(cell.Stamp) + " from base backup " + rs.Status.Resolved.Backup
 		}
 		if rs.Spec.Export != "" {
-			rs.Status.Message = "brought back from export " + rs.Spec.Export
+			rs.Status.Message = "brought back from the export"
 			if err := client.IgnoreNotFound(r.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: exportSecret}})); err != nil {
 				return ctrl.Result{}, err
 			}
@@ -811,7 +811,7 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 		return false, err
 	}
 	if app.Status.PausedBy != rs.Name {
-		rs.Status.Message = "waiting for the operator to hand the app over"
+		rs.Status.Message = "pausing the app"
 		return false, nil
 	}
 	paused, err := suspendReleases(ctx, r, ns)
@@ -819,7 +819,7 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 		return false, err
 	}
 	if !paused {
-		rs.Status.Message = "waiting for Flux to pause the Helm release"
+		rs.Status.Message = "pausing the app's updates"
 		return false, nil
 	}
 	if rs.Status.Replicas == nil {
@@ -916,7 +916,7 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 			continue
 		}
 		if !jobFinished(&j) {
-			rs.Status.Message = "waiting for job " + j.Name + " to finish"
+			rs.Status.Message = "waiting for a running step of the app to finish"
 			return false, nil
 		}
 	}
@@ -931,7 +931,7 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 		}
 		done := p.Status.Phase == corev1.PodSucceeded || p.Status.Phase == corev1.PodFailed
 		if !isDB && !done && !ours[p.Labels["job-name"]] {
-			rs.Status.Message = "waiting for " + p.Name + " to stop"
+			rs.Status.Message = "waiting for the app to stop"
 			return false, nil
 		}
 	}

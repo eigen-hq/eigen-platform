@@ -19,14 +19,14 @@
   import { bare, host, hostLogo, type Provider } from "./askers";
   import ProviderForm from "./ProviderForm.svelte";
   import { keepEscape, pretty } from "./words";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   let { add = false, onclose }: { /** Opens on the form for a new provider. */ add?: boolean; onclose: () => void } = $props();
 
-  const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
   let models = $state<S["Models"] | null>(null);
   let failed = $state<unknown>(null);
-  let note = $state<{ text: string; bad?: boolean } | null>(null);
+  let note = $state<{ text?: string; bad?: unknown } | null>(null);
   let saving = $state(false);
   // svelte-ignore state_referenced_locally
   let form = $state<{ provider?: Provider } | null>(add ? {} : null);
@@ -73,7 +73,7 @@
       const text = await run();
       if (text) note = { text };
     } catch (e) {
-      note = { text: msg(e), bad: true };
+      note = { bad: e };
     } finally {
       saving = false;
     }
@@ -145,7 +145,7 @@
       {@const f = routing}
       <form class="frm" onsubmit={(e) => (e.preventDefault(), route())}>
         <h3 class="sh-h">How calls go</h3>
-        {#if note?.bad}<p class="sh-said bad" role="alert">{note.text}</p>{/if}
+        {#if note?.bad}<Failure error={note.bad} doing="changing the models" />{/if}
         <label>Tokens per hour<input type="number" min="1" step="1" bind:value={f.tokensPerHour} placeholder="no limit" /><small>for each agent and app</small></label>
         <label>Model for long conversations<input bind:value={f.longModel} list="long-models" placeholder="provider/model" autocomplete="off" /><small>from 100,000 tokens on</small></label>
         <datalist id="long-models">{#each models?.providers ?? [] as p (p.name)}<option value={p.provider === "cell" ? p.model : `${p.name}/${p.model}`}></option>{/each}</datalist>
@@ -157,7 +157,7 @@
       </form>
     {:else}
       {#if models}{#if lead}<p class="sh-p">{lead}</p>{/if}{:else if !failed}<p class="sh-p">Reading them …</p>{/if}
-      {#if note}<p class="sh-said" class:bad={note.bad} role={note.bad ? "alert" : "status"}>{note.text}</p>{/if}
+      {#if note}{#if note.bad}<Failure error={note.bad} doing="changing the models" />{:else}<Notice>{note.text}</Notice>{/if}{/if}
       {#if failed}<Failure error={failed} doing="reading the model providers" onretry={load} />{/if}
       {#each models?.providers ?? [] as p, i (p.name)}
         {@const s = p.provider !== "cell" ? fastFor(p) : undefined}
@@ -199,9 +199,6 @@
 </Sheet>
 
 <style>
-  .bad {
-    color: var(--bad);
-  }
   .br {
     padding: 16px;
     margin: 0;

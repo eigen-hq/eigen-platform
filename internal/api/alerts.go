@@ -459,7 +459,7 @@ func (s *Server) alert(ctx context.Context, name string) (*cellv1.Alert, error) 
 	var a cellv1.Alert
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &a); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, errorf(http.StatusNotFound, "no alert %q", name)
+			return nil, errorf(http.StatusNotFound, "This warning is not there any more | It was sorted out already. | Nothing to do here. | raw: %q", name)
 		}
 		return nil, err
 	}
@@ -496,7 +496,7 @@ func (s *Server) sortAlert(w http.ResponseWriter, r *http.Request, c *Caller) er
 			return errorf(http.StatusForbidden, "only the agent of the alert's own task sorts it")
 		}
 		if got.Status.Decided != nil {
-			return errorf(http.StatusConflict, "an admin decided this alert already: %s", got.Status.Verdict)
+			return errorf(http.StatusConflict, "This was decided already | An admin said: %s. | Nothing to do here.", got.Status.Verdict)
 		}
 		got.Status.Verdict, got.Status.Reason, got.Status.SortedAt = req.Verdict, req.Reason, ptrTime(s.now())
 		a = got
@@ -601,12 +601,12 @@ func (s *Server) decideAlert(w http.ResponseWriter, r *http.Request, c *Caller) 
 	case errors.As(err, &e) && e.Status == http.StatusNotFound:
 		// Harmless also settles what an app that was removed did.
 		if app = nil; req.Verdict == cellv1.VerdictMalicious {
-			return errorf(http.StatusConflict, "app %s was removed: nothing of it runs, delete the data it left instead", a.Spec.App)
+			return errorf(http.StatusConflict, "%s was removed | Nothing of it runs any more, only its data is still here. | Delete that data under Machines and storage if nobody needs it.", a.Spec.App)
 		}
 	case err != nil:
 		return err
 	case string(app.UID) != a.Spec.AppUID && req.Verdict == cellv1.VerdictMalicious:
-		return errorf(http.StatusConflict, "app %s was installed again since this alert", app.Name)
+		return errorf(http.StatusConflict, "This warning is about an earlier installation | %s was installed again since. | Nothing to do here: the new one is watched as well.", app.Name)
 	}
 	why := cut(strings.TrimSpace(req.Reason), 900)
 	reason := "An admin judged it harmless"
@@ -615,7 +615,7 @@ func (s *Server) decideAlert(w http.ResponseWriter, r *http.Request, c *Caller) 
 		reason = "An admin judged it malicious"
 		if app.CutOff() {
 			if a.Status.Cut == "" || app.Annotations[cellv1.AnnotationCutOff] != a.Status.Cut {
-				return errorf(http.StatusConflict, "app %s is cut off already", app.Name)
+				return errorf(http.StatusConflict, "%s is cut off already | Nobody opens it, and it reaches nothing. | Look at it on its page, then put it back or remove it.", app.Name)
 			}
 		} else if cutName, err = s.isolate(ctx, c, app, reason+": "+cmp.Or(why, cell.RuleText(a.Spec.Rule).Short)); err != nil {
 			return err

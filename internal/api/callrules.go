@@ -336,7 +336,7 @@ func (s *Server) markOf(ctx context.Context, app *cellv1.App, p whom, c cellv1.A
 	}
 	m, ok := tools[c.Tool]
 	if !ok {
-		return toolMark{}, errorf(http.StatusNotFound, "app %s has no tool %s", app.Name, c.Tool)
+		return toolMark{}, errorf(http.StatusNotFound, "%s cannot do this | It offers no tool called %s. | See on its page what agents can do with it.", app.Name, c.Tool)
 	}
 	return m, nil
 }
@@ -579,7 +579,7 @@ func (s *Server) trustingSteps(ctx context.Context, c *Caller, p *cellv1.TaskPro
 		return nil, nil
 	}
 	if c.Role != RoleAdmin || c.Via == ViaApp {
-		return nil, errorf(http.StatusForbidden, "only an admin lets calls run by themselves in an app, and only themself")
+		return nil, errorf(http.StatusForbidden, "This needs an admin in person | It lets agents act in an app without asking. | Ask an admin.")
 	}
 	noRule := func(step int, detail string) error {
 		return &Error{Status: http.StatusBadRequest, Code: "no-rule", Msg: fmt.Sprintf("Step %d offers no such rule", step), Detail: detail,
@@ -774,7 +774,7 @@ func (s *Server) addRules(ctx context.Context, c *Caller, name string, rules []c
 		return "", nil
 	}
 	if n := len(app.Spec.CommandRules) + len(add); n > 32 {
-		return "", errorf(http.StatusConflict, "%s would have %d rules, at most 32: take back one it no longer needs on its page", titleOf(app), n)
+		return "", errorf(http.StatusConflict, "That is one rule too many | %s would have %d, and 32 is the most. | Take back one it no longer needs, on its page.", titleOf(app), n)
 	}
 	patch, err := json.Marshal(map[string]any{"commandRules": append(slices.Clone(app.Spec.CommandRules), add...)})
 	if err != nil {

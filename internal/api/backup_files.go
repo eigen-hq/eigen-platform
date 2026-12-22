@@ -62,7 +62,7 @@ func (s *Server) fileBackup(ctx context.Context, name string) (*cellv1.Backup, *
 	var b cellv1.Backup
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &b); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, nil, nil, errorf(http.StatusNotFound, "no backup %q", name)
+			return nil, nil, nil, errorf(http.StatusNotFound, "This backup is not there any more | It was older than you keep them, or deleted. | Pick another night (listBackups) | raw: %q", name)
 		}
 		return nil, nil, nil, err
 	}
@@ -91,11 +91,11 @@ func (s *Server) fileBackup(ctx context.Context, name string) (*cellv1.Backup, *
 func fileBackupOK(b *cellv1.Backup) error {
 	switch {
 	case b.Status.Phase != cellv1.RunCompleted || b.Status.CompletedAt == nil:
-		return errorf(http.StatusConflict, "backup %s did not complete: no file comes back from it", b.Name)
+		return errorf(http.StatusConflict, "This backup was not finished | So nothing can come back from it. | Pick another night. | raw: backup %s", b.Name)
 	case b.Labels[cellv1.LabelFormerTarget] == "true":
-		return errorf(http.StatusConflict, "backup %s is on the cell's former backup target, which the cell no longer reads", b.Name)
+		return errorf(http.StatusConflict, "This backup lies in the place you used before | The cell no longer reads anything there. | Set that place again to use it (setBackupTarget) | raw: backup %s", b.Name)
 	case b.Status.VolumesSnapshot == "" || len(b.Status.Claims) == 0:
-		return errorf(http.StatusConflict, "backup %s holds no files of %s: the app keeps its data in a database or a bucket", b.Name, b.Spec.App)
+		return errorf(http.StatusConflict, "There are no single files in this backup | %[2]s keeps its data in a database. | Bring back the whole app, or a copy of it next to the running one. | raw: backup %[1]s", b.Name, b.Spec.App)
 	}
 	return nil
 }

@@ -11,6 +11,7 @@
   import type { components } from "../../lib/api/schema";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import { ask } from "../../shell/ask.svelte";
   import Mascot from "../../ds/Mascot.svelte";
   import { failed, shelves, when, type Shelf } from "./team";
   import { cap } from "./words";
@@ -55,7 +56,7 @@
     {#if tasks.length > rows}<p class="small more"><button type="button" class="lk" onclick={() => (rows += 20)}>{tasks.length - rows} more</button></p>{/if}
   </div>
 {:else}
-<label class="find"><Icon name="search" size={15} /><input type="search" bind:value={q} placeholder="Find a task" aria-label="Find something the agents did" /></label>
+{#if tasks.length}<label class="find"><Icon name="search" size={15} /><input type="search" bind:value={q} placeholder="Find a task" aria-label="Find something the agents did" /></label>{/if}
 
 {#if hits}
   <div class="rows first">
@@ -82,7 +83,7 @@
   {/if}
 {/if}
 {/if}
-{#if !tasks.length}<div class="none"><Mascot mood="hello" size={36} /><p class="small">Nothing yet. Ask below, or from any app's page.</p></div>{/if}
+{#if !tasks.length}<div class="none"><Mascot mood="hello" size={36} /><p class="small">{ask.brain ? "Nothing yet. Ask below, or from any app's page." : "What they do shows up here, once they can think."}</p></div>{/if}
 
 <style>
   .find {

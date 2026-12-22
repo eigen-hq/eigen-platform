@@ -4,6 +4,7 @@
   import { api, must } from "../../lib/api/client";
   import { plain } from "../../lib/prose";
   import { reader, type Reading } from "../../lib/readaloud";
+  import Notice from "../../lib/ui/Notice.svelte";
   import Icon from "../Icon.svelte";
 
   let { text, aloud = false }: { /** The answer's words. */ text: string; /** The person may have it read out (E-210). */ aloud?: boolean } = $props();
@@ -35,7 +36,7 @@
   <button type="button" aria-label={copied ? "Copied" : "Copy"} title={copied ? "Copied" : "Copy"} onclick={copy}><Icon name={copied ? "check" : "copy"} size={15} /></button>
   {#if aloud}<button type="button" class:on={reading.playing} class:wait={reading.fetching} aria-label={hear} title={hear} disabled={reading.fetching} onclick={() => read.toggle(plain(text))}><Icon name={reading.playing ? "x" : "aloud"} size={15} /></button>{/if}
 </span>
-{#if failed || reading.failed}<p class="cap" role="status">{failed || reading.failed}</p>{/if}
+{#if failed || reading.failed}<div class="why"><Notice kind="note">{failed || reading.failed}</Notice></div>{/if}
 
 <style>
   .acts {
@@ -64,10 +65,7 @@
   button.wait {
     animation: tkd 1s ease-in-out infinite;
   }
-  .cap {
+  .why {
     flex-basis: 100%;
-    margin: 0;
-    font-size: var(--t-cap);
-    color: var(--mute);
   }
 </style>

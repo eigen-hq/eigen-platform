@@ -22,7 +22,7 @@ const auth: Middleware = {
     // A token from a login a moment ago: another login would loop.
     if (justSignedIn()) {
       const body = (await response.clone().json().catch(() => ({}))) as { error?: string };
-      throw new LoginError(`The API refused the new login: ${body.error ?? "HTTP 401"}`);
+      throw new LoginError(`The cell does not accept your sign-in. You signed in, but the platform does not know the account yet. Ask an admin. Details: ${body.error ?? "HTTP 401"}`);
     }
     return signIn();
   },
@@ -82,8 +82,9 @@ export function must<T>(r: { data?: T; error?: unknown; response: Response }): T
   throw new ApiError({
     error: "The platform did not answer",
     code: "unavailable",
-    detail: `The console reached the cell, but the API answered HTTP ${r.response.status} without saying why. It may be starting up.`,
+    detail: "It may be starting up after an update. Your apps run on meanwhile.",
     next: [{ text: "Try again in a minute." }],
+    raw: `HTTP ${r.response.status} without a body the API writes`,
   });
 }
 
