@@ -333,7 +333,7 @@
     {#if admin && apps.length}<MalwareLine {apps} />{/if}
 
     {#if own?.apps.length}
-      <Section icon="user" title="People's own apps" wide={(Number(used) + Number(known.length > 0) + Number(adaptedApps.length > 0) + 1) % 2 === 0} statement="{plural(own.apps.length, 'app')} of their own">
+      <Section icon="user" title="People's own apps" statement="{plural(own.apps.length, 'app')} of their own">
         {#snippet link()}<button class="lk" onclick={() => (owning = true)}>Open ›</button>{/snippet}
         <Owners apps={own.apps} />
       </Section>
