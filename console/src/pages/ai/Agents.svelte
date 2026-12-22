@@ -20,6 +20,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Mascot from "../../ds/Mascot.svelte";
+  import { ask } from "../../shell/ask.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
@@ -280,6 +281,10 @@
             </div>
           {/each}
         </div>
+        {#if !noted.length}
+          <p class="none">What they learn about your apps and how you like things goes here, and they never ask twice.</p>
+          {#if ask.can}<button type="button" class="b" onclick={() => ask.open("Remember this about how we work: ", "Agents")}>Tell them something</button>{/if}
+        {/if}
       </Section>
     {/if}
 
@@ -348,6 +353,13 @@
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 12px;
     margin-top: var(--s4);
+  }
+  .none {
+    margin: 0 0 var(--s4);
+    font-size: var(--t-sm);
+    line-height: 1.45;
+    color: var(--t2);
+    text-wrap: pretty;
   }
   .slips > div {
     display: grid;
