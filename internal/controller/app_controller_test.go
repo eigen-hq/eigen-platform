@@ -2,6 +2,7 @@ package controller
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"encoding/base64"
@@ -947,6 +948,38 @@ func TestProxyApp(t *testing.T) {
 	if err := k8s.Get(ctx, client.ObjectKeyFromObject(callback), callback); err != nil {
 		t.Error(err)
 	}
+	// Sharing the app restarts its login proxy; the change is done only once
+	// the pod with the rule before is gone.
+	old := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-board", Name: "login-old", Labels: map[string]string{componentLabel: loginProxy}},
+		Spec: corev1.PodSpec{NodeName: "gone", Containers: []corev1.Container{{Name: "proxy", Image: "proxy"}}}}
+	if err := k8s.Create(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	if err := k8s.Delete(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	ready := func(want metav1.ConditionStatus, touch string) {
+		t.Helper()
+		eventually(t, func() error {
+			var a cellv1.App
+			if err := k8s.Get(ctx, client.ObjectKey{Name: "board"}, &a); err != nil {
+				return err
+			}
+			if a.Annotations["touch"] != touch {
+				metav1.SetMetaDataAnnotation(&a.ObjectMeta, "touch", touch)
+				return cmp.Or(k8s.Update(ctx, &a), errors.New("touched"))
+			}
+			if c := apimeta.FindStatusCondition(a.Status.Conditions, condReady); c == nil || c.Status != want {
+				return fmt.Errorf("ready condition %+v", c)
+			}
+			return nil
+		})
+	}
+	ready(metav1.ConditionFalse, "leaving")
+	if err := k8s.Delete(ctx, old, client.GracePeriodSeconds(0)); err != nil {
+		t.Fatal(err)
+	}
+	ready(metav1.ConditionTrue, "left")
 	// Switching the source kind would leave the old workload running.
 	var b cellv1.App
 	_ = k8s.Get(ctx, client.ObjectKey{Name: "board"}, &b)

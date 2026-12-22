@@ -37,6 +37,19 @@ func rolledOut(d *appsv1.Deployment) bool {
 	return health.DeploymentProblem(*d) == ""
 }
 
+// loginLeaving reports whether a login proxy pod of ns is still shutting
+// down. One past its time is on a machine that does not answer: it serves
+// nobody, so nothing waits for it.
+func (r *AppReconciler) loginLeaving(ctx context.Context, ns string) (bool, error) {
+	var pods corev1.PodList
+	if err := r.List(ctx, &pods, client.InNamespace(ns), client.MatchingLabels{componentLabel: loginProxy}); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(pods.Items, func(p corev1.Pod) bool {
+		return p.DeletionTimestamp != nil && r.now().Before(p.DeletionTimestamp.Time)
+	}), nil
+}
+
 func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg cell.Config, data map[string]any, dns *corev1.PodDNSConfig) (bool, string, error) {
 	src := app.Spec.Source
 	// Pods restart when people enter a credential anew, and when the

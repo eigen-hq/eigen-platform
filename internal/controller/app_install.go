@@ -616,6 +616,11 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		if !rolledOut(&d) {
 			return false, loginProxyPrefix + "starting", nil
 		}
+		// The one before still answers, by the rule before: the change is
+		// done once only the new one does.
+		if leaving, err := r.loginLeaving(ctx, ns); err != nil || leaving {
+			return false, loginProxyPrefix + "restarting", err
+		}
 	}
 	// Healthy: what the app hands its first admin can be read (E-420).
 	return true, "", r.ensureFirstSignIn(ctx, app, data)
