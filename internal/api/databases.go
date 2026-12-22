@@ -233,7 +233,7 @@ func (s *Server) restoreDatabase(w http.ResponseWriter, r *http.Request, c *Call
 	case req.At.IsZero():
 		return errorf(http.StatusBadRequest, "at: the minute to bring the database back to, in RFC 3339, such as 2026-12-13T14:04:00Z")
 	case at.After(now):
-		return errorf(http.StatusBadRequest, "at: %s is in the future", at.Format(cell.Stamp))
+		return errorf(http.StatusBadRequest, "This moment has not come yet | %s lies ahead. | Pick one that has passed.", at.Format(cell.Stamp))
 	}
 	var backups cellv1.BackupList
 	if err := s.Kube.List(r.Context(), &backups); err != nil {

@@ -277,7 +277,7 @@ func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, c *Calle
 		version = list[i].To
 	}
 	if len(version) > 40 {
-		return errorf(http.StatusBadRequest, "version is at most 40 characters")
+		return errorf(http.StatusBadRequest, "This is no version | It has 40 characters at most, like 1.4.0. | Check it for a typo.")
 	}
 	n := updateNotes{App: name, Version: version, Lines: []string{}}
 	entry, err := s.catalogEntry(name)

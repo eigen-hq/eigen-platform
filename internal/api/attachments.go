@@ -98,7 +98,7 @@ func (s *Server) uploadAttachment(w http.ResponseWriter, r *http.Request, c *Cal
 		return errorf(http.StatusBadRequest, "file: %v", err)
 	}
 	if len(data) == 0 {
-		return errorf(http.StatusBadRequest, "the file is empty")
+		return errorf(http.StatusBadRequest, "This file is empty | There is nothing in it. | Pick another one.")
 	}
 	kind := fileType(data)
 	if kind == "" {
@@ -129,7 +129,7 @@ func (s *Server) files(ctx context.Context, c *Caller, task string, ids []string
 		return nil, err
 	}
 	if len(ids) > maxFiles {
-		return nil, errorf(http.StatusBadRequest, "a message has at most %d files", maxFiles)
+		return nil, errorf(http.StatusBadRequest, "That is one file too many | A message takes %d at most. | Send the rest in a second message.", maxFiles)
 	}
 	for i, id := range ids {
 		if slices.Contains(ids[:i], id) {
@@ -145,13 +145,13 @@ func (s *Server) files(ctx context.Context, c *Caller, task string, ids []string
 		size += a.Size
 	}
 	if len(rows) > maxTaskFiles || size > maxTaskBytes {
-		return nil, errorf(http.StatusBadRequest, "a task has at most %d files and %d MiB: start a new task", maxTaskFiles, maxTaskBytes>>20)
+		return nil, errorf(http.StatusBadRequest, "This conversation is full | It holds %d files and %d MB at most. | Go on in a new one.", maxTaskFiles, maxTaskBytes>>20)
 	}
 	out := make([]cellv1.TaskAttachment, 0, len(ids))
 	for _, id := range ids {
 		i := slices.IndexFunc(rows, func(a store.Attachment) bool { return a.ID == id })
 		if i < 0 || rows[i].Uploader != c.Username || rows[i].Task != "" && rows[i].Task != task {
-			return nil, errorf(http.StatusBadRequest, "no file %s to send: send it again (one no task names stays a day)", id)
+			return nil, errorf(http.StatusBadRequest, "This file is gone | Files nobody sends are cleared away after a day. | Attach it again. | raw: %s", id)
 		}
 		a := rows[i]
 		out = append(out, cellv1.TaskAttachment{ID: a.ID, Name: a.Name, MediaType: a.MediaType, Size: a.Size})

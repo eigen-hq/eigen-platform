@@ -126,6 +126,11 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 		if err != nil {
 			return err
 		}
+		if decision == "Approved" && cr.Spec.DeleteData {
+			if err := saidYes(r.Context(), c, "It removes "+cr.Spec.App+" and deletes its data for good"); err != nil {
+				return err
+			}
+		}
 		// The owner decides on their own app, also what an agent proposes,
 		// unless it reaches others (E-384, E-491). One who edits decides on
 		// the change as proposed and as edited (E-527).
@@ -256,7 +261,7 @@ func (s *Server) approveChange(w http.ResponseWriter, r *http.Request, c *Caller
 // rest as approved, runs by itself in the app from then on. Only an admin
 // gives it, in their own name, on a command that offers one.
 func (s *Server) trusting(ctx context.Context, c *Caller, name string, open []int32) (*cellv1.CommandRule, error) {
-	if c.Role != RoleAdmin || c.Via != "" {
+	if c.Role != RoleAdmin || c.Via == ViaApp {
 		return nil, errorf(http.StatusForbidden, "This needs an admin in person | It lets agents act in an app without asking. | Ask an admin.")
 	}
 	cr, err := s.change(ctx, name)
@@ -500,7 +505,7 @@ func (s *Server) rejectChange(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	reason := strings.TrimSpace(req.Reason)
 	if n := utf8.RuneCountInString(reason); n > maxRejectReason {
-		return errorf(http.StatusBadRequest, "the reason has %d characters, at most %d", n, maxRejectReason)
+		return errorf(http.StatusBadRequest, "This is too long | It has %d characters, and %d is the most. | Say it shorter.", n, maxRejectReason)
 	}
 	return s.decide(w, r, c, "Rejected", reason, nil, nil, nil)
 }

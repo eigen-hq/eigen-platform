@@ -60,10 +60,11 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 
 // approveOwn approves cr, which c just asked for, when c is a person who
 // may decide it: who asks for what they may approve is not asked again
-// (E-692). It stays undecided for everyone else. What a person's assistant
-// or an app sends for them is not their own yes.
+// (E-692), and neither is who asks through their own assistant (E-710). It
+// stays undecided for everyone else: what an app sends for them is not
+// their own yes.
 func (s *Server) approveOwn(ctx context.Context, c *Caller, cr *cellv1.ChangeRequest) (*cellv1.ChangeRequest, error) {
-	if c.Role == RoleAgent || c.Via != "" || cr.Spec.Approval.Decision != "" {
+	if c.Role == RoleAgent || c.Via == ViaApp || cr.Spec.Approval.Decision != "" {
 		return cr, nil
 	}
 	mine, _, err := s.decider(ctx, c)
@@ -412,7 +413,7 @@ func (s *Server) whyPerson(ctx context.Context, spec cellv1.ChangeRequestSpec, t
 		}
 	}
 	const nobody = "the task works for nobody who could decide it"
-	if via, err := s.viaAssistant(ctx, task.Name); err != nil || via {
+	if via, err := s.viaApp(ctx, task.Name); err != nil || via {
 		return nobody, err
 	}
 	switch task.Requester.Kind {

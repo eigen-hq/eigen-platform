@@ -683,7 +683,7 @@ func (s *Server) writeExport(ctx context.Context, ex *cellv1.Export) error {
 				return nil
 			}
 			return s.patchStatus(ctx, ex, func(st *cellv1.ExportStatus) {
-				st.Phase, st.Message, st.CompletedAt = cellv1.RunFailed, e.Msg, &metav1.Time{Time: s.now()}
+				st.Phase, st.Message, st.CompletedAt = cellv1.RunFailed, e.Error(), &metav1.Time{Time: s.now()}
 			})
 		}
 		return err

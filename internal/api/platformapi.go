@@ -41,11 +41,20 @@ func (s *Server) appMay(ctx context.Context, name string, rt route) error {
 	}
 	// The gateway's token for an app's tools can be exchanged too, so an
 	// app reaches no more than an assistant would.
-	if !op.Assistant {
+	if !forApps(op) {
 		return errorf(http.StatusForbidden, "app %s may not call %s: apps call only operations open to a person's assistant", name, op.ID)
 	}
 	return nil
 }
+
+// notForApps are assistants' tools no app calls: a person's decisions, and
+// the two that reach every other operation (E-710).
+var notForApps = map[string]bool{
+	"approveChange": true, "rejectChange": true, "undoChange": true, "approveProposal": true, "answerRight": true, "answerTodo": true,
+	"stopTask": true, "decideRequest": true, "findOperation": true, "callOperation": true, "getMyHandoff": true,
+}
+
+func forApps(op operation) bool { return op.Assistant && !notForApps[op.ID] }
 
 func opList(ids []string) string {
 	if len(ids) == 0 {
@@ -76,7 +85,7 @@ func checkPlatformAPI(spec *cellv1.AppSpec) error {
 	open := map[string]bool{}
 	var names []string
 	for _, op := range ops {
-		if op.Assistant {
+		if forApps(op) {
 			open[op.ID] = true
 			names = append(names, op.ID)
 		}

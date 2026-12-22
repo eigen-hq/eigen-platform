@@ -297,7 +297,7 @@ func withPins(patch json.RawMessage, asked, pinned *cellv1.AppSpec) (json.RawMes
 // disk (no Longhorn, the operator reports no data) (E-383).
 func growsOnly(app *cellv1.App, spec *cellv1.AppSpec) error {
 	if shrunk := cellv1.Grown(*spec, app.Spec); len(shrunk) > 0 {
-		return errorf(http.StatusBadRequest, "volumes and databases only grow, a smaller one would lose data: keep %s", strings.Join(shrunk, ", "))
+		return errorf(http.StatusBadRequest, "This can only get larger | In a smaller one data would be lost. | Take %s or more.", strings.Join(shrunk, ", "))
 	}
 	if grown := cellv1.Grown(app.Spec, *spec); len(grown) > 0 && app.Status.Data == nil {
 		return errorf(http.StatusConflict, "This disk cannot grow | %s keeps its data on one machine's own disk. | An admin can switch on shared storage under Machines (setExtra)", app.Name)
@@ -436,7 +436,7 @@ func checkPatch(app *cellv1.App, patch json.RawMessage) (*cellv1.AppSpec, error)
 		return nil, errorf(http.StatusBadRequest, "patched manifest: %v", err)
 	}
 	if len(spec.Access.Groups) > 0 && spec.Open() {
-		return nil, errorf(http.StatusBadRequest, "app %s has no login in front (no login of its own, open to anyone): access groups need one", app.Name)
+		return nil, errorf(http.StatusBadRequest, "%s is open to everyone | Without a sign-in nobody can tell who comes. | Put the cell's sign-in in front first.", app.Name)
 	}
 	// Only a deploy takes a credential's value (E-199): a new name here
 	// would leave the app waiting for one nobody can enter.

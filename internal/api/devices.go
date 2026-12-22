@@ -206,7 +206,7 @@ func (s *Server) switchDevices(w http.ResponseWriter, r *http.Request, c *Caller
 // theirs. The code in it works once and for an hour, so it may stand on the
 // command line, unlike a machine's join key (E-64).
 func (s *Server) createDeviceCode(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	if c.Via != "" || c.Support != "" {
+	if c.Via == ViaApp || c.Support != "" {
 		return errorf(http.StatusForbidden, "Everyone adds their own computer | So it is sure whose it is. | Open Your account on that computer.")
 	}
 	on, err := s.devicesOn(r.Context())

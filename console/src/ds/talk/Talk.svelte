@@ -12,11 +12,12 @@
   import { accept, MAX_FILES, upload } from "../../lib/attach";
   import { reader, type Reading } from "../../lib/readaloud";
   import { plain } from "../../lib/prose";
-  import { MAX_ASK, task as line } from "../../lib/task";
+  import { failureSays, MAX_ASK, task as line } from "../../lib/task";
   import { turns } from "../../lib/thread";
   import { voiceAway } from "../../lib/extras";
   import { canSpeak, listen, type Listening } from "../../lib/voice";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
   import Files from "../../lib/ui/Files.svelte";
   import { pathOf, type Bound } from "../../lib/item";
   import Prose from "../../lib/ui/Prose.svelte";
@@ -120,7 +121,7 @@
   });
 
   // A brief from a person is their question; any other is what started the task.
-  const asked = (text: string) => text.replace(/\n\n\((Asked about|Asked on the console page|Asked from) [^\n]*\)\s*$/, "").trim();
+  const asked = (text: string) => failureSays(text).replace(/\n\n\((Asked about|Asked on the console page|Asked from) [^\n]*\)\s*$/, "").trim();
   const byPerson = $derived(!!t && t.kind === "ask" && t.requester.kind === "Human");
 
   // The box: words, how thoroughly, which model, files, voice.
@@ -382,7 +383,7 @@
           <div class="tx"><Prose text={said} known={[]} /></div>
           {#if admin}
             <button type="button" class="tk-say" aria-label={reading.playing ? "Stop reading" : "Read aloud"} disabled={reading.fetching} onclick={() => read.toggle(plain(said))}><Icon name={reading.playing ? "x" : "chat"} size={13} />{reading.fetching ? "Getting the voice" : reading.playing ? "Stop reading" : "Read aloud"}</button>
-            {#if reading.failed}<p class="tk-fail">{reading.failed}</p>{/if}
+            {#if reading.failed}<Notice kind="note">{reading.failed}</Notice>{/if}
           {/if}
         {:else if t.stopped}
           <span class="tx mute">{stopped(t.stopped)}</span>
@@ -497,8 +498,8 @@
         <button type="button" class="tk-b" class:on={opt} aria-label="How thoroughly, model, files, a person" aria-expanded={opt} onclick={() => (opt = !opt)}><Icon name="opt" /></button>
         <button type="submit" class="tk-b send" aria-label="Send" disabled={!draft.trim() || sending || long || uploading}><Icon name="up" /></button>
       </form>
-      {#if long}<p class="tk-fail">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</p>{/if}
-      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="writing down what was said" />{:else if micFailed}<p class="tk-fail">{micFailed}</p>{:else if micAway}<p class="tk-n" role="status">{micAway} <a class="lk" href="/machines">See Machines ›</a></p>{/if}
+      {#if long}<Notice kind="note">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</Notice>{/if}
+      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="writing down what was said" />{:else if micFailed}<Notice kind="note">{micFailed}</Notice>{:else if micAway}<p class="tk-n" role="status">{micAway} <a class="lk" href="/machines">See Machines ›</a></p>{/if}
     </div>
   {/if}
 </div>

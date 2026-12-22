@@ -37,6 +37,9 @@ type planStep struct {
 	// (E-535): one of its MCP tools, or one call of its own API.
 	Tool *planTool `json:"tool,omitempty"`
 	Call *planCall `json:"call,omitempty"`
+	// Operation is one call of the platform's own API as the person who
+	// approves the plan, for what is no tool of the agent's (E-710).
+	Operation *planOperation `json:"operation,omitempty"`
 	// Says is the step in the platform's words, for the person who decides.
 	Says string `json:"says,omitempty"`
 	// Offer is the rule an admin's yes on a call or tool step of an agent's
@@ -122,10 +125,16 @@ func (s *Server) runPlan(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	if err := readJSON(r, &p); err != nil {
 		return err
 	}
-	ctx := r.Context()
-	if err := s.checkPlan(ctx, c, &p); err != nil {
+	if err := s.checkPlan(r.Context(), c, &p); err != nil {
 		return err
 	}
+	return s.planFor(w, r, c, p)
+}
+
+// planFor carries out a checked plan, or keeps an agent's as its task's
+// proposal.
+func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p plan) error {
+	ctx := r.Context()
 	if c.Role == RoleAgent {
 		ok, err := s.planAsked(ctx, c, &p)
 		if err != nil {
@@ -135,6 +144,11 @@ func (s *Server) runPlan(w http.ResponseWriter, r *http.Request, c *Caller) erro
 			actionDetail(ctx, q.says())
 			writeJSON(w, http.StatusOK, s.runSteps(s.asAsked(ctx), q.person(), p))
 			return nil
+		}
+		if i := slices.IndexFunc(p.Steps, func(st planStep) bool { return st.Operation != nil && decides[st.Operation.Operation] }); i >= 0 {
+			return &Error{Status: http.StatusConflict, Code: "theirs-to-decide", Msg: "This decision is the person's: it waits in their inbox already",
+				Detail: "You make it for them only when they ask for it in this task, by its name.",
+				Next:   []Step{{Text: "Say what waits and what you recommend; when they say yes, call this with their words in askedFor."}}}
 		}
 		raw, err := json.Marshal(p)
 		if err != nil {
@@ -206,18 +220,18 @@ func stepError(i int, err error) error {
 func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups []keycloak.Group, users []keycloak.User,
 	knownGroup, knownUser func(string) bool) (string, error) {
 	kinds := 0
-	for _, set := range []bool{st.Group != nil, st.Members != nil, st.Person != nil, st.Access != nil, st.Command != nil, st.Tool != nil, st.Call != nil} {
+	for _, set := range []bool{st.Group != nil, st.Members != nil, st.Person != nil, st.Access != nil, st.Command != nil, st.Tool != nil, st.Call != nil, st.Operation != nil} {
 		if set {
 			kinds++
 		}
 	}
 	if kinds != 1 {
-		return "", errorf(http.StatusBadRequest, "a step is exactly one of group, members, person, access, command, tool or call")
+		return "", errorf(http.StatusBadRequest, "a step is exactly one of group, members, person, access, command, tool, call or operation")
 	}
 	group := func(name string) error {
 		switch {
 		case strings.TrimSpace(name) == "":
-			return errorf(http.StatusBadRequest, "a group needs a name")
+			return errorf(http.StatusBadRequest, "The group has no name yet | People find it by its name. | Give it one, such as Sales.")
 		case roleGroup(name):
 			return &Error{Status: http.StatusForbidden, Code: "role-group", Msg: fmt.Sprintf("%s is one of the platform's roles", name),
 				Detail: "Who is an admin, manager, auditor or viewer of the cell an admin sets in People, not a plan.",
@@ -276,10 +290,10 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 	case st.Person != nil:
 		p := st.Person
 		if !userName.MatchString(p.Username) {
-			return "", errorf(http.StatusBadRequest, "username %q: 2 to 63 lowercase letters, digits, dots, dashes and underscores, starting with a letter or digit", p.Username)
+			return "", errorf(http.StatusBadRequest, "%q does not work as a username | Small letters, digits, dots, dashes and underscores, 2 to 63 of them. | Try one like anna.weber.", p.Username)
 		}
 		if strings.TrimSpace(p.Name) == "" {
-			return "", errorf(http.StatusBadRequest, "a person needs a name")
+			return "", errorf(http.StatusBadRequest, "The name is missing | Colleagues see it everywhere. | Enter it as they are called.")
 		}
 		i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, p.Username) })
 		if i >= 0 && users[i].Removed != nil {
@@ -358,6 +372,8 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 			st.Offer = s.offer(ctx, c, app, st.Call.appCall(), toolMark{})
 		}
 		return st.Call.says(app), nil
+	case st.Operation != nil:
+		return s.checkOperation(ctx, c, st.Operation)
 	}
 	cmd := st.Command
 	app, err := s.planApp(ctx, c, cmd.App)
@@ -578,6 +594,8 @@ func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepRes
 		return s.as(ctx, c, s.changeGroupMembers, map[string]string{"name": m.Group}, map[string][]string{"add": add, "remove": remove}, nil)
 	case st.Person != nil:
 		return s.runPerson(ctx, c, st.Person, r)
+	case st.Operation != nil:
+		return s.runOperation(ctx, c, st.Operation, r)
 	case st.Access != nil:
 		a := st.Access
 		app, err := s.app(ctx, a.App)

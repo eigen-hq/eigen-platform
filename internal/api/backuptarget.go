@@ -198,10 +198,10 @@ type BackupSettings struct {
 // moved cell's export alike.
 func (b BackupSettings) check() error {
 	if b.RetentionDays < cell.RetentionMin || b.RetentionDays > cell.RetentionMax {
-		return errorf(http.StatusBadRequest, "retentionDays: from %d to %d", cell.RetentionMin, cell.RetentionMax)
+		return errorf(http.StatusBadRequest, "This number of days does not work | It lies between %d and %d. | Pick one in between.", cell.RetentionMin, cell.RetentionMax)
 	}
 	if b.KeepCopies < cell.KeepCopiesMin || b.KeepCopies > cell.KeepCopiesMax {
-		return errorf(http.StatusBadRequest, "keepCopies: from %d to %d", cell.KeepCopiesMin, cell.KeepCopiesMax)
+		return errorf(http.StatusBadRequest, "This number of copies does not work | It lies between %d and %d. | Pick one in between.", cell.KeepCopiesMin, cell.KeepCopiesMax)
 	}
 	return nil
 }

@@ -83,18 +83,18 @@ func TestDeploys(t *testing.T) {
 		t.Fatalf("drop: %d %v", code, body)
 	}
 	// A person's assistant drops and starts as the person; credentials'
-	// values stay in the console (E-362).
+	// values are entered by the person alone (E-362, E-710).
 	if code, body := h.do("POST", "/v0/deploys", "assistant", map[string]any{"kind": "image", "url": "ghcr.io/o/x:1"}); code != 201 || field(body, "requester", "name") != "admin-user" {
 		t.Errorf("an assistant's drop: %d %v", code, body)
 	}
-	if code, body := h.do("PUT", "/v0/deploys/dep-a/credentials", "assistant", map[string]any{"values": map[string]string{"X": "y"}}); code != 403 || !strings.Contains(fmt.Sprint(body), "an assistant may not") {
+	if code, body := h.do("PUT", "/v0/deploys/dep-a/credentials", "assistant", map[string]any{"values": map[string]string{"X": "y"}}); code != 403 || !strings.Contains(fmt.Sprint(body), "callOperation") {
 		t.Errorf("an assistant's credentials: %d %v", code, body)
 	}
 
 	// A secret typed as a setting is refused (E-257).
 	secret := map[string]any{"settings": []map[string]string{{"name": "SMTP_PASSWORD", "value": "hunter2"}}}
 	if code, body := h.do("POST", "/v0/deploys/dep-a/start", "admin", map[string]any{"name": "board", "mode": "personal", "setup": secret}); code != 400 ||
-		!strings.Contains(field(body, "error").(string), "SMTP_PASSWORD looks like a secret") {
+		!strings.Contains(field(body, "error").(string), "SMTP_PASSWORD looks like a password") {
 		t.Errorf("a secret as a setting: %d %v", code, body)
 	}
 	code, body = h.do("POST", "/v0/deploys/dep-a/start", "assistant", map[string]any{"name": "board", "mode": "personal"})
@@ -1005,7 +1005,7 @@ func TestStartImageWithoutPort(t *testing.T) {
 	d.Status.Detected.Port = 0
 	h := newHarness(t, d)
 	if code, body := h.do("POST", "/v0/deploys/dep-noport/start", "admin", map[string]any{"name": "noport", "mode": "company"}); code != 400 ||
-		!strings.Contains(fmt.Sprint(body), "Which port") {
+		!strings.Contains(fmt.Sprint(body), "port") {
 		t.Fatalf("no agent, no port: %d %v", code, body)
 	}
 	status := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus},

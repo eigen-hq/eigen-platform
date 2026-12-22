@@ -434,8 +434,8 @@ spec:
                     type: string
                   assistant:
                     description: |-
-                      Assistant is true when the person's assistant started it, not they
-                      themselves: what its setup switched on is asked again (E-491).
+                      Assistant is true when an app started it for the person, not they
+                      or their assistant: what its setup switched on is asked again (E-491).
                     type: boolean
                   at:
                     format: date-time

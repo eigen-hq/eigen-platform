@@ -89,7 +89,7 @@ func (s *Server) ownModelsOpen(ctx context.Context, person string) error {
 	case err != nil:
 		return err
 	case l.Closed != "":
-		return errorf(http.StatusConflict, "%s", l.Closed)
+		return errorf(http.StatusConflict, "Your own apps have no AI yet | %s", l.Closed)
 	case l.Reached:
 		return errorf(http.StatusConflict, "Your own apps used up this month's AI budget | They had %.2f %s and get no answers until next month. | An admin can raise it under AI (setModelsBudget)", l.Limit, l.Currency)
 	}

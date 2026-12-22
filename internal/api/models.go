@@ -286,13 +286,13 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	// status was made from.
 	keep := p.APIKey == "" && old != nil && !moved && version != ""
 	if p.APIKey == "" && p.Provider == cell.ProviderAnthropic && !keep {
-		return errorf(http.StatusBadRequest, "apiKey: the provider's key")
+		return errorf(http.StatusBadRequest, "The key is missing | Without it the provider does not answer. | Copy it from your account there.")
 	}
 	// A kept key was checked when it was set; a new one is checked now. The
 	// open model in the cell has none and starts once it is set.
 	if !keep && p.Provider != cell.ProviderCell {
 		if _, err := s.listModels(r.Context(), p); err != nil {
-			return errorf(http.StatusBadRequest, "model provider check failed: %v", err)
+			return errorf(http.StatusBadRequest, "The AI provider does not take this | The cell tried it and got no answer it could use. | Check the key and the model. | raw: %v", err)
 		}
 	}
 	f := p.Name + "."
@@ -387,7 +387,7 @@ func (s *Server) unused(ctx context.Context, agents []cellv1.Agent, p cell.Provi
 		}
 	}
 	if len(own) > 0 {
-		return errorf(http.StatusBadRequest, "provider %s: agents %s use its models; give them another model under Agents first", p.Name, strings.Join(own, ", "))
+		return errorf(http.StatusBadRequest, "%s is still in use | These agents think with it: %s. | Give them another model first, under AI.", p.Name, strings.Join(own, ", "))
 	}
 	return nil
 }
@@ -510,7 +510,7 @@ func (s *Server) setModelRouting(w http.ResponseWriter, r *http.Request, _ *Call
 			}
 		}
 		if len(sorted) != len(req.Order) || len(sorted) != len(next.Providers) {
-			return errorf(http.StatusBadRequest, "order: name each provider once: %s", order(next))
+			return errorf(http.StatusBadRequest, "One provider is missing or there twice | The order needs each of them once: %s. | Put them in order again.", order(next))
 		}
 		next.Providers = sorted
 	}
@@ -570,7 +570,7 @@ func (s *Server) gatewayTokens(ctx context.Context) (map[series]sums, error) {
 	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, upstream(http.StatusServiceUnavailable, err, "The model gateway does not answer")
+		return nil, upstream(http.StatusServiceUnavailable, err, "The AI does not answer right now")
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
@@ -721,7 +721,7 @@ func (s *Server) checkTaskModel(ctx context.Context, model string) error {
 	}
 	for _, m := range v.Answering(model) {
 		if _, ok := b.price(m); !ok {
-			return errorf(http.StatusBadRequest, "model: no price for %s while a budget bounds the agents; an admin sets one on the AI page first", m)
+			return errorf(http.StatusBadRequest, "Nobody knows what %s costs | Your AI has a budget, and without a price it cannot be kept. | An admin enters its price under AI first (getModelPrices)", m)
 		}
 	}
 	return nil

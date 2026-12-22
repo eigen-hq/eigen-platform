@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A line of news beside what it is about (E-710), in the same hand as a
+  // A line of news beside what it is about (E-720), in the same hand as a
   // failure: the line that breaks there runs through here and ends in what
   // the news is. done: it worked, the line turns into a check. wait: it is
   // under way, light runs along it. note: good to know. care: worth a look.

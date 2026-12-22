@@ -805,7 +805,7 @@ func (s *Server) setExpectedHosts(w http.ResponseWriter, r *http.Request, c *Cal
 	for _, h := range req.Hosts {
 		n := outsideName(h)
 		if n == "" {
-			return errorf(http.StatusBadRequest, "%q is no outside name such as api.example.com", h)
+			return errorf(http.StatusBadRequest, "%q is no address on the internet | It looks like api.example.com. | Check it for a typo.", h)
 		}
 		if !slices.Contains(hosts, n) {
 			hosts = append(hosts, n)

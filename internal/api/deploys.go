@@ -203,7 +203,7 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	case "image":
 		ref := strings.TrimSpace(req.URL)
 		if ref == "" || strings.ContainsAny(ref, " \t\n") || strings.Contains(ref, "://") {
-			return errorf(http.StatusBadRequest, "url: an image reference such as ghcr.io/owner/app:1.2")
+			return errorf(http.StatusBadRequest, "This is no app image | It looks like ghcr.io/owner/app:1.2. | Copy it from the project's page.")
 		}
 		in.URL = ref
 	case "compose", "manifest":
@@ -229,7 +229,7 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 			return err
 		}
 		if a.Spec.Owner == "" {
-			return errorf(http.StatusBadRequest, "app %s is a company app already", a.Name)
+			return errorf(http.StatusBadRequest, "%s is for the company already | There is nothing to change. | Nothing to do here.", a.Name)
 		}
 		// Sharing is the owner's act, or an admin's (E-500): the deploy
 		// reads the app's whole manifest.
@@ -265,7 +265,7 @@ var (
 func folder(p string) (string, error) {
 	p = strings.Trim(strings.TrimSpace(p), "/")
 	if !folderName.MatchString(p) || slices.Contains(strings.Split(p, "/"), "..") {
-		return "", errorf(http.StatusBadRequest, "path: a folder inside the repository, such as apps/web")
+		return "", errorf(http.StatusBadRequest, "This is no folder of the repository | It looks like apps/web, without a slash in front. | Check it for a typo.")
 	}
 	return p, nil
 }
@@ -366,9 +366,9 @@ func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	if in.Source, err = s.Registry.PushSource(r.Context(), "sources/"+name, name+"-upload-"+randomToken(5), oci.UploadType, media, body, maxUpload); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) || errors.Is(err, oci.ErrPermanent) {
-			return errorf(http.StatusRequestEntityTooLarge, "body: at most %d MiB", maxUpload>>20)
+			return errorf(http.StatusRequestEntityTooLarge, "This is too large | %d MB is the most. | Send less at once.", maxUpload>>20)
 		}
-		return upstream(http.StatusBadGateway, err, "The cell's registry does not take the upload")
+		return upstream(http.StatusBadGateway, err, "The cell could not take in your files")
 	}
 	return s.newDeploy(w, r, c, metav1.ObjectMeta{Name: name}, cellv1.DeploySpec{Input: in, Start: start})
 }
@@ -401,7 +401,7 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	case "upload":
 		return errorf(http.StatusBadRequest, "upload: send the new files to POST /v0/deploys/upload?again=%s", old.Name)
 	case "catalog":
-		return errorf(http.StatusBadRequest, "catalog apps update from the catalog")
+		return errorf(http.StatusBadRequest, "This app gets its updates from the catalog | It needs no repository. | Nothing to do here.")
 	case "compose", "manifest":
 		if req.Text != "" {
 			if err := deployText(in.Kind, req.Text); err != nil {
@@ -416,7 +416,7 @@ func (s *Server) againDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	if ref := strings.TrimSpace(req.Ref); ref != "" {
 		if in.Kind != "git" || !gitRef.MatchString(ref) || strings.HasPrefix(ref, "-") {
-			return errorf(http.StatusBadRequest, "ref: a branch, tag or commit of a Git deploy")
+			return errorf(http.StatusBadRequest, "This version does not exist there | It is the name of a branch, a release or a change in the repository. | Check it for a typo.")
 		}
 		in.Ref = ref
 	}
@@ -1123,13 +1123,13 @@ func checkStart(c *Caller, req *startRequest) error {
 		return errorf(http.StatusBadRequest, "mode: personal (just me) or company")
 	}
 	if !appName.MatchString(req.Name) || strings.HasPrefix(req.Name, "cell-") {
-		return errorf(http.StatusBadRequest, "name %q: lowercase letters, digits and dashes, at most 40, starting with a letter, not with cell- (the platform's)", req.Name)
+		return errorf(http.StatusBadRequest, "%q does not work as a name | It becomes part of the address: small letters, digits and dashes, 40 at most, a letter first. | Try one like my-app. | raw: not with cell-, the platform's", req.Name)
 	}
 	if req.Port < 0 || req.Port > 65535 {
-		return errorf(http.StatusBadRequest, "port: 1 to 65535")
+		return errorf(http.StatusBadRequest, "This is no port | It is a number between 1 and 65535. | The program's documentation names it.")
 	}
 	if len(req.Groups) > 0 && req.Mode != "company" {
-		return errorf(http.StatusBadRequest, "groups: a personal app opens to its owner only")
+		return errorf(http.StatusBadRequest, "A personal app is for one person | Groups cannot open it. | Make it a company app first.")
 	}
 	if req.Note = strings.TrimSpace(req.Note); len(req.Note) > 2000 {
 		return errorf(http.StatusBadRequest, "note: at most 2000 bytes")
@@ -1145,7 +1145,7 @@ func secretSettings(set *cellv1.DeploySetup) error {
 	}
 	for _, e := range set.Settings {
 		if !e.Remove && e.Value != "" && cell.SecretName(e.Name) {
-			return errorf(http.StatusBadRequest, "setting %s looks like a secret: add it under secrets, and enter its value once the deploy started", e.Name)
+			return errorf(http.StatusBadRequest, "%s looks like a password | Settings can be read by others, secrets cannot. | Add it under secrets; its value comes after the start.", e.Name)
 		}
 	}
 	return nil
@@ -1155,7 +1155,7 @@ func secretSettings(set *cellv1.DeploySetup) error {
 // name no app, no other deploy than self and no subdomain holds.
 func (s *Server) startFits(ctx context.Context, c *Caller, d *cellv1.Deploy, req *startRequest, self string) error {
 	if d.Spec.Input.Kind == "app" && req.Mode != "company" {
-		return errorf(http.StatusBadRequest, "sharing app %s makes a company app: mode company", d.Spec.Input.App)
+		return errorf(http.StatusBadRequest, "Sharing makes %s an app for the company | It cannot stay personal then. | Choose company. | raw: mode company", d.Spec.Input.App)
 	}
 	if req.Mode != "personal" && c.Role != RoleAdmin {
 		return errorf(http.StatusForbidden, "Only an admin adds apps for everyone | You can try it for yourself first. | Start it as your own app. | raw: mode personal")
@@ -1182,7 +1182,7 @@ func (s *Server) startFits(ctx context.Context, c *Caller, d *cellv1.Deploy, req
 			agent = len(v.Providers) > 0
 		}
 		if !agent {
-			return errorf(http.StatusBadRequest, "Which port does the app listen on? The platform found none in it: its documentation names it, often 80, 3000 or 8080")
+			return errorf(http.StatusBadRequest, "The number of the app's port is missing | The app does not say it itself. | Its documentation names it, often 80, 3000 or 8080.")
 		}
 	}
 	if _, err := s.app(ctx, req.Name); err == nil {
@@ -1201,7 +1201,7 @@ func (s *Server) startFits(ctx context.Context, c *Caller, d *cellv1.Deploy, req
 }
 
 func newStart(c *Caller, req *startRequest, now time.Time) *cellv1.DeployStart {
-	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note, Groups: req.Groups, Assistant: c.Via != ""}
+	st := &cellv1.DeployStart{By: c.Username, ByID: c.ID, At: metav1.NewTime(now), Name: req.Name, Mode: req.Mode, Port: req.Port, Setup: req.Setup, Note: req.Note, Groups: req.Groups, Assistant: c.Via == ViaApp}
 	if req.Mode == "personal" {
 		st.Owner = c.Username
 	}
@@ -1334,7 +1334,7 @@ func (s *Server) mayStartPersonal(ctx context.Context, c *Caller, mode string) e
 		return errorf(http.StatusForbidden, "Only an admin adds apps for everyone | You can try it for yourself first. | Start it as your own app, or ask an admin.")
 	}
 	if p, err := s.ownPolicy(ctx); err != nil || p.Who != "everyone" {
-		return cmp.Or(err, error(errorf(http.StatusForbidden, "%s", onlyAdminsStart)))
+		return cmp.Or(err, error(errorf(http.StatusForbidden, "Only an admin adds apps here | %s", onlyAdminsStart)))
 	}
 	return nil
 }
@@ -1413,7 +1413,7 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 	case cellv1.FollowCommits, cellv1.FollowReleases:
 		refs, err := s.refs(r.Context(), d.Spec.Input.URL)
 		if err != nil {
-			return upstream(http.StatusBadGateway, err, "The repository's branches and tags do not answer")
+			return upstream(http.StatusBadGateway, err, "The repository does not say which versions it has")
 		}
 		updates = &cellv1.DeployUpdates{Follow: req.Follow}
 		ref := d.Spec.Input.Ref
@@ -1425,7 +1425,7 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 			// A branch or commit: releases from now on, never back.
 			updates.Since, _ = newestRelease(refs)
 		case !isBranch(refs, ref):
-			return errorf(http.StatusBadRequest, "follow: %s is no branch, so it gets no new commits: follow its releases, or run it again from a branch", cmp.Or(ref, "the default branch"))
+			return errorf(http.StatusBadRequest, "%s never changes | It is one fixed version, so there is nothing to follow. | Follow the releases, or start it again from a branch.", cmp.Or(ref, "the default branch"))
 		}
 	default:
 		return errorf(http.StatusBadRequest, "follow: hold, commits or releases")
@@ -1476,7 +1476,7 @@ func (s *Server) setDeployCredentials(w http.ResponseWriter, r *http.Request, c 
 	case st.Mode == "personal" && c.Username != st.Owner:
 		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they enter its keys. | Ask them.", st.Name, st.Owner)
 	case len(req.Values) == 0:
-		return errorf(http.StatusBadRequest, "give values")
+		return errorf(http.StatusBadRequest, "Nothing is entered yet | All fields are empty. | Fill in one, then save.")
 	}
 	// Writes go to the deploy's own app: an app of the name must be the one
 	// it installed or runs again, and one that runs again, ended or failed
@@ -1513,7 +1513,7 @@ func (s *Server) setDeployCredentials(w http.ResponseWriter, r *http.Request, c 
 		gone := e.Spec.Cancelled || e.Status.Stage == cellv1.DeployCancelled || e.Status.Stage == cellv1.DeployFailed
 		asks := slices.ContainsFunc(e.Status.Credentials, func(c cellv1.DeployCredential) bool { _, ok := req.Values[c.Name]; return ok && !reads(c.Name) })
 		if o := e.Spec.Start; o != nil && !gone && asks && o.Name == st.Name && o.Owner == st.Owner && e.CreationTimestamp.After(d.CreationTimestamp.Time) {
-			return errorf(http.StatusConflict, "deploy %s is newer for app %s: enter its credentials there", e.Name, st.Name)
+			return errorf(http.StatusConflict, "There is a newer install of %[2]s | It is the one that waits for keys. | Enter them there. | raw: deploy %[1]s", e.Name, st.Name)
 		}
 	}
 	// A company app's update (a run again or a repair) waits for an admin
@@ -1547,10 +1547,10 @@ func (s *Server) setDeployCredentials(w http.ResponseWriter, r *http.Request, c 
 			return errorf(http.StatusConflict, "An update is on its way in | %s already gets %s with it. | Change it once the update is done (listChanges)", st.Name, name)
 		}
 		if stage == cellv1.DeployFailed && !reads(name) {
-			return errorf(http.StatusConflict, "deploy %s failed and app %s reads no %s: deploy it again", d.Name, st.Name, name)
+			return errorf(http.StatusConflict, "This install did not work, so nothing takes this key | %[2]s does not ask for %[3]s. | Install it again. | raw: deploy %[1]s", d.Name, st.Name, name)
 		}
 		if v == "" || len(v) > maxCredential {
-			return errorf(http.StatusBadRequest, "credential %s: give 1 to %d bytes", name, maxCredential)
+			return errorf(http.StatusBadRequest, "The value for %s is empty or too long | It takes %d characters at most. | Enter it as you got it.", name, maxCredential)
 		}
 		data[name] = []byte(v)
 		names = append(names, name)

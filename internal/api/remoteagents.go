@@ -201,19 +201,19 @@ func safeURL(raw string, query bool) bool {
 // in a Secret, as a query may carry a key.
 func (q outsideSpec) check(name, endpoint string, query bool) error {
 	if !remoteName.MatchString(name) {
-		return errorf(http.StatusBadRequest, "name: a lowercase name of at most 40 characters")
+		return errorf(http.StatusBadRequest, "This name does not work | It takes small letters, digits and dashes, 40 at most. | Try one like office-1.")
 	}
 	if !safeURL(q.URL, query) {
-		return errorf(http.StatusBadRequest, "url: %s, an https URL without login%s or fragment", endpoint, map[bool]string{false: ", query"}[query])
+		return errorf(http.StatusBadRequest, "This address does not work | It starts with https:// and has no name, password or # in it. | Copy it again from the service. | raw: %s%s", endpoint, map[bool]string{false: ", query"}[query])
 	}
 	if len(q.Description) > 1024 {
-		return errorf(http.StatusBadRequest, "description: at most 1024 characters")
+		return errorf(http.StatusBadRequest, "This is too long | 1024 characters are the most. | Say it shorter.")
 	}
 	if i := slices.IndexFunc(q.Agents, func(a string) bool { return !remoteAgent.MatchString(a) }); i >= 0 {
 		return errorf(http.StatusBadRequest, "agents: names of the cell's agents or *, not %q", q.Agents[i])
 	}
 	if q.Token != nil && *q.Token != "" && (len(*q.Token) > 4096 || !remoteToken.MatchString(*q.Token)) {
-		return errorf(http.StatusBadRequest, "token: 1 to 4096 printable characters without spaces")
+		return errorf(http.StatusBadRequest, "This is not a whole token | It is empty, or has spaces or line breaks in it. | Copy it again, all of it at once.")
 	}
 	return nil
 }
@@ -293,7 +293,7 @@ func (s *Server) credFor(ctx context.Context, name, url string) (remoteCred, err
 	}
 	c, ok := creds[name]
 	if ok && c.URL != url {
-		return remoteCred{}, errorf(http.StatusConflict, "the token of remote agent %s was saved for another URL; an admin sets it again", name)
+		return remoteCred{}, errorf(http.StatusConflict, "The address of %s changed | Its key was meant for the old one, so the cell does not send it to the new one. | An admin enters the key again under AI.", name)
 	}
 	return c, nil
 }
@@ -373,7 +373,7 @@ func (s *Server) remoteCall(ctx context.Context, ra *cellv1.RemoteAgent, c remot
 	}
 	resp, err := remoteClient.Do(req)
 	if err != nil {
-		return nil, upstream(http.StatusBadGateway, err, "Remote agent %s did not answer", ra.Name)
+		return nil, upstream(http.StatusBadGateway, err, "The outside agent %s did not answer", ra.Name)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
@@ -381,7 +381,7 @@ func (s *Server) remoteCall(ctx context.Context, ra *cellv1.RemoteAgent, c remot
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20+1))
 	if err != nil {
-		return nil, upstream(http.StatusBadGateway, err, "Remote agent %s did not answer as an agent should", ra.Name)
+		return nil, upstream(http.StatusBadGateway, err, "The outside agent %s sent an answer nobody can read", ra.Name)
 	}
 	if len(raw) > 1<<20 {
 		return nil, errorf(http.StatusBadGateway, "The outside agent %s sent more than the cell takes in | An answer may be 1 MB at most. | Ask it for less at once.", ra.Name)
@@ -448,7 +448,7 @@ func (s *Server) sendRemoteMessage(w http.ResponseWriter, r *http.Request, _ *Ca
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), remoteWait)
 	defer cancel()
-	msg := map[string]any{"messageId": rand.Text(), "role": "ROLE_USER", "parts": []a2aPart{{body.Text}}}
+	msg := map[string]any{"messageId": rand.Text(), "role": "ROLE_USER", "parts": []a2aPart{{Text: body.Text}}}
 	if body.ContextID != "" {
 		msg["contextId"] = body.ContextID
 	}

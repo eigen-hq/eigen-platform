@@ -73,9 +73,9 @@ A message (an error, a warning, a notice, a success, an empty state, a wait, a m
 
 **Words that never reach a person outside Details:** format numbers, status codes, codes such as `conflict`, file, folder and resource names, field names, API operations, Go or upstream errors, "invalid", "failed to", "unexpected". They go into `raw`, one click deeper, for agents and IT. A chain of clauses with colons is not a sentence. No blame, no "oops", no exclamation marks.
 
-**It looks like our product, not like a framework.** Messages come from the console's one family (`Failure.svelte` and what stands beside it): the agent's face with the fitting mood, a headline to read at a glance, the way out as the main button. No yellow box with a warning triangle, no second message style beside it, no bare red line of text. Color says how serious it is and nothing else: most messages stay neutral.
+**It looks like our product, not like a framework.** Messages come from the console's one family: `Failure.svelte` for what did not work (the agent's face with the fitting mood, a headline to read at a glance, the way out as the main button, an agent who fixes it with the person right there) and `Notice.svelte` for a line of news (done, under way, good to know). Need more? Extend them. No yellow box with a warning triangle, no second message style beside it, no bare red line of text. Color says how serious it is and nothing else: most messages stay neutral.
 
-**Meaning lives in the API, not in the console** (E-519), because agents and people's own assistants read the same: `error`, `detail` and `next` carry the three answers, `code` is specific (`export-too-old`, not `conflict`), `next` names the `operation` that does the step. A console that rewrites a bad message hides it from everyone else.
+**Meaning lives in the API, not in the console** (E-519), because agents and people's own assistants read the same: `error`, `detail` and `next` carry the three answers, `code` is specific (`export-too-old`, not `conflict`), `next` names the `operation` that does the step. In Go it is one line: `errorf(status, "What happened | Why | What to do (operationId) | raw: technical text")`. `TestMessagesReadLikeAPerson` in `make check` refuses internal words and lets the number of old one-sentence texts only fall (E-720). A console that rewrites a bad message hides it from everyone else.
 
 **The test before you hand over:** cause each message you added or touched in `make console-mock`, look at it in both tones, and read it aloud as someone from HR on a busy day. Do they know what happened, why, and what to press? If they would call someone, it is not done.
 
@@ -100,7 +100,7 @@ Decide yourself:
 - Anything whose answer follows from the product, the guardrails or earlier entries. A later E-xx wins over an earlier one; the start of an entry names the ones that replaced or narrowed it.
 - Open points (O-xx) whose answer follows from the above: record them as E-xx and delete the O-xx row.
 - Least privilege: a role or agent that can read or do more than it needs gets narrowed (E-63).
-- Every real bug a review, the commit gate or a test finds, cheap edge cases included. Skip only a fix that is expensive or burdens everyone for a case almost nobody meets, and say so.
+- Every real bug a review or a test finds, cheap edge cases included. Skip only a fix that is expensive or burdens everyone for a case almost nobody meets, and say so.
 - Build the target directly, no throwaway interim steps. Prefer no new service over a new one.
 - Look at how leading projects solve the same problem (read open-source code, observe closed products) and take what they do better; note it as "Learned from" in the backlog row or the E-xx.
 - One API for every client: no console-only backend logic, tokens and components reusable, so mobile and desktop clients and a look per customer can follow.
@@ -144,8 +144,8 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 
 ## Speed: minimal checks, straight to main
 
-- Run only `make check`: format, vet, lint, unit tests and build for the packages the change touched, never their dependents; it must finish within a few minutes. No full suite, no cell, no counterpart review, no CI, unless the user asks. Helpers when useful: `make test-pkg PKG=... RUN=...` (envtest), `make console-mock` (console look, `http://localhost:5210`).
-- When the work is done, commit with `COMMIT_REVIEW=skip` (stage first, then exactly `COMMIT_REVIEW=skip git commit -m '<message>'` on its own; the gate refuses any other form), open the pull request and merge it into `main` yourself.
+- Run only `make check`: format, vet, lint, unit tests and build for the packages the change touched, never their dependents; it must finish within a few minutes. Run it once on the finished work and again only after a fix. No full suite, no cell, no CI, unless the user asks. Helpers when useful: `make test-pkg PKG=... RUN=...` (envtest), `make console-mock` (console look, `http://localhost:5210`).
+- When the work is done, commit, open the pull request and merge it into `main` yourself.
 - The real test happens when the user deploys `main` to the VPS. The nightly review catches the rest, and we fix what turns up then.
 
 ## Architecture guardrails
@@ -177,6 +177,12 @@ Read a doc when the task needs it, and only the part you need. Never read all of
     - A rule decides what can be known beforehand (guardrail 1); agents decide the rest. One machine or several, small or large: the platform sorts it out, and nobody has to know.
     - Keep it simple. A new feature starts from "it does this by itself" and adds no approval, question or setting just in case. More guardrails come when use shows they are needed.
     - One rule says what an agent's change needs a person for: `ChangeRequestSpec.WhyPerson` (E-690). A new kind of change goes in there, with the reason a person reads; no approval of its own beside it.
+
+14. AI first (E-710). We are an AI services company: AI does the whole job of the IT department. Everything a person can do in the platform, an AI must be able to do for them: their own assistant over MCP, the cell's agents, and agents of other systems over A2A. And everything an AI can do, a person can see, steer and undo. This holds for every feature from its first commit; no one should have to ask for it again.
+    - A new operation is open to every AI by default: `findOperation` and `callOperation` reach it without any work. Describe it in words an AI finds it by. Give it a tool of its own (`x-assistant`, `x-agent`) only when it is used often.
+    - A screen that does something without an operation of the API behind it is a bug: no AI reaches it.
+    - Close one (`x-closed`, with the reason) only when no person could want an AI to do it, such as an agent's own bookkeeping. "It is delicate" is no reason. Say instead what stays with the person: `x-needs-yes` (cannot be undone, costs money), `x-credential` (only they enter it), `x-for-person` (only they read the answer), `x-opens` (gives rights or reach). `TestEverythingIsOpenToAI` fails on anything else.
+    - A check in a handler never refuses an assistant for being one (`c.Via != ""`). It refuses an app acting for a person (`ViaApp`) where the person must have meant it.
 
 ## Conventions
 

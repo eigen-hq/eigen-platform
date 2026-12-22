@@ -179,7 +179,7 @@ type supportRequest struct {
 func (q *supportRequest) check() error {
 	q.Reason = strings.TrimSpace(q.Reason)
 	if q.Reason == "" {
-		return errorf(http.StatusBadRequest, "reason: say what support should look at")
+		return errorf(http.StatusBadRequest, "One sentence is missing | Support should know where to look. | Say in a few words what it is about.")
 	}
 	if q.Level == "" {
 		q.Level = SupportLook
@@ -266,7 +266,7 @@ func (s *Server) supportInvite(ctx context.Context, u keycloak.User, until time.
 
 func (s *Server) endSupport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if r.PathValue("name") == "" {
-		return errorf(http.StatusBadRequest, "name the support account")
+		return errorf(http.StatusBadRequest, "Nobody is chosen yet | Support comes in with an account of its own. | Pick one.")
 	}
 	u, err := s.supportAccount(r.Context(), r.PathValue("name"))
 	if err != nil {

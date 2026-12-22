@@ -38,9 +38,9 @@ type Shared interface {
 }
 
 // PruneShared drops what no pod needs any more: sign-ins never finished
-// among it.
+// and links that ended among it.
 func (s *Server) PruneShared(ctx context.Context) error {
-	return s.shared().PruneShared(ctx, signinState, signinFor)
+	return errors.Join(s.shared().PruneShared(ctx, signinState, signinFor), s.shared().PruneShared(ctx, handoffState, handoffKept))
 }
 
 // shared is Shared, or this process's memory without it.
@@ -69,7 +69,7 @@ func (s *Server) tellPods(ctx context.Context, msg string) {
 
 // dbDown answers a call the platform database did not answer for.
 func dbDown(err error) error {
-	return upstream(http.StatusServiceUnavailable, err, "The platform database does not answer")
+	return upstream(http.StatusServiceUnavailable, err, "The cell's own database does not answer")
 }
 
 // What the pods tell each other.

@@ -96,7 +96,7 @@ func (s *Server) addDBClient(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !dbClientName.MatchString(req.Name) {
-		return errorf(http.StatusBadRequest, "name %q: lowercase letters, digits and dashes, starting with a letter, at most 30", req.Name)
+		return errorf(http.StatusBadRequest, "%q does not work as a name | It takes small letters, digits and dashes, 30 at most, a letter first. | Try one like office-1.", req.Name)
 	}
 	app, err := s.app(r.Context(), r.PathValue("name"))
 	if err != nil {
@@ -104,16 +104,16 @@ func (s *Server) addDBClient(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	switch db := app.Spec.Needs.Database; {
 	case app.Spec.CopyOf != nil:
-		return errorf(http.StatusBadRequest, "%s is a copy: its database stays inside the cell, so the original's data never changes through it", app.Name)
+		return errorf(http.StatusBadRequest, "The database of a copy stays inside | %s is there to try things on. | Open the one of the original instead.", app.Name)
 	case db == nil:
-		return errorf(http.StatusBadRequest, "%s has no database", app.Name)
+		return errorf(http.StatusBadRequest, "%s has no database | So there is nothing to open. | Its page shows where it keeps its data.", app.Name)
 	case app.Spec.Owner != "" && app.Spec.Owner != c.Username:
 		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and nobody else looks into its data. | Ask them.", app.Name, app.Spec.Owner)
 	case app.Spec.Owner != "" && req.Public:
-		return errorf(http.StatusBadRequest, "a personal app's database opens only to its owner's devices in the cell's network, not to the internet: make it a company app for that")
+		return errorf(http.StatusBadRequest, "A personal app stays off the internet | Its database opens only to its owner's own computers. | Make it a company app if it must be reached from outside.")
 	case db.Engine == "mysql" && len(cell.DatabaseClientUser(req.Name)) > 32:
 		// Its login outside_<name> must fit; MariaDB and Postgres take more.
-		return errorf(http.StatusBadRequest, "MySQL takes logins of at most 32 characters, outside_ and the client's name: give the client a name of at most 24 characters")
+		return errorf(http.StatusBadRequest, "This name is too long | The database takes 24 characters at most. | Pick a shorter one.")
 	}
 	data, err := s.dbClients(r.Context())
 	if err != nil {

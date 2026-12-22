@@ -1053,11 +1053,11 @@ func checkSource(src *cellv1.RequestSource) error {
 	switch src.Kind {
 	case "git":
 		if u, err := url.Parse(src.URL); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
-			return errorf(http.StatusBadRequest, "source: an https link to a Git repository")
+			return errorf(http.StatusBadRequest, "This is no link to a repository | It starts with https://. | Copy it from the page of the repository.")
 		}
 	case "image":
 		if src.URL == "" || src.Ref != "" || strings.ContainsAny(src.URL, " \t\r\n") || strings.Contains(src.URL, "://") {
-			return errorf(http.StatusBadRequest, "source: an image such as ghcr.io/owner/app:1.2")
+			return errorf(http.StatusBadRequest, "This is no app image | It looks like ghcr.io/owner/app:1.2. | Copy it from the project's page.")
 		}
 	default:
 		return errorf(http.StatusBadRequest, "source: kind git or image")
@@ -1077,7 +1077,7 @@ func wantedGroups(access, keep []string) ([]string, error) {
 			}
 		case a == "everyone":
 			if len(access) > 1 {
-				return nil, errorf(http.StatusBadRequest, "access: everyone goes alone")
+				return nil, errorf(http.StatusBadRequest, "Everyone already includes all groups | A group beside it changes nothing. | Choose everyone, or the groups.")
 			}
 			return keep, nil
 		case a != "people":
@@ -1184,7 +1184,7 @@ func (s *Server) letIn(ctx context.Context, c *Caller, g []*cellv1.Request, app 
 	if slices.Contains(rest, "everyone") {
 		dec.Groups = []string{}
 		if len(access) > 1 {
-			return errorf(http.StatusBadRequest, "access: everyone goes alone")
+			return errorf(http.StatusBadRequest, "Everyone already includes all groups | A group beside it changes nothing. | Choose everyone, or the groups.")
 		}
 	} else {
 		if err := s.whoOpens(ctx, g, app.Name, has, rest, dec); err != nil {

@@ -36,7 +36,7 @@ const (
 // aPerson refuses callers who are no person of the company.
 func aPerson(c *Caller) error {
 	if c.Role == RoleAgent || c.Support != "" || c.ID == "" {
-		return errorf(http.StatusForbidden, "only people of the company ask for software: %s is none", c.Username)
+		return errorf(http.StatusForbidden, "Only people of the company ask for software | %s is not one of them. | Ask from your own account.", c.Username)
 	}
 	return nil
 }
@@ -327,7 +327,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		}
 	case "groups":
 		if len(spec.Groups) == 0 {
-			return errorf(http.StatusBadRequest, "groups: name at least one; findSoftware lists those you may name")
+			return errorf(http.StatusBadRequest, "Nobody is chosen yet | An app needs at least one group that opens it. | Choose one. | raw: findSoftware lists those you may name")
 		}
 		for _, g := range spec.Groups {
 			if !ofCompany(g) || !slices.Contains(c.Groups, g) {
@@ -339,7 +339,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	if spec.Until != "" {
 		if d, err := time.Parse(time.DateOnly, spec.Until); err != nil || d.AddDate(0, 0, 2).Before(s.now()) {
-			return errorf(http.StatusBadRequest, "until: a day to come, such as 2027-01-31")
+			return errorf(http.StatusBadRequest, "This day is over | It should be one to come. | Pick a later day.")
 		}
 	}
 	now, err := s.requestsNow(ctx)
@@ -352,7 +352,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 	switch a := now.apps[req.App]; req.Kind {
 	case cellv1.RequestApp:
 		if spec.What == "" && spec.Product == "" && req.Catalog == "" {
-			return errorf(http.StatusBadRequest, "what: say what you want to do, in a few words")
+			return errorf(http.StatusBadRequest, "Say what you need it for | Then the right thing comes back. | A few words are enough.")
 		}
 		if req.Catalog != "" {
 			e, err := s.catalogEntry(req.Catalog)

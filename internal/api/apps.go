@@ -476,6 +476,11 @@ func (s *Server) removeApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if app.Spec.Owner != "" {
 		deleteData = true
 	}
+	if deleteData {
+		if err := saidYes(r.Context(), c, "It removes "+titleOf(app)+" and deletes its data for good"); err != nil {
+			return err
+		}
+	}
 	if app.Block() {
 		var apps cellv1.AppList
 		if err := s.Kube.List(r.Context(), &apps); err != nil {

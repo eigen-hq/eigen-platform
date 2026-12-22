@@ -208,7 +208,7 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 	}
 	msg, ok := mcpMessage(res.Header.Get("Content-Type"), data)
 	if !ok {
-		return nil, errorf(http.StatusBadGateway, "app %s answered no MCP message", app.Name)
+		return nil, errorf(http.StatusBadGateway, "The app %s sent an answer nobody can read | It does not speak MCP, the language agents use tools in. | See on its page whether an update waits.", app.Name)
 	}
 	if msg.Error != nil {
 		return nil, errorf(http.StatusBadGateway, "app %s: %s (%d)", app.Name, msg.Error.Message, msg.Error.Code)

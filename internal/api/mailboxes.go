@@ -425,7 +425,7 @@ func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 		return err
 	}
 	if !mailboxName.MatchString(name) || len(name) > 64 {
-		return errorf(http.StatusBadRequest, "%q is no plain mail address; a mailbox needs a username of lowercase letters, digits and . _ -", name)
+		return errorf(http.StatusBadRequest, "%q does not work as an address | A mailbox takes small letters, digits, dots, dashes and underscores. | Change the username first.", name)
 	}
 	if slices.Contains(stalwart.Reserved, name) {
 		return errorf(http.StatusConflict, "This address is reserved | The mail server needs %s@ itself. | Pick another one.", name)
@@ -614,7 +614,7 @@ func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 		return err
 	}
 	if req.Description == "" || len(req.Description) > 100 {
-		return errorf(http.StatusBadRequest, "description: where the password is used, such as Phone; at most 100 characters")
+		return errorf(http.StatusBadRequest, "Say where this password is for | So you know later which one to remove. | Enter something like Phone.")
 	}
 	name := r.PathValue("name")
 	mb, _, err := s.mailServer(r.Context())
@@ -633,7 +633,7 @@ func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 	// The next pass revokes every password of a held name, a new one too.
 	_, held, err := s.heldMail(r.Context())
 	if err != nil {
-		return upstream(http.StatusBadGateway, err, "Whose mail passwords wait to be revoked is unknown")
+		return upstream(http.StatusBadGateway, err, "I cannot tell whose mail passwords are still being switched off")
 	}
 	if slices.Contains(held, name) {
 		return errorf(http.StatusConflict, "Old mail passwords are still being switched off | Until then %s could be read with them. | Try again in a few minutes.", name)
@@ -766,7 +766,7 @@ func (s *Server) holdMail(ctx context.Context, name string) error {
 		return upstream(http.StatusBadGateway, err, "Nothing is changed: the mail server did not answer")
 	}
 	if err := s.writeHeld(ctx, sec, append(names, name)); err != nil {
-		return errorf(http.StatusBadGateway, "%s is not changed, but their mail passwords may still be revoked: the platform could not confirm its note that they are to be revoked (%v). Check them and try again.", name, err)
+		return errorf(http.StatusBadGateway, "%s stays as before, but look at their mail passwords | The cell was already switching them off when it was interrupted. | Check them under Mail, then try again (getMail) | raw: %v", name, err)
 	}
 	return nil
 }

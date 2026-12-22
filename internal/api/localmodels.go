@@ -109,14 +109,14 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	name := r.PathValue("name")
 	if !cell.LocalModelName.MatchString(name) {
-		return errorf(http.StatusBadRequest, "a model's name is a lowercase name of at most 40 characters")
+		return errorf(http.StatusBadRequest, "This name does not work | It takes small letters, digits and dashes, 40 at most. | Try one like small-1.")
 	}
 	if name == cell.SearchModel {
 		return errorf(http.StatusConflict, "%v", errSearchModel)
 	}
 	mem, err := cell.ParseSize(req.Memory)
 	if err != nil {
-		return errorf(http.StatusBadRequest, "memory: the memory a copy needs for its file and context, such as 8 GB")
+		return errorf(http.StatusBadRequest, "The memory is missing | The model needs it to think. | Enter one like 8 GB.")
 	}
 	ctx := r.Context()
 	var m cellv1.Model
@@ -128,7 +128,7 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 	if req.Storage != "" {
 		q, err := cell.ParseSize(req.Storage)
 		if err != nil {
-			return errorf(http.StatusBadRequest, "storage: room for the file, such as 8 GB")
+			return errorf(http.StatusBadRequest, "The size is missing | The model needs room on the disk. | Enter one like 8 GB.")
 		}
 		m.Spec.Storage = &q
 	}
@@ -221,7 +221,7 @@ func (s *Server) getModelRoom(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if v := q.Get("memory"); v != "" {
 		mem, err := cell.ParseSize(v)
 		if err != nil {
-			return errorf(http.StatusBadRequest, "memory: the memory a copy needs, such as 8 GB")
+			return errorf(http.StatusBadRequest, "The memory is missing | The model needs it to think. | Enter one like 8 GB.")
 		}
 		need = mem.Value()
 	}

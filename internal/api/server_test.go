@@ -814,7 +814,7 @@ func TestApproveOwn(t *testing.T) {
 		t.Errorf("an edit after the yes: %d %v", code, body)
 	}
 	// What someone sends for them is not their own yes.
-	for _, c := range []Caller{{ID: "uid-admin-user", Username: "admin-user", Role: RoleAdmin, Via: ViaAssistant}, {ID: "uid-agent", Username: "agent", Role: RoleAgent}} {
+	for _, c := range []Caller{{ID: "uid-admin-user", Username: "admin-user", Role: RoleAdmin, Via: ViaApp}, {ID: "uid-agent", Username: "agent", Role: RoleAgent}} {
 		cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Approval: cellv1.Approval{Required: true}}}
 		if got, err := h.server.approveOwn(t.Context(), &c, cr); err != nil || got.Spec.Approval.Decision != "" {
 			t.Errorf("%s %s: %v %+v", c.Username, c.Via, err, got)

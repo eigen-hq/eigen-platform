@@ -391,7 +391,7 @@ func entry(req contextRequest, c *Caller) (store.ContextEntry, error) {
 		return e, errorf(http.StatusBadRequest, "app %q is no app name", e.App)
 	}
 	if _, err := time.Parse(time.DateOnly, e.ReviewBy); e.ReviewBy != "" && err != nil {
-		return e, errorf(http.StatusBadRequest, "reviewBy: a day as 2006-01-02")
+		return e, errorf(http.StatusBadRequest, "This is no day | It looks like 2027-01-31. | Pick one from the calendar.")
 	}
 	if len(e.Readers) > maxEntryReaders {
 		return e, errorf(http.StatusBadRequest, "readers: at most %d; share with a group instead", maxEntryReaders)

@@ -295,7 +295,7 @@ func (s *Server) releaseFind(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if q.State == store.FindReleased {
-		return errorf(http.StatusConflict, "it is released already")
+		return errorf(http.StatusConflict, "This file is free already | Someone released it. | Nothing to do here.")
 	}
 	mail := q.Kind == cell.ScanMail && !q.Sent && q.Kept
 	if mail {

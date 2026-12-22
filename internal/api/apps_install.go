@@ -128,7 +128,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return err
 		}
 		if entry.Annotations[cellv1.AnnotationPerPerson] == "true" {
-			return errorf(http.StatusConflict, "%s runs one copy per person: each person switches theirs on under Your assistant (POST /v0/me/assistant)", entry.Spec.Title)
+			return errorf(http.StatusConflict, "Everyone has their own copy of %s | So none is installed for all. | Each person switches theirs on under Your assistant. | raw: POST /v0/me/assistant", entry.Spec.Title)
 		}
 		spec = entry.Spec
 		if name == "" {
@@ -162,7 +162,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	if !appName.MatchString(name) || strings.HasPrefix(name, "cell-") {
-		return errorf(http.StatusBadRequest, "app name %q: lowercase letters, digits and dashes, at most 40, starting with a letter, not with cell- (the platform's)", name)
+		return errorf(http.StatusBadRequest, "%q does not work as a name | It becomes part of the address: small letters, digits and dashes, 40 at most, a letter first. | Try one like my-app. | raw: not with cell-, the platform's", name)
 	}
 	if _, err := s.app(r.Context(), name); err == nil {
 		return nameTaken(name)

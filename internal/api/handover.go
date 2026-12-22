@@ -45,7 +45,7 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 		return err
 	}
 	if n := utf8.RuneCountInString(req.Note); n > 1000 {
-		return errorf(http.StatusBadRequest, "the note has %d characters, at most 1000", n)
+		return errorf(http.StatusBadRequest, "This is too long | It has %d characters, and 1000 is the most. | Say it shorter.", n)
 	}
 	if len(req.Checked) > 10 {
 		return errorf(http.StatusBadRequest, "checked has %d items, at most 10: the ones that matter", len(req.Checked))

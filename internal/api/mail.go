@@ -274,7 +274,7 @@ func (s *Server) mailView(ctx context.Context, m *keycloak.Mail) (mailView, erro
 func mailDomainName(raw string) (string, error) {
 	d := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(raw), "."))
 	if !strings.Contains(d, ".") || !validHost(d) || net.ParseIP(d) != nil || strings.HasPrefix(d, ".") || strings.Contains(d, "..") {
-		return "", errorf(http.StatusBadRequest, "domain: a domain such as example.com")
+		return "", errorf(http.StatusBadRequest, "This is no domain | It looks like example.com, without https:// and without a path. | Check it for a typo.")
 	}
 	return d, nil
 }
@@ -519,7 +519,7 @@ func (s *Server) getRevoking(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	defer cancel()
 	_, names, err := s.heldMail(ctx)
 	if err != nil {
-		return upstream(http.StatusBadGateway, err, "Whose mail passwords wait to be revoked is unknown")
+		return upstream(http.StatusBadGateway, err, "I cannot tell whose mail passwords are still being switched off")
 	}
 	writeJSON(w, http.StatusOK, map[string][]string{"revoking": append([]string{}, names...)})
 	return nil
@@ -544,7 +544,7 @@ func (req *mailRequest) check() error {
 		return nil
 	}
 	if req.Host == cell.OwnMailHost {
-		return errorf(http.StatusBadRequest, "host: the cell's own mail server is set with own")
+		return errorf(http.StatusBadRequest, "This is the cell's own mail server | It is not entered like one from outside. | Choose the cell's own mail server instead.")
 	}
 	if req.Port == 0 {
 		req.Port = 587
@@ -553,13 +553,13 @@ func (req *mailRequest) check() error {
 		}
 	}
 	if req.Host == "" || net.ParseIP(req.Host) == nil && !validHost(req.Host) {
-		return errorf(http.StatusBadRequest, "host: a host name or IP address")
+		return errorf(http.StatusBadRequest, "This is no server address | It looks like smtp.example.com. | Check it for a typo.")
 	}
 	if req.Port < 1 || req.Port > 65535 {
-		return errorf(http.StatusBadRequest, "port: 1 to 65535")
+		return errorf(http.StatusBadRequest, "This is no port | It is a number between 1 and 65535. | The program's documentation names it.")
 	}
 	if a, err := mail.ParseAddress(req.From); err != nil || a.Address != req.From {
-		return errorf(http.StatusBadRequest, "from: a plain address such as cell@example.com")
+		return errorf(http.StatusBadRequest, "This is no address to send from | It looks like cell@example.com. | Check it for a typo.")
 	}
 	return nil
 }
@@ -590,7 +590,7 @@ func (s *Server) setMail(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 		}
 	}
 	if (req.Username == "") != (req.Password == "") {
-		return errorf(http.StatusBadRequest, "password: the login's password, needed again for a new server or login")
+		return errorf(http.StatusBadRequest, "The password is missing | Server or name changed, so the old one is not sent there. | Enter it again.")
 	}
 	m := keycloak.Mail{Host: req.Host, Port: req.Port, Username: req.Username, Password: req.Password, From: req.From, TLS: req.TLS}
 	check := s.CheckMail
@@ -598,7 +598,7 @@ func (s *Server) setMail(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 		check = checkSMTP
 	}
 	if err := check(r.Context(), m); err != nil {
-		return errorf(http.StatusBadRequest, "mail server check failed: %v", err)
+		return errorf(http.StatusBadRequest, "The mail server does not take this | The cell tried to sign in there and did not get through. | Check server, name and password. | raw: %v", err)
 	}
 	return s.saveMail(w, r, m)
 }
@@ -629,7 +629,7 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if o == nil {
-		return errorf(http.StatusBadRequest, "this cell has no mail server of its own")
+		return errorf(http.StatusBadRequest, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)")
 	}
 	m := keycloak.Mail{Host: cell.OwnMailHost, Port: cell.OwnMailPort, From: o.from()}
 	check := s.CheckMail
@@ -637,7 +637,7 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 		check = checkSMTP
 	}
 	if err := check(r.Context(), m); err != nil {
-		return errorf(http.StatusBadRequest, "the cell's mail server check failed: %v", err)
+		return errorf(http.StatusBadRequest, "The cell's own mail server does not answer | Nothing was changed. | Try again in a minute. | raw: %v", err)
 	}
 	users, err := s.Identity.ListUsers(r.Context())
 	if err != nil {
@@ -667,7 +667,7 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 	if err := reach(r.Context(), domains); errors.Is(err, errNoMailServer) {
 		return errorf(http.StatusBadRequest, "%v; %s", err, needAddress)
 	} else if err != nil {
-		return errorf(http.StatusBadRequest, "the cell cannot deliver mail: %v", err)
+		return errorf(http.StatusBadRequest, "The cell cannot send mail right now | Nothing went out. | Check under Mail what is missing (getMail) | raw: %v", err)
 	}
 	return s.saveMail(w, r, m)
 }

@@ -370,7 +370,7 @@ func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 			return err
 		}
 		if why != "" {
-			return errorf(http.StatusConflict, "%s", why)
+			return errorf(http.StatusConflict, "Your assistant cannot start yet | %s", why)
 		}
 		var apps cellv1.AppList
 		if err := s.Kube.List(ctx, &apps); err != nil {
@@ -435,7 +435,7 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 	}
 	refresh, who, err := s.Identity.RedeemAssistant(ctx, keycloak.AssistantPrefix+p.App, req.Code, p.Verifier, assistantRedirect(cfg))
 	if err != nil {
-		return errorf(http.StatusBadGateway, "The sign-in page did not hand over the sign-in (%v). Press Switch on again.", err)
+		return errorf(http.StatusBadGateway, "The sign-in did not come through | The page of your AI did not pass it on. | Press Switch on again. | raw: %v", err)
 	}
 	if who != c.Username {
 		return errorf(http.StatusForbidden, "That was someone else's sign-in | It was %s's. | Sign in as yourself.", who)
@@ -553,7 +553,7 @@ func (s *Server) updateMyAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 	if req.Limit != nil {
 		switch {
 		case *req.Limit < 0 || *req.Limit > set.Limit:
-			return errorf(http.StatusBadRequest, "The limit is between 0 and %s, what an admin allows.", strconv.FormatFloat(set.Limit, 'f', -1, 64))
+			return errorf(http.StatusBadRequest, "This is more than you may set | Between 0 and %s is possible. | Pick less, or ask an admin for more.", strconv.FormatFloat(set.Limit, 'f', -1, 64))
 		case *req.Limit == set.Limit:
 			patch["limit"] = nil
 		default:

@@ -111,7 +111,7 @@ func has(urls map[string]bool, raw string) bool {
 	return urls[raw] || urls[strings.TrimSuffix(raw, "/")] || urls[raw+"/"]
 }
 
-var errWebOff = errorf(http.StatusConflict, "web access is off: an admin turns it on in the console (Agents, Web access)")
+var errWebOff = errorf(http.StatusConflict, "Agents may not go online here | An admin switched that off. | An admin switches it on under AI.")
 
 func (s *Server) webOn(ctx context.Context) (bool, error) {
 	var cm corev1.ConfigMap
@@ -249,7 +249,7 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	raw := r.URL.Query().Get("url")
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || len(raw) > 2000 {
-		return errorf(http.StatusBadRequest, "url: an http or https address of a page, at most 2000 characters")
+		return errorf(http.StatusBadRequest, "This is no address of a page | It starts with https://. | Copy it from the browser.")
 	}
 	ok, err := s.mayRead(r.Context(), raw)
 	if err != nil {

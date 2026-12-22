@@ -88,8 +88,8 @@ func TestRightForATask(t *testing.T) {
 		t.Errorf("the same again: %d", code)
 	}
 
-	// Only an admin answers, in person.
-	for _, who := range []string{"viewer", "auditor", "manager:eng", "agent", "assistant", "app:notes", "support:ext"} {
+	// Only an admin answers.
+	for _, who := range []string{"viewer", "auditor", "manager:eng", "agent", "app:notes", "support:ext"} {
 		if code, _ := answer(who, "1", "task"); code != 403 {
 			t.Errorf("%s gives a right: %d", who, code)
 		}
@@ -205,7 +205,7 @@ func TestRightForGood(t *testing.T) {
 	if code, _ := h.do("DELETE", "/v0/agents/reader/rights/restartApp?app=plain", "admin", nil); code != 404 {
 		t.Errorf("a right it does not have: %d", code)
 	}
-	for _, who := range []string{"viewer", "agent-reader", "assistant"} {
+	for _, who := range []string{"viewer", "agent-reader"} {
 		if code, _ := h.do("DELETE", "/v0/agents/reader/rights/restartApp?app=notes", who, nil); code != 403 {
 			t.Errorf("%s takes a right back: %d", who, code)
 		}
@@ -263,7 +263,7 @@ func TestRightsNobodyCanGive(t *testing.T) {
 		}
 	}
 	set("reading", func(x *cellv1.Task) { x.Status.Private = false })
-	if code, body := right("agent-reader", ask("tool", "webSearch")); code != 409 || !strings.Contains(field(body, "error").(string), "web access is off") {
+	if code, body := right("agent-reader", ask("tool", "webSearch")); code != 409 || !strings.Contains(fmt.Sprint(body), "may not go online") {
 		t.Errorf("the web while it is off: %d %v", code, body)
 	}
 	set("reading", func(x *cellv1.Task) { x.Spec.Parent, x.Spec.Ancestors = agentWork, []string{"ops"} })

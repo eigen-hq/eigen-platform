@@ -1,4 +1,4 @@
-// What a failure says to a person (E-519, E-710), worked out from what the
+// What a failure says to a person (E-519, E-720), worked out from what the
 // API or the operator answered. Pure, so it is tested.
 import type { components } from "./api/schema";
 
@@ -37,7 +37,8 @@ const PAGES: Record<string, [href: string, label: string]> = {
   listUsers: ["/team", "Open Team"],
   createUser: ["/team", "Open Team"],
   setModelsBudget: ["/ai", "Change the budget"],
-  setModelProvider: ["/ai", "Connect a model"],
+  setModels: ["/ai", "Connect a model"],
+  getModelPrices: ["/ai", "Enter the price"],
   getModels: ["/ai", "Open AI"],
   setMail: ["/mail", "Set up mail"],
   getMail: ["/mail", "Open Mail"],
@@ -61,7 +62,7 @@ export function parse(text: string): Problem {
 }
 
 const isRetry = (t: string) => /^(please )?(try|export|run it|start it) again\b/i.test(t);
-const isAsk = (t: string) => /\bask (the )?(ops|an agent)\b/i.test(t);
+const isAsk = (t: string) => /\bask (the )?(ops|an agent)\b|\bops agent\b/i.test(t);
 
 /** The person's reading of a problem. doing names what was tried ("downloading the export"); can says which buttons stand beside it. */
 export function said(p: Problem, doing = "", can: { retry?: boolean; ask?: boolean } = {}): Said {
@@ -72,6 +73,13 @@ export function said(p: Problem, doing = "", can: { retry?: boolean; ask?: boole
     // The text is for a program: say what was tried, keep it as evidence.
     raw = [title, raw].filter(Boolean).join("\n");
     title = doing ? `${upper(doing)} did not work` : "This did not work";
+  }
+  // What an agent got wrong names the field first; a person reads the rule.
+  const rule = title.match(/^[a-z][\w.[\]]*: (.+)$/s)?.[1];
+  if (rule) {
+    raw = [title, raw].filter(Boolean).join("\n");
+    why = [`${stop(upper(rule))}`, why].filter(Boolean).join(" ");
+    title = doing ? `${upper(doing)} did not work` : "Something here does not fit yet";
   }
   if (why && TECH.test(why)) {
     raw = [why, raw].filter(Boolean).join("\n");
@@ -87,7 +95,7 @@ export function said(p: Problem, doing = "", can: { retry?: boolean; ask?: boole
       return { text: stop(upper(s.text.trim())), href: at?.[0], label: at?.[1] };
     });
   const broke = BROKE.has(p.code) || !p.code;
-  // A specific no stays a no, unless it says that trying again helps.
-  const again = broke || ["conflict", "rate-limited", "invalid"].includes(p.code) || all.some((s) => /\b(again|wait)\b/i.test(s.text));
+  // A no stays a no, unless it says that trying again helps.
+  const again = broke || !all.length || all.some((s) => /\b(again|wait)\b/i.test(s.text));
   return { title: upper(title), why: why && stop(upper(why)), broke, again, ways, raw: raw || undefined };
 }

@@ -233,7 +233,7 @@ func (s *Server) keepPromise(ctx context.Context, p store.Promise) error {
 	defer release()
 	if _, err := s.replyClaimed(ctx, &Caller{Username: operator, Role: RoleAdmin}, p.Task, text, nil, nil, false); err != nil {
 		if errors.As(err, &e) && e.Status == http.StatusConflict {
-			return end(store.PromiseMissed, e.Msg)
+			return end(store.PromiseMissed, e.Error())
 		}
 		return err
 	}

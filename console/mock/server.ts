@@ -31,6 +31,7 @@ import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
 import { inbox } from "./inbox.ts";
 import { evidence, evidenceZip } from "./evidence.ts";
+import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
@@ -106,9 +107,17 @@ export class Refused extends Error {
   // The rest of the failure (E-519): code, detail, next, evidence, raw.
   readonly parts: { code?: string; detail?: string; next?: { text: string; operation?: string }[]; evidence?: string; raw?: string };
   constructor(status: number, message: string, parts: Refused["parts"] = {}) {
-    super(message);
+    // In one line, as the API's errorf takes it: what | why | what to do | raw: ...
+    const [what = "", ...rest] = message.split(" | ");
+    super(what);
     this.status = status;
-    this.parts = parts;
+    const raw = rest.find((p) => p.startsWith("raw: "))?.slice(5);
+    const [detail, ...next] = rest.filter((p) => !p.startsWith("raw: "));
+    const steps = next.map((p) => {
+      const m = p.match(/^(.*) \(([a-z][A-Za-z]+)\)$/);
+      return m ? { text: `${m[1]}.`, operation: m[2] } : { text: p };
+    });
+    this.parts = { ...(detail && { detail }), ...(steps.length && { next: steps }), ...(raw && { raw }), ...parts };
   }
 }
 
@@ -501,7 +510,7 @@ function marked(c: Cell, u: S["Usage"], target: string, q: URLSearchParams): S["
 // machine a little busier.
 function impact(c: Cell, id: string): S["ActionImpact"] {
   const a = c.actions.find((x) => x.id === id);
-  if (!a) throw new Refused(404, `no action ${id}`);
+  if (!a) throw new Refused(404, `There is no such entry | The record knows nothing under number ${id}. | Look for it in the audit log.`);
   const ended = a.endedAt ? Date.parse(a.endedAt) : undefined;
   const windows = [["1h", 36e5], ["1d", 864e5], ["1w", 6048e5]] as const;
   const targets = a.targets
@@ -532,7 +541,7 @@ function sent(c: Cell, ids: unknown, task: string): S["TaskAttachment"][] {
   if (new Set(ids).size !== ids.length) throw new Refused(400, "a file is named twice");
   const files = ids.map((id) => {
     const f = typeof id === "string" ? c.files[id] : undefined;
-    if (!f || (f.task && f.task !== task)) throw new Refused(400, `no file ${String(id)} to send: send it again (one no task names stays a day)`);
+    if (!f || (f.task && f.task !== task)) throw new Refused(400, `This file is gone | Files nobody sends are cleared away after a day. | Attach it again. | raw: ${String(id)}`);
     return f;
   });
   return files.map((f) => ((f.task = task), { id: f.id, name: f.name, mediaType: f.mediaType, size: f.size }));
@@ -772,6 +781,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     return undefined;
   }
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
+  if (a === "me" && b === "handoffs" && d) return handoff(method, d, body);
   // Preferences, promises, notes, learning and handovers (E-554 to E-558).
   const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body);
   if (manner) return manner.answer;
@@ -809,7 +819,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   }
   if (method === "POST" && a === "move-out" && b === "name") {
     if (role !== "admin") throw new Refused(403, "admins only");
-    if (!process.env.MOCK_HOSTED) throw new Refused(409, `${domain} is a domain of the company's own: point its DNS record at the new server, there is no name to take along`);
+    if (!process.env.MOCK_HOSTED) throw new Refused(409, `There is no name to take along | ${domain} is your company's own domain. | Point its DNS record at the new server.`);
     return { file: `CELL_NAMES_URL=https://names.example\nCELL_NAMES_LABEL=${domain.split(".")[0]}\nCELL_NAMES_DOMAIN=${domain}\nCELL_NAMES_TOKEN=${"0".repeat(64)}\n` };
   }
   if (method === "POST" && a === "tasks" && d === "todos" && f === "answer") {
@@ -839,10 +849,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     const r = task.rights.find((x) => String(x.id) === e);
     if (!r) throw new Refused(404, `task ${b} has no request ${e} for a right`);
     if (method === "DELETE") {
-      if (r.state !== "task") throw new Refused(409, `request ${e} gives no right now (${r.state})`);
+      if (r.state !== "task") throw new Refused(409, `This right does not count any more | It was taken back or ran out. | Ask again if it is still needed. | raw: request ${e}, ${r.state}`);
       return Object.assign(r, { state: "taken", by: me.username, at: now });
     }
-    if (r.state !== "open") throw new Refused(409, `request ${e} does not wait any more (${r.state})`);
+    if (r.state !== "open") throw new Refused(409, `This was decided already | Nothing waits here. | Look at it again. | raw: request ${e}, ${r.state}`);
     const state = ({ task: "task", always: "always", no: "refused" } as const)[body.answer as "task" | "always" | "no"];
     Object.assign(r, { state, by: me.username, at: now });
     if (state === "always") {
@@ -1013,7 +1023,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         throw new Refused(400, "url: the server's MCP endpoint, https; description, agents, readOnly and token as the API takes them");
       const i = c.mcpServers.findIndex((r) => r.name === b);
       const old = c.mcpServers[i];
-      if (version !== (old?.version ?? "")) throw new Refused(409, `MCP server ${b} changed meanwhile: read it again and change what it says now`);
+      if (version !== (old?.version ?? "")) throw new Refused(409, `Someone changed this at the same time | You now see how ${b} stands. | Look at it again, then save.`);
       const r = { name: b!, url, description, agents: agents.map(String), readOnly: readOnly.map(String), credential: token === undefined ? !!old?.credential && old.url === url : token !== "", version: String(Number(old?.version ?? 0) + 1) };
       if (i < 0) c.mcpServers.push(r);
       else c.mcpServers[i] = r;
@@ -1060,7 +1070,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const app = find(c.apps, b!, "app");
       const r = body as S["SourceRequest"];
       const follow = r.follow ?? "releases";
-      if (r.url.includes("empty")) throw new Refused(400, "follow: the repository has no releases (version tags such as v1.4.0): follow its commits instead");
+      if (r.url.includes("empty")) throw new Refused(400, "This project publishes no releases | There are no versions like v1.4.0. | Follow every change instead.");
       if (c.deploys.some((x) => x.start?.name === b && x.start.switch === "Now" && !["Ready", "Failed", "Cancelled"].includes(x.stage))) throw new Refused(409, `app ${b} is being switched already`);
       const major = Number(app.version.split(".")[0]);
       const ref = r.ref ?? (follow === "releases" ? `v${major}.99.0` : "main");
@@ -1091,7 +1101,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return deploy;
     }
     case "DELETE apps/:name/adaptation":
-      if (adaptation(c, b!).state === "none") throw new Refused(409, `app ${b} runs as its project makes it`);
+      if (adaptation(c, b!).state === "none") throw new Refused(409, `${b} runs unchanged | There are no changes of yours to take back. | Nothing to do here.`);
       original(c, b!);
       tell({ type: "MODIFIED", kind: "App", name: b! });
       return undefined;
@@ -1167,7 +1177,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST quarantine/:name/release":
     case "DELETE quarantine/:name": {
       const f = c.quarantine.finds.find((x) => x.id === b);
-      if (!f) throw new Refused(404, "the quarantine has no such find (any more)");
+      if (!f) throw new Refused(404, "This file is not locked away any more | It was released, or deleted for good after 30 days. | Nothing to do here.");
       const sends = method === "POST" && f.kind === "mail" && !f.sent && f.kept;
       Object.assign(f, { state: method === "POST" ? "released" : "deleted", by: me.username, decided: now, kept: method === "POST" && f.kind === "file" && f.kept });
       return { find: f, ...(method === "POST" ? { delivered: sends } : {}) };
@@ -1193,7 +1203,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       Object.assign(x, { verdict, reason: `An admin judged it ${verdict}`, sortedAt: now, decidedBy: me.username });
       if (verdict === "malicious") {
         const a = find(c.apps, x.app, "app");
-        if (a.cutOff) throw new Refused(409, `app ${a.name} is cut off already`);
+        if (a.cutOff) throw new Refused(409, `${a.name} is cut off already | Nobody opens it, and it reaches nothing. | Look at it on its page, then put it back or remove it.`);
         a.cutOff = true;
         const cr = { ...c.changes.find((y) => y.action === "isolate")!, name: `${a.name}-isolate-1`, app: a.name, reason: "An admin judged it malicious", requester: { kind: "Human" as const, name: me.username }, approval: { required: true, decision: "Approved" as const, by: me.username, at: now }, createdAt: now, startedAt: now, finishedAt: now, backup: "none" };
         c.changes.unshift(cr);
@@ -1212,8 +1222,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const a = find(c.apps, b!, "app");
       for (const x of c.sensor.alerts) if (x.app === a.name && x.state === "cut") x.state = "back";
       const m = c.malware[a.name];
-      if (!a.cutOff) throw new Refused(409, `app ${a.name} is on the network`);
-      if (m?.open && !String(body.reason ?? "").trim()) throw new Refused(400, "reason: say in at most 1000 bytes why this is a false alarm");
+      if (!a.cutOff) throw new Refused(409, `${a.name} is not cut off | There is nothing to put back. | Look at it on its page; someone may have decided already.`);
+      if (m?.open && !String(body.reason ?? "").trim()) throw new Refused(400, "One sentence is missing | Others should see later why this was safe. | Say in a few words why it is a false alarm.");
       if (m) c.malware[a.name] = { ...m, open: 0, found: m.found.map((f) => ({ ...f, accepted: true })) };
       a.cutOff = false;
       const cr = { ...c.changes.find((x) => x.action === "isolate")!, name: `${a.name}-reconnect-1`, app: a.name, action: "reconnect" as const, reason: "Put back on the network", requester: { kind: "Human" as const, name: me.username }, approval: { required: true, decision: "Approved" as const, by: me.username, at: now }, createdAt: now, startedAt: now, finishedAt: now, backup: undefined };
@@ -1365,7 +1375,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PUT backups/:name/keep":
     case "DELETE backups/:name/keep": {
       const k = find(c.backups, b!, "backup");
-      if (method === "PUT" && k.phase !== "Completed") throw new Refused(409, `backup ${k.name} did not complete: only a completed backup can be kept`);
+      if (method === "PUT" && k.phase !== "Completed") throw new Refused(409, `This backup was not finished | It would be of no use later. | Keep another night, or back up now (createBackup) | raw: backup ${k.name}`);
       k.keep = method === "PUT";
       k.kept = k.keep;
       return k;
@@ -1381,7 +1391,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "POST apps/:name/first-sign-in/done": {
       const a = find(c.apps, b!, "app");
-      if (!a.firstSignIn.pending) throw new Refused(409, `app ${a.name} does not wait for its setup`);
+      if (!a.firstSignIn.pending) throw new Refused(409, `The setup is done already | ${a.name} does not wait for anything. | Open it on its page.`);
       const ch = {
         ...c.changes[0],
         name: `${a.name}-update-mock-${c.changes.length}`,
@@ -1533,8 +1543,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "DELETE leftovers/:name": {
       if (role !== "admin" && role !== "agent") throw new Refused(403, "admins only");
-      if (c.apps.some((a) => a.name === b)) throw new Refused(409, `app ${b} is installed: its data is in use, remove the app with its data instead`);
-      if (!leftovers.some((l) => l.app === b)) throw new Refused(404, `no app named ${b} left data in the cell`);
+      if (c.apps.some((a) => a.name === b)) throw new Refused(409, `This data is still in use | ${b} runs with it. | Remove the app together with its data if you need neither.`);
+      if (!leftovers.some((l) => l.app === b)) throw new Refused(404, `There is no such data any more | Nothing of ${b} is left here. | Its backups may still hold it (listBackups)`);
       // Recorded waiting; the page's confirm approves it, and the data goes.
       const left = leftovers.find((l) => l.app === b)!;
       leftovers = leftovers.filter((l) => l.app !== b);
@@ -1666,14 +1676,14 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "PATCH users/:name": {
       const u = c.users.find((x) => x.username === b);
-      if (!u) throw new Refused(404, `no person "${b}"`);
+      if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
       if (typeof body.name === "string") u.name = body.name;
       if (typeof body.email === "string") u.email = body.email || undefined;
       return u;
     }
     case "POST users/:name/invite": {
       const u = c.users.find((x) => x.username === b);
-      if (!u) throw new Refused(404, `no person "${b}"`);
+      if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
       if (!u.active) throw new Refused(409, `${b} is locked: unlock them first`);
       const sentAt = new Date().toISOString();
       if (u.email) {
@@ -1689,7 +1699,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     // Where someone is signed in: the console and two apps on a laptop, for some one app on a phone too.
     case "GET users/:name/sessions": {
       const u = c.users.find((x) => x.username === b);
-      if (!u) throw new Refused(404, `no person "${b}"`);
+      if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
       if (!u.active || u.machine || !u.lastLogin) return [];
       const t = Date.parse(u.lastLogin), apps = c.apps.filter((a) => a.phase === "Ready").map((a) => a.name);
       const at = (ms: number) => new Date(ms).toISOString();
@@ -1744,7 +1754,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PATCH groups/:name/members": {
       const g = find(c.groups, b!, "group");
       const { add = [], remove = [] } = body as S["MemberChange"];
-      for (const n of [...add, ...remove]) if (!c.users.some((u) => u.username === n)) throw new Refused(400, `no person "${n}"`);
+      for (const n of [...add, ...remove]) if (!c.users.some((u) => u.username === n)) throw new Refused(400, `Nobody here has this name | "${n}" left, or was renamed. | See who is there (listUsers)`);
       g.members = [...new Set([...g.members.filter((m) => !remove.includes(m)), ...add])];
       for (const u of c.users) u.groups = g.members.includes(u.username) ? [...new Set([...u.groups, g.name])] : u.groups.filter((x) => x !== g.name);
       return g;
@@ -1759,7 +1769,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     // the mock takes without checking it.
     case "PUT mail": {
       if (body.own === true) {
-        if (!c.mail.ownServer) throw new Refused(409, "the cell has no own mail server");
+        if (!c.mail.ownServer) throw new Refused(409, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)");
         c.mail = { ...c.mail, configured: true, own: true, from: c.mail.ownServer.from, host: undefined, port: undefined, username: undefined };
         return c.mail;
       }
@@ -1815,7 +1825,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return c.mailBackup;
     case "POST mail/restore": {
       const copy = String(body.copy ?? "");
-      if (!c.mailBackup.copies.some((k) => k.name === copy)) throw new Refused(404, `the backup target holds no copy ${copy}; GET /v0/mail/backup lists those it holds`);
+      if (!c.mailBackup.copies.some((k) => k.name === copy)) throw new Refused(404, `This copy of the mail is not there any more | It was older than you keep them. | Pick another night (getMail) | raw: ${copy}; GET /v0/mail/backup lists those it holds`);
       const change: Cell["changes"][number] = {
         name: `cell-mail-restore-${Math.random().toString(36).slice(2, 7)}`,
         app: "cell-mail",
@@ -1844,10 +1854,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "GET mail/domain":
     case "PUT mail/domain": {
       const own = c.mail.ownServer;
-      if (!own) throw new Refused(409, "the cell has no own mail server");
+      if (!own) throw new Refused(409, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)");
       const raw = String((method === "GET" ? query.get("name") : body.domain) ?? "").trim().toLowerCase().replace(/\.$/, "");
       const name = raw || own.cellDomain;
-      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name)) throw new Refused(400, "domain: a domain such as example.com");
+      if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name)) throw new Refused(400, "This is no domain | It looks like example.com, without https:// and without a path. | Check it for a typo.");
       const proven = name === own.cellDomain || !name.startsWith("new");
       const ip = own.records.find((r) => r.type === "A")?.value ?? "203.0.113.11";
       const view: S["MailServer"] = {
@@ -1902,7 +1912,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const units: Record<string, number> = { Ki: 2 ** 10, Mi: 2 ** 20, Gi: 2 ** 30, Ti: 2 ** 40, K: 1e3, M: 1e6, G: 1e9 };
       const q = query.get("memory");
       const m = q && /^(\d+(?:\.\d+)?)([KMGT]i?)?$/.exec(sized(q) ?? "");
-      if (q && !m) throw new Refused(400, "memory: the memory a copy needs, such as 8 GB");
+      if (q && !m) throw new Refused(400, "The memory is missing | The model needs it to think. | Enter one like 8 GB.");
       const need = m ? Number(m[1]) * (units[m[2] ?? ""] ?? 1) : 0;
       const own = query.get("model") ?? "";
       let all = 0;
@@ -1917,9 +1927,9 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PUT models/cell/:name": {
       const { file, replicas = 1, ...asked } = body as { file: string; memory: string; replicas?: number; storage?: string };
       const memory = sized(asked.memory);
-      if (!memory) throw new Refused(400, "memory: the memory a copy needs for its file and context, such as 8 GB");
+      if (!memory) throw new Refused(400, "The memory is missing | The model needs it to think. | Enter one like 8 GB.");
       const storage = asked.storage ? sized(asked.storage) : undefined;
-      if (storage === null) throw new Refused(400, "storage: room for the file, such as 8 GB");
+      if (storage === null) throw new Refused(400, "The size is missing | The model needs room on the disk. | Enter one like 8 GB.");
       const was = c.cellModels.find((m) => m.name === d);
       const m: S["CellModel"] = { name: d, model: `cell-${d}`, file, memory, replicas, storage: was?.storage ?? storage ?? "8Gi", ready: was ? Math.min(was.ready, replicas) : 0, apps: was?.apps ?? [], agents: was?.agents ?? [] };
       c.cellModels = [...c.cellModels.filter((x) => x.name !== d), m].sort((x, y) => x.name.localeCompare(y.name));
@@ -1937,7 +1947,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const r = body as S["SupportRequest"];
       const a = r.account ? c.support.find((x) => x.username === r.account) : c.support.length === 1 ? c.support[0] : undefined;
       if (!a) throw new Refused(404, `${r.account ?? "the account"} is no support account`);
-      if (!r.reason?.trim()) throw new Refused(400, "reason: say what support should look at");
+      if (!r.reason?.trim()) throw new Refused(400, "One sentence is missing | Support should know where to look. | Say in a few words what it is about.");
       const minutes = r.minutes ?? 240;
       Object.assign(a, { open: true, level: r.level ?? "look", since: new Date().toISOString(), until: new Date(Date.now() + minutes * 60e3).toISOString(), reason: r.reason.trim(), by: "you" });
       return { ...a, invite: a.email ? `an invite went to ${a.email}, valid until the access ends` : `no invite went out: ${a.username} has no address; invite them from People for a one-time password` };
@@ -1954,8 +1964,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PUT sso-clients/:name": {
       const r = body as S["SSOClientRequest"];
       const name = b ?? r.name ?? "";
-      if (!/^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$/.test(name)) throw new Refused(400, `name "${name}": lowercase letters, digits and dashes, starting with a letter, at most 40`);
-      if (!r.everyone === !(r.groups ?? []).length) throw new Refused(400, "name the groups who may sign in, or everyone");
+      if (!/^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$/.test(name)) throw new Refused(400, `"${name}" does not work as a name | It takes small letters, digits and dashes, 40 at most, a letter first. | Try one like office-1.`);
+      if (!r.everyone === !(r.groups ?? []).length) throw new Refused(400, "Nobody is chosen yet | Someone has to be able to sign in. | Choose groups, or everyone.");
       if (r.redirectUris.some((u) => !u.startsWith("https://") || u.includes("*"))) throw new Refused(400, "redirect addresses: https without wildcards");
       const was = c.ssoClients.find((x) => x.name === name);
       if (!b && was) throw new Refused(409, `single sign-on "${name}": the name is taken`);
@@ -1973,7 +1983,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return c.channels;
     case "PUT channels/:name": {
       const url = String((body as { url?: unknown }).url ?? "").trim();
-      if (!/^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$/.test(b)) throw new Refused(400, "name: a lowercase name of at most 40 characters");
+      if (!/^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$/.test(b)) throw new Refused(400, "This name does not work | It takes small letters, digits and dashes, 40 at most. | Try one like office-1.");
       if (!url || url.startsWith("http://")) throw new Refused(400, "url: an https webhook URL or a service URL such as telegram://TOKEN@telegram?chats=@channel");
       if (url.includes("fail")) throw new Refused(400, `test message to ${b} failed: sending message: got unexpected HTTP status: 404 Not Found`);
       const host = url.startsWith("https://") ? new URL(url).host : "";
@@ -1987,7 +1997,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       c.channels = c.channels.filter((x) => x.name !== b);
       return undefined;
     case "POST channels/:name/test":
-      if (!c.channels.some((x) => x.name === b)) throw new Refused(404, `no channel ${b}`);
+      if (!c.channels.some((x) => x.name === b)) throw new Refused(404, `This channel is not there any more | ${b} was removed. | Connect it again if you want messages there.`);
       return undefined;
     case "GET databases/:name":
       if (b !== "clients") throw new Refused(404, `No route ${method} ${path}.`);
@@ -1995,15 +2005,15 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST apps/:name/database/clients": {
       const app = find(c.apps, b!, "app");
       const { name, write = false, public: pub = false } = body as { name: string; write?: boolean; public?: boolean };
-      if (!/^[a-z][a-z0-9-]{0,29}$/.test(name)) throw new Refused(400, `name "${name}": lowercase letters, digits and dashes, starting with a letter, at most 30`);
+      if (!/^[a-z][a-z0-9-]{0,29}$/.test(name)) throw new Refused(400, `"${name}" does not work as a name | It takes small letters, digits and dashes, 30 at most, a letter first. | Try one like office-1.`);
       const spec = app.spec as { owner?: string; copyOf?: unknown; needs?: { database?: { engine?: "postgres" | "mariadb" | "mysql" } } };
       const engine = spec.needs?.database?.engine;
-      if (spec.copyOf) throw new Refused(400, `${app.name} is a copy: its database stays inside the cell, so the original's data never changes through it`);
-      if (!engine) throw new Refused(400, `${app.name} has no database`);
-      if (spec.owner && spec.owner !== me.username) throw new Refused(403, `${app.name} is ${spec.owner}'s personal app: only its owner opens its database`);
-      if (spec.owner && pub) throw new Refused(400, "a personal app's database opens only to its owner's devices in the cell's network, not to the internet: make it a company app for that");
-      if (engine === "mysql" && name.length > 24) throw new Refused(400, "MySQL takes logins of at most 32 characters, outside_ and the client's name: give the client a name of at most 24 characters");
-      if (c.databaseClients.some((x) => x.app === app.name && x.name === name)) throw new Refused(409, `${app.name} has a client "${name}": remove it first to make a new one`);
+      if (spec.copyOf) throw new Refused(400, `The database of a copy stays inside | ${app.name} is there to try things on. | Open the one of the original instead.`);
+      if (!engine) throw new Refused(400, `${app.name} has no database | So there is nothing to open. | Its page shows where it keeps its data.`);
+      if (spec.owner && spec.owner !== me.username) throw new Refused(403, `This is someone's own app | ${app.name} belongs to ${spec.owner}, and nobody else looks into its data. | Ask them.`);
+      if (spec.owner && pub) throw new Refused(400, "A personal app stays off the internet | Its database opens only to its owner's own computers. | Make it a company app if it must be reached from outside.");
+      if (engine === "mysql" && name.length > 24) throw new Refused(400, "This name is too long | The database takes 24 characters at most. | Pick a shorter one.");
+      if (c.databaseClients.some((x) => x.app === app.name && x.name === name)) throw new Refused(409, `There is already an access of this name | ${app.name} has one called "${name}". | Pick another name, or remove the old one first.`);
       // As the API: the address is the app's once the operator opened it,
       // which takes a moment for its first client.
       const first = !c.databaseClients.some((x) => x.app === app.name);
@@ -2015,7 +2025,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return { ...k, outside: first ? undefined : k.outside, password: crypto.randomUUID().replaceAll("-", "") };
     }
     case "DELETE apps/:name/database/clients/:id": {
-      if (!c.databaseClients.some((x) => x.app === b && x.name === f)) throw new Refused(404, `no client "${f}" of ${b}`);
+      if (!c.databaseClients.some((x) => x.app === b && x.name === f)) throw new Refused(404, `This access is not there any more | "${f}" of ${b} was removed already. | Nothing to do here.`);
       c.databaseClients = c.databaseClients.filter((x) => !(x.app === b && x.name === f));
       return undefined;
     }
@@ -2023,15 +2033,15 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return c.modelKeys;
     case "POST models/keys": {
       const { name } = body as { name: string };
-      if (!/^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$/.test(name)) throw new Refused(400, `name "${name}": lowercase letters, digits and dashes, starting with a letter, at most 40`);
-      if (c.modelKeys.some((k) => k.name === name)) throw new Refused(409, `a key "${name}" exists: remove it first to make a new one`);
+      if (!/^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$/.test(name)) throw new Refused(400, `"${name}" does not work as a name | It takes small letters, digits and dashes, 40 at most, a letter first. | Try one like office-1.`);
+      if (c.modelKeys.some((k) => k.name === name)) throw new Refused(409, `There is already a key of this name | It is called "${name}". | Pick another name, or remove the old one first.`);
       const k = { name, created: now, by: me.username, stopped: false };
       c.modelKeys = [...c.modelKeys, k].sort((x, y) => x.name.localeCompare(y.name));
       const host = `https://models.${c.mailboxes.domain}`;
       return { ...k, key: `cell-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`, anthropicUrl: host, openaiUrl: `${host}/v1` };
     }
     case "DELETE models/keys/:name": {
-      if (!c.modelKeys.some((k) => k.name === d)) throw new Refused(404, `no key "${d}"`);
+      if (!c.modelKeys.some((k) => k.name === d)) throw new Refused(404, `This key is not there any more | "${d}" was removed already. | Nothing to do here.`);
       c.modelKeys = c.modelKeys.filter((k) => k.name !== d);
       delete c.modelsBudget.keys[d];
       return undefined;
@@ -2116,7 +2126,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const { windows, reason } = body as S["PostponeRequest"];
       if (!Number.isInteger(windows) || windows < 1 || windows > 30) throw new Refused(400, "windows is 1 to 30, reason at most 200 characters");
       const u = pendingUpdates(c, false).find((x) => x.app === b);
-      if (!u?.runsAt) throw new Refused(409, `no update of "${b}" waits for the update window, so there is nothing to move`);
+      if (!u?.runsAt) throw new Refused(409, `No update waits here | "${b}" is up to date, or its update runs already. | Nothing to do here (listUpdates)`);
       postponed[b!] = { until: new Date(skipWindows(c.updateSettings, Date.parse(u.runsAt), windows)).toISOString(), by: me.username, ...(reason ? { reason } : {}) };
       return pendingUpdates(c, false).find((x) => x.app === b);
     }
@@ -2192,7 +2202,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     // The wiring (E-530): admins, auditors and agents.
     case "GET wiring":
       if (role !== "admin" && role !== "auditor") throw new Refused(403, "only admins and auditors read the wiring");
-      if (query.get("app") && !c.apps.some((x) => x.name === query.get("app"))) throw new Refused(404, `no app ${query.get("app")}`);
+      if (query.get("app") && !c.apps.some((x) => x.name === query.get("app"))) throw new Refused(404, `There is no such app | ${query.get("app")} was renamed or removed. | See what runs under Apps (listApps)`);
       return wiring(c, Date.now(), query.get("app"), query.get("range") ?? "7d");
     case "PUT apps/:name/expected-hosts": {
       find(c.apps, b!, "app");
@@ -2300,7 +2310,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "POST deploys/:name/allow": {
       const deploy = find(c.deploys, b!, "deploy");
-      if (!deploy.asks?.length) throw new Refused(409, `deploy ${b} asks for nothing now`);
+      if (!deploy.asks?.length) throw new Refused(409, `Nothing is asked here any more | Someone answered already, or it went on by itself. | Look at the install again. | raw: deploy ${b}`);
       delete deploy.asks;
       delete deploy.question;
       deploy.stage = "Start";
@@ -2442,7 +2452,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "GET context/:name/similar": {
       const e = c.context.find((x) => x.id === b && readable(x));
-      if (!e) throw new Refused(404, `no entry ${b} that ${me.username} may read`);
+      if (!e) throw new Refused(404, `This entry is not there, or not for you | Only those it is shared with can read it. | Ask whoever sent you the link. | raw: entry ${b}, ${me.username}`);
       if (!learned(c) || e.kind === "guide" || e.kind === "reference") return [];
       const mine = about(e.title, e.body);
       const linked = relations(c, e.id);
@@ -2488,7 +2498,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "PUT context/:name/links/:id":
     case "DELETE context/:name/links/:id": {
-      for (const id of [b, e]) if (!c.context.some((x) => x.id === id && readable(x))) throw new Refused(404, `no entry ${id} that ${me.username} may read`);
+      for (const id of [b, e]) if (!c.context.some((x) => x.id === id && readable(x))) throw new Refused(404, `This entry is not there, or not for you | Only those it is shared with can read it. | Ask whoever sent you the link. | raw: entry ${id}, ${me.username}`);
       if (b === e) throw new Refused(400, "an entry is not linked to itself");
       said.set(pair(b!, e!), method === "PUT" ? me.username : "");
       return undefined;
@@ -2521,7 +2531,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
 
     case "DELETE users/:name": {
       const u = c.users.find((x) => x.username === b);
-      if (!u) throw new Refused(404, `no person "${b}"`);
+      if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
       if (u.username === me.username) throw new Refused(400, "you cannot remove yourself; another admin can");
       const box = query.get("mailbox") === "true";
       // Their own apps go with them, their assistant too (E-524).
@@ -2543,7 +2553,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PUT users/:name/leave":
     case "DELETE users/:name/leave": {
       const u = c.users.find((x) => x.username === b);
-      if (!u) throw new Refused(404, `no person "${b}"`);
+      if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
       if (u.username === me.username) throw new Refused(400, "you cannot set your own leave; another admin can");
       if (method === "DELETE") return void delete u.leave;
       const q = body as { at: string; mailbox?: "stays" | "goes" | "shared"; reader?: string };
@@ -2554,7 +2564,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST users/:name/lock":
     case "POST users/:name/unlock": {
       const u = c.users.find((x) => x.username === b);
-      if (!u) throw new Refused(404, `no person "${b}"`);
+      if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
       u.active = d === "unlock";
       if (u.active) {
         if (u.deleteAt) delete u.leave;
@@ -2565,8 +2575,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "POST users/:name/mailbox": {
       const u = c.users.find((x) => x.username === b);
-      if (!u) throw new Refused(404, `no person "${b}"`);
-      if (c.mailboxes.mailboxes.some((m) => m.name === b)) throw new Refused(409, "the mailbox exists already");
+      if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
+      if (c.mailboxes.mailboxes.some((m) => m.name === b)) throw new Refused(409, "There is already such a mailbox | Each address has one. | Open the one that is there (getMail)");
       const m = { name: b!, address: `${b}@${c.mailboxes.domain}`, description: u.name, created: now, used: 0, person: "active" as const, passwords: [],
         apps: c.apps.filter((a) => (a.spec as { needs?: { mailboxes?: boolean } }).needs?.mailboxes).map((a) => ({ name: a.name, title: a.title })) };
       c.mailboxes.mailboxes = [...c.mailboxes.mailboxes, m].sort((x, y) => x.name.localeCompare(y.name));
@@ -2581,7 +2591,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "POST shared-mailboxes": {
       const name = String(body.name ?? "");
-      if (!/^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/.test(name)) throw new Refused(400, `"${name}" is no plain mail address: use lowercase letters, digits and . _ -, such as contact`);
+      if (!/^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/.test(name)) throw new Refused(400, `"${name}" does not work as an address | It takes small letters, digits, dots, dashes and underscores. | Try one like contact.`);
       if (c.users.some((u) => u.username === name))
         throw new Refused(409, `${name}@${c.mailboxes.domain} belongs to ${name}`, { code: "person-has-address", detail: "Their own mailbox has, or would get, this address." });
       if (c.mailboxes.mailboxes.some((m) => m.name === name) || c.mailboxes.shared.some((m) => m.name === name)) throw new Refused(409, `${name}@${c.mailboxes.domain} is taken`);
@@ -2596,7 +2606,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PUT shared-mailboxes/:name/people/:username": {
       const m = find(c.mailboxes.shared, b!, "shared mailbox");
       const u = c.users.find((x) => x.username === e);
-      if (!u) throw new Refused(404, `no person "${e}"`);
+      if (!u) throw new Refused(404, `Nobody here has this name | "${e}" left, or was renamed. | See who is there (listUsers)`);
       if (!c.mailboxes.mailboxes.some((x) => x.name === e))
         throw new Refused(409, `${u.name || e} has no mailbox here`, { code: "no-mailbox", detail: "People read a shared mailbox with the login of their own mailbox." });
       const p = { username: u.username, name: u.name, sends: !!body.sends, state: u.active ? ("reads" as const) : ("locked" as const) };
@@ -2605,7 +2615,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "DELETE shared-mailboxes/:name/people/:username": {
       const m = find(c.mailboxes.shared, b!, "shared mailbox");
-      if (!m.people.some((x) => x.username === e)) throw new Refused(404, `${e} does not use the shared mailbox`);
+      if (!m.people.some((x) => x.username === e)) throw new Refused(404, `${e} does not use this mailbox | So there is nothing to take away. | Look at its people again.`);
       m.people = m.people.filter((x) => x.username !== e);
       return m;
     }
@@ -2621,7 +2631,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "DELETE users/:name/mailbox/passwords/:id": {
       const m = find(c.mailboxes.mailboxes, b!, "mailbox");
-      if (!m.passwords.some((p) => p.id === f)) throw new Refused(404, "no such mailbox or password");
+      if (!m.passwords.some((p) => p.id === f)) throw new Refused(404, "This mail password is not there any more | It was removed already. | Nothing to do here.");
       m.passwords = m.passwords.filter((p) => p.id !== f);
       return undefined;
     }
@@ -2673,13 +2683,13 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!c.requests.length && !c.sample) c.requests = requests(c, Date.now());
       if (!b) return c.requests.filter((x) => query.get("waits") !== "true" || x.waits).sort((x, y) => y.changedAt.localeCompare(x.changedAt));
       const asked = c.requests.find((x) => x.people.some((p) => p.request === b));
-      if (!asked) throw new Refused(404, `no request "${b}"`);
+      if (!asked) throw new Refused(404, `This request is not there any more | It was taken back, or the link is old. | Look at your open requests. | raw: "${b}"`);
       if (method === "GET") {
         const git = query.get("git");
         const url = git ?? query.get("image");
         return withInstead(c, asked, { catalog: query.get("catalog"), app: query.get("app"), source: url ? { kind: git ? "git" : "image", url } : undefined });
       }
-      if (asked.decision) throw new Refused(409, `request ${b} is ${asked.state} already`);
+      if (asked.decision) throw new Refused(409, `This was decided already | Someone was faster. | Look at it again. | raw: request ${b} is ${asked.state}`);
       const instead = body.instead as { catalog?: string; app?: string; source?: S["RequestSource"] } | undefined;
       const seen = withInstead(c, asked, instead ?? {});
       const said = String(body.text ?? "").trim();
@@ -2697,7 +2707,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       } else if (body.outcome === "no") {
         moved({ state: "declined", waits: false, decision: { outcome: "no", by: me.username, at: now, why: said } });
       } else {
-        if (body.revision !== seen.revision) throw new Refused(409, `request ${b} changed since you looked at it: look at it again`);
+        if (body.revision !== seen.revision) throw new Refused(409, `This request changed since you looked at it | Your decision might mean something else now. | Look at it again, then decide. | raw: request ${b}`);
         const app = { name: seen.plan?.app ?? "app", title: instead?.source ? instead.source.url : (seen.plan?.title ?? "") };
         moved({ state: "setup", waits: false, decision: { outcome: "yes", by: me.username, at: now }, app });
         setTimeout(() => moved({ state: "ready", app: { ...app, url: `https://${app.name}.example.org` } }), 12000);
@@ -2878,11 +2888,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PUT backup-places/:name": {
       // A place for a copy (E-565): checked for a few seconds, then copying; the mock checks nothing.
       if (role !== "admin") throw new Refused(403, "only admins add a place for the backups");
-      if (c.backupTarget.check?.state === "checking" || c.backupTarget.placeCheck?.state === "checking") throw new Refused(409, "a backup target or place is being checked; wait for its result");
+      if (c.backupTarget.check?.state === "checking" || c.backupTarget.placeCheck?.state === "checking") throw new Refused(409, "Another place is being checked right now | One at a time, so each gets a clear result. | Wait for it: two minutes at most.");
       const q = body as S["BackupPlaceRequest"];
       const root = `${q.bucket}/${q.prefix || c.backupTarget.prefix}`;
       const where = `${q.endpoint.replace(/\/$/, "")}/${root}`;
-      if (c.backupTarget.places?.some((p) => p.name === b)) throw new Refused(409, `the cell has a backup place named "${b}" already: remove it first, or pick another name`);
+      if (c.backupTarget.places?.some((p) => p.name === b)) throw new Refused(409, `There is already a place of this name | It is called "${b}". | Pick another name.`);
       const check = { state: "checking" as const, target: where, place: b!, at: now, by: me.username };
       c.backupTarget = { ...c.backupTarget, placeCheck: check };
       setTimeout(() => {
@@ -2899,7 +2909,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "DELETE backup-places/:name": {
       if (role !== "admin") throw new Refused(403, "only admins remove a place for the backups");
-      if (!c.backupTarget.places?.some((p) => p.name === b)) throw new Refused(404, `the cell has no backup place "${b}"`);
+      if (!c.backupTarget.places?.some((p) => p.name === b)) throw new Refused(404, `This place is not there any more | "${b}" was removed already. | Nothing to do here (getBackupTarget)`);
       c.backupTarget = { ...c.backupTarget, places: c.backupTarget.places.filter((p) => p.name !== b) };
       return c.backupTarget;
     }
@@ -2925,7 +2935,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // As the API: calls like the steps an admin trusted run by themselves from now on (E-608).
       let learned = "";
       if (approved && task.proposal?.operation === "runPlan" && Array.isArray(body.trust) && body.trust.length) {
-        if (role !== "admin") throw new Refused(403, "only an admin lets calls run by themselves in an app, and only themself");
+        if (role !== "admin") throw new Refused(403, "This needs an admin in person | It lets agents act in an app without asking. | Ask an admin.");
         const steps = (task.proposal.values as { steps: { call?: { app: string; method: string; path: string }; offer?: { openable?: string[]; never?: string; by?: number } }[] }).steps;
         for (const t of body.trust as { step: number; open?: string[] }[]) {
           const st = steps[t.step - 1];
@@ -3164,6 +3174,12 @@ export function mock(): Plugin {
         if (path === "/v0/first-account") {
           if (/^Bearer (over)?$/.test(req.headers.authorization ?? "Bearer ")) return send(404, { error: "This link does not work any more", code: "link-over", detail: "Someone made their account with it.", next: [] });
           return send(req.method === "POST" ? 201 : 200, req.method === "POST" ? { username: "anna", password: "MOCK" } : { ...(req.headers.authorization === "Bearer back" ? { name: "Anna Mueller", email: "anna@mueller-bau.de" } : {}), expires: new Date(Date.now() + 7 * 86_400_000).toISOString() });
+        }
+        // What only the person reads, as a file (E-710).
+        if (req.method === "POST" && path === "/v0/me/handoffs/evidence") {
+          handoff("POST", "evidence", {});
+          res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="evidence-2026-q3.zip"' });
+          return void setTimeout(() => res.end(evidenceZip("evidence-2026-q3", "The audit evidence of July to September.")), 900);
         }
         // The evidence package (E-607): a zip with the summary, and the fingerprint as the API sends it.
         if (path === "/v0/evidence" && req.method === "POST") {

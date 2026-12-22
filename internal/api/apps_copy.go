@@ -46,7 +46,7 @@ func (s *Server) restoreApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 			}
 		}
 		if req.Backup == "" || req.Backup == "latest" {
-			return errorf(http.StatusBadRequest, "app %s has no completed backup in this cell; name one from the bucket", app.Name)
+			return errorf(http.StatusBadRequest, "There is no finished backup of %s here | So there is nothing to go back to. | Back it up first (createBackup)", app.Name)
 		}
 	}
 	if req.Reason == "" {
@@ -67,7 +67,7 @@ func (s *Server) restoreFile(w http.ResponseWriter, r *http.Request, c *Caller, 
 		return err
 	}
 	if b.Spec.App != app.Name {
-		return errorf(http.StatusBadRequest, "backup %s is one of %s, not of %s", b.Name, b.Spec.App, app.Name)
+		return errorf(http.StatusBadRequest, "This backup belongs to another app | It holds %[2]s, not %[3]s. | Pick one from the list of %[3]s (listBackups) | raw: backup %[1]s", b.Name, b.Spec.App, app.Name)
 	}
 	if err := filePath(b, req.Path); err != nil {
 		return err
@@ -115,7 +115,7 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	}
 	name := copyName(app.Name)
 	if !appName.MatchString(name) {
-		return errorf(http.StatusBadRequest, "app name %s is too long for a copy: its copy %s would have more than 40 characters", app.Name, name)
+		return errorf(http.StatusBadRequest, "The name of %s is too long for a copy | The copy would be called %s, and 40 characters are the most. | Give the copy a shorter name.", app.Name, name)
 	}
 	// One copy per app: the next replaces it once a person removed it.
 	if _, err := s.app(r.Context(), name); err == nil {
@@ -134,7 +134,7 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 			}
 		}
 		if req.Backup == "" {
-			return errorf(http.StatusBadRequest, "app %s has no completed backup in this cell; name one from the bucket", app.Name)
+			return errorf(http.StatusBadRequest, "There is no finished backup of %s here | So there is nothing to go back to. | Back it up first (createBackup)", app.Name)
 		}
 	}
 	spec := app.CopySpec(req.Backup, "-copy", "copy")

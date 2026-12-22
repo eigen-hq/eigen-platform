@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -182,7 +183,7 @@ func TestSetModels(t *testing.T) {
 	if code, body := h.do("GET", "/v0/models", "agent", nil); code != 200 || field(body, "configured") != true || field(body, "agentModel") != "spare/vendor/m" {
 		t.Errorf("agent on spare: %d %v", code, body)
 	}
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"name": "spare", "provider": "openai", "baseUrl": "https://elsewhere.example.com/v1", "model": "qwen3"}); code != 400 || !strings.Contains(field(body, "error").(string), "ops") {
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"name": "spare", "provider": "openai", "baseUrl": "https://elsewhere.example.com/v1", "model": "qwen3"}); code != 400 || !strings.Contains(fmt.Sprint(body), "ops") {
 		t.Errorf("moving a provider in use: %d %v", code, body)
 	}
 	if code, _ := h.do("DELETE", "/v0/models/providers/spare", "admin", nil); code != 400 {
@@ -241,7 +242,7 @@ func TestSetModels(t *testing.T) {
 	told()
 	// An agent on the open model keeps it only while a Model runs it.
 	setModel(cell.OpenModel)
-	if code, body := h.do("DELETE", "/v0/models/providers/open", "admin", nil); code != 400 || !strings.Contains(field(body, "error").(string), "ops") {
+	if code, body := h.do("DELETE", "/v0/models/providers/open", "admin", nil); code != 400 || !strings.Contains(fmt.Sprint(body), "ops") {
 		t.Errorf("leaving the open model: %d %v", code, body)
 	}
 	if err := h.kube.Create(ctx, &cellv1.Model{ObjectMeta: metav1.ObjectMeta{Name: strings.TrimPrefix(cell.OpenModel, cell.LocalModelPrefix)}}); err != nil {

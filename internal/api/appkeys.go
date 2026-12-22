@@ -77,10 +77,10 @@ func (s *Server) setMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if c.ID == "" && c.Role != RoleAgent {
-		return errorf(http.StatusForbidden, "%s has no account id: only a person gives a key", c.Username)
+		return errorf(http.StatusForbidden, "Only a person can give a key | %s belongs to a program. | Do it from your own account.", c.Username)
 	}
 	if !signedIn(app) {
-		return errorf(http.StatusBadRequest, "%s has no sign-in and needs no key of yours", titleOf(app))
+		return errorf(http.StatusBadRequest, "This needs no key | %s has no sign-in. | Leave the key empty.", titleOf(app))
 	}
 	if c.Role != RoleAgent {
 		ok, err := s.mayUse(ctx, c.Username, app)
@@ -110,10 +110,10 @@ func (s *Server) setMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return s.keepProposal(w, r, "setMyAppKey", raw, []string{"key"})
 	}
 	if n := len(req.Key); n == 0 || n > 4096 || strings.ContainsFunc(req.Key, func(r rune) bool { return !unicode.IsPrint(r) || r == ' ' && req.Scheme != "Basic" }) {
-		return errorf(http.StatusBadRequest, "key: 1 to 4096 printable characters without spaces")
+		return errorf(http.StatusBadRequest, "This is not a whole key | It is empty, or has spaces or line breaks in it. | Copy it again, all of it at once.")
 	}
 	if req.Scheme == "Basic" && !strings.Contains(req.Key, ":") {
-		return errorf(http.StatusBadRequest, "a Basic key is login:password, such as anna:app-password")
+		return errorf(http.StatusBadRequest, "This key needs two parts | A name and a password with a colon between, like anna:app-password. | Enter both.")
 	}
 	raw, err := json.Marshal(appKey{Scheme: req.Scheme, Key: req.Key, At: s.now().UTC().Format(time.RFC3339)})
 	if err != nil {
@@ -178,7 +178,7 @@ func appKeyApproval(_ *Server, r *http.Request, values []byte) (*http.Request, e
 		return nil, err
 	}
 	if q.Key == "" {
-		return nil, errorf(http.StatusBadRequest, "enter the key you made in the app to approve")
+		return nil, errorf(http.StatusBadRequest, "The key is missing | The app gives it to you. | Enter it, then say yes.")
 	}
 	r.SetPathValue("name", q.App)
 	body, err := json.Marshal(map[string]string{"key": q.Key, "scheme": q.Scheme})

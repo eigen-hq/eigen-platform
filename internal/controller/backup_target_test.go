@@ -226,7 +226,7 @@ func TestBackupTargetCheck(t *testing.T) {
 	if err := c.Delete(ctx, request("req-3", "")); err != nil {
 		t.Fatal(err)
 	}
-	if s = step(); s.Check.State != cell.CheckFailed || !strings.Contains(s.Check.Message, "went away") || answered != "req-3" {
+	if s = step(); s.Check.State != cell.CheckFailed || !strings.Contains(s.Check.Message, "stopped halfway") || answered != "req-3" {
 		t.Errorf("orphaned check: %+v %q", s.Check, answered)
 	}
 	if err := c.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: checkJobName}, &batchv1.Job{}); !apierrors.IsNotFound(err) {

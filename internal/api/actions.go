@@ -37,13 +37,15 @@ type Actions interface {
 // alert and cut-off are on record already (E-515), and a person putting
 // off what waits for them, which changes nothing but their own list (E-532),
 // and a computer that joins with its person's code, whose making is on
-// record, and reports (E-623).
+// record, and reports (E-623), and a call of another operation, or one a
+// person finishes, which that operation records itself (E-710).
 var unrecorded = map[string]bool{
 	"POST /v0/tasks/{name}/claim": true, "POST /v0/tasks/{name}/finish": true, "POST /v0/tasks/{name}/items": true, "POST /v0/tasks/{name}/progress": true,
 	"POST /v0/agents/{name}/a2a": true, "POST /v0/transcriptions": true, "POST /v0/apps/{name}/documents": true,
 	"POST /v0/malware/check": true, "POST /v0/quarantine": true, "POST /v0/models/offered": true,
 	"POST " + RegistrationPath: true, "POST /v0/sensor/hits": true, "POST /v0/inbox/snooze": true,
 	"POST /v0/devices/enroll": true, "POST /v0/devices/log": true, "POST /v0/first-account": true,
+	"POST " + callPath: true, "POST /v0/me/handoffs/{id}": true,
 }
 
 // operator is the actor of what the operator runs.
@@ -190,7 +192,7 @@ func (s *Server) act(rt route, w http.ResponseWriter, r *http.Request, c *Caller
 	a := s.actionOf(rt, r, c)
 	id, err := s.Actions.StartAction(r.Context(), a)
 	if err != nil {
-		s.fail(w, r, upstream(http.StatusServiceUnavailable, err, "The action record cannot be written, so nothing changed"))
+		s.fail(w, r, upstream(http.StatusServiceUnavailable, err, "Nothing changed: the record of what happens cannot be written right now"))
 		return
 	}
 	note := &actionNote{id: id}
@@ -265,7 +267,7 @@ func outcomeOf(err error, status int, note string) (outcome, detail string) {
 	var refused *Error
 	switch {
 	case errors.As(err, &refused) && refused.Status < 500:
-		outcome, detail = store.Failed, refused.Msg
+		outcome, detail = store.Failed, refused.Error()
 	case err != nil || status >= 400:
 		outcome, detail = store.Failed, "HTTP "+strconv.Itoa(status)
 	case status == http.StatusAccepted:
@@ -343,7 +345,7 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	f.Limit++ // one more says whether there is a next page
 	list, err := s.Actions.Actions(r.Context(), f)
 	if err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "The action record cannot be read")
+		return upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 	}
 	for i := range list {
 		list[i].Security = securityEvent(list[i])

@@ -52,7 +52,7 @@ func (s *Server) notesFor(ctx context.Context, app, person string) ([]store.Note
 	}
 	notes, err := s.Notes.Notes(ctx, read, false)
 	if err != nil {
-		return nil, upstream(http.StatusServiceUnavailable, err, "The notes do not answer")
+		return nil, upstream(http.StatusServiceUnavailable, err, "The notes cannot be read right now")
 	}
 	return notes, nil
 }

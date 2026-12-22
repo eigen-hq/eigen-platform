@@ -61,7 +61,7 @@ func (s *Server) actionImpact(w http.ResponseWriter, r *http.Request, _ *Caller)
 	defer cancel()
 	found, err := s.Actions.Actions(ctx, store.ActionFilter{ID: id, Limit: 1})
 	if err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "The action record cannot be read")
+		return upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 	}
 	if len(found) == 0 {
 		return errorf(http.StatusNotFound, "There is no such entry | The record knows nothing under number %d. | Look for it in the audit log.", id)
@@ -96,7 +96,7 @@ func (s *Server) impactOn(ctx context.Context, a store.Action, target string, fi
 	}
 	others, err := s.Actions.Actions(ctx, store.ActionFilter{Target: target, Since: a.StartedAt.Add(-week), Until: last.Add(week), Limit: 200})
 	if err != nil {
-		return impactTarget{}, upstream(http.StatusServiceUnavailable, err, "The action record cannot be read")
+		return impactTarget{}, upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 	}
 	slices.Reverse(others)
 	// Before ends where the action started, after starts where it ended:
@@ -150,7 +150,7 @@ func (s *Server) impactOn(ctx context.Context, a store.Action, target string, fi
 	wg.Wait()
 	// A figure is missing only when the store has no samples of it.
 	if err := errors.Join(errs...); err != nil {
-		return impactTarget{}, upstream(http.StatusServiceUnavailable, err, "The metrics store does not answer")
+		return impactTarget{}, upstream(http.StatusServiceUnavailable, err, "The measurements do not answer right now")
 	}
 	for i, q := range asks {
 		if values[i] == nil {

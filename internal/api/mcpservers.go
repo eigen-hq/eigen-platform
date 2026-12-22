@@ -281,7 +281,7 @@ func (s *Server) listMCPTools(w http.ResponseWriter, r *http.Request, _ *Caller)
 		Tools []json.RawMessage `json:"tools"`
 	}
 	if err := json.Unmarshal(res, &page); err != nil {
-		return upstream(http.StatusBadGateway, err, "MCP server %s listed no tools", m.Name)
+		return upstream(http.StatusBadGateway, err, "The outside tool %s did not say what it can do", m.Name)
 	}
 	// A tool whose x-mcp-header MCP does not allow is left out, as MCP wants.
 	only := r.URL.Query().Get("tool")
@@ -536,7 +536,7 @@ func mcpParamHeaders(m *cellv1.MCPServer, params map[string]any, tools []json.Ra
 		}
 		paths, err := mcpParams(t.InputSchema)
 		if err != nil {
-			return nil, upstream(http.StatusBadGateway, err, "MCP server %s: tool %s is not valid MCP", m.Name, tool)
+			return nil, upstream(http.StatusBadGateway, err, "The outside tool %s describes %s in a way nobody can read", m.Name, tool)
 		}
 		h := http.Header{}
 		for name, path := range paths {
@@ -566,7 +566,7 @@ func mcpTools(m *cellv1.MCPServer, list func(map[string]any) (json.RawMessage, *
 			NextCursor string            `json:"nextCursor"`
 		}
 		if err := json.Unmarshal(res, &page); err != nil {
-			return nil, upstream(http.StatusBadGateway, err, "MCP server %s listed no tools", m.Name)
+			return nil, upstream(http.StatusBadGateway, err, "The outside tool %s did not say what it can do", m.Name)
 		}
 		all = append(all, page.Tools...)
 		if page.NextCursor == "" {
@@ -761,12 +761,12 @@ func mcpSend(ctx context.Context, m *cellv1.MCPServer, c remoteCred, h http.Head
 		err = ue.Err // without the URL, which may carry a key
 	}
 	if err != nil {
-		return nil, nil, upstream(http.StatusBadGateway, err, "MCP server %s did not answer", m.Name)
+		return nil, nil, upstream(http.StatusBadGateway, err, "The outside tool %s did not answer", m.Name)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	data, err := mcpBody(resp, 1<<20+1)
 	if err != nil {
-		return nil, nil, upstream(http.StatusBadGateway, err, "MCP server %s did not answer as MCP", m.Name)
+		return nil, nil, upstream(http.StatusBadGateway, err, "The outside tool %s sent an answer nobody can read", m.Name)
 	}
 	if len(data) > 1<<20 {
 		return nil, nil, errorf(http.StatusBadGateway, "The outside tool %s sent more than the cell takes in | An answer may be 1 MB at most. | Ask it for less at once.", m.Name)

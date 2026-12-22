@@ -97,11 +97,11 @@ func TestActionRecordKeepsRefusals(t *testing.T) {
 			t.Errorf("refusal: %+v", a)
 		}
 	}
-	if viewer.Actor != "viewer-user" || viewer.ActorKind != store.ByPerson || !strings.Contains(viewer.Detail, "needs role") ||
+	if viewer.Actor != "viewer-user" || viewer.ActorKind != store.ByPerson || !strings.Contains(viewer.Detail, "takes the role") ||
 		!slices.Equal(viewer.Targets, []string{"app/notes"}) {
 		t.Errorf("viewer: %+v", viewer)
 	}
-	if none.Actor != "none-user" || !strings.Contains(none.Detail, "ask an admin") {
+	if none.Actor != "none-user" || !strings.Contains(none.Detail, "Ask an admin") {
 		t.Errorf("none: %+v", none)
 	}
 	if agent.ActorKind != store.ByAgent || agent.Task != agentWork || !strings.Contains(agent.Detail, "not wiki") ||
@@ -157,7 +157,7 @@ func TestActionRecord(t *testing.T) {
 		!slices.Equal(created.Targets, []string{"user/bob", "group/staff"}) || created.Outcome != store.Succeeded || created.EndedAt == nil {
 		t.Errorf("created: %+v", created)
 	}
-	if failed.Outcome != store.Failed || !strings.Contains(failed.Detail, "required") || !slices.Equal(failed.Targets, []string{"cell"}) {
+	if failed.Outcome != store.Failed || !strings.Contains(failed.Detail, "is missing") || !slices.Equal(failed.Targets, []string{"cell"}) {
 		t.Errorf("failed: %+v", failed)
 	}
 	if restart.ActorKind != store.ByAgent || restart.Actor != opsAccount || restart.Action != "restartApp" || restart.Task != agentWork ||
@@ -300,8 +300,8 @@ func TestCreateUserOwnerName(t *testing.T) {
 	}
 }
 
-// A person's assistant calls only what the contract opens to assistants,
-// as the person; the record says it came through the assistant (E-141).
+// A person's assistant calls everything the contract does not close, as
+// the person; the record says it came through the assistant (E-141, E-710).
 func TestAssistantCalls(t *testing.T) {
 	done := pendingTask("done")
 	done.UID = "u-done"
@@ -314,7 +314,7 @@ func TestAssistantCalls(t *testing.T) {
 	if err := ts.Append(context.Background(), "u-done", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"brief"}]}`)}); err != nil {
 		t.Fatal(err)
 	}
-	// A task the assistant opened or answered is marked (E-205).
+	// A task the assistant opened or answered is its person's (E-710).
 	marked := func(name string) bool {
 		t.Helper()
 		var task cellv1.Task
@@ -323,7 +323,7 @@ func TestAssistantCalls(t *testing.T) {
 		}
 		return task.Annotations[assistantAnnotation] == "true"
 	}
-	if code, body := h.do("POST", "/v0/tasks/done/reply", "assistant", map[string]any{"text": "And?"}); code != 200 || !marked("done") {
+	if code, body := h.do("POST", "/v0/tasks/done/reply", "assistant", map[string]any{"text": "And?"}); code != 200 || marked("done") {
 		t.Errorf("assistant reply: %d %v", code, body)
 	}
 	if code, body := h.do("GET", "/v0/whoami", "assistant", nil); code != 200 || body.(map[string]any)["via"] != "assistant" {
@@ -332,17 +332,19 @@ func TestAssistantCalls(t *testing.T) {
 	if code, body := h.do("GET", "/v0/apps", "assistant", nil); code != 200 {
 		t.Errorf("list apps: %d %v", code, body)
 	}
-	if code, body := h.do("POST", "/v0/tasks", "assistant", map[string]any{"kind": "ask", "app": "notes", "input": "why is notes slow?"}); code != 201 || !marked(field(body, "name").(string)) {
+	if code, body := h.do("POST", "/v0/tasks", "assistant", map[string]any{"kind": "ask", "app": "notes", "input": "why is notes slow?"}); code != 201 || marked(field(body, "name").(string)) {
 		t.Errorf("ask: %d %v", code, body)
 	}
-	for _, call := range [][2]string{{"GET", "/v0/users"}, {"POST", "/v0/apps/notes/restart"}, {"POST", "/v0/changes/x/approve"}} {
-		if code, body := h.do(call[0], call[1], "assistant", nil); code != 403 || !strings.Contains(fmt.Sprint(body), "an assistant may not") {
-			t.Errorf("%s %s: %d %v", call[0], call[1], code, body)
+	for call, want := range map[[2]string]int{{"GET", "/v0/users"}: 200, {"POST", "/v0/apps/notes/restart"}: 202, {"POST", "/v0/changes/x/approve"}: 404,
+		// Closed to every AI, and what goes through callOperation alone.
+		{"POST", "/v0/speech"}: 403, {"POST", "/v0/users/bea/tokens"}: 403} {
+		if code, body := h.do(call[0], call[1], "assistant", nil); code != want {
+			t.Errorf("%s %s: %d %v, want %d", call[0], call[1], code, body, want)
 		}
 	}
 	all, _ := mem.Actions(context.Background(), store.ActionFilter{Limit: 10})
 	slices.SortFunc(all, func(a, b store.Action) int { return strings.Compare(a.Action, b.Action) })
-	if len(all) != 4 || all[0].Action != "approveChange" || all[1].Action != "createTask" || all[2].Action != "replyTask" || all[3].Action != "restartApp" {
+	if len(all) != 6 || all[0].Action != "approveChange" || all[1].Action != "createTask" || all[2].Action != "createUserToken" || all[3].Action != "replyTask" || all[4].Action != "restartApp" || all[5].Action != "speak" {
 		t.Fatalf("recorded %+v", all)
 	}
 	for _, a := range all {
@@ -468,7 +470,7 @@ func TestOwnAssistants(t *testing.T) {
 	if code, body := h.do("DELETE", "/v0/me/assistants", "viewer", nil); code != 200 || field(body, "signedOut") != float64(2) {
 		t.Errorf("sign out all: %d %v", code, body)
 	}
-	if code, body := h.do("DELETE", "/v0/me/assistants", "assistant", nil); code != 403 {
+	if code, body := h.do("DELETE", "/v0/me/assistants", "assistant", nil); code != 200 {
 		t.Errorf("assistant signs out: %d %v", code, body)
 	}
 	all, _ := mem.Actions(context.Background(), store.ActionFilter{Limit: 10})

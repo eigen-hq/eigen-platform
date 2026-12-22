@@ -99,7 +99,7 @@ func (s *Server) addModelKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !cell.LocalModelName.MatchString(req.Name) {
-		return errorf(http.StatusBadRequest, "name %q: lowercase letters, digits and dashes, starting with a letter, at most 40", req.Name)
+		return errorf(http.StatusBadRequest, "%q does not work as a name | It takes small letters, digits and dashes, 40 at most, a letter first. | Try one like office-1.", req.Name)
 	}
 	data, err := s.modelKeys(r.Context())
 	if err != nil {

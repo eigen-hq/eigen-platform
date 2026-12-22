@@ -833,6 +833,11 @@ func (s *Server) routes() []route {
 		// An own app writes with its key, not as a caller (E-239).
 		{"POST", "/v0/apps/{name}/documents", "", s.putAppDocuments},
 		{"GET", "/v0/apps/{name}/documents", "", s.listAppDocuments},
+		// Anything the API does, for whoever works through words (E-710).
+		{"GET", "/v0/operations", RoleNone, s.findOperation},
+		{"POST", callPath, RoleNone, s.callOperation},
+		{"GET", "/v0/me/handoffs/{id}", RoleNone, s.getMyHandoff},
+		{"POST", "/v0/me/handoffs/{id}", RoleNone, s.finishMyHandoff},
 		{"POST", "/v0/context", RoleNone, s.createContextEntry},
 		{"GET", "/v0/context/{id}", RoleNone, s.getContextEntry},
 		{"PUT", "/v0/context/{id}", RoleNone, s.updateContextEntry},
@@ -892,28 +897,15 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				s.fail(w, r, err)
 				return
 			}
-			// A support account without a running grant calls nothing but
-			// whoami (E-405), not even what is open to everyone signed in.
-			noGrant := c.Support != "" && c.Role == RoleNone && rt.method+" "+rt.path != "GET /v0/whoami"
-			if got, ok := rank[c.Role]; noGrant || (!ok || got < rank[rt.role]) && !granted[c.Role][rt.method+" "+rt.path] && !supportMay(c.Role, rt) && !s.memberMay(r, c, rt) && !s.ownerMay(r, c, rt) {
-				if c.Support != "" {
-					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s may not call %s %s as support (%s)", c.Username, rt.method, rt.path, c.Support))
-					return
-				}
-				if why := s.memberWhy(r, c, rt); why != "" {
-					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "%s", why))
-					return
-				}
-				if c.Role == RoleNone {
-					s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "You cannot open this yet | %s is in none of the groups that can: %s. | Ask an admin for access.", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", ")))
-					return
-				}
-				s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "You cannot do this | It takes the role %s, and yours is %s. | Ask an admin to do it, or for the role.", rt.role, c.Role))
+			if err := s.roleMay(r, c, rt); err != nil {
+				s.refuse(rt, w, r, c, err)
 				return
 			}
-			if c.Via == ViaAssistant && !forAssistants(rt) {
-				s.refuse(rt, w, r, c, errorf(http.StatusForbidden, "an assistant may not call %s %s: do it in the console", rt.method, rt.path))
-				return
+			if c.Via == ViaAssistant {
+				if err := directly(r.Context(), rt); err != nil {
+					s.refuse(rt, w, r, c, err)
+					return
+				}
 			}
 			if c.Via == ViaApp {
 				if err := s.appMay(r.Context(), c.App, rt); err != nil {
@@ -1037,7 +1029,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			}
 		}
 		// Support's reads are recorded too (E-392).
-		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && !unrecorded[rt.method+" "+rt.path] {
+		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && (!unrecorded[rt.method+" "+rt.path] || c != nil && c.Role == RoleAgent && rt.path == callPath) {
 			s.act(run, w, r, c)
 			return
 		}
@@ -1045,6 +1037,28 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			s.fail(w, r, err)
 		}
 	}
+}
+
+// roleMay refuses a call c's role does not reach.
+func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
+	call := rt.method + " " + rt.path
+	// A support account without a running grant calls nothing but whoami
+	// (E-405), not even what is open to everyone signed in.
+	noGrant := c.Support != "" && c.Role == RoleNone && call != "GET /v0/whoami"
+	got, ok := rank[c.Role]
+	if !noGrant && (ok && got >= rank[rt.role] || granted[c.Role][call] || supportMay(c.Role, rt) || s.memberMay(r, c, rt) || s.ownerMay(r, c, rt)) {
+		return nil
+	}
+	if c.Support != "" {
+		return errorf(http.StatusForbidden, "%s may not call %s as support (%s)", c.Username, call, c.Support)
+	}
+	if why := s.memberWhy(r, c, rt); why != "" {
+		return errorf(http.StatusForbidden, "%s", why)
+	}
+	if c.Role == RoleNone {
+		return errorf(http.StatusForbidden, "You cannot open this yet | %s is in none of the groups that can: %s. | Ask an admin for access.", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", "))
+	}
+	return errorf(http.StatusForbidden, "You cannot do this | It takes the role %s, and yours is %s. | Ask an admin to do it, or for the role.", rt.role, c.Role)
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -1061,9 +1075,9 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 func unexpected(err error) *Error {
 	return &Error{
 		Status: http.StatusInternalServerError,
-		Msg:    "The platform could not finish this request",
-		Detail: "One of its parts failed on its side. The details name which.",
-		Next:   []Step{{Text: "Try again in a minute."}, {Text: "If it fails again, ask the ops agent: it reads the platform's logs."}},
+		Msg:    "That did not work",
+		Detail: "A part of the platform failed, not you. What was there before is still there.",
+		Next:   []Step{{Text: "Try again in a minute."}, {Text: "If it stays like this, let the Ops agent look into it."}},
 		Raw:    err.Error(),
 	}
 }
@@ -1119,26 +1133,33 @@ func (e *Error) Error() string {
 }
 
 // errorf is a failure in one line, its parts in the order a person asks
-// (E-710): "What happened | Why | What to do (operationId) | raw: technical
+// (E-720): "What happened | Why | What to do (operationId) | raw: technical
 // text". Ids of tasks, deploys and the like, status codes and an upstream's
 // words belong into raw. What only a program can cause may stay one sentence
 // that names the field.
 func errorf(status int, format string, args ...any) *Error {
 	e := &Error{Status: status}
-	parts := strings.SplitN(fmt.Sprintf(format, args...), " | ", strings.Count(format, " | ")+1)
+	asked := strings.Split(format, " | ")
+	parts := strings.SplitN(fmt.Sprintf(format, args...), " | ", len(asked))
 	e.Msg = parts[0]
-	for _, p := range parts[1:] {
+	for i, p := range parts[1:] {
 		if raw, ok := strings.CutPrefix(p, "raw: "); ok {
 			e.Raw = raw
 		} else if e.Detail == "" {
-			// A cause that came in as an argument may start small and end in two stops.
-			e.Detail = strings.ToUpper(p[:1]) + strings.ReplaceAll(p[1:], "..", ".")
+			if causeGiven.MatchString(asked[i+1]) {
+				p = strings.ToUpper(p[:1]) + strings.ReplaceAll(p[1:], "..", ".")
+			}
+			e.Detail = p
 		} else {
 			e.Next = append(e.Next, stepOf(p))
 		}
 	}
 	return e
 }
+
+// causeGiven is a cause whose first sentence is an argument: it may start
+// small and bring its own full stop.
+var causeGiven = regexp.MustCompile(`^%(\[\d\])?[sv]\.( |$)`)
 
 var stepOperation = regexp.MustCompile(` \(([a-z][A-Za-z]+)\)$`)
 
@@ -1155,7 +1176,7 @@ func stepOf(text string) Step {
 // and the part's own error is the evidence.
 func upstream(status int, err error, format string, args ...any) *Error {
 	return &Error{Status: status, Msg: fmt.Sprintf(format, args...), Raw: err.Error(),
-		Next: []Step{{Text: "Try again in a minute."}, {Text: "If it fails again, ask the ops agent: it reads the platform's logs."}}}
+		Next: []Step{{Text: "Try again in a minute."}, {Text: "If it stays like this, let the Ops agent look into it."}}}
 }
 
 // codeOf is the code of an error without one of its own: its status's.

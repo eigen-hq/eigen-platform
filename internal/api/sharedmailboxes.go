@@ -239,7 +239,7 @@ func (s *Server) oneShared(ctx context.Context, mb Mailboxes, name string) (shar
 // nobody's yet, also not a person's who could get a mailbox of it later.
 func (s *Server) sharedName(ctx context.Context, name, domain string) error {
 	if !mailboxName.MatchString(name) || len(name) > 64 {
-		return errorf(http.StatusBadRequest, "%q is no plain mail address: use lowercase letters, digits and . _ -, such as contact", name)
+		return errorf(http.StatusBadRequest, "%q does not work as an address | It takes small letters, digits, dots, dashes and underscores. | Try one like contact.", name)
 	}
 	if slices.Contains(stalwart.Reserved, name) {
 		return errorf(http.StatusConflict, "This address is reserved | The mail server needs %s@ itself. | Pick another one.", name)
@@ -281,7 +281,7 @@ func (s *Server) createSharedMailbox(w http.ResponseWriter, r *http.Request, _ *
 	}
 	req.Description = strings.TrimSpace(req.Description)
 	if req.Description == "" || len(req.Description) > 100 {
-		return errorf(http.StatusBadRequest, "description: what people call it, such as Contact; at most 100 characters")
+		return errorf(http.StatusBadRequest, "The name is missing or too long | People see it beside the address. | Enter one like Contact.")
 	}
 	unlock, err := s.lock(r.Context(), lockMail)
 	if err != nil {
@@ -357,7 +357,7 @@ func (s *Server) share(ctx context.Context, mb Mailboxes, name, description stri
 	}
 	description = cmp.Or(strings.TrimSpace(description), boxes[i].Description, name)
 	if len(description) > 100 {
-		return errorf(http.StatusBadRequest, "description: at most 100 characters")
+		return errorf(http.StatusBadRequest, "This is too long | 100 characters are the most. | Say it shorter.")
 	}
 	// The person's mailbox goes as with removeMailbox: a restore of an
 	// older copy must not bring its passwords back (E-276).

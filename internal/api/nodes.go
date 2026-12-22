@@ -305,7 +305,7 @@ func (s *Server) describeMachine(w http.ResponseWriter, r *http.Request, _ *Call
 		m.Trusted = *req.Trusted
 	}
 	if errs := validation.IsValidLabelValue(m.Site); len(errs) > 0 {
-		return errorf(http.StatusBadRequest, "site %q: a short name of letters, digits, '-', '_' and '.', starting and ending with a letter or digit, at most 63 characters", m.Site)
+		return errorf(http.StatusBadRequest, "%q does not work as a place | Letters, digits, dashes and dots, 63 at most, no spaces. | Try one like berlin.", m.Site)
 	}
 	on, err := s.running(ctx)
 	if err != nil {
@@ -346,7 +346,7 @@ func (s *Server) planMachine(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	now := time.Now()
 	if !req.Until.After(now) || req.Until.Sub(now) > cell.MaxPlanned {
-		return errorf(http.StatusBadRequest, "until: a time in the next 24 hours; planned work ends by itself so a forgotten one does not switch the healing off for good")
+		return errorf(http.StatusBadRequest, "This is too long | For at most 24 hours, so nobody forgets that the cell repairs nothing meanwhile. | Pick an earlier end.")
 	}
 	until := req.Until.UTC().Truncate(time.Second)
 	actionDetail(r.Context(), "until "+until.Format(cell.Stamp))

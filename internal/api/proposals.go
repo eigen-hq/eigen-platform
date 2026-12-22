@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -131,7 +132,7 @@ func backupDone(ctx context.Context, s *Server, _ []byte) (string, error) {
 	case err != nil:
 		return "", err
 	case t.Check.State == cell.CheckFailed:
-		return "", errorf(http.StatusBadRequest, "the check of the backup target failed: %s", t.Check.Message)
+		return "", errorf(http.StatusBadRequest, "Backups cannot go there yet | The cell tried it and did not get through. | Check address, folder and keys. | raw: %s", t.Check.Message)
 	}
 	if t.Check.State == cell.CheckRunning {
 		return "the backup target's check passed; " + strings.TrimPrefix(t.Check.Message, cell.CheckSwitching), nil
@@ -231,7 +232,7 @@ func proposeDeploy(body []byte) (any, []string, error) {
 	switch q.Kind {
 	case "image", "git":
 		if strings.TrimSpace(q.URL) == "" {
-			return nil, nil, errorf(http.StatusBadRequest, "url: the image reference or the repository's https link")
+			return nil, nil, errorf(http.StatusBadRequest, "The link is missing | It leads to the repository or the image of the app. | Copy it from the project's page.")
 		}
 	case "catalog":
 		if q.Catalog == "" {
@@ -426,7 +427,30 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		return errorf(http.StatusConflict, "The agent proposes something else by now | Your answer was for the earlier plan. | Look at it again, then decide. | raw: task %s, step %d", t.Name, p.Step)
 	}
 	if p.Sent != nil {
-		return errorf(http.StatusConflict, "the call of step %d went out of the cell and does not go again: reply to tell the agent", p.Step)
+		return errorf(http.StatusConflict, "This went out already | It is not sent twice. | Tell the agent if something is missing. | raw: step %d", p.Step)
+	}
+	// An assistant approves for its person; what only they enter, they enter
+	// themselves, with a link (E-710).
+	if c.Via != "" && len(req.Credentials) > 0 {
+		return errorf(http.StatusForbidden, "only the person enters %s: approve without it, and they get a link", strings.Join(slices.Sorted(maps.Keys(req.Credentials)), ", "))
+	}
+	if c.Via != "" && len(p.Credentials) > 0 {
+		op, err := callableOf("approveProposal")
+		if err != nil {
+			return err
+		}
+		enter := make([]string, 0, len(p.Credentials))
+		for _, f := range p.Credentials {
+			enter = append(enter, "credentials."+f)
+		}
+		actionDetail(ctx, "a link for the person to enter "+strings.Join(p.Credentials, ", "))
+		return s.handOff(w, r, op, planOperation{Operation: op.ID, Path: strs{"name": t.Name}, Body: map[string]json.RawMessage{"step": json.RawMessage(strconv.Itoa(int(p.Step)))}},
+			enter, handoff{Account: c.ID, By: c.Via})
+	}
+	if why := forGood(p); why != "" {
+		if err := saidYes(ctx, c, why); err != nil {
+			return err
+		}
 	}
 	// Checked before anything of the plan runs.
 	trusted, err := s.trustingSteps(ctx, c, p, req.Trust)
@@ -587,7 +611,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		var refused *Error
 		why := "its reply failed"
 		if errors.As(err, &refused) {
-			why = refused.Msg
+			why = refused.Error()
 		}
 		if err := s.onProposal(ctx, name, p.Step, p.Operation, func(t *cellv1.Task, q *cellv1.TaskProposal) error {
 			if q.Sent == nil {

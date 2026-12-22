@@ -59,7 +59,7 @@ func runnableOf(cc *cellv1.ChangeCommand, app *cellv1.App) (runnable, string) {
 		}
 		x = runnable{slices.Clone(cc.Argv), cmp.Or(cc.Container, "app"), argvTimeout}
 	default:
-		return x, "the change names no command"
+		return x, "This does not say what should run. Ask for the change again."
 	}
 	if cc.User != "" {
 		x.argv = append([]string{"runuser", "-u", cc.User, "--"}, x.argv...)
@@ -76,7 +76,7 @@ func runnableOf(cc *cellv1.ChangeCommand, app *cellv1.App) (runnable, string) {
 func (r *ChangeReconciler) command(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
 	cc := cr.Spec.Command
 	if cc == nil {
-		return end(cellv1.RunFailed, "the change names no command")
+		return end(cellv1.RunFailed, "This does not say what should run. Ask for the change again.")
 	}
 	what := "The command " + cc.Says() + " in " + app.Name
 	if len(cc.Help) > 0 {
@@ -141,7 +141,7 @@ func (r *ChangeReconciler) command(ctx context.Context, cr *cellv1.ChangeRequest
 	}
 	cr.Status.PreviousSpec = &apiextensionsv1.JSON{Raw: prev}
 	cr.Status.BaseGeneration, cr.Status.AppliedGeneration = app.Generation, app.Generation
-	cr.Status.Message = "waiting for the health check"
+	cr.Status.Message = "checking that everything works"
 	return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, cr)
 }
 
@@ -234,7 +234,7 @@ func (r *ChangeReconciler) call(ctx context.Context, cr *cellv1.ChangeRequest, a
 	}
 	cr.Status.PreviousSpec = &apiextensionsv1.JSON{Raw: prev}
 	cr.Status.BaseGeneration, cr.Status.AppliedGeneration = app.Generation, app.Generation
-	cr.Status.Message = fmt.Sprintf("%s answered %d; waiting for the health check", app.Name, o.Status)
+	cr.Status.Message = fmt.Sprintf("%s took it; checking that everything works", app.Name)
 	return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, cr)
 }
 

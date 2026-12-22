@@ -314,7 +314,7 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request, c *Caller, targ
 	if at := r.URL.Query().Get("end"); at != "" {
 		t, err := time.Parse(time.RFC3339, at)
 		if err != nil || t.After(s.now()) {
-			return errorf(http.StatusBadRequest, "end must be a time (RFC 3339) that is not in the future")
+			return errorf(http.StatusBadRequest, "This moment has not come yet | Only what has happened can be shown. | Pick an earlier time. | raw: end: RFC 3339")
 		}
 		end = t
 	}
@@ -342,7 +342,7 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request, c *Caller, targ
 	}
 	wg.Wait()
 	if err := errors.Join(errs...); err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "The metrics store does not answer")
+		return upstream(http.StatusServiceUnavailable, err, "The measurements do not answer right now")
 	}
 	byTime := map[time.Time]map[string]any{}
 	for i, res := range results {
@@ -375,7 +375,7 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request, c *Caller, targ
 	if readsActions(c) && s.Actions != nil {
 		marks, err := s.Actions.Actions(ctx, store.ActionFilter{Target: target, Since: end.Add(-span), Until: end, Limit: maxMarks})
 		if err != nil {
-			return upstream(http.StatusServiceUnavailable, err, "The action record cannot be read")
+			return upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 		}
 		slices.Reverse(marks)
 		out["actions"] = marks

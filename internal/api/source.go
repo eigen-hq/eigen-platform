@@ -54,7 +54,7 @@ func (s *Server) switchSource(w http.ResponseWriter, r *http.Request, c *Caller)
 	last := cell.LastDeploy(app, deploys)
 	if last != nil && last.Status.Stage == cellv1.DeployReady && last.Spec.Input.Kind == "git" && last.Spec.Input.Path == in.Path &&
 		cell.GitRepo(last.Spec.Input.URL) == cell.GitRepo(in.URL) {
-		return errorf(http.StatusConflict, "app %s comes from this repository already: say what it follows with its updates (setDeployUpdates on %s)", app.Name, last.Name)
+		return errorf(http.StatusConflict, "%[1]s comes from this repository already | So there is nothing to switch. | Choose on its page what it follows: releases or every change. | raw: setDeployUpdates on %[2]s", app.Name, last.Name)
 	}
 	refs, err := s.refs(ctx, in.URL)
 	if err != nil {
@@ -62,7 +62,7 @@ func (s *Server) switchSource(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	if usesAccess(c) {
 		if a := s.adaptsFound(ctx, in.URL); a != nil {
-			return errorf(http.StatusConflict, "url: this is a changed copy of %s. Point the app at it as a changed copy (setAdaptation), so your changes stay with the project's updates", a.Project)
+			return errorf(http.StatusConflict, "This is a changed copy of %s | Added as it is, it would miss the updates of the original. | Choose Your own changes on the app's page, so both stay together. | raw: setAdaptation", a.Project)
 		}
 	}
 	var updates *cellv1.DeployUpdates
@@ -70,7 +70,7 @@ func (s *Server) switchSource(w http.ResponseWriter, r *http.Request, c *Caller)
 	case cellv1.FollowReleases:
 		tag, _ := newestRelease(refs)
 		if tag == "" {
-			return errorf(http.StatusBadRequest, "follow: the repository has no releases (version tags such as v1.4.0): follow its commits instead")
+			return errorf(http.StatusBadRequest, "This project publishes no releases | There are no versions like v1.4.0. | Follow every change instead.")
 		}
 		in.Ref = cmp.Or(in.Ref, tag)
 		updates = &cellv1.DeployUpdates{Follow: follow, Apply: req.Apply, Since: tag}
@@ -79,12 +79,12 @@ func (s *Server) switchSource(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 	case cellv1.FollowCommits:
 		if !isBranch(refs, in.Ref) {
-			return errorf(http.StatusBadRequest, "follow: %s is no branch, so it gets no new commits: name a branch, or follow the releases", in.Ref)
+			return errorf(http.StatusBadRequest, "%s never changes | It is one fixed version, so there is nothing to follow. | Name a branch, or follow the releases.", in.Ref)
 		}
 		updates = &cellv1.DeployUpdates{Follow: follow, Apply: req.Apply}
 	}
 	if resolveRef(refs, in.Ref) == "" && !commitID.MatchString(in.Ref) {
-		return errorf(http.StatusBadRequest, "ref: the repository has no branch, tag or commit %s", cmp.Or(in.Ref, "of its own yet"))
+		return errorf(http.StatusBadRequest, "The repository has no version %s | It was renamed, or there is a typo. | Look at the repository for its name.", cmp.Or(in.Ref, "of its own yet"))
 	}
 	// The app's data is from the version it runs: an older one may not read
 	// it, and the way back would be a restore.

@@ -578,7 +578,7 @@ func (s *Server) trustingSteps(ctx context.Context, c *Caller, p *cellv1.TaskPro
 	if len(trust) == 0 {
 		return nil, nil
 	}
-	if c.Role != RoleAdmin || c.Via != "" {
+	if c.Role != RoleAdmin || c.Via == ViaApp {
 		return nil, errorf(http.StatusForbidden, "This needs an admin in person | It lets agents act in an app without asking. | Ask an admin.")
 	}
 	noRule := func(step int, detail string) error {
@@ -647,7 +647,7 @@ func (s *Server) learn(ctx context.Context, c *Caller, t *cellv1.Task, values st
 		return "\nThe rules did not go in: the plan's answer does not read"
 	}
 	var pl plan
-	if err := json.Unmarshal([]byte(values), &pl); err == nil && c.Role == RoleAdmin && c.Via == "" {
+	if err := json.Unmarshal([]byte(values), &pl); err == nil && c.Role == RoleAdmin && c.Via != ViaApp {
 		passed := map[string][]cellv1.AppCall{}
 		for i, st := range pl.Steps {
 			if o := st.Offer; o != nil && o.Never == "" && o.By == 0 && trusted[i+1].rule.Call == nil && i < len(res.Steps) && res.Steps[i].Outcome == stepDone {

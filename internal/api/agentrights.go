@@ -374,11 +374,11 @@ func (s *Server) answerRight(w http.ResponseWriter, r *http.Request, c *Caller) 
 	})
 }
 
-// inPerson lets only a person signed in to the console give a right: not
-// their assistant, an app or an outside agent with their token (E-141).
+// inPerson lets only an admin give a right, themselves or through their
+// assistant (E-710), not an app acting for them.
 func inPerson(c *Caller) error {
-	if c.Role != RoleAdmin || c.Via != "" {
-		return errorf(http.StatusForbidden, "an admin gives an agent a right in the console, in person")
+	if c.Role != RoleAdmin || c.Via == ViaApp {
+		return errorf(http.StatusForbidden, "an admin gives an agent a right, not an app")
 	}
 	return nil
 }

@@ -35,7 +35,7 @@ func (s *Server) setAppCredentials(w http.ResponseWriter, r *http.Request, c *Ca
 	case app.Spec.Owner != "" && c.Username != app.Spec.Owner:
 		return errorf(http.StatusForbidden, "This is someone's own app | %s belongs to %s, and only they enter its keys. | Ask them.", app.Name, app.Spec.Owner)
 	case len(req.Values) == 0:
-		return errorf(http.StatusBadRequest, "give values")
+		return errorf(http.StatusBadRequest, "Nothing is entered yet | All fields are empty. | Fill in one, then save.")
 	}
 	data := map[string][]byte{}
 	names := make([]string, 0, len(req.Values))
@@ -45,9 +45,9 @@ func (s *Server) setAppCredentials(w http.ResponseWriter, r *http.Request, c *Ca
 		case at < 0:
 			return errorf(http.StatusBadRequest, "app %s reads no credential %q", app.Name, name)
 		case v == "" && !app.Spec.Needs.Credentials[at].Optional:
-			return errorf(http.StatusBadRequest, "credential %s: %s needs it, so it cannot be taken away; give 1 to %d bytes", name, app.Name, maxCredential)
+			return errorf(http.StatusBadRequest, "This key is needed | %[2]s does not work without %[1]s. | Enter a new one instead. | raw: 1 to %[3]d bytes", name, app.Name, maxCredential)
 		case len(v) > maxCredential:
-			return errorf(http.StatusBadRequest, "credential %s: give 1 to %d bytes", name, maxCredential)
+			return errorf(http.StatusBadRequest, "The value for %s is empty or too long | It takes %d characters at most. | Enter it as you got it.", name, maxCredential)
 		case v == "":
 			data[name] = nil
 		default:

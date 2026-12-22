@@ -102,7 +102,7 @@ func TestSensorAlerts(t *testing.T) {
 
 	// An admin decides; then Ops' verdict changes nothing.
 	harmless := map[string]any{"verdict": "harmless", "reason": "Our import runs a shell."}
-	for _, who := range []string{"agent", "assistant", "viewer", "auditor"} {
+	for _, who := range []string{"agent", "viewer", "auditor"} {
 		if code, body := h.do("POST", "/v0/alerts/"+shell.Name+"/decide", who, harmless); code != 403 {
 			t.Errorf("%s decided: %d %v", who, code, body)
 		}
