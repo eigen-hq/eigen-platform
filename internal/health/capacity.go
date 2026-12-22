@@ -209,6 +209,19 @@ func Size(b float64) string {
 	return fmt.Sprintf("%.0f GB", b/(1<<30))
 }
 
+// Left says bytes that are free, never rounded up: "it needs 3 GB" beside
+// "3 GB free" would say that it fits.
+func Left(b float64) string {
+	g := b / (1 << 30)
+	switch {
+	case g >= 10:
+		b = math.Floor(g) * (1 << 30)
+	case g >= 1:
+		b = math.Floor(g*10) / 10 * (1 << 30)
+	}
+	return Size(b)
+}
+
 // Loads are the ready machines that are not leaving (E-266), by name, with
 // what the given pods on them request.
 func Loads(nodes []corev1.Node, said map[string]cell.Machine, pods []corev1.Pod) []MachineLoad {

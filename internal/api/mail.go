@@ -648,20 +648,6 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 	if o == nil {
 		return errorf(http.StatusBadRequest, "This cell sends its mail through another server | So there are no mailboxes here. | An admin can set up the cell's own under Mail (getMail)")
 	}
-	if err := s.startMail(r.Context(), o); err != nil {
-		return err
-	}
-	m := keycloak.Mail{Host: cell.OwnMailHost, Port: cell.OwnMailPort, From: o.from()}
-	check := s.CheckMail
-	if check == nil {
-		check = checkSMTP
-	}
-	if err := check(r.Context(), m); err != nil {
-		if s.now().Sub(o.wanted) < mailStartsFor {
-			return mailStarts(err)
-		}
-		return errorf(http.StatusBadRequest, "The cell's own mail server does not answer | Nothing was changed. | Try again in a minute. | raw: %v", err)
-	}
 	users, err := s.Identity.ListUsers(r.Context())
 	if err != nil {
 		return identityError(err)
@@ -691,6 +677,21 @@ func (s *Server) setOwnMail(w http.ResponseWriter, r *http.Request) error {
 		return errorf(http.StatusBadRequest, "The cell has nobody to try it with | None of the outside addresses it knows takes mail. | %[2]s | raw: %[1]v", err, needAddress)
 	} else if err != nil {
 		return errorf(http.StatusBadRequest, "The cell cannot send mail right now | Nothing went out. | Check under Mail what is missing (getMail) | raw: %v", err)
+	}
+	// Only now: a host that blocks port 25 has no use for the server.
+	if err := s.startMail(r.Context(), o); err != nil {
+		return err
+	}
+	m := keycloak.Mail{Host: cell.OwnMailHost, Port: cell.OwnMailPort, From: o.from()}
+	check := s.CheckMail
+	if check == nil {
+		check = checkSMTP
+	}
+	if err := check(r.Context(), m); err != nil {
+		if s.now().Sub(o.wanted) < mailStartsFor {
+			return mailStarts(err)
+		}
+		return errorf(http.StatusBadRequest, "The cell's own mail server does not answer | Nothing was changed. | Try again in a minute. | raw: %v", err)
 	}
 	return s.saveMail(w, r, m)
 }

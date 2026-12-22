@@ -14,6 +14,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
@@ -1236,4 +1237,78 @@ func TestMailboxApps(t *testing.T) {
 	}
 	now = now.Add(2 * time.Minute)
 	sync("alice", "bob", "carol")
+}
+
+// A mail server nothing uses does not run (E-796). What only reads finds it
+// empty, the first mailbox asks the operator to start it and says come back,
+// and the same call works once it runs.
+func TestFirstMailboxStartsTheMailServer(t *testing.T) {
+	ctx := context.Background()
+	own := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail},
+		Data: map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY", cell.OwnMailAsleep: "268435456"}}
+	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "a", Labels: map[string]string{"node-role.kubernetes.io/control-plane": "true"}},
+		Status: corev1.NodeStatus{Allocatable: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("128Mi")}, Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}
+	h := newHarness(t, own, node, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org"}})
+	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
+	h.server.Mailboxes = mail
+	h.do("POST", "/v0/users", "admin", map[string]any{"username": "alice", "name": "Alice"})
+	wish := func() string {
+		t.Helper()
+		if err := h.server.Kube.Get(ctx, client.ObjectKeyFromObject(own), own); err != nil {
+			t.Fatal(err)
+		}
+		return own.Data[cell.OwnMailWanted]
+	}
+
+	if code, body := h.do("GET", "/v0/mail", "admin", nil); code != 200 || field(field(body, "ownServer"), "asleep") != true {
+		t.Errorf("mail: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/mailboxes", "admin", nil); code != 200 || wish() != "" {
+		t.Errorf("reading: %d %v, wish %q", code, body, wish())
+	}
+	if code, body := h.do("POST", "/v0/users/alice/mailbox", "admin", nil); code != 409 || field(body, "code") != "no-room" || wish() != "" {
+		t.Fatalf("without room: %d %v, wish %q", code, body, wish())
+	}
+	node.Status.Allocatable[corev1.ResourceMemory] = resource.MustParse("2Gi")
+	if err := h.server.Kube.Status().Update(ctx, node); err != nil {
+		t.Fatal(err)
+	}
+	for path, body := range map[string]any{"/v0/users/alice/mailbox": nil, "/v0/shared-mailboxes": map[string]any{"name": "contact", "description": "Contact"}} {
+		if code, out := h.do("POST", path, "admin", body); code != 503 || field(out, "code") != "mail-starts" || wish() == "" || len(mail.boxes)+len(mail.shared) != 0 {
+			t.Fatalf("%s asleep: %d %v, wish %q", path, code, out, wish())
+		}
+	}
+	delete(own.Data, cell.OwnMailAsleep) // the operator started it
+	if err := h.server.Kube.Update(ctx, own); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := h.do("POST", "/v0/users/alice/mailbox", "admin", nil); code != 201 {
+		t.Errorf("once it runs: %d %v", code, out)
+	}
+}
+
+// A note that the server sleeps never stands in for its answer: with a pod it
+// runs, and what a restore brings back is checked once it answers.
+func TestAsleepIsNoAnswer(t *testing.T) {
+	ctx := context.Background()
+	own := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail},
+		Data: map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY", cell.OwnMailAsleep: "268435456"}}
+	revoke := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailRevoke}, Data: map[string][]byte{cell.MailRevokeCheck: []byte("restore-1")}}
+	h := newHarness(t, own, revoke)
+	h.server.Mailboxes = &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
+	if !h.server.MailAsleep(ctx) {
+		t.Error("stopped and noted: asleep")
+	}
+	if err := h.server.syncAdminMail(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.server.Kube.Get(ctx, client.ObjectKeyFromObject(revoke), revoke); err != nil || revoke.Data[cell.MailRevokeCheck] == nil {
+		t.Errorf("the restore's check is gone before the server answered: %v %v", revoke.Data, err)
+	}
+	if err := h.server.Kube.Create(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "mail-1", Labels: map[string]string{"app.kubernetes.io/name": cell.OwnMailApp}}}); err != nil {
+		t.Fatal(err)
+	}
+	if h.server.MailAsleep(ctx) {
+		t.Error("it has a pod: it runs, and its silence is no answer")
+	}
 }

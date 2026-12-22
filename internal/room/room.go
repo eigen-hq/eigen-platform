@@ -426,9 +426,9 @@ func (m *Machines) judge(w Wish) Fit {
 		}
 		if x.free() < p {
 			if free < f.Memory {
-				return no(Memory, "It needs %s of memory, and %s is free.", health.Size(float64(f.Memory)), health.Size(float64(free)))
+				return no(Memory, "It needs %s of memory, and %s is free.", health.Size(float64(f.Memory)), health.Left(float64(free)))
 			}
-			return no(OneMachine, "One part of it needs %s of memory on a single machine, and none has more than %s left for it.", health.Size(float64(p)), health.Size(float64(x.free())))
+			return no(OneMachine, "One part of it needs %s of memory on a single machine, and none has more than %s left for it.", health.Size(float64(p)), health.Left(float64(x.free())))
 		}
 		x.Requested += p
 	}
@@ -437,7 +437,7 @@ func (m *Machines) judge(w Wish) Fit {
 		for _, d := range slices.Backward(disks) {
 			have, _ := m.Disk()
 			if have < d {
-				return no(Disk, "It needs %s of disk in one piece, and the disks have at most %s free for it.", health.Size(float64(d)), health.Size(float64(have)))
+				return no(Disk, "It needs %s of disk in one piece, and the disks have at most %s free for it.", health.Size(float64(d)), health.Left(float64(have)))
 			}
 			// ponytail: its copies on other machines are not counted; Longhorn
 			// runs a volume with fewer copies until there is room.
@@ -474,7 +474,7 @@ func (m *Machines) startMail() (stops []string, why string) {
 		}
 	}
 	if x.free() < m.mail {
-		return nil, fmt.Sprintf("The mail server starts when somebody needs it and takes %s of memory on the first machine, which has %s free.", health.Size(float64(m.mail)), health.Size(float64(x.free())))
+		return nil, fmt.Sprintf("The mail server starts when somebody needs it and takes %s of memory on the first machine, which has %s free.", health.Size(float64(m.mail)), health.Left(float64(x.free())))
 	}
 	x.Requested, m.mail = x.Requested+m.mail, 0
 	return stops, ""
@@ -494,7 +494,7 @@ func (m *Machines) service(w Wish) Fit {
 	}
 	x := &m.list[i]
 	if have := x.free(); have < w.Service {
-		f.Fits, f.Code, f.Why = No, Memory, fmt.Sprintf("It needs %s of memory, and no machine has more than %s free.", health.Size(float64(w.Service)), health.Size(float64(have)))
+		f.Fits, f.Code, f.Why = No, Memory, fmt.Sprintf("It needs %s of memory, and no machine has more than %s free.", health.Size(float64(w.Service)), health.Left(float64(have)))
 		return f
 	}
 	x.Requested += w.Service

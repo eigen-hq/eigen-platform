@@ -280,7 +280,7 @@ func roomFor(machines []cell.MachineRoom, need int64) string {
 	case best < 0:
 		return "a copy needs " + gib(need) + "; no machine takes new copies now"
 	}
-	return fmt.Sprintf("a copy needs %s; the most a machine has free is %s (%s)", gib(need), gib(max(best, 0)), at)
+	return fmt.Sprintf("a copy needs %s; the most a machine has free is %s (%s)", gib(need), health.Left(float64(max(best, 0))), at)
 }
 
 // mostFree is the most memory an open machine has free and its name; -1

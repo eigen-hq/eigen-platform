@@ -13,6 +13,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // extraView is a service that runs only where memory is left for it
@@ -150,7 +151,7 @@ func (s *Server) extraAway(ctx context.Context, name, what, until string) *Error
 	case cell.ScanPhaseNoRoom:
 		return &Error{Status: http.StatusServiceUnavailable, Code: name + "-waits", Msg: what + " waits for a machine with room",
 			Detail: fmt.Sprintf("It needs %s of memory, and %s; the most a machine has free is %s (%s). It starts by itself once there is room: add a machine, or remove an app nobody needs. %s",
-				gib(st.Need), st.Why, gib(st.Free), st.Machine, until),
+				gib(st.Need), st.Why, health.Left(float64(st.Free)), st.Machine, until),
 			Next: []Step{{Text: "See what helps under Machines", Operation: "listExtras"}}}
 	case cell.ScanPhaseStarting:
 		why := "It is ready in a few minutes."
