@@ -19,6 +19,7 @@
 
   let { change: c, title, admin, ondecided }: { change: Change; title: string; admin: boolean; ondecided: () => void } = $props();
 
+  const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const agent = $derived(c.requester.kind === "Agent");
   const who = $derived(agent ? `The ${c.requester.name} agent` : c.requester.name);
   const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).slice(0, 2).join("");
@@ -116,6 +117,9 @@
   }
 </script>
 
+{#if c.removal}
+  <div class="prow" class:warn={c.deleteData}><span class="mt neu"><Icon name={c.deleteData ? "warn" : "files"} /></span><span class="nm">What goes, and what stays<small>{c.removal.says}{#if c.removal.lastBackup}{" "}The last one is from {full(c.removal.lastBackup)}.{/if}</small></span></div>
+{/if}
 <div class="prow">
   <span class="ld">{#if agent}<Mascot mood="ask" size={28} />{:else}<span class="fa" data-i={initials(c.requester.name)}></span>{/if}</span>
   <span class="nm">{who} {agent ? "recommends it" : "asks for it"}<small>{sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) || (c.mayDecide ? "No reason given." : "An admin decides.")}</small></span>

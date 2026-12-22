@@ -47,13 +47,19 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		return err
 	}
 	v := changeForAgent(c, viewChange(cr))
-	// An approval names the app as it is now (E-247).
-	if c.Role != RoleAgent && cr.Spec.Approval.Decision == "" {
+	// An approval names the app as it is now (E-247), and a removal what
+	// goes with it (E-796).
+	if asks := c.Role != RoleAgent && cr.Spec.Approval.Decision == ""; asks || cr.Spec.Action == "remove" {
 		app, err := s.appNow(ctx, cr.Spec.App)
 		if err != nil {
 			return err
 		}
-		v.Revision = revisionOf(app)
+		if asks {
+			v.Revision = revisionOf(app)
+		}
+		if v.Removal, err = s.removal(ctx, cr, app); err != nil {
+			return err
+		}
 	}
 	writeJSON(w, http.StatusAccepted, v)
 	return nil
