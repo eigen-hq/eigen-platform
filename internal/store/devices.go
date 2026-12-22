@@ -33,7 +33,7 @@ type Device struct {
 }
 
 // DeviceCare is what people and the cell's rules decided about a device
-// (E-790).
+// (E-830).
 type DeviceCare struct {
 	// Lost is since when it is reported lost, and by whom.
 	Lost   *time.Time `json:"lost,omitempty"`

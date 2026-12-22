@@ -1,4 +1,4 @@
-// Command device runs on a person's computer (E-790): it tells the cell how
+// Command device runs on a person's computer (E-830): it tells the cell how
 // the computer is and carries out what the company set for it. What it can
 // do is in internal/device/device.go.
 package main

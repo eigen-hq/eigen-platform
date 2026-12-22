@@ -1,4 +1,4 @@
-// Package device is the one program on a person's computer (E-790): it
+// Package device is the one program on a person's computer (E-830): it
 // tells the cell how the computer is, carries out what the company set for
 // it and keeps itself up to date. What it can do is this file: whatever is
 // not a field of Report it never tells, and whatever is not a field of

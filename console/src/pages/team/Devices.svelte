@@ -5,7 +5,7 @@
   // with their computer or its outline; a question on top lights up whose
   // computer answers it. Everybody else than admins and auditors sees their
   // own, explained. Under it what the company gives every computer and how it
-  // keeps them safe (E-790). What a computer tells and does, word for word,
+  // keeps them safe (E-830). What a computer tells and does, word for word,
   // is one click deeper.
   import { api, must } from "../../lib/api/client";
   import { nameOf, peopleOf, type Group, type User } from "../../lib/team";

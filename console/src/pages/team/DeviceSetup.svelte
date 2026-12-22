@@ -1,5 +1,5 @@
 <script lang="ts">
-  // What company computers get and how they are kept safe (E-790), as three
+  // What company computers get and how they are kept safe (E-830), as three
   // answers one can change where they stand: the apps on every computer,
   // what sets itself up, and what happens to one that is not safe, drawn as
   // the time its person has until company apps close on it.

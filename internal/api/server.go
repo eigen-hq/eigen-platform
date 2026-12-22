@@ -255,7 +255,7 @@ type Server struct {
 	// Devices keeps people's computers (E-623); nil answers 503.
 	Devices Devices
 	// DeviceDir holds the program for people's computers per system and
-	// processor, such as linux-amd64 (E-790); empty offers none.
+	// processor, such as linux-amd64 (E-830); empty offers none.
 	DeviceDir string
 	// APIHost is the host the API answers on (api.<domain>), for the line
 	// that joins a computer.

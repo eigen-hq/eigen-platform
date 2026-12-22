@@ -433,7 +433,7 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-extras]
     verbs: [get, patch]
-  # People's computers (E-623, E-790): what the company set for them, and
+  # People's computers (E-623, E-830): what the company set for them, and
   # the password of its Wi-Fi.
   - apiGroups: [""]
     resources: [configmaps, secrets]
@@ -865,7 +865,7 @@ spec:
             # The web console, built into the image (console.<domain>).
             - name: CONSOLE_DIR
               value: /console
-            # The program for people's computers, per system (E-790).
+            # The program for people's computers, per system (E-830).
             - name: DEVICE_DIR
               value: /devices
             # Machines join on this address; empty: the cell takes no more.

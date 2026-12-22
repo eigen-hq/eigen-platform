@@ -1,4 +1,4 @@
-// People's computers (E-623, E-790): the list, what the company set for
+// People's computers (E-623, E-830): the list, what the company set for
 // them, and one that joins twelve seconds after its file was made. MOCK_DEVICES=off starts as a
 // fresh cell does, MOCK_DEVICES=new right after it was switched on.
 import type { components } from "../src/lib/api/schema";

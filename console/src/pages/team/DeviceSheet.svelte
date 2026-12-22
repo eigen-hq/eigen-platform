@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One computer (E-623, E-790): its picture, what it needs with the way to
+  // One computer (E-623, E-830): its picture, what it needs with the way to
   // do it, what the company put on it, what to do when it is lost, and the
   // way out of the list. A lost one shows what happened so far as steps, and
   // erasing it, which nothing brings back, asks for its name.

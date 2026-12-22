@@ -44,7 +44,7 @@ ARG TARGETOS TARGETARCH
 # reused for identical inputs. The workflow keeps it between runs (E-253).
 RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/operator ./cmd/bridge ./cmd/api ./cmd/agent ./cmd/names ./cmd/source ./cmd/hostports ./cmd/mailgate ./cmd/filescan ./cmd/connector ./cmd/sensor
 # The program for people's computers, for both processors in either image:
-# an office's computers need not have the server's (E-790).
+# an office's computers need not have the server's (E-830).
 RUN --mount=type=cache,target=/root/.cache/go-build for arch in amd64 arm64; do CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags=-s -o /out/devices/linux-$arch ./cmd/device || exit 1; done
 # The license and notice files of every Go module the binaries link
 # (E-551); a module without one stops the build.

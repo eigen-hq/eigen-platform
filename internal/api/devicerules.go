@@ -22,7 +22,7 @@ import (
 )
 
 // What the company set for its computers and what follows from it for each
-// one (E-790). The rules are pure; the calls around them are in
+// one (E-830). The rules are pure; the calls around them are in
 // devicecalls.go.
 
 // deviceGrace is, for each thing that makes a computer unsafe, how long its

@@ -2101,7 +2101,7 @@ paths:
       x-agent: true
       x-assistant: true
       description: |
-        The company's computers (E-623, E-790): whose each one is, what it
+        The company's computers (E-623, E-830): whose each one is, what it
         reports about itself, what is to do on it, and what the company set
         for all of them. `reports` says in words what a computer reports,
         `acts` what the company can do on it; there is nothing else. Empty with
@@ -2141,7 +2141,7 @@ paths:
     put:
       operationId: setDeviceSettings
       description: |
-        What every company computer does by itself (E-790): install its
+        What every company computer does by itself (E-830): install its
         system's updates each day, lock its screen after some idle minutes,
         and keep company apps closed while it is not safe (its disk is not
         encrypted, or it had no update for 45 days). Its person hears of it

@@ -26,7 +26,7 @@ import (
 )
 
 // What an admin sets for computers, what a person says about theirs, and
-// the calls of the program on them (E-790).
+// the calls of the program on them (E-830).
 
 //go:embed device-install.sh
 var deviceScript string
@@ -358,7 +358,7 @@ func (s *Server) deviceInstallScript(w http.ResponseWriter, _ *http.Request, _ *
 	w.Header().Set("Content-Type", "text/x-shellscript")
 	w.Header().Set("Cache-Control", "no-store")
 	_, err := io.WriteString(w, `#!/usr/bin/env bash
-# Adds this computer to your company (E-790). Read it first if you like: it
+# Adds this computer to your company (E-830). Read it first if you like: it
 # asks for your password because it installs a program.
 set -euo pipefail
 # Read as a whole before running: a download cut short runs nothing.

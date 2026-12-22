@@ -1,5 +1,5 @@
 <script lang="ts">
-  // This computer joins the company (E-623, E-790): download one file, open
+  // This computer joins the company (E-623, E-830): download one file, open
   // it, and it shows up by itself. The person is signed in on this page, so
   // the file knows whose computer it is; it works for one computer and an
   // hour. What the company can then see and do stands before the download.

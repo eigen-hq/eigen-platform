@@ -1,5 +1,5 @@
 <script lang="ts">
-  // An app for company computers (E-790): found by what one calls it, given
+  // An app for company computers (E-830): found by what one calls it, given
   // to everyone or to some groups, with one tap. The same sheet shows one
   // that is given already: where it is, who gets it, and the way to take it
   // off again.

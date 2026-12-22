@@ -340,7 +340,7 @@ var migrations = []string{
 		comment text not null default '',
 		at timestamptz not null default now(),
 		primary key (task, seq, person_id))`,
-	// What is decided about each (E-790).
+	// What is decided about each (E-830).
 	`alter table devices add column care jsonb not null default '{}'`,
 }
 
