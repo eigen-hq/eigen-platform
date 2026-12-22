@@ -30,7 +30,6 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 
 | Feature | Status | Depends on |
 |---|---|---|
-| First setup of a new cell | open | |
 
 ### Approvals
 

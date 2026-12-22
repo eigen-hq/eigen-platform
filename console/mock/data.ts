@@ -18,6 +18,9 @@ type MockTask = Omit<S["Task"], "stepCount" | "lastStep" | "steps"> & { steps: S
 export type Cell = {
   // The design's states (mock/state.ts): no DNS record and no mail sender waits.
   quiet?: boolean;
+  // The first setup (mock/setup.ts): what the platform keeps of it, and the app an install in an empty cell copies.
+  setup?: Record<string, string>;
+  sample?: S["App"];
   // People's own apps an admin ended, and who may start them (E-500).
   ended?: string[];
   ownPolicy?: { who: "admins" | "everyone"; missing: string[] };

@@ -25,7 +25,7 @@
   type Export = S["Export"];
   type MoveApp = S["MoveApp"];
   type Invite = paths["/v0/move-in/invites"]["post"]["responses"]["200"]["content"]["application/json"][number];
-  let { apps = [] }: { apps?: S["App"][] } = $props();
+  let { apps = [], bring: only = false }: { apps?: S["App"][]; /** Only the way in: the first setup of a new cell (E-652). */ bring?: boolean } = $props();
 
   let list = $state<S["Exports"] | null>(null);
   let move = $state<S["MoveIn"] | null>(null);
@@ -206,6 +206,7 @@
 {#if failed}<Failure error={failed} doing="reading the exports" onretry={load} />{/if}
 
 {#if list}
+  {#if !only}
   <section class="blk">
     <h3 class="cap2">Take everything out</h3>
     {#if !list.target.configured}
@@ -293,9 +294,10 @@
       {@render failure(`rm:${l.folder}`, "deleting the folder")}
     {/each}
   </section>
+  {/if}
 
   <section class="blk">
-    <h3 class="cap2">Bring a cell here</h3>
+    {#if !only}<h3 class="cap2">Bring a cell here</h3>{/if}
     {#if move?.run}
       {@const run = move.run}
       <Row icon="out" title={moving ? `Bringing ${runName(run)} here` : run.phase === "Failed" || gapsIn ? `${upper(runName(run))} came in, with gaps` : `${upper(runName(run))} ${run.folder === BACKUPS ? "are" : "is"} here`} note={`Started ${ago(run.started)} by ${run.by}${run.folder === BACKUPS ? ", each app from its newest backup with its keys" : ""}${run.resumed ? ", went on by itself after a restart" : ""}`}>

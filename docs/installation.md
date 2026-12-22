@@ -105,10 +105,11 @@ Write down both values, for example in a password manager. They appear only this
 1. Open `https://console.cell.example.com`.
 2. Sign in as `admin` with the password from step 2.
 3. Choose your own password, then set up the second factor with an authenticator app. The sign-in page asks for both the first time.
+4. The console opens with the [setup](guide/start.md): an account in your own name, then the company's name, an AI model, the backups, mail, the first apps and people, one question at a time.
 
 ## 4. Set up backups
 
-Without a backup target, the cell backs up nothing. Set it up before you put data into apps: [Guide: Backups and restore](guide/backups.md). From here on, the [guide](guide/README.md) covers running the cell: [system mail and mailboxes](guide/mail.md), [more machines](guide/machines.md), [people](guide/people.md), [models](guide/models.md).
+The setup asks for the backup target. Without one, the cell backs up nothing. Set it up before you put data into apps: [Guide: Backups and restore](guide/backups.md). From here on, the [guide](guide/README.md) covers running the cell: [system mail and mailboxes](guide/mail.md), [more machines](guide/machines.md), [people](guide/people.md), [models](guide/models.md).
 
 ## Install without a person
 
