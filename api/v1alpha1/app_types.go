@@ -1560,6 +1560,19 @@ func CellPort(proto string, n int32) bool {
 	return slices.Contains([]int32{25, 80, 443, 465, 993, 3478}, n)
 }
 
+// Ports are all ports of the app on the cell's address: those it declares and,
+// once it has one, its call server's, which lead to service sfu.
+func (a *App) Ports(sfu string) []Port {
+	out := append([]Port{}, a.Spec.Access.Ports...)
+	st := a.Status.SFU
+	if a.Spec.Needs.SFU == nil || st == nil || st.TCPPort == 0 {
+		return out
+	}
+	return append(out,
+		Port{Name: "sfu-tcp", Description: "Call server media over TCP", Port: st.TCPPort, Protocol: corev1.ProtocolTCP, Service: sfu},
+		Port{Name: "sfu-udp", Description: "Call server media over UDP", Port: st.UDPPort, Protocol: corev1.ProtocolUDP, Service: sfu})
+}
+
 // Target is the port the app listens on.
 func (p Port) Target() int32 {
 	if p.TargetPort != 0 {

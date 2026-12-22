@@ -222,13 +222,15 @@ func TestSFUReach(t *testing.T) {
 		cfg   cell.Config
 		reach string
 		says  string
+		host  string
 	}{
-		{cell.Config{}, cellv1.ReachCell, "no address outside"},
-		{cell.Config{Address: "10.0.0.5", PublicAddress: "10.0.0.5"}, cellv1.ReachNetwork, "forward TCP 7881 and UDP 7881 from a public address to 10.0.0.5"},
-		{cell.Config{Address: "10.0.0.5", PublicAddress: "203.0.114.7"}, cellv1.ReachRouter, "Forward TCP 7881 and UDP 7881 to 10.0.0.5"},
-		{cell.Config{Address: "203.0.114.7", PublicAddress: "203.0.114.7"}, cellv1.ReachInternet, "open TCP 7881 and UDP 7881"},
+		{cell.Config{}, cellv1.ReachCell, "no address outside", ""},
+		{cell.Config{Address: "10.0.0.5", PublicAddress: "10.0.0.5"}, cellv1.ReachNetwork, "forward TCP 7881 and UDP 7881 from a public address to 10.0.0.5", "Example Hosting"},
+		{cell.Config{Address: "10.0.0.5", PublicAddress: "203.0.114.7"}, cellv1.ReachRouter, "Forward TCP 7881 and UDP 7881 to 10.0.0.5", ""},
+		{cell.Config{Address: "203.0.114.7", PublicAddress: "203.0.114.7"}, cellv1.ReachInternet, "open TCP 7881 and UDP 7881", ""},
+		{cell.Config{Address: "203.0.114.7", PublicAddress: "203.0.114.7"}, cellv1.ReachInternet, "Example Hosting lets TCP 7881 and UDP 7881 through", "Example Hosting"},
 	} {
-		reach, msg := sfuReach(c.cfg, 7881)
+		reach, msg := sfuReach(c.cfg, 7881, c.host)
 		if reach != c.reach || !strings.Contains(msg, c.says) {
 			t.Errorf("%+v: %s %q", c.cfg, reach, msg)
 		}
