@@ -687,12 +687,18 @@ function skipWindows(w: S["UpdateSettings"], t: number, n: number): number {
   }
   return t;
 }
+/** What the catalog has of an app that comes from it, not from a repository, an image or a file (E-633). */
+function catalogOf(c: Cell, a: S["App"]): S["App"]["catalog"] {
+  const e = c.catalog.find((x) => x.name === a.name);
+  if (!e || adaptedOf(a.name) || c.deploys.some((d) => (d.appUID ?? d.start?.appUID) === a.uid && d.input.kind !== "catalog")) return undefined;
+  return { version: e.version, newer: e.version.localeCompare(a.version, "en", { numeric: true }) > 0 };
+}
 function pendingUpdates(c: Cell, viewer: boolean): S["PendingUpdate"][] {
   const now = Date.now();
   return c.apps.flatMap((a) => {
-    const e = c.catalog.find((x) => x.name === a.name);
+    const e = catalogOf(c, a);
     const spec = a.spec as { autoUpdate?: boolean };
-    if (!e || e.version === a.version || a.owner || a.copyOf || c.changes.some((x) => x.app === a.name && (x.phase === "WaitingForApproval" || x.phase === "Running" || x.phase === "Pending"))) return [];
+    if (!e?.newer || a.owner || a.copyOf || c.changes.some((x) => x.app === a.name && (x.phase === "WaitingForApproval" || x.phase === "Running" || x.phase === "Pending"))) return [];
     const u: S["PendingUpdate"] = { app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to: e.version, state: spec.autoUpdate ? "window" : "holds" };
     const p = postponed[a.name];
     if (u.state === "window") {
@@ -985,11 +991,11 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const want = asked(q);
       return c.apps
         .filter((a) => !q || c.purposes[a.name]?.capabilities.some((j) => want.includes(j.capability)) || (c.purposes[a.name] && q.toLowerCase().split(/\W+/).includes(a.name)))
-        .map((a) => ({ ...withSetup(a), adapted: adaptedOf(a.name), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) }));
+        .map((a) => ({ ...withSetup(a), adapted: adaptedOf(a.name), catalog: catalogOf(c, a), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) }));
     }
     case "GET apps/:name": {
       const a = find(c.apps, b!, "app");
-      return { ...withSetup(a), adapted: adaptedOf(a.name), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}), ...(c.vulns[a.name] ? { vulnerabilities: c.vulns[a.name]!.check } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
+      return { ...withSetup(a), adapted: adaptedOf(a.name), catalog: catalogOf(c, a), ...(c.malware[a.name] ? { malware: c.malware[a.name] } : {}), ...(c.vulns[a.name] ? { vulnerabilities: c.vulns[a.name]!.check } : {}), ...(c.purposes[a.name] ? { purpose: c.purposes[a.name] } : {}) };
     }
     // Changed copies of a project, and the private repositories the cell may read (E-497 to E-499).
     case "GET apps/:name/adaptation":

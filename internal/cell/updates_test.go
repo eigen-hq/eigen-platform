@@ -3,6 +3,10 @@ package cell
 import (
 	"testing"
 	"time"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 func TestUpdateWindow(t *testing.T) {
@@ -108,5 +112,50 @@ func TestSkipWindows(t *testing.T) {
 	}
 	if got := berlin.SkipWindows(at(6, 15, 20), 1); got.Location() != time.UTC || !got.Equal(at(7, 4, 0)) {
 		t.Errorf("Berlin: one window ends %v", got)
+	}
+}
+
+// Only an app from the catalog has its versions from there: one from a
+// repository keeps to it, also when its image and name are the catalog's
+// (E-633).
+func TestCatalogOf(t *testing.T) {
+	image := func(repo string) cellv1.Source { return cellv1.Source{Image: &cellv1.ImageSource{Repository: repo}} }
+	entries := []cellv1.App{
+		{ObjectMeta: metav1.ObjectMeta{Name: "office"}, Spec: cellv1.AppSpec{Version: "0.1.8", Digests: map[string]cellv1.Digest{"0.1.8": "sha256:new"}, Source: image("ghcr.io/o/office")}},
+		{ObjectMeta: metav1.ObjectMeta{Name: "git"}, Spec: cellv1.AppSpec{Version: "15", Source: cellv1.Source{Helm: &cellv1.HelmSource{Repo: "https://c.example", Chart: "forgejo"}}}},
+	}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "office", UID: "u1"}, Spec: cellv1.AppSpec{Version: "0.1.6", AutoUpdate: true, Source: image("ghcr.io/o/office")}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}}
+	run := func(name, kind, follows, stage string) cellv1.Deploy {
+		return cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: kind},
+			Start: &cellv1.DeployStart{Name: "office", AppUID: "u1", Follows: follows}}, Status: cellv1.DeployStatus{Stage: stage}}
+	}
+	ready, failed := cellv1.DeployReady, cellv1.DeployFailed
+	for why, c := range map[string]struct {
+		deploys []cellv1.Deploy
+		want    bool
+	}{
+		"no deploy":                    {nil, true},
+		"from the catalog":             {[]cellv1.Deploy{run("a", "catalog", "", ready)}, true},
+		"from a repository":            {[]cellv1.Deploy{run("a", "git", "", ready)}, false},
+		"from an image":                {[]cellv1.Deploy{run("a", "image", "", ready)}, false},
+		"moved to a repository":        {[]cellv1.Deploy{run("a", "catalog", "", ready), run("b", "git", "a", ready)}, false},
+		"the move to it failed":        {[]cellv1.Deploy{run("a", "catalog", "", ready), run("b", "git", "a", failed)}, true},
+		"its repository's run failed":  {[]cellv1.Deploy{run("a", "git", "", ready), run("b", "git", "a", failed)}, false},
+		"the first of its run is gone": {[]cellv1.Deploy{run("b", "git", "a", failed)}, false},
+	} {
+		if got := CatalogOf(app, c.deploys, entries) != nil; got != c.want {
+			t.Errorf("%s: from the catalog %v", why, got)
+		}
+		if got := CatalogUpdate(app, c.deploys, entries) != nil; got != c.want {
+			t.Errorf("%s: takes the catalog's version %v", why, got)
+		}
+	}
+	chart := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "code"}, Spec: cellv1.AppSpec{Source: cellv1.Source{Helm: &cellv1.HelmSource{Repo: "https://c.example", Chart: "forgejo"}}}}
+	if e := CatalogOf(chart, nil, entries); e == nil || e.Name != "git" {
+		t.Errorf("a chart under another name: %v", e)
+	}
+	app.Spec.Source.Image.Repository = "ghcr.io/o/other"
+	if CatalogOf(app, nil, entries) != nil {
+		t.Error("another image under the entry's name")
 	}
 }

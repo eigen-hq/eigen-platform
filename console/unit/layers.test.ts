@@ -49,13 +49,14 @@ const change = (name: string, app: string, phase: S["ChangeRequest"]["phase"], a
   ({ name, app, action: "update", phase, patch, createdAt: at, finishedAt: phase === "Succeeded" || phase === "RolledBack" ? at : null, startedAt: null }) as S["ChangeRequest"];
 
 test("an app is behind the catalog unless an update is asked, and own apps follow their source", () => {
-  const app = (name: string, version: string, more: Partial<S["App"]> = {}) => ({ name, version, spec: { autoUpdate: name === "wiki" }, ...more }) as S["App"];
-  const catalog = [{ name: "wiki", version: "3" }, { name: "files", version: "5" }, { name: "mine", version: "9" }] as S["CatalogEntry"][];
-  const apps = [app("wiki", "2"), app("files", "4"), app("mine", "1", { owner: "anna" })];
-  assert.deepEqual(behind(apps, catalog, []).map((b) => [b.app, b.to, b.auto]), [["wiki", "3", true], ["files", "5", false]]);
-  assert.deepEqual(behind(apps, catalog, [change("f1", "files", "WaitingForApproval", "2026-12-14T08:00:00Z")]).map((b) => b.app), ["wiki"]);
+  const app = (name: string, version: string, to?: S["App"]["catalog"], more: Partial<S["App"]> = {}) => ({ name, version, catalog: to, spec: { autoUpdate: name === "wiki" }, ...more }) as S["App"];
+  const to = (version: string, newer = true) => ({ version, newer });
+  // "office" runs a newer version than the catalog, "tool" comes from its repository (E-633).
+  const apps = [app("wiki", "2", to("3")), app("files", "4", to("5")), app("mine", "1", to("9"), { owner: "anna" }), app("office", "0.1.6", to("0.1.5", false)), app("tool", "1")];
+  assert.deepEqual(behind(apps, []).map((b) => [b.app, b.to, b.auto]), [["wiki", "3", true], ["files", "5", false]]);
+  assert.deepEqual(behind(apps, [change("f1", "files", "WaitingForApproval", "2026-12-14T08:00:00Z")]).map((b) => b.app), ["wiki"]);
   // A catalog version that went back once is not tried again by itself.
-  assert.deepEqual(behind(apps, catalog, [change("w1", "wiki", "RolledBack", "2026-12-13T03:00:00Z", { version: "3" })]).map((b) => [b.app, b.tried]), [["wiki", true], ["files", false]]);
+  assert.deepEqual(behind(apps, [change("w1", "wiki", "RolledBack", "2026-12-13T03:00:00Z", { version: "3" })]).map((b) => [b.app, b.tried]), [["wiki", true], ["files", false]]);
 });
 
 test("a rolled-back update stays stuck until a later one works; a memory change is no version update", () => {

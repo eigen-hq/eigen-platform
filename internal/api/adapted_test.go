@@ -123,7 +123,7 @@ func TestAdaptedWatch(t *testing.T) {
 				list.Items[i].Status.AppUID = "ub"
 			}
 		}
-		return lastDeploy(&app, list.Items)
+		return cell.LastDeploy(&app, list.Items)
 	}
 	end := func(d *cellv1.Deploy, change func(*cellv1.Deploy)) {
 		t.Helper()

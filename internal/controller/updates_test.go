@@ -25,7 +25,7 @@ func TestCatalogUpdate(t *testing.T) {
 		return a
 	}
 	entries := []cellv1.App{entry}
-	if cell.CatalogUpdate(app(nil), entries) == nil {
+	if cell.CatalogUpdate(app(nil), nil, entries) == nil {
 		t.Fatal("no update for an app that asks for it")
 	}
 	for why, edit := range map[string]func(*cellv1.App){
@@ -38,7 +38,7 @@ func TestCatalogUpdate(t *testing.T) {
 		"other tag":   func(a *cellv1.App) { a.Spec.Source.Image.Tag = "stable" },
 		"a chart":     func(a *cellv1.App) { a.Spec.Source = cellv1.Source{Helm: &cellv1.HelmSource{Chart: "memos"}} },
 	} {
-		if cell.CatalogUpdate(app(edit), entries) != nil {
+		if cell.CatalogUpdate(app(edit), nil, entries) != nil {
 			t.Errorf("update for an app that is %s", why)
 		}
 	}

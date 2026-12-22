@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -150,24 +151,87 @@ func at(s []int, i int) int {
 // LabelUpdateTo names the version an update of the operator brings (E-380).
 const LabelUpdateTo = "cell.internal/update-to"
 
+// LastDeploy is the newest deploy of app that none ran again.
+func LastDeploy(app *cellv1.App, deploys []cellv1.Deploy) *cellv1.Deploy {
+	followed := map[string]bool{}
+	for i := range deploys {
+		if st := deploys[i].Spec.Start; st != nil && st.Follows != "" {
+			followed[st.Follows] = true
+		}
+	}
+	var last *cellv1.Deploy
+	for i := range deploys {
+		d := &deploys[i]
+		if st := d.Spec.Start; st == nil || st.Name != app.Name || followed[d.Name] || cmp.Or(st.AppUID, d.Status.AppUID) != string(app.UID) {
+			continue
+		}
+		if last == nil || last.CreationTimestamp.Before(&d.CreationTimestamp) {
+			last = d
+		}
+	}
+	return last
+}
+
+// fromCatalog says whether app has its versions from the catalog: it was
+// installed from it, not from a repository, an image, a file or a manifest
+// of its own, whose deploy decides its versions (E-633). A run that did not
+// end well moved the app nowhere: the one before it counts.
+func fromCatalog(app *cellv1.App, deploys []cellv1.Deploy) bool {
+	d := LastDeploy(app, deploys)
+	for range deploys {
+		if d == nil || d.Status.Stage == cellv1.DeployReady || d.Spec.Start.Follows == "" {
+			break
+		}
+		i := slices.IndexFunc(deploys, func(o cellv1.Deploy) bool { return o.Name == d.Spec.Start.Follows && o.Spec.Start != nil })
+		if i < 0 {
+			break
+		}
+		d = &deploys[i]
+	}
+	switch {
+	case d == nil:
+		return true
+	case d.Spec.Adapts != nil:
+		// Back on the published original (E-498).
+		return d.Spec.Adapts.Off && (app.Spec.Source.Image == nil || !strings.HasPrefix(app.Spec.Source.Image.Repository, AppRegistry+"/"))
+	}
+	return d.Spec.Input.Kind == "catalog" || d.Spec.Input.Kind == "app"
+}
+
+// CatalogOf is the catalog entry app has its versions from, nil for an app
+// from anywhere else (E-633): the same image tagged the same way, or the
+// same chart, whatever the app is called; its own name first.
+func CatalogOf(app *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App) *cellv1.App {
+	var found *cellv1.App
+	for i := range entries {
+		// The version picks the tag, so the tag's pattern must be the same.
+		s, e := app.Spec.Source, entries[i].Spec.Source
+		same := s.Image != nil && e.Image != nil && s.Image.Repository == e.Image.Repository && s.Image.Tag == e.Image.Tag ||
+			s.Helm != nil && e.Helm != nil && s.Helm.Repo == e.Helm.Repo && s.Helm.Chart == e.Helm.Chart
+		if same && (found == nil || entries[i].Name == app.Name) {
+			found = &entries[i]
+		}
+	}
+	if found == nil || !fromCatalog(app, deploys) {
+		return nil
+	}
+	return found
+}
+
 // CatalogUpdate is the catalog entry with a newer version of app's image,
 // nil when app takes none (E-380): it asks for it (autoUpdate), runs Ready,
-// is no personal app, copy or chart, and the catalog has the same image
-// tagged the same way in a newer version with a digest.
-func CatalogUpdate(app *cellv1.App, entries []cellv1.App) *cellv1.App {
+// is no personal app, copy or chart, comes from the catalog, and that has
+// its image in a newer version with a digest.
+func CatalogUpdate(app *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App) *cellv1.App {
 	s := app.Spec
 	if !s.AutoUpdate || s.OwnTrial() || s.CopyOf != nil || s.Source.Image == nil || !app.DeletionTimestamp.IsZero() || app.Status.Phase != cellv1.PhaseReady {
 		return nil
 	}
-	for i := range entries {
-		e := entries[i].Spec
-		// The same image, tagged the same way: the version picks the tag.
-		if e.Source.Image != nil && e.Source.Image.Repository == s.Source.Image.Repository && e.Source.Image.Tag == s.Source.Image.Tag &&
-			e.Digests[e.Version] != "" && NewerVersion(e.Version, s.Version) {
-			return &entries[i]
-		}
+	e := CatalogOf(app, deploys, entries)
+	if e == nil || e.Spec.Digests[e.Spec.Version] == "" || !NewerVersion(e.Spec.Version, s.Version) {
+		return nil
 	}
-	return nil
+	return e
 }
 
 // UpdateDue says whether app may take version now: nothing else under way
