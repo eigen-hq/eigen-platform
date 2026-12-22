@@ -166,7 +166,8 @@ type Config struct {
 	// empty: none.
 	NamesURL string
 	// PublicResolvers are DNS resolvers on the internet, host:port, which
-	// say whether a device's name is public (E-538).
+	// say whether a device's name is public (E-538) and what receivers of
+	// the cell's mail see (E-635).
 	PublicResolvers []string
 }
 
@@ -291,30 +292,72 @@ func (c Config) Addresses() []string {
 	return []string{c.Address, c.Address6}
 }
 
-// PublicAddrs are the addresses public DNS gives name, asked of the
-// cell's public resolvers in turn (E-538); none when public DNS does not
-// know it. Only when none of them answers is it an error.
-func (c Config) PublicAddrs(ctx context.Context, name string) ([]netip.Addr, error) {
+// PublicDNS looks names up as the internet sees them, asking the cell's
+// public resolvers in turn: the cluster DNS answers the names the cell
+// serves itself (E-538).
+type PublicDNS struct{ resolvers []string }
+
+// PublicDNS is public DNS, asked of the cell's public resolvers.
+func (c Config) PublicDNS() PublicDNS { return PublicDNS{c.PublicResolvers} }
+
+// publicAnswer is how long one public resolver may take to answer.
+const publicAnswer = 3 * time.Second
+
+// askPublic asks each resolver until one answers, also that there is no
+// such record: only when none does is it another error.
+func askPublic[T any](ctx context.Context, p PublicDNS, name string, ask func(context.Context, *net.Resolver) (T, error)) (T, error) {
+	var none T
 	err := errors.New("the cell names no public DNS resolver (publicResolvers)")
-	for _, at := range c.PublicResolvers {
+	for _, at := range p.resolvers {
 		r := &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			var d net.Dialer
 			return d.DialContext(ctx, network, at)
 		}}
-		var addrs []netip.Addr
-		addrs, err = r.LookupNetIP(ctx, "ip", strings.TrimSuffix(name, ".")+".")
+		one, cancel := context.WithTimeout(ctx, publicAnswer)
+		var out T
+		out, err = ask(one, r)
+		cancel()
 		var dnsErr *net.DNSError
-		if errors.As(err, &dnsErr) && dnsErr.IsNotFound {
-			return nil, nil
-		}
-		if err == nil {
-			for i, a := range addrs {
-				addrs[i] = a.Unmap()
-			}
-			return addrs, nil
+		if err == nil || errors.As(err, &dnsErr) && dnsErr.IsNotFound {
+			return out, err
 		}
 	}
-	return nil, fmt.Errorf("asking public DNS for %s: %w", name, err)
+	return none, fmt.Errorf("asking public DNS for %s: %w", name, err)
+}
+
+// absolute keeps the search path of the pod out of a lookup of name.
+func absolute(name string) string { return strings.TrimSuffix(name, ".") + "." }
+
+func (p PublicDNS) LookupTXT(ctx context.Context, name string) ([]string, error) {
+	return askPublic(ctx, p, name, func(ctx context.Context, r *net.Resolver) ([]string, error) { return r.LookupTXT(ctx, absolute(name)) })
+}
+
+func (p PublicDNS) LookupMX(ctx context.Context, name string) ([]*net.MX, error) {
+	return askPublic(ctx, p, name, func(ctx context.Context, r *net.Resolver) ([]*net.MX, error) { return r.LookupMX(ctx, absolute(name)) })
+}
+
+func (p PublicDNS) LookupHost(ctx context.Context, name string) ([]string, error) {
+	return askPublic(ctx, p, name, func(ctx context.Context, r *net.Resolver) ([]string, error) { return r.LookupHost(ctx, absolute(name)) })
+}
+
+func (p PublicDNS) LookupAddr(ctx context.Context, addr string) ([]string, error) {
+	return askPublic(ctx, p, addr, func(ctx context.Context, r *net.Resolver) ([]string, error) { return r.LookupAddr(ctx, addr) })
+}
+
+// PublicAddrs are the addresses public DNS gives name (E-538); none when
+// public DNS does not know it.
+func (c Config) PublicAddrs(ctx context.Context, name string) ([]netip.Addr, error) {
+	addrs, err := askPublic(ctx, c.PublicDNS(), name, func(ctx context.Context, r *net.Resolver) ([]netip.Addr, error) {
+		return r.LookupNetIP(ctx, "ip", absolute(name))
+	})
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) && dnsErr.IsNotFound {
+		return nil, nil
+	}
+	for i, a := range addrs {
+		addrs[i] = a.Unmap()
+	}
+	return addrs, err
 }
 
 // LoadCA returns the cell root CA (PEM) for self-signed cells, nil otherwise.

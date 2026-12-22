@@ -12,19 +12,8 @@ import (
 // leads to the copy's database. The DNS step runs as the installer runs
 // it, with a kubectl that prints what it would apply.
 func TestCopiesFindTheirOwnDatabase(t *testing.T) {
-	script := read(t, "bootstrap.sh")
-	from, to := strings.Index(script, "\ncopies=\n"), strings.Index(script, "\n# Cluster DNS stays with the platform")
-	if from < 0 || to < from {
-		t.Fatal("bootstrap.sh: no cluster DNS step")
-	}
-	out, err := exec.Command("bash", "-euc", `kubectl() { cat; }
-CELL_DOMAIN=cell.example domain_re='cell\.example' ptr=
-`+script[from:to]+`
-printf '%s' "$dns"`).CombinedOutput()
-	if err != nil {
-		t.Fatalf("%v: %s", err, out)
-	}
-	rules := regexp.MustCompile(`(?s)cluster\.local:53 \{\s+view (\S+) \{\s+expr ([^\n]+)\n.*?rewrite name regex (\S+) (\S+) answer auto`).FindAllStringSubmatch(string(out), -1)
+	out := clusterDNS(t)
+	rules := regexp.MustCompile(`(?s)cluster\.local:53 \{\s+view (\S+) \{\s+expr ([^\n]+)\n.*?rewrite name regex (\S+) (\S+) answer auto`).FindAllStringSubmatch(out, -1)
 	if len(rules) != 2 {
 		t.Fatalf("%d rules for copies in:\n%s", len(rules), out)
 	}
@@ -43,5 +32,40 @@ printf '%s' "$dns"`).CombinedOutput()
 				t.Errorf("%s: %s becomes %s, want %s", s, name, got, want)
 			}
 		}
+	}
+}
+
+// clusterDNS is what the installer's DNS step applies.
+func clusterDNS(t *testing.T) string {
+	t.Helper()
+	script := read(t, "bootstrap.sh")
+	from, to := strings.Index(script, "\ncopies=\n"), strings.Index(script, "\n# Cluster DNS stays with the platform")
+	if from < 0 || to < from {
+		t.Fatal("bootstrap.sh: no cluster DNS step")
+	}
+	out, err := exec.Command("bash", "-euc", `kubectl() { cat; }
+CELL_DOMAIN=cell.example domain_re='cell\.example' ptr=
+`+script[from:to]+`
+printf '%s' "$dns"`).CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	return string(out)
+}
+
+// The cell answers only the addresses of the hosts it serves: the MX and
+// SPF of a domain an app answers on come from public DNS (E-635). The block
+// for every other type comes after the one with the view.
+func TestServedHostsAnswerAddressesOnly(t *testing.T) {
+	blocks := regexp.MustCompile(`(?s)\n    cell\.example:53 \{\n(.*?)\n    \}`).FindAllStringSubmatch(clusterDNS(t), -1)
+	if len(blocks) != 4 {
+		t.Fatalf("%d blocks for the cell's domain", len(blocks))
+	}
+	served, rest := blocks[2][1], blocks[3][1]
+	if !strings.Contains(served, "hosts /etc/coredns/custom/served.hosts") || !strings.Contains(served, "expr type() in ['A', 'AAAA', 'HTTPS']") {
+		t.Errorf("served hosts:\n%s", served)
+	}
+	if strings.Contains(rest, "hosts ") || strings.Contains(rest, "view ") || !strings.Contains(rest, "forward . /etc/resolv.conf") {
+		t.Errorf("every other type:\n%s", rest)
 	}
 }

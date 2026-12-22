@@ -78,11 +78,28 @@ type dnsRecord = mailcheck.Record
 // mail servers; *net.Resolver.
 type Resolver = mailcheck.Resolver
 
+// resolver is the cell's own DNS, the one its mail server sends by.
 func (s *Server) resolver() Resolver {
 	if s.DNS == nil {
 		return net.DefaultResolver
 	}
 	return s.DNS
+}
+
+// publicDNS answers as receivers of the cell's mail see it: the cluster DNS
+// answers the names the cell serves itself (E-635).
+func (s *Server) publicDNS(ctx context.Context) (Resolver, error) {
+	if s.DNS != nil {
+		return s.DNS, nil
+	}
+	cfg, err := cell.LoadConfig(ctx, s.Kube)
+	if err != nil {
+		return nil, err
+	}
+	if len(cfg.PublicResolvers) == 0 {
+		return s.resolver(), nil
+	}
+	return cfg.PublicDNS(), nil
 }
 
 // mailHealthView is what the daily check found beyond the records, which
@@ -243,7 +260,11 @@ func (s *Server) mailView(ctx context.Context, m *keycloak.Mail) (mailView, erro
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	v.OwnServer = o.view(ctx, s.resolver())
+	dns, err := s.publicDNS(ctx)
+	if err != nil {
+		return v, err
+	}
+	v.OwnServer = o.view(ctx, dns)
 	v.OwnServer.Health, err = s.mailHealth(ctx, o)
 	return v, err
 }
@@ -282,7 +303,11 @@ func (s *Server) getMailDomain(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	v := o.on(d).view(ctx, s.resolver())
+	dns, err := s.publicDNS(ctx)
+	if err != nil {
+		return err
+	}
+	v := o.on(d).view(ctx, dns)
 	if s.Mailboxes != nil && d != o.domain {
 		if v.Taken, v.Missing, err = s.strayMail(r.Context(), d); err != nil {
 			return err
@@ -377,7 +402,12 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 	}
 	if d != o.cellDomain {
 		lookup, cancel := context.WithTimeout(ctx, 10*time.Second)
-		v := o.on(d).view(lookup, s.resolver())
+		dns, err := s.publicDNS(lookup)
+		if err != nil {
+			cancel()
+			return err
+		}
+		v := o.on(d).view(lookup, dns)
 		cancel()
 		if !v.Proven {
 			return errorf(http.StatusConflict, "add the TXT record %s._domainkey.%s first: it shows %s is yours and lets receivers trust its mail", o.selector, d, d)
