@@ -132,6 +132,13 @@ spec:
     way: password
     secret: admin
     login: admin
+    # A new password for it, read from standard input (E-635).
+    reset:
+      - sh
+      - -c
+      - >-
+        read -r OC_PASS && export OC_PASS && exec runuser -u www-data --
+        php /var/www/html/occ user:resetpassword --password-from-env admin
   access:
     subdomain: cloud
     port: 80

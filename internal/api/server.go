@@ -650,6 +650,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/apps/{name}/logs", RoleAgent, s.appLogs},
 		{"GET", "/v0/apps/{name}/first-sign-in", RoleNone, s.firstSignIn},
 		{"POST", "/v0/apps/{name}/first-sign-in/done", RoleAdmin, s.finishSetup},
+		{"POST", "/v0/apps/{name}/first-sign-in/password", RoleNone, s.newPassword},
 		{"GET", "/v0/apps/{name}/events", RoleAgent, s.appEvents},
 		{"GET", "/v0/apps/{name}/usage", RoleAgent, s.appUsage},
 		{"GET", "/v0/tasks", RoleAgent, s.listTasks},

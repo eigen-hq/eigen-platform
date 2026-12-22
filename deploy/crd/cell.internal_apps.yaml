@@ -969,6 +969,18 @@ spec:
                       installs a company app whose first admin a visitor could claim
                       (ways wizard and default, or none given).
                     type: boolean
+                  reset:
+                    description: |-
+                      Reset gives login a new password, for any way (E-635): the platform
+                      makes the password and hands it to the command as one line on its
+                      standard input, never as an argument, which logs keep. Run each time an
+                      admin asks for one, in container, without a shell unless it starts
+                      one; a program that runs as another user starts through runuser or su.
+                    items:
+                      type: string
+                    maxItems: 32
+                    minItems: 1
+                    type: array
                   secret:
                     description: |-
                       Secret names the generated secret of needs.secrets that holds the
@@ -1011,6 +1023,8 @@ spec:
                 - message: way default, and only it, names the app's default password;
                     a generated one comes from secret
                   rule: (has(self.way) && self.way == 'default') == has(self.password)
+                - message: 'reset sets the password of login: name it'
+                  rule: '!has(self.reset) || has(self.login)'
               health:
                 properties:
                   path:

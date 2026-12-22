@@ -1323,6 +1323,15 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
       return ch;
     }
+    case "POST apps/:name/first-sign-in/password": {
+      // A new password for its admin (E-635), by the app's own command.
+      const a = find(c.apps, b!, "app");
+      if (!a.firstSignIn.reset) throw new Refused(409, `The platform does not know how ${a.title} sets a new admin password.`);
+      const ch = { ...c.changes[0], name: `${a.name}-password-mock-${c.changes.length}`, app: a.name, action: "password" as const, requester: { kind: "Human" as const, name: me.username }, reason: "a new password for its admin", risk: "low", patch: undefined, approval: { required: true, at: null }, phase: "WaitingForApproval" as const, revision: "", createdAt: new Date().toISOString(), startedAt: null, finishedAt: null, task: undefined, mayDecide: true };
+      c.changes.unshift(ch);
+      tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
+      return ch;
+    }
     case "GET apps/:name/logs":
       return Array.from({ length: 40 }, (_, i) => logLine(b!, Date.now() - (40 - i) * 7000, i, query.get("previous") === "true")).join("\n");
     case "GET apps/:name/usage":
@@ -2604,6 +2613,17 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       change.startedAt = approved ? now : null;
       change.finishedAt = now;
       if (approved) took(c, change);
+      // A new admin password (E-635) takes a moment, as on a cell.
+      if (approved && change.action === "password") {
+        change.phase = "Running";
+        change.finishedAt = null;
+        setTimeout(() => {
+          c.signIns[change.app] = { values: [{ label: "Password", value: `new-${Date.now().toString(36)}`, login: c.signIns[change.app]?.values[0]?.login ?? "admin", source: "reset", where: change.name, context: "" }] };
+          change.phase = "Succeeded";
+          change.finishedAt = new Date().toISOString();
+          tell({ type: "MODIFIED", kind: "ChangeRequest", name: change.name, app: change.app, phase: change.phase });
+        }, 3000);
+      }
       // A pause or a start (E-569) takes effect at once in the mock.
       const pausing = c.apps.find((a) => a.name === change.app);
       const pause = (change.patch as { paused?: boolean | null } | null)?.paused;

@@ -289,7 +289,7 @@ type ChangeRequest struct {
 // +kubebuilder:validation:XValidation:rule="has(self.replace) == has(oldSelf.replace) && (!has(self.replace) || self.replace == oldSelf.replace)",message="replace is immutable"
 // +kubebuilder:validation:XValidation:rule="has(self.backup) == has(oldSelf.backup) && (!has(self.backup) || self.backup == oldSelf.backup)",message="backup is immutable"
 // +kubebuilder:validation:XValidation:rule="(has(self.deleteData) && self.deleteData) == (has(oldSelf.deleteData) && oldSelf.deleteData)",message="deleteData is immutable"
-// +kubebuilder:validation:XValidation:rule="self.action in ['remove', 'restore', 'restart', 'isolate', 'reconnect', 'command', 'direct', 'call'] || has(self.patch)",message="install and update need a patch"
+// +kubebuilder:validation:XValidation:rule="self.action in ['remove', 'restore', 'restart', 'isolate', 'reconnect', 'command', 'direct', 'call', 'password'] || has(self.patch)",message="install and update need a patch"
 // +kubebuilder:validation:XValidation:rule="(self.action == 'direct') == has(self.direct)",message="a direct access names what it reaches, and only a direct access does"
 // +kubebuilder:validation:XValidation:rule="has(self.direct) == has(oldSelf.direct) && (!has(self.direct) || self.direct == oldSelf.direct)",message="direct is immutable"
 // +kubebuilder:validation:XValidation:rule="self.action != 'direct' || has(self.reason) && size(self.reason) > 0",message="a direct access says why the app's own ways cannot do it"
@@ -297,7 +297,7 @@ type ChangeRequest struct {
 // +kubebuilder:validation:XValidation:rule="has(self.command) == has(oldSelf.command) && (!has(self.command) || self.command == oldSelf.command)",message="command is immutable"
 // +kubebuilder:validation:XValidation:rule="(self.action == 'call') == has(self.call)",message="a call change names the call, and only a call change does"
 // +kubebuilder:validation:XValidation:rule="has(self.call) == has(oldSelf.call) && (!has(self.call) || self.call == oldSelf.call)",message="call is immutable"
-// +kubebuilder:validation:XValidation:rule="!(self.action in ['restart', 'isolate', 'reconnect', 'command', 'direct', 'call']) || !has(self.patch)",message="restart, isolate, reconnect, command, direct and call take no patch"
+// +kubebuilder:validation:XValidation:rule="!(self.action in ['restart', 'isolate', 'reconnect', 'command', 'direct', 'call', 'password']) || !has(self.patch)",message="restart, isolate, reconnect, command, direct, call and password take no patch"
 // +kubebuilder:validation:XValidation:rule="self.action == 'restore' || !has(self.backup)",message="backup is only for action restore"
 // +kubebuilder:validation:XValidation:rule="has(self.at) == has(oldSelf.at) && (!has(self.at) || self.at == oldSelf.at)",message="at is immutable"
 // +kubebuilder:validation:XValidation:rule="self.action == 'restore' || !has(self.at)",message="at is only for action restore"
@@ -319,8 +319,9 @@ type ChangeRequestSpec struct {
 	// back (E-463); command runs one of the app's admin commands (E-531);
 	// direct reaches the app's files or database past the app, the last
 	// resort in an emergency (E-536); call records an agent's call inside
-	// the app that a rule an admin gave the app let run by itself (E-608).
-	// +kubebuilder:validation:Enum=update;install;remove;restore;restart;isolate;reconnect;command;direct;call
+	// the app that a rule an admin gave the app let run by itself (E-608);
+	// password gives the app's own admin a new password (E-635).
+	// +kubebuilder:validation:Enum=update;install;remove;restore;restart;isolate;reconnect;command;direct;call;password
 	// +kubebuilder:default=update
 	Action string `json:"action,omitempty"`
 	// Backup to restore (action restore), by name: approvers see what comes
