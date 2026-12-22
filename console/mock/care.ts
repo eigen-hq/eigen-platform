@@ -25,9 +25,26 @@ export function book(by: string, why?: string): Booking {
   joinedAt = askedAt + 26_000;
   return (asked = { id: `b${askedAt}`, url: `https://hosting.example/buy?b=b${askedAt}`, expiresAt: new Date(askedAt + 86_400_000).toISOString(), by, machine: sold, why });
 }
+// A budget stands eight seconds after its page was asked for. It holds one
+// machine: the next one is beyond it. With MOCK_HOSTED=tight one stands
+// already, and all of it is in use.
+let budget: Bookings["budget"] = process.env.MOCK_HOSTED === "tight" ? { limit: 59, used: 59, currency: "EUR", over: true } : undefined;
+let budgetAt = 0;
+export function askBudget(by: string): Booking {
+  budgetAt = Date.now();
+  return { id: `g${budgetAt}`, url: `https://hosting.example/buy?b=g${budgetAt}`, expiresAt: new Date(budgetAt + 86_400_000).toISOString(), by, budget: true };
+}
+export function endBudget() {
+  budget = undefined;
+}
 export function bookings(): Bookings {
+  if (budgetAt && Date.now() > budgetAt + 8000) {
+    const used = budget?.used ?? 0;
+    budget = { limit: used + 59, used, currency: "EUR", over: false };
+    budgetAt = 0;
+  }
   const s = (Date.now() - askedAt) / 1000;
-  if (!asked || s < 8) return { machines: [], asked };
+  if (!asked || s < 8) return { machines: [], asked, budget };
   const state = s < 13 ? "booked" : s < 22 ? "starting" : s < 28 ? "joining" : "joined";
-  return { machines: [{ id: `m${askedAt}`, name: "m5", state, by: asked.by, since: new Date(askedAt + 8000).toISOString(), ...sold }] };
+  return { machines: [{ id: `m${askedAt}`, name: "m5", state, by: asked.by, since: new Date(askedAt + 8000).toISOString(), ...sold }], budget };
 }

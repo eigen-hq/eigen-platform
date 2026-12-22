@@ -27,7 +27,7 @@ import { moves, outPlan } from "./moveout.ts";
 import { soul } from "./soul.ts";
 import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
-import { book, bookings, joins, machines } from "./care.ts";
+import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts";
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
 import { inbox } from "./inbox.ts";
 import { evidence, evidenceZip } from "./evidence.ts";
@@ -1486,6 +1486,12 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "POST bookings":
       if (role !== "admin") throw new Refused(403, "admins only");
       return book(me.username, "Memory is 86 % promised to apps, and a cell should stay under 80 %.");
+    case "POST bookings/:name":
+      if (role !== "admin") throw new Refused(403, "admins only");
+      return askBudget(me.username);
+    case "DELETE bookings/:name":
+      if (role !== "admin") throw new Refused(403, "admins only");
+      return endBudget();
     // What takes the disks' room, and what removed apps left (E-564).
     case "GET storage": {
       const apps = c.apps

@@ -10,7 +10,7 @@
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
   import { healthOf, onMachine } from "../../lib/health";
-    import { sizeOf as big } from "../../lib/room";
+  import { sizeOf as big } from "../../lib/room";
   import { machineName } from "../../lib/text";
   import { ago } from "../../lib/time";
   import { visit } from "../../lib/visit";
@@ -34,6 +34,7 @@
   import { parts } from "../backups/shared";
   import AddMachine from "./AddMachine.svelte";
   import BookMachine from "./BookMachine.svelte";
+  import BudgetSheet from "./BudgetSheet.svelte";
   import MachineRoom from "./MachineRoom.svelte";
   import MachineSheet from "./MachineSheet.svelte";
   import { busy, canDeclare, diskFilling, diskSay, head, load as loadOf, pct } from "./machines";
@@ -103,7 +104,9 @@
   let bookingFailed = $state<unknown>(null);
   let booking = $state(false);
   const coming = $derived((booked?.machines ?? []).filter((x) => !["joined", "leaving", "left"].includes(x.state)));
-  const quick = $derived(booking || !!booked?.asked || coming.length > 0);
+  const budget = $derived(booked?.budget);
+  let budgeting = $state(false);
+  const quick = $derived(booking || budgeting || !!booked?.asked || coming.length > 0);
   async function look() {
     try {
       const was = new Set(coming.map((x) => x.id));
@@ -163,6 +166,10 @@
       away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I start its apps on the others, and bring data that lived only there back from the backups.", yes: "Go on without it", open: () => show(away.name) },
       full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is filling up.`, why: diskSay(full), yes: "See what can go", href: "/storage#clean" },
       !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.`, yes: "Add a machine", ...more },
+      // Short with every machine running: within a budget the cell books by itself (E-661).
+      plan?.books && booked && !coming.length && d.cap && !d.cap.enough && !spare && (budget?.over
+        ? { key: `over/${budget.limit}`, say: "I would book one more machine, and it is beyond the budget.", why: `${d.cap.reasons[0] ?? ""} Up to ${money(budget.limit, budget.currency)} a month I book by myself, and ${money(budget.used, budget.currency)} of it are in use. Until then apps may get slower when all are busy.`, yes: "Raise the budget", open: () => void (budgeting = true) }
+        : !budget && { key: "short", say: "One more machine would help.", why: `${d.cap.reasons[0] ?? ""} It is here some 10 minutes after you book it. With a budget I do that by myself next time.`, yes: "Add a machine", open: () => void (booking = true) }),
     ];
   });
 </script>
@@ -216,6 +223,9 @@
             </div>
           {/each}
         </div>
+        {#if plan?.books && booked}
+          <p class="own"><Icon name={budget ? "check" : "server"} size={14} /><span>{budget ? `When it gets tight, I book a machine by myself, up to ${money(budget.limit, budget.currency)} a month.` : "When it gets tight, I can book a machine by myself, within a budget you set once."}</span>{#if admin}<button type="button" class="lk sm" onclick={() => (budgeting = true)}>{budget ? "Change" : "Set a budget"} ›</button>{/if}</p>
+        {/if}
         {#if ask.can}<button type="button" class="lk sm" onclick={() => ask.open("I think about adding an app. Is there room for it?", "Machines")}>Ask whether an app fits ›</button>{/if}
       </Section>
     {/if}
@@ -228,9 +238,23 @@
   {#key m.name}<MachineSheet {m} nodes={d.nodes} apps={d.apps} cap={d.cap} health={d.health} usage={d.usage.get(m.name)} {admin} onload={() => load()} booked={booked?.machines.find((x) => x.name === m.name && x.state !== "left")} {plan} onclose={() => show()} />{/key}
 {/if}
 {#if booking && plan}<BookMachine {plan} {booked} failed={bookingFailed} onclose={() => (booking = false)} onshow={(n) => ((booking = false), show(n))} />{/if}
+{#if budgeting && plan}<BudgetSheet {plan} {booked} onclose={() => (budgeting = false)} onchange={look} />{/if}
 {#if adding}<AddMachine cap={d?.cap} bind:join {joined} onclose={() => (adding = false)} onshow={(n) => ((adding = false), show(n))} />{/if}
 
 <style>
+  .own {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    margin: var(--s4) 0 var(--s2);
+    font-size: var(--t-cap);
+    line-height: 1.5;
+    color: var(--t2);
+  }
+  .own span {
+    flex: 1 1 220px;
+  }
   .head {
     padding: calc(var(--s8) + var(--s4)) var(--pad) 0;
   }

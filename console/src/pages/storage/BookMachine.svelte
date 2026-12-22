@@ -48,7 +48,7 @@
   {#if refused}
     <Failure error={refused} doing="asking {plan.name} for a machine" onretry={begin} />
   {:else}
-    {#if mine?.why && !m}<p class="why">{mine.why}</p>{/if}
+    {#if m?.itself}<p class="why">It got tight, so I booked one within your budget. {m.why ?? ""}</p>{:else if mine?.why && !m}<p class="why">{mine.why}</p>{/if}
     <div class="card" class:hold={!what}>
       <span class="mt neu"><Icon name="server" /></span>
       <span class="spec"><b>{what ? `${big(what.memory)} of memory` : "Asking what fits …"}</b><small>{what ? `${what.cpu} cores, ${big(what.disk)} of disk` : plan.name}</small></span>
@@ -56,7 +56,7 @@
     </div>
 
     <ol class="steps">
-      <Step n={1} title={m ? "Booked" : `Book it at ${plan.name}`} note={m ? `${m.by ? `Asked for by ${m.by}, ` : ""}ordered ${ago(m.since)}.` : "This leaves the console. You sign in there, and it costs nothing before you confirm."} state={m ? "done" : "now"}>
+      <Step n={1} title={m ? "Booked" : `Book it at ${plan.name}`} note={m ? m.itself ? `By itself, within the budget, ${ago(m.since)}.` : `${m.by ? `Asked for by ${m.by}, ` : ""}ordered ${ago(m.since)}.` : "This leaves the console. You sign in there, and it costs nothing before you confirm."} state={m ? "done" : "now"}>
         {#if !m && mine}
           <div class="acts"><a class="b p" href={mine.url} target="_blank" rel="noopener" onclick={() => (left = true)}>Go on at {place}<Icon name="out" size={14} /></a></div>
           {#if left}<div class="wait"><Mascot mood="think" size={36} ring /><span><b class="agentv">I look out for your order …</b><small>You can close this; it shows up on the page.</small></span></div>{/if}

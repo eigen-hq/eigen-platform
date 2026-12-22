@@ -73,6 +73,9 @@
 #                      who supports it. Kept until set anew, empty for none
 #   CELL_PLAN_BACKUPS  true: the backup target of CELL_BACKUP_S3_* is part of
 #                      the plan and ends with it (E-651)
+#   CELL_BOOKING_URL, CELL_BOOKING_TOKEN
+#                      where the cell asks its host for one more machine, and
+#                      what it shows there (E-660)
 #   CELL_HOSTING       none: the host hands the cell over; its profile and its
 #                      support account go (E-651)
 set -euo pipefail

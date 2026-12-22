@@ -159,27 +159,38 @@ type bookings struct {
 	own      ownBooking
 }
 
+// bookingsKey is what each key of BookingsConfig holds: one of these.
+type bookingsKey struct {
+	Asked   *booking     `json:"asked,omitempty"`
+	Machine *booked      `json:"machine,omitempty"`
+	Host    *hostContact `json:"host,omitempty"`
+	Budget  *hostBudget  `json:"budget,omitempty"`
+	Own     *ownBooking  `json:"own,omitempty"`
+}
+
+func (k bookingsKey) String() string {
+	raw, _ := json.Marshal(k) // plain structs never fail
+	return string(raw)
+}
+
 func readBookings(data map[string]string) (*bookings, error) {
 	b := &bookings{asked: map[string]booking{}, machines: map[string]booked{}}
 	for k, raw := range data {
-		var err error
-		if id, ok := strings.CutPrefix(k, askedKey); ok {
-			var v booking
-			err = json.Unmarshal([]byte(raw), &v)
-			b.asked[id] = v
-		} else if id, ok := strings.CutPrefix(k, machineKey); ok {
-			var v booked
-			err = json.Unmarshal([]byte(raw), &v)
-			b.machines[id] = v
-		} else if k == hostKey {
-			err = json.Unmarshal([]byte(raw), &b.host)
-		} else if k == budgetKey {
-			err = json.Unmarshal([]byte(raw), &b.budget)
-		} else if k == ownKey {
-			err = json.Unmarshal([]byte(raw), &b.own)
-		}
-		if err != nil {
+		var v bookingsKey
+		if err := json.Unmarshal([]byte(raw), &v); err != nil {
 			return nil, fmt.Errorf("configmap %s, %s: %w", cell.BookingsConfig, k, err)
+		}
+		switch {
+		case v.Asked != nil:
+			b.asked[v.Asked.ID] = *v.Asked
+		case v.Machine != nil:
+			b.machines[v.Machine.ID] = *v.Machine
+		case v.Host != nil:
+			b.host = *v.Host
+		case v.Budget != nil:
+			b.budget = v.Budget
+		case v.Own != nil:
+			b.own = *v.Own
 		}
 	}
 	return b, nil
@@ -187,24 +198,20 @@ func readBookings(data map[string]string) (*bookings, error) {
 
 func (b *bookings) data() map[string]string {
 	out := map[string]string{}
-	put := func(k string, v any) {
-		raw, _ := json.Marshal(v) // plain structs never fail
-		out[k] = string(raw)
-	}
 	for id, v := range b.asked {
-		put(askedKey+id, v)
+		out[askedKey+id] = bookingsKey{Asked: &v}.String()
 	}
 	for id, v := range b.machines {
-		put(machineKey+id, v)
+		out[machineKey+id] = bookingsKey{Machine: &v}.String()
 	}
 	if b.host.Error != "" {
-		put(hostKey, b.host)
+		out[hostKey] = bookingsKey{Host: &b.host}.String()
 	}
 	if b.budget != nil {
-		put(budgetKey, b.budget)
+		out[budgetKey] = bookingsKey{Budget: b.budget}.String()
 	}
 	if b.own != (ownBooking{}) {
-		put(ownKey, b.own)
+		out[ownKey] = bookingsKey{Own: &b.own}.String()
 	}
 	return out
 }
@@ -538,11 +545,7 @@ func (s *Server) askHost(ctx context.Context, h *hostClient, path string, ask ho
 }
 
 func (s *Server) keepAsked(ctx context.Context, b booking) error {
-	raw, err := json.Marshal(b)
-	if err != nil {
-		return err
-	}
-	return s.patchConfig(ctx, cell.BookingsConfig, map[string]string{askedKey + b.ID: string(raw)})
+	return s.patchConfig(ctx, cell.BookingsConfig, map[string]string{askedKey + b.ID: bookingsKey{Asked: &b}.String()})
 }
 
 // bookItself books a machine within the budget once the cell ran short for
@@ -593,11 +596,7 @@ func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) err
 	}
 	if b.own.Request == "" {
 		b.own.Request = rand.Text()
-		raw, err := json.Marshal(b.own)
-		if err != nil {
-			return err
-		}
-		if err := s.patchConfig(ctx, cell.BookingsConfig, map[string]string{ownKey: string(raw)}); err != nil {
+		if err := s.patchConfig(ctx, cell.BookingsConfig, map[string]string{ownKey: bookingsKey{Own: &b.own}.String()}); err != nil {
 			return err
 		}
 	}

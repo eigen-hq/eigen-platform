@@ -16,19 +16,42 @@ The cell runs on one machine or several: servers of yours, rented at a hoster, i
 3. **What if one fails?** marks each machine the others could stand in for with a check, and one they could not with a warning. Press one: you see which of its apps start again on the others, which come back from a backup, and which would find no place.
 4. **How busy** shows the load of all processors over the last 24 hours, **Room for more** how much is promised to apps, how much is free, and how busy it got at most. When the room is short, the agent says so on top and offers **Add a machine**.
 
-Nothing moves by itself because of it: you add a machine, or ask an agent to move an app to one with room.
+Nothing moves by itself because of it: you add a machine, or ask an agent to move an app to one with room. On a hosted plan with a budget the cell books the machine by itself (see below).
 
 ## Add a machine
 
 Before you start: you need an admin role and a machine with Ubuntu 24.04 LTS or 26.04 LTS, x86_64 or arm64, at least 2 GB of memory, 15 GB of free disk and root access.
 
 1. Make sure the new machine reaches the cell's first machine, the server. In one private network (a hoster's private network, a LAN or a VPN) nothing more is needed. Without one, open TCP 6443 and 5001 and UDP 51820 on every machine, only for the addresses of the other machines, never to the whole internet.
-2. Under Machines, press **Add a machine**, the free place beside your machines, then **I have one**. Under **Run one line on it** it shows a command and a join key, with **Copy** and **Copy key**. On a hosted plan, **Add a machine** leads to your plan's page instead, and says what one more machine costs a month when your host names a price.
+2. Under Machines, press **Add a machine**, the free place beside your machines, then **I have one**. Under **Run one line on it** it shows a command and a join key, with **Copy** and **Copy key**. On a hosted plan you book it instead (see below).
 3. On the new machine, open a terminal as root, or as a user who may use `sudo`. It must be a terminal you are looking at, not an automated step.
 4. Run `curl -fsSL https://api.{{domain}}/v0/nodes/join.sh | bash`.
 5. When it asks for the join key, paste it. Nothing shows as you type.
 
 Result: the machine shows up on Machines within a few minutes, and the page says so; its first charts come some minutes later. New apps go to it before the server.
+
+## Book one on a hosted plan
+
+Before you start: you need an admin role, and the mail address of somebody who may order for your company.
+
+1. Under Machines, press **Add a machine**. It shows the machine that fits what the cell needs, with its price a month.
+2. Press **Go on at** with your host's address. It costs nothing until you confirm there.
+3. Confirm on your host's page, and come back.
+
+Result: the machine shows as on its way, and joins by itself some 10 minutes later. You can close everything meanwhile. If it gets stuck, your host knows and looks after it; you pay from when it is in the cell. To give it back, remove it (Guide: Remove a machine): your host then deletes it and its cost ends.
+
+Where your host takes no bookings from the cell, **Add a machine** leads to your plan's page.
+
+## Let the cell book by itself
+
+You say once how much more machines may cost a month. When the cell is short of room for an hour, it books the machine that fits, and a mail says so.
+
+1. Under Machines, in **Room for more**, press **Set a budget**.
+2. Press **Set the budget at** with your host's name, choose an amount there and confirm.
+
+Result: the line in **Room for more** says up to how much the cell books. All booked machines together never cost more than that. When the next one would be beyond it, the page says so and offers **Raise the budget**.
+
+To end it, press **Change**, then **Stop booking by myself**. What is booked stays until you remove it.
 
 ## Say where it stands
 
@@ -43,7 +66,8 @@ Result: nothing moves. Apps use the two facts when you choose where they run (Gu
 ## Good to know
 
 - A join key is secret and works for one machine, for one hour. To add several machines, add them one after another, each with a new key.
-- Agents tell you which machine to add, but adding one stays with you, because it costs money and widens the cell.
+- Agents tell you which machine to add, but adding one stays with you, because it costs money. With a budget the cell does it by itself, one machine at a time.
+- If the apps would not fit on the others should a machine fail, the cell only recommends one more, also with a budget.
 - With a second machine the cell keeps a standby of its own records on it. If the server's database stops, or the machine it runs on, the standby takes over within a minute and changes go on; nobody restarts anything.
 - With a second machine the cell's API, which the console and the agents talk to, runs twice, once on each machine where there is room. If one stops or its machine goes away, the other answers at once; a task you follow keeps showing what its agent says. The server still holds the sign-in and the cell's control, so the cell needs the server itself.
 
@@ -68,4 +92,4 @@ Result: nothing moves. Apps use the two facts when you choose where they run (Gu
 - An install the machines have no room for stops before it starts: it says how much memory or disk the app needs against what the machines have, and installs nothing. Add a machine, or remove an app nobody needs, then deploy it again.
 - The second copy of the API takes about 160 MB of memory on its machine, at most 256 MB. A machine without that room leaves it beside the first on the server rather than stop an app; the next update of the cell spreads them again. On a single machine the API runs once: a second copy there would protect against nothing a restart does not fix within seconds.
 - The standby of the platform database takes about 150 MB of memory on the machine it runs on, at most 512 MB for the database itself, and its own copy of the records. A commit waits for it while it runs, so a takeover loses no change; while it is down, the server goes on alone and the cell's health says so.
-- Scripts and agents use `createJoin`, `listNodes`, `nodeUsage` (a machine's use over an hour, day or week), `capacity` and `describeMachine`.
+- Scripts and agents use `listBookings` (what is booked, and the budget), `bookMachine`, `askMachineBudget`, `endMachineBudget`, `createJoin`, `listNodes`, `nodeUsage` (a machine's use over an hour, day or week), `capacity` and `describeMachine`.

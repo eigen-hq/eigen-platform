@@ -182,7 +182,7 @@
     {/if}
   {/if}
 
-  <Tech cells={[["Name", m.name], ["Address", m.address6 ? `${m.address}, ${m.address6}` : m.address], ["System", m.os], ["Kubernetes", m.version], ["Architecture", m.arch], ["Joined", new Date(m.joined).toLocaleDateString()], ...(booked ? [["Booked by", booked.by ?? "somebody"] as [string, string], ["Costs", `${money(booked.price, booked.currency)} a month`] as [string, string]] : [])]} />
+  <Tech cells={[["Name", m.name], ["Address", m.address6 ? `${m.address}, ${m.address6}` : m.address], ["System", m.os], ["Kubernetes", m.version], ["Architecture", m.arch], ["Joined", new Date(m.joined).toLocaleDateString()], ...(booked ? [["Booked by", booked.itself ? "the platform, within the budget" : (booked.by ?? "somebody")] as [string, string], ["Costs", `${money(booked.price, booked.currency)} a month`] as [string, string]] : [])]} />
 </Sheet>
 
 <style>
