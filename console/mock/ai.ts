@@ -54,6 +54,7 @@ function report(c: Cell): S["AIReport"] {
     ...score(own),
     unpriced: [],
     purposes: kinds.map((kind) => ({ kind, ...score(own.filter((t) => t.kind === kind)) })).sort((x, y) => y.tasks - x.tasks),
+    traces: c.apps.filter((a) => a.name === "langfuse").map((a) => ({ app: a.name, last: new Date(Date.now() - 6e5).toISOString() })),
     missed: own.filter((t) => t === wrong || failed(t)).map((t) => ({ task: t.name, kind: t.kind, app: t.app, at: t.finishedAt ?? t.createdAt, why: t === wrong ? ("down" as const) : ("failed" as const), said: t === wrong ? "I meant the other server, not this one." : t.result.slice(0, 300) })).sort((x, y) => y.at.localeCompare(x.at)),
   };
 }

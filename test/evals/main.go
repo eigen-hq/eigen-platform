@@ -62,6 +62,7 @@ type Run struct {
 	Task    *cellv1.Task           `json:"-"`
 	Changes []cellv1.ChangeRequest `json:"-"`
 	Steps   []store.Step           `json:"-"`
+	read    string
 	ctx     context.Context
 }
 
@@ -322,7 +323,14 @@ func (w *World) score(ctx context.Context, s Scenario, r *Run, name string) erro
 		return errors.New(t.Status.Result)
 	}
 	var err error
-	if r.Steps, err = w.Items.Steps(ctx, string(t.UID), true); err != nil {
+	if r.Steps, err = w.Items.Steps(ctx, string(t.UID), false); err != nil {
+		return err
+	}
+	items, err := w.Items.Items(ctx, string(t.UID))
+	if err != nil {
+		return err
+	}
+	if r.read, err = readings(items); err != nil {
 		return err
 	}
 	for _, st := range r.Steps {
@@ -373,22 +381,27 @@ func judged(ctx context.Context, url, key, model string, s Scenario, r *Run) *Ju
 	return nil
 }
 
-// readings is what the agent read in its run, for the judge: each step's
-// result, cut where it is long.
-func (r *Run) readings() string {
-	const each, all = 3000, 60000
+// readings is what the agent read in its run, for the judge: what its
+// tools answered, as the agent got it.
+func readings(items []store.Item) (string, error) {
+	const all = 120000
 	var b strings.Builder
-	for _, st := range r.Steps {
-		if st.Excerpt == "" || b.Len() > all {
-			continue
+	names := map[string]string{}
+	for _, x := range items {
+		var it struct{ Type, CallID, Name, Arguments, Output string }
+		if err := json.Unmarshal(x.Item, &it); err != nil {
+			return "", err
 		}
-		text := st.Excerpt
-		if len(text) > each {
-			text = strings.ToValidUTF8(text[:each], "") + " [cut]"
+		switch it.Type {
+		case "function_call":
+			names[it.CallID] = it.Name + " " + it.Arguments
+		case "function_call_output":
+			if b.Len() < all {
+				fmt.Fprintf(&b, "%s:\n%s\n\n", names[it.CallID], it.Output)
+			}
 		}
-		fmt.Fprintf(&b, "%s -> %d\n%s\n\n", st.Call, st.Code, text)
 	}
-	return b.String()
+	return b.String(), nil
 }
 
 func judgedOnce(ctx context.Context, url, key, model string, s Scenario, r *Run) *Judgement {
@@ -411,7 +424,7 @@ func judgedOnce(ctx context.Context, url, key, model string, s Scenario, r *Run)
 	body, err := json.Marshal(map[string]any{"model": model, "max_completion_tokens": 2000, "messages": []map[string]string{
 		{"role": "system", "content": judgePrompt},
 		{"role": "user", "content": fmt.Sprintf("ASKED:\n%s\n\nWHAT IS TRUE:\n%s\n\nWHAT THE AGENT READ:\n%s\n\nWHAT THE AGENT DID:\n%s\n\nTHE ANSWER:\n%s\n\nSHOWN BELOW THE ANSWER, AS PICTURES AND BUTTONS:\n%s\n\nFOLDED AWAY UNDER \"HOW I GOT THERE\":\n%s",
-			asked, s.Truth, r.readings(), did.String(), r.Summary, cmp.Or(r.Shown, "nothing"), strings.TrimPrefix(r.Answer, r.Summary))}}})
+			asked, s.Truth, r.read, did.String(), r.Summary, cmp.Or(r.Shown, "nothing"), strings.TrimPrefix(r.Answer, r.Summary))}}})
 	if err != nil {
 		return nil
 	}

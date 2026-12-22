@@ -55,6 +55,10 @@
   {/each}
 </ul>
 
+{#if report.traces.length}
+  <p class="small">Every answer step by step, to look into and compare: {#each report.traces as t, i (t.app)}{i ? ", " : ""}<a class="lk" href="/apps/{encodeURIComponent(t.app)}">{title(t.app)} ›</a>{/each}{report.traces.some((t) => !t.last) ? " The first ones arrive within a few minutes." : ""}</p>
+{/if}
+
 {#if missed.length}
   <div class="lg-d">What did not help</div>
   {#each missed as m (m.task)}

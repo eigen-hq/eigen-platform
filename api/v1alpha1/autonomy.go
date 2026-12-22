@@ -71,6 +71,8 @@ func (s ChangeRequestSpec) whyInstall(asked bool) string {
 		return "it lets commands run in the app without anyone deciding"
 	case !asked && spec.Needs.Mailboxes:
 		return "the app reads and sends people's mail"
+	case !asked && spec.Needs.Traces != nil:
+		return "the app reads what people and agents write to each other"
 	case !asked && len(spec.Access.AppTools) > 0:
 		return "the app uses other apps' tools in people's names"
 	}

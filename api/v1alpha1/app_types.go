@@ -60,6 +60,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || !has(self.owner)",message="a personal app keeps the cell login: only its owner reaches it (no access.reach)"
 // +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || self.access.reach != 'network' || ((!has(self.access.ports) || size(self.access.ports) == 0) && (!has(self.access.hosts) || self.access.hosts.all(h, !has(h.kind) || h.kind == 'http')) && (!has(self.needs) || !has(self.needs.sfu)))",message="reach network closes the app to the internet: it has no ports, tcp hosts or call server, which answer the internet past the web"
 // +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || self.access.reach != 'signedIn' || self.access.auth.mode == 'proxy' || ((!has(self.access.clients) || size(self.access.clients) == 0) && (!has(self.access.hosts) || size(self.access.hosts) == 0))",message="reach signedIn puts the cell login in front of the app: its clients on devices and extra hosts could not pass it"
+// +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.traces)",message="only a company app gets the traces of the cell's agents (needs.traces): they hold what people ask them"
 // +kubebuilder:validation:XValidation:rule="!has(self.provisioning) || (self.access.auth.mode == 'oidc' && has(self.needs) && has(self.needs.secrets) && self.provisioning.scim.secret in self.needs.secrets)",message="provisioning needs the app's own login (auth oidc) and names its token in one of needs.secrets"
 // +kubebuilder:validation:XValidation:rule="!has(self.paused) || !self.paused || (!has(self.owner) && !has(self.copyOf) && (has(self.source.helm) || has(self.source.image)))",message="only a company app that runs something pauses: a personal app, a copy or a database of the cell on its own does not (E-569)"
 type AppSpec struct {
@@ -336,6 +337,26 @@ type MCP struct {
 	// Path of the endpoint, e.g. /mcp.
 	// +kubebuilder:validation:Pattern=`^/[A-Za-z0-9._~/-]*$`
 	Path string `json:"path"`
+}
+
+// Traces is where an app takes OpenTelemetry traces: OTLP over HTTP with
+// binary Protobuf, as every receiver of the standard does.
+type Traces struct {
+	// Path on access.port that takes the traces by POST, such as
+	// /v1/traces.
+	// +kubebuilder:validation:MaxLength=200
+	// +kubebuilder:validation:Pattern=`^/[A-Za-z0-9._~/-]*$`
+	Path string `json:"path"`
+	// User makes the key come as Authorization: Basic with this name;
+	// without it, it comes as Bearer.
+	// +kubebuilder:validation:MaxLength=60
+	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9_.-]*$`
+	User string `json:"user,omitempty"`
+	// Prefix the app's keys start with: the key is the prefix and 48
+	// random hex digits.
+	// +kubebuilder:validation:MaxLength=20
+	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9_.-]*$`
+	Prefix string `json:"prefix,omitempty"`
 }
 
 // ContextCheck names an endpoint of the app's service. The API posts
@@ -849,6 +870,12 @@ type Needs struct {
 	// token's scope. Company apps that sign in by OIDC only; an admin
 	// approves it.
 	Mailboxes bool `json:"mailboxes,omitempty"`
+	// Traces sends the app what the cell's agents did, as OpenTelemetry
+	// traces (E-774): each finished answer with its model calls and tool
+	// calls, for an app that shows and rates them. The operator makes the
+	// key they come with and keeps it in the Secret {{ .traces.secretName }}
+	// (key "key"); the manifest hands it to the app. Company apps only.
+	Traces *Traces `json:"traces,omitempty"`
 	// Outbound are the ports an app reaches on the internet besides 80
 	// and 443 (E-381, E-386), such as an outside mail server's IMAP 993:
 	// public addresses only. Port 0 is every port and protocol, ping

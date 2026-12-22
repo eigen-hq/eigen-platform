@@ -805,8 +805,9 @@ func (a *App) Backed() bool {
 // CopySpec is the spec of a copy of the app that a backup fills (E-318):
 // the same app, its title and subdomain marked with suffix, without its
 // ports, hosts, domains, MCP endpoint, second copy, public bucket,
-// people's mailboxes (E-446), call server (E-448), connector (E-479) and
-// other apps' tools (E-529: trying must not reach their real data). An app
+// people's mailboxes (E-446), call server (E-448), connector (E-479),
+// traces (E-774) and other apps' tools (E-529: trying must not reach their
+// real data). An app
 // on a shared database has no copy (E-372).
 func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec := a.Spec.DeepCopy()
@@ -814,7 +815,7 @@ func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec.Title = cmp.Or(spec.Title, a.Name) + " (" + title + ")"
 	spec.Access.Subdomain = cmp.Or(spec.Access.Subdomain, a.Name) + suffix
 	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients, spec.Access.AppTools = nil, nil, "", nil, nil, nil
-	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU, spec.Connector = nil, false, false, false, nil, nil
+	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU, spec.Needs.Traces, spec.Connector = nil, false, false, false, nil, nil, nil
 	// A copy of a paused app runs: trying it is what it is for (E-569).
 	spec.Paused = false
 	return *spec
@@ -1081,6 +1082,12 @@ func WidensReach(before, after *AppSpec) bool {
 // mail where before does not: an admin decides (E-446).
 func AddsMailboxes(before, after *AppSpec) bool {
 	return !before.Needs.Mailboxes && after.Needs.Mailboxes
+}
+
+// AddsTraces tells whether after lets the app read what people and agents
+// write to each other where before does not: an admin decides (E-774).
+func AddsTraces(before, after *AppSpec) bool {
+	return before.Needs.Traces == nil && after.Needs.Traces != nil
 }
 
 // OpensPorts tells whether app's access after holds a port or an extra

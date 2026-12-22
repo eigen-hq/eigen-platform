@@ -105,6 +105,9 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	if n.Mailboxes {
 		wide("mailboxes", "Reads and sends mail in people's mailboxes when they use it")
 	}
+	if n.Traces != nil {
+		wide("traces", "Reads what people and the cell's agents write to each other, and what the agents did")
+	}
 	for _, op := range platformOps(a.PlatformAPI) {
 		wide("api/"+op.Operation, "Asks the platform in the name of who uses it: %s", strings.TrimSuffix(cmp.Or(op.Says, op.Operation), "."))
 	}

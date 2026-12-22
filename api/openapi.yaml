@@ -4316,7 +4316,8 @@ paths:
         the search for a cause, package new software, request what staff
         asked for, alert an app's odd behavior), how much of it helped, what
         people thought of the answers, what it cost, and the newest tasks
-        that did not help with the reason (`missed`). For "is the AI worth
+        that did not help with the reason (`missed`). `traces` names the
+        apps, such as Langfuse, that show each answer step by step. For "is the AI worth
         it?", "what do we use it for?" and "what goes wrong?". Every number
         is the platform's own; say it as it comes. An agent working on one
         app reads only that app's.
@@ -14231,7 +14232,7 @@ components:
     AIReport:
       type: object
       additionalProperties: false
-      required: [since, days, currency, tasks, helped, failed, stopped, open, up, down, spent, tokens, seconds, unpriced, purposes, missed]
+      required: [since, days, currency, tasks, helped, failed, stopped, open, up, down, spent, tokens, seconds, unpriced, purposes, missed, traces]
       properties:
         since: {type: string, format: date-time}
         days: {type: integer}
@@ -14249,6 +14250,16 @@ components:
         unpriced: {type: array, items: {type: string}, description: "Models used that have no price: their tokens are not in spent."}
         purposes: {type: array, items: {$ref: "#/components/schemas/AIPurpose"}, description: "By kind of work, the most frequent first."}
         missed: {type: array, items: {$ref: "#/components/schemas/AIMissed"}, description: "The newest 20 that failed or that someone rated down."}
+        traces:
+          type: array
+          description: The installed apps that show every answer of the agents step by step (needs.traces). They get each within a minute or two after it ends.
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, last]
+            properties:
+              app: {type: string}
+              last: {type: string, format: date-time, nullable: true, description: "When it last got one; null before the first."}
     AIPurpose:
       type: object
       additionalProperties: false
