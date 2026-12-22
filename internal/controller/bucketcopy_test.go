@@ -97,7 +97,9 @@ func TestBucketScripts(t *testing.T) {
 		}
 	}
 	// A restore test of a large bucket brings some of it.
-	if out, err := restore("s0", "SAMPLE=1"); err != nil || len(holds()) != 1 {
+	if _, err := exec.LookPath("shuf"); err != nil {
+		t.Log("sample not tried: macOS has no shuf, the rclone image does")
+	} else if out, err := restore("s0", "SAMPLE=1"); err != nil || len(holds()) != 1 {
 		t.Errorf("sample: %v %s, holds %v", err, out, holds())
 	}
 	// Once the second snapshot is the oldest, the first one's objects go;

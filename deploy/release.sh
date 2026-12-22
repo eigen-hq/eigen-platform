@@ -9,7 +9,8 @@
 # cell-<version>.image (the platform image of the commit, by digest),
 # SHA256SUMS and SHA256SUMS.sig; get.sh installs it only when the
 # signature matches its key. The private key never enters the repo:
-# CELL_RELEASE_KEY, default ~/.config/cell/release-signing-key.
+# CELL_RELEASE_KEY, default ~/.config/cell/release-signing-key. Its notes are
+# docs/releases/<version>.md of the tag, or GitHub's list without that file.
 #
 #   deploy/release.sh build <version> <dir>   only the files, nothing published
 #   deploy/release.sh publish <version>       the files, then gh release create
@@ -68,7 +69,10 @@ publish() {
   live=$(sed -n "s/^signers='\(.*\)'$/\1/p" <<<"$installer")
   [ "$live" = "$(git -C "$root" show "$commit:deploy/release-signers" | grep -v '^#')" ] ||
     fail "get.eigen-platform.com has another release key: update its copy of get.sh (branch pages) first"
-  gh release create "$v" --verify-tag --generate-notes "$out/cell-$v.tar.gz" "$out/cell-$v.image" "$out/SHA256SUMS" "$out/SHA256SUMS.sig"
+  # Notes written for this release, else GitHub's list of pull requests.
+  local notes=(--generate-notes)
+  if git -C "$root" show "$commit:docs/releases/$v.md" >"$out/notes.md" 2>/dev/null; then notes=(--notes-file "$out/notes.md"); fi
+  gh release create "$v" --verify-tag "${notes[@]}" "$out/cell-$v.tar.gz" "$out/cell-$v.image" "$out/SHA256SUMS" "$out/SHA256SUMS.sig"
 }
 
 case ${1:-} in

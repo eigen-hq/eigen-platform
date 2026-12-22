@@ -786,6 +786,8 @@ cp "$here/release.sh" "$rel/repo/deploy/"
 signer "$rel/key.pub" >"$rel/repo/deploy/release-signers"
 echo hello >"$rel/repo/README"
 echo PLATFORM_IMAGE=example.invalid/op >"$rel/repo/deploy/versions.env"
+mkdir -p "$rel/repo/docs/releases"
+echo written notes >"$rel/repo/docs/releases/v9.9.9.md"
 g init -q
 g add -A
 g commit -qm release
@@ -803,7 +805,7 @@ image=example.invalid/op:$(g rev-parse 'v9.9.9^{commit}')@sha256:feed
 check "release.sh names the platform image of the commit by digest, signed" "$image:2" "$(cat "$pub/cell-v9.9.9.image"):$(grep -c 'cell-v9.9.9' "$pub/SHA256SUMS")"
 
 # publish: the tag on the remote and the live installer's key checked, the
-# four files handed to gh, nothing left behind.
+# four files and the tag's notes handed to gh, nothing left behind.
 git init -q --bare "$rel/origin.git"
 g remote add origin "$rel/origin.git"
 g push -q origin v9.9.9
@@ -813,8 +815,8 @@ live "$(grep -v '^#' "$rel/repo/deploy/release-signers")"
 printf '#!/bin/sh\necho "$*" >"%s/gh-args"\nfor a; do [ -f "$a" ] && cp "$a" "%s/published/"; done\nexit 0\n' "$rel" "$rel" >"$rel/bin/gh"
 chmod +x "$rel/bin/curl" "$rel/bin/gh"
 out=$(PATH=$rel/bin:$PATH TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
-check "release.sh publishes a tagged release and cleans up" "0:release create v9.9.9:4:" \
-  "$rc:$(grep -o 'release create v9.9.9' "$rel/gh-args"):$(find "$rel/published" -type f | wc -l | tr -d ' '):$(ls "$rel/pubtmp")"
+check "release.sh publishes a tagged release and cleans up" "0:release create v9.9.9:5:written notes:" \
+  "$rc:$(grep -o 'release create v9.9.9' "$rel/gh-args"):$(find "$rel/published" -type f | wc -l | tr -d ' '):$(cat "$rel/published/notes.md"):$(ls "$rel/pubtmp")"
 rm "$rel/gh-args"
 live "$(signer "$rel/other.pub")"
 out=$(PATH=$rel/bin:$PATH TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
@@ -1098,6 +1100,8 @@ settings() { # file content on stdin; prints "<exit>:<output>" of "$@" after it
 shown() { echo "$CELL_DOMAIN|$CELL_PLAN_NAME|$CELL_MAIL_PASSWORD"; }
 check "a settings file gives its values as they stand" "cell.example.com|Example Hosting|a\$(touch $tmp/ran)=\"b' #c" \
   "$(printf '# a comment\n\nCELL_DOMAIN=cell.example.com\r\nCELL_PLAN_NAME="Example Hosting"\nCELL_MAIL_PASSWORD=a$(touch %s/ran)="b'"' #c"'' "$tmp" | settings shown)"
+check "a settings file may start the naming service" "cells.example.com|ns.example.net 203.0.113.9" \
+  "$(printf 'CELL_NAMES_ZONE=cells.example.com\nCELL_NAMES_COPIES=ns.example.net 203.0.113.9\n' | settings eval 'echo "$CELL_NAMES_ZONE|$CELL_NAMES_COPIES"')"
 check "a settings file is never run" no "$([ -e "$tmp/ran" ] && echo yes || echo no)"
 check "the environment wins over the file" mine "$(printf 'CELL_TLS=acme\n' | { (umask 077 && cat >"$conf"); CELL_TLS=mine; settings_file "$conf"; echo "$CELL_TLS"; })"
 out=$(printf 'CELL_DOMAIN=cell.example.com\nCELL_MAIL_PASWORD=hunter2\n' | settings true)
