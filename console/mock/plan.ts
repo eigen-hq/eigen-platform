@@ -57,9 +57,10 @@ export function planOf(c: Cell, r: { about?: string; jobs?: Id[] }): S["SetupPla
   for (const id of r.jobs ?? []) add(id, "picked");
   for (const n of said) if (n.trade) add(n.id, "trade", n.words);
   const guess = !open.length;
-  if (guess) for (const id of basics) add(id, "basic");
-
   const entries = c.catalog.filter((e) => !e.perPerson && !c.apps.some((a) => a.name === e.name)), apps: S["SetupPlan"]["apps"] = [];
+  // Where no app does any of it, the plan still begins with what nearly every company needs.
+  if (!open.some((n) => entries.some((e) => e.capabilities.some((j) => j.capability === n.capability)))) for (const id of basics) add(id, "basic");
+
   const free = 9.4 * 1024 * MB;
   let left = free, rest = open;
   for (;;) {

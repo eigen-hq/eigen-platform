@@ -59,4 +59,7 @@ test("the mock reads a sentence by the API's rule and plans the fewest apps", ()
   const jobs = plan.apps.flatMap((a) => a.for.map((n) => n.capability));
   assert.equal(new Set(jobs).size, jobs.length);
   assert.equal(planOf(c, { about: "hmm" }).guess, true);
+  // Only jobs nobody on the shelf does: they are said, and there is still something to begin with.
+  const none = planOf(c, { about: "We lose track of vacations" });
+  assert.ok(none.gaps.length > 0 && none.apps.length > 0 && !none.guess && none.apps.every((a) => a.for.every((n) => n.because === "basic")));
 });
