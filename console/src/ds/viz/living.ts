@@ -8,12 +8,17 @@ import { along, dice, drift, fit, hand, loop, palette, spark, type RGB } from ".
 
 /** Where a thing stands: coming (outside, not in yet), in (chosen), work (being set up), ready. */
 export type Phase = "out" | "in" | "work" | "ready";
-export type Body = { id: string; phase: Phase; /** Its size in pixels. */ size: number };
-type B = Body & { x: number; y: number; vx: number; vy: number; a: number; seed: number; born: number; el?: HTMLElement; gone: boolean; k: number };
+export type Body = { id: string; phase: Phase; /** Its size in pixels. */ size: number; /** A person: they stand nearer to the skin when it gets full. */ who?: boolean };
+type B = Body & { x: number; y: number; vx: number; vy: number; a: number; seed: number; born: number; el?: HTMLElement; gone: boolean; k: number; /** How far from the middle, and how much of its size there is room for. */ reach: number; fit: number };
 type Ring = { x: number; y: number; r: number; v: number; a: number };
 type Bit = { x: number; y: number; vx: number; vy: number; to: B; age: number; k: number };
 
 const N = 108; // points of the membrane
+// The light around the skin: many wide strokes, each a little of a soft slope, so no edge shows.
+const GLOW = Array.from({ length: 14 }, (_, i) => {
+  const at = (k: number) => 0.3 * Math.exp(-(((k * 24) / 14 / 9) ** 2));
+  return [((i + 1) * 48) / 14, at(i + 0.5) - at(i + 1.5)] as const;
+});
 
 export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
   const ctx = canvas.getContext("2d")!, paint = palette(canvas, true), at = hand(canvas, stage), R = dice(7);
@@ -63,12 +68,26 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
       }
     }
 
-    // Where each thing would like to be: on rings around the middle, apart from each other.
-    const place = (list: B[], r: number, turn: number) => list.forEach((b, i) => (b.a = turn + (i / Math.max(1, list.length)) * 6.283));
-    place(inside, radius, -Math.PI / 2 + (live ? t * 0.035 : 0));
-    outside.forEach((b, i) => (b.a = -0.62 + ((i % 12) - (Math.min(outside.length, 12) - 1) / 2) * 0.3 + Math.floor(i / 12) * 0.12));
+    // Where each thing would like to be: on a ring around the middle, each with
+    // room for its size. When one ring is too full, the people take one of
+    // their own; when that is too full as well, everything on it gets smaller.
+    const gap = Math.min(w, h) < 420 ? 8 : 22, turn = -Math.PI / 2 + (live ? t * 0.035 : 0);
+    const need = (list: B[]) => list.reduce((n, b) => n + b.size + gap, 0);
+    const place = (list: B[], r: number) => {
+      const all = need(list), fits = Math.min(1, (r * 6.283) / all);
+      let on = -(list[0]?.size ?? 0) / 2 - gap / 2;
+      for (const b of list) (b.a = turn + ((on + (b.size + gap) / 2) / all) * 6.283), (on += b.size + gap), (b.reach = r), (b.fit = fits);
+    };
+    const one = want * (inside.length < 3 ? 0.6 : 0.64), folk = inside.filter((b) => b.who), apps = inside.filter((b) => !b.who);
+    if (need(inside) > one * 6.283 && folk.length && apps.length) place(apps, want * 0.53), place(folk, want * 0.84);
+    else place(inside, one);
+    outside.forEach((b, i) => {
+      b.fit = 1;
+      b.reach = want + b.size / 2 + 16;
+      b.a = -0.62 + (i - (outside.length - 1) / 2) * ((b.size + 12) / b.reach);
+    });
     for (const b of all) {
-      const s = b.size / 2, reach = b.phase === "out" ? radius + s + 16 : radius * (inside.length < 3 ? 0.6 : 0.64);
+      const s = b.size / 2, reach = b.reach;
       let tx = cx + Math.cos(b.a) * reach, ty = cy + Math.sin(b.a) * reach;
       if (live && !b.gone) {
         tx += drift(b.seed, b.seed * 0.7, t * 0.5) * 9;
@@ -81,7 +100,7 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
         tx = b.x + ((b.x - cx) / d) * 160;
         ty = b.y + ((b.y - cy) / d) * 160;
         b.k = ease(b.k, 0, 9);
-      } else b.k = ease(b.k, 1, 7);
+      } else b.k = ease(b.k, b.fit, 7);
       if (live) {
         const was = Math.hypot(b.x - cx, b.y - cy);
         b.vx += (tx - b.x) * 34 * dt;
@@ -97,7 +116,7 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
       } else (b.x = tx), (b.y = ty);
       if (b.el) {
         b.el.style.transform = `translate(${(b.x - s).toFixed(1)}px, ${(b.y - s).toFixed(1)}px) scale(${b.k.toFixed(3)})`;
-        b.el.style.opacity = Math.min(1, b.k * 1.4).toFixed(2);
+        b.el.style.opacity = Math.min(1, (b.k / b.fit) * 1.4).toFixed(2);
       }
     }
     if (all.some((b) => b.gone && b.k < 0.02)) all = all.filter((b) => !(b.gone && b.k < 0.02));
@@ -166,11 +185,15 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
     for (let i = 0; i <= 12; i++) round.addColorStop(i / 12, css(hue(i / 12), 1));
     ctx.strokeStyle = round;
     outline(radius);
-    for (const [width, a] of [[34, 0.035], [16, 0.07], [7, 0.14], [2.25, 0.95]] as const) {
+    const bright = 1 + awake * 0.35 + stirred * 0.8;
+    for (const [width, a] of GLOW) {
       ctx.lineWidth = width;
-      ctx.globalAlpha = Math.min(1, a * (1 + awake * 0.35 + stirred * 0.8) * (c.dark ? 1 : 0.9));
+      ctx.globalAlpha = a * bright;
       ctx.stroke();
     }
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = Math.min(1, 0.95 * bright);
+    ctx.stroke();
     ctx.globalAlpha = 1;
     // Light that runs along it.
     if (live) for (let i = 0; i < 26; i++) {
@@ -232,7 +255,7 @@ export function living(canvas: HTMLCanvasElement, stage: HTMLElement) {
           Object.assign(old, b);
         } else {
           const a = R() * 6.283;
-          all.push({ ...b, x: w / 2 + Math.cos(a) * far, y: h / 2 + Math.sin(a) * far, vx: 0, vy: 0, a, seed: R() * 60, born: age, gone: false, k: 0 });
+          all.push({ ...b, x: w / 2 + Math.cos(a) * far, y: h / 2 + Math.sin(a) * far, vx: 0, vy: 0, a, seed: R() * 60, born: age, gone: false, k: 0, reach: far, fit: 1 });
         }
       }
       for (const b of all) {

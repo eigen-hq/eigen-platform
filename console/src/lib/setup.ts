@@ -40,7 +40,7 @@ export const WORDS: Record<StepId, Words> = {
   backups: {
     title: "Backups", icon: "backup", page: "/backups",
     question: "Where should the copies of your data go?",
-    why: "I copy your apps there every day. If this machine breaks, I bring them back from there. I recommend a storage bucket, because it is away from your machine.",
+    why: "I copy your apps there every day. If this machine breaks, I bring them back.",
     without: "Until then, no app is backed up. I ask again tomorrow.",
     has: "Your apps are copied every day.",
   },

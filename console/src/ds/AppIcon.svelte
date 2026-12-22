@@ -70,20 +70,25 @@
     filter: grayscale(1);
     opacity: 0.45;
   }
-  .st-new {
-    background: transparent;
-    box-shadow: inset 0 0 0 2px var(--c);
-    overflow: hidden;
-  }
-  .st-new svg {
-    fill: var(--c);
-  }
+  /* Not there yet: the logo waits behind a veil, and light runs across it. */
   .st-new::before {
     content: "";
     position: absolute;
-    inset: auto 0 0;
-    height: 45%;
-    background: color-mix(in oklch, var(--c) 30%, transparent);
+    z-index: 1;
+    inset: -0.5px;
+    border-radius: inherit;
+    background: color-mix(in oklch, var(--bg-page) 54%, transparent);
+    mask: linear-gradient(115deg, #000 34%, rgb(0 0 0 / 0.3) 50%, #000 66%) 100% 0 / 300% 100%;
+    animation: veil 2.6s ease-in-out infinite;
+  }
+  @keyframes veil {
+    from {
+      mask-position: 100% 0;
+    }
+    70%,
+    to {
+      mask-position: 0 0;
+    }
   }
   .st-upd::after {
     content: "";
