@@ -376,7 +376,7 @@ func run() error {
 		return err
 	}
 	// The malware scanner for files and mail, while something uses it (E-470),
-	// then voice input and reading aloud, while there is room (E-700).
+	// then voice input and reading aloud, while there is room (E-750).
 	if err := mgr.Add(&controller.Scanner{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Image: os.Getenv("CLAMAV_IMAGE"), Front: agentImage,
 		HTTP: &http.Client{Timeout: 45 * time.Second}, Logs: r.Logs,
 		Extras: &controller.Extras{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}}); err != nil {
@@ -386,6 +386,10 @@ func run() error {
 		return err
 	}
 	if err := mgr.Add(&controller.Updater{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Catalog: catalog.FS}); err != nil {
+		return err
+	}
+	// The platform's own releases (E-750).
+	if err := mgr.Add(&controller.PlatformUpdater{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), HTTP: &http.Client{Timeout: 30 * time.Second}}); err != nil {
 		return err
 	}
 	// Apps that ask for the cell's people get them pushed over SCIM (E-428).

@@ -12,8 +12,18 @@
 # CELL_RELEASE_KEY, default ~/.config/cell/release-signing-key. Its notes are
 # docs/releases/<version>.md of the tag, or GitHub's list without that file.
 #
+# Publishing is the last thing a person does (E-750). It waits for the update
+# test of the commit and refuses without it. The release comes out as a
+# pre-release: only cells set to CELL_UPDATES=early take it, our own
+# production. Once it ran well there, the workflow releases (promote, every
+# hour) makes it the latest, which every other cell and every new
+# installation follows, and takes that back when it goes wrong somewhere.
+# URGENT="<why>" marks one that closes a hole: the cells take it in their next
+# window instead of spreading over days, and it is tried for a shorter time.
+#
 #   deploy/release.sh build <version> <dir>   only the files, nothing published
 #   deploy/release.sh publish <version>       the files, then gh release create
+#   deploy/release.sh promote                 the newest release to everyone, or back
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 key=${CELL_RELEASE_KEY:-$HOME/.config/cell/release-signing-key}
@@ -35,7 +45,12 @@ build() {
   digest=$(docker buildx imagetools inspect "$image:$commit" | awk '/^Digest:/ {print $2}') && [ -n "$digest" ] ||
     fail "no image $image:$commit: wait for the workflow platform-image, or run it on the tag"
   echo "$image:$commit@$digest" >"$out/cell-$v.image"
-  for a in "$file" "cell-$v.image"; do printf '%s  %s\n' "$(sha256 "$out/$a")" "$a"; done >"$out/SHA256SUMS"
+  local files=("$file" "cell-$v.image")
+  if [ -n "${URGENT:-}" ]; then
+    printf '%s\n' "$URGENT" | tr -d '\r' | head -n 1 | cut -c1-200 >"$out/cell-$v.urgent"
+    files+=("cell-$v.urgent")
+  fi
+  for a in "${files[@]}"; do printf '%s  %s\n' "$(sha256 "$out/$a")" "$a"; done >"$out/SHA256SUMS"
   ssh-keygen -Y sign -q -f "$key" -n cell-release "$out/SHA256SUMS"
   # The check get.sh makes: a release it would refuse is not published.
   ssh-keygen -Y verify -f "$out/signers" -I cell-release -n cell-release -s "$out/SHA256SUMS.sig" <"$out/SHA256SUMS" >/dev/null ||
@@ -50,6 +65,7 @@ publish() {
   trap 'rm -rf "$out"' EXIT
   build "$v" "$out"
   commit=$(git -C "$root" rev-parse "refs/tags/$v^{commit}")
+  tested "$commit"
   # Cells pull without credentials: the image must be public on ghcr.io.
   local ref name token
   ref=$(cat "$out/cell-$v.image")
@@ -72,7 +88,66 @@ publish() {
   # Notes written for this release, else GitHub's list of pull requests.
   local notes=(--generate-notes)
   if git -C "$root" show "$commit:docs/releases/$v.md" >"$out/notes.md" 2>/dev/null; then notes=(--notes-file "$out/notes.md"); fi
-  gh release create "$v" --verify-tag "${notes[@]}" "$out/cell-$v.tar.gz" "$out/cell-$v.image" "$out/SHA256SUMS" "$out/SHA256SUMS.sig"
+  local files=("$out/cell-$v.tar.gz" "$out/cell-$v.image" "$out/SHA256SUMS" "$out/SHA256SUMS.sig")
+  [ -z "${URGENT:-}" ] || files+=("$out/cell-$v.urgent")
+  gh release create "$v" --verify-tag --prerelease "${notes[@]}" "${files[@]}"
+  echo "$v is out for our own production. The workflow releases gives it to everyone once it ran well there."
+}
+
+# tested <commit> waits until the update test passed on it: a release that
+# breaks a running cell, or that it cannot go back from, is none (E-750).
+tested() {
+  local runs said="" until=$((SECONDS + 3 * 3600))
+  while :; do
+    runs=$(gh api "repos/{owner}/{repo}/actions/workflows/update-test.yml/runs?head_sha=$1&per_page=20" \
+      --jq '.workflow_runs[] | [.conclusion // "running", .html_url] | @tsv') || fail "could not ask GitHub for the update test"
+    ! grep -q '^success' <<<"$runs" || return 0
+    grep -q '^running' <<<"$runs" || {
+      [ -z "$runs" ] || fail "the update test failed: $(awk 'NR == 1 {print $2}' <<<"$runs")"
+      [ "$SECONDS" -lt 300 ] || fail "no update test ran on $1: push the tag, or start the workflow update-test on it"
+    }
+    [ "$SECONDS" -lt "$until" ] || fail "the update test does not end: $runs"
+    [ "$said" ] || echo "waiting for the update test, about an hour: $(awk 'NR == 1 {print $2}' <<<"$runs")"
+    said=1
+    sleep 30
+  done
+}
+
+# promote gives the newest release to everyone, or takes it back, as the
+# address RELEASE_VERDICT says of it: {"verdict": "go" | "wait" | "stop",
+# "why": ...}. No answer changes nothing. GitHub's own marks are the only
+# state: a pre-release is for early cells, the latest for all.
+promote() {
+  local all latest newest before asked
+  : "${RELEASE_VERDICT:?RELEASE_VERDICT is the address that says how a release does}"
+  # verdict <version> <urgent> prints the answer and keeps it in $asked.
+  verdict() {
+    asked=$(curl -fsS --max-time 30 "$RELEASE_VERDICT/$1${2:+?urgent=1}" | jq -r 'select(.verdict | IN("go", "wait", "stop")) | .verdict + " " + (.why // "")') && [ -n "$asked" ] ||
+      { asked="wait no answer from $RELEASE_VERDICT"; echo "::warning::$1: no answer, so nothing changes"; }
+    echo "$1: $asked"
+  }
+  mark() { gh api -X PATCH "repos/{owner}/{repo}/releases/$(jq -r --arg v "$1" '.[] | select(.tag == $v) | .id' <<<"$all")" -F "prerelease=$2" -f "make_latest=$3" >/dev/null; }
+  all=$(gh api "repos/{owner}/{repo}/releases?per_page=50" --jq '[.[] | select(.draft | not) | select(.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
+    | {id, tag: .tag_name, pre: .prerelease, urgent: ([.assets[].name | endswith(".urgent")] | any), n: (.tag_name[1:] | split(".") | map(tonumber))}] | sort_by(.n)')
+  latest=$(gh api "repos/{owner}/{repo}/releases/latest" --jq .tag_name) || latest=""
+  newest=$(jq -r '.[-1] | select(.pre) | .tag' <<<"$all")
+  if [ -n "$newest" ]; then
+    verdict "$newest" "$(jq -r '.[-1] | select(.urgent) | "urgent"' <<<"$all")"
+    if [[ $asked == go\ * ]]; then
+      mark "$newest" false true
+      echo "::notice::$newest is the latest now: every cell takes it over the next nights"
+      return 0
+    fi
+  fi
+  [ -n "$latest" ] || return 0
+  verdict "$latest" ""
+  [[ $asked == stop\ * ]] || return 0
+  # The newest one before it that everyone had.
+  before=$(jq -r --arg v "$latest" '(map(.tag) | index($v)) as $at | [.[:$at][] | select(.pre | not)] | last | .tag // ""' <<<"$all")
+  [ -n "$before" ] || { echo "::warning::$latest should stop, and there is no release before it"; return 0; }
+  mark "$before" false true
+  mark "$latest" true false
+  echo "::warning::$latest is taken back (${asked#stop }): $before is the latest again"
 }
 
 case ${1:-} in
@@ -84,5 +159,6 @@ case ${1:-} in
     [ $# -eq 2 ] || fail "usage: $0 publish <version>"
     publish "$2"
     ;;
-  *) fail "usage: $0 build <version> <dir> | publish <version>" ;;
+  promote) promote ;;
+  *) fail "usage: $0 build <version> <dir> | publish <version> | promote" ;;
 esac

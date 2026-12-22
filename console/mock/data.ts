@@ -71,6 +71,7 @@ export type Cell = {
   health: S["CellHealth"];
   backupSettings: S["BackupSettings"];
   updateSettings: S["UpdateSettings"];
+  platformUpdate: S["PlatformUpdate"];
   company: S["Company"];
   mailBackup: S["MailBackup"];
   security: S["Security"];
@@ -2556,6 +2557,17 @@ export function cell(now: number, domain: string): Cell {
     backupSettings: { retentionDays: 30, keepCopies: 3 },
     // No zone yet: the first admin's console sets it from the browser (E-416).
     updateSettings: { start: 1, hours: 4, timeZone: "", sourceUpdates: "apply" },
+    platformUpdate: {
+      version: "v0.6.1",
+      latest: "v0.7.0",
+      state: "window",
+      says: "v0.7.0 comes by itself.",
+      looked: at(20 * MIN),
+      history: [
+        { version: "v0.6.1", from: "v0.6.0", state: "updated", at: at(6 * DAY) },
+        { version: "v0.6.0", from: "v0.5.0", state: "updated", at: at(19 * DAY) },
+      ],
+    },
     company: { name: "Mueller Bau GmbH" },
     mailBackup: (() => {
       const night = (d: number) => new Date(Math.floor((now - 3.5 * HOUR) / DAY) * DAY - d * DAY + 2.5 * HOUR);

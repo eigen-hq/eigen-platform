@@ -352,6 +352,14 @@ var migrations = []string{
 		primary key (app, task, run))`,
 }
 
+// usableFrom is the version of the schema whose code can still work with
+// today's: an update that does not come up goes back to the release before,
+// which then finds the newer schema (E-750). A migration that only adds
+// leaves it alone. One that takes away, renames or tightens what older code
+// uses raises it to its own number, and TestMigrationsGoBack says so; better
+// is to take away one release after the code stopped using it.
+const usableFrom = 26
+
 // migrate brings the schema up to date on first use; the lock keeps two
 // API processes from migrating at once.
 func (d *DB) migrate(ctx context.Context) error {
@@ -364,15 +372,18 @@ func (d *DB) migrate(ctx context.Context) error {
 		if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(1, 0)"); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, "create table if not exists schema_version (version integer not null)"); err != nil {
+		if _, err := tx.Exec(ctx, "create table if not exists schema_version (version integer not null); alter table schema_version add column if not exists usable_from integer"); err != nil {
 			return err
 		}
-		var v int
-		if err := tx.QueryRow(ctx, "select coalesce(max(version), 0) from schema_version").Scan(&v); err != nil {
+		var v, usable int
+		if err := tx.QueryRow(ctx, "select coalesce(max(version), 0), coalesce(max(usable_from), max(version), 0) from schema_version").Scan(&v, &usable); err != nil {
 			return err
 		}
 		if v > len(migrations) {
-			return fmt.Errorf("the schema is at version %d, newer than this API (%d)", v, len(migrations))
+			if usable <= len(migrations) {
+				return nil // a newer release was here and only added to it
+			}
+			return fmt.Errorf("the schema is at version %d, and this API (%d) is older than any that can use it (%d)", v, len(migrations), usable)
 		}
 		if v == len(migrations) {
 			return nil
@@ -387,7 +398,7 @@ func (d *DB) migrate(ctx context.Context) error {
 		if _, err := tx.Exec(ctx, "delete from schema_version"); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, "insert into schema_version (version) values ($1)", len(migrations))
+		_, err := tx.Exec(ctx, "insert into schema_version (version, usable_from) values ($1, $2)", len(migrations), usableFrom)
 		return err
 	})
 	if err != nil {

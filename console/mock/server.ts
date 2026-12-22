@@ -720,6 +720,11 @@ function catalogOf(c: Cell, a: S["App"]): S["App"]["catalog"] {
   const version = e.follows?.version ?? e.version;
   return { version, newer: version.localeCompare(a.version, "en", { numeric: true }) > 0, follows: e.follows };
 }
+/** The platform's own update, in the next window from now while nobody moved it. */
+function platformView(c: Cell): S["PlatformUpdate"] {
+  const p = c.platformUpdate;
+  return p.state === "window" ? { ...p, runsAt: new Date(nextOpen(c.updateSettings, Date.now())).toISOString() } : p;
+}
 function pendingUpdates(c: Cell, viewer: boolean): S["PendingUpdate"][] {
   const now = Date.now();
   return c.apps.flatMap((a) => {
@@ -2149,6 +2154,25 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "DELETE updates/:name/postponement":
       delete postponed[b!];
       return undefined;
+    case "GET platform-update":
+      return platformView(c);
+    case "GET platform-update/:name": {
+      const version = query.get("version") || c.platformUpdate.latest || c.platformUpdate.version;
+      return { version, available: true, title: version, url: `https://github.com/example/platform/releases/tag/${version}`, lines: ["Highlights", "- Updates of the platform come by themselves, and go back by themselves when something is wrong.", "- The map of the cell opens faster.", "- Restoring one file no longer needs the whole backup."] };
+    }
+    case "PUT platform-update": {
+      if (role !== "admin") throw new Refused(403, "only admins decide when the platform updates");
+      const { do: what, windows, reason } = body as S["PlatformUpdateRequest"];
+      if (what === "later" && !(Number.isInteger(windows) && windows! >= 1 && windows! <= 30)) throw new Refused(400, "windows is 1 to 30, and only for later");
+      const p = c.platformUpdate;
+      const by = { by: me.username, ...(reason ? { reason } : {}) };
+      const { by: _by, reason: _reason, runsAt: _runsAt, ...rest } = p;
+      if (what === "now") c.platformUpdate = { ...rest, state: "waits", says: `${p.latest} comes within a few minutes.` };
+      else if (what === "hold") c.platformUpdate = { ...rest, ...by, state: "held", says: p.latest ? `${p.latest} is out. The platform stays on ${p.version} until an admin lets it update again.` : `The platform stays on ${p.version} until an admin lets it update again.` };
+      else if (what === "later") c.platformUpdate = { ...rest, ...by, state: "postponed", says: `${p.latest} waits, as an admin asked for.`, runsAt: new Date(nextOpen(c.updateSettings, skipWindows(c.updateSettings, nextOpen(c.updateSettings, Date.now()), windows!))).toISOString() };
+      else c.platformUpdate = { ...rest, state: p.latest ? "window" : "current", says: p.latest ? `${p.latest} comes by itself.` : "The platform is up to date." };
+      return platformView(c);
+    }
     case "GET update-settings":
       return c.updateSettings;
     case "PUT update-settings": {

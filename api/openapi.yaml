@@ -5432,7 +5432,7 @@ paths:
         Turns a spoken request into text with the speech model in the cell
         (E-162). The recording goes to no model provider and is not kept.
         The model finds the language itself. 502 when the speech model
-        does not answer or fails; 503 while it does not run (E-700): code
+        does not answer or fails; 503 while it does not run (E-750): code
         voice-input-waits (for a machine with room, with how much it
         needs), voice-input-off or voice-input-starts.
       requestBody:
@@ -6178,7 +6178,7 @@ paths:
       operationId: listExtras
       x-agent: true
       description: |
-        What the cell runs only where memory is left for it (E-700), in the
+        What the cell runs only where memory is left for it (E-750), in the
         order it gets the room: the malware scan of files and mail, voice
         input, and reading answers aloud. Each starts by itself once a
         machine keeps a fifth of its memory free with it, and stops when the
@@ -6195,7 +6195,7 @@ paths:
     put:
       operationId: setExtra
       description: |
-        Whether voice input or reading aloud runs (E-700): `auto` (the
+        Whether voice input or reading aloud runs (E-750): `auto` (the
         default) while a machine has the room, `on` also where it gets
         tight, which takes memory the apps may need, `off` never. It lasts:
         neither an update nor the room changes it. The malware scan is set
@@ -7244,6 +7244,51 @@ paths:
         "200": {description: The waiting updates., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/PendingUpdate"}}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/platform-update:
+    get:
+      operationId: getPlatformUpdate
+      x-assistant: true
+      x-agent: true
+      description: "How the platform keeps itself up to date (E-750): the release that runs, a newer one this cell may take (`latest`) and its `state`: `current`, `window` (it comes by itself at `runsAt`, in the update window), `postponed` or `held` (an admin set that), `waits` (its time has come, but something else runs), `running`, `wentBack` (this release did not start here, the one before runs again and the next one comes by itself), `stuck` (going back failed too; the machine tries again every hour) or `byHand` (the cell runs a build of its own). `says` is the same in one sentence, `history` the last updates. Every role reads it; `by` and `reason` are for admins and auditors."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The platform's own update., content: {application/json: {schema: {$ref: "#/components/schemas/PlatformUpdate"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setPlatformUpdate
+      x-asked-for: true
+      x-agent: true
+      description: "Says when the platform takes its own releases (admins, E-750). `do`: `now` takes the one that waits within minutes, also outside the update window; `later` moves it past the next `windows` update windows; `hold` stays on the release that runs until somebody lets it update again, also past security fixes; `auto` takes all of that back. The platform never takes back what an admin set here. An agent's call runs at once when a person asked for it, and is proposed in its task otherwise. 409 when nothing waits (`now`) or an update already runs."
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/PlatformUpdateRequest"}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The update as it stands now., content: {application/json: {schema: {$ref: "#/components/schemas/PlatformUpdate"}}}}
+        "202": {description: An agent's proposal., content: {application/json: {schema: {$ref: "#/components/schemas/TaskProposal"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/platform-update/notes:
+    parameters:
+      - {name: version, in: query, description: "The release to read the notes of; the one that waits, or else the one that runs, when left out.", schema: {type: string, maxLength: 40}}
+    get:
+      operationId: getPlatformUpdateNotes
+      x-assistant: true
+      x-agent: true
+      description: "What a release of the platform brings, as its release notes say (E-750), in plain lines. The cell reads them only when this is asked. Every role reads it."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The release notes., content: {application/json: {schema: {$ref: "#/components/schemas/UpdateNotes"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/updates/{name}/notes:
     parameters:
       - {$ref: "#/components/parameters/name"}
@@ -10494,7 +10539,7 @@ components:
     Extra:
       type: object
       additionalProperties: false
-      description: "A service that runs only where memory is left for it (E-700)."
+      description: "A service that runs only where memory is left for it (E-750)."
       required: [name, mode, phase, apps]
       properties:
         name: {type: string, enum: [malware-scan, voice-input, read-aloud]}
@@ -12306,12 +12351,49 @@ components:
       properties:
         windows: {type: integer, minimum: 1, maximum: 30, description: How many update windows the update skips.}
         reason: {type: string, maxLength: 200, description: "Why, such as the month-end close; shown beside the update."}
+    PlatformUpdate:
+      type: object
+      additionalProperties: false
+      required: [version, state, says, history]
+      properties:
+        version: {type: string, description: The release that runs here.}
+        latest: {type: string, description: "A newer release this cell may take; absent while it runs the newest."}
+        state: {type: string, enum: [current, window, postponed, held, waits, running, wentBack, stuck, byHand]}
+        says: {type: string, description: "The state in one sentence, for a person."}
+        runsAt: {type: string, format: date-time, description: "From when on it comes, for window and postponed."}
+        early: {type: boolean, description: "This cell takes new releases before the others."}
+        urgent: {type: string, description: "Why the release does not wait for the cell's turn, such as a hole it closes."}
+        by: {type: string, description: "Who postponed or held it; empty for viewers."}
+        reason: {type: string, description: "Why, in the admin's words; empty for viewers."}
+        error: {type: string, description: Why the last look for a new release failed.}
+        looked: {type: string, format: date-time, description: When the cell last looked for a new release.}
+        history:
+          type: array
+          description: "The platform's last updates, the newest first."
+          items:
+            type: object
+            additionalProperties: false
+            required: [version, from, state, at]
+            properties:
+              version: {type: string}
+              from: {type: string}
+              state: {type: string, enum: [updated, wentBack, stuck, notLoaded], description: "updated: it runs. wentBack: it did not start, the one before runs again. stuck: going back failed too. notLoaded: it never began."}
+              error: {type: string, description: Why it did not work.}
+              at: {type: string, format: date-time}
+    PlatformUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [do]
+      properties:
+        do: {type: string, enum: [now, later, hold, auto]}
+        windows: {type: integer, minimum: 1, maximum: 30, description: "How many update windows it skips, for later."}
+        reason: {type: string, maxLength: 200, description: "Why, such as the month-end close; shown beside the update."}
     UpdateNotes:
       type: object
       additionalProperties: false
-      required: [app, version, available, lines]
+      required: [version, available, lines]
       properties:
-        app: {type: string}
+        app: {type: string, description: Absent for the platform itself.}
         version: {type: string, description: The version that waits.}
         available: {type: boolean, description: The project's release notes for that version were found.}
         why: {type: string, description: "Why there are none, in plain words; only when available is false."}
