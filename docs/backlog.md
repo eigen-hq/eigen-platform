@@ -41,7 +41,9 @@ What the console shows comes from the API. Without an endpoint there is no UI, n
 
 | Feature | Status | Depends on |
 |---|---|---|
-| Default set: apps a new cell starts with (among them parts of the office UI), installed and updated like any catalog app | deliberately not now (2026-12-13) | First setup |
+| The first person has an account of their own from the start (E-680 left it open): the installer asks for a name and a mail address and shows a one-time link, instead of the shared `admin` and its password; the unattended install does it already (E-474) | open | |
+| A hosted company says what it does while its cell is being built (E-680 left it open): the sign-up asks the setup's first question during the 15 to 20 minutes of waiting and hands the answer to the cell, which opens with its apps under way | open | |
+| The cell's own mail server runs only where someone uses it (guardrail 10): off while the cell sends through another server and has no mailboxes, on by itself with the first one | open | |
 | An app works in another app while nobody is signed in (a nightly sync, an import): no person to act as and no token to exchange, so it needs a grant of its own beside E-529's per-person one (E-535 left it open) | deliberately not now (2026-12-13) | |
 | Support tiers (built-in, integrated, generic, custom-built, adapted) | deliberately not now (2026-12-13) | |
 | Unified data views, tasks first (eigen-platform#604): one view of a kind of data collected across every app that holds it (Vikunja, Forgejo, Nextcloud Tasks, an own app), for agents, people's assistants and apps alike. Spec it first, with tasks as the only kind in scope: which open standard the view follows (iCalendar VTODO over CalDAV, JSCalendar, the JMAP tasks draft), how each app's data gets in (the app speaks the standard; else an adapter per app in this repo, as the knowledge connectors), as the person with their rights, writes back, conflicts, paging. The format lives in this repo, never in an app's (guardrail 11) | to spec (2026-12-14) | |

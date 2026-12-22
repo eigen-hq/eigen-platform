@@ -24,7 +24,7 @@ export const READS: Record<string, string[]> = {
   "/map": ["/v0/wiring?range=24h", "/v0/boundary", "/v0/context/graph", "/v0/apps"],
   "/me": ["/v0/notes", "/v0/users", "/v0/channels", "/v0/support", "/v0/company", "/v0/me/notes", "/v0/me/promises"],
   "/security": ["/v0/security", "/v0/users", "/v0/login-policy", "/v0/protection", "/v0/protection/bans", "/v0/alerts", "/v0/quarantine", "/v0/malware", "/v0/sign-ins", "/v0/apps", "/v0/changes", "/v0/actions?limit=200"],
-  "/setup": ["/v0/setup", "/v0/move-in"],
+  "/setup": ["/v0/setup", "/v0/catalog", "/v0/apps", "/v0/users", "/v0/groups", "/v0/company", "/v0/update-settings"],
   "/storage": ["/v0/nodes", "/v0/capacity", "/v0/storage", "/v0/changes", "/v0/apps"],
   "/team": ["/v0/security", "/v0/login-policy", "/v0/agents", "/v0/requests", "/v0/actions?limit=200", "/v0/company", "/v0/update-settings", "/v0/mailboxes", "/v0/mail/revoking", "/v0/users", "/v0/groups", "/v0/apps"],
   "/updates": ["/v0/changes", "/v0/apps", "/v0/update-settings", "/v0/updates"],

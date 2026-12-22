@@ -288,6 +288,10 @@
     <p>{screen.message}</p>
     <button class="b p" onclick={() => leave(signIn)}>Sign in again</button>
   </div>
+{:else if admin && (section === "/setup" || (section === "/" && setup.opens))}
+  <!-- The first setup has the screen to itself (E-680). -->
+  {@const me = screen.me}
+  <Page of={SETUP}>{#snippet children(P)}<P {me} onnavigate={navigate} />{/snippet}</Page>
 {:else}
   {@const me = screen.me}
   <Shell
@@ -298,9 +302,7 @@
     {mood}
     {dots}
   >
-    {#if admin && (section === "/setup" || (section === "/" && setup.opens))}
-      <Page of={SETUP}>{#snippet children(P)}<P {me} onnavigate={navigate} />{/snippet}</Page>
-    {:else if section === "/" && runs}
+    {#if section === "/" && runs}
       <Page of={START}>{#snippet children(P)}<P {admin} {cell} {role} onnavigate={navigate} />{/snippet}</Page>
       {#if !admin}<p class="readonly start" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>{/if}
     {:else if section === "/me"}

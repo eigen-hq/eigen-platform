@@ -32,6 +32,7 @@ import { vulnDatabase, vulnLimits } from "./vulns.ts";
 import { inbox } from "./inbox.ts";
 import { evidence, evidenceZip } from "./evidence.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
+import { planOf } from "./plan.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
 import type { components } from "../src/lib/api/schema";
@@ -2057,6 +2058,9 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
     case "PATCH setup":
       if (role !== "admin") throw new Refused(403, "only admins set up the cell");
       return changeSetup(c, body);
+    case "POST setup/:name":
+      if (role !== "admin") throw new Refused(403, "only admins plan the cell");
+      return planOf(c, body as { about?: string; jobs?: S["Capability"][] });
     case "GET company":
       return c.company;
     case "PUT company": {
@@ -2736,7 +2740,7 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
           app.runningVersion = entry.version;
           app.conditions = [{ type: "Ready", status: "True", reason: "Healthy" }];
           tell({ type: "MODIFIED", kind: "App", name: app.name, phase: app.phase });
-        }, 20000);
+        }, c.sample ? 5000 + 4000 * c.apps.filter((a) => a.phase === "Installing").length : 20000); // in a new cell one after the other
       }
       const made = c.deploys.find((x) => x.change === change.name);
       if (made && approved) {

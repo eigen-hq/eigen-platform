@@ -1,0 +1,149 @@
+<script lang="ts">
+  // The cell is theirs (E-680): the apps to open first, what it does by
+  // itself from now on, and what is still open, each one a tap away.
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "../../ds/icons";
+  import { open as stillOpen } from "../../lib/onboard";
+  import { logoKeys, mark } from "../../lib/logos";
+  import { againOn, type StepId } from "../../lib/setup";
+  import { city } from "../../lib/zone";
+  import Failure from "../../lib/ui/Failure.svelte";
+  import type { Onboard } from "./onboard.svelte";
+
+  let { on, title = $bindable(), busy, ondone, onstep }: { on: Onboard; title?: HTMLElement; busy: boolean; ondone: () => void; onstep: (id: StepId) => void } = $props();
+  const company = $derived(on.called);
+  const has = (id: StepId) => on.steps.find((s) => s.id === id)?.state === "done";
+  const waits = $derived(stillOpen(on.steps));
+  // In the order they were asked for, then what was here before.
+  const apps = $derived([...on.coming.map((n) => ({ name: n, app: on.here.find((a) => a.name === n) })), ...on.here.filter((a) => !on.asked.includes(a.name)).map((a) => ({ name: a.name, app: a }))]);
+  const building = $derived(apps.filter((a) => a.app?.phase !== "Ready").length);
+  const refused = $derived(Object.keys(on.refused));
+  const does = $derived<[IconName, string][]>([
+    ...(has("backups") ? [["backup", "Every day I copy your apps to a safe place, and test that they come back."] as [IconName, string]] : []),
+    ["up", `At night${on.zone ? `, ${city(on.zone)} time,` : ""} I bring updates. If one goes wrong, I undo it.`],
+    has("models") ? ["wrench", "If something breaks, I find out why and repair it. You read what I did in the morning."] : ["wrench", "If an app stops, I start it again."],
+  ]);
+</script>
+
+<p class="over">{building ? `${building === 1 ? "One app is" : `${building} apps are`} still on the way. You need not wait.` : "Everything runs."}</p>
+<h1 bind:this={title} tabindex="-1">{company || "Your company"} is ready to work.</h1>
+
+{#if apps.length}
+  <ul class="apps">
+    {#each apps as { name, app }, i (name)}
+      {@const up = app?.phase === "Ready"}
+      <li style:--i={i}>
+        <svelte:element this={up ? "a" : "div"} class="app" href={up ? app?.url : undefined} target={up ? "_blank" : undefined} rel={up ? "noopener noreferrer" : undefined}>
+          <AppIcon title={app?.title ?? on.titleOf(name)} mark={mark(logoKeys(app ?? { name, spec: on.entry(name)?.manifest }))} state={up ? "" : "new"} size={48} />
+          <b>{app?.usedFor || on.titleOf(name)}</b>
+          <small>{#if up}Open<Icon name="go" size={11} />{:else}a few minutes{/if}</small>
+        </svelte:element>
+      </li>
+    {/each}
+  </ul>
+{/if}
+{#each refused as n (n)}<Failure error={on.refused[n]} doing="installing {on.titleOf(n)}" onretry={() => on.install([n])} />{/each}
+
+<h2>From now on</h2>
+<ul class="does">{#each does as [icon, t] (t)}<li><Icon name={icon} size={16} />{t}</li>{/each}</ul>
+
+{#if waits.length}
+  <h2>When you have a moment</h2>
+  <ul class="waits">
+    {#each waits as s (s.id)}
+      <li><Icon name={s.words.icon} size={16} /><span><b>{s.words.title}</b><small>{s.state === "later" && s.until ? `${s.words.without.replace(/ I ask again tomorrow\.$/, "")} I ask again ${againOn(s.until)}.` : s.words.without}</small></span><button class="lk" onclick={() => onstep(s.id)}>Do it now</button></li>
+    {/each}
+  </ul>
+{/if}
+
+<div class="act">
+  <button class="b p big" disabled={busy} onclick={ondone}>Open my cell</button>
+  <a class="b big" href="/assistant">Connect my own assistant</a>
+</div>
+
+<style>
+  .apps {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+    margin: var(--s5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .apps li {
+    animation: rise 0.5s var(--ease) both;
+    animation-delay: calc(var(--i) * 80ms + 100ms);
+  }
+  .app {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: var(--s4) 8px;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    text-align: center;
+    transition: transform var(--d2) var(--ease), box-shadow var(--d2) var(--ease);
+  }
+  :global(:root[data-lv]) .app {
+    background: var(--shade);
+  }
+  a.app:hover {
+    transform: translateY(-3px);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .app b {
+    margin-top: 6px;
+    font-size: var(--t-sm);
+  }
+  .app small {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  h2 {
+    margin: var(--s6) 0 0;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .does,
+  .waits {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-body);
+    line-height: 1.45;
+  }
+  .does li,
+  .waits li {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+    padding: 8px 0;
+  }
+  .does li :global(svg),
+  .waits li :global(svg) {
+    margin-top: 2px;
+    color: var(--mute);
+  }
+  .waits li {
+    border-top: 1px solid var(--hl);
+  }
+  .waits li:first-child {
+    border-top: 0;
+  }
+  .waits span {
+    display: grid;
+  }
+  .waits small {
+    font-size: var(--t-sm);
+    color: var(--mute);
+  }
+  .waits .lk {
+    font-size: var(--t-sm);
+  }
+</style>

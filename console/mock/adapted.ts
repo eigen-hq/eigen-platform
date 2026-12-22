@@ -161,6 +161,9 @@ function show(c: Cell, deploy: string, state: string, at: string) {
   });
 }
 
+/** A new cell has none. */
+export const none = () => views.clear();
+
 /** What the lists show of an adapted app. */
 export function adaptedOf(name: string): S["AdaptedSummary"] | undefined {
   const v = views.get(name);

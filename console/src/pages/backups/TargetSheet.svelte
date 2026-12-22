@@ -103,22 +103,24 @@
     <div class="pact"><button class="b" class:p={!t.configured} disabled={busy} onclick={() => ((editing = true), (failed = null))}>{busy ? "Checking …" : t.configured ? "Move the backups" : asks ? "Try another place" : "Set a target"}</button></div>
   {:else}
     <form class:asks onsubmit={submit}>
-      <span class="cap2">Kind</span>
-      <Seg bind:value={form.protocol} options={protocols.map((p) => [p.id, p.title] as [typeof p.id, string])} label="Kind" />
-      <p class="hint">{protocols.find((p) => p.id === form.protocol)?.hint}</p>
+      <span class="cap2">{asks ? "Where do you have room?" : "Kind"}</span>
+      <Seg bind:value={form.protocol} options={protocols.map((p) => [p.id, asks ? p.plain : p.title] as [typeof p.id, string])} label="Kind" />
+      {#if !asks}<p class="hint">{protocols.find((p) => p.id === form.protocol)?.hint}</p>{/if}
       {#if form.protocol === "s3"}
         <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another S3 service"]]} label="Provider" />
         {#if form.provider === "hetzner"}
           <span class="cap2">Location</span>
           <Seg bind:value={form.region} options={hetznerRegions.map((r) => [r.id, r.city] as [string, string])} label="Location" />
-          <p class="hint mono">{hetznerEndpoint(form.region)}</p>
+          {#if asks}<p class="hint">Make a bucket there, then a pair of keys for it, and paste all three here.</p>{:else}<p class="hint mono">{hetznerEndpoint(form.region)}</p>{/if}
         {:else}
           <label>Endpoint<input type="url" bind:value={form.endpoint} required placeholder="https://s3.example.com" autocomplete="off" spellcheck="false" /></label>
           <label>Region, optional<input bind:value={form.otherRegion} placeholder="us-east-1" autocomplete="off" spellcheck="false" /></label>
         {/if}
         <label>Bucket<input bind:value={form.bucket} required placeholder="cell-backups" autocomplete="off" spellcheck="false" /></label>
-        <label>Access key<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
-        <label>Secret key<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
+        <div class="pair">
+          <label>Access key<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
+          <label>Secret key<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
+        </div>
       {:else if form.protocol === "sftp"}
         <Seg bind:value={form.server} options={[["storagebox", "Hetzner Storage Box", "hetzner"], ["other", "Another SFTP server"]]} label="Server" />
         {#if form.server === "storagebox"}
@@ -161,7 +163,7 @@
         <p class="hint">SMB is not safe over the internet, so I reach a share only at an address of your own network.</p>
       {/if}
       {#if plainHttp(form)}<label class="pick"><input type="checkbox" bind:checked={form.privateNetwork} />Plain http on our own network, on purpose</label>{/if}
-      <label>{form.protocol === "s3" ? "Folder in the bucket" : form.protocol === "smb" ? "Folder in the share" : "Folder"}, optional<input bind:value={form.prefix} placeholder={t.prefix || "the cell's domain"} autocomplete="off" spellcheck="false" /></label>
+      {#if !asks}<label>{form.protocol === "s3" ? "Folder in the bucket" : form.protocol === "smb" ? "Folder in the share" : "Folder"}, optional<input bind:value={form.prefix} placeholder={t.prefix || "the cell's domain"} autocomplete="off" spellcheck="false" /></label>{/if}
       {#if t.configured}<p class="hint">The backups so far stay where they are. Once the check passed, the next ones go to the new target.</p>{/if}
       {#if failed}<Failure error={failed} doing="setting the backup target" />{/if}
       <div class="pact">
@@ -194,6 +196,11 @@
     padding-top: var(--s4);
     border-top: 1px solid var(--hl);
     font-size: var(--t-sm);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
   }
   form.asks {
     margin: 0;

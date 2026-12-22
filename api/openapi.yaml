@@ -6822,6 +6822,33 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/setup/plan:
+    post:
+      operationId: planSetup
+      description: |
+        The apps for a new cell, from what the company says about itself
+        (admins, E-680): the fewest apps of the catalog that do the jobs it
+        needs and fit on its machines, each with why. A rule reads the text,
+        in English or German; the cell's fast model reads it too once there
+        is one, unless quick. It changes nothing: installApp installs one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                about: {type: string, maxLength: 2000, description: "What the company does, in its own words."}
+                jobs: {type: array, items: {$ref: "#/components/schemas/Capability"}, description: Jobs picked beside it.}
+                quick: {type: boolean, description: "Only the rule reads: while someone still types."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The plan., content: {application/json: {schema: {$ref: "#/components/schemas/SetupPlan"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/update-settings:
     get:
       operationId: getUpdateSettings
@@ -11583,6 +11610,47 @@ components:
               state: {type: string, enum: [open, done, later, skipped]}
               until: {type: string, format: date-time, description: "When a step that was put off comes up again."}
               suggestion: {type: string, description: "What the cell would answer itself: the company's name, from the admin's mail address. Only for an admin."}
+              found:
+                type: object
+                additionalProperties: false
+                required: [at]
+                description: "Step mail, while open: where the company's mail is today, by the mail servers of the admin's domain (E-680). Only for an admin."
+                properties:
+                  at: {type: string, description: "Who keeps the mailboxes, or the mail server's name."}
+                  server: {type: string, description: "The server a mailbox there sends through, where known."}
+                  port: {type: integer}
+                  note: {type: string, description: What to know before sending through it.}
+    SetupPlan:
+      type: object
+      additionalProperties: false
+      required: [apps, gaps, guess, read, free]
+      properties:
+        apps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title, memory, fits, for]
+            properties:
+              name: {type: string, description: The catalog's name of the app.}
+              title: {type: string}
+              usedFor: {type: string}
+              memory: {type: integer, format: int64, description: "Bytes it asks for."}
+              fits: {type: boolean, description: "With the apps before it, the machines have room for it."}
+              for: {type: array, items: {$ref: "#/components/schemas/SetupNeed"}}
+        gaps: {type: array, items: {$ref: "#/components/schemas/SetupNeed"}, description: "Jobs the company asked for that no app of the catalog does."}
+        guess: {type: boolean, description: "The text named nothing: this is what most companies begin with."}
+        read: {type: string, enum: [rule, model]}
+        free: {type: integer, format: int64, description: "Bytes of memory free before the plan."}
+    SetupNeed:
+      type: object
+      additionalProperties: false
+      required: [capability, title, words, because]
+      properties:
+        capability: {$ref: "#/components/schemas/Capability"}
+        title: {type: string}
+        words: {type: array, items: {type: string}, description: "Parts of the text that asked for it."}
+        because: {type: string, enum: [said, picked, trade, basic], description: "said: in the text. picked: chosen beside it. trade: companies in this line of work need it. basic: nearly every company does."}
     PendingUpdate:
       type: object
       additionalProperties: false

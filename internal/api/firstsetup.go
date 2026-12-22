@@ -45,6 +45,9 @@ type setupStep struct {
 	// Suggestion is what the cell would answer itself: the company's name,
 	// from the caller's mail address.
 	Suggestion string `json:"suggestion,omitempty"`
+	// Found is where the company's mail is today, by the caller's address
+	// (E-680).
+	Found *mailAt `json:"found,omitempty"`
 }
 
 type setupView struct {
@@ -123,9 +126,12 @@ func (s *Server) setup(ctx context.Context, c *Caller) (setupView, error) {
 			open = true
 		}
 		// An agent never gets a person's mail address, nor what follows from it.
-		if id == "company" && !done[id] && c.Role == RoleAdmin {
-			if i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.UID == c.ID }); i >= 0 {
-				st.Suggestion = companyOf(users[i].Email)
+		if email := addressOf(users, c); email != "" && !done[id] {
+			switch id {
+			case "company":
+				st.Suggestion = companyOf(email)
+			case "mail":
+				st.Found = s.mailAtOf(ctx, email)
 			}
 		}
 		v.Steps = append(v.Steps, st)
@@ -133,6 +139,18 @@ func (s *Server) setup(ctx context.Context, c *Caller) (setupView, error) {
 	// A cell with apps that nobody began to set up here is in use already.
 	v.Fresh = v.FinishedAt == nil && (v.StartedAt != nil || !company && open)
 	return v, nil
+}
+
+// addressOf is the mail address of the admin who calls, empty for others.
+func addressOf(users []keycloak.User, c *Caller) string {
+	if c.Role != RoleAdmin {
+		return ""
+	}
+	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.UID == c.ID })
+	if i < 0 {
+		return ""
+	}
+	return users[i].Email
 }
 
 // worksHere is a person who can use the cell. The built-in admin account is

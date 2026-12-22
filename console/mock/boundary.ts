@@ -137,7 +137,7 @@ export function boundary(c: Cell, now: number, expected: Record<string, string[]
       models: ["cell-qwen", "cell-bekko-embedding-v1-a25m"],
       users: [
         use("app", "hedgedoc", "what people put into it: Notes", ["cell-qwen"], 230_000, 41_000, 0),
-        use("knowledge", "knowledge search", "the knowledge entries it makes searchable", ["cell-bekko-embedding-v1-a25m"], 1_400_000, 0, 0),
+        use("knowledge", "knowledge search", "the knowledge entries it makes searchable, and what the setup was told about the company", ["cell-bekko-embedding-v1-a25m"], 1_400_000, 0, 0),
       ],
       input: 1_630_000,
       output: 41_000,

@@ -3,6 +3,8 @@
 // install; MOCK_NEW=host one whose host took care of the name, the mail and
 // the backups; MOCK_NEW=admin one opened with the built-in account.
 import type { components } from "../src/lib/api/schema";
+import { none } from "./adapted.ts";
+import { jobsOf } from "./capabilities.ts";
 import type { Cell } from "./data.ts";
 
 type S = components["schemas"];
@@ -12,6 +14,7 @@ const DAY = 86_400_000;
 /** Empties the cell to what an install leaves: the first person and nothing else. */
 export function newCell(c: Cell, kind: string, me: string): void {
   c.sample = c.apps[0];
+  none();
   Object.assign(c, {
     apps: [], changes: [], backups: [], tasks: [], deploys: [], notes: [], pods: {}, events: {}, items: {}, malware: {}, vulns: {}, purposes: {}, signIns: {},
     requests: [], actions: [], context: [], cellModels: [], modelKeys: [], databaseClients: [], channels: [], ssoClients: [], support: [], backupGaps: [], remoteAgents: [], mcpServers: [],
@@ -22,6 +25,7 @@ export function newCell(c: Cell, kind: string, me: string): void {
     models: { ...c.models, providers: [], model: undefined, provider: undefined },
     health: { ...c.health, state: "ok", since: undefined, findings: [] },
   });
+  c.catalog.push({ ...c.catalog[0]!, name: "office", title: "Eigen Office", usedFor: "Office", category: "Files and documents", description: "Presentations, files, documents, PDFs, mail and pages for the whole team, with one AI.", version: "0.1.5", subdomain: "office", source: "image", auth: "oidc", database: "postgres", downloads: [], follows: undefined, knowledge: undefined, capabilities: jobsOf("office") });
   if (me === "admin") c.users.push({ username: "admin", name: "admin", groups: ["cell-admins"], active: true, lastLogin: new Date().toISOString() });
   for (const g of c.groups) g.members = g.members.filter((m) => m === me);
   c.groups = c.groups.filter((g) => g.name.startsWith("cell-"));
@@ -50,7 +54,11 @@ export function setupView(c: Cell, now = Date.now()): S["Setup"] {
     if (done[id]) return { id, state: "done" };
     if (kept[id] === "skipped") return { id, state: "skipped" };
     if (kept[id] && Date.parse(kept[id]) > now) return { id, state: "later", until: kept[id] };
-    return { id, state: "open", ...(id === "company" && c.users.some((u) => u.email?.endsWith("@mueller-bau.de")) ? { suggestion: "Mueller Bau" } : {}) };
+    const known = c.users.some((u) => u.email?.endsWith("@mueller-bau.de"));
+    if (known && id === "company") return { id, state: "open", suggestion: "Mueller Bau" };
+    // Where their mail is, as their domain's MX records say (internal/api/mailat.go).
+    if (known && id === "mail") return { id, state: "open", found: { at: "IONOS", server: "smtp.ionos.de", port: 465 } };
+    return { id, state: "open" };
   });
   return { fresh: !kept.finishedAt && (!!kept.startedAt || (!company && steps.some((s) => s.state === "open"))), startedAt: kept.startedAt, finishedAt: kept.finishedAt, steps };
 }

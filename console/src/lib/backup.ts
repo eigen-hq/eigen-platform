@@ -11,11 +11,12 @@ type Backup = components["schemas"]["Backup"];
 // the rest (E-501).
 export const incomplete = (b: Backup) => b.phase === "Completed" && !b.holds?.includes("keys");
 
+/** plain is what the first setup calls it (E-680). */
 export const protocols = [
-  { id: "s3", title: "S3 bucket", hint: "Hetzner Object Storage, AWS, MinIO" },
-  { id: "sftp", title: "Storage Box or SFTP", hint: "Hetzner Storage Box, any SSH server" },
-  { id: "webdav", title: "WebDAV folder", hint: "Nextcloud, ownCloud, a NAS" },
-  { id: "smb", title: "SMB share", hint: "A NAS or Windows share on the private network" },
+  { id: "s3", title: "S3 bucket", plain: "Storage bucket", hint: "Hetzner Object Storage, AWS, MinIO" },
+  { id: "sftp", title: "Storage Box or SFTP", plain: "Storage Box or server", hint: "Hetzner Storage Box, any SSH server" },
+  { id: "webdav", title: "WebDAV folder", plain: "Nextcloud folder", hint: "Nextcloud, ownCloud, a NAS" },
+  { id: "smb", title: "SMB share", plain: "Network drive", hint: "A NAS or Windows share on the private network" },
 ] as const;
 export type Protocol = (typeof protocols)[number]["id"];
 
