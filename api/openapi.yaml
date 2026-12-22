@@ -5276,6 +5276,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "413": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/transcriptions:
     post:
       operationId: transcribe
@@ -5283,8 +5284,9 @@ paths:
         Turns a spoken request into text with the speech model in the cell
         (E-162). The recording goes to no model provider and is not kept.
         The model finds the language itself. 502 when the speech model
-        does not answer or fails; 503 (code speech-waits) while it waits
-        for a machine with room, with how much it needs (E-611).
+        does not answer or fails; 503 while it does not run (E-700): code
+        voice-input-waits (for a machine with room, with how much it
+        needs), voice-input-off or voice-input-starts.
       requestBody:
         required: true
         description: The recording, as the browser records it (WebM, Ogg, MP4, WAV and other formats ffmpeg reads), up to 25 MiB.
@@ -5926,6 +5928,53 @@ paths:
         "200": {description: The cell's room., content: {application/json: {schema: {$ref: "#/components/schemas/Capacity"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/extras:
+    get:
+      operationId: listExtras
+      x-agent: true
+      description: |
+        What the cell runs only where memory is left for it (E-700), in the
+        order it gets the room: the malware scan of files and mail, voice
+        input, and reading answers aloud. Each starts by itself once a
+        machine keeps a fifth of its memory free with it, and stops when the
+        apps need the room. For "why can I not speak to you" and "what does
+        this cell go without": the phase, what it needs and why it waits.
+        `on` and `off` are an admin's explicit wish: never work around it.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The extras., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Extra"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/extras/{name}:
+    put:
+      operationId: setExtra
+      description: |
+        Whether voice input or reading aloud runs (E-700): `auto` (the
+        default) while a machine has the room, `on` also where it gets
+        tight, which takes memory the apps may need, `off` never. It lasts:
+        neither an update nor the room changes it. The malware scan is set
+        with `setMalwareScanner`.
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string, enum: [voice-input, read-aloud]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mode]
+              properties:
+                mode: {type: string, enum: [auto, "on", "off"]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: "The extras; the operator follows within a minute.", content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Extra"}}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/hosting:
     get:
       operationId: hosting
@@ -10003,6 +10052,33 @@ components:
       properties:
         scanner: {$ref: "#/components/schemas/MalwareScanner"}
         finds: {type: array, items: {$ref: "#/components/schemas/Find"}, description: "The last 500."}
+    Extra:
+      type: object
+      additionalProperties: false
+      description: "A service that runs only where memory is left for it (E-700)."
+      required: [name, mode, phase, apps]
+      properties:
+        name: {type: string, enum: [malware-scan, voice-input, read-aloud]}
+        mode: {type: string, enum: [auto, "on", "off"], description: "The admin's setting."}
+        phase:
+          type: string
+          enum: ["off", idle, noRoom, starting, "on", down]
+          description: "idle: nothing uses it (the malware scan only); noRoom: it waits for memory and starts by itself; down: it ran and does not answer."
+        since: {type: string, format: date-time}
+        need: {type: integer, format: int64, description: The memory it asks for.}
+        free: {type: integer, format: int64, description: "The most memory one machine has left, while it waits."}
+        machine: {type: string, description: That machine.}
+        why: {type: string, description: "Why it does not run."}
+        apps:
+          type: array
+          description: The apps that use it.
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title]
+            properties:
+              app: {type: string}
+              title: {type: string}
     MalwareScanner:
       type: object
       additionalProperties: false

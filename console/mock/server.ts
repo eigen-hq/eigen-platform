@@ -134,6 +134,18 @@ function scanner(s: S["MalwareScanner"], phase: string) {
   if (phase === "old") Object.assign(s, { old: true, signaturesAt: new Date(Date.now() - 6 * 86400_000).toISOString(), error: "Can't download daily.cvd from https://database.clamav.net/daily.cvd" });
 }
 
+// The extras (E-700). MOCK_EXTRAS=tight is a small server: voice input
+// would squeeze in, and reading aloud finds no room at all.
+const GiB = 1024 ** 3;
+const extras: S["Extra"][] = (["voice-input", "read-aloud"] as const).map((name) => ({
+  name, mode: "auto", phase: "on", apps: [], need: name === "voice-input" ? GiB : GiB / 4,
+  ...(process.env.MOCK_EXTRAS === "tight" ? { phase: "noRoom" as const, machine: "m1", free: name === "voice-input" ? 1.1 * GiB : 0.1 * GiB, why: "" } : {}),
+}));
+const listExtras = (c: Cell): S["Extra"][] => {
+  const q = c.quarantine.scanner;
+  return [{ name: "malware-scan", mode: q.mode, phase: q.phase, apps: q.apps, need: q.need, free: q.free, machine: q.machine, why: q.why }, ...extras];
+};
+
 let state: Cell | undefined;
 // When an admin first asked what changed since a backup (E-570).
 const lookedAt = new Map<string, number>();
@@ -1522,6 +1534,20 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       const ch = { ...c.changes[0], name: `${b}-remove-${Math.random().toString(36).slice(2, 7)}`, app: b!, action: "remove" as const, deleteData: true, requester: { kind: "Human" as const, name: me.username }, reason: `delete the data ${b} left when it was removed; ${left.backup ? "its newest backup stays" : "no backup holds it, so it is gone for good"}`, risk: "high", approval: { required: true, at: null }, phase: "WaitingForApproval" as const, mayDecide: role === "admin", revision: "", createdAt: new Date().toISOString() };
       c.changes.unshift(ch);
       return ch;
+    }
+    case "GET extras":
+      return listExtras(c);
+    case "PUT extras/:name": {
+      const x = extras.find((e) => e.name === b);
+      if (!x) throw new Refused(404, `no extra "${b}": voice-input or read-aloud`);
+      const mode = (x.mode = body.mode as S["Extra"]["mode"]);
+      // The operator follows a little later.
+      setTimeout(() => {
+        if (x.mode !== mode) return;
+        x.phase = mode === "off" ? "off" : "on";
+        x.why = undefined;
+      }, 4000);
+      return listExtras(c);
     }
     case "GET capacity": {
       const ready = c.nodes.filter((n) => n.ready && !n.leaving);

@@ -23,7 +23,7 @@ Afterwards, the [guide](guide/README.md) takes over: it is for the people who ru
 | Server | Freshly installed, with root access over SSH |
 | Operating system | Ubuntu 24.04 LTS (recommended) |
 | Processor | x86_64, 4 cores (at least 2) |
-| Memory | 16 GB (at least 8). On 8 GB the platform takes most of it: little room stays for apps, and without a second machine the speech model may find none |
+| Memory | 16 GB (at least 8). On 8 GB the platform takes most of it: little room stays for apps, and the malware scan, voice input and reading aloud wait until a second machine brings room. The cell decides that by itself; there is nothing to set |
 | Disk | 80 GB (at least 40) |
 | Domain | A domain or subdomain for which you can set DNS records, for example `cell.example.com` |
 | Email address | For the Let's Encrypt certificates |

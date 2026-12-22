@@ -4,6 +4,9 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
+  import { api } from "../../lib/api/client";
+  import { EXTRAS, waits as waitsForRoom, type Extra } from "../../lib/extras";
+  import { andList } from "../../lib/deploy";
   import { open as stillOpen } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { againOn, type StepId } from "../../lib/setup";
@@ -19,10 +22,15 @@
   const apps = $derived([...on.coming.map((n) => ({ name: n, app: on.here.find((a) => a.name === n) })), ...on.here.filter((a) => !on.asked.includes(a.name)).map((a) => ({ name: a.name, app: a }))]);
   const building = $derived(apps.filter((a) => a.app?.phase !== "Ready").length);
   const refused = $derived(Object.keys(on.refused));
+  // What waits for memory (E-700): said once here, so nobody misses it later.
+  let extras = $state<Extra[]>([]);
+  void api.GET("/v0/extras").then((r) => (extras = r.data ?? []), () => {});
+  const tight = $derived(extras.filter(waitsForRoom));
   const does = $derived<[IconName, string][]>([
     ...(has("backups") ? [["backup", "Every day I copy your apps to a safe place, and test that they come back."] as [IconName, string]] : []),
     ["up", `At night${on.zone ? `, ${city(on.zone)} time,` : ""} I bring updates. If one goes wrong, I undo it.`],
     has("models") ? ["wrench", "If something breaks, I find out why and repair it. You read what I did in the morning."] : ["wrench", "If an app stops, I start it again."],
+    ...(tight.length ? [["server", `Your apps get this server's memory first. ${andList(tight.map((x, i) => (i ? EXTRAS[x.name].title.toLowerCase() : EXTRAS[x.name].title)))} ${tight.length === 1 ? "starts" : "start"} by ${tight.length === 1 ? "itself" : "themselves"} once there is more, such as with a second machine.`] as [IconName, string]] : []),
   ]);
 </script>
 

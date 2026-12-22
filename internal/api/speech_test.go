@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -94,23 +94,33 @@ func TestTranscribe(t *testing.T) {
 	}
 }
 
-// A speech model no machine has room for says so, and what helps (E-611).
-func TestTranscribeWaitsForRoom(t *testing.T) {
-	room, _ := json.Marshal([]cell.MachineRoom{{Name: "m1", Memory: 4 << 30, Requested: 4<<30 - 300<<20, Open: true}})
-	waiting := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-speech-1", Labels: map[string]string{"app.kubernetes.io/name": "cell-speech"}},
-		Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "speech", Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("1Gi")}}}}},
-		Status: corev1.PodStatus{Phase: corev1.PodPending, Conditions: []corev1.PodCondition{{Type: corev1.PodScheduled, Status: corev1.ConditionFalse,
-			Reason: corev1.PodReasonUnschedulable, Message: "0/1 nodes are available: 1 Insufficient memory."}}}}
-	h := newHarness(t, waiting, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsRoom}, Data: map[string]string{cell.ModelsRoomKey: string(room)}})
+// Voice input and reading aloud that do not run say why, and what helps
+// (E-700); an admin's choice lasts and is on record.
+func TestExtras(t *testing.T) {
+	state := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ExtrasState}, Data: map[string]string{cell.ScanStateKey: `{
+		"voice-input": {"phase": "noRoom", "need": 1073741824, "free": 322122547, "machine": "m1", "why": "no machine has that much left"}, "read-aloud": {"phase": "off"}}`}}
+	h := newHarness(t, state, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Extras}})
 	closed := httptest.NewServer(http.NotFoundHandler())
 	closed.Close()
-	h.server.Speech = closed.URL
+	h.server.Speech, h.server.TTS = closed.URL, strings.TrimPrefix(closed.URL, "http://")
 
 	code, out := h.record("admin", "audio/webm", []byte("opus frames"))
-	if code != 503 || out["code"] != "speech-waits" || out["detail"] != "It needs 1.0 GiB of memory on one machine; the most a machine has free is 0.3 GiB (m1). It starts by itself once a machine has room: add one, or remove an app nobody needs. Until then, type your question." {
-		t.Fatalf("waiting speech model: %d %v", code, out)
+	if code != 503 || out["code"] != "voice-input-waits" || out["detail"] != "It needs 1.0 GiB of memory, and no machine has that much left; the most a machine has free is 0.3 GiB (m1). It starts by itself once there is room: add a machine, or remove an app nobody needs. Until then, type your question." {
+		t.Fatalf("waiting: %d %v", code, out)
 	}
-	if next, _ := out["next"].([]any); len(next) != 1 || next[0].(map[string]any)["operation"] != "listNodes" {
-		t.Errorf("next: %v", out["next"])
+	if code, out := h.do("POST", "/v0/speech", "admin", map[string]any{"text": "Hello"}); code != 503 || field(out, "code") != "read-aloud-off" {
+		t.Errorf("off: %d %v", code, out)
+	}
+	for _, c := range []struct {
+		who, name, mode string
+		code            int
+	}{{"viewer", "voice-input", "on", 403}, {"agent", "voice-input", "on", 403}, {"admin", "malware-scan", "on", 400}, {"admin", "games", "on", 404}, {"admin", "voice-input", "maybe", 400}, {"admin", "voice-input", "on", 200}} {
+		if code, out := h.do("PUT", "/v0/extras/"+c.name, c.who, map[string]any{"mode": c.mode}); code != c.code {
+			t.Errorf("%+v: %d %v", c, code, out)
+		}
+	}
+	list, err := h.server.extras(t.Context())
+	if err != nil || len(list) != 3 || list[0].Name != cell.MalwareScan || list[0].Phase != "idle" || list[1].Mode != "on" || list[2].Mode != "auto" {
+		t.Errorf("the list: %+v %v", list, err)
 	}
 }

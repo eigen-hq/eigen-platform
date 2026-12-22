@@ -62,6 +62,9 @@ func (s *Server) speak(w http.ResponseWriter, r *http.Request, _ *Caller) error 
 	defer cancel()
 	wav, err := synthesize(ctx, addr, text, voiceFor(text))
 	if err != nil {
+		if e := s.extraAway(r.Context(), cell.ReadAloud, "Reading aloud", "Until then, read the answer here."); e != nil {
+			return e
+		}
 		return upstream(http.StatusBadGateway, err, "The voice did not answer")
 	}
 	sendWAV(w, wav)

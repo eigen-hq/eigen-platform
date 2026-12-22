@@ -30,7 +30,7 @@ Exactly this content passes from then on, in every app and in mail; a file that 
 
 ## There is no room for the scanner
 
-The scanner needs 1.2 GiB of memory for its signatures. When no machine has that much left, or the cell would keep less than a fifth of its memory free, it does not start. Files and mail then pass unchecked, and the page and the overview say so. Choose one:
+The scanner needs 1.2 GiB of memory for its signatures. When no machine has that much left and keeps a fifth of its memory free, it does not start. Voice input and reading aloud make way for it first (Guide: Add a machine). Files and mail then pass unchecked, and the page and the overview say so. Choose one:
 
 - **Add a machine**, and the scanner starts by itself.
 - **Start it anyway**. The apps have less room on a busy day.

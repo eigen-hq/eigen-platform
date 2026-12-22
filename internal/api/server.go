@@ -720,6 +720,8 @@ func (s *Server) routes() []route {
 		{"DELETE", "/v0/nodes/{name}/planned", RoleAdmin, s.endPlanned},
 		{"GET", "/v0/nodes/{name}/removal", RoleViewer, s.removalPlanOf},
 		{"GET", "/v0/capacity", RoleViewer, s.capacity},
+		{"GET", "/v0/extras", RoleViewer, s.listExtras},
+		{"PUT", "/v0/extras/{name}", RoleAdmin, s.setExtra},
 		{"GET", "/v0/hosting", RoleViewer, s.hosting},
 		{"GET", "/v0/bookings", RoleViewer, s.listBookings},
 		{"POST", "/v0/bookings", RoleAdmin, s.bookMachine},
