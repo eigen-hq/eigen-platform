@@ -42,6 +42,8 @@ type planView struct {
 	Name    string        `json:"name"`
 	URL     string        `json:"url"`
 	Machine *machineOffer `json:"machine,omitempty"`
+	// Books: the host takes the cell's call for one more machine (E-660).
+	Books bool `json:"books"`
 }
 
 // machineOffer is what the host says one more machine costs (E-564).
@@ -65,7 +67,7 @@ func (s *Server) hosting(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 			return err
 		}
 		if h.PlanURL != "" {
-			v.Plan = &planView{Name: h.PlanName, URL: h.PlanURL}
+			v.Plan = &planView{Name: h.PlanName, URL: h.PlanURL, Books: h.BookingURL != ""}
 			if m := h.Machine; m.Price > 0 {
 				v.Plan.Machine = &machineOffer{Price: m.Price, Currency: m.Currency, Disk: m.Disk}
 			}

@@ -5870,12 +5870,52 @@ paths:
         (E-564), for "what would more room cost"; without it the cell knows
         no price, so say so and give the address. Without `plan` nobody
         hosts the cell for the company, and there is no plan to ask about.
+        `plan.books`: an admin can book one more machine from Machines
+        (`bookMachine`), and it joins by itself.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: Where the plan is managed., content: {application/json: {schema: {$ref: "#/components/schemas/Hosting"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/bookings:
+    get:
+      operationId: listBookings
+      x-agent: true
+      description: |
+        The machines booked at the cell's host and how far each one is
+        (E-660): `booked` (bought, the host starts on it), `starting` (being
+        set up), `joining`, `joined`, `leaving` (an admin removes it),
+        `left` (its cost ends) or `failed`, with the host's sentence in
+        `problem`. It joins by itself some 10 minutes after somebody bought
+        it; nobody does a step. `asked` is a booking nobody bought yet, with
+        the host's page for it. When the cell needs a machine (`capacity`)
+        and `hosting` says `plan.books`, tell the admin to press **Add a
+        machine** on Machines, what it should bring and what the host asks
+        for it; buying is a person's step. Empty on a cell nobody hosts.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The booked machines., content: {application/json: {schema: {$ref: "#/components/schemas/Bookings"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: bookMachine
+      description: |
+        Asks the cell's host for one more machine of the size the cell needs
+        (`capacity`) and answers the host's page where somebody buys it
+        (E-660). It costs nothing until then. The page is outside the cell
+        and works until `expiresAt`. 409: nobody hosts the cell who sells
+        machines to it, or it takes no more machines; add one with
+        `createJoin`. 502: the host does not answer.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The booking and the host's page for it., content: {application/json: {schema: {$ref: "#/components/schemas/Booking"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/storage:
     get:
       operationId: getStorage
@@ -12665,10 +12705,11 @@ components:
           type: object
           additionalProperties: false
           description: Absent when nobody hosts the cell for the company.
-          required: [name, url]
+          required: [name, url, books]
           properties:
             name: {type: string, description: Who manages the plan.}
             url: {type: string, description: Their https address for it.}
+            books: {type: boolean, description: "One more machine can be booked from the cell (`bookMachine`, E-660)."}
             machine:
               type: object
               additionalProperties: false
@@ -12678,6 +12719,54 @@ components:
                 price: {type: number, description: "A month, in currency."}
                 currency: {type: string, description: "ISO 4217, such as EUR."}
                 disk: {type: integer, format: int64, description: Bytes of disk it brings.}
+    HostMachine:
+      type: object
+      additionalProperties: false
+      description: A machine as the host sells it.
+      required: [memory, cpu, disk, price, currency]
+      properties:
+        memory: {type: integer, format: int64, description: Bytes.}
+        cpu: {type: integer, description: Cores.}
+        disk: {type: integer, format: int64, description: Bytes.}
+        price: {type: number, description: "A month, in currency."}
+        currency: {type: string, description: "ISO 4217, such as EUR."}
+    Booking:
+      type: object
+      additionalProperties: false
+      required: [id, url, expiresAt, by]
+      properties:
+        id: {type: string}
+        url: {type: string, description: "The host's page where somebody buys it."}
+        expiresAt: {type: string, format: date-time}
+        by: {type: string, description: Who asked for it.}
+        machine: {$ref: "#/components/schemas/HostMachine"}
+        why: {type: string, description: "Why the cell needs it; absent while it has room."}
+    Bookings:
+      type: object
+      additionalProperties: false
+      required: [machines]
+      properties:
+        machines:
+          type: array
+          description: The first bought first.
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, state, since, memory, cpu, disk, price, currency]
+            properties:
+              id: {type: string}
+              name: {type: string, description: "The machine's name in the cell, as in listNodes."}
+              state: {type: string, enum: [booked, starting, joining, joined, leaving, left, failed]}
+              problem: {type: string, description: "The host's sentence on what holds it up."}
+              by: {type: string, description: Who asked for it.}
+              since: {type: string, format: date-time, description: When the cell first saw it.}
+              memory: {type: integer, format: int64}
+              cpu: {type: integer}
+              disk: {type: integer, format: int64}
+              price: {type: number, description: "A month, in currency."}
+              currency: {type: string}
+        asked: {$ref: "#/components/schemas/Booking"}
+        problem: {type: string, description: Since when the host does not answer.}
     Storage:
       type: object
       additionalProperties: false

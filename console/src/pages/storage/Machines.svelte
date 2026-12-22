@@ -2,8 +2,10 @@
   // Machines (E-552, E-577): the answer to "are the machines all right?",
   // the machines themselves with what runs in them and what becomes of it
   // if one fails, how busy they were, whether more fits, and one more in
-  // three steps, with its price where the host names one (E-564). Every
+  // three steps, with its price where the host names one (E-564), or booked
+  // at the host and joining by itself (E-660). Every
   // role reads; planned work, sites, removing and adding are the admins'.
+  import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
@@ -31,6 +33,7 @@
   import type { PageProps } from "../page";
   import { parts } from "../backups/shared";
   import AddMachine from "./AddMachine.svelte";
+  import BookMachine from "./BookMachine.svelte";
   import MachineRoom from "./MachineRoom.svelte";
   import MachineSheet from "./MachineSheet.svelte";
   import { busy, canDeclare, diskFilling, diskSay, head, load as loadOf, pct } from "./machines";
@@ -94,6 +97,36 @@
     moment.show("happy", `${machineName(n.name)} joined.`);
   });
 
+  // A machine booked at the host (E-660): who bought it left the console,
+  // so the page finds out by itself, quickly while one is on its way.
+  let booked = $state<S["Bookings"]>();
+  let bookingFailed = $state<unknown>(null);
+  let booking = $state(false);
+  const coming = $derived((booked?.machines ?? []).filter((x) => !["joined", "leaving", "left"].includes(x.state)));
+  const quick = $derived(booking || !!booked?.asked || coming.length > 0);
+  async function look() {
+    try {
+      const was = new Set(coming.map((x) => x.id));
+      booked = must(await api.GET("/v0/bookings"));
+      bookingFailed = null;
+      const here = booked.machines.find((x) => was.has(x.id) && x.state === "joined");
+      if (here) {
+        moment.show("happy", `${machineName(here.name)} joined.`);
+        void reload.run();
+      }
+    } catch (e) {
+      bookingFailed = e;
+    }
+  }
+  $effect(() => {
+    if (!plan?.books) return;
+    const every = quick ? 5000 : 60000;
+    void untrack(look);
+    const t = setInterval(look, every);
+    return () => clearInterval(t);
+  });
+  const more = $derived(plan?.books ? { open: () => void (booking = true) } : plan ? { href: plan.url } : { open: add });
+
   const cores = $derived((d?.nodes ?? []).filter((n) => n.ready).reduce((s, n) => s + n.cpu, 0));
   const series = $derived(d ? loadOf([...d.usage.values()], cores) : []);
   const shares = $derived(series.map((p) => p.share));
@@ -114,6 +147,8 @@
     ].map((x) => ({ ...x, held: pct(x.r.reserved, x.r.size) ?? 0, peak: x.r.peak === undefined ? undefined : (pct(x.r.peak, x.r.size) ?? 0) })),
   );
 
+  const arriving = (x: S["Bookings"]["machines"][number]) => (x.state === "failed" ? "Tap to see what happened" : x.state === "joining" ? "It is joining now" : x.state === "starting" ? "It is being set up" : `${plan?.name ?? "Your host"} has the order`);
+
   // The machine the address names is open over the page.
   const show = (name = "") => onnavigate(name ? itemPath("/machines", name) : "/machines");
   const m = $derived(d?.nodes.find((n) => n.name === open));
@@ -127,13 +162,18 @@
     return [
       away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I start its apps on the others, and bring data that lived only there back from the backups.", yes: "Go on without it", open: () => show(away.name) },
       full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is filling up.`, why: diskSay(full), yes: "See what can go", href: "/storage#clean" },
-      !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.`, yes: "Add a machine", ...(plan ? { href: plan.url } : { open: add }) },
+      !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.`, yes: "Add a machine", ...more },
     ];
   });
 </script>
 
 {#snippet one()}
-  {#if plan}
+  {#each coming as x (x.id)}
+    <button type="button" class="slot" class:wait={x.state !== "failed"} onclick={() => (booking = true)}><span class="mt {x.state === 'failed' ? 'warn' : 'neu'}"><Icon name={x.state === "failed" ? "warn" : "server"} /></span><b>{x.state === "failed" ? "It got stuck" : "One more is on its way"}</b><small>{arriving(x)}</small></button>
+  {/each}
+  {#if plan?.books}
+    {#if !coming.length}<button type="button" class="slot" onclick={() => (booking = true)}><span class="mt neu"><Icon name="plus" /></span><b>Add a machine</b><small>{plan.machine ? `${money(plan.machine.price, plan.machine.currency)} a month, ${big(plan.machine.disk)} of disk` : `from ${plan.name}`}</small></button>{/if}
+  {:else if plan}
     <a class="slot" href={plan.url}><span class="mt neu"><Icon name="plus" /></span><b>Add a machine</b><small>{plan.machine ? `${money(plan.machine.price, plan.machine.currency)} a month, ${big(plan.machine.disk)} of disk` : `from ${plan.name}`}</small></a>
   {:else}
     <button type="button" class="slot" class:wait={join} onclick={add}><span class="mt neu"><Icon name={join ? "server" : "plus"} /></span><b>{join ? "Waiting for the new one" : "Add a machine"}</b><small>{join ? "It stands here once it joined" : "any server, in a few minutes"}</small></button>
@@ -185,8 +225,9 @@
 {/if}
 
 {#if m && d}
-  {#key m.name}<MachineSheet {m} nodes={d.nodes} apps={d.apps} cap={d.cap} health={d.health} usage={d.usage.get(m.name)} {admin} onload={() => load()} onclose={() => show()} />{/key}
+  {#key m.name}<MachineSheet {m} nodes={d.nodes} apps={d.apps} cap={d.cap} health={d.health} usage={d.usage.get(m.name)} {admin} onload={() => load()} booked={booked?.machines.find((x) => x.name === m.name && x.state !== "left")} {plan} onclose={() => show()} />{/key}
 {/if}
+{#if booking && plan}<BookMachine {plan} {booked} failed={bookingFailed} onclose={() => (booking = false)} onshow={(n) => ((booking = false), show(n))} />{/if}
 {#if adding}<AddMachine cap={d?.cap} bind:join {joined} onclose={() => (adding = false)} onshow={(n) => ((adding = false), show(n))} />{/if}
 
 <style>

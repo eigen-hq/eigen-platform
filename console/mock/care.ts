@@ -12,3 +12,22 @@ export const machines = (nodes: Node[]): Node[] =>
   !joinedAt || Date.now() < joinedAt
     ? nodes
     : [...nodes, { ...nodes[0]!, name: "m5", role: "agent", system: false, ready: true, planned: undefined, site: undefined, trusted: undefined, address: "10.0.0.15", address6: undefined, apps: [], calls: [], cpuUsed: 0.2, memoryUsed: 1.1 * 2 ** 30, diskUsed: 6 * 2 ** 30, since: new Date(joinedAt).toISOString(), joined: new Date(joinedAt).toISOString() }];
+
+// One more machine from the host (E-660): bought eight seconds after the
+// link was made, then set up, then in the cell.
+type Bookings = components["schemas"]["Bookings"];
+type Booking = components["schemas"]["Booking"];
+const sold = { memory: 16 * 2 ** 30, cpu: 4, disk: 240 * 2 ** 30, price: 59, currency: "EUR" };
+let asked: Booking | undefined;
+let askedAt = 0;
+export function book(by: string, why?: string): Booking {
+  askedAt = Date.now();
+  joinedAt = askedAt + 26_000;
+  return (asked = { id: `b${askedAt}`, url: `https://hosting.example/buy?b=b${askedAt}`, expiresAt: new Date(askedAt + 86_400_000).toISOString(), by, machine: sold, why });
+}
+export function bookings(): Bookings {
+  const s = (Date.now() - askedAt) / 1000;
+  if (!asked || s < 8) return { machines: [], asked };
+  const state = s < 13 ? "booked" : s < 22 ? "starting" : s < 28 ? "joining" : "joined";
+  return { machines: [{ id: `m${askedAt}`, name: "m5", state, by: asked.by, since: new Date(askedAt + 8000).toISOString(), ...sold }] };
+}

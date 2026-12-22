@@ -715,6 +715,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/nodes/{name}/removal", RoleViewer, s.removalPlanOf},
 		{"GET", "/v0/capacity", RoleViewer, s.capacity},
 		{"GET", "/v0/hosting", RoleViewer, s.hosting},
+		{"GET", "/v0/bookings", RoleViewer, s.listBookings},
+		{"POST", "/v0/bookings", RoleAdmin, s.bookMachine},
 		// What takes the disks' room, and what could go (E-564).
 		{"GET", "/v0/storage", RoleViewer, s.storage},
 		{"PUT", "/v0/storage/files", RoleAdmin, s.setFileRoom},

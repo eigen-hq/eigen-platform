@@ -435,8 +435,13 @@ rules:
   # installer: the API writes how far it is with them.
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-hosting, cell-first-admin]
+    resourceNames: [cell-hosting, cell-first-admin, cell-bookings]
     verbs: [get, patch]
+  # What the cell shows its host when it asks for a machine (E-660).
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-hosting]
+    verbs: [get]
   - apiGroups: [""]
     resources: [secrets]
     verbs: [create]

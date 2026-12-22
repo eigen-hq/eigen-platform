@@ -27,7 +27,7 @@ import { moves, outPlan } from "./moveout.ts";
 import { soul } from "./soul.ts";
 import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
-import { joins, machines } from "./care.ts";
+import { book, bookings, joins, machines } from "./care.ts";
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
 import { inbox } from "./inbox.ts";
 import { evidence, evidenceZip } from "./evidence.ts";
@@ -1475,7 +1475,12 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
       return ch;
     }
     case "GET hosting":
-      return process.env.MOCK_HOSTED ? { plan: { name: "Example Hosting", url: "https://hosting.example/account", machine: { price: 9, currency: "EUR", disk: 160 * 2 ** 30 } } } : {};
+      return process.env.MOCK_HOSTED ? { plan: { name: "Example Hosting", url: "https://hosting.example/account", machine: { price: 59, currency: "EUR", disk: 240 * 2 ** 30 }, books: true } } : {};
+    case "GET bookings":
+      return bookings();
+    case "POST bookings":
+      if (role !== "admin") throw new Refused(403, "admins only");
+      return book(me.username, "Memory is 86 % promised to apps, and a cell should stay under 80 %.");
     // What takes the disks' room, and what removed apps left (E-564).
     case "GET storage": {
       const apps = c.apps

@@ -579,7 +579,7 @@ if [ -n "${CELL_MAIL_HOST:-}" ]; then
 fi
 # The hosting profile (E-473): the API reads it and makes the support account.
 profile=()
-for kv in planName=CELL_PLAN_NAME planURL=CELL_PLAN_URL supportName=CELL_SUPPORT_NAME supportEmail=CELL_SUPPORT_EMAIL; do
+for kv in planName=CELL_PLAN_NAME planURL=CELL_PLAN_URL bookingURL=CELL_BOOKING_URL supportName=CELL_SUPPORT_NAME supportEmail=CELL_SUPPORT_EMAIL; do
   key=${kv%%=*} var=${kv#*=}
   if [ -n "${!var+set}" ]; then value=${!var}; else value=$(config_value cell-system cell-hosting "$key"); fi
   [ -z "$value" ] || profile+=("$key=$value")
@@ -589,6 +589,10 @@ if [ "${#profile[@]}" -gt 0 ]; then
 else
   kubectl -n cell-system delete configmap cell-hosting --ignore-not-found >/dev/null
 fi
+# What the cell shows its host when it asks for one more machine (E-660), and
+# where the API keeps how far each one is.
+[ -z "${CELL_BOOKING_TOKEN:-}" ] || data_manifest cell-system cell-hosting bookingToken="$CELL_BOOKING_TOKEN" | apply_secret >/dev/null
+kubectl -n cell-system get configmap cell-bookings >/dev/null 2>&1 || kubectl -n cell-system create configmap cell-bookings >/dev/null
 
 # Only a cell whose mail leaves from its own public address has its own mail
 # server (E-122): receivers check that address (SPF, PTR). It is the route's
