@@ -77,3 +77,46 @@ func TestTodosEndByThemselves(t *testing.T) {
 		}
 	}
 }
+
+// A to-do a person called done never stays on the list for good: a run that
+// ended without a word on it is followed by another look, and with nobody
+// left to look the person's word counts.
+func TestDoneTodosEnd(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Second)
+	due := metav1.NewTime(now.Add(-time.Minute))
+	ops := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "ops-1"}, Spec: cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{"*"}}}
+	for _, tc := range []struct {
+		name    string
+		agent   string
+		checkAt *metav1.Time
+		checks  int32
+		phase   cellv1.RunPhase
+		state   string
+		after   cellv1.RunPhase
+		again   time.Duration
+	}{
+		{"the agent still checks", "ops-1", nil, 0, cellv1.RunRunning, cellv1.TodoDone, cellv1.RunRunning, 0},
+		{"not reported", "ops-1", nil, 0, cellv1.RunSucceeded, cellv1.TodoDone, cellv1.RunSucceeded, doneLook},
+		{"time to look again", "ops-1", &due, 0, cellv1.RunSucceeded, cellv1.TodoDone, cellv1.RunPending, 0},
+		{"looked often enough", "ops-1", nil, cellv1.MaxTodoChecks, cellv1.RunSucceeded, cellv1.TodoClosed, cellv1.RunSucceeded, 0},
+		{"nobody left to look", "gone", &due, 0, cellv1.RunSucceeded, cellv1.TodoClosed, cellv1.RunSucceeded, 0},
+	} {
+		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "t"}, Spec: cellv1.TaskSpec{Kind: "diagnose", Requester: cellv1.Requester{Kind: "Operator"}},
+			Status: cellv1.TaskStatus{Phase: tc.phase, Assignee: cell.AgentAccount("ops", tc.agent), Result: "r",
+				Todos: []cellv1.TaskTodo{{ID: 1, Title: "Set the address", Why: "w", Who: "you", Steps: []string{"s"}, State: cellv1.TodoDone, By: "anna", CheckAt: tc.checkAt, Checks: tc.checks}}}}
+		c := fakeClient(healthScheme(), task, ops.DeepCopy())
+		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
+		res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: "t"}})
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		var got cellv1.Task
+		if err := c.Get(ctx, client.ObjectKey{Name: "t"}, &got); err != nil {
+			t.Fatal(err)
+		}
+		if d := got.Status.Todos[0]; d.State != tc.state || got.Status.Phase != tc.after || res.RequeueAfter != tc.again {
+			t.Errorf("%s: to-do %s, task %s, again in %v", tc.name, d.State, got.Status.Phase, res.RequeueAfter)
+		}
+	}
+}
