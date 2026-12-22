@@ -46,6 +46,10 @@ type VulnChecker struct {
 	sboms   map[string]bool          // by digest, once one is there
 	checked map[string]string        // by app UID: what its status says
 	busy    bool                     // a Job runs
+	// failed holds, by digest, the size of the smallest scan that failed
+	// with the image in it: the next takes half as many, so one image a
+	// scan cannot finish holds back no other.
+	failed map[string]int
 }
 
 const (
@@ -177,7 +181,7 @@ func (c *VulnChecker) refresh(ctx context.Context, st *cell.VulnState) error {
 // it runs has a report.
 func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 	if c.reports == nil {
-		c.reports, c.sboms, c.checked = map[string]*vulns.Report{}, map[string]bool{}, map[string]string{}
+		c.reports, c.sboms, c.checked, c.failed = map[string]*vulns.Report{}, map[string]bool{}, map[string]string{}, map[string]int{}
 	}
 	job, _, failed, err := c.done(ctx, vulnJob)
 	if err != nil {
@@ -185,12 +189,23 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 	}
 	now := c.now()
 	if job != nil {
-		for _, tag := range strings.Fields(job.Annotations[annotationImages]) {
+		tags := strings.Fields(job.Annotations[annotationImages])
+		for _, tag := range tags {
 			delete(c.reports, tag)
+			delete(c.failed, tag)
 		}
 		st.Scanned, st.ScanError = now.UTC(), ""
 		if failed != nil {
 			st.ScanError = failed.Error()
+			for _, tag := range tags {
+				if len(tags) > 1 {
+					c.failed[tag] = len(tags)
+					continue
+				}
+				// Alone it failed too: it says why until the next
+				// database.
+				c.reports[tag] = &vulns.Report{Database: st.Database, Scanned: now.UTC(), Unread: "the scan of this image failed: " + failed.Error()}
+			}
 		}
 	}
 	var apps cellv1.AppList
@@ -267,9 +282,17 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 		c.checked[string(app.UID)] = key
 	}
 	if len(scan) > 0 && !c.busy && !st.Database.IsZero() && (st.ScanError == "" || now.Sub(st.Scanned) >= time.Hour) {
-		slices.Sort(scan)
-		scan = scan[:min(len(scan), maxScanImages)]
-		errs = append(errs, c.startScan(ctx, scan))
+		// Those no scan failed with first; after a failure, half as many.
+		slices.SortFunc(scan, func(a, b string) int { return cmp.Or(cmp.Compare(c.failed[a], c.failed[b]), strings.Compare(a, b)) })
+		first, n := c.failed[scan[0]], maxScanImages
+		if first > 0 {
+			n = max(1, first/2)
+		}
+		end := 0
+		for end < len(scan) && end < n && (first > 0 || c.failed[scan[end]] == 0) {
+			end++
+		}
+		errs = append(errs, c.startScan(ctx, scan[:end]))
 	}
 	return errors.Join(errs...)
 }

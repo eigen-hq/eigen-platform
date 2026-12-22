@@ -7,7 +7,7 @@ icon: shield
 page: /evidence
 ---
 
-A customer, an insurer or an auditor asks how your IT is controlled: who approves changes, who may do what, whether backups really bring data back, whether software is kept up to date. The cell has recorded all of that by itself. You pick the period and download the proof; nobody writes anything by hand.
+A customer, an insurer or an auditor asks how your IT is controlled: who approves changes, who may do what, whether backups really bring data back, whether software is kept up to date and free of known security holes. The cell has recorded all of that by itself. You pick the period and download the proof; nobody writes anything by hand.
 
 Before you start: you need the admin role.
 
@@ -15,7 +15,7 @@ Before you start: you need the admin role.
 
 1. Open Evidence, `https://console.{{domain}}/evidence`. It is a tab of **Security and updates** in the sidebar, as **Evidence**.
 2. Pick the period the auditor asked for: **7 days**, **30 days**, **Quarter**, **Year**, or **Other** and two days.
-3. The ring shows the six parts of the proof: light where the cell can prove it, orange where something waits to be fixed, a dashed line where the platform records nothing yet. The list beside it says the same in words.
+3. The ring shows the six parts of the proof: light where the cell can prove it, orange where something waits to be fixed. The list beside it says the same in words.
 4. Press **Download the proof**.
 
 Result: a zip named after the period, such as `evidence-2026-09-22-to-2026-12-21.zip`, and under the button its fingerprint, which the cell also keeps in its audit log. Forward the zip to the auditor as it is.
@@ -29,7 +29,7 @@ You can also just ask the agent, for example "Our auditor wants proof for the la
 ## What is in the zip
 
 - `summary.html`: the summary to read and hand over. Open it in a browser; print it to keep it as a PDF.
-- The data for the auditor's tools: `evidence.json` with everything, and one CSV per part: the changes with who approved each, the audit log, backups, restore tests, each app's backups now, people, who opens each app, changes to rights, updates applied and waiting, and the machines.
+- The data for the auditor's tools: `evidence.json` with everything, and one CSV per part: the changes with who approved each, the audit log, backups, restore tests, each app's backups now, people, who opens each app, changes to rights, updates applied and waiting, the machines, and each app's known vulnerabilities from the nightly scan.
 - `manifest.json` and `SHA256SUMS`: the fingerprint of every file.
 
 ## Show it is unaltered
@@ -40,11 +40,10 @@ An auditor may ask whether the file is the one the cell made. In the zip's folde
 
 - "The period has no start", "ends before it starts" or "is longer than a year": pick the period again; one file covers at most 366 days.
 - The cell could not read one of its sources (the audit log, the people, the apps): nothing is made, and the message says which. Try again in a minute; if it stays, ask the agent.
-- A part says **Not yet**: the platform does not record it yet. Tell the auditor how you cover it today.
 
 ## Details
 
-- Covered for the whole period: the changes (who asked, a person's reason, who decided, a person or a rule, how it ended, the backup taken before), the audit log, every backup and restore test, the updates applied. Shown as they stand when you download: the people, their roles, admins, second factors and last sign-in, who opens each app and from where, the sign-in rules, the updates waiting and the machines' versions, with the period's changes to rights beside them.
+- Covered for the whole period: the changes (who asked, a person's reason, who decided, a person or a rule, how it ended, the backup taken before), the audit log, every backup and restore test, the updates applied. Shown as they stand when you download: the people, their roles, admins, second factors and last sign-in, who opens each app and from where, the sign-in rules, the updates waiting and the machines' versions, what the last nightly scan found in each app's images (critical and high holes, which have a fix, images it could not read), with the period's changes to rights beside them.
 - Left out: an agent's reason for a change and what a command printed, since both can quote logs; mail addresses; passwords and keys never.
 - Each part names the controls of SOC 2 and ISO 27001 it supports. Your auditor decides whether a control is met.
 - Restore tests are kept one by one from this release on; for the time before, each app shows its last test.

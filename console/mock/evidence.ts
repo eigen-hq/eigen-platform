@@ -1,6 +1,6 @@
 // Audit evidence (E-607) from the made-up cell, as the API sums it up: the
 // period's changes and actions, each app's backups and restore tests, the
-// access review and the updates. The package itself is the API's; here it
+// access review, the updates and the nightly scan for known holes. The package itself is the API's; here it
 // is a small zip with the summary only.
 import { Buffer } from "node:buffer";
 import type { components } from "../src/lib/api/schema";
@@ -47,6 +47,10 @@ export function evidence(c: Cell, since: string, until: string | null, pending: 
   const applied = changes.filter((x) => x.action === "update" && inside(x.finishedAt));
   const machines = c.nodes.length;
   const security = actions.filter((a) => a.security).length;
+  const scanned = c.apps.filter((a) => !a.owner && !a.copyOf && c.vulns[a.name]).map((a) => ({ title: a.title || a.name, check: c.vulns[a.name]!.check }));
+  const serious = scanned.reduce((k, { check }) => k + (check.counts?.critical ?? 0) + (check.counts?.high ?? 0), 0);
+  const fixable = scanned.reduce((k, { check }) => k + (check.fixable?.critical ?? 0) + (check.fixable?.high ?? 0), 0);
+  const unread = scanned.reduce((k, { check }) => k + (check.images ?? []).filter((i) => i.unread).length, 0);
 
   return {
     since: new Date(from).toISOString(),
@@ -69,7 +73,12 @@ export function evidence(c: Cell, since: string, until: string | null, pending: 
       part("patches", "Updates", "period", `${n(applied.length, "update", "updates")} applied in the period; ${n(pending.length, "update", "updates")} waiting now, each with when it comes; the machines' systems and versions.`,
         [["updates applied", applied.filter((x) => x.phase === "Succeeded").length], ["rolled back", applied.filter((x) => x.phase === "RolledBack").length], ["waiting", pending.length], ["machines", machines]],
         pending.filter((u) => u.state === "holds").map((u) => ({ text: `${u.title} stays on ${u.from} while ${u.to} is out: it does not update by itself.`, page: "/updates" })), ["updates-applied.csv", "updates-pending.csv", "machines.csv"]),
-      { key: "vulnerabilities", title: "Vulnerability scan", state: "missing", holds: "now", says: "The platform does not yet check the apps' images for known vulnerabilities, so the package holds no scan.", facts: [], gaps: [], controls: CONTROLS.vulnerabilities, files: [] },
+      part("vulnerabilities", "Vulnerability scan", "now", `The apps' images as the last nightly scan found them: ${n(scanned.length, "app", "apps")} of ${scanned.length} scanned; ${n(serious, "hole", "holes")} critical or high known, ${fixable} of them with a fix.`,
+        [["apps scanned", scanned.length], ["apps not scanned yet", 0], ["critical or high", serious], ["critical or high with a fix", fixable], ["images not scanned", unread]],
+        scanned.flatMap(({ title, check }) => [
+          ...((check.fixable?.critical ?? 0) + (check.fixable?.high ?? 0) > 0 ? [{ text: `${title} has ${n((check.fixable?.critical ?? 0) + (check.fixable?.high ?? 0), "critical or high hole", "critical or high holes")} with a fix.`, page: "/security" }] : []),
+          ...(check.images ?? []).filter((i) => i.unread).length ? [{ text: `${n((check.images ?? []).filter((i) => i.unread).length, "image", "images")} of ${title} could not be scanned.`, page: "/security" }] : [],
+        ]), ["vulnerabilities.csv"]),
     ],
   };
 }

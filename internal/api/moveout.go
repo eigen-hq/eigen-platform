@@ -312,7 +312,7 @@ func outPlan(f outFacts) moveOutPlan {
 				Says: "In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites."},
 			end)
 		if p.Quiet > 0 {
-			p.Notice = append(p.Notice, fmt.Sprintf("From the final export until the new cell runs, about %s: apps, sign-in and this console are away.", minutesText(p.Quiet)))
+			p.Notice = append(p.Notice, fmt.Sprintf("From the final export until the new cell runs, about %s: apps, sign-in and this console are away.", cell.Took(time.Duration(p.Quiet)*time.Minute)))
 		} else {
 			p.Notice = append(p.Notice, "Apps, sign-in and this console are away from the final export until the new cell runs; the export measures how long.")
 		}
@@ -349,15 +349,3 @@ func outPlan(f outFacts) moveOutPlan {
 }
 
 func minutesUp(d time.Duration) int { return int((d + time.Minute - 1) / time.Minute) }
-
-// minutesText says minutes as people say them: 50 minutes, 1 hour 10 minutes.
-func minutesText(m int) string {
-	if m < 60 {
-		return plural(int32(m), "minute", "minutes")
-	}
-	h := plural(int32(m/60), "hour", "hours")
-	if m%60 == 0 {
-		return h
-	}
-	return h + " " + plural(int32(m%60), "minute", "minutes")
-}
