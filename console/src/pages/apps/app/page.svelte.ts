@@ -297,6 +297,15 @@ export class AppPage {
     this.note = { text: `Setup done. Everyone who may use ${this.title} can open it in a moment.` };
     await this.reload.run();
   };
+  // A new password for its admin (E-635): the click is the approval. The
+  // sheet follows the change by its name and shows the password then.
+  newPassword = async () => {
+    this.confirming = "";
+    const c = must(await api.POST("/v0/apps/{name}/first-sign-in/password", this.#at()));
+    this.changes = withChange(this.changes, c);
+    if (!c.approval.decision) await this.#approved(c);
+    return c.name;
+  };
   // Its content in Knowledge (E-479): the admin's click is the approval.
   setKnowledge = (on: boolean) =>
     this.act(async () => {
@@ -405,7 +414,9 @@ export class AppPage {
   links = $derived(this.app ? this.app.platformApi.length + this.app.appTools.length + this.app.usedBy.length : 0);
   actsFor = $derived(!!this.app && ((!!this.spec.mcp && this.authMode === "oidc") || this.links > 0 || !!obj(this.spec.access).platformEvents || (this.admin && this.authMode === "oidc" && !this.spec.copyOf)));
   /** How its first admin gets in, when there is something to show them. */
-  adminWay = $derived(!!this.app?.url && !this.app.cutOff && !this.app.firstSignIn.pending && (this.admin || this.mine) && ["", "cell", "password", "log", "file", "secret", "command"].includes(this.app.firstSignIn.way));
+  adminWay = $derived(!!this.app?.url && !this.app.cutOff && !this.app.firstSignIn.pending && (this.admin || this.mine));
+  /** Its admin has a password of the app's own, which the sheet shows or makes anew (E-635). */
+  adminPassword = $derived(this.adminWay && (this.app!.firstSignIn.reset || !["", "cell", "wizard"].includes(this.app!.firstSignIn.way)));
   /** Reach rules are for the company's apps: a person's own app is theirs alone, a copy opens to nobody. */
   ruled = $derived(!!this.app && !this.app.owner && !this.app.copyOf);
 

@@ -190,6 +190,7 @@ type SCIMProvisioning struct {
 // +kubebuilder:validation:XValidation:rule="(has(self.way) && self.way == 'file') == has(self.path)",message="way file, and only it, names the path of the file"
 // +kubebuilder:validation:XValidation:rule="(has(self.way) && self.way == 'command') == has(self.command)",message="way command, and only it, names the command"
 // +kubebuilder:validation:XValidation:rule="(has(self.way) && self.way == 'default') == has(self.password)",message="way default, and only it, names the app's default password; a generated one comes from secret"
+// +kubebuilder:validation:XValidation:rule="!has(self.reset) || has(self.login)",message="reset sets the password of login: name it"
 type FirstSignIn struct {
 	// Way the app hands over its first admin login. cell: people sign in
 	// with their cell account and its admins come from the cell (cell-admins
@@ -228,6 +229,14 @@ type FirstSignIn struct {
 	// check. It finds the password where the manifest's env put it.
 	// +kubebuilder:validation:MaxItems=32
 	Command []string `json:"command,omitempty"`
+	// Reset gives login a new password, for any way (E-635): the platform
+	// makes the password and hands it to the command as one line on its
+	// standard input, never as an argument, which logs keep. Run each time an
+	// admin asks for one, in container, without a shell unless it starts
+	// one; a program that runs as another user starts through runuser or su.
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=32
+	Reset []string `json:"reset,omitempty"`
 	// Pending keeps the app to the cell's admins until an admin marks its
 	// setup done, which takes it away. The platform sets it when it
 	// installs a company app whose first admin a visitor could claim
@@ -556,6 +565,17 @@ func AddsCommandRules(before, after *AppSpec) bool {
 	return slices.ContainsFunc(after.CommandRules, func(r CommandRule) bool {
 		return !slices.ContainsFunc(before.CommandRules, func(b CommandRule) bool { return reflect.DeepEqual(b, r) })
 	})
+}
+
+// SetsReset tells whether after gives an admin's new password to another
+// command than before (E-635): only an admin gives that.
+func SetsReset(before, after *AppSpec) bool {
+	var b FirstSignIn
+	if before.FirstSignIn != nil {
+		b = *before.FirstSignIn
+	}
+	a := after.FirstSignIn
+	return a != nil && len(a.Reset) > 0 && (!slices.Equal(a.Reset, b.Reset) || a.Container != b.Container)
 }
 
 // Source says where the app comes from. Strings in it may contain

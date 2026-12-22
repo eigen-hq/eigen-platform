@@ -4555,7 +4555,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: firstSignIn
-      description: "How a person gets into the app the first time (E-420), with the values the platform took over: the password it made, the token or password the app printed as it started (found by rule in each container's log), wrote to a file, or its chart wrote into a Secret, or its default. Kept in the app's namespace, so a restart or a rotated log loses nothing. For an admin or the owner of a personal app; agents, assistants and support never read it (an agent reads the app's lines withheld)."
+      description: "How a person gets into the app the first time (E-420), with the values the platform took over: the password it made, the token or password the app printed as it started (found by rule in each container's log), wrote to a file, or its chart wrote into a Secret, or its default; after a new password was made (newAdminPassword), that one alone. Kept in the app's namespace, so a restart or a rotated log loses nothing. For an admin or the owner of a personal app; agents, assistants and support never read it (an agent reads the app's lines withheld)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4580,6 +4580,19 @@ paths:
     post:
       operationId: finishSetup
       description: "Marks the app's setup done (E-420): it stops waiting with the cell's admins, and the people its access names reach it. A change, which an admin approves."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {$ref: "#/components/responses/Change"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/apps/{name}/first-sign-in/password:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: newAdminPassword
+      description: "Makes a new password for the app's admin (E-635), for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/{name}/first-sign-in, never in the change itself. No backup and no rollback: the old password stops working once the command ran, and stays when it failed. For an admin, who approves it, or the owner of a personal app; agents, assistants and support never. 409 while the manifest names no command: an agent finds the app's way in its docs."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -8881,9 +8894,10 @@ components:
           type: object
           additionalProperties: false
           description: "How the app's first admin gets in (E-420), without any value: those are for people only, at GET /v0/apps/{name}/first-sign-in."
-          required: [way, pending]
+          required: [way, pending, reset]
           properties:
             way: {$ref: "#/components/schemas/SignInWay"}
+            reset: {type: boolean, description: "The platform knows the command that sets a new password for its admin (POST /v0/apps/{name}/first-sign-in/password)."}
             pending: {type: boolean, description: "Only the cell's admins reach the app until an admin marks its setup done (POST /v0/apps/{name}/first-sign-in/done); its groups apply then."}
         platformApi:
           type: array
@@ -10773,7 +10787,7 @@ components:
       properties:
         name: {type: string}
         app: {type: string}
-        action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, command, direct, call]}
+        action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, password, command, direct, call]}
         call:
           type: object
           additionalProperties: false
@@ -11705,8 +11719,8 @@ components:
         value: {type: string}
         context: {type: string, description: "For a printed value, the lines around it: the app's own words on what it is for."}
         login: {type: string, description: "The login that goes with it, where the app names one."}
-        source: {type: string, enum: [password, log, file, secret, command, default]}
-        where: {type: string, description: "Where it came from: a pod and container, a file, a Secret and key."}
+        source: {type: string, enum: [password, log, file, secret, command, default, reset], description: "reset: a new password the platform made later, which replaced every earlier value."}
+        where: {type: string, description: "Where it came from: a pod and container, a file, a Secret and key, or the change that made a new password."}
     AppEvent:
       type: object
       additionalProperties: false

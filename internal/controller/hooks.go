@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -59,21 +60,35 @@ type Run func(ctx context.Context, ns, pod, container string, command []string, 
 // bytes; of its run before the last restart when previous (E-420).
 type Logs func(ctx context.Context, ns, pod, container string, previous bool, limit int64) ([]byte, error)
 
+// RunInput is Run that gives the command input on its standard input: a
+// command and its arguments are part of the request to the Kubernetes API,
+// which its logs keep, its input is not (E-635).
+type RunInput func(ctx context.Context, ns, pod, container string, command []string, input string, limit int64) ([]byte, error)
+
 // PodRun is Run through the Kubernetes API (pods/exec).
-func PodRun(cfg *rest.Config) (Run, error) { return podRun(cfg, false) }
+func PodRun(cfg *rest.Config) (Run, error) { return withoutInput(podRun(cfg, false)) }
 
 // PodCommand is PodRun that keeps what the command wrote to its errors
 // too, mixed with its output as it came (E-531).
-func PodCommand(cfg *rest.Config) (Run, error) { return podRun(cfg, true) }
+func PodCommand(cfg *rest.Config) (Run, error) { return withoutInput(podRun(cfg, true)) }
 
-func podRun(cfg *rest.Config, stderr bool) (Run, error) {
+// PodCommandInput is PodCommand that gives the command input (E-635).
+func PodCommandInput(cfg *rest.Config) (RunInput, error) { return podRun(cfg, true) }
+
+func withoutInput(run RunInput, err error) (Run, error) {
+	return func(ctx context.Context, ns, pod, container string, command []string, limit int64) ([]byte, error) {
+		return run(ctx, ns, pod, container, command, "", limit)
+	}, err
+}
+
+func podRun(cfg *rest.Config, stderr bool) (RunInput, error) {
 	cs, err := kubernetes.NewForConfig(cfg)
 	if err != nil {
 		return nil, err
 	}
-	return func(ctx context.Context, ns, pod, container string, command []string, limit int64) ([]byte, error) {
+	return func(ctx context.Context, ns, pod, container string, command []string, input string, limit int64) ([]byte, error) {
 		req := cs.CoreV1().RESTClient().Post().Resource("pods").Namespace(ns).Name(pod).SubResource("exec").
-			VersionedParams(&corev1.PodExecOptions{Container: container, Command: command, Stdout: true, Stderr: true}, scheme.ParameterCodec)
+			VersionedParams(&corev1.PodExecOptions{Container: container, Command: command, Stdin: input != "", Stdout: true, Stderr: true}, scheme.ParameterCodec)
 		ex, err := remotecommand.NewSPDYExecutor(cfg, "POST", req.URL())
 		if err != nil {
 			return nil, err
@@ -83,7 +98,11 @@ func podRun(cfg *rest.Config, stderr bool) (Run, error) {
 		if stderr {
 			errs = out
 		}
-		err = ex.StreamWithContext(ctx, remotecommand.StreamOptions{Stdout: out, Stderr: errs})
+		o := remotecommand.StreamOptions{Stdout: out, Stderr: errs}
+		if input != "" {
+			o.Stdin = strings.NewReader(input)
+		}
+		err = ex.StreamWithContext(ctx, o)
 		return out.buf, err
 	}, nil
 }

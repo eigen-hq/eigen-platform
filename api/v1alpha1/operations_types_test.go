@@ -303,3 +303,30 @@ func TestCommandRules(t *testing.T) {
 		t.Errorf("argv text: %q", got)
 	}
 }
+
+// The command that gets an admin's new password is an admin's to set
+// (E-635): a change of it never applies itself, not even on an app without
+// data, and SetsReset tells it from one that leaves it or takes it away.
+func TestSetsReset(t *testing.T) {
+	reset := []string{"occ", "user:resetpassword", "admin"}
+	raw := `{"firstSignIn":{"login":"admin","reset":["occ","user:resetpassword","admin"]}}`
+	if (ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(raw)}}).AppliesItself() {
+		t.Error("a new reset command applies itself")
+	}
+	with := func(f *FirstSignIn) *AppSpec { return &AppSpec{FirstSignIn: f} }
+	for name, c := range map[string]struct {
+		from, to *FirstSignIn
+		want     bool
+	}{
+		"added":            {nil, &FirstSignIn{Reset: reset}, true},
+		"other command":    {&FirstSignIn{Reset: []string{"occ"}}, &FirstSignIn{Reset: reset}, true},
+		"other container":  {&FirstSignIn{Reset: reset}, &FirstSignIn{Reset: reset, Container: "cron"}, true},
+		"the same":         {&FirstSignIn{Reset: reset}, &FirstSignIn{Reset: reset, Pending: true}, false},
+		"taken away":       {&FirstSignIn{Reset: reset}, nil, false},
+		"never one at all": {nil, &FirstSignIn{Way: "wizard"}, false},
+	} {
+		if got := SetsReset(with(c.from), with(c.to)); got != c.want {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}

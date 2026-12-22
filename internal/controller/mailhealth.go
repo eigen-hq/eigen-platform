@@ -27,7 +27,7 @@ import (
 type MailHealth struct {
 	Client client.Client
 	// DNS and Fetch reach the outside; nil means public DNS, as receivers
-	// see it (E-635), with the cluster's for the blocklists, which refuse
+	// see it (E-638), with the cluster's for the blocklists, which refuse
 	// public resolvers, and the system's HTTP.
 	DNS   mailcheck.Resolver
 	Fetch mailcheck.Fetch
