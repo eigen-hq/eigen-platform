@@ -297,7 +297,9 @@ Administrators and members of the group `cell-mesh` are allowed. You manage grou
 
 ## Updates
 
-The same command as for the installation fetches the latest release:
+A cell takes new releases by itself, at night in its update window, and goes back to the one before when the console, the sign-in or an app does not come back ([Guide: Keep apps up to date](guide/updates.md)). Joined machines follow. The timer `cell-update` on the first machine does it; `sudo journalctl -u cell-update` says what it did.
+
+A cell on a release before this came (v0.5.0 and older) needs the command of the installation once more, which also takes a release at once on any other:
 
 ```bash
 curl -fsSL https://get.eigen-platform.com | bash
@@ -308,6 +310,14 @@ All settings and data are kept. An update also takes a new IPv6 address of the s
 ```bash
 curl -fsSL https://get.eigen-platform.com | CELL_VERSION=v1.2.3 bash
 ```
+
+Two settings decide which releases a cell takes: `CELL_UPDATES=early` for a cell that gets each one before the others, and `CELL_REPO` for one that follows a repository of your own.
+
+A cell with a host (`CELL_BOOKING_URL`) tells it every hour, and right after an update, which release runs: `POST <CELL_BOOKING_URL>/result` with `Authorization: Bearer <CELL_BOOKING_TOKEN>`, in the form of [the result](#the-result) with `state`, `release`, `early`, `healthy` (the platform's own checks pass), `held` (an admin holds the release), `from` (the release before the last update) and `wentBack` (`release` and `error` of an update that did not work). It says nothing about the company's apps, people or data. A host that answers 404 is left alone.
+
+### For whoever publishes releases
+
+`make release VERSION=vX.Y.Z` signs and publishes the tag once its update test passed (workflow `update-test`), as a pre-release: only cells with `CELL_UPDATES=early` take it. The workflow `releases` asks the address in `RELEASE_VERDICT` every hour, `GET <address>/<version>`, and expects `{"verdict": "go", "why": "..."}`: `go` makes the release the latest, which every cell and every new installation takes, `stop` puts the one before back, `wait` and no answer change nothing. `URGENT="closes a hole in the sign-in" make release ...` lets the cells take it in their next window. Nothing else is done by hand; to give a release to everyone without that address, mark it as the latest on GitHub.
 
 ## Remove the cell
 
@@ -380,6 +390,8 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | Variable | Meaning | Default |
 |---|---|---|
 | `CELL_VERSION` | Release that is installed | the latest |
+| `CELL_UPDATES` | `early`: the cell takes each release before the others, as our own production does (E-730); `default` ends that. Kept until set anew | a release that already ran well elsewhere |
+| `CELL_REPO` | The GitHub repository the releases come from, `<owner>/<name>`, for whoever publishes their own. Kept until set anew | `eigen-hq/eigen-platform` |
 | `CELL_DOMAIN` | Domain of the cell | asked for |
 | `CELL_APPS_DOMAIN` | A second domain for people's own apps (E-500), such as `example-apps.com` for a cell at `cell.example.com`: another registrable domain, not a subdomain of the cell's, so an own app's scripts never see the cell's cookies. Point `*.CELL_APPS_DOMAIN` at the cell; each own app gets a certificate of its own. Until it is set, only admins start own apps; `none` removes a saved one | none |
 | `CELL_ACME_EMAIL` | Email for Let's Encrypt | asked for; empty: self-signed certificates |

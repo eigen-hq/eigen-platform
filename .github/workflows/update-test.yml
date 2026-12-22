@@ -1,4 +1,4 @@
-# The update test (E-710): a cell on the release before updates itself to
+# The update test (E-730): a cell on the release before updates itself to
 # this commit, and goes back by itself from one that does not come up. Every
 # release tag runs it, and make release publishes nothing without it. Each
 # night it runs on main, so that what breaks updates is found before a tag.

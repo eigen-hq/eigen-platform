@@ -20,7 +20,7 @@ import (
 
 // The platform's own releases reach a cell by themselves: own production in
 // the next window, everyone else at their turn, never twice when one went
-// back, never one that was taken back, and never against an admin (E-710).
+// back, never one that was taken back, and never against an admin (E-730).
 func TestPlatformUpdater(t *testing.T) {
 	ctx := context.Background()
 	latest, all, urgent := "v0.5.0", []string{"v0.5.0"}, map[string]string{}

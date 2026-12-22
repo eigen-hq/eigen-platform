@@ -5365,7 +5365,7 @@ paths:
         Turns a spoken request into text with the speech model in the cell
         (E-162). The recording goes to no model provider and is not kept.
         The model finds the language itself. 502 when the speech model
-        does not answer or fails; 503 while it does not run (E-710): code
+        does not answer or fails; 503 while it does not run (E-730): code
         voice-input-waits (for a machine with room, with how much it
         needs), voice-input-off or voice-input-starts.
       requestBody:
@@ -6025,7 +6025,7 @@ paths:
       operationId: listExtras
       x-agent: true
       description: |
-        What the cell runs only where memory is left for it (E-710), in the
+        What the cell runs only where memory is left for it (E-730), in the
         order it gets the room: the malware scan of files and mail, voice
         input, and reading answers aloud. Each starts by itself once a
         machine keeps a fifth of its memory free with it, and stops when the
@@ -6042,7 +6042,7 @@ paths:
     put:
       operationId: setExtra
       description: |
-        Whether voice input or reading aloud runs (E-710): `auto` (the
+        Whether voice input or reading aloud runs (E-730): `auto` (the
         default) while a machine has the room, `on` also where it gets
         tight, which takes memory the apps may need, `off` never. It lasts:
         neither an update nor the room changes it. The malware scan is set
@@ -7083,7 +7083,7 @@ paths:
       operationId: getPlatformUpdate
       x-assistant: true
       x-agent: true
-      description: "How the platform keeps itself up to date (E-710): the release that runs, a newer one this cell may take (`latest`) and its `state`: `current`, `window` (it comes by itself at `runsAt`, in the update window), `postponed` or `held` (an admin set that), `waits` (its time has come, but something else runs), `running`, `wentBack` (this release did not start here, the one before runs again and the next one comes by itself), `stuck` (going back failed too; the machine tries again every hour) or `byHand` (the cell runs a build of its own). `says` is the same in one sentence, `history` the last updates. Every role reads it; `by` and `reason` are for admins and auditors."
+      description: "How the platform keeps itself up to date (E-730): the release that runs, a newer one this cell may take (`latest`) and its `state`: `current`, `window` (it comes by itself at `runsAt`, in the update window), `postponed` or `held` (an admin set that), `waits` (its time has come, but something else runs), `running`, `wentBack` (this release did not start here, the one before runs again and the next one comes by itself), `stuck` (going back failed too; the machine tries again every hour) or `byHand` (the cell runs a build of its own). `says` is the same in one sentence, `history` the last updates. Every role reads it; `by` and `reason` are for admins and auditors."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -7094,7 +7094,7 @@ paths:
       operationId: setPlatformUpdate
       x-asked-for: true
       x-agent: true
-      description: "Says when the platform takes its own releases (admins, E-710). `do`: `now` takes the one that waits within minutes, also outside the update window; `later` moves it past the next `windows` update windows; `hold` stays on the release that runs until somebody lets it update again, also past security fixes; `auto` takes all of that back. The platform never takes back what an admin set here. An agent's call runs at once when a person asked for it, and is proposed in its task otherwise. 409 when nothing waits (`now`) or an update already runs."
+      description: "Says when the platform takes its own releases (admins, E-730). `do`: `now` takes the one that waits within minutes, also outside the update window; `later` moves it past the next `windows` update windows; `hold` stays on the release that runs until somebody lets it update again, also past security fixes; `auto` takes all of that back. The platform never takes back what an admin set here. An agent's call runs at once when a person asked for it, and is proposed in its task otherwise. 409 when nothing waits (`now`) or an update already runs."
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/PlatformUpdateRequest"}}}
@@ -7114,7 +7114,7 @@ paths:
       operationId: getPlatformUpdateNotes
       x-assistant: true
       x-agent: true
-      description: "What a release of the platform brings, as its release notes say (E-710), in plain lines. The cell reads them only when this is asked. Every role reads it."
+      description: "What a release of the platform brings, as its release notes say (E-730), in plain lines. The cell reads them only when this is asked. Every role reads it."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -10312,7 +10312,7 @@ components:
     Extra:
       type: object
       additionalProperties: false
-      description: "A service that runs only where memory is left for it (E-710)."
+      description: "A service that runs only where memory is left for it (E-730)."
       required: [name, mode, phase, apps]
       properties:
         name: {type: string, enum: [malware-scan, voice-input, read-aloud]}

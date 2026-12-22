@@ -428,7 +428,7 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-scan]
     verbs: [get, patch]
-  # Voice input and reading aloud (E-710): auto, on or off.
+  # Voice input and reading aloud (E-730): auto, on or off.
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [cell-extras]
@@ -635,7 +635,7 @@ metadata:
   name: cell-updates
   namespace: cell-system
 ---
-# How the cell takes the platform's own releases (E-710): the operator's
+# How the cell takes the platform's own releases (E-730): the operator's
 # plan, what an admin set and how the last update went. Ships without data.
 apiVersion: v1
 kind: ConfigMap

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The platform's own updates (E-710): which release runs, when the next one
+  // The platform's own updates (E-730): which release runs, when the next one
   // comes by itself, and what an admin may do about it. The words are the
   // API's, so an assistant says the same.
   import { api, must } from "../../lib/api/client";

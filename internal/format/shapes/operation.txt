@@ -44,6 +44,8 @@ getModelRoom name
 getModels name
 getModelsSpend name
 getModelsTokens name
+getPlatformUpdate name
+getPlatformUpdateNotes name
 getProtection name
 getQuarantine name
 getReachRules name
@@ -121,6 +123,7 @@ setMailDomain name
 setModels name
 setMyAppKey name
 setPlace name
+setPlatformUpdate name
 setProtection name
 setReach name
 setReachRules name

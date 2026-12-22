@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The update test every release passes before anyone gets it (E-710): this
+# The update test every release passes before anyone gets it (E-730): this
 # machine becomes a cell on the release before, with people, an app and its
 # data, and then updates itself twice, through the same timer, operator and
 # get.sh a customer's cell uses:

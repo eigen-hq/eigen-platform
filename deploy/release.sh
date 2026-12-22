@@ -12,7 +12,7 @@
 # CELL_RELEASE_KEY, default ~/.config/cell/release-signing-key. Its notes are
 # docs/releases/<version>.md of the tag, or GitHub's list without that file.
 #
-# Publishing is the last thing a person does (E-710). It waits for the update
+# Publishing is the last thing a person does (E-730). It waits for the update
 # test of the commit and refuses without it. The release comes out as a
 # pre-release: only cells set to CELL_UPDATES=early take it, our own
 # production. Once it ran well there, the workflow releases (promote, every
@@ -95,7 +95,7 @@ publish() {
 }
 
 # tested <commit> waits until the update test passed on it: a release that
-# breaks a running cell, or that it cannot go back from, is none (E-710).
+# breaks a running cell, or that it cannot go back from, is none (E-730).
 tested() {
   local runs said="" until=$((SECONDS + 3 * 3600))
   while :; do
