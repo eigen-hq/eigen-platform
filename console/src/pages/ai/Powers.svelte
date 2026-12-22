@@ -59,7 +59,7 @@
 
 <div class="pw" style:--n={one ? 1 : agents.length} class:one={!!one} class:two={agents.length > 1 && agents.length < 4}>
   {#if !one}<p class="key" aria-hidden="true">{#each ["alone", "asks", "no"] as const as m (m)}<span>{@render sign(m)}{MODE[m]}</span>{/each}</p>{/if}
-  {#each [[rows.filter((p) => !p.always), "undo", "An undo brings it back"], [rows.filter((p) => p.always), "lock", "Never without your yes"]] as const as [list, icon, what] (icon)}
+  {#each [[rows.filter((p) => !p.always), "undo", "An undo brings it back"], [rows.filter((p) => p.always), "lock", "When you ask for it, or say yes"]] as const as [list, icon, what] (icon)}
     {#if list.length}
       <section class="g" class:lock={icon === "lock"}>
         <div class="r h"><span class="t"><Icon name={icon} size={15} />{what}</span>{#if !one}{#each agents as a (a.name)}<span class="who" class:off={a.paused} aria-hidden="true"><Mascot mood="neutral" size={28} /><small>{cap(a.name)}</small></span>{/each}{/if}</div>

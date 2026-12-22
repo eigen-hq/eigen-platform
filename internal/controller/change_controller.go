@@ -283,31 +283,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 				return ctrl.Result{}, err
 			}
 			if !ok {
-				return end(cellv1.RunFailed, "decided by "+cellv1.PolicySource+", but app "+app.Name+"'s updates from its repository no longer apply themselves: run it again, an admin decides")
-			}
-		}
-		if cr.Spec.Approval.By == cellv1.PolicyAutonomy && !gone {
-			// The pods, and the templates a restart starts new ones from.
-			var pods corev1.PodList
-			var deploys appsv1.DeploymentList
-			var sets appsv1.StatefulSetList
-			var specs []corev1.PodSpec
-			for _, l := range []client.ObjectList{&pods, &deploys, &sets} {
-				if err := apiReader(r.Reader, r).List(ctx, l, client.InNamespace(Namespace(app.Name))); err != nil {
-					return ctrl.Result{}, err
-				}
-			}
-			for _, p := range pods.Items {
-				specs = append(specs, p.Spec)
-			}
-			for _, d := range deploys.Items {
-				specs = append(specs, d.Spec.Template.Spec)
-			}
-			for _, s := range sets.Items {
-				specs = append(specs, s.Spec.Template.Spec)
-			}
-			if cellv1.RunsLatest(specs...) {
-				return end(cellv1.RunFailed, "decided by "+cellv1.PolicyAutonomy+", but app "+app.Name+" runs an unpinned latest image: a person decides")
+				return end(cellv1.RunFailed, "decided by "+cellv1.PolicySource+", but app "+app.Name+"'s updates from its repository no longer apply themselves: run it again")
 			}
 		}
 		switch action {
@@ -588,6 +564,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			if app.Generation != cr.Status.BaseGeneration {
 				return end(cellv1.RunFailed, "app "+app.Name+" changed after this change was made for it: make it again")
 			}
+			if cr.Spec.ByPerson() {
+				app.Choose(spec)
+			}
 			app.Spec = spec
 			metav1.SetMetaDataAnnotation(&app.ObjectMeta, cellv1.AnnotationChange, string(cr.UID))
 			if err := r.Update(ctx, &app); err != nil {
@@ -724,18 +703,15 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	return ctrl.Result{RequeueAfter: wait}, nil
 }
 
-// rollbackRestore names the restore a rollback runs. A change that applied
-// itself leaves the data to a person (E-205): its backup may predate writes
-// the old version kept taking while the update waited.
+// rollbackRestore names the restore a rollback runs, "none" where the
+// change left the data as it was (KeepsData).
 func rollbackRestore(cr *cellv1.ChangeRequest) string {
-	if cr.Status.Backup == "none" || cr.Spec.Approval.By == cellv1.PolicyAutonomy {
-		return "none"
+	var before cellv1.AppSpec
+	if p := cr.Status.PreviousSpec; p != nil {
+		_ = json.Unmarshal(p.Raw, &before)
 	}
-	// A pause or start changes no data (E-569): its rollback is the spec.
-	if p := cr.Spec.Patch; p != nil {
-		if _, ok := cellv1.PausePatch(p.Raw); ok {
-			return "none"
-		}
+	if cr.Status.Backup == "none" || cr.Spec.KeepsData(before) {
+		return "none"
 	}
 	return cr.Name + "-rollback"
 }
@@ -1192,8 +1168,8 @@ func (r *ChangeReconciler) restart(ctx context.Context, cr *cellv1.ChangeRequest
 	for i := range deploys.Items {
 		d := &deploys.Items[i]
 		// The cache keeps its data only in memory (queued jobs, sessions):
-		// a restart that applied itself leaves it running (E-205).
-		if d.Name == cacheName && cr.Spec.Approval.By == cellv1.PolicyAutonomy {
+		// a restart nobody asked for leaves it running (E-205).
+		if d.Name == cacheName && cr.Spec.Approval.By == cellv1.PolicyAutonomy && cr.Spec.AskedFor == "" {
 			continue
 		}
 		if err := bump(d, d.Spec.Template.Annotations, rolledOut(d)); err != nil {
@@ -1254,10 +1230,10 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 	by := cr.Spec.Approval.By
 	if by == cellv1.PolicyAutonomy {
 		switch {
-		case cr.Spec.Requester.Kind != "Agent" || cr.Labels[cellv1.LabelDeploy] != "" || !cr.Spec.AppliesItselfOn(installed(app, gone)):
-			return "decided by " + by + ", but the change does not apply itself: a person decides"
-		case !gone && cr.Spec.Action != actionInstall && !quietCommand(cr) && app.NeedsPerson(cr.Spec.Patch):
-			return "decided by " + by + ", but app " + cr.Spec.App + " may then be where no rollback brings it back (an unpinned latest tag, a chart, a templated repository, a new version on its data), its configuration reads the version or it changes a setting it does not name safe: a person decides"
+		case cr.Spec.Requester.Kind != "Agent" || cr.Labels[cellv1.LabelDeploy] != "":
+			return "decided by " + by + ", but no agent made the change: a person decides"
+		case cr.Spec.WhyPerson(installed(app, gone)) != "":
+			return "decided by " + by + ", but " + cr.Spec.WhyPerson(installed(app, gone)) + ": a person decides"
 		}
 		return ""
 	}

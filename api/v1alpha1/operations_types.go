@@ -13,7 +13,6 @@ import (
 	jsonpatch "github.com/evanphx/json-patch/v5"
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
-	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -305,6 +304,7 @@ type ChangeRequest struct {
 // +kubebuilder:validation:XValidation:rule="self.action == 'remove' || !has(self.deleteData) || !self.deleteData",message="deleteData is only for action remove"
 // +kubebuilder:validation:XValidation:rule="has(self.accepts) == has(oldSelf.accepts) && (!has(self.accepts) || self.accepts == oldSelf.accepts)",message="accepts is immutable"
 // +kubebuilder:validation:XValidation:rule="self.action == 'reconnect' || !has(self.accepts)",message="accepts is only for action reconnect"
+// +kubebuilder:validation:XValidation:rule="has(self.askedFor) == has(oldSelf.askedFor) && (!has(self.askedFor) || self.askedFor == oldSelf.askedFor)",message="askedFor is immutable"
 // +kubebuilder:validation:XValidation:rule="has(self.task) == has(oldSelf.task) && (!has(self.task) || self.task == oldSelf.task)",message="task is immutable"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.approval.decision) || (has(self.checks) == has(oldSelf.checks) && (!has(self.checks) || self.checks == oldSelf.checks))",message="checks change only until the change is decided"
 // +kubebuilder:validation:XValidation:rule="self.action in ['update', 'install', 'restart'] || !has(self.checks)",message="checks are only for update, install and restart"
@@ -384,6 +384,13 @@ type ChangeRequestSpec struct {
 	// +kubebuilder:validation:Schemaless
 	// +kubebuilder:validation:Type=object
 	Replace *apiextensionsv1.JSON `json:"replace,omitempty"`
+	// AskedFor are the words of the person an agent's task works for that
+	// ask for this change, as they wrote them (E-690): their request is the
+	// yes. Only the platform API writes it, once it found the words in the
+	// task and the person may make the change themselves.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	AskedFor string `json:"askedFor,omitempty"`
 	// Approval is required before anything changes. Only the platform API
 	// decides, in a call of its own or by a policy when it records the
 	// change (E-95), and records who decided (admission policy
@@ -590,43 +597,6 @@ func (d *ChangeDirect) Says() string {
 // (E-109).
 const FollowTask = "Task"
 
-// AppliesItself tells whether the change is one an agent may make without
-// a person (E-95, E-205, E-237): a restart; an update to another version,
-// with other resources or with other env and files, which the operator's
-// snapshot and rollback bring back (NeedsPerson holds the configuration to
-// what the app marks safe); or an install, which a remove undoes (the API
-// holds it to the catalog). Anything else, and anything it cannot read,
-// waits for a person.
-func (s ChangeRequestSpec) AppliesItself() bool {
-	if s.Replace != nil || s.Manifest != nil {
-		return false
-	}
-	switch s.Action {
-	case "restart":
-		return s.Patch == nil
-	case "command":
-		return s.Patch == nil && s.Command.ByItself()
-	case "call":
-		// Only a call a rule covers is recorded as a change (E-608).
-		return s.Patch == nil && s.Call != nil
-	case "install":
-		// An app that reaches people's mailboxes (E-446) or other apps'
-		// tools in their names (E-529), or comes with rules for commands
-		// (E-531), waits for a person.
-		var spec AppSpec
-		return s.Patch != nil && json.Unmarshal(s.Patch.Raw, &spec) == nil && !spec.Needs.Mailboxes && len(spec.Access.AppTools) == 0 && len(spec.CommandRules) == 0
-	case "update":
-		// Also with checks (E-460): one that fails puts the spec back and
-		// leaves the data, and NeedsPerson holds a change the data may not
-		// survive.
-		// A new reach only: NeedsPerson lets it apply itself while it
-		// narrows (E-528).
-		_, reach := reachOnly(s.Patch)
-		return s.Patch != nil && (patchWithin(s.Patch.Raw, selfApplying) || reach || edgeOnly(s.Patch))
-	}
-	return false
-}
-
 // Next is the spec the change writes on app (nil for an install), exactly
 // as the change controller makes it: the whole spec of an install or a
 // replace, else the merge patch on the app's spec, each read by
@@ -788,20 +758,6 @@ func PausePatch(raw []byte) (paused, ok bool) {
 	return v != nil && *v, ok
 }
 
-// AppliesItselfOn is AppliesItself for a change of app (nil while it is not
-// installed). A copy is the agent's to try a change on (E-319): it holds no
-// one's work, reaches no other app but through its sign-in (E-318) and
-// keeps no backups, so its making (E-460) and the removal of one an agent
-// made apply themselves, and so does an update of the fields any update may
-// patch on its own. Its
-// access and source stay a person's to change: it holds its original's data.
-func (s ChangeRequestSpec) AppliesItselfOn(app *App) bool {
-	if app == nil || app.Spec.CopyOf == nil || s.Replace != nil || s.Manifest != nil {
-		return s.AppliesItself()
-	}
-	return s.Action == "remove" && app.Spec.CopyOf.Trial || s.AppliesItself()
-}
-
 // Postgres tells whether the app's database is CloudNativePG's.
 func (a *App) Postgres() bool {
 	return a.Spec.Needs.Database != nil && a.Spec.Needs.Database.Engine == "postgres"
@@ -890,174 +846,8 @@ func (a *App) BackupApp() string {
 	return a.Name
 }
 
-// NeedsPerson reports whether a person decides on a change that applies
-// itself by its kind (E-205), as the app, as it is or after the change's
-// merge patch (nil for none), may end up where no rollback brings it back
-// or its configuration changes too. New pods can start a newer
-// image than the one that ran: an image app on an unpinned `latest` tag,
-// which Kubernetes pulls again on every start. A patch that does not
-// apply, a tag with a placeholder other than the version, or an update of
-// a chart, whose images show only once it runs, or of an image app whose
-// repository holds a placeholder, which may name another image then,
-// counts as one. So does a patch of more than the title or resources of an
-// app with data: a new version may migrate the data on start, and the old
-// one may not run on it again; and a new version of an app whose templates
-// read the version or digest outside the image tags, which changes its
-// configuration with it. A change of a chart app waits: a restart may
-// drop what one of its workloads keeps only in memory (a queue without
-// persistence), which the platform cannot see; while the app does not
-// answer nobody uses that, and a restart runs (E-460). A copy holds no one's work
-// (E-319): of all this only a configuration that is not safe counts.
-func (a *App) NeedsPerson(patch *apiextensionsv1.JSON) bool {
-	// A new reach changes the app's routes, never its data or workloads:
-	// one that lets in nobody new applies itself (E-95, E-528).
-	if to, ok := reachOnly(patch); ok {
-		return !a.Spec.Narrows(to)
-	}
-	// Reach rules change the app's routes and network rules, never its
-	// data: rules that let in and reach nothing new apply themselves (E-545).
-	if patch != nil && patchWithin(patch.Raw, map[string]any{"rules": true}) {
-		next, err := a.Spec.merged(patch)
-		return err != nil || !a.Spec.RulesNarrow(next)
-	}
-	// Route limits and bandwidth change the app's routes and pods, never
-	// its data: what only holds it back more applies itself (E-541).
-	if edgeOnly(patch) {
-		raw, err := json.Marshal(a.Spec)
-		if err == nil {
-			raw, err = jsonpatch.MergePatch(raw, patch.Raw)
-		}
-		var next AppSpec
-		return err != nil || json.Unmarshal(raw, &next) != nil || !a.Spec.HoldsBack(next)
-	}
-	tries := a.Spec.CopyOf != nil
-	down := meta.IsStatusConditionFalse(a.Status.Conditions, "Ready")
-	if !tries && (a.Spec.Source.Helm != nil && (patch != nil || !down) || pullsLatest(a.Spec)) {
-		return true
-	}
-	if patch == nil {
-		return false
-	}
-	if !tries && a.HasData() && !patchWithin(patch.Raw, keepsData) {
-		return true
-	}
-	raw, err := json.Marshal(a.Spec)
-	if err == nil {
-		raw, err = jsonpatch.MergePatch(raw, patch.Raw)
-	}
-	var next AppSpec
-	if err != nil || json.Unmarshal(raw, &next) != nil || !configSafe(a.Spec, next) {
-		return true
-	}
-	if tries {
-		return false
-	}
-	if pullsLatest(next) || next.Source.Helm != nil {
-		return true
-	}
-	if (next.Version != a.Spec.Version || next.Digests[next.Version] != a.Spec.Digests[a.Spec.Version]) && rendersVersion(a.Spec) {
-		return true
-	}
-	src := next.Source.Image
-	return src != nil && (strings.Contains(src.Repository, "{{") ||
-		slices.ContainsFunc(src.Containers, func(c Container) bool { return strings.Contains(c.Repository, "{{") }))
-}
-
-func pullsLatest(s AppSpec) bool {
-	src := s.Source.Image
-	if src == nil {
-		return false
-	}
-	tag := src.Tag
-	if tag == "" {
-		tag = s.Version
-	}
-	return floats(tag, s.Version) && s.Digests[s.Version] == "" ||
-		slices.ContainsFunc(src.Containers, func(c Container) bool { return c.Tag != "" && floats(c.Tag, s.Version) })
-}
-
-// RunsLatest reports whether one of the pod specs (of pods or of workload
-// templates) has an image without a digest on the `latest` tag or none,
-// which a new pod pulls again (E-205), or one pulled Always, which a
-// workload keeps after an update drops the digest: it covers what a chart
-// renders, which the app's spec does not show.
-func RunsLatest(specs ...corev1.PodSpec) bool {
-	for _, p := range specs {
-		for _, c := range append(slices.Clone(p.InitContainers), p.Containers...) {
-			name := c.Image[strings.LastIndex(c.Image, "/")+1:]
-			tag, tagged := "", strings.Contains(name, ":")
-			if tagged {
-				tag = name[strings.LastIndex(name, ":")+1:]
-			}
-			if !strings.Contains(c.Image, "@") && (!tagged || tag == "latest") || c.ImagePullPolicy == corev1.PullAlways {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// rendersVersion tells whether a template outside the image tags may read
-// the app's version or digest: any but a plain field other than those.
-func rendersVersion(s AppSpec) bool {
-	if src := s.Source.Image; src != nil {
-		img := *src
-		img.Tag, img.Containers = "", slices.Clone(src.Containers)
-		for i := range img.Containers {
-			img.Containers[i].Tag = ""
-		}
-		s.Source.Image = &img
-	}
-	raw, err := json.Marshal(s)
-	if err != nil {
-		return true
-	}
-	for _, m := range templateAction.FindAllSubmatch(raw, -1) {
-		f := string(m[1])
-		if !plainField.MatchString(f) || f == ".app" || f == ".app.version" || f == ".app.digest" {
-			return true
-		}
-	}
-	return false
-}
-
-var (
-	templateAction = regexp.MustCompile(`\{\{-?\s*(.*?)\s*-?\}\}`)
-	plainField     = regexp.MustCompile(`^(\.[A-Za-z_][A-Za-z0-9_]*)+$`)
-)
-
 // versionPlaceholder is the app's version in a template ({{ .app.version }}).
 var versionPlaceholder = regexp.MustCompile(`\{\{-?\s*\.app\.version\s*-?\}\}`)
-
-// floats tells whether an image tag, its version filled in, is `latest` or
-// holds a placeholder the version does not fill.
-func floats(tag, version string) bool {
-	// The renderer may trim what is left around it ({{ .app.version -}}).
-	tag = strings.TrimSpace(versionPlaceholder.ReplaceAllLiteralString(tag, version))
-	return tag == "latest" || strings.Contains(tag, "{{")
-}
-
-// selfApplying is what an update may patch on its own: true for a field
-// taken whole, a map for an object whose fields count one by one. Not the
-// chart, its repository or the image (as unreviewed as a new manifest),
-// needs and subdomain (they can cost money or reach outside), access
-// (rights), the health check (it decides on the rollback), owner, tools
-// for assistants, backups or architectures.
-// keepsData is what an update of an app with data may patch on its own:
-// neither changes the image the data was written by.
-// Env and files count only as far as the app marks them safe (configSafe).
-var keepsData = map[string]any{
-	"title":  true,
-	"source": map[string]any{"image": map[string]any{"resources": true, "env": true, "files": true}},
-}
-
-var selfApplying = map[string]any{
-	"version": true, "digests": true, "title": true,
-	"source": map[string]any{
-		"helm":  map[string]any{"version": true},
-		"image": map[string]any{"tag": true, "resources": true, "env": true, "files": true},
-	},
-}
 
 // configSafe tells whether the env and files of next differ from those of
 // s only in what s marks safe (E-237), each set to a plain value: one read
@@ -1103,27 +893,6 @@ func configSafe(s, next AppSpec) bool {
 	}
 	for p := range files {
 		if !kept[p] && !slices.Contains(s.SafeConfig.Files, p) {
-			return false
-		}
-	}
-	return true
-}
-
-// patchWithin tells whether the merge patch raw is an object that sets
-// only fields of allowed.
-func patchWithin(raw json.RawMessage, allowed map[string]any) bool {
-	var obj map[string]json.RawMessage
-	if json.Unmarshal(raw, &obj) != nil || obj == nil {
-		return false
-	}
-	for k, v := range obj {
-		switch a := allowed[k].(type) {
-		case bool:
-		case map[string]any:
-			if !patchWithin(v, a) {
-				return false
-			}
-		default:
 			return false
 		}
 	}
@@ -1308,19 +1077,6 @@ func WidensReach(before, after *AppSpec) bool {
 	return before.Reach() == AppReachNetwork && after.Reach() != AppReachNetwork || before.CellLogin() && !after.CellLogin() || !before.RulesNarrow(after)
 }
 
-// merged is the spec after a JSON merge patch.
-func (s *AppSpec) merged(patch *apiextensionsv1.JSON) (*AppSpec, error) {
-	raw, err := json.Marshal(s)
-	if err == nil {
-		raw, err = jsonpatch.MergePatch(raw, patch.Raw)
-	}
-	var next AppSpec
-	if err == nil {
-		err = json.Unmarshal(raw, &next)
-	}
-	return &next, err
-}
-
 // AddsMailboxes tells whether after lets the app read and send people's
 // mail where before does not: an admin decides (E-446).
 func AddsMailboxes(before, after *AppSpec) bool {
@@ -1485,13 +1241,6 @@ func (s *AppSpec) Narrows(to string) bool {
 	return s.Reach() != to && (s.Reach() != AppReachNetwork || to == AppReachNetwork) && (!s.CellLogin() || next.CellLogin())
 }
 
-// reachOnly reads a patch that sets access.reach and nothing else.
-// edgeOnly tells whether a patch changes only an app's route limits or
-// what it sends out (E-541).
-func edgeOnly(patch *apiextensionsv1.JSON) bool {
-	return patch != nil && patchWithin(patch.Raw, map[string]any{"access": map[string]any{"limits": true}, "needs": map[string]any{"bandwidth": true}})
-}
-
 // HoldsBack tells whether next holds the app back at least as much as s:
 // no route limit taken away or loosened, and no more bandwidth. From the
 // cell's own bandwidth (0) only a person decides, as the cell's figure is
@@ -1509,21 +1258,6 @@ func (s *AppSpec) HoldsBack(next AppSpec) bool {
 	}
 	b, n := s.Needs.Bandwidth, next.Needs.Bandwidth
 	return len(was) == 0 && (n == b || b > 0 && n > 0 && n <= b)
-}
-
-func reachOnly(patch *apiextensionsv1.JSON) (string, bool) {
-	if patch == nil || !patchWithin(patch.Raw, map[string]any{"access": map[string]any{"reach": true}}) {
-		return "", false
-	}
-	var p struct {
-		Access struct {
-			Reach string `json:"reach"`
-		} `json:"access"`
-	}
-	if json.Unmarshal(patch.Raw, &p) != nil || p.Access.Reach == "" {
-		return "", false
-	}
-	return p.Access.Reach, true
 }
 
 // MountOf is where the app's containers see volume v, or "" for a

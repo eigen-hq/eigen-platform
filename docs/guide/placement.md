@@ -20,7 +20,7 @@ Before you start: you need an admin role, and machines with their **Site** and *
 5. Read the line under it: whether the app stays or moves, and how much data is copied.
 6. Press **Ask to move it**.
 
-Result: the move waits under Changes, `https://console.{{domain}}/changes`, until an admin approves it (or a manager, for an app open only to their departments). It never applies itself, not even when an agent proposes it. Once approved, the cell backs the app up, starts it on the right machine and copies its data there. The app is down about a minute; a large volume takes longer.
+Result: the move waits under Changes, `https://console.{{domain}}/changes`, until an admin approves it (or a manager, for an app open only to their departments). When an agent moves it, to a machine with room or because you asked, it starts at once; an app you gave a site stays there. Once approved, the cell backs the app up, starts it on the right machine and copies its data there. The app is down about a minute; a large volume takes longer.
 
 Tip: both together say, for example, "the HR app stays in Germany and on trusted machines": site `germany` and sensitive.
 
@@ -38,7 +38,7 @@ Result: the state shows Copying, then On. The data takes twice the disk, and wri
 
 - A personal app never runs on a trusted machine, so a sensitive app never shares a machine with the apps people try out.
 - An app whose images exist for one processor type (x86_64 or arm64) runs only on machines of that type.
-- Agents turn "move the wiki to the Frankfurt machine" into a change and say where it would go and how much data is copied. They move nothing before you approve, and cannot set a machine's site or trust.
+- Agents turn "move the wiki to the Frankfurt machine" into a change and say where it would go and how much data is copied. They move an app by themselves when that helps, never off a site you chose, and cannot set a machine's site or trust.
 
 ## If it does not work
 

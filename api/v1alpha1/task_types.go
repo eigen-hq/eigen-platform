@@ -171,6 +171,11 @@ type TaskStatus struct {
 	// ends with messages queued goes on with the first as its reply.
 	// +kubebuilder:validation:MaxItems=8
 	Queued []TaskReply `json:"queued,omitempty"`
+	// Said are the last messages the task's person wrote themselves, past
+	// its input: the API finds in them what they asked for (E-690).
+	// +kubebuilder:validation:MaxItems=10
+	// +kubebuilder:validation:items:MaxLength=16384
+	Said []string `json:"said,omitempty"`
 	// Proposal is a setting of the cell the agent proposed in the task
 	// (E-202): a person approves it there and enters its credentials. A
 	// later proposal replaces it, a reply drops it.

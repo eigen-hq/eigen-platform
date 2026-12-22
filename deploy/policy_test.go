@@ -431,6 +431,11 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		{"autonomy restarts", api, auto("restart", nil), false},
 		{"autonomy removes", api, auto("remove", nil), true},
 		{"autonomy removes a copy", api, auto("remove", func(s *cellv1.ChangeRequestSpec) { s.App = "notes-copy" }), false},
+		{"autonomy removes what a person asked for", api, auto("remove", func(s *cellv1.ChangeRequestSpec) { s.AskedFor = "remove notes" }), false},
+		{"autonomy deletes data", api, auto("remove", func(s *cellv1.ChangeRequestSpec) { s.AskedFor, s.DeleteData = "remove notes", true }), true},
+		{"autonomy restores", api, auto("restore", func(s *cellv1.ChangeRequestSpec) { s.Backup = "b" }), true},
+		{"autonomy restores what a person asked for", api, auto("restore", func(s *cellv1.ChangeRequestSpec) { s.Backup, s.AskedFor = "b", "bring notes back" }), false},
+		{"autonomy brings a file back", api, auto("restore", func(s *cellv1.ChangeRequestSpec) { s.Backup, s.Path = "b", "data/a.txt" }), false},
 		{"autonomy installs", api, auto("install", nil), false},
 		{"autonomy runs by an admin's rule", api, auto("command", func(s *cellv1.ChangeRequestSpec) {
 			s.Command = &cellv1.ChangeCommand{Argv: []string{"/var/www/html/occ", "group:adduser", "x", "y"}, Trusted: true, Effect: cellv1.EffectChange}

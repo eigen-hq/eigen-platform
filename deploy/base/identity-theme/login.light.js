@@ -211,17 +211,13 @@ addEventListener("input", (e) => {
   read(e.target);
   beats.push({ at: 0 });
   if (beats.length > 6) beats.shift();
-  // Six digits are a whole code: no need to press anything.
-  if (e.target.id === "otp" && /^\d{6}$/.test(e.target.value)) e.target.form.requestSubmit();
 });
 new MutationObserver(() => document.activeElement && document.querySelector(".input-group input:focus, .reveal:focus") && read(document.querySelector(".input-group input[type=text]") ?? document.querySelector(".input-group input")))
   .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["type"] });
 addEventListener("submit", (e) => {
-  // The sixth digit already sent the code. Enter right after it must not send
-  // it again, nor the empty field of the page that came back: each would count
-  // as one more wrong code and lock the account for a while.
-  const code = e.target.querySelector("#otp");
-  if (off || (code && !code.value.trim())) return e.preventDefault();
+  if (e.defaultPrevented) return;
+  // Once is enough: a wrong code sent twice counts twice and locks the account.
+  if (off) return e.preventDefault();
   look = null;
   off = true;
   beats.push({ at: 0 });

@@ -410,7 +410,7 @@ func TestByPolicy(t *testing.T) {
 	}
 	app := func(owner, lock string) *cellv1.App {
 		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes", UID: "u1", Annotations: map[string]string{lockKey: lock}},
-			Spec: cellv1.AppSpec{Owner: owner}}
+			Spec: cellv1.AppSpec{Owner: owner, Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "example/notes"}}}}
 	}
 	stale := personal(actionRemove, cellv1.PolicyExpiry, "ada")
 	stale.Spec.Approval.At = ptr(metav1.NewTime(now.Add(-time.Hour)))
@@ -432,6 +432,8 @@ func TestByPolicy(t *testing.T) {
 	}
 	safeEnv := app("", "")
 	safeEnv.Spec.SafeConfig.Env = []string{"A"}
+	asked := auto("update", `{"access":{"groups":["all"]}}`)
+	asked.Spec.AskedFor = "open notes to all"
 	byPerson := auto(actionRestart, "")
 	byPerson.Spec.Requester.Kind = "Human"
 	ofDeploy := auto("update", `{"version":"2"}`)
@@ -458,29 +460,30 @@ func TestByPolicy(t *testing.T) {
 		{"an agent's restart", auto(actionRestart, ""), false, app("", ""), ""},
 		{"an agent's new version", auto("update", `{"version":"2","source":{"image":{"tag":"2"}}}`), false, app("", ""), ""},
 		{"an agent's resources", auto("update", `{"source":{"image":{"resources":{"limits":{"memory":"1Gi"}}}}}`), false, app("", ""), ""},
-		{"an agent's values", auto("update", `{"source":{"helm":{"values":{"replicas":2}}}}`), false, app("", ""), "does not apply itself"},
-		{"an agent's env", auto("update", `{"source":{"image":{"env":[{"name":"A","value":"1"}]}}}`), false, app("", ""), "a setting it does not name safe"},
+		{"an agent's values", auto("update", `{"source":{"helm":{"values":{"replicas":2}}}}`), false, app("", ""), "nobody asked"},
+		{"an agent's env", auto("update", `{"source":{"image":{"env":[{"name":"A","value":"1"}]}}}`), false, app("", ""), "the app's settings"},
 		{"an agent's safe env", auto("update", `{"source":{"image":{"env":[{"name":"A","value":"1"}]}}}`), false, safeEnv, ""},
 		{"an agent's catalog install", auto(actionInstall, `{"title":"Notes"}`), true, nil, ""},
-		{"an agent's health check", auto("update", `{"health":{"path":"/login"}}`), false, app("", ""), "does not apply itself"},
+		{"an agent's health check", auto("update", `{"health":{"path":"/login"}}`), false, app("", ""), "nobody asked"},
 		{"an agent's update with checks", func() *cellv1.ChangeRequest {
 			cr := auto("update", `{"version":"2"}`)
 			cr.Spec.Checks = []cellv1.Check{{Kind: "noRestarts"}}
 			return cr
 		}(), false, app("", ""), ""},
-		{"an agent's new image", auto("update", `{"source":{"image":{"repository":"evil/x"}}}`), false, app("", ""), "does not apply itself"},
-		{"an agent's access", auto("update", `{"access":{"groups":["all"]}}`), false, app("", ""), "does not apply itself"},
-		{"an agent's dropped source", auto("update", `{"source":null}`), false, app("", ""), "does not apply itself"},
-		{"an agent's removal", auto(actionRemove, ""), false, app("", ""), "does not apply itself"},
-		{"a person's change by autonomy", byPerson, false, app("", ""), "does not apply itself"},
-		{"a deploy's update by autonomy", ofDeploy, false, app("", ""), "does not apply itself"},
+		{"an agent's new image", auto("update", `{"source":{"image":{"repository":"evil/x"}}}`), false, app("", ""), "nobody asked"},
+		{"an agent's access", auto("update", `{"access":{"groups":["all"]}}`), false, app("", ""), "nobody asked"},
+		{"an agent's dropped source", auto("update", `{"source":null}`), false, app("", ""), "nobody asked"},
+		{"access a person asked for", asked, false, app("", ""), ""},
+		{"an agent's removal", auto(actionRemove, ""), false, app("", ""), "nobody asked"},
+		{"a person's change by autonomy", byPerson, false, app("", ""), "no agent"},
+		{"a deploy's update by autonomy", ofDeploy, false, app("", ""), "no agent"},
 		{"an agent's update of a personal app", auto("update", `{"version":"2"}`), false, app("ada", ""), ""},
 		{"an agent's new version of a personal app with data", auto("update", `{"version":"2"}`), false, func() *cellv1.App {
 			a := app("ada", "")
 			a.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", MountPath: "/data"}}
 			return a
-		}(), "new version on its data"},
-		{"an agent's restart of a chart that answers", auto(actionRestart, ""), false, chart(metav1.ConditionTrue), "a chart"},
+		}(), "no backup"},
+		{"an agent's restart of a chart that answers", auto(actionRestart, ""), false, chart(metav1.ConditionTrue), ""},
 		{"an agent's restart of a chart that is down", auto(actionRestart, ""), false, chart(metav1.ConditionFalse), ""},
 		{"an agent's restart of a personal app", auto(actionRestart, ""), false, app("ada", ""), ""},
 		{"an agent's restart on latest", auto(actionRestart, ""), false, func() *cellv1.App {
@@ -488,37 +491,37 @@ func TestByPolicy(t *testing.T) {
 			a.Spec.Version = "latest"
 			a.Spec.Source.Image = &cellv1.ImageSource{Repository: "example/notes"}
 			return a
-		}(), "unpinned latest"},
+		}(), ""},
 		{"an agent's update to latest", auto("update", `{"version":"latest"}`), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.Version = "1.0"
 			a.Spec.Source.Image = &cellv1.ImageSource{Repository: "example/notes"}
 			return a
-		}(), "unpinned latest"},
+		}(), ""},
 		{"an agent's update to latest through the tag template", auto("update", `{"version":"latest"}`), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.Version = "1.0"
 			a.Spec.Source.Image = &cellv1.ImageSource{Repository: "example/notes", Tag: "{{ .app.version }}"}
 			return a
-		}(), "unpinned latest"},
+		}(), ""},
 		{"an agent's update to latest through a trimmed tag template", auto("update", `{"version":"latest"}`), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.Version = "1.0"
 			a.Spec.Source.Image = &cellv1.ImageSource{Repository: "example/notes", Tag: "{{ .app.version -}}\n"}
 			return a
-		}(), "unpinned latest"},
+		}(), ""},
 		{"an agent's update of a chart", auto("update", `{"source":{"helm":{"version":"1.1.0"}}}`), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.Source = cellv1.Source{Helm: &cellv1.HelmSource{Repo: "https://charts.example.org", Chart: "notes", Version: "1.0.0"}}
 			return a
-		}(), "unpinned latest"},
+		}(), ""},
 		{"an agent's update of a templated repository", auto("update", `{"version":"1.1"}`), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.Version = "1.0"
 			a.Spec.Source.Image = &cellv1.ImageSource{Repository: "example/notes", Tag: "1.0",
 				Containers: []cellv1.Container{{Name: "side", Repository: "example/side-{{ .app.version }}", Tag: "1"}}}
 			return a
-		}(), "unpinned latest"},
+		}(), ""},
 		{"an agent's update of a templated tag", auto("update", `{"version":"1.1"}`), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.Version = "1.0"
@@ -529,21 +532,21 @@ func TestByPolicy(t *testing.T) {
 			a := app("", "")
 			a.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", MountPath: "/data"}}
 			return a
-		}(), "new version on its data"},
+		}(), ""},
 		{"an agent's new version of an app whose env reads it", auto("update", `{"version":"2"}`), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.Version = "1"
 			a.Spec.Source.Image = &cellv1.ImageSource{Repository: "example/notes", Tag: "{{ .app.version }}",
 				Env: []corev1.EnvVar{{Name: "RELEASE", Value: "{{ .app.version }}"}}}
 			return a
-		}(), "reads the version"},
+		}(), ""},
 		{"an agent's new version of an app whose file reads it indirectly", auto("update", `{"version":"2"}`), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.Version = "1"
 			a.Spec.Source.Image = &cellv1.ImageSource{Repository: "example/notes", Tag: "{{ .app.version }}",
 				Env: []corev1.EnvVar{{Name: "HOST", Value: "{{ .database.host }}"}, {Name: "RELEASE", Value: "{{ with .app }}{{ .version }}{{ end }}"}}}
 			return a
-		}(), "reads the version"},
+		}(), ""},
 		{"an agent's new version beside plain fields", auto("update", `{"version":"2"}`), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.Version = "1"
@@ -555,7 +558,7 @@ func TestByPolicy(t *testing.T) {
 			a := app("", "")
 			a.Spec.Source = cellv1.Source{Helm: &cellv1.HelmSource{Repo: "https://charts.example.org", Chart: "notes", Version: "1.0.0"}}
 			return a
-		}(), "a chart"},
+		}(), ""},
 		{"an agent's resources of an app with data", auto("update", `{"source":{"image":{"resources":{"limits":{"memory":"1Gi"}}}}}`), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", MountPath: "/data"}}
@@ -580,7 +583,7 @@ func TestByPolicy(t *testing.T) {
 			a.Spec.CopyOf = &cellv1.CopyOf{App: "other", Backup: "b"}
 			a.Spec.Access.Groups = []string{"team"}
 			return a
-		}(), "does not apply itself"},
+		}(), "nobody asked"},
 		{"an agent's removal of a copy an agent made", auto("remove", ""), false, func() *cellv1.App {
 			a := app("", "")
 			a.Spec.CopyOf = &cellv1.CopyOf{App: "other", Backup: "b", Trial: true}
@@ -590,8 +593,8 @@ func TestByPolicy(t *testing.T) {
 			a := app("", "")
 			a.Spec.CopyOf = &cellv1.CopyOf{App: "other", Backup: "b"}
 			return a
-		}(), "does not apply itself"},
-		{"an agent's removal of an app", auto("remove", ""), false, app("", ""), "does not apply itself"},
+		}(), "nobody asked"},
+		{"an agent's removal of an app", auto("remove", ""), false, app("", ""), "nobody asked"},
 	} {
 		if got := byPolicy(c.cr, c.gone, c.app, now); c.deny == "" && got != "" || c.deny != "" && !strings.Contains(got, c.deny) {
 			t.Errorf("%s: %q", c.name, got)

@@ -52,6 +52,13 @@ info:
     of the run; once a restarted agent took the run up again, the calls
     of the one before get 409.
     An agent proposes changes only for the app of its task (403 otherwise).
+    What the platform can undo applies itself (E-690). An operation marked
+    `x-asked-for` also takes the header `X-Cell-Asked-For`: the person's
+    own words that ask for the call, URL-encoded, at most 1000 characters.
+    When an active admin wrote them in the task (400 `not-asked` when
+    nobody did) and they name what the call opens or is about (the app, a
+    group, a person, an address), their request is the yes and the call
+    does not wait for another.
     Operations marked `x-agent` are the agents' tools: each becomes a tool
     with its description and its parameters and request body as arguments.
     Each agent's account belongs to an Agent resource (`cell-agent-<name>`
@@ -164,6 +171,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: installApp
+      x-asked-for: true
       x-agent: true
       description: |
         Proposes to install an app from the catalog or from a manifest (an
@@ -209,6 +217,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     patch:
       operationId: updateApp
+      x-asked-for: true
       x-agent: true
       description: |
         Proposes a JSON merge patch on the app's manifest, for example a new
@@ -272,8 +281,8 @@ paths:
         backs the app up first, as every update does, and nothing is
         backed up while it lasts; the start takes no backup (the data has
         not changed) and is health checked, and a start that fails rolls
-        back to paused. An agent's pause or start waits for an admin: the
-        app's people lose or get back a tool they work with. Who paused it
+        back to paused. An agent pauses or starts an app only when an admin
+        asked for it: the app's people lose or get back a tool they work with. Who paused it
         and when are `paused` of GET /v0/apps/{name}. While an app is
         paused, every other change of it but its removal answers 409
         (`app-paused`): start it first. A personal app, a copy and a
@@ -293,6 +302,7 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeApp
+      x-asked-for: true
       x-agent: true
       description: |
         Proposes to remove the app after a backup. Its data stays in the cell
@@ -513,6 +523,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: restoreApp
+      x-asked-for: true
       x-agent: true
       description: >-
         Proposes to bring back the data of a backup; the current state is
@@ -520,7 +531,8 @@ paths:
         under its own name where it was when that is free, else next to the
         original as "<name> (<day of the backup>)<extension>"; the change's
         output says where it lies. Nothing is overwritten, so no backup runs
-        before it and it has no undo. An admin approves it, never a manager.
+        before it and it has no undo; an agent's applies itself. A person's is
+        approved by an admin, never a manager.
         An app that keeps an index of its files (Nextcloud, Paperless) shows
         the file after its own next rescan.
       requestBody:
@@ -642,6 +654,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: restartApp
+      x-asked-for: true
       x-agent: true
       description: >-
         Proposes to roll out new pods of every workload of the app. Spec and
@@ -802,6 +815,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setReach
+      x-asked-for: true
       x-agent: true
       description: >-
         Proposes from where people open an app that runs (E-528): `anyone`
@@ -813,7 +827,8 @@ paths:
         without a sign-in of its own keeps the cell's). The app's current
         reach is `reach` of GET /v0/apps/{name}. It is a change like
         PATCH /v0/apps/{name}: an agent's change that lets in nobody new
-        applies itself, a wider one waits for an admin (E-95). 409
+        applies itself, and a wider one when a person asked for it
+        (`askedFor`); else it waits for an admin (E-690). 409
         reach-same when the app has it already; reach-personal for a
         personal app, which keeps the cell's sign-in; reach-no-web for one
         nobody opens in a browser; reach-open-ports for `network` on an app
@@ -864,6 +879,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     put:
       operationId: setReachRules
+      x-asked-for: true
       x-agent: true
       description: >-
         Replaces an app's reach rules (E-545): who reaches it and where it
@@ -909,7 +925,8 @@ paths:
         rule-names-deny, rule-names-mix, rule-names-port, rule-names-inside,
         rule-name-server). An empty list takes the rules away. It is a change like
         PATCH /v0/apps/{name}: an agent's rules that let in and reach nothing
-        new apply themselves, wider ones wait for an admin (E-95).
+        new apply themselves, wider ones when a person asked for them
+        (`askedFor`); else they wait for an admin (E-690).
       requestBody:
         required: true
         content:
@@ -994,6 +1011,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setRouteLimits
+      x-asked-for: true
       x-agent: true
       description: >-
         Sets how often and how much one visitor may call paths of an app's
@@ -1007,8 +1025,8 @@ paths:
         list replaces the app's limits; an empty one takes them away; the
         app's limits now are `access.limits` of GET /v0/apps/{name}. It is a
         change like PATCH /v0/apps/{name}: an agent's change that only
-        tightens applies itself and the admins are told, a looser one waits
-        for an admin (E-95). The ingress forgets a visitor who paused longer
+        tightens applies itself and the admins are told, a looser one when a
+        person asked for it (`askedFor`); else it waits for an admin. The ingress forgets a visitor who paused longer
         than the gap between two allowed requests, who then starts afresh; a
         caller that keeps calling stays held. 409 limits-no-web for an app
         without a web address.
@@ -1036,6 +1054,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setAppBandwidth
+      x-asked-for: true
       x-agent: true
       description: >-
         Sets what an app sends out at most, in Mbit/s (E-541); 0 takes the
@@ -1043,7 +1062,8 @@ paths:
         default). It caps an app someone took over that floods others; the
         app's pods start again with it. On a hosted cell it is at most the
         host's ceiling. A change like PATCH /v0/apps/{name}: an agent's that
-        lowers it applies itself, a higher one waits for an admin.
+        lowers it applies itself, a higher one when a person asked for it
+        (`askedFor`); else it waits for an admin.
       requestBody:
         required: true
         content:
@@ -1133,6 +1153,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setAppTools
+      x-asked-for: true
       x-agent: true
       description: |
         Proposes which other apps' tools the app uses for the person signed
@@ -1180,14 +1201,16 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: runAppCommand
+      x-asked-for: true
       x-agent: true
       description: |
         Runs a command you found out from the app's docs and its CLI's help
         in the app's container, as a change (E-531): argv is one program
         and its arguments, run as given (no shell; an interpreter runs a
         script of the app, never inline code; user runs it as that user of
-        the container). It waits for an admin, who reads exactly what runs
-        and the effect you expect, backs the app up first and restores that
+        the container). It runs when an admin asked for it (askedFor) and it
+        deletes nothing, else it waits for one, who reads exactly what runs
+        and the effect you expect. The platform backs the app up first and restores that
         backup when the app is not healthy a minute after it. The admin may
         then let it run by itself again in this app, with any plain value
         in the words they open and every other word as now. One such a
@@ -1486,6 +1509,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: createDeploy
+      x-asked-for: true
       x-agent: true
       x-assistant: true
       description: |
@@ -2446,6 +2470,7 @@ paths:
     parameters: [{name: place, in: path, required: true, description: "The place's name, such as Office Berlin.", schema: {type: string, maxLength: 63}}]
     put:
       operationId: setPlace
+      x-asked-for: true
       x-agent: true
       description: >-
         Makes or changes a place of the cell (E-545): its name in words and
@@ -2972,6 +2997,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setLeave
+      x-asked-for: true
       x-agent: true
       description: |
         Sets or moves the day and time a person leaves (E-627). At that
@@ -3757,6 +3783,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     put:
       operationId: setMailDomain
+      x-asked-for: true
       description: |
         Moves the own mail server to a mail domain of the company's own, or
         back to the cell domain with an empty domain (E-340): the mailboxes,
@@ -3953,6 +3980,7 @@ paths:
       - {$ref: "#/components/parameters/name"}
     put:
       operationId: setCellModel
+      x-asked-for: true
       x-agent: true
       description: |
         Adds a model the cell runs or changes it (E-230): the operator
@@ -4410,14 +4438,17 @@ paths:
   /v0/plans:
     post:
       operationId: runPlan
+      x-asked-for: true
       x-agent: true
       description: |
         Carries out the operations work of one job as one plan (E-531):
         departments, teams and groups, who is in them, people's accounts,
         which groups may open which app, and the apps' own commands that
         change or delete. Each step says what should be true; a step that
-        is true already changes nothing. An agent's plan waits for an admin,
-        who approves the whole plan at once in the task; propose the whole
+        is true already changes nothing. An agent's plan runs at once when an
+        admin asked for all of it (askedFor, with every app, group and person
+        in it) and it deletes nothing. Else it waits for an admin,
+        who approves the whole plan at once in the task; send the whole
         job in one call, and call again to replace it. The steps run in
         order as that admin and stop at the first that fails: the steps
         before it stay done, the rest do not run, and you hear how each
@@ -8254,6 +8285,7 @@ paths:
       - {name: tool, in: path, required: true, description: "The tool's name, as listMCPTools gives it.", schema: {type: string, pattern: "^[A-Za-z0-9_.-]{1,128}$"}}
     post:
       operationId: callMCPTool
+      x-asked-for: true
       x-agent: true
       description: >-
         Calls one tool of an outside MCP server with the cell's token for it (E-163).
@@ -11068,6 +11100,8 @@ components:
         name: {type: string}
         app: {type: string}
         action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, password, command, direct, call]}
+        askedFor: {type: string, description: "The words of the person who asked an agent for it, as they wrote them: their request was the yes (E-690)."}
+        whyYou: {type: string, description: "Why an agent's change waits for a person, as the rest of the sentence after because (E-690)."}
         call:
           type: object
           additionalProperties: false
@@ -11550,7 +11584,7 @@ components:
         sourceUpdates:
           type: string
           enum: [apply, wait]
-          description: "Whether a company app's update from the commits or releases it follows applies itself when it takes only a new build (apply), or waits for an admin (wait, the default; E-385). An app's own apply on its deploy wins. A new company app, more access, outbound ports or more storage always wait for an admin."
+          description: "Whether a company app's update from the commits or releases it follows applies itself when it takes only a new build (apply), or waits for an admin (wait); apply is the default (E-385, E-690). An app's own apply on its deploy wins. A new company app, more access, outbound ports or more storage always wait for an admin."
     Company:
       type: object
       additionalProperties: false

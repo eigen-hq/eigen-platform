@@ -13,9 +13,9 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// A company app's new build from the commits it follows applies itself when
-// the app or the cell says so; a person's run, more than a build, or wait
-// leave it to an admin (E-385).
+// A company app's new build from the commits it follows applies itself
+// unless the app or the cell says wait, and a person's own run is their yes;
+// more than a build is left to an admin (E-385, E-690).
 func TestSourceUpdates(t *testing.T) {
 	ctx := context.Background()
 	manifest := func(version string, groups ...string) cellv1.AppSpec {
@@ -43,9 +43,10 @@ func TestSourceUpdates(t *testing.T) {
 	}{
 		{"the app applies", "Operator", cell.SourceApply, nil, manifest("2.0"), true},
 		{"the cell applies", "Operator", "", settings(cell.SourceApply), manifest("2.0"), true},
-		{"the cell waits", "Operator", "", nil, manifest("2.0"), false},
+		{"nobody said otherwise", "Operator", "", nil, manifest("2.0"), true},
+		{"the cell waits", "Operator", "", settings(cell.SourceWait), manifest("2.0"), false},
 		{"the app waits", "Operator", cell.SourceWait, settings(cell.SourceApply), manifest("2.0"), false},
-		{"a person ran it again", "Human", cell.SourceApply, nil, manifest("2.0"), false},
+		{"a person ran it again", "Human", cell.SourceWait, nil, manifest("2.0"), true},
 		{"more than a build", "Operator", cell.SourceApply, nil, manifest("2.0", "everyone"), false},
 	} {
 		d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-again"}, Spec: cellv1.DeploySpec{

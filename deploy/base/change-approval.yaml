@@ -7,12 +7,13 @@
 # the API (their call) or the operator (the deploy they started), never a
 # direct access to its data, which an admin approves (E-536);
 # policy:expiry, the operator removing a personal app nobody used for 14
-# days; policy:autonomy, an agent's update, restart or install from the
-# catalog the operator can undo, the copy it tries a change on, made and
-# removed (E-319), or a command in an app that only reads its CLI's help or
-# that a rule an admin gave the app covers (E-531), or a call inside an app
-# such a rule covers, which the API sends and records (E-608), recorded by
-# the API (E-205, E-237, E-460);
+# days; policy:autonomy, an agent's change the operator can undo (E-690): an
+# update, restart or install from the catalog, one file back from a backup,
+# the removal of a copy it tries a change on (E-319), a command that only
+# reads its CLI's help or that a rule an admin gave the app covers (E-531), a
+# call inside an app such a rule covers, which the API sends and records
+# (E-608); and with the words of the person who asked for it also a removal
+# that keeps the data, a restore or a command. Recorded by the API;
 # policy:updates, the operator's update of an app to the catalog's version
 # in the cell's update window (E-380); policy:source, the operator's update
 # of a company app to a new build of what its deploy follows (E-385);
@@ -55,9 +56,12 @@ spec:
           object.spec.action == 'isolate') ||
          (object.spec.approval.by == 'policy:expiry' && variables.operator && object.spec.action == 'remove') ||
          (object.spec.approval.by == 'policy:autonomy' && variables.api && object.spec.requester.kind == 'Agent' &&
-          (object.spec.action in ['update', 'restart', 'install'] || object.spec.action == 'remove' && object.spec.app.endsWith('-copy') ||
+          (object.spec.action in ['update', 'restart', 'install'] ||
+           object.spec.action == 'remove' && !(has(object.spec.deleteData) && object.spec.deleteData) &&
+           (has(object.spec.askedFor) || object.spec.app.endsWith('-copy')) ||
+           object.spec.action == 'restore' && (has(object.spec.askedFor) || has(object.spec.path)) ||
            object.spec.action == 'command' && has(object.spec.command) &&
-           (has(object.spec.command.help) || has(object.spec.command.trusted) && object.spec.command.trusted) ||
+           (has(object.spec.askedFor) || has(object.spec.command.help) || has(object.spec.command.trusted) && object.spec.command.trusted) ||
            object.spec.action == 'call' && has(object.spec.call)) &&
           !has(object.spec.replace) && !has(object.spec.manifest)) ||
          (object.spec.approval.by == 'policy:updates' && variables.operator && object.spec.requester.kind == 'Operator' &&
