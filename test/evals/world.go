@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -220,8 +221,8 @@ func (w *World) start(m *agent.Model, kind string) error {
 		Transcripts: w.Items, Notes: w.Items, Usage: w.Items, Attachments: w.Items, Actions: w.Items, ContextIndex: w.Items, Promises: w.Items, Lookups: w.Items, Traffic: w.Items, Finds: w.Items,
 		Identity: w.People, Metrics: w.stats.URL, Log: slog.New(slog.DiscardHandler),
 		Public: func(context.Context, string) ([]netip.Addr, error) { return nil, nil },
-		Resolve: func(context.Context, string) (*oci.Image, error) {
-			return &oci.Image{Digest: "sha256:" + strings.Repeat("a", 64)}, nil
+		Resolve: func(_ context.Context, ref string) (*oci.Image, error) {
+			return &oci.Image{Digest: fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(ref)))}, nil
 		},
 		Authenticate: func(_ context.Context, token string) (*cellapi.Caller, error) {
 			switch token {
