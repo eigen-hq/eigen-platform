@@ -9,7 +9,7 @@
   import { waits } from "../../lib/decide";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { appsOf, firstName, initials, isRoleGroup, nameOf, ordered, peopleOf, companyApps, type App, type Group, type User } from "../../lib/team";
+  import { appsOf, firstName, initials, isRoleGroup, nameOf, ordered, staffOf, companyApps, type App, type Group, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
@@ -20,7 +20,7 @@
 
   let { d, admin, start, ongroup, onnew, onchanged }: { d: TeamData; admin: boolean; /** An app to start with in hand. */ start?: string; ongroup: (name: string) => void; onnew: () => void; onchanged: () => Promise<void> } = $props();
 
-  const people = $derived(peopleOf(d.users).filter((u) => !u.deleteAt && !u.machine));
+  const people = $derived(staffOf(d.users));
   const groups = $derived(ordered(d.groups));
   const rooms = $derived(groups.filter((g) => g.kind !== "team" || !groups.some((p) => p.name === g.parent)));
   const teams = (g: Group) => groups.filter((t) => t.kind === "team" && t.parent === g.name);
@@ -382,11 +382,15 @@
   }
   .ap span:last-of-type {
     max-width: 100%;
+    text-align: center;
     font-size: var(--t-micro);
     font-weight: 500;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .ap small {
     font-size: var(--t-micro);
@@ -523,6 +527,9 @@
     }
     .as {
       grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+    }
+    .ap {
+      padding-inline: 0;
     }
   }
 </style>

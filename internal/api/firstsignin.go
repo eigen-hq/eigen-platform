@@ -47,7 +47,7 @@ func (s *Server) firstSignIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !holdsSignIn(r.Context(), c, app) {
-		return errorf(http.StatusForbidden, "only an admin or the app's owner reads how to sign in to app %s the first time", app.Name)
+		return errorf(http.StatusForbidden, "This needs an admin | The first sign-in to %s opens everything in it. | Ask an admin, or whoever owns the app.", app.Name)
 	}
 	out := signInView{Pending: app.Spec.Guarded(), Values: []cell.SignInValue{}}
 	if f := app.Spec.FirstSignIn; f != nil {
@@ -80,7 +80,7 @@ func (s *Server) finishSetup(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !app.Spec.Guarded() {
-		return errorf(http.StatusConflict, "app %s does not wait for its setup", app.Name)
+		return errorf(http.StatusConflict, "The setup is done already | %s does not wait for anything. | Open it on its page.", app.Name)
 	}
 	patch := []byte(`{"firstSignIn":{"pending":null}}`)
 	if _, err := checkPatch(app, patch); err != nil {
@@ -99,7 +99,7 @@ func (s *Server) newPassword(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !holdsSignIn(r.Context(), c, app) {
-		return errorf(http.StatusForbidden, "only an admin or the app's owner makes a new admin password for app %s", app.Name)
+		return errorf(http.StatusForbidden, "This needs an admin | A new password for %s opens everything in it. | Ask an admin, or whoever owns the app.", app.Name)
 	}
 	if f := app.Spec.FirstSignIn; f == nil || len(f.Reset) == 0 {
 		title := cmp.Or(app.Spec.Title, app.Name)

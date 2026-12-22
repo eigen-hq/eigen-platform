@@ -26,6 +26,8 @@ Result: under **Mailboxes** a bar shows how much mail each mailbox holds. Press 
 
 Tip: make one mail password per device, so a lost phone is one removal. Under **Mail passwords**, **End it** ends one, and that device is out at once.
 
+The platform's own mail, such as warnings, goes to the mailbox too when the person has no other address. Who gave another one switches in Settings with **Use my mailbox** (Guide: Tell the agents how you like it).
+
 ## Mail in the cell's own apps
 
 An app of the cell with a mail app inside, such as an office suite, can open each person's mailbox by itself: the person signs in to the app with their cell account, and their mailbox is there. Nobody makes or pastes a mail password for it.

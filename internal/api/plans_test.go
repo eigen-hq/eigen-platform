@@ -141,7 +141,7 @@ func TestPlanStops(t *testing.T) {
 		t.Fatalf("outcomes %v: %+v", got, res)
 	}
 	text := planText(res)
-	if !strings.Contains(text, "2. Add anna to Ghost: failed: group Ghost does not exist") || !strings.Contains(text, "3. Create Finance: skipped") {
+	if !strings.Contains(text, "2. Add anna to Ghost: failed: There is no such group. Ghost") || !strings.Contains(text, "3. Create Finance: skipped") {
 		t.Errorf("what the agent hears: %s", text)
 	}
 }

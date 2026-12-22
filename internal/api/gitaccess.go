@@ -69,7 +69,7 @@ func (s *Server) saveGitCred(ctx context.Context, url string, c gitCred) error {
 	}
 	err = s.Kube.Patch(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: cell.GitAccess}}, client.RawPatch(types.MergePatchType, patch))
 	if apierrors.IsNotFound(err) {
-		return errorf(http.StatusServiceUnavailable, "this cell has no builder")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
 	}
 	return err
 }
@@ -95,21 +95,21 @@ func gitURL(raw, field string) (*url.URL, error) {
 	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" || strings.Trim(u.Path, "/") == "" {
-		return nil, errorf(http.StatusBadRequest, "%s: an https or ssh link to a Git repository", field)
+		return nil, errorf(http.StatusBadRequest, "This is no link to a repository | It starts with https://, or looks like git@host:team/app.git. | Copy it from the page of the repository. | raw: %s", field)
 	}
 	_, password := u.User.Password()
 	switch {
 	case u.Scheme == "https" && u.User == nil:
 	case u.Scheme == "https":
-		return nil, errorf(http.StatusBadRequest, "%s: an https link without user and password: give the cell access to a private repository with a token of its own", field)
+		return nil, errorf(http.StatusBadRequest, "There is a password in this link | It would be readable for everyone who sees the link. | Take it out, and give the cell its own access to the repository instead. | raw: %s", field)
 	case u.Scheme != "ssh" || password:
-		return nil, errorf(http.StatusBadRequest, "%s: an https link to a Git repository, or ssh as in git@host:team/app.git", field)
+		return nil, errorf(http.StatusBadRequest, "This is no link to a repository | It starts with https://, or looks like git@host:team/app.git. | Copy it from the page of the repository. | raw: %s", field)
 	case u.Port() != "" && u.Port() != "22":
-		return nil, errorf(http.StatusBadRequest, "%s: the cell reaches Git over ssh on port 22 only: use the repository's https link with a token", field)
+		return nil, errorf(http.StatusBadRequest, "The cell does not get to this repository | Its link leads through a door the cell does not use. | Take the link that starts with https://, and add a token. | raw: %s, only ssh on port 22", field)
 	}
 	// The link goes to Git over ssh and into a person's shell (fitTask).
 	if !gitHost.MatchString(u.Host) || !gitPath.MatchString(u.Path) || u.User != nil && !gitName.MatchString(u.User.Username()) {
-		return nil, errorf(http.StatusBadRequest, "%s: the link has characters no repository has", field)
+		return nil, errorf(http.StatusBadRequest, "Something in this link is wrong | It has characters no repository has. | Copy it again from the page of the repository. | raw: %s", field)
 	}
 	if u.Scheme == "ssh" {
 		u.User, u.Host = url.User(cmp.Or(u.User.Username(), "git")), u.Hostname()
@@ -364,7 +364,7 @@ func (s *Server) setGitAccess(w http.ResponseWriter, r *http.Request, _ *Caller)
 	var c gitCred
 	if u.Scheme == "ssh" {
 		if req.Token != "" || req.User != "" {
-			return errorf(http.StatusBadRequest, "token: an ssh link signs in with a key the cell makes")
+			return errorf(http.StatusBadRequest, "This link needs no token | The cell makes a key for it. | Leave the token empty.")
 		}
 		host, err := meetHost(r.Context(), u.Hostname())
 		if err != nil {
@@ -382,7 +382,7 @@ func (s *Server) setGitAccess(w http.ResponseWriter, r *http.Request, _ *Caller)
 	} else {
 		c = gitCred{User: strings.TrimSpace(req.User), Token: strings.TrimSpace(req.Token)}
 		if c.Token == "" || len(c.Token) > maxCredential || len(c.User) > 200 || strings.ContainsFunc(c.User+c.Token, func(r rune) bool { return r <= ' ' || r == 0x7f }) {
-			return errorf(http.StatusBadRequest, "token: an access token of the repository's host that may read this repository")
+			return errorf(http.StatusBadRequest, "The token is missing | The cell needs one to read this repository. | Make one where the repository lives, with the right to read.")
 		}
 	}
 	if err := s.saveGitCred(r.Context(), u.String(), c); err != nil {
@@ -406,7 +406,7 @@ func (s *Server) removeGitAccess(w http.ResponseWriter, r *http.Request, _ *Call
 	if have, err := s.gitCredOf(r.Context(), u.String()); err != nil {
 		return err
 	} else if have == (gitCred{}) {
-		return errorf(http.StatusNotFound, "the cell has no access of its own to %s", u)
+		return errorf(http.StatusNotFound, "There is nothing to take away | The cell has no key of its own for %s. | Nothing to do here.", u)
 	}
 	if err := s.saveGitCred(r.Context(), u.String(), gitCred{}); err != nil {
 		return err

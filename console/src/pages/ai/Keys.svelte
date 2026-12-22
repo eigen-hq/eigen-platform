@@ -2,7 +2,7 @@
   // Keys from outside to the cell's models (E-231), one click deeper on the
   // AI page: for a program on a laptop or another system. The cell keeps
   // only their hashes, so a new key shows once.
-  import { api, must } from "../../lib/api/client";
+  import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -10,10 +10,10 @@
   import Ghost from "../../ds/page/Ghost.svelte";
   import Row from "../../ds/page/Row.svelte";
   import { keepEscape } from "./words";
+  import Notice from "../../lib/ui/Notice.svelte";
 
   let { tokensPerHour, onclose }: { tokensPerHour?: number; onclose: () => void } = $props();
 
-  const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
   let keys = $state<components["schemas"]["ModelKey"][] | null>(null);
   let failed = $state<unknown>(null);
   async function load() {
@@ -30,7 +30,7 @@
 
   let name = $state<string | null>(null);
   let made = $state<components["schemas"]["ModelKeyMade"] | null>(null);
-  let note = $state<{ text: string; bad?: boolean } | null>(null);
+  let note = $state<{ text?: string; bad?: unknown } | null>(null);
   let busy = $state(false);
   let removing = $state("");
   async function change(run: () => Promise<string | undefined>) {
@@ -42,7 +42,7 @@
       if (text) note = { text };
       load();
     } catch (e) {
-      note = { text: msg(e), bad: true };
+      note = { bad: e };
     } finally {
       busy = false;
     }
@@ -67,7 +67,7 @@
       await navigator.clipboard.writeText(value);
       copied = what;
     } catch {
-      note = { text: "Copying did not work. Select the text instead.", bad: true };
+      note = { bad: new ApiError({ error: "This browser did not let me copy", code: "copy-refused", detail: "Select the text and copy it by hand." }) };
     }
     setTimeout(() => (copied = ""), 1600);
   }
@@ -77,7 +77,7 @@
 <Sheet title="Keys from outside" icon="key" wide {onclose}>
   <div {@attach keepEscape}>
     {#if tokensPerHour}<p class="sh-p">At most {tokensPerHour.toLocaleString("en")} tokens an hour each.</p>{/if}
-    {#if note && name === null}<p class="sh-said" class:bad={note.bad} role={note.bad ? "alert" : "status"}>{note.text}</p>{/if}
+    {#if note && name === null}{#if note.bad}<Failure error={note.bad} doing="changing the key" />{:else}<Notice>{note.text}</Notice>{/if}{/if}
     {#if made}
       {@const k = made}
       <div class="made">
@@ -107,7 +107,7 @@
     {/if}
     {#if name !== null}
       <form class="frm" onsubmit={(e) => (e.preventDefault(), make())}>
-        {#if note?.bad}<p class="sh-said bad" role="alert">{note.text}</p>{/if}
+        {#if note?.bad}<Failure error={note.bad} doing="changing the key" />{/if}
         <label>What it is for<input bind:value={name} required pattern="[a-z]([a-z0-9\-]{'{0,38}'}[a-z0-9])?" maxlength="40" autocomplete="off" placeholder="laptop" /><small>small letters, digits and dashes</small></label>
         <div class="acts">
           <button class="b p" disabled={busy}>{busy ? "Making …" : "Make the key"}</button>
@@ -121,9 +121,6 @@
 </Sheet>
 
 <style>
-  .bad {
-    color: var(--bad);
-  }
   .made {
     display: grid;
     gap: 4px;

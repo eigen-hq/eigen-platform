@@ -37,7 +37,7 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 		slug = cell.SetupClient(app.Name)
 	} else if app.Spec.Open() && !app.Spec.Guarded() {
 		if len(app.Spec.Access.Groups) > 0 {
-			return false, errorf(http.StatusForbidden, "app %s has no login, so its access groups cannot be checked", app.Name)
+			return false, errorf(http.StatusForbidden, "Nobody can tell who may open this | %s has no sign-in, so there are no groups to check. | An admin puts the cell's sign-in in front, on its page.", app.Name)
 		}
 		return true, nil
 	}

@@ -107,10 +107,10 @@ func (s *Server) setFileRoom(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		return err
 	}
 	if v == nil {
-		return errorf(http.StatusConflict, "this cell does not measure its storage, so it has no limit to set")
+		return errorf(http.StatusConflict, "A limit is not possible here | This cell does not measure how much room files take. | An admin can switch on shared storage under Machines (setExtra)")
 	}
 	if n := *in.Limit; n != 0 && (n < cell.FilesLimitMin || n > v.Max) {
-		return errorf(http.StatusBadRequest, "limit: from %s to %s here, or 0 for the automatic size; the rest of the disk stays free for the system and the databases",
+		return errorf(http.StatusBadRequest, "This size does not fit here | Between %s and %s is possible. The rest stays free so the cell keeps running. | Pick a size in between, or let the cell decide. | raw: 0 is the automatic size",
 			health.Bytes(cell.FilesLimitMin), health.Bytes(v.Max))
 	}
 	var value any
@@ -311,7 +311,7 @@ func (s *Server) removeLeftover(w http.ResponseWriter, r *http.Request, c *Calle
 	err := s.Kube.Get(r.Context(), client.ObjectKey{Name: name}, &cellv1.App{})
 	switch {
 	case err == nil:
-		return errorf(http.StatusConflict, "app %s is installed: its data is in use, remove the app with its data instead", name)
+		return errorf(http.StatusConflict, "This data is still in use | %s runs with it. | Remove the app together with its data if you need neither.", name)
 	case !apierrors.IsNotFound(err):
 		return err
 	}
@@ -324,7 +324,7 @@ func (s *Server) removeLeftover(w http.ResponseWriter, r *http.Request, c *Calle
 		return err
 	}
 	if !left || !slices.ContainsFunc(vols, func(v volume) bool { return v.Namespace == "app-"+name }) {
-		return errorf(http.StatusNotFound, "no app named %s left data in the cell", name)
+		return errorf(http.StatusNotFound, "There is no such data any more | Nothing of %s is left here. | Its backups may still hold it (listBackups)", name)
 	}
 	// Whoever approves reads what stays: no backup is taken first.
 	newest, err := s.newestBackups(r.Context())

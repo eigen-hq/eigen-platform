@@ -53,28 +53,28 @@ type ssoRequest struct {
 // wildcards, and groups or everyone, never neither.
 func (q ssoRequest) check() (keycloak.SSOClient, error) {
 	if !ssoName.MatchString(q.Name) {
-		return keycloak.SSOClient{}, errorf(http.StatusBadRequest, "name %q: 1 to 40 lowercase letters, digits and dashes, starting with a letter", q.Name)
+		return keycloak.SSOClient{}, errorf(http.StatusBadRequest, "%q does not work as a name | It takes small letters, digits and dashes, 40 at most, a letter first. | Try one like office-1.", q.Name)
 	}
 	title := strings.TrimSpace(q.Title)
 	if title == "" {
 		title = q.Name
 	}
 	if len(q.RedirectURIs) == 0 || len(q.RedirectURIs) > 20 {
-		return keycloak.SSOClient{}, errorf(http.StatusBadRequest, "redirectUris: 1 to 20 addresses the service gives for its sign-in")
+		return keycloak.SSOClient{}, errorf(http.StatusBadRequest, "The address for the sign-in is missing | The other service shows it, often as redirect or callback. | Copy it from there.")
 	}
 	uris := []string{}
 	for _, raw := range q.RedirectURIs {
 		raw = strings.TrimSpace(raw)
 		u, err := url.Parse(raw)
 		if err != nil || u.Scheme != "https" || u.Host == "" || strings.Contains(raw, "*") || u.User != nil || u.Fragment != "" {
-			return keycloak.SSOClient{}, errorf(http.StatusBadRequest, "redirect address %q: an https address without wildcards", raw)
+			return keycloak.SSOClient{}, errorf(http.StatusBadRequest, "%q cannot take a sign-in | It must be one full address that starts with https://, without a star. | Copy it from the other service.", raw)
 		}
 		if !slices.Contains(uris, raw) {
 			uris = append(uris, raw)
 		}
 	}
 	if q.Everyone == (len(q.Groups) > 0) {
-		return keycloak.SSOClient{}, errorf(http.StatusBadRequest, "name the groups who may sign in, or everyone")
+		return keycloak.SSOClient{}, errorf(http.StatusBadRequest, "Nobody is chosen yet | Someone has to be able to sign in. | Choose groups, or everyone.")
 	}
 	return keycloak.SSOClient{Name: q.Name, Title: title, RedirectURIs: uris, Groups: q.Groups, Everyone: q.Everyone}, nil
 }

@@ -42,12 +42,12 @@ export function ai(c: Cell, role: string, method: string, a: string | undefined,
   if (method !== "PUT" || !d) throw new Refused(404, `No route ${method} /v0/me/app-keys${d ? `/${d}` : ""}.`);
   if (!app) throw new Refused(404, `app "${d}": not found`);
   const title = app.title || app.name;
-  if ((app.spec as { access?: { auth?: string } }).access?.auth === "none") throw new Refused(400, `${title} has no sign-in and needs no key of yours`);
+  if ((app.spec as { access?: { auth?: string } }).access?.auth === "none") throw new Refused(400, `This needs no key | ${title} has no sign-in. | Leave the key empty.`);
   const scheme = body.scheme === undefined ? "Bearer" : String(body.scheme);
   const key = typeof body.key === "string" ? body.key : "";
   if (!SCHEMES.includes(scheme)) throw new Refused(400, "scheme: Bearer, token, Token or Basic");
-  if (!key || key.length > 4096 || !/^[\x20-\x7e]+$/.test(key) || (scheme !== "Basic" && key.includes(" "))) throw new Refused(400, "key: 1 to 4096 printable characters without spaces");
-  if (scheme === "Basic" && !/^[^:]+:.+$/.test(key)) throw new Refused(400, "a Basic key is login:password, such as anna:app-password");
+  if (!key || key.length > 4096 || !/^[\x20-\x7e]+$/.test(key) || (scheme !== "Basic" && key.includes(" "))) throw new Refused(400, "This is not a whole key | It is empty, or has spaces or line breaks in it. | Copy it again, all of it at once.");
+  if (scheme === "Basic" && !/^[^:]+:.+$/.test(key)) throw new Refused(400, "This key needs two parts | A name and a password with a colon between, like anna:app-password. | Enter both.");
   const kept = { app: d, title, scheme, at: new Date().toISOString() };
   keys = [...keys.filter((k) => k.app !== d), kept];
   return { answer: kept };

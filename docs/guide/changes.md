@@ -65,7 +65,7 @@ Result: a new change puts back what the first one replaced, with a backup first 
 
 ## If it does not work
 
-- Every failure in the console reads the same way: what failed, why, and what to do, with buttons for the steps the console can take. **Try again** repeats what you did, where that helps. Admins press **Ask an agent** to hand the failure to Ops with all of it as context. **Details** shows the failure's code, the record that proves it and the technical text.
+- Every failure in the console reads the same way: what happened, why, and what to do, with a button for the step that helps. **Try again** repeats what you did, where that helps. Admins press **Fix it with me**: Ops looks into it right there, with all of it as context, and you can answer it. **Show for technicians** shows the failure's code, the record that proves it and the technical text.
 - **Waiting** for long: nobody with the right has decided. A change that waits does not expire. Approve it, or ask an admin.
 - **Rolled back**: the health check or a check failed, and the platform put the previous settings back. The data stays as it is; the change names the backup taken before, and a person decides whether to restore it (Guide: Restore data from a backup).
 - Failed: the change did not run to its end; its page says why. A failed install leaves the app so an agent can diagnose it.

@@ -284,18 +284,18 @@
 
   <div class="dgrid top">
     <Offers {offers} about="Apps" />
-    {#if admin && !apps.length && !arriving.length}
+    {#if !apps.length && !arriving.length}
       <First
         stops={[
-          { key: "pick", title: "You pick an app", note: "for files, invoices, chat, passwords", marks: [{ title: "Vaultwarden", mark: mark(["vaultwarden"]) }, { title: "Paperless-ngx", mark: mark(["paperless-ngx"]) }, { title: "Nextcloud", mark: mark(["nextcloud"]) }] },
+          { key: "pick", title: admin ? "You pick an app" : "An admin picks an app", note: "for files, invoices, chat, passwords", marks: [{ title: "Vaultwarden", mark: mark(["vaultwarden"]) }, { title: "Paperless-ngx", mark: mark(["paperless-ngx"]) }, { title: "Nextcloud", mark: mark(["nextcloud"]) }] },
           { key: "set", title: "I set it up", note: "in a few minutes, in your cell", icon: "tools", empty: true },
           { key: "run", title: "Everyone signs in", note: "one account for all of them", icon: "team", empty: true },
           { key: "care", title: "I look after it", note: "updates, backups, repairs", icon: "shield", empty: true },
         ]}
-        label="You pick an app, I set it up, everyone signs in with one account, and I look after it from then on."
-        title="What does your company need first?"
-        why="Try as many as you like. What you do not need, I take away again."
-      ><div class="start"><a class="b p" href="/catalog">Find an app</a><button type="button" class="b" onclick={() => (adding = true)}>Bring your own</button></div></First>
+        label="{admin ? "You pick" : "An admin picks"} an app, I set it up, everyone signs in with one account, and I look after it from then on."
+        title={admin ? "What does your company need first?" : "Your apps will stand here"}
+        why={admin ? "Try as many as you like. What you do not need, I take away again." : "As soon as an admin adds one, you open it from here with the account you have."}
+      >{#if admin}<div class="start"><a class="b p" href="/catalog">Find an app</a><button type="button" class="b" onclick={() => (adding = true)}>Bring your own</button></div>{/if}</First>
     {:else}
     <section class="dsec wide">
       <div class="ch bar">

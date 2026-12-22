@@ -250,7 +250,7 @@ func (s *Server) switchDevices(w http.ResponseWriter, r *http.Request, c *Caller
 // and on a command line, unlike a machine's join key (E-64).
 func (s *Server) createDeviceCode(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if c.Via == ViaApp || c.Support != "" {
-		return errorf(http.StatusForbidden, "a person joins their computer themselves, in the console")
+		return errorf(http.StatusForbidden, "Everyone adds their own computer | So it is sure whose it is. | Open Your account on that computer.")
 	}
 	on, _, err := s.deviceConfig(r.Context())
 	if err != nil {
@@ -283,7 +283,7 @@ func (s *Server) removeDevice(w http.ResponseWriter, r *http.Request, _ *Caller)
 
 func (s *Server) dropDevice(w http.ResponseWriter, r *http.Request, personID string) error {
 	if s.Devices == nil {
-		return errorf(http.StatusServiceUnavailable, "the platform database is not set up")
+		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	// A lost one stays: off the list, nobody could unlock or erase it.
 	d, err := s.Devices.ChangeDevice(r.Context(), r.PathValue("id"), personID, func(d *store.Device) error {

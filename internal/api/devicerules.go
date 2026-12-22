@@ -69,7 +69,7 @@ var deviceDefaults = DeviceSettings{Updates: true, Screen: 10, KeepOut: true, Ap
 func (s *Server) deviceConfig(ctx context.Context) (on bool, set DeviceSettings, err error) {
 	set = deviceDefaults
 	if s.Devices == nil {
-		return false, set, errorf(http.StatusServiceUnavailable, "the platform database is not set up")
+		return false, set, errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps the company's computers. | Ask the Ops agent to check the installation.")
 	}
 	cm, err := s.systemConfig(ctx, cell.Devices)
 	if err != nil || cm == nil {

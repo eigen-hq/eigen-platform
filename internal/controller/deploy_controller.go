@@ -108,7 +108,7 @@ func (r *DeployReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		// packer's manifest and the one to install both near the limit: it
 		// fails instead of trying again forever.
 		d.Status = *before
-		r.to(&d, cellv1.DeployFailed, "The deploy is larger than the cluster stores in one object: make its manifest smaller.")
+		r.to(&d, cellv1.DeployFailed, "This app describes itself in too many words. The cell cannot keep a description that long. Make it shorter.")
 		err = r.Status().Update(ctx, &d)
 	}
 	return res, err

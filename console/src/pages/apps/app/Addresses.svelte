@@ -165,7 +165,7 @@
   let draft = $state<Port[] | null>(null);
   let next = $state(blank());
   let deeper = $state(false);
-  let portFailed = $state("");
+  let portFailed = $state<unknown>(null);
   const suggested = $derived(next.port ? `${next.protocol.toLowerCase()}-${next.port}` : "");
   const candidate = $derived.by((): Port | null => {
     if (!next.port) return null;
@@ -178,7 +178,7 @@
   const clash = $derived(candidate && draft?.find((d) => d.name === candidate.name || (d.port === candidate.port && proto(d) === proto(candidate))));
   const drafted = $derived(draft ? portsChange(declared, draft) : "");
   function editPorts() {
-    portFailed = "";
+    portFailed = null;
     next = blank();
     draft = declared.map((p) => ({ ...p }));
   }
@@ -191,16 +191,16 @@
   async function savePorts() {
     if (asking || !draft || !drafted) return;
     asking = true;
-    portFailed = "";
+    portFailed = null;
     const ports = draft;
-    let refused = "";
+    let refused: unknown = null;
     await act(async () => {
       try {
         const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: app.name } }, body: { patch: { access: { ports } }, reason: `${drafted.charAt(0).toUpperCase()}${drafted.slice(1)}, from the console` } }));
         draft = null;
         return outcome(c);
       } catch (e) {
-        refused = e instanceof Error ? e.message : String(e);
+        refused = e;
         throw e;
       }
     });
@@ -384,7 +384,7 @@
         <div class="ax-acts"><button class="b" type="submit" disabled={!candidate || !!clash}><Icon name="plus" size={13} />Add to the list</button></div>
       </form>
       {#if drafted}<p class="ax-note">This {drafted}{portAddress ? ` on ${addr}` : ""}. It applies once you save it.</p>{/if}
-      {#if portFailed}<p class="ax-note bad" role="alert">{portFailed}</p>{/if}
+      {#if portFailed}<Failure error={portFailed} doing="changing the ports of {title}" onretry={savePorts} />{/if}
       <div class="ax-acts gap">
         <button class="b p" disabled={!drafted || asking} onclick={savePorts}>Save</button>
         <button class="b" onclick={() => (draft = null)}>Cancel</button>

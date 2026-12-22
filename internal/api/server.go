@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/netip"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -194,6 +195,9 @@ type Identity interface {
 	AdminChanges(ctx context.Context, since time.Time) ([]keycloak.AdminChange, error)
 	// SetPreferences keeps a person's preferences on their account (E-554).
 	SetPreferences(ctx context.Context, username string, p cell.Preferences) (keycloak.User, error)
+	// A person's own mail address (E-785).
+	SetAddress(ctx context.Context, username, address string, mailbox bool, next *keycloak.NewAddress) (keycloak.User, error)
+	SetNewAddress(ctx context.Context, username string, next *keycloak.NewAddress) (keycloak.User, error)
 }
 
 type Server struct {
@@ -702,6 +706,9 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/tasks/{name}/items", RoleAgent, s.listItems},
 		{"GET", "/v0/tasks/{name}/attachments/{id}", RoleAgent, s.getAttachment},
 		{"POST", "/v0/tasks/{name}/items", RoleAgent, s.appendItems},
+		// What a person thinks of an answer (E-771).
+		{"PUT", "/v0/tasks/{name}/ratings/{at}", RoleAdmin, s.rateAnswer},
+		{"DELETE", "/v0/tasks/{name}/ratings/{at}", RoleAdmin, s.removeRating},
 		{"GET", "/v0/tasks/{name}/stream", RoleAgent, s.taskStream},
 		{"POST", "/v0/tasks/{name}/progress", RoleAgent, s.postProgress},
 		{"GET", "/v0/notes", RoleAdmin, s.listNotes},
@@ -717,6 +724,8 @@ func (s *Server) routes() []route {
 		// How a person wants to be spoken to and when (E-554).
 		{"GET", "/v0/me/preferences", RoleNone, s.getMyPreferences},
 		{"PUT", "/v0/me/preferences", RoleNone, s.setMyPreferences},
+		{"GET", "/v0/me/mail-address", RoleNone, s.getMyMailAddress},
+		{"PUT", "/v0/me/mail-address", RoleNone, s.setMyMailAddress},
 		// What agents promised to come back to (E-555).
 		{"POST", "/v0/promises", RoleAgent, s.createPromise},
 		{"GET", "/v0/promises", RoleAdmin, s.listPromises},
@@ -900,12 +909,12 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 		if rt.role != "" {
 			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 			if !ok || token == "" {
-				writeError(w, errorf(http.StatusUnauthorized, "missing bearer token"))
+				writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
 				return
 			}
 			var err error
 			if c, err = s.Authenticate(r.Context(), token); err != nil {
-				writeError(w, errorf(http.StatusUnauthorized, "invalid token: %v", err))
+				writeError(w, errorf(http.StatusUnauthorized, "Your sign-in ran out | That happens after a while without use. | Sign in again. | raw: %v", err))
 				return
 			}
 			c.Token = token
@@ -959,7 +968,8 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				// Checked on every call, after it is recorded: an agent whose
 				// spec an admin narrows stops at its next call. It reads and
 				// changes only the app its task is about: what one app's logs
-				// say must not end up in another's.
+				// say must not end up in another's. A person's task about the
+				// whole cell reads how each company app runs (E-780).
 				a, task := agentOf(ctx), taskOf(ctx)
 				op, err := operationOf(rt)
 				if err != nil {
@@ -995,9 +1005,13 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				}
 				if err == nil && pathApp(rt.method+" "+rt.path) && !task.cellWide(rt.method+" "+rt.path) && r.PathValue("name") != task.App {
 					// Or its copy (E-319), which it reads and changes too, one an
-					// admin gave it (E-462), or one they named (E-690).
-					_, err = s.changeTarget(r.Context(), cellv1.ChangeRequestSpec{App: r.PathValue("name")}, task)
-					err = askable(a, task, err)
+					// admin gave it (E-462), one they named (E-690), or how a
+					// company app runs, for a task about the whole cell (E-780).
+					var inside bool
+					if inside, err = s.readsInside(r.Context(), task, rt.method+" "+rt.path, r.PathValue("name")); err == nil && !inside {
+						_, err = s.changeTarget(r.Context(), cellv1.ChangeRequestSpec{App: r.PathValue("name")}, task)
+						err = askable(a, task, err)
+					}
 				}
 				if err == nil && strings.HasPrefix(rt.path, "/v0/deploys/{name}") {
 					err = s.deployOfTask(r.Context(), r.PathValue("name"))
@@ -1073,9 +1087,9 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 		return errorf(http.StatusForbidden, "%s", why)
 	}
 	if c.Role == RoleNone {
-		return errorf(http.StatusForbidden, "%s is in none of the groups %s: ask an admin for access", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", "))
+		return errorf(http.StatusForbidden, "You cannot open this yet | %s is in none of the groups that can: %s. | Ask an admin for access.", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", "))
 	}
-	return errorf(http.StatusForbidden, "needs role %s, you are %s", rt.role, c.Role)
+	return errorf(http.StatusForbidden, "You cannot do this | It takes the role %s, and yours is %s. | Ask an admin to do it, or for the role.", rt.role, c.Role)
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -1092,9 +1106,9 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 func unexpected(err error) *Error {
 	return &Error{
 		Status: http.StatusInternalServerError,
-		Msg:    "The platform could not finish this request",
-		Detail: "One of its parts failed on its side. The details name which.",
-		Next:   []Step{{Text: "Try again in a minute."}, {Text: "If it fails again, ask the ops agent: it reads the platform's logs."}},
+		Msg:    "That did not work",
+		Detail: "A part of the platform failed, not you. What was there before is still there.",
+		Next:   []Step{{Text: "Try again in a minute."}, {Text: "If it stays like this, let the Ops agent look into it."}},
 		Raw:    err.Error(),
 	}
 }
@@ -1140,10 +1154,52 @@ type Step struct {
 	Operation string `json:"operation,omitempty"`
 }
 
-func (e *Error) Error() string { return e.Msg }
+// Error is all of it but the technical text, for whoever passes it on as
+// one text.
+func (e *Error) Error() string {
+	if e.Detail == "" && len(e.Next) == 0 {
+		return e.Msg
+	}
+	return failureText(e)
+}
 
+// errorf is a failure in one line, its parts in the order a person asks
+// (E-730): "What happened | Why | What to do (operationId) | raw: technical
+// text". Ids of tasks, deploys and the like, status codes and an upstream's
+// words belong into raw. What only a program can cause may stay one sentence
+// that names the field.
 func errorf(status int, format string, args ...any) *Error {
-	return &Error{Status: status, Msg: fmt.Sprintf(format, args...)}
+	e := &Error{Status: status}
+	asked := strings.Split(format, " | ")
+	parts := strings.SplitN(fmt.Sprintf(format, args...), " | ", len(asked))
+	e.Msg = parts[0]
+	for i, p := range parts[1:] {
+		if raw, ok := strings.CutPrefix(p, "raw: "); ok {
+			e.Raw = raw
+		} else if e.Detail == "" {
+			if causeGiven.MatchString(asked[i+1]) {
+				p = strings.ToUpper(p[:1]) + strings.ReplaceAll(p[1:], "..", ".")
+			}
+			e.Detail = p
+		} else {
+			e.Next = append(e.Next, stepOf(p))
+		}
+	}
+	return e
+}
+
+// causeGiven is a cause whose first sentence is an argument: it may start
+// small and bring its own full stop.
+var causeGiven = regexp.MustCompile(`^%(\[\d\])?[sv]\.( |$)`)
+
+var stepOperation = regexp.MustCompile(` \(([a-z][A-Za-z]+)\)$`)
+
+// stepOf reads a step that may end in the operation that does it.
+func stepOf(text string) Step {
+	if m := stepOperation.FindStringSubmatchIndex(text); m != nil {
+		return Step{Text: text[:m[0]] + ".", Operation: text[m[2]:m[3]]}
+	}
+	return Step{Text: text}
 }
 
 // upstream is a request that a part of the cell or an outside service
@@ -1151,7 +1207,7 @@ func errorf(status int, format string, args ...any) *Error {
 // and the part's own error is the evidence.
 func upstream(status int, err error, format string, args ...any) *Error {
 	return &Error{Status: status, Msg: fmt.Sprintf(format, args...), Raw: err.Error(),
-		Next: []Step{{Text: "Try again in a minute."}, {Text: "If it fails again, ask the ops agent: it reads the platform's logs."}}}
+		Next: []Step{{Text: "Try again in a minute."}, {Text: "If it stays like this, let the Ops agent look into it."}}}
 }
 
 // codeOf is the code of an error without one of its own: its status's.

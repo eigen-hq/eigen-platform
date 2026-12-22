@@ -237,7 +237,7 @@ func (r *AppReconciler) officeNames(ctx context.Context, app *cellv1.App, cellNe
 		switch why := o.Checked(addrs, cellNet); {
 		case err != nil && i >= 0:
 			n.Addresses = app.Status.OfficeNames[i].Addresses
-			n.Message = o.Address + " does not resolve now: the app reaches it where it was last"
+			n.Message = o.Address + " cannot be found right now. The app keeps using the address it had last."
 		case err != nil:
 			n.Message = o.NotFound()
 		case why != "":

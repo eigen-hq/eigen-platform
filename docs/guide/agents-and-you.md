@@ -1,6 +1,6 @@
 ---
 title: "Tell the agents how you like it"
-summary: "Set how long and how technical the agents' answers are, when the platform leaves you alone, what they promised you and what they keep about you."
+summary: "Set how long and how technical the agents' answers are, where your mail goes, when the platform leaves you alone, what they promised you and what they keep about you."
 area: Agents and changes
 order: 10
 icon: agents
@@ -25,7 +25,21 @@ Result: from your next conversation on, the agents answer and ask you that way. 
 
 Result: in your quiet hours the platform mails you no warning that can wait: an app that needs attention, a request from staff. You find it in the console in the morning. Nothing that can wait rings a chat channel then either. An emergency still reaches you at once: data is at risk (a backup fails, a disk fills), nobody can work (the cell needs attention, a machine fails), malware is found or an app acts against its rules. For a call or a text, connect an incident service as a channel; the cell itself speaks no phone standard.
 
-For admins, **Where warnings reach you** shows your mail address and every channel, each by its logo. **Channels ›** adds one, such as a chat (Guide: Get warnings by mail or chat). **At night**, beside your mail, is for emergencies in your quiet hours: on, they come by mail too; off, only by the channels, while the cell has one.
+## Where the platform writes to you
+
+In Settings, **Where I reach you** shows the address your mail goes to: news of your requests, budgets and, for admins, warnings. Everyone changes their own.
+
+1. Press **Change** beside the address.
+2. Choose where your mail goes:
+   - Your mailbox on the cell: press **Write me here**. It counts at once, and the address you had is gone from your account.
+   - An address elsewhere: press **Another address**, type it and press **Send me a code**. Type the six digits from the mail that arrives there.
+   - No address outside any more: press **Take it out**. With a mailbox on the cell, your mail goes there; without one, the platform can only answer you in the console.
+
+Result: the platform writes there from now on. **Undo** takes the address you had back for an hour, without a code. Your username, your password and your apps stay; apps know the new address from your next sign-in on.
+
+When you have a mailbox on the cell and your mail still goes elsewhere, Settings offers **Use my mailbox**: one tap does it. Or tell an agent or your own assistant "write to my mailbox from now on".
+
+For admins, **Where I reach you** also shows every channel, each by its logo. **Channels ›** adds one, such as a chat (Guide: Get warnings by mail or chat). **At night**, beside your mail, is for emergencies in your quiet hours: on, they come by mail too; off, only by the channels, while the cell has one.
 
 ## What the agents promised you
 

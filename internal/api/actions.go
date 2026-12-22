@@ -192,7 +192,7 @@ func (s *Server) act(rt route, w http.ResponseWriter, r *http.Request, c *Caller
 	a := s.actionOf(rt, r, c)
 	id, err := s.Actions.StartAction(r.Context(), a)
 	if err != nil {
-		s.fail(w, r, upstream(http.StatusServiceUnavailable, err, "The action record cannot be written, so nothing changed"))
+		s.fail(w, r, upstream(http.StatusServiceUnavailable, err, "Nothing changed: the record of what happens cannot be written right now"))
 		return
 	}
 	note := &actionNote{id: id}
@@ -267,7 +267,7 @@ func outcomeOf(err error, status int, note string) (outcome, detail string) {
 	var refused *Error
 	switch {
 	case errors.As(err, &refused) && refused.Status < 500:
-		outcome, detail = store.Failed, refused.Msg
+		outcome, detail = store.Failed, refused.Error()
 	case err != nil || status >= 400:
 		outcome, detail = store.Failed, "HTTP "+strconv.Itoa(status)
 	case status == http.StatusAccepted:
@@ -315,7 +315,7 @@ type actionPage struct {
 
 func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if s.Actions == nil {
-		return errorf(http.StatusServiceUnavailable, "the cell has no platform database")
+		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	q := r.URL.Query()
 	f := store.ActionFilter{Limit: 200}
@@ -345,7 +345,7 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	f.Limit++ // one more says whether there is a next page
 	list, err := s.Actions.Actions(r.Context(), f)
 	if err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "The action record cannot be read")
+		return upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 	}
 	for i := range list {
 		list[i].Security = securityEvent(list[i])

@@ -115,7 +115,7 @@ func (s *Server) trends(w http.ResponseWriter, r *http.Request, c *Caller) error
 	now := s.now()
 	values, err := s.trendFigures(ctx, span, now, targets, router)
 	if err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "The metrics store does not answer")
+		return upstream(http.StatusServiceUnavailable, err, "The measurements do not answer right now")
 	}
 	shifts := []trendShift{}
 	for target, figs := range values {
@@ -147,7 +147,7 @@ func (s *Server) trends(w http.ResponseWriter, r *http.Request, c *Caller) error
 	if readsActions(c) && s.Actions != nil && len(shifts) > 0 {
 		list, err := s.Actions.Actions(ctx, store.ActionFilter{Since: now.Add(-span), Until: now, Limit: 500})
 		if err != nil {
-			return upstream(http.StatusServiceUnavailable, err, "The action record cannot be read")
+			return upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 		}
 		slices.Reverse(list)
 		for i := range shifts {

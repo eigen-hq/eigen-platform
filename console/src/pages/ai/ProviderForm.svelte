@@ -4,7 +4,7 @@
   // and a fast one for short, simple work. Both come suggested with their
   // prices; saving takes them.
   import type { ComponentProps, Snippet } from "svelte";
-  import { api, must } from "../../lib/api/client";
+  import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { cheaper, perMillion } from "../../lib/prices";
   import { modelLogo } from "../../lib/aimodels";
@@ -13,6 +13,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
   import { pretty } from "./words";
+  import Failure from "../../lib/ui/Failure.svelte";
 
   type Provider = components["schemas"]["ModelProviderView"];
   type Body = components["schemas"]["ModelsRequest"];
@@ -40,7 +41,7 @@
   });
   let offer = $state<Offer | null>(null);
   let busy = $state<"" | "asking" | "saving">("");
-  let failed = $state("");
+  let failed = $state<unknown>(null);
   // A fast model the admin picked stays when the usual one changes.
   // svelte-ignore state_referenced_locally
   let picked = $state(!!provider?.fast);
@@ -66,7 +67,7 @@
     // svelte-ignore state_referenced_locally
     ask(f.model).then(
       (o) => o && (offer = o),
-      (e) => (failed = `Its list of models is not there: ${msg(e)}. Type the names.`),
+      (e) => (failed = new ApiError({ error: "Its list of models did not come", code: "upstream", detail: "You can go on without it: type the names of the models you want to use.", raw: msg(e) })),
     );
   }
   // Saving waits for the fast model that goes with another usual one.
@@ -81,7 +82,7 @@
       if (!picked && fresh) f.fast = o.fast ?? "";
       following = false;
     } catch (e) {
-      failed = msg(e);
+      failed = e;
       following = false;
     }
   }
@@ -108,7 +109,7 @@
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     if (busy) return;
-    failed = "";
+    failed = null;
     busy = !own && !choosing ? "asking" : "saving";
     try {
       if (busy === "asking") {
@@ -126,7 +127,7 @@
         ...(!own && { baseUrl: f.baseUrl.trim() || undefined, model: f.model.trim() || undefined, fast: f.fast.trim() || undefined, apiKey: f.apiKey || undefined }),
       });
     } catch (e) {
-      failed = msg(e);
+      failed = e;
     } finally {
       busy = "";
     }
@@ -141,7 +142,7 @@
 
 <form class="frm" onsubmit={submit}>
   {#if !asks}<h3 class="sh-h">{known ? `Change ${f.name}` : "Add a provider"}</h3>{/if}
-  {#if failed}<p class="sh-said bad" role="alert">{failed}</p>{/if}
+  {#if failed}<Failure error={failed} doing="reaching the provider" />{/if}
   <fieldset disabled={!!busy}>
     <legend>Where do the answers come from?</legend>
     <Kinds bind:value={f.provider} options={KINDS} label="Where the answers come from" onchange={changeKind} />
@@ -224,9 +225,6 @@
   .lvl b {
     color: var(--ink);
     font-weight: 600;
-  }
-  .bad {
-    color: var(--bad);
   }
   button.lk {
     border: 0;

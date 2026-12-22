@@ -97,7 +97,7 @@ func TestDatabaseOutside(t *testing.T) {
 		return app.Status.Outside
 	}
 	// Open once CloudNativePG made the logins.
-	outside("&{State:Waiting Message:making the logins of bi, etl Port:5433 Mesh: Public:192.0.2.10}")
+	outside("&{State:Waiting Message:making the accesses of bi, etl Port:5433 Mesh: Public:192.0.2.10}")
 	applied := func(names ...string) {
 		t.Helper()
 		for _, n := range names {
@@ -115,7 +115,7 @@ func TestDatabaseOutside(t *testing.T) {
 	applied("outside-bi", "outside-etl")
 	// Then once the PgBouncer in front of it runs, which admits only the
 	// clients' logins (E-429).
-	outside("&{State:Waiting Message:starting the entry that admits only the clients' logins Port:5433 Mesh: Public:192.0.2.10}")
+	outside("&{State:Waiting Message:almost there: the door that lets in only these accesses is starting Port:5433 Mesh: Public:192.0.2.10}")
 	pool := func(want ...string) {
 		t.Helper()
 		eventually(t, func() error {

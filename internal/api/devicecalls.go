@@ -101,7 +101,7 @@ func (s *Server) setDeviceSettings(w http.ResponseWriter, r *http.Request, _ *Ca
 		return err
 	}
 	if req.Screen != nil && (*req.Screen < 0 || *req.Screen > 120) {
-		return errorf(http.StatusBadRequest, "A screen locks after 1 to 120 minutes, or never with 0")
+		return errorf(http.StatusBadRequest, "A screen can lock after 1 to 120 minutes | 0 leaves it to each person. | Choose a time in between.")
 	}
 	return s.changeDevices(w, r, "settings", func(set *DeviceSettings) error {
 		if req.Updates != nil {
@@ -128,10 +128,10 @@ func (s *Server) setDeviceWiFi(w http.ResponseWriter, r *http.Request, _ *Caller
 		return err
 	}
 	if req.Name == "" || len(req.Name) > 32 || plain(req.Name) != req.Name {
-		return errorf(http.StatusBadRequest, "The Wi-Fi's name is what computers show in their list, at most 32 characters")
+		return errorf(http.StatusBadRequest, "The Wi-Fi's name is missing or too long | Computers look for exactly this name, and it has at most 32 characters. | Copy it from the list of networks on a computer.")
 	}
 	if len(req.Password) < 8 || len(req.Password) > 63 || strings.ContainsFunc(req.Password, func(r rune) bool { return r < ' ' || r > '~' }) || strings.TrimSpace(req.Password) != req.Password {
-		return errorf(http.StatusBadRequest, "A Wi-Fi password has 8 to 63 letters, digits and signs, without a space at its start or end")
+		return errorf(http.StatusBadRequest, "This cannot be the Wi-Fi's password | It has 8 to 63 letters, digits and signs, without a space at its start or end. | Look on the router or ask who set it up.")
 	}
 	if err := s.upsertSecret(r.Context(), cell.SystemNamespace, cell.Devices, map[string][]byte{cell.DevicesWiFi: []byte(req.Password)}); err != nil {
 		return err
@@ -173,7 +173,7 @@ func (s *Server) setDeviceApp(w http.ResponseWriter, r *http.Request, _ *Caller)
 		}
 		for _, g := range app.Groups {
 			if !slices.ContainsFunc(all, func(k keycloak.Group) bool { return k.Name == g }) {
-				return errorf(http.StatusBadRequest, "There is no group %s", plain(g))
+				return errorf(http.StatusBadRequest, "There is no group %s | Groups say whose computers get the app. | Choose one that is there, or leave them out for everyone.", plain(g))
 			}
 		}
 	}
@@ -183,7 +183,7 @@ func (s *Server) setDeviceApp(w http.ResponseWriter, r *http.Request, _ *Caller)
 			return nil
 		}
 		if len(set.Apps) >= 100 {
-			return errorf(http.StatusConflict, "Computers take at most 100 company apps")
+			return errorf(http.StatusConflict, "Computers take at most 100 company apps | The list is full. | Take off one that nobody needs.")
 		}
 		set.Apps = append(set.Apps, app)
 		return nil
@@ -195,7 +195,7 @@ func (s *Server) removeDeviceApp(w http.ResponseWriter, r *http.Request, _ *Call
 	return s.changeDevices(w, r, "without "+plain(id), func(set *DeviceSettings) error {
 		n := len(set.Apps)
 		if set.Apps = slices.DeleteFunc(set.Apps, func(a DeviceApp) bool { return a.ID == id }); len(set.Apps) == n {
-			return errorf(http.StatusNotFound, "Computers do not get this app from the company")
+			return errorf(http.StatusNotFound, "This app is not on the list any more | Computers do not get it from the company. | Nothing is left to do.")
 		}
 		return nil
 	})
@@ -214,7 +214,7 @@ func (s *Server) loseMyDevice(w http.ResponseWriter, r *http.Request, c *Caller)
 // another's, so all of the person's end and they sign in again.
 func (s *Server) lose(w http.ResponseWriter, r *http.Request, c *Caller, personID string) error {
 	if s.Devices == nil {
-		return errorf(http.StatusServiceUnavailable, "the platform database is not set up")
+		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps the company's computers. | Ask the Ops agent to check the installation.")
 	}
 	now := s.now().UTC()
 	d, err := s.Devices.ChangeDevice(r.Context(), r.PathValue("id"), personID, func(d *store.Device) error {
@@ -274,7 +274,7 @@ func (s *Server) found(w http.ResponseWriter, r *http.Request, personID string) 
 
 func (s *Server) decideDevice(w http.ResponseWriter, r *http.Request, personID, did string, change func(*store.Device) error) error {
 	if s.Devices == nil {
-		return errorf(http.StatusServiceUnavailable, "the platform database is not set up")
+		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps the company's computers. | Ask the Ops agent to check the installation.")
 	}
 	d, err := s.Devices.ChangeDevice(r.Context(), r.PathValue("id"), personID, change)
 	if err != nil {
@@ -329,7 +329,7 @@ func (s *Server) allowDevice(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if req.Allowed == nil {
-		return errorf(http.StatusBadRequest, "allowed must be true or false")
+		return errorf(http.StatusBadRequest, "Nobody said whether to let it in | allowed is true or false. | Send it again with one of the two.")
 	}
 	if err := byPerson(c); err != nil {
 		return err
@@ -406,7 +406,7 @@ func (s *Server) deviceProgram(system string) string {
 func (s *Server) deviceProgramFile(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	b, ok := s.binary(r.PathValue("os") + "-" + r.PathValue("arch"))
 	if !ok {
-		return errorf(http.StatusNotFound, "There is no program for this kind of computer")
+		return errorf(http.StatusNotFound, "This kind of computer cannot join yet | Ubuntu, Debian, Fedora and their relatives can, on Intel, AMD and ARM. | Take one of those.")
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
 	_, err := w.Write(b.body)
@@ -420,7 +420,7 @@ func (s *Server) devicePackage(w http.ResponseWriter, r *http.Request, _ *Caller
 	kind, arch, code := r.PathValue("kind"), r.PathValue("arch"), r.URL.Query().Get("code")
 	b, ok := s.binary("linux-" + arch)
 	if !ok || kind != "deb" && kind != "rpm" {
-		return errorf(http.StatusNotFound, "There is no program for this kind of computer")
+		return errorf(http.StatusNotFound, "This kind of computer cannot join yet | Ubuntu, Debian, Fedora and their relatives can, on Intel, AMD and ARM. | Take one of those.")
 	}
 	on, _, err := s.deviceConfig(r.Context())
 	if err != nil {
@@ -457,7 +457,7 @@ func (s *Server) devicePackage(w http.ResponseWriter, r *http.Request, _ *Caller
 
 func readDeviceCall(r *http.Request, v any) error {
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(v); err != nil {
-		return errorf(http.StatusBadRequest, "the call does not read: %v", err)
+		return errorf(http.StatusBadRequest, "This computer's report cannot be read | It is not in the form a cell expects. | Nothing to do: it tries again by itself. | raw: %v", err)
 	}
 	return nil
 }

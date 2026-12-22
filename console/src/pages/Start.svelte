@@ -118,6 +118,7 @@
       // Each part only for who may read it (the API's routes in server.go).
       const parts: Part[] = [
         ["backups", true, () => from.GET("/v0/backups")],
+        ["gaps", true, () => from.GET("/v0/backup-gaps")],
         ["users", oversees, () => from.GET("/v0/users")],
         ["agents", admin, () => from.GET("/v0/agents")],
         ["databases", admin, () => from.GET("/v0/databases")],
@@ -191,11 +192,15 @@
   const markOf = (a: components["schemas"]["App"]) => mark(logoKeys(a));
   const model = $derived(d ? tiles(d, admin, markOf) : []);
   // The overview as it will be: a tile still read shows its name and a light at work.
+  const FIRST = [{ title: "Vaultwarden", logo: "vaultwarden" }, { title: "Paperless-ngx", logo: "paperless-ngx" }, { title: "Nextcloud", logo: "nextcloud" }];
   const grid = $derived.by(() => {
     const at = new Map(model.map((t) => [t.key, t]));
     const all = OUTLINE.filter((o) => at.has(o.key) || (due.some((k) => o.needs.includes(k)) && (admin || !o.admin)));
     return all.map((o) => ({ o, t: at.get(o.key) }));
   });
+  // Fewer tiles, as for someone who sees less, fill three columns where four would leave holes.
+  const units = $derived(grid.reduce((sum, { o }) => sum + (o.kind === "apps" ? 4 : o.kind === "door" ? 2 : 1), 0));
+  const three = $derived(units % 4 !== 0 && units % 3 === 0 && grid.filter(({ o }) => o.kind === "door").length < 2);
   const peekOf = (key: string) => {
     const t = model.find((x) => x.key === key);
     if (t?.peek) open = { t, at: tileTop };
@@ -225,7 +230,8 @@
   const forward = $derived.by(() => {
     if (!d) return undefined;
     if (admin && d.apps.some((a) => a.cutOff)) return { href: "/malware", label: "Show me" };
-    const down = d.apps.find(isDown);
+    if (admin && !d.apps.length && answer?.[0] === "The cell is ready.") return { href: "/catalog", label: "Find an app" };
+    const down = d.apps.find((a) => a.cutOff) ?? d.apps.find(isDown);
     if (down) return { href: `/apps/${encodeURIComponent(down.name)}`, label: `Open ${title(down.name)}` };
     if (d.findings?.problems.length) return { tile: "store", label: "Show me" };
     return undefined;
@@ -261,6 +267,7 @@
   // The answer: what needs the person, in their words, when nothing is broken.
   const lines = $derived.by((): [string, string] | null => {
     if (!answer) return null;
+    if (d && !d.apps.length && !admin && answer[0] === "The cell is ready.") return [answer[0], "An admin adds the first app."];
     if (answer[0] !== "Everything is running." || !cards.length) return answer;
     if (!waiting) return ["All done.", "Thanks."];
     return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, "Everything else runs."];
@@ -383,7 +390,9 @@
 
 {#snippet picture(t: TileModel)}
   {@const v = t.visual}
-  {#if v.kind === "apps"}
+  {#if v.kind === "apps" && !v.apps.length}
+    <div class="cnone" aria-hidden="true">{#each FIRST as f, i (f.title)}<span style:--j={i}><AppIcon title={f.title} mark={mark([f.logo])} size={56} /></span>{/each}</div>
+  {:else if v.kind === "apps"}
     <div class="capps">
       {#each v.apps as a, i (i)}
         <a class="ca" href={a.href} style:--j={i} onclick={(e) => e.stopPropagation()} title={a.title}><AppIcon title={a.title} mark={a.mark} state={a.state} /><span>{a.title}</span></a>
@@ -536,7 +545,7 @@
 {#if !d && !failed}<Waiting height={440} />{/if}
 {#if d}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="cgrid" onclickcapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)} onkeydowncapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)}>
+  <div class="cgrid" class:three onclickcapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)} onkeydowncapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)}>
     {#each grid as { o, t }, i (o.key)}
       {#if t}
       <Tile
@@ -550,6 +559,7 @@
         state={t.state}
         flag={t.flag}
         kind={t.kind}
+        wide={!three && units % 4 === 3 && t.key === "log"}
         index={i}
         onopen={() => (t.peek ? (open = { t, at: tileTop }) : t.page && go(t.page))}
         corner={t.key === "apps" && admin ? add : undefined}
@@ -711,6 +721,13 @@
     grid-auto-flow: row dense;
     margin-top: var(--s8);
     padding-bottom: calc(var(--s8) + 72px);
+  }
+  /* One alone takes the row. */
+  .ctodos > :global(:only-child) {
+    grid-column: 1 / -1;
+  }
+  .cgrid.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .ctodos + .cgrid {
     margin-top: var(--s3);
@@ -896,6 +913,32 @@
     gap: var(--s4) var(--s2);
     padding-top: var(--s5);
   }
+  /* No app yet: the places wait, with what others start with. */
+  .cnone {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s4);
+    min-height: 140px;
+  }
+  :global(.cv:has(> .cnone)) {
+    flex: 1;
+    align-items: center;
+  }
+  .cnone span {
+    padding: var(--s3);
+    border: 1.5px dashed var(--line);
+    border-radius: 20px;
+    line-height: 0;
+    animation: rise 0.3s var(--ease) both;
+    animation-delay: calc(var(--j) * 60ms);
+  }
+  .cnone span > :global(*) {
+    opacity: 0.45;
+    filter: grayscale(1);
+  }
   .ca {
     display: flex;
     flex-direction: column;
@@ -911,9 +954,12 @@
     font-size: var(--t-cap);
     color: var(--t2);
     max-width: 100%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .ca .cmo {
     display: grid;
@@ -997,13 +1043,15 @@
     }
   }
   @container sheet (max-width: 751px) and (min-width: 612px) {
-    .cgrid {
+    .cgrid,
+    .cgrid.three {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @container sheet (max-width: 611px) {
     .ctodos,
-    .cgrid {
+    .cgrid,
+    .cgrid.three {
       grid-template-columns: minmax(0, 1fr);
     }
     .cgrid {

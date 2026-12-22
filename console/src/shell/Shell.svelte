@@ -4,7 +4,8 @@
   // lies on, the bar with tabs, search and account, the light behind the
   // headline and the agent in the corner. On a phone the sidebar folds into
   // a menu and the sheet takes the full width.
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
+  import { api } from "../lib/api/client";
   import Icon from "../ds/Icon.svelte";
   import Mark from "../ds/Mark.svelte";
   import { alive } from "../ds/alive";
@@ -87,6 +88,14 @@
   const tabOn = (t: Place) => at(t, path);
   $effect(() => {
     ask.can = role === "admin";
+  });
+  // Asked once, and again on each page while there is none: it may have been set up meanwhile.
+  let looked = false;
+  $effect(() => {
+    void path;
+    if (role !== "admin" || (looked && untrack(() => ask.brain))) return;
+    looked = true;
+    void api.GET("/v0/models").then(({ data }) => data && (ask.brain = data.configured || !!data.pending)).catch(() => {});
   });
 </script>
 
