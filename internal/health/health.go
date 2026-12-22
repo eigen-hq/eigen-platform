@@ -443,9 +443,20 @@ func CheckWorkloads(ctx context.Context, rd client.Reader, ns string) []Result {
 	}
 	for _, d := range deploys.Items {
 		problem := DeploymentProblem(d)
-		// An optional service waits for a machine with room by design
-		// (E-611): that is no failure of the cell, only worth knowing.
+		// An optional service no machine takes waits by design (E-611): that
+		// is no failure of the cell, only worth knowing. One that has its
+		// machine and does not run is broken like any other (E-700).
 		if d.Spec.Template.Spec.PriorityClassName == cell.PriorityBackground && problem != "" {
+			var pods corev1.PodList
+			if err := rd.List(ctx, &pods, client.InNamespace(ns), client.MatchingLabels{"app.kubernetes.io/name": d.Name}); err != nil {
+				return []Result{failed(id, layer, ns, err)}
+			}
+			if slices.ContainsFunc(pods.Items, func(p corev1.Pod) bool {
+				return p.Spec.NodeName != "" && p.Status.Phase != corev1.PodFailed && p.DeletionTimestamp == nil
+			}) {
+				add(d.Name, problem)
+				continue
+			}
 			bad = append(bad, Result{ID: id + "/" + d.Name, Layer: layer, Component: ns, Severity: Warn, Detail: d.Name + " waits for a machine with room; it starts by itself once one has it"})
 			continue
 		}

@@ -3,11 +3,12 @@
   // apps show, and the clock mails and the update window go by. The zone is
   // set where the update window is.
   import { api, must } from "../../lib/api/client";
-  import { city, isUTC } from "../../lib/zone";
+  import { city, clockIn, isUTC } from "../../lib/zone";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import Clock from "../../ds/viz/Clock.svelte";
 
   let { name, zone, admin, onchanged }: { name?: string; zone?: string; admin: boolean; onchanged: () => Promise<void> } = $props();
   let form = $state<string | null>(null);
@@ -17,15 +18,11 @@
 
   let now = $state(Date.now());
   $effect(() => {
-    const t = setInterval(() => (now = Date.now()), 20000);
+    const t = setInterval(() => (now = Date.now()), 1000);
     return () => clearInterval(t);
   });
   const place = $derived(zone && !isUTC(zone) ? city(zone) : "UTC");
-  const at = $derived.by(() => {
-    const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone || "UTC" }).formatToParts(now);
-    const n = (t: string) => Number(parts.find((p) => p.type === t)!.value);
-    return { h: n("hour"), m: n("minute"), text: parts.map((p) => p.value).join("") };
-  });
+  const at = $derived(clockIn(zone ?? "", new Date(now)));
 
   async function save(e: SubmitEvent) {
     e.preventDefault();
@@ -63,13 +60,9 @@
         {/if}
       {/if}
       {#if zone !== undefined}
-        <svelte:element this={admin ? "a" : "div"} class="zone" href={admin ? "/updates" : undefined} aria-label="{at.text} {place}, the time zone{admin ? '. Change it' : ''}" role={admin ? undefined : "img"}>
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <circle cx="32" cy="32" r="29" />
-            {#each [0, 90, 180, 270] as r (r)}<path class="t" d="M32 7v5" transform="rotate({r} 32 32)" />{/each}
-            <path d="M32 32V18" transform="rotate({(at.h % 12) * 30 + at.m / 2} 32 32)" /><path class="m" d="M32 32V11" transform="rotate({at.m * 6} 32 32)" />
-          </svg>
-          <span><b>{at.text}</b>{" "}<small>{place}</small></span>
+        <svelte:element this={admin ? "a" : "div"} class="zone" href={admin ? "/updates" : undefined} aria-label="{at} {place}, the time zone{admin ? '. Change it' : ''}" role={admin ? undefined : "img"}>
+          <Clock {now} {zone} size={80} />
+          <span><b>{at}</b>{" "}<small>{place}</small></span>
         </svelte:element>
       {/if}
     </div>
@@ -175,28 +168,6 @@
   }
   a.zone:hover {
     box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-  svg {
-    width: 72px;
-    height: 72px;
-  }
-  circle,
-  path {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 3;
-    stroke-linecap: round;
-  }
-  circle {
-    stroke: color-mix(in oklch, var(--ink) 14%, transparent);
-    stroke-width: 2;
-  }
-  .m {
-    stroke-width: 2;
-  }
-  .t {
-    stroke: var(--mute);
-    stroke-width: 1.5;
   }
   .zone b {
     display: block;
