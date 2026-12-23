@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"hash/fnv"
+	"slices"
 	"strings"
 	"time"
 
@@ -342,6 +343,15 @@ func (r *AppReconciler) askAgent(ctx context.Context, app *cellv1.App, act activ
 		return open(act.reason, act.brokenWarned)
 	}
 	if act.failedChange != "" && !act.followed {
+		// An app that never ran has one problem, whatever showed it first:
+		// its containers that start over and over, or the install that gave
+		// up on them. A second task would propose the same repair again.
+		if act.failedInstall != 0 {
+			if had, err := r.diagnosedSince(ctx, app); err != nil || had {
+				return err
+			}
+			return open(act.failedChange, act.failedWarned)
+		}
 		if err := open(act.failedChange, act.failedWarned); err != nil {
 			return err
 		}
@@ -374,6 +384,18 @@ func (r *AppReconciler) askAgent(ctx context.Context, app *cellv1.App, act activ
 		return open(healthCause(since), warned)
 	}
 	return nil
+}
+
+// diagnosedSince tells whether the operator asked an agent about this
+// installation of app before.
+func (r *AppReconciler) diagnosedSince(ctx context.Context, app *cellv1.App) (bool, error) {
+	var tasks cellv1.TaskList
+	if err := r.List(ctx, &tasks); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(tasks.Items, func(t cellv1.Task) bool {
+		return t.Spec.Kind == "diagnose" && t.Spec.App == app.Name && t.Spec.Requester.Kind == "Operator" && !t.CreationTimestamp.Before(&app.CreationTimestamp)
+	}), nil
 }
 
 // healthFails starts the cause of an app whose health fails.

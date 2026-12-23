@@ -202,7 +202,7 @@
     return [...set, ...did.map((c) => ({ at: c.createdAt, text: headline(c, title(c.app)) }))].sort((x, y) => y.at.localeCompare(x.at))[0];
   });
 
-  const STATE: Record<S["DNSStep"]["state"], string> = { set: "set", add: "I add it", change: "waits for you", hand: "missing", unknown: "not answered" };
+  const STATE: Record<S["DNSStep"]["state"], string> = { set: "set", add: "I add it", change: "waits for you", hand: "missing", spare: "not needed", unknown: "not answered" };
   const recordLine = (r: { type: string; name: string; value: string }) => `${r.type} ${r.name} ${r.value}`;
   const domains = $derived(dns.v?.zones.map((z) => z.zone) ?? []);
 
@@ -308,7 +308,7 @@
       {#if dns.err}<Failure error={dns.err} onretry={() => load()} />{/if}
       {#if dns.v?.records.length}
         <ul class="recs">
-          {#each dns.v.records as r, i (r.type + r.name)}<li class={r.state} style:--j={i}><button type="button" onclick={() => (sheet = "records")} title="{r.type} {r.name}"><i aria-hidden="true">{#if r.state === "set"}<Icon name="check" size={12} />{:else if r.state === "add"}<Icon name="plus" size={12} />{:else}!{/if}</i><span>{recordWord(r)}</span>{#if r.state !== "set"}<em>{STATE[r.state]}</em>{/if}</button></li>{/each}
+          {#each dns.v.records.filter((r) => r.state !== "spare") as r, i (r.type + r.name)}<li class={r.state} style:--j={i}><button type="button" onclick={() => (sheet = "records")} title="{r.type} {r.name}"><i aria-hidden="true">{#if r.state === "set"}<Icon name="check" size={12} />{:else if r.state === "add"}<Icon name="plus" size={12} />{:else}!{/if}</i><span>{recordWord(r)}</span>{#if r.state !== "set"}<em>{STATE[r.state]}</em>{/if}</button></li>{/each}
         </ul>
       {/if}
       {#if admin}

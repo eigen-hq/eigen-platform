@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { asStored, bytes, opens, storedBody, textOf, trimSpace, utf8 } from "../src/lib/text.ts";
+import { asStored, bytes, opens, sentenceEnd, storedBody, textOf, trimSpace, utf8 } from "../src/lib/text.ts";
 
 const ok = { ok: true, status: 200 };
 const bad = { ok: false, status: 404 };
@@ -42,4 +42,11 @@ test("a file loads only as UTF-8 text", async () => {
   assert.equal(await utf8(new File([new Uint8Array([0x43, 0x61, 0x66, 0xc3, 0xa9])], "utf8.txt")), "Caf\u00e9");
   // Café in Windows-1252.
   await assert.rejects(utf8(new File([new Uint8Array([0x43, 0x61, 0x66, 0xe9])], "ansi.txt")), /^Error: ansi.txt is no UTF-8 text/);
+});
+
+test("a sentence ends outside what it quotes", () => {
+  const t = `The app's own start file is raise SystemExit('e2e: broken on purpose'), so it ends at once. The repair starts a server.`;
+  assert.equal(t.slice(0, sentenceEnd(t, ".:;", 25)), `The app's own start file is raise SystemExit('e2e: broken on purpose'), so it ends at once.`);
+  assert.equal(sentenceEnd("No end here"), 11);
+  assert.equal("One. Two.".slice(0, sentenceEnd("One. Two.")), "One.");
 });

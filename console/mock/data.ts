@@ -1867,7 +1867,7 @@ export function cell(now: number, domain: string): Cell {
     { username: "paul", name: "Paul Richter", groups: ["cell-viewers"], active: true },
     { username: "nina", name: "Nina Koch", email: "nina@example.com", groups: ["finance"], active: true, invite: { state: "pending", sentAt: at(2 * DAY), expires: at(-5 * DAY), by: "anna" } },
     { username: "erik", name: "Erik Sommer", email: "erik@example.com", groups: ["engineering"], active: true, invite: { state: "expired", sentAt: at(9 * DAY), expires: at(2 * DAY), by: "jonas" } },
-    { username: "nightly-export", name: "Nightly export", groups: [], active: true, machine: true },
+    { username: "nightly-export", name: "Nightly export", groups: ["cell-admins"], active: true, machine: true },
   ];
   const groups: S["Group"][] = ["cell-admins", "cell-viewers", "engineering", "finance"].map((name) => ({
     name,
@@ -2364,7 +2364,7 @@ export function cell(now: number, domain: string): Cell {
     groups,
     pods,
     events,
-    security: { dormantAfterDays: 30, admins: ["anna", "jonas"], noSecondFactor: ["lea", "paul"], dormant: ["tom"] },
+    security: { dormantAfterDays: 30, admins: ["anna", "jonas"], adminScripts: ["nightly-export"], noSecondFactor: ["lea", "paul"], dormant: ["tom"] },
     loginPolicy: { secondFactorRequired: true, passwordMinLength: 12 },
     // Off until an admin turns it on (E-359).
     webAccess: { enabled: false },

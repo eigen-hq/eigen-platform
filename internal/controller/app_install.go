@@ -400,6 +400,15 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 				return false, why, nil
 			}
 		}
+		if err == nil {
+			why, err := r.workloadWhy(ctx, app)
+			if err != nil {
+				return false, "", err
+			}
+			if why != "" {
+				msg = why + cell.CauseDetails + msg
+			}
+		}
 		return false, "workload: " + msg, err
 	}
 	r.condition(app, condWorkload, true, "Ready", "")

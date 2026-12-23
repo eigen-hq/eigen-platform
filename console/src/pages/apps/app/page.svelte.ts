@@ -22,6 +22,7 @@ import { ago, localTimes } from "../../../lib/time";
 import { isVersion } from "../../../lib/updates";
 import type { PageProps } from "../../page";
 import { appBadge } from "../../start";
+import { sentenceEnd } from "../../../lib/text";
 
 type S = components["schemas"];
 export type Backup = S["Backup"];
@@ -34,8 +35,8 @@ export type Peek =
 
 /** The first sentence of a long reason or message, as a sentence: the rest is one click deeper. */
 export const first = (t: string) => {
-  const m = /^(.{24,}?[.:;])\s/.exec(t);
-  return (m ? m[1]!.replace(/[:;]$/, ".") : t).replace(/\s*\([^)]*\)/g, "").replace(/^[a-z]+(?=\s)/, (w) => w[0]!.toUpperCase() + w.slice(1));
+  const end = sentenceEnd(t, ".:;", 25);
+  return t.slice(0, end).replace(/[:;]$/, ".").replace(/\s+\([^)]*\)/g, "").replace(/^[a-z]+(?=\s)/, (w) => w[0]!.toUpperCase() + w.slice(1));
 };
 export const doneAt = (b: Backup) => b.completedAt ?? b.createdAt;
 /** A size as the manifest writes it, in GiB; 0 for what is none. */

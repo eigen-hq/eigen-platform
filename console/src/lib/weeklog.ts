@@ -5,6 +5,7 @@
 import type { components } from "./api/schema";
 import { headline, obj, type Change } from "./change.ts";
 import { plain } from "./prose.ts";
+import { sentenceEnd } from "./text.ts";
 
 type Task = components["schemas"]["Task"];
 const DAY = 864e5;
@@ -54,8 +55,7 @@ export function areas(c: Change): Area[] {
 /** The first sentence of a text, without the technical tail the platform adds after "Details:". */
 export function sentence(text: string | undefined): string {
   const t = plain((text ?? "").split(/\s*Details:/)[0]!);
-  const m = /^.+?[.!?](?=\s|$)/.exec(t);
-  return (m ? m[0] : t).trim();
+  return t.slice(0, sentenceEnd(t, ".!?", 2)).trim();
 }
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

@@ -13,8 +13,8 @@ import (
 )
 
 // Look asks public DNS for the steps no connected zone holds: what someone
-// set by hand is Set, what is missing stays Hand, and what nobody answered
-// for is Unknown. Nobody is asked for a record that is there.
+// set by hand is Set, what is missing stays Hand, a missing AAAA beside a
+// good A is Spare, and what nobody answered for is Unknown. Nobody is asked for a record that is there.
 func Look(ctx context.Context, public mailcheck.Resolver, steps []Step) {
 	var all sync.WaitGroup
 	for i := range steps {
@@ -23,7 +23,8 @@ func Look(ctx context.Context, public mailcheck.Resolver, steps []Step) {
 			continue
 		}
 		all.Go(func() {
-			set, err := answers(ctx, public, s.Record)
+			set, wrong, err := answers(ctx, public, s.Record)
+			s.wrong = wrong
 			var none *net.DNSError
 			switch {
 			case set:
@@ -34,10 +35,17 @@ func Look(ctx context.Context, public mailcheck.Resolver, steps []Step) {
 		})
 	}
 	all.Wait()
+	for i := range steps {
+		s := &steps[i]
+		if s.State == Hand && s.Type == "AAAA" && !s.wrong && slices.ContainsFunc(steps, func(o Step) bool { return o.Name == s.Name && o.Type == "A" && o.State == Set }) {
+			s.State = Spare
+		}
+	}
 }
 
-// answers tells whether public DNS holds r.
-func answers(ctx context.Context, public mailcheck.Resolver, r Record) (bool, error) {
+// answers tells whether public DNS holds r; wrong, that an address of r's
+// kind is there and leads elsewhere.
+func answers(ctx context.Context, public mailcheck.Resolver, r Record) (set, wrong bool, err error) {
 	same := func(v string) bool {
 		return strings.EqualFold(strings.TrimSuffix(v, "."), r.Value[strings.LastIndex(r.Value, " ")+1:])
 	}
@@ -46,16 +54,19 @@ func answers(ctx context.Context, public mailcheck.Resolver, r Record) (bool, er
 		// A wildcard answers for any name below it that has no record.
 		addrs, err := public.LookupHost(ctx, strings.Replace(r.Name, "*.", "wildcard-check.", 1))
 		want, bad := netip.ParseAddr(r.Value)
-		return bad == nil && slices.ContainsFunc(addrs, func(v string) bool {
-			a, err := netip.ParseAddr(v)
-			return err == nil && a.Unmap() == want
-		}), err
+		for _, v := range addrs {
+			if a, err := netip.ParseAddr(v); err == nil && bad == nil {
+				a = a.Unmap()
+				set, wrong = set || a == want, wrong || a != want && a.Is4() == want.Is4()
+			}
+		}
+		return set, wrong, err
 	case "PTR":
 		names, err := public.LookupAddr(ctx, r.Name)
-		return slices.ContainsFunc(names, same), err
+		return slices.ContainsFunc(names, same), false, err
 	case "MX":
 		mxs, err := public.LookupMX(ctx, r.Name)
-		return slices.ContainsFunc(mxs, func(m *net.MX) bool { return same(m.Host) }), err
+		return slices.ContainsFunc(mxs, func(m *net.MX) bool { return same(m.Host) }), false, err
 	}
 	texts, err := public.LookupTXT(ctx, r.Name)
 	return slices.ContainsFunc(texts, func(v string) bool {
@@ -66,5 +77,5 @@ func answers(ctx context.Context, public mailcheck.Resolver, r Record) (bool, er
 			return strings.HasPrefix(v, "v=spf1 ") && slices.Contains(strings.Fields(v), strings.Fields(r.Value)[1])
 		}
 		return strings.ReplaceAll(v, " ", "") == strings.ReplaceAll(r.Value, " ", "")
-	}), err
+	}), false, err
 }

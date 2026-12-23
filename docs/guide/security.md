@@ -45,7 +45,7 @@ Between the cards the agent proposes what it can close by itself: closing a gate
 
 **Sign-ins** draws the last 30 days: the sign-ins to the console and the apps, and beside them the tries that failed. It says "Nothing unusual" unless far more tries failed today than on a usual day. Below it stand the apps people signed in to today. It counts sign-ins, not use: a person who stays signed in makes no new one.
 
-**Accounts** shows who can change everything, the admins, and the accounts nobody used for a while. Each opens the person on Team, where you lock an account nobody needs.
+**Accounts** shows who can change everything: the admins, and apart from them the scripts with full rights. Take those rights from a script that does not need them: whoever finds its key can do the same. Below stand the accounts nobody used for a while. Each opens the person on Team, where you lock an account nobody needs.
 
 ## Good to know
 
