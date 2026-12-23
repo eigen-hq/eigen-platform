@@ -40,6 +40,11 @@ var (
 	costly = map[string]limit{}
 )
 
+// a2aMessages stands in costly for the messages of an outside agent: they
+// give an agent work. Its other calls on the same path, how a task stands
+// above all, cost no more than any call.
+const a2aMessages = "A2A message"
+
 func init() {
 	for what, l := range map[limit][]string{
 		// Mail to people outside the cell: an invitation goes to every
@@ -58,7 +63,7 @@ func init() {
 		},
 		// Model money has its budgets (E-169); this stops a loop that opens
 		// tasks long before a budget would.
-		{"tasks for agents", 120, time.Hour, 30}: {"POST /v0/tasks", "POST /v0/agents/{name}/a2a", "POST /v0/agents/{name}/messages"},
+		{"tasks for agents", 120, time.Hour, 30}: {"POST /v0/tasks", a2aMessages, "POST /v0/agents/{name}/messages"},
 		// A few are what a person needs at once (E-494).
 		{"requests", 20, 24 * time.Hour, 20}:   {"POST /v0/me/requests"},
 		{"voice requests", 600, time.Hour, 60}: {"POST /v0/transcriptions", "POST /v0/speech"},
@@ -131,20 +136,27 @@ func (s *Server) limited(rt route, r *http.Request, c *Caller) error {
 	if !s.RateLimits || unlimited[key] {
 		return nil
 	}
-	who, base := "", callLimit
-	if c != nil {
-		who = "account " + c.ID
-		if c.ID == "" {
-			who = "user " + c.Username
-		}
-	} else {
-		who, base = "address "+clientAddress(r), anonLimit
+	if c == nil {
+		return s.within(r.Context(), "address "+clientAddress(r), anonLimit, costly[key])
 	}
-	for _, l := range []limit{base, costly[key]} {
+	return s.within(r.Context(), c.account(), callLimit, costly[key])
+}
+
+// account is whom a caller's calls count against.
+func (c *Caller) account() string {
+	if c.ID == "" {
+		return "user " + c.Username
+	}
+	return "account " + c.ID
+}
+
+// within spends one call of who in each of limits, or says which is used up.
+func (s *Server) within(ctx context.Context, who string, limits ...limit) error {
+	for _, l := range limits {
 		if l.n == 0 {
 			continue
 		}
-		if wait := s.spend(r.Context(), l, who); wait > 0 {
+		if wait := s.spend(ctx, l, who); wait > 0 {
 			return &Error{Status: http.StatusTooManyRequests, Retry: wait,
 				Msg:    fmt.Sprintf("Too many %s", l.what),
 				Detail: fmt.Sprintf("The cell takes at most %s.", l.per()),

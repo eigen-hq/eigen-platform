@@ -216,7 +216,16 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 				return err
 			}
 		} else if c.Username != a.Spec.Owner || c.Role == RoleAgent {
-			return errorf(http.StatusForbidden, "This belongs to one person alone | %s is %s's own assistant, and nobody else reads along. | Ask them.", a.Name, a.Spec.Owner)
+			refused := errorf(http.StatusForbidden, "This belongs to one person alone | %s is %s's own assistant, and nobody else reads along. | Ask them.", a.Name, a.Spec.Owner)
+			// An agent that guessed the name hears the right one.
+			if c.Role == RoleAgent && task.Person != "" {
+				if own, err := s.assistantOf(r.Context(), task.Person); err != nil {
+					return err
+				} else if own != nil {
+					refused = errorf(http.StatusForbidden, "This is someone else's assistant | %s belongs to %s, and nobody else reads along. The assistant of the person you answer is %s. | Read that one (appLogs)", a.Name, a.Spec.Owner, own.Name)
+				}
+			}
+			return refused
 		}
 	}
 	pods, ns, err := s.pods(r)
