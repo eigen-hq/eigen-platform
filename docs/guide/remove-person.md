@@ -91,7 +91,7 @@ They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open
 - Their own apps go as remove changes in the change log, one per app, requested and approved by the admin who removed them. Each deletes the app's data with it.
 - A removal locks the person as **Lock** does. The platform checks every hour for accounts whose 20 days are up, deletes them and writes a record in the audit log (Guide: Read the audit log).
 - A date is kept with the account in UTC and shown in your own time. The platform looks every minute; a cell that was off catches up when it is back. The last admin is never locked out: if nobody else is an admin when the date comes, the access stays until someone is, and the admins are told.
-- With the API: `setLeave` sets or moves the date, `cancelLeave` takes it off. An agent only proposes a date, an admin approves it. Nobody sets, moves or cancels their own.
+- With the API: `setLeave` sets or moves the date, `cancelLeave` takes it off. An agent sets a date at once when an admin asks for it and names the person; otherwise it proposes one and an admin approves it. Nobody sets, moves or cancels their own.
 - **Sign out everywhere** ends every session and the tokens the console and apps got for the person. Assistants' sign-ins and app passwords stay; **Lock** ends those too.
 - Unlocking later does not bring app passwords and mail passwords back: send an invite and, for mail, make a new mail password.
 - You cannot lock, sign out or remove yourself, a machine account, an agent's account or a superuser.

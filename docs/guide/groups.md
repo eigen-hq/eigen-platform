@@ -81,5 +81,5 @@ You cannot undo it: a new group of the same name starts empty and opens nothing.
 - Each tap sends only that one person, so two admins editing one group do not undo each other.
 - Someone already inside an app keeps their session until it runs out. A person who leaves a group loses the tokens outside services hold for them (Guide: Let people sign in to outside services).
 - With no group ticked, an app is open to everyone with an account. Apps without the cell's sign-in cannot be limited to groups.
-- Auditors read groups. Agents change them, and remove one, only through a plan an admin approves. Every change is in the audit log.
+- Auditors read groups. Agents change them at once when an admin asks and names the group and the people; removing one, and what they come up with themselves, waits for an admin's yes. Every change is in the audit log.
 - Groups that make their members superusers of the identity itself are refused (403): those are managed in the identity, not here.

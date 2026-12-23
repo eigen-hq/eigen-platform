@@ -7289,6 +7289,7 @@ paths:
   /v0/move-out/name:
     post:
       operationId: moveOutName
+      x-for-person: true
       x-opens: true
       description: |
         The cell's name from the naming service as the file names.env, which

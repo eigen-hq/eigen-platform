@@ -165,13 +165,9 @@ func (s *Server) postTraces(ctx context.Context, app *cellv1.App, spans *tracepb
 	if err != nil {
 		return err
 	}
-	base := s.Apps
-	if base == "" {
-		svc, err := cellv1.ServiceName(app.Spec.Access.Service, app.Name)
-		if err != nil {
-			return err
-		}
-		base = fmt.Sprintf("http://%s.app-%s.svc.cluster.local:%d", svc, app.Name, app.Spec.Access.Port)
+	base, err := s.appBase(app)
+	if err != nil {
+		return err
 	}
 	to := app.Spec.Needs.Traces
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+to.Path, bytes.NewReader(body))

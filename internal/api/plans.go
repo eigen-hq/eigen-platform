@@ -147,8 +147,8 @@ func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p pl
 		}
 		if i := slices.IndexFunc(p.Steps, func(st planStep) bool { return st.Operation != nil && decides[st.Operation.Operation] }); i >= 0 {
 			return &Error{Status: http.StatusConflict, Code: "theirs-to-decide", Msg: "This decision is the person's: it waits in their inbox already",
-				Detail: "You make it for them only when they ask for it in this task, by its name.",
-				Next:   []Step{{Text: "Say what waits and what you recommend; when they say yes, call this with their words in askedFor."}}}
+				Detail: "You make it for them only when they ask for it in this task, by its name, and only as it waits: with nothing but its revision. What deletes something or opens an app's data directly they always decide themselves.",
+				Next:   []Step{{Text: "Say what waits, what you recommend and where they decide. When they say yes to this one, call this with their words in askedFor; if it is refused again, leave it to them."}}}
 		}
 		raw, err := json.Marshal(p)
 		if err != nil {

@@ -41,6 +41,9 @@ var (
 	// closes takes away, so what it names is not to be opened.
 	closes = anyOf(`close block lock remove revoke deny withdraw take
 		schließ\p{L}* schliess\p{L}* sperr\p{L}* blockier\p{L}* entfern\p{L}* entzieh\p{L}* nimm nehmt`)
+	// approves says yes to something that waits.
+	approves = anyOf(`approve accept
+		genehmig\p{L}* freigeb\p{L}* freigib akzeptier\p{L}*`)
 	// toAll names all people of the cell.
 	toAll = anyOf(`everyone everybody anyone anybody all whole entire company staff employees
 		alle allen jede\p{L}* ganze\p{L}* firma unternehmen belegschaft mitarbeite\p{L}*`)
