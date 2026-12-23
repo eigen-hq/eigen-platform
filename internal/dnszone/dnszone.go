@@ -50,7 +50,7 @@ const (
 	Set     = "set"     // the zone holds it as needed
 	Add     = "add"     // the name holds nothing in its way: added by itself
 	Change  = "change"  // the name holds other values, replaced by itself only where the cell set them
-	Hand    = "hand"    // no connected zone holds the name: set it by hand
+	Hand    = "hand"    // no connected zone holds the name and it is not there: set it by hand
 	Unknown = "unknown" // the zone's server did not answer
 )
 
@@ -155,7 +155,7 @@ type Record struct {
 
 // Needed are the records the cell needs, where it can say them: its
 // wildcard on a domain of its own, each app's own domain and aliases, and
-// what its own mail server needs (PTR included, set at the hosting provider).
+// what its own mail server needs while something uses it (PTR included, set at the hosting provider).
 func Needed(ctx context.Context, rd client.Reader) ([]Record, error) {
 	cfg, err := cell.LoadConfig(ctx, rd)
 	if err != nil {
@@ -191,6 +191,11 @@ func Needed(ctx context.Context, rd client.Reader) ([]Record, error) {
 		return nil, err
 	}
 	d := cm.Data
+	// A server that sleeps because nothing uses it (E-797) needs none: its
+	// MX would take the mail from wherever the company has it today.
+	if d[cell.OwnMailAsleep] != "" {
+		return out, nil
+	}
 	srv := mailcheck.Server{Domain: d[cell.OwnMailDomain], Host: "mail." + d["domain"], Address: d["address"], Selector: d["selector"], DKIM: d["dkim"]}
 	if srv.Domain == "" {
 		srv.Domain = d["domain"]

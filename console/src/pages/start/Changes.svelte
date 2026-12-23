@@ -154,7 +154,7 @@
     const did = n ? `${[`${plural(n, "change")} this week`, wrong && `${word(wrong)} did not work out`, back && `${back} can be taken back`].filter(Boolean).join(", ")}.` : "";
     const more = [theirs && `${theirs === 1 ? "One waits" : `${theirs} wait`} for an admin.`];
     return {
-      title: asks ? `${Word(asks)} ${asks === 1 ? "thing waits" : "things wait"} for your yes.` : !n ? "Nothing changed this week." : wrong ? "Most of it went well." : "Every change went well.",
+      title: asks ? `${Word(asks)} ${asks === 1 ? "thing waits" : "things wait"} for your yes.` : !n ? "Nothing changed this week." : wrong ? (wrong * 3 <= n ? "Most of it went well." : wrong === n ? (n === 1 ? "The change did not work out." : "No change worked out.") : wrong === 1 ? "One change did not work out." : `${Word(wrong)} changes did not work out.`) : "Every change went well.",
       sub: [did, ...more].filter(Boolean).join(" "),
     };
   });

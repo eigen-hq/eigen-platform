@@ -7,7 +7,7 @@ icon: globe
 page: /addresses
 ---
 
-The cell needs records at your domain's DNS: its address, each app's own domain, and what its mail server needs. You can copy each by hand, or let the cell set them. It does that through the open standard for changing DNS records (dynamic updates, RFC 2136, with a TSIG key), which your own DNS server and some DNS providers offer. It never needs a provider's own account or token.
+The cell needs records at your domain's DNS: its address, each app's own domain, and what its mail server needs once you use it. While entries are missing, Addresses shows one card at the top: press **Copy the message** and send it to whoever looks after your domain, or press **Let me set them**. The cell sets them through the open standard for changing DNS records (dynamic updates, RFC 2136, with a TSIG key), which your own DNS server and some DNS providers offer. It never needs a provider's own account or token.
 
 Before you start: you need an admin role, and from your DNS the server that takes updates for the zone (its primary, such as ns1.example.com), and a key for that zone: its name, its algorithm (usually hmac-sha256) and its secret. Your DNS's own page or its admin gives you these. BIND, Knot, PowerDNS and Technitium all make such keys.
 
@@ -49,7 +49,7 @@ A certificate that did not renew in time, with less than a fifth of its term lef
 - "does not accept the key": copy the key's name, algorithm and secret again.
 - "refuses changes": the key may not update this zone. At your DNS, allow it (BIND: update-policy; Knot: an ACL with the update action).
 - "the cell's clock is off": ask Ops to check the time on the cell's machines.
-- Your DNS provider offers no dynamic updates: set the records by hand. Ops lists each with its exact value.
+- Your DNS provider offers no dynamic updates: press **Copy the message** at the top of Addresses and send it to whoever looks after your domain. It holds every missing record with its exact value.
 - A record the cell could not set later: you get a warning with the record and the reason.
 
 ## Details

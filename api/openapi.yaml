@@ -3936,16 +3936,18 @@ paths:
       x-agent: true
       description: |
         The DNS records the cell needs (E-538), each asked of its zone's
-        primary now: its wildcard on a domain of its own, every app's own
-        domain and aliases, and what its own mail server needs. With each
-        what the cell does about it: set (the zone holds it), add (nothing
+        primary now, or of public DNS where no zone is connected: its wildcard on a domain of its own, every app's own
+        domain and aliases, and what its own mail server needs while
+        something uses it. With each what the cell does about it: set (it
+        is there, whoever set it), add (nothing
         stands in its way; the cell adds it by itself within 10 minutes,
         except a new name for an app, which waits for setDNSRecords),
         change (the name holds other values: the cell replaces them by
         itself only where it set them before or the name is its own, else a
-        person decides with setDNSRecords), hand (no connected zone holds
-        the name, or a PTR at the hosting provider: someone sets it where
-        the domain's DNS is), unknown (the zone's server did not answer).
+        person decides with setDNSRecords), hand (it is missing, and no
+        connected zone holds the name, or it is a PTR at the hosting
+        provider: someone sets it where the domain's DNS is), unknown (the
+        zone's server or public DNS did not answer).
         Also the zones the cell may update (never their keys), the records
         it set with what they held before, and its last look.
       responses:
