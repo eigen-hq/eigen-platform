@@ -53,7 +53,7 @@ func TestOwnAssistant(t *testing.T) {
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus},
 			Data: map[string]string{cell.ModelsStatusKey: `{"configured":true,"model":"anthropic/m1","providers":[{"name":"anthropic","provider":"anthropic","model":"m1"}]}`}},
 	} {
-		if err := h.server.Kube.Create(ctx, o); err != nil {
+		if err := h.kube.Create(ctx, o); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -107,11 +107,11 @@ func TestOwnAssistant(t *testing.T) {
 		t.Fatalf("signed in: %d %v", code, body)
 	}
 	var store corev1.Secret
-	if err := h.server.Kube.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore("assistant-none-user", "none-user")}, &store); err != nil || string(store.Data["CELL_SIGNIN"]) != "refresh-none-user" {
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore("assistant-none-user", "none-user")}, &store); err != nil || string(store.Data["CELL_SIGNIN"]) != "refresh-none-user" {
 		t.Fatalf("its sign-in: %v %v", err, store.Data)
 	}
 	var crs cellv1.ChangeRequestList
-	if err := h.server.Kube.List(ctx, &crs); err != nil {
+	if err := h.kube.List(ctx, &crs); err != nil {
 		t.Fatal(err)
 	}
 	installs := 0
@@ -134,12 +134,12 @@ func TestOwnAssistant(t *testing.T) {
 	}
 
 	// An install that fails says why, and the switch works again.
-	if err := h.server.Kube.List(ctx, &crs); err != nil {
+	if err := h.kube.List(ctx, &crs); err != nil {
 		t.Fatal(err)
 	}
 	for _, cr := range crs.Items {
 		cr.Status.Phase, cr.Status.Message = cellv1.RunFailed, "the image could not be pulled."
-		if err := h.server.Kube.Update(ctx, &cr); err != nil {
+		if err := h.kube.Update(ctx, &cr); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -151,16 +151,16 @@ func TestOwnAssistant(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-none-user"},
 		Spec:   cellv1.AppSpec{Owner: "none-user", Assistant: &cellv1.AssistantSettings{}},
 		Status: cellv1.AppStatus{Phase: cellv1.PhaseReady, Mail: &cellv1.MailStatus{Address: "assistant-none-user@example.test"}}}
-	if err := h.server.Kube.List(ctx, &crs); err != nil {
+	if err := h.kube.List(ctx, &crs); err != nil {
 		t.Fatal(err)
 	}
 	for _, cr := range crs.Items {
 		cr.Status.Phase = cellv1.RunSucceeded
-		if err := h.server.Kube.Update(ctx, &cr); err != nil {
+		if err := h.kube.Update(ctx, &cr); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := h.server.Kube.Create(ctx, app); err != nil {
+	if err := h.kube.Create(ctx, app); err != nil {
 		t.Fatal(err)
 	}
 	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "running" || field(body, "address") != "assistant-none-user@example.test" {
@@ -185,7 +185,7 @@ func TestOwnAssistant(t *testing.T) {
 	if code, body := h.do("PATCH", "/v0/me/assistant", "none", map[string]any{"paused": true, "limit": 2, "quietFrom": "21:30"}); code != 200 || field(body, "changing") != true {
 		t.Fatalf("pause: %d %v", code, body)
 	}
-	if err := h.server.Kube.List(ctx, &crs); err != nil {
+	if err := h.kube.List(ctx, &crs); err != nil {
 		t.Fatal(err)
 	}
 	patched := false
@@ -196,7 +196,7 @@ func TestOwnAssistant(t *testing.T) {
 				t.Errorf("update: %+v %s", cr.Spec, cr.Spec.Patch.Raw)
 			}
 			cr.Status.Phase = cellv1.RunSucceeded
-			if err := h.server.Kube.Update(ctx, &cr); err != nil {
+			if err := h.kube.Update(ctx, &cr); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -205,7 +205,7 @@ func TestOwnAssistant(t *testing.T) {
 		t.Fatal("no update recorded")
 	}
 	app.Spec.Assistant = &cellv1.AssistantSettings{Paused: true, Limit: "2.00", QuietFrom: "21:30", QuietTo: "07:00"}
-	if err := h.server.Kube.Update(ctx, app); err != nil {
+	if err := h.kube.Update(ctx, app); err != nil {
 		t.Fatal(err)
 	}
 	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "paused" || field(body, "limit") != 2.0 || field(body, "quietFrom") != "21:30" {
@@ -223,7 +223,7 @@ func TestOwnAssistant(t *testing.T) {
 		t.Fatalf("an admin reads its logs: %d", code)
 	}
 	// Nor a line of its log as a wish for the internet (E-491).
-	if err := h.server.Kube.Create(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-assistant-none-user", Name: "assistant"},
+	if err := h.kube.Create(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-assistant-none-user", Name: "assistant"},
 		Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -247,7 +247,7 @@ func TestOwnAssistant(t *testing.T) {
 	if _, ok := h.server.Identity.(*fakeIdentity).own[keycloak.AssistantPrefix+"assistant-none-user"]; ok {
 		t.Error("its client stays")
 	}
-	if err := h.server.Kube.List(ctx, &crs); err != nil {
+	if err := h.kube.List(ctx, &crs); err != nil {
 		t.Fatal(err)
 	}
 	removed := false

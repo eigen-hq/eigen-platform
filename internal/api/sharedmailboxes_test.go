@@ -19,7 +19,7 @@ func TestSharedMailboxes(t *testing.T) {
 	cm := &corev1.ConfigMap{}
 	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
 	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
-	if err := h.server.Kube.Create(context.Background(), cm); err != nil {
+	if err := h.kube.Create(context.Background(), cm); err != nil {
 		t.Fatal(err)
 	}
 	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}

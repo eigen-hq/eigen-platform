@@ -101,7 +101,7 @@ func TestRemoveWithMailbox(t *testing.T) {
 	cm := &corev1.ConfigMap{}
 	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
 	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
-	if err := h.server.Kube.Create(context.Background(), cm); err != nil {
+	if err := h.kube.Create(context.Background(), cm); err != nil {
 		t.Fatal(err)
 	}
 	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{"alice": {Name: "alice"}, "bob": {Name: "bob"}, "carol": {Name: "carol"}, "dave": {Name: "dave"}}}
@@ -114,7 +114,7 @@ func TestRemoveWithMailbox(t *testing.T) {
 	// the next pass takes it away. That needs the owners' records.
 	owners := &corev1.ConfigMap{}
 	owners.Namespace, owners.Name = "cell-system", cell.MailboxOwners
-	if err := h.server.Kube.Create(context.Background(), owners); err != nil && !apierrors.IsAlreadyExists(err) {
+	if err := h.kube.Create(context.Background(), owners); err != nil && !apierrors.IsAlreadyExists(err) {
 		t.Fatal(err)
 	}
 	mail.boxes["bob"] = &stalwart.Mailbox{Name: "bob", Created: now}
@@ -144,7 +144,7 @@ func TestRemoveWithMailbox(t *testing.T) {
 
 	// A cell whose own mail server is gone (E-122) still deletes the person.
 	h.do("DELETE", "/v0/users/dave?mailbox=true", "admin", nil)
-	if err := h.server.Kube.Delete(context.Background(), cm); err != nil {
+	if err := h.kube.Delete(context.Background(), cm); err != nil {
 		t.Fatal(err)
 	}
 	mail.removeErr = errors.New("mail server: no answer")

@@ -230,8 +230,17 @@ func TestYesAfterAnotherWord(t *testing.T) {
 		for _, it := range items {
 			kept = append(kept, string(it.Item))
 		}
-		if weak := strings.Contains(strings.Join(kept, "\n"), "too short to be sure"); weak != strings.HasPrefix(talk[0].text, "ok") {
+		all := strings.Join(kept, "\n")
+		weak := strings.Contains(all, "too short to be sure")
+		if weak != strings.HasPrefix(talk[0].text, "ok") {
 			t.Errorf("%s: the agent reads why nothing happened: %v", name, kept)
+		}
+		still := strings.Contains(all, "their yes did nothing to it")
+		if want := name == "a question between" || strings.HasPrefix(name, "yes to"); still != want {
+			t.Errorf("%s: the agent reads that it still waits %v, want %v: %v", name, still, want, kept)
+		}
+		if (weak || still) && !strings.Contains(all, "a clear yes here is enough") {
+			t.Errorf("%s: the agent reads that a clear yes here is enough: %v", name, kept)
 		}
 	}
 }

@@ -67,7 +67,7 @@ func TestSetup(t *testing.T) {
 	h.do("PUT", "/v0/company", "admin", map[string]any{"name": "Mueller Bau GmbH"})
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "ben", "name": "Ben"})
 	id.setMail(keycloak.Mail{Host: "smtp.example.org", From: "it@example.org"})
-	if err := h.server.Kube.Create(context.Background(), installed("notes", "oidc")); err != nil {
+	if err := h.kube.Create(context.Background(), installed("notes", "oidc")); err != nil {
 		t.Fatal(err)
 	}
 	now = now.Add(25 * time.Hour)

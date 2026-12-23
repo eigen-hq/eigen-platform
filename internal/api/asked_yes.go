@@ -12,7 +12,7 @@ import (
 	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"sigs.k8s.io/controller-runtime/pkg/client"
+	"k8s.io/client-go/util/retry"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
@@ -132,6 +132,9 @@ func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check
 		}
 	}
 	if open = append(open, named...); len(open) == 0 {
+		if yes, _ := plainYes(text, names...); yes != "" && !asks && len(earlier) == 1 {
+			return nil, s.stillWaits(ctx, t, strings.TrimPrefix(earlier[0].ID, "change:"))
+		}
 		return nil, nil
 	}
 	// The longer name first: "Wiki Test" before "Wiki".
@@ -226,13 +229,14 @@ func turnOf(t *cellv1.Task) string {
 // more in this turn, so a plain yes to its next answer counts as it did when
 // the change was new.
 func (s *Server) asksAgain(ctx context.Context, t *cellv1.Task, change string) error {
-	cr, err := s.change(ctx, change)
-	if err != nil {
-		return err
-	}
-	base := cr.DeepCopy()
-	metav1.SetMetaDataAnnotation(&cr.ObjectMeta, askedAgainAnnotation, turnOf(t))
-	return s.Kube.Patch(ctx, cr, client.MergeFrom(base))
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		cr, err := s.change(ctx, change)
+		if err != nil {
+			return err
+		}
+		metav1.SetMetaDataAnnotation(&cr.ObjectMeta, askedAgainAnnotation, turnOf(t))
+		return s.Kube.Update(ctx, cr)
+	})
 }
 
 // askHere tells the agent of this task, which took its person's words for the
@@ -259,13 +263,13 @@ func (s *Server) askHere(ctx context.Context, change string) (*Error, error) {
 	}
 	return &Error{Status: http.StatusConflict, Code: "theirs-to-decide", Msg: "They have not clearly said yes to this yet",
 		Detail: "It still waits as it is, and nothing happened. The platform carries it out by itself once they say yes to it here.",
-		Next:   []Step{{Text: "End your answer (with answer, not with ask) with one friendly question whether you should do it, and say what is gone for good. A plain yes from them is enough then. Name no other place for it."}}}, nil
+		Next:   []Step{{Text: "End your answer (with answer, not with ask) with one friendly question whether you should do it, and say what is gone for good. A plain yes from them is enough then. " + theyDecide}}}, nil
 }
 
 // weakYes hands the agent a yes too weak for what waits in t, which nobody
 // can undo, and has it ask for a clear one right there.
 func (s *Server) weakYes(ctx context.Context, c *Caller, t *cellv1.Task, it inboxItem, text string) (*cellv1.Task, error) {
-	const ask = "Nothing happened: their answer was too short to be sure, and this cannot be undone. %s Ask them once more, in one friendly sentence at the end of your answer (with answer, not with ask), and say what is gone for good. A plain yes from them is enough then. Name no other place for it."
+	const ask = "Nothing happened: their answer was too short to be sure, and this cannot be undone. %s Ask them once more, in one friendly sentence at the end of your answer (with answer, not with ask), and say what is gone for good. A plain yes from them is enough then. " + theyDecide
 	call, note := &cellv1.TaskProposal{Operation: "approveChange"}, fmt.Sprintf(ask, "It still waits as it is: do not propose or approve it yourself.")
 	change := strings.TrimPrefix(it.ID, "change:")
 	if it.Kind == "change" {
@@ -286,6 +290,19 @@ func (s *Server) weakYes(ctx context.Context, c *Caller, t *cellv1.Task, it inbo
 		return next, err
 	}
 	return next, s.asksAgain(ctx, next, change)
+}
+
+// stillWaits tells the agent of t, before it reads its person's plain yes,
+// that change waits from before the talk moved on: the yes did not count for
+// it, and a clear one right there does.
+func (s *Server) stillWaits(ctx context.Context, t *cellv1.Task, change string) error {
+	values, err := json.Marshal(map[string]string{"name": change})
+	if err != nil {
+		return err
+	}
+	return s.toldItem(ctx, t, "waits-"+s.now().UTC().Format("20060102150405"), &cellv1.TaskProposal{Operation: "getChange", Values: string(values)},
+		"This still waits, and their yes did nothing to it, as you had moved on to something else. If they mean what you asked last, do that and leave this alone. "+
+			"Else call approveChange for it once: it opens the question again and says how to ask. "+theyDecide)
 }
 
 // approvedItem tells the agent of task t, in its transcript, that its person

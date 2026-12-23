@@ -105,12 +105,15 @@ func (s *Server) approveOwn(ctx context.Context, c *Caller, cr *cellv1.ChangeReq
 }
 
 // decidesHere is whoDecides for one who says yes in the conversation itself.
-const decidesHere = "The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), and name no other place, person or change number. If they write something else first, propose it again before you ask again."
+const decidesHere = "The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), without a change number. " + theyDecide + " If they write something else first, propose it again before you ask again."
+
+// theyDecide keeps the agent from sending the one who decides to an admin,
+// whom its tools speak of.
+const theyDecide = "They decide this themselves: tell them that a clear yes here is enough, and name no approval, admin or other place it waits for."
 
 // whoDecides says who may say yes to cr, which waits, and where (E-798):
 // the agent cannot see it, and its answer owes it to the reader. Each case
-// names one way only, as a model repeats every way it reads (E-840). The
-// buttons stand under the answer of the task that proposed cr, for an admin.
+// names one way only, as a model repeats every way it reads (E-840).
 func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.ChangeRequest) (string, error) {
 	const where = "on the console's Changes page"
 	switch {
@@ -134,10 +137,12 @@ func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.Change
 		return "", err
 	case !mine(cr, app):
 		return "Not the person you answer: an admin has to, " + where + ".", nil
-	case who.Role == RoleAdmin && cr.Spec.Task == task.Name && task.Parent == "":
+	case task.Parent != "":
+		return "The person this is for: a clear yes from them in their own conversation is enough. Pass that on.", nil
+	case cr.Spec.Task == task.Name:
 		return decidesHere, nil
 	}
-	return "The person you answer, " + where + ".", nil
+	return "The person you answer, right here: ask them to say yes to it by its name. Once they do, call approveChange with their words in askedFor. " + theyDecide, nil
 }
 
 // whilePaused tells whether a change runs on a paused app (E-569): its

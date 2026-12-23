@@ -165,7 +165,7 @@ func TestSetupPlan(t *testing.T) {
 	defer gateway.Close()
 	h.server.Models = gateway.URL
 	view, _ := json.Marshal(cell.ModelsView{Configured: true, Providers: []cell.ProviderView{{Name: "acme", Provider: "openai", Model: "big", Fast: "small"}}})
-	if err := h.server.Kube.Create(t.Context(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: string(view)}}); err != nil {
+	if err := h.kube.Create(t.Context(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: string(view)}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, body = h.do("POST", "/v0/setup/plan", "admin", map[string]any{"about": about, "quick": true}); field(body, "read") != "rule" || asked != "" {

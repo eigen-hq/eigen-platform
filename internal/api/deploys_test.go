@@ -373,14 +373,14 @@ func TestAgainDeploy(t *testing.T) {
 	}
 	// Two runs at once: the one that comes second finds the name taken.
 	var old cellv1.Deploy
-	if err := h.server.Kube.Get(context.Background(), client.ObjectKey{Name: "dep-cat"}, &old); err != nil {
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "dep-cat"}, &old); err != nil {
 		t.Fatal(err)
 	}
 	old.Spec.Input.Kind = "image"
-	if err := h.server.Kube.Update(context.Background(), &old); err != nil {
+	if err := h.kube.Update(context.Background(), &old); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.server.Kube.Create(context.Background(), ranDeploy(followName(&old), "git", "elsewhere", "")); err != nil {
+	if err := h.kube.Create(context.Background(), ranDeploy(followName(&old), "git", "elsewhere", "")); err != nil {
 		t.Fatal(err)
 	}
 	if code, body := h.do("POST", "/v0/deploys/dep-cat/again", "admin", nil); code != 409 || !strings.Contains(field(body, "error").(string), "already") {

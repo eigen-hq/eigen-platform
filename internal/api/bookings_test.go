@@ -180,7 +180,7 @@ func TestBookMachine(t *testing.T) {
 	state("starting")
 	n := node("acme-2", false, false, "203.0.113.2")
 	n.CreationTimestamp = metav1.NewTime(time.Now().Add(time.Second))
-	if err := h.server.Kube.Create(ctx, n); err != nil {
+	if err := h.kube.Create(ctx, n); err != nil {
 		t.Fatal(err)
 	}
 	pass()
@@ -188,7 +188,7 @@ func TestBookMachine(t *testing.T) {
 	state("joining")
 	calls("joining /machines/m1/state")
 	n.Status.Conditions[0].Status = corev1.ConditionTrue
-	if err := h.server.Kube.Status().Update(ctx, n); err != nil {
+	if err := h.kube.Status().Update(ctx, n); err != nil {
 		t.Fatal(err)
 	}
 	pass()
@@ -197,14 +197,14 @@ func TestBookMachine(t *testing.T) {
 	calls("joined /machines/m1/state")
 
 	// A Node that is only missing is no reason to tell the host.
-	if err := h.server.Kube.Delete(ctx, n); err != nil {
+	if err := h.kube.Delete(ctx, n); err != nil {
 		t.Fatal(err)
 	}
 	pass()
 	state("joined")
 	calls()
 	n.ResourceVersion = ""
-	if err := h.server.Kube.Create(ctx, n); err != nil {
+	if err := h.kube.Create(ctx, n); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.server.setLeaving(ctx, "acme-2", "1 anna"); err != nil {
@@ -213,7 +213,7 @@ func TestBookMachine(t *testing.T) {
 	pass()
 	state("leaving")
 	calls()
-	if err := h.server.Kube.Delete(ctx, n); err != nil {
+	if err := h.kube.Delete(ctx, n); err != nil {
 		t.Fatal(err)
 	}
 	pass()
@@ -252,7 +252,7 @@ func TestBookMachineRefused(t *testing.T) {
 		t.Errorf("a cell nobody hosts: %d", code)
 	}
 	var keys corev1.SecretList
-	if err := h.server.Kube.List(context.Background(), &keys, client.InNamespace(metav1.NamespaceSystem)); err != nil || len(keys.Items) != 0 {
+	if err := h.kube.List(context.Background(), &keys, client.InNamespace(metav1.NamespaceSystem)); err != nil || len(keys.Items) != 0 {
 		t.Errorf("a key without a machine: %v %v", keys.Items, err)
 	}
 }

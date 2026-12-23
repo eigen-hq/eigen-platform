@@ -1460,7 +1460,7 @@ var ask = tool{
 	Description: "Ask the person who gave you the task one question you cannot go on without: information or a decision only they have. " +
 		"In a task another agent asked for, the question goes to that agent, which asks the person in turn if it must. " +
 		"Your turn ends after this call's turn and the task waits for their reply, which comes as the next message. " +
-		"Never ask to approve a change: propose it, an admin approves it. " +
+		"Never ask to approve a change: propose it and read who decides. " +
 		"When the answer is a choice, give the choices as options: the person picks one with a click or writes their own.",
 	Params: map[string]any{"type": "object", "required": []string{"question"}, "properties": map[string]any{
 		"question": map[string]any{"type": "string", "description": "The question, in plain text, at most 2000 characters."},

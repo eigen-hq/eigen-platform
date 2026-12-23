@@ -96,7 +96,7 @@ func TestWhoDecides(t *testing.T) {
 	}
 	remove := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "remove", DeleteData: true, Task: "ask-1"}}
 	for person, want := range map[string]string{
-		"admin-user":  `The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), and name no other place, person or change number. If they write something else first, propose it again before you ask again.`,
+		"admin-user":  decidesHere,
 		"viewer-user": "Not the person you answer: an admin has to, on the console's Changes page.",
 	} {
 		task := taskRef{Name: "ask-1", Requester: cellv1.Requester{Kind: "Human", Name: person, ID: "uid-" + person}}
@@ -104,9 +104,19 @@ func TestWhoDecides(t *testing.T) {
 			t.Errorf("%s: %q %v", person, got, err)
 		}
 	}
-	// Another task's change has no button under this one's answer.
+	// Another task's change is approved by its name, right here too.
 	remove.Spec.Task = "ask-2"
-	if got, err := h.server.whoDecides(context.Background(), taskRef{Name: "ask-1", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}}, remove); err != nil || got != "The person you answer, on the console's Changes page." {
+	if got, err := h.server.whoDecides(context.Background(), taskRef{Name: "ask-1", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}}, remove); err != nil || strings.Contains(got, "console") || !strings.Contains(got, "a clear yes here is enough") {
 		t.Errorf("another task's: %q %v", got, err)
+	}
+	// Whoever owns an app decides on it in the talk as an admin does.
+	own := installed("mine", "oidc")
+	own.Spec.Owner = "viewer-user"
+	if err := h.kube.Create(context.Background(), own); err != nil {
+		t.Fatal(err)
+	}
+	remove.Spec.App, remove.Spec.Task = "mine", "ask-1"
+	if got, err := h.server.whoDecides(context.Background(), taskRef{Name: "ask-1", Requester: cellv1.Requester{Kind: "Human", Name: "viewer-user", ID: "uid-viewer-user"}}, remove); err != nil || got != decidesHere {
+		t.Errorf("an owner's own app: %q %v", got, err)
 	}
 }

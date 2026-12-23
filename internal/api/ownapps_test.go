@@ -128,7 +128,7 @@ func TestOwnerRemoves(t *testing.T) {
 		t.Fatalf("the owner removes their app: %d %v", code, body)
 	}
 	var crs cellv1.ChangeRequestList
-	if err := h.server.Kube.List(t.Context(), &crs); err != nil {
+	if err := h.kube.List(t.Context(), &crs); err != nil {
 		t.Fatal(err)
 	}
 	if len(crs.Items) != 1 {
@@ -163,7 +163,7 @@ func TestMyOwnApps(t *testing.T) {
 		t.Errorf("a start while only admins may: %d %v", code, body)
 	}
 	everyone := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnAppsPolicy}, Data: map[string]string{"who": "everyone"}}
-	if err := h.server.Kube.Create(t.Context(), everyone); err != nil {
+	if err := h.kube.Create(t.Context(), everyone); err != nil {
 		t.Fatal(err)
 	}
 	if _, body := h.do("GET", "/v0/me/own-apps", "none", nil); field(body, "may") != true {
@@ -189,7 +189,7 @@ func TestMyOwnApps(t *testing.T) {
 		t.Error("a new commit's run is its starter's account's, not a later account's of the same name")
 	}
 	follow.Spec.Start.At = metav1.Now()
-	if err := h.server.Kube.Create(t.Context(), follow); err != nil {
+	if err := h.kube.Create(t.Context(), follow); err != nil {
 		t.Fatal(err)
 	}
 	if code, body := h.do("GET", "/v0/deploys/follow", "none", nil); code != 200 {
@@ -200,7 +200,7 @@ func TestMyOwnApps(t *testing.T) {
 	for _, n := range []string{"one", "two"} {
 		d := ownDeploy(n, "none-user", "personal")
 		d.Spec.Start.At = metav1.Now()
-		if err := h.server.Kube.Create(t.Context(), d); err != nil {
+		if err := h.kube.Create(t.Context(), d); err != nil {
 			t.Fatal(err)
 		}
 	}

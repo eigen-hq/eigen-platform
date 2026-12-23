@@ -691,7 +691,7 @@ paths:
         and send what differs; an entry marked remove takes it away. It
         becomes a merge patch on the manifest and goes through the app's
         approval like PATCH /v0/apps/{name}: a personal app's owner decides
-        their own and an admin any (E-692), an agent's waits for an admin
+        their own and an admin any (E-692), an agent's waits for a yes
         unless it can be undone (E-95). How the app signs people in itself stays as installed (409
         login-fixed); the cell's sign-in in front of it and the limit to the
         company network are its reach (setReach). A personal app keeps the cell's login, no ports, names or
@@ -892,7 +892,7 @@ paths:
         reach is `reach` of GET /v0/apps/{name}. It is a change like
         PATCH /v0/apps/{name}: an agent's change that lets in nobody new
         applies itself, and a wider one when a person asked for it
-        (`askedFor`); else it waits for an admin (E-690). 409
+        (`askedFor`); else it waits for a yes (E-690). 409
         reach-same when the app has it already; reach-personal for a
         personal app, which keeps the cell's sign-in; reach-no-web for one
         nobody opens in a browser; reach-open-ports for `network` on an app
@@ -1090,7 +1090,7 @@ paths:
         app's limits now are `access.limits` of GET /v0/apps/{name}. It is a
         change like PATCH /v0/apps/{name}: an agent's change that only
         tightens applies itself and the admins are told, a looser one when a
-        person asked for it (`askedFor`); else it waits for an admin. The ingress forgets a visitor who paused longer
+        person asked for it (`askedFor`); else it waits for a yes. The ingress forgets a visitor who paused longer
         than the gap between two allowed requests, who then starts afresh; a
         caller that keeps calling stays held. 409 limits-no-web for an app
         without a web address.
@@ -1127,7 +1127,7 @@ paths:
         app's pods start again with it. On a hosted cell it is at most the
         host's ceiling. A change like PATCH /v0/apps/{name}: an agent's that
         lowers it applies itself, a higher one when a person asked for it
-        (`askedFor`); else it waits for an admin.
+        (`askedFor`); else it waits for a yes.
       requestBody:
         required: true
         content:
@@ -1230,7 +1230,7 @@ paths:
         both apps). Use case: "the invoice app may read the CRM's
         customers, for Sales only" is `[{"app": "crm", "groups":
         ["sales"]}]` on the invoice app. An admin's call decides it; an
-        agent's waits for an admin. 400 with what to do when the
+        agent's waits for a yes. 400 with what to do when the
         app has no sign-in of its own, names itself, an app that is not
         there or offers no tools (MCP), or a group the cell lacks.
       requestBody:
@@ -4874,7 +4874,7 @@ paths:
         change or delete. Each step says what should be true; a step that
         is true already changes nothing. An agent's plan runs at once when an
         admin asked for all of it (askedFor, with every app, group and person
-        in it) and it deletes nothing. Else it waits for an admin,
+        in it) and it deletes nothing. Else it waits for a yes,
         who approves the whole plan at once in the task; send the whole
         job in one call, and call again to replace it. The steps run in
         order as that admin and stop at the first that fails: the steps
@@ -6760,7 +6760,7 @@ paths:
         its volumes, its database and its bucket go for good. Its backups
         stay, so it can come back from the newest; the change's reason says
         when that was done, or that no backup holds it, since none is taken
-        first. An agent's always waits for an admin's approval; it fails if an app of
+        first. An agent's always waits for a yes; it fails if an app of
         the name is installed again before it runs. 409 while an app of
         that name is installed, 404 when no removed app of that name left
         data. An agent on a task about the cell may propose it.
