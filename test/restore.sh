@@ -81,7 +81,7 @@ llm=sk-$(rand)
 kc -n cell-system create secret generic cell-agent-llm --from-literal=order=anthropic --from-literal=anthropic.provider=anthropic --from-literal=anthropic.apiKey="$llm" >/dev/null
 kc -n cell-system patch configmap cell-company --type merge -p '{"data":{"name":"Bakery Berg"}}' >/dev/null
 since=$(date -u +%FT%TZ)
-kc patch agents.cell.internal ops --type merge -p '{"spec":{"askFirst":["restartApp"]}}' >/dev/null
+kc patch agents.cell.internal ops --type merge -p '{"spec":{"askFirst":["restart"]}}' >/dev/null
 settings() { kc -n cell-system get configmap cell-settings-backup -o jsonpath="{.data.$1}"; }
 copied() { [[ $(settings saved) > $since ]]; }
 within 8 "what was set does not reach the target" copied
@@ -118,7 +118,7 @@ person sign-in || fail "the person cannot sign in on the new cell"
 [[ $(settings from) == 2* && -z $(settings missing) ]] || fail "the settings did not come back whole: $(kc -n cell-system get configmap cell-settings-backup -o jsonpath='{.data}')"
 [ "$(kc -n cell-system get secret cell-agent-llm -o jsonpath='{.data.anthropic\.apiKey}' | base64 -d)" = "$llm" ] || fail "the provider's key did not come back"
 [ "$(kc -n cell-system get configmap cell-company -o jsonpath='{.data.name}')" = "Bakery Berg" ] || fail "the company's name did not come back"
-[ "$(kc get agents.cell.internal ops -o jsonpath='{.spec.askFirst}')" = '["restartApp"]' ] || fail "the agent does not ask first any more"
+[ "$(kc get agents.cell.internal ops -o jsonpath='{.spec.askFirst}')" = '["restart"]' ] || fail "the agent does not ask first any more"
 within 10 "no base backup of the accounts from the new cell" completed identity-db
 healthy() { ! kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'identity-db-backup'; }
 within 5 "the new cell warns about the backup of the accounts" healthy

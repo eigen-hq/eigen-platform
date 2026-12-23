@@ -103,7 +103,7 @@ func TestSettingsComeBack(t *testing.T) {
 		configOf(cell.BackupSettings, map[string]string{cell.RetentionKey: "60"}),
 		configOf(cell.FilesConfig, map[string]string{cell.FilesLimitKey: "2147483648", cell.FilesStatusKey: `{"diskSize": 1}`}),
 		configOf(cell.PlatformUpdates, map[string]string{"state": `{"latest": "v9"}`}),
-		&cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops"}, Spec: cellv1.AgentSpec{Kinds: []string{"ask"}, Apps: []string{"*"}, Tools: []string{"*"}, AskFirst: []string{"restartApp"}}},
+		&cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops"}, Spec: cellv1.AgentSpec{Kinds: []string{"ask"}, Apps: []string{"*"}, Tools: []string{"*"}, AskFirst: []string{"restart"}}},
 		&cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "packer"}, Spec: cellv1.AgentSpec{Kinds: []string{"package"}, Apps: []string{"*"}, Tools: []string{"getApp"}}},
 		&cellv1.MCPServer{ObjectMeta: metav1.ObjectMeta{Name: "crm"}, Spec: cellv1.MCPServerSpec{Endpoint: "https://crm.example.com/mcp"}},
 	)
@@ -174,7 +174,7 @@ func TestSettingsComeBack(t *testing.T) {
 	}
 	var agents cellv1.AgentList
 	var servers cellv1.MCPServerList
-	if err := next.List(ctx, &agents); err != nil || len(agents.Items) != 1 || agents.Items[0].Name != "ops" || !slices.Equal(agents.Items[0].Spec.AskFirst, []string{"restartApp"}) {
+	if err := next.List(ctx, &agents); err != nil || len(agents.Items) != 1 || agents.Items[0].Name != "ops" || !slices.Equal(agents.Items[0].Spec.AskFirst, []string{"restart"}) {
 		t.Errorf("agents %+v %v", agents.Items, err)
 	}
 	if err := next.List(ctx, &servers); err != nil || len(servers.Items) != 1 || servers.Items[0].Spec.Endpoint != "https://crm.example.com/mcp" {
