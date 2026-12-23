@@ -2,11 +2,12 @@
 // starts hidden.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { factsOf, hidden, jobOf, labelOf, long } from "../src/lib/finish.ts";
+import { FILES, factsOf, hidden, jobOf, labelOf, long } from "../src/lib/finish.ts";
 
 test("a handoff reads as a person says it", () => {
   assert.equal(jobOf({ operation: "setMail", says: "Sets the SMTP server", enter: ["password"] }).button, "Connect it");
   assert.deepEqual(jobOf({ operation: "newOne", says: "Does something new", enter: [] }), { title: "Does something new", button: "Go ahead" });
+  assert.equal(jobOf({ operation: "moveOutName", says: "x", enter: [] }).button, `Download ${FILES.moveOutName}`);
   assert.equal(labelOf("values.SMTP_PASSWORD"), "SMTP password");
   assert.equal(labelOf("secretKey"), "Secret key");
   assert.equal(labelOf("timeZone"), "Time zone");
