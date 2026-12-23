@@ -4,7 +4,7 @@
   let { first, more }: { first: string; more: number } = $props();
 </script>
 
-<div class="vad" role="img" aria-label="{first}{more ? ` and ${more} more addresses` : ''}, encrypted">
+<div class="vad" role="img" aria-label="{first}{more ? ` and ${more} more ${more === 1 ? "address" : "addresses"}` : ''}, encrypted">
   <Icon name="lock" size={14} /><span class="dm">{first}</span>{#if more}<span class="mo">+{more}</span>{/if}
 </div>
 

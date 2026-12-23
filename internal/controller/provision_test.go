@@ -97,7 +97,7 @@ func TestProvisionApp(t *testing.T) {
 	if err := p.record(ctx, app, n, nil); err != nil {
 		t.Fatal(err)
 	}
-	if c := condition(); c == nil || c.Status != metav1.ConditionTrue || c.Message != "1 people may use it, as the identity has them" {
+	if c := condition(); c == nil || c.Status != metav1.ConditionTrue || c.Message != "1 person may use it, as the identity has them" {
 		t.Errorf("synced: %+v", c)
 	}
 	if err := p.record(ctx, app, 0, errors.New("HTTP 401")); err != nil {

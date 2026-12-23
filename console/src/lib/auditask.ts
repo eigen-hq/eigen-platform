@@ -20,7 +20,7 @@ export function spanOf(q: string, now = Date.now()): Span | undefined {
   const n = q.match(/\b(?:last|past)\s+(\d{1,2})\s+(day|week)s?\b/);
   if (n) {
     const days = Number(n[1]) * (n[2] === "week" ? 7 : 1);
-    return { from: midnight(now, 1 - days), to: now, label: `the last ${days} days` };
+    return { from: midnight(now, 1 - days), to: now, label: days === 1 ? "today" : `the last ${days} days` };
   }
   if (/\byesterday\b/.test(q)) return { from: midnight(now, -1), to: midnight(now), label: "yesterday" };
   if (/\b(today|this morning|tonight)\b/.test(q)) return { from: midnight(now), to: now, label: "today" };

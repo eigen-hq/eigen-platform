@@ -27,7 +27,7 @@
   {@const m = mark(hostLogo(h.host))}
   <div class="prow" class:fresh={h.new}>
     {#if m}<AppIcon title={h.host} mark={m} size={32} />{:else}<span class="mt neu"><Icon name="globe" /></span>{/if}
-    <span class="nm">{h.host}<small>{(h.lookups + h.refused).toLocaleString("en")} times, last {ago(h.last)}</small></span>
+    <span class="nm">{h.host}<small>{(h.lookups + h.refused).toLocaleString("en")} {h.lookups + h.refused === 1 ? "time" : "times"}, last {ago(h.last)}</small></span>
     <span class="tr">
       <span class="days" role="img" aria-label="Looked up on {h.days.filter((d) => d > 0).length} of 7 days">
         {#each h.days as d, i (i)}<i class:none={!d} style:--z="{d ? 4 + Math.sqrt(d / most) * 6 : 3}px" style:--c={theme.level ? theme.ramp(i * 0.08) : undefined} title="{day(i)}: {d}"></i>{/each}

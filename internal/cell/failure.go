@@ -78,10 +78,10 @@ func Took(d time.Duration) string {
 		if n == 0 {
 			continue
 		}
-		out := count(int(n), u.name)
+		out := Count(int(n), u.name)
 		if i+1 < len(units) {
 			if m := (d - n*u.size) / units[i+1].size; m > 0 {
-				out += " " + count(int(m), units[i+1].name)
+				out += " " + Count(int(m), units[i+1].name)
 			}
 		}
 		return out
@@ -89,7 +89,8 @@ func Took(d time.Duration) string {
 	return "less than a second"
 }
 
-func count(n int, unit string) string {
+// Count is n of a thing in words: "1 day", "3 days".
+func Count(n int, unit string) string {
 	if n == 1 {
 		return "1 " + unit
 	}

@@ -22,7 +22,7 @@
   const money = (v: number) => (v > 0 && v < 0.01 ? `under ${cents(0.01)}` : cents(v));
   // What ended by itself: one under way or stopped says nothing yet.
   const ended = (x: { tasks: number; open: number; stopped: number }) => x.tasks - x.open - x.stopped;
-  const took = (s: number) => (s < 90 ? `${Math.max(1, Math.round(s))} seconds` : s < 5400 ? `${Math.round(s / 60)} minutes` : `${Math.round(s / 3600)} hours`);
+  const took = (s: number) => (s < 90 ? plural(Math.max(1, Math.round(s)), "second") : s < 5400 ? `${Math.round(s / 60)} minutes` : `${Math.round(s / 3600)} hours`);
   const each = $derived(ended(report) ? report.spent / report.tasks : 0);
   const name = (m: Report["missed"][number]) => {
     const t = tasks.find((x) => x.name === m.task);
@@ -37,7 +37,7 @@
 </script>
 
 <div class="sums">
-  <div><b>{money(report.spent)}</b><span>in {report.days} days{report.spent ? `, about ${money(each)} a task` : ""}</span></div>
+  <div><b>{money(report.spent)}</b><span>in {plural(report.days, "day")}{report.spent ? `, about ${money(each)} a task` : ""}</span></div>
   {#if report.seconds}<div><b>{took(report.seconds)}</b><span>for a usual task</span></div>{/if}
   {#if report.up + report.down}<div><b>{report.up} of {report.up + report.down}</b><span>rated answers were good</span></div>{/if}
 </div>

@@ -60,7 +60,7 @@
     {#each away.slice(0, 2) as u (u.username)}
       <div>
         <span class="ai"><Icon name="log" size={14} /></span>
-        <span>{first(u)} {days(u) ? `away for ${days(u)} days` : "has not signed in for a while"}<small>Access still active{#if say} · <button class="lk2" onclick={() => say(`Lock ${u.name || u.username}'s access`)}>lock it</button>{/if}</small></span>
+        <span>{first(u)} {days(u) ? `away for ${plural(days(u), "day")}` : "has not signed in for a while"}<small>Access still active{#if say} · <button class="lk2" onclick={() => say(`Lock ${u.name || u.username}'s access`)}>lock it</button>{/if}</small></span>
       </div>
     {/each}
   </div>

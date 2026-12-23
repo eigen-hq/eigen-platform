@@ -490,7 +490,7 @@ func (s *Server) downloadExport(w http.ResponseWriter, r *http.Request, _ *Calle
 		files++
 		return copyToZip(r.Context(), zw, st, folder, o)
 	})
-	actionDetail(r.Context(), fmt.Sprintf("%d files", files))
+	actionDetail(r.Context(), count(files, "file", "files"))
 	if err == nil {
 		err = zw.Close()
 	}
@@ -1277,13 +1277,13 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 		}
 		bucket := "none"
 		if a.Bucket {
-			bucket = fmt.Sprintf("%d files, %s", a.BucketObjects, humanBytes(a.BucketBytes))
+			bucket = fmt.Sprintf("%s, %s", count(int(a.BucketObjects), "file", "files"), humanBytes(a.BucketBytes))
 		}
 		state := "complete"
 		if a.Phase != cellv1.RunCompleted {
 			state = "failed: " + a.Message
 		}
-		p("| %s | %d files, %s | %s | %s | %s |\n", cmp.Or(a.Title, a.Name), a.Files, humanBytes(a.Bytes), db, bucket, state)
+		p("| %s | %s, %s | %s | %s | %s |\n", cmp.Or(a.Title, a.Name), count(int(a.Files), "file", "files"), humanBytes(a.Bytes), db, bucket, state)
 	}
 	p("\n## The rest\n\n")
 	for _, part := range x.Parts {
@@ -1311,15 +1311,15 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 func partCount(p cellv1.ExportPart) string {
 	switch p.Name {
 	case "mail":
-		return fmt.Sprintf("%d mailboxes, %d messages, %s", p.Count, p.Messages, humanBytes(p.Bytes))
+		return fmt.Sprintf("%s, %s, %s", count(int(p.Count), "mailbox", "mailboxes"), count(int(p.Messages), "message", "messages"), humanBytes(p.Bytes))
 	case "people":
-		return fmt.Sprintf("%d people", p.Count)
+		return count(int(p.Count), "person", "people")
 	case "groups":
-		return fmt.Sprintf("%d groups", p.Count)
+		return count(int(p.Count), "group", "groups")
 	case "knowledge":
-		return fmt.Sprintf("%d entries", p.Count)
+		return count(int(p.Count), "entry", "entries")
 	case "manifests":
-		return fmt.Sprintf("%d apps", p.Count)
+		return count(int(p.Count), "app", "apps")
 	}
 	return humanBytes(p.Bytes)
 }

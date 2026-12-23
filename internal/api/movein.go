@@ -726,7 +726,7 @@ func (s *Server) beginMove(ctx context.Context, req moveInRequest, c *Caller) (*
 	}
 	s.holdMove(v)
 	affects(ctx, "export/"+src.folder)
-	actionDetail(ctx, fmt.Sprintf("from %s: %d apps, %d people", src.index.Cell, len(p.Apps), p.People.New))
+	actionDetail(ctx, fmt.Sprintf("from %s: %s, %s", src.index.Cell, count(len(p.Apps), "app", "apps"), count(p.People.New, "person", "people")))
 	started = true
 	go func() {
 		defer unlock()
@@ -963,7 +963,7 @@ func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePrev
 		s.moving.step("knowledge", func(m *moveStep) { m.Done++ })
 	}
 	if missing > 0 {
-		return fmt.Errorf("%d entries stay out: their owners did not come", missing)
+		return fmt.Errorf("%s out: their owners did not come", count(missing, "entry stays", "entries stay"))
 	}
 	return nil
 }

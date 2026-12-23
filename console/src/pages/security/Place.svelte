@@ -49,14 +49,14 @@
     <span class="o">{#if logo}<AppIcon title={p.host} mark={logo} size={40} />{:else}<Icon name="globe" size={26} />{/if}</span>
     <div><p class="host">{p.host}</p><p class="q">{p.fresh ? "new, " : ""}since {day(p.first)}, last {ago(p.last)}</p></div>
   </div>
-  <Piles height={104} label="{total.toLocaleString('en')} lookups in 7 days" days={p.days.map((d, i) => ({ when: weekday(i), note: `${d.toLocaleString("en")} times`, up: d }))} />
+  <Piles height={104} label="{total.toLocaleString('en')} lookups in 7 days" days={p.days.map((d, i) => ({ when: weekday(i), note: `${d.toLocaleString("en")} ${d === 1 ? "time" : "times"}`, up: d }))} />
   <p class="sh-p">{total.toLocaleString("en")} {total === 1 ? "time" : "times"}{p.refused ? `, ${p.refused.toLocaleString("en")} refused` : ""}</p>
 
   <h3 class="sh-h">Who goes there</h3>
   <div class="pcard">
     {#each p.by as { app: a, h } (a.name)}
       {@const said = doing.said[a.name]}
-      <Row title={a.title} note="{(h.lookups + h.refused).toLocaleString('en')} times, since {day(h.first)}">
+      <Row title={a.title} note="{(h.lookups + h.refused).toLocaleString('en')} {h.lookups + h.refused === 1 ? 'time' : 'times'}, since {day(h.first)}">
         {#snippet lead()}<AppIcon title={a.title} mark={appMark(a.name)} size={32} />{/snippet}
         {#snippet trail()}{#if h.expected}<Ok text="expected" />{:else if h.refused && !h.lookups}<span class="zs off"><i></i>refused</span>{:else if h.new}<span class="zs warn"><i></i>new</span>{/if}{/snippet}
       </Row>

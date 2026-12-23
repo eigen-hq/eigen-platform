@@ -43,6 +43,11 @@ func TestJudgeCapacity(t *testing.T) {
 		!strings.Contains(v.Reasons[0], "past 75% in 15 days") {
 		t.Errorf("disk: %+v %v", v.Add, v.Reasons)
 	}
+	for left, want := range map[float64]string{1.5: "past 75% in 1 day.", 0.5: "past 75% today.", -1: "past 75% already."} {
+		if v = Judge(machines(4*g), nil, nil, &DiskRoom{Size: 100 * g, Used: int64((75 - left) * float64(g)), Growth: g}); !strings.Contains(v.Reasons[0], want) {
+			t.Errorf("%v days left: %v", left, v.Reasons)
+		}
+	}
 	// m2's 12 GiB of apps do not fit in the 10 GiB m1 has left.
 	if v = Judge(machines(12*g), nil, nil, nil); v.Spare == nil || v.Spare.Machine != "m2" || v.Spare.Short != 2*g || v.Add.Memory != 2*g {
 		t.Errorf("spare: %+v %+v", v.Spare, v.Add)

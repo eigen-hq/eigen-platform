@@ -141,7 +141,7 @@
   </div>
 {/each}
 {#if !all && gets.length > few}
-  <div class="pline0 more"><button type="button" class="lk" onclick={() => (all = true)}>{gets.length - few} more things {title} gets</button></div>
+  <div class="pline0 more"><button type="button" class="lk" onclick={() => (all = true)}>{gets.length - few} more {gets.length - few === 1 ? "thing" : "things"} {title} gets</button></div>
 {/if}
 {#if groups?.length}
   <div class="prow"><span class="mt neu"><Icon name="team" /></span><span class="nm">Open to {list(groups)}</span></div>

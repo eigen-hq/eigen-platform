@@ -66,7 +66,7 @@
   const away = $derived<Out[]>(app.copyOf ? [] : [
     ...(s.bound?.hosts ?? [])
       .toSorted((a, b) => Number(b.new) - Number(a.new) || b.lookups + b.refused - a.lookups - a.refused)
-      .map((h): Out => ({ key: h.host, icon: "globe", logo: mark(hostLogo(h.host)), title: h.host, note: h.refused ? "it tried, and may not" : `${h.new ? "new, " : ""}${h.lookups.toLocaleString("en")} times`, off: h.refused > 0, live: !h.refused && recent(h.last), open: () => ((s.way = h.host), s.show("way")) })),
+      .map((h): Out => ({ key: h.host, icon: "globe", logo: mark(hostLogo(h.host)), title: h.host, note: h.refused ? "it tried, and may not" : `${h.new ? "new, " : ""}${h.lookups.toLocaleString("en")} ${h.lookups === 1 ? "time" : "times"}`, off: h.refused > 0, live: !h.refused && recent(h.last), open: () => ((s.way = h.host), s.show("way")) })),
     ...(app.mail?.relay ? [{ key: "relay", icon: "mail" as const, title: app.mail.relay, note: "carries its mail", open: () => s.show("mail") }] : []),
     ...list(s.needs.outbound).map(obj).map((o, i): Out => ({ key: `o${i}`, icon: o.address ? "lan" : "net", title: String(o.purpose || o.address || `Port ${o.port || "any"}`), note: o.address ? "in your network" : o.port ? `port ${o.port}` : "every port", open: () => s.show("outside") })),
   ]);

@@ -555,7 +555,9 @@ func modelError(err error) string {
 		if limit := h.Get("X-Ratelimit-Limit"); limit != "" && h.Get("X-Ratelimit-Remaining") == "0" {
 			wait := "later"
 			if s, perr := strconv.Atoi(h.Get("X-Ratelimit-Reset")); perr == nil {
-				wait = fmt.Sprintf("in %d minutes", (s+59)/60)
+				if wait = "in a minute"; s > 60 {
+					wait = fmt.Sprintf("in %d minutes", (s+59)/60)
+				}
 			}
 			return fmt.Sprintf("the cell's limit of %s tokens per hour is used up; ask again %s, or raise the limit on the AI page, under Models and budgets", limit, wait)
 		}

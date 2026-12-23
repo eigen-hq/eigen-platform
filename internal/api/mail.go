@@ -294,7 +294,7 @@ func counted(people []string) []string {
 	if len(people) == 0 {
 		return people
 	}
-	return []string{fmt.Sprintf("%d people (an admin sees who under Addresses and mail)", len(people))}
+	return []string{count(len(people), "person", "people") + " (an admin sees who under Addresses and mail)"}
 }
 
 // getMailDomain shows the DNS records the own server would need with the

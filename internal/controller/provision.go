@@ -169,8 +169,12 @@ func syncPeople(ctx context.Context, c *scim.Client, users []keycloak.User, may 
 // record keeps the outcome as the app's condition Provisioned, written
 // only when it changed.
 func (p *Provisioner) record(ctx context.Context, app *cellv1.App, people int, failed error) error {
+	who := fmt.Sprintf("%d people", people)
+	if people == 1 {
+		who = "1 person"
+	}
 	c := metav1.Condition{Type: condProvisioned, Status: metav1.ConditionTrue, Reason: "PeopleUpToDate",
-		Message: fmt.Sprintf("%d people may use it, as the identity has them", people), ObservedGeneration: app.Generation}
+		Message: who + " may use it, as the identity has them", ObservedGeneration: app.Generation}
 	if failed != nil {
 		c.Status, c.Reason = metav1.ConditionFalse, "PeopleNotUpToDate"
 		c.Message = "The app does not know its newest people yet. The platform tries again every minute. " + failed.Error()

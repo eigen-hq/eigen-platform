@@ -4,6 +4,7 @@
   // locks a door asks for, the apps behind it. The first lock shows how
   // long a password has to be, the second is the switch for the second
   // factor; whoever has none yet stands before it.
+  import { plural } from "../../lib/text";
   import { api, must } from "../../lib/api/client";
   import { logoKeys, mark } from "../../lib/logos";
   import { firstName, initials, nameOf, type App, type User } from "../../lib/team";
@@ -70,7 +71,7 @@
     </li>
     <li class="in">
       <span class="ic">{#each apps.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={28} />{/each}</span>
-      <b>{apps.length} apps</b>{@render way(!p.secondFactorRequired)}
+      <b>{plural(apps.length, "app")}</b>{@render way(!p.secondFactorRequired)}
     </li>
   </ol>
   {#if said}<Notice>{said}</Notice>{/if}

@@ -224,7 +224,7 @@ func (s *Server) setReachRules(w http.ResponseWriter, r *http.Request, c *Caller
 	if app.Spec.RulesNarrow(&next) {
 		risk = "low"
 	}
-	reason := fmt.Sprintf("set who reaches %s and where it connects: %d rules", titleOf(app), len(req.Rules))
+	reason := fmt.Sprintf("set who reaches %s and where it connects: %s", titleOf(app), count(len(req.Rules), "rule", "rules"))
 	if len(req.Rules) == 0 {
 		reason = fmt.Sprintf("take %s's reach rules away: its reach and needs decide again", titleOf(app))
 	}

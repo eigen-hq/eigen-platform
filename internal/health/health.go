@@ -639,7 +639,7 @@ func checkVolumes(ctx context.Context, rd client.Reader) Result {
 	case len(degraded) > 0:
 		r.Severity, r.Detail, r.Grace = Fail, "degraded: "+summary(degraded), 15*time.Minute
 	default:
-		r.Detail = fmt.Sprintf("%d volumes healthy", len(list.Items))
+		r.Detail = cell.Count(len(list.Items), "volume") + " healthy"
 	}
 	return r
 }

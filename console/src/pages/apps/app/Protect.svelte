@@ -38,7 +38,7 @@
   {#snippet link()}{#if s.sees}<a class="lk" href="/security">Security ›</a>{/if}{/snippet}
   {#if check}
     <svelte:element this={s.admin ? "a" : "div"} class="pk" href={s.admin ? MALWARE : undefined}>
-      {#if check.packages}<Dots n={check.packages} bad={finds} label="{check.packages.toLocaleString('en')} packages, {finds ? `${finds} malicious` : 'none known as malicious'}" />{/if}
+      {#if check.packages}<Dots n={check.packages} bad={finds} label="{check.packages.toLocaleString('en')} {check.packages === 1 ? 'package' : 'packages'}, {finds ? `${finds} malicious` : 'none known as malicious'}" />{/if}
       <span class="pl"><b>{check.packages ? plural(check.packages, "package") : found!.text}</b><span class="okm" class:bad={finds > 0} class:warn={!finds && found!.tone !== "ok"}>{#if finds}{finds} malicious{:else if found!.tone === "ok"}<Icon name="check" size={13} />checked {ago(check.at)}{:else if check.packages}{check.index ? "not all could be read" : "not compared yet"}{/if}</span></span>
     </svelte:element>
   {:else}<div class="pk none" title={UNCHECKED}><Icon name="shield" size={18} />My next check looks at it</div>{/if}
