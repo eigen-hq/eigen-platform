@@ -135,6 +135,8 @@
   const boxList = $derived(boxes.v?.mailboxes ?? []);
   const sharedList = $derived(boxes.v?.shared ?? []);
   const without = $derived(withoutMailbox(staffOf(users.v ?? []), boxList, sharedList));
+  /** The company has its mail at a provider and uses nothing of the mail server here: nothing is missing. */
+  const elsewhere = $derived(asleep && !!mail?.configured && !mail.own && !boxList.length && !sharedList.length);
   const heldMail = $derived((quarantine.v?.finds ?? []).filter((f) => f.kind === "mail" && f.state === "held"));
   const ports = $derived((server?.health?.ports?.ports ?? []).filter((p) => p.state !== "open"));
   const latest = $derived((changes.v ?? []).filter((c) => c.app === "cell-mail").sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]);
@@ -317,18 +319,19 @@
     {/if}
 
     {#if server}
-      <Section icon="team" title="Mailboxes" statement={!boxes.v ? "Mailboxes" : without.length ? `${plural(without.length, "person has", "people have")} none yet` : "Everyone has one"}>
+      <Section icon="team" title="Mailboxes" statement={!boxes.v ? "Mailboxes" : elsewhere ? "Yours can stay where they are" : without.length ? `${plural(without.length, "person has", "people have")} none yet` : "Everyone has one"}>
         {#snippet link()}{#if without.length}<button class="lk" onclick={() => (sheet = { of: "add" })}>Add ›</button>{/if}{/snippet}
         {#if boxes.err}<Failure error={boxes.err} onretry={() => load()} />{/if}
-        {#if asleep}<p class="small">The mail server starts with the first one.</p>{/if}
+        {#if elsewhere}<p class="small">Everyone keeps the mail program they use today. Prefer mailboxes in your own house? Add the first one, and my mail server starts.</p>
+        {:else if asleep}<p class="small">The mail server starts with the first one.</p>{/if}
         {#if boxNote}<Notice>{boxNote}</Notice>{/if}
-        <Folk
+        {#if !elsewhere}<Folk
           who={[
             ...[...boxList].sort((x, y) => y.used - x.used).map((m) => ({ key: m.name, name: m.description || m.name, note: m.person === "active" ? (m.used ? bytes(m.used) : "empty") : m.person === "locked" ? "locked" : "person gone", dim: m.person !== "active" })),
             ...without.map((u) => ({ key: `+${u.username}`, name: u.name || u.username, note: "none yet", tone: "warn" as const })),
           ]}
           onpick={(k) => (sheet = k.startsWith("+") ? { of: "add" } : { of: "box", id: k })}
-        />
+        />{/if}
         {#if boxes.v && !asleep}
           {@const a = boxes.v.adminMail}
           {@const fine = a.postmaster.length > 0 && a.abuse.length > 0}
@@ -346,7 +349,7 @@
           {@const use = sharedUse(m.people)}
           <Fan address={m.address} note={use.reads ? `${use.reads} read, ${use.sends || "nobody"} ${use.sends > 1 ? "answer" : "answers"}` : "nobody yet"} people={m.people.map((p) => ({ name: p.name || p.username, on: p.state === "reads", sends: p.sends }))} onopen={() => (sheet = { of: "shared", id: m.name })} />
         {:else}
-          <div class="pline0 end"><button class="b p" onclick={() => (sheet = { of: "new" })}>Make one</button></div>
+          <div class="pline0 end"><button class="b" class:p={!elsewhere} onclick={() => (sheet = { of: "new" })}>Make one</button></div>
         {/each}
       </Section>
     {/if}
@@ -392,17 +395,17 @@
       {/if}
       <Row icon="out" title={m.own ? "Sent by the cell's own server" : m.configured ? `Sent through ${m.host}` : "Nothing is sent yet"} note={m.configured && !m.own ? `from ${m.from}` : ""}>
         {#snippet trail()}
-          {#if server && !m.own}<button class="b p" disabled={doing.busy === "relay"} onclick={useOwn}>Use the cell's own</button>{/if}
+          {#if server && !m.own}<button class="b" class:p={!m.configured} disabled={doing.busy === "relay"} onclick={useOwn}>Use the cell's own</button>{/if}
           <button class="b" onclick={() => (sheet = { of: "relay" })}>{m.configured && !m.own ? "Change" : "Another server"}</button>
         {/snippet}
       </Row>
       {#if asleep}
-        <Row icon="net" title="Records of your domain" note="for mailboxes, and for mail from your own server">
+        <Row icon="net" title="Records of your domain" note={elsewhere ? "only when your mail moves in here" : "for mailboxes, and for mail from your own server"}>
           {#snippet trail()}<button class="b" onclick={() => (sheet = { of: "records" })}>Show</button>{/snippet}
         </Row>
       {/if}
       {#if sendNote}<Notice>{sendNote}</Notice>{/if}
-      {#if server && !m.own}<p class="small">I check port 25 first: many hosting providers block it.</p>{/if}
+      {#if server && !m.own}<p class="small">Before I switch to my own server, I check that its mail gets out.</p>{/if}
       {@render failure("relay")}
       {#if m.configured}
         <Tech cells={[["Sender", m.from ?? "-"], ...(server ? [["Server name", server.host] as [string, string]] : []), ...(!m.own && m.host ? [["Server", `${m.host}, port ${m.port}`] as [string, string], ["Encryption", m.tls ? "TLS" : "STARTTLS"] as [string, string], ["Login", m.username ?? "none"] as [string, string]] : [])]} />
