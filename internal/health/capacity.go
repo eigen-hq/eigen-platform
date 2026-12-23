@@ -124,7 +124,7 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 			add.Disk = upGiB(soon/roomBusy - float64(d.Size))
 			why := fmt.Sprintf("Disks: %s of %s full", Size(float64(d.Used)), Size(float64(d.Size)))
 			if d.Growth > 0 {
-				why += fmt.Sprintf(", growing %s a day: past %d%% in %d days", Size(float64(d.Growth)), int(roomFull*100), int(max(0, days)))
+				why += fmt.Sprintf(", growing %s a day: past %d%% %s", Size(float64(d.Growth)), int(roomFull*100), when(days))
 			}
 			v.Reasons = append(v.Reasons, why+".")
 		}
@@ -333,4 +333,15 @@ func checkCapacity(ctx context.Context, rd client.Reader, all []corev1.Pod, metr
 	}
 	r.Detail = strings.Join(full, " ")
 	return []Result{r}
+}
+
+// when is the day a disk gets full, as people say it.
+func when(days float64) string {
+	switch {
+	case days <= 0:
+		return "already"
+	case days < 1:
+		return "today"
+	}
+	return "in " + cell.Count(int(days), "day")
 }

@@ -2,6 +2,7 @@
 // mail, whether mail for the domain comes to it, its name, the blocklists,
 // the domain's MTA-STS policy and its certificate. The records and the
 // lists' answers stay one look deeper.
+import { plural } from "./text.ts";
 import type { components } from "./api/schema";
 import type { IconName } from "./ui/icons";
 import { ago } from "./time.ts";
@@ -80,7 +81,7 @@ export function mailStates(s: MailServer, now = Date.now()): MailState[] {
     out.push(
       now > Date.parse(h.certificate)
         ? { key: "cert", tone: "warn", icon: "key", text: `The certificate mail apps see expired ${gone < 1 ? "today" : gone === 1 ? "1 day ago" : `${gone} days ago`}, on ${date}. Mail apps refuse to connect until it is renewed.` }
-        : { key: "cert", tone: days < 15 ? "warn" : "ok", icon: "key", text: `Mail apps see a certificate valid until ${date}${days < 15 ? `, in ${days} days, and it is not renewed yet` : ""}.` },
+        : { key: "cert", tone: days < 15 ? "warn" : "ok", icon: "key", text: `Mail apps see a certificate valid until ${date}${days < 15 ? `, ${days < 1 ? "today" : `in ${plural(days, "day")}`}, and it is not renewed yet` : ""}.` },
     );
   }
   out.push({ key: "check", tone: "neutral", icon: "clock", text: `Checked ${ago(h.checked, now)}, again each day. The admins get a mail when something here changes.` });

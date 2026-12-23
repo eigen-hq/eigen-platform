@@ -17,6 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
@@ -290,7 +291,7 @@ func (t *RestoreTester) unhealthy(ctx context.Context, cp *cellv1.App) (failed, 
 			if end.Reason == "OOMKilled" {
 				return "", "the copy ran out of memory", nil
 			}
-			failed = fmt.Sprintf("the data came back, but the app does not start with it Details: %s stopped %d times, last with exit code %d", c.Name, max(c.RestartCount, 1), end.ExitCode)
+			failed = fmt.Sprintf("the data came back, but the app does not start with it Details: %s stopped %s, last with exit code %d", c.Name, cell.Count(int(max(c.RestartCount, 1)), "time"), end.ExitCode)
 		}
 	}
 	if failed != "" {

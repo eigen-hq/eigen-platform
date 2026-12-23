@@ -408,7 +408,7 @@ func adaptedReason(d *cellv1.Deploy) string {
 	case d.Spec.Start.ImageOnly && d.Status.Fit.Project == "":
 		fmt.Fprintf(&b, "Runs the changed copy %s in place of the original; its data and settings stay.", d.Spec.Input.URL)
 	case f.Project != "":
-		fmt.Fprintf(&b, "Takes %s of its project and keeps your changes (%d commits, %d files).", f.Version, f.CommitCount, f.FileCount)
+		fmt.Fprintf(&b, "Takes %s of its project and keeps your changes (%s, %s).", f.Version, cell.Count(int(f.CommitCount), "commit"), cell.Count(int(f.FileCount), "file"))
 	default:
 		fmt.Fprintf(&b, "Takes what is new in your changed copy (commit %s).", f.Copy[:min(7, len(f.Copy))])
 	}

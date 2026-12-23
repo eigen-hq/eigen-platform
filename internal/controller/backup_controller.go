@@ -423,7 +423,7 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	b.Status.Bucket = snap.tag("bucket") != ""
 	b.Status.Dump = snap.tag("dump")
 	b.Status.Keys = snap.tag("keys") == "recorded"
-	msg := fmt.Sprintf("%d volumes", len(b.Status.Claims))
+	msg := cell.Count(len(b.Status.Claims), "volume")
 	if b.Status.Dump != "" {
 		msg += ", the database"
 	}

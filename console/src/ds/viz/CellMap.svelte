@@ -7,6 +7,7 @@
   // stands faded, its lines broken. A tap on anything lights what it is
   // wired to, a second one opens its place. A narrow screen gets the same map
   // upright: as many apps in a row as fit, and the lines run down between them.
+  import { plural } from "../../lib/text";
   import type { AppState } from "../AppIcon.svelte";
   import { icons, type IconName } from "../icons";
   import { mark, type Mark } from "../../lib/logos";
@@ -19,7 +20,7 @@
   let wide = $state(0);
   const m = $derived(wide && wide < 760 ? tall(whole, wide) : whole);
   const gx = $derived(m.frame.x + (m.tall ? 10 : 20));
-  const gate = $derived(`${m.tall ? "" : "one account for "}${m.gate.web - m.gate.open} of ${m.gate.web} apps${m.gate.people ? ` · ${m.gate.people} people` : ""}${m.gate.agents && !m.tall ? ` · ${m.gate.agents} agents` : ""}`);
+  const gate = $derived(`${m.tall ? "" : "one account for "}${m.gate.web - m.gate.open} of ${m.gate.web} apps${m.gate.people ? ` · ${plural(m.gate.people, "person", "people")}` : ""}${m.gate.agents && !m.tall ? ` · ${plural(m.gate.agents, "agent")}` : ""}`);
   // Under the pointer the map shows what a thing is wired to, as a tap does.
   let hov = $state("");
   const look = $derived(sel || hov);

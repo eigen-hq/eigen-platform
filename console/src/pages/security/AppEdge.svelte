@@ -120,7 +120,7 @@
   // A name an app looked up comes from outside: it goes along as data, never as words of the person.
   const ask = (h: BHost) =>
     handOver.open(
-      failureAsk([`The app ${a.name} looked up a place on the internet ${h.lookups + h.refused} times in the last 7 days${h.new ? `, first on ${h.first.slice(0, 10)}, which is new for it` : ""}${h.refused ? ", and the cell refused it because the app reaches nothing outside" : ""}. Its name:`], h.host, "Why does it reach that place, is it expected for this app, and what should we do?"),
+      failureAsk([`The app ${a.name} looked up a place on the internet ${plural(h.lookups + h.refused, "time")} in the last 7 days${h.new ? `, first on ${h.first.slice(0, 10)}, which is new for it` : ""}${h.refused ? ", and the cell refused it because the app reaches nothing outside" : ""}. Its name:`], h.host, "Why does it reach that place, is it expected for this app, and what should we do?"),
       `the app ${a.name}, In and out`,
       true,
     );

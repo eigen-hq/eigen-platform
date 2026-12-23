@@ -4,6 +4,7 @@
   // files the platform read marked, and a file's text with its syntax
   // colored. The tree comes from the deploy page; a file's text when it is
   // opened.
+  import { plural } from "../../lib/text";
   import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -184,7 +185,7 @@
 {:else}
   <div class="ft">
     <label class="find"><DsIcon name="search" size={14} /><input bind:value={filter} placeholder="Find a file" aria-label="Find a file" autocomplete="off" spellcheck="false" /></label>
-    <p class="sum">{count} files{#if used.size} · <i class="rd"></i>{used.size} I read{/if}{#if truncated}; the source has more than listed{/if}</p>
+    <p class="sum">{plural(count, "file")}{#if used.size} · <i class="rd"></i>{used.size} I read{/if}{#if truncated}; the source has more than listed{/if}</p>
     <ul class="tree" role="tree" aria-label="Files of the source">
       {#each lines as r (r.node.path)}
         {@const folder = r.node.kind === "folder"}

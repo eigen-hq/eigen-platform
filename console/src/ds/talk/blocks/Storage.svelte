@@ -2,6 +2,7 @@
   // How full the cell's disks are (E-560, the design's Speicher): the share
   // used and how long the rest lasts at the growth of the last days. What
   // takes the room by kind follows once the API tells it.
+  import { plural } from "../../../lib/text";
   import { api, must } from "../../../lib/api/client";
   import Tank from "../../viz/Tank.svelte";
   import Frame from "./Frame.svelte";
@@ -21,7 +22,7 @@
   function lasts(free: number, growth: number): string {
     if (growth <= 0) return "not growing";
     const days = free / growth;
-    if (days < 14) return `full in about ${Math.max(1, Math.round(days))} days`;
+    if (days < 14) return `full in about ${plural(Math.max(1, Math.round(days)), "day")}`;
     if (days < 60) return `lasts about ${Math.round(days / 7)} weeks`;
     if (days < 730) return `lasts about ${Math.round(days / 30)} months`;
     return "lasts for years";

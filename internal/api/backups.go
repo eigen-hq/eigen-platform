@@ -352,7 +352,7 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 	sort.Strings(names)
 	now := s.now().UTC().Format("20060102-150405")
 	batch := "batch-" + now
-	reason := fmt.Sprintf("manual, by %s, %d apps at once", cell.Who(c.Username), len(names))
+	reason := fmt.Sprintf("manual, by %s, %s at once", cell.Who(c.Username), count(len(names), "app", "apps"))
 	if len(req.Apps) == 0 {
 		reason = "manual, by " + cell.Who(c.Username) + ", all apps at once"
 	}
