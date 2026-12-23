@@ -74,6 +74,7 @@
             </div>
         </#if>
 
+        <#if pageId = "login-update-password" && !wrong && (passwordPolicies.length)??><p class="rule">${msg("cellAtLeast", passwordPolicies.length)}</p></#if>
         <#nested "form">
 
         <#if pageId = "login" && !wrong>

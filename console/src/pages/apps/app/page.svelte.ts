@@ -6,7 +6,7 @@
 import { untrack } from "svelte";
 import { api, ApiError, must, type Api } from "../../../lib/api/client";
 import type { components } from "../../../lib/api/schema";
-import { outage, pausedLine, perDay, purposeName, useLine, workOn } from "../../../lib/apps";
+import { outage, pausedLine, perDay, purposeName, unused, useLine, workOn } from "../../../lib/apps";
 import { headline, obj, open as isOpen, withChange, type Change } from "../../../lib/change";
 import type { Container, Pod } from "../../../lib/container";
 import { andList, madeBy, type Deploy } from "../../../lib/deploy";
@@ -507,7 +507,7 @@ export class AppPage {
     if (a.phase === "Ready" && !isUp(a)) return "It may just be starting. If it does not come back within a few minutes, I say here what is wrong.";
     const m = this.trouble[0]?.message;
     if (isDown(a)) return m ? `${m[0]?.toUpperCase()}${m.slice(1).replace(/\.$/, "")}.` : "It does not pass its health check.";
-    const facts = [this.today ? `${this.today === 1 ? "one person" : `${this.today} people`} signed in today` : this.seen === 0 ? "nobody used it in 30 days" : useLine(this.seen === undefined ? undefined : { ...this.use!, signedIn: this.seen }), a.lastBackup && !a.owner && !a.copyOf ? `backed up ${ago(a.lastBackup.at)}` : "", a.url ? "" : "no web address"].filter(Boolean).join(", ");
+    const facts = [this.today ? `${this.today === 1 ? "one person" : `${this.today} people`} signed in today` : this.seen === 0 ? unused(this.use) : useLine(this.seen === undefined ? undefined : { ...this.use!, signedIn: this.seen }), a.lastBackup && !a.owner && !a.copyOf ? `backed up ${ago(a.lastBackup.at)}` : "", a.url ? "" : "no web address"].filter(Boolean).join(", ");
     return facts ? `${facts[0]!.toUpperCase()}${facts.slice(1)}.` : "Nothing here needs you.";
   });
   acting = $derived(!!this.working || this.badge === "upd");

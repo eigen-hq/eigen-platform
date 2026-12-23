@@ -58,14 +58,20 @@ export function outageLine(down: number[], days: string[]): string {
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
+/** Days an app gets before anyone says that nobody uses it. */
+const SETTLES = 14;
+const isNew = (u: { installedAt?: string } | undefined) => Date.now() - Date.parse(u?.installedAt ?? "") < SETTLES * 864e5;
+/** What it means that nobody signed in to it: a new app only waits for its people. */
+export const unused = (u: { installedAt?: string } | undefined) => (isNew(u) ? "Nobody opened it yet" : "Nobody used it in 30 days");
+
 /** How many used it within 30 days, in a few words; empty when the platform has no number. */
 export function useLine(u: S["MappedApp"]["use"] | undefined): string {
   if (u?.signedIn === undefined) return "";
-  return u.signedIn ? `${plural(u.signedIn, "person", "people")} in 30 days` : "Nobody in 30 days";
+  return u.signedIn ? `${plural(u.signedIn, "person", "people")} in 30 days` : isNew(u) ? "New here" : "Nobody in 30 days";
 }
 
-/** Hardly used: nobody, or under a fifth of those who may open it, signed in within 30 days. */
-export const hardlyUsed = (u: S["MappedApp"]["use"]) => u.signedIn !== undefined && (u.signedIn === 0 || (!!u.mayOpen && u.signedIn / u.mayOpen < 0.2));
+/** Hardly used, once it had time to settle in: nobody, or under a fifth of those who may open it, signed in within 30 days. */
+export const hardlyUsed = (u: S["MappedApp"]["use"]) => u.signedIn !== undefined && !isNew(u) && (u.signedIn === 0 || (!!u.mayOpen && u.signedIn / u.mayOpen < 0.2));
 
 /** An agent's task on the app that runs or is about to. */
 export const workOn = (tasks: Task[], app: string) => tasks.find((t) => t.app === app && (t.phase === "Running" || t.phase === "Pending"));

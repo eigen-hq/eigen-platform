@@ -314,9 +314,13 @@ func (s *Server) getCapabilityMap(w http.ResponseWriter, r *http.Request, c *Cal
 }
 
 // inside are the people of the cell who may sign in: no agents, no support
-// let in, nobody locked or removed.
+// let in, nobody locked or removed, and not the installation's own account
+// once an admin has one of their own.
 func inside(users []keycloak.User) []keycloak.User {
-	return slices.DeleteFunc(users, func(u keycloak.User) bool { return !u.Active || u.Machine || u.Removed != nil || u.Support != nil })
+	spare := spareAdmin(users)
+	return slices.DeleteFunc(users, func(u keycloak.User) bool {
+		return !u.Active || u.Machine || u.Removed != nil || u.Support != nil || spare && u.Username == "admin"
+	})
 }
 
 // uses reads what the platform knows about the use of apps by the people

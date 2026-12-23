@@ -33,6 +33,7 @@ test("an outage is the share of failed checks times their step, per day", () => 
 
 test("hardly used: nobody, or under a fifth of who may open it; unknown is not hardly used", () => {
   assert.equal(hardlyUsed({ signedIn: 0, open: false, storage: 0, installedAt: "" }), true);
+  assert.equal(hardlyUsed({ signedIn: 0, open: false, storage: 0, installedAt: new Date(Date.now() - 864e5).toISOString() }), false, "a new app waits for its people");
   assert.equal(hardlyUsed({ signedIn: 3, mayOpen: 23, open: false, storage: 0, installedAt: "" }), true);
   assert.equal(hardlyUsed({ signedIn: 8, mayOpen: 23, open: false, storage: 0, installedAt: "" }), false);
   assert.equal(hardlyUsed({ open: false, storage: 0, installedAt: "" }), false);

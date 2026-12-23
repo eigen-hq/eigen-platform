@@ -3,7 +3,7 @@
   // second factor, then what stands out, each with what to do about it.
   import { api, ApiError, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
-  import { initials } from "../../../lib/team";
+  import { initials, staffOf } from "../../../lib/team";
   import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "../../../ds/Icon.svelte";
@@ -26,7 +26,7 @@
   $effect(() => void load());
 
   const DAY = 864e5;
-  const people = $derived((d.users ?? []).filter((u) => !u.machine));
+  const people = $derived(staffOf(d.users ?? []));
   const agents = $derived((d.agents ?? []).filter((a) => !a.paused));
   const no2 = $derived(new Set(d.security?.noSecondFactor ?? []));
   const away = $derived(people.filter((u) => u.active && (d.security?.dormant ?? []).includes(u.username)));

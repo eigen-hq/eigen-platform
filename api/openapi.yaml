@@ -9482,6 +9482,7 @@ components:
         name: {type: string}
         title: {type: string, description: "The app's title; its name when it has none."}
         url: {type: string, description: Where the person opens it.}
+        usedFor: {type: string, description: "What it is for in a word, such as Files (E-562)."}
         capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
         personal: {type: boolean, description: "The caller's own app, which they can ask to share with the company (createMyRequest, kind share)."}
     PlatformOperation:
@@ -11239,7 +11240,7 @@ components:
           required: [username, name]
           description: "An account with this name and address exists: the step creates it, and an account that is there with another name or address fails it (409 account-exists), as a plan never changes one. A new one gets an invite by mail if invite is set and the cell sends mail."
           properties:
-            username: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{1,62}$"}
+            username: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{2,62}$"}
             name: {type: string}
             email: {type: string}
             invite: {type: boolean}
@@ -12980,7 +12981,7 @@ components:
       additionalProperties: false
       required: [username, name]
       properties:
-        username: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{1,62}$"}
+        username: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{2,62}$"}
         name: {type: string}
         email: {type: string}
         password: {type: string, x-credential: true, description: Initial password for web logins; not for a machine account.}

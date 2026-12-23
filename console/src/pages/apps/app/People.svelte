@@ -2,7 +2,7 @@
   // Who uses an app and who may (E-578): the faces of those who may, under
   // who that is; filled for who came lately, hollow for who stayed away. Under them how busy each day was, and where it failed.
   import { api, must } from "../../../lib/api/client";
-  import { useLine } from "../../../lib/apps";
+  import { unused, useLine } from "../../../lib/apps";
   import { made } from "../../../lib/deploy";
   import { word, Word } from "../../../lib/soul";
   import { initials } from "../../../lib/team";
@@ -29,8 +29,8 @@
           ? `All ${word(may.length)} came this month`
           : came.length
             ? `${Word(came.length)} of ${may.length} came this month`
-            : "Nobody came this month"
-        : s.seen === 0 ? "Nobody used it in 30 days" : useLine(s.use) || s.who,
+            : unused(s.use)
+        : s.seen === 0 ? unused(s.use) : useLine(s.use) || s.who,
   );
   const groups = $derived([...new Set(app.groups)]);
   // Who has an account goes in, also whoever comes next; a group's members, or one person.

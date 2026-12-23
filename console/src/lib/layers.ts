@@ -5,6 +5,7 @@
 import type { components } from "./api/schema";
 import type { IconName } from "../ds/icons";
 import { needsYou, type Alert } from "./sensor.ts";
+import { staffOf } from "./team.ts";
 import { plural } from "./text.ts";
 import { holesSaid } from "./vulns.ts";
 
@@ -70,7 +71,7 @@ export function edgeToday(p: S["Protection"]) {
 export function layers(p: Parts): Layer[] {
   const out: Layer[] = [];
   if (p.security && p.users) {
-    const people = p.users.filter((u) => u.active && !u.machine);
+    const people = staffOf(p.users).filter((u) => u.active);
     const missing = p.security.noSecondFactor.filter((n) => people.some((u) => u.username === n));
     const who = names(missing.map((n) => first(p.users, n)));
     const required = p.policy?.secondFactorRequired;

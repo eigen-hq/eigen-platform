@@ -828,7 +828,11 @@ type inviteView struct {
 // inviteUser mails an invite link or returns a one-time password. Both are
 // credentials, so they are never logged.
 func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	inv, err := s.invite(keycloak.WithInviter(r.Context(), c.Username), r.PathValue("name"), inviteValid)
+	company, err := cell.ReadCompany(r.Context(), s.Kube)
+	if err != nil {
+		return err
+	}
+	inv, err := s.invite(keycloak.WithInviter(r.Context(), c.Username, company), r.PathValue("name"), inviteValid)
 	if err != nil {
 		return err
 	}

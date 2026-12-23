@@ -21,7 +21,7 @@ To sign out, people open Settings (their initials at the top right) and press **
 
 ## The second factor
 
-A second factor is a 6-digit code from an authenticator app on the person's phone, typed after the password. As the cell ships, everyone needs one. An admin can change that in the sign-in rules. A person who has none yet sets one up before they get in: they scan a code with the authenticator app and type the code it shows.
+A second factor is a 6-digit code from an authenticator app on the person's phone, typed after the password. As the cell ships, everyone needs one. An admin can change that in the sign-in rules. A person who has none yet sets one up before they get in: they scan a code with the authenticator app and type the six digits it shows. On the phone itself there is nothing to scan: **Open the app on this phone** hands the key over.
 
 ## How long a sign-in lasts
 
