@@ -24,6 +24,11 @@ func TestWhyPerson(t *testing.T) {
 	chart := &App{ObjectMeta: metav1.ObjectMeta{Name: "git"}, Spec: AppSpec{Version: "1", Source: Source{Helm: &HelmSource{Repo: "https://c", Chart: "git", Version: "1"}}}}
 	personal := image.DeepCopy()
 	personal.Spec.Owner = "ada"
+	// Without data of its own; the second works on a shared database.
+	empty := image.DeepCopy()
+	empty.Spec.Needs = Needs{}
+	shares := empty.DeepCopy()
+	shares.Spec.Needs.SharedDatabase = "sales"
 	try := image.DeepCopy()
 	try.Spec.CopyOf = &CopyOf{App: "x", Backup: "b", Trial: true}
 	placed := image.DeepCopy()
@@ -84,6 +89,8 @@ func TestWhyPerson(t *testing.T) {
 		"command":                {app: image, action: "command", want: asked, edit: func(s *ChangeRequestSpec) { s.Command = &ChangeCommand{Argv: []string{"occ"}, Effect: EffectChange} }},
 		"deleting command":       {app: image, action: "command", want: yes, edit: func(s *ChangeRequestSpec) { s.Command = &ChangeCommand{Argv: []string{"occ"}, Effect: EffectDelete} }},
 		"command, no backup":     {app: personal, action: "command", want: yes, edit: func(s *ChangeRequestSpec) { s.Command = &ChangeCommand{Argv: []string{"occ"}, Effect: EffectChange} }},
+		"command, no data":       {app: empty, action: "command", want: asked, edit: func(s *ChangeRequestSpec) { s.Command = &ChangeCommand{Argv: []string{"occ"}, Effect: EffectChange} }},
+		"command, shared data":   {app: shares, action: "command", want: yes, edit: func(s *ChangeRequestSpec) { s.Command = &ChangeCommand{Argv: []string{"occ"}, Effect: EffectChange} }},
 		"help":                   {app: image, action: "command", want: alone, edit: func(s *ChangeRequestSpec) { s.Command = &ChangeCommand{Help: []string{"occ"}, Effect: EffectRead} }},
 	} {
 		s := ChangeRequestSpec{App: c.app.Name, Action: c.action}

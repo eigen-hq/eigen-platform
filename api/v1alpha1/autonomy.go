@@ -35,7 +35,7 @@ func (s ChangeRequestSpec) WhyPerson(app *App) string {
 			return "it runs a command in the app that nobody asked for"
 		case s.Command.Effect == EffectDelete:
 			return "the command deletes something in the app"
-		case app == nil || !app.Backed():
+		case app == nil || app.Unbacked():
 			return "the app has no backup to go back to after the command"
 		}
 		return ""

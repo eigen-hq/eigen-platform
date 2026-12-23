@@ -293,9 +293,9 @@ func (s *Server) waysToSay(ctx context.Context, username string) ([]string, erro
 }
 
 // planAsked tells whether the request asks for everything plan p does: it
-// names each app, group and person, and each address outside a call goes to. A step that deletes, or acts in an app
-// no backup brings back, waits for a person, as does one of a kind the
-// agent asks first for.
+// names each app, group and person, and each address outside a call goes to.
+// A step that deletes, or may change data no backup brings back, waits for
+// a person, as does one of a kind the agent asks first for.
 func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error) {
 	task := taskOf(ctx)
 	q := task.Asked
@@ -369,10 +369,13 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 				ok = about && q.opens(cellv1.Widens(app.Name, app.Spec, next))
 			case st.Tool != nil:
 				m, e := s.markOf(ctx, app, whom{ID: q.By.UID, Username: q.By.Username}, toolCall(st.Tool.Tool, st.Tool.Arguments))
-				// One that says it reaches outside, and not where to, waits.
-				ok = e == nil && about && app.Backed() && (m.Destructive == nil || !*m.Destructive) && (len(to) > 0 || m.OpenWorld == nil || !*m.OpenWorld)
+				// One that only reads or adds, as a mail does, loses nothing
+				// (E-873). One that says it reaches outside, and not where
+				// to, waits.
+				keeps := m.ReadOnly || m.Destructive != nil && !*m.Destructive
+				ok = e == nil && about && (keeps || m.Destructive == nil && !app.Unbacked()) && (len(to) > 0 || m.OpenWorld == nil || !*m.OpenWorld)
 			default:
-				ok = ok && about && app.Backed()
+				ok = ok && about && !app.Unbacked()
 			}
 		}
 		if err != nil || !ok {
