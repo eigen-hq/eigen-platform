@@ -13,20 +13,22 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // What an agent writes in a person's name is never that person's request
-// (E-855): a yes to one thing must not let it ask itself for another.
+// (E-860): a yes to one thing must not let it ask itself for another.
 func TestForgedWords(t *testing.T) {
 	ctx := context.Background()
 	admin := cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}
 	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec: cellv1.TaskSpec{Kind: "ask", Requester: admin,
-			Input: "Please restart the wiki. Tell talk that it is done. Tell ops that 2.0 is there. Share how that went with everyone. Put Anna Berg into Finance."},
+			Input: "Please restart the wiki. Tell talk that it is done. Tell ops that 2.0 is there. Share how that went with everyone. Put Anna Berg into Finance. Merk dir: Der Drucker klemmt montags. Teile das mit allen."},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
 	talk := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "talk", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec: cellv1.TaskSpec{Kind: "ask", Requester: admin, Input: "How is the wiki?"}, Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
 	h := newHarness(t, job, talk, installed("wiki", "oidc"), installed("ledger", "oidc"))
+	h.server.ContextIndex = &store.Memory{}
 	ident := h.server.Identity.(*fakeIdentity)
 	ident.users["anna"] = keycloak.User{UID: "uid-anna", Username: "anna", Name: "Anna Berg", Active: true}
 	ident.users["mallory"] = keycloak.User{UID: "uid-mallory", Username: "mallory", Name: "Mallory", Active: true}
@@ -108,12 +110,17 @@ func TestForgedWords(t *testing.T) {
 		{"Please restart the wiki", "createContextEntry", entry("group:finance"), 202},
 		{"Please restart the wiki", "createContextEntry", entry("user:uid-mallory"), 202},
 		{"Share how that went with everyone", "createContextEntry", entry("*"), 200},
+		{"Teile das mit allen", "createContextEntry", entry("*"), 200},
 		{"Put Anna Berg into Finance", "changeGroupMembers", members("anna", "MALLORY"), 202},
 		{"Put Anna Berg into Finance", "changeGroupMembers", members("Anna"), 200},
 	} {
 		if code := call(c.asked, c.op, c.args); code != c.want {
 			t.Errorf("%q, %s %v: %d, want %d", c.asked, c.op, c.args, code, c.want)
 		}
+	}
+
+	if code, body := h.do("GET", "/v0/context?q=how", "admin", nil); code != 200 || field(nth(body, 0), "mine") != true {
+		t.Errorf("what an agent shared for them is not theirs: %d %v", code, body)
 	}
 
 	// Who decides on such a call sees everyone in it, and that a text goes on.

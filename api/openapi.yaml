@@ -5816,7 +5816,9 @@ paths:
         easily see itself, with its evidence: a cause found, a fix that
         worked, a quirk of the app, what a person told you; never a state
         that passes, such as a backup that failed today: cellHealth has
-        that. Give kind word
+        that. A note is for agents' work: what a person wants to share with
+        everyone, a group or someone is knowledge (createContextEntry,
+        through callOperation, with their words in askedFor). Give kind word
         for a term of the company's own ("the cloud" means Files) and rule
         for what it wants done or never done; person, in a task about the
         cell, for what is about the person of your task (what they decide,
@@ -9228,9 +9230,13 @@ paths:
     post:
       operationId: createContextEntry
       description: >-
-        Shares an entry: a text, a link to where the rest lives, or both,
-        with the readers it names. Its owner, the caller, always reads it
-        and alone changes or deletes it.
+        Shares knowledge with everyone, a group or a person: writes an entry,
+        such as a note, a how-to or a decision, that its readers find under
+        Knowledge and agents find with searchContext. It is a text, a link to
+        where the rest lives, or both. Its owner, the caller, always reads it
+        and alone changes or deletes it. Where a person asks an agent to
+        remember something for all or to share a note, this is the way: an
+        agent's own notes (createNote) are for agents' work.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ContextEntryRequest"}}}
