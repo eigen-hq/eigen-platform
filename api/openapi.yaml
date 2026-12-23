@@ -13704,7 +13704,7 @@ components:
             required: [mediaType, text]
             description: "Text, or a file a person sent (E-209): its attachment and name, without text."
             properties:
-              mediaType: {type: string, enum: [text/plain, image/png, image/jpeg, image/gif, image/webp, application/pdf]}
+              mediaType: {type: string, enum: [text/plain, image/png, image/jpeg, image/gif, image/webp, application/pdf, application/zip, application/gzip]}
               text: {type: string}
               attachment: {type: string, description: "The file's ID: getTaskAttachment reads it."}
               name: {type: string, description: "The file's name."}

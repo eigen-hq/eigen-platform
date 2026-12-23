@@ -202,6 +202,8 @@ func TestFileParts(t *testing.T) {
 	}{
 		{part{MediaType: "image/png", Attachment: "x", Name: "a.png"}, true},
 		{part{MediaType: "text/plain", Attachment: "x", Name: "a.txt"}, true},
+		{part{MediaType: typeZip, Attachment: "x", Name: "app.zip"}, true},
+		{part{MediaType: typeGzip, Attachment: "x", Name: "app.tar.gz"}, true},
 		{part{MediaType: "image/png", Attachment: "x"}, false},
 		{part{MediaType: "image/png", Attachment: "x", Name: "a.png", Text: "t"}, false},
 		{part{MediaType: "image/bmp", Attachment: "x", Name: "a.bmp"}, false},

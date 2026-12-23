@@ -7,14 +7,17 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -40,7 +43,7 @@ func TestPlainYes(t *testing.T) {
 // answered, with an own app of theirs and one of someone else.
 func yesHarness(t *testing.T) *harness {
 	t.Helper()
-	talk := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "talk", Annotations: map[string]string{assistantAnnotation: "false"}},
+	talk := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "talk", UID: "uid-talk", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Remove Notes with all its data.", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
 	notes, mine, theirs := installed("notes", "oidc"), installed("assistant-admin", "none"), installed("diary", "none")
@@ -158,6 +161,114 @@ func TestYesInTheConversation(t *testing.T) {
 	var talk cellv1.Task
 	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "talk"}, &talk); err != nil || len(talk.Status.Queued) != 1 || talk.Status.Queued[0].Text != "Und sag mir dann Bescheid." {
 		t.Errorf("the rest of the message: %+v %v", talk.Status.Queued, err)
+	}
+}
+
+// A yes too weak for what is gone for good, or one the agent asks for anew,
+// leads to the question right there, and the next plain yes counts (E-880).
+func TestYesAfterAnotherWord(t *testing.T) {
+	type said struct {
+		text string
+		// approves has the agent take these words for the yes.
+		approves string
+		want     bool
+	}
+	for name, talk := range map[string][]said{
+		"ok, then yes":        {{text: "ok"}, {text: "Ja", want: true}},
+		"ok twice, then yes":  {{text: "ok"}, {text: "okay"}, {text: "Ja, bitte", want: true}},
+		"a question between":  {{text: "Was geht dabei verloren?"}, {text: "Ja", approves: "Ja"}, {text: "Ja", want: true}},
+		"named later":         {{text: "Was macht das Wiki?"}, {text: "Ja, lösch Notes endgültig", want: true}},
+		"yes to another talk": {{text: "ok"}, {text: "Was macht das Wiki?"}, {text: "Ja"}},
+		"yes to nothing new":  {{text: "Was macht das Wiki?"}, {text: "Ja"}},
+		"no after all":        {{text: "ok"}, {text: "Nein, doch nicht"}},
+	} {
+		h := yesHarness(t)
+		at := time.Now().UTC().Truncate(time.Second)
+		h.server.Now = func() time.Time { return at }
+		code, body := h.do("DELETE", "/v0/apps/notes?deleteData=true&reason=asked", "agent", nil)
+		if code != 202 {
+			t.Fatalf("%s: deleting waits: %d %v", name, code, body)
+		}
+		change := field(body, "name").(string)
+		h.answered("talk", cellv1.RunSucceeded)
+		if err := h.server.Transcripts.Append(context.Background(), "uid-talk", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"brief"}]}`)}); err != nil {
+			t.Fatal(err)
+		}
+		for i, m := range talk {
+			at = at.Add(time.Hour)
+			if code, body := h.do("POST", "/v0/tasks/talk/reply", "admin", map[string]any{"text": m.text}); code != 200 {
+				t.Fatalf("%s: %q: %d %v", name, m.text, code, body)
+			}
+			cr, err := h.server.change(context.Background(), change)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := cr.Spec.Approval.Decision == "Approved"; got != m.want {
+				t.Errorf("%s: after %d %q approved %v, want %v", name, i, m.text, got, m.want)
+			}
+			at = at.Add(time.Minute)
+			if code, body := h.do("POST", "/v0/tasks/talk/claim", "agent", nil); code != 200 {
+				t.Fatalf("%s: claim: %d %v", name, code, body)
+			}
+			if h.asked = m.approves; m.approves != "" {
+				code, body := h.do("POST", "/v0/operations/approveChange", "agent", map[string]any{"path": map[string]any{"name": change}})
+				if h.asked = ""; code != 409 || field(body, "code") != "theirs-to-decide" || strings.Contains(fmt.Sprint(body), "inbox") || !strings.Contains(fmt.Sprint(body), "A plain yes") {
+					t.Errorf("%s: the agent hears to ask here: %d %v", name, code, body)
+				}
+			}
+			at = at.Add(time.Minute)
+			h.answered("talk", cellv1.RunSucceeded)
+		}
+		var kept []string
+		items, err := h.server.Transcripts.Items(context.Background(), "uid-talk")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, it := range items {
+			kept = append(kept, string(it.Item))
+		}
+		if weak := strings.Contains(strings.Join(kept, "\n"), "too short to be sure"); weak != strings.HasPrefix(talk[0].text, "ok") {
+			t.Errorf("%s: the agent reads why nothing happened: %v", name, kept)
+		}
+	}
+}
+
+// An app attached to the conversation as an archive: the agent keeps the
+// message and installs from it.
+func TestInstallAttachedArchive(t *testing.T) {
+	h := yesHarness(t)
+	var buf bytes.Buffer
+	z := zip.NewWriter(&buf)
+	f, _ := z.Create("index.html")
+	_, _ = f.Write([]byte("<p>hi</p>"))
+	_ = z.Close()
+	code, file := h.upload("admin", "menu.zip", buf.Bytes())
+	if code != 201 {
+		t.Fatalf("upload: %d %v", code, file)
+	}
+	h.answered("talk", cellv1.RunSucceeded)
+	if code, body := h.do("POST", "/v0/tasks/talk/reply", "admin", map[string]any{"text": "Installier das bitte", "attachments": []any{file["id"]}}); code != 200 {
+		t.Fatalf("reply: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/tasks/talk/claim", "agent", nil); code != 200 {
+		t.Fatalf("claim: %d %v", code, body)
+	}
+	message := map[string]any{"type": "message", "role": "user", "parts": []any{map[string]any{"mediaType": "text/plain", "text": "Installier das bitte"},
+		map[string]any{"mediaType": file["mediaType"], "text": "", "attachment": file["id"], "name": "menu.zip"}}}
+	if code, body := h.do("POST", "/v0/tasks/talk/items", "agent", map[string]any{"from": 0, "items": []any{message}}); code/100 != 2 {
+		t.Errorf("the agent keeps the message: %d %v", code, body)
+	}
+	srv := httptest.NewServer(&registryFake{manifests: map[string][]byte{}})
+	t.Cleanup(srv.Close)
+	h.server.Registry = &oci.Registry{URL: srv.URL, Password: "password-of-16-chars"}
+	h.asked = "Installier das bitte"
+	code, body := h.do("POST", "/v0/operations/uploadDeploy", "agent", map[string]any{"file": map[string]any{"attachment": file["id"]}})
+	if step := nth(field(body, "steps"), 0); code != 200 || field(step, "outcome") != "done" {
+		t.Errorf("the agent installs it: %d %v", code, body)
+	}
+	var deploys cellv1.DeployList
+	if err := h.kube.List(context.Background(), &deploys); err != nil || len(deploys.Items) != 1 || deploys.Items[0].Spec.Input.Kind != "upload" {
+		t.Errorf("the deploy of its files: %+v %v", deploys.Items, err)
 	}
 }
 

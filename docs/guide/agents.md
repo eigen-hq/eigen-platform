@@ -27,7 +27,7 @@ Tip: the sliders in the box set how hard it works: **Quick**, **Normal** (the de
 ## Answer the agent
 
 1. Before you let it change something, read **I took it as:**. If that is wrong, press **Not quite?** and say what you meant. Under any other answer it is in **How I got there**.
-2. To go ahead, press **Go with this** on an option. An option that changes something asks right there: **Yes, do it** or **No**, and **Details** opens the change (Guide: Decide what waits for you). You can also just write "yes" or "do it": it is carried out, also what deletes something for good. For that, say "yes" or "delete it"; an "ok" is not enough. A yes with a condition ("yes, but only tomorrow") goes to the agent, and nothing happens yet.
+2. To go ahead, press **Go with this** on an option. An option that changes something asks right there: **Yes, do it** or **No**, and **Details** opens the change (Guide: Decide what waits for you). You can also just write "yes" or "do it": it is carried out, also what deletes something for good. For that, say "yes" or "delete it"; an "ok" is not enough, so the agent asks you once more right there, and then a plain "yes" does it. A yes with a condition ("yes, but only tomorrow") goes to the agent, and nothing happens yet.
 3. To ask more, write in the box below the answer. The same agent goes on with everything it found.
 4. Say whether it helped with the thumbs under the answer. After thumbs down, write what was off: **Try again with this** hands it to the agent right away, **Only note it** keeps it with the answer.
 

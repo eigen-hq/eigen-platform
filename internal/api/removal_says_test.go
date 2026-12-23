@@ -96,7 +96,7 @@ func TestWhoDecides(t *testing.T) {
 	}
 	remove := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "remove", DeleteData: true, Task: "ask-1"}}
 	for person, want := range map[string]string{
-		"admin-user":  `The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), and name no other place, person or change number.`,
+		"admin-user":  `The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), and name no other place, person or change number. If they write something else first, propose it again before you ask again.`,
 		"viewer-user": "Not the person you answer: an admin has to, on the console's Changes page.",
 	} {
 		task := taskRef{Name: "ask-1", Requester: cellv1.Requester{Kind: "Human", Name: person, ID: "uid-" + person}}

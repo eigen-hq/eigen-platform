@@ -94,7 +94,7 @@ func (it item) check() error {
 			return errors.New("a message has parts")
 		}
 		for _, p := range it.Parts {
-			file := p.Attachment != "" && p.Name != "" && p.Text == "" && (p.MediaType == "text/plain" || slices.Contains(sniffed, p.MediaType))
+			file := p.Attachment != "" && p.Name != "" && p.Text == "" && (p.MediaType == "text/plain" || archive(p.MediaType) || slices.Contains(sniffed, p.MediaType))
 			if !file && (p.MediaType != "text/plain" || p.Text == "" || p.Attachment != "") {
 				return errors.New("a part is text/plain with text, or a file with its attachment, name and media type")
 			}

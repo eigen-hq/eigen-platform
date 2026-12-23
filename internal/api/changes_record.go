@@ -104,6 +104,9 @@ func (s *Server) approveOwn(ctx context.Context, c *Caller, cr *cellv1.ChangeReq
 	return s.change(ctx, cr.Name)
 }
 
+// decidesHere is whoDecides for one who says yes in the conversation itself.
+const decidesHere = "The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), and name no other place, person or change number. If they write something else first, propose it again before you ask again."
+
 // whoDecides says who may say yes to cr, which waits, and where (E-798):
 // the agent cannot see it, and its answer owes it to the reader. Each case
 // names one way only, as a model repeats every way it reads (E-840). The
@@ -132,7 +135,7 @@ func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.Change
 	case !mine(cr, app):
 		return "Not the person you answer: an admin has to, " + where + ".", nil
 	case who.Role == RoleAdmin && cr.Spec.Task == task.Name && task.Parent == "":
-		return "The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), and name no other place, person or change number.", nil
+		return decidesHere, nil
 	}
 	return "The person you answer, " + where + ".", nil
 }
