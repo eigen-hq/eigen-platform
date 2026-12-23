@@ -133,6 +133,22 @@ func TestAPISecretPolicy(t *testing.T) {
 	if err := api.Update(ctx, revoke); err != nil {
 		t.Errorf("the API empties the mail passwords to revoke: %v", err)
 	}
+	// The first DNS zone and the first Wi-Fi password, saved without a type.
+	for _, name := range []string{"cell-dns-zones", "cell-devices"} {
+		first := secret(name)
+		first.Type = ""
+		if err := api.Create(ctx, first); err != nil {
+			t.Errorf("the API creates %s: %v", name, err)
+		}
+	}
+	// The company's name, in the empty ConfigMap the installation made (E-544).
+	company := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: cell.Company, Namespace: "cell-system"}}
+	if err := admin.Create(ctx, company.DeepCopy()); err != nil {
+		t.Fatal(err)
+	}
+	if err := api.Patch(ctx, company, client.RawPatch(types.MergePatchType, []byte(`{"data":{"name":"Acme"}}`))); err != nil || company.Data["name"] != "Acme" {
+		t.Errorf("the API names the company: %v %v", company.Data, err)
+	}
 	other := secret("cell-mail-admin")
 	if err := admin.Create(ctx, other); err != nil {
 		t.Fatal(err)

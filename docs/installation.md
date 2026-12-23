@@ -412,7 +412,7 @@ The installation saves them in `/etc/cell/install.env`; later runs do not need t
 | `CELL_NAMES_COPIES` | Only there: outside DNS servers that hold a copy of the zone, their host names and the addresses to tell of a change, separated by spaces. Their transfer key is in the Secret `names-copies` (E-452). Kept until set anew, empty for none | none |
 | `CELL_NAMES_BLOCKED` | Only there: the names (`acme-x1y2z3`, separated by spaces) it takes away from their cells for good (E-453). Kept until set anew, empty for none | none |
 | `CELL_NAMES_PORT_CONTROL` | Only on the cell that runs the naming service: host:port of a server known to take port 25, such as any mail provider's MX. It proves the checker of cells' ports gets out on 25 itself; without it a port 25 that does not answer counts as unknown (E-538) | none |
-| `CELL_COMPANY_NAME` | The company's name, which apps show (E-544). Set only while the cell has none, so a name an admin changed in the console stays | none: apps use their own |
+| `CELL_COMPANY_NAME` | The company's name, which apps show (E-544). Set only while nobody decided on one, so a name an admin changed or emptied in the console stays | none: apps use their own |
 | `CELL_ADMIN_EMAIL`, `CELL_ADMIN_NAME` | The first person: gets an account with the admin role and the invite. Needs a mail server | none: whoever opens the link shown at the end |
 | `CELL_MAIL_HOST`, `CELL_MAIL_FROM` | The mail server the cell sends through, and the address its mails come from; checked before anything is installed. Set, it replaces the one set in the console | none, set it up in the console |
 | `CELL_MAIL_USERNAME`, `CELL_MAIL_PASSWORD` | The login there | none |

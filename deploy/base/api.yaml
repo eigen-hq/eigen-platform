@@ -384,11 +384,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-own-apps]
     verbs: [get, patch]
-  # The company's name (E-544); the install creates the ConfigMap.
+  # The company's name (E-544); the installation makes the ConfigMap.
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [cell-company]
-    verbs: [get, update]
+    verbs: [get, patch]
   # The first setup of the cell (E-652): begun, through, what was put off.
   - apiGroups: [""]
     resources: [configmaps]
@@ -523,8 +523,8 @@ spec:
     - name: api
       expression: "request.userInfo.username == 'system:serviceaccount:cell-system:cell-api'"
   validations:
-    - expression: "object.metadata.name in ['backup-target-request', 'cell-agent-llm', 'cell-mail', 'cell-mail-revoke', 'cell-remote-agents', 'cell-mcp-servers', 'cell-channels'] && object.type == 'Opaque'"
-      message: "in cell-system the platform API only creates the request for a new backup target, the model provider, the mail server, the mail passwords to revoke, the tokens of remote agents and MCP servers and the warning channels"
+    - expression: "object.metadata.name in ['backup-target-request', 'cell-agent-llm', 'cell-mail', 'cell-mail-revoke', 'cell-remote-agents', 'cell-mcp-servers', 'cell-channels', 'cell-dns-zones', 'cell-devices'] && object.type == 'Opaque'"
+      message: "in cell-system the platform API only creates the request for a new backup target, the model provider, the mail server, the mail passwords to revoke, the tokens of remote agents and MCP servers, the warning channels, the keys of the company's DNS zones and the password of its Wi-Fi"
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
