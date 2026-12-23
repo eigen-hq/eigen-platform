@@ -49,6 +49,8 @@ type DeviceCare struct {
 	Told int                  `json:"told,omitempty"`
 	// Allowed is who lets it in all the same.
 	Allowed string `json:"allowed,omitempty"`
+	// WiFi names the Wi-Fi password it was given last (E-861).
+	WiFi string `json:"wifi,omitempty"`
 }
 
 var (

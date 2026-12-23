@@ -2183,8 +2183,10 @@ paths:
       operationId: setDeviceWiFi
       description: |
         Gives every company computer the office's Wi-Fi, so that nobody
-        types its password. It replaces the one given before. For a network
-        with one password for all (WPA2 or WPA3 Personal).
+        types its password. It replaces the one given before; a computer
+        that is lost, or whose person has no active account, does not get
+        a new password (E-861). For a network with one password for all
+        (WPA2 or WPA3 Personal).
       requestBody:
         required: true
         content:

@@ -204,6 +204,50 @@ func TestDeviceSettings(t *testing.T) {
 	d.refused(403, "PUT", "/v0/devices/settings", "auditor", map[string]any{"screen": 0})
 }
 
+// A new Wi-Fi password locks out a computer that is lost, or whose person
+// left (E-861); the one it has stays, or it would hear nothing any more.
+func TestDeviceWiFiChanged(t *testing.T) {
+	d := newDeviceTest(t)
+	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
+	set := func(password string) {
+		t.Helper()
+		d.ok("PUT", "/v0/devices/wifi", "admin", map[string]any{"name": "Office", "password": password})
+	}
+	key := d.join("none", "h1")
+	knows := func(want string) {
+		t.Helper()
+		got := ""
+		if w := d.report(key, d.good()); w.WiFi != nil {
+			got = w.WiFi.Password
+		}
+		if got != want {
+			t.Errorf("it gets %q, want %q", got, want)
+		}
+	}
+	set("first password")
+	knows("first password")
+	id := d.only("/v0/devices", "admin")["id"].(string)
+	d.ok("PUT", "/v0/devices/"+id+"/lost", "admin", nil)
+	knows("first password")
+	set("second password")
+	knows("")
+	d.ok("DELETE", "/v0/devices/"+id+"/lost", "admin", nil)
+	knows("second password")
+
+	users := d.server.Identity.(*fakeIdentity).users
+	mia := users["none-user"]
+	mia.Active = false
+	users["none-user"] = mia
+	d.now = d.now.Add(2 * time.Minute)
+	knows("second password")
+	set("third password")
+	knows("")
+	mia.Active = true
+	users["none-user"] = mia
+	d.now = d.now.Add(2 * time.Minute)
+	knows("third password")
+}
+
 // A computer that is not safe has its time, its person hears of it three
 // times, then company apps close on it; made safe it opens by itself.
 func TestDeviceKeepOut(t *testing.T) {

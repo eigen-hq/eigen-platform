@@ -12,7 +12,6 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -225,7 +224,37 @@ func (s *Server) companyHosts(ctx context.Context) ([]string, error) {
 	return slices.Sorted(maps.Keys(hosts)), nil
 }
 
-// deviceWants is everything d should be, whole with every answer.
+// deviceWiFi is the company's network with its password, and the name of that
+// password; nil when there is none.
+//
+// A computer that is lost, or whose person has no account any more, keeps
+// the password it has, or it would not hear that it was found or has to be
+// erased. A newer one it does not get: that is how the company locks it out.
+func (s *Server) deviceWiFi(ctx context.Context, set DeviceSettings) (*device.WiFi, string, error) {
+	if set.WiFi == "" {
+		return nil, "", nil
+	}
+	var sec corev1.Secret
+	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Devices}, &sec); err != nil {
+		return nil, "", client.IgnoreNotFound(err)
+	}
+	return &device.WiFi{Name: set.WiFi, Password: string(sec.Data[cell.DevicesWiFi])}, string(sec.Data[cell.DevicesWiFiID]), nil
+}
+
+// hasPerson is whether d's person still has an account they can use. While
+// the identity does not say, nobody new gets anything.
+func (s *Server) hasPerson(ctx context.Context, d store.Device) bool {
+	s.devices.mu.Lock()
+	defer s.devices.mu.Unlock()
+	if err := s.readPeople(ctx); err != nil {
+		s.log().Warn("whose computer it is", "person", d.Person, "error", err)
+		return false
+	}
+	return s.devices.active[d.PersonID]
+}
+
+// deviceWants is everything d should be but its Wi-Fi, whole with every
+// answer.
 func (s *Server) deviceWants(ctx context.Context, d store.Device, set DeviceSettings, system string) (device.Wants, error) {
 	w := device.Wants{Updates: set.Updates, Screen: set.Screen, Program: s.deviceProgram(system)}
 	if d.Care.Lost != nil {
@@ -235,15 +264,6 @@ func (s *Server) deviceWants(ctx context.Context, d store.Device, set DeviceSett
 	var err error
 	if d.Care.Lost != nil || set.KeepOut && isShut(d.Care, s.now()) {
 		if w.Shut, err = s.companyHosts(ctx); err != nil {
-			return w, err
-		}
-	}
-	if set.WiFi != "" {
-		var sec corev1.Secret
-		switch err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Devices}, &sec); {
-		case err == nil:
-			w.WiFi = &device.WiFi{Name: set.WiFi, Password: string(sec.Data[cell.DevicesWiFi])}
-		case !apierrors.IsNotFound(err):
 			return w, err
 		}
 	}
@@ -270,21 +290,31 @@ func (s *Server) devicesPage() string {
 	return "https://console." + strings.TrimPrefix(s.APIHost, "api.") + "/devices"
 }
 
-// groupsOf are the groups of the person with this id, at most a minute old:
-// every computer asks once a minute.
+// groupsOf are the groups of the person with this id.
 func (s *Server) groupsOf(ctx context.Context, id string) ([]string, error) {
 	s.devices.mu.Lock()
 	defer s.devices.mu.Unlock()
-	if s.now().Sub(s.devices.read) > time.Minute {
-		users, err := s.Identity.ListUsers(ctx)
-		if err != nil {
-			return nil, identityError(err)
-		}
-		s.devices.groups = map[string][]string{}
-		for _, u := range users {
-			s.devices.groups[u.UID] = u.Groups
-		}
-		s.devices.read = s.now()
+	if err := s.readPeople(ctx); err != nil {
+		return nil, err
 	}
 	return s.devices.groups[id], nil
+}
+
+// readPeople reads who is there for the computers' rules, at most once a
+// minute: every computer asks once a minute. The caller holds the lock.
+func (s *Server) readPeople(ctx context.Context) error {
+	if s.now().Sub(s.devices.read) <= time.Minute {
+		return nil
+	}
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	s.devices.groups, s.devices.active = map[string][]string{}, map[string]bool{}
+	for _, u := range users {
+		s.devices.groups[u.UID] = u.Groups
+		s.devices.active[u.UID] = u.Active && u.Removed == nil
+	}
+	s.devices.read = s.now()
+	return nil
 }
