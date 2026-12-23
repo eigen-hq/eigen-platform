@@ -41,7 +41,7 @@ Result: the room says "Saved". A tool or model counts from the agent's next call
 - **Model**: **Usual**, the cell's model that thinks things through; **Fast**, for short, simple work at a lower price; or **Another model**, such as `anthropic/claude-sonnet-5-5`. Leave an agent that finds causes or changes things on the usual one.
 - **Instructions**: what the agent is told in every task, for example "Answer in German; restarts only after 18:00". Use this for rules that must hold.
 - **Tasks at once**: how many tasks it runs in parallel. More run at once and spend faster; the rest queue.
-- **Takes**: the kinds of task it takes: **Diagnose problems**, **Package apps**, **Answer questions**, **Sort out what apps did** (what the sensor saw, Guide: An app did something no app should).
+- **Takes**: the kinds of task it takes: **Diagnose problems**, **Package apps**, **Answer questions**, **Sort out what apps did** (what the sensor saw, Guide: An app did something no app should), **Look after everything** (its round, Guide: Read the agent's letter).
 - **Tools**: one switch for each platform call it may use, such as "restart app". The platform refuses a tool you switch off, so an agent cannot get around it.
 
 ## Take back a right you gave
@@ -55,8 +55,8 @@ Result: the agent's next call is refused, also in a running task.
 
 ## Good to know
 
-- An agent acts only on the app its task is about, unless you gave it a right to another, and never sees a password or a key.
-- No agent can change people, groups or who may open an app, approve or decline a change, give a right, or stop or delete a task.
+- In a conversation with you an agent reaches what you reach, and does what you ask for. What the platform started by itself, such as finding out why an app failed, stays with that app, unless you gave it a right to another; only its round looks at all of them (Guide: Read the agent's letter). It never sees a password or a key.
+- On an idea of its own, no agent changes people, groups or who may open an app, installs an app or spends money: it recommends that, and you decide.
 - An agent reads only what people shared (Guide: Share knowledge with people and agents), and the web only when it is on (Guide: Let agents look things up on the web).
 
 ## If it does not work

@@ -64,6 +64,22 @@ const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access:
 // What the API refuses of a device in the company's network (E-419), in
 // its words, for the addresses people try most.
 // A size as the API reads it (cell.ParseSize): "8 GB" or "8Gi" is 8Gi; null when it is none.
+// How often the agent looks after everything (E-891): the next morning at six, a Monday or the first.
+function roundsView(c: Cell): S["Rounds"] {
+  const rounds = c.tasks.filter((t) => t.kind === "round").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const under = rounds.find((t) => t.phase === "Running" || t.phase === "Pending"), last = rounds.find((t) => t.answer);
+  const next = new Date();
+  next.setHours(6, 0, 0, 0);
+  do next.setDate(next.getDate() + 1);
+  while ((c.roundsEvery === "week" && next.getDay() !== 1) || (c.roundsEvery === "month" && next.getDate() !== 1));
+  return {
+    every: c.roundsEvery,
+    ...(c.roundsEvery === "off" ? { why: "The rounds are off." } : c.models.providers.length ? { next: next.toISOString() } : { why: "No AI is connected yet, so nobody can make a round." }),
+    ...(under && { running: under.name }),
+    ...(last && { letter: { task: last.name, at: last.finishedAt!, summary: last.answer!.summary.replace(/\*\*/g, ""), recommends: last.answer!.options?.length ?? 0 } }),
+  };
+}
+
 function sized(q: string): string | null {
   const t = q.trim();
   const w = /^(\d+(?:\.\d+)?)\s*([kmgt])i?b$/i.exec(t);
@@ -2237,6 +2253,14 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       c.loginPolicy = { secondFactorRequired, passwordMinLength };
       return c.loginPolicy;
     }
+    case "GET rounds":
+      return roundsView(c);
+    case "PUT rounds": {
+      const { every } = body as { every: S["Rounds"]["every"] };
+      if (!["day", "week", "month", "off"].includes(every)) throw new Refused(400, "I do not know this rhythm");
+      c.roundsEvery = every;
+      return roundsView(c);
+    }
     case "GET web-access":
       return c.webAccess;
     case "PUT web-access": {
@@ -2913,7 +2937,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       c.tasks.unshift(task);
       tell({ type: "ADDED", kind: "Task", name: task.name, phase: task.phase });
       // A question is worked on and answered, so the conversation can be walked.
-      if (kind === "ask") play(task, c.items, tell, task.input);
+      if (kind === "ask" || kind === "round") play(task, c.items, tell, task.input);
       return task;
     }
     case "PUT backup-target": {

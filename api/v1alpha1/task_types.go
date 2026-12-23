@@ -31,14 +31,16 @@ type Task struct {
 
 // +kubebuilder:validation:XValidation:rule="self == oldSelf",message="a task is immutable; create a new one"
 // +kubebuilder:validation:XValidation:rule="self.kind != 'package' || has(self.app)",message="a package task names its app"
+// +kubebuilder:validation:XValidation:rule="self.kind != 'round' || !has(self.app)",message="a round is about the whole cell"
 type TaskSpec struct {
 	// Kind: diagnose (find the cause of an app's trouble, or without App
 	// the cell's, and propose the repair), package (make a manifest from Input and propose installing
 	// it as App), ask (do what a person asked in Input, about App if set) or
 	// request (prepare what someone of the company asked for, for an admin:
 	// E-496; the API takes only RequestCalls in it) or alert (sort what the
-	// sensor saw App do: E-517, only AlertCalls).
-	// +kubebuilder:validation:Enum=diagnose;package;ask;request;alert
+	// sensor saw App do: E-517, only AlertCalls) or round (look after the
+	// whole cell without anyone asking, and write its admins a letter: E-891).
+	// +kubebuilder:validation:Enum=diagnose;package;ask;request;alert;round
 	Kind string `json:"kind"`
 	// App to diagnose, the name the packaged app gets, or the app an ask is
 	// about. A task without one is about the cell: it sees the cell, not
@@ -112,6 +114,10 @@ const TaskRequest = "request"
 
 var RequestCalls = []string{"listCatalog", "getCatalogEntry", "webSearch", "readWebPage", "prepareRequest"}
 
+// TaskRound is the kind of a task that looks after the whole cell without
+// anyone asking (E-891), as the head of an IT department does on a Monday.
+const TaskRound = "round"
+
 // TaskAttachment is a file a person sent with a task or a reply (E-209);
 // its data is in the platform database, where it stays 30 days.
 type TaskAttachment struct {
@@ -182,6 +188,9 @@ type TaskStatus struct {
 	// +kubebuilder:validation:MaxItems=10
 	// +kubebuilder:validation:items:MaxLength=16384
 	Said []string `json:"said,omitempty"`
+	// SaidBy is the admin who wrote Said in a task the platform opened: from
+	// their first reply on it is their conversation (E-891).
+	SaidBy *Requester `json:"saidBy,omitempty"`
 	// Proposal is a setting of the cell the agent proposed in the task
 	// (E-202): a person approves it there and enters its credentials. A
 	// later proposal replaces it, a reply drops it.
@@ -577,6 +586,15 @@ type TaskOption struct {
 	Effort string `json:"effort,omitempty"`
 	// +kubebuilder:validation:MaxLength=300
 	Done string `json:"done,omitempty"`
+}
+
+// Person is who the task works for now: who asked for it, or the admin who
+// answered in one the platform opened (E-891).
+func (t *Task) Person() Requester {
+	if by := t.Status.SaidBy; by != nil && t.Spec.Requester.Kind != "Human" {
+		return *by
+	}
+	return t.Spec.Requester
 }
 
 type TaskReply struct {

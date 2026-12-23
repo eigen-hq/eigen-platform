@@ -4,13 +4,14 @@
   // only what the platform holds; one still to come waits open. Below, what
   // the agents did before about the same thing.
   import { byWhom, Whom } from "../../lib/who";
-  import { api, must } from "../../lib/api/client";
+  import { api, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { ended, headline, type Change } from "../../lib/change";
   import { pathOf } from "../../lib/item";
   import { logoKeys, mark } from "../../lib/logos";
   import { plain } from "../../lib/prose";
   import { agentName, asksAgent, looseChanges, task as line, type Task } from "../../lib/task";
+  import { markRead } from "../../lib/rounds";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -58,13 +59,17 @@
     load();
   });
   const t = $derived(one);
+  // A round's letter is read once it was open (E-891).
+  $effect(() => {
+    if (t?.kind === "round" && t.answer) markRead(signedIn()?.username ?? "", t.name);
+  });
   const live = $derived(!!t && running(t));
   const ans = $derived(live ? null : t?.answer);
   const app = $derived(apps.find((a) => a.name === t?.app));
   // The item it is about (E-628), one tap away; the app itself has its own card.
   const about = $derived(t?.about && t.about.operation !== "getApp" ? { title: t.about.title, href: pathOf(t.about) } : undefined);
   const who = $derived(t ? agentName(t) : undefined);
-  const asker = $derived(!t ? "" : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${cap(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
+  const asker = $derived(!t ? "" : t.kind === "round" && t.requester.kind === "Operator" ? "Nobody had to ask," : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${cap(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
   let mood = $state<Mood>("neutral");
 
   type Stop = { key: string; title: string; text: string; at: "done" | "now" | "next"; need?: boolean; href?: string };

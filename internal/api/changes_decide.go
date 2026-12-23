@@ -468,6 +468,9 @@ func (s *Server) approving(ctx context.Context, c *Caller, mine func(*cellv1.Cha
 	if a == nil || !slices.ContainsFunc(a.Options, func(o cellv1.TaskOption) bool { return o.Change == cr.Name }) {
 		return nil
 	}
+	// What a round recommends stands each for itself (E-891): only two ways
+	// for one app exclude each other there.
+	round := t.Spec.Kind == cellv1.TaskRound
 	for _, o := range a.Options {
 		if o.Change == "" || o.Change == cr.Name {
 			continue
@@ -479,7 +482,7 @@ func (s *Server) approving(ctx context.Context, c *Caller, mine func(*cellv1.Cha
 			}
 			return err
 		}
-		if other.Spec.Approval.Decision != "" || other.Status.FinishedAt != nil {
+		if other.Spec.Approval.Decision != "" || other.Status.FinishedAt != nil || round && other.Spec.App != cr.Spec.App {
 			continue
 		}
 		oa, err := s.appOrNil(ctx, c, other.Spec.App)
@@ -498,6 +501,9 @@ func (s *Server) approving(ctx context.Context, c *Caller, mine func(*cellv1.Cha
 			var other cellv1.ChangeRequest
 			if err := s.Kube.Get(ctx, client.ObjectKey{Name: o.Change}, &other); err != nil {
 				return client.IgnoreNotFound(err)
+			}
+			if round && other.Spec.App != cr.Spec.App {
+				return nil
 			}
 			switch {
 			case other.Spec.Approval.Decision == "Approved":

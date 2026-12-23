@@ -37,6 +37,7 @@
   import AgentSheet from "./AgentSheet.svelte";
   import Powers from "./Powers.svelte";
   import Report from "./Report.svelte";
+  import Rounds from "./Rounds.svelte";
   import TaskPage from "./TaskPage.svelte";
   import TeamCard from "./TeamCard.svelte";
   import { and, days, failed as missedIt, inWeek, isOf, wentWell, when, type Agent } from "./team";
@@ -45,9 +46,9 @@
   import Work from "./Work.svelte";
 
   type S = components["schemas"];
-  type Data = { tasks: Task[]; agents: Agent[]; apps?: S["App"][]; changes?: Change[]; notes?: Note[]; web?: S["WebAccess"]; report?: S["AIReport"]; actions?: S["ActionPage"] };
+  type Data = { tasks: Task[]; agents: Agent[]; apps?: S["App"][]; changes?: Change[]; notes?: Note[]; web?: S["WebAccess"]; report?: S["AIReport"]; rounds?: S["Rounds"]; actions?: S["ActionPage"] };
 
-  let { admin, open, me }: PageProps = $props();
+  let { admin, open, me, onnavigate }: PageProps = $props();
 
   let d = $state<Data | null>(null);
   let failed = $state<unknown>(null);
@@ -60,6 +61,7 @@
     ["notes", "their notes", () => from.GET("/v0/notes")],
     ["web", "their web access", () => from.GET("/v0/web-access")],
     ["report", "how their work went", () => from.GET("/v0/ai/report")],
+    ["rounds", "their round", () => from.GET("/v0/rounds")],
     ["actions", "the latest change", () => from.GET("/v0/actions", { params: { query: { limit: 200 } } })],
   ];
   async function load(from = api) {
@@ -259,6 +261,8 @@
   </div>
 
   <div class="dgrid">
+    {#if d.rounds}<Rounds rounds={d.rounds} onsaved={(r) => d && (d.rounds = r)} onopen={onnavigate} />{/if}
+
     <Section icon="shield" title="What they may do" wide statement="They do what can be undone">
       <Powers agents={d.agents} onsaved={put} />
     </Section>

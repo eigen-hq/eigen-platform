@@ -75,7 +75,7 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	switch req.To {
 	case "admins":
 		for _, u := range reach.users {
-			if u.Active && u.Email != "" && !u.Machine && slices.Contains(u.Groups, GroupAdmins) && u.UID != c.ID && u.UID != t.Spec.Requester.ID {
+			if u.Active && u.Email != "" && !u.Machine && slices.Contains(u.Groups, GroupAdmins) && u.UID != c.ID && u.UID != t.Person().ID {
 				to, names = append(to, u.Email), append(names, cmp.Or(u.Name, u.Username))
 			}
 		}
@@ -105,7 +105,7 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	default:
 		return errorf(http.StatusBadRequest, "to is admins or support")
 	}
-	who := cmp.Or(t.Spec.Requester.Name, "The platform")
+	who := cmp.Or(t.Person().Name, "The platform")
 	asked, _, _ := strings.Cut(strings.TrimSpace(t.Spec.Input), "\n")
 	subject := fmt.Sprintf("%s needs your help: %s", who, oneLine(asked, 80))
 	var b strings.Builder

@@ -11,8 +11,9 @@ metadata:
 spec:
   # Finds out why an app needs attention, answers what admins ask,
   # prepares what staff ask for (E-496), where only five calls are open to
-  # it, and sorts what the sensor saw an app do (E-517), where it only reads.
-  kinds: [diagnose, ask, request, alert]
+  # it, sorts what the sensor saw an app do (E-517), where it only reads,
+  # and makes the round through the cell (E-891).
+  kinds: [diagnose, ask, request, alert, round]
   apps: ["*"]
   tools: ["*"]
 ---

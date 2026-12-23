@@ -907,6 +907,12 @@ func (s *Server) moveSettings(ctx context.Context, src *moveSource, _ *movePrevi
 	} else if err := s.patchConfig(ctx, cell.Updates, map[string]string{"start": strconv.Itoa(u.Start), "hours": strconv.Itoa(u.Hours), "timeZone": u.TimeZone, "sourceUpdates": u.SourceUpdates}); err != nil {
 		return err
 	}
+	// An export from before E-891 says nothing: the cell keeps its own.
+	if slices.Contains(cell.RoundRhythms, f.Rounds) {
+		if err := s.patchConfig(ctx, cell.Rounds, map[string]string{"every": f.Rounds}); err != nil {
+			return err
+		}
+	}
 	s.moving.step("settings", func(m *moveStep) { m.Done++ })
 	if f.LoginPolicy != nil {
 		if _, err := s.Identity.SetLoginPolicy(ctx, *f.LoginPolicy); err != nil {
