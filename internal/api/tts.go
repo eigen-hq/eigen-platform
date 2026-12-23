@@ -53,6 +53,9 @@ func (s *Server) speak(w http.ResponseWriter, r *http.Request, _ *Caller) error 
 	if n := utf8.RuneCountInString(text); n > maxSpeech {
 		return errorf(http.StatusRequestEntityTooLarge, "This is too long to read aloud | It has %d characters, and %d is the most. | Read it on the screen instead.", n, maxSpeech)
 	}
+	if e := s.extraAway(r.Context(), cell.ReadAloud, "Reading aloud", "Until then, read the answer here."); e != nil {
+		return e
+	}
 	addr := s.TTS
 	if addr == "" {
 		addr = cell.TTSAddr
@@ -61,9 +64,6 @@ func (s *Server) speak(w http.ResponseWriter, r *http.Request, _ *Caller) error 
 	defer cancel()
 	wav, err := synthesize(ctx, addr, text, voiceFor(text))
 	if err != nil {
-		if e := s.extraAway(r.Context(), cell.ReadAloud, "Reading aloud", "Until then, read the answer here."); e != nil {
-			return e
-		}
 		return upstream(http.StatusBadGateway, err, "The voice did not answer")
 	}
 	sendWAV(w, wav)

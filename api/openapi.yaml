@@ -7233,6 +7233,27 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: startExportDownload
+      x-closed: "the browser's own step to save a file; downloadExport gives the person a link"
+      description: |
+        Lets the browser of who asks fetch the export itself, so it shows
+        up among its downloads at once, whatever its size (E-850). Answers
+        a cookie no script can read. It works for this export, once, within
+        a minute: open `/v0/exports/{folder}/download` as a link right
+        after. The address carries no access.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: The browser may fetch it now.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/move-out:
     get:
       operationId: moveOutPlan

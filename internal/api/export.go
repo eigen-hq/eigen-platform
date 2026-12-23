@@ -447,25 +447,33 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	return nil
 }
 
+// finishedExport is where the finished export folder lies. Any downloads,
+// also one of a release no cell brings in any more: whoever wants their
+// files gets them. export.json is the last file an export writes.
+func (s *Server) finishedExport(ctx context.Context, folder string) (*s3.Client, error) {
+	if !cell.ValidExportFolder(folder) {
+		return nil, errorf(http.StatusBadRequest, "There is no such export | It may be deleted already. | Load the page again. | raw: %q", folder)
+	}
+	st, err := s.exportsStore(ctx)
+	if err != nil {
+		return nil, err
+	}
+	switch _, err := st.ReadAll(ctx, folder, "export.json", 16<<20); {
+	case errors.Is(err, s3.ErrNotFound):
+		return nil, noExport(folder)
+	case err != nil:
+		return nil, upstream(http.StatusBadGateway, err, "The place your backups go to did not hand over this export")
+	}
+	return st, nil
+}
+
 // downloadExport streams an export from the target as one zip: nothing of
 // it is kept on the cell's disks.
 func (s *Server) downloadExport(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	folder := r.PathValue("folder")
-	if !cell.ValidExportFolder(folder) {
-		return errorf(http.StatusBadRequest, "There is no such export | It may be deleted already. | Load the page again. | raw: %q", folder)
-	}
-	st, err := s.exportsStore(r.Context())
+	st, err := s.finishedExport(r.Context(), folder)
 	if err != nil {
 		return err
-	}
-	// Any finished export downloads, also one of a release no cell brings in
-	// any more: whoever wants their files gets them. export.json is the last
-	// file an export writes.
-	switch _, err := st.ReadAll(r.Context(), folder, "export.json", 16<<20); {
-	case errors.Is(err, s3.ErrNotFound):
-		return noExport(folder)
-	case err != nil:
-		return upstream(http.StatusBadGateway, err, "The place your backups go to did not hand over this export")
 	}
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+folder+`.zip"`)

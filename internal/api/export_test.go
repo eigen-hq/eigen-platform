@@ -320,6 +320,73 @@ func TestExportAndMoveIn(t *testing.T) {
 		t.Errorf("zip: %v", err)
 	}
 
+	// A browser fetches it with a pass, once, and the address alone opens
+	// for nobody (E-850).
+	at := old.srv.URL + "/v0/exports/" + folder + "/download"
+	take := func(address string, c *http.Cookie) (int, string) {
+		t.Helper()
+		req, _ := http.NewRequest(http.MethodGet, address, nil)
+		if c != nil {
+			req.AddCookie(c)
+		}
+		resp, err := old.srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		raw, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp.StatusCode, string(raw)
+	}
+	getPass := func() *http.Cookie {
+		t.Helper()
+		req, _ := http.NewRequest(http.MethodPost, at, nil)
+		req.Header.Set("Authorization", "Bearer admin")
+		resp, err := old.srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		cs := resp.Cookies()
+		if resp.StatusCode != 204 || len(cs) != 1 || !cs[0].HttpOnly || !cs[0].Secure || cs[0].SameSite != http.SameSiteStrictMode || cs[0].Path != "/v0/exports/"+folder+"/download" || cs[0].MaxAge != 60 {
+			t.Fatalf("pass: %d %v", resp.StatusCode, cs)
+		}
+		return cs[0]
+	}
+	if code, _ := take(at, nil); code != 401 {
+		t.Errorf("the address alone: %d", code)
+	}
+	p := getPass()
+	if code, _ := take(old.srv.URL+"/v0/exports/"+folder, p); code != 401 {
+		t.Errorf("a pass opens something else: %d", code)
+	}
+	if code, body := take(at, p); code != 200 || !strings.HasPrefix(body, "PK") {
+		t.Errorf("with the pass: %d", code)
+	}
+	if code, _ := take(at, p); code != 401 {
+		t.Errorf("the pass a second time: %d", code)
+	}
+	p = getPass()
+	if code, _ := take(old.srv.URL+"/v0/exports/another.test-2026-01-01-000000/download", p); code != 401 {
+		t.Errorf("a pass of another export: %d", code)
+	}
+	p = getPass()
+	was := old.server.Now
+	late := old.server.now().Add(passFor)
+	old.server.Now = func() time.Time { return late }
+	if code, _ := take(at, p); code != 401 {
+		t.Errorf("a pass after its minute: %d", code)
+	}
+	old.server.Now = was
+	if code, _ := old.do("POST", "/v0/exports/"+folder+"/download", "viewer", nil); code != 403 {
+		t.Errorf("a viewer gets a pass: %d", code)
+	}
+	if code, _ := old.do("POST", "/v0/exports/another.test-2026-01-01-000000/download", "admin", nil); code != 404 {
+		t.Errorf("a pass for no export: %d", code)
+	}
+
 	// The download answers at once and zips the files as the listing comes,
 	// a page at a time: a folder of many files lists for minutes.
 	s3.mu.Lock()

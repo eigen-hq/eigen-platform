@@ -108,7 +108,7 @@ Result: it leaves the list, and what it told is deleted. The company's settings 
 
 ## Switch devices off
 
-1. Press **What a computer tells and does**, then **Switch devices off**, then **Switch off**.
+1. Press **What a computer tells and does**, then **Switch devices off**, then **Switch off**. Before the first computer joined, **Switch devices off** stands right under the picture.
 
 Result: what computers send is thrown away, none can join, and the company's settings go from every computer. Its apps stay, and a lost computer stays locked. Switched on again, everything is as before.
 

@@ -49,11 +49,14 @@ export function extrasHead(all: Extra[]): string {
   return off ? `${off === 1 ? "One is" : `${off} are`} off` : all.some((x) => x.phase === "starting" || x.phase === "down") ? "Not everything is up" : "There is room for all of it";
 }
 
+/** Voice input is off: an admin can switch it on right there. */
+export const voiceOff = (all: Extra[]) => all.some((e) => e.name === "voice-input" && e.mode === "off");
+
 /** Why one cannot speak now, before the microphone opens; "" when one can. */
-export function voiceAway(all: Extra[]): string {
+export function voiceAway(all: Extra[], admin = false): string {
   const x = all.find((e) => e.name === "voice-input");
   if (!x || (x.phase === "on" && x.mode !== "off")) return "";
-  if (x.mode === "off") return "Voice input is off in this cell. An admin switches it on under Machines.";
+  if (x.mode === "off") return admin ? "Voice input is switched off. Once it is on, you speak and I write it down here." : "Voice input is switched off. An admin can switch it on under Machines. Type your question meanwhile.";
   if (waits(x)) return `Voice input waits for memory: it needs ${gib(x.need)}. It starts by itself once a machine has room. Type your question meanwhile.`;
   return "Voice input is starting. Try again in a few minutes, or type meanwhile.";
 }

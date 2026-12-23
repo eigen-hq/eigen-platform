@@ -71,6 +71,17 @@ func TestTranscribe(t *testing.T) {
 	if len(seen) != 1 || seen[0] != (got{"opus frames", "speech.webm", cell.SpeechModelName, "verbose_json"}) {
 		t.Fatalf("the speech server got %+v", seen)
 	}
+	// Switched off, it says so and who switches it on, and asks no model.
+	off := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ExtrasState}, Data: map[string]string{cell.ScanStateKey: `{"voice-input":{"phase":"off"}}`}}
+	if err := h.kube.Create(t.Context(), off); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := h.record("admin", "audio/webm", []byte("opus")); code != 503 || out["code"] != "voice-input-off" || !strings.Contains(out["detail"].(string), "admin switches it on") || len(seen) != 1 {
+		t.Errorf("voice input is off: %d %v, asked %d times", code, out, len(seen))
+	}
+	if err := h.kube.Delete(t.Context(), off); err != nil {
+		t.Fatal(err)
+	}
 	status = http.StatusInternalServerError
 	if code, out := h.record("admin", "audio/mp4", []byte("aac frames")); code != 502 {
 		t.Errorf("speech model fails: %d %v", code, out)
