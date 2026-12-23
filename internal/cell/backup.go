@@ -14,6 +14,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -391,3 +392,11 @@ const NamesBackupJob = "names-backup"
 // NamesBackupKey is the naming service's name at the backup gateway: its
 // copies live at <root>/apps/cell-names (no app can take a cell- name).
 const NamesBackupKey = "cell-names"
+
+// ArchiveHoldsBase tells whether a database's archive in the backup target
+// holds a finished base backup, as the archiver last read it there: after
+// each one, and every half hour (store is its ObjectStore).
+func ArchiveHoldsBase(store *unstructured.Unstructured, archive string) bool {
+	at, _, _ := unstructured.NestedString(store.Object, "status", "serverRecoveryWindow", archive, "firstRecoverabilityPoint")
+	return archive != "" && at != ""
+}

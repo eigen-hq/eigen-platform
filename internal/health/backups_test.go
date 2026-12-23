@@ -11,6 +11,7 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -271,5 +272,47 @@ func TestPlatformUpdateWarning(t *testing.T) {
 	}
 	if got := checkPlatformUpdate(context.Background(), fake.NewClientBuilder().Build()); len(got) != 0 {
 		t.Errorf("without the ConfigMap: %+v", got)
+	}
+}
+
+// The archive of a platform database counts once the target holds a base
+// backup of it: changes alone bring nothing back (E-871).
+func TestCheckArchive(t *testing.T) {
+	const archive = "crypt-20261223t045130"
+	check := func(window map[string]any, conditions ...any) Result {
+		t.Helper()
+		db := &unstructured.Unstructured{Object: map[string]any{
+			"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": map[string]any{"name": "identity-db", "namespace": cell.SystemNamespace},
+			"spec":   map[string]any{"plugins": []any{map[string]any{"name": "barman-cloud.cloudnative-pg.io", "parameters": map[string]any{"serverName": archive}}}},
+			"status": map[string]any{"conditions": conditions}}}
+		store := &unstructured.Unstructured{Object: map[string]any{
+			"apiVersion": "barmancloud.cnpg.io/v1", "kind": "ObjectStore", "metadata": map[string]any{"name": "identity-db-backup", "namespace": cell.SystemNamespace},
+			"status": map[string]any{"serverRecoveryWindow": window}}}
+		rs := checkAccountsBackup(context.Background(), fake.NewClientBuilder().WithObjects(db, store).Build())
+		if len(rs) != 1 || rs[0].ID != "identity-db-backup" || rs[0].Grace != time.Hour {
+			t.Fatalf("results %+v", rs)
+		}
+		return rs[0]
+	}
+	is := func(kind, status, message string) any {
+		return map[string]any{"type": kind, "status": status, "message": message}
+	}
+	held := map[string]any{archive: map[string]any{"firstRecoverabilityPoint": "2026-12-23T04:55:00Z"}}
+	archives := is("ContinuousArchiving", "True", "")
+	for name, c := range map[string]struct {
+		got    Result
+		sev    Severity
+		detail string
+	}{
+		"works":              {check(held, archives, is("LastBackupSucceeded", "True", "")), OK, "are archived"},
+		"no base backup":     {check(nil, archives), Warn, "holds no full copy of the accounts and passwords yet"},
+		"another archive's":  {check(map[string]any{"crypt-1": held[archive]}, archives), Warn, "holds no full copy"},
+		"the first failed":   {check(nil, archives, is("LastBackupSucceeded", "False", "no plugin")), Warn, "could not be brought back: no plugin"},
+		"a later one failed": {check(held, archives, is("LastBackupSucceeded", "False", "full")), Warn, "the last base backup of the accounts and passwords failed: full"},
+		"no archive":         {check(held, is("ContinuousArchiving", "False", "denied")), Warn, "do not reach the backup target: denied"},
+	} {
+		if c.got.Severity != c.sev || !strings.Contains(c.got.Detail, c.detail) {
+			t.Errorf("%s: %+v", name, c.got)
+		}
 	}
 }

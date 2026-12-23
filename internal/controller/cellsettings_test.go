@@ -128,6 +128,19 @@ func TestSettingsComeBack(t *testing.T) {
 		}
 	}
 
+	// A new backup target gets them at the next look, unchanged as they are.
+	moved := memStore{}
+	b.Store = func(*backupTarget) settingsStore { return moved }
+	for range 2 {
+		if err := b.step(ctx); err != nil {
+			t.Fatal(err)
+		}
+		now = now.Add(settingsEvery)
+	}
+	if len(moved) != 1 || len(target) != 1 {
+		t.Errorf("%d files in the new target, %d in the old one", len(moved), len(target))
+	}
+
 	// The new cell's installation named a company and a mail server; the
 	// Secret for people's keys is there and empty, and so is one agent.
 	next := settingsCell(t, "crypt-20261213t100000",

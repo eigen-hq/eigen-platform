@@ -39,7 +39,7 @@ Tip: you can also ask the agents in the ask box, for example "back up to my Hetz
 
 ## Move the backups somewhere else
 
-Under **Copies**, press the target in the picture, then **Move the backups**, and fill in the new target the same way. The cell waits until running backups and restores are done, then switches. Copies made before stay where they were, and the cell restores only from the new target. To get an old copy back, move the target back.
+Under **Copies**, press the target in the picture, then **Move the backups**, and fill in the new target the same way. The cell waits until running backups and restores are done, then switches and backs up every app there at once; the accounts, the platform's own records and what you set follow within the hour. Copies made before stay where they were, and the cell restores only from the new target. To get an old copy back, move the target back.
 
 ## Keep a copy in more places
 

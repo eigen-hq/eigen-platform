@@ -555,7 +555,7 @@ func checkPlatformDB(ctx context.Context, rd client.Reader) []Result {
 	default:
 		r.Severity, r.Detail = OK, fmt.Sprintf("platform database, %d instances", ready)
 	}
-	return append([]Result{r}, checkArchive(u, "platform-db-backup", "the platform's records")...)
+	return append([]Result{r}, checkArchive(ctx, rd, u, "platform-db-backup", "the platform's records")...)
 }
 
 // checkAccountsBackup checks that everyone's account, password and second
@@ -567,20 +567,37 @@ func checkAccountsBackup(ctx context.Context, rd client.Reader) []Result {
 	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: "identity-db"}, u); err != nil {
 		return nil // check identity-db says so
 	}
-	return checkArchive(u, "identity-db-backup", "the accounts and passwords")
+	return checkArchive(ctx, rd, u, "identity-db-backup", "the accounts and passwords")
 }
 
 // checkArchive checks the archive of a database of the platform; what names
-// what it holds.
-func checkArchive(u *unstructured.Unstructured, id, what string) []Result {
-	if plugins, _, _ := unstructured.NestedSlice(u.Object, "spec", "plugins"); len(plugins) == 0 {
+// what it holds. Without a base backup it restores nothing, however well
+// the changes since reach it.
+func checkArchive(ctx context.Context, rd client.Reader, u *unstructured.Unstructured, id, what string) []Result {
+	plugins, _, _ := unstructured.NestedSlice(u.Object, "spec", "plugins")
+	if len(plugins) == 0 {
 		return nil // no backup target yet: CheckBackupTarget says so
 	}
 	r := Result{ID: id, Layer: Platform, Component: u.GetName(), Severity: OK, Detail: what + " are archived", Grace: time.Hour}
-	if st, msg := condition(u, "ContinuousArchiving"); st == "False" {
-		r.Severity, r.Detail = Warn, what+" do not reach the backup target: "+msg
-	} else if st, msg := condition(u, "LastBackupSucceeded"); st == "False" {
-		r.Severity, r.Detail = Warn, "the last base backup of "+what+" failed: "+msg
+	archiver, _ := plugins[0].(map[string]any)
+	archive, _, _ := unstructured.NestedString(archiver, "parameters", "serverName")
+	store := &unstructured.Unstructured{}
+	store.SetGroupVersionKind(schema.GroupVersionKind{Group: "barmancloud.cnpg.io", Version: "v1", Kind: "ObjectStore"})
+	err := rd.Get(ctx, client.ObjectKey{Namespace: u.GetNamespace(), Name: u.GetName() + "-backup"}, store)
+	archives, why := condition(u, "ContinuousArchiving")
+	last, failed := condition(u, "LastBackupSucceeded")
+	switch {
+	case archives == "False":
+		r.Severity, r.Detail = Warn, what+" do not reach the backup target: "+why
+	case client.IgnoreNotFound(err) != nil:
+		r.Severity, r.Detail = Warn, "the backup of "+what+" cannot be read: "+err.Error()
+	case !cell.ArchiveHoldsBase(store, archive):
+		r.Severity, r.Detail = Warn, "the backup target holds no full copy of "+what+" yet, so they could not be brought back"
+		if last == "False" {
+			r.Detail += ": " + failed
+		}
+	case last == "False":
+		r.Severity, r.Detail = Warn, "the last base backup of "+what+" failed: "+failed
 	}
 	return []Result{r}
 }

@@ -43,12 +43,14 @@ import (
 // backup-crypt).
 
 const (
-	gatewayRegion  = cell.GatewayRegion
-	backupSecret   = "backup-s3"
-	cryptStore     = "backup-crypt"
-	cryptArchive   = "crypt-"
-	barmanPlugin   = "barman-cloud.cloudnative-pg.io"
-	resticDataRoot = "/data"
+	gatewayRegion = cell.GatewayRegion
+	backupSecret  = "backup-s3"
+	cryptStore    = "backup-crypt"
+	cryptArchive  = "crypt-"
+	barmanPlugin  = "barman-cloud.cloudnative-pg.io"
+	// archiverSidecar is the container the plugin puts beside a database.
+	archiverSidecar = "plugin-barman-cloud"
+	resticDataRoot  = "/data"
 )
 
 var (

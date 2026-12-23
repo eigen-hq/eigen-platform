@@ -145,6 +145,7 @@ type SettingsBackup struct {
 
 	looked time.Time
 	last   []byte
+	file   string
 }
 
 func (b *SettingsBackup) now() time.Time {
@@ -222,7 +223,8 @@ func (b *SettingsBackup) note(ctx context.Context, data map[string]string) error
 	return b.patch(ctx, cm, map[string]any{"data": data})
 }
 
-// save writes the settings when they changed since the last file, and takes
+// save writes the settings when they changed since the last file or the
+// target lacks it, and takes
 // files older than the cell keeps backups out, never the newest.
 func (b *SettingsBackup) save(ctx context.Context, rd client.Reader, t *backupTarget, st settingsStore) error {
 	objs, err := readSettings(ctx, rd)
@@ -233,18 +235,21 @@ func (b *SettingsBackup) save(ctx context.Context, rd client.Reader, t *backupTa
 	if err != nil {
 		return err
 	}
-	if bytes.Equal(raw, b.last) {
-		return nil
-	}
-	now := b.now().UTC()
-	if err := st.PutBytes(ctx, settingsBucket, settingsFolder+now.Format(settingsStamp)+".json", raw); err != nil {
-		return err
-	}
-	b.last = raw
 	names, err := settingsFiles(ctx, st)
 	if err != nil {
 		return err
 	}
+	// A target set since holds another file, or none.
+	if bytes.Equal(raw, b.last) && slices.Contains(names, b.file) {
+		return nil
+	}
+	now := b.now().UTC()
+	file := settingsFolder + now.Format(settingsStamp) + ".json"
+	if err := st.PutBytes(ctx, settingsBucket, file, raw); err != nil {
+		return err
+	}
+	b.last, b.file = raw, file
+	names = append([]string{file}, names...)
 	for i, name := range names {
 		at, err := time.Parse(settingsStamp, strings.TrimSuffix(strings.TrimPrefix(name, settingsFolder), ".json"))
 		if i == 0 || err != nil || now.Sub(at) < time.Duration(t.KeepDays)*24*time.Hour {

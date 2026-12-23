@@ -31,7 +31,7 @@ import (
 // E-537), and identity-db, the accounts with their passwords and second
 // factors (E-871). The operator makes and keeps both. A cell with a backup
 // target archives them like an app's database (E-23, E-25), encrypted by
-// the gateway, with a base backup at once and then daily. A cell made where
+// the gateway, with a base backup as soon as it can and then daily. A cell made where
 // a lost cell's archive lies starts each from the newest one, to the end of
 // its WAL. A cell of two or more machines runs a standby of cell-db on
 // another machine, which CloudNativePG promotes when the primary or its
@@ -41,7 +41,8 @@ import (
 // platformDatabase is one of them.
 type platformDatabase struct {
 	// name is its Cluster. name-backup is its ObjectStore and the Secret
-	// with its keys, name-daily its ScheduledBackup.
+	// with its keys, name-base its first base backup, name-daily its
+	// ScheduledBackup.
 	name string
 	// folder is where its archive lies at the gateway: apps/<folder>. No app
 	// takes a cell- name, and the finder of a lost cell's apps skips them.
@@ -69,9 +70,17 @@ const (
 	// platformDBRestored names the archive a database started from.
 	platformDBRestored = "cell.internal/restored-from"
 	platformDBTick     = 30 * time.Second
+	// A first base backup that failed goes for the next try after
+	// baseRetry. One that completed is in the archive's own list at once;
+	// the plugin reads that list anew every half hour, so past baseListed
+	// the archive that lacks it is another one (the target changed).
+	baseRetry  = 2 * time.Minute
+	baseListed = 40 * time.Minute
 )
 
 func (d platformDatabase) store() string { return d.name + "-backup" }
+
+func (d platformDatabase) base() string { return d.name + "-base" }
 
 func (d platformDatabase) schedule() string { return d.name + "-daily" }
 
@@ -158,7 +167,13 @@ func (p *PlatformDB) stepOf(ctx context.Context, rd client.Reader, db platformDa
 	if t == nil {
 		return nil
 	}
-	return p.ensureDaily(ctx, rd, db, cluster)
+	if err := p.ensureDaily(ctx, rd, db); err != nil {
+		return err
+	}
+	if err := p.pruneRecords(ctx, rd, db); err != nil {
+		return err
+	}
+	return p.ensureBase(ctx, rd, db, cluster)
 }
 
 // create makes a database: from the newest archive in the backup target
@@ -290,47 +305,89 @@ func (p *PlatformDB) ensureStore(ctx context.Context, db platformDatabase, t *ba
 	return err
 }
 
-// ensureDaily takes a base backup once the database archives, at once and
-// then daily: WAL without one restores nothing. A new archive gets a new
-// schedule, and with it a base backup at once. Backup records older than
-// the retention go.
-func (p *PlatformDB) ensureDaily(ctx context.Context, rd client.Reader, db platformDatabase, cluster *unstructured.Unstructured) error {
+// ensureBase takes a base backup while the archive holds none, and tries
+// again until one is there: WAL without one restores nothing. The archive
+// says itself whether it does, so an archive that lies in a new backup
+// target gets one too.
+func (p *PlatformDB) ensureBase(ctx context.Context, rd client.Reader, db platformDatabase, cluster *unstructured.Unstructured) error {
+	// Only once WAL reaches the target, else it waits for that.
 	sn := serverName(cluster)
-	if sn == "" {
+	if sn == "" || !archiving(cluster) {
 		return nil
 	}
-	// The first base backup only once WAL reaches the target: an
-	// instance that does not run the plugin yet fails it at once, and the
-	// schedule would not try again before the night.
-	if !archiving(cluster) {
-		return nil
-	}
-	sb := &unstructured.Unstructured{}
-	sb.SetGroupVersionKind(gvkScheduledBackup)
-	err := rd.Get(ctx, system(db.schedule()), sb)
-	switch {
-	case err == nil && sb.GetAnnotations()[annotationServer] == sn:
-	case err == nil:
-		// The schedule of an archive before: the next tick makes the new
-		// one, once this one is gone.
-		return client.IgnoreNotFound(p.Delete(ctx, sb))
-	case apierrors.IsNotFound(err):
-		if err := p.Create(ctx, &unstructured.Unstructured{Object: map[string]any{
-			"apiVersion": "postgresql.cnpg.io/v1", "kind": "ScheduledBackup",
-			"metadata": map[string]any{"name": db.schedule(), "namespace": cell.SystemNamespace,
-				"annotations": map[string]any{annotationServer: sn}},
-			"spec": map[string]any{
-				"cluster": map[string]any{"name": db.name}, "schedule": db.daily, "immediate": true,
-				"backupOwnerReference": "self", "method": "plugin",
-				"pluginConfiguration": map[string]any{"name": barmanPlugin},
-			},
-		}}); err != nil {
-			return err
-		}
-	default:
+	store := &unstructured.Unstructured{}
+	store.SetGroupVersionKind(gvkObjectStore)
+	if err := rd.Get(ctx, system(db.store()), store); err != nil {
 		return err
 	}
-	return p.pruneRecords(ctx, rd, db)
+	if cell.ArchiveHoldsBase(store, sn) {
+		return nil
+	}
+	b := &unstructured.Unstructured{}
+	b.SetGroupVersionKind(gvkCNPGBackup)
+	err := rd.Get(ctx, system(db.base()), b)
+	if err == nil {
+		wait := copyLimit
+		switch phase, _, _ := unstructured.NestedString(b.Object, "status", "phase"); phase {
+		case "failed":
+			wait = baseRetry
+		case "completed":
+			wait = baseListed
+		}
+		if p.now().Sub(b.GetCreationTimestamp().Time) < wait {
+			return nil
+		}
+		// The next look makes the next one.
+		return client.IgnoreNotFound(p.Delete(ctx, b))
+	}
+	if !apierrors.IsNotFound(err) {
+		return err
+	}
+	if missing, err := archiverMissing(ctx, rd, cell.SystemNamespace, db.name); err != nil || missing {
+		return err
+	}
+	return p.Create(ctx, &unstructured.Unstructured{Object: map[string]any{
+		"apiVersion": "postgresql.cnpg.io/v1", "kind": "Backup",
+		"metadata": map[string]any{"name": db.base(), "namespace": cell.SystemNamespace},
+		"spec": map[string]any{
+			"cluster": map[string]any{"name": db.name}, "method": "plugin",
+			"pluginConfiguration": map[string]any{"name": barmanPlugin},
+		},
+	}})
+}
+
+// archiverMissing tells whether an instance of database cluster name still
+// serves without the archiver beside it. A running cluster gets it with a
+// restart that comes a while after its spec names it, and reports that it
+// archives before that too; a base backup asked of it then fails at once.
+// No instance ready: CloudNativePG waits for one itself.
+func archiverMissing(ctx context.Context, rd client.Reader, ns, name string) (bool, error) {
+	var pods corev1.PodList
+	if err := rd.List(ctx, &pods, client.InNamespace(ns), client.MatchingLabels{"cnpg.io/cluster": name, "cnpg.io/podRole": "instance"}); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(pods.Items, func(pod corev1.Pod) bool {
+		return podReady(&pod) && !slices.ContainsFunc(pod.Spec.InitContainers, func(c corev1.Container) bool { return c.Name == archiverSidecar })
+	}), nil
+}
+
+// ensureDaily schedules a base backup every night, which keeps the way back
+// short and lets the retention drop older ones.
+func (p *PlatformDB) ensureDaily(ctx context.Context, rd client.Reader, db platformDatabase) error {
+	sb := &unstructured.Unstructured{}
+	sb.SetGroupVersionKind(gvkScheduledBackup)
+	if err := rd.Get(ctx, system(db.schedule()), sb); !apierrors.IsNotFound(err) {
+		return err
+	}
+	return p.Create(ctx, &unstructured.Unstructured{Object: map[string]any{
+		"apiVersion": "postgresql.cnpg.io/v1", "kind": "ScheduledBackup",
+		"metadata": map[string]any{"name": db.schedule(), "namespace": cell.SystemNamespace},
+		"spec": map[string]any{
+			"cluster": map[string]any{"name": db.name}, "schedule": db.daily,
+			"backupOwnerReference": "self", "method": "plugin",
+			"pluginConfiguration": map[string]any{"name": barmanPlugin},
+		},
+	}})
 }
 
 // pruneRecords deletes a database's Backup records older than the

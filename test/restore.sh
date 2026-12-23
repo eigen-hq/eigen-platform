@@ -90,6 +90,28 @@ log "the database of the sign-in reaches the backup target"
 completed() { kc -n cell-system get backups.postgresql.cnpg.io -o jsonpath='{range .items[*]}{.spec.cluster.name}={.status.phase}{"\n"}{end}' | grep -qx "$1=completed"; }
 within 10 "no base backup of the accounts" completed identity-db
 within 10 "no base backup of the platform's records" completed cell-db
+
+log "a cell from before its accounts were in the backup: a running database gains its archive"
+idb() { kc -n cell-system get cluster identity-db -o jsonpath="$1"; }
+archiver() { [ "$(kc -n cell-system get pods -l cnpg.io/cluster=identity-db,cnpg.io/podRole=instance -o jsonpath='{range .items[*]}{.spec.initContainers[*].name}{end}' | grep -c plugin-barman-cloud)" = "$1" ] &&
+  kc -n cell-system wait --for=condition=Ready pod -l cnpg.io/cluster=identity-db,cnpg.io/podRole=instance --timeout=1s; }
+kc -n cell-system scale deployment cell-operator --replicas=0 >/dev/null
+kc -n cell-system wait --for=delete pod -l app.kubernetes.io/name=cell-operator --timeout=120s >/dev/null || fail "the operator does not stop"
+kc -n cell-system patch cluster identity-db --type json -p '[{"op":"remove","path":"/spec/plugins"}]' >/dev/null
+kc -n cell-system delete scheduledbackups.postgresql.cnpg.io identity-db-daily >/dev/null
+kc -n cell-system delete backups.postgresql.cnpg.io identity-db-base >/dev/null
+within 10 "the database does not restart without its archive" archiver 0
+kc -n cell-system scale deployment cell-operator --replicas=1 >/dev/null
+# holds_base: the target holds a base backup of the database's archive now.
+holds_base() {
+  local sn
+  sn=$(idb '{.spec.plugins[0].parameters.serverName}')
+  [ -n "$sn" ] && [ -n "$(kc -n cell-system get objectstores.barmancloud.cnpg.io identity-db-backup -o jsonpath="{.status.serverRecoveryWindow.$sn.firstRecoverabilityPoint}")" ]
+}
+within 10 "a database that gains its archive gets no base backup" holds_base
+[ "$(kc -n cell-system get backups.postgresql.cnpg.io identity-db-base -o jsonpath='{.status.phase}')" = completed ] || fail "the first base backup is not the platform's"
+person sign-in || fail "the person cannot sign in after the database restarted"
+
 primary=$(kc -n cell-system get cluster identity-db -o jsonpath='{.status.currentPrimary}')
 sql() { kc -n cell-system exec "$primary" -c postgres -- psql -U postgres -Atc "$1"; }
 # What was written since goes with the next file of the log, at the latest
