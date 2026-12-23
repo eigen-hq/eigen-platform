@@ -5445,8 +5445,8 @@ paths:
         still give (input). An answer whose operation is no tool of yours you
         give with callOperation. count is the items that wait now; later holds
         those you put off (snoozeInbox) until their time. An item says how
-        things were at `at`: read cellHealth or getApp before you call it
-        today's state. What an agent proposed for a problem the platform
+        things were at `at`: name its problem as today's only when cellHealth
+        or getApp shows it now. What an agent proposed for a problem the platform
         found is taken back once the platform sees that it is gone (E-841).
         What was asked about an app ends once the app is removed; its task, change or alert
         still shows it. Admins see all;
@@ -5813,7 +5813,9 @@ paths:
         help, tools, api) went through for, else 403 (E-602). Every later
         task starts with the notes. Keep one durable fact per note that a later task cannot
         easily see itself, with its evidence: a cause found, a fix that
-        worked, a quirk of the app, what a person told you. Give kind word
+        worked, a quirk of the app, what a person told you; never a state
+        that passes, such as a backup that failed today: cellHealth has
+        that. Give kind word
         for a term of the company's own ("the cloud" means Files) and rule
         for what it wants done or never done; person, in a task about the
         cell, for what is about the person of your task (what they decide,
@@ -6284,7 +6286,9 @@ paths:
       x-agent: true
       description: |
         Whether everything runs. `says` is the whole answer to that: yes or
-        no, and the one thing to look after. `findings` is for finding the
+        no, and the one thing to look after. `fine` is what has no problem
+        now, the backups included: it beats any older text that names one
+        there. `findings` is for finding the
         cause of one, or for a person who asks for more. It holds
         what the operator found in the layers under the apps (E-212): the
         machines, Kubernetes and the platform's own services. It checks
@@ -14025,6 +14029,7 @@ components:
         state: {type: string, enum: [ok, planned, degraded], description: "degraded once a failure outlasted its grace; planned while planned work on a machine holds a failure and none counts (E-421)."}
         checked: {type: string, format: date-time, description: When the operator last checked; the zero time if it never did.}
         since: {type: string, format: date-time, description: "While degraded: since when, the start of the incident."}
+        fine: {type: array, items: {type: string}, description: "What the checks look after and find no problem with now (E-843), such as the backups. An older note, answer or inbox item that names a problem there is out of date. Absent in a task about one app."}
         findings:
           type: array
           description: What is not ok, in the order of the checks.

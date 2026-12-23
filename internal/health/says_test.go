@@ -53,3 +53,24 @@ func TestSays(t *testing.T) {
 		}
 	}
 }
+
+// What has no finding is said to be fine, so nobody repeats an old problem
+// (E-843); nothing is while nobody checks.
+func TestFine(t *testing.T) {
+	now := time.Now()
+	st := Status{Checked: now}
+	all := st.Fine()
+	if len(all) != len(areas)+1 || !strings.HasPrefix(all[0], "backups") {
+		t.Errorf("a healthy cell: %v", all)
+	}
+	for id, word := range map[string]string{"backup/app-memos": "backups", "restore-test/app-memos": "backups", "disk/m1": "machines", "cert/app-a/tls": "certificates", "workloads/cell-system": "services", "some-new-check": "services"} {
+		st.Findings = []Finding{{Result: Result{ID: id, Severity: Warn}}}
+		if got := st.Fine(); len(got) != len(all)-1 || strings.Contains(strings.Join(got, "|"), word) {
+			t.Errorf("%s: %v", id, got)
+		}
+	}
+	st.Findings = []Finding{{Result: Result{ID: StaleID, Severity: Fail}}}
+	if got := append(st.Fine(), Status{}.Fine()...); len(got) != 0 {
+		t.Errorf("unchecked: %v", got)
+	}
+}

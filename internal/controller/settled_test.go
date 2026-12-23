@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -118,5 +119,66 @@ func TestSolvedProposalsAreTakenBack(t *testing.T) {
 	}
 	if err := c.Get(ctx, client.ObjectKeyFromObject(waits), waits); err != nil || !strings.Contains(waits.Spec.Approval.Reason, "healthy again") {
 		t.Errorf("its change: %+v %v", waits.Spec.Approval, err)
+	}
+}
+
+// What the packer left for a person ends once a later build of the same app
+// went in, though a person started the deploy: the ask is the platform's
+// (E-843). Another source, an app of someone else and a deploy that is in
+// place itself settle nothing, nor what a person wrote in.
+func TestPackerAsksEndWithALaterBuild(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Second)
+	deploy := func(name, url, stage string, age time.Duration) *cellv1.Deploy {
+		return &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: metav1.NewTime(now.Add(-age))},
+			Spec:   cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "git", URL: url}, Start: &cellv1.DeployStart{By: "anna", Name: "site"}},
+			Status: cellv1.DeployStatus{Stage: stage}}
+	}
+	const repo = "https://git.example/o/site"
+	failed := deploy("d1", repo, cellv1.DeployFailed, 3*time.Hour)
+	const gone = "a later build of site went in"
+	for name, tc := range map[string]struct {
+		first *cellv1.Deploy
+		later *cellv1.Deploy
+		set   func(*cellv1.Task, *cellv1.Deploy)
+		want  string
+	}{
+		"a later build went in":        {failed, deploy("d2", repo+".git", cellv1.DeployReady, time.Hour), nil, gone},
+		"it still builds":              {failed, deploy("d2", repo, cellv1.DeployBuild, time.Hour), nil, ""},
+		"an earlier one went in":       {failed, deploy("d2", repo, cellv1.DeployReady, 9*time.Hour), nil, ""},
+		"another source":               {failed, deploy("d2", "https://git.example/o/else", cellv1.DeployReady, time.Hour), nil, ""},
+		"run again from another place": {failed, deploy("d2", "https://git.example/o/moved", cellv1.DeployReady, time.Hour), func(_ *cellv1.Task, d *cellv1.Deploy) { d.Spec.Start.Follows = "d1" }, gone},
+		"another person's own app":     {failed, deploy("d2", repo, cellv1.DeployReady, time.Hour), func(_ *cellv1.Task, d *cellv1.Deploy) { d.Spec.Start.Owner = "lea" }, ""},
+		"it is in place itself":        {deploy("d1", repo, cellv1.DeployReady, 3*time.Hour), deploy("d2", repo, cellv1.DeployReady, time.Hour), nil, ""},
+		"a person wrote in it":         {failed, deploy("d2", repo, cellv1.DeployReady, time.Hour), func(x *cellv1.Task, _ *cellv1.Deploy) { x.Status.Said = []string{"wait for me"} }, ""},
+		"the packer asks a question":   {failed, deploy("d2", repo, cellv1.DeployReady, time.Hour), func(x *cellv1.Task, _ *cellv1.Deploy) { x.Status.Phase = cellv1.RunWaitingForInput }, ""},
+		"a person's question":          {failed, deploy("d2", repo, cellv1.DeployReady, time.Hour), func(x *cellv1.Task, _ *cellv1.Deploy) { x.Spec.Kind, x.Labels = "ask", nil }, ""},
+	} {
+		later := tc.later.DeepCopy()
+		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "d1-package", CreationTimestamp: metav1.NewTime(now.Add(-3 * time.Hour)), Labels: map[string]string{cellv1.LabelDeploy: "d1"}},
+			Spec: cellv1.TaskSpec{Kind: "package", App: "site", Requester: cellv1.Requester{Kind: "Human", Name: "anna"}},
+			Status: cellv1.TaskStatus{Phase: cellv1.RunFailed, Result: "it did not build",
+				Todos: []cellv1.TaskTodo{{ID: 1, Title: "Start the build of site again", State: cellv1.TodoOpen}}}}
+		if tc.set != nil {
+			tc.set(task, later)
+		}
+		waits := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "waits"}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval},
+			Spec: cellv1.ChangeRequestSpec{App: "site", Task: task.Name, Requester: cellv1.Requester{Kind: "Agent", Name: "packer"}}}
+		c := fakeClient(healthScheme(), task, tc.first.DeepCopy(), later, waits, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "site"}})
+		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
+		res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(task)})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		var x cellv1.Task
+		if err := errors.Join(c.Get(ctx, client.ObjectKeyFromObject(task), &x), c.Get(ctx, client.ObjectKeyFromObject(waits), waits)); err != nil {
+			t.Fatal(err)
+		}
+		if d := x.Status.Todos[0]; (d.State == cellv1.TodoClosed) != (tc.want != "") || d.Note != tc.want || x.Status.Result != "it did not build" || waits.Spec.Approval.Decision != "" {
+			t.Errorf("%s: %+v, change %+v", name, d, waits.Spec.Approval)
+		}
+		if packing(&x) && tc.want == "" && res.RequeueAfter == 0 {
+			t.Errorf("%s: never looked at again", name)
+		}
 	}
 }
