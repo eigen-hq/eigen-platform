@@ -141,6 +141,7 @@ gc=$(kubelet_conf 2>/dev/null) || true
 high=$(awk '$1 == "imageGCHighThresholdPercent:" {print $2}' <<<"$gc")
 low=$(awk '$1 == "imageGCLowThresholdPercent:" {print $2}' <<<"$gc")
 check "image GC starts before Longhorn stops" yes "$([ "${high:-100}" -lt 75 ] && [ "${low:-100}" -lt "${high:-0}" ] && echo yes || echo no)"
+check "a machine names all its images" 1 "$(grep -c '^nodeStatusMaxImages: -1$' <<<"$gc")"
 check "unused images go after an age" 1 "$(grep -c '^imageMaximumGCAge: [1-9][0-9]*h$' <<<"$gc")"
 # The kubelet holds memory back for k3s and stops pods before the kernel
 # must (E-601).

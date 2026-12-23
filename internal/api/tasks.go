@@ -696,6 +696,14 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 			metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.PrivateAnnotation, "true")
 		}
 	}
+	if from := agentsTask(ctx); from != "" && req.parent == nil {
+		metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.AnnotationWrittenBy, from)
+		if private, err := s.readPrivately(ctx, from); err != nil {
+			return nil, err
+		} else if private {
+			metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.PrivateAnnotation, "true")
+		}
+	}
 	metav1.SetMetaDataAnnotation(&t.ObjectMeta, assistantAnnotation, strconv.FormatBool(c.Via == ViaApp))
 	if err := s.Kube.Create(ctx, t); err != nil {
 		if apierrors.IsInvalid(err) {
@@ -810,13 +818,11 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return err
 	}
 	if why != "" {
-		t.Status.Phase, t.Status.FinishedAt = cellv1.RunFailed, &now
-		t.Status.Result = "Task " + t.Name + " works for " + t.Spec.Requester.Name + ", " + why + ": nothing runs for them."
-		t.Status.Answer = nil
+		forNobody(t, why, now)
 		if err := s.Kube.Status().Update(r.Context(), t); err != nil && !apierrors.IsConflict(err) {
 			return err
 		}
-		return errorf(http.StatusConflict, "task %s works for %s, %s", t.Name, t.Spec.Requester.Name, why)
+		return errorf(http.StatusConflict, "task %s runs for nobody any more: %s", t.Name, why)
 	}
 	if role != "" {
 		t.Status.For = role
@@ -881,7 +887,8 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 
 // runsFor is the role a person's task runs under, "" for another's: a
 // person's task runs only while their account is active and keeps the
-// role it first ran under (E-234). why tells one that runs for nobody.
+// role it first ran under (E-234). why says in a person's words why one
+// runs for nobody.
 func (s *Server) runsFor(ctx context.Context, t *cellv1.Task) (role, why string, err error) {
 	if t.Spec.Requester.Kind != "Human" {
 		return "", "", nil
@@ -891,11 +898,22 @@ func (s *Server) runsFor(ctx context.Context, t *cellv1.Task) (role, why string,
 	case err != nil:
 		return "", "", err
 	case u == nil:
-		return "", "who has no active account", nil
+		return "", "the account of " + t.Spec.Requester.Name + " is no longer active", nil
 	case rank[RoleOf(u.Groups)] < rank[ranUnder(t)]:
-		return "", "who lost the role (" + ranUnder(t) + ") it ran under", nil
+		return "", t.Spec.Requester.Name + " may no longer see everything this was about", nil
 	}
 	return cmp.Or(ranUnder(t), RoleOf(u.Groups)), "", nil
+}
+
+// forNobody ends t, whose person is gone (runsFor's why): the platform
+// stopped it. Nobody waits for its answer, so it is no failure of the agent
+// and does not count as one (E-772).
+func forNobody(t *cellv1.Task, why string, now metav1.Time) {
+	t.Status.Phase, t.Status.FinishedAt, t.Status.Result, t.Status.Answer = cellv1.RunFailed, &now, "", nil
+	t.Status.Stopped = &cellv1.TaskStop{By: "the platform", At: now, Why: cut(why, 300)}
+	t.Status.Queued = nil
+	t.Status.CloseTodos(why, "the platform", now.Time)
+	t.Status.EndRights(cellv1.RightTask, cellv1.RightOpen)
 }
 
 // notesOf are the notes a run of t under role reads (E-105): a person's
@@ -1001,6 +1019,12 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 		t.Status.Phase, t.Status.Result, t.Status.Answer, t.Status.FinishedAt = cellv1.RunSucceeded, result, req.Answer, &now
 		if req.Failed {
 			t.Status.Phase = cellv1.RunFailed
+			// The API refuses the calls of a task whose person is gone, so
+			// its agent can only give up. An account that cannot be read
+			// tells nothing.
+			if _, why, err := s.runsFor(r.Context(), t); err == nil && why != "" {
+				forNobody(t, why, now)
+			}
 		}
 		if req.Waiting {
 			t.Status.Phase = cellv1.RunWaitingForInput
@@ -1455,10 +1479,15 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 				return err
 			}
 		}
-		// A private task's answer carries what it read into the child it
-		// answers (E-236).
-		if c.Role == RoleAgent && taskOf(ctx).Private {
-			t.Status.Private = true
+		// What the agent of a private task writes carries what it read into
+		// the task that gets it: a child it answers, or one it writes to in
+		// the person's name (E-236).
+		if from := agentsTask(ctx); words && from != "" && from != t.Name {
+			if private, err := s.readPrivately(ctx, from); err != nil {
+				return err
+			} else if private {
+				t.Status.Private = true
+			}
 		}
 		// A person's message while the agent works waits for its next model
 		// call (E-218); a proposal is rejected, and an agent answers, only
@@ -1526,7 +1555,7 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 		}
 		r := cellv1.TaskReply{By: c.Username, ByID: c.ID, Via: via, At: metav1.NewTime(s.now()), Text: text, Attachments: files}
 		if words {
-			keepSaid(t, c, text)
+			keepSaid(ctx, t, c, text)
 		}
 		if queue {
 			t.Status.Queued = append(t.Status.Queued, r)

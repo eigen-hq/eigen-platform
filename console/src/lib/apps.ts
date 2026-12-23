@@ -47,6 +47,17 @@ export function took(seconds: number): string {
   return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
 }
 
+/** When nobody was answered, as one sentence: seconds per day, and the days by name, "today" last. */
+export function outageLine(down: number[], days: string[]): string {
+  const off = down.flatMap((n, i) => (n ? [{ n, on: days[i] === "today" ? "today" : `on ${days[i]}` }] : []));
+  if (!off.length) return "";
+  const said =
+    off.length > 2
+      ? `${took(off.reduce((sum, d) => sum + d.n, 0))} down, spread over ${off.length} days`
+      : off.map((d, i) => `${took(d.n)} ${i ? "" : "down "}${d.on}`).join(" and ");
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
 /** How many used it within 30 days, in a few words; empty when the platform has no number. */
 export function useLine(u: S["MappedApp"]["use"] | undefined): string {
   if (u?.signedIn === undefined) return "";

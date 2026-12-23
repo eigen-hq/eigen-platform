@@ -1,7 +1,7 @@
 // Unit checks of the apps area in words (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appsHead, hardlyUsed, outage, pausedLine, pauseMeans, perDay, purposeName, took } from "../src/lib/apps.ts";
+import { appsHead, hardlyUsed, outage, outageLine, pausedLine, pauseMeans, perDay, purposeName, took } from "../src/lib/apps.ts";
 
 const now = new Date(2026, 11, 14, 12).getTime();
 const at = (daysAgo: number, hour: number) => new Date(2026, 11, 14 - daysAgo, hour).toISOString();
@@ -65,4 +65,12 @@ test("a paused app is said as paused, never as down or silent, with who paused i
   assert.equal(pausedLine({}, now), "Paused. It keeps its data and settings and uses no memory until it starts again.");
   assert.equal(pauseMeans("Survey", 210 * 2 ** 20), "Pausing stops Survey until you start it again. Its data and settings stay, and it frees about 210 MB of memory.");
   assert.equal(pauseMeans("Survey"), "Pausing stops Survey until you start it again. Its data and settings stay.");
+});
+
+test("outages of a week are one sentence: each day by name, from three on their sum", () => {
+  const days = ["Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "today"];
+  assert.equal(outageLine([0, 0, 0, 0, 0, 0, 0], days), "");
+  assert.equal(outageLine([0, 0, 0, 0, 0, 0, 20], days), "Under a minute down today");
+  assert.equal(outageLine([0, 0, 0, 0, 120, 60, 0], days), "2 minutes down on Monday and 1 minute on Tuesday");
+  assert.equal(outageLine([120, 0, 3600, 0, 120, 0, 60], days), "1 h 5 min down, spread over 4 days");
 });

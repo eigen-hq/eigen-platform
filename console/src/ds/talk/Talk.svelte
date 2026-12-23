@@ -115,7 +115,7 @@
   const current = $derived(fresh ? null : latest);
   const earlier = $derived(fresh ? thread : thread.slice(0, -1));
   const closed = $derived(!!t?.replyClosed || !!t?.readOnly);
-  const stopped = (s: { by: string; why?: string }) => (s.why ? `Nothing is left to decide: ${s.why}.` : `Stopped by ${byWhom(s.by)}.`);
+  const stopped = (s: { by: string; why?: string }) => (s.why ? `This is over: ${s.why}.` : `Stopped by ${byWhom(s.by)}.`);
   const asking = $derived(!!t && t.phase === "WaitingForInput" && !f?.toAgent);
   const choices = $derived(asking && !closed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
   // What the agent does right now and what is behind it, in words.

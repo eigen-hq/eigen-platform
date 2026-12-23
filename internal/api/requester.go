@@ -165,6 +165,22 @@ var carriesOut = map[string]bool{
 	"POST /v0/tasks/{name}/handover": true,
 }
 
+// readPrivately tells whether task name read what only its person reads
+// (E-236), as it is now.
+func (s *Server) readPrivately(ctx context.Context, name string) (bool, error) {
+	t, err := s.task(ctx, name)
+	if err != nil {
+		return false, err
+	}
+	return t.IsPrivate(), nil
+}
+
+// tellsOthers are the operations that put an agent's words before other
+// people: from a private task they wait until its person saw them (E-236).
+var tellsOthers = map[string]bool{
+	"createContextEntry": true, "updateContextEntry": true, "createMyRequest": true, "answerMyRequest": true, "replyTask": true,
+}
+
 // privateEntry is an entry neither everyone nor the admins read, or one
 // its app checks per person (E-241): an agent reads it only for the person
 // its task works for (E-236).

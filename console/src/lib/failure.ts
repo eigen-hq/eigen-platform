@@ -65,6 +65,13 @@ export function parse(text: string): Problem {
   return cut < 0 ? { error: said, code: "", raw } : { error: said.slice(0, cut + 1), detail: said.slice(cut + 2), code: "", raw };
 }
 
+/** What a task left, for one line in a list: without the details, and no
+ * line at all where only a program could read it. */
+export function inWords(result?: string): string {
+  const { error, detail } = parse(result ?? "");
+  return TECH.test(error) || /\{"|\b(GET|POST|PUT|PATCH|DELETE) \//.test(error) ? "It stopped over a technical problem." : [error, detail].filter(Boolean).join(" ");
+}
+
 const isRetry = (t: string) => /^(please )?(try|export|run it|start it) again\b/i.test(t);
 const isAsk = (t: string) => /\bask (the )?(ops|an agent)\b|\bops agent\b/i.test(t);
 

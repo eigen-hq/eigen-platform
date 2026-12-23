@@ -5,6 +5,7 @@
   import { byWhom } from "../../lib/who";
   import { logoKeys, mark } from "../../lib/logos";
   import { plain } from "../../lib/prose";
+  import { inWords } from "../../lib/failure";
   import { needsYou } from "../../lib/rights";
   import { agentName, asksAgent, task as line, taskState, type Task } from "../../lib/task";
   import { plural } from "../../lib/text";
@@ -29,7 +30,7 @@
   const list = $derived(shelves(tasks, title));
   const shown = $derived(every ? list : list.slice(0, SHOWN));
   const shelf = $derived(list.find((s) => s.key === open));
-  const says = (x: Task) => plain(x.answer?.summary || x.result || "").split("\n")[0]!;
+  const says = (x: Task) => plain(x.answer?.summary || inWords(x.result) || "").split("\n")[0]!;
   const hits = $derived.by(() => {
     const w = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return w.length ? tasks.filter((x) => { const t = `${line(x, title(x.app))} ${x.name} ${x.input} ${says(x)} ${agentName(x) ?? ""}`.toLowerCase(); return w.every((y) => t.includes(y)); }) : null;
@@ -46,7 +47,7 @@
 {#snippet row(x: Task)}
   <a class="tr" href="/agents/{encodeURIComponent(x.name)}">
     <i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x)}></i>
-    <span class="tx"><b class:agentv={busy(x)}>{line(x, title(x.app)).replace(/^About [^:]+: /, "")}</b><small>{busy(x) ? taskState(x, asksAgent(x, all)).label : says(x) || (x.stopped ? `Stopped by ${byWhom(x.stopped.by)}` : "No answer")}</small></span>
+    <span class="tx"><b class:agentv={busy(x)}>{line(x, title(x.app)).replace(/^About [^:]+: /, "")}</b><small>{busy(x) ? taskState(x, asksAgent(x, all)).label : says(x) || (x.stopped?.why ? cap(x.stopped.why) : x.stopped ? `Stopped by ${byWhom(x.stopped.by)}` : "No answer")}</small></span>
     <span class="by"><time class:bad={waits(x)} class:warn={failed(x)}>{waits(x) ? (x.phase === "WaitingForInput" ? "Asks you" : "Needs you") : x.stopped ? "Stopped" : failed(x) ? "Could not finish" : ago(when(x))}</time><small>{cap(agentName(x) ?? "An agent")}</small></span>
   </a>
 {/snippet}

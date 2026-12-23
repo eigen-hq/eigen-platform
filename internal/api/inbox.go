@@ -62,6 +62,9 @@ type inboxItem struct {
 	Open    *inboxRef     `json:"open,omitempty"`
 	Actions []inboxAction `json:"actions"`
 	Later   *time.Time    `json:"later,omitempty"`
+
+	// today is what the platform itself knows now; it comes before Why.
+	today string
 }
 
 type inboxView struct {
@@ -146,6 +149,12 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, erro
 		if app := taskOf(ctx).App; c.Role == RoleAgent && app != "" && it.App != app {
 			return
 		}
+		if model && it.Why != "" {
+			it.Why = saidThen(it.Why, it.At)
+		}
+		if it.today != "" {
+			it.Why = it.today + " Reason given: " + cmp.Or(it.Why, "none")
+		}
 		it.Actions = slices.DeleteFunc(it.Actions, func(a inboxAction) bool { return !offered(c, a.Operation) })
 		if it.Open != nil && !offered(c, it.Open.Operation) {
 			it.Open = nil
@@ -163,6 +172,13 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, erro
 	}
 	slices.SortFunc(out, func(a, b inboxItem) int { return cmp.Or(b.At.Compare(a.At), strings.Compare(a.ID, b.ID)) })
 	return out, nil
+}
+
+// saidThen gives a model an agent's or a person's reason as words of their
+// day (E-844): the thing asked for may still be right while the state it
+// names is over, and a bare sentence reads like news.
+func saidThen(why string, at time.Time) string {
+	return "Written on " + at.UTC().Format(time.DateOnly) + ", how things were then: “" + why + "”"
 }
 
 // offered tells whether c may make the call: a model every operation the
@@ -236,14 +252,13 @@ func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inbox
 			continue
 		}
 		name := ref("", "name", cr.Name)
-		why := cr.Spec.Reason
+		today := ""
 		if goes, err := s.removal(ctx, cr, a); err != nil {
 			return err
 		} else if goes != nil {
-			// First what the platform knows, then what who asked wrote.
-			why = strings.TrimSpace(goes.line() + " Reason given: " + cmp.Or(why, "none"))
+			today = goes.line()
 		}
-		add(inboxItem{ID: "change:" + cr.Name, Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Why: why, App: cr.Spec.App,
+		add(inboxItem{ID: "change:" + cr.Name, Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Why: cr.Spec.Reason, today: today, App: cr.Spec.App,
 			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: refp("getChange", "name", cr.Name),
 			Actions: []inboxAction{
 				act("yes", "Approve", with(name, "approveChange"), map[string]any{"revision": revisionOf(a)}),

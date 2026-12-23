@@ -100,6 +100,10 @@ func (s *Server) withDecisions(v a2aTask, t *cellv1.Task, n int32, changes []inb
 // a2aDecide makes the caller's decisions on task id of agent, passes on
 // text as a message after them, and answers the run as it then is.
 func (s *Server) a2aDecide(ctx context.Context, c *Caller, agent, id string, ds []a2aDecision, text string, atOnce bool) (any, error) {
+	if agentsTask(ctx) != "" {
+		// One of the cell's agents wrote this in the person's name.
+		return nil, rpcErr(rpcInvalidParams, "a decision is the person's: tell them what waits and what you recommend")
+	}
 	name := id
 	if n, _, ok := runOf(id); ok {
 		if _, _, err := s.a2aRun(ctx, agent, id); err == nil {

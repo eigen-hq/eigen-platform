@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -126,6 +127,11 @@ func TestInbox(t *testing.T) {
 	if n, items, _ := inbox("agent"); n != 3 || !slices.Equal(ids(items), []string{"proposal:setup:3", "right:setup:1", "todo:setup:1"}) ||
 		len(field(items["right:setup:1"], "actions").([]any)) != 3 || field(items["right:setup:1"], "task") != "setup" {
 		t.Errorf("agent's inbox: %v %v", n, items)
+	} else if why := fmt.Sprint(field(items["right:setup:1"], "why")); !strings.HasPrefix(why, "Written on 20") || !strings.Contains(why, "“It hangs”") {
+		t.Errorf("an old reason reads like news to an agent: %s", why)
+	}
+	if _, items, _ := inbox("admin"); field(items["right:setup:1"], "why") != "It hangs" {
+		t.Errorf("a person reads it as written: %v", items["right:setup:1"])
 	}
 	n, items, _ = inbox("assistant")
 	if n != 9 || field(items["request:drawing"], "title") != "An app" || len(field(items[question], "actions").([]any)) != 1 || len(field(items["change:crm-update"], "actions").([]any)) != 2 {

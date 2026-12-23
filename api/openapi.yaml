@@ -2183,8 +2183,10 @@ paths:
       operationId: setDeviceWiFi
       description: |
         Gives every company computer the office's Wi-Fi, so that nobody
-        types its password. It replaces the one given before. For a network
-        with one password for all (WPA2 or WPA3 Personal).
+        types its password. It replaces the one given before; a computer
+        that is lost, or whose person has no active account, does not get
+        a new password (E-861). For a network with one password for all
+        (WPA2 or WPA3 Personal).
       requestBody:
         required: true
         content:
@@ -13269,7 +13271,7 @@ components:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
         kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, pause]}
         title: {type: string, description: "What it is about, in plain words."}
-        why: {type: string, description: "Why it was asked, when that is known."}
+        why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844)."}
         app: {type: string, description: "The app it is about; none for the cell."}
         task: {type: string, description: "The task it came up in, if one."}
         by:
@@ -13315,7 +13317,7 @@ components:
         app: {type: string, description: "The app the task is about; empty for a task about the cell."}
         agent: {type: string}
         title: {type: string}
-        why: {type: string}
+        why: {type: string, description: "As the agent wrote it at createdAt; an assistant and an agent get it from listTodos with that date (E-844)."}
         who: {type: string, description: "Who can do it, such as \"whoever manages your domain\"."}
         steps: {type: array, items: {type: string}}
         page: {type: string, description: "A page of the console or its guide that helps, such as /guide/mail-domain."}
@@ -14086,7 +14088,8 @@ components:
         cpuUsed: {type: number, description: Cores in use; absent without a measurement.}
         memoryUsed: {type: integer, format: int64, description: Bytes in use; absent without a measurement.}
         diskUsed: {type: integer, format: int64, description: Bytes of `disk` in use; absent without Longhorn.}
-        diskGrowth: {type: integer, format: int64, description: "Bytes a day the machine's fullest filesystem grew, the lower of the last 6 and 24 hours (negative: it shrank); absent before 12 hours of history (E-266)."}
+        diskGrowth: {type: integer, format: int64, description: "Bytes a day the machine's fullest filesystem grew without the images nothing uses, the lower of the last 6 and 24 hours (negative: it shrank); absent before 12 hours of history (E-266)."}
+        diskImages: {type: integer, format: int64, description: "About how many bytes of `diskUsed` images take that no app uses; the machine removes them by itself, so they say nothing of when the disk is full. Absent when there are none."}
         unmeasured: {type: boolean, description: "Ready for minutes, yet without the usage the other machines report: the collector on the machine sends nothing."}
         apps: {type: array, items: {type: string}, description: Apps with a pod on the machine.}
         calls: {type: array, items: {type: string}, description: "Apps whose call server (needs.sfu, E-448) runs on the machine."}
@@ -14278,10 +14281,11 @@ components:
           type: object
           additionalProperties: false
           description: Longhorn's disks of the ready machines together; absent without Longhorn.
-          required: [size, used, growth]
+          required: [size, used, images, growth]
           properties:
             size: {type: integer, format: int64}
             used: {type: integer, format: int64}
+            images: {type: integer, format: int64, description: "About how many bytes of `used` images take that no app uses; the machines remove them by themselves, so they count neither as full nor as growth."}
             growth: {type: integer, format: int64, description: Bytes a day.}
         add:
           type: object

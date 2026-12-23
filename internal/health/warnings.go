@@ -338,8 +338,10 @@ func days(d time.Duration) string {
 // checkDisks reports a machine whose disk fills up toward the line where
 // Longhorn stops placing volumes (E-260), from Longhorn's own view of its
 // disks, and says what takes the space. Images are the kubelet's packed
-// sizes, so the rest holds their unpacked layers too.
-func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, growth map[string]float64) []Result {
+// sizes, so the rest holds their unpacked layers too. unused is what images
+// take that nothing uses: the machine removes them before the line, so the
+// forecast leaves them out (E-104).
+func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, growth map[string]float64, unused map[string]int64) []Result {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "NodeList"})
 	if err := rd.List(ctx, list, client.InNamespace("longhorn-system")); err != nil {
@@ -359,10 +361,14 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 			continue
 		}
 		detail := fmt.Sprintf("%d%% of %s used; past 75%% no new data fits there", used*100/size, Bytes(size))
+		images := min(unused[n.GetName()], used)
+		if images >= 1<<30 {
+			detail += "; about " + Bytes(images) + " of it are old images, which the machine removes by itself"
+		}
 		soon := false
 		if g := growth[n.GetName()]; g > 0 {
 			detail += "; grows " + Bytes(int64(g)) + " a day"
-			if left := 0.75*float64(size) - float64(used); left > 0 {
+			if left := 0.75*float64(size) - float64(used-images); left > 0 {
 				in := time.Duration(left / g * float64(24*time.Hour))
 				soon = in < diskSoon
 				if in < 30*24*time.Hour {
@@ -439,6 +445,19 @@ func diskGrowth(ctx context.Context, metrics Query) map[string]float64 {
 		return nil
 	}
 	return g
+}
+
+// diskImages is what images nothing uses take on each machine; none is known
+// without the metrics store, as in diskGrowth.
+func diskImages(ctx context.Context, metrics Query) map[string]int64 {
+	if metrics == nil {
+		return nil
+	}
+	m, err := cell.DiskImages(ctx, metrics)
+	if err != nil {
+		return nil
+	}
+	return m
 }
 
 // diskParts says what takes a machine's space: the volumes' replicas on
