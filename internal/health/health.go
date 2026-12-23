@@ -644,6 +644,9 @@ func checkVolumes(ctx context.Context, rd client.Reader) Result {
 	return r
 }
 
+// noTarget starts the detail of a cell without a place for its backups.
+const noTarget = "not configured"
+
 func CheckBackupTarget(ctx context.Context, rd client.Reader) Result {
 	r := Result{ID: "backup-target", Layer: Platform, Component: "backups"}
 	var s corev1.Secret
@@ -654,7 +657,7 @@ func CheckBackupTarget(ctx context.Context, rd client.Reader) Result {
 	// The secret exists from the install on; a target only once it has one.
 	t := cell.DescribeBackupTarget(s.Data)
 	if !t.Configured {
-		r.Severity, r.Detail = Warn, "not configured (console: Backups, or CELL_BACKUP_S3_*)"
+		r.Severity, r.Detail = Warn, noTarget+" (console: Backups, or CELL_BACKUP_S3_*)"
 		return r
 	}
 	r.Severity, r.Detail = OK, t.Where

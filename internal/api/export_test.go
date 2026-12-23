@@ -321,7 +321,7 @@ func TestExportAndMoveIn(t *testing.T) {
 	}
 
 	// A browser fetches it with a pass, once, and the address alone opens
-	// for nobody (E-842).
+	// for nobody (E-843).
 	at := old.srv.URL + "/v0/exports/" + folder + "/download"
 	take := func(address string, c *http.Cookie) (int, string) {
 		t.Helper()

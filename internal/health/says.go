@@ -1,0 +1,267 @@
+package health
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+)
+
+// AppState is an app as far as it matters for whether everything runs.
+type AppState struct {
+	Title string
+	Down  bool
+	Busy  bool
+}
+
+// Says answers whether everything runs (E-842): yes or no first, then the
+// one thing to look after. A list invites the reader, most of all a
+// model, to go through it; what no person has to act on stays out.
+// title gives the name people know an app by.
+func (st Status) Says(apps []AppState, title func(app string) string) string {
+	if st.Stale() {
+		return "Nobody can say right now: the cell has stopped checking itself. That needs a look first."
+	}
+	head := func(f Finding) string {
+		r := f.Result
+		if r.Layer == App {
+			r.Component = title(r.Component)
+		}
+		return Headline(r)
+	}
+	var down, busy []string
+	for _, a := range apps {
+		if a.Down {
+			down = append(down, a.Title)
+		} else if a.Busy {
+			busy = append(busy, a.Title)
+		}
+	}
+	needs := st.Needs()
+	failed := len(needs) > 0 && needs[0].Severity == Fail
+	var out []string
+	switch n := len(apps); {
+	case len(down) == 1 && n == 1:
+		out = append(out, "No: "+down[0]+" does not run as it should.")
+	case len(down) == 1:
+		out = append(out, fmt.Sprintf("No: %s does not run as it should. The other %s.", down[0], others(n-1)))
+	case len(down) > 1:
+		first := strings.Join(down[:len(down)-1], ", ") + " and " + down[len(down)-1]
+		if len(down) > 3 {
+			first = fmt.Sprintf("%d of %d apps, %s among them,", len(down), n, down[0])
+		}
+		out = append(out, "No: "+first+" do not run as they should.")
+	case failed && n > 0:
+		out = append(out, "Not quite: the apps run, but the cell itself has a problem.")
+	case failed:
+		out = append(out, "No: the cell itself has a problem.")
+	case n == 0:
+		out = append(out, "Yes, the cell runs. It has no app yet.")
+	case n == 1:
+		out = append(out, "Yes, everything runs: "+apps[0].Title+" and the cell itself.")
+	default:
+		out = append(out, fmt.Sprintf("Yes, everything runs: all %d apps and the cell itself.", n))
+	}
+	if len(busy) == 1 {
+		out = append(out, busy[0]+" is in the middle of a change.")
+	} else if len(busy) > 1 {
+		out = append(out, fmt.Sprintf("%d apps are in the middle of a change.", len(busy)))
+	}
+	if i := slices.IndexFunc(st.Findings, func(f Finding) bool { return f.Planned != "" }); i >= 0 {
+		out = append(out, "Planned work on machine "+st.Findings[i].Planned+" is under way.")
+	}
+	switch len(needs) {
+	case 0:
+		if len(down) == 0 {
+			out = append(out, "Nothing needs a person.")
+		}
+	case 1:
+		out = append(out, "One thing needs a look: "+head(needs[0])+".")
+	default:
+		out = append(out, fmt.Sprintf("%d things need a look, this one first: %s.", len(needs), head(needs[0])))
+	}
+	return strings.Join(out, " ")
+}
+
+func others(n int) string {
+	if n == 1 {
+		return "app runs"
+	}
+	return fmt.Sprintf("%d apps run", n)
+}
+
+// Needs are the findings a person should look at, the most important
+// first: failures that lasted, and warnings no agent has in hand.
+func (st Status) Needs() []Finding {
+	var out []Finding
+	for _, f := range st.Findings {
+		if f.Planned == "" && f.needsPerson() {
+			out = append(out, f)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b Finding) int { return cmp.Compare(rank(a), rank(b)) })
+	return out
+}
+
+// needsPerson: the operator told IT of the warning's task once an agent
+// left something for a person, or tried to (E-460). A warning without a
+// task counts when only a person can end it.
+func (f Finding) needsPerson() bool {
+	if f.Severity == Fail {
+		return f.Confirmed
+	}
+	if f.Warned != "" {
+		_, err := time.Parse(time.RFC3339, f.Warned)
+		return err == nil || strings.HasPrefix(f.Warned, "nobody: no admin") || strings.HasPrefix(f.Warned, "nobody: every admin") || strings.HasPrefix(f.Warned, "with change ")
+	}
+	if f.Task != "" {
+		return false
+	}
+	kind, _, _ := strings.Cut(f.ID, "/")
+	return kind == "malware" && f.Layer == App || f.ID == "dns-records/waiting" || f.ID == "scheduling" || f.ID == "backup-target" && strings.HasPrefix(f.Detail, noTarget)
+}
+
+// rank orders by what is lost by waiting: a failure, an attack, data,
+// what people notice, the rest.
+func rank(f Finding) int {
+	kind, _, _ := strings.Cut(f.ID, "/")
+	switch {
+	case f.Severity == Fail:
+		return 0
+	case kind == "malware":
+		return 1
+	case DataAtRisk(f.ID):
+		return 2
+	case slices.Contains([]string{"cert", "restarts", "oom", "names", "names-address", "mail", "files"}, kind):
+		return 3
+	}
+	return 4
+}
+
+// Headline says what a warning is about in a few words.
+func Headline(r Result) string {
+	kind, rest, _ := strings.Cut(r.ID, "/")
+	who := r.Component
+	if r.Layer != App {
+		who = "A part of the platform (" + who + ")"
+	}
+	switch r.ID {
+	case "backup/mail":
+		return "The mailboxes have no working backup"
+	case "backup/names":
+		return "The naming service's addresses have no working backup"
+	case "names-address":
+		return "The naming service does not take the cell's address"
+	case "names/held":
+		return "Another server holds the cell's name"
+	case "mail/paused":
+		return "Mail from outside waits at its senders"
+	case "capacity":
+		return "The cell is too full"
+	case "malware-index":
+		return "The list of malicious packages is out of date"
+	case "malware-scanner":
+		return "Files and mail are not checked for malware"
+	case "malware-signatures":
+		return "The malware scanner's signatures are out of date"
+	case "vuln-db":
+		return "The list of known vulnerabilities is out of date"
+	case "dns-records/waiting":
+		return "Changes to your domain's addresses wait for an admin"
+	case StaleID:
+		return "The cell has stopped checking itself"
+	case "scheduling":
+		return "Something waits for room on a machine"
+	case "platform-db", "platform-db-backup", "storage", "volumes":
+		return map[string]string{"platform-db": "The platform's database runs without its reserve", "platform-db-backup": "The platform's own data has no working backup",
+			"storage": "The cell's storage has a problem", "volumes": "The storage of some apps has a problem"}[r.ID]
+	}
+	if p, ok := strings.CutPrefix(r.ID, "backup/place-"); ok {
+		return "The copy of the backups to " + p + " is behind"
+	}
+	switch kind {
+	case "machine":
+		return "Machine " + rest + " does not answer as it should"
+	case "runtime":
+		return "Machine " + rest + " has trouble running its apps"
+	case "workloads":
+		return "A part of the platform does not run as it should"
+	case "oom":
+		return who + " ran out of memory"
+	case "restarts":
+		return who + " restarts again and again"
+	case "memory":
+		return who + " is near its memory limit"
+	case "evicted":
+		return who + " was stopped: its machine ran short"
+	case "pressure":
+		return "Machine " + rest + " is short of memory"
+	case "cert":
+		_, name, _ := strings.Cut(rest, "/")
+		return "Certificate " + name + " is not renewed"
+	case "disk":
+		return "The disk of machine " + rest + " fills up"
+	case "backup":
+		return who + " has no working backup"
+	case "restore-test":
+		return who + "'s backup did not come back as a working app"
+	case "vulns":
+		return who + " has known vulnerabilities, and an update waits"
+	case "mail":
+		return "The cell's mail is at risk"
+	case "backup-target":
+		if strings.HasPrefix(r.Detail, noTarget) {
+			return "There is no place for backups outside the cell yet"
+		}
+		return "The backup target failed its check"
+	case "files":
+		return "The room for the apps' files fills up"
+	case "malware":
+		return who + " brings a malicious package"
+	case "dns-records":
+		return "The cell could not set its addresses at your domain"
+	}
+	return "The cell found a problem"
+}
+
+// Matters says what the warning id means for the people of the cell, "" when
+// its headline says it all.
+func Matters(id string) string {
+	kind, _, _ := strings.Cut(id, "/")
+	switch id {
+	case "malware-index", "malware-scanner", "malware-signatures", "vuln-db":
+		return "Everything keeps running, but until this works again a new threat may go unnoticed."
+	case "names-address", "names/held", "dns-records":
+		return "People may not reach the cell or some of its apps."
+	case "mail/paused":
+		return "Nothing is lost: the senders' servers try again for a few days."
+	case "capacity":
+		return "Everything runs. If it gets tighter, apps get slow, and new ones have no room."
+	}
+	switch kind {
+	case "oom":
+		return "It wanted more memory than it may use, so a part of it was stopped and started again. People may have been thrown out for a moment."
+	case "restarts":
+		return "It stops shortly after each start, so people may not be able to use it."
+	case "memory":
+		return "It still runs. If it needs more, it is stopped and starts again, and people are thrown out for a moment."
+	case "evicted":
+		return "There was not enough room for everything on the machine, so this app had to make way for a moment."
+	case "pressure":
+		return "Everything runs. If it gets tighter, apps on this machine are stopped to make room."
+	case "cert":
+		return "It proves to browsers that the address is really yours. Once it runs out, they warn people away from it."
+	case "disk", "files":
+		return "Once it is full, apps cannot save anything new."
+	case "backup", "backup-target":
+		return "Nothing is lost now. But if something broke today, the newest data could not be brought back."
+	case "restore-test":
+		return "The cell tries out backups to be sure of them. This one is there, but do not rely on it yet."
+	case "vulns":
+		return "Someone could use a known hole to get in. The update closes it."
+	case "mail":
+		return "Mail from your company may end up in spam or not arrive."
+	}
+	return ""
+}

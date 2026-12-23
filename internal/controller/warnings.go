@@ -204,7 +204,7 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 	if a := t.Status.Answer; a != nil && a.Summary != "" && t.Status.Phase != cellv1.RunWaitingForInput {
 		says = "What the agent found: " + oneLine(a.Summary, 400)
 	}
-	means := matters(id)
+	means := health.Matters(id)
 	if down {
 		means = ""
 	}
