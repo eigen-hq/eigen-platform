@@ -36,6 +36,7 @@ type deviceWork struct {
 	mu     sync.Mutex
 	read   time.Time
 	groups map[string][]string
+	active map[string]bool
 
 	files    sync.Mutex
 	programs map[string]deviceBinary
@@ -133,14 +134,14 @@ func (s *Server) setDeviceWiFi(w http.ResponseWriter, r *http.Request, _ *Caller
 	if len(req.Password) < 8 || len(req.Password) > 63 || strings.ContainsFunc(req.Password, func(r rune) bool { return r < ' ' || r > '~' }) || strings.TrimSpace(req.Password) != req.Password {
 		return errorf(http.StatusBadRequest, "This cannot be the Wi-Fi's password | It has 8 to 63 letters, digits and signs, without a space at its start or end. | Look on the router or ask who set it up.")
 	}
-	if err := s.upsertSecret(r.Context(), cell.SystemNamespace, cell.Devices, map[string][]byte{cell.DevicesWiFi: []byte(req.Password)}); err != nil {
+	if err := s.upsertSecret(r.Context(), cell.SystemNamespace, cell.Devices, map[string][]byte{cell.DevicesWiFi: []byte(req.Password), cell.DevicesWiFiID: []byte(rand.Text())}); err != nil {
 		return err
 	}
 	return s.changeDevices(w, r, "Wi-Fi "+req.Name, func(set *DeviceSettings) error { set.WiFi = req.Name; return nil })
 }
 
 func (s *Server) removeDeviceWiFi(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	if err := s.upsertSecret(r.Context(), cell.SystemNamespace, cell.Devices, map[string][]byte{cell.DevicesWiFi: nil}); err != nil {
+	if err := s.upsertSecret(r.Context(), cell.SystemNamespace, cell.Devices, map[string][]byte{cell.DevicesWiFi: nil, cell.DevicesWiFiID: nil}); err != nil {
 		return err
 	}
 	return s.changeDevices(w, r, "no Wi-Fi", func(set *DeviceSettings) error { set.WiFi = ""; return nil })
@@ -567,9 +568,26 @@ func (s *Server) reportDevice(w http.ResponseWriter, r *http.Request, _ *Caller)
 			return err
 		}
 	}
+	wifi, id, err := s.deviceWiFi(ctx, set)
+	if err != nil {
+		return err
+	}
+	if wifi != nil && d.Care.WiFi != id && d.Care.Lost == nil && s.hasPerson(ctx, d) {
+		if d, err = s.Devices.ChangeDevice(ctx, d.ID, "", func(d *store.Device) error {
+			if d.Care.Lost == nil {
+				d.Care.WiFi = id
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+	}
 	wants, err := s.deviceWants(ctx, d, set, r.Header.Get("Device-System"))
 	if err != nil {
 		return err
+	}
+	if d.Care.WiFi == id {
+		wants.WiFi = wifi
 	}
 	writeJSON(w, http.StatusOK, wants)
 	if tell != 0 && d.Care.Lost == nil {

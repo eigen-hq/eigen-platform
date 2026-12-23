@@ -23,7 +23,7 @@ Do this first, everything else can wait. You can do it for your own computer fro
 Result: its person is signed out everywhere at once, on the phone too, because nobody can tell which sign-in is on that computer. They sign in again on their other devices, and mail programs need a new password. A mail tells them why and what to do. The computer locks itself as soon as it is on and online: whoever is signed in is thrown out, nobody gets in any more, and its screen says that it was reported lost.
 
 - If it turned up, click the computer and press **It turned up**. It unlocks within a minute of being on.
-- If it will not come back, an admin clicks it, presses **Erase it**, types its name and presses **Erase it for good**. Everything on it goes for good as soon as it is on and online, its person's own files too. Nothing brings them back. If the disk is encrypted, there is no hurry: nobody can read it without the password. If it is not, erase it at once and change the passwords that were saved on it.
+- If it will not come back, an admin clicks it, presses **Erase it**, types its name and presses **Erase it for good**. Everything on it goes for good as soon as it is on and online, its person's own files too. Nothing brings them back. If the disk is encrypted, there is no hurry: nobody can read it without the password. If it is not, erase it at once and change the passwords that were saved on it, the office Wi-Fi's too.
 
 A computer that never goes online again cannot lock or erase itself. The sign-ins on it are worthless all the same.
 
@@ -67,7 +67,7 @@ Under **Set up by itself**, an admin changes for all computers at once:
 
 - **Updates**: the system and the company's apps update themselves each day while people go on working. On from the start. Some updates need a restart; the computer then says so.
 - **The screen locks** after some minutes without anyone touching it, 10 from the start. This works on the desktops GNOME and KDE.
-- **Office Wi-Fi**: press **Add it** and enter the name and password once. Every computer then knows it, and nobody types it again. The password stays in the cell and on the computers. A Wi-Fi where each person signs in with their own name is not supported.
+- **Office Wi-Fi**: press **Add it** and enter the name and password once. Every computer then knows it, and nobody types it again. The password stays in the cell and on the computers. A Wi-Fi where each person signs in with their own name is not supported. After you change the password on the router, press **Change** there and enter the new one: every computer gets it, except one that is lost or whose person has no account any more.
 
 Computers follow within a minute of being on.
 

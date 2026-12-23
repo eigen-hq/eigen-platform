@@ -11,4 +11,6 @@ const (
 	DevicesSettings = "settings.json"
 	// DevicesWiFi is the password's key in the Secret.
 	DevicesWiFi = "wifi"
+	// DevicesWiFiID names that password: a new one has a new name.
+	DevicesWiFiID = "wifi-id"
 )
