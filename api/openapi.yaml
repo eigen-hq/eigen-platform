@@ -1611,7 +1611,9 @@ paths:
         the person drops). The cell's registry keeps it; the platform then
         reads it as it reads a repository (E-188). An app acting for a
         person, such as the office, may send it (E-500). An assistant or an
-        agent gives the files in callOperation (file).
+        agent gives the files in callOperation (file). Asked for in a
+        conversation with an agent, the platform tells it there how the
+        install goes on (E-895).
       parameters:
         - {name: file, in: query, schema: {type: string, maxLength: 200}, description: The archive's file name; it proposes the app's name.}
         - {name: path, in: query, schema: {type: string}, description: "The app's folder inside the archive, such as apps/web."}

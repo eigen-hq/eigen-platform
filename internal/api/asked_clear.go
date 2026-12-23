@@ -33,6 +33,10 @@ var (
 	takesBack = anyOf(`but only first stop wait hold cancel forget nevermind rather undo
 		aber nur erst zuerst vorher zuvor allerdings stopp halt warte\p{L}* vergiss lieber doch stattdessen abbrechen
 		rückgängig`)
+	// putsIn asks for an app to be installed.
+	putsIn = anyOf(`install installs installing deploy deploys deploying installier\p{L}* deploy\p{L}*`)
+	// onlyFor says for whom or what a request holds.
+	onlyFor = regexp.MustCompile(` (?:only|nur) `)
 	// polite is a request that looks like a question, unless asksBack says
 	// that it is one.
 	polite   = regexp.MustCompile(` (?:(?:can|could|would|will) you|(?:könnten|würden) sie|kannst|könntest|könnt|könntet|würdest|magst|bitte|please) `)
@@ -160,6 +164,10 @@ func asking(wrote []string, words string) (asks string, clear bool) {
 			clear = clear && isRequest(s)
 			goes = goes || deletes.MatchString(spoken(s))
 		}
+		// "Install it. Only for HR" says for whom: it belongs to the request.
+		for clear && putsIn.MatchString(spoken(strings.Join(all[from:to+1], " "))) && to+1 < len(all) && limits(all[to+1]) {
+			to++
+		}
 		for _, s := range all[to+1:] {
 			// Right after "delete it", not in a later message, where it
 			// may take the request back.
@@ -212,6 +220,15 @@ func withoutReason(s string) (string, bool) {
 		return strings.Join(clauses[1:], ", "), true
 	}
 	return s, false
+}
+
+// limits tells whether sentence s, right after the request for an install,
+// says no more than for whom it is: an "only" is all that would take it back.
+// Whether the call keeps to it, groupsAsked checks.
+func limits(s string) bool {
+	p := spoken(s)
+	rest := onlyFor.ReplaceAllString(p, " ")
+	return rest != p && !withdraws(rest) && isRequest(rest) && !strings.Contains(s, "?")
 }
 
 // withdraws tells whether sentence s, written after a request, may take it

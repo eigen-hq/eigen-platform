@@ -282,6 +282,9 @@ func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, me
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Input.SignIn = spec.Input.Kind == "git" && usesAccess(c)
 	d, in, start := &cellv1.Deploy{ObjectMeta: meta, Spec: spec}, spec.Input, spec.Start
+	if err := s.keepTalk(r.Context(), d); err != nil {
+		return err
+	}
 	if err := s.Kube.Create(r.Context(), d); err != nil {
 		switch {
 		case apierrors.IsInvalid(err):
@@ -1096,6 +1099,9 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return err
 		}
 		d.Spec.Start = newStart(c, &req, s.now())
+		if err := s.keepTalk(r.Context(), d); err != nil {
+			return err
+		}
 		if a := d.Spec.Adapts; a != nil {
 			// Whoever started it looks after the changes, and the project's
 			// new versions come by themselves.

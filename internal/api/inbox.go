@@ -67,6 +67,8 @@ type inboxItem struct {
 	today string
 	// asked is the turn in which its agent asks for the yes once more.
 	asked string
+	// deploy is the deploy a change belongs to.
+	deploy string
 }
 
 type inboxView struct {
@@ -269,7 +271,7 @@ func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inbox
 		} else if goes != nil {
 			today = goes.line()
 		}
-		add(inboxItem{ID: "change:" + cr.Name, asked: cr.Annotations[askedAgainAnnotation], Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Why: cr.Spec.Reason, today: today, App: cr.Spec.App,
+		add(inboxItem{ID: "change:" + cr.Name, asked: cr.Annotations[askedAgainAnnotation], deploy: cr.Labels[cellv1.LabelDeploy], Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Why: cr.Spec.Reason, today: today, App: cr.Spec.App,
 			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: refp("getChange", "name", cr.Name),
 			Actions: []inboxAction{
 				act("yes", "Approve", with(name, "approveChange"), map[string]any{"revision": revisionOf(a)}),
