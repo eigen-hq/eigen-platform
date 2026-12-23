@@ -282,7 +282,7 @@ func TestAssistantMail(t *testing.T) {
 		t.Fatal(err)
 	}
 	if a["client"] != keycloak.AssistantPrefix+"assistant-ada" || a["mcpUrl"] != "https://mcp.cell.example/mcp" || a["person"] != "ada@home.example" ||
-		a["allowed"] != "ada@home.example,ada@example.com" || a["personName"] != "Ada Lovelace" || a["briefCron"] != "30 6 * * 1-5" || a["quietFrom"] != "20:00" {
+		a["allowed"] != "ada@home.example,ada@example.com" || a["personName"] != "Ada Lovelace" || a["name"] == "" || a["briefCron"] != "30 6 * * 1-5" || a["quietFrom"] != "20:00" {
 		t.Fatalf("assistant data: %v", a)
 	}
 	raw, err := os.ReadFile("../../catalog/hermes/manifest.yaml")

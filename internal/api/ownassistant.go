@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -60,11 +62,13 @@ type myAssistant struct {
 	// Why says in a sentence what the state means for the person.
 	Why string `json:"why,omitempty"`
 	// Unavailable says why it cannot be switched on now, "" when it can.
-	Unavailable string     `json:"unavailable,omitempty"`
-	App         string     `json:"app,omitempty"`
-	Address     string     `json:"address,omitempty"`
-	Since       *time.Time `json:"since,omitempty"`
-	Paused      bool       `json:"paused"`
+	Unavailable string `json:"unavailable,omitempty"`
+	// Name is what its person calls it.
+	Name    string     `json:"name,omitempty"`
+	App     string     `json:"app,omitempty"`
+	Address string     `json:"address,omitempty"`
+	Since   *time.Time `json:"since,omitempty"`
+	Paused  bool       `json:"paused"`
 	// Limit is what it may spend a month, MaxLimit what an admin allows.
 	Limit    float64 `json:"limit"`
 	MaxLimit float64 `json:"maxLimit"`
@@ -271,7 +275,7 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		return out, err
 	}
 	since := a.CreationTimestamp.UTC()
-	out.App, out.Since, out.Paused = a.Name, &since, a.Spec.Assistant.Paused
+	out.App, out.Name, out.Since, out.Paused = a.Name, a.Spec.Title, &since, a.Spec.Assistant.Paused
 	out.Limit, out.Spent, out.Unpriced = m.limit[username], m.spent[username], m.unpriced[username]
 	out.Reached = m.reached(username)
 	out.QuietFrom, out.QuietTo = cmp.Or(a.Spec.Assistant.QuietFrom, set.QuietFrom), cmp.Or(a.Spec.Assistant.QuietTo, set.QuietTo)
@@ -520,11 +524,12 @@ func (s *Server) recordAssistant(ctx context.Context, c *Caller, spec cellv1.Cha
 	return nil
 }
 
-// updateMyAssistant pauses or starts the caller's assistant and sets its
-// limit and quiet hours.
+// updateMyAssistant names, pauses or starts the caller's assistant and sets
+// its limit and quiet hours.
 func (s *Server) updateMyAssistant(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
 	var req struct {
+		Name      *string  `json:"name"`
 		Paused    *bool    `json:"paused"`
 		Limit     *float64 `json:"limit"`
 		QuietFrom *string  `json:"quietFrom"`
@@ -544,8 +549,18 @@ func (s *Server) updateMyAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 	if err != nil {
 		return err
 	}
-	patch := map[string]any{}
+	patch, change := map[string]any{}, map[string]any{}
 	var did []string
+	if req.Name != nil {
+		name := strings.TrimSpace(*req.Name)
+		if name == "" || utf8.RuneCountInString(name) > 60 || strings.ContainsFunc(name, unicode.IsControl) {
+			return errorf(http.StatusBadRequest, "This name does not work | A name has 1 to 60 characters on one line. | Pick a shorter one, such as Ada.")
+		}
+		if name != a.Spec.Title {
+			change["title"] = name
+			did = append(did, "call it "+name)
+		}
+	}
 	if req.Paused != nil && *req.Paused != a.Spec.Assistant.Paused {
 		patch["paused"] = *req.Paused
 		did = append(did, map[bool]string{true: "pause", false: "start"}[*req.Paused])
@@ -570,6 +585,9 @@ func (s *Server) updateMyAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 		did = append(did, "set quiet hours")
 	}
 	if len(patch) > 0 {
+		change["assistant"] = patch
+	}
+	if len(change) > 0 {
 		reason := "set " + c.Username + "'s assistant: "
 		for i, d := range did {
 			if i > 0 {
@@ -577,7 +595,7 @@ func (s *Server) updateMyAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 			}
 			reason += d
 		}
-		if err := s.changeAssistant(ctx, c, a, "update", map[string]any{"assistant": patch}, reason); err != nil {
+		if err := s.changeAssistant(ctx, c, a, "update", change, reason); err != nil {
 			return err
 		}
 	}

@@ -25,6 +25,8 @@ var (
 		danke genehmigt genehmige freigegeben und mit den daten allen allem dem der die endgültig wirklich`)
 	// saysYes is the word that makes it one.
 	saysYes = regexp.MustCompile(` (?:yes|yeah|yep|sure|ok|okay|agreed|confirmed?|go ahead|do (?:it|that|this|so)|approved?|accept|ja|jo|jep|jawohl|klar|gerne|genau|passt|einverstanden|bestätigt?e?|mach (?:das|es|so)|leg los|genehmigt?e?|freigegeben) `)
+	// saysGone names what deletes, as a thing too: "approve the removal".
+	saysGone = anyOf(`delete deleting deletion remove removing removal erase wipe uninstall lösch\p{L}* loesch\p{L}* entfern\p{L}*`)
 	// clearYes is one for what cannot be undone, where a passing "ok" is
 	// none.
 	clearYes = regexp.MustCompile(` (?:yes|yep|confirmed?|do (?:it|that|this)|approved?|ja|jawohl|bestätigt?e?|mach (?:das|es)|genehmigt?e?|freigegeben) `)

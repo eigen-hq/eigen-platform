@@ -722,8 +722,9 @@ func (s *Server) runOperation(ctx context.Context, c *Caller, p *planOperation, 
 var address = regexp.MustCompile(`^(?:\S+@\S+|\w+://\S+|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?:[:/]\S*)?)$`)
 
 // approvalAsked tells whether request q is the yes to change cr of app, as
-// it is (E-866): nothing in the call edits it or makes a rule of it, and
-// what deletes or reaches an app's data directly stays a person's own click.
+// it is (E-866): nothing in the call edits it or makes a rule of it. What
+// deletes for good needs words that approve and say so, and direct access to
+// an app's data the change's own name (E-880).
 // Words that ask for what an agent's change does are the yes to it as long
 // as they would have been when it was recorded (E-690); any other needs a
 // word that approves, and it must be plain which change is meant.
@@ -735,7 +736,11 @@ func (s *Server) approvalAsked(ctx context.Context, q request, p *planOperation,
 	}
 	spec := cr.Spec
 	if lasts(spec) {
-		return false, nil
+		said := spoken(q.Words)
+		says := q.names(cr.Name) || spec.Action != "direct" && saysGone.MatchString(said)
+		if !says || !approves.MatchString(said) {
+			return false, nil
+		}
 	}
 	if ok, err := s.asksFor(ctx, q, spec, app); err != nil || !ok {
 		return false, err

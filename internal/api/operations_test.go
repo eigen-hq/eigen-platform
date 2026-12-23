@@ -349,7 +349,7 @@ func TestAgentCallsAnyOperation(t *testing.T) {
 func TestAgentApprovesOnlyWhatWasAsked(t *testing.T) {
 	const restart, approve = "Please restart Notes.", "Approve the change for Notes."
 	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
-		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}, Input: restart + " " + approve},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}, Input: restart + " " + approve + " Approve deleting anna in Notes. Ja, genehmige das Löschen von Notes."},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
 	title := cellv1.ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"title":"Notes 2"}`)}}
 	rules := cellv1.ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"commandRules":[{"argv":["occ","x"]}]}`)}}
@@ -369,6 +369,9 @@ func TestAgentApprovesOnlyWhatWasAsked(t *testing.T) {
 		{"made a rule", approve, command(cellv1.EffectChange), map[string]any{"trust": map[string]any{}}, false, false},
 		{"a command that deletes", restart, command(cellv1.EffectDelete), nil, false, false},
 		{"a command that deletes, approved", approve, command(cellv1.EffectDelete), nil, false, false},
+		{"a command that deletes, approved as that", "Approve deleting anna in Notes.", command(cellv1.EffectDelete), nil, false, true},
+		{"a removal with its data, approved as that", "Ja, genehmige das Löschen von Notes.", cellv1.ChangeRequestSpec{Action: "remove", DeleteData: true}, nil, false, true},
+		{"a removal with its data, approved", approve, cellv1.ChangeRequestSpec{Action: "remove", DeleteData: true}, nil, false, false},
 		{"command rules", restart, rules, nil, false, false},
 		{"approved by name", approve, title, nil, false, true},
 		{"approved, but which", approve, rules, nil, true, false},

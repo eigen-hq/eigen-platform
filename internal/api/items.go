@@ -337,7 +337,8 @@ func (s *Server) listItems(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err != nil {
 		return err
 	}
-	if agentOf(r.Context()) != nil && t.Status.Assignee != c.Username {
+	// Called for the person of its task it reads as them (callOperation).
+	if c.Role == RoleAgent && t.Status.Assignee != c.Username {
 		return errorf(http.StatusForbidden, "an agent reads only the transcripts of its own tasks")
 	}
 	key, err := transcriptOf(t)

@@ -156,7 +156,10 @@ func TestMoveThatDoesNotGoOn(t *testing.T) {
 		if err != nil || (run.Ended != nil) != c.ended || !strings.Contains(run.Steps[1].Message, c.says) || h.server.Identity.(*fakeIdentity).made != 0 {
 			t.Errorf("%s: %+v %v", name, run, err)
 		}
-		if code, _ := h.do("POST", "/v0/move-in", "admin", map[string]any{"folder": run.Folder}); !c.ended && code != 409 {
+		if c.ended {
+			continue // a new one would hold the lock while the next case runs
+		}
+		if code, _ := h.do("POST", "/v0/move-in", "admin", map[string]any{"folder": run.Folder}); code != 409 {
 			t.Errorf("%s: a second one starts: %d", name, code)
 		}
 	}

@@ -8374,9 +8374,10 @@ paths:
     patch:
       operationId: updateMyAssistant
       description: >-
-        Pauses or starts the caller's assistant, sets its monthly limit (at most what an
-        admin allows) and its quiet hours (E-506). Applies within a minute, decided by
-        its person. Not for assistants.
+        Renames the caller's own assistant (name: what it calls itself in its mails and
+        what the console calls it; its address stays), pauses or starts it, sets its
+        monthly limit (at most what an admin allows) and its quiet hours (E-506). Applies
+        within a minute, decided by its person.
       requestBody:
         required: true
         content:
@@ -8385,6 +8386,7 @@ paths:
               type: object
               additionalProperties: false
               properties:
+                name: {type: string, minLength: 1, maxLength: 60, description: "What its person calls it."}
                 paused: {type: boolean}
                 limit: {type: number, minimum: 0, description: "In the budget's currency, per month."}
                 quietFrom: {type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
@@ -9568,6 +9570,7 @@ components:
         why: {type: string, description: "What the state means for the person, in a sentence."}
         unavailable: {type: string, description: "With state off: why it cannot be switched on now."}
         app: {type: string}
+        name: {type: string, description: What its person calls it.}
         address: {type: string, description: Its mail address; the person talks to it by mail.}
         since: {type: string, format: date-time}
         paused: {type: boolean}

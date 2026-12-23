@@ -29,8 +29,9 @@ type handover struct {
 func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
 	name := r.PathValue("name")
-	if agentOf(ctx) != nil && taskOf(ctx).Name != name {
-		return errorf(http.StatusForbidden, "an agent hands over its own task only")
+	other := agentOf(ctx) != nil && taskOf(ctx).Name != name
+	if other && (!taskOf(ctx).theirHands() || taskOf(ctx).Asked.Words == "") {
+		return errorf(http.StatusForbidden, "Nobody asked to pass on that other conversation | You pass on your own, and another one only when your person asks for it. | Call it again with their words in askedFor.")
 	}
 	if agentOf(ctx) == nil && c.Role != RoleAdmin {
 		return errorf(http.StatusForbidden, "Only an admin passes this on | It may hold things not everyone sees. | Ask an admin.")
@@ -61,6 +62,8 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 		if err := onlyRequester(ctx, c, t); err != nil {
 			return err
 		}
+	} else if other && t.IsPrivate() && t.Spec.Requester.ID != taskOf(ctx).Requester.ID {
+		return errorf(http.StatusForbidden, "This conversation stays with its person | %[2]s read things in it that only they may see. | Ask %[2]s to pass it on. | raw: task %[1]s", t.Name, t.Spec.Requester.Name)
 	}
 	reach, err := s.adminReach(ctx)
 	if err != nil {

@@ -45,9 +45,13 @@ func TestPlan(t *testing.T) {
 			t.Errorf("GET %s: %d %v", path, code, body)
 		}
 	}
-	// The platform's roles stay an admin's; nobody comes in unnamed.
+	// The platform's role groups stay; who is in them a plan changes, in words.
+	if code, body := h.do("POST", "/v0/plans", "agent", map[string]any{"steps": []any{map[string]any{"members": map[string]any{"group": "cell-admins", "add": []string{"anna"}}}}}); code != 202 ||
+		field(nth(field(body, "values", "steps"), 0), "says") != "Make anna an admin of the cell" {
+		t.Errorf("a role in a plan: %d %v", code, body)
+	}
 	for _, st := range []map[string]any{
-		{"members": map[string]any{"group": "cell-admins", "add": []string{"anna"}}},
+		{"group": map[string]any{"name": "cell-admins", "remove": true}},
 		{"members": map[string]any{"group": "Sales", "add": []string{"nobody"}}},
 		{"person": map[string]any{"username": "ben", "name": "Ben", "password": "x"}},
 		{"person": map[string]any{"username": "ben", "name": "Ben", "email": "ben@example.com", "invite": true}},

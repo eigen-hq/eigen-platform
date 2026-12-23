@@ -43,7 +43,7 @@ func TestCatalogRenders(t *testing.T) {
 			"cache":    map[string]any{"host": "cache", "port": "6379", "secretName": "cache"},
 			"mail":     map[string]any{"host": "mail", "port": "465", "imapPort": "993", "username": "x@cell.test", "from": "x@cell.test", "secretName": "mail"},
 			"models":   map[string]any{"names": map[string]any{"assistant": "m", "default": "m"}, "openaiUrl": "http://models/v1", "secretName": "models"},
-			"assistant": map[string]any{"client": "c", "mcpUrl": "https://mcp.cell.test/mcp", "person": "p@cell.test", "allowed": "p@cell.test", "personName": "P",
+			"assistant": map[string]any{"name": "Ada", "client": "c", "mcpUrl": "https://mcp.cell.test/mcp", "person": "p@cell.test", "allowed": "p@cell.test", "personName": "P",
 				"quietFrom": "20:00", "quietTo": "07:00", "briefCron": "0 7 * * 1-5", "timeZone": "UTC"},
 			"malwareScan": map[string]any{"host": "scan", "icapPort": "1344"},
 			"turn":        map[string]any{"host": "turn", "port": "3478", "tlsHost": "turn.cell.test", "iceServers": "[]", "secretName": "turn"},

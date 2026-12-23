@@ -356,6 +356,20 @@ func withUID(o client.Object) {
 	}
 }
 
+// contract routes and checks calls by openapi.yaml, read once for all tests.
+var contract = sync.OnceValues(func() (routers.Router, error) {
+	loader := openapi3.NewLoader()
+	doc, err := loader.LoadFromFile("../../api/openapi.yaml")
+	if err != nil {
+		return nil, err
+	}
+	if err := doc.Validate(loader.Context); err != nil {
+		return nil, fmt.Errorf("openapi.yaml is not valid: %w", err)
+	}
+	doc.Servers = openapi3.Servers{{URL: "/"}}
+	return legacy.NewRouter(doc)
+})
+
 func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object) *harness {
 	t.Helper()
 	scheme := runtime.NewScheme()
@@ -451,16 +465,7 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 		Now:     func() time.Time { return time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC) },
 	}
 	_, s.Metrics = newFakeStore(t, nil) // an empty store, not the cell's address
-	loader := openapi3.NewLoader()
-	doc, err := loader.LoadFromData(spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := doc.Validate(loader.Context); err != nil {
-		t.Fatalf("openapi.yaml is not valid: %v", err)
-	}
-	doc.Servers = openapi3.Servers{{URL: "/"}}
-	router, err := legacy.NewRouter(doc)
+	router, err := contract()
 	if err != nil {
 		t.Fatal(err)
 	}
