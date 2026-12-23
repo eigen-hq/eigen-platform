@@ -105,10 +105,11 @@ func (s *Server) approveOwn(ctx context.Context, c *Caller, cr *cellv1.ChangeReq
 }
 
 // whoDecides says who may say yes to cr, which waits, and where (E-798):
-// the agent cannot see it, and its answer owes it to the reader. Only an
-// admin gets the buttons in the conversation.
+// the agent cannot see it, and its answer owes it to the reader. Each case
+// names one way only, as a model repeats every way it reads (E-840). The
+// buttons stand under the answer of the task that proposed cr, for an admin.
 func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.ChangeRequest) (string, error) {
-	const where = "in the console on Start, under Changes"
+	const where = "on the console's Changes page"
 	if task.Requester.Kind != "Human" {
 		return "An admin, " + where + ".", nil
 	}
@@ -125,11 +126,11 @@ func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.Change
 	case err != nil:
 		return "", err
 	case !mine(cr, app):
-		return "Only an admin, " + where + "; " + who.Username + ", who asked, cannot.", nil
-	case who.Role == RoleAdmin:
-		return who.Username + ", who asked: \"Yes, do it\" stands right under your answer. Any other admin too, " + where + ".", nil
+		return "Not the person you answer: an admin has to, " + where + ".", nil
+	case who.Role == RoleAdmin && cr.Spec.Task == task.Name && task.Parent == "":
+		return "The person you answer, right here: the button \"Yes, do it\" stands under your answer. Tell them to press it, and name no other place, person or change number.", nil
 	}
-	return who.Username + ", who asked, or an admin, " + where + ".", nil
+	return "The person you answer, " + where + ".", nil
 }
 
 // whilePaused tells whether a change runs on a paused app (E-569): its
@@ -235,6 +236,12 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 			// An install that waits for room changed nothing yet, maybe for
 			// days (E-791).
 			if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" || cr.Status.Phase == cellv1.RunPending && cr.Status.Code == cellv1.CodeNoRoom {
+				continue
+			}
+			// Nor does the next change of the app wait for a person while its
+			// install runs or is checked: it starts after it, and an install
+			// has no rollback that would meet it (E-840).
+			if cr.Spec.App == spec.App && cr.Spec.Action == "install" && cr.Spec.Approval.Decision == "Approved" && !cr.Status.Phase.Ended() {
 				continue
 			}
 			if f := cr.Status.FinishedAt; cr.Spec.App == spec.App && f != nil && cr.Status.Phase != cellv1.RunRejected && (last == nil || last.Status.FinishedAt.Before(f)) {

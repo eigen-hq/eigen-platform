@@ -74,8 +74,8 @@ type changeView struct {
 	// is why an agent's change waits for a person (E-690). Viewers get none.
 	AskedFor string `json:"askedFor,omitempty"`
 	WhyYou   string `json:"whyYou,omitempty"`
-	// WhoDecides tells the agent that proposed it who may say yes and where,
-	// for its answer (E-798).
+	// WhoDecides tells an agent who may say yes and where, for its answer
+	// (E-798).
 	WhoDecides string          `json:"whoDecides,omitempty"`
 	Risk       string          `json:"risk"`
 	Patch      json.RawMessage `json:"patch"`
@@ -434,6 +434,11 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) er
 	v := viewChangeFor(c, cr, a, mine(cr, a), all.Items)
 	if v.Removal, err = s.removal(r.Context(), cr, a); err != nil {
 		return err
+	}
+	if c.Role == RoleAgent && cr.Spec.Approval.Decision == "" && !cr.Status.Phase.Ended() {
+		if v.WhoDecides, err = s.whoDecides(r.Context(), taskOf(r.Context()), cr); err != nil {
+			return err
+		}
 	}
 	writeJSON(w, http.StatusOK, v)
 	return nil

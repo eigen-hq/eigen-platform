@@ -1257,6 +1257,26 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Its install, still checked, is no reason to ask: the next one starts
+	// after it (E-840). Deleting for good waits all the same.
+	running = &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "installing"},
+		Spec:   cellv1.ChangeRequestSpec{App: "notes", Action: "install", Task: agentWork, Approval: cellv1.Approval{Decision: "Approved", By: cellv1.PolicyAutonomy}},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning}}
+	if err := h.kube.Create(ctx, running); err != nil {
+		t.Fatal(err)
+	}
+	if by := restart(); by != cellv1.PolicyAutonomy {
+		t.Errorf("restart while the install is checked: %q", by)
+	}
+	if code, body := h.do("DELETE", "/v0/apps/notes?deleteData=true&reason=x", "agent", nil); code != 202 || field(body, "whyYou") != "it deletes the app's data for good" {
+		t.Errorf("deleting for good while the install is checked: %d %v", code, body)
+	} else if err := h.kube.Delete(ctx, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: field(body, "name").(string)}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.kube.Delete(ctx, running); err != nil {
+		t.Fatal(err)
+	}
+
 	// An admin tightens the agent.
 	var ops cellv1.Agent
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "ops"}, &ops); err != nil {

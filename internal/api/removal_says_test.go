@@ -62,10 +62,13 @@ func TestRemovalSays(t *testing.T) {
 	if code != 202 || field(body, "removal", "lastBackup") == nil || !strings.Contains(fmt.Sprint(field(body, "removal", "says")), "one more backup") {
 		t.Fatalf("the agent hears it: %d %v", code, body)
 	}
-	if got := field(body, "whoDecides"); !strings.Contains(fmt.Sprint(got), "stands right under your answer") {
+	if got := field(body, "whoDecides"); !strings.Contains(fmt.Sprint(got), "stands under your answer") {
 		t.Errorf("the agent hears who decides: %v", got)
 	}
 	name := field(body, "name").(string)
+	if _, body := h.do("GET", "/v0/changes/"+name, "agent", nil); !strings.Contains(fmt.Sprint(field(body, "whoDecides")), "stands under your answer") {
+		t.Errorf("the agent reads who decides again: %v", body)
+	}
 	if code, body := h.do("GET", "/v0/changes/"+name, "admin", nil); code != 200 || field(body, "removal", "says") == nil {
 		t.Errorf("the change: %d %v", code, body)
 	}
@@ -88,17 +91,22 @@ func TestWhoDecides(t *testing.T) {
 	open.Spec.Access.Groups = []string{"staff"}
 	h := newHarness(t, open)
 	h.server.Identity.(*fakeIdentity).users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Active: true, Groups: []string{GroupViewers}}
-	if got, err := h.server.whoDecides(context.Background(), taskRef{Requester: cellv1.Requester{Kind: "Operator"}}, &cellv1.ChangeRequest{}); err != nil || got != "An admin, in the console on Start, under Changes." {
+	if got, err := h.server.whoDecides(context.Background(), taskRef{Requester: cellv1.Requester{Kind: "Operator"}}, &cellv1.ChangeRequest{}); err != nil || got != "An admin, on the console's Changes page." {
 		t.Errorf("a task of the platform's own: %q %v", got, err)
 	}
-	remove := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "remove", DeleteData: true}}
+	remove := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "remove", DeleteData: true, Task: "ask-1"}}
 	for person, want := range map[string]string{
-		"admin-user":  `admin-user, who asked: "Yes, do it" stands right under your answer. Any other admin too, in the console on Start, under Changes.`,
-		"viewer-user": "Only an admin, in the console on Start, under Changes; viewer-user, who asked, cannot.",
+		"admin-user":  `The person you answer, right here: the button "Yes, do it" stands under your answer. Tell them to press it, and name no other place, person or change number.`,
+		"viewer-user": "Not the person you answer: an admin has to, on the console's Changes page.",
 	} {
 		task := taskRef{Name: "ask-1", Requester: cellv1.Requester{Kind: "Human", Name: person, ID: "uid-" + person}}
 		if got, err := h.server.whoDecides(context.Background(), task, remove); err != nil || got != want {
 			t.Errorf("%s: %q %v", person, got, err)
 		}
+	}
+	// Another task's change has no button under this one's answer.
+	remove.Spec.Task = "ask-2"
+	if got, err := h.server.whoDecides(context.Background(), taskRef{Name: "ask-1", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}}, remove); err != nil || got != "The person you answer, on the console's Changes page." {
+		t.Errorf("another task's: %q %v", got, err)
 	}
 }
