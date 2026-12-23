@@ -53,9 +53,14 @@ mkdir -p "$work/target/cell-backups"
 export CELL_BACKUP_S3_ENDPOINT=http://$ip:8098 CELL_BACKUP_S3_BUCKET=cell-backups CELL_BACKUP_S3_REGION=us-east-1 CELL_BACKUP_S3_PRIVATE_NETWORK=true
 CELL_BACKUP_S3_ACCESS_KEY=$(rand) CELL_BACKUP_S3_SECRET_KEY=$(rand) CELL_BACKUP_PASSWORD=$(rand)
 export CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY CELL_BACKUP_PASSWORD
-RCLONE_AUTH_KEY="$CELL_BACKUP_S3_ACCESS_KEY,$CELL_BACKUP_S3_SECRET_KEY" "$rclone" serve s3 "$work/target" --addr ":8098" >"$work/s3.log" 2>&1 &
+# The value is a list in CSV: quoted, the pair is one entry of it.
+RCLONE_AUTH_KEY="\"$CELL_BACKUP_S3_ACCESS_KEY,$CELL_BACKUP_S3_SECRET_KEY\"" "$rclone" serve s3 "$work/target" --addr ":8098" >"$work/s3.log" 2>&1 &
 s3=$!
 trap 'kill "$s3" 2>/dev/null || true' EXIT
+# Without its key it answers 403.
+answers() { [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$CELL_BACKUP_S3_ENDPOINT/")" = 403 ]; }
+for _ in {1..20}; do ! answers || break; sleep 1; done
+answers || { cat "$work/s3.log" >&2; fail "the backup target does not run"; }
 
 cell_install() {
   CELL_DOMAIN=$domain OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null || fail "the cell did not install"
