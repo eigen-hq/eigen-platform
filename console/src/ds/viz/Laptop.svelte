@@ -3,13 +3,14 @@
   // runs, and the light of the screen says how it is. Lit when all is well,
   // warm when it needs something, dark when it has gone quiet; a computer
   // that cannot tell everything keeps a plain screen, and one that is not
-  // here yet is only an outline. A lost one is dark behind its lock.
+  // here yet is only an outline. A lost one, and one whose person
+  // left, is dark behind its lock.
   import { mark } from "../../lib/logos";
   import AppIcon from "../AppIcon.svelte";
   import Icon from "../Icon.svelte";
   import Mascot from "../Mascot.svelte";
 
-  let { state: is, os = "", face = false, size = 148 }: { state: "good" | "attention" | "unknown" | "quiet" | "waiting" | "closed" | "lost" | "erased" | "off" | "none"; os?: string; /** The agent looks out of it. */ face?: boolean; size?: number } = $props();
+  let { state: is, os = "", face = false, size = 148 }: { state: "good" | "attention" | "unknown" | "quiet" | "waiting" | "closed" | "lost" | "left" | "erased" | "off" | "none"; os?: string; /** The agent looks out of it. */ face?: boolean; size?: number } = $props();
   // What stands on the screen keeps its share of it, however small the computer is drawn.
   let wide = $state(0);
   const w = $derived(Math.min(size, wide || size));
@@ -19,7 +20,7 @@
 <span class="lap {is}" style:--w="{w}px" style:--max="{size}px" bind:clientWidth={wide} aria-hidden="true">
   <span class="scr">
     {#if is === "waiting"}<i class="cur"></i>
-    {:else if is === "lost"}<Icon name="lock" size={Math.round(w * 0.2)} />
+    {:else if is === "lost" || is === "left"}<Icon name="lock" size={Math.round(w * 0.2)} />
     {:else if is === "erased"}{:else if logo}<AppIcon title={os} mark={logo} size={Math.round(w * 0.27)} />
     {:else if face}<Mascot mood="happy" size={Math.round(w * 0.24)} />
     {:else if is !== "off" && is !== "none"}<Icon name="desktop" size={Math.round(w * 0.22)} />{/if}
@@ -53,7 +54,7 @@
   :is(.attention, .closed) .scr {
     background: radial-gradient(130% 120% at 50% 115%, color-mix(in oklch, var(--warn) 80%, transparent), color-mix(in oklch, var(--warn) 26%, transparent) 55%, transparent 90%), var(--surface);
   }
-  .lost .scr {
+  :is(.lost, .left) .scr {
     background: radial-gradient(120% 110% at 50% 120%, color-mix(in oklch, var(--vz4) 55%, transparent), transparent 70%), oklch(0.2 0.01 260);
     color: var(--white);
   }

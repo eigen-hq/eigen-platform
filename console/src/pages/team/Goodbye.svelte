@@ -1,7 +1,8 @@
 <script lang="ts">
   // Someone leaves (E-552, E-577): everything that hangs on them as lines,
   // and for what could get lost one question each, who reads their mail on
-  // and which of their own apps the company keeps. Then one tap: out at
+  // and which of their own apps the company keeps. Their computers lock with
+  // them (E-898), unless one is their own. Then one tap: out at
   // once, gone after 20 days, and until then one tap brings them back. With
   // a day and time set, the platform does the same by itself then (E-627).
   import { untrack } from "svelte";
@@ -18,6 +19,7 @@
   import Icon from "../../ds/Icon.svelte";
   import { moment } from "../../shell/moment.svelte";
   import type { TeamData } from "./data";
+  import { titleOf, type Device } from "./devices";
 
   let { u, d, box, onback, onchanged, onnavigate }: { u: User; d: TeamData; box?: components["schemas"]["Mailbox"]; onback: () => void; onchanged: () => Promise<void>; onnavigate: (href: string) => void } = $props();
   const first = $derived(firstName(u));
@@ -42,6 +44,26 @@
   // What is chosen counts, also when the mail server is away or the reader cannot read by now: the API says so.
   const readsOn = $derived(mail.startsWith("to/") ? mail.slice(3) : "");
   const reader = $derived(readers.find((x) => x.username === readsOn));
+  // Read here, not with the page: only a goodbye asks for them.
+  let computers = $state<Device[]>([]);
+  let unread = $state(false);
+  let theirs = $state<string[]>([]);
+  let released: string[] = [];
+  $effect(() => {
+    const person = untrack(() => u.username); // once: what left the list still shows here
+    api.GET("/v0/devices").then(must).then(
+      (v) => (computers = v.devices.filter((c) => c.person === person && c.state !== "erased")),
+      () => (unread = true),
+    );
+  });
+  /** Their own computers leave the company's list first, so they stay open; a try after a failure goes on where it stopped. */
+  async function release() {
+    for (const id of theirs.filter((x) => !released.includes(x))) {
+      must(await api.DELETE("/v0/devices/{id}", { params: { path: { id } } }));
+      released.push(id);
+    }
+  }
+
   let busy = $state("");
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
   let done = $state(false);
@@ -61,6 +83,7 @@
   const path = () => ({ params: { path: { name: u.username } } });
   const leave = () =>
     run("leave", async () => {
+      await release();
       if (readsOn) {
         // A try after a failure finds the mailbox shared already.
         if (d.boxes?.mailboxes.some((m) => m.name === u.username)) must(await api.POST("/v0/users/{name}/mailbox/share", { ...path(), body: { description: nameOf(u) } }));
@@ -73,6 +96,7 @@
     });
   const plan = () =>
     run("leave", async () => {
+      await release();
       const mailbox = readsOn ? { mailbox: "shared" as const, reader: readsOn } : { mailbox: mail === "goes" ? ("goes" as const) : ("stays" as const) };
       must(await api.PUT("/v0/users/{name}/leave", { ...path(), body: { at: new Date(at).toISOString(), ...mailbox } }));
       moment.show("happy");
@@ -126,6 +150,26 @@
           {/if}
         </span>
       </li>
+    {/if}
+    {#each computers as c (c.id)}
+      {@const own = theirs.includes(c.id)}
+      <li>
+        <span class="wr" class:cut={!own}></span>
+        <span class="it">
+          <b><Icon name="desktop" size={16} />{titleOf(c)}</b>
+          {#if c.state === "lost"}<small>Reported lost, stays locked</small>
+          {:else if !done}
+            <span class="pk" role="group" aria-label="What happens to {titleOf(c)}">
+              <button type="button" class:on={!own} aria-pressed={!own} disabled={!!busy} onclick={() => (theirs = theirs.filter((x) => x !== c.id))}>Locks itself</button>
+              <button type="button" class:on={own} aria-pressed={own} disabled={!!busy} onclick={() => own || (theirs = [...theirs, c.id])}>It is {first}'s own</button>
+            </span>
+          {/if}
+          {#if c.state !== "lost"}<small>{#if !own && done}Locks itself once it is on. When you have it back, say so on <a href="/devices">Devices</a>{:else}{!own ? "Nobody gets into it until you have it back" : done ? "Off the company's list, stays open" : `Leaves the company's list ${at ? "today" : "now"} and stays open`}{/if}</small>{/if}
+        </span>
+      </li>
+    {/each}
+    {#if unread}
+      <li><span class="wr cut"></span><span class="it"><b><Icon name="desktop" size={16} />Computers</b><small>We could not look whether {first} has one. If so, it locks itself.</small></span></li>
     {/if}
     {#each done ? [] : own as a (a.name)}
       <li>
@@ -221,6 +265,9 @@
   small {
     font-size: var(--t-cap);
     color: var(--mute);
+  }
+  small a {
+    color: var(--link);
   }
   .ap {
     display: flex;

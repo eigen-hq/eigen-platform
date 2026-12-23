@@ -28,7 +28,7 @@
   import AddDevice from "./AddDevice.svelte";
   import DeviceSetup from "./DeviceSetup.svelte";
   import DeviceSheet from "./DeviceSheet.svelte";
-  import { appKeys, day, head, inviteMail, joinOf, lenses, mailTo, noteOf, partsOf, PRIVATE, PROMISE, signs, speaks, titleOf, type Code, type Device, type Devices, type Lens } from "./devices";
+  import { appKeys, day, head, inviteMail, joinOf, lenses, mailTo, noteOf, partsOf, PRIVATE, PROMISE, signs, speaks, titleOf, toCome, type Code, type Device, type Devices, type Lens } from "./devices";
   import { mark } from "../../lib/logos";
 
   let { role, admin, me }: PageProps = $props();
@@ -89,7 +89,7 @@
     : !mine && without.length ? `${people.length - without.length} of ${people.length} people have a computer here` : "",
   );
   // What needs a hand first, then by person.
-  const RANK = { lost: 0, closed: 1, attention: 2, quiet: 3, unknown: 4, waiting: 5, good: 6, erased: 7 };
+  const RANK = { lost: 0, left: 0.5, closed: 1, attention: 2, quiet: 3, unknown: 4, waiting: 5, good: 6, erased: 7 };
   const sorted = $derived([...(d?.devices ?? [])].sort((x, y) => RANK[x.state] - RANK[y.state] || whose(x).localeCompare(whose(y))));
 
   let opened = $state("");
@@ -97,14 +97,27 @@
   const open = (id: string, lost = false) => ((losing = lost), (opened = id));
   const shown = $derived(d?.devices.find((x) => x.id === opened));
 
+  // A computer whose person left waits for the one word nobody else can say (E-898).
+  const missing = (x: Device): Offer => ({
+    key: `left-${x.id}`,
+    say: `${titleOf(x)} has to come back: ${whose(x)} left.`,
+    why: `${x.locked ? "It is locked" : "It locks itself as soon as it is on"}, so nobody gets at what is on it. Say so once you have it, and it opens for its next person.`,
+    yes: "We have it back",
+    run: async () => {
+      must(await api.DELETE("/v0/devices/{id}/lost", { params: { path: { id: x.id } } }));
+      reload.run();
+      return { said: `Switch ${titleOf(x)} on: within a minute it unlocks and leaves the list.` };
+    },
+  });
+
   const offers = $derived.by((): (Offer | false | undefined)[] =>
-    !d?.enabled || !admin ? [] : sorted.filter((x) => x.issues.length && (x.state === "closed" || x.state === "attention")).map((x) => {
+    !d?.enabled || !admin ? [] : [...sorted.filter(toCome).map(missing), ...sorted.filter((x) => x.issues.length && (x.state === "closed" || x.state === "attention")).map((x) => {
       const u = person(x.person);
       const to = whose(x).split(/\s+/)[0]!;
       return u?.email && u.username !== me.username
         ? { key: `device-${x.id}`, say: `${to}'s computer: ${x.issues[0]!.say}.`, why: x.state === "closed" ? "Company apps are closed on it until then. The mail says what to do." : x.closes ? `Company apps close on it on ${day(x.closes)}. The mail says what to do.` : "Only the person at the computer can do it. The mail says how.", yes: `Write to ${to}`, href: mailTo(x, u.email, to) }
         : { key: `device-${x.id}`, say: `${titleOf(x)}: ${x.issues[0]!.say}.`, why: x.issues[0]!.do, yes: "Show me", open: () => open(x.id) };
-    }),
+    })],
   );
 
 
@@ -266,7 +279,7 @@
     {#if admin && d.enabled}
       <h3 class="sh">Stop it</h3>
       {#if sure}
-        <p class="small">Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a lost computer stays locked. You can switch it on again at any time.</p>
+        <p class="small">Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a locked computer stays locked. You can switch it on again at any time.</p>
         <div class="acts"><button class="b warn" disabled={turning} onclick={() => turn(false)}>Switch off</button><button class="b" onclick={() => (sure = false)}>Keep it on</button></div>
         {@render missed()}
       {:else}<button type="button" class="b" onclick={() => (sure = true)}>Switch devices off</button>{/if}

@@ -30,7 +30,7 @@
   import { hue } from "./Wires.svelte";
 
   let { state: lap, os = "", face = false, parts, first = "", label }: {
-    state: "good" | "attention" | "unknown" | "quiet" | "waiting" | "closed" | "lost" | "erased" | "off";
+    state: "good" | "attention" | "unknown" | "quiet" | "waiting" | "closed" | "lost" | "left" | "erased" | "off";
     os?: string;
     /** The agent's face on the screen instead of the system's logo. */
     face?: boolean;

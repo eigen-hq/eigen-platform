@@ -7,17 +7,18 @@ icon: user
 page: /team
 ---
 
-When someone leaves, remove them. They are locked out at once, and their account is deleted 20 days later. Until then you can bring them back. Their own apps and their assistant go with them at once. When you know the day already, set it once and the platform does it for you then.
+When someone leaves, remove them. They are locked out at once, and their account is deleted 20 days later. Until then you can bring them back. Their computer locks itself, and their own apps and their assistant go with them at once. When you know the day already, set it once and the platform does it for you then.
 
 Before you start: you need an admin role. You cannot remove or lock yourself: another admin does it.
 
 ## Remove a person
 
 1. Open Team, `https://console.{{domain}}/team`, and click the person in the org chart or among the cards.
-2. On their sheet, press the button that says they are leaving, such as "Jonas is leaving". The sheet shows what hangs on them: their apps, their mailbox and the apps they made for themselves.
+2. On their sheet, press the button that says they are leaving, such as "Jonas is leaving". The sheet shows what hangs on them: their apps, their mailbox, their computer and the apps they made for themselves.
 3. If they have a mailbox, say what happens to it. Tap a colleague who **reads it on**: it becomes a shared mailbox of the same address, and new mail keeps arriving. **Just keep it** leaves it under Mail, and nobody reads it. **Goes too** deletes the mailbox and its mail with the account.
-4. The apps they made for themselves and their assistant go with them, each with its data. To keep one of those apps for the company, press **Keep it for the company** next to it before you go on (see below).
-5. Press **Remove** to confirm, or **Not yet** to stop.
+4. If they have a computer on Devices, it **Locks itself**: nobody gets into it until you have it back (Guide: Look after everyone's computers). If it is not the company's, press the button that says it is theirs: it leaves the company's list and stays open.
+5. The apps they made for themselves and their assistant go with them, each with its data. To keep one of those apps for the company, press **Keep it for the company** next to it before you go on (see below).
+6. Press **Remove** to confirm, or **Not yet** to stop.
 
 Result: they cannot sign in any more, and their sheet shows how many days are left to change your mind. On that date the platform deletes the account by itself. Their own apps are being removed already: Changes shows one removal for each, decided by you.
 
@@ -35,7 +36,7 @@ Until then nothing changes for them. Their sheet says when they leave and who se
 - To move it, press **Move** on their sheet, choose another time and press **Set the date** again. **Now** removes them at once.
 - If they stay after all, press the button that says so on their sheet, such as "Anna stays", or **Cancel** under their face on Team.
 
-Result: at that moment the platform does what **Remove** does. Their access closes everywhere at once, the mailbox goes to the colleague you chose, and the account is deleted 20 days later. **Restore** brings them back until then. You need no open browser for it, and the admins are told that it is done, by mail and in your warning channels (Guide: Get warnings by mail or chat).
+Result: at that moment the platform does what **Remove** does. Their access closes everywhere at once, their computer locks, the mailbox goes to the colleague you chose, and the account is deleted 20 days later. **Restore** brings them back until then. You need no open browser for it, and the admins are told that it is done, by mail and in your warning channels (Guide: Get warnings by mail or chat).
 
 If a step does not work, the admins are told too, once. Their sheet says what failed and what happens next, and the platform tries again every minute. The access closes first, so a mailbox that cannot be handed over yet never keeps a door open.
 
@@ -54,7 +55,7 @@ The company app starts empty: the data of their own app is not carried over. The
 1. Before the date, press **Restore** on their sheet, or under their face on Team. Right after the goodbye, the sheet offers to bring them back too.
 2. Send them a link with **Send a link** (Guide: Add a person).
 
-They are back in their groups. Their old app passwords and mail passwords stay ended. A mailbox a colleague reads on stays shared. Their own apps and their assistant do not come back: they went with the removal.
+They are back in their groups. Their old app passwords and mail passwords stay ended. Their computer unlocks within a minute of being on. A mailbox a colleague reads on stays shared. Their own apps and their assistant do not come back: they went with the removal.
 
 ## Delete them now
 

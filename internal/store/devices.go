@@ -38,6 +38,10 @@ type DeviceCare struct {
 	// Lost is since when it is reported lost, and by whom.
 	Lost   *time.Time `json:"lost,omitempty"`
 	LostBy string     `json:"lostBy,omitempty"`
+	// Left is since when its person's account is closed (E-898); Back that
+	// the company has it again: it unlocks, then leaves the list.
+	Left *time.Time `json:"left,omitempty"`
+	Back bool       `json:"back,omitempty"`
 	// Erase is asked until the device answers that it starts; Erased is
 	// when it did.
 	Erase   bool       `json:"erase,omitempty"`

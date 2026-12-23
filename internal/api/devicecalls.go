@@ -229,6 +229,9 @@ func (s *Server) lose(w http.ResponseWriter, r *http.Request, c *Caller, personI
 	}
 	affects(r.Context(), "device/"+d.ID)
 	actionDetail(r.Context(), deviceName(d)+" is reported lost")
+	if d.Care.Left != nil {
+		return s.answerDevice(w, r, d) // its person is signed out everywhere already
+	}
 	if err := s.signOutEverywhere(r.Context(), d.Person); err != nil {
 		return upstream(http.StatusBadGateway, err, "The computer is locked as soon as it is on, but %s may still be signed in on it", d.Person)
 	}
@@ -300,8 +303,62 @@ func (s *Server) found(w http.ResponseWriter, r *http.Request, personID string) 
 				Next: []Step{{Text: "Install a system on it, then add it again."}, {Text: "Take it off the list.", Operation: "removeDevice"}}}
 		}
 		d.Care.Lost, d.Care.LostBy, d.Care.Erase, d.Care.EraseBy = nil, "", false, ""
+		d.Care.Back = d.Care.Left != nil
 		return nil
 	})
+}
+
+// closeDevices locks the computers of a person whose account is closed, for
+// a removal now or on its date (E-898): whoever has them in hand gets at
+// what is on them no longer. It is safe to repeat, and names them.
+func (s *Server) closeDevices(ctx context.Context, personID string) ([]string, error) {
+	now := s.now().UTC()
+	return s.eachDevice(ctx, personID, func(c *store.DeviceCare) bool {
+		if c.Left != nil {
+			return true
+		}
+		c.Left = &now
+		return c.Erased == nil
+	})
+}
+
+// openDevices unlocks them again: their person is back.
+func (s *Server) openDevices(ctx context.Context, personID string) error {
+	_, err := s.eachDevice(ctx, personID, func(c *store.DeviceCare) bool {
+		c.Left, c.Back = nil, false
+		return true
+	})
+	return err
+}
+
+// eachDevice changes every computer of a person and names those change is
+// true for.
+func (s *Server) eachDevice(ctx context.Context, personID string, change func(*store.DeviceCare) bool) ([]string, error) {
+	if s.Devices == nil || personID == "" {
+		return nil, nil
+	}
+	all, err := s.Devices.Devices(ctx, personID)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, d := range all {
+		named := false
+		if d, err = s.Devices.ChangeDevice(ctx, d.ID, personID, func(d *store.Device) error {
+			named = change(&d.Care)
+			return nil
+		}); errors.Is(err, store.ErrNoDevice) {
+			continue // removed meanwhile
+		} else if err != nil {
+			return nil, err
+		}
+		if named && d.Report != nil {
+			names = append(names, d.Report.Name)
+		} else if named {
+			names = append(names, "a new computer")
+		}
+	}
+	return names, nil
 }
 
 func (s *Server) decideDevice(w http.ResponseWriter, r *http.Request, personID, did string, change func(*store.Device) error) error {
@@ -326,7 +383,7 @@ func (s *Server) answerDevice(w http.ResponseWriter, r *http.Request, d store.De
 	return nil
 }
 
-// eraseDevice deletes everything on a lost computer for good. It takes its
+// eraseDevice deletes everything on a locked computer for good. It takes its
 // name, so that nobody erases another one than they mean.
 func (s *Server) eraseDevice(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var req struct {
@@ -340,8 +397,8 @@ func (s *Server) eraseDevice(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	return s.decideDevice(w, r, "", "is to be erased", func(d *store.Device) error {
 		switch {
-		case d.Care.Lost == nil:
-			return &Error{Status: http.StatusConflict, Code: "device-not-lost", Msg: "Only a computer that is reported lost can be erased", Detail: "Reporting it lost locks it first, which can be undone. Erasing cannot.",
+		case d.Care.Lost == nil && (d.Care.Left == nil || d.Care.Back):
+			return &Error{Status: http.StatusConflict, Code: "device-not-lost", Msg: "Only a locked computer can be erased", Detail: "Reporting it lost locks it first, which can be undone. Erasing cannot.",
 				Next: []Step{{Text: "Report it lost.", Operation: "loseDevice"}}}
 		case d.Report == nil || req.Name != d.Report.Name:
 			return &Error{Status: http.StatusBadRequest, Code: "other-device", Msg: "That is not this computer's name", Detail: "Its name says that you mean this one and no other."}
@@ -551,6 +608,14 @@ func (s *Server) reportDevice(w http.ResponseWriter, r *http.Request, _ *Caller)
 	}
 	if report == nil {
 		writeJSON(w, http.StatusOK, device.Wants{})
+		return nil
+	}
+	if d.Care.Back && !report.Done.Locked && report.Done.Failed["lock"] == "" {
+		// It heard that it is back and is open; its next person adds it anew.
+		if _, err := s.Devices.RemoveDevice(ctx, d.ID, ""); err != nil && !errors.Is(err, store.ErrNoDevice) {
+			return err
+		}
+		writeJSON(w, http.StatusOK, device.Wants{Off: true})
 		return nil
 	}
 	now, issues, tell := s.now().UTC(), deviceIssues(report, s.now()), 0

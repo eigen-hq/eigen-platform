@@ -19,6 +19,9 @@ export const titleOf = (d: Device) => d.name || "New computer";
 export const systemOf = (d: Device) => [d.os, d.version?.replace(/\s*\(.*\)$/, "")].filter(Boolean).join(" ");
 export const makeOf = (d: Device) => [d.vendor, d.model].filter(Boolean).join(" ");
 
+/** Its person left, and nobody said yet that the company has it (E-898). */
+export const toCome = (d: Device) => d.state === "left" && !d.back;
+
 /** One join: a computer that joins again keeps its id. */
 export const joinOf = (d: Device) => `${d.id} ${d.joined}`;
 
@@ -31,6 +34,8 @@ export function head(all: Device[], mine: boolean): { title: string; dot: "" | "
   const todo = n("attention") + n("closed");
   if (n("lost")) return { title: `${say(n("lost"), "is", "are")} reported lost.`, dot: todo ? "warn" : "" };
   if (todo) return { title: `${say(todo, "needs", "need")} a hand.`, dot: "warn" };
+  const out = all.filter(toCome).length;
+  if (out) return { title: `${Word(out)} ${out === 1 ? "computer has" : "computers have"} to come back.`, dot: "" };
   if (n("quiet")) return { title: `${say(n("quiet"), "has", "have")} gone quiet.`, dot: "" };
   if (n("unknown")) return { title: `${say(n("unknown"), "could", "could")} not tell everything.`, dot: "" };
   if (n("waiting") === all.length) return { title: "The first word is on its way.", dot: "" };
@@ -80,8 +85,8 @@ export function partsOf(d: Device, ago: (t: string) => string): Part[] {
   ];
 }
 
-/** Whether it can answer for itself: it told something, and is not wiped. */
-export const speaks = (d: Device) => d.state !== "waiting" && d.state !== "erased";
+/** Whether it can answer for itself: it told something, is somebody's, and is not wiped. */
+export const speaks = (d: Device) => d.state !== "waiting" && d.state !== "erased" && d.state !== "left";
 
 export type Lens = "encryption" | "updates" | "room";
 /** Each question an admin asks of all computers at once, with how many can say yes. */
@@ -104,6 +109,7 @@ export function noteOf(d: Device, ago: (t: string) => string): string {
   if (d.state === "waiting") return "First report on its way";
   if (d.state === "erased") return "Erased";
   if (d.state === "lost") return d.erasing ? "Lost, erases itself once it is on" : d.locked ? "Lost, and locked" : "Lost, locks once it is on";
+  if (d.state === "left") return d.back ? "Back, unlocks once it is on" : d.erasing ? "Erases itself once it is on" : d.locked ? "Locked, has to come back" : "Has to come back, locks once it is on";
   if (d.state === "closed") return "Company apps are closed";
   if (d.state === "quiet") return `Last heard ${ago(d.seen)}`;
   if (d.closes) return `Company apps close ${day(d.closes)}`;

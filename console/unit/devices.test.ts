@@ -62,6 +62,16 @@ test("a lost or closed computer says how far it is", () => {
   assert.equal(say({ ...bad, closes: "2027-01-05T12:00:00Z" }), "Company apps close 5 January");
 });
 
+test("a computer whose person left has to come back, and is nobody's to look after", () => {
+  const say = (x: Partial<Device>) => noteOf(pc({ state: "left", left: at, ...x }), () => "today");
+  assert.equal(say({}), "Has to come back, locks once it is on");
+  assert.equal(say({ locked: true }), "Locked, has to come back");
+  assert.equal(say({ back: true, locked: true }), "Back, unlocks once it is on");
+  assert.deepEqual(head([pc(), pc({ state: "left" })], false), { title: "One computer has to come back.", dot: "" });
+  assert.deepEqual(head([pc(), pc({ state: "left", back: true })], false), { title: "Every computer is fine.", dot: "" });
+  assert.equal(lenses([pc(), pc({ state: "left" })])[0]!.of, 1);
+});
+
 test("an app counts only the computers that should have it", () => {
   const has = (state: "there" | "coming" | "failed") => pc({ apps: [{ id: "a", name: "A", state }] });
   assert.deepEqual(onHow("a", [has("there"), has("coming"), has("failed"), pc()]), { there: 1, of: 3, failed: 1 });

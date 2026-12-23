@@ -2297,8 +2297,9 @@ paths:
       description: |
         Takes a computer off the list with everything it reported, for one
         that is no longer in use. It lets go of the company's settings; its
-        apps stay. One that is reported lost stays on the list until it is
-        found or erased.
+        apps stay. One that is reported lost, or whose person left, stays on
+        the list until it is found or erased. Someone's private computer:
+        take it off before they leave, or it locks itself with the rest.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -2328,7 +2329,11 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: findDevice
-      description: A lost computer turned up. It unlocks within a minute of being on and online, and is not erased any more.
+      description: |
+        A lost computer turned up, or the company has the computer of someone
+        who left back. It unlocks within a minute of being on and online, and
+        is not erased any more. One whose person left then leaves the list by
+        itself, and whoever gets it next adds it as their own.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -2344,8 +2349,9 @@ paths:
       operationId: eraseDevice
       x-needs-yes: "deletes everything on the computer for good, its system too"
       description: |
-        Deletes everything on a computer that is reported lost, for good, as
-        soon as it is on and online: files, apps and the system itself.
+        Deletes everything on a computer that is reported lost, or whose
+        person left, for good, as soon as it is on and online: files, apps
+        and the system itself.
         Until it hears of it, findDevice calls it off.
       requestBody:
         required: true
@@ -3283,6 +3289,9 @@ paths:
         change; their own deploys under way are cancelled
         (`cancelledDeploys`). To keep an app, share it with the company
         first (`createDeploy` with kind `app`).
+        Their computers lock themselves (`lockedComputers`) until the company
+        has them back (`findDevice`); a restore unlocks them. One that is
+        their own comes off the list first (`removeDevice`).
       parameters:
         - {name: now, in: query, description: "Delete the account at once instead of after 20 days.", schema: {type: boolean, default: false}}
         - {name: mailbox, in: query, description: "Remove their mailbox and its mail with the account, so a later person of the name starts with an empty one: at once with now, else when the account is deleted (a restore keeps it). Needs the cell's own mail server (409 without).", schema: {type: boolean, default: false}}
@@ -3371,7 +3380,7 @@ paths:
       description: |
         Someone leaves the company: sets or moves their last day and the time
         (E-627). At that moment the platform itself does what `removeUser` does: their access
-        closes at once, their own apps go, the account is deleted 20 days
+        closes at once, their computers lock, their own apps go, the account is deleted 20 days
         later, and until then `unlockUser` brings them back. `mailbox` says
         what becomes of their mail. A cell that is off at the time does it
         when it is back. The admins are told what was done, or what did not
@@ -3443,7 +3452,7 @@ paths:
     post:
       operationId: unlockUser
       x-opens: true
-      description: Lets a locked person sign in again, and restores a removed one before their deletion (they keep their groups). App passwords and mail passwords stay revoked.
+      description: Lets a locked person sign in again, and restores a removed one before their deletion (they keep their groups); their computers unlock too. App passwords and mail passwords stay revoked.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -10741,17 +10750,20 @@ components:
         person: {type: string, description: The username of the person it belongs to.}
         state:
           type: string
-          enum: [good, attention, unknown, quiet, waiting, closed, lost, erased]
+          enum: [good, attention, unknown, quiet, waiting, closed, lost, left, erased]
           description: |
             good; attention (`issues` says what to do); unknown (it could not
             tell whether its disk is encrypted or when it was updated); quiet
             (not heard of for two weeks); waiting (joined, no report yet);
             closed (company apps are closed on it until its issues are
-            solved); lost (reported lost, `locked` once it heard of it);
-            erased.
+            solved); lost (reported lost, `locked` once it heard of it); left
+            (its person left the company, `locked` once it heard of it, until
+            findDevice says that the company has it back); erased.
         lost: {type: string, format: date-time, description: Since when it is reported lost.}
         lostBy: {type: string}
         locked: {type: boolean, description: "It heard of it and is locked. Without this it was not on and online since."}
+        left: {type: string, format: date-time, description: Since when its person has no access any more. It locks itself then.}
+        back: {type: boolean, description: "The company has it back: it unlocks as soon as it is on, then leaves the list by itself."}
         erasing: {type: boolean, description: It is erased as soon as it is on.}
         erased: {type: string, format: date-time, description: When it said that it starts to erase itself.}
         closes: {type: string, format: date-time, description: When company apps close on it unless it is made safe.}
@@ -13096,6 +13108,7 @@ components:
             failed: {type: string, description: "The time has come and a step did not work: what, why and what happens next. The platform goes on trying."}
         ownApps: {type: array, items: {$ref: "#/components/schemas/OwnedApp"}, description: "The person's own apps, their assistant among them, which a removal takes along (E-524). Left out without any."}
         cancelledDeploys: {type: array, items: {type: string}, description: "Only in a removal's answer: their own deploys under way, cancelled."}
+        lockedComputers: {type: array, items: {type: string}, description: "Only in a removal's answer: their computers, which lock themselves as soon as they are on (E-898)."}
     OwnedApp:
       type: object
       additionalProperties: false
@@ -13113,6 +13126,7 @@ components:
         mailRevoking: {type: boolean, description: "Only true: see MailLater."}
         ownApps: {type: array, items: {$ref: "#/components/schemas/OwnedApp"}, description: "Their own apps, each with the change that removes it."}
         cancelledDeploys: {type: array, items: {type: string}, description: "Their own deploys under way, cancelled."}
+        lockedComputers: {type: array, items: {type: string}, description: "Their computers, which lock themselves as soon as they are on."}
     Ended:
       type: object
       additionalProperties: false
