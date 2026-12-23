@@ -82,9 +82,20 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	return request{Words: asks, By: u, app: task.App}, nil
 }
 
+// agentsTask is the task whose agent wrote what this call carries, also when
+// it runs as the person who asked for it or approved it; "" when a person
+// makes the call.
+func agentsTask(ctx context.Context) string {
+	if t := taskOf(ctx); t.Name != "" {
+		return t.Name
+	}
+	name, _ := ctx.Value(proposalTaskKey{}).(string)
+	return name
+}
+
 // wrote are the messages the person of task name wrote in it and in the
 // tasks above it, oldest first: an agent wrote what a task below another
-// starts with.
+// starts with, and what one it opened in their name does.
 func (s *Server) wrote(ctx context.Context, name string) ([]string, error) {
 	var texts []string
 	for name != "" {
@@ -95,7 +106,7 @@ func (s *Server) wrote(ctx context.Context, name string) ([]string, error) {
 		here := t.Status.Said
 		// Once messages after it were dropped, nobody knows whether one of
 		// them took the first one back.
-		if t.Spec.Parent == "" && t.Spec.Kind == "ask" && len(here) < maxSaid {
+		if t.Spec.Parent == "" && t.Spec.Kind == "ask" && t.Annotations[cellv1.AnnotationWrittenBy] == "" && len(here) < maxSaid {
 			here = append([]string{t.Spec.Input}, here...)
 		}
 		texts = append(slices.Clone(here), texts...)
@@ -109,9 +120,10 @@ func (s *Server) wrote(ctx context.Context, name string) ([]string, error) {
 const maxSaid = 10
 
 // keepSaid keeps what the task's person wrote, themselves or through their
-// assistant or outside agent, which may approve for them too (E-710).
-func keepSaid(t *cellv1.Task, c *Caller, text string) {
-	if c.Via == ViaApp || c.Role == RoleAgent || t.Spec.Requester.Kind != "Human" || c.ID == "" || c.ID != t.Spec.Requester.ID {
+// assistant or outside agent, which may approve for them too (E-710). What an
+// agent of the cell writes in their name is not theirs.
+func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string) {
+	if agentsTask(ctx) != "" || c.Via == ViaApp || c.Role == RoleAgent || t.Spec.Requester.Kind != "Human" || c.ID == "" || c.ID != t.Spec.Requester.ID {
 		return
 	}
 	t.Status.Said = append(t.Status.Said, text)
