@@ -3,6 +3,7 @@
 // liveliness level. derive() must give the same, but for the color of the
 // pictures at rest (--vrest, --vhov): it is on since E-587.
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { derive } from "../src/lib/theme/derive.ts";
 import { applyLevel, applyPreset, clean, DEFAULT_PRESET, levelOf, PRESETS, presetOf } from "../src/lib/theme/knobs.ts";
@@ -102,4 +103,14 @@ test("the default look passes its own contrast checks", () => {
     const failing = derive(eigen(), dark).checks.filter((c) => c.ratio < c.needs && !c.what.startsWith("Yellow"));
     assert.deepEqual(failing, [], dark ? "dark" : "light");
   }
+});
+
+// The build rewrites light-dark() into two variables nothing here sets, so
+// both colors come out side by side and none is drawn. The mock serves the
+// source and does not show it. A color per tone is a rule of its own:
+// :root[data-tone="paper"].
+test("no style uses light-dark(), which the build breaks", () => {
+  const src = new URL("../src/", import.meta.url);
+  const used = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.(svelte|css|ts)$/.test(f) && readFileSync(new URL(f, src), "utf8").includes("light-dark("));
+  assert.deepEqual(used, []);
 });
