@@ -47,7 +47,7 @@ func TestAgentSpec(t *testing.T) {
 }
 
 // A task's effort (E-167) sets the model's reasoning effort, what the
-// prompt asks the agent to check; no effort bounds its model calls but maxTurns.
+// prompt asks the agent to check; no effort bounds its model calls.
 func TestEffort(t *testing.T) {
 	pending := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "board-diagnose-1"},
 		Spec: cellv1.TaskSpec{Kind: "diagnose", App: "board", Effort: "low", Requester: cellv1.Requester{Kind: "Operator", Name: "cell-operator"}}}
@@ -56,13 +56,15 @@ func TestEffort(t *testing.T) {
 		if err := want(conv.Effort == "low" && strings.Contains(conv.System, "## Effort: quick"), "effort %q, prompt %q", conv.Effort, conv.System); err != nil {
 			return agenttest.Turn{}, err
 		}
-		turns++
+		if turns++; turns == 3 {
+			return agenttest.Turn{Text: "Fine."}, nil
+		}
 		return agenttest.Turn{Calls: []agenttest.Call{{Tool: "getApp", Input: map[string]any{"name": "board"}}}}, nil
 	}, pending)
 	if err := c.agent.Once(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := c.task(t, "board-diagnose-1"); turns != maxTurns || !strings.HasPrefix(got.Status.Result, "The agent stopped after 60 steps, the most a task gets") {
+	if got, _ := c.task(t, "board-diagnose-1"); turns != 3 || got.Status.Result != "Fine." {
 		t.Errorf("%d turns: task %+v", turns, got.Status)
 	}
 }

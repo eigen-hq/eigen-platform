@@ -7,7 +7,6 @@ package agent
 import (
 	"cmp"
 	"context"
-	"crypto/rand"
 	_ "embed"
 	"encoding/base64"
 	"encoding/json"
@@ -18,6 +17,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -32,10 +32,16 @@ import (
 //go:embed prompt.md
 var systemPrompt string
 
-// maxTurns is how many model calls a run gets, whatever its effort: a brake
-// on one that goes in circles, not a measure of how much a task needs. What
-// a task may cost is the budget's to say (E-169).
-const maxTurns = 60
+// A run has no most of model calls (E-890): a task takes as long as it
+// takes, hours or days. What it may cost is the budget's to say (E-169), and
+// one that goes in circles is told so at circling turns of the same calls with
+// the same answers, and stopped at circles. Every stockEvery calls the agent
+// takes stock, so a long run does not drift.
+const (
+	circling   = 4
+	circles    = 8
+	stockEvery = 60
+)
 
 // efforts are what a person's choice of effort (E-167) adds to the prompt;
 // the model's reasoning effort follows it too. Without a word of theirs the
@@ -303,6 +309,10 @@ func (a *Agent) ready(ctx context.Context, running string, long bool) (why strin
 	return "", v, nil
 }
 
+// answerRoom is how many tokens of a small model's context stay free for its
+// answer.
+const answerRoom = 6000
+
 // localModelPrefix is cell.LocalModelPrefix, kept apart so the agent does
 // not link the Kubernetes client the cell package brings.
 // ponytail: duplicated constant; move it to a package without imports if a
@@ -315,6 +325,9 @@ type modelsStatus struct {
 	Model         string `json:"model"`
 	BudgetReached string `json:"budgetReached"`
 	AgentModel    string `json:"agentModel"`
+	// Context is how many tokens a model the cell runs takes, 0 for a
+	// provider's (E-890).
+	Context int `json:"context"`
 	// LongContext takes a conversation past the window (E-280).
 	LongContext *longContext `json:"longContext"`
 }
@@ -336,6 +349,9 @@ func (v modelsStatus) gone(long bool) bool {
 // a conversation past the window goes to the model for long ones (E-280).
 func (v modelsStatus) call(asked string, long bool) (name, billed string, fits int) {
 	name, billed, fits = cmp.Or(v.AgentModel, asked), cmp.Or(v.AgentModel, v.Model), window
+	if v.Context > 0 {
+		fits = min(window, (v.Context-answerRoom)*3)
+	}
 	if lc := v.LongContext; long && lc != nil {
 		name, billed, fits = lc.Model, lc.Model, lc.Tokens*4
 	}
@@ -824,7 +840,24 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 	retooled, had := false, 0
 	live, unfollow := a.progress(ctx, t.Name)
 	defer unfollow()
-	for i := range maxTurns - made {
+	for i := 0; ; i++ {
+		note := ""
+		switch n := again(msgs); {
+		case n >= circles:
+			return failed(platform.Failure{What: "I stopped because I was going in circles", Why: fmt.Sprintf("the same step brought nothing new %d times in a row", n),
+				State: "What I found so far is in the steps", Next: "Reply with anything that could help me on, or just ask me to try another way"}.String())
+		case n == circling:
+			note = fmt.Sprintf(circleNote, n)
+		case made+i > 0 && (made+i)%stockEvery == 0:
+			note = fmt.Sprintf(stockNote, made+i)
+		}
+		if note != "" && !noted(msgs) {
+			m := message{Role: "user", Text: note}
+			msgs = append(msgs, m)
+			if err := tr.add(ctx, m); err != nil {
+				return stuck(err)
+			}
+		}
 		// What people sent while the agent worked goes in before its next
 		// call (E-218).
 		more, _, err := a.queued(ctx, t.Name)
@@ -866,6 +899,32 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		if err != nil {
 			return stuck(err)
 		}
+		// What no longer fits is summed up by the agent itself (E-890), so
+		// it goes on with what it knows. Without a summary the oldest
+		// outputs go, as trim says.
+		// The tools go with every call, and count where the room is small.
+		if v.Context > 0 {
+			for _, x := range see {
+				b, _ := json.Marshal(x.Params)
+				fits -= len(x.Name) + len(x.Description) + len(b)
+			}
+			fits = max(fits, minRoom)
+		}
+		if sums(msgs, fits) {
+			sum, used, err := model.sumUp(ctx, trim(msgs, fits), see, effortOf(t))
+			tr.count(used, billed)
+			if err != nil {
+				a.Log.Warn("the conversation was not summed up", "task", t.Name, "error", err)
+			} else {
+				if err := tr.add(ctx, sum); err != nil {
+					return stuck(err)
+				}
+				msgs = append(msgs[:1:1], summedUp(append(msgs[1:], sum))...)
+				if see, err = shown(t.Kind, tools, msgs); err != nil {
+					return stuck(err)
+				}
+			}
+		}
 		retooled, had = retooled || i > 0 && len(see) != had, len(see)
 		reply, stop, used, err := model.complete(ctx, trim(msgs, fits), see, effortOf(t), live.add)
 		// A reply, and a run taken up again after a restart, go on under the
@@ -885,13 +944,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		if err != nil {
 			return failed(stoppedByModel(err))
 		}
-		if tr.used.Call == "" {
-			tr.used.Call = rand.Text()
-		}
-		tr.used.Model = cmp.Or(used.Model, billed)
-		tr.used.Input += used.Input
-		tr.used.Cached += used.Cached
-		tr.used.Output += used.Output
+		tr.count(used, billed)
 		text := strings.TrimSpace(reply.Text)
 		// A turn cut at the token limit or by a filter may hold half a call,
 		// half an answer, or reasoning without its signature: it is dropped
@@ -930,9 +983,62 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		}
 		msgs = append(msgs, outputs...)
 	}
-	return failed(platform.Failure{What: fmt.Sprintf("The agent stopped after %d steps, the most a task gets, before it had an answer", maxTurns),
-		State: "What it found so far is in its steps", Next: "Reply to let it go on, or ask again in a narrower task"}.String())
 }
+
+// circleNote and stockNote are the harness's own words to a model that works
+// on: they carry no name, so nobody takes them for a person's (E-890).
+const (
+	circleNote = "The last %d turns made the same calls and got the same answers. If you wait for something, end your turn: the platform tells you when a change ends, and createPromise wakes you at a time you name. Otherwise take another way, or finish with what you know."
+	stockNote  = "You have made %d model calls in this run. Take stock before the next one: what was asked, what is done, what is left. Go on if it brings you closer; end your turn if you wait for something; hand it over if you are stuck."
+)
+
+// noted tells whether the conversation ends with one of the two.
+func noted(msgs []message) bool {
+	last := msgs[len(msgs)-1]
+	return last.Role == "user" && last.Name == "" && slices.ContainsFunc([]string{circleNote, stockNote}, func(n string) bool {
+		return strings.HasPrefix(last.Text, n[:strings.Index(n, "%")])
+	})
+}
+
+// again counts the turns at the end of msgs that made the same calls and got
+// the same answers. The harness's notes in between change nothing; a word of
+// a person starts over.
+func again(msgs []message) int {
+	n, first := 0, ""
+	for end := len(msgs); end > 0; {
+		m := msgs[end-1]
+		if m.Role == "user" && noted(msgs[:end]) {
+			end--
+			continue
+		}
+		turn := end
+		for turn > 0 && msgs[turn-1].Role == "tool" {
+			turn--
+		}
+		if turn == end || turn == 0 || msgs[turn-1].Role != "assistant" {
+			break
+		}
+		var b strings.Builder
+		for _, c := range msgs[turn-1].Calls {
+			b.WriteString(c.Name + "\x00" + string(c.Args) + "\x00")
+		}
+		for _, o := range msgs[turn:end] {
+			b.WriteString(stepMark.ReplaceAllString(o.Text, "") + "\x00")
+		}
+		if n == 0 {
+			first = b.String()
+		} else if b.String() != first {
+			break
+		}
+		n++
+		end = turn - 1
+	}
+	return n
+}
+
+// stepMark is the number of its step a tool's output starts with: the same
+// answer has another one each time.
+var stepMark = regexp.MustCompile(`^\[step \d+\]\s*`)
 
 // offered are the tools the agent has in task now, with what an admin gave
 // it there or for good (E-462), and its own instructions.
@@ -1250,12 +1356,16 @@ func unreason(msgs []message) (had bool) {
 // less context runs agents.
 var window = 400_000
 
+// minRoom is the least a conversation gets: with less no turn gets on.
+const minRoom = 12_000
+
 // trimmed replaces a tool output that no longer fits the window.
 const trimmed = "[output trimmed to fit the context; call the tool again if you need it]"
 
 // trim fits msgs into the window (E-219): the oldest tool outputs go
 // first, the system prompt, people's messages, the agent's own turns and
-// the outputs of its last turn stay word for word. The transcript keeps
+// the outputs of its last turn stay word for word, but for the middle of
+// outputs that are more than the window on their own. The transcript keeps
 // everything; only what goes to the model is shorter.
 func trim(msgs []message, window int) []message {
 	size := size(msgs)
@@ -1273,6 +1383,18 @@ func trim(msgs []message, window int) []message {
 		}
 		size -= len(msgs[i].Text) - len(trimmed)
 		out[i].Text = trimmed
+	}
+	// A small model of the cell may not hold even one big output (E-890).
+	for i := last; i < len(msgs) && size > window; i++ {
+		most := max(window/2/(len(msgs)-last), 1000)
+		if len(msgs[i].Text) <= most {
+			continue
+		}
+		if &out[0] == &msgs[0] {
+			out = slices.Clone(msgs)
+		}
+		out[i].Text = cutMiddle(msgs[i].Text, most)
+		size -= len(msgs[i].Text) - len(out[i].Text)
 	}
 	return out
 }

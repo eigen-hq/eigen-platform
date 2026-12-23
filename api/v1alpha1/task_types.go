@@ -143,6 +143,12 @@ type TaskStatus struct {
 	// Attempts counts how often an agent took a run of the task up again
 	// after it restarted (E-184), over the task's life.
 	Attempts int32 `json:"attempts,omitempty"`
+	// ResumedAt is where the transcript stood when the current run was last
+	// taken up again, and Stalls how often in a row nothing had come since:
+	// a run that gets on is taken up again as often as it takes (E-890).
+	// +kubebuilder:validation:Minimum=0
+	ResumedAt *int32 `json:"resumedAt,omitempty"`
+	Stalls    int32  `json:"stalls,omitempty"`
 	// For is the role of the person the task works for at its first claim
 	// (E-234): what its conversation holds was read with that role, so a
 	// later claim or model call under a lower one stops it.
@@ -412,9 +418,9 @@ func (s *TaskStatus) EndRun() {
 }
 
 // MaxSteps is the most steps a run of a task holds (E-245): it keeps a
-// runaway agent from going on without end. The steps live in the platform
-// database.
-const MaxSteps = 200
+// runaway agent from going on without end, and is far more than a run that
+// gets anywhere needs (E-890). The steps live in the platform database.
+const MaxSteps = 5000
 
 type TaskStop struct {
 	By string      `json:"by"`

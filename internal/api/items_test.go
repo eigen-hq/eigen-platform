@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -375,5 +376,29 @@ func TestSuperseded(t *testing.T) {
 	h.attempt = "0"
 	if code, body := h.do("POST", "/v0/tasks/running/items", "agent", map[string]any{"from": 1, "items": post["items"]}); code != 409 {
 		t.Errorf("post of the first process after a follow-up: %d %v", code, body)
+	}
+}
+
+// A run that gets on is taken up again as often as its agent restarts, one
+// that stands still three times (E-890).
+func TestStalls(t *testing.T) {
+	running := pendingTask("running")
+	running.UID = "u-running"
+	running.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, From: new(int32), Attempts: 7}
+	h := newHarness(t, running)
+	h.server.Transcripts = &store.Memory{}
+	said := 0
+	for i, tc := range []struct{ got, code int }{{1, 200}, {1, 200}, {1, 200}, {1, 200}, {0, 200}, {0, 200}, {0, 409}} {
+		attempt := 7 + i
+		if tc.got > 0 {
+			h.attempt = strconv.Itoa(attempt)
+			if code, body := h.do("POST", "/v0/tasks/running/items", "agent", map[string]any{"from": said, "items": []any{map[string]any{"type": "compaction", "text": "So far."}}}); code != 204 {
+				t.Fatalf("post %d: %d %v", i, code, body)
+			}
+			said++
+		}
+		if code, body := h.do("POST", "/v0/tasks/running/claim?resume="+strconv.Itoa(attempt), "agent", nil); code != tc.code {
+			t.Fatalf("restart %d: %d %v, want %d", i, code, body, tc.code)
+		}
 	}
 }

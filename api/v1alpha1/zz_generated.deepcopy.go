@@ -4564,6 +4564,11 @@ func (in *TaskStatus) DeepCopyInto(out *TaskStatus) {
 		*out = new(int32)
 		**out = **in
 	}
+	if in.ResumedAt != nil {
+		in, out := &in.ResumedAt, &out.ResumedAt
+		*out = new(int32)
+		**out = **in
+	}
 	if in.Answer != nil {
 		in, out := &in.Answer, &out.Answer
 		*out = new(TaskAnswer)

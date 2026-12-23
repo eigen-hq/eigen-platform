@@ -109,13 +109,19 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			return err
 		}
 	}
+	// A model the cell runs takes far less than a provider's (E-890).
+	room := 0
+	if a := v.Answering(m); !long && len(a) > 0 && strings.HasPrefix(a[0], cell.LocalModelPrefix) {
+		room = cell.LocalModelContext
+	}
 	// Its model, asked for at each call (E-201): a change counts in running
 	// tasks too, and no task asks for a model nobody names.
 	writeJSON(w, http.StatusOK, struct {
 		cell.ModelsView
 		BudgetReached string `json:"budgetReached"`
 		AgentModel    string `json:"agentModel,omitempty"`
-	}{v, reached, m})
+		Context       int    `json:"context,omitempty"`
+	}{v, reached, m, room})
 	return nil
 }
 

@@ -13624,10 +13624,10 @@ components:
     TranscriptItem:
       type: object
       additionalProperties: false
-      description: "An item named after Open Responses: a message, a tool call (function_call) and its output, or the provider's reasoning, kept as the provider sent it."
+      description: "An item named after Open Responses: a message, a tool call (function_call) and its output, the provider's reasoning, kept as the provider sent it, or a compaction: the agent's own summary of everything before it, from which it goes on once the conversation outgrows its model."
       required: [type]
       properties:
-        type: {type: string, enum: [message, function_call, function_call_output, reasoning]}
+        type: {type: string, enum: [message, function_call, function_call_output, reasoning, compaction]}
         role: {type: string, enum: [user, assistant], description: Of a message.}
         parts:
           type: array
@@ -13646,7 +13646,7 @@ components:
         name: {type: string, description: "The tool of a function_call; the person who wrote a user message after the task (a reply)."}
         arguments: {type: string, description: "A function_call's arguments as the model sent them, JSON unless it erred."}
         output: {type: string, description: Of a function_call_output.}
-        text: {type: string, description: Of reasoning.}
+        text: {type: string, description: Of reasoning or a compaction.}
         signature: {type: string, description: "Of reasoning, opaque."}
     Rating:
       type: object
@@ -14660,6 +14660,7 @@ components:
         longContext: {$ref: "#/components/schemas/LongContext"}
         budgetReached: {type: string, description: "Only to an agent, always: why it may make no model call now, or empty (E-169)."}
         agentModel: {type: string, description: "Only to an agent: the model its task or it names, which it asks the gateway for at its next call; absent for the cell's model (E-201, E-280)."}
+        context: {type: integer, description: "Only to an agent whose next call goes to a model the cell runs: how many tokens that model reads and writes in one call."}
     ModelProviderView:
       type: object
       additionalProperties: false

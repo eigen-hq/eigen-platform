@@ -438,7 +438,7 @@ func TestTranscriptPosts(t *testing.T) {
 // A task the model cannot finish fails with the reason, and a restarted
 // agent ends the tasks it left running that it cannot take up again: one
 // claimed before the API kept where its run starts, one taken up again
-// too often (E-184).
+// too often without getting further (E-184, E-890).
 func TestFailures(t *testing.T) {
 	stuck := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "board-diagnose-1"},
 		Spec:   cellv1.TaskSpec{Kind: "diagnose", App: "board", Requester: cellv1.Requester{Kind: "Operator", Name: "cell-operator"}},
@@ -449,6 +449,7 @@ func TestFailures(t *testing.T) {
 	pending.Name, pending.Status = "board-diagnose-3", cellv1.TaskStatus{}
 	looped := stuck.DeepCopy()
 	looped.Name, looped.Status.From, looped.Status.Attempts = "board-diagnose-4", new(int32), 3
+	looped.Status.ResumedAt, looped.Status.Stalls = new(int32), 2
 	c := newCell(t, func(agenttest.Conversation) (agenttest.Turn, error) {
 		return agenttest.Turn{}, nil // empty answer: stops without text
 	}, stuck, others, pending, looped)
@@ -1723,9 +1724,9 @@ func TestResumeUpToTheLimit(t *testing.T) {
 	}
 }
 
-// A run taken up again keeps the model calls it made before the restart,
-// cut turns too: it gets no more than maxTurns (E-184).
-func TestResumeKeepsItsModelCalls(t *testing.T) {
+// A run taken up again after a restart that went in circles before it stops,
+// as it would have without the restart (E-184, E-890).
+func TestResumeInCircles(t *testing.T) {
 	tk := askTask("Which version runs?")
 	tk.Spec.Effort = "low"
 	tk.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, From: new(int32)}
@@ -1735,11 +1736,11 @@ func TestResumeKeepsItsModelCalls(t *testing.T) {
 		return agenttest.Turn{Text: "Done."}, nil
 	}, board.DeepCopy(), tk)
 	its := []item{{Type: "message", Role: "user", Parts: []part{{MediaType: "text/plain", Text: "Which version runs?"}}}}
-	for i := range maxTurns - 1 {
+	for i := range circles {
 		id := fmt.Sprintf("call_%d", i)
 		its = append(its, item{Type: "function_call", CallID: id, Name: "getApp", Arguments: `{"name":"board"}`}, item{Type: "function_call_output", CallID: id, Output: "{}"})
-		if i == 6 {
-			its = append(its, item{Type: "message", Role: "user", Parts: []part{{MediaType: "text/plain", Text: fmt.Sprintf(cutNote, "length")}}})
+		if i == circling-1 {
+			its = append(its, item{Type: "message", Role: "user", Parts: []part{{MediaType: "text/plain", Text: fmt.Sprintf(circleNote, circling)}}})
 		}
 	}
 	var raw []json.RawMessage
@@ -1758,7 +1759,7 @@ func TestResumeKeepsItsModelCalls(t *testing.T) {
 	}
 	c.agent.wg.Wait()
 	got, _ := c.task(t, tk.Name)
-	if called || got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Result, "The agent stopped after 60 steps, the most a task gets") {
+	if called || got.Status.Phase != cellv1.RunFailed || !strings.Contains(got.Status.Result, "I stopped because I was going in circles") {
 		t.Errorf("model called: %v, task %+v", called, got.Status)
 	}
 }
@@ -2100,6 +2101,12 @@ func TestTrim(t *testing.T) {
 	got = trim(msgs, 100)
 	if got[1].Text != big || got[5].Text != trimmed || got[7].Text != big {
 		t.Fatal("the person's message and the last turn's output stay word for word")
+	}
+	// A model of the cell may not hold one big output (E-890).
+	msgs[7].Text = strings.Repeat("y", 9000)
+	got = trim(msgs, 4000)
+	if got[1].Text != big || len(got[7].Text) > 2000 || !strings.Contains(got[7].Text, "bytes left out") || len(msgs[7].Text) != 9000 {
+		t.Fatalf("an output larger than the window loses its middle: %d bytes", len(got[7].Text))
 	}
 	if msgs[3].Text != big {
 		t.Fatal("trim changed the conversation it was given")
