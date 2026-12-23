@@ -47,7 +47,7 @@ export const waiting = (a: Address): S["DomainState"][] => [...(a.own ? [a.own] 
 /** The DNS records by what the cell does about them. */
 export function records(dns: S["DNS"]) {
   const by = (s: S["DNSStep"]["state"]) => dns.records.filter((r) => r.state === s);
-  return { set: by("set"), add: by("add"), change: by("change"), hand: by("hand"), unknown: by("unknown") };
+  return { set: by("set"), add: by("add"), change: by("change"), hand: by("hand"), spare: by("spare"), unknown: by("unknown") };
 }
 
 export type Cert = S["Certificates"]["certificates"][number];

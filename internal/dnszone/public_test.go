@@ -63,4 +63,16 @@ func TestLook(t *testing.T) {
 			t.Errorf("%s %s: %s, want %s", c.typ, c.name, steps[0].State, c.want)
 		}
 	}
+
+	// Without its AAAA the name still leads here; one that leads elsewhere does harm.
+	at["A both.example.org"] = []string{"203.0.113.5", "2001:db8::9"}
+	pair := func(name string) []Step {
+		return []Step{{Record: Record{Type: "A", Name: name, Value: "203.0.113.5"}, State: Hand}, {Record: Record{Type: "AAAA", Name: name, Value: "2001:db8::5"}, State: Hand}}
+	}
+	for name, want := range map[string]string{"*.example.com": Spare, "both.example.org": Hand, "gone.example.org": Hand} {
+		steps := pair(name)
+		if Look(context.Background(), at, steps); steps[1].State != want {
+			t.Errorf("AAAA %s: %s, want %s", name, steps[1].State, want)
+		}
+	}
 }

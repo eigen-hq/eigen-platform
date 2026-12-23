@@ -8,7 +8,7 @@ import type { components } from "../src/lib/api/schema";
 type S = components["schemas"];
 const user = (username: string, name: string, more: Partial<S["User"]> = {}): S["User"] => ({ username, name, groups: [], active: true, ...more });
 const parts: Parts = {
-  security: { dormantAfterDays: 30, admins: ["anna"], noSecondFactor: ["lea", "paul", "tom"], dormant: [] },
+  security: { dormantAfterDays: 30, admins: ["anna"], adminScripts: [], noSecondFactor: ["lea", "paul", "tom"], dormant: [] },
   users: [user("anna", "Anna Weber"), user("lea", "Lea Hoffmann"), user("paul", "Paul Richter"), user("tom", "Tom Brandt", { active: false }), user("bot", "Bot", { machine: true })],
   protection: { off: [], today: { caught: 3, banned: 1, reasons: [{ reason: "Guessed passwords", count: 3 }, { bad: 1 }] } },
   quarantine: { scanner: { mode: "auto", phase: "idle", checking: false, apps: [], mail: false, old: false, maxBytes: 0 } as S["MalwareScanner"], finds: [] },

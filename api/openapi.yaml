@@ -3946,7 +3946,9 @@ paths:
         itself only where it set them before or the name is its own, else a
         person decides with setDNSRecords), hand (it is missing, and no
         connected zone holds the name, or it is a PTR at the hosting
-        provider: someone sets it where the domain's DNS is), unknown (the
+        provider: someone sets it where the domain's DNS is), spare (an AAAA
+        nobody set, while the name's A leads here: people arrive without
+        it, so nobody needs to do anything), unknown (the
         zone's server or public DNS did not answer).
         Also the zones the cell may update (never their keys), the records
         it set with what they held before, and its last look.
@@ -12878,10 +12880,11 @@ components:
     Security:
       type: object
       additionalProperties: false
-      required: [dormantAfterDays, admins, noSecondFactor, dormant]
+      required: [dormantAfterDays, admins, adminScripts, noSecondFactor, dormant]
       properties:
         dormantAfterDays: {type: integer, description: How long an account goes unused before it counts as dormant.}
-        admins: {type: array, items: {type: string}, description: Usernames that can change everything.}
+        admins: {type: array, items: {type: string}, description: People that can change everything.}
+        adminScripts: {type: array, items: {type: string}, description: "Accounts of scripts and tools that can change everything. No person signs in with them; a key that leaks opens the cell."}
         noSecondFactor: {type: array, items: {type: string}, description: People without a confirmed second factor.}
         dormant: {type: array, items: {type: string}, description: People unused for dormantAfterDays.}
     LoginPolicy:
@@ -14551,7 +14554,7 @@ components:
         value: {type: string, description: "What it should hold; for an SPF record to change, the record with the cell's address added."}
         for: {type: string, description: "What it serves, in words."}
         zone: {type: string, description: "The connected zone that holds the name; absent: none does."}
-        state: {type: string, enum: [set, add, change, hand, unknown]}
+        state: {type: string, enum: [set, add, change, hand, spare, unknown]}
         now: {type: array, items: {type: string}, description: "What the name holds that a change replaces."}
         managed: {type: boolean, description: "The cell set it before, so it keeps it in line by itself."}
         error: {type: string}

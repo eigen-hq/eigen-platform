@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -66,6 +67,53 @@ func (r *AppReconciler) ownAppWhy(ctx context.Context, app *cellv1.App) (string,
 					if host := cell.OutsideName(l); host != "" {
 						return "It wants to reach " + host + " on the internet, which is closed for it until its owner allows it.", nil
 					}
+				}
+			}
+		}
+	}
+	return "", nil
+}
+
+// workloadWhy says in plain words why the app's program is not up, as its
+// newest pod shows it (E-870), "" while it may only be starting. It goes
+// after "because".
+func (r *AppReconciler) workloadWhy(ctx context.Context, app *cellv1.App) (string, error) {
+	var pods corev1.PodList
+	if err := r.List(ctx, &pods, client.InNamespace(Namespace(app.Name))); err != nil {
+		return "", err
+	}
+	pods.Items = slices.DeleteFunc(pods.Items, func(p corev1.Pod) bool {
+		return cell.PlatformPod(p.Labels) || p.DeletionTimestamp != nil || p.Status.Phase == corev1.PodSucceeded
+	})
+	slices.SortFunc(pods.Items, func(a, b corev1.Pod) int { return b.CreationTimestamp.Compare(a.CreationTimestamp.Time) })
+	for _, p := range pods.Items {
+		for _, c := range p.Status.Conditions {
+			if c.Type == corev1.PodScheduled && c.Status == corev1.ConditionFalse && c.Reason == corev1.PodReasonUnschedulable {
+				return "no machine has room for it", nil
+			}
+		}
+		for _, c := range slices.Concat(p.Status.InitContainerStatuses, p.Status.ContainerStatuses) {
+			if c.Ready {
+				continue
+			}
+			if w := c.State.Waiting; w != nil {
+				switch w.Reason {
+				case "ErrImagePull", "ImagePullBackOff", "InvalidImageName":
+					return "its program could not be downloaded", nil
+				case "CreateContainerConfigError":
+					return "a setting it needs is missing", nil
+				}
+			}
+			for _, t := range []*corev1.ContainerStateTerminated{c.State.Terminated, c.LastTerminationState.Terminated} {
+				switch {
+				case t == nil:
+				case t.Reason == "OOMKilled":
+					return "it needs more memory than it may take", nil
+				case t.ExitCode == 0:
+				case t.FinishedAt.Sub(t.StartedAt.Time) < 2*time.Minute:
+					return "its program stops again right after it starts", nil
+				case c.RestartCount > 1:
+					return "its program stops again and again", nil
 				}
 			}
 		}
