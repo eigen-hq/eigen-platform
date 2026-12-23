@@ -969,7 +969,7 @@ func decider(c evidenceChange) string {
 		cellv1.PolicyAutonomy: "rule: an agent's change the platform can undo", cellv1.PolicyUpdates: "rule: the catalog's update in the update window",
 		cellv1.PolicySource: "rule: a new build of the app's own source", cellv1.PolicyMalware: "rule: malware found",
 		cellv1.PolicySensor: "rule: the sensor saw an attack", cellv1.PolicyExclusive: "rule: another option was approved",
-		cellv1.PolicyRevised: "rule: a revised change replaced it",
+		cellv1.PolicyRevised: "rule: a revised change replaced it", cellv1.PolicySettled: "rule: the problem it was for is gone",
 	}
 	switch {
 	case c.DecidedBy == "" && c.Approval == "notNeeded":

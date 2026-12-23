@@ -805,6 +805,13 @@ export function cell(now: number, domain: string): Cell {
       approval: { required: true, at: null },
       rollback: { kind: "spec" },
     }),
+    change("nextcloud-memory-3v8d", "nextcloud", "update", "Rejected", 2 * DAY, {
+      requester: { kind: "Agent", name: "ops" },
+      reason: "Its health checks failed, and more memory would let it start again.",
+      patch: { source: { helm: { values: { resources: { limits: { memory: "2Gi" } } } } } },
+      approval: { required: true, decision: "Rejected", by: "policy:settled", at: at(DAY), reason: "the app has been healthy since 2026-12-21 09:12 UTC" },
+      message: "Nothing was changed. The problem this was for is gone: the app has been healthy since 2026-12-21 09:12 UTC.",
+    }),
     change("memos-access-51ce", "memos", "update", "Rejected", 3 * DAY, {
       requester: { kind: "Agent", name: "ops" },
       risk: "medium",

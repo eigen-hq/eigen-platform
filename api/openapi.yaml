@@ -5444,8 +5444,11 @@ paths:
         with their body as far as the platform knows it and the fields you
         still give (input). An answer whose operation is no tool of yours you
         give with callOperation. count is the items that wait now; later holds
-        those you put off (snoozeInbox) until their time. What was asked
-        about an app ends once the app is removed; its task, change or alert
+        those you put off (snoozeInbox) until their time. An item says how
+        things were at `at`: read cellHealth or getApp before you call it
+        today's state. What an agent proposed for a problem the platform
+        found is taken back once the platform sees that it is gone (E-841).
+        What was asked about an app ends once the app is removed; its task, change or alert
         still shows it. Admins see all;
         a manager the changes of their departments' apps; anyone else
         nothing. An agent gets the list of the person its task works for,

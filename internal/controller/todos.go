@@ -28,7 +28,8 @@ import (
 // warning's task close when the health check no longer finds the warning (a
 // rule needs no agent), and any other wakes its task for a check when its
 // time comes. What a task still wants of a person about an app that was
-// removed ends the same way.
+// removed ends the same way, and so does what it wants for a problem that is
+// gone (settled.go).
 type TodoReconciler struct {
 	client.Client
 	Reader client.Reader
@@ -64,6 +65,9 @@ func (r *TodoReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// A removal that ended may settle what tasks ask about its app.
 		Watches(&cellv1.ChangeRequest{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
 			cr, ok := o.(*cellv1.ChangeRequest)
+			if ok && cr.Spec.Task != "" && cr.Status.Phase == cellv1.RunWaitingForApproval {
+				return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: cr.Spec.Task}}} // it may settle (E-841)
+			}
 			if !ok || cr.Spec.Action != actionRemove || !finished(cr.Status.Phase) {
 				return nil
 			}
@@ -206,7 +210,14 @@ func (r *TodoReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	if err := r.Get(ctx, req.NamespacedName, &t); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
-	if !t.DeletionTimestamp.IsZero() || !asks(&t) || t.Status.Stopped != nil {
+	if !t.DeletionTimestamp.IsZero() || t.Status.Stopped != nil {
+		return ctrl.Result{}, nil
+	}
+	changes, err := waitingChanges(ctx, r, &t)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if !asks(&t) && len(changes) == 0 {
 		return ctrl.Result{}, nil
 	}
 	now := time.Now()
@@ -222,10 +233,26 @@ func (r *TodoReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	} else if changed {
 		return ctrl.Result{}, r.Status().Update(ctx, &t)
 	}
-	if !waits(&t) {
-		return ctrl.Result{}, nil
-	}
 	wait := time.Duration(0)
+	if checkable(&t) {
+		wait = settledLook
+		if p := t.Status.Phase; (p == cellv1.RunSucceeded || p == cellv1.RunFailed || p == cellv1.RunWaitingForInput) && !t.Status.Approving(now) {
+			why, err := r.solved(ctx, &t, now)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			if why != "" {
+				changed, err := r.takeBack(ctx, &t, changes, why, now)
+				if err != nil || !changed {
+					return ctrl.Result{}, err
+				}
+				return ctrl.Result{}, r.Status().Update(ctx, &t)
+			}
+		}
+	}
+	if !waits(&t) {
+		return ctrl.Result{RequeueAfter: wait}, nil
+	}
 	if t.Annotations[cellv1.AnnotationFinding] != "" {
 		st, err := health.Load(ctx, r.Reader, now)
 		if err != nil {

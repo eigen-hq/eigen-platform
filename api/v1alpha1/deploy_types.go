@@ -440,13 +440,17 @@ const (
 	// later run (E-527): the revision replaces it, and its reason names the
 	// new change.
 	PolicyRevised = "policy:revised"
+	// PolicySettled takes back a change that still waits for a person when
+	// the platform sees that the problem it was for is gone (E-841); its
+	// reason says how it knows.
+	PolicySettled = "policy:settled"
 )
 
 // SetAside tells whether a policy set the change aside for another, which
 // is no verdict on it: its task hears nothing of it and its next change
 // need not wait (E-247, E-527).
 func (a Approval) SetAside() bool {
-	return a.Decision == "Rejected" && (a.By == PolicyExclusive || a.By == PolicyRevised)
+	return a.Decision == "Rejected" && (a.By == PolicyExclusive || a.By == PolicyRevised || a.By == PolicySettled)
 }
 
 // Stages of a deploy.

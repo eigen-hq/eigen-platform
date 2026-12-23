@@ -350,6 +350,8 @@ export function people(c: Change): string {
   if (d === "Rejected" && c.approval.by === "policy:exclusive") return `${asked}, set aside: another option was chosen`;
   // The agent proposed a revised change in its place (E-527).
   if (d === "Rejected" && c.approval.by === "policy:revised") return `${asked}, replaced by the agent's revised change`;
+  // The problem it was for is gone (E-841).
+  if (d === "Rejected" && c.approval.by === "policy:settled") return `${asked}, taken back by itself: the problem is gone`;
   return d && c.approval.by ? `${asked}, ${d === "Approved" ? "approved" : "declined"} by ${c.approval.by}` : asked;
 }
 

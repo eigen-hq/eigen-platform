@@ -278,6 +278,8 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		switch {
 		case removing:
 			return end(cellv1.RunFailed, "Nothing changed. "+app.Name+" is just being removed.")
+		case cr.Spec.Approval.By == cellv1.PolicySettled:
+			return end(cellv1.RunRejected, "Nothing was changed. The problem this was for is gone: "+cr.Spec.Approval.Reason+".")
 		case cr.Spec.Approval.Decision == "Rejected":
 			return end(cellv1.RunRejected, "rejected by "+cr.Spec.Approval.By)
 		case cr.Spec.Approval.Required && cr.Spec.Approval.Decision != "Approved":
