@@ -376,10 +376,13 @@ func (r *AppReconciler) askAgent(ctx context.Context, app *cellv1.App, act activ
 	return nil
 }
 
+// healthFails starts the cause of an app whose health fails.
+const healthFails = "health checks fail since "
+
 // healthCause is the cause of an app whose health fails since then; it
 // names the outage's diagnose task, also when a warning opens it (E-260).
 func healthCause(since time.Time) string {
-	return "health checks fail since " + since.UTC().Format(time.RFC3339)
+	return healthFails + since.UTC().Format(time.RFC3339)
 }
 
 // openDiagnose opens one diagnose task per app and cause; detail follows

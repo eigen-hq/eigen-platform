@@ -161,6 +161,11 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 				Detail:   "The agent proposed another change for the app in a later turn of its task: " + cr.Spec.Approval.Reason + ".",
 				Next:     []Step{{Text: "Decide on the revised change instead."}},
 				Evidence: "/v0/changes/" + cr.Name}
+		case cr.Spec.Approval.By == cellv1.PolicySettled:
+			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change is not needed any more",
+				Detail:   "The problem it was for is gone: " + cr.Spec.Approval.Reason + ". Nothing was changed.",
+				Next:     []Step{{Text: "If you want it anyway, ask the agent for it again."}},
+				Evidence: "/v0/changes/" + cr.Name}
 		case decision == "Approved" && cr.Spec.Approval.Decision == decision && cr.Spec.Approval.ByID != "" && cr.Spec.Approval.ByID == c.ID && checks == nil && edit == nil:
 			return nil // their yes stands, a second one adds nothing (E-692)
 		case decision == "Rejected" && cr.Status.Code == cellv1.CodeNoRoom && cr.Status.Phase == cellv1.RunPending:

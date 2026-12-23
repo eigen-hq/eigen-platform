@@ -70,7 +70,7 @@
   });
   const when = $derived(c.finishedAt ? `${bad ? "ended" : "done"} ${ago(c.finishedAt)}` : c.startedAt ? `started ${ago(c.startedAt)}` : `asked ${ago(c.createdAt)}`);
   const stands = $derived(
-    c.phase === "Succeeded" ? "It held" : c.phase === "RolledBack" ? "It did not hold, so it went back" : c.phase === "Failed" ? "It did not get there" : c.phase === "Rejected" ? "It was not wanted" : rollingBack(c) ? "It is going back" : c.phase === "Running" ? "It is on its way" : c.phase === "WaitingForApproval" ? "What a yes does" : c.waitsFor === "no-room" ? "It starts once there is room" : "It starts in a moment",
+    c.phase === "Succeeded" ? "It held" : c.phase === "RolledBack" ? "It did not hold, so it went back" : c.phase === "Failed" ? "It did not get there" : c.phase === "Rejected" ? (c.approval.by === "policy:settled" ? "It is not needed any more" : "It was not wanted") : rollingBack(c) ? "It is going back" : c.phase === "Running" ? "It is on its way" : c.phase === "WaitingForApproval" ? "What a yes does" : c.waitsFor === "no-room" ? "It starts once there is room" : "It starts in a moment",
   );
 
   // The proof: what was watched, each figure against its limit.
@@ -143,7 +143,7 @@
 
   <AskBand title="Questions about this change?" placeholder="What do you want to know?" about={named(c, name)} suggest={["Why did this change run?", "What happens if I take it back?"]} />
 
-  <Section icon="info" title="Why" statement={c.phase === "WaitingForApproval" ? "How it came about" : c.reason ? sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) : "No reason given"} caption={c.approval.reason ? `Declined because: ${c.approval.reason}` : c.message && !mistake && !bad ? sentence(c.message) : ""}>
+  <Section icon="info" title="Why" statement={c.phase === "WaitingForApproval" ? "How it came about" : c.reason ? sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) : "No reason given"} caption={c.approval.reason ? `${c.approval.by === "policy:settled" ? "The problem is gone" : "Declined because"}: ${c.approval.reason}` : c.message && !mistake && !bad ? sentence(c.message) : ""}>
     {#if c.askedFor}<blockquote>{c.askedFor}<small>{c.requester.kind === "Human" ? `What ${c.requester.name} wrote to an agent` : `What a person wrote to ${byWhom(c.requester.name, c.requester.kind)}`}</small></blockquote>{/if}
     {#if c.task && admin}<p class="small"><a class="lk" href="/agents/{encodeURIComponent(c.task)}">How the agent got there ›</a></p>{/if}
     <Tech

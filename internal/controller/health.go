@@ -271,6 +271,9 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 	return warned != "" && warned != nobody, nil
 }
 
+// cellIncident starts the name of the task of an incident of the cell.
+const cellIncident = "diagnose-cell-"
+
 // askAgent hands an incident to the ops agent: one diagnose task about the
 // cell, which mails IT (E-82), per incident, and none within the hour after
 // the last one opened, so a failure that comes and goes is one incident.
@@ -309,7 +312,7 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 			cause += fmt.Sprintf("; the planned work on %s that %s set ran out at %s", name, w.By, w.Until.UTC().Format(cell.Stamp))
 		}
 	}
-	return createDiagnose(ctx, h.Client, fmt.Sprintf("diagnose-cell-%d", st.Since.Unix()), "", cause,
+	return createDiagnose(ctx, h.Client, cellIncident+strconv.FormatInt(st.Since.Unix(), 10), "", cause,
 		"The findings of the cell's health checks then (cellHealth has them as they are now):\n"+strings.Join(detail, "\n"), "")
 }
 
