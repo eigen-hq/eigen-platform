@@ -802,6 +802,15 @@ func (a *App) Backed() bool {
 	return a.HasData() && !a.Spec.OwnTrial() && a.Spec.CopyOf == nil
 }
 
+// Unbacked tells whether what someone does inside the app may lose data
+// that no backup of the app brings back: its own when it has none (Backed),
+// or what lies elsewhere, in a shared database (E-372), people's mailboxes
+// (E-446) or another app (E-529). An app that holds nothing has nothing to
+// lose: a backup would not help, so its absence is no reason to ask (E-873).
+func (a *App) Unbacked() bool {
+	return !a.Backed() && (a.HasData() || a.Spec.Needs.SharedDatabase != "" || a.Spec.Needs.Mailboxes || len(a.Spec.Access.AppTools) > 0)
+}
+
 // CopySpec is the spec of a copy of the app that a backup fills (E-318):
 // the same app, its title and subdomain marked with suffix, without its
 // ports, hosts, domains, MCP endpoint, second copy, public bucket,

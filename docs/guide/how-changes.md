@@ -41,6 +41,8 @@ Your request is the yes. Tell an agent "open the wiki to marketing" or "remove t
 
 The platform looks for your words in what you wrote yourself, and for the app, group, person or address in them. What an agent read in a log, a mail or on a page never counts as your request. It must be something you may do yourself, so only an admin's request counts.
 
+Mail works the same way. "Send sales@partner.example a short summary" goes out at once, from any app, with or without backups. An address the agent found somewhere waits for your yes.
+
 It has to be a clear yes. "Do not open the wiki to marketing", "open it once Robert agrees" and "should we open it?" open nothing, and neither does a request you took back or limited in a later sentence or message. The agent then asks you once, or the change waits for you. Say it again in one clear sentence, such as "open the wiki to marketing", and it happens. The platform knows these words in German and English; in another language it may miss a "no".
 
 The same holds for what you do yourself. When you may decide a change, asking for it is the yes: it runs at once, and you are not asked a second time. Where something cannot be undone, such as deleting an app's data, the console asks once before it starts. When you may not decide it, it waits for someone who may.
@@ -53,7 +55,8 @@ What a person set is yours: a version to hold, a size, a place, who may open an 
 
 - what an agent came up with itself and would open something: more people, an address, a port, the internet, another image, a command in an app;
 - deleting data or backups for good, and how long backups are kept;
-- a new version of an app that has data but no backup, such as a personal app;
+- a new version of an app that has data but no backup, such as a personal app, and what an agent changes in that data;
+- mail and links an agent would send to an address you did not name;
 - what needs a password or key from you, such as a mail provider or a backup target;
 - letting commands or support people in without anyone deciding each time.
 

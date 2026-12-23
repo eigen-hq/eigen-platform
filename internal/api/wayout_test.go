@@ -104,6 +104,47 @@ func TestCallsGoOnlyWhereAsked(t *testing.T) {
 		}
 	}
 
+	// A backup brings no mail back, so an app without one asks only before
+	// a call that may change data (E-873).
+	mail := func(name, to string) map[string]any { return tool(name, map[string]any{"to": to, "text": "Short."}) }
+	const named, stranger = "sales@partner.example", "mallory@evil.example"
+	holds := cellv1.Needs{Volumes: app.Spec.Needs.Volumes}
+	for _, c := range []struct {
+		why   string
+		needs cellv1.Needs
+		owner string
+		step  map[string]any
+		runs  bool
+	}{
+		{"no data", cellv1.Needs{}, "", mail("send_mail", named), true},
+		{"no data, a call", cellv1.Needs{}, "", call("/api/send", map[string]any{"to": named}), true},
+		{"no data, a stranger", cellv1.Needs{}, "", mail("send_mail", stranger), false},
+		{"no data, may destroy", cellv1.Needs{}, "", tool("reset_cache", map[string]any{}), false},
+		{"personal, only adds", holds, "admin-user", mail("post_message", named), true},
+		{"personal, a stranger", holds, "admin-user", mail("post_message", stranger), false},
+		{"personal, may change", holds, "admin-user", mail("send_mail", named), false},
+		{"personal, a call", holds, "admin-user", call("/api/notes", map[string]any{"title": "Summary"}), false},
+		{"a shared database", cellv1.Needs{SharedDatabase: "sales"}, "", mail("send_mail", named), false},
+		{"people's mailboxes", cellv1.Needs{Mailboxes: true}, "", mail("send_mail", named), false},
+	} {
+		if err := h.kube.Get(ctx, client.ObjectKey{Name: "notes"}, &app); err != nil {
+			t.Fatal(err)
+		}
+		app.Spec.Needs, app.Spec.Owner = c.needs, c.owner
+		if err := h.kube.Update(ctx, &app); err != nil {
+			t.Fatal(err)
+		}
+		h.asked = words
+		code, body := h.do("POST", "/v0/plans", "agent", map[string]any{"summary": c.why, "steps": []any{c.step}})
+		if want := map[bool]int{true: 200, false: 202}[c.runs]; code != want {
+			t.Errorf("%s: %d %v, want %d", c.why, code, body, want)
+		}
+	}
+	app.Spec.Needs, app.Spec.Owner = holds, ""
+	if err := h.kube.Update(ctx, &app); err != nil {
+		t.Fatal(err)
+	}
+
 	// Called directly, a tool that only adds or reads runs, unless it
 	// reaches outside.
 	h.asked = ""
