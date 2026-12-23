@@ -17,6 +17,16 @@ Before you start: you need an admin role and a place for the copies with its own
 - WebDAV: a folder on Nextcloud, ownCloud or another WebDAV server, with a user and password.
 - SMB: a share on a NAS or file server in your own network.
 
+## No place yet
+
+The simplest one is a storage bucket at a provider: it is away from your machine, and nobody has to look after it. At Hetzner it takes a few minutes; the first setup of a cell leads through the same steps.
+
+1. Sign in at `https://console.hetzner.com`, or make an account, and open a project.
+2. Under Object Storage press Create Bucket. Take a location near you and "Private". The name must be one nobody else has, such as `mueller-bau-backups-x7k2`.
+3. In the same project open Security, then S3 Credentials, and press Generate credentials. You get an access key and a secret key. Copy both right away: the secret one shows only once.
+
+In the first setup, paste both and press **Use this place**. Later you enter them as below.
+
 ## Set the target
 
 1. Open Backups, `https://console.{{domain}}/backups`, and press **Choose a place** in the picture. It opens **Where the backups go**; press **Set a target** there.

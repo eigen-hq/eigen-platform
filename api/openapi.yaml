@@ -14609,7 +14609,7 @@ components:
         username: {type: string}
         password: {type: string, x-credential: true, description: "Stays in the cell; no answer holds it. Empty with a username keeps the one set before for the same host and username."}
         from: {type: string, description: "The sender, a plain address."}
-        tls: {type: boolean, description: "TLS from the start (port 465); false: STARTTLS, which the server must offer."}
+        tls: {type: boolean, description: "TLS from the start; port 465 always means it. false: STARTTLS, which the server must offer."}
     Models:
       type: object
       additionalProperties: false

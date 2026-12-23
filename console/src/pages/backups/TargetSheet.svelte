@@ -7,17 +7,19 @@
   import { api, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { checking, emptyForm, hetznerEndpoint, hetznerRegions, kindTitle, plainHttp, protocols, requestOf, shown, storageBoxHost } from "../../lib/backup";
+  import { bucketName, HETZNER } from "../../lib/keyhelp";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import CopyTo from "./CopyTo.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import Step from "../../ds/page/Step.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import { plainOf, quoted, sentenceOf } from "./backups";
 
   type Target = components["schemas"]["BackupTarget"];
-  let { target: given, admin, asks = false, onchanged }: { target: Target; admin: boolean; /** The form stands open and nothing else is shown: the first setup asks for a target. */ asks?: boolean; onchanged: (checking?: boolean) => Promise<void> } = $props();
+  let { target: given, admin, asks = false, company = "", onchanged }: { target: Target; admin: boolean; /** The form stands open and nothing else is shown: the first setup asks for a target. */ asks?: boolean; /** Names the bucket it suggests. */ company?: string; onchanged: (checking?: boolean) => Promise<void> } = $props();
 
   // The polled target, and the answer to the admin's request until a poll shows that check or a later one.
   let polled = $state<Target | null>(null);
@@ -50,6 +52,25 @@
   // svelte-ignore state_referenced_locally
   let editing = $state(asks);
   let form = $state(emptyForm());
+  // The first setup leads to the storage's own page and suggests a name nobody has taken.
+  // svelte-ignore state_referenced_locally
+  const suggested = asks ? bucketName(company) : "";
+  let went = $state(false);
+  let copied = $state(false);
+  const guided = $derived(asks && form.protocol === "s3" && form.provider === "hetzner");
+  $effect(() => {
+    if (guided && !form.bucket) form.bucket = suggested;
+  });
+  async function copyName() {
+    try {
+      await navigator.clipboard.writeText(form.bucket);
+      copied = true;
+    } catch {
+      // the name stands there to select
+    }
+  }
+  const city = $derived(hetznerRegions.find((r) => r.id === form.region)?.city ?? "");
+  const pasted = $derived(!!form.accessKey.trim() && !!form.secretKey.trim());
   let sending = $state(false);
   let failed = $state<unknown>(null);
   async function submit(e: SubmitEvent) {
@@ -83,7 +104,7 @@
 {#if check && check.target !== t.where && check.state === "failed"}
   <div class="why"><Failure error={quoted("The new target did not pass. Nothing changed: backups go where they went before.", check.message)} doing="moving the backups to a new target" /><p class="hint">{sentenceOf(plainOf(check.message))}</p></div>
 {:else if check && check.target !== t.where}
-  <Row icon="cloud" title={check.state === "checking" ? "Checking the new target …" : "The new target passed"} note={check.state === "checking" ? "a small file, written and deleted again; at most two minutes" : `asked by ${byWhom(check.by)}, ${ago(check.at)}`} />
+  <Row icon="cloud" title={check.state === "checking" ? (asks ? "I am trying that place …" : "Checking the new target …") : "The new target passed"} note={check.state === "checking" ? "a small file, written and deleted again; at most two minutes" : `asked by ${byWhom(check.by)}, ${ago(check.at)}`} />
 {/if}
 
 {#if t.configured}
@@ -113,16 +134,32 @@
         {#if form.provider === "hetzner"}
           <span class="cap2">Location</span>
           <Seg bind:value={form.region} options={hetznerRegions.map((r) => [r.id, r.city] as [string, string])} label="Location" />
-          {#if asks}<p class="hint">Make a bucket there, then a pair of keys for it, and paste all three here.</p>{:else}<p class="hint mono">{hetznerEndpoint(form.region)}</p>{/if}
+          {#if !asks}<p class="hint mono">{hetznerEndpoint(form.region)}</p>{/if}
         {:else}
           <label>Endpoint<input type="url" bind:value={form.endpoint} required placeholder="https://s3.example.com" autocomplete="off" spellcheck="false" /></label>
           <label>Region, optional<input bind:value={form.otherRegion} placeholder="us-east-1" autocomplete="off" spellcheck="false" /></label>
         {/if}
-        <label>Bucket<input bind:value={form.bucket} required placeholder="cell-backups" autocomplete="off" spellcheck="false" /></label>
-        <div class="pair">
-          <label>Access key<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
-          <label>Secret key<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
-        </div>
+        {#if guided}
+          <ol class="steps">
+            <Step n={1} title="Make a place for the copies" note="In your project: Object Storage, then Create Bucket. Take {city} and Private, and this name." state={pasted ? "done" : "now"} always>
+              <div class="do"><a class="b" href={HETZNER} target="_blank" rel="noreferrer" onclick={() => (went = true)}>Open Hetzner <span aria-hidden="true">↗</span></a></div>
+              <label>Name of the bucket<span class="name"><input bind:value={form.bucket} oninput={() => (copied = false)} required autocomplete="off" spellcheck="false" /><button type="button" class="b" onclick={copyName}>{copied ? "Copied" : "Copy"}</button></span></label>
+            </Step>
+            <Step n={2} title="Make its keys" note="In the same project: Security, S3 Credentials, then Generate credentials. You get two, and they show only once." state={pasted ? "done" : went ? "now" : "later"} />
+            <Step n={3} title="Paste both here" state={pasted ? "now" : "later"} always>
+              <div class="pair">
+                <label>Access key<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
+                <label>Secret key<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
+              </div>
+            </Step>
+          </ol>
+        {:else}
+          <label>Bucket<input bind:value={form.bucket} required placeholder="cell-backups" autocomplete="off" spellcheck="false" /></label>
+          <div class="pair">
+            <label>Access key<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
+            <label>Secret key<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
+          </div>
+        {/if}
       {:else if form.protocol === "sftp"}
         <span class="cap2">Server</span>
         <Seg bind:value={form.server} options={[["storagebox", "Hetzner Storage Box", "hetzner"], ["other", "Another SFTP server"]]} label="Server" />
@@ -171,7 +208,7 @@
       {#if t.configured}<p class="hint">The backups so far stay where they are. Once the check passed, the next ones go to the new target.</p>{/if}
       {#if failed}<Failure error={failed} doing="setting the backup target" />{/if}
       <div class="pact">
-        <button class="b p" disabled={sending || busy}>{sending ? "Asking …" : "Check and use"}</button>
+        <button class="b p" disabled={sending || busy}>{sending ? "Asking …" : asks ? "Use this place" : "Check and use"}</button>
         {#if !asks}<button type="button" class="b" onclick={() => (editing = false)}>Cancel</button>{/if}
       </div>
     </form>
@@ -181,6 +218,20 @@
 {/if}
 
 <style>
+  .steps {
+    margin: var(--s2) 0;
+    padding: 0;
+  }
+  .do {
+    margin-bottom: 12px;
+  }
+  .do a {
+    text-decoration: none;
+  }
+  .name {
+    display: flex;
+    gap: 8px;
+  }
   .lead,
   .why,
   .hint {

@@ -76,6 +76,15 @@ export function token(): string | undefined {
 // What renews the token. Only in this page's memory, never in the storage: it
 // outlives the token, and a page loaded again gets its own with its next login.
 let renewal: string | undefined;
+/**
+ * Whether this page keeps its sign-in while somebody works on it. A page that
+ * was loaded again has only its short token left: it asks the identity right
+ * away, not minutes later in the middle of a half-filled form.
+ */
+export function lasts(): boolean {
+  const t = load<Tokens>(TOKENS);
+  return !!token() && (!!renewal || t!.expires > Date.now() + 3600_000);
+}
 let renewing: Promise<string | undefined> | null = null;
 
 /** The access token, renewed when it is about to end; undefined when a login is needed. */
@@ -138,7 +147,7 @@ export function justSignedIn(): boolean {
 export async function signIn(newcomer?: { username: string; password: string }): Promise<never> {
   return depart(async () => {
     const l = await login();
-    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? "/setup" : location.pathname + location.search };
+    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? "/setup" : location.pathname + location.search + location.hash };
     const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pending.verifier))));
     const url = new URL(l.authorizationEndpoint);
     url.search = new URLSearchParams({

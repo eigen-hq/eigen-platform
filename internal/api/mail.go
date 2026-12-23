@@ -10,6 +10,7 @@ import (
 	"net/mail"
 	"net/netip"
 	"net/smtp"
+	"net/textproto"
 	"slices"
 	"strconv"
 	"strings"
@@ -566,6 +567,11 @@ func (req *mailRequest) check() error {
 			req.Port = 465
 		}
 	}
+	// This port speaks TLS from the start everywhere (RFC 8314); without it
+	// both sides would wait for the other.
+	if req.Port == 465 {
+		req.TLS = true
+	}
 	if req.Host == "" || net.ParseIP(req.Host) == nil && !validHost(req.Host) {
 		return errorf(http.StatusBadRequest, "This is no server address | It looks like smtp.example.com. | Check it for a typo.")
 	}
@@ -612,7 +618,7 @@ func (s *Server) setMail(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 		check = checkSMTP
 	}
 	if err := check(r.Context(), m); err != nil {
-		return errorf(http.StatusBadRequest, "The mail server does not take this | The cell tried to sign in there and did not get through. | Check server, name and password. | raw: %v", err)
+		return mailSaidNo(m, err)
 	}
 	return s.saveMail(w, r, m)
 }
@@ -778,6 +784,22 @@ func validHost(h string) bool {
 		}
 	}
 	return true
+}
+
+// mailSaidNo is why a mail server cannot be used: the login, the sender or
+// the way there, each with its own way out.
+func mailSaidNo(m keycloak.Mail, err error) *Error {
+	var dns *net.DNSError
+	var said *textproto.Error
+	switch {
+	case errors.Is(err, cell.ErrMailLogin) && errors.As(err, &said):
+		return errorf(http.StatusBadRequest, "The mail server does not take this name or password | It answers, but it refuses the login. | Enter the password again. Some providers want one made for programs, an app password from the settings of your mailbox. | raw: %v", err)
+	case errors.As(err, &said):
+		return errorf(http.StatusBadRequest, "This login may not send as %s | The mail server took the password and refused the sender. | Send from the address the login belongs to. | raw: %v", m.From, err)
+	case errors.As(err, &dns) && dns.IsNotFound:
+		return errorf(http.StatusBadRequest, "There is no mail server called %s | The internet does not know this name. | Check it for a typo. | raw: %v", m.Host, err)
+	}
+	return errorf(http.StatusBadRequest, "The mail server does not answer | The cell found no way in at %s, port %d. | Check server and port; your mail provider shows both under SMTP. | raw: %v", m.Host, m.Port, err)
 }
 
 // checkSMTP connects with TLS, logs in and has the sender accepted; it

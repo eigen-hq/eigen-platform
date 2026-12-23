@@ -50,7 +50,7 @@
   const thinks = $derived(on.steps.find((s) => s.id === "models")?.state === "done");
 
   // Without an AI nobody answers a question yet.
-  $effect(() => void (ask.can = thinks));
+  $effect(() => void (ask.can = ask.brain = thinks));
 
   async function load() {
     try {
@@ -58,8 +58,11 @@
       keys = KEYS.filter((k) => on.steps.some((s) => s.id === k && s.state !== "done"));
       const hash = decodeURIComponent(location.hash.slice(1));
       if (!scene) {
-        const to = sceneOf(hash) ?? goesOn(on.steps, !!setup.view?.startedAt || !setup.view?.fresh);
-        go(to, "", isKey(hash) ? hash : undefined);
+        const went = goesOn(on.steps, !!setup.view?.startedAt || !setup.view?.fresh);
+        // An address left behind by a question that is answered now leads on to the next one.
+        const over = !!setup.view?.startedAt && !setup.view.finishedAt && on.steps.some((s) => s.id === hash && s.state === "done");
+        const to = over ? went : (sceneOf(hash) ?? went);
+        go(to, "", !over && isKey(hash) ? hash : undefined);
       }
       failed = null;
     } catch (e) {
@@ -90,6 +93,10 @@
     // The new question is read out, and Tab goes on from it.
     requestAnimationFrame(() => document.activeElement?.matches("input, textarea") || title?.focus({ preventScroll: true }));
   }
+  // The address follows the question, so a page loaded again stands where it stood.
+  $effect(() => {
+    if (scene === "keys" && key && location.hash !== `#${key}`) history.replaceState(null, "", `#${key}`);
+  });
   async function run(what: () => Promise<unknown>) {
     if (busy) return;
     busy = true;

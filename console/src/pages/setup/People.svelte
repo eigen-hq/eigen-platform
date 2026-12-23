@@ -100,7 +100,7 @@
   </div>
   {#if !mine}<div class="act"><button class="b big" onclick={() => (skip = true)}>Later</button></div><p class="note">Until then, nobody can tell later who changed what.</p>{/if}
 {:else}
-  <p class="over" role="status">{#if said && !sent.length}<Icon name="check" size={14} />{said}{:else if !sent.length}Now the people.{:else if joined.length}<Icon name="check" size={14} />{joined.length === 1 ? "The invite is ready." : "The invites are ready."}{:else}Nobody is in yet.{/if}</p>
+  <p class="over" role="status">{#if said && !sent.length}<Icon name="check" size={14} />{said}{:else if !sent.length}Now the people.{:else if joined.length}<Icon name="check" size={14} />{joined.every((s) => s.mailed) ? (joined.length === 1 ? "The invite is on its way." : "The invites are on their way.") : joined.length === 1 ? "The invite is ready." : "The invites are ready."}{:else}Nobody is in yet.{/if}</p>
   <h1 bind:this={title} tabindex="-1">{sent.length && !coming.length ? (!joined.length ? "That did not go through." : joined.length > 3 ? `${joined.length} people can come in.` : `${listed(joined.map(called))} can come in.`) : `Who works at ${company || "your company"}?`}</h1>
   <p class="why">{sent.length ? "Name the next ones, or go on. You add people at any time." : "Paste everyone at once, as they stand in a mail or a list. Each signs in once for every app."}</p>
 
@@ -120,7 +120,7 @@
       </ul>
     {/if}
     {#if coming.length}
-      <div class="act"><button class="b p big" disabled={busy}>{busy ? "Inviting …" : `Invite ${coming.length === 1 ? called(coming[0]!) : `all ${coming.length}`}`}</button></div>
+      <div class="act"><button class="b p big" disabled={busy}>{busy ? "Inviting …" : `Invite ${coming.length === 1 ? called(coming[0]!) : coming.length === 2 ? "both" : `all ${coming.length}`}`}</button></div>
       {#if !runs.length && !on.users.some((u) => u.username !== me && u.username !== "admin" && u.groups.includes(ADMINS))}<p class="note">I recommend that one of them runs the cell with you. Then it never depends on you alone.</p>{/if}
     {/if}
   </form>

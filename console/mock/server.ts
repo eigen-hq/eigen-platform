@@ -1934,7 +1934,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return c.models.providers.filter((p) => p.provider !== "cell").map((p) => offered(c, p));
     case "POST models/offered": {
       const { provider = "anthropic", baseUrl, model = "", apiKey, name } = body as S["ModelsRequest"];
-      if (apiKey === "wrong") throw new Refused(400, "model provider check failed: the model provider answered 401: invalid x-api-key");
+      if (apiKey === "wrong") throw new Refused(400, "The AI provider does not take this key", { code: "bad-request", detail: "Often a part is missing at the start or the end, or the key was deleted there.", next: [{ text: "Copy it once more, or make a new one." }], raw: "api.anthropic.com refused the key (401)" });
       return offered(c, { name: name || provider, provider, baseUrl, model });
     }
     case "PUT models/routing": {
