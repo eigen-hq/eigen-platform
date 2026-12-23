@@ -1520,7 +1520,10 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 		if err != nil {
 			return err
 		}
-		if len(items) == 0 && !queue {
+		// Without a transcript, such as after a cell came back from a backup,
+		// the agent starts over from the question (E-99). What a sent call
+		// came back with has no place then.
+		if p := t.Status.Proposal; len(items) == 0 && !queue && p != nil && p.Sent != nil {
 			return errorf(http.StatusConflict, "I cannot pick this up where it stopped | Nothing was kept of how far it got. | Ask again in a new conversation. | raw: task %s", t.Name)
 		}
 		files, err := s.files(ctx, c, key, ids)

@@ -5268,11 +5268,10 @@ paths:
         An admin replies to the agent's question or follows up on its answer
         (E-99). The task is pending again, for the agent that worked on it;
         that agent reads the conversation back from the transcript and goes
-        on. While the agent works, the reply waits in queued and goes in
+        on, or starts over from the question where none was kept. While the agent works, the reply waits in queued and goes in
         before the agent's next model call (E-218); a rejected proposal
-        waits for the agent to ask. 409 when 8 messages wait already, when
-        the agent is gone or no longer takes the task, or when the task has
-        no transcript or the most steps.
+        waits for the agent to ask. 409 when 8 messages wait already, or
+        when the agent is gone or no longer takes the task.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/TaskReplyRequest"}}}
