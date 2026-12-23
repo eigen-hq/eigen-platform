@@ -619,8 +619,8 @@ type TaskProposal struct {
 	// Outcome is what the sent call answered, or how it failed, when the
 	// agent did not hear of it: a person passes it on in a reply.
 	Outcome string `json:"outcome,omitempty"`
-	// Ended is why the platform withdrew the proposal by itself: the app it
-	// is about was removed. It stays to read, and nobody approves it.
+	// Ended is why the platform withdrew the proposal by itself, such as the
+	// app it is about being gone. It stays to read, and nobody approves it.
 	// +kubebuilder:validation:MaxLength=300
 	Ended string `json:"ended,omitempty"`
 }

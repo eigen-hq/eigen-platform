@@ -557,8 +557,8 @@ spec:
                     type: array
                   ended:
                     description: |-
-                      Ended is why the platform withdrew the proposal by itself: the app it
-                      is about was removed. It stays to read, and nobody approves it.
+                      Ended is why the platform withdrew the proposal by itself, such as the
+                      app it is about being gone. It stays to read, and nobody approves it.
                     maxLength: 300
                     type: string
                   operation:

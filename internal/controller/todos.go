@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -13,11 +14,14 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+	"sigs.k8s.io/yaml"
 
+	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/health"
@@ -71,19 +75,31 @@ func (r *TodoReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			if !ok || cr.Spec.Action != actionRemove || !finished(cr.Status.Phase) {
 				return nil
 			}
-			var tasks cellv1.TaskList
-			if err := r.List(ctx, &tasks); err != nil {
-				logf.FromContext(ctx).Error(err, "what tasks ask about a removed app is looked at later", "app", cr.Spec.App)
-				return nil
-			}
-			var out []reconcile.Request
-			for i := range tasks.Items {
-				if asks(&tasks.Items[i]) {
-					out = append(out, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(&tasks.Items[i])})
-				}
-			}
-			return out
+			return r.asking(ctx, cr.Spec.App)
+		})).
+		// So may an app that went without one.
+		Watches(&cellv1.App{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
+			return r.asking(ctx, o.GetName())
+		}), builder.WithPredicates(predicate.Funcs{
+			CreateFunc: func(event.CreateEvent) bool { return false }, UpdateFunc: func(event.UpdateEvent) bool { return false },
+			GenericFunc: func(event.GenericEvent) bool { return false },
 		})).Complete(r)
+}
+
+// asking are the tasks that ask a person something, as app went.
+func (r *TodoReconciler) asking(ctx context.Context, app string) []reconcile.Request {
+	var tasks cellv1.TaskList
+	if err := r.List(ctx, &tasks); err != nil {
+		logf.FromContext(ctx).Error(err, "what tasks ask about a removed app is looked at later", "app", app)
+		return nil
+	}
+	var out []reconcile.Request
+	for i := range tasks.Items {
+		if asks(&tasks.Items[i]) {
+			out = append(out, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(&tasks.Items[i])})
+		}
+	}
+	return out
 }
 
 // removedAfter is when app was removed from the cell, if that was after
@@ -112,22 +128,140 @@ func removedAfter(ctx context.Context, c client.Reader, app string, since time.T
 // proposedFor are the apps a proposal acts on: its own, or those of a
 // plan's steps.
 func proposedFor(p *cellv1.TaskProposal) []string {
-	type on struct {
-		App string `json:"app"`
-	}
-	var v struct {
-		on
-		Steps []struct{ Access, Command, Tool, Call on } `json:"steps"`
-	}
-	// Values of another form name no app.
-	if json.Unmarshal([]byte(p.Values), &v) != nil {
-		return nil
-	}
+	v := valuesOf(p)
 	out := []string{v.App}
 	for _, s := range v.Steps {
 		out = append(out, s.Access.App, s.Command.App, s.Tool.App, s.Call.App)
+		if onApp()[s.Operation.Operation] {
+			out = append(out, s.Operation.Path["name"])
+		}
 	}
 	return slices.DeleteFunc(out, func(a string) bool { return a == "" })
+}
+
+type proposedOn struct {
+	App string `json:"app"`
+}
+
+type proposedValues struct {
+	proposedOn
+	Steps []struct {
+		Access, Command, Tool, Call proposedOn
+		Operation                   struct {
+			Operation string            `json:"operation"`
+			Path      map[string]string `json:"path"`
+		}
+	} `json:"steps"`
+}
+
+// valuesOf reads what p names; values of another form name nothing.
+func valuesOf(p *cellv1.TaskProposal) proposedValues {
+	var v proposedValues
+	if json.Unmarshal([]byte(p.Values), &v) != nil {
+		return proposedValues{}
+	}
+	return v
+}
+
+// onApp are the operations of the API on one installed app, by the contract.
+var onApp = sync.OnceValue(func() map[string]bool {
+	var doc struct {
+		Paths map[string]map[string]any `json:"paths"`
+	}
+	out := map[string]bool{}
+	if yaml.Unmarshal(apidoc.OpenAPI, &doc) != nil {
+		return out // the API's own tests read it
+	}
+	for path, item := range doc.Paths {
+		if path != "/v0/apps/{name}" && !strings.HasPrefix(path, "/v0/apps/{name}/") {
+			continue
+		}
+		for _, op := range item {
+			if o, ok := op.(map[string]any); ok {
+				if id, ok := o["operationId"].(string); ok {
+					out[id] = true
+				}
+			}
+		}
+	}
+	return out
+})
+
+// brings tells whether p would put an app in the cell, or back: then an app
+// that is not there is no reason to end it.
+func brings(p *cellv1.TaskProposal) bool {
+	ops := []string{"installApp", "createDeploy", "startDeploy", "adjustDeploy", "againDeploy", "restoreApp"}
+	if slices.Contains(ops, p.Operation) {
+		return true
+	}
+	for _, s := range valuesOf(p).Steps {
+		if slices.Contains(ops, s.Operation.Operation) {
+			return true
+		}
+	}
+	return false
+}
+
+// needsApps are the apps without which nobody can carry out t's proposal p:
+// those it acts on, and the app of the task when that was installed as the
+// task began, which the API checks for all but a packer's and a child's.
+// known says that t's own app is settled by the record of its removal.
+func needsApps(t *cellv1.Task, p *cellv1.TaskProposal, known bool) []string {
+	if brings(p) {
+		return nil
+	}
+	apps := proposedFor(p)
+	if t.Spec.App != "" && t.Spec.Kind != "package" && t.Spec.Parent == "" && !known {
+		apps = append(apps, t.Spec.App)
+	}
+	return apps
+}
+
+// missing is the first of apps the cell neither has, in whatever phase, nor
+// is about to get (E-844), "" for none. It asks the API itself: a cache that
+// lags must not end anything.
+func (r *TodoReconciler) missing(ctx context.Context, apps []string) (string, error) {
+	for _, app := range apps {
+		if err := r.Reader.Get(ctx, client.ObjectKey{Name: app}, &cellv1.App{}); err == nil {
+			continue
+		} else if !apierrors.IsNotFound(err) {
+			return "", err
+		}
+		coming, err := r.coming(ctx, app)
+		if err != nil {
+			return "", err
+		}
+		if !coming {
+			return app, nil
+		}
+	}
+	return "", nil
+}
+
+// coming tells whether an install, a restore or a deploy of app is under way
+// or waits for a person.
+func (r *TodoReconciler) coming(ctx context.Context, app string) (bool, error) {
+	var changes cellv1.ChangeRequestList
+	if err := r.List(ctx, &changes); err != nil {
+		return false, err
+	}
+	for i := range changes.Items {
+		cr := &changes.Items[i]
+		if cr.Spec.App == app && (cr.Spec.Action == actionInstall || cr.Spec.Action == actionRestore) && !finished(cr.Status.Phase) {
+			return true, nil
+		}
+	}
+	var deploys cellv1.DeployList
+	if err := r.List(ctx, &deploys); err != nil {
+		return false, err
+	}
+	for i := range deploys.Items {
+		d := &deploys.Items[i]
+		if d.Status.Stage != cellv1.DeployReady && !ended(d.Status.Stage) && (d.Status.Name == app || d.Spec.Start != nil && d.Spec.Start.Name == app) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // settle ends what task t asked of a person about an app before that app was
@@ -159,12 +293,18 @@ func (r *TodoReconciler) settle(ctx context.Context, t *cellv1.Task, gone *metav
 	}
 	changed := false
 	asked := t.Status.Phase == cellv1.RunWaitingForInput
-	if p := t.Status.Proposed(); p != nil && p.Sent == nil {
+	if p := t.Status.Proposed(); p != nil && p.Sent == nil && !brings(p) {
 		// One step that cannot run is enough: a plan stops at it.
-		if app, err := removed(&p.At, proposedFor(p)...); err != nil {
+		app, err := removed(&p.At, proposedFor(p)...)
+		why := "the app " + app + " was removed"
+		if err == nil && app == "" {
+			app, err = r.missing(ctx, needsApps(t, p, gone != nil))
+			why = "the app " + app + " is not in the cell any more"
+		}
+		if err != nil {
 			return false, err
 		} else if app != "" {
-			p.Ended, changed = "the app "+app+" was removed", true
+			p.Ended, changed = why, true
 			if asked {
 				// Its yes or no was what the task waited for.
 				t.Status.Phase = cellv1.RunSucceeded
@@ -234,6 +374,16 @@ func (r *TodoReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return ctrl.Result{}, r.Status().Update(ctx, &t)
 	}
 	wait := time.Duration(0)
+	// An app that is coming may not arrive.
+	if p := t.Status.Proposed(); p != nil {
+		for _, app := range needsApps(&t, p, gone != nil) {
+			if err := r.Get(ctx, client.ObjectKey{Name: app}, &cellv1.App{}); apierrors.IsNotFound(err) {
+				wait = settledLook
+			} else if err != nil {
+				return ctrl.Result{}, err
+			}
+		}
+	}
 	if checkable(&t) {
 		wait = settledLook
 		if p := t.Status.Phase; (p == cellv1.RunSucceeded || p == cellv1.RunFailed || p == cellv1.RunWaitingForInput) && !t.Status.Approving(now) {
