@@ -41,9 +41,21 @@ func waitingChanges(ctx context.Context, c client.Reader, t *cellv1.Task) ([]cel
 
 // ours tells whether the platform opened t and no person has written in it.
 func ours(t *cellv1.Task) bool {
+	return t.Spec.Kind == "diagnose" && t.Spec.Requester.Kind == "Operator" && t.Spec.Parent == "" && untouched(t)
+}
+
+// untouched tells whether no person has written in t.
+func untouched(t *cellv1.Task) bool {
 	r := t.Status.Reply
-	return t.Spec.Kind == "diagnose" && t.Spec.Requester.Kind == "Operator" && t.Spec.Parent == "" && len(t.Status.Said) == 0 && len(t.Status.Queued) == 0 &&
-		(r == nil || r.By == operatorName || r.Via == cellv1.ViaPlatform)
+	return len(t.Status.Said) == 0 && len(t.Status.Queued) == 0 && (r == nil || r.By == operatorName || r.Via == cellv1.ViaPlatform)
+}
+
+// packing tells whether t is the packer's for a deploy, ended and with no
+// word of a person. The deploy is a person's, the task the platform's: what
+// it leaves behind is about getting that build to run.
+func packing(t *cellv1.Task) bool {
+	return t.Spec.Kind == "package" && t.Labels[cellv1.LabelDeploy] != "" && untouched(t) &&
+		(t.Status.Phase == cellv1.RunSucceeded || t.Status.Phase == cellv1.RunFailed)
 }
 
 // causeOfTask is what the platform wrote as the cause of t, one line.
@@ -55,6 +67,9 @@ func causeOfTask(t *cellv1.Task) string {
 // checkable tells whether a rule can see that the problem that opened t is
 // gone.
 func checkable(t *cellv1.Task) bool {
+	if packing(t) {
+		return true
+	}
 	c := causeOfTask(t)
 	return ours(t) && (t.Annotations[cellv1.AnnotationFinding] != "" || t.Spec.App == "" && strings.HasPrefix(t.Name, cellIncident) ||
 		t.Spec.App != "" && (strings.HasPrefix(c, healthFails) || strings.HasPrefix(c, "change ")))
@@ -63,6 +78,9 @@ func checkable(t *cellv1.Task) bool {
 // solved says why the problem that opened t is gone, "" while it is not or
 // nothing shows it.
 func (r *TodoReconciler) solved(ctx context.Context, t *cellv1.Task, now time.Time) (string, error) {
+	if packing(t) {
+		return r.builtSince(ctx, t.Labels[cellv1.LabelDeploy])
+	}
 	if !checkable(t) || now.Sub(t.CreationTimestamp.Time) < steadyFor {
 		return "", nil
 	}
@@ -120,6 +138,40 @@ func (r *TodoReconciler) madeUp(ctx context.Context, app, name string) (string, 
 		cr := &all.Items[i]
 		if cr.Spec.App == app && cr.Status.Phase == cellv1.RunSucceeded && newVersion(cr) && failed.CreationTimestamp.Before(&cr.CreationTimestamp) && cr.Status.FinishedAt != nil {
 			return "a newer version went in on " + cr.Status.FinishedAt.UTC().Format(cell.Stamp), nil
+		}
+	}
+	return "", nil
+}
+
+// builtSince says that a later deploy put in place what deploy name did not:
+// the same app from the same source, or that deploy run again.
+func (r *TodoReconciler) builtSince(ctx context.Context, name string) (string, error) {
+	var all cellv1.DeployList
+	if err := r.List(ctx, &all); err != nil {
+		return "", err
+	}
+	byName := map[string]*cellv1.Deploy{}
+	for i := range all.Items {
+		byName[all.Items[i].Name] = &all.Items[i]
+	}
+	d := byName[name]
+	if d == nil || d.Spec.Start == nil || d.Status.Stage == cellv1.DeployReady {
+		return "", nil // what it still asks is about an app that runs
+	}
+	for i := range all.Items {
+		e := &all.Items[i]
+		if e.Spec.Start == nil || e.Status.Stage != cellv1.DeployReady || !d.CreationTimestamp.Before(&e.CreationTimestamp) ||
+			e.Spec.Start.Name != d.Spec.Start.Name || e.Spec.Start.Owner != d.Spec.Start.Owner {
+			continue
+		}
+		again := false
+		for f, seen := e, 0; f != nil && f.Spec.Start != nil && !again && seen < len(all.Items); seen++ {
+			again = f.Spec.Start.Follows == name
+			f = byName[f.Spec.Start.Follows]
+		}
+		a, b := d.Spec.Input, e.Spec.Input
+		if again || a.Kind == "git" && b.Kind == "git" && a.Path == b.Path && cell.GitRepo(a.URL) == cell.GitRepo(b.URL) {
+			return "a later build of " + d.Spec.Start.Name + " went in", nil
 		}
 	}
 	return "", nil

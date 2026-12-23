@@ -37,6 +37,9 @@ func TestCellHealth(t *testing.T) {
 	if _, body := h.do("GET", "/v0/health", "admin", nil); !strings.HasPrefix(fmt.Sprint(field(body, "says")), "No: the cell itself has a problem. One thing needs a look: ") {
 		t.Errorf("says: %v", field(body, "says"))
 	}
+	if _, body := h.do("GET", "/v0/health", "admin", nil); !strings.Contains(fmt.Sprint(field(body, "fine")), "backups") || strings.Contains(fmt.Sprint(field(body, "fine")), "machines") {
+		t.Errorf("fine: %v", field(body, "fine"))
+	}
 	if code, body := h.do("GET", "/v0/health", "viewer", nil); code != 200 || strings.Contains(fmt.Sprint(body), "hunter2") ||
 		!strings.Contains(fmt.Sprint(body), "runtime/slider-1") {
 		t.Errorf("viewer: %d %v", code, body)

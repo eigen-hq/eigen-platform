@@ -91,6 +91,53 @@ func others(n int) string {
 	return fmt.Sprintf("%d apps run", n)
 }
 
+// area is one thing the checks look after, in words, with the kinds of
+// finding it has.
+type area struct {
+	says  string
+	kinds []string
+}
+
+// areas are all of them but the platform's own services, which have the
+// other kinds.
+var areas = []area{
+	{"backups: each app with a schedule has a working one", []string{"backup", "backups", "backup-target", "restore-test", "platform-db-backup"}},
+	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
+	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
+	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
+	{"mail", []string{"mail"}},
+	{"addresses", []string{"dns-records", "names-address", "names"}},
+	{"malware and known vulnerabilities", []string{"malware", "malware-index", "malware-scanner", "malware-signatures", "vulns", "vuln-db"}},
+}
+
+// Fine is what has no open finding now (E-843). What is well shows
+// nowhere else, so an older text that says otherwise would stand unopposed.
+func (st Status) Fine() []string {
+	out := []string{}
+	if st.Stale() || st.Checked.IsZero() {
+		return out
+	}
+	open := map[string]bool{}
+	for _, f := range st.Findings {
+		kind, _, _ := strings.Cut(f.ID, "/")
+		i := slices.IndexFunc(areas, func(a area) bool { return slices.Contains(a.kinds, kind) })
+		if i < 0 {
+			open["services"] = true
+		} else {
+			open[areas[i].says] = true
+		}
+	}
+	for _, a := range areas {
+		if !open[a.says] {
+			out = append(out, a.says)
+		}
+	}
+	if !open["services"] {
+		out = append(out, "the platform's own services, the attack detection among them")
+	}
+	return out
+}
+
 // Needs are the findings a person should look at, the most important
 // first: failures that lasted, and warnings no agent has in hand.
 func (st Status) Needs() []Finding {
