@@ -70,6 +70,8 @@ Result: the search keeps working while everything is read once, and the line sho
 
 Result: the entry opens beside its place in the space, linked with what it names, and its readers find it in the search.
 
+Or ask an agent, or your own assistant: "Share with everyone: the printer on the first floor needs a restart on Mondays." Name who reads it: everyone, a group or a person. The entry is yours, as if you had written it here. "Remember that ..." alone makes a note the agents work with, not an entry.
+
 ## What apps bring
 
 The pages of BookStack arrive here by themselves; there is nothing to set up. The first ones take a few minutes after the install, thousands of them up to an hour. Each person finds only what BookStack shows them: close a page there, and it is gone from their search here at once.
@@ -96,7 +98,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - Only you change or delete your entry: **Change**, then **Save the change**; or **Delete**, then **Yes, delete for good**. Not even an admin reads an entry past its readers.
 - The platform's guide is here too, for this release and with this cell's addresses. Press **Platform guide** under **Where it comes from** to see how its pages belong together.
 - With the keyboard: the arrow keys turn the space, plus and minus go closer and back, Escape lets go of the point. The lists below the space open every entry. If your system asks for less motion, the space stands still and jumps instead of flying.
-- Agents and assistants write nothing here.
+- An agent or your own assistant writes here only when you ask it to; the entry is then yours.
 
 ## If it does not work
 
@@ -117,7 +119,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - The cell's own model for this is `bekko-embedding-v1-a25m`, open (MIT), 137 MB to download once, more than 100 languages. It reads what is new or changed within about a minute. Over the API: `getKnowledgeSearch`, `setKnowledgeSearch`, and `getSimilarContext` for what may belong to an entry. Of a provider the platform takes the cheapest model that knows what German and English texts have in common; it tries them with sentences of its own, not with yours. OpenAI, Mistral, Google, Cohere and OpenRouter have such models, Anthropic has none.
 - Search "guide assistant" or "guide restore" for a section of the guide. An open entry shows its text, link, what belongs to it, readers, who shared it and when, and its review date.
 - A link shows only to who reads both entries. An entry you may not read shows neither as a link nor in a count.
-- The cell links two entries when an app says so, when one holds the address of the other, names its number (such as `INV-2041`), names a person or a company that has an entry, or when both lead to the same page. Links follow each change and go with their entry. Your assistant and the agents get an entry's links with it; only people connect and remove.
+- The cell links two entries when an app says so, when one holds the address of the other, names its number (such as `INV-2041`), names a person or a company that has an entry, or when both lead to the same page. Links follow each change and go with their entry. Your assistant and the agents get an entry's links with it, and connect or remove one when you ask.
 - The space draws the newest 400 entries you may read; the search finds all of them, up to the newest 2,000. The same entries always land in the same places.
 - Limits: **Title** up to 200 characters; **Text** up to 20,000 bytes, Markdown kept as it is; **Link** an `https://` or `http://` address up to 2048 bytes. A username that does not exist is refused. A group's readers include its teams, a department's those of its teams.
 - A change names the version it started from, so two tabs cannot overwrite each other. The owner is the account, not the username: a later account of the same name owns and reads nothing of an earlier one. A removed person's entries stay readable for their readers, and nobody changes them.
