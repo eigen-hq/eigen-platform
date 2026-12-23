@@ -284,6 +284,7 @@ type proposalView struct {
 	Sent        *time.Time      `json:"sent,omitempty"`
 	Outcome     string          `json:"outcome,omitempty"`
 	Ended       string          `json:"ended,omitempty"`
+	WhoDecides  string          `json:"whoDecides,omitempty"`
 }
 
 func viewProposal(p *cellv1.TaskProposal) *proposalView {
@@ -377,8 +378,36 @@ func (s *Server) keepProposal(w http.ResponseWriter, r *http.Request, op string,
 		return err
 	}
 	actionDetail(r.Context(), "proposed; a person approves it in task "+ref.Name)
-	writeJSON(w, http.StatusAccepted, viewProposal(p))
+	v := viewProposal(p)
+	if v.WhoDecides, err = s.whoApproves(r.Context(), ref, p); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusAccepted, v)
 	return nil
+}
+
+// whoApproves is whoDecides for a proposal: who may say yes to it, and where
+// (E-899).
+func (s *Server) whoApproves(ctx context.Context, task taskRef, p *cellv1.TaskProposal) (string, error) {
+	switch {
+	case task.Requester.Kind == "Human":
+	case task.Kind == cellv1.TaskRound:
+		return lettersReaders, nil
+	default:
+		return "An admin, with the button under your answer.", nil
+	}
+	who, err := s.asker(ctx, task)
+	switch {
+	case err != nil:
+		return "", err
+	case mayApprove(who, p) != nil:
+		return "Not the person you answer: an admin has to. Offer to pass it on, and do that with handOver.", nil
+	case task.Parent != "":
+		return "The person this is for, with the button in their inbox. Pass that on.", nil
+	case len(p.Credentials) > 0:
+		return "The person you answer, right here: under your answer they enter what only they know (" + strings.Join(p.Credentials, ", ") + ") and press the button. Say that, and never ask for it in the conversation.", nil
+	}
+	return decidesHere, nil
 }
 
 // approveProposal applies the proposal of a task with the credentials the

@@ -2,6 +2,7 @@ package api
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -33,6 +34,9 @@ var (
 	takesBack = anyOf(`but only first stop wait hold cancel forget nevermind rather undo
 		aber nur erst zuerst vorher zuvor allerdings stopp halt warte\p{L}* vergiss lieber doch stattdessen abbrechen
 		rückgängig`)
+	// letsBe says to leave it, where "leave" and "lass" alone are too common
+	// ("let me know").
+	letsBe = regexp.MustCompile(` (?:leave (?:it|that|this|him|her|them)|let (?:it|that) be|lass(?:t|en)? (?:es|das|sie|ihn|mal)) `)
 	// putsIn asks for an app to be installed.
 	putsIn = anyOf(`install installs installing deploy deploys deploying installier\p{L}* deploy\p{L}*`)
 	// onlyFor says for whom or what a request holds.
@@ -127,11 +131,18 @@ func sentences(text string) []string {
 
 // asking finds words in what a person wrote, oldest first: the whole
 // sentences around them, and whether these clearly ask for something and
-// nothing written later takes it back. "" when nobody wrote the words.
-func asking(wrote []string, words string) (asks string, clear bool) {
+// nothing written later takes it back. "" when nobody wrote the words. What
+// they leave out of a new account, there or later, is without (E-899).
+func asking(wrote []string, words string) (asks string, without []detail, clear bool) {
 	w := wordsOf(words)
 	if strings.TrimSpace(w) == "" {
-		return "", false
+		return "", nil, false
+	}
+	// rest is s without the details it leaves out.
+	rest := func(s string) string {
+		s, out := leftOut(s)
+		without = append(without, out...)
+		return s
 	}
 	var later []string
 	for i := len(wrote) - 1; i >= 0; i-- {
@@ -161,7 +172,7 @@ func asking(wrote []string, words string) (asks string, clear bool) {
 		clear = true
 		goes := false
 		for _, s := range all[from : to+1] {
-			clear = clear && isRequest(s)
+			clear = isRequest(rest(s)) && clear
 			goes = goes || deletes.MatchString(spoken(s))
 		}
 		// "Install it. Only for HR" says for whom: it belongs to the request.
@@ -171,17 +182,18 @@ func asking(wrote []string, words string) (asks string, clear bool) {
 		for _, s := range all[to+1:] {
 			// Right after "delete it", not in a later message, where it
 			// may take the request back.
-			if rest, why := withoutReason(s); goes && why && rest == "" {
+			if left, why := withoutReason(s); goes && why && left == "" {
 				continue
 			}
-			clear = clear && !withdraws(s)
+			clear = !withdraws(rest(s)) && clear
 		}
 		for _, s := range later {
-			clear = clear && !withdraws(s)
+			clear = !withdraws(rest(s)) && clear
 		}
-		return strings.TrimSpace(strings.Join(all[from:to+1], "")), clear
+		slices.Sort(without)
+		return strings.TrimSpace(strings.Join(all[from:to+1], "")), slices.Compact(without), clear
 	}
-	return "", false
+	return "", nil, false
 }
 
 // isRequest tells whether sentence s asks for what it says, now and without
@@ -236,5 +248,5 @@ func limits(s string) bool {
 func withdraws(s string) bool {
 	p := spoken(s)
 	at := depends.FindStringIndex(p)
-	return saysNo.MatchString(p) || takesBack.MatchString(p) || at != nil && at[0] == 0
+	return saysNo.MatchString(p) || takesBack.MatchString(p) || letsBe.MatchString(p) || at != nil && at[0] == 0
 }

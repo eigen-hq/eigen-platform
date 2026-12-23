@@ -67,7 +67,7 @@ func TestProposals(t *testing.T) {
 		t.Errorf("checked as proposed: %d %v", code, body)
 	}
 	code, body = h.do("PUT", "/v0/mail", "agent", map[string]any{"host": "smtp.example.com", "username": "cell", "from": "cell@example.com"})
-	if code != 202 || field(body, "operation") != "setMail" || fmt.Sprint(field(body, "credentials")) != "[password]" ||
+	if code != 202 || field(body, "operation") != "setMail" || !strings.Contains(fmt.Sprint(field(body, "whoDecides")), "with the button") || fmt.Sprint(field(body, "credentials")) != "[password]" ||
 		field(body, "values", "port") != float64(587) || field(body, "values", "password") != nil {
 		t.Fatalf("proposal: %d %v", code, body)
 	}

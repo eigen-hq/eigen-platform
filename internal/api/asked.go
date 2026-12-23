@@ -38,6 +38,8 @@ type request struct {
 	Words string
 	By    *keycloak.User
 	Role  string
+	// Without is what they leave out of the account they ask for (E-899).
+	Without []detail
 	// app is the app the task is about, which its words need not name.
 	app string
 }
@@ -63,16 +65,16 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 		return request{}, err
 	}
 	// The whole sentence counts, whatever part of it the agent quotes.
-	asks, clear := asking(wrote, words)
+	asks, without, clear := asking(wrote, words)
 	if asks == "" {
 		return request{}, &Error{Status: http.StatusBadRequest, Code: "not-asked", Msg: "Nobody wrote these words in this task",
 			Detail: "askedFor holds words of " + task.Requester.Name + ", copied from one of their messages in this task. What you read or concluded is no request.",
 			Next:   []Step{{Text: "Copy the sentence that asks for it, or leave askedFor out: then the platform decides whether it waits for a person."}}}
 	}
-	if !clear || utf8.RuneCountInString(asks) > maxAskedFor {
-		return request{}, &Error{Status: http.StatusBadRequest, Code: "not-clear", Msg: "These words are no clear yes",
-			Detail: "A sentence that says no, sets a condition or asks a question is no request, and neither is one that " + task.Requester.Name + " took back or limited later. What counts is the whole sentence around the words.",
-			Next:   []Step{{Text: "Quote only the sentences that ask for it. If these are the ones, ask them once what they want, or leave askedFor out: then the platform decides whether it waits for a person."}}}
+	// Only a plan makes an account, and only planAsked holds it to what they
+	// leave out.
+	if !clear || utf8.RuneCountInString(asks) > maxAskedFor || len(without) > 0 && task.Op != "runPlan" && task.Op != "callOperation" {
+		return request{}, notClear(task.Requester.Name)
 	}
 	if via, err := s.viaApp(ctx, task.Name); err != nil || via {
 		return request{}, err
@@ -85,7 +87,7 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if rank[RoleOf(u.Groups)] < rank[role] {
 		return request{}, nil
 	}
-	return request{Words: asks, By: u, Role: role, app: task.App}, nil
+	return request{Words: asks, By: u, Role: role, Without: without, app: task.App}, nil
 }
 
 // byAdmin tells whether an admin asked: only their words are the yes to what
@@ -325,6 +327,13 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 	q := task.Asked
 	if q.By == nil {
 		return false, nil
+	}
+	if len(q.Without) > 0 {
+		if account, against := q.keeps(p); !account {
+			return false, notClear(task.Requester.Name)
+		} else if against != "" {
+			return false, leavesOut(q.By, against)
+		}
 	}
 	person := func(username, name string) (bool, error) {
 		ways, err := s.waysToSay(ctx, username)
