@@ -73,7 +73,7 @@ func (s *Server) viewHandoff(h handoff) (handoffView, error) {
 	if enter == nil {
 		enter = []string{}
 	}
-	v := handoffView{ID: h.ID, Link: "https://console." + s.Domain + "/finish/" + h.ID, Operation: op.ID, Says: strings.TrimSuffix(firstSentence(op.Description), "."), About: about,
+	v := handoffView{ID: h.ID, Link: "https://console." + s.Domain + "/finish/" + h.ID, Operation: op.ID, Says: op.inWords(), About: about,
 		Enter: enter, Reads: op.ForPerson, NeedsYes: op.NeedsYes, By: h.By, Task: h.Task, At: h.At, Until: h.Until, Done: h.Done}
 	switch {
 	case h.Done != nil:

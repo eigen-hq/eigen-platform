@@ -94,6 +94,29 @@ func TestWebAccess(t *testing.T) {
 	}
 }
 
+// An agent that would have to look something up offers the web itself: one
+// yes in words a person reads, and its next run has the tools.
+func TestWebOffered(t *testing.T) {
+	task := opened("diagnose-notes", "diagnose", "notes", "notes does not answer", 0)
+	task.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
+	h := newHarness(t, installed("notes", "oidc"), task, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}})
+	h.agentTask = "diagnose-notes"
+	code, body := h.do("POST", "/v0/operations/setWebAccess", "agent", map[string]any{"body": map[string]any{"enabled": true}})
+	if code != 202 || field(nth(field(body, "values", "steps"), 0), "says") != "Web search and web pages for the cell's agents: on" {
+		t.Fatalf("the offer: %d %v", code, body)
+	}
+	if _, now := h.do("GET", "/v0/web-access", "admin", nil); field(now, "enabled") != false {
+		t.Fatal("it went online without a yes")
+	}
+	h.answered("diagnose-notes", cellv1.RunWaitingForInput)
+	if code, body := h.do("POST", "/v0/tasks/diagnose-notes/proposal/approve", "admin", map[string]any{"step": field(body, "step")}); code != 200 {
+		t.Fatalf("the yes: %d %v", code, body)
+	}
+	if _, me := h.do("GET", "/v0/whoami", "agent", nil); strings.Contains(jsonOf(field(me, "agent", "withoutTools")), "webSearch") {
+		t.Errorf("after the yes: %v", me)
+	}
+}
+
 // A long page comes in parts that end on whole characters.
 func TestWebPageParts(t *testing.T) {
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
