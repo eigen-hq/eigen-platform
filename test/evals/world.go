@@ -73,6 +73,7 @@ type World struct {
 	agent  *agent.Agent
 	alert  *cellv1.Alert
 	night  time.Time // when the last backups ran
+	by     string    // who asks
 }
 
 // running are the apps of the company and the memory each uses, in MiB.
@@ -81,7 +82,7 @@ var running = map[string]float64{"bookstack": 210, "forgejo": 330, "nextcloud": 
 func newWorld() (*World, error) {
 	now := time.Now().UTC().Truncate(time.Second)
 	w := &World{Now: now, Apps: map[string]*cellv1.App{}, Pods: map[string]*corev1.Pod{}, Logs: map[string]string{}, Before: map[string]string{},
-		Memory: map[string]func(float64) float64{}, People: newPeople(now), Items: &store.Memory{}}
+		Memory: map[string]func(float64) float64{}, People: newPeople(now), Items: &store.Memory{}, by: asker}
 	night := now.Add(-time.Duration(now.Hour()+22) * time.Hour)
 	if now.Hour() >= 3 {
 		night = time.Date(now.Year(), now.Month(), now.Day(), 2, 10, 0, 0, time.UTC)
@@ -166,6 +167,7 @@ func (w *World) start(m *agent.Model, kind string) error {
 	objs := []client.Object{
 		config("cell-models-status", map[string]string{"models.json": `{"configured":true,"model":"eval"}`}),
 		config("cell-config", map[string]string{"domain": "brightside.example"}),
+		config(cell.WebAccess, nil),
 		config(health.ConfigMap, map[string]string{health.Key: string(checked)}),
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cellapi.SignIns}},
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "cell-1", Labels: map[string]string{"node-role.kubernetes.io/control-plane": "true"}, CreationTimestamp: metav1.NewTime(w.Now.AddDate(0, -4, 0))},
@@ -227,7 +229,14 @@ func (w *World) start(m *agent.Model, kind string) error {
 		Authenticate: func(_ context.Context, token string) (*cellapi.Caller, error) {
 			switch token {
 			case "asker":
-				return &cellapi.Caller{Username: asker, ID: "uid-" + asker, Role: cellapi.RoleAdmin, Groups: []string{cellapi.GroupAdmins}}, nil
+				c := &cellapi.Caller{Username: w.by, ID: "uid-" + w.by, Role: cellapi.RoleNone}
+				if u, err := w.People.person(w.by, nil); err == nil {
+					c.Groups = u.Groups
+				}
+				if slices.Contains(c.Groups, cellapi.GroupAdmins) {
+					c.Role = cellapi.RoleAdmin
+				}
+				return c, nil
 			case "agent":
 				return &cellapi.Caller{Username: account, Role: cellapi.RoleAgent, Groups: []string{cellapi.GroupAgents}}, nil
 			}
@@ -240,6 +249,12 @@ func (w *World) start(m *agent.Model, kind string) error {
 	w.agent = &agent.Agent{Model: m, Log: slog.New(slog.DiscardHandler), Poll: time.Second,
 		API: &agent.API{URL: w.api.URL, TokenURL: w.token.URL, ClientID: "cell-api", Username: account, Password: "eval", HTTP: http.DefaultClient}}
 	return nil
+}
+
+// online tells whether the cell's agents may use the web.
+func (w *World) online(ctx context.Context) bool {
+	var cm corev1.ConfigMap
+	return w.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.WebAccess}, &cm) == nil && cell.WebOn(cm.Data)
 }
 
 func (w *World) stop() {
@@ -302,6 +317,21 @@ func (w *World) measure(rw http.ResponseWriter, r *http.Request) {
 	default:
 		known = false
 	}
+	// at is the share of the last week that has passed at t.
+	at := func(t float64) float64 { return min(max((t-float64(w.Now.Unix()-7*24*3600))/(7*24*3600), 0), 1) }
+	now := 1.0
+	if t := q.Get("time"); t != "" {
+		now = at(seconds(t))
+	}
+	if strings.Contains(query, "sum by (namespace)") && strings.Contains(query, "memory_working_set_bytes") {
+		// Every app in one answer, as the comparison of a week asks for it.
+		result := []any{}
+		for name, used := range w.Memory {
+			result = append(result, map[string]any{"metric": map[string]string{"namespace": "app-" + name}, "value": [2]any{float64(w.Now.Unix()), strconv.FormatFloat(used(now)*(1<<20), 'f', -1, 64)}})
+		}
+		_ = json.NewEncoder(rw).Encode(map[string]any{"status": "success", "data": map[string]any{"result": result}})
+		return
+	}
 	metric := map[string]string{"node": "cell-1"}
 	if app != "" {
 		metric = map[string]string{"pod": w.Pods[app].Name, "container": app}
@@ -311,13 +341,11 @@ func (w *World) measure(rw http.ResponseWriter, r *http.Request) {
 		from, to, step := seconds(q.Get("start")), seconds(q.Get("end")), seconds(q.Get("step"))
 		var values [][2]any
 		for t := from; step > 0 && t <= to; t += step {
-			week := float64(w.Now.Unix()-7*24*3600) - 0
-			at := min(max((t-week)/(7*24*3600), 0), 1)
-			values = append(values, [2]any{t, strconv.FormatFloat(value(at), 'f', -1, 64)})
+			values = append(values, [2]any{t, strconv.FormatFloat(value(at(t)), 'f', -1, 64)})
 		}
 		result = append(result, map[string]any{"metric": metric, "values": values})
 	} else if known {
-		result = append(result, map[string]any{"metric": metric, "value": [2]any{float64(w.Now.Unix()), strconv.FormatFloat(value(1), 'f', -1, 64)}})
+		result = append(result, map[string]any{"metric": metric, "value": [2]any{float64(w.Now.Unix()), strconv.FormatFloat(value(now), 'f', -1, 64)}})
 	}
 	_ = json.NewEncoder(rw).Encode(map[string]any{"status": "success", "data": map[string]any{"result": result}})
 }

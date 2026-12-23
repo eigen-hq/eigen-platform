@@ -353,7 +353,9 @@ func directly(tools []tool, args json.RawMessage) (tool, json.RawMessage, bool) 
 		Enter     []string                   `json:"enter"`
 		AskedFor  json.RawMessage            `json:"askedFor"`
 	}
-	if json.Unmarshal(args, &in) != nil || in.Operation == callOperationName || len(in.Enter) > 0 {
+	// A model may forget to name one. The list has empty places at its end
+	// once a run took tools out of it, and "" would find those.
+	if json.Unmarshal(args, &in) != nil || in.Operation == "" || in.Operation == callOperationName || len(in.Enter) > 0 {
 		return tool{}, nil, false
 	}
 	i := slices.IndexFunc(tools, func(t tool) bool { return t.Name == in.Operation })

@@ -129,6 +129,8 @@ func TestDirectly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A run takes tools out of the list, which leaves empty places.
+	tools = append(tools, tool{})
 	for _, c := range []struct{ args, tool, flat string }{
 		{`{"operation":"listGroups"}`, "listGroups", `{}`},
 		{`{"operation":"listGroups","askedFor":"open it"}`, "listGroups", `{}`},
@@ -137,6 +139,7 @@ func TestDirectly(t *testing.T) {
 		{`{"operation":"listUsers"}`, "", ""},
 		{`{"operation":"setAccess","path":{"name":"notes"}}`, "", ""},
 		{`{"operation":"callOperation"}`, "", ""},
+		{`{"body":{"name":"notes"}}`, "", ""},
 		{`{"operation":"updateApp","enter":["password"]}`, "", ""},
 		{`[]`, "", ""},
 	} {
