@@ -465,9 +465,9 @@
 {#snippet back(card: Card, about: string)}
   {#if asking === card.key}
     {#if "i" in card && card.i.kind === "question" && card.i.open?.params?.name}
-      <div class="tka"><Talk at="band" admin face placeholder="Your answer …" task={card.i.open.params.name} /></div>
+      <div class="tka"><Talk at="band" face placeholder="Your answer …" task={card.i.open.params.name} /></div>
     {:else}
-      <div class="tka"><Talk at="band" admin face placeholder="Ask back …" about={`the to-do "${about}" on Start`} /></div>
+      <div class="tka"><Talk at="band" face placeholder="Ask back …" about={`the to-do "${about}" on Start`} /></div>
     {/if}
   {/if}
 {/snippet}

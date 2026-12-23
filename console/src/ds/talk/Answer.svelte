@@ -5,7 +5,7 @@
   // right, a to-do), each answered right here. How it got there and every
   // step it took are one click deeper.
   import { tick } from "svelte";
-  import { api, must } from "../../lib/api/client";
+  import { api, must, signedIn } from "../../lib/api/client";
   import { ended, headline, type Change } from "../../lib/change";
   import { looked } from "../../lib/looking";
   import type { Step } from "../../lib/thread";
@@ -24,10 +24,11 @@
   import Acts from "./Acts.svelte";
   import Blocks from "./Blocks.svelte";
   import Icon from "../Icon.svelte";
-  import { running, type Followed } from "./follow.svelte";
+  import { onlyOwn, running, type Followed } from "./follow.svelte";
   import { credentialLabel, proposalTitle, shownValue, stepKind, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
   import CallRule from "./CallRule.svelte";
   import type { components } from "../../lib/api/schema";
+  import { asks } from "../../shell/nav";
 
   type Todo = components["schemas"]["Todo"];
 
@@ -59,12 +60,14 @@
     onreply: (text: string) => Promise<void>;
   } = $props();
 
+  // Who talks here also rates and hears an answer; support only reads along.
+  const theirs = asks(signedIn()?.role ?? "none");
   const t = $derived(f.t!);
   const ans = $derived(running(t) ? null : t.answer);
   const byName = $derived(new Map(f.apps.map((a) => [a.name, a])));
   const known = $derived<Known[]>([
     ...f.apps.map((a) => ({ text: f.title(a.name), kind: "app" as const, name: a.name })),
-    ...f.changes.map((c) => ({ text: c.name, kind: "change" as const, name: c.name })),
+    ...(onlyOwn() ? [] : f.changes).map((c) => ({ text: c.name, kind: "change" as const, name: c.name })),
   ]);
   // A sentence after a colon: "I took it as: you want", but an acronym keeps its case.
   const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s);
@@ -202,23 +205,23 @@
 
 {#snippet changeRow(n: string)}
   {@const c = f.changes.find((x) => x.name === n) ?? null}
-  {#if c && c.phase === "WaitingForApproval" && admin && !closed}
+  {#if c?.mayDecide && !closed}
     <div class="tk-card">
       <div class="tk-ch"><Icon name="todo" size={15} /><b>{headline(c, f.title(c.app))}</b></div>
       <div class="btns">
         <button type="button" class="b sm p" disabled={!!busy} onclick={() => decide(c, true)}>{busy === `change/${c.name}` ? "One moment" : "Yes, do it"}</button>
         <button type="button" class="b sm" disabled={!!busy} onclick={() => decide(c, false)}>No</button>
-        <a class="b sm q" href={itemPath("/changes", n)}>Details</a>
+        {#if !onlyOwn()}<a class="b sm q" href={itemPath("/changes", n)}>Details</a>{/if}
       </div>
       {@render failure(`change/${c.name}`)}
     </div>
   {:else}
     {@const e = c ? ended(c) : null}
-    <a class="tk-row" href={itemPath("/changes", n)}>
+    <svelte:element this={onlyOwn() ? "div" : "a"} class="tk-row" href={onlyOwn() ? undefined : itemPath("/changes", n)}>
       <Icon name={e?.tone === "ok" ? "check" : e?.tone === "bad" ? "warn" : "log"} size={15} />
       <span>{c ? headline(c, f.title(c.app)) : n}</span>
       {#if e}<small>{e.label}</small>{:else if c?.phase === "WaitingForApproval"}<small>waits for an admin</small>{/if}
-    </a>
+    </svelte:element>
   {/if}
 {/snippet}
 
@@ -237,7 +240,7 @@
   <p class="tk-rc {r.outcome}">
     <Icon name={r.outcome === "worked" ? "check" : r.outcome === "didNotWork" ? "warn" : "info"} size={15} />
     <span>{r.outcome === "worked" ? "It worked, I checked after the change." : r.outcome === "didNotWork" ? "It did not do what it should, I checked after the change." : "Too early to tell whether it worked."}</span>
-    <a class="lk" href={itemPath("/changes", r.change)}>{receiptWord[r.outcome]}: {r.change}</a>
+    {#if !onlyOwn()}<a class="lk" href={itemPath("/changes", r.change)}>{receiptWord[r.outcome]}: {r.change}</a>{/if}
   </p>
 {/if}
 
@@ -437,7 +440,7 @@
 
 {#if !running(t) && (text || how)}
   <div class="tk-foot">
-    {#if text}<Acts {text} aloud={admin} {at} task={admin && !t.readOnly ? t : undefined} onagain={closed ? undefined : onreply} />{/if}
+    {#if text}<Acts {text} aloud={theirs} {at} task={theirs && !t.readOnly ? t : undefined} onagain={closed ? undefined : onreply} />{/if}
     {#if how}
       <button type="button" class="tk-how" class:open={whyOpen} aria-expanded={whyOpen} onclick={() => (why = !whyOpen)}>
         <span>How I got there</span>{#if saw.length && took}<small>{plural(saw.length, "step")}, {took}</small>{/if}<Icon name="caret" size={12} />

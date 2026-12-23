@@ -421,6 +421,9 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	if p.Step != req.Step {
 		return errorf(http.StatusConflict, "The agent proposes something else by now | Your answer was for the earlier plan. | Look at it again, then decide. | raw: task %s, step %d", t.Name, p.Step)
 	}
+	if err := mayApprove(c, p); err != nil {
+		return err
+	}
 	if p.Sent != nil {
 		return errorf(http.StatusConflict, "This went out already | It is not sent twice. | Tell the agent if something is missing. | raw: step %d", p.Step)
 	}

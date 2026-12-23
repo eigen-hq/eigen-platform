@@ -15,7 +15,7 @@ export const ask = {
   get request() {
     return request;
   },
-  /** Whether the person may hand the agent a task (admins, as the API says). */
+  /** Whether the person may ask here: everyone who works here (E-892), once an agent can answer; an admin before that too, who gives it a model. */
   get can() {
     return can;
   },

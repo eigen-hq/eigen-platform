@@ -24,7 +24,7 @@ const JOB: Record<string, [says: string, icon: IconName, short: string]> = {
 export const signs = (a: Agent): { icon: IconName; word: string }[] => kinds(a).map((k) => ({ icon: signOf(k), word: JOB[k]?.[2] ?? k }));
 /** The sign of a kind of task. */
 export const signOf = (kind: string): IconName => JOB[kind]?.[1] ?? "robot";
-const FOR: Record<string, string> = { ask: "Your questions", diagnose: "Finding causes", package: "New apps", request: "What staff ask for", alert: "Alarms" };
+const FOR: Record<string, string> = { ask: "Questions", diagnose: "Finding causes", package: "New apps", request: "What staff ask for", alert: "Alarms" };
 /** What a kind of task is for, as a person names it. */
 export const purpose = (kind: string) => FOR[kind] ?? "Other work";
 type Score = { tasks: number; helped: number; stopped: number; open: number };
@@ -118,7 +118,7 @@ export function days(tasks: Task[], now = Date.now()): Day[] {
 }
 
 export type Shelf = { key: string; title: string; app?: string; icon: IconName; tasks: Task[]; latest: string };
-const ABOUT: Partial<Record<Task["kind"], [string, IconName]>> = { package: ["New apps", "plus"], ask: ["Your questions", "chat"], request: ["What staff ask for", "team"], round: ["My rounds", "sun"] };
+const ABOUT: Partial<Record<Task["kind"], [string, IconName]>> = { package: ["New apps", "plus"], ask: ["Questions", "chat"], request: ["What staff ask for", "team"], round: ["My rounds", "sun"] };
 /** The tasks by what they were for: the app, else the kind of work; the newest first. */
 export function shelves(tasks: Task[], title: (app: string) => string): Shelf[] {
   const out = new Map<string, Shelf>();

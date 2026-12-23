@@ -298,8 +298,9 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 		return err
 	}
 	for _, t := range tasks.Items {
-		// A warning's task (E-460) is about something else.
-		if t.Spec.Kind == "diagnose" && t.Spec.App == "" && t.Spec.Requester.Kind == "Operator" && t.Annotations[cellv1.AnnotationFinding] == "" &&
+		// A warning's task (E-460) is about something else, and so is what
+		// someone told of (E-892).
+		if t.Spec.Kind == "diagnose" && t.Spec.App == "" && t.Spec.Requester.Kind == "Operator" && t.Annotations[cellv1.AnnotationFinding] == "" && t.Annotations[cellv1.AnnotationReported] == "" &&
 			!t.CreationTimestamp.Time.Before(st.Since.Add(-time.Hour)) {
 			return nil
 		}

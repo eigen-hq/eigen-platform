@@ -27,6 +27,9 @@ var asRequester = map[string]bool{
 	"POST /v0/agents/{name}/messages": true, "GET /v0/agents/{name}/tasks/{id}": true,
 	// A promise is made to that person and wakes their own task (E-555).
 	"POST /v0/promises": true,
+	// What does not work for them goes to the company's IT, and a human
+	// comes in when they want one (E-892).
+	"POST /v0/problems": true, "POST /v0/tasks/{name}/handover": true,
 }
 
 // requesterOf is the account of the person a task works for, as the

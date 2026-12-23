@@ -77,7 +77,7 @@ func TestAttachments(t *testing.T) {
 		code        int
 		kind        string
 	}{
-		{"viewer", "a.png", png, 403, ""},
+		{"viewer", "a.png", png, 201, "image/png"},
 		{"agent", "a.png", png, 403, ""},
 		{"admin", "a.png", nil, 400, ""},
 		{"admin", "a.bin", []byte{0, 1, 2, 0xff}, 415, ""},

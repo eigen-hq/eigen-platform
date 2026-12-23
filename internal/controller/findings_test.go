@@ -136,7 +136,12 @@ func TestFindingMailsOnlyWhatNeedsAPerson(t *testing.T) {
 		change *cellv1.ChangeRequest
 		mail   string // what the mail says, "" for none
 		mark   string // the mark without a mail
+		told   bool   // someone who works here told of it (E-892)
 	}{
+		{name: "told of and at work", told: true},
+		{name: "told of and solved", told: true, status: ended(cellv1.RunSucceeded, "It loads again."), mark: solved},
+		{name: "told of and a yes is missing", told: true, status: ended(cellv1.RunSucceeded, "Needs more room."), change: change(cellv1.RunWaitingForApproval, ""), mail: "a change to wiki that waits for your yes"},
+		{name: "told of and not solved", told: true, status: ended(cellv1.RunFailed, "no model"), mail: "could not solve it"},
 		{name: "at work", open: true},
 		{name: "solved", status: ended(cellv1.RunSucceeded, "Raised the limit."), mark: solved},
 		{name: "harmless, says the agent", status: ended(cellv1.RunSucceeded, "Nothing to do."), open: true, age: 2 * time.Hour},
@@ -150,6 +155,9 @@ func TestFindingMailsOnlyWhatNeedsAPerson(t *testing.T) {
 	} {
 		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "t", CreationTimestamp: metav1.NewTime(t0.Add(-tc.age)), Annotations: map[string]string{cellv1.AnnotationFinding: "memory/app-wiki"}},
 			Spec: cellv1.TaskSpec{Kind: "diagnose", App: "wiki", Requester: cellv1.Requester{Kind: "Operator"}, Input: "Cause: wiki is near its memory limit, found 2026-12-11T01:00:00Z\n\nx"}}
+		if tc.told {
+			task.Annotations = map[string]string{cellv1.AnnotationReported: "Mia"}
+		}
 		if tc.status != nil {
 			tc.status(task)
 		}

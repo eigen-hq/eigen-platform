@@ -67,7 +67,7 @@
   <div class="pks">{@render children(ask.can ? say : undefined)}</div>
   {#if ask.can}
     <div class="tkp">
-      <Talk bind:this={talk} bind:task at="band" admin face {suggest} placeholder={placeholder ?? `Ask about ${title === title.toUpperCase() ? title : title.toLowerCase()} …`} about={`the ${title} sheet on Start`} />
+      <Talk bind:this={talk} bind:task at="band" face {suggest} placeholder={placeholder ?? `Ask about ${title === title.toUpperCase() ? title : title.toLowerCase()} …`} about={`the ${title} sheet on Start`} />
     </div>
   {/if}
 </div>

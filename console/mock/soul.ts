@@ -146,10 +146,10 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
     return { answer: offers };
   }
   if (method === "POST" && a === "tasks" && d === "handover") {
-    if (me.role !== "admin") throw new Refused(403, "Only an admin passes this on | It may hold things not everyone sees. | Ask an admin.");
     if (!c.tasks.some((t) => t.name === b)) throw new Refused(404, `task ${b}: not found`);
     const to = body.to;
     if (to === "support") {
+      if (me.role !== "admin") throw new Refused(403, "Your own IT comes first | They know your company, and they bring in the support of the host where it takes that. | Pass it on to them.");
       if (!hosted)
         throw new Refused(409, "This cell has no support from a host", {
           code: "no-support",

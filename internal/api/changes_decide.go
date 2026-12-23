@@ -25,10 +25,10 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
-// appOrNil is the app a manager's decision depends on, nil when it does not
-// exist; others need none.
+// appOrNil is the app a decision of c depends on, nil when it does not
+// exist; an admin's depends on none.
 func (s *Server) appOrNil(ctx context.Context, c *Caller, name string) (*cellv1.App, error) {
-	if c.Role != RoleManager {
+	if c.Role == RoleAdmin {
 		return nil, nil
 	}
 	return s.appNow(ctx, name)
@@ -39,15 +39,19 @@ func (s *Server) appOrNil(ctx context.Context, c *Caller, name string) (*cellv1.
 // an update, restart or restore of an app that is open only to their
 // departments and those departments' teams, also after the change: a
 // department they are in themselves, not only through one of its teams.
-// Everything else waits for an admin. The scope is the groups a manager
-// decides for, nil for everyone else.
+// Everyone decides on their own app, also what an agent proposes, unless it
+// reaches others (E-384, E-491). Everything else waits for an admin. The
+// scope is the groups a manager decides for, nil for everyone else.
 func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeRequest, *cellv1.App) bool, []string, error) {
+	owns := func(cr *cellv1.ChangeRequest, a *cellv1.App) bool {
+		return a != nil && a.Spec.Owner != "" && a.Spec.Owner == c.Username && c.Role != RoleAgent && cr.Spec.ForAdmin(a) == ""
+	}
 	switch c.Role {
 	case RoleAdmin:
 		return func(*cellv1.ChangeRequest, *cellv1.App) bool { return true }, nil, nil
 	case RoleManager:
 	default:
-		return func(*cellv1.ChangeRequest, *cellv1.App) bool { return false }, nil, nil
+		return owns, nil, nil
 	}
 	groups, err := s.Identity.ListGroups(ctx)
 	if err != nil {
@@ -67,6 +71,9 @@ func (s *Server) decider(ctx context.Context, c *Caller) (func(*cellv1.ChangeReq
 	slices.Sort(scope)
 	within := func(gs []string) bool { return cellv1.Within(scope, gs) }
 	return func(cr *cellv1.ChangeRequest, a *cellv1.App) bool {
+		if owns(cr, a) {
+			return true
+		}
 		switch cr.Spec.Action {
 		case "", "update", "restart", "restore":
 		default:
@@ -132,12 +139,9 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 				return err
 			}
 		}
-		// The owner decides on their own app, also what an agent proposes,
-		// unless it reaches others (E-384, E-491). One who edits decides on
-		// the change as proposed and as edited (E-527).
-		may := func() bool {
-			return mine(cr, a) || a != nil && a.Spec.Owner != "" && a.Spec.Owner == c.Username && cr.Spec.ForAdmin(a) == ""
-		}
+		// One who edits decides on the change as proposed and as edited
+		// (E-527).
+		may := func() bool { return mine(cr, a) }
 		edited := edit != nil && cr.Spec.Approval.Decision == "" && !jsonpatch.Equal(cr.Spec.Patch.Raw, edit.patch)
 		ok := may()
 		if ok && edited {

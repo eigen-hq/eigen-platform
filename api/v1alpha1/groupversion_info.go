@@ -131,6 +131,10 @@ var (
 	// waits for what the agent finds, and the console tells it as work
 	// nobody asked for.
 	AnnotationFinding = GroupVersion.Group + "/finding"
+	// AnnotationReported on a diagnose task says that someone who works here
+	// told an agent of the problem (E-892). As with a warning's, IT hears of
+	// it by mail once it needs a person, and nobody when an agent solves it.
+	AnnotationReported = GroupVersion.Group + "/reported"
 	// AnnotationCredentialsVersion on an app's pod template carries the
 	// version of its credentials, so its pods restart when people enter a
 	// credential anew; the API treats a pod with it as one that may print

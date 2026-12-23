@@ -11,7 +11,7 @@ The crew is the cell's set of agents. Each agent has an account of its own with 
 
 Before you start: you need an admin role. Everything is on Agents, `https://console.{{domain}}/agents`: a card for each agent with its jobs, its week day by day and what it does right now or did last. Press its face to open its room.
 
-Two agents come with the cell. **Ops** finds out why an app needs attention and answers what admins ask. **Packer** packages a Compose file or a repository into an app and proposes its install; it cannot restart, restore, remove or update an app.
+Two agents come with the cell. **Ops** finds out why an app needs attention and answers what people ask: admins about the whole cell, everyone else about what is theirs. **Packer** packages a Compose file or a repository into an app and proposes its install; it cannot restart, restore, remove or update an app.
 
 ## Pause an agent
 

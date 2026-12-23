@@ -348,6 +348,8 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request, c *Caller) error
 	out := struct {
 		*Caller
 		Agent *agentView `json:"agent,omitempty"`
+		// AgentReady is whether the agents have a model to answer with.
+		AgentReady *bool `json:"agentReady,omitempty"`
 	}{Caller: c}
 	if a := agentOf(r.Context()); a != nil {
 		out.Agent = &agentView{Name: a.Name, Kinds: a.Spec.Kinds, Apps: a.Spec.Apps, Tools: a.Spec.Tools, Instructions: a.Spec.Instructions, MaxTasks: a.Spec.MaxTasks, Model: a.Spec.Model, WithoutTools: a.Spec.WithoutTools, Rights: viewAgentRights(a)}
@@ -359,6 +361,14 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request, c *Caller) error
 		if !on {
 			out.Agent.WithoutTools = append(slices.Clone(out.Agent.WithoutTools), "webSearch", "readWebPage")
 		}
+	}
+	if c.Role != RoleAgent {
+		v, _, err := s.models(r.Context())
+		if err != nil {
+			return err
+		}
+		ready := v.Configured || v.Pending
+		out.AgentReady = &ready
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil

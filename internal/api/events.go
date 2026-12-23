@@ -106,8 +106,9 @@ func (g *grown) send(task string) {
 
 // events streams changes of apps, changes, backups, restores and tasks as
 // server-sent events until the client goes away. A task's event says only
-// that it moved (its phase, a step, its transcript). Viewers get no task
-// and no message (forViewer). An agent gets only the tasks it may see
+// that it moved (its phase, a step, its transcript). People who are no
+// admins get only those of their own conversations (E-892) and no message
+// (forViewer); without a role nothing else. An agent gets only the tasks it may see
 // (agentSees), read with its Agent as it is at each event: it learns of
 // new work at once instead of polling.
 func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -138,8 +139,11 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 	// gone or replaced ends the stream.
 	sees := func(o any) bool {
 		t, isTask := o.(*cellv1.Task)
-		if !agent || !isTask {
+		if !isTask {
 			return true
+		}
+		if !agent {
+			return seesTask(c, t)
 		}
 		actx, err := s.withAgent(ctx, c)
 		if err != nil {
@@ -148,12 +152,9 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 		}
 		return agentSees(actx, c, t)
 	}
-	var lists []client.ObjectList
-	if !agent {
-		lists = []client.ObjectList{&cellv1.AppList{}, &cellv1.ChangeRequestList{}, &cellv1.BackupList{}, &cellv1.RestoreList{}}
-	}
-	if !forViewer(c) {
-		lists = append(lists, &cellv1.TaskList{})
+	lists := []client.ObjectList{&cellv1.TaskList{}}
+	if !agent && rank[c.Role] >= rank[RoleViewer] {
+		lists = append(lists, &cellv1.AppList{}, &cellv1.ChangeRequestList{}, &cellv1.BackupList{}, &cellv1.RestoreList{})
 	}
 	if c.Role == RoleAdmin {
 		lists = append(lists, &cellv1.RequestList{})
@@ -188,7 +189,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 	}
 	// People who read tasks hear of a transcript that grew, so a task page
 	// shows what the agent said and what its tools answered as it happens.
-	if c.Role == RoleAdmin {
+	if !agent {
 		grew, done := s.grown.subscribe()
 		defer done()
 		go func() {
@@ -212,8 +213,13 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 						cancel()
 						return
 					}
-					if ev, ok := toEvent(watch.Event{Type: watch.Modified, Object: &t}); ok && !deliver(ev) {
-						return
+					if ev, ok := toEvent(watch.Event{Type: watch.Modified, Object: &t}); ok && seesTask(c, &t) {
+						if forViewer(c) {
+							ev.Message = ""
+						}
+						if !deliver(ev) {
+							return
+						}
 					}
 				}
 			}

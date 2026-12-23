@@ -9,6 +9,9 @@ import (
 	"time"
 	"unicode/utf8"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -33,9 +36,6 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if other && (!taskOf(ctx).theirHands() || taskOf(ctx).Asked.Words == "") {
 		return errorf(http.StatusForbidden, "Nobody asked to pass on that other conversation | You pass on your own, and another one only when your person asks for it. | Call it again with their words in askedFor.")
 	}
-	if agentOf(ctx) == nil && c.Role != RoleAdmin {
-		return errorf(http.StatusForbidden, "Only an admin passes this on | It may hold things not everyone sees. | Ask an admin.")
-	}
 	var req struct {
 		To         string   `json:"to"`
 		Note       string   `json:"note"`
@@ -58,6 +58,14 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err != nil {
 		return err
 	}
+	if agentOf(ctx) == nil && !seesTask(c, t) {
+		return notYours(name)
+	}
+	// The host's support is called by those who answer for the cell (E-892).
+	theirs := agentOf(ctx) == nil && onlyTheirs(c) || agentOf(ctx) != nil && c.For != "" && c.For != RoleAdmin
+	if req.To == "support" && theirs {
+		return errorf(http.StatusForbidden, "Your own IT comes first | They know your company, and they bring in the support of the host where it takes that. | Pass it on to them (handOver) | raw: to admins")
+	}
 	if agentOf(ctx) == nil {
 		if err := onlyRequester(ctx, c, t); err != nil {
 			return err
@@ -68,6 +76,19 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	reach, err := s.adminReach(ctx)
 	if err != nil {
 		return err
+	}
+	// Who is no admin cannot set up either of it.
+	nobody := func(code string) error {
+		tell := "Tell them in person that you need help."
+		if !t.IsPrivate() {
+			tell += " They find our conversation under Agents, so you do not have to explain it again."
+		}
+		return &Error{Status: http.StatusConflict, Code: code, Msg: "I cannot reach anyone from here yet",
+			Detail: "The people who look after your IT get no mail from me.",
+			Next:   []Step{{Text: tell}}}
+	}
+	if reach.mail == nil && theirs {
+		return nobody("no-mail")
 	}
 	if reach.mail == nil {
 		return &Error{Status: http.StatusConflict, Code: "no-mail", Msg: "The cell cannot send mail yet, so nobody can be brought in",
@@ -81,6 +102,9 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 			if u.Active && u.Email != "" && !u.Machine && slices.Contains(u.Groups, GroupAdmins) && u.UID != c.ID && u.UID != t.Person().ID {
 				to, names = append(to, u.Email), append(names, cmp.Or(u.Name, u.Username))
 			}
+		}
+		if len(to) == 0 && theirs {
+			return nobody("no-admin")
 		}
 		if len(to) == 0 {
 			return &Error{Status: http.StatusConflict, Code: "no-admin", Msg: "No other admin can be reached by mail",
@@ -145,10 +169,23 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if req.To == "support" {
 		in = "To open it, ask an admin of the cell to let you in (Settings, Let someone in)."
 	}
-	body := cell.Letter{Say: []string{b.String(), in}, See: "Read the whole conversation and answer there",
+	see := "Read the whole conversation and answer there"
+	if t.IsPrivate() {
+		// Its agent reads as that person, for that person alone (E-236).
+		see = "Read the whole conversation"
+	}
+	body := cell.Letter{Say: []string{b.String(), in}, See: see,
 		Link: fmt.Sprintf("https://%s/agents/%s", reach.cfg.Host("console"), t.Name), Domain: reach.cfg.Domain}.Text()
 	if err := s.send(ctx, *reach.mail, to, subject, body); err != nil {
 		return upstream(http.StatusBadGateway, err, "The mail with the handover did not go out")
+	}
+	// Whom they pass it on to reads what was theirs alone (E-892).
+	if t.IsPrivate() && req.To == "admins" {
+		if err := s.annotateTask(ctx, t.Name, func(t *cellv1.Task) {
+			metav1.SetMetaDataAnnotation(&t.ObjectMeta, shownAnnotation, "true")
+		}); err != nil {
+			return err
+		}
 	}
 	affects(ctx, "task/"+t.Name)
 	actionDetail(ctx, "to "+req.To)

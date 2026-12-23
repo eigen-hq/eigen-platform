@@ -671,12 +671,12 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/sso-clients", RoleAdmin, s.createSSO},
 		{"PUT", "/v0/sso-clients/{name}", RoleAdmin, s.updateSSO},
 		{"DELETE", "/v0/sso-clients/{name}", RoleAdmin, s.removeSSO},
-		{"GET", "/v0/changes", RoleViewer, s.listChanges},
+		{"GET", "/v0/changes", RoleNone, s.listChanges},
 		{"GET", "/v0/changes/{name}", RoleViewer, s.getChange},
 		{"POST", "/v0/changes/{name}/approve", RoleAdmin, s.approveChange},
 		{"POST", "/v0/changes/{name}/reject", RoleAdmin, s.rejectChange},
 		{"POST", "/v0/changes/{name}/undo", RoleAdmin, s.undoChange},
-		{"GET", "/v0/events", RoleViewer, s.events},
+		{"GET", "/v0/events", RoleNone, s.events},
 		{"GET", "/v0/inbox", RoleViewer, s.listInbox},
 		{"POST", "/v0/inbox/snooze", RoleViewer, s.snoozeInbox},
 		{"GET", "/v0/apps/{name}/pods", RoleAgent, s.listPods},
@@ -730,6 +730,8 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/me/preferences", RoleNone, s.setMyPreferences},
 		{"GET", "/v0/me/mail-address", RoleNone, s.getMyMailAddress},
 		{"PUT", "/v0/me/mail-address", RoleNone, s.setMyMailAddress},
+		// What does not work for someone who is no admin (E-892).
+		{"POST", "/v0/problems", RoleAgent, s.reportProblem},
 		// What agents promised to come back to (E-555).
 		{"POST", "/v0/promises", RoleAgent, s.createPromise},
 		{"GET", "/v0/promises", RoleAdmin, s.listPromises},
@@ -1119,7 +1121,7 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 	// (E-405), not even what is open to everyone signed in.
 	noGrant := c.Support != "" && c.Role == RoleNone && call != "GET /v0/whoami"
 	got, ok := rank[c.Role]
-	if !noGrant && (ok && got >= rank[rt.role] || granted[c.Role][call] || supportMay(c.Role, rt) || s.memberMay(r, c, rt) || s.ownerMay(r, c, rt)) {
+	if !noGrant && (ok && got >= rank[rt.role] || granted[c.Role][call] || supportMay(c.Role, rt) || s.memberMay(r, c, rt) || s.ownerMay(r, c, rt) || s.ownTaskMay(r, c, rt)) {
 		return nil
 	}
 	if c.Support != "" {
@@ -1127,6 +1129,12 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 	}
 	if why := s.memberWhy(r, c, rt); why != "" {
 		return errorf(http.StatusForbidden, "%s", why)
+	}
+	if name := r.PathValue("name"); ownTaskCalls[call] && name != "" && strings.HasPrefix(rt.path, "/v0/tasks/") && onlyTheirs(c) {
+		if _, _, err := s.taskToRead(r.Context(), name); err != nil {
+			return err
+		}
+		return notYours(name)
 	}
 	if c.Role == RoleNone {
 		return errorf(http.StatusForbidden, "You cannot open this yet | %s is in none of the groups that can: %s. | Ask an admin for access.", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", "))

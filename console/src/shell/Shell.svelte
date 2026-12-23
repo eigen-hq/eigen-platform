@@ -5,7 +5,7 @@
   // headline and the agent in the corner. On a phone the sidebar folds into
   // a menu and the sheet takes the full width.
   import { untrack, type Snippet } from "svelte";
-  import { api } from "../lib/api/client";
+  import { api, signedIn } from "../lib/api/client";
   import Icon from "../ds/Icon.svelte";
   import Mark from "../ds/Mark.svelte";
   import { alive } from "../ds/alive";
@@ -15,7 +15,7 @@
   import Aurora, { type Mood } from "./Aurora.svelte";
   import Dock from "./Dock.svelte";
   import { dots as marks } from "./dots.svelte";
-  import { areaOf, AREAS, at, placeOf, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
+  import { areaOf, AREAS, asks, at, placeOf, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
   import { newPage } from "../lib/gloss.svelte";
   import Search from "./Search.svelte";
 
@@ -87,15 +87,16 @@
   }
   const tabOn = (t: Place) => at(t, path);
   $effect(() => {
-    ask.can = role === "admin";
+    ask.can = role === "admin" || (asks(role) && ask.brain);
   });
-  // Asked once, and again on each page while there is none: it may have been set up meanwhile.
+  // Said with the sign-in, and asked again on each page while there is none: it may have been set up meanwhile.
   let looked = false;
   $effect(() => {
     void path;
-    if (role !== "admin" || (looked && untrack(() => ask.brain))) return;
-    looked = true;
-    void api.GET("/v0/models").then(({ data }) => data && (ask.brain = data.configured || !!data.pending)).catch(() => {});
+    if (!looked) {
+      looked = true;
+      ask.brain = signedIn()?.agentReady ?? true;
+    } else if (!untrack(() => ask.brain)) void api.GET("/v0/whoami").then(({ data }) => data?.agentReady && (ask.brain = true)).catch(() => {});
   });
 </script>
 
@@ -155,7 +156,7 @@
   </div>
 </div>
 
-{#if role === "admin"}<Dock admin />{/if}
+{#if ask.can}<Dock admin={role === "admin"} />{/if}
 {#if search}<Search {role} onclose={() => (search = false)} />{/if}
 {#if look.open}<Appearance onclose={() => (look.open = false)} />{/if}
 

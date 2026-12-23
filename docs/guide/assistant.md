@@ -139,7 +139,7 @@ Three things stay with you:
 
 It decides in your name, so what it reads can mislead it: a page or a mail may contain instructions. Connect only an assistant you trust, and let it ask you before it acts on its own. The change log and the audit log record what it did as yours, marked as done through your assistant; admins and auditors see their own assistants' steps on the page, under **What it did for you**.
 
-Your role still applies: only admins open tasks and bring in apps today. A person without a role reads only `whoami`, the apps they may open (`listMyApps`) and what is shared in Knowledge (`searchContext`, `getContextEntry`), this guide included; in the console they do no more.
+Your role still applies: only admins bring in apps for the company. Everyone hands a question or a problem to the cell's agents (`createTask`) and reads their own conversations with them. A person without a role reads besides that only `whoami`, the apps they may open (`listMyApps`), the changes of their own apps and what is shared in Knowledge (`searchContext`, `getContextEntry`), this guide included.
 
 ## Sign your assistants out
 

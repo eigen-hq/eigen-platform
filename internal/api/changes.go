@@ -349,6 +349,10 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 	for i := range al.Items {
 		apps[al.Items[i].Name] = &al.Items[i]
 	}
+	whose := c.Username
+	if c.Role == RoleAgent {
+		whose = taskOf(r.Context()).Requester.Name
+	}
 	out := []changeView{}
 	for i := range list.Items {
 		cr := &list.Items[i]
@@ -356,6 +360,10 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 			continue
 		}
 		a := apps[cr.Spec.App]
+		// Someone without a role reads what happened to their own apps (E-892).
+		if rank[roleAs(c)] < rank[RoleViewer] && (a == nil || a.Spec.Owner != whose || a.Spec.IsAssistant()) {
+			continue
+		}
 		if cr.Status.Phase.Ended() {
 			v := viewChangeFor(c, inLog(cr), nil, mine(cr, a), nil)
 			v.Rollback = nil // a question before the change

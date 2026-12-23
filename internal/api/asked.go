@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -30,21 +31,22 @@ const AskedForHeader = "X-Cell-Asked-For"
 // maxAskedFor bounds the words an agent quotes.
 const maxAskedFor = 1000
 
-// request is what a person asked an agent for: the words the agent quoted
-// and the person, an admin who could do it themselves. The zero value is
-// no request.
+// request is what a person asked an agent for: the words the agent quoted,
+// the person and their role, which bounds what the words can do (E-892). The
+// zero value is no request.
 type request struct {
 	Words string
 	By    *keycloak.User
+	Role  string
 	// app is the app the task is about, which its words need not name.
 	app string
 }
 
 // askedFor is the request an agent's call names. Words that nobody wrote
 // are refused, so the agent quotes again, and so are those that are no
-// clear yes, so it asks back (E-691); those of someone who may not do it
-// themselves, or that an app sent, are no yes and the call goes on as
-// unasked.
+// clear yes, so it asks back (E-691); those an app sent are no yes and the
+// call goes on as unasked. It holds for what the person may do themselves:
+// it runs as them, in the role the task ran under (E-892).
 func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (request, error) {
 	if header == "" {
 		return request{}, nil
@@ -76,11 +78,19 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 		return request{}, err
 	}
 	u, err := s.requesterOf(ctx, task.Requester)
-	if err != nil || u == nil || u.Machine || RoleOf(u.Groups) != RoleAdmin {
+	if err != nil || u == nil || u.Machine {
 		return request{}, err
 	}
-	return request{Words: asks, By: u, app: task.App}, nil
+	role := cmp.Or(task.For, RoleOf(u.Groups))
+	if rank[RoleOf(u.Groups)] < rank[role] {
+		return request{}, nil
+	}
+	return request{Words: asks, By: u, Role: role, app: task.App}, nil
 }
+
+// byAdmin tells whether an admin asked: only their words are the yes to what
+// an agent does with the cell's own rights.
+func (q request) byAdmin() bool { return q.By != nil && q.Role == RoleAdmin }
 
 // agentsTask is the task whose agent wrote what this call carries, also when
 // it runs as the person who asked for it or approved it; "" when a person
@@ -207,7 +217,7 @@ func (q request) covers(spec cellv1.ChangeRequestSpec, app *cellv1.App) bool {
 
 // person is the caller the request's person is, for what runs as them.
 func (q request) person() *Caller {
-	return &Caller{ID: q.By.UID, Username: q.By.Username, Role: RoleAdmin, Groups: q.By.Groups}
+	return &Caller{ID: q.By.UID, Username: q.By.Username, Role: q.Role, Groups: capped(q.By.Groups, q.Role)}
 }
 
 // whenAsked are the settings a person's request sets at once, without a

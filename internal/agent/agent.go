@@ -1064,6 +1064,9 @@ func (a *Agent) offered(ctx context.Context, name string) ([]tool, string, error
 	var t struct {
 		Kind   string  `json:"kind"`
 		Rights []right `json:"rights"`
+		// Reaches are the tools that reach something for a person who is no
+		// admin (E-892); nil for everyone else.
+		Reaches []string `json:"reaches"`
 	}
 	if err := a.API.JSON(ctx, http.MethodGet, "/v0/tasks/"+url.PathEscape(name), "", nil, &t); err != nil {
 		return nil, "", fmt.Errorf("task: %w", err)
@@ -1092,7 +1095,11 @@ func (a *Agent) offered(ctx context.Context, name string) ([]tool, string, error
 		case cellv1.TaskAlert:
 			return x.Name != answerName && !slices.Contains(cellv1.AlertCalls, x.Name)
 		}
-		return x.Name == "prepareRequest" || x.Name == "sortAlert"
+		if t.Reaches != nil {
+			// Any other would only be refused.
+			return !slices.Contains(t.Reaches, x.Name) && x.Name != answerName && x.Name != ask.Name
+		}
+		return x.Name == "prepareRequest" || x.Name == "sortAlert" || x.Name == reportProblem
 	})
 	_, more, err := topicsFor(t.Kind, tools)
 	if err != nil {
@@ -1182,7 +1189,7 @@ func promptFor(t task, instructions string, tools []tool) (string, error) {
 	if instructions != "" {
 		parts = append(parts, "## Instructions of this cell\n\n"+instructions)
 	}
-	parts = append(parts, askedBy(t), notesPrompt(t.Notes), personPrompt(t.Person))
+	parts = append(parts, askedBy(t, tools), notesPrompt(t.Notes), personPrompt(t.Person))
 	var b strings.Builder
 	for _, p := range parts {
 		if p = strings.TrimSpace(p); p != "" {
@@ -1194,11 +1201,14 @@ func promptFor(t task, instructions string, tools []tool) (string, error) {
 
 // askedBy tells what the message of an ask does not: which task it is, who
 // asks and about what. It is context, so it stays out of the person's words.
-func askedBy(t task) string {
+func askedBy(t task, tools []tool) string {
 	if t.Kind != "ask" {
 		return ""
 	}
 	who, about := "an admin", "the cell as a whole"
+	if withColleague(tools) {
+		who, about = "someone who works here and is no admin", "whatever they need"
+	}
 	if t.Parent != "" {
 		who = "the agent of task " + t.Parent + ", not a person,"
 	}

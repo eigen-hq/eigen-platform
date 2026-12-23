@@ -61,3 +61,14 @@ export function newsOf(raw: string): { change: string; app: string; ended: strin
   const m = /^Your change (\S+) \(\S+ of (\S*)\) ended: (\w+)/.exec(raw);
   return m ? { change: m[1]!, app: m[2]!, ended: m[3]! } : undefined;
 }
+
+/** Other news of the platform to the agent, as a person reads it in one line:
+ * what came of a problem that was passed on (E-892), a promise that is due
+ * (E-555). The rest of it is for the agent. */
+export function heard(raw: string): string {
+  const about = /^The problem with (.+?): /.exec(raw)?.[1];
+  if (about) return `News about ${about}`;
+  if (raw.startsWith("What you passed on to the company's IT")) return "News about what you told me";
+  const due = /^It is time: ([\s\S]+?) \(promise \d+, /.exec(raw)?.[1];
+  return due ? `It is time: ${due}` : raw.split("\n")[0]!;
+}

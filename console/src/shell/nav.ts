@@ -115,6 +115,15 @@ export const SETTINGS: Place = { href: "/me", label: "Settings", icon: "set", wo
 const personal = ["/guide", "/assistant", "/own", "/devices", "/me"];
 export const visible = (p: Place, role: Role) => (p.for ?? (personal.includes(p.href) ? [...runs, "none"] : runs)).includes(role);
 
+/** Who has a conversation of their own with the agents (E-892): everyone but the support an admin let in. */
+export const asks = (role: Role) => role === "none" || runs.includes(role);
+
+/** Whether the console has the page at href for someone of role: a way that ends at a closed door is none. */
+export const opens = (href: string, role: Role) => {
+  const p = placeOf(href);
+  return !!p && visible(p, role);
+};
+
 /** The area a path lies in, with the tabs the role sees. */
 export function areaOf(path: string, role: Role): Area | undefined {
   const s = route(path).section;

@@ -5133,7 +5133,7 @@ paths:
     get:
       operationId: listTasks
       x-assistant: true
-      description: "The agents' tasks, newest first; app narrows them to one app's. An ended task is listed with how its result and its answer's summary begin, its answer's receipt, and its input up to 4,000 bytes; getTask shows them whole. Tasks that came back from a lost cell's backup are among them, readOnly (E-537)."
+      description: "The agents' tasks, newest first; app narrows them to one app's. Who is no admin gets their own conversations (E-892). An ended task is listed with how its result and its answer's summary begin, its answer's receipt, and its input up to 4,000 bytes; getTask shows them whole. Tasks that came back from a lost cell's backup are among them, readOnly (E-537)."
       parameters:
         - {name: app, in: query, schema: {type: string}}
         - {name: phase, in: query, schema: {type: string, enum: [Pending, Running, WaitingForInput, Succeeded, Failed]}}
@@ -5150,7 +5150,9 @@ paths:
       description: |
         Asks an agent for work: diagnose an installed app, package a
         Compose file as a new app, or do what a person asks (ask), about one
-        app or the cell. The operator creates diagnose tasks by itself when
+        app or the cell. Everyone who works here may ask (E-892): the agent
+        then works with their rights, and passes on what they lack. The other
+        kinds are for admins. The operator creates diagnose tasks by itself when
         an app needs attention, and one about the cell (no app) per
         incident of the cell's health (E-212). What an agent wants changed it proposes as a
         change, which waits for an admin when it needs a person (E-690).
@@ -5203,14 +5205,14 @@ paths:
       description: >-
         Brings a person into this task when you cannot solve it, or the
         person asks for a human (E-556): to admins, the cell's other admins,
-        its own tech people; to support (only when asked, askedFor), the
-        support of the company that hosts the cell. It mails
+        its own tech people; to support (only when an admin asks, askedFor),
+        the support of the company that hosts the cell. It mails
         them what the person asked and what you understood and checked, so
         nobody tells it twice: give understood and checked, since your
         answer is not written yet. Support opens the task only once an
         admin lets them in. 409 with what to do instead when the cell sends
         no mail, no other admin has an address, or nobody hosts the cell.
-        An agent hands over its own task only.
+        A person hands over their own.
       requestBody:
         required: true
         content:
@@ -5268,8 +5270,8 @@ paths:
       operationId: replyTask
       x-assistant: true
       description: |
-        An admin replies to the agent's question or follows up on its answer
-        (E-99). The task is pending again, for the agent that worked on it;
+        An admin, or whoever the conversation belongs to (E-892), replies to
+        the agent's question or follows up on its answer (E-99). The task is pending again, for the agent that worked on it;
         that agent reads the conversation back from the transcript and goes
         on, or starts over from the question where none was kept. While the agent works, the reply waits in queued and goes in
         before the agent's next model call (E-218); a rejected proposal
@@ -5295,7 +5297,9 @@ paths:
       x-assistant: true
       x-opens: true
       description: |
-        An admin approves the setting the task's agent proposed (E-202) and
+        An admin approves the setting the task's agent proposed (E-202), and
+        whoever the conversation belongs to what they could do themselves
+        (E-892), and
         enters its credentials, which go straight to the cell's Secret, never
         to the task, its transcript or the agent. The setting is applied as
         if the admin set it, then the agent hears that it was, without the
@@ -5321,7 +5325,8 @@ paths:
       operationId: stopTask
       x-assistant: true
       description: |
-        An admin stops a task that waits or runs (E-101). The task fails at
+        An admin, or whoever the conversation belongs to (E-892), stops a
+        task that waits or runs (E-101). The task fails at
         once with who stopped it; every later call of its agent in the task is
         refused, so the agent ends its run. A call already being served
         finishes. A reply goes on from the conversation. 409 for a task that
@@ -6021,6 +6026,52 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/problems:
+    post:
+      operationId: reportProblem
+      x-closed: "an agent's own step inside its task; a person tells an agent what does not work (createTask)"
+      x-agent: true
+      description: >-
+        Passes on what the person of this conversation, who is no admin,
+        cannot solve with their own rights (E-892): an app that does not work
+        for them, something at their desk or in the office, something the
+        company has to buy or decide. An agent with the company's rights
+        looks into it, solves what it can and brings in an admin where one is
+        needed. How it ends comes back into this conversation by itself, and
+        by mail when they are away: do not wait for it, answer them now with
+        what says tells. Ask first what you can find out from them (what they
+        did, what they saw, since when), look with your own tools, and pass on
+        only what is about the problem. For an app that is not open to them
+        use createMyRequest instead.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [what]
+              properties:
+                app: {type: string, maxLength: 63, description: "The app it is about, by its name in listMyApps; left out for anything else."}
+                what: {type: string, minLength: 1, maxLength: 600, description: "What does not work or what is missing, what they saw and since when, in plain sentences. No password, nothing private that is not about it."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201":
+          description: It is passed on.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [says, known]
+                properties:
+                  says: {type: string, description: "What happens now, for your answer."}
+                  known: {type: boolean, description: "An agent was on it before they asked."}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/promises:
     get:
       operationId: listPromises
@@ -6150,7 +6201,7 @@ paths:
       operationId: listChanges
       x-assistant: true
       x-agent: true
-      description: "The change log, newest first: proposed and finished changes with risk and outcome. An ended change is listed without what only getChange shows: of the manifest an install or update wrote whole (patch, replace) only version and digests, and no output of a command or direct access and no rollback. An agent in an app's task sees only that app's changes."
+      description: "The change log, newest first: proposed and finished changes with risk and outcome. An ended change is listed without what only getChange shows: of the manifest an install or update wrote whole (patch, replace) only version and digests, and no output of a command or direct access and no rollback. An agent in an app's task sees only that app's changes, someone without a role in the cell those of their own apps."
       parameters:
         - {name: app, in: query, schema: {type: string}}
       responses:
@@ -6273,9 +6324,10 @@ paths:
         Server-sent events: one JSON `Event` per change of an app, backup,
         restore, change request or task. A task's event says only that the
         task moved (its phase, a step, its transcript), never what it
-        holds: read that with `GET /v0/tasks/{name}`. Viewers get no task
-        events and no messages; an agent gets only events of the tasks it
-        may see, and no others. It starts with what moved in the last
+        holds: read that with `GET /v0/tasks/{name}`. Everyone but the
+        admins gets only the tasks of their own conversations and no
+        messages, without a role in the cell nothing else; an agent gets
+        only events of the tasks it may see, and no others. It starts with what moved in the last
         seconds, not with everything there is: read the current state
         when you connect, and again when the stream ended and you
         reconnect.
@@ -9752,6 +9804,7 @@ components:
           enum: [assistant, app]
           description: "The person's own assistant makes the call (E-141), or an app for the person signed in to it (E-445)."
         app: {type: string, description: "For via app: the app whose client exchanged the person's token."}
+        agentReady: {type: boolean, description: "Whether the agents have a model to answer this person with. Absent for an agent's account."}
         agent:
           type: object
           description: |
@@ -13518,7 +13571,10 @@ components:
         todos: {type: array, items: {$ref: "#/components/schemas/Todo"}, description: "What only a person can do for the task (E-461), oldest first, also what ended."}
         rights: {type: array, items: {$ref: "#/components/schemas/TaskRight"}, description: "The rights the agent asked an admin for in the task (E-462), oldest first, with the answers."}
         finding: {type: string, description: "The warning of the cell's health checks that opened the task (E-460), as the id of a finding in cellHealth, for example disk/m2; absent for any other task."}
-        private: {type: boolean, description: "The task read what only the person it works for reads (E-236): only that person replies to it."}
+        reportedBy: {type: string, description: "Who told an agent of the problem the task is about (E-892); absent for any other task."}
+        reaches: {type: array, items: {type: string}, description: "In a conversation with someone who is no admin, its agent's tools that reach something for them (E-892); only for that agent, on a single task."}
+        private: {type: boolean, description: "The task read what only the person it works for reads (E-236): only that person replies to it, and only they read it until they pass it on (handOver)."}
+        withheld: {type: boolean, description: "What the conversation says stays between its person and the agent (E-892): it is private and works for someone else, who has not passed it on (handOver). The caller gets its name, person, app and state, nothing it says."}
         replyClosed: {type: boolean, description: "The caller may not reply to the task or decide its proposal: it is private and works for someone else (E-236)."}
         readOnly: {type: boolean, description: "The task came back from the backup of a lost cell (E-537): its conversation reads as it was, and it no longer runs; a change to it answers 409 task-read-only. One that had not ended shows as Failed."}
         createdAt: {type: string, format: date-time}

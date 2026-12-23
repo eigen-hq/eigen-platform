@@ -301,7 +301,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		reads := spec.Command.Reads()
 		if ok, err := s.asksFor(ctx, task.Asked, spec, target); err != nil {
 			return nil, err
-		} else if ok {
+		} else if ok && task.Asked.byAdmin() {
 			spec.AskedFor = task.Asked.Words
 		}
 		app := &cellv1.App{}
@@ -676,7 +676,7 @@ func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec
 	// (E-536), and sends the calls their rules let through (E-608).
 	cellWide := task.App == "" && (spec.Action == "command" || spec.Action == "direct" || spec.Action == "call") && !task.reaches(spec.App)
 	given := spec.App != task.App && (task.reaches(spec.App) || cellWide)
-	asked := task.App == "" && !given && task.Asked.By != nil
+	asked := task.App == "" && !given && task.Asked.byAdmin()
 	if spec.App != task.App && spec.App != copyName(task.App) && !given && !asked {
 		return nil, refuse
 	}

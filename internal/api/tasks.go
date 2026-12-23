@@ -398,8 +398,12 @@ type taskView struct {
 	Attempt int32 `json:"attempt"`
 	// Finding is the warning that opened the task (E-460).
 	Finding string `json:"finding,omitempty"`
+	// ReportedBy is who told an agent of the problem (E-892).
+	ReportedBy string `json:"reportedBy,omitempty"`
 	// Private: the task read what only its requester reads (E-236).
 	Private bool `json:"private,omitempty"`
+	// Withheld: what it says stays between its person and the agent (E-892).
+	Withheld bool `json:"withheld,omitempty"`
 	// ReplyClosed tells the caller they may not reply to it or decide its
 	// proposal (E-236).
 	ReplyClosed bool `json:"replyClosed,omitempty"`
@@ -413,6 +417,10 @@ type taskView struct {
 	// ReadOnly: the task came back from a lost cell's backup and no longer
 	// runs (E-537).
 	ReadOnly bool `json:"readOnly,omitempty"`
+	// Reaches are the agent's tools that reach something in a conversation
+	// with someone who is no admin (E-892), only for its agent on a single
+	// task.
+	Reaches []string `json:"reaches,omitempty"`
 }
 
 type stopView struct {
@@ -436,7 +444,7 @@ func viewTask(t *cellv1.Task) taskView {
 		Requester: requesterView{Kind: t.Spec.Requester.Kind, Name: t.Spec.Requester.Name}, Agent: t.Spec.Agent, Parent: t.Spec.Parent, Effort: t.Spec.Effort, Model: t.Spec.Model,
 		Phase: string(t.Status.Phase), Assignee: t.Status.Assignee, CreatedAt: t.CreationTimestamp.Time,
 		StartedAt: timePtr(t.Status.StartedAt), FinishedAt: timePtr(t.Status.FinishedAt), Result: t.Status.Result,
-		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, About: t.Spec.About, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], Todos: viewTodos(t), Rights: viewRights(t)}
+		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, About: t.Spec.About, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], ReportedBy: t.Annotations[cellv1.AnnotationReported], Todos: viewTodos(t), Rights: viewRights(t)}
 	if v.Phase == "" {
 		v.Phase = string(cellv1.RunPending)
 	}
@@ -460,6 +468,9 @@ func viewTask(t *cellv1.Task) taskView {
 func taskFor(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
 	v := viewTask(t)
 	v.ReplyClosed = onlyRequester(ctx, c, t) != nil
+	if staysBetween(c, t) {
+		v.withhold()
+	}
 	if agentOf(ctx) != nil && t.Status.Assignee != c.Username {
 		v.Reply, v.Proposal, v.Queued, v.Result, v.Answer, v.Todos, v.Rights = nil, nil, []replyView{}, "", nil, []todoView{}, []rightView{}
 	}
@@ -519,7 +530,7 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 	out := []taskView{}
 	for i := range list.Items {
 		v := taskFor(r.Context(), c, &list.Items[i])
-		if (q.Get("app") == "" || v.App == q.Get("app")) && (q.Get("phase") == "" || v.Phase == q.Get("phase")) && agentSees(r.Context(), c, &list.Items[i]) {
+		if (q.Get("app") == "" || v.App == q.Get("app")) && (q.Get("phase") == "" || v.Phase == q.Get("phase")) && agentSees(r.Context(), c, &list.Items[i]) && seesTask(c, &list.Items[i]) {
 			out = append(out, v)
 		}
 	}
@@ -538,7 +549,7 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 			continue
 		}
 		v := readOnlyView(r.Context(), c, t)
-		if (q.Get("app") == "" || v.App == q.Get("app")) && (q.Get("phase") == "" || v.Phase == q.Get("phase")) && agentSees(r.Context(), c, t) {
+		if (q.Get("app") == "" || v.App == q.Get("app")) && (q.Get("phase") == "" || v.Phase == q.Get("phase")) && agentSees(r.Context(), c, t) && seesTask(c, t) {
 			out = append(out, v)
 			uids[t.Name] = string(t.UID)
 		}
@@ -562,7 +573,7 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return err
 	}
 	for i := range out {
-		if n, ok := counts[keys[i]]; ok {
+		if n, ok := counts[keys[i]]; ok && !out[i].Withheld {
 			out[i].StepCount, out[i].LastStep = n.N, &stepView{At: n.Last.At, Call: n.Last.Call}
 		}
 	}
@@ -588,13 +599,26 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	}
 	v.Steps, v.StepCount = []stepView{}, len(steps)
 	for _, st := range steps {
-		v.Steps = append(v.Steps, stepView{At: st.At, Call: st.Call})
+		if !v.Withheld {
+			v.Steps = append(v.Steps, stepView{At: st.At, Call: st.Call})
+		}
 	}
 	if len(v.Steps) > 0 {
 		v.LastStep = &v.Steps[len(v.Steps)-1]
 	}
 	if v.Ratings, err = s.myRatings(r.Context(), c, t); err != nil {
 		return err
+	}
+	if c.Role == RoleAgent && inTheirHands(t) {
+		role, _, err := s.runsFor(r.Context(), t)
+		if err != nil {
+			return err
+		}
+		if role != "" && role != RoleAdmin {
+			if v.Reaches, err = s.toolsFor(role); err != nil {
+				return err
+			}
+		}
 	}
 	var changes cellv1.ChangeRequestList
 	if err := s.Kube.List(r.Context(), &changes); err != nil {
@@ -671,6 +695,9 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 // newTask makes the task c asks for; agent, if set, is the only agent that
 // may take it.
 func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, agent string) (*cellv1.Task, error) {
+	if err := s.mayAsk(ctx, c, req); err != nil {
+		return nil, err
+	}
 	switch req.Kind {
 	case "diagnose":
 		if _, err := s.app(ctx, req.App); err != nil {
@@ -1549,6 +1576,9 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			}
 		}
 		if words {
+			if !seesTask(c, t) {
+				return notYours(t.Name)
+			}
 			if err := onlyRequester(ctx, c, t); err != nil {
 				return err
 			}

@@ -48,7 +48,7 @@ func TestAuditor(t *testing.T) {
 			t.Errorf("auditor reads %s: %d %v", path, code, body)
 		}
 	}
-	for _, path := range []string{"/v0/tasks", "/v0/notes", "/v0/mail", "/v0/mail/revoking", "/v0/models", "/v0/models/usage", "/v0/apps/notes/logs", "/v0/apps/notes/pods"} {
+	for _, path := range []string{"/v0/notes", "/v0/mail", "/v0/mail/revoking", "/v0/models", "/v0/models/usage", "/v0/apps/notes/logs", "/v0/apps/notes/pods"} {
 		if code, _ := h.do("GET", path, "auditor", nil); code != 403 {
 			t.Errorf("auditor reads %s: %d", path, code)
 		}
@@ -60,6 +60,7 @@ func TestAuditor(t *testing.T) {
 		if rt.method == "GET" || rt.role == "" || strings.HasPrefix(rt.path, "/v0/me/") || strings.HasPrefix(rt.path, "/v0/context") || rt.path == "/v0/apps/{name}/api" ||
 			strings.HasPrefix(rt.path, "/v0/operations") || // each operation asks for its own role (E-710)
 			rt.path == "/v0/room" || // a question too (E-791)
+			ownTaskCalls[rt.method+" "+rt.path] || // everyone asks the agents (TestEveryoneAsks)
 			rt.path == "/v0/malware/check" || // a question, for which a body fits (E-463)
 			rt.path == "/v0/apps/{name}/rules/check" { // so is whether a visitor gets in (E-545)
 			continue

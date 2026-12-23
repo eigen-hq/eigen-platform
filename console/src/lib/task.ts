@@ -57,8 +57,12 @@ export const crew: { name: string; does: string; kinds: Task["kind"][] }[] = [
 
 /** One line for a task. */
 export function task(t: Task, title: string): string {
+  // What it says stays between its person and the agent (E-892).
+  if (t.withheld) return `A private conversation with ${t.requester.name.charAt(0).toUpperCase()}${t.requester.name.slice(1)}`;
   switch (t.kind) {
     case "diagnose":
+      // Someone who works here told of it (E-892).
+      if (t.reportedBy) return t.app ? `${t.reportedBy} needs help with ${title}` : `${t.reportedBy} needs help`;
       // Named after the warning that opened it (E-460).
       if (t.finding) return what({ id: t.finding, layer: t.app ? "app" : "platform", component: t.app }, () => title);
       return `Find out what is wrong with ${t.app ? title : "the cell"}`;

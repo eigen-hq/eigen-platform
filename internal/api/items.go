@@ -341,6 +341,9 @@ func (s *Server) listItems(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if c.Role == RoleAgent && t.Status.Assignee != c.Username {
 		return errorf(http.StatusForbidden, "an agent reads only the transcripts of its own tasks")
 	}
+	if err := mayListen(c, t); err != nil {
+		return err
+	}
 	key, err := transcriptOf(t)
 	if err != nil {
 		return err

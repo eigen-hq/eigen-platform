@@ -2139,10 +2139,7 @@ func TestCall(t *testing.T) {
 // long one goes to a free model for long conversations (E-280).
 func TestStartAtBudget(t *testing.T) {
 	defer func(w int) { window = w }(window)
-	all, err := (&Agent{}).tools("x", []string{"*"}, nil, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	all := adminsTools(t)
 	prompt, err := promptFor(task{Kind: "ask", Name: "follow-up"}, "", all)
 	if err != nil {
 		t.Fatal(err)

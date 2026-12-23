@@ -26,11 +26,11 @@ Reads the cell and the record, and changes nothing: what a viewer sees, plus Tea
 
 ## Viewer
 
-Reads the state of the cell: Overview, Apps and their pages, Machines and their load, Backups and where they go, Changes, when updates run, and which groups may open each app. Decides nothing, and sees no logs, agents' tasks, people, groups or audit log.
+Reads the state of the cell: Overview, Apps and their pages, Machines and their load, Backups and where they go, Changes, when updates run, and which groups may open each app. Decides nothing, and sees no logs, no conversations but their own, no people, groups or audit log.
 
 ## No role
 
-Sees only Knowledge, where people share how-tos, policies and links, and the guide. Uses Your assistant, from Settings, and the apps their groups give them. No Overview, Apps, Team or Access.
+Sees the apps their groups give them, Knowledge, where people share how-tos, policies and links, and the guide. Asks the agent for help (Guide: Get help from the agent) and uses Your assistant, from Settings. No Overview, Apps, Team or Access.
 
 ## Give someone a role
 
@@ -44,7 +44,7 @@ Result: the role works within about 30 seconds; the console's tabs follow at its
 
 ## Details
 
-- In short: people, groups, sign-in rules, single sign-on and support access are changed by admins and read by auditors. A change is decided by an admin, or by a manager for their departments' apps. The audit log and In and out are read by admins and auditors. Apps, changes, backups and machines are read by every role. Logs, containers and agents' tasks are read by admins. Knowledge is for everyone with an account.
+- In short: people, groups, sign-in rules, single sign-on and support access are changed by admins and read by auditors. A change is decided by an admin, or by a manager for their departments' apps. The audit log and In and out are read by admins and auditors. Apps, changes, backups and machines are read by every role. Logs and containers are read by admins. Everyone reads their own conversations with the agents, admins read those of everyone, except where the agent opened something only its person may read: of those they see that they are there and whether they are done. Knowledge is for everyone with an account.
 - A person in several role groups gets the one that may do most: admin, then manager, auditor, viewer.
 - Below admin, buttons that change things are missing, and a line under the tabs says what you cannot do.
 - What waits for an admin, even on a manager's department: a new app, more access, a port or address an app opens beyond the departments, a replacement of an app's setup, and anything about people, groups, settings, backups or machines. A manager sees the changes they may decide in full.

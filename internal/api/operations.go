@@ -511,7 +511,15 @@ var decides = map[string]bool{"approveChange": true, "rejectChange": true, "appr
 func (s *Server) callForAgent(w http.ResponseWriter, r *http.Request, c *Caller, op *callable, p planOperation, enter []string) error {
 	ctx := r.Context()
 	task := taskOf(ctx)
-	if op.Agent && len(enter) == 0 && !op.ForPerson {
+	// What an agent has as a tool of its own it does with its own rights,
+	// where the person's role reaches it. What is theirs alone, such as their
+	// own app, it does as them (E-892).
+	rt, err := s.routeFor(op)
+	if err != nil {
+		return err
+	}
+	theirs := task.Requester.Kind == "Human" && task.For != "" && !mayFor(task.For, rt.role, op.Method+" "+op.Path)
+	if op.Agent && len(enter) == 0 && !op.ForPerson && !theirs {
 		return s.callOwnTool(w, r, c, op, p)
 	}
 	who, err := s.mayCallFor(ctx, c, op, p)
@@ -519,10 +527,6 @@ func (s *Server) callForAgent(w http.ResponseWriter, r *http.Request, c *Caller,
 		return err
 	}
 	if err := op.check(p, enter); err != nil {
-		return err
-	}
-	rt, err := s.routeFor(op)
-	if err != nil {
 		return err
 	}
 	inner, err := op.request(ctx, p)

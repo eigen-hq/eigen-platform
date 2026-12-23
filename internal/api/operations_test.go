@@ -26,7 +26,7 @@ import (
 // own bookkeeping, a stream, a microphone. "It is delicate" is no
 // reason: x-needs-yes, x-credential and x-for-person are for that.
 var closedToAI = []string{
-	"claimTask", "finishTask", "appendTaskItems", "postTaskProgress", "requestRight", "createTodo", "checkTodo", "createPromise",
+	"claimTask", "finishTask", "appendTaskItems", "postTaskProgress", "requestRight", "createTodo", "checkTodo", "createPromise", "reportProblem",
 	"prepareRequest", "sortAlert", "events", "streamTask", "transcribe", "speak", "finishAssistantSignin", "finishMyHandoff",
 	"startExportDownload",
 }
