@@ -30,6 +30,7 @@ func (s *Server) judge(ctx context.Context) (*health.Capacity, error) {
 	var disks map[string]disk
 	var longhorn bool
 	var growth map[string]float64
+	var images map[string]int64
 	if err := sideBySide(ctx,
 		func(ctx context.Context) error { return s.Kube.List(ctx, &nodes) },
 		func(ctx context.Context) (err error) { said, err = cell.ReadMachines(ctx, s.Kube); return },
@@ -37,7 +38,7 @@ func (s *Server) judge(ctx context.Context) (*health.Capacity, error) {
 		func(ctx context.Context) error { memPeak, cpuPeak = s.peaks(ctx); return nil },
 		func(ctx context.Context) error {
 			if disks, longhorn = s.disks(ctx); longhorn {
-				growth = s.diskGrowth(ctx)
+				growth, images = s.diskGrowth(ctx)
 			}
 			return nil
 		},
@@ -50,7 +51,9 @@ func (s *Server) judge(ctx context.Context) (*health.Capacity, error) {
 		disk = &health.DiskRoom{}
 		for _, m := range machines {
 			disk.Size += disks[m.Name].Size
-			disk.Used += disks[m.Name].Size - disks[m.Name].Free
+			used := disks[m.Name].Size - disks[m.Name].Free
+			disk.Used += used
+			disk.Images += min(images[m.Name], used)
 		}
 		for _, m := range machines {
 			disk.Growth += int64(max(0, growth[m.Name]))
