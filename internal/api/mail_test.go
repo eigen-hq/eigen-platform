@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/textproto"
 	"slices"
 	"strings"
 	"testing"
@@ -39,10 +40,26 @@ func TestMailAndInvites(t *testing.T) {
 		t.Errorf("mail before: %d %v", code, body)
 	}
 	smtp := map[string]any{"host": "smtp.example.org", "username": "cell", "password": "pw", "from": "cell@example.org"}
-	h.server.CheckMail = func(context.Context, keycloak.Mail) error { return errors.New("connection refused") }
-	if code, _ = h.do("PUT", "/v0/mail", "admin", smtp); code != 400 {
-		t.Errorf("failed check: %d", code)
+	// Each no says which one it is: what a person does next depends on it.
+	for want, err := range map[string]error{
+		"The mail server does not answer":                     errors.New("connection refused"),
+		"The mail server does not take this name or password": fmt.Errorf("%w: %w", cell.ErrMailLogin, &textproto.Error{Code: 535, Msg: "authentication failed"}),
+		"This login may not send as cell@example.org":         &textproto.Error{Code: 553, Msg: "sender rejected"},
+		"There is no mail server called smtp.example.org":     &net.DNSError{IsNotFound: true},
+	} {
+		h.server.CheckMail = func(context.Context, keycloak.Mail) error { return err }
+		if code, body = h.do("PUT", "/v0/mail", "admin", smtp); code != 400 || field(body, "error") != want {
+			t.Errorf("failed check: %d %v, want %s", code, body, want)
+		}
 	}
+	// Port 465 speaks TLS from the start, whatever a form says.
+	h.server.CheckMail = func(_ context.Context, m keycloak.Mail) error {
+		if !m.TLS {
+			t.Error("port 465 without TLS")
+		}
+		return errors.New("enough")
+	}
+	h.do("PUT", "/v0/mail", "admin", map[string]any{"host": "smtp.example.org", "port": 465, "tls": false, "from": "cell@example.org"})
 	h.server.CheckMail = func(context.Context, keycloak.Mail) error { return nil }
 	if code, _ = h.do("PUT", "/v0/mail", "admin", map[string]any{"host": "smtp.example.org", "from": "Cell <cell@example.org>"}); code != 400 {
 		t.Errorf("display name in from: %d", code)

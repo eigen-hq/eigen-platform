@@ -11,6 +11,17 @@ The agents need an AI model before they can work for you. You choose the provide
 
 Before you start: you need an admin role and, for a hosted provider, a key from it.
 
+## Get a key
+
+A key is a long password a provider makes for a program. You make it once in your account there; it is shown only that one time. You pay the provider for what your agents and apps use, so put some credit on the account first: without it the provider refuses every question.
+
+- Anthropic: sign in at `https://platform.claude.com/keys/api-keys`, press "Create key", give it a name such as your company's, and copy it. Credit is under Billing.
+- OpenAI: sign in at `https://platform.openai.com/api-keys` and press "Create new secret key".
+- Mistral: sign in at `https://console.mistral.ai/api-keys` and press "Create new key".
+- OpenRouter: sign in at `https://openrouter.ai/settings/keys` and press "Create API Key".
+
+The first setup of a cell shows the same steps, with a button to each page. Paste the key there and press **Connect**: the cell tries it and picks the models itself, one for thinking and one for quick work.
+
 ## Add a provider
 
 1. Open AI, `https://console.{{domain}}/ai`, under **Which brain works for what** press **Change ›**, then **Add a provider**. In a new cell without any model, press **Connect a provider** there instead.
@@ -53,7 +64,8 @@ Tip: you can ask the agents, for example "use Anthropic for the agents". The age
 ## If it does not work
 
 - **Waiting for an agent** on tasks: no provider works yet, the switch after a save still runs (wait a minute), an open model still downloads, the agent is paused (see Guide: Ask the agents), or its budget is reached (see Guide: Set budgets for AI).
-- "refused the key", for example "api.anthropic.com refused the key (401)": check the key and that it may use the model, then press the button again. Nothing was saved.
+- "The AI provider does not take this key": often a part is missing at the start or the end, or the key was deleted there. Copy it once more, or make a new one. Nothing was saved.
+- "The AI provider does not answer": the cell got no list of models from its address. Check the address, or try again in a minute.
 - A save fails with "an admin sets one on the AI page first": while a budget bounds agents, every model that may answer needs a price. The cell fills in the price its list knows; for another model press **Each one's limit ›** on AI, set it under **What a model costs**, then save the provider.
 - A provider cannot be changed or removed, and the message names agents: they run on one of its models. Give them another model first.
 - "the model providers changed meanwhile": someone else saved at the same time. Open the provider again, give the key again and save.

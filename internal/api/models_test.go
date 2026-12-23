@@ -33,10 +33,16 @@ func TestSetModels(t *testing.T) {
 		t.Errorf("agent sends the key: %d", code)
 	}
 	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) {
-		return nil, errors.New("refused the key (401)")
+		return nil, cell.ErrModelKey
 	}
-	if code, _ := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 400 {
-		t.Errorf("failed check: %d", code)
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 400 || field(body, "error") != "The AI provider does not take this key" {
+		t.Errorf("failed check: %d %v", code, body)
+	}
+	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) {
+		return nil, errors.New("timeout")
+	}
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 400 || field(body, "error") != "The AI provider does not answer" {
+		t.Errorf("no answer: %d %v", code, body)
 	}
 	checks := 0
 	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { checks++; return nil, nil }

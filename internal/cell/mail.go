@@ -222,6 +222,9 @@ func ReadMail(data map[string][]byte) (Mail, error) {
 		From: string(data["from"]), TLS: string(data["tls"]) == "true"}, nil
 }
 
+// ErrMailLogin is a mail server that answers and does not take the login.
+var ErrMailLogin = errors.New("login")
+
 // Dial connects with TLS (plain to the cell's own server) and logs in. The caller quits the client; the
 // connection ends with ctx's deadline at the latest.
 func (m Mail) Dial(ctx context.Context) (*smtp.Client, error) {
@@ -270,7 +273,7 @@ func (m Mail) Dial(ctx context.Context) (*smtp.Client, error) {
 	}
 	if m.Username != "" {
 		if err := c.Auth(smtp.PlainAuth("", m.Username, m.Password, m.Host)); err != nil {
-			return fail(fmt.Errorf("login: %w", err))
+			return fail(fmt.Errorf("%w: %w", ErrMailLogin, err))
 		}
 	}
 	return c, nil

@@ -2,7 +2,7 @@
   // The console: login, then the shell (cell, tabs, account) with the view
   // the path picks.
   import { onMount } from "svelte";
-  import { finishSignIn, signIn, signOut, token } from "./lib/api/auth";
+  import { finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
   import { api, must, onStarting, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { newest, STALE } from "./lib/newest";
@@ -221,7 +221,7 @@
       try {
         await finishSignIn();
         path = location.pathname; // the login came back to the page it left
-        if (!token()) await signIn();
+        if (!lasts()) await signIn();
         const [who] = await Promise.all([api.GET("/v0/whoami"), soon(path)]);
         const me = must(who);
         setCaller(me);

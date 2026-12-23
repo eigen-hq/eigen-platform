@@ -21,7 +21,7 @@ export function newCell(c: Cell, kind: string, me: string): void {
     users: c.users.filter((u) => u.username === me).map((u) => ({ ...u, groups: ["cell-admins"], email: me === "admin" ? undefined : "anna@mueller-bau.de" })),
     company: { name: "" }, setup: {},
     backupTarget: { configured: false, prefix: c.backupTarget.prefix },
-    mail: { configured: false, own: false, ownServer: { ...c.mail.ownServer!, health: undefined, proven: false, asleep: true } },
+    mail: { configured: false, tls: false, own: false, ownServer: { ...c.mail.ownServer!, health: undefined, proven: false, asleep: true } },
     mailboxes: { ...c.mailboxes, mailboxes: [], shared: [], adminMail: { postmaster: [], abuse: [] } },
     models: { ...c.models, providers: [], model: undefined, provider: undefined },
     health: { ...c.health, state: "ok", since: undefined, findings: [] },

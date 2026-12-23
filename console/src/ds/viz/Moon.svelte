@@ -9,7 +9,7 @@
 
 <style>
   i {
-    --m: light-dark(color-mix(in oklab, var(--g3) 45%, oklch(0.93 0.11 88)), color-mix(in oklab, var(--g3) calc((1 - var(--p)) * 45% + 8%), var(--ink)));
+    --m: color-mix(in oklab, var(--g3) calc((1 - var(--p)) * 45% + 8%), var(--ink));
     display: block;
     flex: none;
     width: var(--s);
@@ -17,6 +17,9 @@
     border-radius: 50%;
     animation: pop 0.5s calc(0.15s + var(--p) * 0.6s) var(--ease) both;
     transition: scale var(--d2) var(--ease);
+  }
+  :global(:root[data-tone="paper"]) i {
+    --m: color-mix(in oklab, var(--g3) 45%, oklch(0.93 0.11 88));
   }
   i:hover {
     scale: 1.25;
