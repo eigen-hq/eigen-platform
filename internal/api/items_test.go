@@ -92,7 +92,7 @@ func TestTranscripts(t *testing.T) {
 
 // A person replies to the agent of a task (E-99): only an admin, only when
 // the agent has answered or asked, and only while that agent can take the
-// task again. The task is then pending for that agent alone, which may also
+// task again; a task without its transcript takes it too. The task is then pending for that agent alone, which may also
 // end its next turn with a question.
 func TestReply(t *testing.T) {
 	task := func(name string, phase cellv1.RunPhase, assignee string) *cellv1.Task {
@@ -101,12 +101,13 @@ func TestReply(t *testing.T) {
 		tk.Status = cellv1.TaskStatus{Phase: phase, Assignee: assignee}
 		return tk
 	}
-	full := task("full", cellv1.RunSucceeded, opsAccount)
+	full, sent := task("full", cellv1.RunSucceeded, opsAccount), task("sent", cellv1.RunWaitingForInput, opsAccount)
+	sent.Status.Proposal = &cellv1.TaskProposal{Step: 1, Sent: &metav1.Time{Time: time.Now()}}
 	tasks := []*cellv1.Task{task("asked", cellv1.RunWaitingForInput, opsAccount), task("done", cellv1.RunSucceeded, opsAccount),
 		task("failed", cellv1.RunFailed, opsAccount), task("running", cellv1.RunRunning, opsAccount), task("pending", cellv1.RunPending, ""),
 		task("gone", cellv1.RunSucceeded, "cell-agent-gone.gone-1"), task("again", cellv1.RunSucceeded, "cell-agent-ops.ops-0"),
 		task("deleting", cellv1.RunSucceeded, "cell-agent-old.old-1"), task("narrow", cellv1.RunSucceeded, "cell-agent-narrow.narrow-1"),
-		task("person", cellv1.RunSucceeded, "admin-user"), full, task("empty", cellv1.RunSucceeded, opsAccount)}
+		task("person", cellv1.RunSucceeded, "admin-user"), full, task("empty", cellv1.RunSucceeded, opsAccount), sent}
 	objs := []client.Object{
 		&cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "old", UID: "old-1", DeletionTimestamp: &metav1.Time{Time: time.Now()}, Finalizers: []string{"x"}},
 			Spec: cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{"*"}, Tools: []string{"*"}}},
@@ -129,7 +130,7 @@ func TestReply(t *testing.T) {
 	h.server.Transcripts = ts
 	brief := []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"brief"}]}`)}
 	for _, tk := range tasks {
-		if tk.Name != "empty" {
+		if tk.Name != "empty" && tk.Name != "sent" {
 			if err := ts.Append(context.Background(), string(tk.UID), 0, brief); err != nil {
 				t.Fatal(err)
 			}
@@ -158,7 +159,8 @@ func TestReply(t *testing.T) {
 		{"narrow", "admin", "And?", 409},
 		{"person", "admin", "And?", 409},
 		{"full", "admin", "And?", 200},
-		{"empty", "admin", "And?", 409},
+		{"empty", "admin", "And?", 200},
+		{"sent", "admin", "And?", 409},
 		{"missing", "admin", "And?", 404},
 		{"done", "admin", "And its port?", 200},
 		{"failed", "admin", "Try again.", 200},
